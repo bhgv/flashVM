@@ -51,10 +51,10 @@ def audio_frames(mono=False):
     return frames + [b"", actions(b"\x07"), b""]
 
 
-def set_volume():
+def set_volume(target="track", controller="controller"):
     """EN: Set the target clip's volume to half. RU: Уменьшить громкость клипа вдвое."""
-    return push("controller", "track") + b"\x1c" + push(1, "Sound") + b"\x40\x1d" + \
-        method_call("controller", "setVolume", 50)
+    return push(controller, target) + b"\x1c" + push(1, "Sound") + b"\x40\x1d" + \
+        method_call(controller, "setVolume", 50)
 
 
 def fixture(kind):
@@ -69,6 +69,14 @@ def fixture(kind):
         if kind == "mixed":
             base = tag(45, struct.pack("<BBH", 0x0B, 0x3B, 450))
             frames[0] = base + tag(19, struct.pack("<hh", 700, 0) * 450) + frames[0]
+    elif kind == "subtree":
+        code = method_call("_root", "createEmptyMovieClip", "bus", 1)
+        code += method_call("bus", "createEmptyMovieClip", "track", 1)
+        code += set_volume("bus", "parentController") + set_volume("bus.track")
+        code += global_call("loadMovie", "stream.swf", "bus.track")
+        frames[0] = actions(code)
+        control = push("_root.streamReady", 2) + b"\x1d" + method_call("parentController", "setPan", 100)
+        frames[1:] = [actions(when(equal("_root.streamReady", 1), control))] * (len(frames) - 1)
     else:
         code = method_call("_root", "createEmptyMovieClip", "track", 1) + set_volume()
         name = {"held-unload": "held-stream.swf", "mono": "mono-stream.swf"}.get(kind, "stream.swf")
@@ -112,7 +120,7 @@ def check(executable, root):
     (root / "mono-stream.swf").write_bytes(movie(audio_frames(mono=True)))
     path = root / "child-stream-root.swf"
     for mode in ("interpreter", "jit"):
-        for kind in ("embedded", "mixed", "loaded", "mono", "gain", "pause", "seek", "unload", "held-unload"):
+        for kind in ("embedded", "mixed", "loaded", "mono", "gain", "subtree", "pause", "seek", "unload", "held-unload"):
             path.write_bytes(fixture(kind))
             trace = str(root / f"child-stream-{mode}-{kind}")
             run = subprocess.run(
@@ -143,6 +151,9 @@ def check(executable, root):
             elif kind == "gain":
                 target = expected(BLOCKS[:1], pending=True)
                 target += expected(BLOCKS, divisor=4)[len(target):]
+            elif kind == "subtree":
+                target = expected(BLOCKS[:1], pending=True, divisor=4)
+                target += [(0, right) for _, right in expected(BLOCKS, divisor=4)[len(target):]]
             elif kind == "mono":
                 mono = [(((code - 128) * 256,) * 2, length) for code, (_, length) in zip(MONO_CODES, BLOCKS)]
                 target = [pair for pair in expected(mono) if pair != (0, 0)]

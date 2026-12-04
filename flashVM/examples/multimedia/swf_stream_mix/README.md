@@ -89,7 +89,7 @@ mixer; закрывается раньше него. Общая desktop-поли
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Acquire source runtime; release after independent preparation. |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Own canonical loaded SWF on the preparation thread. |
 | [fvm_load_memory](../../../include/flashvm/flashvm.h#L90) | Copy and validate the literal SWF before snapshots. |
-| [fvm_swf_stream_sound_snapshot_open_pcm_bounded](../../../include/flashvm/swf_stream_sound.h#L128) | Clear output first; prepare supported PCM/ADPCM under explicit peak ceiling, return allocation/source statuses without leaking ownership. |
+| [fvm_swf_stream_sound_snapshot_open_pcm_bounded](../../../include/flashvm/swf_stream_sound.h#L129) | Clear output first; prepare supported PCM/ADPCM under explicit peak ceiling, return allocation/source statuses without leaking ownership. |
 | [fvm_swf_sound_mixer_create_configured](../../../include/flashvm/swf_sound_mixer.h#L69) | Copy output geometry and reserve two native voice slots; failure publishes no mixer. |
 | [fvm_swf_sound_mixer_submit](../../../include/flashvm/swf_sound_mixer.h#L95) | Owner snapshots each explicit event; allocation/control errors preserve existing voices. |
 | [fvm_swf_stream_converter_init](../../../include/flashvm/swf_stream_convert.h#L52) | Borrow prepared source without allocation, with explicit rate/channels. |
@@ -114,7 +114,7 @@ mixer; закрывается раньше него. Общая desktop-поли
 | [`fvm_swf_sound_mix_queue_info`](../../../include/flashvm/swf_sound_mix_queue.h#L332) | [MIX_QUEUE.md](../../../doc/MIX_QUEUE.md): inspect retained frame count without polling device or allocating; wrong size/reentry preserves output. |
 | [`fvm_swf_sound_mix_queue_close`](../../../include/flashvm/swf_sound_mix_queue.h#L338) | [MIX_QUEUE.md](../../../doc/MIX_QUEUE.md): after serial callback use, free adapter before borrowed mixer; no device close, voice stop or rewind. |
 | [fvm_swf_sound_mixer_close](../../../include/flashvm/swf_sound_mixer.h#L184) | Release native voices after all serial reads finish; null allowed. |
-| [fvm_swf_stream_sound_snapshot_close](../../../include/flashvm/swf_stream_sound.h#L248) | Release stream storage after converter use; null allowed. |
+| [fvm_swf_stream_sound_snapshot_close](../../../include/flashvm/swf_stream_sound.h#L249) | Release stream storage after converter use; null allowed. |
 
 ## Native tail pump / Подача хвостов
 
@@ -306,6 +306,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_stream_output_init` | function | [include/flashvm/swf_stream_output.h:58](../../../include/flashvm/swf_stream_output.h#L58) |
 | `fvm_swf_stream_output_mix_info` | function | [include/flashvm/swf_stream_output.h:162](../../../include/flashvm/swf_stream_output.h#L162) |
 | `fvm_swf_stream_output_pump_mix_until` | function | [include/flashvm/swf_stream_output.h:127](../../../include/flashvm/swf_stream_output.h#L127) |
-| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:248](../../../include/flashvm/swf_stream_sound.h#L248) |
-| `fvm_swf_stream_sound_snapshot_open_pcm_bounded` | function | [include/flashvm/swf_stream_sound.h:128](../../../include/flashvm/swf_stream_sound.h#L128) |
+| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:249](../../../include/flashvm/swf_stream_sound.h#L249) |
+| `fvm_swf_stream_sound_snapshot_open_pcm_bounded` | function | [include/flashvm/swf_stream_sound.h:129](../../../include/flashvm/swf_stream_sound.h#L129) |
 <!-- source-links:end -->

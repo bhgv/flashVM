@@ -101,7 +101,9 @@ static FVM_Result install_load_functions(FVM_Context *context, FVM_DesktopNaviga
 #ifdef FVM_DESKTOP_RTMP_LOOPBACK
     if (status == FVM_OK && rtmp_navigation_allowed(navigation))
     {
-        status = fvm_avm1_enable_local_rtmp(context, navigation->root);
+        status = navigation->rtmp_endpoint ?
+            fvm_avm1_enable_rtmp_endpoint(context, navigation->root, navigation->rtmp_endpoint) :
+            fvm_avm1_enable_local_rtmp(context, navigation->root);
     }
 #endif
     if (status == FVM_OK)

@@ -1,4 +1,7 @@
-/* Bounded MP3 stream preparation: persistent reservoir, one initial latency trim, immutable native PCM. */
+/* Copyright (c) 2026 bhgv
+ * EN: Normalize complete MP3 stream blocks with one decoder and a signed initial offset.
+ * RU: Нормализовать полные блоки потока MP3 одним декодером с учётом знака начального смещения.
+ */
 #include "sound_stream_internal.hpp"
 #include "sound_stream_constants.h"
 #include "sound_mp3.hpp"
@@ -7,7 +10,10 @@
 #include <new>
 
 
-/* Read encoded bytes explicitly: the second pass already owns a nonempty decoded PCM vector. */
+/* EN: Read the wire header and borrow encoded bytes for ordinal from snapshot
+ * into out, even when the second pass has allocated the normalized PCM.
+ * RU: Прочитать заголовок и заимствовать байты блока ordinal снимка snapshot
+ * в out, в том числе после выделения PCM для второго прохода. */
 static FVM_Result
 encoded_payload(const FVM_SWFStreamSoundSnapshot *snapshot, size_t ordinal, FVM_SWFStreamSoundMP3Block *out)
 {
@@ -27,12 +33,19 @@ encoded_payload(const FVM_SWFStreamSoundSnapshot *snapshot, size_t ordinal, FVM_
 }
 
 
-/* Run one complete native pass; only the second pass writes into already bounded PCM storage. */
+/* EN: Decode the owned snapshot within the runtime limit and optional peak
+ * budget. Count values and validate on the first pass, then write to the
+ * preallocated PCM when store is true. No VM access or callback.
+ * RU: Декодировать снимок в пределах limit и необязательного бюджета budget.
+ * Подсчитать число сэмплов в value_count и проверить данные, затем записать их
+ * в выделенный PCM при store. Без доступа к VM и вызовов обработчиков. */
 static FVM_Result mp3_stream_pass(
     FVM_SWFStreamSoundSnapshot *snapshot, size_t limit, const size_t *budget, bool store, size_t *value_count)
 {
     FVM_SWFMP3Decoder decoder;
-    size_t skip = (size_t)snapshot->info.latency_seek;
+    const int latency = snapshot->info.latency_seek;
+    size_t skip = latency > 0 ? (size_t)latency : 0;
+    size_t lead = latency < 0 ? (size_t)(-(long)latency) : 0;
     size_t used = snapshot->bytes.size() + snapshot->blocks.size() * sizeof(FVM_SWFStreamSoundEntry);
     size_t values = 0, decoded_first = 0;
     unsigned int rate = 0, channels = 0;
@@ -77,7 +90,8 @@ static FVM_Result mp3_stream_pass(
             size_t discard = skip < packet.samples ? skip : packet.samples;
             skip -= discard;
             size_t frames = packet.samples - discard;
-            size_t packet_values = frames * channels;
+            size_t padding = lead * channels;
+            size_t packet_values = padding + frames * channels;
             if (packet_values > (size_t)-1 - values)
             {
                 return FVM_OUT_OF_MEMORY;
@@ -88,11 +102,13 @@ static FVM_Result mp3_stream_pass(
                 {
                     return FVM_ERROR;
                 }
-                std::memcpy(
-                    snapshot->pcm.begin() + values, decoder.pcm + discard * channels, packet_values * sizeof(short));
+                short *target = snapshot->pcm.begin() + values;
+                std::memset(target, 0, padding * sizeof(short));
+                std::memcpy(target + padding, decoder.pcm + discard * channels, frames * channels * sizeof(short));
             }
             values += packet_values;
-            copied += frames;
+            copied += lead + frames;
+            lead = 0;
             decoded += packet.samples;
             at += packet.bytes;
         }
@@ -147,17 +163,15 @@ static FVM_Result mp3_stream_pass(
 }
 
 
-/* [GC:] Consume independent native ownership only; no context, managed pointer or callback survives. */
+/* [GC:] EN: Consume the encoded snapshot, validate and normalize within limit
+ * and optional budget, and transfer the native result to out only on success.
+ * RU: Принять закодированный снимок, проверить и нормализовать его в пределах
+ * limit и необязательного budget. Передать нативный результат в out при успехе. */
 FVM_Result fvm_swf_stream_prepare_mp3(FVM_SWFStreamSoundSnapshot *snapshot,
                                       size_t limit,
                                       const size_t *budget,
                                       FVM_SWFStreamSoundSnapshot **out)
 {
-    if (snapshot->info.latency_seek < 0)
-    {
-        delete snapshot;
-        return FVM_UNSUPPORTED;
-    }
     size_t values = 0;
     FVM_Result result = mp3_stream_pass(snapshot, limit, budget, false, &values);
     if (result != FVM_OK)

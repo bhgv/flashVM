@@ -21,6 +21,7 @@ typedef struct FVM_DesktopRequest
     size_t received;                 /* Last observed progress delivered to the loader. */
     FVM_DesktopHTTPData http;         /* Private HTTP metadata, separate from VM roots. */
     FVM_DesktopTransferFetch http_fetch; /* Optional built-in provider that understands the HTTP data view. */
+    const char *rtmp_endpoint;        /* Borrowed through worker shutdown from the player's immutable options. */
     void *payload;                   /* Owned storage for copied POST body and headers. */
     unsigned int response_status;   /* Owner snapshot, only assigned once the worker has finished. */
     struct FVM_DesktopRequest *next; /* Native FIFO link. */
@@ -52,6 +53,7 @@ typedef struct FVM_DesktopNavigation
     const char *camera_device;                /* Borrowed CLI grant for the first local root context only. */
     const char *initial_base;                 /* Borrowed initial canonical location or executable resource path. */
     int rtmp_local_source;                    /* Originally launched local disk root, before any replacement. */
+    const char *rtmp_endpoint;               /* Exact application grant for an eligible disk root. */
     const FVM_DesktopManagedLoader *managed; /* Optional explicit VFS bridge; immutable through this run. */
     const FVM_DesktopLoader *policy;          /* Borrowed for the entire source run. */
     FVM_DesktopBackgroundSession *background; /* Optional borrowed owner-thread transfer session. */

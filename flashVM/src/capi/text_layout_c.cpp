@@ -426,7 +426,7 @@ struct Paragraph
 /* Compute and return separator. */
 static bool separator(unsigned int c)
 {
-    return c == 10 || c == 13 || c == 11 || c == 12 || c == 0x85 || c == 0x2028 || c == 0x2029;
+    return fvm_text_layout_separator(c);
 }
 
 /* Strict decoder: rejects overlong sequences, surrogates and truncated scalars.
@@ -1579,6 +1579,14 @@ static FVM_Result create_tabs(FVM_Font *font,
 
 /* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
 FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *, size_t, FVM_TextLayout **out)
+{
+    *out = 0;
+    return FVM_UNSUPPORTED;
+}
+
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutHardLine *, size_t, double, FVM_TextLayout **out)
 {
     *out = 0;
     return FVM_UNSUPPORTED;

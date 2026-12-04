@@ -25,12 +25,12 @@ def require_flag(path, expected):
     return store("_root.checked", get(path) + b"\x4a") + require("_root.checked", expected)
 
 
-def movie(address, allow, ready):
+def movie(address, allow, ready, network=None):
     """EN: Build a SWF8 that checks accepted, connected and playback states.
     RU: Собрать SWF8 для проверки допуска, подключения и воспроизведения.
     """
     header = rect(0, 640, 0, 640) + struct.pack("<HH", 24 * 256, 3)
-    attributes = tag(69, struct.pack("<I", int(allow)))
+    attributes = tag(69, struct.pack("<I", int(allow if network is None else network)))
     video = tag(60, struct.pack("<HHHHBB", 1, 0, 7, 9, 0, 0))
     placement = tag(26, b"\x22" + struct.pack("<HH", 1, 1) + b"display\0")
     setup = make("_root.connection", "NetConnection")
@@ -83,17 +83,18 @@ def wait_server(process, port):
     raise RuntimeError("FFmpeg did not open its loopback RTMP listener")
 
 
-def player_run(player, mode, root, port, allow, ready):
+def player_run(player, mode, root, port, allow, ready, host="127.0.0.1", endpoint=None, network=None):
     """EN: Run one local movie against an explicit numeric port.
     RU: Запустить локальный фильм с явно заданным числовым портом.
     """
     swf = root / "player.swf"
-    swf.write_bytes(movie(f"rtmp://127.0.0.1:{port}/live", allow, ready))
+    swf.write_bytes(movie(f"rtmp://{host}:{port}/live", allow, ready, network))
     env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",
                ALL_PROXY="http://127.0.0.1:1", NO_PROXY="")
+    options = ["--rtmp-endpoint", endpoint] if endpoint else []
     result = subprocess.run(
         [player, mode, "--async-loads", "--frames", "430" if ready else "100", "--fps", "100",
-         "--load-progress", "--loads", "2", "--mute", str(swf)],
+         "--load-progress", "--loads", "2", "--mute", *options, str(swf)],
         text=True, capture_output=True, timeout=15, env=env)
     output = result.stdout + result.stderr
     if mode == "--jit" and "requested JIT backend unavailable" in output:
@@ -122,6 +123,10 @@ def main():
             status = player_run(player, mode, root, port, True, False)
             if status:
                 return status
+            for endpoint in (None, f"rtmp://localhost:{port}/live2", f"rtmp://127.0.0.1:{port}/live"):
+                status = player_run(player, mode, root, port, False, False, "localhost", endpoint, network=True)
+                if status:
+                    return status
         path = root / "clip.flv"
         flv = b"FLV\x01\x01\0\0\0\x09\0\0\0\0" + metadata()
         for index in range(24):
@@ -129,14 +134,18 @@ def main():
         path.write_bytes(flv)
         command = [encoder, "-v", "error", "-nostdin", "-re", "-i", str(path), "-c", "copy", "-f", "flv",
                    "-listen", "1", f"rtmp://127.0.0.1:{port}/live/demo"]
-        with subprocess.Popen(command, stderr=subprocess.PIPE, text=True) as server:
-            try:
-                wait_server(server, port)
-                return player_run(player, mode, root, port, True, True)
-            finally:
-                if server.poll() is None:
-                    server.terminate()
-                server.communicate(timeout=6)
+        for host, endpoint in (("127.0.0.1", None), ("localhost", f"rtmp://localhost:{port}/live")):
+            with subprocess.Popen(command, stderr=subprocess.PIPE, text=True) as server:
+                try:
+                    wait_server(server, port)
+                    status = player_run(player, mode, root, port, True, True, host, endpoint)
+                    if status:
+                        return status
+                finally:
+                    if server.poll() is None:
+                        server.terminate()
+                    server.communicate(timeout=6)
+    return 0
 
 
 if __name__ == "__main__":

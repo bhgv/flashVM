@@ -3,14 +3,20 @@
 Для подготовленного MP3 добавлен проверяемый путь знаковой позиции:
 [перемотка по авторскому кадру](MP3_FRAME_SEEK.ru.md). Непрерывный PCM сохраняется,
 нативная/desktop навигация использует транзакцию очистки. Полное эталонное
-чтение вперёд/A/V и отрицательная начальная задержка остаются открытыми.
+чтение вперёд и синхронизация A/V остаются открытыми. С v0.1956 подготовка
+корневых и дочерних потоков однократно применяет знаковую задержку из заголовка.
+Положительное значение пропускает декодированные сэмплы. Отрицательное
+добавляет соответствующую длительность тишины перед первым пакетом в пределах
+бюджета подготовки. Перемотка использует префикс исходных сэмплов и смещение
+выбранного блока в координатах нормализованного PCM. Проверка с FFmpeg сверяет
+тишину, следующие за ней сэмплы и точную длину вывода.
 
 
 [English](MP3_AUDIO.md) · [План функциональности](ROADMAP.md)
 
 Основа кодека v0.819: реализованы [free-format](FREE_FORMAT_MP3.ru.md) и
 [CRC защищённых областей](MP3_CRC.ru.md). Исторические ограничения ниже заменены
-этими контрактами. Короткие события без framing evidence, отрицательная latency,
+этими контрактами. Короткие события без framing evidence, отрицательная задержка в DefineSound,
 полная Huffman integrity и reference seek/A/V остаются вне поддержки. MPEG CRC
 покрывает заголовок/side information, а не main audio data.
 
@@ -94,7 +100,7 @@ MPEG samples, полные интервалы и native lifetime. Decoder/public
 
 ## v0.779 bounded continuous MP3 snapshots
 
-[fvm_swf_stream_sound_snapshot_open_pcm](../include/flashvm/swf_stream_sound.h#L110) и bounded-вариант теперь нормализуют root
+[fvm_swf_stream_sound_snapshot_open_pcm](../include/flashvm/swf_stream_sound.h#L111) и bounded-вариант теперь нормализуют root
 MP3 в immutable PCM_NATIVE/S16. Полные Layer-III packets идут в порядке блоков;
 один reservoir/filter state проходит через все блоки, включая пустые markers.
 Wire SampleCount обязан совпасть с полным decoded MPEG count блока. Фактические
@@ -210,6 +216,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_mixer_stop_id` | function | [include/flashvm/swf_sound_mixer.h:151](../include/flashvm/swf_sound_mixer.h#L151) |
 | `fvm_swf_sound_mixer_submit_prepared` | function | [include/flashvm/swf_sound_mixer.h:109](../include/flashvm/swf_sound_mixer.h#L109) |
 | `fvm_swf_sound_read_pcm` | function | [include/flashvm/swf_sound.h:189](../include/flashvm/swf_sound.h#L189) |
-| `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:110](../include/flashvm/swf_stream_sound.h#L110) |
+| `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:111](../include/flashvm/swf_stream_sound.h#L111) |
 | `FVM_SWFMP3Decoder` | struct | [src/swf/sound_mp3.hpp:45](../src/swf/sound_mp3.hpp#L45) |
 <!-- source-links:end -->

@@ -250,6 +250,29 @@ void camera_case(FVM_Context *context, FVM_Object *video, FVM_Object *peer)
         video_property(context, video_property(context, klass.object, "names").object, "length").number == 1,
         "registered camera name and index");
     const FVM_Value label = video_property(context, camera.object, "name");
+    FVM_AVM1CameraMode mode = {};
+    mode.struct_size = sizeof(mode);
+    expect(fvm_avm1_camera_take_mode(context, &mode) == FVM_NOT_FOUND &&
+        fvm_object_call(context, camera.object, "setMode", 0, 0, &result) == FVM_OK &&
+        fvm_avm1_camera_take_mode(context, &mode) == FVM_OK && mode.width == 160 &&
+        mode.height == 120 && mode.fps == 15 && mode.favor_area, "take a default mode request once");
+    FVM_Value options[4];
+    fvm_value_number(options, 320);
+    fvm_value_number(options + 1, 200);
+    fvm_value_number(options + 2, 29.97);
+    fvm_value_boolean(options + 3, 0);
+    expect(fvm_object_call(context, camera.object, "setMode", 4, options, &result) == FVM_OK,
+        "request a new capture mode");
+    fvm_value_number(options, 640);
+    expect(fvm_object_call(context, camera.object, "setMode", 4, options, &result) == FVM_OK &&
+        fvm_avm1_camera_take_mode(context, &mode) == FVM_OK && mode.width == 640 &&
+        mode.height == 200 && mode.fps == 29.97 && !mode.favor_area &&
+        video_property(context, camera.object, "fps").number == 29.97 &&
+        fvm_avm1_camera_take_mode(context, &mode) == FVM_NOT_FOUND,
+        "coalesce mode changes and keep fractional cadence");
+    fvm_value_number(options, -1);
+    expect(fvm_object_call(context, camera.object, "setMode", 4, options, &result) == FVM_OK &&
+        fvm_avm1_camera_take_mode(context, &mode) == FVM_NOT_FOUND, "ignore invalid capture geometry");
     expect(label.type == FVM_VALUE_STRING && std::strcmp(label.string, "Capture fixture") == 0, "copy the host label");
     FVM_Value invalid_index;
     fvm_value_number(&invalid_index, 1);
@@ -302,6 +325,8 @@ void camera_case(FVM_Context *context, FVM_Object *video, FVM_Object *peer)
         fvm_avm1_set_camera_source(context, 0) == FVM_OK && notices == 4 &&
         fvm_object_call(context, klass.object, "get", 0, 0, &result) == FVM_OK && result.type == FVM_VALUE_NULL,
         "resume and revoke camera access");
+    expect(fvm_object_call(context, camera.object, "setMode", 0, 0, &result) == FVM_OK &&
+        fvm_avm1_camera_take_mode(context, &mode) == FVM_NOT_FOUND, "revoked camera cannot configure capture");
     expect(fvm_movieclip_video_state(video, data, symbol) &&
         data->properties.find("swf_video_surface") == data->properties.end() &&
         data->properties.find("$netStream") == data->properties.end() &&

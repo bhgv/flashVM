@@ -13,6 +13,18 @@ extern "C"
 #define FVM_AVM1_CAMERA_NAME_MAX_BYTES 1024U /* Maximum UTF-8 bytes in the host's display name. */
 
 
+/* EN: Requested camera geometry and frame rate, expressed in device units.
+ * RU: Запрошенные размеры и частота кадров в единицах устройства. */
+typedef struct FVM_AVM1CameraMode
+{
+    size_t struct_size;  /* Set to sizeof(FVM_AVM1CameraMode) before reading. */
+    unsigned int width;  /* Requested width in pixels. */
+    unsigned int height; /* Requested height in pixels. */
+    double fps;          /* Requested frames per second. */
+    int favor_area;      /* Prefer geometry over frame rate when choosing between native modes. */
+} FVM_AVM1CameraMode;
+
+
 /* [GC:] EN: Register an explicitly authorized camera after standard installation on the context
  * owner. Copy a nonempty UTF-8 display name, or pass null to revoke the source and clear attached
  * surfaces. The host owns the device lifecycle. Revocation can call the prior Camera.onStatus.
@@ -29,6 +41,15 @@ FVM_API FVM_Result fvm_avm1_set_camera_source(FVM_Context *, const char *name);
  * Null отключает вывод текущего источника и очищает кадры, сохраняя регистрацию.
  * При изменении muted может быть вызван обработчик Camera.onStatus. */
 FVM_API FVM_Result fvm_avm1_camera_frame(FVM_Context *, const FVM_MediaFrame *);
+
+
+/* [GC:] EN: Take the latest Camera.setMode request of the current source
+ * between owner-thread callbacks. Clear it on success; leave out unchanged
+ * on failure. No capture, allocation or script calls. NOT_FOUND means no request.
+ * RU: Забрать последний запрос Camera.setMode текущего источника между
+ * вызовами сценария в потоке владельца. При успехе снять запрос. При ошибке
+ * out не меняется. Без захвата, выделения памяти и вызова сценария. */
+FVM_API FVM_Result fvm_avm1_camera_take_mode(FVM_Context *, FVM_AVM1CameraMode *out);
 #ifdef __cplusplus
 }
 #endif

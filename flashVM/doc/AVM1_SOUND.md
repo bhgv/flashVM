@@ -37,7 +37,9 @@ Pass a MovieClip to `new Sound(track)` to control voices on that clip.
 Sound objects targeting the same clip share volume and stereo routing.
 The controls affect that clip's authored StartSound events and child timeline
 PCM, as well as linked and external voices started by a Sound targeting the same
-clip. A change affects subsequent PCM from an active voice. Root stream playback
+clip. The speaker matrix of an enclosing MovieClip acts on those voices after
+the child's matrix. A change affects subsequent PCM from active voices in its
+subtree. Root stream playback
 uses its own controls, and the device keeps its accepted samples.
 [Authored sound delivery](MOVIECLIP_SOUND.md)
 

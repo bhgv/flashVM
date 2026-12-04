@@ -14,6 +14,7 @@ typedef struct FVM_DesktopBackgroundSession
     int closed;                            /* Owner-thread close request, independent of worker status. */
     int asynchronous;                      /* Keep the timeline running for deferred network child/form jobs. */
     const FVM_DesktopLoadMonitor *monitor; /* Borrowed owner-only callbacks and deadline policy. */
+    const char *rtmp_endpoint;            /* Borrowed exact application grant until all workers join. */
     unsigned long next_id;                 /* One-based request IDs, bounded by validated load budget. */
     unsigned int kind;                     /* Source or synchronous child/form purpose for background_fetch. */
 } FVM_DesktopBackgroundSession;

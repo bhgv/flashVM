@@ -1,5 +1,31 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1956
+
+The root and sprite MP3 decoders apply signed header latency once and share
+the normalized seek map. A negative value adds leading silent PCM. Sound
+controls on enclosing MovieClips combine their stereo routing with descendant
+event and stream voices, including voices already playing.
+[MP3](MP3_AUDIO.md) · [Child sound](MOVIECLIP_SOUND.md)
+
+Unwrapped HTML text keeps mixed sizes across hard line breaks. Linux can list
+eligible V4L2 devices and change the mode of an explicitly granted camera.
+An opt-in RTMP build can grant a single application to a local SWF by exact
+address. The direct receive path is also exercised with a named host.
+[Text](SWF_AUTHORED_TEXT.md) · [Camera](AVM1_CAMERA.md) · [RTMP](AVM1_NET_STREAM.md)
+
+Декодеры MP3 для корня и спрайтов однократно применяют знаковую задержку и
+используют общую карту перемотки. Отрицательное значение добавляет тишину
+перед первым сэмплом. Настройки Sound родительского MovieClip объединяются
+с матрицей дочернего клипа, в том числе у уже играющих звуков.
+[MP3](MP3_AUDIO.ru.md) · [Дочерний звук](MOVIECLIP_SOUND.ru.md)
+
+HTML сохраняет размеры шрифта в строках с явными разрывами. В Linux можно
+показать список подходящих устройств V4L2 и сменить режим разрешённой
+камеры. Сборка с RTMP позволяет указать точный адрес одного приложения
+для локального SWF. Приём проверяется и по имени узла.
+[Текст](SWF_AUTHORED_TEXT.ru.md) · [Камера](AVM1_CAMERA.ru.md) · [RTMP](AVM1_NET_STREAM.ru.md)
+
 ## v0.1955
 
 Child MP3 timeline jumps apply the signed sample position from the root stream

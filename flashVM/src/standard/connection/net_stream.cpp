@@ -121,7 +121,8 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
     const bool rtmp = connection->rtmp;
     if (rtmp)
     {
-        if (!fvm_net::rtmp_allowed(context) || !fvm_rtmp_segment(url.string, fvm_string_size(url)))
+        const FVM_Value &remote = connection->storage->properties.find("uri")->second;
+        if (!fvm_net::rtmp_allowed(context, remote) || !fvm_rtmp_segment(url.string, fvm_string_size(url)))
         {
             return fvm_net::status(context, self, "NetStream.Play.Failed", true);
         }
@@ -132,7 +133,6 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
                 return fvm_net::status(context, self, "NetStream.Play.Failed", true);
             }
         }
-        const FVM_Value &remote = connection->storage->properties.find("uri")->second;
         const size_t app = fvm_string_size(remote), name = fvm_string_size(url);
         std::memcpy(reference, remote.string, app);
         reference[app] = '/';

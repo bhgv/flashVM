@@ -7,8 +7,12 @@
 #endif
 #include "camera.h"
 #include <SDL.h>
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
+#include <math.h>
+#include <stdio.h>
 #include <time.h>
 #include <linux/videodev2.h>
 #include <stdlib.h>
@@ -26,6 +30,8 @@
 #define FVM_V4L2_CAPTURE_BUFFERS 4U                    /* Upper bound on mapped capture queue slots. */
 #define FVM_V4L2_CAPTURE_MAX_BYTES (16U * 1024U * 1024U) /* Bound each reported mapping and input row span. */
 #define FVM_V4L2_YUYV_BYTES_PER_PIXEL 2U                /* One packed YUYV pair occupies four bytes. */
+#define FVM_V4L2_MODE_LIMIT 256U                        /* Bound each driver format or mode enumeration. */
+#define FVM_V4L2_RATE_SCALE 1000U                       /* Frame-rate precision used for a V4L2 fraction. */
 
 typedef struct FVM_LinuxCameraBuffer
 {
@@ -44,6 +50,8 @@ struct FVM_LinuxCamera
     SDL_YUV_CONVERSION_MODE conversion;                   /* Matrix/range supplied to SDL for this frame. */
     FVM_MediaFrame frame;                                  /* Reusable RGBA output view and geometry. */
     unsigned char *pixels;                                /* Owned writable storage for frame.data. */
+    double fps;                                           /* Last negotiated rate, zero if the driver omitted it. */
+    FVM_AVM1CameraMode last_request;                        /* Avoid repeated restarts for the same script request. */
 };
 
 
@@ -78,10 +86,28 @@ static int camera_ioctl(int fd, unsigned long request, void *argument)
 }
 
 
+/* EN: Release mapped queue slots and the owned conversion buffer.
+ * RU: Снять отображения буферов очереди и освободить буфер преобразования. */
+static void release_buffers(FVM_LinuxCamera *camera)
+{
+    unsigned int i;
+    for (i = 0; i < camera->queued; ++i)
+    {
+        if (camera->buffers[i].bytes != MAP_FAILED)
+        {
+            munmap(camera->buffers[i].bytes, camera->buffers[i].size);
+        }
+    }
+    free(camera->pixels);
+    camera->queued = 0;
+    camera->pixels = 0;
+    camera->frame.data = 0;
+}
+
+
 /* EN/RU: See camera.h. / См. camera.h. */
 void fvm_linux_camera_close(FVM_LinuxCamera *camera)
 {
-    unsigned int i;
     enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
     if (!camera)
     {
@@ -91,29 +117,22 @@ void fvm_linux_camera_close(FVM_LinuxCamera *camera)
     {
         camera_ioctl(camera->fd, VIDIOC_STREAMOFF, &type);
     }
-    for (i = 0; i < camera->queued; ++i)
-    {
-        if (camera->buffers[i].bytes != MAP_FAILED)
-        {
-            munmap(camera->buffers[i].bytes, camera->buffers[i].size);
-        }
-    }
+    release_buffers(camera);
     close(camera->fd);
-    free(camera->pixels);
     free(camera);
 }
 
 
 /* Negotiate a bounded, single-plane YUYV image, then allocate its tightly packed RGBA copy. */
-static FVM_Result configure_format(FVM_LinuxCamera *camera)
+static FVM_Result configure_format(FVM_LinuxCamera *camera, unsigned int width, unsigned int height)
 {
     struct v4l2_format format;
     struct v4l2_pix_format *pixels = &format.fmt.pix;
     FVM_MediaFrame *frame = &camera->frame;
     memset(&format, 0, sizeof(format));
     format.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-    pixels->width = FVM_V4L2_CAPTURE_WIDTH;
-    pixels->height = FVM_V4L2_CAPTURE_HEIGHT;
+    pixels->width = width;
+    pixels->height = height;
     pixels->pixelformat = V4L2_PIX_FMT_YUYV;
     pixels->field = V4L2_FIELD_NONE;
     pixels->priv = V4L2_PIX_FMT_PRIV_MAGIC;
@@ -193,15 +212,17 @@ static FVM_Result start_stream(FVM_LinuxCamera *camera)
     return FVM_OK;
 }
 
+#include "camera_capture_mode.inc"
+#include "camera_devices.inc"
+
 
 /* EN/RU: See camera.h. / См. camera.h. */
 FVM_Result fvm_linux_camera_open(FVM_Context *context, const char *device, FVM_LinuxCamera **out)
 {
-    struct v4l2_capability cap;
-    struct stat status;
-    unsigned int features;
     FVM_LinuxCamera *camera;
     FVM_Result result;
+    const FVM_AVM1CameraMode initial = {sizeof(FVM_AVM1CameraMode),
+        FVM_V4L2_CAPTURE_WIDTH, FVM_V4L2_CAPTURE_HEIGHT, 0, 1};
     *out = 0;
     if (!fvm_linux_camera_path(device))
     {
@@ -218,20 +239,7 @@ FVM_Result fvm_linux_camera_open(FVM_Context *context, const char *device, FVM_L
         free(camera);
         return FVM_NOT_FOUND;
     }
-    memset(&cap, 0, sizeof(cap));
-    if (fstat(camera->fd, &status) < 0 || !S_ISCHR(status.st_mode) ||
-        camera_ioctl(camera->fd, VIDIOC_QUERYCAP, &cap) < 0)
-    {
-        fvm_linux_camera_close(camera);
-        return FVM_UNSUPPORTED;
-    }
-    features = (cap.capabilities & V4L2_CAP_DEVICE_CAPS) ? cap.device_caps : cap.capabilities;
-    result = (features & V4L2_CAP_VIDEO_CAPTURE) && (features & V4L2_CAP_STREAMING) ?
-        configure_format(camera) : FVM_UNSUPPORTED;
-    if (result == FVM_OK)
-    {
-        result = start_stream(camera);
-    }
+    result = capture_device(camera->fd) ? activate_mode(camera, &initial) : FVM_UNSUPPORTED;
     if (result == FVM_OK)
     {
         result = fvm_avm1_set_camera_source(context, device);
@@ -254,10 +262,26 @@ FVM_Result fvm_linux_camera_poll(FVM_LinuxCamera *camera, FVM_Context *context)
     struct v4l2_buffer slot;
     FVM_LinuxCameraBuffer *buffer;
     SDL_YUV_CONVERSION_MODE previous;
+    FVM_Result requested;
+    FVM_AVM1CameraMode mode;
     int converted = 0; /* Positive after a valid conversion, negative on conversion failure. */
     if (!camera)
     {
         return FVM_OK;
+    }
+    mode.struct_size = sizeof(mode);
+    requested = fvm_avm1_camera_take_mode(context, &mode);
+    if (requested == FVM_OK)
+    {
+        requested = change_mode(camera, &mode);
+    }
+    else if (requested == FVM_NOT_FOUND)
+    {
+        requested = FVM_OK;
+    }
+    if (requested != FVM_OK)
+    {
+        return requested;
     }
     memset(&slot, 0, sizeof(slot));
     slot.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;

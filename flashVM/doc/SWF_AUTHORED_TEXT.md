@@ -58,12 +58,13 @@ Use `<font size="24">` for an absolute size and `<font size="+3">` or
 `<font size="-2">` to adjust the inherited size. Flash reads the decimal
 integer prefix and clamps the result to 1–127 pixels. A sign at the start of the attribute value selects a relative size. In SWF 8 the
 outer size follows `setNewTextFormat`; the SWF 7 profile uses the current size.
-One unwrapped left-to-right line can use several sizes of the selected font,
-with size boundaries between graphemes. The renderer places the runs on a
-common baseline. Text metrics, `autoSize`, and exported glyph paths use the
-joined layout. Flash Player 7.0.19 and 8.0.22 reported the same nested size
+Unwrapped left-to-right lines can use several sizes of the selected font,
+with size boundaries between graphemes. Each line places its runs on a
+common baseline. A multiline field retains explicit breaks and empty lines.
+Text metrics, `autoSize`, and exported glyph paths use the joined layout.
+Flash Player 7.0.19 and 8.0.22 reported the same nested size
 sequence, mixed size result, and insertion behavior in the test movie.
-Mixed-size wrapping, hard line breaks, paragraph indents, bidirectional
+Mixed-size wrapping, paragraph indents, bidirectional
 layout, and password display remain open.
 [Size composition](../src/standard/text_sized_html.inc) ·
 [Size regression](../tests/textfield_sized_html.inc)

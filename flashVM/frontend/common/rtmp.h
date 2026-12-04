@@ -14,9 +14,11 @@
 int fvm_desktop_rtmp_supported(void);
 
 /* EN: Read an admitted absolute RTMP play URL into the counted FLV sink.
- * base and userdata are unused. Control and write are borrowed through return.
- * RU: Прочитать допустимый абсолютный RTMP-адрес в приёмник FLV. base и userdata
- * не используются. Control и write заимствованы до возврата. */
+ * base is unused. userdata is the borrowed validated grant, or null for loopback.
+ * Control and write are borrowed through return.
+ * RU: Прочитать допустимый абсолютный RTMP-адрес в приёмник FLV. base
+ * не используется. userdata содержит разрешённый адрес либо null для loopback.
+ * Control и write заимствованы до возврата. */
 FVM_Result fvm_desktop_rtmp_transfer(const char *reference, const char *base, FVM_DesktopWrite write,
     void *sink, char *resolved, size_t capacity, const FVM_NetControl *control, void *userdata);
 

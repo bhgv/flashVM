@@ -67,7 +67,7 @@ HTTP-ответ ещё загружается. Шкала ждёт, пока б�
 
 Приложение настраивает приёмник через [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78),
 закрепляет получателя запроса и передаёт сырое тело FLV через
-[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L114) с фазой [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) и исходным
+[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L123) с фазой [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) и исходным
 serial на том же потоке. Тело заимствовано на время вызова. VM владеет
 своей копией. Если указан флаг [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20), приложение
 может передавать очередные непустые части через [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17).
@@ -162,18 +162,27 @@ if (connection.connect("rtmp://127.0.0.1:19350/live")) {
 Каждое соединение ведёт одну передачу одновременно и принимает новый
 `play()` по окончании предыдущей.
 
-Укажите числовой адрес `127.0.0.1`, порт TCP от 1024 до 65535 и по одному
-имени приложения и потока. Имя содержит до 127 байтов из букв ASCII,
+По умолчанию разрешён числовой адрес `127.0.0.1`. Для доступа к другому
+приложению укажите его точный адрес при запуске локального фильма.
+
+```sh
+flashvm_player --async-loads --loads 2 --rtmp-endpoint rtmp://media.example:1935/live movie.swf
+```
+
+Передайте тот же адрес в `connect()` внутри SWF. Параметр принимает имя DNS
+либо IPv4 и заменяет допуск loopback для этого запуска. Сохраняются условия
+для источника, флага UseNetwork и исходного корня с диска. Укажите порт TCP
+от 1024 до 65535 и по одному имени приложения и потока. Имя содержит до
+127 байтов из букв ASCII,
 цифр, точки, подчёркивания и дефиса. Рабочий поток не использует прокси или
 переадресацию. Предел входного FLV составляет 16 МиБ. Бюджеты CURL на
 подключение и всю передачу составляют 10 и 30 секунд. Отмена
 кооперативная. Транспорт может завершить текущую операцию до выхода из
 рабочего потока. Как и для FLV по HTTP, поток RTMP должен использовать
-доступный в плеере кодек. Поддерживается прямой приём, без постоянного
-канала команд, подписок, серверных сообщений, публикации или адресов
-вне loopback.
+доступный в плеере кодек. Постоянные командные соединения, подписки,
+серверные сообщения, публикация, RTMPS и адреса IPv6 остаются открытыми.
 
-[Включение в хосте](FVM_AVM1_ENABLE_LOCAL_RTMP.ru.md) ·
+[Допуск loopback](FVM_AVM1_ENABLE_LOCAL_RTMP.ru.md) · [API точного адреса](FVM_AVM1_ENABLE_RTMP_ENDPOINT.ru.md) ·
 [Рабочий поток](../frontend/common/rtmp.c) · [Проверка с FFmpeg](../frontend/tests/rtmp_loopback.py)
 
 <!-- source-links:start -->
@@ -188,7 +197,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
 | `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:114](../include/flashvm/avm1_data.h#L114) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:123](../include/flashvm/avm1_data.h#L123) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
 | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
 <!-- source-links:end -->

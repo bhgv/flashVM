@@ -32,12 +32,11 @@ def adpcm_fixture():
     return packets, converted([first, second], 44100), 0
 
 
-def mp3_fixture(root, align=None):
+def mp3_fixture(root, align=None, latency=529):
     """EN: Use independent packets and PCM, a one-time trim and a counted empty block.
     RU: Использовать независимые пакеты и PCM, однократное смещение и явный пустой блок.
     """
     rate, channels, packets, samples = reference(root, fixture_data()[0])
-    latency = 529
     result = []
     offsets = {"back": -latency - 37, "within": 37, "forward": packets[1][1] + 23, "empty": -latency - 37}
     for i, (data, count) in enumerate(packets):
@@ -47,7 +46,10 @@ def mp3_fixture(root, align=None):
             result.append(tag(19, bytes(4)))
     result[0] = tag(18, b"\x0e\x2e\x01\x00" + struct.pack("<h", latency)) + result[0]
     skipped = (packets[0][1] + (0 if align == "empty" else offsets[align])) if align else 0
-    pcm = [pair if channels == 2 else pair * 2 for pair in samples[latency + skipped:]]
+    pcm = [pair if channels == 2 else pair * 2 for pair in samples[max(latency, 0):]]
+    if latency < 0:
+        pcm = [(0, 0)] * -latency + pcm
+    pcm = pcm[skipped:]
     return result, converted([pcm], rate), 3
 
 
@@ -128,6 +130,13 @@ def main(player, codec):
             if codec == "adpcm":
                 run(player, root, frames, expected, tolerance, mode, loaded=True, mix_root=True)
         if codec == "mp3":
+            frames, expected, tolerance = mp3_fixture(root, latency=-529)
+            for mode in ("--interpreter", "--jit"):
+                for loaded in (False, True):
+                    run(player, root, frames, expected, tolerance, mode, loaded)
+            frames, expected, tolerance = mp3_fixture(root, "empty", -1529)
+            for mode in ("--interpreter", "--jit"):
+                run(player, root, frames, expected, tolerance, mode, loaded=False, seek=2)
             for name in ("back", "within", "forward", "empty"):
                 frames, expected, tolerance = mp3_fixture(root, name)
                 for mode in ("--interpreter", "--jit"):

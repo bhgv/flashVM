@@ -782,7 +782,7 @@ static FVM_Result build_layout(FVM_Context *c,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (cp == 10 || cp == 13 || cp == 11 || cp == 12 || cp == 0x85 || cp == 0x2028 || cp == 0x2029)
+        if (fvm_text_layout_separator(cp))
         {
             return FVM_UNSUPPORTED;
         }
@@ -866,7 +866,7 @@ static FVM_Result build_field_layout(FVM_Context *context, const Style &style, c
     }
     if (!password && html && !width && style.indent == 0)
     {
-        const FVM_Result result = build_sized_line(context, style, text, size, html, out);
+        const FVM_Result result = build_sized_layout(context, style, text, size, multiline, html, out);
         if (result != FVM_OK || *out)
         {
             return result;

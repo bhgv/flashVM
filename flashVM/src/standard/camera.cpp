@@ -180,8 +180,10 @@ FVM_Result index(FVM_Context *context, FVM_Object *self, unsigned int, const FVM
 }
 
 
+#include "camera_mode.inc"
+
 const FVM_NativeFunction callbacks[] = { /* Stable append-only Camera class entries. */
-    get, names, extent<true>, extent<false>, muted, name, index};
+    get, names, extent<true>, extent<false>, muted, name, index, set_mode, requested_fps};
 
 
 #include "camera_targets.inc"
@@ -225,7 +227,7 @@ namespace fvm_camera
 
 
 /* [GC:] EN/RU: See camera.hpp. / См. camera.hpp. */
-State::State(FVM_Object *attached) : targets(attached), width(0), height(0),
+State::State(FVM_Object *attached) : targets(attached), width(0), height(0), mode_pending(false), mode(),
     attachment_key(fvm_net::video_source_key), scene_key("scene_symbol"), video_key("video_packets"),
     paths_key("paths"), surface_key("swf_video_surface"), parent_key("parent"), detached_key("detached")
 {
@@ -283,6 +285,10 @@ FVM_Result stage(FVM_Context *context, Properties &globals)
         instance->accessors[fields[i]].getter = callbacks[2 + i];
         instance->attributes[fields[i]] = flags;
     }
+    instance->methods["setMode"].callback = set_mode;
+    instance->attributes["setMode"] = FVM_PROPERTY_BUILTIN_FLAGS;
+    instance->accessors["fps"].getter = requested_fps;
+    instance->attributes["fps"] = flags;
     instance->properties["constructor"] = object(klass);
     instance->attributes["constructor"] = FVM_PROPERTY_BUILTIN_FLAGS;
     movieclip->properties[prototype_key] = object(instance);
@@ -403,4 +409,22 @@ extern "C" FVM_Result fvm_avm1_camera_frame(FVM_Context *context, const FVM_Medi
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* [GC:] EN/RU: See flashvm/avm1_camera.h. / См. flashvm/avm1_camera.h. */
+extern "C" FVM_Result fvm_avm1_camera_take_mode(FVM_Context *context, FVM_AVM1CameraMode *out)
+{
+    if (!available(context) || !out || out->struct_size != sizeof(*out))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    State *camera = state(context, context->avm1_camera);
+    if (!camera || !camera->mode_pending)
+    {
+        return FVM_NOT_FOUND;
+    }
+    *out = camera->mode;
+    camera->mode_pending = false;
+    return FVM_OK;
 }

@@ -16,7 +16,7 @@ from movie_loader_class import fail, invoke, store
 from smoke import rect, tag
 
 
-def movie(device=None):
+def movie(device=None, resize=None):
     """EN: Assert an empty camera list or the capture's metadata and rendered pixels.
     RU: Проверить пустой список камер либо метаданные и отрисованный кадр.
     """
@@ -39,6 +39,16 @@ def movie(device=None):
         ready = get("_root.input.width") + push(0) + b"\x67"
         ready += get("_root.input.height") + push(0) + b"\x67\x10"
         ready += get("_root.input.muted") + b"\x12\x10"
+        if resize:
+            width, height = resize
+            setup += store("_root.modeRequested", push(0))
+            request = invoke("_root.input", "setMode", push(width), push(height), push(15), push(1)) + b"\x17"
+            request += store("_root.modeRequested", push(1))
+            initial = ready + get("_root.modeRequested") + b"\x12\x10"
+            tick += when(initial, request)
+            ready += get("_root.input.width") + push(width) + b"\x66\x10"
+            ready += get("_root.input.height") + push(height) + b"\x66\x10"
+            ready += get("_root.modeRequested") + b"\x10"
         check = invoke("_root.bitmap", "draw", get("_root.display")) + b"\x17"
         sample = invoke("_root.bitmap", "getPixel32", push(4), push(4))
         check += when(sample + push(0) + b"\x66", fail("V4L2 pixels did not reach Video"))
@@ -70,6 +80,12 @@ def main():
         path.write_bytes(movie(device))
         subprocess.run([player, mode, "--mute", "--camera", device, "--frames", "120", str(path)],
                        env=env, timeout=12, check=True)
+        resize = os.environ.get("FLASHVM_TEST_V4L2_RESIZE")
+        if resize:
+            width, height = (int(value) for value in resize.split("x"))
+            path.write_bytes(movie(device, (width, height)))
+            subprocess.run([player, mode, "--mute", "--camera", device, "--frames", "120", str(path)],
+                           env=env, timeout=12, check=True)
     return 0
 
 

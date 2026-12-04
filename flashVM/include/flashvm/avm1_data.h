@@ -87,6 +87,15 @@ FVM_API FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *, FVM_AVM1DataReque
 FVM_API FVM_Result fvm_avm1_enable_local_rtmp(FVM_Context *context, FVM_Object *root);
 
 
+/* [GC:] EN: Bind one exact RTMP application endpoint instead of the default
+ * numeric loopback grant. Copy endpoint on the owner thread. Root and
+ * transport restrictions match fvm_avm1_enable_local_rtmp.
+ * RU: Разрешить один адрес приложения RTMP вместо числового loopback.
+ * Скопировать endpoint в потоке владельца. Остальные условия соответствуют
+ * fvm_avm1_enable_local_rtmp. */
+FVM_API FVM_Result fvm_avm1_enable_rtmp_endpoint(FVM_Context *context, FVM_Object *root, const char *endpoint);
+
+
 /* [GC:] EN: Encode one MovieClip's enumerable timeline fields for legacy GetURL2.
  * POST returns a context-owned form body. GET appends fields to the counted URL.
  * Use a FVM_AVM1_URL_METHOD_GET or FVM_AVM1_URL_METHOD_POST selector on the context owner.

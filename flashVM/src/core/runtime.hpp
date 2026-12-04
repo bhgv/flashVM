@@ -105,6 +105,7 @@ struct FVM_AVM1DataHost
     void *userdata;                  /* Borrowed native host state. */
     unsigned long serial;            /* Last issued nonzero serial. */
     FVM_Object *local_rtmp_root;       /* [GC:] Explicitly pinned root admitted to local RTMP. */
+    fvm_detail::string rtmp_endpoint; /* Exact application grant, empty for numeric loopback. */
 
 
     /* EN: Start without a host or pending serial. / RU: Начать без транспорта и номера запроса. */

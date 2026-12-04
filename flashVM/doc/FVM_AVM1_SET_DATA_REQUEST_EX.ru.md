@@ -57,12 +57,12 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_DATA_HTTP_STATUS` | macro / define | [include/flashvm/avm1_data.h:16](../include/flashvm/avm1_data.h#L16) |
 | `FVM_AVM1_DATA_POST` | macro / define | [include/flashvm/avm1_data.h:19](../include/flashvm/avm1_data.h#L19) |
 | `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:114](../include/flashvm/avm1_data.h#L114) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:123](../include/flashvm/avm1_data.h#L123) |
 | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
 | `FVM_AVM1DataHeader` | struct | [include/flashvm/avm1_data.h:30](../include/flashvm/avm1_data.h#L30) |
 | `FVM_AVM1DataRequestEx` | callback typedef | [include/flashvm/avm1_data.h:63](../include/flashvm/avm1_data.h#L63) |
 | `FVM_AVM1DataRequestInfo` | struct | [include/flashvm/avm1_data.h:39](../include/flashvm/avm1_data.h#L39) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:344](../src/core/runtime.hpp#L344) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:345](../src/core/runtime.hpp#L345) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

@@ -201,7 +201,7 @@ Windowless logical-stage adapter / Адаптер без окна: [EN](OFFSCREE
 Queued resource owner control / Очередь управления ресурсами: [EN](RESOURCE_DISPATCH.md) / [RU](RESOURCE_DISPATCH.ru.md).
 
 
-Desktop stream preparation now uses [`fvm_swf_stream_sound_snapshot_open_pcm_inferred`](../include/flashvm/swf_stream_sound.h#L167): canonical whole ADPCM packets remain accepted; partial packets require a unique byte/padding endpoint. Ambiguous counts stay UNSUPPORTED before audio acquisition. Aggregate retained/peak budgets still apply. / Подготовка коротких ADPCM блоков разрешена только при единственной длине; неоднозначные блоки не угадываются. [EN](INFERRED_ADPCM.md) / [RU](INFERRED_ADPCM.ru.md).
+Desktop stream preparation now uses [`fvm_swf_stream_sound_snapshot_open_pcm_inferred`](../include/flashvm/swf_stream_sound.h#L168): canonical whole ADPCM packets remain accepted; partial packets require a unique byte/padding endpoint. Ambiguous counts stay UNSUPPORTED before audio acquisition. Aggregate retained/peak budgets still apply. / Подготовка коротких ADPCM блоков разрешена только при единственной длине; неоднозначные блоки не угадываются. [EN](INFERRED_ADPCM.md) / [RU](INFERRED_ADPCM.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -227,7 +227,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 | `fvm_swf_stage_bounds` | function | [include/flashvm/swf.h:45](../include/flashvm/swf.h#L45) |
-| `fvm_swf_stream_sound_snapshot_open_pcm_inferred` | function | [include/flashvm/swf_stream_sound.h:167](../include/flashvm/swf_stream_sound.h#L167) |
+| `fvm_swf_stream_sound_snapshot_open_pcm_inferred` | function | [include/flashvm/swf_stream_sound.h:168](../include/flashvm/swf_stream_sound.h#L168) |
 | `FVM_SWF_TWIPS_PER_PIXEL` | macro / define | [include/flashvm/swf.h:30](../include/flashvm/swf.h#L30) |
 | `FVM_SWFStageBounds` | struct | [include/flashvm/swf.h:34](../include/flashvm/swf.h#L34) |
 <!-- source-links:end -->

@@ -136,7 +136,7 @@ Call `close()` to unregister the receiver.
 AMF0 arguments are copied at send time, with a 40 KiB limit. Ordinary objects,
 arrays, Date and XML values can be transferred, including repeated object
 references and cycles. Each receiver owns its deserialized objects. Contexts
-that share one [`FVM_Runtime`](../src/core/runtime.hpp#L260) can exchange messages.
+that share one [`FVM_Runtime`](../src/core/runtime.hpp#L261) can exchange messages.
 
 ## LocalConnection between Linux processes
 
@@ -191,7 +191,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `FVM_Runtime` | struct | [src/core/runtime.hpp:260](../src/core/runtime.hpp#L260) |
+| `FVM_Runtime` | struct | [src/core/runtime.hpp:261](../src/core/runtime.hpp#L261) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 | `OS_PORTS` | DEFS switch | [cmake/BuildDefinitions.cmake:11](../cmake/BuildDefinitions.cmake#L11) |
 <!-- source-links:end -->

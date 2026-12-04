@@ -151,8 +151,7 @@ FVM_Result connect(FVM_Context *context, FVM_Object *self, unsigned count, const
             return result;
         }
         remote = generation < ULONG_MAX - 1 && (scheme(endpoint, "https://") || scheme(endpoint, "http://"));
-        rtmp = generation < ULONG_MAX - 1 && fvm_rtmp_uri(endpoint.string, fvm_string_size(endpoint), 0) &&
-            rtmp_allowed(context);
+        rtmp = generation < ULONG_MAX - 1 && rtmp_allowed(context, endpoint);
         if (!remote && !rtmp)
         {
             fvm_value_undefined(&endpoint);
@@ -269,10 +268,16 @@ bool connected(FVM_Context *context, FVM_Object *object)
 
 
 /* [GC:] EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
-bool rtmp_allowed(FVM_Context *context)
+bool rtmp_allowed(FVM_Context *context, const FVM_Value &endpoint)
 {
     FVM_Object *root = context->avm1_data.local_rtmp_root;
     if (!root || context->avm1_base_clip != root)
+    {
+        return false;
+    }
+    const fvm_detail::string &grant = context->avm1_data.rtmp_endpoint;
+    if (endpoint.type != FVM_VALUE_STRING ||
+        !fvm_rtmp_target(endpoint.string, fvm_string_size(endpoint), 0, grant.empty() ? 0 : grant.c_str()))
     {
         return false;
     }

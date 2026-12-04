@@ -77,8 +77,8 @@ pin защищают частичное построение и позднее �
 
 ## Callback и значения
 
-[`FVM_Config`](../../../include/flashvm/flashvm.h#L55) хранится у хоста; [`FVM_Runtime`](../../../src/core/runtime.hpp#L260) и [`FVM_Context`](../../../src/core/runtime.hpp#L344) — приобретённые
-владельцы. [`FVM_Object`](../../../src/core/runtime.hpp#L209) заимствован и защищается pin/достижимостью. [`FVM_Value`](../../../include/flashvm/value.h#L26)
+[`FVM_Config`](../../../include/flashvm/flashvm.h#L55) хранится у хоста; [`FVM_Runtime`](../../../src/core/runtime.hpp#L261) и [`FVM_Context`](../../../src/core/runtime.hpp#L345) — приобретённые
+владельцы. [`FVM_Object`](../../../src/core/runtime.hpp#L210) заимствован и защищается pin/достижимостью. [`FVM_Value`](../../../include/flashvm/value.h#L26)
 содержит тег: [`FVM_VALUE_OBJECT`](../../../include/flashvm/value.h#L21) выбирает object, [`FVM_VALUE_NUMBER`](../../../include/flashvm/value.h#L19) — number.
 [`FVM_Result`](../../../include/flashvm/flashvm.h#L42) передаёт статус без скрытой замены ошибки.
 
@@ -118,7 +118,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../../../include/flashvm/transfer.h#L24) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../../../include/flashvm/flashvm.h#L55) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:344](../../../src/core/runtime.hpp#L344) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:345](../../../src/core/runtime.hpp#L345) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../../../include/flashvm/flashvm.h#L45) |
@@ -126,12 +126,12 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../../../include/flashvm/flashvm.h#L49) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:209](../../../src/core/runtime.hpp#L209) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:210](../../../src/core/runtime.hpp#L210) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_object_create` | function | [include/flashvm/value.h:84](../../../include/flashvm/value.h#L84) |
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../../../include/flashvm/flashvm.h#L42) |
-| `FVM_Runtime` | struct | [src/core/runtime.hpp:260](../../../src/core/runtime.hpp#L260) |
+| `FVM_Runtime` | struct | [src/core/runtime.hpp:261](../../../src/core/runtime.hpp#L261) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_serialization_register_callback` | function | [include/flashvm/serialization.h:38](../../../include/flashvm/serialization.h#L38) |

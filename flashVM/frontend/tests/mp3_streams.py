@@ -76,7 +76,7 @@ def movie(rate, channels, packets, samples, latency, compressed):
     tags = tag(18, b"\x0e\x2e\x01\0" + struct.pack("<h", latency))
     blocks = []
     offset = 0
-    skip = latency
+    skip = max(latency, 0)
     frame = 0
     for index, (encoded, count) in enumerate(packets):
         frame += 1
@@ -85,7 +85,10 @@ def movie(rate, channels, packets, samples, latency, compressed):
         remove = min(skip, count)
         skip -= remove
         values = samples[offset + remove : offset + count]
-        blocks.append([v if channels == 2 else v * 2 for v in values])
+        block = [v if channels == 2 else v * 2 for v in values]
+        if not index and latency < 0:
+            block = [(0, 0)] * -latency + block
+        blocks.append(block)
         offset += count
         if not index:
             frame += 1
@@ -146,7 +149,7 @@ def run(executable, root, wire, expected, mode, frames=None):
 
 
 def main():
-    """Check six MPEG geometries in both VM modes, FWS/CWS, one latency trim and future gates."""
+    """Check six MPEG geometries in both VM modes, FWS/CWS, signed latency and future gates."""
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         print("SKIP optional FFmpeg/ffprobe independent oracle")
         return 77
@@ -154,7 +157,7 @@ def main():
         root = Path(directory)
         for index, encoded in enumerate(fixture_data()):
             rate, channels, packets, samples = reference(root, encoded)
-            for latency in (0, 529):
+            for latency in (0, 529, -529):
                 for compressed in (False, True):
                     wire, expected, first = movie(
                         rate, channels, packets, samples, latency, compressed

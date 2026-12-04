@@ -4,7 +4,7 @@
 
 `fvm_swf_stream_sound_snapshot_open_pcm_bounded(context, stream, budget_bytes, out)`
 добавляет задаваемый вызывающим предел **пиковой владеемой памяти**. Поддерживаются
-те же PCM и целые ADPCM-пакеты, что у [`fvm_swf_stream_sound_snapshot_open_pcm`](../include/flashvm/swf_stream_sound.h#L110);
+те же PCM и целые ADPCM-пакеты, что у [`fvm_swf_stream_sound_snapshot_open_pcm`](../include/flashvm/swf_stream_sound.h#L111);
 новых кодеков здесь нет. Владелец контекста подготавливает снимок до публикации
 неизменяемых данных worker. Указатель результата сначала обнуляется. Ошибки
 контекста/индекса и null output сохраняют прежние статусы; корректный нулевой
@@ -22,7 +22,7 @@ OUT_OF_MEMORY с освобождением временных данных. У�
 нового явно задаваемого вызывающим предела.
 
 `fvm_swf_stream_sound_snapshot_storage_info(snapshot, out)` копирует
-[`FVM_SWFStreamSoundStorageInfo`](../include/flashvm/swf_stream_sound.h#L115):
+[`FVM_SWFStreamSoundStorageInfo`](../include/flashvm/swf_stream_sound.h#L116):
 
 | Поле | Смысл |
 | --- | --- |
@@ -130,8 +130,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_swf_stream_sound_snapshot_open_bounded` | function | [include/flashvm/swf_stream_sound.h:92](../include/flashvm/swf_stream_sound.h#L92) |
-| `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:110](../include/flashvm/swf_stream_sound.h#L110) |
-| `fvm_swf_stream_sound_snapshot_open_pcm_bounded` | function | [include/flashvm/swf_stream_sound.h:128](../include/flashvm/swf_stream_sound.h#L128) |
-| `fvm_swf_stream_sound_snapshot_storage_info` | function | [include/flashvm/swf_stream_sound.h:153](../include/flashvm/swf_stream_sound.h#L153) |
-| `FVM_SWFStreamSoundStorageInfo` | struct | [include/flashvm/swf_stream_sound.h:115](../include/flashvm/swf_stream_sound.h#L115) |
+| `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:111](../include/flashvm/swf_stream_sound.h#L111) |
+| `fvm_swf_stream_sound_snapshot_open_pcm_bounded` | function | [include/flashvm/swf_stream_sound.h:129](../include/flashvm/swf_stream_sound.h#L129) |
+| `fvm_swf_stream_sound_snapshot_storage_info` | function | [include/flashvm/swf_stream_sound.h:154](../include/flashvm/swf_stream_sound.h#L154) |
+| `FVM_SWFStreamSoundStorageInfo` | struct | [include/flashvm/swf_stream_sound.h:116](../include/flashvm/swf_stream_sound.h#L116) |
 <!-- source-links:end -->

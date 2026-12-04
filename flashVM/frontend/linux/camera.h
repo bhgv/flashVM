@@ -13,6 +13,11 @@ typedef struct FVM_LinuxCamera FVM_LinuxCamera; /* Owned descriptor, mappings an
 int fvm_linux_camera_path(const char *device);
 
 
+/* EN: Print supported numbered YUYV device paths after read-only capability queries.
+ * RU: Напечатать пути номерных устройств YUYV после чтения их возможностей. */
+FVM_Result fvm_linux_camera_list(void);
+
+
 /* Open the named device for nonblocking capture and register it in the borrowed owner context.
  * Set out to a new owned handle on success or null on error. Driver setup runs on the owner thread. */
 FVM_Result fvm_linux_camera_open(FVM_Context *context, const char *device, FVM_LinuxCamera **out);

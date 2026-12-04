@@ -85,6 +85,7 @@ FVM_Result fvm_linked_sound_start(FVM_Context *context, FVM_Object *self, FVM_Ob
     {
         return scoped;
     }
+    fvm_linked_sound::copy_routing(fvm_linked_sound::sound_state(self), request);
     if (context->script_sound_sequence == FVM_SCRIPT_SOUND_MAX_TICKET)
     {
         return FVM_OUT_OF_MEMORY;

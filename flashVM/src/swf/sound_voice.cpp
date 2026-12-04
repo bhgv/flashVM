@@ -258,7 +258,14 @@ extern "C" void fvm_script_sound_voice_set_profile(FVM_SWFSoundVoice *voice, con
         voice->info.sound_id = 0;
         voice->info.flags &= ~FVM_SWF_SOUND_EVENT_NO_MULTIPLE;
     }
-    fvm_script_sound_gains(request->volume, request->transform, voice->gains);
+    if (request->has_effective_gains)
+    {
+        std::memcpy(voice->gains, request->effective_gains, sizeof(voice->gains));
+    }
+    else
+    {
+        fvm_script_sound_gains(request->volume, request->transform, voice->gains);
+    }
 }
 
 

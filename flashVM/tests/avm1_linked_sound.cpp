@@ -191,6 +191,10 @@ static void check_clip_transform(FVM_Context *context, FVM_SWFSoundMixer *mixer)
     call(context, control, "stop");
     CHECK(fvm_swf_sound_mixer_read(mixer, 1, pcm, 2, &written) == FVM_OK &&
         written == 2 && pcm[0] == 0 && pcm[1] == 0);
+    fvm_value_number(&value, 100);
+    call(context, control, "setVolume", 1, &value);
+    fvm_value_number(&value, 0);
+    call(context, control, "setPan", 1, &value);
 }
 
 

@@ -1,4 +1,4 @@
-/* Native continuous MP3 preparation: persistent bit reservoir, one latency trim and exact block counts. */
+/* Native continuous MP3 preparation: persistent reservoir, signed latency and exact block counts. */
 #include <stdio.h>
 #include <stdlib.h>
 #include "swf_sound_fixture.hpp"
@@ -12,7 +12,7 @@ using namespace sound_fixture;
 
 /* Independent frame grouping puts each MPEG frame in its own movie block with empty markers. */
 static Bytes
-stream_movie(const mp3_fixture::Fixture &fixture, unsigned latency, bool mismatch = false, bool truncate = false)
+stream_movie(const mp3_fixture::Fixture &fixture, int latency, bool mismatch = false, bool truncate = false)
 {
     Bytes tags, head, empty;
     head.push_back(14);
@@ -85,8 +85,12 @@ int main()
     for (size_t f = 0; f < sizeof(mp3_fixture::fixtures) / sizeof(mp3_fixture::fixtures[0]); ++f)
     {
         const mp3_fixture::Fixture &fixture = mp3_fixture::fixtures[f];
-        for (unsigned latency = 0; latency <= 1105; latency += 1105)
+        const int latencies[] = {0, 1105, -529, -32768};
+        for (size_t variant = 0; variant < sizeof(latencies) / sizeof(latencies[0]); ++variant)
         {
+            const int latency = latencies[variant];
+            const size_t trim = latency > 0 ? (size_t)latency : 0;
+            const size_t delay = latency < 0 ? (size_t)(-(long)latency) : 0;
             Bytes swf = stream_movie(fixture, latency);
             if (!(fvm_load_memory(c, swf.begin(), swf.size()) == FVM_OK))
             {
@@ -103,7 +107,7 @@ int main()
             info.struct_size = sizeof(info);
             if (!(fvm_swf_stream_sound_snapshot_info(source, &info) == FVM_OK &&
                   info.format == FVM_SWF_SOUND_PCM_NATIVE && info.sample_rate == fixture.rate &&
-                  info.channels == fixture.channels && info.average_samples == 1 && info.latency_seek == (int)latency))
+                  info.channels == fixture.channels && info.average_samples == 1 && info.latency_seek == latency))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
@@ -150,14 +154,26 @@ int main()
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);
                 }
+                for (size_t i = 0; i < chunk.frames && total + i < delay; ++i)
+                {
+                    for (unsigned ch = 0; ch < fixture.channels; ++ch)
+                    {
+                        if (pcm[i * fixture.channels + ch])
+                        {
+                            fprintf(stderr, "Expected silence before the first MP3 sample at frame %lu\n",
+                                (unsigned long)(total + i));
+                            exit(EXIT_FAILURE);
+                        }
+                    }
+                }
                 for (size_t p = 0; p < sizeof(mp3_fixture::positions) / sizeof(mp3_fixture::positions[0]); ++p)
                 {
                     size_t position = mp3_fixture::positions[p];
-                    if (position < latency)
+                    if (position < trim)
                     {
                         continue;
                     }
-                    position -= latency;
+                    position = position - trim + delay;
                     if (position >= total && position - total < chunk.frames)
                     {
                         for (unsigned ch = 0; ch < fixture.channels; ++ch)
@@ -173,7 +189,7 @@ int main()
                 }
                 total += chunk.frames;
             }
-            if (!(total == fixture.frames - latency))
+            if (!(total == fixture.frames - trim + delay))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

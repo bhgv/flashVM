@@ -7,7 +7,7 @@ FlashVM context. The application opens or stops its capture device and owns
 its permissions. The source is visible to movies running in that context.
 Choose a context whose movies should share that access.
 
-Install the standard library, then call [`fvm_avm1_set_camera_source`](../include/flashvm/avm1_camera.h#L22) on the
+Install the standard library, then call [`fvm_avm1_set_camera_source`](../include/flashvm/avm1_camera.h#L34) on the
 owner thread with a nonempty UTF-8 display name. SWF 6 and later see a single
 `Camera.names` entry. `Camera.get()` and `Camera.get(0)` return that camera.
 Other indices and a context without a camera return null.
@@ -24,20 +24,28 @@ if (camera != null) {
 }
 ```
 
-The camera exposes `name`, `index`, `width`, `height` and `muted`. Dimensions
+The camera exposes `name`, `index`, `width`, `height`, `fps` and `muted`. Dimensions
 describe the last received frame and start at zero. The first frame changes
 `muted` to false and delivers `Camera.Unmuted`. Muting clears the attached
 pictures and delivers `Camera.Muted` if capture was active. A script can
 replace the attachment with a NetStream or detach it with
 `preview.attachVideo(null)`.
 
+`camera.setMode(320, 240, 15, true)` requests a new capture mode. Omitted
+arguments default to 160 × 120 pixels, 15 frames per second and preference for
+frame dimensions. `fps` reports the requested rate. The request belongs to
+the existing camera grant and the host applies it between script callbacks.
+[Mode request API](FVM_AVM1_CAMERA_TAKE_MODE.md)
+
 ## Linux desktop capture
 
 ```sh
+flashvm_player --list-cameras
 flashvm_player --camera /dev/video0 preview.swf
 ```
 
-The command grants access to the named device for the first local SWF context.
+The first command lists readable numbered capture devices with streaming
+YUYV support. The second grants the named device to the first local SWF context.
 Run movies and their loaded code that you trust with this grant. Each root
 replacement starts without a camera. The option accepts one local SWF and
 uses synchronous playback. Without `--camera`, the player leaves devices
@@ -47,11 +55,17 @@ The device must expose single-plane, progressive YUYV capture with V4L2
 memory-mapped buffers. The player requests 640 × 480 and uses the dimensions
 the driver negotiates within its limits. Frame delivery is nonblocking. If the
 device disconnects, the context revokes access and clears attached pictures.
-Device enumeration, capture mode controls and publishing remain open.
+The player negotiates `setMode` with V4L2 on the same descriptor. If the driver
+rejects a change, the player restores the earlier capture mode when possible.
+Devices with discrete sizes and known frame intervals can prioritize capture
+rate when `favorArea` is false. Measured `currentFps`, motion detection and
+camera publishing remain open.
 
 To exercise the real device path with a dedicated test device, set
 `FLASHVM_TEST_V4L2_DEVICE=/dev/video0` when running the `flashvm_native_camera`
-CTest cases. They check capture in AVM1 and read pixels from `Video`.
+CTest cases. They check capture in AVM1 and read pixels from `Video`. Set
+`FLASHVM_TEST_V4L2_RESIZE=320x180` to also test switching to that native
+size during capture, when the test device supports the requested mode.
 
 ## Host contract
 
@@ -91,11 +105,11 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_camera_frame` | function | [include/flashvm/avm1_camera.h:31](../include/flashvm/avm1_camera.h#L31) |
+| `fvm_avm1_camera_frame` | function | [include/flashvm/avm1_camera.h:43](../include/flashvm/avm1_camera.h#L43) |
 | `FVM_AVM1_CAMERA_NAME_MAX_BYTES` | macro / define | [include/flashvm/avm1_camera.h:13](../include/flashvm/avm1_camera.h#L13) |
-| `fvm_avm1_set_camera_source` | function | [include/flashvm/avm1_camera.h:22](../include/flashvm/avm1_camera.h#L22) |
+| `fvm_avm1_set_camera_source` | function | [include/flashvm/avm1_camera.h:34](../include/flashvm/avm1_camera.h#L34) |
 | `fvm_camera_open` | function | [include/flashvm/multimedia.h:156](../include/flashvm/multimedia.h#L156) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:344](../src/core/runtime.hpp#L344) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:345](../src/core/runtime.hpp#L345) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_media_read` | function | [include/flashvm/multimedia.h:161](../include/flashvm/multimedia.h#L161) |
 | `FVM_MEDIA_VIDEO` | macro / define | [include/flashvm/multimedia.h:21](../include/flashvm/multimedia.h#L21) |

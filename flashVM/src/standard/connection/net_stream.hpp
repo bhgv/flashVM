@@ -139,7 +139,7 @@ bool connected(FVM_Context *context, FVM_Object *object);
 
 /* [GC:] EN: Check whether this owner's executing local root may request RTMP.
  * RU: Проверить допуск RTMP для исполняемого локального корня у владельца. */
-bool rtmp_allowed(FVM_Context *context);
+bool rtmp_allowed(FVM_Context *context, const FVM_Value &endpoint);
 
 
 /* EN: Terminated class bindings. / RU: Завершённые таблицы методов классов. */

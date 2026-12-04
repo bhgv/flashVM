@@ -41,7 +41,8 @@ static int run_network_source(const FVM_DesktopOptions *options,
                               const FVM_DesktopHTTPPolicy *policy,
                               const FVM_DesktopLoadMonitor *monitor,
                               const char **error,
-                              int *closed)
+                              int *closed,
+                              const char *rtmp_endpoint)
 {
 #if defined(FVM_DESKTOP_SOCKET_HTTP) || defined(FVM_DESKTOP_HTTP)
     FVM_DesktopBackgroundLoader loader;
@@ -53,11 +54,13 @@ static int run_network_source(const FVM_DesktopOptions *options,
 #endif
     loader.transfer.userdata = (void *)policy; /* Provider only borrows the const descriptor. */
     loader.max_loads = options ? options->max_loads : 1;
-    return run_background(options, source, &loader, error, closed, (int)monitor->asynchronous, monitor, 0, 0);
+    return run_background(options, source, &loader, error, closed, (int)monitor->asynchronous, monitor, 0, 0,
+        rtmp_endpoint);
 #else
     FVM_DesktopLoader loader;
     (void)policy;
     (void)monitor;
+    (void)rtmp_endpoint;
     fvm_desktop_loader_init(&loader);
     loader.max_loads = options ? options->max_loads : 1;
     return run_source(options, source, &loader, error, closed, 0, 0, 0, 0, 0);
@@ -76,15 +79,16 @@ int fvm_desktop_run_source_network(const FVM_DesktopOptions *options,
     {
         return FVM_DESKTOP_EXIT_ARGUMENT;
     }
-    return run_network_source(options, source, policy, monitor, error, 0);
+    return run_network_source(options, source, policy, monitor, error, 0, 0);
 }
 
 
 /* Logical-resource budgets and optional once semantics are shared across each source run. */
-int fvm_desktop_run_network(const FVM_DesktopOptions *options,
+static int run_network_playlist(const FVM_DesktopOptions *options,
                             const FVM_DesktopHTTPPolicy *policy,
                             const FVM_DesktopLoadMonitor *monitor,
-                            const char **error)
+                            const char **error,
+                            const char *rtmp_endpoint)
 {
     FVM_DesktopOptions value;
     FVM_DesktopSource source;
@@ -106,13 +110,22 @@ int fvm_desktop_run_network(const FVM_DesktopOptions *options,
     {
         source.location = value.files[i];
         source.kind = strstr(source.location, "://") ? FVM_DESKTOP_SOURCE_URL : FVM_DESKTOP_SOURCE_FILE;
-        status = run_network_source(&value, &source, policy, monitor, error, &closed);
+        status = run_network_source(&value, &source, policy, monitor, error, &closed, rtmp_endpoint);
         if (status || closed)
         {
             break;
         }
     }
     return status;
+}
+
+
+/* EN: Run the public HTTP-policy playlist without a CLI RTMP endpoint.
+ * RU: Запустить список фильмов с политикой HTTP без адреса RTMP из командной строки. */
+int fvm_desktop_run_network(const FVM_DesktopOptions *options, const FVM_DesktopHTTPPolicy *policy,
+    const FVM_DesktopLoadMonitor *monitor, const char **error)
+{
+    return run_network_playlist(options, policy, monitor, error, 0);
 }
 
 
@@ -238,6 +251,7 @@ int fvm_desktop_main(int argc, char **argv)
     FVM_DesktopCLIProgress progress;
     int timeout_selected = 0, progress_selected = 0;
     const char *camera_device = 0; /* Borrow an explicitly selected Linux device from argv. */
+    const char *rtmp_endpoint = 0; /* Borrow one explicitly configured application from argv. */
     const char *error = 0;
     const char **files;
     char **arguments;
@@ -248,6 +262,13 @@ int fvm_desktop_main(int argc, char **argv)
         fprintf(stderr, "invalid player argument vector\n");
         return FVM_DESKTOP_EXIT_ARGUMENT;
     }
+#ifdef FVM_DESKTOP_V4L2_CAMERA
+    if (argc == 2 && !strcmp(argv[1], "--list-cameras"))
+    {
+        return checked(fvm_linux_camera_list(), "list V4L2 cameras", 0) ?
+            FVM_DESKTOP_EXIT_OK : FVM_DESKTOP_EXIT_PLAYBACK;
+    }
+#endif
     files = (const char **)malloc((size_t)argc * sizeof(*files));
     if (!files)
     {
@@ -284,6 +305,17 @@ int fvm_desktop_main(int argc, char **argv)
                 goto argument_failure;
             }
             camera_device = argv[++i];
+        }
+#endif
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+        else if (!literal && !strcmp(argv[i], "--rtmp-endpoint"))
+        {
+            if (rtmp_endpoint || i + 1 >= argc || !fvm_rtmp_endpoint(argv[i + 1], strlen(argv[i + 1])))
+            {
+                error = "--rtmp-endpoint requires one rtmp://host:port/application address";
+                goto argument_failure;
+            }
+            rtmp_endpoint = argv[++i];
         }
 #endif
         else if (!literal && !strcmp(argv[i], "--redirects"))
@@ -367,7 +399,16 @@ int fvm_desktop_main(int argc, char **argv)
     }
     else
     {
-        status = (redirects_selected || ca_selected) ? fvm_desktop_run_network(&options, &network, &monitor, &error)
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+        if (rtmp_endpoint && (background != 2 || options.file_count != 1 ||
+            strstr(options.files[0], "://") || !fvm_desktop_rtmp_supported()))
+        {
+            error = "--rtmp-endpoint requires RTMP support, --async-loads and one local SWF";
+            goto argument_failure;
+        }
+#endif
+        status = (redirects_selected || ca_selected || rtmp_endpoint) ?
+                     run_network_playlist(&options, &network, &monitor, &error, rtmp_endpoint)
                  : (timeout_selected || progress_selected) ? fvm_desktop_run_monitored(&options, &monitor, &error)
                  : background == 2                         ? fvm_desktop_run_async(&options, &error)
                  : background == 1                         ? fvm_desktop_run_background(&options, &error)

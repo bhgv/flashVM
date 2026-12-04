@@ -46,7 +46,7 @@ sized nonnull output. **Success:** OK publishes the indexed prefix/MPEG view.
 MP3 prefix shorter than four bytes; NOT_FOUND for an absent block; UNSUPPORTED
 for a selected non-MP3 codec. Output is unchanged on failure. There is no
 allocation, root rescan, VM access, callback or GC. The originating VM may already
-be destroyed. The span lasts until [`fvm_swf_stream_sound_snapshot_close`](../include/flashvm/swf_stream_sound.h#L248).
+be destroyed. The span lasts until [`fvm_swf_stream_sound_snapshot_close`](../include/flashvm/swf_stream_sound.h#L249).
 Concurrent immutable reads are possible while an external owner guarantees that
 close cannot race with them; the API supplies no locking or reference counting.
 
@@ -147,8 +147,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_swf_stream_sound_mp3_block_at` | function | [include/flashvm/swf_stream_sound.h:57](../include/flashvm/swf_stream_sound.h#L57) |
-| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:248](../include/flashvm/swf_stream_sound.h#L248) |
-| `fvm_swf_stream_sound_snapshot_mp3_block_at` | function | [include/flashvm/swf_stream_sound.h:213](../include/flashvm/swf_stream_sound.h#L213) |
+| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:249](../include/flashvm/swf_stream_sound.h#L249) |
+| `fvm_swf_stream_sound_snapshot_mp3_block_at` | function | [include/flashvm/swf_stream_sound.h:214](../include/flashvm/swf_stream_sound.h#L214) |
 | `fvm_swf_stream_sound_snapshot_open` | function | [include/flashvm/swf_stream_sound.h:83](../include/flashvm/swf_stream_sound.h#L83) |
 | `FVM_SWFStreamSoundEntry` | struct | [src/swf/sound_stream_internal.hpp:15](../src/swf/sound_stream_internal.hpp#L15) |
 | `FVM_SWFStreamSoundMP3Block` | struct | [include/flashvm/swf_stream_sound.h:43](../include/flashvm/swf_stream_sound.h#L43) |

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Receive bounded loopback RTMP through CURL without proxies or redirects.
- * RU: Получать ограниченную передачу RTMP на loopback через CURL без прокси и переадресации.
+ * EN: Receive bounded RTMP on granted endpoints without proxies or redirects.
+ * RU: Получать ограниченную передачу RTMP по разрешённым адресам без прокси и переадресации.
  */
 #include "rtmp.h"
 #include "http.h"
@@ -90,8 +90,7 @@ FVM_Result fvm_desktop_rtmp_transfer(const char *reference, const char *base, FV
     FVM_DesktopRTMP state;
     size_t length = reference ? strlen(reference) : 0;
     (void)base;
-    (void)userdata;
-    if (!write || !resolved || length >= capacity || !fvm_rtmp_uri(reference, length, 1))
+    if (!write || !resolved || length >= capacity || !fvm_rtmp_target(reference, length, 1, (const char *)userdata))
     {
         return FVM_INVALID_ARGUMENT;
     }

@@ -6,6 +6,7 @@
 #define FVM_AVM1_CAMERA_HPP /* Private camera state and Video integration. */
 #include "../core/runtime.hpp"
 #include "movieclip_storage.hpp"
+#include "flashvm/avm1_camera.h"
 
 #define FVM_CAMERA_CLASS_VERSION 0x0080U /* Global Camera first visible in SWF 6. */
 
@@ -21,6 +22,8 @@ struct State
     fvm_detail::vector<unsigned char> pixels; /* Owned tightly packed RGBA8 pixels. */
     unsigned int width; /* Width of the most recently accepted frame. */
     unsigned int height; /* Height of the most recently accepted frame. */
+    bool mode_pending; /* A script requested another mode since the host's last take. */
+    FVM_AVM1CameraMode mode; /* Most recent validated request for this camera. */
     const fvm_detail::string attachment_key; /* Allocated at registration for infallible revocation. */
     const fvm_detail::string scene_key; /* Authored symbol on the Video state. */
     const fvm_detail::string video_key; /* Marks a video descriptor. */

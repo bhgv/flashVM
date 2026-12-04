@@ -10,7 +10,7 @@
 
 
 /* Build valid movie lengths/frame counts while changing only later signed seek metadata. */
-static Bytes seek_movie(const mp3_fixture::Fixture &fixture, unsigned latency, int adjustment)
+static Bytes seek_movie(const mp3_fixture::Fixture &fixture, int latency, int adjustment)
 {
     Bytes swf = stream_movie(fixture, latency);
     size_t at = 14;
@@ -81,16 +81,19 @@ int main()
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        for (unsigned latency = 0; latency <= 1105; latency += 1105)
+        const int latencies[] = {0, 1105, -529, -1529};
+        for (size_t variant = 0; variant < sizeof(latencies) / sizeof(latencies[0]); ++variant)
         {
+            const int latency = latencies[variant];
+            const size_t total = (size_t)((long)fixture.frames - latency);
             int offsets[] = {0,
                              37,
                              -37,
                              -32768,
                              32767,
                              -(int)first.samples,
-                             (int)(fixture.frames - latency - first.samples),
-                             (int)(fixture.frames - latency - first.samples + 1)};
+                             (int)(total - first.samples),
+                             (int)(total - first.samples + 1)};
             for (size_t k = 0; k < sizeof(offsets) / sizeof(offsets[0]); ++k)
             {
                 Bytes swf = seek_movie(fixture, latency, offsets[k]);
@@ -117,7 +120,7 @@ int main()
                 long expected = (long)first.samples + offsets[k];
                 FVM_SWFStreamSoundSeekPoint old = p;
                 FVM_Result result = fvm_swf_stream_sound_snapshot_seek_point(source, 3, &p);
-                if (expected < 0 || (size_t)expected > fixture.frames - latency)
+                if (expected < 0 || (size_t)expected > total)
                 {
                     if (!(result == FVM_INVALID_ARGUMENT && std::memcmp(&p, &old, sizeof(p)) == 0))
                     {
@@ -142,7 +145,7 @@ int main()
                 }
                 if (!(fvm_swf_stream_sound_snapshot_seek_point(source, UINT_MAX, &p) == FVM_OK &&
                       p.source_frame == FVM_SWF_STREAM_SEEK_EOF_FRAME && p.first == 0 &&
-                      absolute_point(source, p) == fixture.frames - latency))
+                      absolute_point(source, p) == total))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);

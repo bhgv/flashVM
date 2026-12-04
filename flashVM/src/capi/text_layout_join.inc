@@ -1,7 +1,55 @@
 /* Copyright (c) 2026 bhgv
- * EN: Compose one unwrapped line from independently shaped text sizes.
- * RU: Построение строки без переноса из раскладок текста разного размера.
+ * EN: Compose independently shaped spans and stack complete unwrapped lines.
+ * RU: Соединение сформированных участков и объединение полных строк без переноса.
  */
+
+
+/* EN: Copy positioned glyphs and winding information into the candidate layout.
+ * The source still owns its outlines until the assembly succeeds.
+ * RU: Скопировать глифы и направление обхода в новую раскладку.
+ * Исходная раскладка хранит контуры до успешного завершения сборки. */
+static FVM_Result append_positioned(FVM_TextLayout &target, const FVM_TextLayout &source, double x, double y,
+    size_t byte, size_t line)
+{
+    for (size_t j = 0; j < source.glyphs.size(); ++j)
+    {
+        FVM_TextLayoutGlyph glyph = source.glyphs[j];
+        glyph.x += x;
+        glyph.y += y;
+        glyph.line = line;
+        glyph.shaped.cluster += static_cast<unsigned int>(byte);
+        const FVM_Affine place = {1, 0, 0, 1, glyph.x, glyph.y};
+        const FVM_Result result = fvm_path_append(target.path, source.outlines[j], &place);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        target.glyphs.push_back(glyph);
+    }
+    if (target.underline_winding != FVM_TEXT_LAYOUT_WINDING_NONE &&
+        source.underline_winding != FVM_TEXT_LAYOUT_WINDING_NONE && source.underline_winding != target.underline_winding)
+    {
+        target.underline_conflict = true;
+    }
+    else if (source.underline_winding != FVM_TEXT_LAYOUT_WINDING_NONE)
+    {
+        target.underline_winding = source.underline_winding;
+    }
+    target.underline_conflict = target.underline_conflict || source.underline_conflict;
+    return FVM_OK;
+}
+
+
+/* EN: Move the outlines into already allocated target slots starting at glyph.
+ * RU: Передать контуры в выделенные ячейки target начиная с glyph. */
+static void take_outlines(FVM_TextLayout &target, FVM_TextLayout &source, size_t &glyph)
+{
+    for (size_t j = 0; j < source.outlines.size(); ++j)
+    {
+        target.outlines[glyph++] = source.outlines[j];
+        source.outlines[j] = 0;
+    }
+}
 
 
 /* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
@@ -48,32 +96,11 @@ FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *segments, size_t cou
         {
             const FVM_TextLayout &segment = *segments[i];
             const FVM_TextLayoutLine &part = segment.lines.front();
-            const double y = line.baseline - part.baseline;
-            for (size_t j = 0; j < segment.glyphs.size(); ++j)
+            result = append_positioned(layout, segment, x, line.baseline - part.baseline, byte, 0);
+            if (result != FVM_OK)
             {
-                FVM_TextLayoutGlyph glyph = segment.glyphs[j];
-                glyph.x += x;
-                glyph.y += y;
-                glyph.shaped.cluster += static_cast<unsigned int>(byte);
-                const FVM_Affine place = {1, 0, 0, 1, glyph.x, glyph.y};
-                result = fvm_path_append(layout.path, segment.outlines[j], &place);
-                if (result != FVM_OK)
-                {
-                    return result;
-                }
-                layout.glyphs.push_back(glyph);
+                return result;
             }
-            if (layout.underline_winding != FVM_TEXT_LAYOUT_WINDING_NONE &&
-                segment.underline_winding != FVM_TEXT_LAYOUT_WINDING_NONE &&
-                segment.underline_winding != layout.underline_winding)
-            {
-                layout.underline_conflict = true;
-            }
-            else if (segment.underline_winding != FVM_TEXT_LAYOUT_WINDING_NONE)
-            {
-                layout.underline_winding = segment.underline_winding;
-            }
-            layout.underline_conflict = layout.underline_conflict || segment.underline_conflict;
             x += part.advance;
             byte += part.byte_end;
         }
@@ -91,12 +118,79 @@ FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *segments, size_t cou
         size_t glyph = 0;
         for (size_t i = 0; i < count; ++i)
         {
-            FVM_TextLayout &segment = *segments[i];
-            for (size_t j = 0; j < segment.outlines.size(); ++j)
+            take_outlines(layout, *segments[i], glyph);
+        }
+        *out = joined.value;
+        joined.value = 0;
+        return FVM_OK;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutHardLine *lines, size_t count, double leading,
+    FVM_TextLayout **out)
+{
+    *out = 0;
+    try
+    {
+        LayoutOwner joined;
+        joined.value = new FVM_TextLayout;
+        FVM_TextLayout &layout = *joined.value;
+        FVM_Result result = fvm_path_create(&layout.path);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        double top = 0;
+        size_t first = 0;
+        for (size_t i = 0; i < count; ++i)
+        {
+            const FVM_TextLayout &source = *lines[i].layout;
+            if (source.lines.size() != 1 || source.glyphs.size() > FVM_TEXT_LAYOUT_MAX_GLYPHS - layout.glyphs.size())
             {
-                layout.outlines[glyph++] = segment.outlines[j];
-                segment.outlines[j] = 0;
+                return FVM_UNSUPPORTED;
             }
+            FVM_TextLayoutLine line = source.lines.front();
+            line.byte_start += first;
+            line.byte_end += first;
+            line.byte_next = lines[i].next;
+            line.glyph_start = layout.glyphs.size();
+            line.baseline += top;
+            layout.metrics.height = top + source.metrics.height;
+            if (layout.metrics.height > FVM_TEXT_LAYOUT_MAX_EXTENT)
+            {
+                return FVM_UNSUPPORTED;
+            }
+            result = append_positioned(layout, source, 0, top, first, i);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            layout.lines.push_back(line);
+            if (line.advance > layout.metrics.advance_width)
+            {
+                layout.metrics.advance_width = line.advance;
+            }
+            first = line.byte_next;
+            top = layout.metrics.height + leading;
+        }
+        result = fvm_path_bounds(layout.path, &layout.metrics.ink);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        layout.metrics.line_count = layout.lines.size();
+        layout.metrics.glyph_count = layout.glyphs.size();
+        layout.outlines.resize(layout.glyphs.size());
+        size_t glyph = 0;
+        for (size_t i = 0; i < count; ++i)
+        {
+            take_outlines(layout, *lines[i].layout, glyph);
         }
         *out = joined.value;
         joined.value = 0;

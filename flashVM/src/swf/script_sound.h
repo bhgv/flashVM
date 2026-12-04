@@ -30,6 +30,15 @@ extern "C" {
 #endif
 
 
+/* EN: Effective numeric routing for one clip, independent of VM ownership.
+ * RU: Действующая числовая матрица клипа без ссылок на VM. */
+typedef struct FVM_ScriptSoundRouting
+{
+    unsigned long scope;                       /* Context-local MovieClip identity. */
+    double gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Composed left and right routing. */
+} FVM_ScriptSoundRouting;
+
+
 /* EN: Owner-thread Sound request. / RU: Запрос Sound в потоке владельца. */
 typedef struct FVM_ScriptSoundRequest
 {
@@ -54,6 +63,10 @@ typedef struct FVM_ScriptSoundRequest
     unsigned int timeline_seek_frame; /* Earlier admitted PCM block for a discontinuous start, or zero. */
     size_t timeline_seek_first; /* First source frame within timeline_seek_frame. */
     size_t timeline_seek_skip;  /* Source frames to skip across newly entered blocks on a restart. */
+    int has_effective_gains;    /* A targeted voice supplies composed coefficients below. */
+    double effective_gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Scope routing for a new voice. */
+    const FVM_ScriptSoundRouting *routing; /* Borrowed targeted updates through callback return. */
+    size_t routing_count;       /* Number of entries in routing. */
 } FVM_ScriptSoundRequest;
 
 /* Synchronous owner callback. May prepare native PCM, never borrow a managed object after return. */

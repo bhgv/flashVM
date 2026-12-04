@@ -6,6 +6,7 @@
 #include "flashvm/gc.h"
 #include "../connection/net_stream.hpp"
 #include "../connection/net_remoting.hpp"
+#include "../connection/rtmp_uri.h"
 #include "../linked_sound.hpp"
 #include "../xml/xml_internal.hpp"
 #include "../../core/native_call_guard.hpp"
@@ -254,6 +255,7 @@ static void release_rtmp_root(FVM_Context *context)
         fvm_gc_unpin(context, context->avm1_data.local_rtmp_root);
         context->avm1_data.local_rtmp_root = 0;
     }
+    fvm_detail::string().swap(context->avm1_data.rtmp_endpoint);
 }
 
 
@@ -287,8 +289,9 @@ extern "C" FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *context, FVM_AVM
 }
 
 
-/* EN/RU: See flashvm/avm1_data.h. / См. flashvm/avm1_data.h. */
-extern "C" FVM_Result fvm_avm1_enable_local_rtmp(FVM_Context *context, FVM_Object *root)
+/* [GC:] EN: Stage the grant before replacing the current transport binding.
+ * RU: Подготовить разрешение до замены текущей привязки транспорта. */
+static FVM_Result enable_rtmp(FVM_Context *context, FVM_Object *root, const char *endpoint)
 {
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
         (root && (root->owner != context || root->resource_kind != FVM_RESOURCE_MOVIECLIP ||
@@ -296,13 +299,40 @@ extern "C" FVM_Result fvm_avm1_enable_local_rtmp(FVM_Context *context, FVM_Objec
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const FVM_Result result = root ? fvm_gc_pin(context, root) : FVM_OK;
-    if (result == FVM_OK)
+    try
     {
-        release_rtmp_root(context);
-        context->avm1_data.local_rtmp_root = root;
+        fvm_detail::string next(endpoint ? endpoint : "");
+        const FVM_Result result = root ? fvm_gc_pin(context, root) : FVM_OK;
+        if (result == FVM_OK)
+        {
+            release_rtmp_root(context);
+            context->avm1_data.local_rtmp_root = root;
+            context->avm1_data.rtmp_endpoint.swap(next);
+        }
+        return result;
     }
-    return result;
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* EN/RU: See flashvm/avm1_data.h. / См. flashvm/avm1_data.h. */
+extern "C" FVM_Result fvm_avm1_enable_local_rtmp(FVM_Context *context, FVM_Object *root)
+{
+    return enable_rtmp(context, root, 0);
+}
+
+
+/* EN/RU: See flashvm/avm1_data.h. / См. flashvm/avm1_data.h. */
+extern "C" FVM_Result fvm_avm1_enable_rtmp_endpoint(FVM_Context *context, FVM_Object *root, const char *endpoint)
+{
+    if (!root || !endpoint || !fvm_rtmp_endpoint(endpoint, std::strlen(endpoint)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return enable_rtmp(context, root, endpoint);
 }
 
 

@@ -78,8 +78,8 @@ Detailed codec/source contracts: [EN](../../../doc/MP3_AUDIO.md) / [RU](../../..
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Allocate source context borrowing runtime; owner-thread preparation only |
 | [fvm_load_memory](../../../include/flashvm/flashvm.h#L90) | Validate/copy input SWF; caller buffer is freed immediately on success |
 | [fvm_swf_stream_sound_at](../../../include/flashvm/swf_stream_sound.h#L65) | Inspect first root codec before preparation; borrowed metadata remains owner-side |
-| [fvm_swf_stream_sound_snapshot_open_pcm_bounded](../../../include/flashvm/swf_stream_sound.h#L128) | Decode and validate complete MP3 history under peak ceiling; publish independent immutable PCM |
-| [fvm_swf_stream_sound_snapshot_info](../../../include/flashvm/swf_stream_sound.h#L201) | Copy effective native geometry without allocation/VM/callback |
+| [fvm_swf_stream_sound_snapshot_open_pcm_bounded](../../../include/flashvm/swf_stream_sound.h#L129) | Decode and validate complete MP3 history under peak ceiling; publish independent immutable PCM |
+| [fvm_swf_stream_sound_snapshot_info](../../../include/flashvm/swf_stream_sound.h#L202) | Copy effective native geometry without allocation/VM/callback |
 | [fvm_swf_stream_pcm_reader_init](../../../include/flashvm/swf_stream_pcm.h#L44) | Initialize caller cursor borrowing snapshot; no new owner/allocation |
 | [fvm_swf_sound_event_at](../../../include/flashvm/swf_sound.h#L73) | Resolve first root StartSound synchronously before VM destruction |
 | [fvm_swf_sound_info](../../../include/flashvm/swf_sound.h#L173) | Inspect referenced codec and effective MPEG rate/channels; borrowed bytes stay owner-side |
@@ -94,7 +94,7 @@ Detailed codec/source contracts: [EN](../../../doc/MP3_AUDIO.md) / [RU](../../..
 | [fvm_swf_sound_mixer_stop_id](../../../include/flashvm/swf_sound_mixer.h#L151) | Apply native immediate/DECLICK same-ID stop to future composition; no queued-PCM cancellation |
 | [fvm_swf_sound_mixer_close](../../../include/flashvm/swf_sound_mixer.h#L184) | Release adopted voices after export quiescence; caller no longer closes a transferred handle |
 | [fvm_swf_sound_voice_close](../../../include/flashvm/swf_sound.h#L161) | Null-safe native voice release after reads stop; no device/VM callback |
-| [fvm_swf_stream_sound_snapshot_close](../../../include/flashvm/swf_stream_sound.h#L248) | Null-safe native stream release after reader quiescence |
+| [fvm_swf_stream_sound_snapshot_close](../../../include/flashvm/swf_stream_sound.h#L249) | Null-safe native stream release after reader quiescence |
 
 This is a native exporter, not a movie scheduler. Negative initial latency,
 free-format bitrate, reference MP3 seeking/read-ahead, root stream/event mixing,
@@ -129,7 +129,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_stream_pcm_reader_init` | function | [include/flashvm/swf_stream_pcm.h:44](../../../include/flashvm/swf_stream_pcm.h#L44) |
 | `fvm_swf_stream_pcm_reader_next` | function | [include/flashvm/swf_stream_pcm.h:54](../../../include/flashvm/swf_stream_pcm.h#L54) |
 | `fvm_swf_stream_sound_at` | function | [include/flashvm/swf_stream_sound.h:65](../../../include/flashvm/swf_stream_sound.h#L65) |
-| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:248](../../../include/flashvm/swf_stream_sound.h#L248) |
-| `fvm_swf_stream_sound_snapshot_info` | function | [include/flashvm/swf_stream_sound.h:201](../../../include/flashvm/swf_stream_sound.h#L201) |
-| `fvm_swf_stream_sound_snapshot_open_pcm_bounded` | function | [include/flashvm/swf_stream_sound.h:128](../../../include/flashvm/swf_stream_sound.h#L128) |
+| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:249](../../../include/flashvm/swf_stream_sound.h#L249) |
+| `fvm_swf_stream_sound_snapshot_info` | function | [include/flashvm/swf_stream_sound.h:202](../../../include/flashvm/swf_stream_sound.h#L202) |
+| `fvm_swf_stream_sound_snapshot_open_pcm_bounded` | function | [include/flashvm/swf_stream_sound.h:129](../../../include/flashvm/swf_stream_sound.h#L129) |
 <!-- source-links:end -->

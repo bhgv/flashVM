@@ -39,7 +39,7 @@ static int run_background_playlist(const FVM_DesktopOptions *options,
     {
         source.location = value.files[i];
         source.kind = strstr(source.location, "://") ? FVM_DESKTOP_SOURCE_URL : FVM_DESKTOP_SOURCE_FILE;
-        status = run_background(&value, &source, &loader, error, &closed, asynchronous, monitor, 0, 0);
+        status = run_background(&value, &source, &loader, error, &closed, asynchronous, monitor, 0, 0, 0);
         if (status || closed)
         {
             break;
@@ -62,7 +62,7 @@ int fvm_desktop_run_source_async(const FVM_DesktopOptions *options,
                                  const FVM_DesktopBackgroundLoader *loader,
                                  const char **error)
 {
-    return run_background(options, source, loader, error, 0, 1, 0, 0, 0);
+    return run_background(options, source, loader, error, 0, 1, 0, 0, 0, 0);
 }
 
 
@@ -114,7 +114,7 @@ int fvm_desktop_run_source_monitored(const FVM_DesktopOptions *options,
     {
         return FVM_DESKTOP_EXIT_ARGUMENT;
     }
-    return run_background(options, source, loader, error, 0, (int)monitor->asynchronous, monitor, 0, 0);
+    return run_background(options, source, loader, error, 0, (int)monitor->asynchronous, monitor, 0, 0, 0);
 }
 
 
@@ -172,7 +172,7 @@ int fvm_desktop_run_source_background_controlled(const FVM_DesktopOptions *optio
     {
         return FVM_DESKTOP_EXIT_ARGUMENT;
     }
-    return run_background(options, source, loader, error, 0, (int)monitor->asynchronous, monitor, &session, 0);
+    return run_background(options, source, loader, error, 0, (int)monitor->asynchronous, monitor, &session, 0, 0);
 }
 
 
@@ -244,7 +244,7 @@ int fvm_desktop_run_source_background_observed(const FVM_DesktopOptions *options
     {
         return FVM_DESKTOP_EXIT_ARGUMENT;
     }
-    return run_background(options, source, loader, error, 0, (int)monitor->asynchronous, monitor, &playback, &frames);
+    return run_background(options, source, loader, error, 0, (int)monitor->asynchronous, monitor, &playback, &frames, 0);
 }
 
 
@@ -283,5 +283,5 @@ int fvm_desktop_run_source_background_offscreen(const FVM_DesktopOptions *option
         return FVM_DESKTOP_EXIT_ARGUMENT;
     }
     frames.offscreen = 1;
-    return run_background(options, source, loader, error, 0, (int)monitor->asynchronous, monitor, &playback, &frames);
+    return run_background(options, source, loader, error, 0, (int)monitor->asynchronous, monitor, &playback, &frames, 0);
 }

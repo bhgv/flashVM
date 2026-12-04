@@ -71,6 +71,24 @@ static void verify_sized_html(FVM_Context *source, FVM_Context *receiver)
 
     FVM_Value value, out, args[3];
     fvm_value_boolean(&value, 1);
+    check_paint(fvm_object_set(source, field, "multiline", &value) == FVM_OK, "enable multiple hard lines");
+    put_sized_html(source, field, "A");
+    const double small_height = counted_metric(source, field, "textHeight");
+    put_sized_html(source, field, "<font size='24'>A</font><br><br><font size='36' color='#336600'>A</font>");
+    const FVM_PathBounds stacked = sized_html_bounds(source, field);
+    check_paint(counted_metric(source, field, "textWidth") == large &&
+        counted_metric(source, field, "textHeight") >= height + small_height * 2 &&
+        stacked.y_min < stacked.y_max && stacked.y_max > large_bounds.y_max,
+        "stack independently sized lines and retain the empty line");
+    expect_size(source, field, 0, 24);
+    expect_size(source, field, 3, 36);
+    put_sized_html(source, field, "<font size='24'>A</font>\r\n<font size='36'>A</font>");
+    check_paint(counted_metric(source, field, "textWidth") == large &&
+        counted_metric(source, field, "textHeight") < height + small_height * 3,
+        "treat CRLF as one hard break");
+    expect_size(source, field, 3, 36);
+    put_sized_html(source, field, "A<font size='24'>A<font size='36' color='#336600'>A</font>A</font>A");
+    fvm_value_boolean(&value, 1);
     check_paint(fvm_object_set(source, field, "autoSize", &value) == FVM_OK &&
         counted_metric(source, field, "_width") == width + 4, "fit the field to styled advances");
     fvm_value_number(&args[0], 1);

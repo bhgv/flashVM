@@ -4,9 +4,9 @@ Explicit host-authoritative partial lengths: [counted ADPCM](STREAM_ADPCM_COUNTE
 
 [Русский](STREAM_ADPCM.ru.md) · [PCM snapshots](SWF_STREAM_SOUND.md) · [player](PLAYER_PCM_STREAMS.md)
 
-[`fvm_swf_stream_sound_snapshot_open_pcm`](../include/flashvm/swf_stream_sound.h#L110) is an additive C89 preparation API.
+[`fvm_swf_stream_sound_snapshot_open_pcm`](../include/flashvm/swf_stream_sound.h#L111) is an additive C89 preparation API.
 Call on the owning context before native worker publication. The caller owns the
-returned immutable snapshot and closes it with [`fvm_swf_stream_sound_snapshot_close`](../include/flashvm/swf_stream_sound.h#L248).
+returned immutable snapshot and closes it with [`fvm_swf_stream_sound_snapshot_close`](../include/flashvm/swf_stream_sound.h#L249).
 Its data remains readable after context/runtime teardown, without VM calls,
 allocation, codec work or callbacks in the PCM reader/converter/output worker.
 It does not advance MovieClip, open devices or schedule audio.
@@ -29,7 +29,7 @@ packets or that every possible stream is supported.
 On success ADPCM becomes PCM_NATIVE, 16-bit, at the original rate/channel count.
 Stream/block indices, frame numbers, advisory playback fields and average remain;
 block `sample_count_known` becomes true and sizes/counts describe decoded PCM.
-[`fvm_swf_stream_sound_snapshot_info`](../include/flashvm/swf_stream_sound.h#L201) and [`fvm_swf_stream_sound_snapshot_block_at`](../include/flashvm/swf_stream_sound.h#L209)
+[`fvm_swf_stream_sound_snapshot_info`](../include/flashvm/swf_stream_sound.h#L202) and [`fvm_swf_stream_sound_snapshot_block_at`](../include/flashvm/swf_stream_sound.h#L210)
 therefore describe the **normalized** storage. The original live APIs and
 [`fvm_swf_stream_sound_snapshot_open`](../include/flashvm/swf_stream_sound.h#L83) still expose unchanged opaque ADPCM bytes.
 Choose the raw API if original compressed bytes are needed. No public structure
@@ -82,9 +82,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_swf_stream_sound_snapshot_block_at` | function | [include/flashvm/swf_stream_sound.h:209](../include/flashvm/swf_stream_sound.h#L209) |
-| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:248](../include/flashvm/swf_stream_sound.h#L248) |
-| `fvm_swf_stream_sound_snapshot_info` | function | [include/flashvm/swf_stream_sound.h:201](../include/flashvm/swf_stream_sound.h#L201) |
+| `fvm_swf_stream_sound_snapshot_block_at` | function | [include/flashvm/swf_stream_sound.h:210](../include/flashvm/swf_stream_sound.h#L210) |
+| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:249](../include/flashvm/swf_stream_sound.h#L249) |
+| `fvm_swf_stream_sound_snapshot_info` | function | [include/flashvm/swf_stream_sound.h:202](../include/flashvm/swf_stream_sound.h#L202) |
 | `fvm_swf_stream_sound_snapshot_open` | function | [include/flashvm/swf_stream_sound.h:83](../include/flashvm/swf_stream_sound.h#L83) |
-| `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:110](../include/flashvm/swf_stream_sound.h#L110) |
+| `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:111](../include/flashvm/swf_stream_sound.h#L111) |
 <!-- source-links:end -->

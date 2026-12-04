@@ -8,6 +8,15 @@
 #include "flashvm/text_layout.h"
 
 
+/* EN: Recognize a mandatory line separator already decoded from UTF-8.
+ * RU: Распознать обязательный разделитель строк после декодирования UTF-8. */
+inline bool fvm_text_layout_separator(unsigned long codepoint)
+{
+    return codepoint == 10 || codepoint == 13 || codepoint == 11 || codepoint == 12 ||
+        codepoint == 0x85 || codepoint == 0x2028 || codepoint == 0x2029;
+}
+
+
 /* EN: Append glyph index from layout to path with added field-local shift x/y.
  * If clip is supplied, omit glyphs entirely outside its bounds. The caller
  * supplies a detached writable path. No script runs and no borrow escapes.
@@ -23,6 +32,23 @@ FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t ind
  * RU: Объединить строки слева направо на общей базовой линии. Передача контуров
  * выполняется только при успехе. Вызывающий затем освобождает раскладки сегментов. */
 FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *segments, size_t count, FVM_TextLayout **out);
+
+
+/* EN: One shaped hard line with its absolute next byte after the separator.
+ * RU: Сформированная строка и её абсолютная позиция после разделителя. */
+struct FVM_TextLayoutHardLine
+{
+    FVM_TextLayout *layout; /* One mutable line holding glyph outlines until a join succeeds. */
+    size_t next;            /* Absolute start of the following line, or end of the source. */
+};
+
+
+/* EN: Stack unwrapped lines with leading between them. Transfer their
+ * outlines only on success. Result clusters still index the original text.
+ * RU: Объединить строки без переноса с межстрочным интервалом leading.
+ * Передать контуры при успехе. Кластеры сохраняют позиции исходного текста. */
+FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutHardLine *lines, size_t count, double leading,
+    FVM_TextLayout **out);
 
 
 /* EN: Classify grapheme ends for one Unicode line with no bidirectional embedding.

@@ -68,7 +68,7 @@ a seek cancels the rest of the previous report.
 
 An embedding host installs its existing [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78)
 sink. The sink pins its destination and later reports a raw FLV body at
-[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L114) with [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) and the issued
+[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L123) with [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) and the issued
 serial on the same thread. The body is borrowed through the completion call.
 The VM owns the retained copy. For a request with [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20),
 the host can also deliver consecutive nonempty parts via [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17).
@@ -162,18 +162,27 @@ connection reports `NetConnection.Connect.Closed`; buffered media finishes
 on the stream. Each admitted connection drives one transfer at a time
 and admits another play after the preceding transfer finishes.
 
-Use the explicit numeric address `127.0.0.1`, a TCP port from 1024 through
-65535, and one application and stream name. A name contains up to 127 bytes
+The default grant uses the explicit numeric address `127.0.0.1`. To allow
+one other application for the local film, give the player its exact address.
+
+```sh
+flashvm_player --async-loads --loads 2 --rtmp-endpoint rtmp://media.example:1935/live movie.swf
+```
+
+In the SWF, pass the same application address to `connect()`. The optional
+grant accepts a DNS or IPv4 address and replaces the default loopback grant
+for this run. The same origin, UseNetwork and original disk-root requirements
+apply. Use a TCP port from 1024 through 65535 and one application and stream
+name. A name contains up to 127 bytes
 from ASCII letters, digits, dot, underscore and hyphen. The worker uses no
 proxy or redirects. The FLV member is bounded to 16 MiB, with CURL connect
 and total budgets of 10 and 30 seconds. Cancellation is cooperative. A
 linked transport can wait for its current operation to return before it
 leaves the worker. A local RTMP feed must deliver a codec available in the
-player, as with HTTP FLV. The profile covers a direct receive, with no
-persistent command session, subscriptions, server messaging, publishing or
-non-loopback endpoints.
+player, as with HTTP FLV. Persistent command sessions, subscriptions, server
+messaging, publishing, RTMPS and IPv6 endpoints remain open.
 
-[Host opt-in](FVM_AVM1_ENABLE_LOCAL_RTMP.md) ·
+[Loopback opt-in](FVM_AVM1_ENABLE_LOCAL_RTMP.md) · [Exact endpoint API](FVM_AVM1_ENABLE_RTMP_ENDPOINT.md) ·
 [Worker](../frontend/common/rtmp.c) · [FFmpeg loopback check](../frontend/tests/rtmp_loopback.py)
 
 <!-- source-links:start -->
@@ -188,7 +197,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
 | `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:114](../include/flashvm/avm1_data.h#L114) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:123](../include/flashvm/avm1_data.h#L123) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
 | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
 <!-- source-links:end -->

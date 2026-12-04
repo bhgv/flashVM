@@ -17,12 +17,12 @@ stages remain open. Version numbers do not certify SWF 8 completeness.
 
 ## Immutable position query
 
-Set [FVM_SWFStreamSoundSeekPoint](../include/flashvm/swf_stream_sound.h#L175).struct_size to its exact size, then call
-[fvm_swf_stream_sound_snapshot_seek_point](../include/flashvm/swf_stream_sound.h#L196) with a positive one-based movie frame.
+Set [FVM_SWFStreamSoundSeekPoint](../include/flashvm/swf_stream_sound.h#L176).struct_size to its exact size, then call
+[fvm_swf_stream_sound_snapshot_seek_point](../include/flashvm/swf_stream_sound.h#L197) with a positive one-based movie frame.
 The first authored block at/after it determines source_frame. The resolved
 block_index and first select normalized source PCM, potentially in another block.
 PCM/ADPCM use offset zero. No block at/after the request returns EOF with
-[FVM_SWF_STREAM_SEEK_EOF_FRAME](../include/flashvm/swf_stream_sound.h#L171); exact PCM end retains the selected authored frame.
+[FVM_SWF_STREAM_SEEK_EOF_FRAME](../include/flashvm/swf_stream_sound.h#L172); exact PCM end retains the selected authored frame.
 Negative/past-end target, null or wrong-size output and frame zero return
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); encoded compressed data returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48);
 arithmetic overflow returns [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46). Failed queries preserve output.
@@ -61,7 +61,7 @@ source-time scheduling and A/V drift correction remain open.
 
 | Operation | Result and ownership |
 | --- | --- |
-| [fvm_swf_stream_sound_snapshot_seek_point](../include/flashvm/swf_stream_sound.h#L196) | Copies a position; never changes snapshot or output on error. Caller supplies exact structure size and retains snapshot. |
+| [fvm_swf_stream_sound_snapshot_seek_point](../include/flashvm/swf_stream_sound.h#L197) | Copies a position; never changes snapshot or output on error. Caller supplies exact structure size and retains snapshot. |
 | [fvm_swf_stream_output_bind_frame_aligned](../include/flashvm/swf_stream_output.h#L210) | Validates another converter, pauses and clears backend, then publishes the binding. Both converters remain owned by host. |
 | [fvm_swf_stream_output_seek_frame_aligned](../include/flashvm/swf_stream_output.h#L215) | Applies the same transaction to the currently bound converter. |
 | [fvm_swf_stream_pcm_reader_seek](../include/flashvm/swf_stream_pcm.h#L62) | Applies the returned block_index/first to an offline native reader; no queue effects. |
@@ -114,8 +114,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_stream_output_bind_frame_aligned` | function | [include/flashvm/swf_stream_output.h:210](../include/flashvm/swf_stream_output.h#L210) |
 | `fvm_swf_stream_output_seek_frame_aligned` | function | [include/flashvm/swf_stream_output.h:215](../include/flashvm/swf_stream_output.h#L215) |
 | `fvm_swf_stream_pcm_reader_seek` | function | [include/flashvm/swf_stream_pcm.h:62](../include/flashvm/swf_stream_pcm.h#L62) |
-| `FVM_SWF_STREAM_SEEK_EOF_FRAME` | macro / define | [include/flashvm/swf_stream_sound.h:171](../include/flashvm/swf_stream_sound.h#L171) |
-| `fvm_swf_stream_sound_snapshot_seek_point` | function | [include/flashvm/swf_stream_sound.h:196](../include/flashvm/swf_stream_sound.h#L196) |
-| `FVM_SWFStreamSoundSeekPoint` | struct | [include/flashvm/swf_stream_sound.h:175](../include/flashvm/swf_stream_sound.h#L175) |
+| `FVM_SWF_STREAM_SEEK_EOF_FRAME` | macro / define | [include/flashvm/swf_stream_sound.h:172](../include/flashvm/swf_stream_sound.h#L172) |
+| `fvm_swf_stream_sound_snapshot_seek_point` | function | [include/flashvm/swf_stream_sound.h:197](../include/flashvm/swf_stream_sound.h#L197) |
+| `FVM_SWFStreamSoundSeekPoint` | struct | [include/flashvm/swf_stream_sound.h:176](../include/flashvm/swf_stream_sound.h#L176) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

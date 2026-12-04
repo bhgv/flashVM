@@ -238,7 +238,7 @@ The snapshot functions are declared in `include/flashvm/swf_stream_sound.h`:
   ordinal, INVALID_ARGUMENT for null/bad size. Output is unchanged on error.
   `data` points to original encoded bytes, retaining PCM endian/width when applicable, until close;
   it is never a decoded S16 buffer. Empty blocks have a nonnull zero-length view.
-- `[fvm_swf_stream_sound_snapshot_read_pcm](../include/flashvm/swf_stream_sound.h#L217)(snapshot, ordinal, first, frames, out,
+- `[fvm_swf_stream_sound_snapshot_read_pcm](../include/flashvm/swf_stream_sound.h#L218)(snapshot, ordinal, first, frames, out,
   capacity, written)` decodes to caller-owned native interleaved S16. Block index
   is constant-time; conversion visits requested samples only. Offsets/counts are
   sample frames, capacity/written are channel values. Required `written` is
@@ -281,13 +281,13 @@ The [swf_stream tutorial](../examples/multimedia/swf_stream/README.md) demonstra
 ## MP3 prefix inspection / MP3-префиксы
 
 [`fvm_swf_stream_sound_mp3_block_at`](../include/flashvm/swf_stream_sound.h#L57) and
-[`fvm_swf_stream_sound_snapshot_mp3_block_at`](../include/flashvm/swf_stream_sound.h#L213) inspect declared count, signed seek
+[`fvm_swf_stream_sound_snapshot_mp3_block_at`](../include/flashvm/swf_stream_sound.h#L214) inspect declared count, signed seek
 and the MPEG span after the prefix; they do not decode it. Полные контракты,
 владение, статусы и ограничения: [SWF_STREAM_MP3.md](SWF_STREAM_MP3.md).
 [Sequential native PCM reader / Последовательный native PCM reader](STREAM_PCM_READER.md).
 ## Explicit decoded preparation / Явная подготовка декодированного снимка
 
-Since v0.763, [`fvm_swf_stream_sound_snapshot_open_pcm`](../include/flashvm/swf_stream_sound.h#L110) additionally normalizes whole ADPCM packets to native S16. The original-wire contracts above apply to [`fvm_swf_stream_sound_snapshot_open`](../include/flashvm/swf_stream_sound.h#L83); the new explicit API returns decoded payloads and normalized format/counts instead. Detailed ownership, budget, unsupported partial packets and oracle checks: [EN](STREAM_ADPCM.md) / [RU](STREAM_ADPCM.ru.md).
+Since v0.763, [`fvm_swf_stream_sound_snapshot_open_pcm`](../include/flashvm/swf_stream_sound.h#L111) additionally normalizes whole ADPCM packets to native S16. The original-wire contracts above apply to [`fvm_swf_stream_sound_snapshot_open`](../include/flashvm/swf_stream_sound.h#L83); the new explicit API returns decoded payloads and normalized format/counts instead. Detailed ownership, budget, unsupported partial packets and oracle checks: [EN](STREAM_ADPCM.md) / [RU](STREAM_ADPCM.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -310,14 +310,14 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_stream_sound_count` | function | [include/flashvm/swf_stream_sound.h:61](../include/flashvm/swf_stream_sound.h#L61) |
 | `fvm_swf_stream_sound_mp3_block_at` | function | [include/flashvm/swf_stream_sound.h:57](../include/flashvm/swf_stream_sound.h#L57) |
 | `fvm_swf_stream_sound_read_pcm` | function | [include/flashvm/swf_stream_sound.h:77](../include/flashvm/swf_stream_sound.h#L77) |
-| `fvm_swf_stream_sound_snapshot_block_at` | function | [include/flashvm/swf_stream_sound.h:209](../include/flashvm/swf_stream_sound.h#L209) |
-| `fvm_swf_stream_sound_snapshot_block_count` | function | [include/flashvm/swf_stream_sound.h:205](../include/flashvm/swf_stream_sound.h#L205) |
-| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:248](../include/flashvm/swf_stream_sound.h#L248) |
-| `fvm_swf_stream_sound_snapshot_info` | function | [include/flashvm/swf_stream_sound.h:201](../include/flashvm/swf_stream_sound.h#L201) |
-| `fvm_swf_stream_sound_snapshot_mp3_block_at` | function | [include/flashvm/swf_stream_sound.h:213](../include/flashvm/swf_stream_sound.h#L213) |
+| `fvm_swf_stream_sound_snapshot_block_at` | function | [include/flashvm/swf_stream_sound.h:210](../include/flashvm/swf_stream_sound.h#L210) |
+| `fvm_swf_stream_sound_snapshot_block_count` | function | [include/flashvm/swf_stream_sound.h:206](../include/flashvm/swf_stream_sound.h#L206) |
+| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:249](../include/flashvm/swf_stream_sound.h#L249) |
+| `fvm_swf_stream_sound_snapshot_info` | function | [include/flashvm/swf_stream_sound.h:202](../include/flashvm/swf_stream_sound.h#L202) |
+| `fvm_swf_stream_sound_snapshot_mp3_block_at` | function | [include/flashvm/swf_stream_sound.h:214](../include/flashvm/swf_stream_sound.h#L214) |
 | `fvm_swf_stream_sound_snapshot_open` | function | [include/flashvm/swf_stream_sound.h:83](../include/flashvm/swf_stream_sound.h#L83) |
-| `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:110](../include/flashvm/swf_stream_sound.h#L110) |
-| `fvm_swf_stream_sound_snapshot_read_pcm` | function | [include/flashvm/swf_stream_sound.h:217](../include/flashvm/swf_stream_sound.h#L217) |
+| `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:111](../include/flashvm/swf_stream_sound.h#L111) |
+| `fvm_swf_stream_sound_snapshot_read_pcm` | function | [include/flashvm/swf_stream_sound.h:218](../include/flashvm/swf_stream_sound.h#L218) |
 | `FVM_SWFStreamSoundBlock` | struct | [include/flashvm/swf_stream_sound.h:29](../include/flashvm/swf_stream_sound.h#L29) |
 | `FVM_SWFStreamSoundEntry` | struct | [src/swf/sound_stream_internal.hpp:15](../src/swf/sound_stream_internal.hpp#L15) |
 | `FVM_SWFStreamSoundInfo` | struct | [include/flashvm/swf_stream_sound.h:10](../include/flashvm/swf_stream_sound.h#L10) |

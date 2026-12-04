@@ -34,6 +34,10 @@ void copy_transform(FVM_Object *, FVM_ScriptSoundRequest &);
  * RU: Получить или выделить локальный идентификатор явно заданного клипа data. */
 FVM_Result copy_scope(FVM_Context *, FVM_Object *data, FVM_ScriptSoundRequest &);
 
+/* [GC:] EN: Compose routing for a Sound's destination and enclosing clips.
+ * RU: Сложить матрицы Sound для клипа назначения и его предков. */
+void copy_routing(FVM_Object *data, FVM_ScriptSoundRequest &);
+
 /* [GC:] EN: Set the numeric identity of a validated independent library for the native mixer.
  * RU: Установить числовой идентификатор проверенной отдельной библиотеки для микшера. */
 FVM_Result copy_dictionary(FVM_Context *, FVM_Object *library, FVM_ScriptSoundRequest &);

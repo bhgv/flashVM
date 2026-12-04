@@ -78,15 +78,15 @@ Each function below is used in [main.c](main.c); detailed count/range semantics:
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Allocate the source runtime on owner; release after native preparation |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Allocate a source context borrowing runtime; destroy before runtime |
 | [fvm_load_memory](../../../include/flashvm/flashvm.h#L90) | Validate/copy the literal SWF into source context; may allocate, no playback loop |
-| [`fvm_swf_stream_sound_snapshot_open_pcm_inferred`](../../../include/flashvm/swf_stream_sound.h#L167) | Owner-side bounded PCM preparation: legacy whole-packet policy, otherwise unique partial endpoint; ambiguous lengths UNSUPPORTED, malformed geometry INVALID_ARGUMENT, out cleared on error. Allocates before publication, retains no VM pointer; caller closes after readers stop. [EN](../../../doc/INFERRED_ADPCM.md) / [RU](../../../doc/INFERRED_ADPCM.ru.md). |
-| [fvm_swf_stream_sound_snapshot_open_adpcm_counted](../../../include/flashvm/swf_stream_sound.h#L145) | Decode exact per-block lengths under peak ceiling; publish independent immutable PCM, allocate on owner |
+| [`fvm_swf_stream_sound_snapshot_open_pcm_inferred`](../../../include/flashvm/swf_stream_sound.h#L168) | Owner-side bounded PCM preparation: legacy whole-packet policy, otherwise unique partial endpoint; ambiguous lengths UNSUPPORTED, malformed geometry INVALID_ARGUMENT, out cleared on error. Allocates before publication, retains no VM pointer; caller closes after readers stop. [EN](../../../doc/INFERRED_ADPCM.md) / [RU](../../../doc/INFERRED_ADPCM.ru.md). |
+| [fvm_swf_stream_sound_snapshot_open_adpcm_counted](../../../include/flashvm/swf_stream_sound.h#L146) | Decode exact per-block lengths under peak ceiling; publish independent immutable PCM, allocate on owner |
 | [fvm_swf_stream_sound_snapshot_open_bounded](../../../include/flashvm/swf_stream_sound.h#L92) | Copy encoded root ADPCM/index under peak ceiling without codec decoding; retain no VM pointer |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Release managed source after native ownership succeeds; no native snapshot invalidation |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | End source runtime after its context; export continues with native storage only |
 | [fvm_swf_stream_pcm_reader_init](../../../include/flashvm/swf_stream_pcm.h#L44) | Initialize caller cursor borrowing normalized snapshot; no allocation/callback/VM |
 | [fvm_swf_stream_pcm_reader_next](../../../include/flashvm/swf_stream_pcm.h#L54) | Copy bounded native PCM and exact chunk metadata; written counts values, NOT_FOUND is EOF |
-| [fvm_swf_stream_sound_snapshot_read_adpcm](../../../include/flashvm/swf_stream_sound.h#L242) | Validate full encoded block, decode explicit range into caller buffer; no allocation/callback, repeated block-length work |
-| [fvm_swf_stream_sound_snapshot_close](../../../include/flashvm/swf_stream_sound.h#L248) | Null-safe release after every reader/range call ends; no device close or source VM required |
+| [fvm_swf_stream_sound_snapshot_read_adpcm](../../../include/flashvm/swf_stream_sound.h#L243) | Validate full encoded block, decode explicit range into caller buffer; no allocation/callback, repeated block-length work |
+| [fvm_swf_stream_sound_snapshot_close](../../../include/flashvm/swf_stream_sound.h#L249) | Null-safe release after every reader/range call ends; no device close or source VM required |
 
 ## Limits / Ограничения
 
@@ -127,9 +127,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_swf_stream_pcm_reader_init` | function | [include/flashvm/swf_stream_pcm.h:44](../../../include/flashvm/swf_stream_pcm.h#L44) |
 | `fvm_swf_stream_pcm_reader_next` | function | [include/flashvm/swf_stream_pcm.h:54](../../../include/flashvm/swf_stream_pcm.h#L54) |
-| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:248](../../../include/flashvm/swf_stream_sound.h#L248) |
-| `fvm_swf_stream_sound_snapshot_open_adpcm_counted` | function | [include/flashvm/swf_stream_sound.h:145](../../../include/flashvm/swf_stream_sound.h#L145) |
+| `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:249](../../../include/flashvm/swf_stream_sound.h#L249) |
+| `fvm_swf_stream_sound_snapshot_open_adpcm_counted` | function | [include/flashvm/swf_stream_sound.h:146](../../../include/flashvm/swf_stream_sound.h#L146) |
 | `fvm_swf_stream_sound_snapshot_open_bounded` | function | [include/flashvm/swf_stream_sound.h:92](../../../include/flashvm/swf_stream_sound.h#L92) |
-| `fvm_swf_stream_sound_snapshot_open_pcm_inferred` | function | [include/flashvm/swf_stream_sound.h:167](../../../include/flashvm/swf_stream_sound.h#L167) |
-| `fvm_swf_stream_sound_snapshot_read_adpcm` | function | [include/flashvm/swf_stream_sound.h:242](../../../include/flashvm/swf_stream_sound.h#L242) |
+| `fvm_swf_stream_sound_snapshot_open_pcm_inferred` | function | [include/flashvm/swf_stream_sound.h:168](../../../include/flashvm/swf_stream_sound.h#L168) |
+| `fvm_swf_stream_sound_snapshot_read_adpcm` | function | [include/flashvm/swf_stream_sound.h:243](../../../include/flashvm/swf_stream_sound.h#L243) |
 <!-- source-links:end -->

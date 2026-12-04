@@ -2,8 +2,13 @@
 
 Prepared MP3 discontinuities now have a checked signed-position path:
 [authored frame seek](MP3_FRAME_SEEK.md). It preserves continuous decoding and
-adds transactional native/desktop navigation. Full reference read-ahead/A/V
-pacing and negative initial latency remain separate open limits.
+adds transactional native/desktop navigation. Since v0.1956, root and child
+stream preparation applies signed header latency once. Positive values skip
+decoded source frames. Negative values insert that many silent frames before
+the first decoded packet, inside the existing preparation budget. The seek map
+uses the original decoded prefix and the later block adjustment, measured in
+the normalized PCM. The FFmpeg comparison checks the added silence, the following
+samples and exact output length. Reference decoder read-ahead and A/V timing remain open.
 
 
 [Русский](MP3_AUDIO.ru.md) · [functional roadmap](ROADMAP.md)
@@ -11,7 +16,7 @@ pacing and negative initial latency remain separate open limits.
 Codec foundation v0.819: [free-format decoding](FREE_FORMAT_MP3.md) and protected-region
 [CRC validation](MP3_CRC.md) are implemented. Historical checkpoint limitations
 below are superseded by these contracts. Short standalone events without framing
-evidence, negative latency, complete Huffman integrity and reference seek/A/V
+evidence, negative latency in DefineSound, complete Huffman integrity and reference seek/A/V
 remain outside this support. MPEG CRC covers header/side information, not main data.
 
 ## v0.776 scalar decoder foundation
@@ -96,7 +101,7 @@ This does not implement a general stream/event timeline or reference seek clock.
 
 ## v0.779 bounded continuous MP3 snapshots
 
-[fvm_swf_stream_sound_snapshot_open_pcm](../include/flashvm/swf_stream_sound.h#L110) and its bounded counterpart now normalize
+[fvm_swf_stream_sound_snapshot_open_pcm](../include/flashvm/swf_stream_sound.h#L111) and its bounded counterpart now normalize
 root MP3 segments to immutable PCM_NATIVE/S16. Complete Layer-III packets stay in
 source block order and one reservoir/filter state spans all blocks, including
 explicit empty markers. Each wire SampleCount must equal that block's complete
@@ -219,6 +224,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_mixer_stop_id` | function | [include/flashvm/swf_sound_mixer.h:151](../include/flashvm/swf_sound_mixer.h#L151) |
 | `fvm_swf_sound_mixer_submit_prepared` | function | [include/flashvm/swf_sound_mixer.h:109](../include/flashvm/swf_sound_mixer.h#L109) |
 | `fvm_swf_sound_read_pcm` | function | [include/flashvm/swf_sound.h:189](../include/flashvm/swf_sound.h#L189) |
-| `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:110](../include/flashvm/swf_stream_sound.h#L110) |
+| `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:111](../include/flashvm/swf_stream_sound.h#L111) |
 | `FVM_SWFMP3Decoder` | struct | [src/swf/sound_mp3.hpp:45](../src/swf/sound_mp3.hpp#L45) |
 <!-- source-links:end -->

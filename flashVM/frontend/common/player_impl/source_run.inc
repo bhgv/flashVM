@@ -68,6 +68,7 @@ static int run_source(const FVM_DesktopOptions *options,
     navigation.frames = frames;
     navigation.policy = &policy;
     navigation.camera_device = camera_device;
+    navigation.rtmp_endpoint = background ? background->rtmp_endpoint : 0;
     navigation.remaining = policy.max_loads - 1;
     kind = source->kind;
     reference = source->location;
@@ -221,7 +222,8 @@ static int run_background(const FVM_DesktopOptions *options,
                           int asynchronous,
                           const FVM_DesktopLoadMonitor *monitor,
                           FVM_DesktopPlaybackSession *control,
-                          FVM_DesktopFrameSession *frames)
+                          FVM_DesktopFrameSession *frames,
+                          const char *rtmp_endpoint)
 {
     FVM_DesktopBackgroundSession session;
     FVM_DesktopLoader policy;
@@ -238,6 +240,7 @@ static int run_background(const FVM_DesktopOptions *options,
     session.options = loader->transfer;
     session.asynchronous = asynchronous;
     session.monitor = monitor;
+    session.rtmp_endpoint = rtmp_endpoint;
     session.control = control;
     policy.fetch = background_fetch;
     policy.userdata = &session;
@@ -252,5 +255,5 @@ int fvm_desktop_run_source_background(const FVM_DesktopOptions *options,
                                       const FVM_DesktopBackgroundLoader *loader,
                                       const char **error)
 {
-    return run_background(options, source, loader, error, 0, 0, 0, 0, 0);
+    return run_background(options, source, loader, error, 0, 0, 0, 0, 0, 0);
 }

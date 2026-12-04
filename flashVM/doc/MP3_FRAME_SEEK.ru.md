@@ -17,12 +17,12 @@ PCM это R+S. Первый блок начинает с нормализова
 
 ## Запрос неизменяемой позиции
 
-Установите точный struct_size структуры [FVM_SWFStreamSoundSeekPoint](../include/flashvm/swf_stream_sound.h#L175) и вызовите
-[fvm_swf_stream_sound_snapshot_seek_point](../include/flashvm/swf_stream_sound.h#L196) с положительным номером кадра от единицы.
+Установите точный struct_size структуры [FVM_SWFStreamSoundSeekPoint](../include/flashvm/swf_stream_sound.h#L176) и вызовите
+[fvm_swf_stream_sound_snapshot_seek_point](../include/flashvm/swf_stream_sound.h#L197) с положительным номером кадра от единицы.
 Первый авторский блок не раньше запроса определяет source_frame. block_index и
 first выбирают нормализованный PCM, возможно из другого блока. PCM/ADPCM
 выбирают нулевое смещение. Отсутствие блока даёт EOF с
-[FVM_SWF_STREAM_SEEK_EOF_FRAME](../include/flashvm/swf_stream_sound.h#L171); точный конец PCM сохраняет авторский кадр.
+[FVM_SWF_STREAM_SEEK_EOF_FRAME](../include/flashvm/swf_stream_sound.h#L172); точный конец PCM сохраняет авторский кадр.
 Отрицательная/выходящая за конец позиция, неверные указатели/размер и нулевой
 кадр дают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); закодированный сжатый источник — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48);
 переполнение — [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46). При ошибке выход не меняется. Нет выделения,
@@ -60,7 +60,7 @@ SeekSamples повторно. Эталонное чтение вперёд, sour
 
 | Операция | Результат и владение |
 | --- | --- |
-| [fvm_swf_stream_sound_snapshot_seek_point](../include/flashvm/swf_stream_sound.h#L196) | Копирует позицию, не меняет snapshot и выход при ошибке; точный размер и срок жизни задаёт владелец. |
+| [fvm_swf_stream_sound_snapshot_seek_point](../include/flashvm/swf_stream_sound.h#L197) | Копирует позицию, не меняет snapshot и выход при ошибке; точный размер и срок жизни задаёт владелец. |
 | [fvm_swf_stream_output_bind_frame_aligned](../include/flashvm/swf_stream_output.h#L210) | Проверяет другой converter, вызывает pause/clear, затем публикует привязку; оба converter принадлежат хосту. |
 | [fvm_swf_stream_output_seek_frame_aligned](../include/flashvm/swf_stream_output.h#L215) | Та же транзакция для текущего converter. |
 | [fvm_swf_stream_pcm_reader_seek](../include/flashvm/swf_stream_pcm.h#L62) | Применяет block_index/first к offline reader без воздействия на очередь. |
@@ -112,8 +112,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_stream_output_bind_frame_aligned` | function | [include/flashvm/swf_stream_output.h:210](../include/flashvm/swf_stream_output.h#L210) |
 | `fvm_swf_stream_output_seek_frame_aligned` | function | [include/flashvm/swf_stream_output.h:215](../include/flashvm/swf_stream_output.h#L215) |
 | `fvm_swf_stream_pcm_reader_seek` | function | [include/flashvm/swf_stream_pcm.h:62](../include/flashvm/swf_stream_pcm.h#L62) |
-| `FVM_SWF_STREAM_SEEK_EOF_FRAME` | macro / define | [include/flashvm/swf_stream_sound.h:171](../include/flashvm/swf_stream_sound.h#L171) |
-| `fvm_swf_stream_sound_snapshot_seek_point` | function | [include/flashvm/swf_stream_sound.h:196](../include/flashvm/swf_stream_sound.h#L196) |
-| `FVM_SWFStreamSoundSeekPoint` | struct | [include/flashvm/swf_stream_sound.h:175](../include/flashvm/swf_stream_sound.h#L175) |
+| `FVM_SWF_STREAM_SEEK_EOF_FRAME` | macro / define | [include/flashvm/swf_stream_sound.h:172](../include/flashvm/swf_stream_sound.h#L172) |
+| `fvm_swf_stream_sound_snapshot_seek_point` | function | [include/flashvm/swf_stream_sound.h:197](../include/flashvm/swf_stream_sound.h#L197) |
+| `FVM_SWFStreamSoundSeekPoint` | struct | [include/flashvm/swf_stream_sound.h:176](../include/flashvm/swf_stream_sound.h#L176) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

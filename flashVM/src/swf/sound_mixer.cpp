@@ -115,7 +115,8 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
     if (!mixer || !request ||
         (request->operation != FVM_SCRIPT_SOUND_TRANSFORM && request->operation != FVM_SCRIPT_SOUND_POSITION &&
          request->operation != FVM_SCRIPT_SOUND_STOP) ||
-        (!request->instance && (request->operation == FVM_SCRIPT_SOUND_POSITION || (!request->scope && !source_stop))))
+        (!request->instance && (request->operation == FVM_SCRIPT_SOUND_POSITION || (!request->scope && !source_stop))) ||
+        (request->routing_count && !request->routing))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -123,6 +124,21 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
     for (size_t i = 0; i < mixer->slots.size(); ++i)
     {
         FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
+        if (request->operation == FVM_SCRIPT_SOUND_TRANSFORM && request->routing_count)
+        {
+            if (slot.voice && slot.clip_scope && !slot.release_frames)
+            {
+                for (size_t j = 0; j < request->routing_count; ++j)
+                {
+                    if (slot.clip_scope == request->routing[j].scope)
+                    {
+                        std::memcpy(slot.gains, request->routing[j].gains, sizeof(slot.gains));
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
         bool matches = scoped ? slot.clip_scope == request->scope : slot.script_instance == request->instance;
         if (source_stop)
         {

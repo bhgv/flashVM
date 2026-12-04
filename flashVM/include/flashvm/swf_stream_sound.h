@@ -97,10 +97,11 @@ FVM_API FVM_Result fvm_swf_stream_sound_snapshot_open_bounded(
      * ADPCM output is normalized PCM_NATIVE/S16 with exact per-block counts; source/frame/header
      * identity and advisory playback fields persist. Zero-byte/width-only empty blocks allowed.
      * MP3: retain one MPEG reservoir across complete packets/blocks; require exact per-block
-     * declared sample counts and stable effective geometry, trim header latency exactly once.
+     * declared sample counts and stable effective geometry. Positive header latency drops
+     * source samples, negative latency precedes the first decoded packet with silence.
      * First block seek must match header latency; later seek fields do not trim continuous PCM.
-     * Negative initial latency/other codecs and partial inferred ADPCM
-     * UNSUPPORTED; malformed/truncated MPEG, count/geometry mismatch or padding INVALID_ARGUMENT.
+     * Other codecs and partial inferred ADPCM UNSUPPORTED; malformed/truncated MPEG,
+     * count/geometry mismatch or invalid packet padding INVALID_ARGUMENT.
      * MP3 normalized block counts describe post-latency PCM; frame identities persist. This
      * does not choose discontinuous positions: use snapshot_seek_point for bounded authored
      * alignment. Full reference decoder-read-ahead/A-V scheduling remains separate.
@@ -184,7 +185,7 @@ typedef struct FVM_SWFStreamSoundSeekPoint
 
 /* Resolve the first authored block at/after positive frame, applying signed MP3 alignment.
      * Prepared MP3 uses original decoded prefix + later block SeekSamples in normalized PCM;
-     * initial block starts at zero because initial latency was already removed. PCM/ADPCM
+     * the initial block starts at zero after signed latency normalization. PCM/ADPCM
      * select block offset zero. Actual PCM may lie in an earlier/later block; source_frame
      * retains the selected authored frame, including when its position equals exact EOF.
      * Beyond last authored block succeeds with block_count/0 and FVM_SWF_STREAM_SEEK_EOF_FRAME.

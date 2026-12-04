@@ -27,7 +27,7 @@ The VM accepts this path from a local root with explicit UseNetwork, for
 numeric IPv4 loopback on a nonprivileged TCP port. It passes
 [`FVM_AVM1_DATA_RTMP_MEDIA`](../include/flashvm/avm1_data.h#L21) with [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20) in the GET flags.
 The host validates its own source provenance and can reject the request.
-An accepted worker sends FLV through [`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L114) with the same
+An accepted worker sends FLV through [`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L123) with the same
 owner-thread contract as HTTP FLV. The host retains any queued target
 through a native GC pin and releases it after terminal delivery or
 cancellation.
@@ -47,12 +47,12 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM1_DATA_RTMP_MEDIA` | macro / define | [include/flashvm/avm1_data.h:21](../include/flashvm/avm1_data.h#L21) |
 | `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:114](../include/flashvm/avm1_data.h#L114) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:123](../include/flashvm/avm1_data.h#L123) |
 | `fvm_avm1_enable_local_rtmp` | function | [include/flashvm/avm1_data.h:87](../include/flashvm/avm1_data.h#L87) |
 | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:344](../src/core/runtime.hpp#L344) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:345](../src/core/runtime.hpp#L345) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:209](../src/core/runtime.hpp#L209) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:210](../src/core/runtime.hpp#L210) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

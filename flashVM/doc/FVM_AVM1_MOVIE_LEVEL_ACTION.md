@@ -46,7 +46,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_movie_level_action` | function | [include/flashvm/avm1_movie_loader.h:44](../include/flashvm/avm1_movie_loader.h#L44) |
 | `FVM_AVM1_MOVIE_LEVEL_MAX` | macro / define | [include/flashvm/avm1_movie_loader.h:18](../include/flashvm/avm1_movie_loader.h#L18) |
 | `FVM_AVM1MovieLevelAction` | callback typedef | [include/flashvm/avm1_movie_loader.h:36](../include/flashvm/avm1_movie_loader.h#L36) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:344](../src/core/runtime.hpp#L344) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:345](../src/core/runtime.hpp#L345) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

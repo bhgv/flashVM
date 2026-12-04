@@ -455,6 +455,9 @@ void fvm_desktop_help(const char *program)
     puts("  --speed N[%]            Percent of SWF FPS, 0.1..10000 (default: 100)");
     puts("                          --fps and --speed cannot be combined");
     puts("  --async-loads           Keep timeline/timers running during network child/form fetches");
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+    puts("  --rtmp-endpoint URL     Grant one exact RTMP application to one local SWF with --async-loads");
+#endif
     puts("  --background-loads      Fetch network bytes on joined workers; pump the active window");
     puts("  --http-ca-file PATH     Explicit PEM trust for every TLS hop; requires a worker load mode");
     puts("  --redirects N           Follow up to N HTTP redirects per load, 0..8 (includes data-object POST)");
@@ -470,6 +473,7 @@ void fvm_desktop_help(const char *program)
     puts("  --mute                  Mute event sound and validated root streams; no device");
 #ifdef FVM_DESKTOP_V4L2_CAMERA
     puts("  --camera /dev/videoN   Allow camera capture in one local SWF (Linux V4L2/YUYV)");
+    puts("  --list-cameras        List Linux V4L2/YUYV capture paths without starting playback");
 #endif
     puts("  --stats                 Print interpreter/JIT and presentation counters after playback");
     puts("  --                      Treat remaining arguments as filenames");

@@ -35,6 +35,18 @@ static bool source_frame(FVM_SWFSoundMixerSlot &slot, unsigned int output_channe
 }
 
 
+/* EN: Keep enough signed-long headroom to sum the largest voice set plus
+ * existing PCM. An extreme compounded matrix can exceed this accumulator.
+ * RU: Сохранить запас signed long для суммы всех голосов и готового PCM.
+ * Составная матрица с очень большим усилением может превысить этот диапазон. */
+static long bounded_contribution(double value)
+{
+    const long limit = LONG_MAX / (FVM_SWF_SOUND_MIXER_MAX_VOICES + 1U);
+    return value < -static_cast<double>(limit) ? -limit :
+        value > static_cast<double>(limit) ? limit : static_cast<long>(value);
+}
+
+
 /* EN: Route a styled frame through the stereo matrix before final mix saturation.
  * RU: Направить подготовленный кадр через матрицу стерео до ограничения суммы. */
 static void add_frame(const FVM_SWFSoundMixerSlot &slot, unsigned int channels, double left, double right,
@@ -50,10 +62,10 @@ static void add_frame(const FVM_SWFSoundMixerSlot &slot, unsigned int channels, 
             left = (left + right) * 0.5;
         }
     }
-    sum[0] += static_cast<long>(left * release);
+    sum[0] += bounded_contribution(left * release);
     if (channels != FVM_SWF_SOUND_MONO_CHANNELS)
     {
-        sum[1] += static_cast<long>(right * release);
+        sum[1] += bounded_contribution(right * release);
     }
 }
 

@@ -6,7 +6,11 @@
 #include "linked_sound_completion.hpp"
 #include "../core/resource_kinds.h"
 #include "movieclip_constants.h"
+#include "../swf/sound_constants.h"
 #include "flashvm/standard.h"
+#include <cfloat>
+#include <cstring>
+#include <new>
 
 namespace fvm_linked_sound
 {
@@ -120,9 +124,13 @@ void read_transform(FVM_Object *profile, FVM_ScriptSoundRequest &request)
     }
 }
 
+#include "linked_sound_routing.inc"
 
-/* [GC:] EN: Publish fully converted values to the active native instance.
- * RU: Передать преобразованные значения активному нативному экземпляру. */
+
+/* [GC:] EN: Publish a Sound update atomically for the affected native clip
+ * scopes, or deliver a single unscoped instance update.
+ * RU: Передать изменение Sound атомарно для затронутых клипов либо обновить
+ * отдельный экземпляр без привязки к клипу. */
 FVM_Result update(FVM_Context *context, FVM_Object *data)
 {
     FVM_ScriptSoundRequest request = {};
@@ -130,8 +138,60 @@ FVM_Result update(FVM_Context *context, FVM_Object *data)
     request.instance = static_cast<unsigned long>(data->indexed[INSTANCE].number);
     copy_transform(data, request);
     const FVM_Result result = copy_scope(context, data, request);
-    return result == FVM_OK ?
-        fvm_linked_sound_deliver(context, data->indexed[SOURCE].object, request) : result;
+    if (result != FVM_OK || !context->script_sound_callback || context->movieclip_sound_busy)
+    {
+        return result;
+    }
+    FVM_Object *clip = data->indexed[TARGET].object;
+    if (!clip)
+    {
+        return fvm_linked_sound_deliver(context, data->indexed[SOURCE].object, request);
+    }
+    try
+    {
+        effective_routing(clip, request);
+        fvm_detail::vector<FVM_ScriptSoundRouting> updates;
+        append_routing(clip, request.effective_gains, 1, updates);
+        request.routing = updates.begin();
+        request.routing_count = updates.size();
+        return fvm_linked_sound_deliver(context, data->indexed[SOURCE].object, request);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN: Publish next's converted scalar format and restore the old one if
+ * the owner cannot prepare or deliver the update.
+ * RU: Сохранить преобразованный формат next и вернуть прежние значения при
+ * ошибке подготовки или передачи изменений. */
+FVM_Result apply_profile(FVM_Context *context, FVM_Object *data, const FVM_ScriptSoundRequest &next)
+{
+    FVM_Object *profile = 0;
+    const FVM_Result edited = edit_profile(context, data, profile);
+    if (edited != FVM_OK)
+    {
+        return edited;
+    }
+    FVM_ScriptSoundRequest before = {};
+    read_transform(profile, before);
+    profile->indexed[VOLUME] = number(next.volume);
+    for (unsigned int i = 0; i < FVM_SCRIPT_SOUND_MATRIX_SIZE; ++i)
+    {
+        profile->indexed[MATRIX + i] = number(next.transform[i]);
+    }
+    const FVM_Result result = update(context, data);
+    if (result != FVM_OK)
+    {
+        profile->indexed[VOLUME] = number(before.volume);
+        for (unsigned int i = 0; i < FVM_SCRIPT_SOUND_MATRIX_SIZE; ++i)
+        {
+            profile->indexed[MATRIX + i] = number(before.transform[i]);
+        }
+    }
+    return result;
 }
 }
 
@@ -154,6 +214,16 @@ void copy_transform(FVM_Object *data, FVM_ScriptSoundRequest &request)
 FVM_Result copy_scope(FVM_Context *context, FVM_Object *data, FVM_ScriptSoundRequest &request)
 {
     return scope(context, data ? data->indexed[TARGET].object : 0, request);
+}
+
+
+/* [GC:] EN/RU: See linked_sound_state.hpp. / См. linked_sound_state.hpp. */
+void copy_routing(FVM_Object *data, FVM_ScriptSoundRequest &request)
+{
+    if (FVM_Object *clip = data->indexed[TARGET].object)
+    {
+        effective_routing(clip, request);
+    }
 }
 
 
@@ -228,6 +298,7 @@ extern "C" FVM_Result fvm_clip_sound_profile(FVM_Context *context, FVM_Object *c
         out->transform[FVM_SCRIPT_SOUND_LL] = out->transform[FVM_SCRIPT_SOUND_RR] = FVM_SCRIPT_SOUND_GAIN_MAX;
         out->transform[FVM_SCRIPT_SOUND_LR] = out->transform[FVM_SCRIPT_SOUND_RL] = 0;
     }
+    effective_routing(clip, *out);
     return FVM_OK;
 }
 
@@ -262,19 +333,13 @@ FVM_Result set_pan(FVM_Context *context, FVM_Object *self, unsigned int argc, co
     {
         return result;
     }
-    FVM_Object *profile = 0;
-    const FVM_Result edited = edit_profile(context, data, profile);
-    if (edited != FVM_OK)
-    {
-        return edited;
-    }
     const int limit = FVM_SCRIPT_SOUND_GAIN_MAX;
     const int pan = percentage(value, -limit);
-    profile->indexed[MATRIX + FVM_SCRIPT_SOUND_LL] = number(pan > 0 ? limit - pan : limit);
-    profile->indexed[MATRIX + FVM_SCRIPT_SOUND_RR] = number(pan < 0 ? limit + pan : limit);
-    profile->indexed[MATRIX + FVM_SCRIPT_SOUND_LR] = number(0);
-    profile->indexed[MATRIX + FVM_SCRIPT_SOUND_RL] = number(0);
-    return update(context, data);
+    FVM_ScriptSoundRequest request = {};
+    request.volume = static_cast<int>(transform_state(data)->indexed[VOLUME].number);
+    request.transform[FVM_SCRIPT_SOUND_LL] = pan > 0 ? limit - pan : limit;
+    request.transform[FVM_SCRIPT_SOUND_RR] = pan < 0 ? limit + pan : limit;
+    return apply_profile(context, data, request);
 }
 
 
@@ -293,14 +358,10 @@ FVM_Result set_volume(FVM_Context *context, FVM_Object *self, unsigned int argc,
     {
         return result;
     }
-    FVM_Object *profile = 0;
-    const FVM_Result edited = edit_profile(context, data, profile);
-    if (edited != FVM_OK)
-    {
-        return edited;
-    }
-    profile->indexed[VOLUME] = number(percentage(value, 0));
-    return update(context, data);
+    FVM_ScriptSoundRequest request = {};
+    copy_transform(data, request);
+    request.volume = percentage(value, 0);
+    return apply_profile(context, data, request);
 }
 
 
@@ -359,16 +420,6 @@ FVM_Result set_transform(FVM_Context *context, FVM_Object *self, unsigned int ar
             return result;
         }
     }
-    FVM_Object *profile = 0;
-    const FVM_Result edited = edit_profile(context, data, profile);
-    if (edited != FVM_OK)
-    {
-        return edited;
-    }
-    for (unsigned int i = 0; i < FVM_SCRIPT_SOUND_MATRIX_SIZE; ++i)
-    {
-        profile->indexed[MATRIX + i] = number(request.transform[i]);
-    }
-    return update(context, data);
+    return apply_profile(context, data, request);
 }
 }

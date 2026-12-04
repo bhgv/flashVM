@@ -164,9 +164,10 @@ static FVM_Result prepare_http(FVM_DesktopRequest *request, const FVM_DesktopNav
 #ifdef FVM_DESKTOP_RTMP_LOOPBACK
         if (info->method == FVM_AVM1_DATA_GET && request->serial && request->stream_body &&
             rtmp_navigation_allowed(navigation) && !strcmp(request->base, navigation->initial_base) &&
-            fvm_rtmp_uri(request->url, strlen(request->url), 1))
+            fvm_rtmp_target(request->url, strlen(request->url), 1, navigation->rtmp_endpoint))
         {
             request->http_fetch = fvm_desktop_rtmp_transfer;
+            request->rtmp_endpoint = navigation->rtmp_endpoint;
             return FVM_OK;
         }
 #endif
@@ -199,9 +200,13 @@ static const FVM_DesktopTransferOptions *data_worker_options(FVM_DesktopBackgrou
     out->fetch = request->http_fetch;
     out->userdata = &request->http;
 #ifdef FVM_DESKTOP_RTMP_LOOPBACK
-    if (request_is_rtmp(request) && out->max_bytes > FVM_DESKTOP_RTMP_MAX_FLV_BYTES)
+    if (request_is_rtmp(request))
     {
-        out->max_bytes = FVM_DESKTOP_RTMP_MAX_FLV_BYTES;
+        out->userdata = (void *)request->rtmp_endpoint;
+        if (out->max_bytes > FVM_DESKTOP_RTMP_MAX_FLV_BYTES)
+        {
+            out->max_bytes = FVM_DESKTOP_RTMP_MAX_FLV_BYTES;
+        }
     }
 #endif
     return out;
