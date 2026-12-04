@@ -103,6 +103,25 @@ int main()
             Program empty, normal;
             normal.number(17);
             normal.op(0x17);
+            /* The compiled Try body may jump over the Catch bytes to the start of Finally. */
+            for (unsigned branch = 0; branch < 2; ++branch)
+            {
+                Program skipping, skipped = try_exit(99), final = try_exit(42), continued;
+                if (branch)
+                {
+                    skipping.number(1);
+                }
+                skipping.op(branch ? 0x9d : 0x99);
+                definition_word(skipping, 2);
+                definition_word(skipping, skipped.bytes.size());
+                try_block(continued, skipping, skipped, final);
+                continued.number(77);
+                if (with_run(c, continued).number != 42)
+                {
+                    fprintf(stderr, "%s:%d: continuation did not enter Finally\n", __FILE__, __LINE__);
+                    exit(EXIT_FAILURE);
+                }
+            }
             for (unsigned end = 0; end < 2; ++end)
             {
                 Program raised = try_exit(42, true, end != 0), caught;

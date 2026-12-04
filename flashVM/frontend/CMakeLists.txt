@@ -592,7 +592,7 @@ endif()
 
 if(FVM_BUILD_TESTS AND NOT ANDROID)
   add_executable(flashvm_frontend_input_reader tests/input_reader.c common/transfer.c common/frame.c common/playback.c common/playback_mailbox.c common/options.c
-    common/sdl_window.c common/audio.c common/audio_trace.c)
+    common/sdl_window.c common/audio.c common/audio_trace.c common/local_shared.c)
   target_link_libraries(flashvm_frontend_input_reader PRIVATE flashvm SDL2::SDL2)
   set_target_properties(flashvm_frontend_input_reader PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
   if(MSVC)
@@ -619,7 +619,7 @@ endif()
 # Real collector safe points between slow frames; no native-window acceptance claim.
 if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
   add_executable(flashvm_frontend_event_gc ${frontend_os}/main.c tests/event_gc.c common/transfer.c common/frame.c common/playback.c common/playback_mailbox.c
-    common/options.c common/audio.c common/audio_trace.c)
+    common/options.c common/audio.c common/audio_trace.c common/local_shared.c)
   target_link_libraries(flashvm_frontend_event_gc PRIVATE flashvm SDL2::SDL2)
   if(WIN32)
     target_link_libraries(flashvm_frontend_event_gc PRIVATE shell32)
@@ -743,7 +743,7 @@ endif()
 
 if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
   add_executable(flashvm_frontend_memory_origin tests/memory_origin.c common/transfer.c common/frame.c common/playback.c common/playback_mailbox.c common/options.c
-    common/sdl_window.c common/audio.c common/audio_trace.c)
+    common/sdl_window.c common/audio.c common/audio_trace.c common/local_shared.c)
   target_link_libraries(flashvm_frontend_memory_origin PRIVATE flashvm SDL2::SDL2)
   set_target_properties(flashvm_frontend_memory_origin PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
   if(FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP)

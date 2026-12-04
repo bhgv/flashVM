@@ -266,7 +266,8 @@ static FVM_Result execute(FVM_Context *c,
                           size_t base = 0,
                           unsigned int depth = 0,
                           bool bounded = false,
-                          const FVM_Value *implicit_this = 0);
+                          const FVM_Value *implicit_this = 0,
+                          size_t skip_catch = 0);
 /* Execute the current value. */
 
 
@@ -283,7 +284,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                                unsigned int depth,
                                bool bounded,
                                const FVM_Value *implicit_this,
-                               Execution *root_state);
+                               Execution *root_state,
+                               size_t skip_catch);
 
 
 /* Capture errors before caller activations and their borrowed source/arguments are released. */
@@ -298,14 +300,16 @@ static FVM_Result execute(FVM_Context *c,
                           size_t base,
                           unsigned int depth,
                           bool bounded,
-                          const FVM_Value *implicit_this)
+                          const FVM_Value *implicit_this,
+                          size_t skip_catch)
 {
 
 
     Execution root_state; /* Keep root registers/operands alive until fault inspection returns. */
     FVM_CrashScope diagnostic(c, 0, data, size, 0, 0, 0, !shared);
     FVM_Result status = execute_impl(
-        c, data, size, returned, locals, self, inherited, shared, base, depth, bounded, implicit_this, &root_state);
+        c, data, size, returned, locals, self, inherited, shared, base, depth, bounded, implicit_this, &root_state,
+        skip_catch);
     fvm_crash_failure(c, status);
     return status;
 }
@@ -324,7 +328,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                                unsigned int depth,
                                bool bounded,
                                const FVM_Value *implicit_this,
-                               Execution *root_state)
+                               Execution *root_state,
+                               size_t skip_catch)
 {
 
 
@@ -652,7 +657,10 @@ static FVM_Result execute_impl(FVM_Context *c,
                                             0,
                                             &execution,
                                             base + record.body,
-                                            depth + 1);
+                                            depth + 1,
+                                            true,
+                                            0,
+                                            record.sizes[FVM_AVM1_TRY_CATCH_INDEX]);
                 /* [GC:] Values saved across catch/finally need roots independent of the
                  * operand stack, which is restored during exception unwinding. */
                 fvm_detail::vector<FVM_Value> saved;
@@ -2489,6 +2497,12 @@ static FVM_Result execute_impl(FVM_Context *c,
                         return FVM_INVALID_ARGUMENT;
                     }
                     size_t target = delta < 0 ? a.next - (size_t)(-delta) : a.next + (size_t)delta;
+                    if (skip_catch && target == size + skip_catch)
+                    {
+                        /* EN: A jump over Catch completes Try so its enclosing Finally still runs.
+                         * RU: Переход через Catch завершает Try, сохраняя выполнение внешнего Finally. */
+                        return FVM_OK;
+                    }
                     for (i = 0; i < actions.size(); ++i)
                     {
                         if (actions[i].offset == target)

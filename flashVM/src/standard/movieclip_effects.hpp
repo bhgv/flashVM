@@ -51,7 +51,8 @@ class FVM_MovieEffectLayer
      * With unsupported sink modes no paint has been published for this clip.
      * RU: Выбрать запись для команд отрисовки клипа. При неподдержанном
      * направлении вывода команды этого клипа ещё не переданы. */
-    FVM_Result begin(FVM_Object *state, FVM_RasterSurface *target, bool incompatible, FVM_MovieRaster *&recording);
+    FVM_Result begin(FVM_Object *state, FVM_RasterSurface *target, bool incompatible, FVM_MovieRaster *&recording,
+        const FVM_Affine *viewport);
 
     /* EN: Composite the synchronous job after a complete capture.
      * RU: Наложить синхронную запись после полного сбора команд. */

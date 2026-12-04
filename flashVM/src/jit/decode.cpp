@@ -192,7 +192,8 @@ FVM_Result pool(const unsigned char *data, size_t begin, size_t end, FVM_JitCode
 
 /* Reject unsupported bodies atomically; retain byte offsets only as debugger/relocation metadata.
  */
-FVM_Result fvm_jit_decode(const unsigned char *data, size_t size, FVM_JitCode &code, unsigned int depth, bool nested)
+FVM_Result fvm_jit_decode(const unsigned char *data, size_t size, FVM_JitCode &code, unsigned int depth, bool nested,
+    size_t skip_catch)
 {
     size_t position = 0;
     bool ended = false;
@@ -293,7 +294,9 @@ FVM_Result fvm_jit_decode(const unsigned char *data, size_t size, FVM_JitCode &c
             for (unsigned int i = 0; i < FVM_AVM1_TRY_BLOCK_COUNT; ++i)
             {
                 FVM_JitCode *child = 0;
-                FVM_Result status = fvm_jit_compile_block(data + position, record.sizes[i], &child, depth + 1, true);
+                const size_t continuation = i == FVM_AVM1_TRY_BODY_INDEX ? record.sizes[FVM_AVM1_TRY_CATCH_INDEX] : 0;
+                FVM_Result status = fvm_jit_compile_block(data + position, record.sizes[i], &child, depth + 1, true,
+                    continuation);
                 if (status != FVM_OK)
                 {
                     return status;
@@ -713,7 +716,9 @@ FVM_Result fvm_jit_decode(const unsigned char *data, size_t size, FVM_JitCode &c
             {
                 delta -= FVM_AVM1_BRANCH_MODULUS;
             }
-            if ((delta < 0 && (size_t)-delta > position) || (delta >= 0 && (size_t)delta > size - position))
+            const bool continuation = skip_catch && delta >= 0 && (size_t)delta == size - position + skip_catch;
+            if (!continuation &&
+                ((delta < 0 && (size_t)-delta > position) || (delta >= 0 && (size_t)delta > size - position)))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -753,6 +758,8 @@ FVM_Result fvm_jit_decode(const unsigned char *data, size_t size, FVM_JitCode &c
     }
     size_t counted_actions = code.actions.size();
     size_t skip_at = 0;
+    const size_t early_exit = code.actions.size();
+    bool have_early_exit = false;
     for (size_t i = 0; i < code.actions.size(); ++i)
     {
         if (skip_at < skips.size() && skips[skip_at].action == i)
@@ -766,6 +773,12 @@ FVM_Result fvm_jit_decode(const unsigned char *data, size_t size, FVM_JitCode &c
         }
         if (code.actions[i].branch == FVM_JIT_JUMP || code.actions[i].branch == FVM_JIT_CONDITIONAL)
         {
+            if (skip_catch && code.actions[i].target == size + skip_catch)
+            {
+                code.actions[i].target = early_exit;
+                have_early_exit = true;
+                continue;
+            }
             if (nested && !ended && code.actions[i].target == size)
             {
                 return FVM_INVALID_ARGUMENT;
@@ -791,27 +804,13 @@ FVM_Result fvm_jit_decode(const unsigned char *data, size_t size, FVM_JitCode &c
         }
     }
     /* Early exits skip even ActionEnd; synthetic epilogues must not charge source checkpoints. */
-    size_t early_exit = code.actions.size();
-    bool have_early_exit = false;
     for (size_t i = 0; i < skips.size(); ++i)
     {
         size_t at = skips[i].action;
         size_t target = 0;
         if (skips[i].count >= counted_actions - at - 1)
         {
-            if (!have_early_exit)
-            {
-                if (code.actions.size() >= FVM_JIT_MAX_ACTIONS)
-                {
-                    return FVM_UNSUPPORTED;
-                }
-                FVM_JitAction terminal;
-                terminal.offset = size;
-                terminal.branch = FVM_JIT_EXIT;
-                terminal.calls.push_back(FVM_JitCall(fvm_jit_finish, 0));
-                code.actions.push_back(terminal);
-                have_early_exit = true;
-            }
+            have_early_exit = true;
             target = early_exit;
         }
         else
@@ -820,24 +819,21 @@ FVM_Result fvm_jit_decode(const unsigned char *data, size_t size, FVM_JitCode &c
         }
         code.actions[at].target = target;
     }
-    if (!returns.empty())
+    if (have_early_exit || !returns.empty())
     {
-        if (!have_early_exit)
+        if (code.actions.size() >= FVM_JIT_MAX_ACTIONS)
         {
-            if (code.actions.size() >= FVM_JIT_MAX_ACTIONS)
-            {
-                return FVM_UNSUPPORTED;
-            }
-            FVM_JitAction terminal;
-            terminal.offset = size;
-            terminal.branch = FVM_JIT_EXIT;
-            terminal.calls.push_back(FVM_JitCall(fvm_jit_finish, 0));
-            code.actions.push_back(terminal);
+            return FVM_UNSUPPORTED;
         }
-        for (size_t i = 0; i < returns.size(); ++i)
-        {
-            code.actions[returns[i]].target = early_exit;
-        }
+        FVM_JitAction terminal;
+        terminal.offset = size;
+        terminal.branch = FVM_JIT_EXIT;
+        terminal.calls.push_back(FVM_JitCall(fvm_jit_finish, 0));
+        code.actions.push_back(terminal);
+    }
+    for (size_t i = 0; i < returns.size(); ++i)
+    {
+        code.actions[returns[i]].target = early_exit;
     }
     return FVM_OK;
 }

@@ -13,6 +13,11 @@ in its existing byte/depth limits and active-code protection. An implicit child
 ending is uncharged; explicit End remains a source Action. Return propagates
 through nested Try and With, with finally able to replace the return or exception.
 
+Since v0.1943 the interpreter and JIT recognize the branch emitted after a
+successful try body that skips exactly the catch bytes. The branch completes
+the try body and the enclosing action still runs finally. A branch into the
+catch body is rejected.
+
 Before the body runs, a separately rooted operand baseline is captured. A caught
 script exception restores that baseline before clearing pending state. A register
 catch uses the prepared private or context-global bank, including counted-string
@@ -37,7 +42,7 @@ entries now return [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46), with
 
 | Test | Coverage |
 | --- | --- |
-| `jit_try` | Host/SWF4–8 and three modes; normal/overriding/rethrown exits, explicit/implicit End, restored baseline, host/loaded catch bindings, global/private/ignored registers, counted-NUL strings, pool propagation and nested With/Try |
+| `jit_try` | Host/SWF4–8 and three modes; normal/overriding/rethrown exits, Jump and If skipping Catch, explicit/implicit End, restored baseline, host/loaded catch bindings, global/private/ignored registers, counted-NUL strings, pool propagation and nested With/Try |
 | `jit_try_callbacks` | GC with objects retained only by the operand baseline, suspended Return, pending exception or old host catch binding; collecting catch/finally; rich fault restoration; finally replacement; active parent/child release rejection |
 | `jit_try_allocation` | Compile/invoke allocation sweeps, including cold/warm automatic entries, for named/register catches, host/loaded, manual/automatic function, public root and bounded frame entries; unchanged output handles, cleanup/retry, recursive inactive mappings and exact cache bytes |
 | `jit_try_validation` | Malformed headers/bodies, cross-block branches, unsupported children, 64/65-level nesting, root-local catch lifetime, throwing loaded catch setter, exact shared budgets, no finally on budget/catch-binding failure, source offset and cached breakpoint/native reentry |

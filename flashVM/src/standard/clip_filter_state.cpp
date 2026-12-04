@@ -4,6 +4,7 @@
  */
 #include "clip_filter_state.hpp"
 #include "base_state.hpp"
+#include "displacement_filter.hpp"
 #include "movieclip_storage.hpp"
 
 namespace
@@ -75,13 +76,20 @@ bool takesize(FVM_Object *data, unsigned long &index, unsigned int maximum, unsi
 
 /* [GC:] EN: Copy one filter into an unpublished, prototype-free scene record.
  * RU: Скопировать один фильтр в ещё не опубликованную запись сцены без прототипа. */
-FVM_Result store_filter(FVM_Context *context, const FVM_DisplayFilter &spec, FVM_Object **out)
+FVM_Result store_filter(FVM_Context *context, const FVM_DisplayFilter &spec, FVM_Object *map, FVM_Object **out)
 {
     FVM_Object *data = 0;
     const FVM_Result result = fvm_object_create(context, &data);
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (spec.kind == FVM_FILTER_DISPLACEMENT)
+    {
+        data->properties["displacement"] = number(FVM_FILTER_DISPLACEMENT);
+        fvm_displacement_store(data, spec.displacement, map);
+        *out = data;
+        return FVM_OK;
     }
     unsigned long index = 0;
     const double fields[] = {spec.kind, spec.passes, spec.inner, spec.knockout, spec.composite, spec.on_top,
@@ -108,8 +116,14 @@ FVM_Result store_filter(FVM_Context *context, const FVM_DisplayFilter &spec, FVM
 
 /* EN: Read one typed scene record with bounded coefficient and gradient lists.
  * RU: Прочитать запись сцены с ограниченными списками коэффициентов и цветов градиента. */
-bool restore_filter(FVM_Object *data, FVM_DisplayFilter &spec)
+bool restore_filter(FVM_Object *data, FVM_DisplayFilter &spec, FVM_Object *&map)
 {
+    map = 0;
+    if (data->properties.find("displacement") != data->properties.end())
+    {
+        spec.kind = FVM_FILTER_DISPLACEMENT;
+        return fvm_displacement_restore(data, spec.displacement, map);
+    }
     unsigned long index = 0;
     if (!takesize(data, index, FVM_FILTER_GRADIENT_BEVEL, spec.kind) ||
         !takesize(data, index, max_quality, spec.passes))
@@ -180,7 +194,7 @@ bool restore_filter(FVM_Object *data, FVM_DisplayFilter &spec)
 
 /* [GC:] EN/RU: See clip_filter_state.hpp. / См. clip_filter_state.hpp. */
 FVM_Result fvm_clip_filter_store(FVM_Context *context, const fvm_detail::vector<FVM_DisplayFilter> &values,
-    FVM_Value &out)
+    FVM_Object *const *maps, FVM_Value &out)
 {
     FVM_Object *array = 0;
     const unsigned long count = (unsigned long)values.size();
@@ -188,7 +202,7 @@ FVM_Result fvm_clip_filter_store(FVM_Context *context, const fvm_detail::vector<
     for (unsigned long i = 0; result == FVM_OK && i < count; ++i)
     {
         FVM_Object *data = 0;
-        result = store_filter(context, values[i], &data);
+        result = store_filter(context, values[i], maps[i], &data);
         if (result == FVM_OK)
         {
             result = fvm_array_store_own(context, array, i, object(data));
@@ -203,7 +217,7 @@ FVM_Result fvm_clip_filter_store(FVM_Context *context, const fvm_detail::vector<
 
 
 /* EN/RU: See clip_filter_state.hpp. / См. clip_filter_state.hpp. */
-FVM_Result fvm_clip_filter_restore(FVM_Object *array, fvm_detail::vector<FVM_DisplayFilter> &out)
+FVM_Result fvm_clip_filter_restore(FVM_Object *array, fvm_detail::vector<FVM_DisplayFilter> &out, FVM_Object **maps)
 {
     if (array->indexed.size() > FVM_FILTER_MAX_COUNT)
     {
@@ -214,7 +228,7 @@ FVM_Result fvm_clip_filter_restore(FVM_Object *array, fvm_detail::vector<FVM_Dis
         const Slots::const_iterator slot = array->indexed.find(i);
         FVM_DisplayFilter filter;
         if (slot == array->indexed.end() || slot->second.type != FVM_VALUE_OBJECT || !slot->second.object ||
-            slot->second.object->owner != array->owner || !restore_filter(slot->second.object, filter))
+            slot->second.object->owner != array->owner || !restore_filter(slot->second.object, filter, maps[i]))
         {
             return FVM_INVALID_ARGUMENT;
         }

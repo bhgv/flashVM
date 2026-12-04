@@ -196,7 +196,7 @@ FVM_Result prepare_scale_grid(FVM_Context *context, FVM_Object *clip, FVM_Object
 FVM_Result render_scale_grid(FVM_Context *context, FVM_Object *clip, FVM_Object *data, FVM_RasterSurface *surface,
     const ColorAffine &parent_color, unsigned depth, const FVM_Affine *drawing_base, FVM_RasterSurface *coverage,
     FVM_MoviePathSink sink, FVM_MovieRaster *recording, const FVM_Affine &world, const FVM_Affine &projected,
-    bool silhouette, bool &handled)
+    const FVM_Affine *viewport, bool silhouette, bool &handled)
 {
     handled = false;
     if (drawing_base && !depth)
@@ -231,7 +231,7 @@ FVM_Result render_scale_grid(FVM_Context *context, FVM_Object *clip, FVM_Object 
         }
     }
     FVM_MovieEffectLayer effects;
-    result = silhouette ? FVM_OK : effects.begin(data, surface, false, recording);
+    result = silhouette ? FVM_OK : effects.begin(data, surface, false, recording, viewport);
     for (unsigned row = 0; result == FVM_OK && row + 1 < FVM_SCALE_GRID_LINES; ++row)
     {
         for (unsigned column = 0; result == FVM_OK && column + 1 < FVM_SCALE_GRID_LINES; ++column)

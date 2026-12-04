@@ -40,6 +40,7 @@ target_include_directories(flashvm_srecord PUBLIC ${PROJECT_SOURCE_DIR}/include)
 add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/render/raster_c.cpp
     src/render/display_blend.cpp src/render/display_filter_pixels.cpp src/render/display_filter_adjust.cpp
     src/render/display_filter_shade.cpp
+    src/render/displacement.cpp
     src/render/raster_blit.c src/render/movie_raster.cpp src/render/movie_raster_text.cpp src/render/movie_raster_deferred.cpp
     ports/code_port.c ports/mac/code_arm64.cpp ports/file_port.c ports/${FVM_PORT}/filesystem.c ports/network/resolver.c ports/calendar_port.c ports/${FVM_PORT}/clock.c ports/${FVM_PORT}/monotonic.c ports/${FVM_PORT}/thread.c ports/${FVM_PORT}/channel_sync.c
     external/mini_regex/mini_regex.c)

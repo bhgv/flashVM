@@ -135,6 +135,18 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
+    Program wrong_target, catch_body = try_exit(42), crossing_into_catch;
+    wrong_target.op(0x99);
+    definition_word(wrong_target, 2);
+    definition_word(wrong_target, 1);
+    try_block(crossing_into_catch, wrong_target, catch_body, empty, 1);
+    crossing_into_catch.op(0);
+    if (fvm_jit_compile(crossing_into_catch.bytes.begin(), crossing_into_catch.bytes.size(), &code) !=
+            FVM_INVALID_ARGUMENT || code != keep)
+    {
+        fprintf(stderr, "%s:%d: accepted a branch into Catch\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
     Program unsupported;
     unsupported.op(0x16);
     Program rejected;

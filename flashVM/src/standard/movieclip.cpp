@@ -3232,7 +3232,7 @@ FVM_Result render(FVM_Context *c,
     {
         bool handled = false;
         r = render_scale_grid(c, o, data, surface, parent_color, depth, drawing_base, coverage, sink,
-            recording, unprojected, world, silhouette, handled);
+            recording, unprojected, world, viewport, silhouette, handled);
         if (r != FVM_OK || handled)
         {
             return r;
@@ -3241,7 +3241,7 @@ FVM_Result render(FVM_Context *c,
     FVM_MovieRaster *parent_recording = recording;
     const size_t first_paint = fvm_movie_raster_count(parent_recording);
     FVM_MovieEffectLayer effects;
-    r = inside_grid || silhouette ? FVM_OK : effects.begin(data, surface, coverage != 0 || sink != 0, recording);
+    r = inside_grid || silhouette ? FVM_OK : effects.begin(data, surface, coverage != 0 || sink != 0, recording, viewport);
     if (r != FVM_OK)
     {
         return r;

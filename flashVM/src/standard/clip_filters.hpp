@@ -18,9 +18,10 @@ void fvm_clip_filters_install(FVM_Object *, FVM_Object *);
 bool fvm_clip_filters_install_textfield(FVM_Context *, FVM_Object *);
 
 
-/* [GC:] EN: Decode the retained SWF wire list or script-assigned snapshots for the renderer.
- * RU: Декодировать список SWF или присвоенные из скрипта снимки для рендера. */
-FVM_Result fvm_clip_filter_values(FVM_Object *, const FVM_Value &, fvm_detail::vector<FVM_DisplayFilter> &);
+/* [GC:] EN: Decode SWF or script settings and fill the zero-initialized array of borrowed maps.
+ * RU: Декодировать параметры SWF или скрипта и заполнить обнулённый массив заимствованных карт. */
+FVM_Result fvm_clip_filter_values(FVM_Object *, const FVM_Value &, fvm_detail::vector<FVM_DisplayFilter> &,
+    FVM_Object **maps);
 
 
 /* EN: Identify a filters accessor for graph transport. / RU: Определить обработчик filters для переноса. */

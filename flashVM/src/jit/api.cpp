@@ -14,7 +14,8 @@ extern "C" int fvm_jit_available(void)
 
 
 /* Publish a handle only after complete decoding, relocation and W^X sealing. */
-FVM_Result fvm_jit_compile_block(const void *bytes, size_t size, FVM_JitCode **out, unsigned int depth, bool nested)
+FVM_Result fvm_jit_compile_block(const void *bytes, size_t size, FVM_JitCode **out, unsigned int depth, bool nested,
+    size_t skip_catch)
 {
     if ((!bytes && size) || (!nested && !size) || !out)
     {
@@ -37,7 +38,7 @@ FVM_Result fvm_jit_compile_block(const void *bytes, size_t size, FVM_JitCode **o
         {
             std::memcpy(code->source.begin(), bytes, size);
         }
-        FVM_Result status = fvm_jit_decode(code->source.begin(), size, *code, depth, nested);
+        FVM_Result status = fvm_jit_decode(code->source.begin(), size, *code, depth, nested, skip_catch);
         if (status == FVM_OK)
         {
             status = fvm_jit_emit(*code);

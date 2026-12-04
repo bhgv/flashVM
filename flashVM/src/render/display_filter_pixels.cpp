@@ -50,14 +50,15 @@ FVM_FilterRect fvm_filter_expand(FVM_FilterRect bounds, const FVM_RasterSurface 
 
 /* EN/RU: See display_effects.hpp. / См. display_effects.hpp. */
 FVM_Result fvm_display_filters(FVM_RasterSurface &layer, const fvm_detail::vector<FVM_DisplayFilter> &filters,
-    size_t available)
+    size_t available, const FVM_PathBounds *geometry)
 {
     for (size_t index = 0; index < filters.size(); ++index)
     {
         const FVM_DisplayFilter &filter = filters[index];
         const bool pointwise = filter.kind == FVM_FILTER_CONVOLUTION || filter.kind == FVM_FILTER_COLOR_MATRIX;
-        FVM_Result result = pointwise ? fvm_display_adjust(layer, filter, available) :
-            fvm_display_shade(layer, filter, available);
+        FVM_Result result = filter.kind == FVM_FILTER_DISPLACEMENT ?
+            fvm_display_displace(layer, filter, available, geometry) :
+            pointwise ? fvm_display_adjust(layer, filter, available) : fvm_display_shade(layer, filter, available);
         if (result != FVM_OK)
         {
             return result;

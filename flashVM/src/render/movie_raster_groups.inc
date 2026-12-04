@@ -27,7 +27,7 @@ FVM_MovieRaster *layer(FVM_MovieRaster *owner, bool silhouette, bool isolated)
 /* EN: Stage the copied effect or mask list before publishing one group command.
  * RU: Подготовить копию эффектов или масок до публикации команды группы. */
 FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, size_t count,
-    unsigned blend, const fvm_detail::vector<FVM_DisplayFilter> *filters, FVM_MovieRaster **out)
+    unsigned blend, fvm_detail::vector<FVM_DisplayFilter> *filters, FVM_MovieRaster **out)
 {
     *out = 0;
     size_t bytes = sizeof(Paint) + sizeof(PaintGroup) + sizeof(FVM_MovieRaster) + count * sizeof(*masks);
@@ -37,6 +37,7 @@ FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, s
         for (size_t i = 0; i < filters->size(); ++i)
         {
             bytes += (*filters)[i].matrix.size() * sizeof(double) + (*filters)[i].stops.size() * sizeof(FVM_FilterStop);
+            bytes += (*filters)[i].map_pixels.size();
         }
     }
     if (bytes > max_recording_bytes - *owner->budget_used)
@@ -57,10 +58,6 @@ FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, s
         {
             paint->group->masks.assign(masks, masks + count);
         }
-        if (filters)
-        {
-            paint->group->filters = *filters;
-        }
         paint->group->content = layer(owner, owner->silhouette, count ? owner->isolated : blend == FVM_BLEND_LAYER);
         if (!paint->group->content)
         {
@@ -68,6 +65,10 @@ FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, s
             return FVM_OUT_OF_MEMORY;
         }
         owner->paints.push_back(paint);
+        if (filters)
+        {
+            paint->group->filters.swap(*filters);
+        }
     }
     catch (const std::bad_alloc &)
     {
@@ -134,7 +135,7 @@ FVM_Result fvm_movie_raster_masked_region(FVM_MovieRaster *owner, FVM_MovieRaste
 
 /* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
 FVM_Result fvm_movie_raster_effect(FVM_MovieRaster *owner, unsigned blend,
-    const fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out)
+    fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out)
 {
     if (owner->silhouette)
     {
@@ -142,6 +143,13 @@ FVM_Result fvm_movie_raster_effect(FVM_MovieRaster *owner, unsigned blend,
         return FVM_OK;
     }
     return record_group(owner, 0, 0, blend, &filters, out);
+}
+
+
+/* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
+size_t fvm_movie_raster_available(const FVM_MovieRaster *owner)
+{
+    return max_recording_bytes - *owner->budget_used;
 }
 
 
@@ -265,6 +273,82 @@ static unsigned crop_pixel(double position, unsigned limit)
 }
 
 
+/* EN: Unite geometric paint extents, retaining transparent bitmap margins for displacement.
+ * RU: Объединить границы рисования, сохраняя прозрачные края растров для смещения. */
+static bool paint_bounds(const FVM_MovieRaster &job, FVM_PathBounds &out)
+{
+    bool found = false;
+    for (size_t i = 0; i < job.paints.size(); ++i)
+    {
+        const Paint &paint = *job.paints[i];
+        FVM_PathBounds next;
+        if (paint.group)
+        {
+            const PaintGroup &group = *paint.group;
+            if (!paint_bounds(*group.content, next))
+            {
+                continue;
+            }
+            if (group.cropped)
+            {
+                next.x_min = next.x_min > group.crop.x_min ? next.x_min : group.crop.x_min;
+                next.y_min = next.y_min > group.crop.y_min ? next.y_min : group.crop.y_min;
+                next.x_max = next.x_max < group.crop.x_max ? next.x_max : group.crop.x_max;
+                next.y_max = next.y_max < group.crop.y_max ? next.y_max : group.crop.y_max;
+            }
+        }
+        else
+        {
+            if (!paint.path || fvm_path_bounds(paint.path, &next) != FVM_OK)
+            {
+                continue;
+            }
+            const double radius = paint.width * 0.5;
+            next.x_min -= radius;
+            next.y_min -= radius;
+            next.x_max += radius;
+            next.y_max += radius;
+        }
+        if (!(next.x_min < next.x_max && next.y_min < next.y_max))
+        {
+            continue;
+        }
+        if (!found)
+        {
+            out = next;
+            found = true;
+        }
+        else
+        {
+            out.x_min = next.x_min < out.x_min ? next.x_min : out.x_min;
+            out.y_min = next.y_min < out.y_min ? next.y_min : out.y_min;
+            out.x_max = next.x_max > out.x_max ? next.x_max : out.x_max;
+            out.y_max = next.y_max > out.y_max ? next.y_max : out.y_max;
+        }
+    }
+    return found;
+}
+
+
+/* EN: Find device-space source geometry only when a copied map needs it.
+ * RU: Найти геометрию источника в экранных координатах лишь для фильтра с картой смещения. */
+static bool displacement_geometry(const PaintGroup &group, int x, int y, FVM_PathBounds &bounds)
+{
+    for (size_t i = 0; i < group.filters.size(); ++i)
+    {
+        if (!group.filters[i].map_pixels.empty() && paint_bounds(*group.content, bounds))
+        {
+            bounds.x_min += x;
+            bounds.x_max += x;
+            bounds.y_min += y;
+            bounds.y_max += y;
+            return true;
+        }
+    }
+    return false;
+}
+
+
 /* EN: Replay a group with its real backdrop for masks or a transparent source for effects.
  * RU: Отрисовать группу с настоящим фоном для масок или пустым слоем для эффектов. */
 static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target, int x, int y, size_t *available,
@@ -313,7 +397,9 @@ static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target,
     }
     if (group.masks.empty())
     {
-        result = fvm_display_filters(content, group.filters, budget);
+        FVM_PathBounds geometry;
+        const bool bounded = displacement_geometry(group, x, y, geometry);
+        result = fvm_display_filters(content, group.filters, budget, bounded ? &geometry : 0);
         if (result == FVM_OK)
         {
             fvm_display_blend(*target, content, group.blend, in_layer);

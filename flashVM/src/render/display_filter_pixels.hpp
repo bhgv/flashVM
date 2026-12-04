@@ -39,6 +39,12 @@ FVM_Result fvm_display_shade(FVM_RasterSurface &surface, const FVM_DisplayFilter
 FVM_Result fvm_display_adjust(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available);
 
 
+/* EN: Apply a detached displacement map inside the display layer under the scratch limit.
+ * RU: Применить независимую карту смещения внутри слоя с учётом лимита памяти. */
+FVM_Result fvm_display_displace(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available,
+    const FVM_PathBounds *geometry);
+
+
 /* EN: Clamp one finite arithmetic component to a straight byte.
  * RU: Ограничить конечное значение компонента диапазоном байта. */
 inline unsigned char fvm_filter_byte(double value)

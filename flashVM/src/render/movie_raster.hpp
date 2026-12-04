@@ -37,11 +37,14 @@ FVM_Result fvm_movie_raster_masked_region(FVM_MovieRaster *parent, FVM_MovieRast
     const FVM_PathBounds &bounds, FVM_MovieRaster **out);
 
 
-/* EN: Add a native display layer or return the owner when drawing a silhouette.
- * out is the selected recording. The owner retains any newly created layer.
- * RU: Добавить отдельный слой или вернуть родителя при записи контура маски. */
+/* EN: Add a display layer and move filters into it on success, or keep the owner for a silhouette.
+ * RU: Добавить слой и передать ему фильтры при успехе, либо оставить запись родителя для маски. */
 FVM_Result fvm_movie_raster_effect(FVM_MovieRaster *owner, unsigned blend,
-    const fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out);
+    fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out);
+
+
+/* EN: Return the remaining copied-command budget. / RU: Вернуть оставшийся лимит записи команд. */
+size_t fvm_movie_raster_available(const FVM_MovieRaster *);
 
 
 /* EN: Overlay a recording without clearing a validated target; may throw on allocation failure.

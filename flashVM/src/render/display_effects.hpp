@@ -5,6 +5,8 @@
 #ifndef FVM_RENDER_DISPLAY_EFFECTS_HPP
 #define FVM_RENDER_DISPLAY_EFFECTS_HPP /* Guard detached filter and blend state. */
 #include "flashvm/raster.h"
+#include "flashvm/path.h"
+#include "displacement.hpp"
 #include "../details/vector.hpp"
 
 
@@ -19,7 +21,8 @@ enum FVM_DisplayFilterKind
     FVM_FILTER_GRADIENT_GLOW = 4,   /* Glow shaded by a color ramp. */
     FVM_FILTER_CONVOLUTION = 5,     /* User-supplied image kernel. */
     FVM_FILTER_COLOR_MATRIX = 6,    /* Four affine color equations. */
-    FVM_FILTER_GRADIENT_BEVEL = 7   /* Bevel shaded by a color ramp. */
+    FVM_FILTER_GRADIENT_BEVEL = 7,  /* Bevel shaded by a color ramp. */
+    FVM_FILTER_DISPLACEMENT = 8     /* Script-only displacement. Never a SWF filter tag. */
 };
 
 
@@ -84,17 +87,23 @@ struct FVM_DisplayFilter
     FVM_RasterColor colors[2];             /* Primary/shadow and highlight colors. */
     fvm_detail::vector<FVM_FilterStop> stops; /* Ordered gradient ramp. */
     fvm_detail::vector<double> matrix;       /* Color or convolution coefficients. */
+    FVM_Displacement displacement;         /* Script-only displacement state. */
+    FVM_RasterPoint view_scale;             /* Device scale independent of the display object's scale. */
+    unsigned int map_width;                 /* Width of detached RGBA map pixels. */
+    unsigned int map_height;                /* Height of detached RGBA map pixels. */
+    fvm_detail::vector<unsigned char> map_pixels; /* Copied map data safe for raster workers. */
 
 
     /* EN: Prepare neutral options before reading the variant.
      * RU: Инициализировать общие поля перед разбором варианта. */
     FVM_DisplayFilter() : kind(0), passes(0), inner(false), knockout(false), composite(true),
         on_top(false), clamp(false), preserve_alpha(false), blur_x(0), blur_y(0), distance(0), angle(0),
-        strength(1), divisor(1), bias(0), columns(0), rows(0)
+        strength(1), divisor(1), bias(0), columns(0), rows(0), view_scale(), map_width(0), map_height(0)
     {
         const FVM_RasterColor transparent = {0, 0, 0, 0};
         colors[0] = transparent;
         colors[1] = transparent;
+        view_scale.x = view_scale.y = 1;
     }
 };
 
@@ -102,7 +111,7 @@ struct FVM_DisplayFilter
 /* EN: Apply an ordered list to the isolated, straight RGBA layer using the shared scratch budget.
  * RU: Применить фильтры по порядку к отдельному слою RGBA с общим лимитом памяти. */
 FVM_Result fvm_display_filters(FVM_RasterSurface &layer, const fvm_detail::vector<FVM_DisplayFilter> &filters,
-    size_t available);
+    size_t available, const FVM_PathBounds *geometry);
 
 
 /* EN: Blend a same-size source into destination, with Layer ancestry for Alpha and Erase.

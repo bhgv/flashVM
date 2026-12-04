@@ -24,17 +24,55 @@ preview.filters = updated;
 операции работают с именованными экземплярами Button и TextField.
 
 Поддерживаются BlurFilter, ColorMatrixFilter, ConvolutionFilter,
-DropShadowFilter, GlowFilter, BevelFilter, GradientGlowFilter и
-GradientBevelFilter. Последние пять предоставляют конструкторы,
-редактируемые свойства и `clone()`. Массив содержит типизированные копии
-даже для фильтров из PlaceObject3. Плеер читает ограниченные значения
-из первых 32 позиций массива и копирует поддерживаемые объекты.
+DropShadowFilter, GlowFilter, BevelFilter, GradientGlowFilter,
+GradientBevelFilter и DisplacementMapFilter. Массив содержит типизированные
+копии, включая фильтры из PlaceObject3. Плеер читает первые 32 позиции.
+С активным фильтром свойство `cacheAsBitmap` возвращает `true`. После снятия
+фильтров оно возвращает значение, заданное скриптом или таймлайном.
 
 Сцена хранит собственные параметры и сохраняет их при переносе графа.
 Последующие команды шкалы могут заменить или очистить список. Параметры
 теней и рельефа нормализуются при создании, клонировании и присваивании.
-Полное совпадение преобразований свойств и пикселей с Flash ещё требует
-сверки. DisplacementMapFilter, пять эффектов тени и
-рельефа в BitmapData.applyFilter и кэширование растров остаются в работе.
 
-[Свойство VM](../src/standard/clip_filters.cpp) · [Классы теней и рельефа](../src/standard/shade_filter_classes.cpp) · [Проверка сцены](../tests/swf_display_effects.cpp) · [Проверка TextField](../tests/swf_edit_text.cpp)
+## Смещение растрового изображения
+
+В этом примере карта сдвигает координату выборки на один пиксель вправо.
+`mapPoint` задаёт начало карты относительно источника. `componentX` и
+`componentY` выбирают красный (1), зелёный (2), синий (4) или альфа-канал (8).
+Ноль отключает ось. `scaleX` и `scaleY` задают величину и направление смещения.
+
+```actionscript
+var BitmapData = flash.display.BitmapData;
+var Point = flash.geom.Point;
+var source = new BitmapData(4, 1, false, 0xFF0000);
+source.setPixel(1, 0, 0x00FF00);
+var map = new BitmapData(4, 1, false, 0xC08080);
+var displacement = new flash.filters.DisplacementMapFilter(
+    map, new Point(0, 0), 1, 0, 4, 0, "wrap");
+var target = new BitmapData(4, 1, false, 0);
+target.applyFilter(source, source.rectangle, new Point(0, 0), displacement);
+trace(target.getPixel(0, 0).toString(16)); // ff00
+```
+
+При выходе за границу `wrap` берёт пиксели с противоположного края,
+`clamp` повторяет ближайший край, `ignore` берёт исходный пиксель, а
+`color` подставляет `color` и `alpha` фильтра. Фильтр копирует `mapPoint`
+и сохраняет ссылку на карту BitmapData. Запись кадра владеет копией
+пикселей карты, поэтому её правки видны в следующей записи. На сцене
+смещение зависит от масштаба области просмотра и сохраняется при
+изменении масштаба самого объекта.
+
+## Тени и рельеф в BitmapData
+
+`BitmapData.applyFilter()` принимает пять классов теней и рельефа, а также
+фильтры размытия, цветовой матрицы, свёртки и смещения. Для теней и рельефа
+нужен прозрачный растр назначения. Для непрозрачного возвращается `-6`.
+`generateFilterRect()` возвращает область вывода с полями. В качестве точки
+назначения передайте положение исходного прямоугольника. Фильтр может
+записать пиксели и за его пределами, в том числе перед начальной точкой.
+
+При смещении на сцене выборка ограничена доступным слоем области просмотра.
+Кэширование между кадрами, точная выборка за экраном и полное совпадение
+пикселей и преобразований свойств с Flash остаются открытыми.
+
+[Свойство VM](../src/standard/clip_filters.cpp) · [Класс смещения](../src/standard/displacement_filter.cpp) · [Растровый путь](../src/standard/bitmap_effects.cpp) · [Проверки пикселей и снимков](../tests/bitmap_displacement_and_shade.cpp)

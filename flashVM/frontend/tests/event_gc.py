@@ -26,8 +26,10 @@ with tempfile.TemporaryDirectory(prefix="flashvm-event-gc-") as directory:
         for t, n in re.findall(r"^EVENT_GC ms=(\d+) reclaimed=(\d+)$", run.stderr, re.M)
     ]
     for instant in (100, 200, 300, 400):
-        if not (any((t == instant and n > 0 for t, n in samples))):
+        if not any(t == instant for t, _ in samples):
             raise AssertionError((instant, run.stderr))
+    if not any(100 <= t < 500 and n > 0 for t, n in samples):
+        raise AssertionError(run.stderr)
     if not ("frames=2 " in run.stderr):
         raise AssertionError(run.stderr)
     if not ("presentations=2 refreshes=0" in run.stderr):

@@ -6,6 +6,7 @@
 #include "clip_filter_state.hpp"
 #include "blur.hpp"
 #include "convolution.hpp"
+#include "displacement_filter.hpp"
 #include "shade_filter.hpp"
 #include "base_state.hpp"
 #include "movieclip_storage.hpp"
@@ -19,9 +20,12 @@ namespace
 using namespace fvm_movieclip_storage;
 
 const char filters_key[] = "swf_filters";     /* Shared state key for PlaceObject3 and script assignment. */
+const char cache_key[] = "swf_cache";         /* Explicit authored or script cache preference. */
 const unsigned int version_flags = 0x1000U; /* The display property first appears in SWF8. */
 const unsigned long get_id = 4992U;          /* Stable graph callback for copying the filter array out. */
 const unsigned long put_id = 4993U;          /* Stable graph callback for assigning a filter array. */
+const unsigned long get_cache_id = 5060U;    /* Stable graph callback for the effective cache preference. */
+const unsigned long put_cache_id = 5061U;    /* Stable graph callback for the explicit cache preference. */
 
 
 /* [GC:] EN: Resolve an attached TextField's display wrapper, or use its standalone state.
@@ -44,10 +48,16 @@ FVM_Result effect_state(FVM_Object *self, FVM_Object *&data)
 
 /* [GC:] EN: Read a supported native filter as a detached renderer model.
  * RU: Прочитать нативный фильтр как независимые параметры рендера. */
-FVM_Result read_filter(FVM_Context *context, FVM_Object *filter, FVM_DisplayFilter &out, bool &known)
+FVM_Result read_filter(FVM_Context *context, FVM_Object *filter, FVM_DisplayFilter &out, FVM_Object *&map, bool &known)
 {
     double values[FVM_FILTER_MATRIX_VALUES];
     known = true;
+    map = 0;
+    if (fvm_displacement_read(context, filter, out.displacement, map))
+    {
+        out.kind = FVM_FILTER_DISPLACEMENT;
+        return FVM_OK;
+    }
     if (fvm_blur_values(context, filter, values))
     {
         out.kind = FVM_FILTER_BLUR;
@@ -107,9 +117,15 @@ FVM_Result matrix_array(FVM_Context *context, const fvm_detail::vector<double> &
 
 /* [GC:] EN: Make an independent typed AVM1 copy from a renderer model.
  * RU: Создать независимый типизированный объект AVM1 из параметров рендера. */
-FVM_Result make_filter(FVM_Context *context, FVM_Object *factory, const FVM_DisplayFilter &spec, FVM_Object **out)
+FVM_Result make_filter(FVM_Context *context, FVM_Object *factory, const FVM_DisplayFilter &spec,
+    FVM_Object *map, FVM_Object **out)
 {
     FVM_Object *klass = 0;
+    if (spec.kind == FVM_FILTER_DISPLACEMENT)
+    {
+        const FVM_Result result = private_object(factory, "DisplacementMapFilter", klass);
+        return result == FVM_OK ? fvm_displacement_create(context, klass, spec.displacement, map, out) : result;
+    }
     const char *shade = fvm_shade_filter_name(spec.kind);
     if (shade)
     {
@@ -151,7 +167,7 @@ FVM_Result make_filter(FVM_Context *context, FVM_Object *factory, const FVM_Disp
 /* [GC:] EN: Build an Array with detached filter objects, preserving the renderer order.
  * RU: Создать массив независимых фильтров, сохраняя порядок рендера. */
 FVM_Result make_array(FVM_Context *context, FVM_Object *factory, const fvm_detail::vector<FVM_DisplayFilter> &values,
-    FVM_Value &out)
+    FVM_Object *const *maps, FVM_Value &out)
 {
     FVM_Object *array = 0;
     const unsigned long count = (unsigned long)values.size();
@@ -159,7 +175,7 @@ FVM_Result make_array(FVM_Context *context, FVM_Object *factory, const fvm_detai
     for (unsigned long i = 0; result == FVM_OK && i < count; ++i)
     {
         FVM_Object *filter = 0;
-        result = make_filter(context, factory, values[i], &filter);
+        result = make_filter(context, factory, values[i], maps[i], &filter);
         if (result == FVM_OK)
         {
             result = fvm_array_store_own(context, array, i, object(filter));
@@ -175,7 +191,7 @@ FVM_Result make_array(FVM_Context *context, FVM_Object *factory, const fvm_detai
 
 /* [GC:] EN: Collect the first supported filters in the input Array under the scene bound.
  * RU: Прочитать поддерживаемые фильтры из массива в пределах лимита сцены. */
-FVM_Result read_array(FVM_Context *context, FVM_Object *array, fvm_detail::vector<FVM_DisplayFilter> &out)
+FVM_Result read_array(FVM_Context *context, FVM_Object *array, fvm_detail::vector<FVM_DisplayFilter> &out, FVM_Object **maps)
 {
     FVM_Value entries[FVM_FILTER_MAX_COUNT];
     unsigned int count = 0;
@@ -191,7 +207,7 @@ FVM_Result read_array(FVM_Context *context, FVM_Object *array, fvm_detail::vecto
     {
         FVM_DisplayFilter spec;
         bool known = false;
-        const FVM_Result result = read_filter(context, entries[i].object, spec, known);
+        const FVM_Result result = read_filter(context, entries[i].object, spec, maps[out.size()], known);
         if (result != FVM_OK)
         {
             return result;
@@ -215,10 +231,11 @@ FVM_Result get(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_V
         return FVM_OK;
     }
     fvm_detail::vector<FVM_DisplayFilter> values;
+    FVM_Object *maps[FVM_FILTER_MAX_COUNT] = {0};
     const Properties::const_iterator existing = data->properties.find(filters_key);
     const FVM_Result result = existing == data->properties.end() ? FVM_OK :
-        fvm_clip_filter_values(data, existing->second, values);
-    return result == FVM_OK ? make_array(context, static_cast<FVM_Object *>(userdata), values, *out) : result;
+        fvm_clip_filter_values(data, existing->second, values, maps);
+    return result == FVM_OK ? make_array(context, static_cast<FVM_Object *>(userdata), values, maps, *out) : result;
 }
 
 
@@ -233,15 +250,16 @@ FVM_Result put(FVM_Context *context, FVM_Object *self, unsigned int argc, const 
         return FVM_OK;
     }
     fvm_detail::vector<FVM_DisplayFilter> values;
+    FVM_Object *maps[FVM_FILTER_MAX_COUNT] = {0};
     FVM_Result result = FVM_OK;
     if (argv->type == FVM_VALUE_OBJECT && argv->object && argv->object->resource_kind == FVM_RESOURCE_ARRAY)
     {
-        result = read_array(context, argv->object, values);
+        result = read_array(context, argv->object, values, maps);
     }
     FVM_Value snapshot;
     if (result == FVM_OK && !values.empty())
     {
-        result = fvm_clip_filter_store(context, values, snapshot);
+        result = fvm_clip_filter_store(context, values, maps, snapshot);
     }
     if (result != FVM_OK || effect_state(self, data) != FVM_OK)
     {
@@ -254,6 +272,50 @@ FVM_Result put(FVM_Context *context, FVM_Object *self, unsigned int argc, const 
     else
     {
         data->properties[filters_key] = snapshot;
+    }
+    return fvm_stage_request_update(context);
+}
+
+
+/* [GC:] EN: Expose the explicit cache request and the isolation required by active filters.
+ * RU: Вернуть явное предпочтение кэша с учётом обязательного слоя активных фильтров. */
+FVM_Result cache_get(FVM_Context *, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
+{
+    FVM_Object *data = 0;
+    if (effect_state(self, data) == FVM_OK)
+    {
+        const Properties::const_iterator value = data->properties.find(cache_key);
+        const bool requested = value != data->properties.end() && value->second.type == FVM_VALUE_NUMBER &&
+            value->second.number != 0;
+        fvm_value_boolean(out, requested || data->properties.find(filters_key) != data->properties.end());
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Retain the requested value even when an active filter forces an isolated layer.
+ * RU: Сохранить запрошенное значение, даже когда активный фильтр требует отдельного слоя. */
+FVM_Result cache_put(FVM_Context *context, FVM_Object *self, unsigned int argc, const FVM_Value *argv, FVM_Value *,
+    void *)
+{
+    FVM_Object *data = 0;
+    if (!argc || effect_state(self, data) != FVM_OK)
+    {
+        return FVM_OK;
+    }
+    FVM_Value enabled;
+    const FVM_Result result = fvm_exec_to_boolean(context, argv, &enabled);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (enabled.boolean)
+    {
+        data->properties[cache_key] = number(1);
+    }
+    else
+    {
+        data->properties.erase(cache_key);
     }
     return fvm_stage_request_update(context);
 }
@@ -270,6 +332,11 @@ void fvm_clip_filters_install(FVM_Object *prototype, FVM_Object *factory)
     entry.userdata = factory;
     prototype->accessors["filters"] = entry;
     prototype->attributes["filters"] = FVM_PROPERTY_BUILTIN_FLAGS | version_flags;
+    FVM_AccessorEntry cache;
+    cache.getter = cache_get;
+    cache.setter = cache_put;
+    prototype->accessors["cacheAsBitmap"] = cache;
+    prototype->attributes["cacheAsBitmap"] = FVM_PROPERTY_BUILTIN_FLAGS | version_flags;
 }
 
 
@@ -291,7 +358,8 @@ bool fvm_clip_filters_install_textfield(FVM_Context *context, FVM_Object *field)
 
 
 /* [GC:] EN/RU: See clip_filters.hpp. / См. clip_filters.hpp. */
-FVM_Result fvm_clip_filter_values(FVM_Object *state, const FVM_Value &value, fvm_detail::vector<FVM_DisplayFilter> &out)
+FVM_Result fvm_clip_filter_values(FVM_Object *state, const FVM_Value &value, fvm_detail::vector<FVM_DisplayFilter> &out,
+    FVM_Object **maps)
 {
     if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != state->owner)
     {
@@ -299,7 +367,7 @@ FVM_Result fvm_clip_filter_values(FVM_Object *state, const FVM_Value &value, fvm
     }
     if (value.object->resource_kind == FVM_RESOURCE_ARRAY)
     {
-        return fvm_clip_filter_restore(value.object, out);
+        return fvm_clip_filter_restore(value.object, out, maps);
     }
     const Slots::const_iterator code = value.object->indexed.find(0);
     if (code == value.object->indexed.end())
@@ -321,12 +389,13 @@ FVM_Result fvm_clip_filter_values(FVM_Object *state, const FVM_Value &value, fvm
 /* EN/RU: See clip_filters.hpp. / См. clip_filters.hpp. */
 unsigned long fvm_clip_filter_callback_id(FVM_NativeFunction callback)
 {
-    return callback == get ? get_id : callback == put ? put_id : 0;
+    return callback == get ? get_id : callback == put ? put_id :
+        callback == cache_get ? get_cache_id : callback == cache_put ? put_cache_id : 0;
 }
 
 
 /* EN/RU: See clip_filters.hpp. / См. clip_filters.hpp. */
 FVM_NativeFunction fvm_clip_filter_callback_from_id(unsigned long id)
 {
-    return id == get_id ? get : id == put_id ? put : 0;
+    return id == get_id ? get : id == put_id ? put : id == get_cache_id ? cache_get : id == put_cache_id ? cache_put : 0;
 }

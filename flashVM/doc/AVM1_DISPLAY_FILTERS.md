@@ -24,17 +24,54 @@ Use `preview.filters = []` to clear the effects. The same operations work
 with named Button and TextField instances.
 
 The supported classes are BlurFilter, ColorMatrixFilter, ConvolutionFilter,
-DropShadowFilter, GlowFilter, BevelFilter, GradientGlowFilter and
-GradientBevelFilter. The last five provide constructors, editable options
-and `clone()`. The array contains typed copies, including for filters that
-came from a PlaceObject3 record. The renderer reads bounded values from the
-first 32 array positions and copies the supported entries.
+DropShadowFilter, GlowFilter, BevelFilter, GradientGlowFilter,
+GradientBevelFilter and DisplacementMapFilter. The array contains typed copies,
+including for filters from PlaceObject3 records. FlashVM reads the first
+32 positions in the array. An active filter makes `cacheAsBitmap` read as
+`true`. Clearing the filters restores the explicit script or timeline value.
 
 The scene holds its own parameters, which survive graph transport. A later
 timeline control can replace or clear them. The current implementation
-normalizes shade options on construction, cloning and assignment. Full
-Flash property coercion and raster parity require reference comparisons.
-DisplacementMapFilter, the five shade effects in
-BitmapData.applyFilter and persistent bitmap caching remain open.
+normalizes shade options on construction, cloning and assignment.
 
-[Property binding](../src/standard/clip_filters.cpp) · [Shade classes](../src/standard/shade_filter_classes.cpp) · [Scene regression](../tests/swf_display_effects.cpp) · [TextField regression](../tests/swf_edit_text.cpp)
+## Displace a bitmap
+
+The map values in this example shift a sample one pixel horizontally.
+`mapPoint` positions the map relative to the source. `componentX` and
+`componentY` select red (1), green (2), blue (4) or alpha (8). Zero
+disables an axis. `scaleX` and `scaleY` control the magnitude and direction.
+
+```actionscript
+var BitmapData = flash.display.BitmapData;
+var Point = flash.geom.Point;
+var source = new BitmapData(4, 1, false, 0xFF0000);
+source.setPixel(1, 0, 0x00FF00);
+var map = new BitmapData(4, 1, false, 0xC08080);
+var displacement = new flash.filters.DisplacementMapFilter(
+    map, new Point(0, 0), 1, 0, 4, 0, "wrap");
+var target = new BitmapData(4, 1, false, 0);
+target.applyFilter(source, source.rectangle, new Point(0, 0), displacement);
+trace(target.getPixel(0, 0).toString(16)); // ff00
+```
+
+For a displaced sample outside the source, `wrap` repeats from the opposite
+edge, `clamp` uses the nearest edge, `ignore` uses the original pixel and
+`color` substitutes the filter's `color` and `alpha`. The filter copies
+`mapPoint` and keeps a reference to the BitmapData map. A captured scene owns
+its map pixels, so later bitmap edits appear in the next capture. On the scene,
+the viewport scales the displacement independently of the object's scale.
+
+## Apply shadows and bevels to BitmapData
+
+`BitmapData.applyFilter()` accepts the five shade classes as well as blur,
+color matrix, convolution and displacement. Shade effects require a
+transparent destination, and an opaque destination returns `-6`.
+Use `generateFilterRect()` to get the output rectangle for padding and
+placement. Pass the destination point of the original source rectangle.
+The filter can write around it, including into pixels before that point.
+
+Display displacement currently samples the isolated layer available in the
+viewport. Persistent caching, exact offscreen sampling and full Flash
+pixel and property parity remain open.
+
+[Property binding](../src/standard/clip_filters.cpp) · [Displacement class](../src/standard/displacement_filter.cpp) · [Bitmap path](../src/standard/bitmap_effects.cpp) · [Pixel and capture checks](../tests/bitmap_displacement_and_shade.cpp)

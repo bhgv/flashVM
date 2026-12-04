@@ -4,9 +4,11 @@
  */
 #include "movieclip_effects.hpp"
 #include "clip_filters.hpp"
+#include "bitmap_state.hpp"
 #include "../core/runtime.hpp"
 #include "movieclip_storage.hpp"
 #include "flashvm/property.h"
+#include <cmath>
 #include <cstring>
 
 namespace
@@ -157,7 +159,7 @@ FVM_MovieEffectLayer::~FVM_MovieEffectLayer()
 
 /* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
 FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *target, bool incompatible,
-    FVM_MovieRaster *&recording)
+    FVM_MovieRaster *&recording, const FVM_Affine *viewport)
 {
     const bool blending = state->properties.find(blend_key) != state->properties.end();
     Properties::const_iterator list = state->properties.find("swf_filters");
@@ -180,9 +182,10 @@ FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *tar
         }
     }
     fvm_detail::vector<FVM_DisplayFilter> parameters;
+    FVM_Object *maps[FVM_FILTER_MAX_COUNT] = {0};
     if (list != state->properties.end())
     {
-        FVM_Result result = fvm_clip_filter_values(state, list->second, parameters);
+        FVM_Result result = fvm_clip_filter_values(state, list->second, parameters, maps);
         if (result != FVM_OK)
         {
             return result;
@@ -202,6 +205,34 @@ FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *tar
             return FVM_OUT_OF_MEMORY;
         }
         owner = owned_;
+    }
+    size_t available = fvm_movie_raster_available(owner);
+    for (size_t i = 0; i < parameters.size(); ++i)
+    {
+        FVM_BitmapState *map = maps[i] ? fvm_bitmap_pixels(maps[i]) : 0;
+        if (!map || map->disposed)
+        {
+            continue;
+        }
+        FVM_DisplayFilter &filter = parameters[i];
+        if (viewport)
+        {
+            filter.view_scale.x = std::sqrt(viewport->xx * viewport->xx + viewport->yx * viewport->yx);
+            filter.view_scale.y = std::sqrt(viewport->xy * viewport->xy + viewport->yy * viewport->yy);
+            if (!(filter.view_scale.x > 0 && filter.view_scale.x <= FVM_DISPLACEMENT_MAX_SIDE &&
+                  filter.view_scale.y > 0 && filter.view_scale.y <= FVM_DISPLACEMENT_MAX_SIDE))
+            {
+                continue;
+            }
+        }
+        if (map->pixels.size() > available)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        filter.map_width = map->width;
+        filter.map_height = map->height;
+        filter.map_pixels = map->pixels;
+        available -= map->pixels.size();
     }
     return fvm_movie_raster_effect(owner, (unsigned)mode, parameters, &recording);
 }

@@ -1,5 +1,53 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1943
+
+SWF 8 scripts can use DisplacementMapFilter on display objects and in
+BitmapData.applyFilter(). Display captures own their map pixels. BitmapData
+also applies drop shadow, glow, bevel, gradient glow and gradient bevel and
+computes their bounds. Active filters make cacheAsBitmap read as true.
+The interpreter and JIT recognize the normal exit from try over its catch
+block and continue through finally. [Filters](AVM1_DISPLAY_FILTERS.md) · [Try](JIT_TRY.md)
+
+The standalone desktop input, collector and embedded movie tests link
+the same local SharedObject storage implementation as the player. The
+collector test observes objects detached during the player's background
+collection between frames.
+
+On Linux x86-64, 47 selected native socket/TLS checks, 25 CURL checks
+and two NO_OS_PORTS checks pass. In the desktop interpreter and JIT, the original
+[SWF 8 component fixture](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1/displacementmapfilter_components)
+and the
+[mapPoint exception fixture](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1/displacementmapfilter_mappoint_throw_error)
+match the expected traces. The second fixture uses the original AVM1 body
+with its SWF header version set to 8. The full native run had 2,273 passes,
+four skips and 30 failures. The same 30 tests also fail on v0.1942 with
+the same build settings. [Open work](SWF8_ROADMAP.md)
+
+В SWF 8 DisplacementMapFilter работает на объектах сцены и в
+BitmapData.applyFilter(). Запись сцены хранит собственные пиксели карты.
+BitmapData также применяет тень, свечение, рельеф, градиентное свечение
+и градиентный рельеф и вычисляет границы этих эффектов. С активным
+фильтром cacheAsBitmap возвращает true. Интерпретатор и JIT выполняют
+обычный выход из try мимо catch с последующим выполнением finally.
+[Фильтры](AVM1_DISPLAY_FILTERS.ru.md) · [Try](JIT_TRY.ru.md)
+
+Отдельные настольные тесты ввода, сборщика мусора и встроенных фильмов
+подключают ту же реализацию локального SharedObject, что и плеер.
+Тест сборщика проверяет удаление объектов из кучи при фоновой сборке
+между кадрами.
+
+На Linux x86-64 прошли 47 выбранных проверок с SOCKET_HTTP и TLS,
+25 с CURL и две с NO_OS_PORTS.
+В настольном интерпретаторе и JIT совпали трассы исходного
+[SWF 8 с проверкой компонентов](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1/displacementmapfilter_components)
+и [фильма с исключениями mapPoint](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1/displacementmapfilter_mappoint_throw_error).
+Для второго фильма в заголовке выставлена версия SWF 8 с исходным
+телом AVM1. В полном прогоне нативной сборки 2273 теста прошли,
+четыре пропущены и 30 завершились ошибкой. Те же 30 тестов падают
+на v0.1942 с теми же настройками сборки.
+[Оставшиеся возможности](SWF8_ROADMAP.ru.md)
+
 ## v0.1942
 
 XMLSocket runs DNS and TCP on a native worker and delivers complete

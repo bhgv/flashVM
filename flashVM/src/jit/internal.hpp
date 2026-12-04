@@ -150,7 +150,7 @@ size_t fvm_jit_retained_bytes(const FVM_JitCode *);
 
 
 /* Compile with bounded nesting; nested blocks permit empty/implicit uncharged endings. */
-FVM_Result fvm_jit_compile_block(const void *, size_t, FVM_JitCode **, unsigned int, bool);
+FVM_Result fvm_jit_compile_block(const void *, size_t, FVM_JitCode **, unsigned int, bool, size_t skip_catch = 0);
 
 
 /* Runtime helper families; all exceptions are contained before returning to machine code. */
@@ -392,7 +392,8 @@ template <FVM_JitStep Step> FVM_Result fvm_jit_safe(FVM_JitInvocation *state, un
 
 
 /* Validate/decode before any executable mapping is allocated. */
-FVM_Result fvm_jit_decode(const unsigned char *, size_t, FVM_JitCode &, unsigned int = 0, bool nested = false);
+FVM_Result fvm_jit_decode(const unsigned char *, size_t, FVM_JitCode &, unsigned int = 0, bool nested = false,
+    size_t skip_catch = 0);
 
 
 /* Emit relocatable System V AMD64 blocks and seal their mapping. */

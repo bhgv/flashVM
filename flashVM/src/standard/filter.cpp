@@ -2,9 +2,9 @@
  */
 #include "filter_state.hpp"
 #include "shade_filter.hpp"
+#include "displacement_filter.hpp"
 #include "convolution.hpp"
 #include "blur.hpp"
-#include "bitmap_region.hpp"
 #include "base_state.hpp"
 #include "../core/native_call_guard.hpp"
 #include "flashvm/standard.h"
@@ -352,7 +352,12 @@ FVM_Result fvm_filter_stage(FVM_Context *c,
     {
         r = fvm_blur_stage(c, space, bindings, function_proto, constructors);
     }
-    return r == FVM_OK ? fvm_shade_filter_stage(c, space, bindings, prototypes[0], function_proto, constructors) : r;
+    if (r == FVM_OK)
+    {
+        r = fvm_shade_filter_stage(c, space, bindings, prototypes[0], function_proto, constructors);
+    }
+    return r == FVM_OK ?
+        fvm_displacement_stage(c, space, bindings, prototypes[0], function_proto, constructors) : r;
 }
 
 
@@ -383,7 +388,11 @@ unsigned long fvm_filter_callback_id(FVM_NativeFunction fn)
     {
         id = fvm_blur_callback_id(fn);
     }
-    return id ? id : fvm_shade_filter_callback_id(fn);
+    if (!id)
+    {
+        id = fvm_shade_filter_callback_id(fn);
+    }
+    return id ? id : fvm_displacement_callback_id(fn);
 }
 
 
@@ -399,159 +408,9 @@ FVM_NativeFunction fvm_filter_callback_from_id(unsigned long id)
     {
         fn = fvm_blur_callback_from_id(id);
     }
-    return fn ? fn : fvm_shade_filter_callback_from_id(id);
-}
-
-
-/* [GC:] Apply native color coefficients only after geometry coercion and a complete source
- * snapshot. */
-FVM_Result
-fvm_bitmap_apply_filter(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FVM_Value *out, void *)
-{
-
-
-    /* [GC:] Retain source/filter/receiver across public region getters and native state validation.
-     */
-    FVM_NativeCallGuard guard(c);
-    fvm_value_undefined(out);
-    FVM_BitmapRegion region;
-    FVM_Result r = fvm_bitmap_region_read(c, n, args, region);
-    FVM_Object *filter = 0;
-    if (r == FVM_OK)
+    if (!fn)
     {
-        r = object_argument(c, n, args, 3, filter);
+        fn = fvm_shade_filter_callback_from_id(id);
     }
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    double blur[3];
-    if (fvm_blur_values(c, filter, blur))
-    {
-        return fvm_blur_apply(c, self, region, blur, out);
-    }
-    FVM_Convolution convolution;
-    if (fvm_convolution_values(c, filter, convolution))
-    {
-        return fvm_convolution_apply(c, self, region, convolution, out);
-    }
-    double matrix[20];
-    if (!fvm_filter_matrix(c, filter, matrix))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    FVM_BitmapState *target = 0, *source = 0;
-    r = fvm_bitmap_region_clip(self, region, target, source);
-    if (r != FVM_OK)
-    {
-        fvm_value_number(out, -1);
-        return FVM_OK;
-    }
-    if (!region.width || !region.height)
-    {
-        return FVM_OK;
-    }
-    fvm_detail::vector<unsigned char> pixels;
-    r = fvm_bitmap_region_snapshot(c, region, source, pixels);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    for (unsigned y = 0; y < region.height; ++y)
-    {
-        for (unsigned x = 0; x < region.width; ++x)
-        {
-            const unsigned char *input = pixels.begin() + ((size_t)y * region.width + x) * 4;
-            unsigned char *dest =
-                target->pixels.begin() + ((size_t)(region.dy + y) * target->width + region.dx + x) * 4;
-            for (unsigned channel = 0; channel < 4; ++channel)
-            {
-                const double *row = matrix + channel * 5;
-                double value = row[4];
-                for (unsigned i = 0; i < 4; ++i)
-                {
-                    value += row[i] * input[i];
-                }
-                dest[channel] = value <= 0 ? 0 : value >= 255 ? 255 : (unsigned char)std::floor(value + 0.5);
-            }
-            if (!target->transparent)
-            {
-                dest[3] = 255;
-            }
-            if (!dest[3])
-            {
-                dest[0] = dest[1] = dest[2] = 0;
-            }
-        }
-    }
-    return FVM_OK;
-}
-
-
-/* [GC:] Copy the public source rectangle into a typed independent ColorMatrixFilter output bound.
- */
-FVM_Result
-fvm_bitmap_filter_rect(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FVM_Value *out, void *u)
-{
-
-
-    /* [GC:] Retain rectangle/filter and newly allocated typed output during property callbacks. */
-    FVM_NativeCallGuard guard(c);
-    fvm_value_number(out, -1);
-    FVM_BitmapState *initial = fvm_bitmap_pixels(self);
-    if (!initial || initial->disposed)
-    {
-        return FVM_OK;
-    }
-    fvm_value_undefined(out);
-    FVM_Object *rect = 0, *filter = 0, *klass = 0;
-    FVM_Result r = object_argument(c, n, args, 0, rect);
-    if (r == FVM_OK)
-    {
-        r = object_argument(c, n, args, 1, filter);
-    }
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    double coefficients[20];
-    FVM_Convolution convolution;
-    double blur[3];
-    bool is_blur = fvm_blur_values(c, filter, blur);
-    if (!is_blur && !fvm_filter_matrix(c, filter, coefficients) && !fvm_convolution_values(c, filter, convolution))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    const char *const names[] = {"x", "y", "width", "height"};
-    double box[4] = {0, 0, 0, 0};
-    r = numbers(c, rect, names, 4, box);
-    if (r == FVM_OK)
-    {
-        r = captured_class(c, u, "Rectangle", klass);
-    }
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    FVM_BitmapState *current = fvm_bitmap_pixels(self);
-    if (!current || current->disposed)
-    {
-        fvm_value_number(out, -1);
-        return FVM_OK;
-    }
-    if (is_blur)
-    {
-        double x = fvm_blur_radius(blur[0]) * blur[2];
-        double y = fvm_blur_radius(blur[1]) * blur[2];
-        box[0] -= x;
-        box[1] -= y;
-        box[2] += 2 * x;
-        box[3] += 2 * y;
-    }
-    FVM_Value values[4];
-    for (unsigned i = 0; i < 4; ++i)
-    {
-        values[i] = scalar(box[i]);
-    }
-    return r == FVM_OK ? create(c, klass, FVM_GEOMETRY_RECTANGLE, names, 4, values, 0, out) : r;
+    return fn ? fn : fvm_displacement_callback_from_id(id);
 }
