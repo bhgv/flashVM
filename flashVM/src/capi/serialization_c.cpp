@@ -42,6 +42,7 @@
 #include "../standard/text_state.hpp"
 #include "../standard/text_listeners.hpp"
 #include "../standard/text_constants.h"
+#include "../standard/shared/shared_object.hpp"
 #include "zlib.h"
 #include <algorithm>
 #include <cstring>
@@ -397,6 +398,10 @@ capture_callback(FVM_Context *c,
     if (!dst.builtin)
     {
         dst.builtin = fvm_movie_loader_callback_id(fn);
+    }
+    if (!dst.builtin)
+    {
+        dst.builtin = fvm_shared_object_callback_id(fn);
     }
     /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (selector)
@@ -2036,6 +2041,10 @@ FVM_NativeEntry restore_callback(FVM_Context *c,
         {
             dst.callback = fvm_movie_loader_callback_from_id(src.builtin);
         }
+        if (!dst.callback)
+        {
+            dst.callback = fvm_shared_object_callback_from_id(src.builtin);
+        }
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         require(dst.callback != 0, FVM_UNSUPPORTED);
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
@@ -2315,6 +2324,10 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
                 /* [GC:] Only retired rootless built-in stubs are upgraded; host captures survive. */
                 if (src.kind == FVM_RESOURCE_TEXT_FIELD)
                 {
+                    if (fvm_textfield_upgrade_filters(c, dst, p->first.c_str(), a))
+                    {
+                        continue;
+                    }
                     fvm_textfield_upgrade_accessor(p->first.c_str(), a);
                 }
                 dst->accessors[p->first] = a;

@@ -26,6 +26,7 @@
 #include "flashvm/stage.h"
 #include "flashvm/input_queue.h"
 #include "flashvm/avm1_data.h"
+#include "flashvm/avm1_shared_object.h"
 #include "flashvm/avm1_movie_loader.h"
 #include "../details/hash_table.hpp"
 #include "../details/string.hpp"
@@ -37,19 +38,37 @@ struct FVM_Stack;
 struct FVM_Worker;
 struct FVM_Channel;
 struct FVM_ResourceBroker;
+struct FVM_LocalSharedObject;
+
+
+/* EN: Keep the borrowed persistence policy and the context's local record identities.
+ * RU: Хранить заимствованное хранилище и идентичность локальных записей контекста. */
+struct FVM_AVM1SharedHost
+{
+    FVM_AVM1SharedObjectStorage storage; /* Borrowed owner-thread callback for persistence. */
+    void *userdata;                     /* Borrowed until the context is destroyed. */
+    fvm_detail::map<fvm_detail::string, FVM_LocalSharedObject *> records; /* Native records with explicit VM pins. */
+
+
+    /* EN: Start with session-only SharedObject data. / RU: Начать с объектов только на время сеанса. */
+    FVM_AVM1SharedHost() : storage(0), userdata(0)
+    {
+    }
+};
 
 
 /* EN: Context-local host callback and request serial, independent of the managed graph.
  * RU: Обработчик транспорта и номер запроса контекста вне управляемого графа. */
 struct FVM_AVM1DataHost
 {
-    FVM_AVM1DataRequest request; /* Borrowed owner-thread callback. */
-    void *userdata;             /* Borrowed native host state. */
-    unsigned long serial;       /* Last issued nonzero serial. */
+    FVM_AVM1DataRequest request;      /* Borrowed owner-thread callback for GET. */
+    FVM_AVM1DataRequestEx request_ex; /* Alternative GET/POST callback. */
+    void *userdata;                  /* Borrowed native host state. */
+    unsigned long serial;            /* Last issued nonzero serial. */
 
 
     /* EN: Start without a host or pending serial. / RU: Начать без транспорта и номера запроса. */
-    FVM_AVM1DataHost() : request(0), userdata(0), serial(0)
+    FVM_AVM1DataHost() : request(0), request_ex(0), userdata(0), serial(0)
     {
     }
 };
@@ -396,7 +415,8 @@ struct FVM_Context
     FVM_Object *avm1_target_clip;     /* [GC:] Selected display target; null represents invalid target. */
     FVM_NativeEntry avm1_url;         /* [GC:] Host URL request sink retaining its optional capture. */
     FVM_NativeEntry avm1_trace;       /* [GC:] Host ActionTrace sink retaining its optional capture. */
-    FVM_AVM1DataHost avm1_data;      /* GET queue binding without owned or managed host state. */
+    FVM_AVM1DataHost avm1_data;      /* Data queue binding without owned or managed host state. */
+    FVM_AVM1SharedHost avm1_shared;  /* Owned local SharedObject cache and borrowed storage callback. */
     FVM_AVM1MovieHost avm1_movies;  /* MovieClipLoader queue binding owned by the host. */
     fvm_detail::vector<FVM_InputRule> input_rules; /* [GC:] Rules mapping input events to callbacks. */
     fvm_detail::vector<FVM_QueuedInput>

@@ -2,7 +2,7 @@
 
 [Русский](AVM1_DISPLAY_FILTERS.ru.md) · [Scene controls](SWF_SCENE_CONTROLS.md) · [SWF 1–8 compatibility](SWF8_ROADMAP.md)
 
-Assign an array of `flash.filters` objects to a MovieClip or Button.
+Assign an array of `flash.filters` objects to a MovieClip, Button or TextField.
 The renderer applies the array in order on the object's raster layer. The
 same effect runs when the host replays a captured scene on a renderer thread.
 
@@ -21,7 +21,7 @@ The constructor sets color, alpha, horizontal and vertical blur, strength and
 quality in that order. Both assignment and reading copy the filter values.
 Change the returned objects and assign the array again to apply the edit.
 Use `preview.filters = []` to clear the effects. The same operations work
-with a named Button instance.
+with named Button and TextField instances.
 
 The supported classes are BlurFilter, ColorMatrixFilter, ConvolutionFilter,
 DropShadowFilter, GlowFilter, BevelFilter, GradientGlowFilter and
@@ -34,7 +34,7 @@ The scene holds its own parameters, which survive graph transport. A later
 timeline control can replace or clear them. The current implementation
 normalizes shade options on construction, cloning and assignment. Full
 Flash property coercion and raster parity require reference comparisons.
-TextField filters, DisplacementMapFilter, the five shade effects in
+DisplacementMapFilter, the five shade effects in
 BitmapData.applyFilter and persistent bitmap caching remain open.
 
-[Property binding](../src/standard/clip_filters.cpp) · [Shade classes](../src/standard/shade_filter_classes.cpp) · [Raster and transport regression](../tests/swf_display_effects.cpp)
+[Property binding](../src/standard/clip_filters.cpp) · [Shade classes](../src/standard/shade_filter_classes.cpp) · [Scene regression](../tests/swf_display_effects.cpp) · [TextField regression](../tests/swf_edit_text.cpp)

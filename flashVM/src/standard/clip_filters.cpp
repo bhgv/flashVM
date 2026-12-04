@@ -9,6 +9,7 @@
 #include "shade_filter.hpp"
 #include "base_state.hpp"
 #include "movieclip_storage.hpp"
+#include "text_edit.hpp"
 #include "../swf/display_filters.hpp"
 #include "../swf/retained_bytes.hpp"
 #include "flashvm/property.h"
@@ -21,6 +22,24 @@ const char filters_key[] = "swf_filters";     /* Shared state key for PlaceObjec
 const unsigned int version_flags = 0x1000U; /* The display property first appears in SWF8. */
 const unsigned long get_id = 4992U;          /* Stable graph callback for copying the filter array out. */
 const unsigned long put_id = 4993U;          /* Stable graph callback for assigning a filter array. */
+
+
+/* [GC:] EN: Resolve an attached TextField's display wrapper, or use its standalone state.
+ * RU: Найти обёртку прикреплённого TextField или использовать его собственное состояние. */
+FVM_Result effect_state(FVM_Object *self, FVM_Object *&data)
+{
+    if (self && self->resource_kind == FVM_RESOURCE_TEXT_FIELD)
+    {
+        FVM_Object *wrapper = 0;
+        if (private_object(self, "_text_owner", wrapper) == FVM_OK && fvm_movieclip_text_field(wrapper) == self)
+        {
+            return state(wrapper, data);
+        }
+        data = self;
+        return FVM_OK;
+    }
+    return state(self, data);
+}
 
 
 /* [GC:] EN: Read a supported native filter as a detached renderer model.
@@ -191,7 +210,7 @@ FVM_Result read_array(FVM_Context *context, FVM_Object *array, fvm_detail::vecto
 FVM_Result get(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *userdata)
 {
     FVM_Object *data = 0;
-    if (state(self, data) != FVM_OK)
+    if (effect_state(self, data) != FVM_OK)
     {
         return FVM_OK;
     }
@@ -209,7 +228,7 @@ FVM_Result put(FVM_Context *context, FVM_Object *self, unsigned int argc, const 
     void *)
 {
     FVM_Object *data = 0;
-    if (!argc || state(self, data) != FVM_OK)
+    if (!argc || effect_state(self, data) != FVM_OK)
     {
         return FVM_OK;
     }
@@ -224,7 +243,7 @@ FVM_Result put(FVM_Context *context, FVM_Object *self, unsigned int argc, const 
     {
         result = fvm_clip_filter_store(context, values, snapshot);
     }
-    if (result != FVM_OK || state(self, data) != FVM_OK)
+    if (result != FVM_OK || effect_state(self, data) != FVM_OK)
     {
         return result;
     }
@@ -251,6 +270,23 @@ void fvm_clip_filters_install(FVM_Object *prototype, FVM_Object *factory)
     entry.userdata = factory;
     prototype->accessors["filters"] = entry;
     prototype->attributes["filters"] = FVM_PROPERTY_BUILTIN_FLAGS | version_flags;
+}
+
+
+/* [GC:] EN/RU: See clip_filters.hpp. / См. clip_filters.hpp. */
+bool fvm_clip_filters_install_textfield(FVM_Context *context, FVM_Object *field)
+{
+    const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator entry =
+        context->constructors.find("flash.filters.ColorMatrixFilter");
+    FVM_Object *factory = entry == context->constructors.end() ? 0 : entry->second.root;
+    FVM_Object *klass = 0;
+    if (!factory || factory->owner != context || private_object(factory, "ColorMatrixFilter", klass) != FVM_OK ||
+        !klass || klass->resource_kind != FVM_RESOURCE_COLOR_MATRIX_FILTER_CLASS)
+    {
+        return false;
+    }
+    fvm_clip_filters_install(field, factory);
+    return true;
 }
 
 

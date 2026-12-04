@@ -64,8 +64,43 @@ form.load("message.txt");
 `form.decode(text)` разбирает поля без загрузки. `form.toString()`
 кодирует собственные перечислимые поля. Вызов
 `form.sendAndLoad(url, recipient, "GET")` добавляет поля к запросу и
-передаёт ответ объекту `LoadVars` или `XML`. HTTP POST, пользовательские
-заголовки, `send()`, `onHTTPStatus` и `XMLSocket` ещё в работе.
+передаёт ответ объекту `LoadVars` или `XML`.
+
+## Отправить тело HTTP-запроса
+
+`LoadVars.sendAndLoad(url, recipient)` по умолчанию отправляет
+закодированные поля методом POST. `XML.sendAndLoad(url, recipient)`
+отправляет сериализованный документ. Установите обработчик на получателе,
+чтобы получить статус и данные ответа.
+
+```actionscript
+var sender = new LoadVars();
+sender.item = "coffee";
+sender.addRequestHeader("X-Example", "order");
+var reply = new LoadVars();
+reply.onHTTPStatus = function(code) {
+    this.httpStatus = code;
+};
+sender.sendAndLoad("submit", reply);
+```
+
+При запуске SWF по HTTP серверный обработчик `submit` по соседнему адресу
+получит `item=coffee`. Ответ HTTP 200 с телом `accepted=yes` присвоит
+`reply.accepted` строку `"yes"`. Используйте настольную сборку с CURL или
+SOCKET_HTTP. Параметр `--async-loads` позволяет кадрам идти во время запросов.
+
+Тип содержимого задаётся через `contentType` или заголовок Content-Type.
+В `addRequestHeader()` можно передать пару имени и значения либо массив
+чередующихся имён и значений. Повторный заголовок заменяет прежний
+независимо от регистра имени. Заголовки передачи назначает хост.
+Зарезервированные имена и управляющие символы отбрасываются.
+В SWF 8 `onHTTPStatus(code)` приходит до `onData` и `onLoad`. Ноль означает,
+что код HTTP-ответа недоступен. Новый запрос из обработчика статуса
+замещает прежний ответ.
+
+Встроенные поставщики выполняют POST за один HTTP-запрос. Настройка
+переадресации действует для GET. Браузерный `send()` и `XMLSocket`
+остаются в работе.
 
 Относительные адреса разрешаются от фильма, вызвавшего метод. Настольный
 плеер использует заданный бюджет загрузок и поставщика данных. В сборках
@@ -76,9 +111,10 @@ form.load("message.txt");
 
 ## Встраивание и исходники
 
-Хост может [назначить получатель запросов](FVM_AVM1_SET_DATA_REQUEST.ru.md)
+Хост может [назначить очередь GET/POST](FVM_AVM1_SET_DATA_REQUEST_EX.ru.md)
+или [использовать обработчик GET](FVM_AVM1_SET_DATA_REQUEST.ru.md)
 и [передавать прогресс и результат](FVM_AVM1_DATA_UPDATE.ru.md). Перенос
 графа между контекстами сохраняет ссылки и методы XML. Активные загрузки
 и их отмена принадлежат хосту.
 
-[Дерево XML](../src/standard/xml/xml_tree.cpp) · [Класс XML](../src/standard/xml/xml_objects.cpp) · [Класс LoadVars](../src/standard/data/loadvars.cpp) · [Тест плеера](../frontend/tests/data_object_loading.py)
+[Дерево XML](../src/standard/xml/xml_tree.cpp) · [Класс XML](../src/standard/xml/xml_objects.cpp) · [Класс LoadVars](../src/standard/data/loadvars.cpp) · [Тест GET](../frontend/tests/data_object_loading.py) · [Тест POST](../frontend/tests/data_post.py)

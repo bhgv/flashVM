@@ -18,6 +18,7 @@
 #include <new>
 #include <cstring>
 #include "flashvm/metamethod.h"
+#include "../standard/shared/shared_object.hpp"
 
 extern "C"
 {
@@ -313,6 +314,7 @@ void fvm_context_destroy(FVM_Context *context)
     /* Computation / Вычисление и обновление состояния. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_function_context_cleanup(context);
+    fvm_shared_objects_close(context);
     context->destroying = true;
     /* [GC:] Cancel its copied result and native wake before tearing down the heap. */
     fvm_gc_background_cancel(context);

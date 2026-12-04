@@ -8,6 +8,7 @@
 #include "player_impl/presentation.inc"
 #include "player_impl/background.inc"
 #include "player_impl/navigation_queue.inc"
+#include "player_impl/data_navigation.inc"
 #include "player_impl/navigation_requests.inc"
 #include "player_impl/navigation_bindings.inc"
 #include "player_impl/playback.inc"

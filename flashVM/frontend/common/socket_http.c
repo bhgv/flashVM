@@ -2,6 +2,7 @@
 #include "socket_http.h"
 #include "socket_url.h"
 #include "http_redirect.h"
+#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -505,29 +506,7 @@ static FVM_Result http_chunked(FVM_SocketReader *r, FVM_SocketFraming *framing)
 
 
 /* Send the complete bounded request despite arbitrary partial native writes. */
-static int http_request(FVM_SocketReader *reader, const FVM_SocketURL *url)
-{
-    char text[FVM_DESKTOP_MAX_LOCATION * 2 + FVM_SOCKET_REQUEST_OVERHEAD];
-    size_t remaining, sent;
-    const char *p;
-    strcpy(text, "GET ");
-    strcat(text, url->target);
-    strcat(text, " HTTP/1.1\r\nHost: ");
-    strcat(text, url->authority);
-    strcat(text, "\r\nConnection: close\r\nAccept-Encoding: identity\r\n\r\n");
-    p = text;
-    remaining = strlen(text);
-    while (remaining)
-    {
-        if (!http_send(reader, p, remaining, &sent) || !sent)
-        {
-            return 0;
-        }
-        p += sent;
-        remaining -= sent;
-    }
-    return 1;
-}
+#include "socket_request.inc"
 
 
 /* Construct default per-request policy without allocating or touching platform state. */
@@ -553,7 +532,8 @@ static FVM_Result socket_fetch(const char *reference,
                                size_t capacity,
                                const FVM_SocketHTTPOptions *options,
                                const FVM_NetControl *control,
-                               FVM_HTTPResponse *response)
+                               FVM_HTTPResponse *response,
+                               const FVM_AVM1DataRequestInfo *post)
 {
     FVM_SocketURL url;
     FVM_SocketHTTPOptions defaults;
@@ -609,7 +589,7 @@ static FVM_Result socket_fetch(const char *reference,
         }
     }
 #endif
-    if (!http_request(&reader, &url) || !http_headers(&reader, &framing, &status))
+    if (!http_request(&reader, &url, post) || !http_headers(&reader, &framing, &status))
     {
         goto cleanup;
     }
@@ -701,7 +681,7 @@ FVM_Result fvm_desktop_socket_fetch(const char *reference,
                                     void *userdata)
 {
     return socket_fetch(
-        reference, base, write, write_userdata, resolved, capacity, (const FVM_SocketHTTPOptions *)userdata, 0, 0);
+        reference, base, write, write_userdata, resolved, capacity, (const FVM_SocketHTTPOptions *)userdata, 0, 0, 0);
 }
 
 
@@ -737,7 +717,7 @@ FVM_Result fvm_desktop_socket_fetch_controlled(const char *reference,
                         capacity,
                         request ? &request->options : 0,
                         request ? &request->control : 0,
-                        0);
+                        0, 0);
 }
 
 
@@ -759,7 +739,7 @@ FVM_Result fvm_desktop_socket_transfer_fetch(const char *reference,
                         capacity,
                         (const FVM_SocketHTTPOptions *)userdata,
                         control,
-                        0);
+                        0, 0);
 }
 
 
@@ -769,14 +749,15 @@ static FVM_Result socket_policy_hop(const FVM_SocketURL *url,
                                     void *sink,
                                     const FVM_DesktopHTTPPolicy *policy,
                                     const FVM_NetControl *control,
-                                    FVM_HTTPResponse *response)
+                                    FVM_HTTPResponse *response,
+                                    const FVM_AVM1DataRequestInfo *post)
 {
     FVM_SocketHTTPOptions options;
     char resolved[FVM_DESKTOP_MAX_LOCATION + 1];
     options.connect_ms = policy->connect_ms;
     options.total_ms = policy->total_ms;
     options.ca_file = policy->ca_file;
-    return socket_fetch(url->canonical, 0, write, sink, resolved, sizeof(resolved), &options, control, response);
+    return socket_fetch(url->canonical, 0, write, sink, resolved, sizeof(resolved), &options, control, response, post);
 }
 
 
@@ -797,7 +778,7 @@ FVM_Result fvm_desktop_socket_fetch_policy(const char *reference,
                                    capacity,
                                    (const FVM_DesktopHTTPPolicy *)userdata,
                                    0,
-                                   socket_policy_hop);
+                                   socket_policy_hop, 0);
 }
 
 
@@ -819,5 +800,15 @@ FVM_Result fvm_desktop_socket_transfer_policy(const char *reference,
                                    capacity,
                                    (const FVM_DesktopHTTPPolicy *)userdata,
                                    control,
-                                   socket_policy_hop);
+                                   socket_policy_hop, 0);
+}
+
+
+/* EN/RU: See http_data.h. / См. http_data.h. */
+FVM_Result fvm_desktop_socket_transfer_data(const char *reference, const char *base, FVM_DesktopWrite write,
+    void *sink, char *resolved, size_t capacity, const FVM_NetControl *control, void *userdata)
+{
+    FVM_DesktopHTTPData *data = (FVM_DesktopHTTPData *)userdata;
+    return fvm_http_redirect_fetch(reference, base, write, sink, resolved, capacity, &data->policy, control,
+        socket_policy_hop, data);
 }

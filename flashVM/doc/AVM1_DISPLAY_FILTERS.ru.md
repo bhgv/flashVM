@@ -2,8 +2,8 @@
 
 [English](AVM1_DISPLAY_FILTERS.md) · [Команды сцены](SWF_SCENE_CONTROLS.md) · [Совместимость SWF 1–8](SWF8_ROADMAP.ru.md)
 
-Присвойте массив объектов из `flash.filters` клипу MovieClip или кнопке
-Button. Плеер применяет фильтры по порядку к растровому слою объекта.
+Присвойте массив объектов из `flash.filters` клипу MovieClip, кнопке
+Button или полю TextField. Плеер применяет фильтры по порядку к растровому слою объекта.
 Те же эффекты действуют при отрисовке записанной сцены в потоке рендера.
 
 Поместите на шкалу SWF 8 экземпляр MovieClip с именем `preview`.
@@ -21,7 +21,7 @@ preview.filters = updated;
 вертикали, силу и качество. При записи и чтении свойства значения
 копируются. Чтобы применить изменения, поправьте полученные объекты и
 присвойте массив снова. `preview.filters = []` снимает эффекты. Те же
-операции работают с именованным экземпляром Button.
+операции работают с именованными экземплярами Button и TextField.
 
 Поддерживаются BlurFilter, ColorMatrixFilter, ConvolutionFilter,
 DropShadowFilter, GlowFilter, BevelFilter, GradientGlowFilter и
@@ -34,7 +34,7 @@ GradientBevelFilter. Последние пять предоставляют ко
 Последующие команды шкалы могут заменить или очистить список. Параметры
 теней и рельефа нормализуются при создании, клонировании и присваивании.
 Полное совпадение преобразований свойств и пикселей с Flash ещё требует
-сверки. Фильтры TextField, DisplacementMapFilter, пять эффектов тени и
+сверки. DisplacementMapFilter, пять эффектов тени и
 рельефа в BitmapData.applyFilter и кэширование растров остаются в работе.
 
-[Свойство VM](../src/standard/clip_filters.cpp) · [Классы теней и рельефа](../src/standard/shade_filter_classes.cpp) · [Проверка пикселей и переноса](../tests/swf_display_effects.cpp)
+[Свойство VM](../src/standard/clip_filters.cpp) · [Классы теней и рельефа](../src/standard/shade_filter_classes.cpp) · [Проверка сцены](../tests/swf_display_effects.cpp) · [Проверка TextField](../tests/swf_edit_text.cpp)

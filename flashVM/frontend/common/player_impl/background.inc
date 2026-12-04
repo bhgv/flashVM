@@ -56,6 +56,7 @@ static FVM_Result background_begin(FVM_DesktopBackgroundSession *session,
                                    const char *reference,
                                    const char *base,
                                    unsigned int kind,
+                                   const FVM_DesktopTransferOptions *options,
                                    FVM_DesktopTransfer **out,
                                    unsigned long *id)
 {
@@ -65,7 +66,8 @@ static FVM_Result background_begin(FVM_DesktopBackgroundSession *session,
     result = session->closed
                  ? FVM_ERROR
                  : fvm_desktop_transfer_begin_timed(
-                       reference, base, &session->options, session->monitor ? session->monitor->timeout_ms : 0, out);
+                       reference, base, options ? options : &session->options,
+                       session->monitor ? session->monitor->timeout_ms : 0, out);
     if (result != FVM_OK)
     {
         background_notice(session,
@@ -130,19 +132,19 @@ static FVM_Result background_poll(FVM_DesktopTransfer *job, FVM_DesktopTransferV
 
 
 /* The worker owns only bytes; event/audio pumping and the consumer callback stay on the owner. */
-static FVM_Result background_fetch(const char *reference,
+static FVM_Result background_read(const char *reference,
                                    const char *base,
                                    FVM_DesktopWrite write,
                                    void *write_userdata,
                                    char *resolved,
                                    size_t capacity,
-                                   void *userdata)
+                                   FVM_DesktopBackgroundSession *session,
+                                   const FVM_DesktopTransferOptions *options)
 {
-    FVM_DesktopBackgroundSession *session = (FVM_DesktopBackgroundSession *)userdata;
     FVM_DesktopTransfer *job = 0;
     FVM_DesktopTransferView view;
     unsigned long id;
-    FVM_Result result = background_begin(session, reference, base, session->kind, &job, &id);
+    FVM_Result result = background_begin(session, reference, base, session->kind, options, &job, &id);
     memset(&view, 0, sizeof(view));
     if (result != FVM_OK)
     {
@@ -207,4 +209,14 @@ static FVM_Result background_fetch(const char *reference,
     background_terminal(session, id, session->kind, reference, base, &view, result, session->closed);
     fvm_desktop_transfer_release(job); /* Always cancel/join before session or VM teardown. */
     return result;
+}
+
+
+/* EN: Expose the blocking fetch facade with the session's default provider.
+ * RU: Предоставить синхронный интерфейс с текущим поставщиком сеанса. */
+static FVM_Result background_fetch(const char *reference, const char *base, FVM_DesktopWrite write,
+    void *write_userdata, char *resolved, size_t capacity, void *userdata)
+{
+    return background_read(reference, base, write, write_userdata, resolved, capacity,
+        (FVM_DesktopBackgroundSession *)userdata, 0);
 }

@@ -34,14 +34,15 @@ static char *copy_location(const FVM_Value *value, FVM_Result *status)
 
 /* [GC:] One queue implementation copies URL/origin and pins the exact destination identity.
  * No script callback or transport occurs after membership validation. */
-static FVM_Result enqueue_request(FVM_Context *context,
+static FVM_Result enqueue_with_data(FVM_Context *context,
                                   FVM_DesktopNavigation *navigation,
                                   const FVM_Value *url,
                                   const FVM_Value *base,
                                   FVM_Object *target,
                                   unsigned int flags,
                                   unsigned long serial,
-                                  FVM_Object *observer)
+                                  FVM_Object *observer,
+                                  const FVM_AVM1DataRequestInfo *data)
 {
     FVM_DesktopRequest *request, *prior;
     FVM_Result status = FVM_OK;
@@ -71,6 +72,10 @@ static FVM_Result enqueue_request(FVM_Context *context,
     request->serial = serial;
     if (status == FVM_OK)
     {
+        status = prepare_http(request, navigation, data);
+    }
+    if (status == FVM_OK)
+    {
         status = fvm_gc_pin(context, request->target);
         if (status == FVM_OK && observer)
         {
@@ -85,6 +90,7 @@ static FVM_Result enqueue_request(FVM_Context *context,
     {
         free(request->url);
         free(request->base);
+        free(request->payload);
         free(request);
         return status;
     }
@@ -117,6 +123,15 @@ static FVM_Result enqueue_request(FVM_Context *context,
 }
 
 
+/* [GC:] EN: Queue legacy and observed movies through the same ownership path.
+ * RU: Поставить прежние и наблюдаемые загрузки фильмов через общий путь владения. */
+static FVM_Result enqueue_request(FVM_Context *context, FVM_DesktopNavigation *navigation, const FVM_Value *url,
+    const FVM_Value *base, FVM_Object *target, unsigned int flags, unsigned long serial, FVM_Object *observer)
+{
+    return enqueue_with_data(context, navigation, url, base, target, flags, serial, observer, 0);
+}
+
+
 /* [GC:] EN: Read the calling movie's URL or the initial source outside an AVM1 frame.
  * RU: Прочитать URL вызывающего фильма или исходный адрес вне кадра AVM1. */
 static FVM_Result caller_location(FVM_Context *context, FVM_DesktopNavigation *navigation, FVM_Value *base)
@@ -137,9 +152,9 @@ static FVM_Result caller_location(FVM_Context *context, FVM_DesktopNavigation *n
 }
 
 
-/* [GC:] EN: Queue a counted GET for a data object using the caller's movie origin.
- * RU: Поставить в очередь GET для объекта данных относительно фильма вызывающего скрипта. */
-static FVM_Result request_data(FVM_Context *context, FVM_Object *target, const char *url, size_t size,
+/* [GC:] EN: Queue GET or POST for a data object using the caller's movie origin.
+ * RU: Поставить в очередь GET или POST для объекта данных относительно вызывающего фильма. */
+static FVM_Result request_data(FVM_Context *context, FVM_Object *target, const FVM_AVM1DataRequestInfo *info,
                                unsigned long serial, void *userdata)
 {
     FVM_DesktopNavigation *navigation = (FVM_DesktopNavigation *)userdata;
@@ -147,10 +162,11 @@ static FVM_Result request_data(FVM_Context *context, FVM_Object *target, const c
     FVM_Result status = caller_location(context, navigation, &base);
     if (status == FVM_OK)
     {
-        status = fvm_value_string_bytes(&text, url, size);
+        status = fvm_value_string_bytes(&text, info->url, info->url_size);
     }
     return status == FVM_OK ?
-        enqueue_request(context, navigation, &text, &base, target, FVM_AVM1_URL_LOAD_VARIABLES, serial, 0) : status;
+        enqueue_with_data(context, navigation, &text, &base, target, FVM_AVM1_URL_LOAD_VARIABLES, serial, 0, info) :
+        status;
 }
 
 

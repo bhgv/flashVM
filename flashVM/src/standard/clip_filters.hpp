@@ -13,6 +13,11 @@
 void fvm_clip_filters_install(FVM_Object *, FVM_Object *);
 
 
+/* [GC:] EN: Bind a new or restored TextField using the native filter registry, if installed.
+ * RU: Привязать новый или восстановленный TextField к нативным классам фильтров при их наличии. */
+bool fvm_clip_filters_install_textfield(FVM_Context *, FVM_Object *);
+
+
 /* [GC:] EN: Decode the retained SWF wire list or script-assigned snapshots for the renderer.
  * RU: Декодировать список SWF или присвоенные из скрипта снимки для рендера. */
 FVM_Result fvm_clip_filter_values(FVM_Object *, const FVM_Value &, fvm_detail::vector<FVM_DisplayFilter> &);

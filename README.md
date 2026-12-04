@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.1940**. [Русская версия](README.ru.md).
+Development version **0.1941**. [Русская версия](README.ru.md).
 
 [DisVM volumes for archives, Git and SQLite](disVM/runtime/VFS-VOLUMES.md)
 

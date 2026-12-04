@@ -93,6 +93,75 @@ static void verify_instance(FVM_Context *context, FVM_Object *root)
     expect(fvm_object_get(context, text.object, "length", &value) == FVM_OK && value.number == 1,
         "updated text is visible through the normal instance methods");
 }
+
+
+/* EN: Check whether rasterized text carries the installed green filter.
+ * RU: Проверить зелёный эффект на растровом тексте. */
+static void verify_glow(FVM_Context *context, FVM_Object *root, bool active)
+{
+    unsigned char rgba[60 * 25 * 4] = {0};
+    FVM_RasterSurface surface = {rgba, 60, 25, 60 * 4};
+    const FVM_Result rendered = fvm_movieclip_render(context, root, &surface);
+#if !defined(FVM_HAS_AGG) && !defined(FVM_HAS_CAIRO)
+    if (rendered == FVM_UNSUPPORTED)
+    {
+        return;
+    }
+#endif
+    expect(rendered == FVM_OK, "render TextField filters");
+    bool green = false;
+    for (size_t i = 0; i < sizeof(rgba); i += 4)
+    {
+        green = green || (rgba[i + 3] && rgba[i + 1] > rgba[i] && rgba[i + 1] > rgba[i + 2]);
+    }
+    expect(green == active, "apply or clear the retained green text effect");
+}
+
+
+/* [GC:] EN: Assign a native filter to the public field and verify its pixels after graph transport.
+ * RU: Назначить нативный фильтр открытому полю и проверить пиксели после переноса графа. */
+static void verify_filters(FVM_Runtime *runtime, FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value field, array, glow;
+    expect(fvm_object_get(context, root, "caption", &field) == FVM_OK && field.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, field.object, "filters", &array) == FVM_OK && array.type == FVM_VALUE_OBJECT,
+        "read the field's initial filter Array");
+    FVM_Value green, copy;
+    FVM_Object *filter = 0;
+    fvm_value_number(&green, 0x00ff00);
+    expect(fvm_construct(context, "flash.filters.GlowFilter", 1, &green, &filter) == FVM_OK, "construct glow");
+    fvm_value_undefined(&glow);
+    glow.type = FVM_VALUE_OBJECT;
+    glow.object = filter;
+    expect(fvm_object_set(context, array.object, "0", &glow) == FVM_OK &&
+        fvm_object_set(context, field.object, "filters", &array) == FVM_OK &&
+        fvm_object_get(context, field.object, "filters", &array) == FVM_OK &&
+        fvm_object_get(context, array.object, "0", &copy) == FVM_OK && copy.type == FVM_VALUE_OBJECT &&
+        copy.object != filter, "read the field's independent filter copy");
+    verify_glow(context, root, true);
+
+    FVM_Value scene;
+    fvm_value_undefined(&scene);
+    scene.type = FVM_VALUE_OBJECT;
+    scene.object = root;
+    unsigned char *wire = 0;
+    size_t size = 0;
+    expect(fvm_value_serialize(context, &scene, &wire, &size) == FVM_OK, "serialize a filtered field's scene");
+    FVM_Context *receiver = 0;
+    expect(fvm_context_create(runtime, &receiver) == FVM_OK && fvm_standard_install(receiver) == FVM_OK &&
+        fvm_standard_text_install(receiver) == FVM_OK &&
+        fvm_value_deserialize(receiver, wire, size, &scene) == FVM_OK && scene.type == FVM_VALUE_OBJECT,
+        "restore the filtered field");
+    fvm_serialized_free(wire);
+    verify_glow(receiver, scene.object, true);
+    fvm_context_destroy(receiver);
+
+    FVM_Object *empty = 0;
+    expect(fvm_construct(context, "Array", 0, 0, &empty) == FVM_OK, "create a replacement filter list");
+    array.object = empty;
+    expect(fvm_object_set(context, field.object, "filters", &array) == FVM_OK, "clear TextField filters");
+    verify_glow(context, root, false);
+}
 #endif
 
 
@@ -290,6 +359,7 @@ int main()
 #ifdef FVM_HAS_FONTS
     expect(placed == FVM_OK, "instantiate device text on first frame");
     verify_instance(context, root);
+    verify_filters(runtime, context, root);
 #else
     expect(placed == FVM_UNSUPPORTED, "device-font creation requires a font backend");
 #endif

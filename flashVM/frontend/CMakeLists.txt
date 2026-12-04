@@ -68,7 +68,7 @@ if(FVM_PLAYER_HOST_SHARED)
   set(player_host_type SHARED)
 endif()
 # A native IDE can link the same synchronous implementation without a CLI entrypoint.
-add_library(flashvm_player_host ${player_host_type} common/resource_frame.c common/resource_state.c common/resource_control.c common/player.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c common/options.c common/sdl_window.c
+add_library(flashvm_player_host ${player_host_type} common/resource_frame.c common/resource_state.c common/resource_control.c common/player.c common/local_shared.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c common/options.c common/sdl_window.c
   common/audio.c common/audio_trace.c)
 target_include_directories(flashvm_player_host PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/common)
 target_link_libraries(flashvm_player_host PUBLIC flashvm SDL2::SDL2)
@@ -200,7 +200,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/timers.py $<TARGET_FILE:flashvm_player> --${mode})
       set_tests_properties(flashvm_player_timers_${mode} PROPERTIES TIMEOUT 90)
     endforeach()
-    add_executable(flashvm_frontend_clip_player ${frontend_os}/main.c common/player.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c
+    add_executable(flashvm_frontend_clip_player ${frontend_os}/main.c common/player.c common/local_shared.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c
       common/options.c common/audio.c common/audio_trace.c tests/clip_player.c)
     target_link_libraries(flashvm_frontend_clip_player PRIVATE flashvm SDL2::SDL2)
     if(WIN32)
@@ -219,7 +219,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
       set_tests_properties(flashvm_player_clip_keypress_${mode} PROPERTIES TIMEOUT 90)
     endforeach()
     set_tests_properties(flashvm_player_clip_input_jit flashvm_player_clip_input_methods_jit flashvm_player_clip_keypress_jit PROPERTIES SKIP_RETURN_CODE 77)
-    add_executable(flashvm_frontend_update_capture ${frontend_os}/main.c common/player.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c
+    add_executable(flashvm_frontend_update_capture ${frontend_os}/main.c common/player.c common/local_shared.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c
       common/options.c common/audio.c common/audio_trace.c tests/update_capture.c)
     target_link_libraries(flashvm_frontend_update_capture PRIVATE flashvm SDL2::SDL2)
     if(WIN32)
@@ -512,7 +512,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
 endif()
 
 if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
-  add_executable(flashvm_frontend_tail_stream_capture ${frontend_os}/main.c common/player.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c
+  add_executable(flashvm_frontend_tail_stream_capture ${frontend_os}/main.c common/player.c common/local_shared.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c
     common/options.c tests/tail_stream_capture.c)
   target_link_libraries(flashvm_frontend_tail_stream_capture PRIVATE flashvm SDL2::SDL2)
   if(WIN32)
@@ -522,7 +522,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_capture_tail_stream COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/tail_stream.py $<TARGET_FILE:flashvm_frontend_tail_stream_capture>)
   set_tests_properties(flashvm_capture_tail_stream PROPERTIES TIMEOUT 15)
-  add_executable(flashvm_frontend_tail_capture ${frontend_os}/main.c common/player.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c
+  add_executable(flashvm_frontend_tail_capture ${frontend_os}/main.c common/player.c common/local_shared.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c
     common/options.c tests/tail_capture.c)
   target_link_libraries(flashvm_frontend_tail_capture PRIVATE flashvm SDL2::SDL2)
   if(WIN32)
@@ -631,7 +631,7 @@ endif()
 
 # C++ IDE consumers must link the C player boundary without initializing a device.
 if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
-  add_executable(flashvm_frontend_build_info tests/build_info.cpp common/player.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c
+  add_executable(flashvm_frontend_build_info tests/build_info.cpp common/player.c common/local_shared.c common/frame.c common/playback.c common/playback_mailbox.c common/transfer.c
     common/options.c common/sdl_window.c common/audio.c common/audio_trace.c)
   target_link_libraries(flashvm_frontend_build_info PRIVATE flashvm SDL2::SDL2)
   set_target_properties(flashvm_frontend_build_info PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
@@ -1052,6 +1052,12 @@ if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME flashvm_data_object_loading_${mode} COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/data_object_loading.py $<TARGET_FILE:flashvm_player> --${mode})
     set_tests_properties(flashvm_data_object_loading_${mode} PROPERTIES TIMEOUT 35 SKIP_RETURN_CODE 77)
+    add_test(NAME flashvm_data_post_${mode} COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/data_post.py $<TARGET_FILE:flashvm_player> --${mode})
+    set_tests_properties(flashvm_data_post_${mode} PROPERTIES TIMEOUT 50 SKIP_RETURN_CODE 77)
+    add_test(NAME flashvm_shared_object_storage_${mode} COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/shared_object_storage.py $<TARGET_FILE:flashvm_player> --${mode})
+    set_tests_properties(flashvm_shared_object_storage_${mode} PROPERTIES TIMEOUT 40 SKIP_RETURN_CODE 77)
     add_test(NAME flashvm_movie_loader_class_${mode} COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/movie_loader_class.py $<TARGET_FILE:flashvm_player> --${mode})
     set_tests_properties(flashvm_movie_loader_class_${mode} PROPERTIES TIMEOUT 35 SKIP_RETURN_CODE 77)
@@ -1069,7 +1075,7 @@ endif()
 # New subprocess fixtures must locate the same private shared host as earlier player tests.
 if(FVM_PLAYER_HOST_SHARED AND UNIX AND NOT APPLE AND NOT CMAKE_CROSSCOMPILING)
   foreach(mode interpreter jit)
-    foreach(family root_unload root_unload_tls numbered_loading object_loading data_object_loading movie_loader_class)
+    foreach(family root_unload root_unload_tls numbered_loading object_loading data_object_loading data_post movie_loader_class shared_object_storage)
       if(TEST flashvm_${family}_${mode})
         set_property(TEST flashvm_${family}_${mode} APPEND PROPERTY ENVIRONMENT
           "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:flashvm_player_host>:$ENV{LD_LIBRARY_PATH}")

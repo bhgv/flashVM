@@ -118,12 +118,24 @@ FVM_Result decode(FVM_Context *context, FVM_Object *self, unsigned int argc, con
 }
 
 
-/* EN: Check the GET method spelling case-insensitively without locale.
- * RU: Проверить написание метода GET без учёта регистра и локали. */
-bool is_get(const FVM_Value &method)
+/* EN: Match a counted method name to a lowercase ASCII selector.
+ * RU: Сопоставить название метода заданной длины со строчным ASCII-именем. */
+bool method_is(const FVM_Value &method, const char *name)
 {
-    return fvm_string_size(method) == 3 && (method.string[0] == 'G' || method.string[0] == 'g') &&
-        (method.string[1] == 'E' || method.string[1] == 'e') && (method.string[2] == 'T' || method.string[2] == 't');
+    const size_t size = fvm_string_size(method);
+    if (size != std::strlen(name))
+    {
+        return false;
+    }
+    for (size_t i = 0; i < size; ++i)
+    {
+        const char byte = method.string[i];
+        if (byte != name[i] && byte != name[i] - 'a' + 'A')
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 
@@ -157,27 +169,37 @@ FVM_Result query(FVM_Context *context, const FVM_Value &url, const FVM_Value &fo
 }
 
 
-/* [GC:] EN: Queue a GET whose response is delivered to argv[1], after encoding self's fields.
- * RU: Поставить GET со сформированными полями self в очередь, ответ получает argv[1]. */
+/* [GC:] EN: Encode the sender's fields into a POST body or GET query for argv[1].
+ * RU: Закодировать поля отправителя как тело POST или запрос GET с ответом в argv[1]. */
 FVM_Result send_load(FVM_Context *context, FVM_Object *self, unsigned int argc, const FVM_Value *argv,
     FVM_Value *out, void *)
 {
     fvm_value_boolean(out, 0);
-    if (!self || argc < 3 || argv[1].type != FVM_VALUE_OBJECT)
+    if (!self || argc < 2 || argv[1].type != FVM_VALUE_OBJECT)
     {
         return FVM_OK;
     }
-    FVM_Value method;
-    FVM_Result result = fvm_exec_to_string(context, argv + 2, &method);
-    if (result != FVM_OK || !is_get(method))
+    bool get = false;
+    FVM_Result result = FVM_OK;
+    if (argc >= 3 && argv[2].type != FVM_VALUE_UNDEFINED)
     {
-        return result;
+        FVM_Value method;
+        result = fvm_exec_to_string(context, argv + 2, &method);
+        get = result == FVM_OK && method_is(method, "get");
+        if (result != FVM_OK || (!get && !method_is(method, "post")))
+        {
+            return result;
+        }
     }
     FVM_Value url, form, request_url;
     result = fvm_exec_to_string(context, argv, &url);
     if (result == FVM_OK)
     {
         result = to_string(context, self, 0, 0, &form, 0);
+    }
+    if (result == FVM_OK && !get)
+    {
+        return fvm_data::post(context, self, argv[1].object, url, form, out);
     }
     if (result == FVM_OK)
     {

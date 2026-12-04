@@ -1,5 +1,38 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1941
+
+XML and LoadVars submit POST bodies and validated headers through the desktop
+socket and CURL providers. SWF 8 receives the HTTP status before the response
+body, including failures. MovieClipLoader receives the status in its complete
+and error events. TextField uses the same copied filter state as MovieClip and
+Button. Local SharedObject reads and writes AMF0 SOL files, preserves nested
+references and saves changed records when the desktop context closes.
+[HTTP](AVM1_XML_DATA.md) · [SharedObject](AVM1_SHARED_OBJECT.md) · [Filters](AVM1_DISPLAY_FILTERS.md)
+
+On Linux x86-64 the native socket/TLS build passes 39 selected checks and
+the CURL build passes 10 selected checks.
+HTTPS POST was exercised on both providers in the interpreter and JIT.
+The `shared_object` initialization and reload traces and generated SOL match
+the [external fixture at `b614c26`](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1/shared_object).
+All 24 selected SWF 7–8 XML traces still match. [Open work](SWF8_ROADMAP.md)
+
+XML и LoadVars отправляют POST с телом и проверенными заголовками через
+настольные поставщики SOCKET_HTTP и CURL. В SWF 8 статус HTTP приходит до
+тела ответа, в том числе при ошибке. MovieClipLoader получает статус в
+событиях завершения и ошибки. TextField использует копии фильтров наравне
+с MovieClip и Button. Локальный SharedObject читает и пишет файлы SOL/AMF0,
+сохраняет вложенные ссылки и записывает изменения при закрытии контекста.
+[HTTP](AVM1_XML_DATA.ru.md) · [SharedObject](AVM1_SHARED_OBJECT.ru.md) · [Фильтры](AVM1_DISPLAY_FILTERS.ru.md)
+
+В Linux x86-64 сборка с SOCKET_HTTP и TLS прошла 39 выбранных проверок,
+а сборка с CURL — 10 проверок.
+POST по HTTPS проверен в обоих поставщиках, в интерпретаторе и JIT.
+Трассы первой записи и повторного чтения `shared_object`, как и байты SOL,
+совпали с [внешним эталоном `b614c26`](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1/shared_object).
+Все 24 выбранные XML-трассы SWF 7–8 по-прежнему совпадают.
+[Оставшиеся возможности](SWF8_ROADMAP.ru.md)
+
 ## v0.1940
 
 MovieClipLoader loads into live clips and reports progress, completion, first-frame

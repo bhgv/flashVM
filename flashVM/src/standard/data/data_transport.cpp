@@ -16,7 +16,12 @@ namespace
 {
 const char state_key[] = "$dataState"; /* Own private request state, retained in the object graph. */
 const unsigned long serial_max = 4294967295UL; /* Portable request serial bound. */
+const unsigned int http_status_version = 0x1000U; /* HTTP status events are visible in SWF8. */
+const unsigned int http_status_min = 100U;       /* First protocol response code. */
+}
 
+namespace fvm_data
+{
 
 /* [GC:] EN: Read private managed request state only from an owner-context object.
  * RU: Прочитать закрытое состояние запроса только у объекта своего контекста. */
@@ -25,6 +30,11 @@ FVM_Object *state(FVM_Context *context, FVM_Object *object)
     FVM_Object *data = object && object->owner == context ? fvm_xml::edge(object, state_key) : 0;
     return data && data->owner == context ? data : 0;
 }
+}
+
+namespace
+{
+using fvm_data::state;
 
 
 /* [GC:] EN: Overrideable load method for either class, accepting a URL as the first argument.
@@ -96,20 +106,52 @@ FVM_Result on_load(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *,
 }
 
 
+/* EN: Default HTTP status handler on the receiving data object.
+ * RU: Пустой обработчик HTTP-статуса на объекте-получателе. */
+FVM_Result on_http_status(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *)
+{
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Submit the XML document body and deliver the response to argv[1].
+ * RU: Отправить тело XML-документа и доставить ответ объекту argv[1]. */
+FVM_Result send_xml(FVM_Context *context, FVM_Object *self, unsigned int argc, const FVM_Value *argv,
+    FVM_Value *out, void *)
+{
+    fvm_value_boolean(out, 0);
+    if (argc < 2 || argv[1].type != FVM_VALUE_OBJECT || !state(context, self))
+    {
+        return FVM_OK;
+    }
+    FVM_Value url, body;
+    FVM_Result result = fvm_exec_to_string(context, argv, &url);
+    if (result == FVM_OK)
+    {
+        result = fvm_xml::stringify(context, self, &body);
+    }
+    return result == FVM_OK ? fvm_data::post(context, self, argv[1].object, url, body, out) : result;
+}
+
+
 /* EN: Bind methods and stable graph IDs by name. / RU: Привязка методов и ID по имени. */
 struct Binding
 {
     unsigned long id;            /* Stable serialized callback ID. */
     const char *name;            /* Public prototype method name. */
     FVM_NativeFunction callback; /* C-native method implementation. */
+    unsigned int flags;         /* Version flags for both XML and LoadVars. */
 };
 
 const Binding bindings[] = { /* Common data callbacks, append without renumbering. */
-    {4950, "load", load},
-    {4951, "getBytesLoaded", byte_count<false>},
-    {4952, "getBytesTotal", byte_count<true>},
-    {4953, "onData", on_data},
-    {4954, "onLoad", on_load}};
+    {4950, "load", load, 0},
+    {4951, "getBytesLoaded", byte_count<false>, 0},
+    {4952, "getBytesTotal", byte_count<true>, 0},
+    {4953, "onData", on_data, 0},
+    {4954, "onLoad", on_load, 0},
+    {4955, "addRequestHeader", fvm_data::add_header, 0},
+    {4956, "onHTTPStatus", on_http_status, http_status_version}};
+const unsigned long send_xml_id = 4957U; /* Stable XML.sendAndLoad method ID. */
 }
 
 namespace fvm_data
@@ -143,19 +185,27 @@ void bind(FVM_Object *prototype, bool xml)
     for (size_t i = 0; i < sizeof(bindings) / sizeof(bindings[0]); ++i)
     {
         prototype->methods[bindings[i].name].callback = bindings[i].callback;
-        const unsigned int version = xml && (i == 1 || i == 2) ? FVM_LOADVARS_CLASS_VERSION : 0;
-        prototype->attributes[bindings[i].name] = FVM_PROPERTY_BUILTIN_FLAGS | version;
+        const unsigned int version = xml && (i == 1 || i == 2 || bindings[i].callback == add_header) ?
+            FVM_LOADVARS_CLASS_VERSION : 0;
+        prototype->attributes[bindings[i].name] = FVM_PROPERTY_BUILTIN_FLAGS | version | bindings[i].flags;
+    }
+    if (xml)
+    {
+        prototype->methods["sendAndLoad"].callback = send_xml;
+        prototype->attributes["sendAndLoad"] = FVM_PROPERTY_BUILTIN_FLAGS;
     }
 }
 
 
 /* [GC:] EN/RU: See data_internal.hpp. / См. data_internal.hpp. */
-FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &url, FVM_Value *out)
+FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &url, FVM_Value *out,
+    const FVM_AVM1DataRequestInfo *post)
 {
     fvm_value_boolean(out, 0);
     FVM_Object *data = state(context, target);
     const size_t size = fvm_string_size(url);
-    if (!data || !context->avm1_data.request || url.type != FVM_VALUE_STRING || !size ||
+    if (!data || (!context->avm1_data.request_ex && (!context->avm1_data.request || post)) ||
+        url.type != FVM_VALUE_STRING || !size ||
         std::memchr(url.string, 0, size))
     {
         return FVM_OK;
@@ -166,8 +216,16 @@ FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &ur
     FVM_Value &loaded = target->properties["loaded"];
     const unsigned long serial = context->avm1_data.serial == serial_max ? 1 : context->avm1_data.serial + 1;
     context->avm1_data.serial = serial;
-    const FVM_Result result =
-        context->avm1_data.request(context, target, url.string, size, serial, context->avm1_data.userdata);
+    FVM_Result result;
+    if (context->avm1_data.request_ex)
+    {
+        FVM_AVM1DataRequestInfo get = {sizeof(get), url.string, size, FVM_AVM1_DATA_GET, 0, 0, 0, 0};
+        result = context->avm1_data.request_ex(context, target, post ? post : &get, serial, context->avm1_data.userdata);
+    }
+    else
+    {
+        result = context->avm1_data.request(context, target, url.string, size, serial, context->avm1_data.userdata);
+    }
     if (result != FVM_OK)
     {
         return result == FVM_OUT_OF_MEMORY ? result : FVM_OK;
@@ -190,6 +248,21 @@ extern "C" FVM_Result fvm_avm1_set_data_request(FVM_Context *context, FVM_AVM1Da
         return FVM_INVALID_ARGUMENT;
     }
     context->avm1_data.request = request;
+    context->avm1_data.request_ex = 0;
+    context->avm1_data.userdata = userdata;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See flashvm/avm1_data.h. / См. flashvm/avm1_data.h. */
+extern "C" FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *context, FVM_AVM1DataRequestEx request, void *userdata)
+{
+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing || (!request && userdata))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->avm1_data.request = 0;
+    context->avm1_data.request_ex = request;
     context->avm1_data.userdata = userdata;
     return FVM_OK;
 }
@@ -200,15 +273,16 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
     unsigned int phase, const void *bytes, size_t size)
 {
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing || !serial ||
-        phase > FVM_AVM1_DATA_FAILED || (phase != FVM_AVM1_DATA_COMPLETE && bytes) ||
-        (phase == FVM_AVM1_DATA_COMPLETE && !bytes && size))
+        phase > FVM_AVM1_DATA_HTTP_STATUS || (phase != FVM_AVM1_DATA_COMPLETE && bytes) ||
+        (phase == FVM_AVM1_DATA_COMPLETE && !bytes && size) ||
+        (phase == FVM_AVM1_DATA_HTTP_STATUS && size && (size < http_status_min || size > FVM_AVM1_DATA_MAX_HTTP_STATUS)))
     {
         return FVM_INVALID_ARGUMENT;
     }
     try
     {
         FVM_NativeCallGuard guard(context);
-        FVM_Object *data = state(context, target);
+        FVM_Object *data = fvm_data::state(context, target);
         if (!data)
         {
             return FVM_INVALID_ARGUMENT;
@@ -218,6 +292,15 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
             pending->second.number != (double)serial)
         {
             return FVM_NOT_FOUND;
+        }
+        if (phase == FVM_AVM1_DATA_HTTP_STATUS)
+        {
+            if (context->swf_loaded && context->swf_info.version < 8)
+            {
+                return FVM_OK;
+            }
+            const FVM_Value status = fvm_xml::number((double)size);
+            return fvm_object_call_optional_args(context, target, "onHTTPStatus", 1, &status);
         }
         data->properties["received"] = fvm_xml::number((double)size);
         if (phase == FVM_AVM1_DATA_PROGRESS)
@@ -266,7 +349,7 @@ unsigned long fvm_data_callback_id(FVM_NativeFunction callback)
             return bindings[i].id;
         }
     }
-    return fvm_loadvars_callback_id(callback);
+    return callback == send_xml ? send_xml_id : fvm_loadvars_callback_id(callback);
 }
 
 
@@ -280,5 +363,5 @@ FVM_NativeFunction fvm_data_callback_from_id(unsigned long id)
             return bindings[i].callback;
         }
     }
-    return fvm_loadvars_callback_from_id(id);
+    return id == send_xml_id ? send_xml : fvm_loadvars_callback_from_id(id);
 }

@@ -10,8 +10,17 @@ static FVM_Result deliver_data(FVM_Context *context, FVM_DesktopRequest *request
                                const void *bytes, size_t size)
 {
     int success = status == FVM_OK;
-    FVM_Result delivered = fvm_avm1_data_update(context, request->target, request->serial,
-        success ? FVM_AVM1_DATA_COMPLETE : FVM_AVM1_DATA_FAILED, success ? bytes : 0, size);
+    FVM_Result delivered = FVM_OK;
+    if (request->http_fetch)
+    {
+        delivered = fvm_avm1_data_update(context, request->target, request->serial,
+            FVM_AVM1_DATA_HTTP_STATUS, 0, request->response_status);
+    }
+    if (delivered == FVM_OK)
+    {
+        delivered = fvm_avm1_data_update(context, request->target, request->serial,
+            success ? FVM_AVM1_DATA_COMPLETE : FVM_AVM1_DATA_FAILED, success ? bytes : 0, size);
+    }
     return delivered == FVM_NOT_FOUND ? FVM_OK : delivered;
 }
 
@@ -40,7 +49,7 @@ static FVM_Result deliver_observed(FVM_Context *context, FVM_DesktopNavigation *
     if (status != FVM_OK)
     {
         return fvm_avm1_movie_load_event(context, request->observer, request->target,
-            FVM_AVM1_MOVIE_LOAD_ERROR, request->received, 0, error, 0);
+            FVM_AVM1_MOVIE_LOAD_ERROR, request->received, 0, error, request->response_status);
     }
     status = fvm_avm1_movie_load_event(context, request->observer, request->target,
         FVM_AVM1_MOVIE_LOAD_PROGRESS, size, size, 0, 0);
@@ -65,18 +74,9 @@ static FVM_Result deliver_observed(FVM_Context *context, FVM_DesktopNavigation *
     if (status == FVM_OK && attached)
     {
         status = fvm_avm1_movie_load_event(context, request->observer, request->target,
-            FVM_AVM1_MOVIE_LOAD_COMPLETE, size, size, 0, 0);
+            FVM_AVM1_MOVIE_LOAD_COMPLETE, size, size, 0, request->response_status);
     }
     return status;
-}
-
-
-/* EN: Classify an observed URL by its resource part so form values cannot select the transport.
- * RU: Выбирать транспорт по части URL ресурса без учёта значений переменных. */
-static int remote_request(const char *location, int observed)
-{
-    const char *scheme = strstr(location, "://");
-    return scheme && (!observed || (size_t)(scheme - location) < strcspn(location, "?#"));
 }
 
 
@@ -197,6 +197,10 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         {
             status = view.result;
         }
+        if (view.state == FVM_DESKTOP_TRANSFER_DONE || view.state == FVM_DESKTOP_TRANSFER_FAILED)
+        {
+            request->response_status = request->http.status;
+        }
         background_terminal(
             navigation->background, navigation->transfer_id, kind, request->url, request->base, &view, status,
             request->cancelled);
@@ -237,7 +241,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         const void *bytes = 0;
         size_t size = 0;
         char resolved[FVM_DESKTOP_MAX_LOCATION + 1];
-        int variables, attached = 0;
+        int variables, remote, attached = 0;
         FVM_Result status = service_unloads(context, navigation);
         if (status != FVM_OK)
         {
@@ -249,6 +253,8 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         }
         request = navigation->head;
         variables = (request->flags & FVM_AVM1_URL_LOAD_VARIABLES) != 0;
+        remote = remote_request(request->url, request->observer || request->serial) ||
+            remote_request(request->base, request->observer || request->serial);
         status = FVM_OK;
         if (request->serial)
         {
@@ -299,14 +305,14 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             navigation->pending_base = request->base;
             request->url = request->base = 0;
         }
-        else if (status == FVM_OK && navigation->background && navigation->background->asynchronous &&
-                 (remote_request(request->url, request->observer != NULL) ||
-                  remote_request(request->base, request->observer != NULL)))
+        else if (status == FVM_OK && navigation->background && navigation->background->asynchronous && remote)
         {
+            FVM_DesktopTransferOptions options;
             status = background_begin(navigation->background,
                                       request->url,
                                       request->base,
                                       variables ? FVM_DESKTOP_LOAD_VARIABLES : FVM_DESKTOP_LOAD_CHILD,
+                                      data_worker_options(navigation->background, request, &options),
                                       &navigation->transfer,
                                       &navigation->transfer_id);
             if (status == FVM_OK)
@@ -329,8 +335,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             memset(&download, 0, sizeof(download));
             download.status = FVM_OK;
             memset(resolved, 0, sizeof(resolved));
-            if (navigation->managed || remote_request(request->url, request->observer != NULL) ||
-                remote_request(request->base, request->observer != NULL))
+            if (navigation->managed || remote)
             {
                 if (navigation->background)
                 {
@@ -343,6 +348,22 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
                         request->url, request->base, collect_movie, &download, resolved,
                         sizeof(resolved), navigation->managed->userdata);
                 }
+                else if (request->http_fetch)
+                {
+                    if (navigation->background)
+                    {
+                        FVM_DesktopTransferOptions options;
+                        status = background_read(request->url, request->base, collect_movie, &download, resolved,
+                            sizeof(resolved), navigation->background,
+                            data_worker_options(navigation->background, request, &options));
+                    }
+                    else
+                    {
+                        status = request->http_fetch(request->url, request->base, collect_movie, &download, resolved,
+                            sizeof(resolved), 0, &request->http);
+                    }
+                    request->response_status = request->http.status;
+                }
                 else
                 {
                     status = navigation->policy->fetch ? navigation->policy->fetch(
@@ -353,7 +374,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
                 {
                     status = download.status;
                 }
-                if (!memchr(resolved, 0, sizeof(resolved)) || !location_size(resolved))
+                if (status == FVM_OK && (!memchr(resolved, 0, sizeof(resolved)) || !location_size(resolved)))
                 {
                     status = FVM_INVALID_ARGUMENT;
                 }

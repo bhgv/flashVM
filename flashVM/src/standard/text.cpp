@@ -26,6 +26,7 @@
 #include "text_html.hpp"
 #include "text_constants.h"
 #include "text_display.hpp"
+#include "clip_filters.hpp"
 
 
 /* Release standard text state owned by the destroyed context. */
@@ -2596,6 +2597,10 @@ fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double
                                        "sharpness", "thickness", "condenseWhite", "filters"};
         for (size_t i = 0; i < sizeof(unimplemented) / sizeof(unimplemented[0]); ++i)
         {
+            if (!std::strcmp(unimplemented[i], "filters") && fvm_clip_filters_install_textfield(c, object))
+            {
+                continue;
+            }
             result = fvm_object_define_accessor_rooted(c, object, unimplemented[i], unsupported, unsupported, 0, 0);
             if (result != FVM_OK)
             {
@@ -2891,6 +2896,15 @@ void fvm_textfield_upgrade_accessor(const char *name, FVM_AccessorEntry &entry)
         entry.setter = field_set;
         entry.userdata = fvm_text_callback_userdata(fvm_text_callback_id(field_get), name);
     }
+}
+
+
+/* [GC:] EN/RU: See text_state.hpp. / См. text_state.hpp. */
+bool fvm_textfield_upgrade_filters(FVM_Context *context, FVM_Object *object, const char *name,
+    const FVM_AccessorEntry &entry)
+{
+    return name && !std::strcmp(name, "filters") && entry.getter == unsupported && entry.setter == unsupported &&
+        !entry.root && !entry.userdata && fvm_clip_filters_install_textfield(context, object);
 }
 
 

@@ -176,7 +176,8 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
                                    size_t capacity,
                                    const FVM_DesktopHTTPPolicy *policy,
                                    const FVM_NetControl *control,
-                                   FVM_HTTPHop hop)
+                                   FVM_HTTPHop hop,
+                                   FVM_DesktopHTTPData *data)
 {
     FVM_SocketURL current, next;
     FVM_DesktopHTTPPolicy limits;
@@ -184,7 +185,16 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
     FVM_HTTPChain chain;
     FVM_NetControl bridge;
     unsigned int redirects = 0;
+    const FVM_AVM1DataRequestInfo *post = 0;
     FVM_Result result;
+    if (data)
+    {
+        data->status = 0;
+        if (data->request.method == FVM_AVM1_DATA_POST)
+        {
+            post = &data->request;
+        }
+    }
     if (!policy || !hop || !write || !resolved || !capacity || policy->max_redirects > FVM_HTTP_REDIRECT_MAX ||
         !policy->connect_ms || policy->connect_ms > policy->total_ms || policy->total_ms > FVM_NET_MAX_MS)
     {
@@ -220,7 +230,11 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
             limits.connect_ms = limits.total_ms;
         }
         memset(&response, 0, sizeof(response));
-        result = hop(&current, write, sink, &limits, &bridge, &response);
+        result = hop(&current, write, sink, &limits, &bridge, &response, post);
+        if (data && response.status >= 100 && response.status <= (int)FVM_AVM1_DATA_MAX_HTTP_STATUS)
+        {
+            data->status = (unsigned int)response.status;
+        }
         if (result != FVM_OK)
         {
             return result;
@@ -234,7 +248,7 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
             memcpy(resolved, current.canonical, strlen(current.canonical) + 1);
             return FVM_OK;
         }
-        if (!response.location_seen || redirects++ >= policy->max_redirects)
+        if (post || !response.location_seen || redirects++ >= policy->max_redirects)
         {
             return FVM_ERROR;
         }

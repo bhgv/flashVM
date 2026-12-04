@@ -14,5 +14,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:150](../../../src/core/runtime.hpp#L150) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:169](../../../src/core/runtime.hpp#L169) |
 <!-- source-links:end -->

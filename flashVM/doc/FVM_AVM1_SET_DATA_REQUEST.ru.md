@@ -30,6 +30,7 @@ FVM_Result fvm_avm1_set_data_request(FVM_Context *context,
 успех регистрации. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) означает неверное состояние
 контекста или ненулевой `userdata` с нулевым обработчиком. Регистрация
 сама по себе не запускает загрузку и не отменяет прежние запросы.
+Для приёма POST используйте [расширенный обработчик](FVM_AVM1_SET_DATA_REQUEST_EX.ru.md).
 
 [Объявление](../include/flashvm/avm1_data.h) · [Привязка плеера](../frontend/common/player_impl/navigation_requests.inc) · [Тест применения](../tests/standard_xml_data.cpp)
 
@@ -42,10 +43,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:37](../include/flashvm/avm1_data.h#L37) |
-| `fvm_avm1_set_data_request` | function | [include/flashvm/avm1_data.h:28](../include/flashvm/avm1_data.h#L28) |
-| `FVM_AVM1DataRequest` | callback typedef | [include/flashvm/avm1_data.h:21](../include/flashvm/avm1_data.h#L21) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:279](../src/core/runtime.hpp#L279) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:85](../include/flashvm/avm1_data.h#L85) |
+| `fvm_avm1_set_data_request` | function | [include/flashvm/avm1_data.h:67](../include/flashvm/avm1_data.h#L67) |
+| `FVM_AVM1DataRequest` | callback typedef | [include/flashvm/avm1_data.h:52](../include/flashvm/avm1_data.h#L52) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:298](../src/core/runtime.hpp#L298) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

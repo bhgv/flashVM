@@ -72,13 +72,13 @@ def movie(network):
     on_complete += store("_root.progress", invoke("_root.loader", "getProgress", get("target")))
     on_complete += require("_root.progress.bytesLoaded", len(child_movie()))
     on_complete += require("_root.progress.bytesTotal", len(child_movie()))
-    first += handler("_root.listener", "onLoadComplete", ("target",),
-        on_complete + store("_root.order", push(2)))
+    first += handler("_root.listener", "onLoadComplete", ("target", "http_status"),
+        on_complete + require("http_status", 200 if network else 0) + store("_root.order", push(2)))
     first += handler("_root.listener", "onLoadInit", ("target",),
         require("_root.order", 2) + require("_root.target.payload", "first frame executed")
         + store("_root.order", push(3)))
-    first += handler("_root.missing_loader", "onLoadError", ("target", "code"),
-        store("_root.failed", get("code")))
+    first += handler("_root.missing_loader", "onLoadError", ("target", "code", "http_status"),
+        require("http_status", 404 if network else 0) + store("_root.failed", get("code")))
     first += handler("_root.cancel_loader", "onLoadStart", ("target",),
         invoke("_root.cancel_loader", "unloadClip", get("target")) + b"\x17"
         + store("_root.cancel_seen", push(1)))

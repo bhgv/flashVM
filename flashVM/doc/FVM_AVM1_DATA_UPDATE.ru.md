@@ -2,7 +2,7 @@
 
 [English](FVM_AVM1_DATA_UPDATE.md) · [Загрузка данных](AVM1_XML_DATA.ru.md) · [Получатель запросов](FVM_AVM1_SET_DATA_REQUEST.ru.md)
 
-Публикует прогресс или окончательный ответ на запрос `XML` или `LoadVars`.
+Публикует прогресс, статус HTTP или окончательный ответ на запрос `XML` или `LoadVars`.
 Подключите `flashvm/avm1_data.h` и свяжите программу с FlashVM.
 
 ```c
@@ -20,6 +20,7 @@ FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *target,
 | [`FVM_AVM1_DATA_PROGRESS`](../include/flashvm/avm1_data.h#L13) | Ноль | Число принятых байтов. Обновляет `getBytesLoaded()`. |
 | [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) | Заимствованное тело, ноль для пустого тела | Длина тела в байтах. Задаёт итоговый размер и передаёт текст UTF-8/WTF-8 в `onData`. Тело свыше 1 МиБ и некорректный текст приводят к ошибке загрузки. |
 | [`FVM_AVM1_DATA_FAILED`](../include/flashvm/avm1_data.h#L15) | Ноль | Число байтов, принятых до ошибки. Передаёт `undefined` в `onData`. |
+| [`FVM_AVM1_DATA_HTTP_STATUS`](../include/flashvm/avm1_data.h#L16) | Ноль | Код HTTP 100–599 или ноль, если код неизвестен. В SWF 8 вызывает `onHTTPStatus` и сохраняет номер для результата. |
 
 [`FVM_OK`](../include/flashvm/flashvm.h#L44) означает применение обновления. [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) означает, что
 пришёл новый запрос или доставка уже завершилась. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47)
@@ -27,7 +28,8 @@ FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *target,
 Также возможны ошибки выделения памяти и обработчиков. Завершающий вызов
 снимает номер запроса до исполнения скрипта. После возврата можно
 освободить буфер и снять закрепление объекта. Функция не выполняет I/O
-транспорта. При завершении она может синхронно вызвать ActionScript.
+транспорта. Доставка статуса или завершения может синхронно вызвать
+ActionScript. Новый запрос из обработчика статуса заменяет прежний номер.
 
 [Объявление](../include/flashvm/avm1_data.h) · [Реализация](../src/standard/data/data_transport.cpp) · [Тест применения](../tests/standard_xml_data.cpp)
 
@@ -42,12 +44,13 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
 | `FVM_AVM1_DATA_FAILED` | macro / define | [include/flashvm/avm1_data.h:15](../include/flashvm/avm1_data.h#L15) |
+| `FVM_AVM1_DATA_HTTP_STATUS` | macro / define | [include/flashvm/avm1_data.h:16](../include/flashvm/avm1_data.h#L16) |
 | `FVM_AVM1_DATA_PROGRESS` | macro / define | [include/flashvm/avm1_data.h:13](../include/flashvm/avm1_data.h#L13) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:37](../include/flashvm/avm1_data.h#L37) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:279](../src/core/runtime.hpp#L279) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:85](../include/flashvm/avm1_data.h#L85) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:298](../src/core/runtime.hpp#L298) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:150](../src/core/runtime.hpp#L150) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:169](../src/core/runtime.hpp#L169) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

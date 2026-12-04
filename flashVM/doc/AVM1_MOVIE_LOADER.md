@@ -50,8 +50,9 @@ reports a total of zero until it knows the final size. The loader's
 `bytesTotal`. `onLoadComplete(clip, httpStatus)` follows installation.
 `onLoadInit(clip)` runs after the first frame and its newly advanced children.
 A transfer or import failure produces `onLoadError(clip, code, httpStatus)`.
-The HTTP status argument is available in SWF 8 and the desktop provider
-reports zero for it. A listener can also be the loader itself.
+SWF 8 receives the response status from the built-in HTTP providers.
+Zero denotes a local load or an unavailable status. A listener can also be
+the loader itself.
 
 Call `loader.unloadClip(target)` to clear the target and cancel its pending
 load. Call `loader.removeListener(listener)` when the listener is no longer

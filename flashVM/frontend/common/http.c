@@ -91,6 +91,37 @@ static size_t http_policy_header(char *bytes, size_t width, size_t count, void *
 }
 
 
+/* EN: Attach validated POST headers and a counted body for one libcurl transfer.
+ * RU: Установить проверенные заголовки POST и тело заданной длины на одну передачу libcurl. */
+static FVM_Result http_post(CURL *easy, const FVM_AVM1DataRequestInfo *post, struct curl_slist **headers)
+{
+    unsigned int i;
+    for (i = 0; i < post->header_count; ++i)
+    {
+        char line[FVM_AVM1_DATA_MAX_HEADER_NAME + FVM_AVM1_DATA_MAX_HEADER_VALUE + 3U];
+        const FVM_AVM1DataHeader *header = &post->headers[i];
+        struct curl_slist *next;
+        strcpy(line, header->name);
+        strcat(line, *header->value ? ": " : ";");
+        strcat(line, header->value);
+        next = curl_slist_append(*headers, line);
+        if (!next)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        *headers = next;
+    }
+    if (curl_easy_setopt(easy, CURLOPT_POST, 1L) != CURLE_OK ||
+        curl_easy_setopt(easy, CURLOPT_POSTFIELDS, post->body ? (const char *)post->body : "") != CURLE_OK ||
+        curl_easy_setopt(easy, CURLOPT_POSTFIELDSIZE, (long)post->body_size) != CURLE_OK ||
+        curl_easy_setopt(easy, CURLOPT_HTTPHEADER, *headers) != CURLE_OK)
+    {
+        return FVM_ERROR;
+    }
+    return FVM_OK;
+}
+
+
 /* Independent handles and balanced global references preserve embedding-host curl ownership. */
 static FVM_Result http_fetch(const char *reference,
                              const char *base,
@@ -100,10 +131,12 @@ static FVM_Result http_fetch(const char *reference,
                              size_t capacity,
                              const FVM_NetControl *control,
                              const FVM_DesktopHTTPPolicy *policy,
-                             FVM_HTTPResponse *response_metadata)
+                             FVM_HTTPResponse *response_metadata,
+                             const FVM_AVM1DataRequestInfo *post)
 {
     CURLU *url = 0;
     CURL *easy = 0;
+    struct curl_slist *headers = 0;
     char *canonical = 0, *scheme = 0;
     long response = 0;
     FVM_Result result = FVM_ERROR;
@@ -169,12 +202,24 @@ static FVM_Result http_fetch(const char *reference,
     {
         goto cleanup;
     }
-    if (policy && (curl_easy_setopt(easy, CURLOPT_HEADERFUNCTION, http_policy_header) != CURLE_OK ||
-                   curl_easy_setopt(easy, CURLOPT_HEADERDATA, &state) != CURLE_OK ||
-                   curl_easy_setopt(easy, CURLOPT_PROXY, "") != CURLE_OK ||
+    if (response_metadata && (curl_easy_setopt(easy, CURLOPT_HEADERFUNCTION, http_policy_header) != CURLE_OK ||
+                              curl_easy_setopt(easy, CURLOPT_HEADERDATA, &state) != CURLE_OK))
+    {
+        goto cleanup;
+    }
+    if (policy && (curl_easy_setopt(easy, CURLOPT_PROXY, "") != CURLE_OK ||
                    (policy->ca_file && curl_easy_setopt(easy, CURLOPT_CAINFO, policy->ca_file) != CURLE_OK)))
     {
         goto cleanup;
+    }
+    if (post)
+    {
+        result = http_post(easy, post, &headers);
+        if (result != FVM_OK)
+        {
+            goto cleanup;
+        }
+        result = FVM_ERROR;
     }
     if (curl_easy_perform(easy) != CURLE_OK || state.status != FVM_OK)
     {
@@ -199,6 +244,7 @@ static FVM_Result http_fetch(const char *reference,
     result = FVM_OK;
 cleanup:
     curl_easy_cleanup(easy);
+    curl_slist_free_all(headers);
     curl_free(canonical);
     curl_free(scheme);
     curl_url_cleanup(url);
@@ -245,7 +291,7 @@ FVM_Result fvm_desktop_http_fetch(const char *reference,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return http_fetch(reference, base, write, write_userdata, resolved, capacity, 0, 0, 0);
+    return http_fetch(reference, base, write, write_userdata, resolved, capacity, 0, 0, 0, 0);
 }
 
 
@@ -259,7 +305,7 @@ FVM_Result fvm_desktop_http_fetch_controlled(const char *reference,
                                              void *userdata)
 {
     return http_fetch(
-        reference, base, write, write_userdata, resolved, capacity, (const FVM_NetControl *)userdata, 0, 0);
+        reference, base, write, write_userdata, resolved, capacity, (const FVM_NetControl *)userdata, 0, 0, 0);
 }
 
 
@@ -281,7 +327,7 @@ FVM_Result fvm_desktop_http_transfer_fetch(const char *reference,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return http_fetch(reference, base, write, write_userdata, resolved, capacity, control, 0, 0);
+    return http_fetch(reference, base, write, write_userdata, resolved, capacity, control, 0, 0, 0);
 }
 
 
@@ -304,10 +350,11 @@ static FVM_Result http_policy_hop(const FVM_SocketURL *url,
                                   void *sink,
                                   const FVM_DesktopHTTPPolicy *policy,
                                   const FVM_NetControl *control,
-                                  FVM_HTTPResponse *response)
+                                  FVM_HTTPResponse *response,
+                                  const FVM_AVM1DataRequestInfo *post)
 {
     char resolved[FVM_DESKTOP_MAX_LOCATION + 1];
-    return http_fetch(url->canonical, 0, write, sink, resolved, sizeof(resolved), control, policy, response);
+    return http_fetch(url->canonical, 0, write, sink, resolved, sizeof(resolved), control, policy, response, post);
 }
 
 
@@ -321,7 +368,7 @@ FVM_Result fvm_desktop_http_fetch_policy(const char *reference,
                                          void *userdata)
 {
     return fvm_http_redirect_fetch(
-        reference, base, write, sink, resolved, capacity, (const FVM_DesktopHTTPPolicy *)userdata, 0, http_policy_hop);
+        reference, base, write, sink, resolved, capacity, (const FVM_DesktopHTTPPolicy *)userdata, 0, http_policy_hop, 0);
 }
 
 
@@ -347,5 +394,31 @@ FVM_Result fvm_desktop_http_transfer_policy(const char *reference,
                                    capacity,
                                    (const FVM_DesktopHTTPPolicy *)userdata,
                                    control,
-                                   http_policy_hop);
+                                   http_policy_hop, 0);
+}
+
+
+/* EN/RU: See http_data.h. / См. http_data.h. */
+FVM_Result fvm_desktop_http_transfer_data(const char *reference, const char *base, FVM_DesktopWrite write,
+    void *sink, char *resolved, size_t capacity, const FVM_NetControl *control, void *userdata)
+{
+    FVM_DesktopHTTPData *data = (FVM_DesktopHTTPData *)userdata;
+    if (control && !fvm_desktop_http_background_supported())
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (data->curl_default_get)
+    {
+        FVM_HTTPResponse response;
+        FVM_Result result;
+        memset(&response, 0, sizeof(response));
+        result = http_fetch(reference, base, write, sink, resolved, capacity, control, 0, &response, 0);
+        if (response.status >= 100 && response.status <= (int)FVM_AVM1_DATA_MAX_HTTP_STATUS)
+        {
+            data->status = (unsigned int)response.status;
+        }
+        return result == FVM_OK && fvm_http_redirect_status(response.status) ? FVM_ERROR : result;
+    }
+    return fvm_http_redirect_fetch(reference, base, write, sink, resolved, capacity, &data->policy, control,
+        http_policy_hop, data);
 }

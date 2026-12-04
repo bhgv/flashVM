@@ -47,7 +47,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_movie_load_event` | function | [include/flashvm/avm1_movie_loader.h:37](../include/flashvm/avm1_movie_loader.h#L37) |
 | `fvm_avm1_set_movie_request` | function | [include/flashvm/avm1_movie_loader.h:28](../include/flashvm/avm1_movie_loader.h#L28) |
 | `FVM_AVM1MovieRequest` | callback typedef | [include/flashvm/avm1_movie_loader.h:23](../include/flashvm/avm1_movie_loader.h#L23) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:279](../src/core/runtime.hpp#L279) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:298](../src/core/runtime.hpp#L298) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

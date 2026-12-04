@@ -15,6 +15,7 @@
 #include "base_state.hpp"
 #include "xml/xml_internal.hpp"
 #include "data/data_internal.hpp"
+#include "shared/shared_object.hpp"
 #include "movieclip_button.hpp"
 #include "movie_loader.hpp"
 #include "string_state.hpp"
@@ -1266,6 +1267,7 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
                                "XML",
                                "XMLNode",
                                "LoadVars",
+                               "SharedObject",
                                "flash",
                                "flash.geom.Point",
                                "flash.geom.Matrix",
@@ -1595,6 +1597,12 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
             return result;
         }
         attributes["LoadVars"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_LOADVARS_CLASS_VERSION;
+        result = fvm_shared_object_stage(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        attributes["SharedObject"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_SHARED_OBJECT_CLASS_VERSION;
         result = fvm_button_stage(c, globals);
         if (result != FVM_OK)
         {

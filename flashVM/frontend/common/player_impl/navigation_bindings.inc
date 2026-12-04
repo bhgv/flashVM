@@ -89,9 +89,17 @@ static FVM_Result install_load_functions(FVM_Context *context, FVM_DesktopNaviga
     }
     if (status == FVM_OK)
     {
-        status = fvm_avm1_set_data_request(context, request_data, navigation);
+        status = fvm_avm1_set_data_request_ex(context, request_data, navigation);
     }
-    return status == FVM_OK ? fvm_avm1_set_movie_request(context, request_observed, navigation) : status;
+    if (status == FVM_OK)
+    {
+        status = fvm_avm1_set_movie_request(context, request_observed, navigation);
+    }
+    if (status == FVM_OK && !navigation->managed)
+    {
+        status = fvm_avm1_set_shared_object_storage(context, fvm_desktop_shared_storage, 0);
+    }
+    return status;
 }
 
 

@@ -71,6 +71,11 @@ struct FVM_TextFieldState
 void fvm_textfield_upgrade_accessor(const char *, FVM_AccessorEntry &);
 
 
+/* [GC:] EN: Replace a legacy built-in filters stub on object when native filters are available.
+ * RU: Заменить устаревшую заглушку filters на объекте при наличии нативных фильтров. */
+bool fvm_textfield_upgrade_filters(FVM_Context *, FVM_Object *, const char *, const FVM_AccessorEntry &);
+
+
 /* Capture snapshot of textfield size. */
 size_t fvm_textfield_snapshot_size(FVM_Object *);
 

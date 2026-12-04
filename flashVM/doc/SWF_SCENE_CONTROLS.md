@@ -33,8 +33,8 @@ mode used by the renderer. They accept a named mode such as `"screen"` or
 an integer from 1 through 14. An unrecognized value selects `"normal"`.
 The getter returns the name, including for modes set in PlaceObject3.
 
-Scripts can also assign `MovieClip.filters` and `Button.filters` in SWF 8.
-Both properties copy filter parameters on assignment and return separate
+Scripts can also assign `MovieClip.filters`, `Button.filters` and `TextField.filters` in SWF 8.
+These properties copy filter parameters on assignment and return separate
 typed copies when read. [Assign filters](AVM1_DISPLAY_FILTERS.md)
 
 Controls, definitions, effective color and affine state are managed graph edges
@@ -73,8 +73,8 @@ AGG/Cairo. Команды, ресурсы и состояние продолжа
 число от 1 до 14. Неизвестное значение выбирает `"normal"`. При чтении
 свойство возвращает имя, в том числе для режима, заданного в PlaceObject3.
 
-В SWF 8 скрипты также могут присваивать `MovieClip.filters` и `Button.filters`.
-Оба свойства копируют параметры при записи и возвращают независимые
+В SWF 8 скрипты также могут присваивать `MovieClip.filters`, `Button.filters` и `TextField.filters`.
+Эти свойства копируют параметры при записи и возвращают независимые
 типизированные копии при чтении. [Применить фильтры](AVM1_DISPLAY_FILTERS.ru.md)
 
 ## Tests and limits / Тесты и ограничения
@@ -103,7 +103,7 @@ and detached native raster replay. The recorded scene contains copied geometry,
 pixels and filter parameters, so replay can run on a renderer thread.
 
 The authored cache hint is retained for inspection. Persistent bitmap caching,
-ClassName/Image placement, TextField filters, general mask-aware hit testing and
+ClassName/Image placement, general mask-aware hit testing and
 reference-player pixel comparisons remain open. Vector capture and a separate
 coverage surface return [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) when offscreen groups are needed.
 Raster scratch is bounded by the current view and native memory budget, so

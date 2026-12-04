@@ -17,6 +17,10 @@ typedef struct FVM_DesktopRequest
     int cancelled;                   /* Owner request abandoned without waiting for the worker. */
     int started;                     /* The MovieClipLoader start event has been dispatched. */
     size_t received;                 /* Last observed progress delivered to the loader. */
+    FVM_DesktopHTTPData http;         /* Private HTTP metadata, separate from VM roots. */
+    FVM_DesktopTransferFetch http_fetch; /* Optional built-in provider that understands the HTTP data view. */
+    void *payload;                   /* Owned storage for copied POST body and headers. */
+    unsigned int response_status;   /* Owner snapshot, only assigned once the worker has finished. */
     struct FVM_DesktopRequest *next; /* Native FIFO link. */
 } FVM_DesktopRequest;
 
@@ -74,6 +78,7 @@ static void release_request(FVM_Context *context, FVM_DesktopRequest *request)
     fvm_gc_unpin(context, request->target);
     free(request->url);
     free(request->base);
+    free(request->payload);
     free(request);
 }
 

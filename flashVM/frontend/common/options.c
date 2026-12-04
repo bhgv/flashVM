@@ -471,7 +471,7 @@ void fvm_desktop_help(const char *program)
     puts("  --stats                 Print interpreter/JIT and presentation counters after playback");
     puts("  --                      Treat remaining arguments as filenames");
     puts(
-        "Network input requires an optional CURL or SOCKET_HTTP provider; redirects require explicit policy; no POST.");
+        "Network input and data-object POST require a CURL or SOCKET_HTTP provider; GET redirects use explicit policy.");
     puts("Single-file playback loops until window close/Escape; playlists run each file once.");
     puts("HostInput exposes logical pointer/buttons, arrows/space, key transitions and counters.");
     puts("Controls: Escape/window close exits the entire playlist. Resize preserves aspect.");

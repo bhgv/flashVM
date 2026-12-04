@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real local TLS verifies CA/name/expiry, TLS EOF framing, deadlines and HTTPS child origins."""
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -65,13 +66,32 @@ def certificates(folder, openssl):
     for name, san, days in [
         ("valid", "DNS:localhost,IP:127.0.0.1", "2"),
         ("wrong", "DNS:wrong.invalid", "2"),
-        ("expired", "DNS:localhost,IP:127.0.0.1", "-1"),
+        ("expired", "DNS:localhost,IP:127.0.0.1", None),
     ]:
         ext = folder / (name + ".ext")
         ext.write_text(
             "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\n"
             "extendedKeyUsage=serverAuth\nsubjectAltName=" + san + "\n"
         )
+        if days is None:
+            # Use explicit timestamps so newer OpenSSL can issue a genuinely expired test certificate.
+            database, serial, configuration = folder / "index.txt", folder / "serial", folder / "ca.cnf"
+            database.write_text("")
+            serial.write_text("1000\n")
+            configuration.write_text(
+                "[ca]\ndefault_ca=fixture\n[fixture]\n"
+                f'certificate="{ca.as_posix()}"\nprivate_key="{ca_key.as_posix()}"\n'
+                f'database="{database.as_posix()}"\nserial="{serial.as_posix()}"\n'
+                f'new_certs_dir="{folder.as_posix()}"\n'
+                "default_md=sha256\npolicy=subject\n[subject]\ncommonName=supplied\n"
+            )
+            now = datetime.now(timezone.utc)
+            before = (now - timedelta(days=2)).strftime("%Y%m%d%H%M%SZ")
+            after = (now - timedelta(days=1)).strftime("%Y%m%d%H%M%SZ")
+            command(openssl, "ca", "-batch", "-config", str(configuration), "-in", str(csr),
+                "-startdate", before, "-enddate", after, "-extfile", str(ext),
+                "-out", str(folder / (name + ".pem")), "-notext")
+            continue
         command(
             openssl,
             "x509",

@@ -23,9 +23,26 @@ FVM_Result initialize(FVM_Context *context, FVM_Object *object);
 void bind(FVM_Object *prototype, bool xml);
 
 
+/* [GC:] EN: Borrow private data-object state owned by the supplied context.
+ * RU: Заимствовать закрытое состояние объекта данных из указанного контекста. */
+FVM_Object *state(FVM_Context *context, FVM_Object *object);
+
+
 /* [GC:] EN: Queue a counted GET for target; write a Boolean acceptance result to out.
  * RU: Поставить GET к target в очередь и записать в out результат принятия. */
-FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &url, FVM_Value *out);
+FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &url, FVM_Value *out,
+    const FVM_AVM1DataRequestInfo *post = 0);
+
+
+/* [GC:] EN: Collect validated headers from sender and queue its text body for target.
+ * RU: Собрать проверенные заголовки отправителя и поставить тело запроса для получателя. */
+FVM_Result post(FVM_Context *context, FVM_Object *sender, FVM_Object *target, const FVM_Value &url,
+    const FVM_Value &body, FVM_Value *out);
+
+
+/* [GC:] EN: Store request headers on the receiver via the ActionScript method.
+ * RU: Сохранить заголовки запроса через метод ActionScript. */
+FVM_Result add_header(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
 
 
 /* [GC:] EN: Decode form fields into target without invoking the legacy MovieClip onData notification.

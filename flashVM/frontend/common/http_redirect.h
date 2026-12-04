@@ -2,6 +2,7 @@
 #ifndef FVM_HTTP_REDIRECT_H
 #define FVM_HTTP_REDIRECT_H
 #include "http_policy.h"
+#include "http_data.h"
 #include "socket_url.h"
 
 
@@ -23,7 +24,8 @@ typedef FVM_Result (*FVM_HTTPHop)(const FVM_SocketURL *url,
                                   void *sink,
                                   const FVM_DesktopHTTPPolicy *policy,
                                   const FVM_NetControl *control,
-                                  FVM_HTTPResponse *response);
+                                  FVM_HTTPResponse *response,
+                                  const FVM_AVM1DataRequestInfo *post);
 
 
 /* Return nonzero only for the supported GET redirect status codes. */
@@ -39,7 +41,8 @@ int fvm_http_redirect_header(FVM_HTTPResponse *response, const char *bytes, size
 
 
 /* Validate policy, follow bounded HTTP(S) GET hops, retain one deadline/cancel chain and publish
- * canonical provenance only after final success. No downgrade from HTTPS to plain HTTP. */
+ * canonical provenance only after final success. No downgrade from HTTPS to plain HTTP.
+ * An optional data request observes status. POST uses one hop without a redirect replay. */
 FVM_Result fvm_http_redirect_fetch(const char *reference,
                                    const char *base,
                                    FVM_DesktopWrite write,
@@ -48,5 +51,6 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
                                    size_t capacity,
                                    const FVM_DesktopHTTPPolicy *policy,
                                    const FVM_NetControl *control,
-                                   FVM_HTTPHop hop);
+                                   FVM_HTTPHop hop,
+                                   FVM_DesktopHTTPData *data);
 #endif

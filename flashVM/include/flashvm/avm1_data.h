@@ -13,12 +13,51 @@ extern "C"
 #define FVM_AVM1_DATA_PROGRESS 0U /* Update received byte count while a request is pending. */
 #define FVM_AVM1_DATA_COMPLETE 1U /* Deliver a successful counted text body, including an empty body. */
 #define FVM_AVM1_DATA_FAILED 2U   /* Deliver undefined to the destination's onData handler. */
+#define FVM_AVM1_DATA_HTTP_STATUS 3U /* Deliver an HTTP status before the terminal body event. */
+#define FVM_AVM1_DATA_GET 0U          /* Fetch without a body or custom request headers. */
+#define FVM_AVM1_DATA_POST 1U         /* Submit a counted body and its headers. */
+#define FVM_AVM1_DATA_MAX_HEADERS 32U /* Maximum custom header count including Content-Type. */
+#define FVM_AVM1_DATA_MAX_HEADER_NAME 128U  /* Limit one terminated name in an outgoing request. */
+#define FVM_AVM1_DATA_MAX_HEADER_VALUE 4096U /* Limit one terminated value in an outgoing request. */
+#define FVM_AVM1_DATA_MAX_HTTP_STATUS 599U   /* Largest reportable HTTP response code. */
+
+
+/* EN: Borrow one validated HTTP header through the request callback.
+ * RU: Заимствовать проверенный заголовок HTTP на время обработчика запроса. */
+typedef struct FVM_AVM1DataHeader
+{
+    const char *name;  /* Nonempty, terminated HTTP token. */
+    const char *value; /* Terminated value without HTTP control characters. */
+} FVM_AVM1DataHeader;
+
+
+/* EN: Describe a GET or POST accepted on the context owner. The entire view is borrowed.
+ * RU: Описать GET или POST в потоке-владельце контекста. Все поля заимствованы. */
+typedef struct FVM_AVM1DataRequestInfo
+{
+    size_t struct_size;                   /* Size of this version of the view. */
+    const char *url;                       /* URL bytes without embedded NUL. */
+    size_t url_size;                       /* Number of URL bytes to copy. */
+    unsigned int method;                   /* FVM_AVM1_DATA_GET or FVM_AVM1_DATA_POST. */
+    const void *body;                      /* Borrowed body, null for GET. */
+    size_t body_size;                      /* Exact body byte count. */
+    const FVM_AVM1DataHeader *headers;     /* Borrowed validated POST headers, including Content-Type. */
+    unsigned int header_count;             /* Header entries, zero for GET. */
+} FVM_AVM1DataRequestInfo;
 
 /* [GC:] EN: Accept a queued GET on the owner thread. Copy url and pin the borrowed destination
  * before retaining either. Keep serial and pass it to fvm_avm1_data_update after the callback returns.
  * RU: Принять GET в очередь потока-владельца. Для удержания скопировать url и закрепить destination.
  * Сохранить serial и передать его fvm_avm1_data_update после выхода из callback. */
 typedef FVM_Result (*FVM_AVM1DataRequest)(FVM_Context *, FVM_Object *, const char *, size_t, unsigned long, void *);
+
+
+/* [GC:] EN: Queue a request view, copying retained bytes and pinning the destination.
+ * Report status and data using its nonzero serial from the owner thread after return.
+ * RU: Поставить запрос в очередь, скопировав удерживаемые байты и закрепив получателя.
+ * Доставить статус и данные после выхода в потоке-владельце с тем же ненулевым serial. */
+typedef FVM_Result (*FVM_AVM1DataRequestEx)(FVM_Context *, FVM_Object *, const FVM_AVM1DataRequestInfo *,
+    unsigned long, void *);
 
 
 /* EN: Set a context's GET request sink, borrowing userdata until replaced. Null disables requests.
@@ -28,12 +67,21 @@ typedef FVM_Result (*FVM_AVM1DataRequest)(FVM_Context *, FVM_Object *, const cha
 FVM_API FVM_Result fvm_avm1_set_data_request(FVM_Context *, FVM_AVM1DataRequest, void *);
 
 
+/* EN: Replace the context's existing sink with a GET/POST sink and borrowed userdata.
+ * Null callback and userdata disable acceptance. Use only from the context owner.
+ * RU: Заменить обработчик контекста приёмником GET/POST с заимствованным userdata.
+ * Два нулевых указателя отключают приём. Вызывать из потока-владельца. */
+FVM_API FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *, FVM_AVM1DataRequestEx, void *);
+
+
 /* [GC:] EN: Update a pinned destination and serial at an owner-thread safe point. For COMPLETE,
  * bytes and size specify the borrowed UTF-8 body. For PROGRESS/FAILED, bytes is null and size
- * is the received count. Stale or completed serials return FVM_NOT_FOUND without calling script.
+ * is the received count. For HTTP_STATUS, bytes is null and size is the status code.
+ * Stale or completed serials return FVM_NOT_FOUND without calling script.
  * RU: Обновить закреплённый destination и serial из потока-владельца вне callback транспорта.
  * Для COMPLETE bytes и size задают заимствованное тело UTF-8. Для PROGRESS/FAILED bytes равен
- * null, size задаёт число принятых байтов. Просроченный serial возвращает FVM_NOT_FOUND. */
+ * null, size задаёт число принятых байтов. Для HTTP_STATUS size задаёт код при null bytes.
+ * Просроченный serial возвращает FVM_NOT_FOUND. */
 FVM_API FVM_Result fvm_avm1_data_update(FVM_Context *, FVM_Object *, unsigned long, unsigned int, const void *, size_t);
 #ifdef __cplusplus
 }

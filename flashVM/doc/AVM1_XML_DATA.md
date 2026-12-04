@@ -63,8 +63,42 @@ the known final size.
 `form.decode(text)` reads fields without loading a file. `form.toString()`
 percent-encodes its enumerable data properties. Call
 `form.sendAndLoad(url, recipient, "GET")` to add those fields to the query
-and deliver the result to a `LoadVars` or `XML` recipient. HTTP POST,
-custom headers, `send()`, `onHTTPStatus` and `XMLSocket` remain open.
+and deliver the result to a `LoadVars` or `XML` recipient.
+
+## Send an HTTP request body
+
+`LoadVars.sendAndLoad(url, recipient)` posts the encoded fields by default.
+`XML.sendAndLoad(url, recipient)` posts the serialized document. Define the
+listener on the recipient so it receives the status and response data.
+
+```actionscript
+var sender = new LoadVars();
+sender.item = "coffee";
+sender.addRequestHeader("X-Example", "order");
+var reply = new LoadVars();
+reply.onHTTPStatus = function(code) {
+    this.httpStatus = code;
+};
+sender.sendAndLoad("submit", reply);
+```
+
+In an HTTP-hosted SWF with a server endpoint `submit` beside it, the server
+receives `item=coffee`. Respond with HTTP 200 and `accepted=yes` to set
+`reply.accepted` to `"yes"`. Use the desktop's CURL or SOCKET_HTTP build.
+Pass `--async-loads` to continue playing frames during HTTP requests.
+
+Set `contentType` on the sender or add a Content-Type header. A header can
+be added as a name/value pair or in an array of alternating names and
+values. A later addition replaces the same header case-insensitively.
+The host supplies framing headers. Reserved names and control characters
+are rejected when building outgoing headers. SWF 8 receives
+`onHTTPStatus(code)` before `onData` and `onLoad`. A status of zero denotes
+an HTTP request without an available response code. A new request from a
+status handler supersedes the older response.
+
+The built-in desktop providers handle POST in one HTTP hop. The configured
+redirect policy applies to GET. Browser-targeted `send()` and `XMLSocket`
+remain open.
 
 URLs resolve against the movie that called the method. The desktop player
 uses its existing load budget and provider. When the build has a background
@@ -75,9 +109,10 @@ parsed nodes per call.
 
 ## Embedding and implementation
 
-An embedder can [register the request sink](FVM_AVM1_SET_DATA_REQUEST.md)
+An embedder can [register a GET/POST sink](FVM_AVM1_SET_DATA_REQUEST_EX.md)
+or [use the GET-only callback](FVM_AVM1_SET_DATA_REQUEST.md)
 and [deliver progress and completion](FVM_AVM1_DATA_UPDATE.md). Standard
 object graphs retain XML links and callbacks on transfer between contexts.
 The host owns active fetches and their cancellation.
 
-[XML tree](../src/standard/xml/xml_tree.cpp) · [XML class](../src/standard/xml/xml_objects.cpp) · [LoadVars class](../src/standard/data/loadvars.cpp) · [Player regression](../frontend/tests/data_object_loading.py)
+[XML tree](../src/standard/xml/xml_tree.cpp) · [XML class](../src/standard/xml/xml_objects.cpp) · [LoadVars class](../src/standard/data/loadvars.cpp) · [GET regression](../frontend/tests/data_object_loading.py) · [POST regression](../frontend/tests/data_post.py)

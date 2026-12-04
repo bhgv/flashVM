@@ -20,7 +20,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:279](../src/core/runtime.hpp#L279) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:298](../src/core/runtime.hpp#L298) |
 | `FVM_Filesystem` | struct | [include/flashvm/filesystem.h:31](../include/flashvm/filesystem.h#L31) |
 | `fvm_filesystem_mount` | function | [include/flashvm/filesystem.h:46](../include/flashvm/filesystem.h#L46) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
