@@ -178,12 +178,13 @@ FVM_Result stage_socket_security(FVM_Context *context, Properties &globals)
 /* EN/RU: See xml_socket_policy.hpp. / См. xml_socket_policy.hpp. */
 FVM_XmlSocketPolicyProbe xml_socket_policy_probes(FVM_Context *context, const Origin &source, const char *host)
 {
-    FVM_XmlSocketPolicyProbe out = {{0}, 0, {0}, false};
+    FVM_XmlSocketPolicyProbe out = {{0}, 0, {0}, false, 0};
 #ifdef OS_PORTS
     if (source.remote && source.version >= FVM_SWF_VERSION_7 && source.version <= FVM_SWF_VERSION_8)
     {
         std::memcpy(out.source, source.domain.c_str(), source.domain.size() + 1U);
         out.secure = source.secure;
+        out.master_port = FVM_XML_SOCKET_POLICY_MASTER_PORT;
         for (FVM_XmlSocketPolicyRegistration *entry = context->xml_socket_registrations; entry; entry = entry->next)
         {
             if (applies(*entry, source, host))

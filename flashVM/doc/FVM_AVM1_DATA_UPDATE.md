@@ -3,7 +3,7 @@
 [Русский](FVM_AVM1_DATA_UPDATE.ru.md) · [Data loads](AVM1_XML_DATA.md) · [Request sink](FVM_AVM1_SET_DATA_REQUEST.md)
 
 Publish progress, HTTP status or a final response to a pending `XML`, `LoadVars` or
-`NetStream` request. Include `flashvm/avm1_data.h` and link FlashVM.
+`NetStream`, `Sound` or `NetConnection` request. Include `flashvm/avm1_data.h` and link FlashVM.
 
 ```c
 FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *target,
@@ -25,7 +25,10 @@ callback returns. The phase determines the use of the last two arguments.
 
 For NetStream, COMPLETE carries the full binary FLV, including any previously
 delivered chunks. FAILED reports the stream acquisition failure through its
-status callback. [NetStream contract](AVM1_NET_STREAM.md).
+status callback. [NetStream contract](AVM1_NET_STREAM.md). A Sound request delivers MP3 bytes. A
+NetConnection request delivers an AMF0 envelope. A failed AMF0 HTTP request
+calls `NetConnection.onStatus()` with no arguments.
+[Sound](AVM1_SOUND.md) · [AMF0 calls](AVM1_NET_REMOTING.md).
 
 [`FVM_OK`](../include/flashvm/flashvm.h#L44) means that FlashVM applied the update. [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) means a
 new request replaced the serial or its terminal update already ran.

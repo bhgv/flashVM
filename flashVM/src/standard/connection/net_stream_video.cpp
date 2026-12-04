@@ -116,8 +116,9 @@ FVM_Result present(FVM_Context *context, FVM_NetStreamState &stream)
             stream.targets->indexed.erase(stale);
             continue;
         }
-        const FVM_Result result = fvm_movieclip_present_video(context, data, symbol, stream.media.width,
-            stream.media.height, stream.media.pixels);
+        const FVM_Result result = stream.media.pixels.empty() ? fvm_movieclip_clear_video(context, data, symbol) :
+            fvm_movieclip_present_video(context, data, symbol, stream.media.width, stream.media.height,
+                stream.media.pixels);
         if (result != FVM_OK)
         {
             return result;

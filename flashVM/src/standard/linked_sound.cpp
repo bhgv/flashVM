@@ -4,6 +4,7 @@
  */
 #include "linked_sound.hpp"
 #include "linked_sound_completion.hpp"
+#include "linked_sound_external.hpp"
 #include "linked_sound_state.hpp"
 #include "movieclip_sound_constants.h"
 #include "../core/property_lookup.hpp"
@@ -191,6 +192,7 @@ FVM_Result attach(FVM_Context *context, FVM_Object *self, unsigned int argc, con
     }
     if (result == FVM_OK)
     {
+        detach_external(context, self);
         data->indexed[SOURCE] = object(root);
         data->indexed[SOUND_ID] = number(id);
         const double seconds = static_cast<double>(info.sample_count) / info.sample_rate;
@@ -216,12 +218,16 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, unsigned int argc, cons
     {
         result = fvm_value_to_number(context, argv + 1, &plays);
     }
-    FVM_Object *root = data->indexed[SOURCE].object;
-    if (result != FVM_OK || !root || !matches_source(context, root))
+    if (result != FVM_OK)
     {
         return result;
     }
+    FVM_Object *root = data->indexed[SOURCE].object;
     FVM_ScriptSoundRequest request = {};
+    if (!external_pcm(self, request) && (!root || !matches_source(context, root)))
+    {
+        return FVM_OK;
+    }
     request.operation = FVM_SCRIPT_SOUND_START;
     request.sound_id = static_cast<unsigned int>(data->indexed[SOUND_ID].number);
     request.instance = static_cast<unsigned long>(data->indexed[INSTANCE].number);
@@ -249,9 +255,9 @@ FVM_Result stop(FVM_Context *context, FVM_Object *self, unsigned int argc, const
     {
         return result == FVM_NOT_FOUND ? FVM_OK : result;
     }
-    const unsigned long instance = data->indexed[TARGET].object
-        ? static_cast<unsigned long>(data->indexed[INSTANCE].number) : 0;
     FVM_ScriptSoundRequest request = {};
+    const unsigned long instance = (!argc && stop_external(context, self)) || data->indexed[TARGET].object
+        ? static_cast<unsigned long>(data->indexed[INSTANCE].number) : 0;
     request.operation = FVM_SCRIPT_SOUND_STOP;
     request.sound_id = id;
     request.instance = instance;
@@ -277,11 +283,11 @@ FVM_Result get(FVM_Context *, FVM_Object *self, unsigned int, const FVM_Value *,
 FVM_Result position(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
 {
     FVM_Object *data = sound_state(self);
-    if (!data || !data->indexed[SOURCE].object)
+    FVM_ScriptSoundRequest request = {};
+    if (!data || (!data->indexed[SOURCE].object && !external_pcm(self, request)))
     {
         return FVM_OK;
     }
-    FVM_ScriptSoundRequest request = {};
     request.operation = FVM_SCRIPT_SOUND_POSITION;
     request.instance = static_cast<unsigned long>(data->indexed[INSTANCE].number);
     const FVM_Result result = fvm_linked_sound_deliver(context, data->indexed[SOURCE].object, request);
@@ -303,9 +309,13 @@ const fvm_connections::Binding bindings[] = { /* Append-only graph IDs for the s
     {5079, "setPan", set_pan},
     {5082, "getTransform", get_transform},
     {5083, "setTransform", set_transform},
+    {5084, "loadSound", load_external},
+    {5085, "getBytesLoaded", loaded_bytes},
+    {5086, "getBytesTotal", total_bytes},
     {5080, "duration", get<DURATION>},
     {5081, "position", position}};
-const size_t duration_index = 10; /* First read-only time getter in the descriptor table. */
+const size_t external_index = 10; /* First method added for externally loaded Sound. */
+const size_t duration_index = 13; /* First read-only time getter in the descriptor table. */
 const size_t binding_count = sizeof(bindings) / sizeof(bindings[0]); /* Method and getter count plus constructor. */
 }
 
@@ -318,6 +328,10 @@ FVM_Result fvm_linked_sound_stage(FVM_Context *context, fvm_connections::Propert
     if (result == FVM_OK)
     {
         FVM_Object *prototype = klass->properties["prototype"].object;
+        for (size_t i = external_index; i < duration_index; ++i)
+        {
+            prototype->attributes[bindings[i].name] |= FVM_LINKED_SOUND_TIME_VERSION;
+        }
         for (size_t i = duration_index; i < binding_count; ++i)
         {
             FVM_AccessorEntry accessor;

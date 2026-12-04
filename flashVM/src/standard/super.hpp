@@ -8,6 +8,13 @@
 FVM_Result fvm_super_create(FVM_Context *, FVM_Object *, FVM_Object *, FVM_Value *);
 
 
+/* [GC:] EN: Borrow the original receiver of an AS2 super facade for a native method
+ * that accepts the facade through call or apply. Return an ordinary self as given.
+ * RU: Заимствовать получателя из объекта super для нативного метода, принимающего
+ * этот объект через call или apply. Вернуть обычный self без преобразования. */
+FVM_Object *fvm_super_receiver(FVM_Context *context, FVM_Object *self);
+
+
 /* Query own membership on the retained receiver without reading property values. */
 FVM_Result fvm_super_has_own(FVM_Context *, FVM_Object *, const fvm_detail::string &, int *);
 

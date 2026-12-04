@@ -119,6 +119,7 @@
 #define FVM_RESOURCE_TABLE_INDEX_BINDING 66 /* Private backing object of a live native numeric entry. */
 #define FVM_RESOURCE_STYXRPC_CELL_VIEW 67 /* Private view of shared container data. */
 #define FVM_RESOURCE_LINKED_SOUND 69 /* Owner-local Sound playback identity and traced clip edges. */
-#define FVM_RESOURCE_NET_CONNECTION 70 /* Local AVM1 NetConnection identity and connection flag. */
+#define FVM_RESOURCE_NET_CONNECTION 70 /* AVM1 NetConnection endpoint and lifecycle state. */
 #define FVM_RESOURCE_NET_STREAM 71     /* Owner-local buffered FLV and traced playback edges. */
+#define FVM_RESOURCE_NET_REMOTING_BATCH 72 /* Private queued or in-flight AMF0 HTTP response receiver. */
 #endif

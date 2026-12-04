@@ -44,10 +44,14 @@ Rectangle, а поля геттеров и сеттеров выбирают а�
 означать конкатенацию перед вычислением ширины. `equals` проверяет класс
 Rectangle и сравнивает его поля с приведением типов. [Операции AVM1](../src/standard/rectangle_avm1.inc)
 
-Трасса Rectangle из корпуса Ruffle прошла до конца с заголовком SWF 8 в
-интерпретаторе и JIT. Совпали 623 строки из 630, включая порядок геттеров,
-сеттеров и вызовов преобразования в проверенных операциях. Семь различий
-относятся к перечислению свойств и прототипа.
+В SWF 8 `for…in` сначала возвращает перечислимые методы и свойства
+`Rectangle.prototype`, затем собственные поля экземпляра. Методы и
+производные свойства прототипа перечисляются вместе в обратном порядке
+установки. Все 630 строк эталонной трассы совпали в интерпретаторе и JIT,
+включая эти перечисления. Для прогона у фильма из корпуса Ruffle изменён
+только байт версии в заголовке с 15 на 8.
+[Регистрация свойств](../src/standard/rectangle.cpp) ·
+[Проверка перечисления](../tests/avm1_enumerate_values.cpp) ·
 [Эталонный фильм](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1/rectangle)
 
 Это контрольная точка, а не полная совместимость. Точный порядок всех
@@ -91,10 +95,14 @@ String coordinates and dimensions can concatenate before width is computed.
 `equals` checks the Rectangle class and compares its fields with AVM1 coercion.
 [AVM1 operations](../src/standard/rectangle_avm1.inc)
 
-The pinned Rectangle fixture completes with a SWF 8 header in the interpreter
-and JIT. Of 630 trace lines, 623 match, including getter, setter and conversion
-order in the exercised operations. Seven differences concern property and
-prototype enumeration.
+In SWF 8, `for…in` returns the enumerable methods and accessors of
+`Rectangle.prototype` before the instance's own fields. The prototype's
+methods and accessors share one reverse registration order. All 630 lines
+of the reference trace match in the interpreter and JIT, including these
+enumerations. The probe changes only the Ruffle fixture's header version
+byte from 15 to 8.
+[Property registration](../src/standard/rectangle.cpp) ·
+[Enumeration test](../tests/avm1_enumerate_values.cpp) ·
 [Reference movie](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1/rectangle)
 
 Complete getter/coercion order, string comparisons, exceptional numeric values,

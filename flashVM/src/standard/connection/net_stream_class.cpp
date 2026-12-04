@@ -42,8 +42,16 @@ namespace fvm_net
 /* [GC:] EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
 FVM_Result stage(FVM_Context *context, fvm_connections::Properties &globals)
 {
-    const FVM_Result result = stage_class(context, globals, "NetConnection", connection_bindings, 3, 2);
-    return result == FVM_OK ? stage_class(context, globals, "NetStream", stream_bindings, 5, 4) : result;
+    const FVM_Result result = stage_class(context, globals, "NetConnection", connection_bindings, 5, 3);
+    if (result == FVM_OK)
+    {
+        FVM_Object *klass = globals["NetConnection"].object;
+        klass->properties["$solDate"] = globals["Date"];
+        klass->properties["$solXML"] = globals["XML"];
+        klass->attributes["$solDate"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
+        klass->attributes["$solXML"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
+    }
+    return result == FVM_OK ? stage_class(context, globals, "NetStream", stream_bindings, 6, 5) : result;
 }
 
 

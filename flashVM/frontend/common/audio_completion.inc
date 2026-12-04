@@ -80,14 +80,16 @@ static FVM_DesktopSoundCompletion *completion_slot(FVM_DesktopAudio *audio, unsi
 
 
 /* EN: Publish a deadline only after actual voice ownership transfer succeeds.
- * RU: Опубликовать границу только после успешной передачи голоса. */
+ * A zero ticket submits an untracked voice.
+ * RU: Опубликовать границу только после успешной передачи голоса.
+ * Нулевой билет передаёт голос без отслеживания завершения. */
 static FVM_Result submit_linked_voice(FVM_DesktopAudio *audio, FVM_SWFSoundVoice **voice,
     FVM_ScriptSoundRequest *request)
 {
     FVM_DesktopSoundCompletion *slot;
     double duration, played, cursor;
     FVM_Result result = fvm_swf_sound_voice_output_frames(*voice, FVM_DESKTOP_AUDIO_RATE, &duration);
-    if (result != FVM_OK || !duration)
+    if (result != FVM_OK || !duration || !request->ticket)
     {
         return result == FVM_OK ? submit_event_voice(audio, voice) : result;
     }

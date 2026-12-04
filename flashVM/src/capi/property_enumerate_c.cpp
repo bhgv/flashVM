@@ -41,6 +41,28 @@ void add(FVM_Object *object,
 }
 
 
+/* EN: Preserve registration order across the two native member tables of object.
+ * Built-in entries that cannot be deleted are registered in the same attributes
+ * map, which retains insertion order independently of whether a member is callable.
+ * RU: Сохранить порядок установки двух таблиц нативных членов object.
+ * Встроенные неудаляемые члены проходят через общую таблицу атрибутов,
+ * которая удерживает порядок добавления методов и свойств. */
+void add_native_members(FVM_Object *object,
+                        fvm_detail::map<fvm_detail::string, bool> &seen,
+                        fvm_detail::vector<fvm_detail::string> &keys)
+{
+    typedef fvm_detail::map<fvm_detail::string, unsigned int> Attributes;
+    for (Attributes::const_iterator i = object->attributes.begin(); i != object->attributes.end(); ++i)
+    {
+        if ((i->second & FVM_PROPERTY_DONT_DELETE) &&
+            (object->methods.find(i->first) != object->methods.end() ||
+             object->accessors.find(i->first) != object->accessors.end()))
+        {
+            add(object, i->first, seen, keys);
+        }
+    }
+}
+
 
 /* [GC:] EN: Snapshot enumerable keys for object on the owning context c.
  * Skip shadowed prototypes; script_order returns inherited keys first, in
@@ -123,6 +145,10 @@ FVM_Result enumerate(FVM_Context *c, FVM_Object *object, bool include_prototypes
                  ++i)
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                 add(cursor, i->first, seen, keys);
+            }
+            if (script_order && !cursor->methods.empty() && !cursor->accessors.empty())
+            {
+                add_native_members(cursor, seen, keys);
             }
             /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
             for (fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::iterator i =

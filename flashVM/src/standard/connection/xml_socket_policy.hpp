@@ -5,13 +5,15 @@
 #ifndef FVM_XML_SOCKET_POLICY_HPP
 #define FVM_XML_SOCKET_POLICY_HPP /* Private XMLSocket policy contract. */
 #include "network/socket.h"
+#include "cross_domain_policy.h"
 
 #define FVM_XML_SOCKET_HOST_BYTES 254U    /* Maximum normalized hostname plus terminator. */
 #define FVM_XML_SOCKET_FIRST_PORT 1024U   /* Restrict policy and destination ports to unprivileged services. */
 #define FVM_XML_SOCKET_LAST_PORT 65535U   /* Largest TCP port. */
 #define FVM_XML_SOCKET_POLICY_PROBES 4U   /* Maximum explicit endpoints tried per connection. */
 #define FVM_XML_SOCKET_POLICY_SLOTS 32U   /* Maximum distinct registrations per context. */
-#define FVM_XML_SOCKET_POLICY_BYTES 16384U /* Maximum policy document size including its framing NUL. */
+#define FVM_XML_SOCKET_POLICY_MASTER_PORT 843U /* The only privileged port contacted to discover a policy. */
+#define FVM_XML_SOCKET_POLICY_MASTER_MS 600UL  /* Max budget reserved for the master policy probe. */
 #define FVM_XML_SOCKET_POLICY_MS 3000UL    /* Shared deadline for all policy probes in one worker. */
 #define FVM_XML_SOCKET_POLICY_VERSION 0x0100U /* Hide loadPolicyFile before SWF7. */
 
@@ -25,6 +27,7 @@ struct FVM_XmlSocketPolicyProbe
     unsigned int count;                              /* Number of copied ports. */
     char source[FVM_XML_SOCKET_HOST_BYTES];            /* Canonical HTTP(S) source hostname. */
     bool secure;                                      /* Source is an HTTPS movie. */
+    unsigned int master_port;                          /* Configured master port, zero for direct connection. */
 };
 
 namespace fvm_connections
@@ -41,12 +44,6 @@ void close_xml_socket_policies(FVM_Context *);
 }
 
 #ifdef OS_PORTS
-/* EN: Validate a complete borrowed policy document for the copied source and port.
- * Return false for unsupported syntax, malformed input or missing permission.
- * RU: Проверить полный заимствованный документ политики для скопированных источника
- * и порта. Вернуть false при неподдерживаемом синтаксисе, ошибке или отсутствии допуска. */
-bool fvm_xml_socket_policy_allows(const char *, size_t, const FVM_XmlSocketPolicyProbe &, unsigned int port);
-
 /* EN: Probe one exact host and open its authorized numeric peer. Return an owned
  * application socket or null. Run only on a native worker with borrowed control.
  * RU: Проверить политику точного узла и открыть разрешённый числовой адрес.

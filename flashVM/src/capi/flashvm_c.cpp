@@ -181,6 +181,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->last_timer_id = 0;
     context->timers_dispatching = false;
     context->net_streams = 0;
+    context->remoting_head = context->remoting_tail = 0;
+    context->remoting_count = 0;
     context->xml_sockets = 0;
     context->xml_socket_registrations = 0;
     context->local_connections = 0;
@@ -211,6 +213,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->script_sound_callback = 0;
     context->script_sound_userdata = 0;
     context->script_sound_sequence = 0;
+    context->external_sound_bytes = 0;
     context->script_sound_pending = 0;
     context->script_sound_dispatching = false;
     std::memset(&context->keyboard, 0, sizeof(context->keyboard));

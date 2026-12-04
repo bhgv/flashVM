@@ -177,7 +177,7 @@ output) and [`fvm_swf_sound_render`](../src/swf/sound_render.cpp#L11) (bounded p
 
 ## Incremental alternative
 
-For long repetition counts, use an independent [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L13) snapshot:
+For long repetition counts, use an independent [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L14) snapshot:
 [SWF_SOUND_VOICES.md](SWF_SOUND_VOICES.md). It retains one source interval and
 produces bounded caller buffers with identical gain/loop arithmetic. Snapshot
 reads do not apply channel synchronization; hosts drive their own output and
@@ -213,5 +213,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_render` | function | [src/swf/sound_render.cpp:11](../src/swf/sound_render.cpp#L11) |
 | `fvm_swf_sound_submit` | function | [include/flashvm/swf_sound.h:201](../include/flashvm/swf_sound.h#L201) |
 | `FVM_SWFSoundEnvelope` | struct | [include/flashvm/swf_sound.h:56](../include/flashvm/swf_sound.h#L56) |
-| `FVM_SWFSoundVoice` | struct | [src/swf/sound_voice.cpp:13](../src/swf/sound_voice.cpp#L13) |
+| `FVM_SWFSoundVoice` | struct | [src/swf/sound_voice.cpp:14](../src/swf/sound_voice.cpp#L14) |
 <!-- source-links:end -->

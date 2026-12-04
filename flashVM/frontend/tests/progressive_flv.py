@@ -14,16 +14,26 @@ import zlib
 from async_loading import equal, get, when
 from child_loading import method_call, push
 from data_object_loading import make
-from movie_loader_class import invoke, store
+from movie_loader_class import handler, invoke, store
 from smoke import rect, tag
+
+
+def flv_tag(kind, payload, timestamp):
+    """EN: Frame a counted FLV tag. RU: Оформить тег FLV с указанной длиной."""
+    return (bytes([kind]) + len(payload).to_bytes(3, "big") + timestamp.to_bytes(3, "big")
+            + b"\0" * 4 + payload + struct.pack(">I", 11 + len(payload)))
 
 
 def picture(bgr, timestamp):
     """EN: Encode one ScreenVideo keyframe. RU: Закодировать ключевой кадр ScreenVideo."""
     pixels = zlib.compress(bgr)
-    payload = b"\x13" + struct.pack(">HHH", 1, 1, len(pixels)) + pixels
-    return (b"\x09" + len(payload).to_bytes(3, "big") + timestamp.to_bytes(3, "big")
-            + b"\0" * 4 + payload + struct.pack(">I", 11 + len(payload)))
+    return flv_tag(9, b"\x13" + struct.pack(">HHH", 1, 1, len(pixels)) + pixels, timestamp)
+
+
+def metadata():
+    """EN: Encode a one-property AMF0 ECMA array. RU: Закодировать массив ECMA AMF0 с одним свойством."""
+    data = b"\x02\0\x0aonMetaData\x08\0\0\0\x01\0\x08duration\0" + struct.pack(">d", 1) + b"\0\0\x09"
+    return flv_tag(18, data, 0)
 
 
 def movie():
@@ -37,12 +47,15 @@ def movie():
     setup += invoke("_root.connection", "connect", b"\x96\x01\0\x02") + b"\x17"
     setup += store("_root.stream", get("_root.connection") + push(1, "NetStream") + b"\x40")
     setup += invoke("_root.display", "attachVideo", get("_root.stream")) + b"\x17"
+    setup += handler("_root.stream", "onMetaData", ("info",),
+                     store("_root.duration", get("info") + push("duration") + b"\x4e"))
     setup += method_call("_root.stream", "play", "video.flv")
     setup += store("_root.iteration", push(0))
     wait = store("_root.iteration", get("_root.iteration") + push(1) + b"\x47")
+    ready = equal("_root.display.width", 1) + equal("_root.stream.bytesTotal", 0) + b"\x10"
+    ready += equal("_root.duration", 1) + b"\x10"
     wait += when(equal("_root.iteration", 70),
-                 when(equal("_root.display.width", 1) + equal("_root.stream.bytesTotal", 0) + b"\x10\x12",
-                      push("FLV must display a frame while HTTP is pending") + b"\x2a"))
+                 when(ready + b"\x12", push("FLV picture and metadata must arrive before EOF") + b"\x2a"))
     body = header + video + placement
     for actions in (setup, wait, b"\x81\x02\0\x01\0\x06"):
         body += tag(12, actions + b"\0") + tag(1)
@@ -59,7 +72,7 @@ def main():
         return 77
     finish_response = threading.Event()
     requested = threading.Event()
-    first = b"FLV\x01\x01\0\0\0\x09\0\0\0\0" + picture(b"\0\0\xff", 0)
+    first = b"FLV\x01\x01\0\0\0\x09\0\0\0\0" + metadata() + picture(b"\0\0\xff", 0)
     last = picture(b"\0\xff\0", 40)
 
     class Handler(BaseHTTPRequestHandler):
@@ -103,7 +116,7 @@ def main():
         return 77
     if process.returncode or not requested.is_set():
         raise AssertionError(output)
-    print("PASS first decoded ScreenVideo picture before HTTP EOF")
+    print("PASS first decoded ScreenVideo picture and AMF0 metadata before HTTP EOF")
     return 0
 
 

@@ -148,7 +148,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(203, b"result=reloaded")
             return
         self.server.calls.append(("GET", self.path))
-        if self.path == "/app/movie.swf":
+        if self.path == "/crossdomain.xml":
+            self.reply(200, b'<cross-domain-policy><allow-access-from domain="127.0.0.1"/></cross-domain-policy>')
+        elif self.path == "/app/movie.swf":
             self.reply(200, self.server.movie)
         elif self.path == "/app/stale.txt":
             self.reply(207, b"value=old")
@@ -247,6 +249,8 @@ def main():
                     ("POST", "noStatus"), ("POST", "informational"),
                     ("POST", "limit1"), ("POST", "limit2"), ("POST", "limit3"),
                 ):
+                    if path == "read":
+                        expected.append(("GET", "/crossdomain.xml"))
                     tail = expected_tail if method == "POST" else (None, None, None)
                     expected.append((method, "/app/" + path, *tail))
                 if server.calls != expected:

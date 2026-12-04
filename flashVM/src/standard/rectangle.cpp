@@ -3,6 +3,7 @@
 #include "inheritance.hpp"
 #include "../core/native_call_guard.hpp"
 #include "flashvm/execution.h"
+#include "flashvm/property.h"
 #include "flashvm/standard.h"
 #include <cmath>
 #include <cstring>
@@ -252,6 +253,27 @@ FVM_Result put(FVM_Context *c, FVM_Object *self, unsigned int argc, const FVM_Va
 const char *const properties[] = {"left", "top", "right", "bottom", "topLeft", "bottomRight", "size"};
 const FVM_NativeFunction getters[] = {get<0>, get<1>, get<2>, get<3>, get<4>, get<5>, get<6>};
 const FVM_NativeFunction setters[] = {put<0>, put<1>, put<2>, put<3>, put<4>, put<5>, put<6>};
+
+
+/* [GC:] EN: Register enumerable side and Point accessors on the unpublished prototype.
+ * The native getter entries retain bindings through graph transfer.
+ * RU: Установить перечислимые свойства сторон и точек в неопубликованном прототипе.
+ * Геттеры удерживают bindings при передаче графа. */
+void stage_properties(FVM_Object *prototype, FVM_Object *bindings)
+{
+    const size_t registration_order[] = {0, 2, 1, 3, 4, 5, 6}; /* Keep getter IDs stable while registering right before top. */
+    for (size_t slot = 0; slot < sizeof(registration_order) / sizeof(registration_order[0]); ++slot)
+    {
+        const size_t i = registration_order[slot];
+        FVM_AccessorEntry accessor;
+        accessor.getter = getters[i];
+        accessor.setter = setters[i];
+        accessor.userdata = bindings;
+        accessor.root = bindings;
+        prototype->accessors[properties[i]] = accessor;
+        prototype->attributes[properties[i]] = FVM_PROPERTY_DONT_DELETE;
+    }
+}
 } // namespace
 
 
@@ -287,7 +309,7 @@ FVM_Result fvm_rectangle_stage(FVM_Context *c,
     klass->properties["prototype"] = fvm_geometry_detail::managed(prototype);
     /* [GC:] Retain constructor identity through the instance prototype. */
     prototype->properties["constructor"] = fvm_geometry_detail::managed(klass);
-    prototype->attributes["constructor"] = 3;
+    prototype->attributes["constructor"] = FVM_PROPERTY_BUILTIN_FLAGS;
     FVM_NativeEntry entry;
     entry.callback = constructor;
     /* [GC:] Constructor userdata aliases its traced class root. */
@@ -302,25 +324,17 @@ FVM_Result fvm_rectangle_stage(FVM_Context *c,
     bindings->properties["Rectangle"] = fvm_geometry_detail::managed(klass);
     for (size_t i = 0; i < sizeof(methods) / sizeof(methods[0]); ++i)
     {
+        if (i == FVM_RECTANGLE_FIRST_METHOD_AFTER_ACCESSORS)
+        {
+            stage_properties(prototype, bindings);
+        }
         entry.callback = methods[i].callback;
         /* [GC:] Factory callbacks share the traced lexical constructor binding graph. */
         entry.userdata = bindings;
         /* [GC:] Keep all factory classes alive after transport and collection. */
         entry.root = bindings;
         prototype->methods[methods[i].name] = entry;
-        prototype->attributes[methods[i].name] = 3;
-    }
-    for (size_t i = 0; i < sizeof(properties) / sizeof(properties[0]); ++i)
-    {
-        FVM_AccessorEntry accessor;
-        accessor.getter = getters[i];
-        accessor.setter = setters[i];
-        /* [GC:] Point-valued property getters use the same retained factory classes. */
-        accessor.userdata = bindings;
-        /* [GC:] Trace accessor factory captures as part of the prototype graph. */
-        accessor.root = bindings;
-        prototype->accessors[properties[i]] = accessor;
-        prototype->attributes[properties[i]] = 3;
+        prototype->attributes[methods[i].name] = FVM_PROPERTY_DONT_DELETE;
     }
     return FVM_OK;
 }

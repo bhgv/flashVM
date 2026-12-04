@@ -2,6 +2,7 @@
 #include "http.h"
 #include "http_redirect.h"
 #include <curl/curl.h>
+#include <stdio.h>
 #include <string.h>
 
 
@@ -37,6 +38,10 @@ static size_t http_write(char *bytes, size_t width, size_t count, void *userdata
                             state->response->status >= FVM_DESKTOP_HTTP_SUCCESS_END))
     {
         return size; /* Failed/redirect representations are never resource payloads. */
+    }
+    if (state->response && state->response->pinned_peer && state->response->policy_forbidden)
+    {
+        state->status = FVM_UNSUPPORTED;
     }
     if (state->status != FVM_OK)
     {
@@ -122,6 +127,32 @@ static FVM_Result http_post(CURL *easy, const FVM_AVM1DataRequestInfo *post, str
 }
 
 
+/* EN: Pin this curl handle to a vetted numeric address without changing its
+ * URL, Host header or TLS name. The caller frees the returned connection list.
+ * RU: Закрепить curl за проверенным числовым адресом без изменения URL, Host
+ * или имени TLS. Список маршрутов освобождает вызывающая сторона. */
+static struct curl_slist *http_pin(CURL *easy, const char *address)
+{
+    char route[FVM_NET_PEER_HOST_BYTES + sizeof("::[]:")];
+    struct curl_slist *entries;
+    if (strchr(address, ':'))
+    {
+        sprintf(route, "::[%s]:", address);
+    }
+    else
+    {
+        sprintf(route, "::%s:", address);
+    }
+    entries = curl_slist_append(0, route);
+    if (entries && curl_easy_setopt(easy, CURLOPT_CONNECT_TO, entries) != CURLE_OK)
+    {
+        curl_slist_free_all(entries);
+        return 0;
+    }
+    return entries;
+}
+
+
 /* Independent handles and balanced global references preserve embedding-host curl ownership. */
 static FVM_Result http_fetch(const char *reference,
                              const char *base,
@@ -136,7 +167,7 @@ static FVM_Result http_fetch(const char *reference,
 {
     CURLU *url = 0;
     CURL *easy = 0;
-    struct curl_slist *headers = 0;
+    struct curl_slist *headers = 0, *route = 0;
     char *canonical = 0, *scheme = 0;
     long response = 0;
     FVM_Result result = FVM_ERROR;
@@ -212,6 +243,14 @@ static FVM_Result http_fetch(const char *reference,
     {
         goto cleanup;
     }
+    if (response_metadata && response_metadata->pinned_peer)
+    {
+        route = http_pin(easy, response_metadata->pinned_peer);
+        if (!route)
+        {
+            goto cleanup;
+        }
+    }
     if (post)
     {
         result = http_post(easy, post, &headers);
@@ -240,11 +279,27 @@ static FVM_Result http_fetch(const char *reference,
     {
         goto cleanup;
     }
+    if (response_metadata && response_metadata->pinned_peer && response_metadata->policy_forbidden)
+    {
+        result = FVM_UNSUPPORTED;
+        goto cleanup;
+    }
+    if (response_metadata && response_metadata->capture_peer)
+    {
+        char *peer = 0;
+        if (curl_easy_getinfo(easy, CURLINFO_PRIMARY_IP, &peer) != CURLE_OK || !peer || !*peer ||
+            strlen(peer) >= sizeof(response_metadata->peer))
+        {
+            goto cleanup;
+        }
+        memcpy(response_metadata->peer, peer, strlen(peer) + 1U);
+    }
     memcpy(resolved, canonical, strlen(canonical) + 1);
     result = FVM_OK;
 cleanup:
     curl_easy_cleanup(easy);
     curl_slist_free_all(headers);
+    curl_slist_free_all(route);
     curl_free(canonical);
     curl_free(scheme);
     curl_url_cleanup(url);
@@ -407,7 +462,7 @@ FVM_Result fvm_desktop_http_transfer_data(const char *reference, const char *bas
     {
         return FVM_UNSUPPORTED;
     }
-    if (data->curl_default_get)
+    if (data->curl_default_get && fvm_http_legacy_data_url(reference, base))
     {
         FVM_HTTPResponse response;
         FVM_Result result;

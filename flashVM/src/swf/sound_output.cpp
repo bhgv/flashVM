@@ -374,7 +374,7 @@ fvm_swf_sound_output_submit_prepared_bounded(FVM_SWFSoundOutput *output, FVM_SWF
         }
         double end = cursor + duration;
         result = fvm_swf_sound_mixer_submit_prepared_bounded(output->mixer, voice, budget);
-        if (result == FVM_OK && duration && end > output->identities[source.sound_id])
+        if (result == FVM_OK && source.sound_id && duration && end > output->identities[source.sound_id])
         {
             output->identities[source.sound_id] = end;
         }

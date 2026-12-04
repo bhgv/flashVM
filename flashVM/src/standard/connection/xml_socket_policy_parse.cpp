@@ -1,10 +1,11 @@
 /* Copyright (c) 2026 bhgv
- * EN: Validate the bounded XMLSocket policy grammar without entities, VM objects or external loads.
- * RU: Проверка ограниченной грамматики политики XMLSocket без сущностей, VM и внешних загрузок.
+ * EN: Validate bounded socket and URL policy grammars without entities, VM objects or external loads.
+ * RU: Проверка ограниченной грамматики политик сокетов и URL без сущностей, VM и внешних загрузок.
  */
-#ifdef OS_PORTS
-#include "xml_socket_policy.hpp"
+#include "cross_domain_policy.h"
 #include <cstring>
+
+#define FVM_CROSS_DOMAIN_MAX_PORT 65535U /* Highest TCP port representable in a socket rule. */
 
 namespace
 {
@@ -213,7 +214,7 @@ bool read_port(Slice &input, unsigned int &value)
     while (input.size && *input.bytes >= '0' && *input.bytes <= '9')
     {
         const unsigned int digit = static_cast<unsigned int>(*input.bytes - '0');
-        if (value > (FVM_XML_SOCKET_LAST_PORT - digit) / 10U)
+        if (value > (FVM_CROSS_DOMAIN_MAX_PORT - digit) / 10U)
         {
             return false;
         }
@@ -275,7 +276,7 @@ bool domain(Slice token, const char *source, bool &match)
     }
     const bool suffix = take(token, "*.");
     const bool ipv6 = std::memchr(token.bytes, ':', token.size) != 0;
-    if (!token.size || token.size >= FVM_XML_SOCKET_HOST_BYTES || (ipv6 && suffix) ||
+    if (!token.size || token.size >= FVM_CROSS_DOMAIN_HOST_BYTES || (ipv6 && suffix) ||
         (!ipv6 && (token.bytes[0] == '.' || token.bytes[token.size - 1] == '.')))
     {
         return false;
@@ -300,32 +301,66 @@ bool domain(Slice token, const char *source, bool &match)
 }
 
 
-/* EN: Check both required attributes, optional HTTPS source condition and a complete empty rule.
- * RU: Проверить обязательные атрибуты, необязательное условие HTTPS и завершённое пустое правило. */
-bool rule(Slice &input, const FVM_XmlSocketPolicyProbe &policy, unsigned int port, bool &allowed)
+/* EN: Find an empty rule's close or consume its matching explicit closing tag.
+ * RU: Найти конец пустого правила или поглотить его закрывающий тег. */
+bool finish(Slice &input, const char *element)
+{
+    spaces(input);
+    if (take(input, "/>"))
+    {
+        return true;
+    }
+    if (!take(input, ">") || !layout(input) || !take(input, "</") || !take(input, element))
+    {
+        return false;
+    }
+    spaces(input);
+    return take(input, ">");
+}
+
+
+/* EN: Read meta-policy from the one bounded site-control element. An HTTP master
+ * can permit alternative locations that this implementation does not consult.
+ * RU: Прочитать метаполитику из единственного site-control. Дополнительные
+ * расположения, допустимые для HTTP, здесь не используются. */
+unsigned int site_control(Slice &input, bool socket)
+{
+    Slice key, value;
+    if (!attribute(input, key, value) || !eq(key, "permitted-cross-domain-policies") ||
+        !finish(input, "site-control"))
+    {
+        return FVM_CROSS_DOMAIN_INVALID;
+    }
+    if (eq(value, "none"))
+    {
+        return FVM_CROSS_DOMAIN_NONE;
+    }
+    if (eq(value, "all"))
+    {
+        return FVM_CROSS_DOMAIN_ALL;
+    }
+    return eq(value, "master-only") || (!socket && (eq(value, "by-content-type") || eq(value, "by-ftp-filename"))) ?
+        FVM_CROSS_DOMAIN_MASTER : FVM_CROSS_DOMAIN_INVALID;
+}
+
+
+#include "cross_domain_policy_headers.inc"
+
+/* EN: Validate a domain rule and accumulate port or HTTP-header permission.
+ * RU: Проверить правило домена и учесть допуск порта или заголовка HTTP. */
+bool rule(Slice &input, const FVM_CrossDomainRequest &policy, bool header_rule, bool &allowed, bool granted[])
 {
     Slice host = {0, 0}, service = {0, 0}, secure = {0, 0};
     for (;;)
     {
         Slice trailing = input;
         spaces(trailing);
-        if (take(trailing, "/>"))
+        if (take(trailing, "/>") || take(trailing, ">"))
         {
-            input = trailing;
-            break;
-        }
-        if (take(trailing, ">"))
-        {
-            if (!layout(trailing) || !take(trailing, "</allow-access-from"))
+            if (!finish(input, header_rule ? "allow-http-request-headers-from" : "allow-access-from"))
             {
                 return false;
             }
-            spaces(trailing);
-            if (!take(trailing, ">"))
-            {
-                return false;
-            }
-            input = trailing;
             break;
         }
         Slice key, value;
@@ -333,53 +368,113 @@ bool rule(Slice &input, const FVM_XmlSocketPolicyProbe &policy, unsigned int por
         {
             return false;
         }
-        Slice *field = eq(key, "domain") ? &host : eq(key, "to-ports") ? &service : eq(key, "secure") ? &secure : 0;
+        Slice *field = 0;
+        if (eq(key, "domain"))
+        {
+            field = &host;
+        }
+        else if (eq(key, "secure"))
+        {
+            field = &secure;
+        }
+        else if ((policy.port && eq(key, "to-ports")) || (header_rule && eq(key, "headers")))
+        {
+            field = &service;
+        }
         if (!field || field->bytes)
         {
             return false;
         }
         *field = value;
     }
-    bool host_match, port_match;
-    if (!host.bytes || !service.bytes || !domain(host, policy.source, host_match) ||
-        !ports(service, port, port_match) || (secure.bytes && !eq(secure, "true") && !eq(secure, "false")))
+    bool host_match;
+    if (!host.bytes || !domain(host, policy.source, host_match) ||
+        (secure.bytes && !eq(secure, "true") && !eq(secure, "false")))
     {
         return false;
     }
-    allowed = allowed || (host_match && port_match && (!secure.bytes || !eq(secure, "true") || policy.secure));
+    const bool require_secure = secure.bytes ? eq(secure, "true") : policy.destination_secure != 0;
+    host_match = host_match && (!require_secure || policy.secure);
+    if (header_rule)
+    {
+        return service.bytes && headers(service, policy, granted, host_match);
+    }
+    bool port_match = !policy.port;
+    if (policy.port && (!service.bytes || !ports(service, policy.port, port_match)))
+    {
+        return false;
+    }
+    allowed = allowed || (host_match && port_match);
     return true;
 }
 }
 
 
-/* EN/RU: See xml_socket_policy.hpp. / См. xml_socket_policy.hpp. */
-bool fvm_xml_socket_policy_allows(const char *bytes, size_t size, const FVM_XmlSocketPolicyProbe &policy,
-    unsigned int port)
+/* EN/RU: See cross_domain_policy.h. / См. cross_domain_policy.h. */
+extern "C" unsigned int fvm_cross_domain_policy_evaluate(const char *bytes, size_t size,
+    const FVM_CrossDomainRequest *request, int *allowed)
 {
+    if (!allowed)
+    {
+        return FVM_CROSS_DOMAIN_INVALID;
+    }
+    *allowed = 0;
+    if (!bytes || !size || size > FVM_CROSS_DOMAIN_POLICY_BYTES || std::memchr(bytes, 0, size) ||
+        !request || !request->source || !*request->source || request->header_count > FVM_CROSS_DOMAIN_MAX_HEADERS)
+    {
+        return FVM_CROSS_DOMAIN_INVALID;
+    }
+    for (unsigned int i = 0; i < request->header_count; ++i)
+    {
+        if (!request->headers[i])
+        {
+            return FVM_CROSS_DOMAIN_INVALID;
+        }
+    }
     Slice input = {bytes, size};
     take(input, "\357\273\277"); /* Skip an optional UTF-8 BOM. */
     if (!declaration(input) || !layout(input) || !doctype(input) || !layout(input) || !take(input, "<cross-domain-policy"))
     {
-        return false;
+        return FVM_CROSS_DOMAIN_INVALID;
     }
     spaces(input);
+    unsigned int mode = request->port ? FVM_CROSS_DOMAIN_ALL : FVM_CROSS_DOMAIN_MASTER;
+    if (take(input, "/>"))
+    {
+        return layout(input) && !input.size ? mode : FVM_CROSS_DOMAIN_INVALID;
+    }
     if (!take(input, ">") || !layout(input))
     {
-        return false;
+        return FVM_CROSS_DOMAIN_INVALID;
     }
-    bool allowed = false;
-    while (take(input, "<allow-access-from"))
+    if (take(input, "<site-control"))
     {
-        if (!rule(input, policy, port, allowed) || !layout(input))
+        mode = site_control(input, request->port != 0);
+        if (!mode || !layout(input))
         {
-            return false;
+            return FVM_CROSS_DOMAIN_INVALID;
         }
     }
-    if (!take(input, "</cross-domain-policy"))
+    bool matched = false;
+    bool granted[FVM_CROSS_DOMAIN_MAX_HEADERS] = {false};
+    while (!take(input, "</cross-domain-policy"))
     {
-        return false;
+        const bool header_rule = !request->port && take(input, "<allow-http-request-headers-from");
+        if ((!header_rule && !take(input, "<allow-access-from")) || !rule(input, *request, header_rule, matched, granted) ||
+            !layout(input))
+        {
+            return FVM_CROSS_DOMAIN_INVALID;
+        }
     }
     spaces(input);
-    return take(input, ">") && layout(input) && !input.size && allowed;
+    if (!take(input, ">") || !layout(input) || input.size)
+    {
+        return FVM_CROSS_DOMAIN_INVALID;
+    }
+    for (unsigned int i = 0; i < request->header_count; ++i)
+    {
+        matched = matched && granted[i];
+    }
+    *allowed = matched && mode != FVM_CROSS_DOMAIN_NONE;
+    return mode;
 }
-#endif

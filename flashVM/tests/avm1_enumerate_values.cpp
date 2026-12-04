@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include "execution_value_callbacks.cpp"
 #include "../src/core/runtime.hpp"
+#include "flashvm/table.h"
 
 static unsigned names;
 static bool name_failure;
@@ -54,6 +55,39 @@ static void run(FVM_Context *c, Bytes &code)
 }
 
 
+/* EN: Check the published order of interleaved Rectangle members in SWF 8.
+ * RU: Сверить порядок методов и свойств Rectangle в загруженном SWF 8. */
+static void rectangle_members(FVM_Context *context)
+{
+    const char *names[] = {"toString", "equals", "union", "intersects", "intersection", "containsRectangle",
+        "containsPoint", "contains", "offsetPoint", "offset", "inflatePoint", "inflate", "size", "bottomRight",
+        "topLeft", "bottom", "top", "right", "left", "isEmpty", "setEmpty", "clone", "x", "y", "width", "height"};
+    FVM_Value input, keys;
+    fvm_value_undefined(&input);
+    input.type = FVM_VALUE_OBJECT;
+    size_t count = 0;
+    if (fvm_construct(context, "flash.geom.Rectangle", 0, 0, &input.object) != FVM_OK ||
+        fvm_exec_enumerate(context, &input, &keys) != FVM_OK || keys.type != FVM_VALUE_OBJECT ||
+        fvm_table_indexed_count(context, keys.object, &count) != FVM_OK || count != sizeof(names) / sizeof(*names))
+    {
+        fprintf(stderr, "%s: unexpected Rectangle enumeration count\n", __FILE__);
+        exit(EXIT_FAILURE);
+    }
+
+    for (size_t i = 0; i < count; ++i)
+    {
+        FVM_Value key;
+        if (fvm_table_get_index(context, keys.object, static_cast<unsigned long>(i), &key) != FVM_OK ||
+            key.type != FVM_VALUE_STRING || std::strcmp(key.string, names[i]))
+        {
+            fprintf(stderr, "%s: Rectangle enumeration expected %s at index %lu\n",
+                __FILE__, names[i], (unsigned long)i);
+            exit(EXIT_FAILURE);
+        }
+    }
+}
+
+
 int main()
 {
     FVM_Config cfg;
@@ -74,6 +108,10 @@ int main()
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
+        }
+        if (version == 8)
+        {
+            rectangle_members(c);
         }
         attach(c, c->global, "Number", forbidden_box, 0);
         attach(c, c->global, "Boolean", forbidden_box, 0);

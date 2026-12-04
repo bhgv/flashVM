@@ -71,10 +71,14 @@ FVM_Result fvm_swf_video_build(FVM_Context *context, FVM_Object *definitions,
 bool fvm_video_decoder_has(unsigned codec);
 
 
-/* EN: Open one decoder for a validated visible extent. out owns it on success.
- * RU: Открыть декодер заданного размера. При успехе out владеет им. */
+/* EN: Open one decoder for a validated visible extent. Two zero dimensions
+ * select the decoded extent for optional codecs. VP6 FLV crop is supplied in
+ * the packed adjustment byte. out owns the decoder on success.
+ * RU: Открыть декодер проверенного размера. Два нулевых размера выбирают
+ * размер декодера для дополнительных кодеков. Для VP6 FLV передаётся
+ * упакованный байт обрезки. При успехе out владеет декодером. */
 FVM_Result fvm_video_decoder_create(unsigned codec, unsigned width, unsigned height, unsigned deblocking,
-    FVM_VideoDecoder **out);
+    FVM_VideoDecoder **out, unsigned adjustment = 0);
 
 
 /* EN: Feed an ordered packet and set decoded if it produced a new picture.
@@ -90,6 +94,12 @@ void fvm_video_decoder_deblocking(FVM_VideoDecoder *decoder, unsigned deblocking
 /* EN: Copy the latest decoded picture into a visible straight RGBA raster.
  * RU: Скопировать последний декодированный кадр в видимый растр RGBA. */
 FVM_Result fvm_video_decoder_pixels(FVM_VideoDecoder *decoder, fvm_detail::vector<unsigned char> &out);
+
+
+/* EN: Read the current validated picture extent, or report invalid input
+ * if a dynamic decoder has no picture. RU: Получить проверенный размер
+ * текущего кадра или ошибку, если кадра ещё нет. */
+FVM_Result fvm_video_decoder_extent(FVM_VideoDecoder *decoder, unsigned &width, unsigned &height);
 
 
 /* EN: Close a decoder, permitting an empty owner. / RU: Освободить декодер или пустую ссылку. */

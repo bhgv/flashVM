@@ -55,9 +55,14 @@ fvm_detail::string hostname(const char *, size_t);
 FVM_Result stage(FVM_Context *, Properties &, const char *, const Binding *, size_t, bool, FVM_Object **);
 
 
-/* [GC:] EN: Construct a native instance from the rooted class in userdata.
- * RU: Создать нативный экземпляр из удерживаемого класса в userdata. */
-FVM_Result construct(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
+/* [GC:] EN: Construct an instance from the class rooted in userdata. With reuse_super_receiver,
+ * return the existing receiver of a loaded AS2 super constructor call in out, preserving its
+ * prototype. The class callback must initialize that receiver and handle repeated calls safely.
+ * RU: Создать экземпляр удерживаемого класса из userdata. При reuse_super_receiver записать
+ * в out существующий объект вызова конструктора super в загруженном AS2, сохранив прототип.
+ * Обработчик класса инициализирует этот объект и безопасно обрабатывает повторные вызовы. */
+FVM_Result construct(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *,
+    bool reuse_super_receiver = false);
 
 
 /* [GC:] EN: Publish native XMLSocket and LocalConnection classes as one installation stage.

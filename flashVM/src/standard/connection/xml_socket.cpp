@@ -104,7 +104,7 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, const Origin &source, c
     const bool allowed = context->xml_socket_policy
         ? context->xml_socket_policy(context->xml_socket_policy_data, source.source.c_str(), host.c_str(), port) != 0
         : source.remote && host == source.domain;
-    FVM_XmlSocketPolicyProbe policy = {{0}, 0, {0}, false};
+    FVM_XmlSocketPolicyProbe policy = {{0}, 0, {0}, false, 0};
     if (!allowed && !context->xml_socket_policy)
     {
         policy = xml_socket_policy_probes(context, source, host.c_str());
@@ -120,7 +120,7 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, const Origin &source, c
         delete entry;
         return result;
     }
-    entry->job = allowed || policy.count ? fvm_xml_socket_job_start(host.c_str(), port, policy) : 0;
+    entry->job = allowed || policy.master_port ? fvm_xml_socket_job_start(host.c_str(), port, policy) : 0;
     retire(context, current(context, self));
     entry->object = self;
     entry->active = true;

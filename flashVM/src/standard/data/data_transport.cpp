@@ -4,6 +4,8 @@
  */
 #include "data_internal.hpp"
 #include "../connection/net_stream.hpp"
+#include "../connection/net_remoting.hpp"
+#include "../linked_sound.hpp"
 #include "../xml/xml_internal.hpp"
 #include "../../core/native_call_guard.hpp"
 #include "../../core/optional_method.hpp"
@@ -299,7 +301,11 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
         }
         if (phase == FVM_AVM1_DATA_HTTP_STATUS)
         {
-            if (target->resource_kind == FVM_RESOURCE_NET_STREAM ||
+            if (target->resource_kind == FVM_RESOURCE_NET_REMOTING_BATCH)
+            {
+                return fvm_net::received_remoting(context, target, bytes, size, phase);
+            }
+            if (target->resource_kind == FVM_RESOURCE_NET_STREAM || target->resource_kind == FVM_RESOURCE_LINKED_SOUND ||
                 (context->swf_loaded && context->swf_info.version < 8))
             {
                 return FVM_OK;
@@ -321,6 +327,16 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
         {
             pending->second = fvm_xml::number(0);
             return fvm_net::received(context, target, bytes, size, phase);
+        }
+        if (target->resource_kind == FVM_RESOURCE_NET_REMOTING_BATCH)
+        {
+            pending->second = fvm_xml::number(0);
+            return fvm_net::received_remoting(context, target, bytes, size, phase);
+        }
+        if (target->resource_kind == FVM_RESOURCE_LINKED_SOUND)
+        {
+            pending->second = fvm_xml::number(0);
+            return fvm_external_sound_received(context, target, bytes, size, phase == FVM_AVM1_DATA_COMPLETE);
         }
         FVM_Value input;
         fvm_value_undefined(&input);

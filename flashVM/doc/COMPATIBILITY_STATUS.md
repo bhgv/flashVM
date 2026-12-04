@@ -1,5 +1,54 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1947
+
+SWF 6–8 Sound loads external MP3. The host can start the decoded sound
+manually or automatically after the body completes. Desktop tests compare
+the PCM sent to SDL across local and HTTP loads in interpreter and JIT modes.
+[Sound](AVM1_SOUND.md)
+
+NetConnection sends bounded AMF0 calls to HTTP(S) endpoints, including
+coalesced calls from the same owner turn. XMLSocket can discover the master
+policy or the policy at the application port. The desktop data transport
+checks the HTTP master policy before a cross-origin request, including
+redirects and custom headers. [Connections](AVM1_CONNECTIONS.md) · [AMF0](AVM1_NET_REMOTING.md)
+
+NetStream delivers FLV metadata and buffer events. It plays PCM and MP3
+and adds AAC in MEDIA builds. MEDIA also decodes Sorenson Spark, VP6, VP6 with
+alpha and ScreenVideo v2. Decode checks use synthetic buffers and FFmpeg
+samples. Desktop playback uses SDL's dummy drivers for test output.
+[NetStream](AVM1_NET_STREAM.md)
+
+AS2 subclasses retain the original native receiver through super constructor
+calls and borrowed NetConnection methods. The Rectangle fixture agrees with
+all 630 reference trace lines in interpreter and native JIT after adapting
+only the SWF version byte from 15 to 8. [Rectangle](RECTANGLE.md) The
+NetConnection subclass fixture, adapted the same way, matches all 27
+reference trace lines and the four HTTP request bodies in both modes.
+
+Sound в SWF 6–8 загружает внешний MP3. Декодированный звук запускается
+вручную или автоматически после получения полного ответа. Тесты настольного
+плеера сверяют PCM для SDL при загрузке из файла и по HTTP в интерпретаторе и JIT.
+[Sound](AVM1_SOUND.ru.md)
+
+NetConnection отправляет ограниченные пакеты вызовов AMF0 по HTTP(S),
+объединяя вызовы за один проход потока-владельца. XMLSocket ищет основную
+политику или политику на порту приложения. Настольный транспорт проверяет
+корневую политику HTTP перед междоменным запросом с учётом переадресации
+и пользовательских заголовков. [Соединения](AVM1_CONNECTIONS.ru.md) · [AMF0](AVM1_NET_REMOTING.ru.md)
+
+NetStream передаёт метаданные FLV и события буфера, воспроизводит PCM и MP3.
+В сборке MEDIA также доступны AAC, Sorenson Spark, VP6, VP6 с альфа-каналом
+и ScreenVideo v2. Декодирование проверено на синтетических и FFmpeg-образцах.
+При проверке вывода использованы тестовые драйверы SDL. [NetStream](AVM1_NET_STREAM.ru.md)
+
+Подклассы AS2 сохраняют исходного нативного получателя при вызове конструктора
+через super и заимствованных методов NetConnection. У Rectangle совпали все
+630 строк эталонной трассы в интерпретаторе и нативном JIT после изменения
+только байта версии с SWF 15 на SWF 8. [Rectangle](RECTANGLE.md) У
+эталонного файла с подклассом NetConnection после такой же правки совпали
+все 27 строк трассы и четыре тела HTTP-запросов в обоих режимах.
+
 ## v0.1946
 
 NetStream begins ScreenVideo playback from complete FLV tags during a background

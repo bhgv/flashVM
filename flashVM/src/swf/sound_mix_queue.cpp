@@ -1036,7 +1036,7 @@ fvm_swf_sound_mix_queue_submit_prepared_bounded(FVM_SWFSoundMixQueue *queue, FVM
     {
         return result;
     }
-    if (!source.sound_id || source.sound_id > FVM_SWF_SOUND_ID_MAX)
+    if (source.sound_id > FVM_SWF_SOUND_ID_MAX)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -1075,7 +1075,7 @@ fvm_swf_sound_mix_queue_submit_prepared_bounded(FVM_SWFSoundMixQueue *queue, FVM
         }
         double end = start + duration;
         result = fvm_swf_sound_mixer_submit_prepared_bounded(queue->mixer, voice, budget);
-        if (result == FVM_OK && duration && end > queue->identities[source.sound_id])
+        if (result == FVM_OK && source.sound_id && duration && end > queue->identities[source.sound_id])
         {
             queue->identities[source.sound_id] = end;
         }

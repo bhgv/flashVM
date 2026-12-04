@@ -51,6 +51,14 @@ FVM_NetSocket *fvm_net_open_controlled(const char *host,
 FVM_NetSocket *fvm_net_open_numeric(const char *host, const char *port, unsigned long ms, const FVM_NetControl *control);
 
 
+/* EN: Connect to numeric host and port without DNS with independent connect
+ * and total time budgets in milliseconds. Returns an owned socket or null.
+ * RU: Подключиться к числовому узлу и порту без DNS с отдельными бюджетами
+ * соединения и общего времени в миллисекундах. Вернуть сокет во владение либо null. */
+FVM_NetSocket *fvm_net_open_numeric_controlled(const char *host, const char *port, unsigned long connect_ms,
+    unsigned long total_ms, const FVM_NetControl *control);
+
+
 /* EN: Write the connected peer's numeric address to out without DNS. Return one on success.
  * RU: Записать числовой адрес соединения в out без DNS. При успехе вернуть единицу. */
 int fvm_net_peer_host(FVM_NetSocket *, char out[FVM_NET_PEER_HOST_BYTES]);

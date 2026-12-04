@@ -9,6 +9,7 @@
 
 #define FVM_NET_CLASS_VERSION 0x0080U        /* NetConnection and NetStream become visible in SWF 6. */
 #define FVM_NET_FILE_PLAY_VERSION 7U         /* Local or HTTP FLV playback first available in SWF 7. */
+#define FVM_NET_INITIAL_BUFFER_MS 100.0   /* Default minimum buffered time for the playhead. */
 #define FVM_NET_MAX_VIDEO_TARGETS 16U       /* Bound raster copies retained by one stream. */
 #define FVM_NET_CONNECTION_CALLBACK_ID 5100UL /* Stable beginning of local connection IDs. */
 #define FVM_NET_STREAM_CALLBACK_ID 5110UL   /* Stable beginning of FLV stream IDs. */
@@ -23,10 +24,15 @@ struct FVM_NetStreamState
     FVM_Object *targets;           /* [GC:] Also retained by the object's private video list. */
     FVM_FLVPlayback media;         /* Owned playback file, index and decoder. */
     double time;                   /* Last committed media time in milliseconds. */
+    unsigned long generation;      /* Invalidates in-flight callback continuations on close or play. */
+    double buffer_ms;              /* Desired delay before beginning or resuming the playhead. */
     double sampled;                /* Last monotonic system-clock sample in milliseconds. */
     bool ticking;                  /* Clock can advance until paused or the last packet is shown. */
     bool paused;                   /* User pause overrides clock advancement. */
     bool source_complete;          /* The successful transport completion has been processed. */
+    bool waiting_for_buffer;       /* The media clock is held until the buffered time is sufficient. */
+    bool empty_notified;           /* A buffer-empty status has been published for this hold. */
+    bool metadata_sent;            /* The indexed metadata was dispatched or discarded. */
     bool seeking;                  /* Decode towards time even while paused. */
 
     FVM_NetStreamState(FVM_Object *owner, FVM_Object *connection, FVM_Object *targets);
@@ -44,7 +50,8 @@ FVM_NetStreamState *state(FVM_Context *context, FVM_Object *object);
 
 /* [GC:] EN: Publish one optional onStatus callback using an owned event object.
  * RU: Вызвать необязательный onStatus с управляемым объектом события. */
-FVM_Result status(FVM_Context *context, FVM_Object *target, const char *code, bool error);
+FVM_Result status(FVM_Context *context, FVM_Object *target, const char *code, bool error,
+    const FVM_Value *details = 0);
 
 /* [GC:] EN: Drop playback, invalidate queued data serials and keep attachment edges.
  * RU: Сбросить воспроизведение и ожидающие данные, сохранив связи с Video. */

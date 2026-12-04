@@ -9,6 +9,7 @@
 #include "flashvm/execution.h"
 #include "monotonic_port.h"
 #include <new>
+#include <limits>
 
 namespace
 {
@@ -154,6 +155,15 @@ FVM_Result pause(FVM_Context *context, FVM_Object *self, unsigned count, const F
     }
     if (stream->paused != enabled)
     {
+        if (enabled)
+        {
+            const FVM_Result stopped = stream->media.audio.stop(context, self);
+            if (stopped != FVM_OK)
+            {
+                return stopped;
+            }
+        }
+        stream->media.audio.seek(stream->time, stream->media.origin);
         stream->paused = enabled;
         stream->sampled = fvm_net::clock();
     }
@@ -166,7 +176,7 @@ FVM_Result pause(FVM_Context *context, FVM_Object *self, unsigned count, const F
 FVM_Result seek(FVM_Context *context, FVM_Object *self, unsigned count, const FVM_Value *args, FVM_Value *, void *)
 {
     FVM_NetStreamState *stream = fvm_net::state(context, self);
-    if (!stream || !count || stream->media.frames.empty())
+    if (!stream || !count || !stream->media.ready())
     {
         return FVM_OK;
     }
@@ -177,9 +187,16 @@ FVM_Result seek(FVM_Context *context, FVM_Object *self, unsigned count, const FV
         return result;
     }
     const double target = seconds.number * FVM_FLV_TIME_SCALE;
-    if (stream->media.frames.empty() || !(target >= 0.0 && target <= stream->media.frames.back().time))
+    const double end = stream->media.end_time();
+    if (!stream->media.ready() || !(target >= 0.0 && target <= end))
     {
-        return fvm_net::status(context, self, "NetStream.Seek.InvalidTime", true);
+        const FVM_Value last = number(end / FVM_FLV_TIME_SCALE);
+        return fvm_net::status(context, self, "NetStream.Seek.InvalidTime", true, &last);
+    }
+    const FVM_Result stopped = stream->media.audio.stop(context, self);
+    if (stopped != FVM_OK)
+    {
+        return stopped;
     }
     stream->time = target;
     stream->sampled = fvm_net::clock();
@@ -226,8 +243,45 @@ FVM_Result buffered(FVM_Context *context, FVM_Object *self, unsigned, const FVM_
     const FVM_NetStreamState *stream = fvm_net::state(context, self);
     if (stream)
     {
-        fvm_value_number(out, stream->media.frames.empty() ? 0.0 :
-            (stream->media.frames.back().time - stream->time) / FVM_FLV_TIME_SCALE);
+        const double seconds = (stream->media.end_time() - stream->time) / FVM_FLV_TIME_SCALE;
+        fvm_value_number(out, seconds > 0 ? seconds : 0);
+    }
+    return FVM_OK;
+}
+
+/* [GC:] EN: Change the desired buffered delay after converting the first argument.
+ * RU: Изменить требуемую задержку буфера после преобразования первого аргумента. */
+FVM_Result set_buffer_time(FVM_Context *context, FVM_Object *self, unsigned count, const FVM_Value *args,
+    FVM_Value *, void *)
+{
+    FVM_NetStreamState *stream = fvm_net::state(context, self);
+    if (!stream || !count)
+    {
+        return FVM_OK;
+    }
+    FVM_Value seconds;
+    const FVM_Result result = fvm_exec_to_number(context, 0, args, &seconds);
+    if (result == FVM_OK && seconds.number >= 0 &&
+        seconds.number <= std::numeric_limits<double>::max() / FVM_FLV_TIME_SCALE)
+    {
+        stream->buffer_ms = seconds.number * FVM_FLV_TIME_SCALE;
+        if (stream->waiting_for_buffer)
+        {
+            stream->sampled = fvm_net::clock();
+        }
+    }
+    return result;
+}
+
+
+/* [GC:] EN: Return the desired buffered delay in seconds.
+ * RU: Вернуть требуемую задержку буфера в секундах. */
+FVM_Result buffer_time(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *out, void *)
+{
+    const FVM_NetStreamState *stream = fvm_net::state(context, self);
+    if (stream)
+    {
+        fvm_value_number(out, stream->buffer_ms / FVM_FLV_TIME_SCALE);
     }
     return FVM_OK;
 }
@@ -244,10 +298,12 @@ const fvm_connections::Binding stream_bindings[] = {
     {FVM_NET_STREAM_CALLBACK_ID + 2, "close", close_stream},
     {FVM_NET_STREAM_CALLBACK_ID + 3, "pause", pause},
     {FVM_NET_STREAM_CALLBACK_ID + 4, "seek", seek},
+    {FVM_NET_STREAM_CALLBACK_ID + 10, "setBufferTime", set_buffer_time},
     {FVM_NET_STREAM_CALLBACK_ID + 5, "time", time},
     {FVM_NET_STREAM_CALLBACK_ID + 6, "bytesLoaded", size<false>},
     {FVM_NET_STREAM_CALLBACK_ID + 7, "bytesTotal", size<true>},
     {FVM_NET_STREAM_CALLBACK_ID + 8, "bufferLength", buffered},
+    {FVM_NET_STREAM_CALLBACK_ID + 11, "bufferTime", buffer_time},
     {FVM_NET_STREAM_CALLBACK_ID + 9, "attachVideo", attach},
     {0, 0, 0}};
 

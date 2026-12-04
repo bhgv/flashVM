@@ -4,6 +4,7 @@
  */
 #include "connections.hpp"
 #include "net_stream.hpp"
+#include "net_remoting.hpp"
 #include "../../core/native_call_guard.hpp"
 #include "../xml/xml_internal.hpp"
 
@@ -12,13 +13,22 @@ namespace fvm_connections
 
 
 /* [GC:] EN/RU: See connections.hpp. / См. connections.hpp. */
-FVM_Result construct(FVM_Context *context, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *out, void *klass)
+FVM_Result construct(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out,
+    void *userdata, bool reuse_super_receiver)
 {
+    FVM_Object *klass = static_cast<FVM_Object *>(userdata);
+    if (reuse_super_receiver && self && self != context->global && context->swf_loaded &&
+        context->calling_constructor == klass && context->calling_function == klass)
+    {
+        *out = fvm_xml::object(self);
+        return FVM_OK;
+    }
+
     FVM_Object *object = 0;
     const FVM_Result result = fvm_object_create(context, &object);
     if (result == FVM_OK)
     {
-        object->prototype = fvm_xml::edge(static_cast<FVM_Object *>(klass), "prototype");
+        object->prototype = fvm_xml::edge(klass, "prototype");
         *out = fvm_xml::object(object);
     }
     return result;
@@ -109,7 +119,7 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
         return FVM_INVALID_ARGUMENT;
     }
     if (context->avm1_connections_dispatching || context->avm1_target_active || context->script_depth ||
-        (!context->xml_sockets && !context->local_connections && !context->net_streams))
+        (!context->xml_sockets && !context->local_connections && !context->net_streams && !context->remoting_head))
     {
         return FVM_OK;
     }
@@ -127,6 +137,10 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
         if (result == FVM_OK && context->net_streams)
         {
             result = fvm_net::poll(context, active);
+        }
+        if (result == FVM_OK && context->remoting_head)
+        {
+            result = fvm_net::poll_remoting(context, active);
         }
         if (pending)
         {

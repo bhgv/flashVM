@@ -301,25 +301,7 @@ FVM_NetSocket *fvm_net_open_controlled(
 }
 
 
-/* EN/RU: See socket.h. / См. socket.h. */
-FVM_NetSocket *fvm_net_open_numeric(const char *host, const char *port, unsigned long ms, const FVM_NetControl *control)
-{
-    return net_open_controlled(host, port, ms, ms, control, AI_NUMERICHOST | AI_NUMERICSERV);
-}
-
-
-/* EN/RU: See socket.h. / См. socket.h. */
-int fvm_net_peer_host(FVM_NetSocket *s, char out[FVM_NET_PEER_HOST_BYTES])
-{
-    struct sockaddr_storage address;
-#ifdef _WIN32
-    int size = sizeof(address);
-#else
-    socklen_t size = sizeof(address);
-#endif
-    return s && out && !getpeername(s->handle, (struct sockaddr *)&address, &size) &&
-        !getnameinfo((struct sockaddr *)&address, size, out, FVM_NET_PEER_HOST_BYTES, 0, 0, NI_NUMERICHOST);
-}
+#include "socket_peer.inc"
 
 
 /* Preserve the original non-cancellable adapter ABI and its default behavior. */

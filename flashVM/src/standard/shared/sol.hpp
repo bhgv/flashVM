@@ -115,8 +115,26 @@ FVM_Result initialize_classes(FVM_Context *, const Initializers &);
 FVM_Result write_arguments(FVM_Context *, unsigned int, const FVM_Value *, size_t, Bytes &);
 
 
+/* [GC:] EN: Snapshot one AMF0 value or one strict array of count arguments
+ * for HTTP remoting. Replace output only on success and honor the byte limit.
+ * RU: Скопировать значение AMF0 или строгий массив из count аргументов
+ * для HTTP. Заменить выход только при успехе и соблюдать лимит байтов. */
+FVM_Result write_remoting(FVM_Context *, unsigned int count, const FVM_Value *, size_t limit,
+    bool arguments, Bytes &output);
+
+
 /* [GC:] EN: Decode the complete native argument buffer into values in the receiving context.
  * RU: Декодировать полный нативный буфер аргументов в значения принимающего контекста. */
 FVM_Result read_arguments(FVM_Context *, FVM_Object *factories, const Bytes &, fvm_detail::vector<FVM_Value> &);
+
+
+/* [GC:] EN: Decode one bare AMF0 value on the context owner. If consumed is set,
+ * allow following bytes and report the decoded length on success. factories
+ * supplies known native Date/XML constructors when present.
+ * RU: Декодировать значение AMF0 в потоке-владельце. При ненулевом consumed
+ * разрешить последующие байты и записать длину при успехе. factories может
+ * предоставлять нативные конструкторы Date и XML. */
+FVM_Result read_value(FVM_Context *, FVM_Object *factories, const void *, size_t, FVM_Value *,
+    size_t *consumed = 0);
 }
 #endif

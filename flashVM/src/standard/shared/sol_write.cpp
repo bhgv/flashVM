@@ -73,6 +73,8 @@ class Writer
     size_t limit_;                             /* Byte limit for this AMF0 container. */
     size_t reserved_;                          /* Geometrically grown backing capacity. */
     bool message_;                             /* Apply LocalConnection array snapshot rules. */
+    bool remoting_;                            /* Apply HTTP remoting array snapshot rules. */
+    unsigned int reserved_refs_;              /* Reference slots for implicit packet containers. */
     unsigned int version_;                    /* Version of the local source movie. */
     Aliases aliases_;                         /* Owned alias snapshot even if XML coercion runs script. */
     fvm_detail::map<unsigned long, unsigned long> refs_; /* Complex-object indices keyed by stable heap slot. */
@@ -200,7 +202,7 @@ class Writer
 
     /* [GC:] EN: Snapshot an enumerable array index without executing getters or prototype methods.
      * RU: Скопировать перечислимый индекс массива без вызова геттеров и методов прототипа. */
-    void array_field(FVM_Object *object, const fvm_detail::string &key, unsigned int depth)
+    bool array_value(FVM_Object *object, const fvm_detail::string &key, FVM_Value &out)
     {
         unsigned long index = 0;
         const bool indexed = !std::memchr(key.data(), 0, key.size()) && fvm_as_index(key.c_str(), &index);
@@ -213,36 +215,26 @@ class Writer
             const fvm_xml::Slots::const_iterator slot = cursor->indexed.find(index);
             if (indexed && slot != cursor->indexed.end())
             {
-                if (eligible(cursor, key, slot->second))
-                {
-                    this->named(key, slot->second, depth, false);
-                }
-                return;
+                out = slot->second;
+                return eligible(cursor, key, out);
             }
             const fvm_xml::Properties::const_iterator named = fvm_property_find(context_, cursor->properties, key);
             if (named != cursor->properties.end())
             {
-                if (eligible(cursor, key, named->second))
-                {
-                    this->named(key, named->second, depth, false);
-                }
-                return;
+                out = named->second;
+                return eligible(cursor, key, out);
             }
             if (fvm_property_find(context_, cursor->accessors, key) != cursor->accessors.end())
             {
-                FVM_Value undefined;
-                fvm_value_undefined(&undefined);
-                if (eligible(cursor, key, undefined))
-                {
-                    this->named(key, undefined, depth, false);
-                }
-                return;
+                fvm_value_undefined(&out);
+                return eligible(cursor, key, out);
             }
             if (fvm_property_find(context_, cursor->methods, key) != cursor->methods.end())
             {
-                return;
+                return false;
             }
         }
+        return false;
     }
 
 
@@ -259,10 +251,17 @@ class Writer
             const fvm_detail::string key(name.string, fvm_string_size(name));
             if (!(key == "length"))
             {
-                array_field(object, key, depth);
+                FVM_Value value;
+                if (array_value(object, key, value))
+                {
+                    named(key, value, depth, false);
+                }
             }
         }
     }
+
+
+#include "sol_remoting_array.inc"
 
 
     /* [GC:] EN: Emit one complex value or its already assigned AMF0 reference.
@@ -277,9 +276,13 @@ class Writer
             integer(prior->second, 2);
             return;
         }
-        const size_t index = refs_.size();
+        const size_t index = refs_.size() + reserved_refs_;
         require(index < FVM_SOL_MAX_REFERENCES, FVM_UNSUPPORTED);
         refs_[slot] = (unsigned long)index;
+        if (marker == ARRAY && remoting_ && remoting_array(object, depth))
+        {
+            return;
+        }
         integer(marker, 1);
         if (alias)
         {
@@ -291,7 +294,7 @@ class Writer
                 object->resource_result.number >= 0 && object->resource_result.number <= FVM_SOL_ARRAY_MAX);
             integer((unsigned long)object->resource_result.number, 4);
         }
-        if (marker == ARRAY && message_)
+        if (marker == ARRAY && (message_ || remoting_))
         {
             array_fields(object, depth + 1);
         }
@@ -376,10 +379,11 @@ class Writer
     /* EN: Prepare an empty encoding with the current host's IEEE representation.
      * RU: Подготовить пустую запись с текущим порядком байтов IEEE. */
     explicit Writer(FVM_Context *context, size_t limit = FVM_SOL_MAX_BYTES, bool message = false,
-                    unsigned int version = 0, FVM_Object *registry = 0)
-        : context_(context), little_(little_double()), limit_(limit), reserved_(0), message_(message), version_(version)
+                    unsigned int version = 0, FVM_Object *registry = 0, bool remoting = false)
+        : context_(context), little_(little_double()), limit_(limit), reserved_(0), message_(message),
+          remoting_(remoting), reserved_refs_(0), version_(version)
     {
-        if (!message)
+        if (!message && !remoting)
         {
             index_classes(context, registry, version, aliases_);
         }
@@ -408,6 +412,24 @@ class Writer
             {
                 bytes_[length_offset + i] = (unsigned char)(payload_size >> ((3 - i) * 8));
             }
+        }
+        out.swap(bytes_);
+    }
+
+
+    /* [GC:] EN: Encode arguments as a strict array, or one header value.
+     * RU: Записать аргументы как строгий массив или значение заголовка. */
+    void remoting(unsigned int count, const FVM_Value *values, bool arguments, Bytes &out)
+    {
+        if (arguments)
+        {
+            integer(STRICT_ARRAY, 1);
+            integer(count, 4);
+            reserved_refs_ = 1;
+        }
+        for (unsigned int i = 0; i < count; ++i)
+        {
+            encode(values[i], arguments ? 1 : 0);
         }
         out.swap(bytes_);
     }
@@ -464,24 +486,4 @@ FVM_Result write(FVM_Context *context, FVM_Object *data, FVM_Object *registry, c
 }
 
 
-/* [GC:] EN/RU: See sol.hpp. / См. sol.hpp. */
-FVM_Result write_arguments(FVM_Context *context, unsigned int count, const FVM_Value *values, size_t limit,
-    Bytes &out)
-{
-    try
-    {
-        FVM_NativeCallGuard guard(context);
-        Writer writer(context, limit, true);
-        writer.arguments(count, values, out);
-        return FVM_OK;
-    }
-    catch (const Failure &error)
-    {
-        return error.result;
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
-}
+#include "sol_write_api.inc"

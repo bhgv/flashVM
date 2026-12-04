@@ -10,6 +10,11 @@
 typedef struct FVM_HTTPResponse
 {
     int status;        /* Final or current informational HTTP status. */
+    int policy_header_seen; /* X-Permitted-Cross-Domain-Policies is a singleton. */
+    int policy_forbidden;   /* Deny permission for none, an invalid value or a duplicate. */
+    int capture_peer;       /* Set before a policy hop to capture its numeric peer. */
+    const char *pinned_peer; /* Optional borrowed numeric peer for a resource hop. */
+    char peer[FVM_NET_PEER_HOST_BYTES]; /* Numeric address written by the policy hop. */
     int location_seen; /* Single Location only; duplicates never silently choose a destination. */
     char location[FVM_DESKTOP_MAX_LOCATION + 1]; /* Bounded raw URI reference for one hop. */
     size_t header_bytes;                         /* Aggregate curl header accounting, reset only for the next hop. */
@@ -44,6 +49,30 @@ int fvm_http_redirect_location(FVM_HTTPResponse *response, const char *value, si
 
 /* Parse one counted CRLF curl header line; no input pointer is retained. */
 int fvm_http_redirect_header(FVM_HTTPResponse *response, const char *bytes, size_t size);
+
+
+/* EN: Compare scheme, canonical host and port of two borrowed URL records.
+ * RU: Сравнить схему, канонический узел и порт двух заимствованных адресов. */
+int fvm_http_same_origin(const FVM_SocketURL *, const FVM_SocketURL *);
+
+
+/* EN: Select legacy curl GET only for local or same-origin movie provenance.
+ * RU: Сохранить прежний GET curl для локального фильма или своего источника. */
+int fvm_http_legacy_data_url(const char *reference, const char *base);
+
+
+/* EN: Record a policy header value (possibly padded) in the current response.
+ * RU: Записать значение заголовка политики с возможным отступом в текущий ответ. */
+void fvm_http_policy_control_header(FVM_HTTPResponse *, const char *, size_t);
+
+
+/* EN: Verify the root URL policy of target for source and optional request headers.
+ * Return OK and copy the serving numeric peer only after complete authorization.
+ * RU: Проверить корневую политику target для source и заголовков запроса.
+ * После полного допуска вернуть OK и скопировать числовой адрес узла политики. */
+FVM_Result fvm_http_authorize_data(const FVM_SocketURL *source, const FVM_SocketURL *target,
+    const FVM_DesktopHTTPPolicy *limits, const FVM_NetControl *control, FVM_HTTPHop hop,
+    const FVM_AVM1DataRequestInfo *post, char peer[FVM_NET_PEER_HOST_BYTES]);
 
 
 /* EN: Fetch reference against base through hop using policy and borrowed control. Deliver

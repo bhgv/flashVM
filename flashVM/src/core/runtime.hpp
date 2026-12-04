@@ -368,6 +368,9 @@ struct FVM_Context
     unsigned long last_timer_id; /* Last published ID; zero precedes the first registration. */
     bool timers_dispatching;     /* Prevent recursive polling and destruction during callbacks. */
     FVM_NetStreamState *net_streams; /* [GC:] Weak list of owner-local FLV decoder states. */
+    struct FVM_RemotingBatch *remoting_head; /* [GC:] First queued AMF0 batch, independently pinned. */
+    FVM_RemotingBatch *remoting_tail; /* [GC:] Last queued AMF0 batch, or null with an empty queue. */
+    unsigned int remoting_count;      /* Count of owner-queued AMF0 batches. */
     FVM_XmlSocketConnection *xml_sockets; /* [GC:] Owned TCP attempts with independent instance pins. */
     FVM_XmlSocketPolicyRegistration *xml_socket_registrations; /* Native registrations owned by this context. */
     FVM_LocalConnectionState *local_connections; /* [GC:] Owner routes and sender pins. */
@@ -417,6 +420,7 @@ struct FVM_Context
     FVM_ScriptSoundCallback script_sound_callback; /* Borrowed owner-thread linked-audio provider. */
     void *script_sound_userdata;                  /* Borrowed until provider replacement or teardown. */
     unsigned long script_sound_sequence;          /* Monotonic Sound instance and playback identities. */
+    size_t external_sound_bytes;      /* Owner-local retained decoded Sound.loadSound source budget. */
     struct FVM_ScriptSoundPending *script_sound_pending; /* [GC:] Owner-local pinned pending receivers. */
     bool script_sound_dispatching;                 /* Exclude nested completion delivery. */
     fvm_detail::vector<FVM_AudioStopBinding *>

@@ -1,47 +1,85 @@
 /* Copyright (c) 2026 bhgv
- * EN: Implement a local AVM1 NetConnection and its owner status callbacks.
- * RU: Локальный NetConnection AVM1 и его уведомления у владельца.
+ * EN: Implement local and HTTP AVM1 NetConnection and owner status callbacks.
+ * RU: Локальный и HTTP NetConnection AVM1 и его уведомления у владельца.
  */
 #include "net_stream.hpp"
+#include "net_remoting.hpp"
+#include "../super.hpp"
 #include "../movieclip_storage.hpp"
 #include "../../core/optional_method.hpp"
+#include <climits>
+#include <cstring>
+#include <new>
 
 namespace
 {
 using namespace fvm_movieclip_storage;
+using namespace fvm_net;
 
 
-/* [GC:] EN: Construct a typed, initially closed NetConnection on the current prototype.
- * RU: Создать типизированный отключённый NetConnection на текущем прототипе. */
+/* EN: Destroy the private native state when its owning object is freed.
+ * RU: Удалить закрытое нативное состояние при освобождении объекта. */
+void release_connection(void *state)
+{
+    delete static_cast<Connection *>(state);
+}
+
+
+/* [GC:] EN: Initialize the instance built from klass, including an existing AS2
+ * receiver of a super constructor call. Publish state only after allocation.
+ * RU: Инициализировать экземпляр klass или существующего получателя super.
+ * Установить состояние только после успешного выделения. */
 FVM_Result construct(FVM_Context *context, FVM_Object *self, unsigned count, const FVM_Value *args,
     FVM_Value *out, void *klass)
 {
-    const FVM_Result result = fvm_connections::construct(context, self, count, args, out, klass);
-    if (result == FVM_OK)
+    FVM_Result result = fvm_connections::construct(context, self, count, args, out, klass, true);
+    if (result != FVM_OK || connection(context, out->object))
     {
-        FVM_Object *object = out->object;
-        object->resource_kind = FVM_RESOURCE_NET_CONNECTION;
-        fvm_value_boolean(&object->resource_result, 0);
-        object->resource_result_valid = true;
+        return result;
     }
-    return result;
+    if (out->object == self && self->resource_kind != FVM_RESOURCE_PLAIN_OBJECT &&
+        self->resource_kind != FVM_RESOURCE_OBJECT)
+    {
+        return FVM_OK;
+    }
+    FVM_Object *storage = 0;
+    result = fvm_object_create(context, &storage);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Value &uri = storage->properties["uri"];
+    fvm_value_undefined(&uri);
+    uri.type = FVM_VALUE_NULL;
+    FVM_Object *factories = static_cast<FVM_Object *>(klass);
+    storage->properties["$solDate"] = factories->properties.find("$solDate")->second;
+    storage->properties["$solXML"] = factories->properties.find("$solXML")->second;
+
+    Connection *state = new (std::nothrow) Connection(storage);
+    if (!state)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    FVM_Object *instance = out->object;
+    instance->resource_kind = FVM_RESOURCE_NET_CONNECTION;
+    instance->resource_result = object(storage);
+    instance->resource_result_valid = true;
+    instance->resource = state;
+    instance->release_resource = release_connection;
+    return FVM_OK;
 }
 
 
-/* [GC:] EN: Test that object is an owned NetConnection before reading native state.
- * RU: Проверить тип и владение объектом перед чтением его состояния. */
-bool owned(FVM_Context *context, FVM_Object *object)
+/* [GC:] EN: Invalidate traffic and reset locally attached streams before delivering status.
+ * RU: Сделать старый трафик недействительным и сбросить локальные потоки до события. */
+void invalidate(FVM_Context *context, FVM_Object *self, Connection &state)
 {
-    return object && object->owner == context && object->resource_kind == FVM_RESOURCE_NET_CONNECTION &&
-        object->resource_result_valid;
-}
-
-
-/* [GC:] EN: Close this local connection and invalidate streams using it.
- * RU: Закрыть локальное соединение и остановить связанные потоки. */
-void disconnect(FVM_Context *context, FVM_Object *self)
-{
-    fvm_value_boolean(&self->resource_result, 0);
+    if (state.generation < ULONG_MAX)
+    {
+        ++state.generation;
+    }
+    state.headers.clear();
+    state.local = false;
     for (FVM_NetStreamState *stream = context->net_streams; stream; stream = stream->next)
     {
         if (stream->connection == self)
@@ -52,59 +90,137 @@ void disconnect(FVM_Context *context, FVM_Object *self)
 }
 
 
-/* [GC:] EN: Activate a local connection for null. A remote URL reports failure without opening a socket.
- * RU: Открыть локальное соединение для null. Для удалённого URL сообщить отказ без открытия сокета. */
+/* EN: Match a lowercase scheme including :// against counted ASCII URL bytes.
+ * RU: Сопоставить схему в нижнем регистре и :// с байтами адреса. */
+bool scheme(const FVM_Value &url, const char *prefix)
+{
+    const size_t count = std::strlen(prefix), size = fvm_string_size(url);
+    if (size <= count || size > FVM_AMF_PACKET_MAX_NAME)
+    {
+        return false;
+    }
+    for (size_t i = 0; i < count; ++i)
+    {
+        const char ch = url.string[i];
+        if ((ch >= 'A' && ch <= 'Z' ? ch + ('a' - 'A') : ch) != prefix[i])
+        {
+            return false;
+        }
+    }
+    const char first = url.string[count];
+    if (first == '/' || first == '?' || first == '#')
+    {
+        return false;
+    }
+    for (size_t i = count; i < size; ++i)
+    {
+        if (static_cast<unsigned char>(url.string[i]) <= ' ' || url.string[i] == 0x7f)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+/* [GC:] EN: Stage a local or HTTP connection, retaining the validated URI without performing I/O.
+ * RU: Подготовить локальное или HTTP-соединение и сохранить URI без сетевого ввода-вывода. */
 FVM_Result connect(FVM_Context *context, FVM_Object *self, unsigned count, const FVM_Value *args,
     FVM_Value *out, void *)
 {
-    if (!owned(context, self))
+    self = fvm_super_receiver(context, self);
+    Connection *state = connection(context, self);
+    if (!state)
     {
         return FVM_OK;
     }
-    const bool local = count && args[0].type == FVM_VALUE_NULL;
+    const bool local = !count || args[0].type == FVM_VALUE_NULL || args[0].type == FVM_VALUE_UNDEFINED;
+    const unsigned long generation = state->generation;
+    FVM_Value endpoint;
+    fvm_value_undefined(&endpoint);
+    endpoint.type = FVM_VALUE_NULL;
+    bool remote = false;
     if (!local)
     {
-        disconnect(context, self);
+        FVM_Result result = fvm_exec_to_string(context, args, &endpoint);
+        if (result != FVM_OK || state->generation != generation)
+        {
+            return result;
+        }
+        remote = generation < ULONG_MAX - 1 && (scheme(endpoint, "https://") || scheme(endpoint, "http://"));
+        if (!remote)
+        {
+            fvm_value_undefined(&endpoint);
+            endpoint.type = FVM_VALUE_NULL;
+        }
     }
-    fvm_value_boolean(&self->resource_result, local);
-    fvm_value_boolean(out, local);
-    return fvm_net::status(context, self, local ? "NetConnection.Connect.Success" :
+
+    const bool was_remote = state->storage->properties.find("uri")->second.type == FVM_VALUE_STRING;
+    FVM_Result result = fvm_object_set(context, state->storage, "uri", &endpoint);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    invalidate(context, self, *state);
+    state->local = local;
+    fvm_value_boolean(out, local || remote);
+    const unsigned long changed = state->generation;
+    if (was_remote)
+    {
+        result = status(context, self, "NetConnection.Connect.Closed", false);
+    }
+    if (result != FVM_OK || state->generation != changed || remote)
+    {
+        return result;
+    }
+    return status(context, self, local ? "NetConnection.Connect.Success" :
         "NetConnection.Connect.Failed", !local);
 }
 
 
-/* [GC:] EN: Close a connected receiver and deliver its connection event.
- * RU: Закрыть активного получателя и передать его событие. */
+/* [GC:] EN: Close the receiver and invalidate both local streams and remote responses.
+ * RU: Закрыть получателя, остановить локальные потоки и отменить удалённые ответы. */
 FVM_Result close_connection(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *, void *)
 {
-    if (!fvm_net::connected(context, self))
+    self = fvm_super_receiver(context, self);
+    Connection *state = connection(context, self);
+    if (!state)
     {
         return FVM_OK;
     }
-    disconnect(context, self);
-    return fvm_net::status(context, self, "NetConnection.Connect.Closed", false);
+    FVM_Value &uri = state->storage->properties.find("uri")->second;
+    if (!state->local && uri.type != FVM_VALUE_STRING)
+    {
+        return FVM_OK;
+    }
+    fvm_value_undefined(&uri);
+    uri.type = FVM_VALUE_NULL;
+    invalidate(context, self, *state);
+    return status(context, self, "NetConnection.Connect.Closed", false);
 }
 
 
-/* [GC:] EN: Read the connection flag without consulting script properties.
- * RU: Прочитать состояние соединения без доступа к свойствам скрипта. */
+/* [GC:] EN: Expose the local persistent-connection flag, independent of HTTP requests.
+ * RU: Вернуть признак постоянного локального соединения независимо от HTTP-вызовов. */
 FVM_Result get_connected(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *out, void *)
 {
-    if (owned(context, self))
+    Connection *state = connection(context, fvm_super_receiver(context, self));
+    if (state)
     {
-        *out = self->resource_result;
+        fvm_value_boolean(out, state->local);
     }
     return FVM_OK;
 }
 
 
-/* [GC:] EN: The local connection has no server URI.
- * RU: У локального соединения нет URI сервера. */
+/* [GC:] EN: Return the registered HTTP URI or null from the native state.
+ * RU: Вернуть зарегистрированный URI HTTP или null из нативного состояния. */
 FVM_Result get_uri(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *out, void *)
 {
-    if (owned(context, self))
+    Connection *state = connection(context, fvm_super_receiver(context, self));
+    if (state)
     {
-        out->type = FVM_VALUE_NULL;
+        *out = state->storage->properties.find("uri")->second;
     }
     return FVM_OK;
 }
@@ -113,25 +229,39 @@ FVM_Result get_uri(FVM_Context *context, FVM_Object *self, unsigned, const FVM_V
 namespace fvm_net
 {
 
-/* EN: Stable local connection bindings. / RU: Стабильные привязки локального соединения. */
+
+/* EN: Stable connection bindings, with methods preceding properties.
+ * RU: Стабильные привязки соединения, методы перед свойствами. */
 const fvm_connections::Binding connection_bindings[] = {
     {FVM_NET_CONNECTION_CALLBACK_ID, 0, construct},
     {FVM_NET_CONNECTION_CALLBACK_ID + 1, "connect", connect},
     {FVM_NET_CONNECTION_CALLBACK_ID + 2, "close", close_connection},
+    {FVM_NET_CONNECTION_CALLBACK_ID + 5, "call", remoting_call},
+    {FVM_NET_CONNECTION_CALLBACK_ID + 6, "addHeader", remoting_header},
     {FVM_NET_CONNECTION_CALLBACK_ID + 3, "connected", get_connected},
     {FVM_NET_CONNECTION_CALLBACK_ID + 4, "uri", get_uri},
+    {FVM_NET_CONNECTION_CALLBACK_ID + 7, "isConnected", get_connected},
     {0, 0, 0}};
+
+
+/* [GC:] EN/RU: See net_remoting.hpp. / См. net_remoting.hpp. */
+Connection *connection(FVM_Context *context, FVM_Object *object)
+{
+    return object && object->owner == context && object->resource_kind == FVM_RESOURCE_NET_CONNECTION &&
+        object->release_resource == release_connection ? static_cast<Connection *>(object->resource) : 0;
+}
 
 
 /* EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
 bool connected(FVM_Context *context, FVM_Object *object)
 {
-    return owned(context, object) && object->resource_result.boolean != 0;
+    Connection *state = connection(context, object);
+    return state && state->local;
 }
 
 
 /* [GC:] EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
-FVM_Result status(FVM_Context *context, FVM_Object *target, const char *code, bool error)
+FVM_Result status(FVM_Context *context, FVM_Object *target, const char *code, bool error, const FVM_Value *details)
 {
     FVM_Object *event = 0;
     FVM_Result result = fvm_object_create(context, &event);
@@ -153,6 +283,10 @@ FVM_Result status(FVM_Context *context, FVM_Object *target, const char *code, bo
     if (result == FVM_OK)
     {
         result = fvm_object_set(context, event, "level", &level);
+    }
+    if (result == FVM_OK && details)
+    {
+        result = fvm_object_set(context, event, "details", details);
     }
     if (result != FVM_OK)
     {

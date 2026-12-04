@@ -6,6 +6,10 @@
 #include "flashvm/transfer.h"
 #include "flashvm/gc.h"
 #include "flashvm/exception.h"
+#include "flashvm/execution_mode.h"
+#include "flashvm/jit.h"
+#include "../src/avm1/action_codes.h"
+#include "../src/avm1/encoding_constants.h"
 #include "../src/details/vector.hpp"
 #include <cstring>
 
@@ -151,6 +155,9 @@ static FVM_Result setter(FVM_Context *c, FVM_Object *self, unsigned int n, const
     fvm_value_undefined(out);
     return r;
 }
+
+
+#include "avm1_native_connection_super.inc"
 
 
 int main()
@@ -464,5 +471,10 @@ int main()
     fvm_channel_destroy(channel);
     fvm_context_destroy(other);
     fvm_context_destroy(c);
+    native_connection_super(rt, FVM_EXECUTION_MANUAL);
+    if (fvm_jit_available())
+    {
+        native_connection_super(rt, FVM_EXECUTION_JIT);
+    }
     fvm_runtime_destroy(rt);
 }

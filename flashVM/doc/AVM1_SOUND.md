@@ -50,8 +50,48 @@ the native producer. The producer owns its PCM and never calls ActionScript.
 Audio already accepted by the device is subject to its queue latency.
 Muted and device-free builds still resolve exported sound names and duration.
 
-External MP3 loading, clip-wide transforms, child-movie audio sources and
-portable Sound instance state remain open. The `position` property describes producer progress during
-playback. It can lead the audio reaching the device.
+## Load an external MP3 with SWF 6–8
+
+Place `bell.mp3` next to the movie and attach the load handler before issuing
+the request. Inside the handler, `this` refers to the Sound receiver.
+
+```actionscript
+var bell = new Sound();
+bell.onLoad = function(ok) {
+    if (ok) {
+        this.start(0, 2);
+    }
+};
+bell.loadSound("bell.mp3", false);
+```
+
+The desktop player resolves the URL through its resource policy. With
+`--async-loads`, the owner loop continues running while a remote GET is
+pending. The host can report the received byte count through
+`getBytesLoaded()`. `getBytesTotal()` reports zero until the full response
+arrives. A valid response updates `duration` and calls `onLoad(true)`.
+A failed request or rejected MP3 calls `onLoad(false)`. Use a true second
+argument to start one play after the complete body has been decoded. Playback
+during file download remains open.
+
+Once loaded, `start()` can replay the decoded sample buffer with a new offset,
+count and transform. Calling `stop()` on that receiver stops only its external
+voices. During an accepted download it disables automatic playback. A newer accepted request replaces the source and fences stale responses.
+Native voices own their copies and are independent of their source's lifetime.
+The source is bounded to 16 MiB of file data and shares up to 64 MiB of retained
+decoded data per context, or the configured context limit if smaller.
+
+File MP3 uses the bundled Layer III decoder at the encoded sample rate with one
+or two channels. The decoder skips optional ID3v2 and ID3v1 tags. Exposing tag
+contents, gapless trim from metadata, clip-wide transforms, child-movie sources
+and transferring the live source between contexts remain open. The desktop
+mixer opens the audio device on first external playback for a movie with no
+authored sound. An existing legacy SWF stream-only output without a mixer
+cannot play an external voice alongside that stream. The `position` property
+describes producer progress and can lead the audio reaching the device.
+
+[External source and callbacks](../src/standard/linked_sound_external.cpp) ·
+[File MP3 decoder](../src/swf/external_sound_pcm.cpp) ·
+[PCM fixture](../tests/avm1_external_sound.cpp)
 
 [Sound class and linkage](../src/standard/linked_sound.cpp) · [Completion delivery](../src/standard/linked_sound_completion.cpp) · [Desktop PCM test](../frontend/tests/linked_sound.py)

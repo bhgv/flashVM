@@ -11,7 +11,7 @@ extern "C"
 #endif
 
 #define FVM_AVM1_DATA_PROGRESS 0U /* Update received byte count while a request is pending. */
-#define FVM_AVM1_DATA_COMPLETE 1U /* Deliver a successful counted text body, including an empty body. */
+#define FVM_AVM1_DATA_COMPLETE 1U /* Deliver a successful counted response, including an empty body. */
 #define FVM_AVM1_DATA_FAILED 2U   /* Deliver undefined to the destination's onData handler. */
 #define FVM_AVM1_DATA_HTTP_STATUS 3U /* Deliver an HTTP status before the terminal body event. */
 #define FVM_AVM1_DATA_CHUNK 4U       /* Deliver the next consecutive binary chunk before completion. */
@@ -78,15 +78,15 @@ FVM_API FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *, FVM_AVM1DataReque
 
 
 /* [GC:] EN: Update a pinned destination and serial at an owner-thread safe point. For COMPLETE,
- * bytes and size specify a borrowed UTF-8 body for XML and LoadVars or raw FLV for NetStream.
+ * bytes and size specify borrowed UTF-8 for XML and LoadVars or binary FLV, MP3 or AMF0.
  * For PROGRESS/FAILED, bytes is null and size
  * is the received count. For HTTP_STATUS, bytes is null and size is the status code.
  * For CHUNK, bytes and size are the next nonempty part of a STREAM_BODY response.
  * COMPLETE still carries the full body, including every previously delivered byte.
  * Stale or completed serials return FVM_NOT_FOUND without calling script.
  * RU: Обновить закреплённый destination и serial из потока-владельца вне callback транспорта.
- * Для COMPLETE bytes и size задают заимствованное тело UTF-8 для XML и LoadVars
- * или сырые байты FLV для NetStream. Для PROGRESS/FAILED bytes равен
+ * Для COMPLETE bytes и size задают заимствованный UTF-8 для XML и LoadVars
+ * или двоичное тело FLV, MP3 или AMF0. Для PROGRESS/FAILED bytes равен
  * null, size задаёт число принятых байтов. Для HTTP_STATUS size задаёт код при null bytes.
  * Для CHUNK bytes и size задают очередную непустую часть ответа STREAM_BODY.
  * COMPLETE по-прежнему передаёт всё тело, включая уже переданные байты.

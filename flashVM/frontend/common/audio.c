@@ -374,6 +374,11 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
 }
 
 
+/* [GC:] EN: Initialize the producer at startup or the first external voice.
+ * RU: Инициализировать производитель при запуске или первом внешнем звуке. */
+static FVM_Result open_audio(FVM_Context *, FVM_Object *, FVM_DesktopAudio *, int, int, int, int);
+
+
 /* [GC:] EN: Prepare linked sound PCM outside the native producer mutex.
  * RU: Готовить PCM связанного звука вне мьютекса нативного производителя. */
 static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_ScriptSoundRequest *request, void *raw)
@@ -382,6 +387,26 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     FVM_SWFSoundVoice *voice = 0;
     FVM_Result result;
     size_t remaining = 0;
+    if (!audio->device)
+    {
+        int paused, mixed, finite;
+        if (request->operation != FVM_SCRIPT_SOUND_START || !request->pcm)
+        {
+            return FVM_OK;
+        }
+        paused = audio->suspended;
+        mixed = audio->finite_mixed_tails;
+        finite = audio->finite_event_tails;
+        result = open_audio(context, clip, audio, paused, mixed, finite, 1);
+        if (result != FVM_OK)
+        {
+            fvm_desktop_audio_close(audio);
+            audio->suspended = paused;
+            audio->finite_mixed_tails = mixed;
+            audio->finite_event_tails = finite;
+            return result;
+        }
+    }
     if (request->operation == FVM_SCRIPT_SOUND_STOP && !request->sound_id && !request->instance)
     {
         return fvm_audio_stop_all(context);
@@ -828,12 +853,8 @@ static int SDLCALL audio_worker(void *raw)
 
 
 /* Complete acquisition before publication; partial cleanup joins any started worker first. */
-FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context,
-                                         FVM_Object *clip,
-                                         FVM_DesktopAudio *audio,
-                                         int paused,
-                                         int finite_mixed_tails,
-                                         int finite_event_tails)
+static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_DesktopAudio *audio,
+    int paused, int finite_mixed_tails, int finite_event_tails, int external)
 {
     FVM_AudioQueueBackend backend;
     FVM_SDLAudioQueueInfo device_info;
@@ -858,11 +879,19 @@ FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context,
     }
     result = fvm_swf_stream_sound_count(context, &streams);
 #ifdef FVM_HAS_SDL_AUDIO
-    linked = fvm_script_sound_has_exports(clip);
+    linked = external || fvm_script_sound_has_exports(clip);
 #endif
-    if (result != FVM_OK || (!count && !streams && !linked))
+    if (result != FVM_OK)
     {
         return result;
+    }
+    if (!count && !streams && !linked)
+    {
+#ifdef FVM_HAS_SDL_AUDIO
+        return fvm_script_sound_set_callback(context, script_sound, audio);
+#else
+        return FVM_OK;
+#endif
     }
     result = validate_headers(context, 0); /* Preparation below validates ADPCM before device open. */
     if (result != FVM_OK)
@@ -1027,14 +1056,16 @@ FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context,
         return FVM_OUT_OF_MEMORY;
     }
     result = fvm_audio_stop_binding_create(context, stop_context_audio, audio, &audio->stop_binding);
-    if (result == FVM_OK && (!audio->stream_source || audio->composition))
+    if (result == FVM_OK && !external && (!audio->stream_source || audio->composition))
     {
         result = fvm_movieclip_set_sound_callback(context, sound_event, audio);
     }
-    if (result == FVM_OK && linked)
+#ifdef FVM_HAS_SDL_AUDIO
+    if (result == FVM_OK && !external && audio->mixer)
     {
         result = fvm_script_sound_set_callback(context, script_sound, audio);
     }
+#endif
     if (result == FVM_OK)
     {
         result = fvm_desktop_audio_timeline(context, clip, audio);
@@ -1058,6 +1089,17 @@ FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context,
             device_info.sample_rate,
             device_info.channels);
     return FVM_OK;
+}
+
+
+/* EN: Start audio according to the host policy. Idle movies activate it
+ * only when a script submits an external voice.
+ * RU: Применить настройки звука хоста. Неактивный фильм включает
+ * звук только при передаче внешнего голоса из скрипта. */
+FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context, FVM_Object *clip, FVM_DesktopAudio *audio,
+    int paused, int finite_mixed_tails, int finite_event_tails)
+{
+    return open_audio(context, clip, audio, paused, finite_mixed_tails, finite_event_tails, 0);
 }
 
 
@@ -1236,6 +1278,7 @@ FVM_Result fvm_desktop_audio_pause(FVM_DesktopAudio *audio, int paused)
     }
     if (!audio->output && !audio->stream_source)
     {
+        audio->suspended = paused;
         return FVM_OK;
     }
     if (SDL_LockMutex(audio->mutex) != 0)
@@ -1271,6 +1314,7 @@ FVM_Result fvm_desktop_audio_tick_paused(FVM_DesktopAudio *audio, int paused)
     }
     if (!audio->output && !audio->stream_source)
     {
+        audio->suspended = paused;
         return FVM_OK;
     }
     result = (FVM_Result)SDL_AtomicGet(&audio->error);

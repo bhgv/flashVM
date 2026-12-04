@@ -336,6 +336,23 @@ class Reader
         }
         require(pos_ == size_);
     }
+
+
+    /* [GC:] EN: Parse one value and optionally return its exact wire length.
+     * RU: Разобрать значение и при необходимости вернуть его длину в байтах. */
+    FVM_Value bare(size_t *consumed)
+    {
+        const FVM_Value decoded = value(0);
+        if (consumed)
+        {
+            *consumed = pos_;
+        }
+        else
+        {
+            require(pos_ == size_);
+        }
+        return decoded;
+    }
 };
 }
 
@@ -377,6 +394,32 @@ FVM_Result read_arguments(FVM_Context *context, FVM_Object *factories, const Byt
         FVM_NativeCallGuard guard(context);
         Reader reader(context, factories, input.begin(), input.size());
         reader.arguments(out);
+        return FVM_OK;
+    }
+    catch (const Failure &error)
+    {
+        return error.result;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN/RU: See sol.hpp. / См. sol.hpp. */
+FVM_Result read_value(FVM_Context *context, FVM_Object *factories, const void *input, size_t size,
+    FVM_Value *out, size_t *consumed)
+{
+    if (!context || !input || !size || size > FVM_SOL_MAX_BYTES || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        FVM_NativeCallGuard guard(context);
+        Reader reader(context, factories, input, size);
+        *out = reader.bare(consumed);
         return FVM_OK;
     }
     catch (const Failure &error)

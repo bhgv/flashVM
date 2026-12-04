@@ -3,6 +3,8 @@
 #define FVM_RECTANGLE_STATE_HPP /* Include guard for Rectangle integration. */
 #include "geometry_support.hpp"
 
+#define FVM_RECTANGLE_FIRST_METHOD_AFTER_ACCESSORS 3U /* inflate follows the seven native accessors. */
+
 
 /* [GC:] Install Rectangle into the unpublished namespace and shared factory captures. */
 FVM_Result fvm_rectangle_stage(FVM_Context *,

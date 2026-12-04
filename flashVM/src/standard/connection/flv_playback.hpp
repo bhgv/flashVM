@@ -1,10 +1,11 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bounded FLV indexing and seekable owner-thread ScreenVideo decoding.
- * RU: Ограниченный разбор FLV и декодирование ScreenVideo с перемоткой у владельца.
+ * EN: Bounded FLV indexing and seekable owner-thread playback.
+ * RU: Ограниченный разбор FLV и воспроизведение с перемоткой у владельца.
  */
 #ifndef FVM_FLV_PLAYBACK_HPP
 #define FVM_FLV_PLAYBACK_HPP /* Private retained FLV decoder and timestamp index. */
 #include "../../swf/video.hpp"
+#include "flv_audio.hpp"
 
 #define FVM_FLV_MAX_SOURCE (16UL * 1024UL * 1024UL) /* Maximum buffered FLV size per stream. */
 #define FVM_FLV_MAX_FRAMES 65535U                   /* Maximum video records in a retained file. */
@@ -18,7 +19,7 @@ struct FVM_FLVFrame
     size_t offset;          /* First compressed byte in the retained body. */
     size_t size;            /* Counted compressed data length. */
     size_t key;             /* Index of nearest preceding keyframe. */
-    unsigned long time;    /* Timestamp relative to the first video packet, in milliseconds. */
+    unsigned long time;    /* Original FLV timestamp, in milliseconds. */
 };
 
 /* EN: Own one validated FLV and a rewindable decoder on the VM thread.
@@ -31,9 +32,15 @@ struct FVM_FLVPlayback
     FVM_VideoDecoder *decoder;                /* Decoder history since the preceding keyframe. */
     size_t next;                              /* Index of the next packet to feed. */
     size_t parsed;                            /* First unparsed byte after the FLV header and complete tags. */
-    unsigned long origin;                     /* Timestamp of the first indexed video tag. */
+    unsigned long origin;                     /* Shared time base chosen when progressive playback starts. */
+    unsigned codec;                          /* Selected FLV codec, zero before the first video tag. */
+    unsigned adjustment;                     /* VP6 packed right/bottom crop from the first packet. */
+    size_t metadata_offset;                   /* Payload offset of the first recognized onMetaData. */
+    size_t metadata_size;                     /* AMF0 value size, zero if absent. */
+    FVM_FLVAudio audio;                        /* Rewindable audio buffer and playback identity. */
     unsigned width;                          /* Pixel dimensions of all pictures in this file. */
     unsigned height;                         /* Pixel dimensions of all pictures in this file. */
+    bool clear_frame;                        /* A seek preceded the first video packet. */
 
     FVM_FLVPlayback();
     ~FVM_FLVPlayback();
@@ -41,14 +48,20 @@ struct FVM_FLVPlayback
     /* EN: Free the decoder, source and index. / RU: Освободить декодер, источник и индекс. */
     void reset();
 
+    /* EN: Check buffered media and report its range in milliseconds.
+     * RU: Проверить наличие медиа и получить его диапазон в миллисекундах. */
+    bool ready() const;
+    unsigned long first_time() const;
+    double end_time() const;
+
     /* EN: Rewind decoder history to the keyframe for time_ms. Borrow nothing.
      * RU: Перемотать историю декодера к ключевому кадру для time_ms. */
     void seek(double time_ms);
 
     /* EN: Copy and parse consecutive borrowed bytes on context's owner thread.
-     * Final input must end on a tag boundary and contain video.
+     * Final input must end on a tag boundary and contain playable media.
      * RU: Скопировать и разобрать очередные байты в потоке-владельце context.
-     * Последняя порция должна заканчиваться на границе записи и содержать видео. */
+     * Последняя порция должна заканчиваться на границе записи и содержать воспроизводимое медиа. */
     FVM_Result append(FVM_Context *context, const void *input, size_t count, bool final);
 
     /* EN: Consume up to the per-poll packet budget until time_ms. Set changed on a new picture.

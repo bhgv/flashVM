@@ -40,6 +40,10 @@ typedef struct FVM_ScriptSoundRequest
     int transform[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* LL, LR, RL and RR routing percentages. */
     unsigned long ticket;   /* Unique START identity echoed by a later POLL. */
     unsigned int outcome;   /* Provider reports INACTIVE, PENDING or COMPLETE. */
+    const short *pcm;       /* Borrowed interleaved PCM during START, null for a linked sound. */
+    size_t pcm_frames;     /* Positive count of borrowed PCM frames. */
+    unsigned int pcm_rate; /* Source PCM sample rate, zero for a linked sound. */
+    unsigned int pcm_channels; /* One or two source channels. */
 } FVM_ScriptSoundRequest;
 
 /* Synchronous owner callback. May prepare native PCM, never borrow a managed object after return. */

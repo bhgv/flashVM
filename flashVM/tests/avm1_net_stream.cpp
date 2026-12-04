@@ -4,7 +4,7 @@
  */
 #define FVM_SCENE_FIXTURE_ONLY
 #include "swf_scene.cpp"
-#include "../src/swf/video.hpp"
+#include "../src/standard/connection/flv_playback.hpp"
 #include "flashvm/avm1_connections.h"
 #include "flashvm/avm1_data.h"
 #include "flashvm/gc.h"
@@ -68,6 +68,59 @@ void picture(Bytes &body, unsigned long rgb, unsigned long time)
 }
 
 
+/* EN: Build one FLV tag around an independent fixture payload.
+ * RU: Сформировать тег FLV с независимым набором байтов. */
+void tag_body(Bytes &body, unsigned kind, unsigned long time, const unsigned char *data, size_t count)
+{
+    body.push_back(static_cast<unsigned char>(kind));
+    be(body, count, 3);
+    be(body, time, 3);
+    body.push_back(static_cast<unsigned char>(time >> 24));
+    be(body, 0, 3);
+    for (size_t i = 0; i < count; ++i)
+    {
+        body.push_back(data[i]);
+    }
+    be(body, 11 + count, 4);
+}
+
+
+/* EN: Exercise both alternate packet layouts, including the codec-disabled branch.
+ * RU: Проверить дополнительные форматы пакетов, включая сборку без этих кодеков. */
+void optional_video(FVM_Context *context, const unsigned char *header, size_t header_size)
+{
+    const unsigned char spark[] = {0x12, 0, 0, 0x84, 0, 8, 8, 0x11, 0x26, 0xa2, 0xa2, 0xa2, 0xa2, 0xb5, 0xe0};
+    const unsigned char screen2[] = {0x16, 0x30, 0x10, 0x30, 0x10, 0, 0, 0x0d, 0x10, 0x78, 0xda, 0xe3, 0xe2,
+        0x1a, 0xd9, 0, 0, 6, 0x4b, 0x0a, 1};
+    const unsigned char *const fixture[] = {spark, screen2};
+    const size_t lengths[] = {sizeof(spark), sizeof(screen2)};
+    for (unsigned index = 0; index < 2; ++index)
+    {
+        const unsigned char *packet = fixture[index];
+        Bytes file;
+        file.assign(header, header + header_size);
+        tag_body(file, 9, 1200, packet, lengths[index]);
+        FVM_FLVPlayback playback;
+        const FVM_Result read = playback.append(context, file.begin(), file.size(), true);
+        if (!fvm_video_decoder_has(packet[0] & 15))
+        {
+            check(read == FVM_UNSUPPORTED, "report unavailable optional FLV codec");
+            continue;
+        }
+        check(read == FVM_OK && playback.ready() && playback.first_time() == 1200, "index optional FLV video");
+        playback.origin = playback.first_time();
+        bool changed = false;
+        check(playback.advance(context, 0, changed) == FVM_OK && changed && playback.width == 16 &&
+            playback.height == 16 && playback.pixels.size() == 16 * 16 * 4 &&
+            playback.pixels[3] == 255, "decode optional video and recover its visible extent");
+        if (!index)
+        {
+            check(playback.pixels[0] > 220 && playback.pixels[2] < 30, "decode the red Sorenson frame");
+        }
+    }
+}
+
+
 /* EN: Load the authored SWF's empty named 7×9 screen as a real timeline instance.
  * RU: Загрузить именованный пустой экран 7×9 как экземпляр на шкале времени SWF. */
 FVM_Object *movie_screen(FVM_Context *context, FVM_Object **root)
@@ -118,9 +171,11 @@ struct Trace
 {
     FVM_Object *target;   /* Last GET target, retained elsewhere by the attached display. */
     unsigned long serial; /* Last request ID issued by the VM. */
+    unsigned metadata_count;             /* Metadata delivered by the owner after a complete tag. */
+    double last_seek;                    /* Last available position signalled for an invalid seek. */
     fvm_detail::vector<fvm_detail::string> events; /* Ordered onStatus codes. */
 
-    Trace() : target(0), serial(0)
+    Trace() : target(0), serial(0), metadata_count(0), last_seek(-1)
     {
     }
 };
@@ -148,7 +203,30 @@ FVM_Result status(FVM_Context *context, FVM_Object *, unsigned count, const FVM_
     check(count == 1 && args[0].type == FVM_VALUE_OBJECT, "status carries a native event");
     const FVM_Value code = property(context, args[0].object, "code");
     check(code.type == FVM_VALUE_STRING, "status code string");
-    static_cast<Trace *>(userdata)->events.push_back(fvm_detail::string(code.string, fvm_value_string_size(&code)));
+    Trace &trace = *static_cast<Trace *>(userdata);
+    trace.events.push_back(fvm_detail::string(code.string, fvm_value_string_size(&code)));
+    if (trace.events.back() == "NetStream.Seek.InvalidTime")
+    {
+        const FVM_Value detail = property(context, args[0].object, "details");
+        check(detail.type == FVM_VALUE_NUMBER, "invalid seek reports the last available position");
+        trace.last_seek = detail.number;
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Verify the AMF0 ECMA array carries the authored duration.
+ * RU: Проверить, что массив ECMA AMF0 содержит заданную длительность. */
+FVM_Result metadata(FVM_Context *context, FVM_Object *, unsigned count, const FVM_Value *args, FVM_Value *,
+    void *userdata)
+{
+    check(count == 1 && args[0].type == FVM_VALUE_OBJECT, "deliver one metadata object");
+    const FVM_Value duration = property(context, args[0].object, "duration");
+    check(duration.type == FVM_VALUE_NUMBER && duration.number == 0.5, "decode AMF0 metadata duration");
+    const FVM_Value created = property(context, args[0].object, "created");
+    check(created.type == FVM_VALUE_OBJECT && invoke(context, created.object, "getTime").number == 0,
+        "decode AMF0 dates through the original native factory");
+    ++static_cast<Trace *>(userdata)->metadata_count;
     return FVM_OK;
 }
 
@@ -230,6 +308,7 @@ int main()
     check(fvm_gc_collect(context, 0) == FVM_OK, "retain stream and connection through their attached Video");
     Trace trace;
     check(fvm_object_define_method_rooted(context, stream, "onStatus", status, &trace, 0) == FVM_OK &&
+        fvm_object_define_method_rooted(context, stream, "onMetaData", metadata, &trace, 0) == FVM_OK &&
         fvm_avm1_set_data_request_ex(context, acquire, &trace) == FVM_OK &&
         fvm_value_string(&path, "clip.flv") == FVM_OK, "install the binary GET transport and status handler");
     invoke(context, stream, "play", &path);
@@ -240,18 +319,30 @@ int main()
         "replace a request without letting late completion change playback");
 
     const unsigned char header[] = {'F', 'L', 'V', 1, 1, 0, 0, 0, 9, 0, 0, 0, 0};
+    optional_video(context, header, sizeof(header));
+    check(property(context, stream, "bufferTime").number == 0.1, "read the default buffer duration");
+    FVM_Value buffer;
+    fvm_value_number(&buffer, 0.2);
+    invoke(context, stream, "setBufferTime", &buffer);
+    check(property(context, stream, "bufferTime").number == 0.2, "configure the buffer duration");
+    const unsigned char metadata_tag[] = {2, 0, 10, 'o', 'n', 'M', 'e', 't', 'a', 'D', 'a', 't', 'a',
+        8, 0, 0, 0, 2, 0, 8, 'd', 'u', 'r', 'a', 't', 'i', 'o', 'n',
+        0, 0x3f, 0xe0, 0, 0, 0, 0, 0, 0, 0, 7, 'c', 'r', 'e', 'a', 't', 'e', 'd',
+        0x0b, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9};
     Bytes flv;
     flv.assign(header, header + sizeof(header));
-    picture(flv, 0xff0000, 0);
+    tag_body(flv, 18, 0, metadata_tag, sizeof(metadata_tag));
+    picture(flv, 0xff0000, 100);
     const size_t first_picture = flv.size();
-    picture(flv, 0x00ff00, 200);
-    picture(flv, 0x0000ff, 400);
+    picture(flv, 0x00ff00, 300);
+    const size_t second_picture = flv.size();
+    picture(flv, 0x0000ff, 500);
     const size_t before_play = trace.events.size();
     check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_PROGRESS, 0, 4) == FVM_OK &&
         property(context, stream, "bytesLoaded").number == 4, "keep count-only progress for existing hosts");
     check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_CHUNK, flv.begin(), 4) == FVM_OK &&
         fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_CHUNK, flv.begin() + 4,
-            first_picture - 5) == FVM_OK && trace.events.size() == before_play,
+            first_picture - 5) == FVM_OK && trace.events.size() == before_play && trace.metadata_count == 1,
         "an incomplete header or first tag cannot start playback");
     check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_CHUNK,
             flv.begin() + first_picture - 1, 1) == FVM_OK &&
@@ -261,11 +352,20 @@ int main()
     stream_tick(context, 0);
     render(context, root, 0xffff0000UL);
     stream_tick(context, 600);
-    check(trace.events.size() == before_play + 1 && property(context, stream, "time").number == 0,
+    check(trace.events.size() == before_play + 2 && property(context, stream, "time").number == 0,
         "wait at the buffered edge without sending Play.Stop or advancing time");
+    event(trace, "NetStream.Buffer.Empty");
+    check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_CHUNK, flv.begin() + first_picture,
+            second_picture - first_picture) == FVM_OK && trace.metadata_count == 1,
+        "append video without repeating metadata");
+    stream_tick(context, 7);
+    event(trace, "NetStream.Buffer.Full");
+    check(property(context, stream, "time").number == 0,
+        "a late owner poll resumes from the held time without consuming buffered time");
     check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_COMPLETE, flv.begin(), flv.size()) == FVM_OK &&
-        property(context, stream, "bytesTotal").number == flv.size() && trace.events.size() == before_play + 1,
+        property(context, stream, "bytesTotal").number == flv.size() && trace.events.size() == before_play + 4,
         "append only the rest of the full terminal body without restarting playback");
+    event(trace, "NetStream.Buffer.Flush");
     check(property(context, screen, "width").number == 1 && property(context, screen, "_width").number == 7,
         "retain separate decoded and authored widths");
     stream_tick(context, 200);
@@ -276,6 +376,10 @@ int main()
     check(property(context, stream, "time").number == 0.2, "paused stream keeps its timestamp");
 
     FVM_Value begin;
+    fvm_value_number(&begin, 1);
+    invoke(context, stream, "seek", &begin);
+    event(trace, "NetStream.Seek.InvalidTime");
+    check(trace.last_seek == 0.4, "invalid seek names the buffered end in seconds");
     fvm_value_number(&begin, 0);
     invoke(context, stream, "seek", &begin);
     event(trace, "NetStream.Seek.Notify");

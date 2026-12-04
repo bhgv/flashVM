@@ -1,25 +1,13 @@
 /* Copyright (c) 2026 bhgv
- * EN: Parse FLV 1 framing and replay ScreenVideo tiles through the SWF decoder.
- * RU: Разбирать FLV 1 и воспроизводить блоки ScreenVideo через декодер SWF.
+ * EN: Parse FLV 1 framing and route indexed packets through existing decoders.
+ * RU: Разбирать FLV 1 и направлять индексированные пакеты в существующие декодеры.
  */
 #include "flv_playback.hpp"
+#include "flv_playback_constants.h"
 #include "../../core/execution_work_scope.hpp"
+#include "../shared/sol.hpp"
 #include <cstring>
 
-#define FVM_FLV_VERSION 1U            /* Legacy FLV container version. */
-#define FVM_FLV_HEADER_BYTES 9U       /* Signature, version, flags and data offset. */
-#define FVM_FLV_BACK_LINK_BYTES 4U    /* Big-endian PreviousTagSize. */
-#define FVM_FLV_TAG_HEADER_BYTES 11U  /* Type, size, timestamp and stream ID. */
-#define FVM_FLV_TAG_AUDIO 8U          /* Audio record skipped in this playback profile. */
-#define FVM_FLV_TAG_VIDEO 9U          /* Video record carrying an FLV codec selector. */
-#define FVM_FLV_TAG_SCRIPT 18U        /* Metadata record skipped in this playback profile. */
-#define FVM_FLV_CODEC_MASK 0x0fU      /* Low codec nibble in the media descriptor. */
-#define FVM_FLV_FRAME_SHIFT 4U        /* High picture-type nibble. */
-#define FVM_FLV_KEYFRAME 1U           /* Independently decodable picture. */
-#define FVM_FLV_INTERFRAME 2U         /* Picture with references to prior pixels. */
-#define FVM_FLV_DISPOSABLE 3U         /* Interframe marked disposable by the author. */
-#define FVM_FLV_SCREEN_HEADER_BYTES 4U /* Packed ScreenVideo picture dimensions. */
-#define FVM_FLV_SCREEN_EXTENT 0x0fffU /* Low twelve bits of a ScreenVideo size descriptor. */
 
 namespace
 {
@@ -37,54 +25,102 @@ unsigned long read_field(const unsigned char *bytes, unsigned count)
 }
 
 
-/* EN: Validate a ScreenVideo tag, and append its borrowed range to the temporary index.
- * RU: Проверить запись ScreenVideo и добавить её диапазон во временный индекс. */
+/* EN: Validate a video tag and retain its range into media's source bytes.
+ * RU: Проверить видеозапись и сохранить её диапазон в буфере media. */
 FVM_Result video(FVM_FLVPlayback &media, const unsigned char *body, size_t offset,
-    size_t size, unsigned long timestamp, unsigned long &origin)
+    size_t size, unsigned long timestamp)
 {
-    if (size <= FVM_FLV_SCREEN_HEADER_BYTES || size - 1 > FVM_VIDEO_MAX_PACKET ||
-        media.frames.size() >= FVM_FLV_MAX_FRAMES)
+    if (size <= 1 || size - 1 > FVM_VIDEO_MAX_PACKET || media.frames.size() >= FVM_FLV_MAX_FRAMES)
     {
         return FVM_INVALID_ARGUMENT;
     }
     const unsigned descriptor = body[offset++];
-    if ((descriptor & FVM_FLV_CODEC_MASK) != FVM_VIDEO_SCREEN)
+    const unsigned codec = descriptor & FVM_FLV_CODEC_MASK;
+    const unsigned kind = descriptor >> FVM_FLV_FRAME_SHIFT;
+    if (codec < FVM_VIDEO_SORENSON || codec > FVM_VIDEO_SCREEN2 || !fvm_video_decoder_has(codec))
     {
         return FVM_UNSUPPORTED;
     }
-    const unsigned kind = descriptor >> FVM_FLV_FRAME_SHIFT;
     if (kind < FVM_FLV_KEYFRAME || kind > FVM_FLV_DISPOSABLE)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const unsigned width = read_field(body + offset, 2) & FVM_FLV_SCREEN_EXTENT;
-    const unsigned height = read_field(body + offset + 2, 2) & FVM_FLV_SCREEN_EXTENT;
+    --size;
+    const bool screen = codec == FVM_VIDEO_SCREEN || codec == FVM_VIDEO_SCREEN2;
+    const bool vp6 = codec == FVM_VIDEO_VP6 || codec == FVM_VIDEO_VP6_ALPHA;
+    if ((screen && size < FVM_FLV_SCREEN_HEADER_BYTES) || (vp6 && size <= FVM_FLV_VP6_ADJUSTMENT_BYTES))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const unsigned width = screen ? read_field(body + offset, 2) & FVM_FLV_SCREEN_EXTENT : 0;
+    const unsigned height = screen ? read_field(body + offset + 2, 2) & FVM_FLV_SCREEN_EXTENT : 0;
+    const unsigned crop = vp6 ? body[offset] : 0;
+    if (vp6)
+    {
+        offset += FVM_FLV_VP6_ADJUSTMENT_BYTES;
+        size -= FVM_FLV_VP6_ADJUSTMENT_BYTES;
+    }
     const bool key = kind == FVM_FLV_KEYFRAME;
     if (media.frames.empty())
     {
-        if (!key || !width || !height || width > FVM_VIDEO_MAX_EXTENT || height > FVM_VIDEO_MAX_EXTENT)
+        if (!key || (screen && (!width || !height || width > FVM_VIDEO_MAX_EXTENT ||
+            height > FVM_VIDEO_MAX_EXTENT)))
         {
             return FVM_INVALID_ARGUMENT;
         }
         media.width = width;
         media.height = height;
-        origin = timestamp;
+        media.codec = codec;
+        media.adjustment = crop;
     }
-    else if (width != media.width || height != media.height || timestamp < origin ||
-             timestamp - origin < media.frames.back().time)
+    else if (codec != media.codec || (screen && (width != media.width || height != media.height)) ||
+        (vp6 && crop != media.adjustment) || timestamp < media.frames.back().time)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const FVM_FLVFrame frame = {offset, size - 1, key ? media.frames.size() : media.frames.back().key,
-        timestamp - origin};
+    const FVM_FLVFrame frame = {offset, size, key ? media.frames.size() : media.frames.back().key, timestamp};
     media.frames.push_back(frame);
     return FVM_OK;
+}
+
+
+/* EN: Skip one known AMF0 event name without decoding arbitrary script data.
+ * RU: Пропустить известное имя события AMF0 без декодирования посторонних данных. */
+bool script_name(const unsigned char *&body, size_t &size, const char *name)
+{
+    const size_t count = std::strlen(name);
+    if (size < FVM_FLV_SHORT_STRING_BYTES + count || body[0] != fvm_sol::STRING ||
+        read_field(body + 1, 2) != count || std::memcmp(body + FVM_FLV_SHORT_STRING_BYTES, name, count))
+    {
+        return false;
+    }
+    body += FVM_FLV_SHORT_STRING_BYTES + count;
+    size -= FVM_FLV_SHORT_STRING_BYTES + count;
+    return true;
+}
+
+
+/* EN: Index the first onMetaData value by offset, permitting an encoder wrapper.
+ * RU: Сохранить смещение первого значения onMetaData, учитывая обёртку кодировщика. */
+void metadata(FVM_FLVPlayback &media, const unsigned char *body, size_t size)
+{
+    if (media.metadata_size || size > FVM_SOL_MAX_BYTES)
+    {
+        return;
+    }
+    script_name(body, size, "@setDataFrame");
+    if (script_name(body, size, "onMetaData") && size && (body[0] == fvm_sol::ARRAY || body[0] == fvm_sol::OBJECT))
+    {
+        media.metadata_offset = static_cast<size_t>(body - media.bytes.begin());
+        media.metadata_size = size;
+    }
 }
 }
 
 
 /* EN: Start without source or decoder. / RU: Начать без источника и декодера. */
-FVM_FLVPlayback::FVM_FLVPlayback() : decoder(0), next(0), parsed(0), origin(0), width(0), height(0)
+FVM_FLVPlayback::FVM_FLVPlayback() : decoder(0), next(0), parsed(0), origin(0), codec(0), adjustment(0),
+    metadata_offset(0), metadata_size(0), width(0), height(0), clear_frame(false)
 {
 }
 
@@ -102,11 +138,42 @@ void FVM_FLVPlayback::reset()
     fvm_video_decoder_destroy(decoder);
     decoder = 0;
     next = parsed = 0;
-    origin = 0;
+    origin = codec = adjustment = 0;
+    metadata_offset = metadata_size = 0;
+    clear_frame = false;
+    audio.reset();
     width = height = 0;
     fvm_detail::vector<unsigned char>().swap(bytes);
     fvm_detail::vector<FVM_FLVFrame>().swap(frames);
     fvm_detail::vector<unsigned char>().swap(pixels);
+}
+
+
+/* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
+bool FVM_FLVPlayback::ready() const
+{
+    return !frames.empty() || audio.has_samples();
+}
+
+
+/* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
+unsigned long FVM_FLVPlayback::first_time() const
+{
+    if (frames.empty() || (audio.has_samples() && audio.first_time() < frames[0].time))
+    {
+        return audio.first_time();
+    }
+    return frames[0].time;
+}
+
+
+/* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
+double FVM_FLVPlayback::end_time() const
+{
+    const double video_end = frames.empty() || frames.back().time < origin ? 0 :
+        static_cast<double>(frames.back().time - origin);
+    const double audio_end = audio.end_time(origin);
+    return video_end > audio_end ? video_end : audio_end;
 }
 
 
@@ -117,7 +184,7 @@ void FVM_FLVPlayback::seek(double time_ms)
     while (begin < end)
     {
         const size_t middle = begin + (end - begin) / 2;
-        if (frames[middle].time <= time_ms)
+        if (frames[middle].time <= origin + time_ms)
         {
             begin = middle + 1;
         }
@@ -127,8 +194,10 @@ void FVM_FLVPlayback::seek(double time_ms)
         }
     }
     next = begin ? frames[begin - 1].key : 0;
+    clear_frame = !begin && !pixels.empty();
     fvm_video_decoder_destroy(decoder);
     decoder = 0;
+    audio.seek(time_ms, origin);
 }
 
 
@@ -202,18 +271,32 @@ FVM_Result FVM_FLVPlayback::append(FVM_Context *context, const void *input, size
             return FVM_INVALID_ARGUMENT;
         }
         const unsigned kind = tag[0];
+        const size_t payload = parsed + FVM_FLV_TAG_HEADER_BYTES;
+        const unsigned long time = read_field(tag + 4, 3) | (static_cast<unsigned long>(tag[7]) << 24);
+        FVM_Result result = FVM_OK;
         if (kind == FVM_FLV_TAG_VIDEO)
         {
-            const unsigned long time = read_field(tag + 4, 3) | (static_cast<unsigned long>(tag[7]) << 24);
-            const FVM_Result result = video(*this, body, parsed + FVM_FLV_TAG_HEADER_BYTES, size, time, origin);
-            if (result != FVM_OK)
+            result = video(*this, body, payload, size, time);
+        }
+        else if (kind == FVM_FLV_TAG_AUDIO)
+        {
+            result = audio.append(context, body + payload, size, time);
+            if (result == FVM_UNSUPPORTED)
             {
-                return result;
+                result = FVM_OK;
             }
         }
-        else if (kind != FVM_FLV_TAG_AUDIO && kind != FVM_FLV_TAG_SCRIPT)
+        else if (kind == FVM_FLV_TAG_SCRIPT)
         {
-            return FVM_UNSUPPORTED;
+            metadata(*this, body + payload, size);
+        }
+        else
+        {
+            result = FVM_UNSUPPORTED;
+        }
+        if (result != FVM_OK)
+        {
+            return result;
         }
         parsed += overhead + size;
     }
@@ -223,7 +306,7 @@ FVM_Result FVM_FLVPlayback::append(FVM_Context *context, const void *input, size
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (frames.empty())
+        if (!ready())
         {
             return FVM_UNSUPPORTED;
         }
@@ -236,13 +319,23 @@ FVM_Result FVM_FLVPlayback::append(FVM_Context *context, const void *input, size
 FVM_Result FVM_FLVPlayback::advance(FVM_Context *context, double time_ms, bool &changed)
 {
     changed = false;
+    time_ms += origin;
     if (next >= frames.size() || frames[next].time > time_ms)
     {
+        if (clear_frame)
+        {
+            pixels.clear();
+            clear_frame = false;
+            changed = true;
+        }
         return FVM_OK;
     }
+    clear_frame = false;
     if (!decoder)
     {
-        const FVM_Result result = fvm_video_decoder_create(FVM_VIDEO_SCREEN, width, height, 0, &decoder);
+        const bool screen = codec == FVM_VIDEO_SCREEN || codec == FVM_VIDEO_SCREEN2;
+        const FVM_Result result = fvm_video_decoder_create(codec, screen ? width : 0, screen ? height : 0,
+            0, &decoder, adjustment);
         if (result != FVM_OK)
         {
             return result;
@@ -265,5 +358,14 @@ FVM_Result FVM_FLVPlayback::advance(FVM_Context *context, double time_ms, bool &
         changed = changed || decoded;
         ++next;
     }
-    return changed ? fvm_video_decoder_pixels(decoder, pixels) : FVM_OK;
+    if (!changed)
+    {
+        return FVM_OK;
+    }
+    FVM_Result result = fvm_video_decoder_extent(decoder, width, height);
+    if (result == FVM_OK)
+    {
+        result = fvm_video_decoder_pixels(decoder, pixels);
+    }
+    return result;
 }

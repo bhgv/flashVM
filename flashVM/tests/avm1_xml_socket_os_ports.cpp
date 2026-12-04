@@ -4,6 +4,7 @@
  */
 #include "avm1_connection_fixture.hpp"
 #include "network_port.h"
+#include "../src/standard/connection/xml_socket_policy.hpp"
 #include "thread_port.h"
 
 namespace
@@ -296,6 +297,10 @@ void policy_exchange(FVM_Runtime *vm, const char *rule, const char *registered_h
         check(fvm_avm1_set_xml_socket_policy(owner, deny, 0) == FVM_OK, "install the host veto");
     }
     PolicyPeer peer = {policy, document, false};
+    const bool expect_fallback = !expect_success && !host_denies && !std::strncmp(source, "http", 4);
+    PolicyPeer fallback = {listener, "<cross-domain-policy/>", false};
+    FVM_PortThread *target_policy = expect_fallback ? fvm_port_thread_start(policy_peer, &fallback) : 0;
+    check(!expect_fallback || target_policy, "start the destination's policy probe responder");
     FVM_PortThread *thread = expect_probe ? fvm_port_thread_start(policy_peer, &peer) : 0;
     check(!expect_probe || thread, "start the native policy peer");
     FVM_Value args[] = {text("127.0.0.1"), text("")};
@@ -313,6 +318,11 @@ void policy_exchange(FVM_Runtime *vm, const char *rule, const char *registered_h
     {
         fvm_port_thread_join(thread);
     }
+    if (target_policy)
+    {
+        fvm_port_thread_join(target_policy);
+    }
+    check(fallback.served == expect_fallback, "the destination receives only a separate policy probe after rejection");
     check(peer.served == expect_probe && !fvm_port_tcp_accept(policy, 1), "only the matching policy peer was contacted");
     check(trace.connected == (expect_success ? 1U : 0U) && trace.failed == (expect_success ? 0U : 1U),
         "receive one policy-mediated onConnect result");
@@ -326,6 +336,102 @@ void policy_exchange(FVM_Runtime *vm, const char *rule, const char *registered_h
     fvm_port_socket_close(policy);
     fvm_port_socket_close(listener);
 }
+
+
+/* EN: Run an implicit destination or master policy without calling loadPolicyFile.
+ * RU: Проверить автоматическую политику назначения или основную без loadPolicyFile. */
+void automatic_exchange(FVM_Runtime *vm, bool use_master, const char *body, bool allowed)
+{
+    unsigned short port = 0, actual = 0;
+    const unsigned short master_port = 843;
+    FVM_PortSocket *master = use_master ? fvm_port_tcp_listen("127.0.0.1", master_port, &actual) : 0;
+    if (use_master && !master)
+    {
+        std::puts("SKIP master policy fixture on port 843");
+        return;
+    }
+    FVM_PortSocket *listener = fvm_port_tcp_listen("127.0.0.1", 0, &port);
+    check(listener && port >= 1024, "create a separate destination listener for automatic policy");
+    char document[512];
+    std::sprintf(document, body, static_cast<unsigned int>(port));
+    PolicyPeer peer = {use_master ? master : listener, document, false};
+    FVM_PortThread *thread = fvm_port_thread_start(policy_peer, &peer);
+    check(thread != 0, "start the automatic policy responder");
+
+    FVM_Context *owner = context(vm, "http://source.example/movie.swf");
+    FVM_Object *socket = instance(owner, "XMLSocket");
+    Trace trace = {0, 0, 0, 0, 0, true};
+    check(fvm_object_define_method_rooted(owner, socket, "onConnect", connected, &trace, 0) == FVM_OK,
+        "define automatic policy result handler");
+    FVM_Value args[] = {text("127.0.0.1"), text("")};
+    fvm_value_number(args + 1, port);
+    check(call(owner, socket, "connect", 2, args).boolean, "queue socket with no explicit registration");
+    for (unsigned int i = 0; i < 4000 && !trace.connected && !trace.failed; ++i)
+    {
+        check(fvm_avm1_poll_connections(owner, 0) == FVM_OK, "poll owner for automatic policy result");
+        fvm_port_thread_sleep_us(1000);
+    }
+    fvm_port_thread_join(thread);
+    FVM_PortSocket *application = fvm_port_tcp_accept(listener, 1);
+    check(peer.served && (application != 0) == allowed && trace.connected == (allowed ? 1U : 0U) &&
+        trace.failed == (allowed ? 0U : 1U), "observe only the separately authorized application connection");
+    if (application)
+    {
+        fvm_port_socket_close(application);
+    }
+    fvm_context_destroy(owner);
+    fvm_port_socket_close(listener);
+    if (master)
+    {
+        fvm_port_socket_close(master);
+    }
+}
+
+
+
+/* EN: Probe an ephemeral master, isolating meta-policy coverage from the OS
+ * privilege required to run an actual service on the standard port.
+ * RU: Проверить основную метаполитику на временном порту, даже если
+ * операционная система ограничивает запуск службы на стандартном порту. */
+void master_exchange(const char *mode, bool master_allows, bool supplemental)
+{
+    unsigned short port = 0, master_port = 0;
+    FVM_PortSocket *master = fvm_port_tcp_listen("127.0.0.1", 0, &master_port);
+    FVM_PortSocket *listener = fvm_port_tcp_listen("127.0.0.1", 0, &port);
+    check(master && listener && port >= 1024, "create ephemeral listeners for master policy enforcement");
+    char document[512], service[6], target_policy[128];
+    std::sprintf(document, "<cross-domain-policy><site-control permitted-cross-domain-policies='%s'/>"
+        "<allow-access-from domain='%s' to-ports='%u'/></cross-domain-policy>", mode,
+        master_allows ? "source.example" : "other.example", static_cast<unsigned int>(port));
+    std::sprintf(target_policy, "<cross-domain-policy><allow-access-from domain='*' to-ports='%u'/>"
+        "</cross-domain-policy>", static_cast<unsigned int>(port));
+    std::sprintf(service, "%u", static_cast<unsigned int>(port));
+    PolicyPeer peer = {master, document, false}, fallback = {listener, target_policy, false};
+    FVM_PortThread *thread = fvm_port_thread_start(policy_peer, &peer);
+    FVM_PortThread *target = supplemental ? fvm_port_thread_start(policy_peer, &fallback) : 0;
+    check(thread && (!supplemental || target), "serve the master and optional supplemental policy");
+
+    const FVM_XmlSocketPolicyProbe request = {{0}, 0, "source.example", false, master_port};
+    FVM_NetSocket *application = fvm_xml_socket_policy_open("127.0.0.1", service, port, request, 0);
+    fvm_port_thread_join(thread);
+    if (target)
+    {
+        fvm_port_thread_join(target);
+    }
+    const bool success = (master_allows && std::strcmp(mode, "none")) || supplemental;
+    const bool connected = application != 0;
+    fvm_net_close(application);
+    FVM_PortSocket *received = fvm_port_tcp_accept(listener, 1);
+    check(peer.served && fallback.served == supplemental && connected == success && (received != 0) == success,
+        "enforce master permissions before any application or unauthorized supplemental connection");
+    if (received)
+    {
+        fvm_port_socket_close(received);
+    }
+    fvm_port_socket_close(listener);
+    fvm_port_socket_close(master);
+}
+
 }
 
 
@@ -351,6 +457,18 @@ int main()
     policy_exchange(vm, valid, "localhost", "http://source.example/movie.swf", false, false, false);
     policy_exchange(vm, valid, "127.0.0.1", "http://source.example/movie.swf", true, false, false);
     policy_exchange(vm, valid, "127.0.0.1", "local.swf", false, false, false);
+    automatic_exchange(vm, false, valid, true);
+    automatic_exchange(vm, true, valid, true);
+    automatic_exchange(vm, true,
+        "<cross-domain-policy><site-control permitted-cross-domain-policies='none'/>"
+        "<allow-access-from domain='*' to-ports='%u'/></cross-domain-policy>", false);
+    automatic_exchange(vm, true,
+        "<cross-domain-policy><site-control permitted-cross-domain-policies='master-only'/>"
+        "<allow-access-from domain='other.example' to-ports='%u'/></cross-domain-policy>", false);
+    master_exchange("master-only", true, false);
+    master_exchange("master-only", false, false);
+    master_exchange("none", true, false);
+    master_exchange("all", false, true);
     fvm_runtime_destroy(vm);
     return EXIT_SUCCESS;
 }

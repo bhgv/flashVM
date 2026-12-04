@@ -14,7 +14,7 @@ bool fvm_ffmpeg_video_has(unsigned codec); /* Declare the native backend entry a
 
 /* EN: Create one FFmpeg decoder in out. / RU: Создать декодер FFmpeg в out. */
 FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned height, unsigned deblocking, /* Implement the backend contract documented above. */
-    FVM_FFmpegVideo **out); /* Provide the destination for the transferred backend owner. */
+    FVM_FFmpegVideo **out, unsigned adjustment); /* Provide the destination for the transferred backend owner. */
 
 /* EN: Release decoder and history. / RU: Освободить декодер и историю. */
 void fvm_ffmpeg_video_destroy(FVM_FFmpegVideo *decoder); /* Declare the native backend entry above. */
@@ -24,6 +24,10 @@ FVM_Result fvm_ffmpeg_video_push(FVM_FFmpegVideo *decoder, const unsigned char *
 
 /* EN: Copy the latest picture as RGBA. / RU: Скопировать последний кадр в RGBA. */
 FVM_Result fvm_ffmpeg_video_pixels(FVM_FFmpegVideo *decoder, fvm_detail::vector<unsigned char> &out); /* Declare the native backend entry above. */
+
+/* EN: Read the latest picture's bounded extent. / RU: Получить ограниченные размеры последнего кадра. */
+FVM_Result fvm_ffmpeg_video_extent(FVM_FFmpegVideo *decoder, unsigned &width, unsigned &height);
+
 
 /* EN: Set the deblocking preference for later packets. / RU: Задать режим устранения блочности. */
 void fvm_ffmpeg_video_deblocking(FVM_FFmpegVideo *decoder, unsigned deblocking); /* Declare the native backend entry above. */

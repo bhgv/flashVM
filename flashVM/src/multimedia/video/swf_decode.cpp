@@ -75,14 +75,33 @@ bool alpha_offset(unsigned char *packet, size_t size) /* Inspect the copied alph
 } /* End the local decoder helpers. */
 
 /* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
-FVM_Result fvm_ffmpeg_video_pixels(FVM_FFmpegVideo *decoder, fvm_detail::vector<unsigned char> &out) /* Implement the backend contract documented above. */
-{ /* Begin the native operation. */
-    const AVFrame *frame = decoder->picture; /* Borrow the last fully decoded image. */
-    const int width = decoder->width, height = decoder->height; /* Keep the authored visible dimensions for the final copy. */
-    if (frame->width < width || frame->height < height || frame->width - width > 15 || frame->height - height > 15) /* Accept codec padding within one macroblock of the visible extent. */
-    { /* Begin the conditional operation. */
-        return FVM_INVALID_ARGUMENT; /* Reject the invalid parameter or packet. */
-    } /* End the conditional operation. */
+FVM_Result fvm_ffmpeg_video_extent(FVM_FFmpegVideo *decoder, unsigned &w, unsigned &h)
+{
+    const AVFrame *frame = decoder->picture;
+    const int width = decoder->width ? decoder->width : frame->width;
+    const int height = decoder->height ? decoder->height : frame->height;
+    if (width <= 0 || height <= 0 || width > static_cast<int>(FVM_VIDEO_MAX_EXTENT) ||
+        height > static_cast<int>(FVM_VIDEO_MAX_EXTENT) || frame->width < width ||
+        frame->height < height || frame->width - width > 15 || frame->height - height > 15)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    w = static_cast<unsigned>(width);
+    h = static_cast<unsigned>(height);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
+FVM_Result fvm_ffmpeg_video_pixels(FVM_FFmpegVideo *decoder, fvm_detail::vector<unsigned char> &out)
+{
+    unsigned width = 0, height = 0;
+    const FVM_Result extent = fvm_ffmpeg_video_extent(decoder, width, height);
+    if (extent != FVM_OK)
+    {
+        return extent;
+    }
+    const AVFrame *frame = decoder->picture;
     decoder->scaler = sws_getCachedContext(decoder->scaler, frame->width, frame->height, /* Reuse the conversion context if the decoded format is unchanged. */
         (AVPixelFormat)frame->format, frame->width, frame->height, AV_PIX_FMT_RGBA, SWS_BILINEAR, 0, 0, 0); /* Request converted RGBA at the decoded image size. */
     if (!decoder->scaler) /* Check that conversion setup succeeded. */
@@ -108,7 +127,7 @@ FVM_Result fvm_ffmpeg_video_pixels(FVM_FFmpegVideo *decoder, fvm_detail::vector<
     } /* End the native operation. */
     const size_t row = (size_t)width * 4; /* Copy just the visible, unpadded width in each row. */
     out.resize(row * height); /* Size the target as tightly packed RGBA. */
-    for (int y = 0; y < height; ++y) /* Copy each visible row without retaining FFmpeg stride padding. */
+    for (unsigned y = 0; y < height; ++y) /* Copy each visible row without retaining FFmpeg stride padding. */
     { /* Begin the bounded iteration. */
         std::memcpy(out.begin() + row * y, planes[0] + (size_t)strides[0] * y, row); /* Use the converter's pitch for the input and the visible pitch for output. */
     } /* End the bounded iteration. */
@@ -141,14 +160,15 @@ void fvm_ffmpeg_video_destroy(FVM_FFmpegVideo *decoder) /* Implement the backend
 
 /* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
 FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned height, unsigned deblocking, /* Implement the backend contract documented above. */
-    FVM_FFmpegVideo **out) /* Provide the destination for the transferred backend owner. */
+    FVM_FFmpegVideo **out, unsigned adjustment) /* Provide the destination for the transferred backend owner. */
 { /* Begin the native operation. */
     const AVCodec *implementation = avcodec_find_decoder(codec_id(codec)); /* Resolve the requested SDK decoder. */
     if (!implementation) /* Detect a codec excluded by the supplied static SDK. */
     { /* Begin the conditional operation. */
         return FVM_UNSUPPORTED; /* Report that this backend cannot perform the operation. */
     } /* End the conditional operation. */
-    if (!width || !height || width > FVM_VIDEO_MAX_EXTENT || height > FVM_VIDEO_MAX_EXTENT) /* Enforce representable visible dimensions before narrowing. */
+    if ((width == 0) != (height == 0) || width > FVM_VIDEO_MAX_EXTENT || height > FVM_VIDEO_MAX_EXTENT ||
+        adjustment > 0xffU) /* Enforce representable visible dimensions before narrowing. */
     { /* Begin the conditional operation. */
         return FVM_INVALID_ARGUMENT; /* Reject the invalid parameter or packet. */
     } /* End the conditional operation. */
@@ -169,6 +189,17 @@ FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned heig
     AVCodecContext *context = decoder->codec; /* Set the remaining codec options on the opened owner. */
     context->width = (int)width; /* Provide the authored width to decoders that need it. */
     context->height = (int)height; /* Provide the authored height to decoders that need it. */
+    if (adjustment && (codec == FVM_VIDEO_VP6 || codec == FVM_VIDEO_VP6_ALPHA))
+    {
+        context->extradata = static_cast<unsigned char *>(av_mallocz(1 + AV_INPUT_BUFFER_PADDING_SIZE));
+        if (!context->extradata)
+        {
+            fvm_ffmpeg_video_destroy(decoder);
+            return FVM_OUT_OF_MEMORY;
+        }
+        context->extradata[0] = static_cast<unsigned char>(adjustment);
+        context->extradata_size = 1;
+    }
     context->max_pixels = (FVM_VIDEO_MAX_EXTENT + 64L) * (FVM_VIDEO_MAX_EXTENT + 64L); /* Cap coded dimensions while permitting codec padding. */
     /* Each SWF packet advances a picture without frame-thread delay. */
     context->thread_count = 1; /* Decode packets in order without frame-thread delay. */
@@ -225,7 +256,7 @@ FVM_Result fvm_ffmpeg_video_push(FVM_FFmpegVideo *decoder, const unsigned char *
 bool fvm_ffmpeg_video_has(unsigned) { return false; } /* The optional FFmpeg SDK is absent. */
 void fvm_ffmpeg_video_destroy(FVM_FFmpegVideo *) { } /* No FFmpeg state exists in this build. */
 void fvm_ffmpeg_video_deblocking(FVM_FFmpegVideo *, unsigned) { } /* No FFmpeg state exists in this build. */
-FVM_Result fvm_ffmpeg_video_create(unsigned, unsigned, unsigned, unsigned, FVM_FFmpegVideo **) /* Implement the backend contract documented above. */
+FVM_Result fvm_ffmpeg_video_create(unsigned, unsigned, unsigned, unsigned, FVM_FFmpegVideo **, unsigned) /* Implement the backend contract documented above. */
 { /* Begin the native operation. */
     return FVM_UNSUPPORTED; /* Report that this backend cannot perform the operation. */
 } /* End the native operation. */
@@ -237,4 +268,11 @@ FVM_Result fvm_ffmpeg_video_pixels(FVM_FFmpegVideo *, fvm_detail::vector<unsigne
 { /* Begin the native operation. */
     return FVM_UNSUPPORTED; /* Report that this backend cannot perform the operation. */
 } /* End the native operation. */
+
+
+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
+FVM_Result fvm_ffmpeg_video_extent(FVM_FFmpegVideo *, unsigned &, unsigned &)
+{
+    return FVM_UNSUPPORTED;
+}
 #endif /* Close the conditional implementation or include guard. */

@@ -2,7 +2,7 @@
 
 [English](FVM_AVM1_DATA_UPDATE.md) · [Загрузка данных](AVM1_XML_DATA.ru.md) · [Получатель запросов](FVM_AVM1_SET_DATA_REQUEST.ru.md)
 
-Публикует прогресс, статус HTTP или окончательный ответ на запрос `XML`, `LoadVars` или `NetStream`.
+Публикует прогресс, статус HTTP или окончательный ответ на запрос `XML`, `LoadVars`, `NetStream`, `Sound` или `NetConnection`.
 Подключите `flashvm/avm1_data.h` и свяжите программу с FlashVM.
 
 ```c
@@ -25,7 +25,10 @@ FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *target,
 
 Для NetStream фаза COMPLETE передаёт всё двоичное тело FLV, включая ранее
 доставленные части. FAILED сообщает об ошибке через обработчик статуса потока.
-[Контракт NetStream](AVM1_NET_STREAM.ru.md).
+[Контракт NetStream](AVM1_NET_STREAM.ru.md). Для Sound тело содержит MP3, для
+NetConnection — конверт AMF0. Ошибка HTTP-запроса AMF0 вызывает
+`NetConnection.onStatus()` без аргументов.
+[Звук](AVM1_SOUND.ru.md) · [Вызовы AMF0](AVM1_NET_REMOTING.ru.md).
 
 [`FVM_OK`](../include/flashvm/flashvm.h#L44) означает применение обновления. [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) означает, что
 пришёл новый запрос или доставка уже завершилась. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47)

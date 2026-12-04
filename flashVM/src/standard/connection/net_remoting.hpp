@@ -1,0 +1,61 @@
+/* Copyright (c) 2026 bhgv
+ * EN: State and owner-turn transport for AVM1 HTTP remoting.
+ * RU: Состояние и транспорт HTTP-вызовов AVM1 в потоке владельца.
+ */
+#ifndef FVM_NET_REMOTING_HPP
+#define FVM_NET_REMOTING_HPP /* Private NetConnection and temporary batch state. */
+#include "amf_packet.hpp"
+
+#define FVM_NET_REMOTING_MAX_BATCHES 32U              /* Maximum pending bodies per context. */
+#define FVM_NET_REMOTING_MAX_HEADERS_BYTES 65536U     /* Maximum stored header data per connection. */
+
+namespace fvm_net
+{
+
+
+/* [GC:] EN: Keep transport state private while tracing URI and factory values through storage.
+ * RU: Хранить состояние транспорта и отслеживать URI и фабрики через storage. */
+struct Connection
+{
+    FVM_Object *storage;      /* [GC:] Traced through the owning object. */
+    unsigned long generation; /* Fences requests on close or reconnect. */
+    bool local;               /* Local NetStream is allowed only after connect(null). */
+    fvm_amf::Records headers; /* Independently encoded AMF headers in order. */
+
+
+    /* EN: Prepare disconnected state with the borrowed managed fields.
+     * RU: Подготовить отключённое состояние с управляемыми полями. */
+    explicit Connection(FVM_Object *fields) : storage(fields), generation(0), local(false)
+    {
+    }
+};
+
+
+/* [GC:] EN: Borrow native connection state from an owned object, or return null.
+ * RU: Заимствовать нативное состояние объекта своего контекста или вернуть null. */
+Connection *connection(FVM_Context *context, FVM_Object *object);
+
+
+/* [GC:] EN: Stage the next HTTP call with count borrowed arguments and initialize out to undefined.
+ * RU: Подготовить следующий HTTP-вызов с count аргументами и вернуть undefined в out. */
+FVM_Result remoting_call(FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args,
+    FVM_Value *out, void *);
+
+
+/* [GC:] EN: Store or replace one bounded AMF header, returning undefined.
+ * RU: Сохранить или заменить заголовок AMF в пределах лимита, вернуть undefined. */
+FVM_Result remoting_header(FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args,
+    FVM_Value *out, void *);
+
+
+/* [GC:] EN: Flush only batches queued before this owner turn. Update pending if callbacks add work.
+ * RU: Отправить только пакеты до начала прохода. При новых вызовах выставить pending. */
+FVM_Result poll_remoting(FVM_Context *context, int &pending);
+
+
+/* [GC:] EN: Consume the status or final body of one transport-owned remoting batch.
+ * RU: Принять статус или завершающее тело пакета, удерживаемого транспортом. */
+FVM_Result received_remoting(FVM_Context *context, FVM_Object *target, const void *bytes, size_t count,
+    unsigned int phase);
+}
+#endif

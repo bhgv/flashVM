@@ -13,10 +13,12 @@ struct FVM_VideoDecoder /* Define the per-instance decoder handle. */
 { /* Begin the layout of the owned decoder state. */
     FVM_ScreenVideo *screen; /* Non-null for ZLIB ScreenVideo. */
     FVM_FFmpegVideo *ffmpeg; /* Non-null for one codec supplied by FFmpeg. */
+    unsigned width;         /* Declared width or zero for a coded extent. */
+    unsigned height;        /* Declared height or zero for a coded extent. */
 
     /* EN: Prepare an empty handle that can be destroyed on any error.
      * RU: Подготовить пустой дескриптор, освобождаемый при любой ошибке. */
-    FVM_VideoDecoder() : screen(0), ffmpeg(0) /* Start with neither backend registered. */
+    FVM_VideoDecoder(unsigned w, unsigned h) : screen(0), ffmpeg(0), width(w), height(h) /* Start with neither backend registered. */
     { /* Begin the native operation. */
     } /* End the native operation. */
 
@@ -39,19 +41,20 @@ bool fvm_video_decoder_has(unsigned codec) /* Implement the backend contract doc
 
 /* EN/RU: See video.hpp. / См. video.hpp. */
 FVM_Result fvm_video_decoder_create(unsigned codec, unsigned width, unsigned height, unsigned deblocking, /* Implement the backend contract documented above. */
-    FVM_VideoDecoder **out) /* Provide the destination for the transferred decoder owner. */
+    FVM_VideoDecoder **out, unsigned adjustment) /* Provide the destination for the transferred decoder owner. */
 { /* Begin the native operation. */
-    if (!out || !width || !height || width > FVM_VIDEO_MAX_EXTENT || height > FVM_VIDEO_MAX_EXTENT) /* Validate the caller's output and image bounds before allocating. */
+    if (!out || (width == 0) != (height == 0) || (!width && codec == FVM_VIDEO_SCREEN) ||
+        width > FVM_VIDEO_MAX_EXTENT || height > FVM_VIDEO_MAX_EXTENT) /* Validate the caller's output and image bounds before allocating. */
     { /* Begin the conditional operation. */
         return FVM_INVALID_ARGUMENT; /* Reject the invalid parameter or packet. */
     } /* End the conditional operation. */
-    FVM_VideoDecoder *decoder = new (std::nothrow) FVM_VideoDecoder; /* Allocate the common decoder owner. */
+    FVM_VideoDecoder *decoder = new (std::nothrow) FVM_VideoDecoder(width, height); /* Allocate the common decoder owner. */
     if (!decoder) /* Stop when the decoder owner could not be allocated. */
     { /* Begin the conditional operation. */
         return FVM_OUT_OF_MEMORY; /* Return an allocation failure to the owner. */
     } /* End the conditional operation. */
     const FVM_Result result = codec == FVM_VIDEO_SCREEN ? fvm_screen_video_create(width, height, &decoder->screen) : /* Select the lossless builtin or request an FFmpeg implementation. */
-        fvm_ffmpeg_video_create(codec, width, height, deblocking, &decoder->ffmpeg); /* Pass validated dimensions and options to the optional bridge. */
+        fvm_ffmpeg_video_create(codec, width, height, deblocking, &decoder->ffmpeg, adjustment); /* Pass validated dimensions and options to the optional bridge. */
     if (result == FVM_OK) /* Publish the owner after successful backend setup. */
     { /* Begin the conditional operation. */
         *out = decoder; /* Transfer ownership of the opened decoder. */
@@ -99,3 +102,20 @@ FVM_Result fvm_video_decoder_pixels(FVM_VideoDecoder *decoder, fvm_detail::vecto
     return decoder->screen ? fvm_screen_video_pixels(decoder->screen, out) : /* Copy the portable ScreenVideo picture or fall through to FFmpeg. */
         fvm_ffmpeg_video_pixels(decoder->ffmpeg, out); /* Copy the latest picture through the optional bridge. */
 } /* End the native operation. */
+
+
+/* EN/RU: See video.hpp. / См. video.hpp. */
+FVM_Result fvm_video_decoder_extent(FVM_VideoDecoder *decoder, unsigned &width, unsigned &height)
+{
+    if (!decoder)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (decoder->ffmpeg)
+    {
+        return fvm_ffmpeg_video_extent(decoder->ffmpeg, width, height);
+    }
+    width = decoder->width;
+    height = decoder->height;
+    return FVM_OK;
+}

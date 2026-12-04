@@ -37,6 +37,19 @@ script-registered policies. Ports below 1024 are rejected before the callback.
 The socket uses plain TCP. A native DNS lookup can delay context destruction
 on platforms with synchronous name resolution.
 
+### Discover a socket policy
+
+For a cross-host connection from an HTTP(S) SWF 7 or 8, the worker first
+checks TCP port 843 on the destination for a master policy. A master policy
+can authorize the requested port or use `site-control` with
+`permitted-cross-domain-policies="none"` or `"master-only"` to decline
+supplemental policies. When the master is absent or permits supplemental
+policies, the worker tries registered endpoints followed by the destination
+port itself. An unrecognized or incomplete master policy denies the attempt.
+The TCP application connection opens separately, at the numeric address that
+supplied the permission. When the master permits another probe, that probe
+also uses the master's numeric address.
+
 ### Register an explicit socket policy
 
 For an HTTP(S) movie compiled to SWF 7 or 8, register a policy endpoint before
@@ -74,12 +87,15 @@ accept exact hostnames, `*` and domain suffix patterns such as
 `*.example.test`, plus comma-separated ports, inclusive ranges and `*`.
 `secure="true"` requires an HTTPS source movie. Comments and a plain external
 DOCTYPE are allowed. The worker performs no entity expansion or external DTD
-loads and rejects unknown directives. Up to four matching registered endpoints
+loads and rejects unknown directives. The master, up to four registered endpoints, and the destination port
 share a three-second probe budget. The result arrives through the usual
 `onConnect(ok)` callback.
 
-The legacy HTTP `/crossdomain.xml` lookup, automatic socket discovery, policy
-ports below 1024 and the full Flash local sandbox remain open.
+HTTP data uses a separate master file. See [Cross-domain HTTP
+data](AVM1_XML_DATA.md#cross-domain-http-data). Explicit socket policy ports
+and application ports below 1024 remain out of scope. The native worker uses
+port 843 only for the automatic master probe. The full Flash local sandbox
+remains open.
 
 [Flash ActionScript reference](https://open-flash.github.io/mirrors/as2-language-reference/System/security.html) ·
 [Worker](../src/standard/connection/xml_socket_policy_open.cpp) ·

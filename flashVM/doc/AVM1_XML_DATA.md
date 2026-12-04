@@ -124,3 +124,33 @@ object graphs retain XML links and callbacks on transfer between contexts.
 The host owns active fetches and their cancellation.
 
 [XML tree](../src/standard/xml/xml_tree.cpp) · [XML class](../src/standard/xml/xml_objects.cpp) · [LoadVars class](../src/standard/data/loadvars.cpp) · [GET regression](../frontend/tests/data_object_loading.py) · [POST regression](../frontend/tests/data_post.py)
+
+## Cross-domain HTTP data
+
+For a movie loaded over HTTP(S), the built-in desktop data transport compares
+the scheme, host and effective port of the movie with each outgoing request
+or redirect target. A cross-origin request first retrieves `/crossdomain.xml`
+from the target origin. Only a complete HTTP 200 policy document within
+16 KiB can grant permission. The policy URL itself cannot redirect. The
+resource request connects to the numeric peer that served the policy while
+keeping the original Host and TLS name.
+
+The policy needs an `allow-access-from` rule for the movie's host. For an
+HTTPS target, rules require an HTTPS source unless they specify
+`secure="false"`. A custom POST header also needs an
+`allow-http-request-headers-from` rule. The default
+`application/x-www-form-urlencoded` content type uses the access rule alone.
+A disallowed or malformed policy, including `site-control` or
+`X-Permitted-Cross-Domain-Policies` set to `none`, prevents transmission of
+the data request. Request errors are reported through the usual callbacks.
+
+The master check applies to the built-in data providers, including NetStream
+FLV loads. FlashVM's attached video can be read through BitmapData.draw.
+A separate display-only playback mode with protected pixel readback remains
+open. Applications that install a native request provider own its security
+decisions. Code-resource loading and the local sandbox have separate rules.
+Additional HTTP policy file locations remain open.
+
+[Provider](../frontend/common/http_cross_domain.c) ·
+[Loopback regression](../frontend/tests/http_cross_domain.py) ·
+[ActionScript NetStream reference](https://open-flash.github.io/mirrors/as2-language-reference/NetStream.html)

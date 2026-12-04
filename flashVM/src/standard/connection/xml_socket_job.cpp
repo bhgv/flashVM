@@ -270,7 +270,7 @@ void worker(void *opaque)
 {
     FVM_XmlSocketJob *job = static_cast<FVM_XmlSocketJob *>(opaque);
     const FVM_NetControl control = {cancelled, job};
-    FVM_NetSocket *socket = job->policy.count
+    FVM_NetSocket *socket = job->policy.master_port
         ? fvm_xml_socket_policy_open(job->host, job->port, job->destination, job->policy, &control)
         : fvm_net_open_controlled(job->host, job->port, FVM_NET_CONNECT_MS, FVM_NET_CONNECT_MS, &control);
     if (socket)

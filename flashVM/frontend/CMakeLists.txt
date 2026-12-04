@@ -20,10 +20,11 @@ if(FVM_PLAYER_HTTP)
     find_program(FVM_OPENSSL_PROGRAM openssl)
   endif()
   find_package(CURL 7.62 REQUIRED)
-  add_library(flashvm_http_transport STATIC common/http.c common/http_redirect.c common/socket_url.c
+  add_library(flashvm_http_transport STATIC common/http.c common/http_redirect.c common/http_cross_domain.c common/socket_url.c
     ../ports/network/clock.c)
   target_include_directories(flashvm_http_transport PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/common ${PROJECT_SOURCE_DIR}/include)
   target_include_directories(flashvm_http_transport PRIVATE ${CURL_INCLUDE_DIRS})
+  target_link_libraries(flashvm_http_transport PRIVATE flashvm)
   if(TARGET CURL::libcurl)
     target_link_libraries(flashvm_http_transport PUBLIC CURL::libcurl)
   else()
@@ -45,10 +46,9 @@ if(FVM_PLAYER_SOCKET_HTTP)
   if(FVM_PLAYER_HTTP)
     message(FATAL_ERROR "Choose exactly one default HTTP provider: CURL or SOCKET_HTTP")
   endif()
-  add_library(flashvm_socket_transport STATIC common/socket_http.c common/socket_url.c common/http_redirect.c ../ports/network/clock.c)
-  if(FVM_ENABLE_OS_PORTS)
-    target_link_libraries(flashvm_socket_transport PUBLIC flashvm)
-  else()
+  add_library(flashvm_socket_transport STATIC common/socket_http.c common/socket_url.c common/http_redirect.c common/http_cross_domain.c ../ports/network/clock.c)
+  target_link_libraries(flashvm_socket_transport PUBLIC flashvm)
+  if(NOT FVM_ENABLE_OS_PORTS)
     target_sources(flashvm_socket_transport PRIVATE ../ports/network/socket.c)
   endif()
   target_include_directories(flashvm_socket_transport PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/common ${PROJECT_SOURCE_DIR}/include)
@@ -594,6 +594,11 @@ if(FVM_BUILD_TESTS AND FVM_ENABLE_SDL_AUDIO AND NOT CMAKE_CROSSCOMPILING AND NOT
   add_test(NAME flashvm_player_linked_sound COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/linked_sound.py $<TARGET_FILE:flashvm_player>)
   set_tests_properties(flashvm_player_linked_sound PROPERTIES TIMEOUT 25)
+  if(FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP)
+    add_test(NAME flashvm_player_external_mp3 COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/external_mp3.py $<TARGET_FILE:flashvm_player>)
+    set_tests_properties(flashvm_player_external_mp3 PROPERTIES TIMEOUT 25 SKIP_RETURN_CODE 77)
+  endif()
 endif()
 
 if(FVM_BUILD_TESTS AND NOT ANDROID)
@@ -724,6 +729,9 @@ endif()
 
 if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
   foreach(mode interpreter jit)
+    add_test(NAME flashvm_http_cross_domain_${mode} COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/http_cross_domain.py $<TARGET_FILE:flashvm_player> --${mode})
+    set_tests_properties(flashvm_http_cross_domain_${mode} PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
     add_test(NAME flashvm_player_http_${mode} COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/http_player.py $<TARGET_FILE:flashvm_player> --${mode})
     set_tests_properties(flashvm_player_http_${mode} PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
@@ -894,6 +902,9 @@ endif()
 
 if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
   foreach(mode interpreter jit)
+    add_test(NAME flashvm_netconnection_http_${mode} COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/netconnection_http.py $<TARGET_FILE:flashvm_player> --${mode})
+    set_tests_properties(flashvm_netconnection_http_${mode} PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
     add_test(NAME flashvm_progressive_flv_${mode} COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/progressive_flv.py $<TARGET_FILE:flashvm_player> --${mode})
     set_tests_properties(flashvm_progressive_flv_${mode} PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)

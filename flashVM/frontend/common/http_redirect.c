@@ -66,15 +66,15 @@ int fvm_http_redirect_location(FVM_HTTPResponse *response, const char *value, si
 
 
 /* Match the one header needed by the policy without locale-dependent case conversion. */
-static int redirect_location_name(const char *bytes, size_t size)
+static int header_name(const char *bytes, size_t size, const char *name)
 {
-    const char name[] = "location:";
+    const size_t length = strlen(name);
     size_t i;
-    if (size < sizeof(name) - 1)
+    if (size < length)
     {
         return 0;
     }
-    for (i = 0; i < sizeof(name) - 1; ++i)
+    for (i = 0; i < length; ++i)
     {
         char c = bytes[i];
         if (c >= 'A' && c <= 'Z')
@@ -118,6 +118,7 @@ int fvm_http_redirect_header(FVM_HTTPResponse *response, const char *bytes, size
             return 0;
         }
         response->status = (space[1] - '0') * 100 + (space[2] - '0') * 10 + space[3] - '0';
+        response->policy_header_seen = response->policy_forbidden = 0;
         response->location_seen = 0;
         response->location[0] = 0;
         return 1;
@@ -134,7 +135,13 @@ int fvm_http_redirect_header(FVM_HTTPResponse *response, const char *bytes, size
     {
         return 0;
     }
-    if (!fvm_http_redirect_status(response->status) || !redirect_location_name(bytes, size))
+    if (header_name(bytes, size, "x-permitted-cross-domain-policies:"))
+    {
+        begin = sizeof("x-permitted-cross-domain-policies:") - 1;
+        fvm_http_policy_control_header(response, bytes + begin, size - 2U - begin);
+        return 1;
+    }
+    if (!fvm_http_redirect_status(response->status) || !header_name(bytes, size, "location:"))
     {
         return 1;
     }
@@ -176,9 +183,26 @@ static int redirect_cancelled(void *userdata)
 
 /* EN: Compare the scheme, normalized host and effective port of borrowed URI records.
  * RU: Сравнить схему, нормализованное имя и фактический порт заимствованных URI. */
-static int same_origin(const FVM_SocketURL *from, const FVM_SocketURL *to)
+int fvm_http_same_origin(const FVM_SocketURL *from, const FVM_SocketURL *to)
 {
     return from->tls == to->tls && !strcmp(from->host, to->host) && !strcmp(from->port, to->port);
+}
+
+
+/* EN: Recognize HTTP(S) provenance even if its remaining bytes cannot be parsed.
+ * RU: Узнать происхождение HTTP(S), даже если остальной адрес не разбирается. */
+static int remote_movie(const char *base)
+{
+    return base && (header_name(base, strlen(base), "http:") || header_name(base, strlen(base), "https:"));
+}
+
+
+/* EN/RU: See http_redirect.h. / См. http_redirect.h. */
+int fvm_http_legacy_data_url(const char *reference, const char *base)
+{
+    FVM_SocketURL source, target;
+    return !remote_movie(base) || (fvm_socket_url_resolve(base, 0, &source) == FVM_OK &&
+        fvm_socket_url_resolve(reference, base, &target) == FVM_OK && fvm_http_same_origin(&source, &target));
 }
 
 
@@ -194,7 +218,8 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
                                    FVM_HTTPHop hop,
                                    FVM_DesktopHTTPData *data)
 {
-    FVM_SocketURL current, next;
+    FVM_SocketURL current, next, source;
+    int check_origin;
     FVM_DesktopHTTPPolicy limits;
     FVM_HTTPResponse response;
     FVM_HTTPChain chain;
@@ -220,6 +245,11 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
     {
         return result;
     }
+    check_origin = data && remote_movie(base);
+    if (check_origin && fvm_socket_url_resolve(base, 0, &source) != FVM_OK)
+    {
+        return FVM_UNSUPPORTED;
+    }
     chain.total = policy->total_ms;
     chain.control = control;
     if (!fvm_net_clock(&chain.start))
@@ -231,6 +261,7 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
     for (;;)
     {
         int switch_to_get;
+        char peer[FVM_NET_PEER_HOST_BYTES];
         if (strlen(current.canonical) >= capacity)
         {
             return FVM_INVALID_ARGUMENT;
@@ -246,6 +277,24 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
             limits.connect_ms = limits.total_ms;
         }
         memset(&response, 0, sizeof(response));
+        if (check_origin && !fvm_http_same_origin(&source, &current))
+        {
+            result = fvm_http_authorize_data(&source, &current, &limits, &bridge, hop, post, peer);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            response.pinned_peer = peer;
+            limits.total_ms = redirect_remaining(&chain);
+            if (!limits.total_ms || redirect_cancelled(&chain))
+            {
+                return FVM_ERROR;
+            }
+            if (limits.connect_ms > limits.total_ms)
+            {
+                limits.connect_ms = limits.total_ms;
+            }
+        }
         result = hop(&current, write, sink, &limits, &bridge, &response, post);
         if (data)
         {
@@ -287,7 +336,7 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
         {
             return FVM_ERROR;
         }
-        if (post && !same_origin(&current, &next))
+        if (post && !fvm_http_same_origin(&current, &next))
         {
             return FVM_UNSUPPORTED;
         }

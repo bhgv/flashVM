@@ -209,6 +209,10 @@ static int http_field(FVM_SocketReader *r, char *line, FVM_SocketFraming *framin
         --end;
     }
     *end = 0;
+    if (r->response && !trailer && http_equal(line, "x-permitted-cross-domain-policies"))
+    {
+        fvm_http_policy_control_header(r->response, value, strlen(value));
+    }
     if (r->response && !trailer && fvm_http_redirect_status(r->response->status) && http_equal(line, "location"))
     {
         if (!fvm_http_redirect_location(r->response, value, strlen(value)))
@@ -267,6 +271,7 @@ static int http_headers(FVM_SocketReader *r, FVM_SocketFraming *framing, int *st
         if (r->response)
         {
             r->response->status = *status;
+            r->response->policy_header_seen = r->response->policy_forbidden = 0;
             r->response->location_seen = 0;
             r->response->location[0] = 0;
         }
@@ -573,7 +578,9 @@ static FVM_Result socket_fetch(const char *reference,
     reader.write = write;
     reader.userdata = write_userdata;
     reader.response = response;
-    reader.socket = fvm_net_open_controlled(url.host, url.port, options->connect_ms, options->total_ms, control);
+    reader.socket = response && response->pinned_peer ?
+        fvm_net_open_numeric_controlled(response->pinned_peer, url.port, options->connect_ms, options->total_ms, control) :
+        fvm_net_open_controlled(url.host, url.port, options->connect_ms, options->total_ms, control);
     if (!reader.socket)
     {
         return FVM_ERROR;
@@ -589,8 +596,17 @@ static FVM_Result socket_fetch(const char *reference,
         }
     }
 #endif
+    if (response && response->capture_peer && !fvm_net_peer_host(reader.socket, response->peer))
+    {
+        goto cleanup;
+    }
     if (!http_request(&reader, &url, post) || !http_headers(&reader, &framing, &status))
     {
+        goto cleanup;
+    }
+    if (response && response->pinned_peer && response->policy_forbidden)
+    {
+        result = FVM_UNSUPPORTED;
         goto cleanup;
     }
     if (response && fvm_http_redirect_status(status))

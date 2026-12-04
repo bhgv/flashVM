@@ -14,4 +14,11 @@ FVM_Result fvm_linked_sound_stage(FVM_Context *, fvm_connections::Properties &);
 /* Resolve a class callback's stable graph ID in either direction. */
 unsigned long fvm_linked_sound_callback_id(FVM_NativeFunction);
 FVM_NativeFunction fvm_linked_sound_callback_from_id(unsigned long);
+
+
+/* [GC:] EN: Deliver a borrowed binary body (or failure) after the owner has
+ * checked the request serial. Copy decoded audio before returning; may run
+ * the Sound.onLoad callback. RU: Передать двоичные данные или отказ после
+ * проверки serial у владельца. Скопировать звук до возврата; возможен onLoad. */
+FVM_Result fvm_external_sound_received(FVM_Context *, FVM_Object *, const void *, size_t, bool);
 #endif

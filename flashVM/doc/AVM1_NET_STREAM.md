@@ -21,31 +21,36 @@ Run `flashvm_player --loads 2 movie.swf`. The two loads cover the SWF
 and its FLV file. The desktop player resolves the URL through its normal
 resource policy.
 The same call accepts an HTTP or HTTPS source in builds with the corresponding
-provider. With `--async-loads`, the desktop player
-begins decoding when the host delivers the first complete video tag. Playback
-waits at the last buffered timestamp if the next tag has yet to arrive.
-The decoder uses the core bundled zlib ScreenVideo backend. The picture fills
-the stage rectangle of the authored Video and `screen.width` and
-`screen.height` report the source pixels. Use `screen.smoothing` to change
-sampling.
+provider. With `--async-loads`, the desktop player can show the first
+decoded picture while the HTTP response is pending. The playhead holds
+while the buffered media is shorter than the requested lead, or when it
+reaches the last buffered timestamp and more data is still expected. The
+picture fills the authored Video rectangle. The values of `screen.width`
+and `screen.height` are dimensions of the decoded source in pixels.
+Use `screen.smoothing` to change sampling.
 
 | Operation | Behavior |
 | --- | --- |
-| `connection.connect(null)` | Opens a local connection. Returns `true` and can deliver `NetConnection.Connect.Success` to `onStatus`. A server URI returns `false` and delivers `NetConnection.Connect.Failed`. |
+| `connection.connect(null)` | Opens a local connection. Returns `true` and can deliver `NetConnection.Connect.Success` to `onStatus`. Use the null form for this file playback path. |
 | `connection.connected` and `connection.uri` | Read-only connection state and null local server URI. |
 | `connection.close()` | Stops playback and invalidates queued loads on its streams. A live connection delivers `NetConnection.Connect.Closed`. |
 | `new NetStream(connection)` | Creates playback state bound to the local connection. The stream retains the connection. |
 | `screen.attachVideo(stream)` | Displays that stream on the placed Video. Pass `null` to detach and clear the surface. The two objects retain their private attachment edges until detached or collected together. |
-| `stream.play(url)` | Replaces the previous request and queues a GET. The first accepted video tag reports `NetStream.Play.Start`. Missing or rejected acquisition reports `NetStream.Play.StreamNotFound`. An unsupported or damaged video reports `NetStream.Play.Failed`. |
+| `stream.play(url)` | Replaces the previous request and queues a GET. The first accepted audio or video packet reports `NetStream.Play.Start`. Missing or rejected acquisition reports `NetStream.Play.StreamNotFound`. An unsupported or damaged stream reports `NetStream.Play.Failed`. |
 | `stream.pause(flag)` | Pass `true` to pause, `false` to resume, or omit the argument to toggle. |
-| `stream.seek(seconds)` | Prepares decode from the preceding keyframe and reports `NetStream.Seek.Notify`. Out-of-range positions report `NetStream.Seek.InvalidTime`. The next owner polls display the resulting picture, including while paused. |
+| `stream.seek(seconds)` | Prepares decode from the preceding keyframe and reports `NetStream.Seek.Notify`. Out-of-range positions report `NetStream.Seek.InvalidTime` and give the last available position in `details`, in seconds. The next owner polls display the resulting picture, including while paused. |
 | `stream.close()` | Releases decoder and source data and fences late responses. Use the Video's `clear()` to remove its current picture. |
 | `stream.time` | Committed playback time in seconds, updated at owner polls. |
 | `stream.bytesLoaded` and `stream.bytesTotal` | Counted response progress and final source bytes. |
-| `stream.bufferLength` | Seconds of retained video after the current timestamp. |
+| `stream.bufferLength` | Seconds of retained media after the current timestamp. |
+| `stream.setBufferTime(seconds)` | Sets the requested buffer lead before the playhead starts or resumes. Its default is 0.1 seconds. A completed response can play the available data immediately. |
+| `stream.bufferTime` | Read-only requested buffer lead in seconds. |
+| `stream.onMetaData = function(info) { … }` | Receives the first recognized AMF0 metadata object or ECMA array. Its properties come from the FLV author. |
 
-The last frame remains visible on natural completion, with
-`NetStream.Play.Stop` delivered once. Each status object contains `code`
+`NetStream.Buffer.Empty` reports a wait for more data, and
+`NetStream.Buffer.Full` reports that the playhead can advance again.
+`NetStream.Buffer.Flush` marks the successful end of transfer. The last
+frame stays visible after one `NetStream.Play.Stop` at natural completion. Each status object contains `code`
 and `level`. Instances of the two classes are visible in SWF 6 and later.
 This file playback path is available in SWF 7 and 8.
 
@@ -61,17 +66,28 @@ during idle turns. The desktop loop already does this. A stream whose
 attachment remains reachable stays live. Portable graph transfer of a live
 stream and its local connection remains open.
 
-The current media format is FLV version 1 with constant-size ScreenVideo v1
-pictures and a first keyframe. The limits are 16 MiB per body, 65,535 video
-packets, eight decoded packets per owner turn and sixteen attached displays
-per stream. FLV audio,
-metadata callbacks, Sorenson Spark and VP6 FLV payloads, RTMP, publishing,
-camera input and exact buffering and event parity remain open.
+For FLV version 1 the core uses its bundled zlib decoder for ScreenVideo v1
+and supports mono or stereo PCM (native and little-endian), MP3 and the
+8 kHz MP3 selector. A MEDIA build adds Sorenson Spark, VP6, VP6 with alpha,
+ScreenVideo v2 and AAC when the supplied SDK provides those codecs. A video
+track starts with a keyframe. An audio-only FLV plays without attaching Video.
+Accompanying unsupported audio tags are skipped when video is playable. FLV
+audio requires a host PCM output. Pause and seek stop the native voice and
+reschedule from the new media position. A device can still drain already
+mixed output.
+
+Each stream retains up to 16 MiB of compressed input and up to 16 MiB of
+decoded audio within its configured memory budget. At most 65,535 video
+packets, eight video decodes per owner poll and sixteen attached displays are
+supported. The owner submits at most 250 ms of PCM per slice, or at most
+100 ms while the response is pending. RTMP, publishing, audio clip routing
+and camera input are outside this file playback path. Full event ordering
+parity with Adobe Flash Player remains to be measured.
 
 [Class bindings](../src/standard/connection/net_stream_class.cpp) ·
 [Owner playback](../src/standard/connection/net_stream_playback.cpp) ·
 [FLV packet index](../src/standard/connection/flv_playback.cpp) ·
-[Verification](../tests/avm1_net_stream.cpp)
+[Playback verification](../tests/avm1_net_stream.cpp) · [Audio verification](../tests/avm1_flv_audio.cpp)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
