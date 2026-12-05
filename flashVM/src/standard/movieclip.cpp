@@ -14,6 +14,7 @@
 #include "stage_update.hpp"
 #include "../render/quality_internal.hpp"
 #include "../render/movie_raster.hpp"
+#include "../render/movie_layer_capture.hpp"
 
 
 #include "../core/string_internal.hpp"
@@ -4326,6 +4327,7 @@ attach_bitmap(FVM_Context *c, FVM_Object *parent_clip, unsigned n, const FVM_Val
 
 
 #include "movieclip_snapshot.inc"
+#include "movieclip_host_layers.inc"
 
 /* Define Method struct and its representation. */
 struct Method
@@ -6062,6 +6064,8 @@ fvm_movieclip_render_view(FVM_Context *c, FVM_Object *clip, FVM_RasterSurface *s
     }
 }
 
+
+#include "movieclip_host_layers_entry.inc"
 
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
 extern "C" FVM_Result fvm_movie_raster_capture(FVM_Context *c, FVM_Object *clip, const FVM_Affine *view,

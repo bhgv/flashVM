@@ -1,5 +1,7 @@
 # Independent display and event hosts
 
+The optional [MovieClip layer API](HOST_LAYERS.md) exposes retained local textures for Clutter3D and other compositors.
+
 Since v0.598, `flashvm/host.h` provides a C89 boundary without SDL, Clutter,
 Cogl, GLES or window-system types. The VM continues to render into the
 host-owned [`FVM_RasterSurface`](../include/flashvm/raster.h#L16). Hosts choose their own event loop, GPU upload,

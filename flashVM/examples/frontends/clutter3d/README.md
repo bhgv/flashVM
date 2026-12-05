@@ -1,5 +1,7 @@
 # Clutter3D frontend from bhgv's Android/Linux fork
 
+[MovieClip layer demo](LAYERS.md) · [Пример слоёв MovieClip](LAYERS.ru.md)
+
 [main.c](main.c) is a C89 texture/event tutorial for
 [bhgv/Inferno-OS_Android-Clutter3d](https://github.com/bhgv/Inferno-OS_Android-Clutter3d),
 pinned to 2a616b264f0045a3ba00ce77aa1930ca905956ea. The **inferno-os client is

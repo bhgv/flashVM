@@ -1,5 +1,17 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1971
+
+The optional host layer profile retains local MovieClip images for Clutter3D
+composition. A transform or host opacity change reuses the texture. Ordinary
+full-frame rasterization remains available for scene structures that require it.
+[Host layers](HOST_LAYERS.md)
+
+Необязательный профиль хранит локальные изображения MovieClip для композиции
+Clutter3D. Сдвиг, масштаб и прозрачность хоста переиспользуют текстуру. Для
+сложной структуры сцены доступна растеризация полного кадра.
+[Слои хоста](HOST_LAYERS.ru.md)
+
 ## v0.1960
 
 The host can grant one SDL microphone to a local SWF. `NetStream.attachAudio`

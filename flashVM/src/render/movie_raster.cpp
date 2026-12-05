@@ -468,7 +468,7 @@ static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface,
 }
 
 #include "movie_raster_groups.inc"
-
+#include "movie_raster_host_layer.inc"
 /* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
 FVM_Result fvm_movie_raster_composite(const FVM_MovieRaster *job, FVM_RasterSurface *surface)
 {

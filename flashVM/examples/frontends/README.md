@@ -1,5 +1,7 @@
 # Frontend tutorials / Примеры фронтендов
 
+[Retained MovieClip layers on Clutter3D](clutter3d/LAYERS.md) · [Слои MovieClip для Clutter3D](clutter3d/LAYERS.ru.md)
+
 These are independent host examples for the same public FlashVM C89 ABI.
 They demonstrate **real frame consumption and input delivery**, not full Flash
 player compatibility. The VM never owns a window, actor or GLES context.
