@@ -9,8 +9,9 @@ StyxRpcStatus styxrpc_messages_evented(StyxRpcMessagePort *port,
 
 Enable event-driven I/O on an open client message port with a native
 multiplexer. Link `StyxRpc::launch`. Enable it once from the port owner.
-One native thread holds a deferred Styx read and a second sends queued
-batches. The read uses bit 62 of the byte offset to request a deferred reply.
+One native thread holds a deferred Styx read at the open fid's effective
+data limit and a second sends queued batches. A short reply publishes its
+actual count immediately. The read uses bit 62 of the byte offset to request a deferred reply.
 The remaining bits identify the next byte on the same fid. The server
 completes the read when bytes are available and retires it on flush or clunk.
 

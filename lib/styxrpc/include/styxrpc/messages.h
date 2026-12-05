@@ -130,11 +130,11 @@ StyxRpcStatus styxrpc_message_send(StyxRpcMessagePort *port, const char *name, u
 StyxRpcStatus styxrpc_messages_flush(StyxRpcMessagePort *port);
 
 
-/* EN: Flush queued bytes and read one bounded batch on an open client port.
+/* EN: Flush queued bytes and read up to the open fid's data limit in one Styx request.
  * OK means at least one user message delivered, MORE means none ready. An I/O,
  * protocol or handler error returns INVALID and retires the port. Event-driven
  * ports dispatch only already copied bytes. Owner only, outside same-port callbacks.
- * RU: Передать очередь и прочитать одну порцию на открытом клиентском порту.
+ * RU: Передать очередь и прочитать одним запросом до предела данных открытого fid.
  * OK означает доставку хотя бы одного сообщения, MORE — готовых нет. Ошибка I/O,
  * протокола или обработчика даёт INVALID и выводит порт из работы. В режиме
  * событий доступны только уже скопированные байты. Только владелец, вне колбэков порта. */

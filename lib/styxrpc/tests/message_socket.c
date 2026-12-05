@@ -174,7 +174,7 @@ static int visit(void *context, const char *name, const StyxRpcFileInfo *info)
  * RU: Читать порции из port, пока receiver ожидает эхо образца. */
 static int read_echo(StyxRpcMessagePort *port, const Receiver *receiver)
 {
-    for (size_t round = 0; round < 8 && !receiver->echoes; ++round)
+    for (size_t round = 0; round < 128 && !receiver->echoes; ++round)
     {
         if (styxrpc_messages_pump(port) == STYXRPC_INVALID)
         {

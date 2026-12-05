@@ -19,10 +19,7 @@ StyxRpcStatus dvm_flashvm_message_fid(StyxClient *client, StyxFid *file,
         free(opened);
         return STYXRPC_INVALID;
     }
-    opened->port.client = 1;
-    opened->session = client;
     opened->file = file;
     opened->forwarded = 1;
-    *out = &opened->port;
-    return STYXRPC_OK;
+    return publish_port(opened, client, out);
 }

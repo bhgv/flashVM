@@ -25,7 +25,7 @@ typedef struct PlayerPrograms
     FVM_StyxRpcWorkerScopes scopes;                 /* Owned worker buses until workers and fids retire. */
 } PlayerPrograms;
 
-#define PLAYER_MSIZE 4096U   /* Requested message size in bytes. */
+#define PLAYER_MSIZE 16384U  /* Requested full Styx message size including headers. */
 #define PLAYER_WAIT_MS 5000U /* Per-operation bound of the paired client. */
 #define PLAYER_TAGS 8U       /* Pending tags on the paired client. */
 #define PLAYER_SERVE_FORWARD 0U /* Playback lane when serving a Dis mount. */

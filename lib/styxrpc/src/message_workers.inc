@@ -15,8 +15,8 @@ struct MessageWorkers
     size_t output_size;        /* Bytes owned by the writer until the write completes. */
     int reading, writing;     /* Which threads were started and need a join. */
     int stopping, failed;     /* Sticky terminal states under lock. */
-    unsigned char input[MESSAGE_READ_BATCH];   /* Private detached wire input. */
     unsigned char output[2U * MESSAGE_FRAME_MAX]; /* Private detached wire output. */
+    unsigned char input[];    /* Private detached wire input, opened->recv_capacity bytes. */
 };
 
 
@@ -42,14 +42,14 @@ static void *read_messages(void *state)
         if (cancel && opened->read_offset < MESSAGE_WAIT_OFFSET)
         {
             styxclientreadwatch(opened->file, MESSAGE_WAIT_OFFSET + opened->read_offset,
-                workers->input, sizeof(workers->input), cancel, &part);
+                workers->input, opened->recv_capacity, cancel, &part);
         }
         pthread_mutex_lock(&workers->lock);
         workers->read_cancel = NULL;
         styxcancelfree(cancel);
         if (!workers->stopping)
         {
-            if (styxrpc_vfs_transfer_outcome(&part, sizeof(workers->input)) == STYXRPC_IO_OK && part.count)
+            if (styxrpc_vfs_transfer_outcome(&part, opened->recv_capacity) == STYXRPC_IO_OK && part.count)
             {
                 opened->read_offset += part.count;
                 workers->input_size = part.count;
@@ -178,11 +178,12 @@ StyxRpcStatus styxrpc_messages_evented(StyxRpcMessagePort *port, void (*notify)(
         return STYXRPC_INVALID;
     }
     ClientMessagePort *opened = (ClientMessagePort *)port;
-    if (opened->pumping || opened->workers || !styxclientwatchable(opened->session))
+    if (opened->pumping || opened->workers || !styxclientwatchable(opened->session) ||
+        opened->recv_capacity > SIZE_MAX - sizeof(MessageWorkers))
     {
         return STYXRPC_INVALID;
     }
-    MessageWorkers *workers = calloc(1, sizeof(*workers));
+    MessageWorkers *workers = calloc(1, sizeof(*workers) + opened->recv_capacity);
     if (!workers)
     {
         return STYXRPC_INVALID;
@@ -245,18 +246,17 @@ static StyxRpcStatus queue_output(ClientMessagePort *opened)
 static StyxRpcStatus pump_ready(ClientMessagePort *opened)
 {
     MessageWorkers *workers = opened->workers;
-    unsigned char bytes[MESSAGE_READ_BATCH];
     pthread_mutex_lock(&workers->lock);
     size_t got = workers->input_size;
     if (got)
     {
-        memcpy(bytes, workers->input, got);
+        memcpy(opened->recv_bytes, workers->input, got);
         workers->input_size = 0;
         pthread_cond_broadcast(&workers->changed);
     }
     pthread_mutex_unlock(&workers->lock);
     int delivered = 0;
-    if ((got && !styxrpc_message_feed(&opened->port, bytes, got, &delivered)) ||
+    if ((got && !styxrpc_message_feed(&opened->port, opened->recv_bytes, got, &delivered)) ||
         queue_output(opened) == STYXRPC_INVALID)
     {
         return STYXRPC_INVALID;

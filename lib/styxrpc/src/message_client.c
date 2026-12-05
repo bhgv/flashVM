@@ -8,8 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MESSAGE_READ_BATCH 4096U /* Byte budget per pump, before negotiated Styx fragmentation. */
-
 typedef struct MessageWorkers MessageWorkers;
 
 typedef struct ClientMessagePort
@@ -20,9 +18,35 @@ typedef struct ClientMessagePort
     struct StyxClient *session; /* Borrowed session, pin supplied by the open fid. */
     uint64_t read_offset;    /* Next confirmed server-to-client byte offset. */
     uint64_t write_offset;   /* Next confirmed client-to-server byte offset. */
+    unsigned char *recv_bytes; /* Owned scratch buffer used on the port owner thread. */
+    size_t recv_capacity;   /* Effective one-request payload limit of the open fid. */
     int pumping;            /* Reject recursive transport use and close. */
     MessageWorkers *workers; /* Owned native reader and writer, NULL for synchronous use. */
 } ClientMessagePort;
+
+
+/* EN: Publish opened on session after allocating one full read buffer. This
+ * consumes opened and its fid on failure. out changes only on success.
+ * RU: Выдать opened на session после выделения приёмного буфера. При отказе
+ * закрыть fid и освободить opened. out меняется только при успехе. */
+static StyxRpcStatus publish_port(ClientMessagePort *opened, StyxClient *session, StyxRpcMessagePort **out)
+{
+    opened->recv_capacity = styxclientfidiounit(opened->file);
+    if (opened->recv_capacity)
+    {
+        opened->recv_bytes = malloc(opened->recv_capacity);
+    }
+    if (!opened->recv_bytes)
+    {
+        styxrpc_vfs_close(opened->file, 0);
+        free(opened);
+        return STYXRPC_INVALID;
+    }
+    opened->port.client = 1;
+    opened->session = session;
+    *out = &opened->port;
+    return STYXRPC_OK;
+}
 
 
 /* EN/RU: See messages.h. / См. messages.h. */
@@ -46,10 +70,7 @@ StyxRpcStatus styxrpc_messages_open_at(struct StyxClient *session, const char *n
         free(opened);
         return STYXRPC_INVALID;
     }
-    opened->port.client = 1;
-    opened->session = session;
-    *out = &opened->port;
-    return STYXRPC_OK;
+    return publish_port(opened, session, out);
 }
 
 
@@ -117,15 +138,19 @@ static StyxRpcStatus pump_port(ClientMessagePort *opened)
     {
         return STYXRPC_INVALID;
     }
-    unsigned char bytes[MESSAGE_READ_BATCH];
-    size_t got;
-    int delivered = 0;
-    if (styxrpc_vfs_file_read(opened->file, opened->read_offset, bytes, sizeof(bytes), &got) != STYXRPC_IO_OK ||
-        !styxrpc_message_feed(port, bytes, got, &delivered))
+    if (opened->read_offset > STYXRPC_VFS_OFFSET_MAX - (opened->recv_capacity - 1))
     {
         return STYXRPC_INVALID;
     }
-    opened->read_offset += got;
+    StyxTransfer part;
+    int delivered = 0;
+    styxclientread(opened->file, opened->read_offset, opened->recv_bytes, opened->recv_capacity, &part);
+    if (styxrpc_vfs_transfer_outcome(&part, opened->recv_capacity) != STYXRPC_IO_OK ||
+        !styxrpc_message_feed(port, opened->recv_bytes, part.count, &delivered))
+    {
+        return STYXRPC_INVALID;
+    }
+    opened->read_offset += part.count;
     return delivered ? STYXRPC_OK : STYXRPC_MORE;
 }
 
@@ -161,6 +186,7 @@ static void close_port(StyxRpcMessagePort *port, int deferred)
         {
             stop_workers(opened->workers);
             styxrpc_vfs_close(opened->file, deferred);
+            free(opened->recv_bytes);
             free(opened);
         }
     }

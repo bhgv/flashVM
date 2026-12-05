@@ -77,6 +77,14 @@ can continue to operate.
 
 On the raw file, an empty read means the output queue is temporarily empty.
 A regular read or write must start at the next position for its direction.
+Writes carry as many queued FIFO bytes as fit in one Styx request. If the
+queue is shorter, the request carries only the available bytes. A batch can
+contain several S-records or a fragment of a record. The receive buffer is
+the negotiated `msize` minus the reserved Styx header space, capped by a
+smaller nonzero `iounit` returned on open. The reader processes the reply's
+actual count. The bundled FlashVM and DisVM clients propose 16 KiB for
+`msize`. A standalone SDK application supplies its own mount size.
+
 The client pump never replays an uncertain write. A write can contain several
 records, so a failure may follow the processing of earlier records. An
 application that needs confirmations can register a reply schema and carry
@@ -86,10 +94,16 @@ Limits are 32 registrations per side, 16,384 payload bytes per record, and
 eight ports per exchange root. The example in
 [`tests/message_socket.c`](../tests/message_socket.c) mounts one real socket,
 exchanges a maximum-size binary sample in fragmented Styx transfers, and
-calls `increment` on the same client. Run it from the SDK source directory.
+calls `increment` on the same client. The
+[batch fixture](../tests/message_batches.c) checks one small write, a larger
+FIFO burst, and a short read at the negotiated limit in both pump modes.
+Run the tests from the SDK source directory with the matching Styx and
+UniBus libraries installed under your prefix.
 
 ```sh
-cmake -S . -B build -DSTYXRPC_HOSTED=ON -DCMAKE_PREFIX_PATH=/path/to/prefix
-cmake --build build
-ctest --test-dir build -R styxrpc-custom-messages --output-on-failure
+mkdir -p build
+cd build
+cmake .. -DSTYXRPC_HOSTED=ON -DCMAKE_PREFIX_PATH=/path/to/prefix
+cmake --build .
+ctest -R '^styxrpc-(custom-messages|message-batches)$' --output-on-failure
 ```

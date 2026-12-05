@@ -261,6 +261,13 @@ StyxFid *styxclientwalkfromcancel(StyxFid *base, const char *relative, StyxCance
 int styxclientopen(StyxFid *fid, int mode);
 
 
+/* EN: Return the effective one-request data limit in bytes for a retained
+ * open fid. NULL or unopened returns zero. The open fixes it. No I/O.
+ * RU: Вернуть предел данных одного запроса в байтах для удерживаемого
+ * открытого fid. Для NULL или неоткрытого fid вернуть ноль. Без I/O. */
+size_t styxclientfidiounit(const StyxFid *fid);
+
+
 /* EN/RU: Query current remote fid metadata;1/0, output changes only on success.
  * Tstat не открывает путь заново;1/0, output только при успехе. */
 int styxclientstat(StyxFid *fid, StyxMeta *output);

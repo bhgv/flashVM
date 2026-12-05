@@ -153,6 +153,7 @@ Separate pages cover actual public definitions. Syntax and source anchors come f
 - [styxclientclunklater](reference/styxclientclunklater.md) — `Styx::client; hosted native build`
 - [styxclienterrorprofile](reference/styxclienterrorprofile.md) — `Styx::client; hosted native build`
 - [styxclientfiddirectory](reference/styxclientfiddirectory.md) — `Styx::client; hosted native build`
+- [styxclientfidiounit](reference/styxclientfidiounit.md) — `Styx::client`
 - [styxclientfidpath](reference/styxclientfidpath.md) — `Styx::client`
 - [styxclientfree](reference/styxclientfree.md) — `Styx::client; hosted native build`
 - [styxclientkeepalive](reference/styxclientkeepalive.md) — `Styx::client; hosted native build`
