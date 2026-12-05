@@ -154,7 +154,7 @@ int dvm_styx_library_cli(int argc, char **argv)
     int result = 1;
     LibrarySession sessions[LIBRARY_MOUNT_LIMIT] = {0};
     size_t opened = 0;
-    initialized = initialized && dvm_terminal_mount_libraries(handoff.group, libraries, library_count, sessions, &opened);
+    initialized = initialized && dvm_terminal_mount_libraries(handoff.group, libraries, library_count, sessions, &opened, library_count);
     if (initialized)
     {
         strcpy(handoff.description.module, "styx-library-owner.dis");

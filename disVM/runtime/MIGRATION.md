@@ -100,5 +100,6 @@ DVMCONT2 snapshots. Snapshots with ordered waits use DVMCONT3.
 
 Capture requires original instruction boundaries. Active exception
 continuations, independently forked descriptor views, and remote Dis
-channel proxy objects remain outside this profile. A FlashVM desktop with
-an attached native UniBus port refuses capture while that port is attached.
+channel proxy objects remain outside this profile. If a native FlashVM
+UniBus port is already attached, `migration-freeze` reports it before
+requesting a pause. Snapshot capture also checks the port.

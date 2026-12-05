@@ -103,6 +103,37 @@ disvm --styx-mount-fd 3 -- --debug "$PWD/source.sock" --native-spawn --migration
 резидента и аргументом `--mounted waits.dis`. Получатель запишет
 `exact local waits` в `provider-result.txt`. По завершении удалите файлы примера.
 
+## Сохранение выдачи VFS FlashVM
+
+[playerlink.b](playerlink.b) получает узел `.state` парного плеера через
+`Vfsexport.capture`. Программа удерживает выдачу, пока источник переносит
+продолжение по второму маунту Styx. Получатель открывает тот же узел по этой
+выдаче и после чтения ответа FlashVM пишет `same player after transfer`
+в файл в своём рабочем каталоге.
+
+Запустите проверку с собранными DisVM и плеером FlashVM и нативным
+компилятором Limbo. Тест запускает три процесса и подключает их по TCP
+на loopback.
+
+```sh
+python3 disVM/runtime/test_migration_transport.py /path/to/disvm /path/to/flashvm_styx_player /path/to/limbo-native disVM/upstream/module
+```
+
+Для запуска на выданных соединениях зарезервируйте `moved.dis` на получателе,
+как в примере выше. На источнике передайте дескриптор 3 для плеера и
+дескриптор 4 для получателя. Для переноса выберите маунт получателя.
+
+```sh
+disvm --styx-mount-fd 3 --at /rpc --library-bidir-fd 4 --library-at /transfer \
+    --migration-at /transfer -- --debug /path/to/source.sock --native-spawn --migration-source playerlink.dis
+```
+
+Соберите `playerlink.b` компилятором Limbo с каталогами включения
+`disVM/upstream/module` и `disVM/module`. Создайте `proceed` и
+`provider-result.txt` в каталоге получателя. После `mounted primary player ready`
+запустите [перенос по маунту](../../runtime/MIGRATION-MOVE.ru.md) с PID источника
+и аргументом `--mounted moved.dis`. По завершении удалите эти два файла.
+
 ## Использовать выданное соединение
 
 Запустите источник с приватным сокетом отладчика. Рабочий каталог и путь к

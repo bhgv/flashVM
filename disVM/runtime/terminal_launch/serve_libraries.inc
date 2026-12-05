@@ -14,13 +14,14 @@ static void close_library(LibrarySession *session)
         close(session->breaker);
     }
     styxcallerjoin(session->reverse);
+    styxclientfree(session->client);
     phybidirfree(session->mux);
 }
 
 
-/* EN: Consume one delegated library stream and mount its root in the owner.
- * RU: Принять выданный поток библиотеки и смонтировать корень у владельца. */
-static int mount_library(DVM_Namespace *group, const LibraryMount *library, LibrarySession *session)
+/* EN: Mount one delegated library stream. Keep a client pin for the migration mount.
+ * RU: Смонтировать выданный поток библиотеки. Удержать ссылку клиента для маунта переноса. */
+static int mount_library(DVM_Namespace *group, const LibraryMount *library, LibrarySession *session, int migration)
 {
     int fd = dvm_terminal_connected(library->descriptor);
     if (fd < 3)
@@ -44,6 +45,15 @@ static int mount_library(DVM_Namespace *group, const LibraryMount *library, Libr
         carrier = session->reverse ? phybidirchannel(session->mux, 0) : NULL;
     }
     StyxClient *client = carrier ? styxclientmountphy(carrier, 4096, "owner", "", 5000, 8) : NULL;
+    if (client && migration)
+    {
+        if (!styxclientretain(client))
+        {
+            styxclientfree(client);
+            return 0;
+        }
+        session->client = client;
+    }
     DVM_Provider *root = !client ? NULL : session->reverse ?
         dvm_terminal_mount_peer(session->reverse, client, NULL, NULL, 0, 0) : styxmountprovider(client, FVM_ACCESS_MASK);
     DVM_NamespacePlan target;
@@ -61,6 +71,20 @@ static int overlaps(const char *first, const char *second)
     size_t a = strlen(first), b = strlen(second);
     size_t prefix = a < b ? a : b;
     return !memcmp(first, second, prefix) && (a == b || (a < b ? second[a] : first[b]) == '/');
+}
+
+
+/* EN/RU: See serve_libraries.h. / См. serve_libraries.h. */
+size_t dvm_terminal_migration_library(const LibraryMount *mounts, size_t count, const char *primary, const char *path)
+{
+    for (size_t i = 0; i < count; i++)
+    {
+        if (mounts[i].bidirectional && !strcmp(mounts[i].path, path) && !overlaps(primary, path))
+        {
+            return i;
+        }
+    }
+    return count;
 }
 
 
@@ -152,14 +176,14 @@ int dvm_terminal_parse_libraries(LibraryMount *mounts, size_t *count, int argc, 
 
 /* EN/RU: See serve_libraries.h. / См. serve_libraries.h. */
 int dvm_terminal_mount_libraries(DVM_Namespace *group, const LibraryMount *mounts,
-    size_t count, LibrarySession *sessions, size_t *opened)
+    size_t count, LibrarySession *sessions, size_t *opened, size_t migration)
 {
     *opened = 0;
     while (*opened < count)
     {
         size_t index = (*opened)++;
         sessions[index].breaker = -1;
-        if (!mount_library(group, &mounts[index], &sessions[index]))
+        if (!mount_library(group, &mounts[index], &sessions[index], index == migration))
         {
             return 0;
         }

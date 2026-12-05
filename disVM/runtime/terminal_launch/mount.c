@@ -257,36 +257,6 @@ DVM_Provider *dvm_terminal_mount_peer(StyxCallerServer *reverse, StyxClient *cli
 #include "live_namespace.inc"
 
 
-/* EN: Dial the explicitly selected local stream. Return an owned descriptor.
- * RU: Подключиться к выбранному локальному потоку. Вернуть свой дескриптор. */
-static int dial_unix(const char *path)
-{
-    struct sockaddr_un address;
-    int fd;
-    if (path[0] != '/' || strlen(path) >= sizeof(address.sun_path))
-    {
-        errno = EINVAL;
-        return -1;
-    }
-    memset(&address, 0, sizeof(address));
-    address.sun_family = AF_UNIX;
-    memcpy(address.sun_path, path, strlen(path) + 1);
-    fd = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (fd < 0)
-    {
-        return -1;
-    }
-    if (fcntl(fd, F_SETFD, FD_CLOEXEC) || connect(fd, (struct sockaddr *)&address, sizeof(address)))
-    {
-        int saved = errno;
-        close(fd);
-        errno = saved;
-        return -1;
-    }
-    return fd;
-}
-
-
 /* EN: Adopt the configured stream and mount with forward lane 0 and reverse lane 1.
  * RU: Принять настроенный поток и монтировать с прямым каналом 0 и встречным 1. */
 int dvm_styx_mount_cli(int argc, char **argv)
@@ -394,9 +364,20 @@ int dvm_styx_mount_cli(int argc, char **argv)
     LibraryMount libraries[LIBRARY_MOUNT_LIMIT];
     size_t library_count = 0;
     int library_options = dvm_terminal_parse_libraries(libraries, &library_count, argc, argv, &separator);
+    size_t migration = library_count;
+    if (library_options && argc > separator + 1 && !strcmp(argv[separator], "--migration-at"))
+    {
+        migration = dvm_terminal_migration_library(libraries, library_count, path, argv[separator + 1]);
+        if (migration == library_count)
+        {
+            fprintf(stderr, "disvm: --migration-at requires a distinct --library-bidir-fd mount path\n");
+            return 2;
+        }
+        separator += 2;
+    }
     if (!library_options || (raw && library_count) || argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
-        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--upload LOCAL.dis NAME.dis] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... -- [VM OPTIONS] BOOTSTRAP.dis\n");
+        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--upload LOCAL.dis NAME.dis] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... [--migration-at PATH] -- [VM OPTIONS] BOOTSTRAP.dis\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 0) :
@@ -425,20 +406,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
     }
     if (raw)
     {
-        StyxClient *client = styxclientmountphy(
-            phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 4096, "caller", "", 5000, 8);
-        DVM_Provider *mount = client ? styxmountprovider(client, FVM_ACCESS_MASK) : NULL;
-        if (!mount)
-        {
-            fprintf(stderr, "disvm: cannot initialize raw Styx mount\n");
-            return 1;
-        }
-        DVM_Namespace *group = mounted_group();
-        int result = run_mounted(argc - separator, argv + separator, mount, path,
-            granted ? descriptors : NULL, group, NULL, NULL, 0);
-        dvm_namespace_release(group);
-        dvm_provider_release(mount);
-        return result;
+        return run_raw_mount(fd, path, granted ? descriptors : NULL, argc - separator, argv + separator);
     }
     int breaker = dup(fd);
     if (breaker < 0)
@@ -497,10 +465,11 @@ int dvm_styx_mount_cli(int argc, char **argv)
     int result = 1;
     LibrarySession dependencies[LIBRARY_MOUNT_LIMIT] = {0};
     size_t opened = 0;
-    if (mount && dvm_terminal_mount_libraries(group, libraries, library_count, dependencies, &opened) &&
+    if (mount && dvm_terminal_mount_libraries(group, libraries, library_count, dependencies, &opened, migration) &&
         (!live_load || dvm_live_modules_start(group, client, mount)))
     {
-        dvm_migration_mount_begin(client, path);
+        dvm_migration_mount_begin(migration < opened ? dependencies[migration].client : client,
+            migration < opened ? libraries[migration].path : path);
         result = run_mounted(argc - separator, argv + separator, mount, path,
             granted ? descriptors : NULL, group, client, document, fresh);
     }
@@ -512,6 +481,10 @@ int dvm_styx_mount_cli(int argc, char **argv)
     dvm_exec_stop(execute);
     shutdown(breaker, SHUT_RDWR);
     close(breaker);
+    if (migration < opened && dependencies[migration].breaker >= 0)
+    {
+        shutdown(dependencies[migration].breaker, SHUT_RDWR);
+    }
     dvm_migration_mount_end();
     styxcallerjoin(reverse);
     dvm_live_modules_finish();

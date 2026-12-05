@@ -280,7 +280,7 @@ int dvm_styx_serve_cli(int argc, char **argv)
     int ready = server && (!scoped || root);
     LibrarySession sessions[LIBRARY_MOUNT_LIMIT] = {0};
     size_t opened = 0;
-    int library_ready = ready && dvm_terminal_mount_libraries(handoff.group, libraries, count, sessions, &opened);
+    int library_ready = ready && dvm_terminal_mount_libraries(handoff.group, libraries, count, sessions, &opened, count);
     int received = !persistent && library_ready && recv_startup(styxunibusserverinbox(server), &startup, OWNER_WAIT_SECONDS);
     if (persistent && library_ready)
     {
