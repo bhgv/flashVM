@@ -78,11 +78,23 @@ Open **Scene → Layers → Objects** for alignment and Boolean operations. **Un
 operand's ID and style. **Subtract** removes the upper operands from the bottom
 one. The result uses editable line segments sampled from the original curves.
 
-**Style** applies to the selected paths. Enter the fill color, stroke color,
-stroke width, fill opacity, stroke opacity and horizontal gradient's second
-color in one line. For example, `#ff0000,#0000ff,3,80,40,#00ff00` makes a red to
-green fill and a 3-unit blue stroke. Use `none` for an unused paint and enter
-opacity as an integer from 0 to 100. The style survives SVG and SWF export.
+The Objects panel shows **X**, **Y**, **ΔX**, **ΔY**, **W** and **H**. Click a value,
+enter whole page units and press **Enter**. X and Y set the selection's upper-left
+corner relative to the ruler zero. ΔX and ΔY move the selection by a signed
+amount. W and H resize it from its upper-left corner.
+
+Drag from the top ruler to create a horizontal guide, or from the left ruler to
+create a vertical guide. **Set zero** or the rulers' shared corner lets you pick a
+new zero on the page. **Snap guides** and **Snap nodes** independently enable
+snapping during supported path and selection gestures. **Clear guides** removes
+all guides in the current pane. Ruler settings belong to the open pane.
+
+**Style** opens a visual window for the selected paths. Choose **Fill**,
+**Stroke** or **Gradient** and adjust the RGB sliders. **Gradient** supplies
+the second color of a horizontal fill. **None** removes the chosen paint.
+The width and two opacity sliders work independently. Click **Apply** to commit
+one edit, or **Cancel** to discard the draft. The style survives SVG and SWF
+export.
 
 ## Object IDs
 

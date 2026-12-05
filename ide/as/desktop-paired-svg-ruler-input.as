@@ -15,7 +15,7 @@ sendDesktopSVGRulers = function(editor) {
 };
 
 
-// EN: Add a nonduplicate guide in page coordinates, keeping the oldest 32 per axis bounded.
+// EN: Add a nonduplicate guide in page coordinates, retaining the latest 32 per axis.
 // RU: Добавить неповторяющуюся направляющую в координатах листа, с пределом 32 на ось.
 addDesktopSVGManualGuide = function(guides, position) {
     var at = 0;

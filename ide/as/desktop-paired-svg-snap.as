@@ -73,11 +73,23 @@ desktopSVGSnap = function(model) {
         if (Math.max(0, radius + 1 - Math.min(bestX, bestY))) {
             best = deltaX * deltaX + deltaY * deltaY;
         }
-        var picked = model.picked();
+        var shapes = [];
+        var ignored = [];
+        if (settings[1]) {
+            shapes = model.visiblePaths();
+            if (edit) {
+                var picked = model.picked();
+                var at = 0;
+                while (Math.max(0, picked.length - at)) {
+                    var saved = ignored.push(model.shapes[picked[at]][5]);
+                    at = at + 1;
+                }
+            }
+        }
         var index = 0;
-        while (settings[1] * Math.max(0, model.shapes.length - index)) {
-            var shape = model.shapes[index];
-            if (!shape[7] * !(model.selectionIndex(picked, index) + 1)) {
+        while (Math.max(0, shapes.length - index)) {
+            var shape = shapes[index];
+            if (!shape[7] * !(model.selectionIndex(ignored, shape[5]) + 1)) {
                 var nodes = shape[3];
                 var segment = 0;
                 while (Math.max(0, nodes.length - segment)) {

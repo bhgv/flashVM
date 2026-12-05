@@ -75,6 +75,9 @@ routeDesktopOfferedPointer = function(kind, code, phase) {
     if (!handled * !desktopEditorInputHeld) {
         handled = _root.routeDesktopShellScroll(kind, code, phase, desktopPointerX, desktopPointerY);
     }
+    if (!handled * !desktopEditorInputHeld * !desktopFront.getInstanceAtDepth(7).item57) {
+        handled = _root.routeDesktopSVGRulerPointer(kind, code, phase, desktopPointerX, desktopPointerY);
+    }
     if (!handled) {
         handled = _root.routeDesktopChrome(kind, code, phase, desktopPointerX, desktopPointerY);
     }
@@ -83,9 +86,6 @@ routeDesktopOfferedPointer = function(kind, code, phase) {
     }
     if (!handled * !desktopEditorInputHeld * !desktopFront.getInstanceAtDepth(7).item57) {
         handled = _root.routeDesktopSVGScroll(kind, code, phase, desktopPointerX, desktopPointerY);
-    }
-    if (!handled * !desktopEditorInputHeld * !desktopFront.getInstanceAtDepth(7).item57) {
-        handled = _root.routeDesktopSVGRulerPointer(kind, code, phase, desktopPointerX, desktopPointerY);
     }
     if (!handled * !desktopEditorInputHeld * !desktopFront.getInstanceAtDepth(7).item57) {
         handled = _root.routeDesktopSVGInput(kind, code, phase);

@@ -145,6 +145,9 @@ def main():
         reopen = build_movie(root / "reopen.swf", args.as2, args.fir, args.swl, (style_input, observer, opener), fps=1)
         merging = Path(__file__).with_name("paired-vector-merge-fills.as").resolve()
         merge_movie = build_movie(root / "merge.swf", args.as2, args.fir, args.swl, (style_input, observer, merging), fps=1)
+        controls = observer.with_name("paired-vector-coordinates.as")
+        controls_movie = build_movie(root / "controls.swf", args.as2, args.fir, args.swl,
+                                     (style_input, observer, controls), fps=1)
         outputs = []
         for mode in ("--no-jit", "--jit"):
             drawing = run_grid(args, root / mode[2:], movie, mode, source(), "", ())
@@ -154,7 +157,16 @@ def main():
             if verify_svg(loaded) != saved or verify_swf(loaded.with_name("artwork.swf")) != exported:
                 raise RuntimeError("SVG reopen changed artwork or exported SWF")
             merged = run_grid(args, root / (mode[2:] + "-merged"), merge_movie, mode, overlapping_fills(), "", ())
-            outputs.append((saved, exported, verify_overlapping_fills(merged)))
+            controlled = run_grid(args, root / (mode[2:] + "-controls"), controls_movie, mode, source(), "", ())
+            failure = controlled.with_name("failure.txt")
+            if failure.exists():
+                raise RuntimeError(failure.read_text())
+            controlled_xml = ET.parse(controlled).getroot()
+            base = controlled_xml.find(f"{SVG}path[@id='base']")
+            if base is None or base.get("d", "").strip() != "M 350 260 L 550 260 L 550 410 L 350 410 Z":
+                raise RuntimeError(f"incorrect saved ruler and numeric geometry in {controlled}")
+            outputs.append((saved, exported, verify_overlapping_fills(merged), controlled.read_bytes()))
+            print(f"PASS {mode}: ruler zero, exact position/shift/size and separate guide and node snapping")
             print(f"PASS {mode}: marquee, alignment, Boolean paths, paint, pen, join, shape tween, layer lock and symbol edit")
             print(f"PASS {mode}: same-color brush and rectangle union preserves named and disjoint fills")
         if outputs[0] != outputs[1]:
