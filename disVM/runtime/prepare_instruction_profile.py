@@ -25,8 +25,8 @@ def adapt(code, replace):
     )
     code = replace(
         code,
-        "\t\tif(step != nil && step())\n\t\t\tgoto executed;",
-        "\t\tif(step != nil && step()){\n"
+        "\t\tif(!interpreter_only && step != nil && step())\n\t\t\tgoto executed;",
+        "\t\tif(!interpreter_only && step != nil && step()){\n"
         "\t\t\tinstruction_engine = DVM_INSTRUCTION_TRANSLATED;\n"
         "\t\t\tgoto executed;\n\t\t}",
         1,
@@ -48,6 +48,7 @@ def adapt(code, replace):
         code,
         "\t\t/* Commit changes to the root geometry before the next safepoint. */",
         "\t\tDVM_RECORD_OPCODE(instruction_engine, (unsigned)op);\n"
+        "\t\tif(dvm_debug_enabled) dvm_debug_completed_engine(instruction_engine);\n"
         "\t\t/* Commit changes to the root geometry before the next safepoint. */",
         1,
     )

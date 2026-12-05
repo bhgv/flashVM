@@ -116,7 +116,7 @@ static void status(DebugTarget *target, int registers, char *output, size_t capa
         snprintf(
             output,
             capacity,
-            "{\"ok\":true,\"pid\":%d,\"state\":\"%s\",\"requested\":%s,\"retained\":%s,\"steps\":%lu,\"fault_stop_refused\":%s,\"engine\":\"%s\",\"module\":\"%s\",\"path\":\"%s\",\"pc\":%d,\"opcode\":%u,\"error\":\"%s\"}\n",
+            "{\"ok\":true,\"pid\":%d,\"state\":\"%s\",\"requested\":%s,\"retained\":%s,\"steps\":%lu,\"fault_stop_refused\":%s,\"engine\":\"%s\",\"last_engine\":%d,\"module\":\"%s\",\"path\":\"%s\",\"pc\":%d,\"opcode\":%u,\"error\":\"%s\"}\n",
             target->pid,
             target->state == DebugFaulted  ? "faulted"
             : target->state == DebugPaused ? "paused"
@@ -126,6 +126,7 @@ static void status(DebugTarget *target, int registers, char *output, size_t capa
             target->steps,
             target->refused ? "true" : "false",
             __atomic_load_n(&target->interpreter_only, __ATOMIC_ACQUIRE) ? "interpreter" : "auto",
+            target->last_engine,
             name,
             path,
             target->location.next_pc,

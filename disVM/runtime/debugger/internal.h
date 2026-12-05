@@ -48,6 +48,7 @@ typedef struct DebugTarget
     int state;                       /* DebugRunning/Paused/Faulted. */
     int boundary;                    /* Current owner is before an instruction, permitting single-step. */
     int interpreter_only;            /* Atomic owner policy, set only at a retained Dis boundary. */
+    int last_engine;                 /* Committed engine of the previous opcode, under wake. */
     int step_after;                  /* Pause on the next original Dis instruction boundary. */
     const uchar *step_over;          /* Compared on the active owner, never read by the debugger. */
     unsigned point_count;           /* Active prefix of the exact breakpoint table. */

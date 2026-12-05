@@ -72,6 +72,7 @@ int dvm_debug_bind(int pid)
         return 0;
     }
     target->pid = pid;
+    target->last_engine = -1;
     fvm_port_sync_lock(dvm_debug_service.lock);
     target->next = dvm_debug_service.targets;
     dvm_debug_service.targets = target;
@@ -214,6 +215,17 @@ int dvm_debug_requested(void)
 int dvm_debug_interpreter_only(void)
 {
     return current && __atomic_load_n(&current->interpreter_only, __ATOMIC_ACQUIRE);
+}
+
+/* EN/RU: See debugger.h. / См. debugger.h. */
+void dvm_debug_completed_engine(int engine)
+{
+    if (current)
+    {
+        fvm_port_sync_lock(current->wake);
+        current->last_engine = engine;
+        fvm_port_sync_unlock(current->wake);
+    }
 }
 
 /* EN/RU: Read this owner's synchronized termination flag; no foreign Prog access.

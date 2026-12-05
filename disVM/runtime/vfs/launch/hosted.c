@@ -16,10 +16,12 @@
 #include "../loader.h"
 #include "runtime_gc.h"
 #include "vfsnative_decl.h"
+#include <stdlib.h>
 
 #ifdef DVM_TERMINAL_LAUNCH
+#define DVM_HOSTED_STAGE_SLOTS 16 /* Same maximum as the named Styx program catalogue. */
 extern int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *, unsigned char *,
-    const char **, DVM_Provider **, DVM_LaunchCompletion *);
+    const char **, DVM_Provider **, DVM_LaunchCompletion *, size_t *);
 
 typedef struct HostedLaunch
 {
@@ -28,6 +30,7 @@ typedef struct HostedLaunch
     DVM_Provider *provider; /* Borrowed exact image for the standalone listener. */
     const char *image; /* Borrowed host CLI image path. */
     Module *module; /* Owned loader reference, released after publication. */
+    size_t stage_only; /* One-based slot for an immutable module with no Prog. */
 } HostedLaunch;
 
 
@@ -38,11 +41,12 @@ static int start_hosted(void *state)
     HostedLaunch *launch = state;
     launch->module = launch->provider ? dvm_provider_read_launch_image(launch->provider, (char *)launch->image) :
         load((char *)launch->image);
-    return launch->module && dvm_runtime_launch_child(launch->module, &launch->handoff, &launch->completion);
+    return launch->module && (launch->stage_only ||
+        dvm_runtime_launch_child(launch->module, &launch->handoff, &launch->completion));
 }
 /* EN: Start one hosted child and return whether to keep accepting.
  * RU: Запустить одного потомка и сообщить, продолжать ли принимать запросы. */
-static int accept_hosted(void)
+static int accept_hosted(Module **staged)
 {
     HostedLaunch launch = {0};
     DVM_LaunchHandoff *handoff = &launch.handoff;
@@ -57,13 +61,31 @@ static int accept_hosted(void)
     int outcome = 0, cancelled = 0;
     if (released >= 0)
     {
-        outcome = dvm_terminal_take_shared_launch(handoff, arguments, &launch.image, &launch.provider, &launch.completion);
+        outcome = dvm_terminal_take_shared_launch(handoff, arguments, &launch.image, &launch.provider,
+            &launch.completion, &launch.stage_only);
         cancelled = dvm_vfs_wait_end(wait);
         dvm_runtime_gc_native_enter(released);
     }
-    if (launch.completion.report && (outcome != 1 || cancelled || !kprotect(start_hosted, &launch)))
+    if (launch.completion.report)
     {
-        launch.completion.report(launch.completion.state, 1);
+        if (outcome != 1 || cancelled || launch.stage_only > DVM_HOSTED_STAGE_SLOTS)
+        {
+            launch.completion.report(launch.completion.state, 1);
+        }
+        else if (launch.stage_only && staged[launch.stage_only - 1])
+        {
+            launch.completion.report(launch.completion.state, 0);
+        }
+        else if (!kprotect(start_hosted, &launch))
+        {
+            launch.completion.report(launch.completion.state, 1);
+        }
+        else if (launch.stage_only)
+        {
+            staged[launch.stage_only - 1] = launch.module;
+            launch.module = NULL;
+            launch.completion.report(launch.completion.state, 0);
+        }
     }
     if (launch.module)
     {
@@ -76,6 +98,20 @@ static int accept_hosted(void)
     dvm_namespace_release(handoff->group);
     return outcome && !cancelled;
 }
+
+/* EN: Release the listener's staged module references, including on unwind.
+ * RU: Освободить ссылки подготовленных образов при обычном выходе и исключении. */
+static void release_staged(Module **staged)
+{
+    for (size_t i = 0; i < DVM_HOSTED_STAGE_SLOTS; i++)
+    {
+        if (staged[i])
+        {
+            unload(staged[i]);
+        }
+    }
+    free(staged);
+}
 #endif
 
 
@@ -85,8 +121,20 @@ void Vfsnative_acceptsharedlaunch(void *frame)
 {
     (void)frame;
 #ifdef DVM_TERMINAL_LAUNCH
-    while (accept_hosted())
+    Module **staged = calloc(DVM_HOSTED_STAGE_SLOTS, sizeof(*staged));
+    if (!staged)
+    {
+        error(exNomem);
+    }
+    if (waserror())
+    {
+        release_staged(staged);
+        nexterror();
+    }
+    while (accept_hosted(staged))
     {
     }
+    poperror();
+    release_staged(staged);
 #endif
 }

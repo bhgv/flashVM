@@ -9,7 +9,8 @@ int dvm_terminal_parse_programs(DVM_TerminalPrograms *programs, int argc, char *
 {
     while (*at < argc)
     {
-        int upload = !strcmp(argv[*at], "--receive-as");
+        int stage = !strcmp(argv[*at], "--receive-for-transfer");
+        int upload = stage || !strcmp(argv[*at], "--receive-as");
         if (!upload && strcmp(argv[*at], "--execute-as"))
         {
             break;
@@ -31,6 +32,7 @@ int dvm_terminal_parse_programs(DVM_TerminalPrograms *programs, int argc, char *
         size_t i = programs->count++;
         programs->entries[i].name = name;
         programs->paths[i] = upload ? NULL : argv[*at + 2];
+        programs->stage_only[i] = stage;
         programs->uploads += upload;
         *at += width;
     }
