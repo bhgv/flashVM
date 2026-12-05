@@ -8,6 +8,7 @@
 #include "interp.h"
 #include "raise.h"
 #include "isa.h"
+#include "runt.h"
 #include "module_counts.h"
 #include "heap_counts.h"
 #include "root_registry.h"
@@ -16,6 +17,8 @@
 #include "state_restore.h"
 #include "activation.h"
 #include "grants.h"
+#include "launch_files.h"
+#include "channel_grants.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -150,6 +153,13 @@ static int allocate_object(MigrationRestore *state, RestoreObject *object)
         break;
     case MigrationVfsRoot:
         object->value = state->graph ? dvm_migration_restore_grant(object) : H;
+        if (object->value == H)
+        {
+            return 0;
+        }
+        break;
+    case MigrationChannelProxy:
+        object->value = state->graph ? dvm_migration_restore_proxy(object) : H;
         if (object->value == H)
         {
             return 0;
@@ -366,6 +376,7 @@ void dvm_migration_release(MigrationRestore *state)
             dvm_migration_free_stack(resident);
         }
         free(resident->frames);
+        dvm_launch_files_release(resident->files);
     }
     free(state->residents);
     for (uint32_t i = 0; i < state->object_count; i++)

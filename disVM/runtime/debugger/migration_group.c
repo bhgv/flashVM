@@ -3,10 +3,12 @@
  * RU: Удержать и завершить всю снятую задачу штатными шлюзами владельцев.
  */
 #include "lib9.h"
+#include "dat.h"
 #include "interp.h"
 #include "internal.h"
 #include "migration_source.h"
 #include "managed_workers.h"
+#include "runqueue.h"
 #include <stdlib.h>
 
 extern int dvm_runtime_request_guest_cancel(int pid); /* Existing native guest cancellation route. */
@@ -150,6 +152,11 @@ static int change_group(int pid, unsigned long sequence, int action)
             member->migration_sealed = action == DVM_MIGRATION_SEAL;
             if (action == DVM_MIGRATION_RETIRE || action == DVM_MIGRATION_WITHDRAW)
             {
+                if (action == DVM_MIGRATION_WITHDRAW)
+                {
+                    DVM_RuntimeProcess *owner = (DVM_RuntimeProcess *)member->process;
+                    __atomic_store_n(&owner->migration_departed, 1, __ATOMIC_RELEASE);
+                }
                 member->requested = 0;
                 member->migration_requested = 0;
                 member->state = DebugRunning;

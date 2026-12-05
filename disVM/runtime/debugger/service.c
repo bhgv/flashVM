@@ -191,7 +191,6 @@ void dvm_debug_fault(const char *message)
         snprintf(current->error, sizeof(current->error), "%s", message);
         dvm_jit_fault_copy(&current->native_fault);
         current->fault = 1;
-        current->migration.failure = "source has executed an exception path";
         current->requested = 1;
         current->boundary = 0;
         fvm_port_sync_unlock(current->wake);

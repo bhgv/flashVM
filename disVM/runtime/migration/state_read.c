@@ -230,6 +230,7 @@ static int read_graph(MigrationRestore *state, const char *label, MigrationRead 
 {
     uint32_t abi, images, residents, objects;
     state->graph = 1;
+    state->file_tables = version == 5;
     if (!dvm_migration_get(&cursor, &abi) || !abi || abi != dvm_migration_abi() ||
         !dvm_migration_get(&cursor, &images) ||
         !dvm_migration_get(&cursor, &residents) || !residents ||
@@ -237,8 +238,18 @@ static int read_graph(MigrationRestore *state, const char *label, MigrationRead 
     {
         return 0;
     }
+    uint32_t paired = version == 4;
+    if (state->file_tables && (!dvm_migration_get(&cursor, &paired) || paired > 1))
+    {
+        return 0;
+    }
 #ifdef DVM_TERMINAL_LAUNCH
-    if (version == 4 && !read_paired(state, &cursor, objects))
+    if (paired && !read_paired(state, &cursor, objects))
+    {
+        return 0;
+    }
+#else
+    if (paired)
     {
         return 0;
     }
@@ -263,6 +274,19 @@ static int read_graph(MigrationRestore *state, const char *label, MigrationRead 
             !dvm_migration_get(&cursor, &frames) || !frames || frames > DVM_MIGRATION_FRAMES ||
             !dvm_migration_get(&cursor, &resident->xpc) ||
             (version >= 3 && !dvm_migration_get(&cursor, &resident->wait_rank)))
+        {
+            return 0;
+        }
+        if (state->file_tables &&
+            (!dvm_migration_get(&cursor, &resident->file_owner) || resident->file_owner > r ||
+             !dvm_migration_get(&cursor, &resident->hidden_files) ||
+             !dvm_migration_get(&cursor, &resident->reserved_files)))
+        {
+            return 0;
+        }
+        const RestoreResident *selected = &state->residents[resident->file_owner];
+        if (selected->file_owner != resident->file_owner || selected->hidden_files != resident->hidden_files ||
+            selected->reserved_files != resident->reserved_files)
         {
             return 0;
         }
@@ -326,6 +350,10 @@ int dvm_migration_read_state(MigrationRestore *state, const char *label, Migrati
     if (!memcmp(magic, DVM_MIGRATION_ORDERED, sizeof(DVM_MIGRATION_ORDERED) - 1))
     {
         return read_graph(state, label, cursor, 3);
+    }
+    if (!memcmp(magic, DVM_MIGRATION_FILES, sizeof(DVM_MIGRATION_FILES) - 1))
+    {
+        return read_graph(state, label, cursor, 5);
     }
 #ifdef DVM_TERMINAL_LAUNCH
     if (!memcmp(magic, DVM_MIGRATION_PAIRED, sizeof(DVM_MIGRATION_PAIRED) - 1))

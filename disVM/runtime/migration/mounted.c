@@ -19,6 +19,8 @@
 #include "dis_upload.h"
 #include "terminal_launch/paired_relay.h"
 #include "state.h"
+#include "activation.h"
+#include "permit.h"
 #include "mounted.h"
 #include <ctype.h>
 #include <errno.h>
@@ -45,8 +47,10 @@ typedef struct MountedMove
     size_t size; /* Exact snapshot bytes. */
     size_t position; /* Current prefix accepted by the streaming uploader. */
     MigrationMember *members; /* Native-only identities to observe after fencing. */
+    struct DVM_MigrationGroup *previous; /* Earlier destination admission held through this hop. */
     size_t member_count; /* Number of source owners in the immutable snapshot. */
     int pid; /* Source debugger PID, scoped to this session. */
+    int withdrawn; /* The destination has taken over and the original owners are retiring. */
     unsigned long sequence; /* Frozen instruction sequence for retirement. */
     char name[DVM_NS_PATH_LIMIT]; /* Validated named upload slot. */
     char path[DVM_NS_PATH_LIMIT]; /* Runtime-visible qualified launch path. */
@@ -137,7 +141,11 @@ static int pin_move(MountedMove *move)
                         move->size = target->migration_length;
                         memcpy(move->snapshot, target->migration_state, move->size);
                         memcpy(move->members, target->migration_members, move->member_count * sizeof(*move->members));
-                        ready = 1;
+                        if (dvm_migration_completion_retain(process->migration_group))
+                        {
+                            move->previous = process->migration_group;
+                            ready = 1;
+                        }
                     }
                 }
             }
@@ -199,8 +207,9 @@ static size_t read_snapshot(void *state, void *bytes, size_t capacity)
 
 /* EN: Release private worker pins after the last remote use.
  * RU: Освободить ссылки рабочего потока после последнего удалённого использования. */
-static void free_move(MountedMove *move)
+static void free_move(MountedMove *move, int failed)
 {
+    dvm_migration_completion_release(move->previous, move->withdrawn && failed);
     dvm_namespace_release(move->group);
     dvm_launch_files_release(move->files);
     dvm_provider_release(move->capabilities);
@@ -212,13 +221,14 @@ static void free_move(MountedMove *move)
 
 /* EN: Activate an admitted remote task while its exact source remains paused.
  * RU: Запустить подготовленную удалённую задачу, удерживая точный источник на паузе. */
-static int activate_move(MountedMove *move, DVM_LaunchAddress *address)
+static int activate_move(MountedMove *move, DVM_LaunchAddress *address, DVM_MigrationPermit *permit)
 {
     if ((move->relay && !dvm_paired_relay_admit(move->relay, 0)) ||
         !dvm_debug_migration_change(move->pid, move->sequence, DVM_MIGRATION_SEAL))
     {
         return MoveFenceRefused;
     }
+    dvm_migration_permit_offer(permit);
     __atomic_store_n(&phase, MoveCommit, __ATOMIC_RELEASE);
     uint32_t pid = (uint32_t)move->pid;
     DVM_LaunchDelivery started = dvm_launch_address_send_process(address, pid,
@@ -236,7 +246,8 @@ static int activate_move(MountedMove *move, DVM_LaunchAddress *address)
     }
     if (started != DVM_LAUNCH_DELIVERED)
     {
-        return started != DVM_LAUNCH_UNKNOWN &&
+        int refused = started != DVM_LAUNCH_UNKNOWN || dvm_migration_permit_revoke(permit);
+        return refused &&
             dvm_debug_migration_change(move->pid, move->sequence, DVM_MIGRATION_RELEASE) ?
             MovePrepareRefused : MoveHeld;
     }
@@ -245,6 +256,7 @@ static int activate_move(MountedMove *move, DVM_LaunchAddress *address)
     {
         return MoveHeld;
     }
+    move->withdrawn = 1;
     __atomic_store_n(&phase, MoveRetire, __ATOMIC_RELEASE);
     if (!wait_retired(move))
     {
@@ -273,8 +285,10 @@ static int send_move(MountedMove *move)
     DVM_CallerBinding binding;
     if (address && dvm_launch_address_uses_process(address) && dvm_provider_caller_binding(target, &binding))
     {
-        DVM_Provider *tree = dvm_program_current_migration(move->group, move->files,
-            (uint32_t)move->pid, move->capabilities, move->private_files);
+        DVM_MigrationPermit *permit;
+        DVM_Provider *capabilities = dvm_migration_permit_view(move->capabilities, &permit);
+        DVM_Provider *tree = capabilities ? dvm_program_current_migration(move->group, move->files,
+            (uint32_t)move->pid, capabilities, move->private_files) : NULL;
         void *lease = tree ? binding.begin(binding.state, target, tree, (uint32_t)move->pid) : NULL;
         outcome = tree ? MoveGrantRefused : MoveViewRefused;
         if (lease)
@@ -282,7 +296,7 @@ static int send_move(MountedMove *move)
             __atomic_store_n(&phase, MovePrepare, __ATOMIC_RELEASE);
             DVM_LaunchDelivery prepared = dvm_launch_address_send_process(address, (uint32_t)move->pid,
                 DVM_MIGRATION_SOURCE, sizeof(DVM_MIGRATION_SOURCE) - 1);
-            outcome = prepared == DVM_LAUNCH_DELIVERED ? activate_move(move, address) : MovePrepareRefused;
+            outcome = prepared == DVM_LAUNCH_DELIVERED ? activate_move(move, address, permit) : MovePrepareRefused;
             if (move->relay)
             {
                 dvm_paired_relay_stop(move->relay);
@@ -290,6 +304,7 @@ static int send_move(MountedMove *move)
             binding.end(binding.state, lease);
         }
         dvm_provider_release(tree);
+        dvm_provider_release(capabilities);
     }
     dvm_launch_address_free(address);
     dvm_provider_release(target);
@@ -316,7 +331,7 @@ static void *move_worker(void *argument)
     {
         dvm_paired_relay_stop(move->relay);
     }
-    free_move(move);
+    free_move(move, result != MoveDone);
     if (result == MoveDone || result == MoveDestinationFailed || result == MoveUncertain)
     {
         uint64_t now = clock_seconds();
@@ -432,7 +447,7 @@ static int begin_move(int pid, const char *arguments)
         }
         if (!joinable)
         {
-            free_move(move);
+            free_move(move, 0);
         }
     }
     int started = joinable;

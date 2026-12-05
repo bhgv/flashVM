@@ -157,6 +157,7 @@ static int runtime_dispatch_turn(void)
         dvm_proxyhost_retire();
         DVM_RuntimeProcess *launch = (DVM_RuntimeProcess *)process;
         int failed_launch = launch->report_launch_exit &&
+            !__atomic_load_n(&launch->migration_departed, __ATOMIC_ACQUIRE) &&
             (owner_error()[0] || (__atomic_load_n(&process->flags, __ATOMIC_ACQUIRE) & Pkilled));
         char child_status[ERRMAX];
         snprintf(child_status, sizeof(child_status), "%s", owner_error()[0] ? owner_error() :

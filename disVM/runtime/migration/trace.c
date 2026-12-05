@@ -172,8 +172,14 @@ void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
 
     if (op == IRET || op == IMCALL || op == ISEND || op == IRECV || op == IALT ||
         op == INBALT || op == ISPAWN || op == IMSPAWN || op == IJMP || op == ICALL ||
-        op == INOP || op == IEXIT)
+        op == INOP || op == IECLR || op == IEXIT)
     {
+        return;
+    }
+
+    if (op == IRAISE)
+    {
+        scalar_read(trace, r->s, sizeof(void *));
         return;
     }
 

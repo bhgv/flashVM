@@ -16,6 +16,7 @@
 #include "../loader.h"
 #include "../module_adapter.h"
 #include "migration/state.h"
+#include "migration/permit.h"
 #include "runtime_gc.h"
 #include "vfsnative_decl.h"
 #include <stdlib.h>
@@ -211,7 +212,8 @@ static void accept_stage(HostedLaunch *launch, HostedStage *stage)
         if (stage->mounted_source && stage->caller == handoff->program_pid)
         {
             ok = stage->committed && stage->move;
-            if (!stage->committed && stage->continuation && (launch->move = calloc(1, sizeof(*launch->move))))
+            if (!stage->committed && stage->continuation && dvm_migration_permit_claim(stage->context->program) &&
+                (launch->move = calloc(1, sizeof(*launch->move))))
             {
                 launch->move->refs = 2;
                 launch->action = 2;

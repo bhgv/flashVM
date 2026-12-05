@@ -43,6 +43,7 @@ typedef struct DVM_RuntimeProcess
     struct DVM_ChildExit *child_exit;    /* Reserved parent completion or NULL with no wait subscriber. */
     int parent_pid;                    /* Immutable numeric identity of the spawning guest. */
     int migration_job;                 /* Stable root PID of this independent launch. */
+    int migration_departed;            /* Confirmed remote successor owns this retiring continuation. */
     int lifetime_holds;                /* Native borrows acquired under the heap turn. */
     DVM_MessageEndpoint *messages;     /* Dedicated guest registration, stable until retirement. */
     DVM_OwnerMessage channel_close;    /* Embedded close request, coalesced until wait completes. */

@@ -56,7 +56,8 @@ static int fixup_value(const MigrationRestore *state, const RestoreResident *res
             return 0;
         }
         const RestoreObject *object = &state->objects[fixup->index];
-        if (object->kind != MigrationChannel && object->kind != MigrationArray && object->kind != MigrationArrayView)
+        if (object->kind != MigrationChannel && object->kind != MigrationChannelProxy &&
+            object->kind != MigrationArray && object->kind != MigrationArrayView)
         {
             return 0;
         }
@@ -228,7 +229,8 @@ int dvm_migration_restore_regions(MigrationRestore *state)
         {
             const RestoreObject *object = &state->objects[i];
             if (object->kind != MigrationModuleLink && object->kind != MigrationNativeLink &&
-                object->kind != MigrationChannel && object->kind != MigrationRemoteLink &&
+                object->kind != MigrationChannel && object->kind != MigrationChannelProxy &&
+                object->kind != MigrationRemoteLink &&
                 !region_values(state, NULL, object->region, apply))
             {
                 return 0;
