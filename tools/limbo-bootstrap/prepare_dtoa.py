@@ -39,7 +39,9 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(prepare(args.source.read_text()))
+    content = prepare(args.source.read_text()).encode()
+    if not args.output.is_file() or args.output.read_bytes() != content:
+        args.output.write_bytes(content)
 
 
 if __name__ == "__main__":

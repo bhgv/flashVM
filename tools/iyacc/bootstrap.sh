@@ -12,15 +12,27 @@ mk_support=$(CDPATH= cd -- "$mk_support" && pwd)
 cc=${CC:-cc}
 # iyacc reads the parser skeleton from ROOT/utils/lib/yaccpar. Keep it beside
 # the executable's build products, with an explicit overridable runtime ROOT.
-cp "$root/upstream/utils/iyacc/yaccpar" "$output/utils/lib/yaccpar"
+if ! cmp -s "$root/upstream/utils/iyacc/yaccpar" "$output/utils/lib/yaccpar"; then
+    cp "$root/upstream/utils/iyacc/yaccpar" "$output/utils/lib/yaccpar"
+fi
 for source in utils/iyacc/yacc.c lib9/argv0.c lib9/print.c libbio/bputrune.c; do
     name=$(printf '%s' "$source" | tr '/' '_')
     "$cc" -std=gnu99 -O2 -fno-strict-aliasing ${CPPFLAGS:-} ${CFLAGS:-} \
         -I"$mk_root/host/include" -I"$mk_root/upstream/include" \
         "-DROOT=\"$output\"" -c "$root/upstream/$source" -o "$output/objects/$name.o"
 done
-"$cc" ${LDFLAGS:-} -o "$output/iyacc" \
+# Keep the deployed compiler's timestamp when a bootstrap produces identical bytes.
+# Downstream CMake rules otherwise rerun yacc and recompile the Limbo frontend.
+candidate="$output/iyacc.$$.tmp"
+trap 'rm -f "$candidate"' EXIT
+trap 'exit 1' HUP INT TERM
+"$cc" ${LDFLAGS:-} -o "$candidate" \
     "$output/objects/utils_iyacc_yacc.c.o" "$output/objects/lib9_argv0.c.o" \
     "$output/objects/lib9_print.c.o" "$output/objects/libbio_bputrune.c.o" \
     "$mk_support/objects.a" -lm
-printf 'Built %s\n' "$output/iyacc"
+if cmp -s "$candidate" "$output/iyacc" && [ -x "$output/iyacc" ]; then
+    printf 'Unchanged %s\n' "$output/iyacc"
+else
+    mv -f "$candidate" "$output/iyacc"
+    printf 'Built %s\n' "$output/iyacc"
+fi

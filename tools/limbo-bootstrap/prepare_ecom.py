@@ -51,7 +51,9 @@ def main():
     args = parser.parse_args()
     result = prepare(args.source.read_text(), args.cells)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(result)
+    content = result.encode()
+    if not args.output.is_file() or args.output.read_bytes() != content:
+        args.output.write_bytes(content)
 
 
 if __name__ == "__main__":

@@ -67,7 +67,8 @@ if(LIMBO_BOOTSTRAP_CELL_BYTES STREQUAL "8")
   string(REPLACE "XMAGIC\t= 819248" "XMAGIC\t= 819264" target_isa "${target_isa}")
   string(REPLACE "SMAGIC\t= 923426" "SMAGIC\t= 923442" target_isa "${target_isa}")
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/target-include")
-  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/target-include/isa.h" "${target_isa}")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${u}/include/isa.h")
+  file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/target-include/isa.h" CONTENT "${target_isa}")
   list(INSERT sdk_include 0 "${CMAKE_CURRENT_BINARY_DIR}/target-include")
 endif()
 
@@ -75,7 +76,7 @@ set(target_magic 819248)
 if(LIMBO_BOOTSTRAP_CELL_BYTES STREQUAL "8")
   set(target_magic 819264)
 endif()
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/target-abi.json"
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/target-abi.json" CONTENT
   "{\"format\":\"Dis\",\"cell_bytes\":${LIMBO_BOOTSTRAP_CELL_BYTES},\"magic\":${target_magic}}\n")
 
 add_library(limbo_bootstrap_lib9 STATIC

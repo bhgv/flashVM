@@ -24,7 +24,9 @@ def main():
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    args.output.write_text(error_header(args.source.read_text()))
+    header = error_header(args.source.read_text()).encode()
+    if not args.output.is_file() or args.output.read_bytes() != header:
+        args.output.write_bytes(header)
 
 
 if __name__ == '__main__':

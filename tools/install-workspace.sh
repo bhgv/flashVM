@@ -218,11 +218,14 @@ install_component() {
             graphics=$(sed -n -E '/^(GRAPHICS_AGG|GRAPHICS_CAIRO|NO_GRAPHICS)[[:space:]]*$/p' "$profile" | head -1)
             display=$(sed -n -E '/^(HEADLESS|FB|GLES|OGL|DX|SDL[123])[[:space:]]*$/p' "$profile" | head -1)
             [[ -n "$graphics" && -n "$display" ]] || fail 'Missing raster/presentation profile keys'
-            variant=$(printf '%s-%s' "${graphics#GRAPHICS_}" "$display" | tr '[:upper:]_' '[:lower:]-')
             if grep -q '^FVM_BUILD_DESKTOP_FRONTEND:BOOL=ON$' "$base/CMakeCache.txt"; then
                 display=SDL2
-                variant=$(printf '%s-sdl2' "${graphics#GRAPHICS_}" | tr '[:upper:]_' '[:lower:]-')
+            elif grep -q '^FVM_EXAMPLE_CLUTTER3D:BOOL=ON$' "$base/CMakeCache.txt"; then
+                display=CLUTTER3D
+            elif grep -q '^FVM_EXAMPLE_LINUX_FB:BOOL=ON$' "$base/CMakeCache.txt"; then
+                display=FB
             fi
+            variant=$(printf '%s-%s' "${graphics#GRAPHICS_}" "$display" | tr '[:upper:]_' '[:lower:]-')
             if grep -q '^JIT[[:space:]]*$' "$profile"; then
                 variant="$variant-jit"
             fi
@@ -250,8 +253,13 @@ install_component() {
                     copy_file "$sdk_cache/CAPABILITIES.txt" "$destination/BUILD-CAPABILITIES.txt"
                 fi
                 copy_file "$ROOT/tools/sdl2/run-packaged-demo.sh" "$OUT/flashvm/run-demo.sh" 755
+            elif [[ "$display" == CLUTTER3D ]]; then
+                install_program "$base" flashvm_example_clutter3d "$destination"
+                install_program "$base" flashvm_example_clutter3d_layers "$destination"
+            elif [[ "$display" == FB ]]; then
+                install_program "$base" flashvm_example_linux_fb "$destination"
             fi
-            # flashvm is the real windowed player for an SDL package, console otherwise.
+            # Keep the SWF runner available in console and demo-only packages.
             if [[ "$file" == *.exe ]]; then
                 copy_file "$file" "$destination/flashvm.exe" 755
             else
@@ -278,9 +286,9 @@ With display=SDL2, flashvm is the real native player: use ./run-demo.sh or
 ./flashvm examples/player/animation_audio/02-input-audio.swf. The separate
 flashvm-console command is the bounded action-only runner.
 The configured raster and presentation keys are $graphics / $display.
-HEADLESS does not create a native window. Other variants occupy separate folders;
-copying a runner cannot add a presentation backend that the VM does not implement.
-Static SDK libraries and public headers are provided for host embedding.
+HEADLESS packages contain the console SWF runner. The CLUTTER3D and FB variants
+contain a native demo and the separate console SWF runner. Public headers are
+provided for host embedding.
 
 ## Graphics, input and sound
 
@@ -300,6 +308,31 @@ examples/video contains genuine SWF6 Sorenson Spark video, including a video+MP3
 variant. Current FlashVM does not implement DefineVideoStream/VideoFrame playback.
 Read examples/video/README.md; a successful load or blank window is not video acceptance.
 EOF
+            case "$display" in
+                CLUTTER3D)
+                    cat >>"$destination/README-FIRSTSTEPS.md" <<'EOF'
+
+## Clutter3D
+
+Run `./flashvm_example_clutter3d_layers` for the retained MovieClip desktop,
+or `./flashvm_example_clutter3d` for the native input demo. The host needs a
+working display and the runtime dependencies of the selected Clutter/Cogl SDK.
+[Clutter3D layers](https://github.com/bhgv/flashVM/blob/master/flashVM/examples/frontends/clutter3d/LAYERS.md)
+EOF
+                    ;;
+                FB)
+                    cat >>"$destination/README-FIRSTSTEPS.md" <<'EOF'
+
+## Linux framebuffer
+
+Run `./flashvm_example_linux_fb --fb /dev/fb0 --evdev /dev/input/eventN` on a
+Linux console with access to the named devices. For mousedev use
+`--mouse /dev/input/mouse0` or `--mouse /dev/mouse` if that node exists and
+provides the supported three-byte stream. Select one input source.
+[Linux framebuffer demo](https://github.com/bhgv/flashVM/blob/master/flashVM/examples/frontends/linux_fb/README.md)
+EOF
+                    ;;
+            esac
             ;;
         fir)
             install_fir_package

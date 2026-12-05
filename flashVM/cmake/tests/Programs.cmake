@@ -97,6 +97,6 @@ if(FVM_BUILD_EXAMPLES)
     endforeach()
 endif()
 
-if(FVM_BUILD_EXAMPLES)
+if(FVM_BUILD_EXAMPLES OR FVM_EXAMPLE_CLUTTER3D OR FVM_EXAMPLE_LINUX_FB)
     add_subdirectory(examples/frontends)
 endif()

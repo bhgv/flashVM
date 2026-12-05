@@ -70,16 +70,11 @@ endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
  "${u}/emu/port/dat.h" "${root}/disVM/host/prepare_native_errors.py")
 
-execute_process(COMMAND "${PYTHON_EXECUTABLE}" "${root}/disVM/host/prepare_native_registers.py"
-  --source "${u}/libinterp" --output "${view}" RESULT_VARIABLE prepared)
-if(NOT prepared EQUAL 0)
-  message(FATAL_ERROR "Native source preparation failed")
-endif()
 file(READ "${u}/include/isa.h" isa)
 string(REPLACE "IBY2WD\t= 4" "IBY2WD\t= 8" isa "${isa}")
 string(REPLACE "XMAGIC\t= 819248" "XMAGIC\t= 819264" isa "${isa}")
 string(REPLACE "SMAGIC\t= 923426" "SMAGIC\t= 923442" isa "${isa}")
-file(WRITE "${view}/isa.h" "${isa}")
+file(GENERATE OUTPUT "${view}/isa.h" CONTENT "${isa}")
 file(READ "${u}/include/interp.h" native_interp)
 # EN/RU: A hook belongs to its OS-thread owner; collectors never inherit it.
 # Callback принадлежит владельцу OS-потока; сборщики его не наследуют.
@@ -97,10 +92,7 @@ string(REPLACE "\tint\tmptype;" "\tstruct DVM_ExportShapes *export_shapes; /* Ow
 string(REPLACE "\tint\tmptype;" "\tstruct SblMap *script_symbols; /* Owned symbols of an interpreted Limbo script. */\n\tint\tmptype;" native_interp "${native_interp}")
 # Route hosted C write barriers through the same scalar fields as the collector.
 string(APPEND native_interp "\n#ifdef DVM_RUNTIME_GC_FIELDS\n#include \"gc_fields.h\"\n#undef Setmark\n#define Setmark(h) dvm_runtime_gc_mark(&(h)->color, &mutator, &nprop)\n#endif\n")
-file(WRITE "${view}/interp.h" "${native_interp}\n#include \"disvm/native_context.h\"\nextern REG *dvm_native_registers(void);\n#define DVM_R (*dvm_native_registers())\nextern int dvm_runtime_leaf(Jit *, int, REG *);\nextern int dvm_runtime_fast(int, int (*)(REG *), REG *);\nextern unsigned long dvm_runtime_instructions;\nextern unsigned long dvm_runtime_instruction_limit;\nextern void dvm_runtime_step(void);\n")
-# Source-view regeneration must never silently drop reviewed local adaptations.
-file(REMOVE "${view}/prepare.stamp" "${view}/runt.h" "${view}/sysmod.h" "${view}/unsupported.c" "${view}/srv.c" "${view}/srvmod.h" "${view}/loadermod.h" "${view}/mathmod.h" "${view}/unibusmod.h")
-
+file(GENERATE OUTPUT "${view}/interp.h" CONTENT "${native_interp}\n#include \"disvm/native_context.h\"\nextern REG *dvm_native_registers(void);\n#define DVM_R (*dvm_native_registers())\nextern int dvm_runtime_leaf(Jit *, int, REG *);\nextern int dvm_runtime_fast(int, int (*)(REG *), REG *);\nextern unsigned long dvm_runtime_instructions;\nextern unsigned long dvm_runtime_instruction_limit;\nextern void dvm_runtime_step(void);\n")
 set(host_prepare_args)
 set(channel_prepare_inputs
   prepare_channel_constructors.py prepare_channel_matches.py
@@ -124,11 +116,33 @@ if(DVM_RUNTIME_NATIVE_DEMO)
   list(APPEND host_prepare_args --native-demo "${native_demo_root}/nativedemo.m" --native-bindings "${DVM_LIMBO_BINDINGS}")
   list(APPEND host_prepare_products "${view}/nativedemo_native.h")
 endif()
-file(GLOB runtime_inputs "${u}/libinterp/*.c" "${u}/libinterp/*.h" "${u}/include/isa.h" "${u}/include/interp.h" "${u}/include/vmfetch.h" "${u}/include/vmchannel.h")
+file(GLOB register_inputs "${u}/libinterp/*.c" "${u}/libinterp/*.h")
+list(APPEND register_inputs "${u}/include/vmfetch.h" "${u}/include/vmchannel.h")
+set(runtime_inputs ${register_inputs} "${u}/include/isa.h" "${u}/include/interp.h")
+set(runtime_view_products
+  "${view}/exception.c" "${view}/runt.h" "${view}/sysmod.h" "${view}/unsupported.c"
+  "${view}/srv.c" "${view}/srvmod.h" "${view}/loadermod.h" "${view}/mathmod.h"
+  "${view}/bigtablemod.h" "${view}/processctlmod.h" ${host_prepare_products})
+foreach(register_input IN LISTS register_inputs)
+  get_filename_component(register_name "${register_input}" NAME)
+  list(APPEND runtime_view_products "${view}/${register_name}")
+endforeach()
+list(REMOVE_DUPLICATES runtime_view_products)
+# Preserve the completed view on configure, including its later host adaptations.
+# Give Make a file dependency when the preparation command's options change.
+file(GENERATE OUTPUT "${view}/prepare-options.txt" CONTENT "${host_prepare_args}\n")
+if(EXISTS "${view}/prepare.stamp")
+  foreach(product IN LISTS runtime_view_products)
+    if(NOT EXISTS "${product}")
+      file(REMOVE "${view}/prepare.stamp")
+      break()
+    endif()
+  endforeach()
+endif()
 # One owning target prepares this mutable source view. Consumers must never
 # independently execute the same rewriting command in parallel Make subgraphs.
 add_custom_command(OUTPUT "${view}/prepare.stamp"
- BYPRODUCTS "${view}/exception.c" "${view}/runt.h" "${view}/sysmod.h" "${view}/unsupported.c" "${view}/srv.c" "${view}/srvmod.h" "${view}/loadermod.h" "${view}/mathmod.h" "${view}/bigtablemod.h" "${view}/processctlmod.h" ${host_prepare_products}
+ BYPRODUCTS ${runtime_view_products}
  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare.py"
    --compiler "$<TARGET_FILE:limbo_dis>" --sys "${u}/module/sys.m" ${host_prepare_args} --source "${u}/libinterp" --output "${view}"
  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_guarded_leaves.py" --output "${view}"
@@ -139,7 +153,8 @@ add_custom_command(OUTPUT "${view}/prepare.stamp"
  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_proxyhost.py"
    --module Proxygc --compiler "$<TARGET_FILE:limbo_dis>" --interface "${root}/disVM/module/proxygc.m" --output "${view}"
  COMMAND "${CMAKE_COMMAND}" -E touch "${view}/prepare.stamp"
-    DEPENDS prepare_owner_monitor.py prepare_namespace.py prepare_guarded_leaves.py prepare_proxyhost.py
+    DEPENDS "${view}/prepare-options.txt" "${root}/disVM/host/prepare_native_registers.py"
+    prepare_owner_monitor.py prepare_namespace.py prepare_guarded_leaves.py prepare_proxyhost.py
     "${root}/disVM/module/proxyhost.m" "${root}/disVM/module/proxygc.m" ${channel_prepare_inputs} limbo_dis
     prepare.py prepare_jit_publication.py jit_publication.h prepare_string_view.py
     string_view_sync.h prepare_channel_new.py prepare_record_new.py record_new.h

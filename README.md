@@ -8,7 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.1971**. [Русская версия](README.ru.md).
+Development version **0.1972**. [Русская версия](README.ru.md).
+
+[Build with SDL, Clutter3D or framebuffer](docs/VM-FRONTENDS.md)
 
 [Offline dependencies and platform builds](external/README.md)
 

@@ -103,7 +103,8 @@ foreach(key ${FVM_BUILD_KEYS})
   string(APPEND header "#define ${key} 1\n")
 endforeach()
 string(APPEND header "#endif\n")
-file(WRITE "${FVM_GENERATED_INCLUDE}/flashvm_build_config.h" "${header}")
+# Keep the header modification time on a no-op configuration.
+file(GENERATE OUTPUT "${FVM_GENERATED_INCLUDE}/flashvm_build_config.h" CONTENT "${header}")
 message(STATUS "FlashVM definitions: ${FVM_BUILD_KEYS}")
 
 fvm_build_switch(FVM_ENABLE_FONTS FONTS)

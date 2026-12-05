@@ -132,11 +132,11 @@ if(BUILD_TESTING AND (LIMBO_MODULE_DIR OR EMU_EXECUTABLE))
   set(history_root "${CMAKE_CURRENT_BINARY_DIR}/history-root")
   file(MAKE_DIRECTORY "${history_root}")
   configure_file(idecore.b "${history_root}/idecore.b" COPYONLY)
-  configure_file(idecore.m "${history_root}/idecore.m" COPYONLY)
-  file(READ "${history_root}/idecore.m" history_header)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/idecore.m")
+  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/idecore.m" history_header)
   string(REPLACE "MaxHistoryEntries: con 64;" "MaxHistoryEntries: con 3;" history_header "${history_header}")
   string(REPLACE "MaxHistoryCharacters: con 1048576;" "MaxHistoryCharacters: con 6;" history_header "${history_header}")
-  file(WRITE "${history_root}/idecore.m" "${history_header}")
+  file(GENERATE OUTPUT "${history_root}/idecore.m" CONTENT "${history_header}")
   add_custom_command(OUTPUT "${history_root}/idecore.dis" "${history_root}/historylimits_test.dis"
     COMMAND "${LIMBO_EXECUTABLE}" -I "${history_root}" -o "${history_root}/idecore.dis" "${history_root}/idecore.b"
     COMMAND "${LIMBO_EXECUTABLE}" -I "${history_root}" -I "${LIMBO_MODULE_DIR}"
@@ -147,10 +147,9 @@ if(BUILD_TESTING AND (LIMBO_MODULE_DIR OR EMU_EXECUTABLE))
   set(revision_root "${CMAKE_CURRENT_BINARY_DIR}/revision-root")
   file(MAKE_DIRECTORY "${revision_root}")
   configure_file(idecore.b "${revision_root}/idecore.b" COPYONLY)
-  configure_file(idecore.m "${revision_root}/idecore.m" COPYONLY)
-  file(READ "${revision_root}/idecore.m" revision_header)
+  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/idecore.m" revision_header)
   string(REPLACE "MaxRevision: con 2147483647;" "MaxRevision: con 4;" revision_header "${revision_header}")
-  file(WRITE "${revision_root}/idecore.m" "${revision_header}")
+  file(GENERATE OUTPUT "${revision_root}/idecore.m" CONTENT "${revision_header}")
   add_custom_command(OUTPUT "${revision_root}/idecore.dis" "${revision_root}/revision_test.dis"
     COMMAND "${LIMBO_EXECUTABLE}" -I "${revision_root}" -o "${revision_root}/idecore.dis"
       "${revision_root}/idecore.b"

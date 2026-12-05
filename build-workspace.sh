@@ -15,6 +15,9 @@ ctest=${CTEST:-ctest}                                                  # Explici
 out_root="$ROOT/out"                                                   # Local product installation root; never a system prefix.
 install_outputs=1                                                      # Install successful build products by default.
 player=auto                                                             # Window/audio/input host is automatic for graphical VM profiles.
+vm_frontend=sdl                                                        # Selected native VM presentation host.
+frontend_explicit=0                                                    # Require vm for an explicit frontend selection.
+clutter_sdk=${FVM_CLUTTER3D_SDK:-}                                       # Optional prefix of the prepared Clutter/Cogl fork.
 vm_profiles=""                                                         # Optional comma-separated VM build profiles.
 
 # Display the interface without downloading, checking out or writing anything.
@@ -33,8 +36,10 @@ Usage: ./build-workspace.sh [options]
   --out DIR          Install local packages here (default out/)
   --no-install       Explicitly skip local product installation
   --vm-profiles LIST Build selected VM variants: default,minimal,agg,cairo,player
-  --player           Require the real native window/audio/input player
-  --no-player        Explicit console-only/offline VM build; no SDL bootstrap
+  --frontend NAME    sdl (default), clutter3d, fb or none for FlashVM
+  --clutter-sdk DIR  Prepared FlashVM Clutter/Cogl SDK (or FVM_CLUTTER3D_SDK)
+  --player           Enable the native player where the selected raster profile permits it
+  --no-player        Disable the VM frontend and optional paired SDL player
   --tests            Build/run selected component tests; stop on failure
   --demo [NAME]      Run navigation (default), history or replaceall in a matching reference emu
   --help             Show help
@@ -50,7 +55,9 @@ Optional explicit SDK overrides:
   DVM_EDITOR_TEST_FONT             Explicit TTF/OpenType font for graphical IDE tests
   SDL2_DIR                        Optional existing SDL2 CMake SDK directory
   CMAKE, CTEST, PYTHON              Optional host executable paths
-Graphical VM builds compile SDL2 from external after git submodule update --init --recursive.
+The default SDL VM build compiles SDL2 from external after git submodule update --init --recursive.
+Clutter3D and framebuffer builds install their native demos alongside the console SWF runner.
+The framebuffer frontend targets Linux and accepts evdev and mousedev paths at runtime.
 No administrator/system installation or upstream writes; --no-player keeps VM builds offline.
 Successful products are installed locally under out/ unless --no-install is used.
 HELP
@@ -92,7 +99,7 @@ while (($#)); do
                 shift
             fi
             ;;
-        --projects | --build-root | --jobs | --config | --backend | --out | --vm-profiles)
+        --projects | --build-root | --jobs | --config | --backend | --out | --vm-profiles | --frontend | --clutter-sdk)
             (($# >= 2)) || fail "Missing value for $1"
             case "$1" in
                 --projects)
@@ -115,6 +122,13 @@ while (($#)); do
                     ;;
                 --vm-profiles)
                     vm_profiles=$2
+                    ;;
+                --frontend)
+                    vm_frontend=$2
+                    frontend_explicit=1
+                    ;;
+                --clutter-sdk)
+                    clutter_sdk=$2
                     ;;
             esac
             shift 2
@@ -173,6 +187,10 @@ if [[ -n "$vm_profiles" ]]; then
                 ;;
         esac
     done
+fi
+case "$vm_frontend" in sdl | clutter3d | fb | none) ;; *) fail "Unknown frontend: $vm_frontend" ;; esac
+if [[ "$frontend_explicit" == 1 ]]; then
+    has vm || fail '--frontend requires vm in --projects'
 fi
 case "$backend" in auto | cmake | meson | mk | make) ;; *) fail "Unknown backend: $backend" ;; esac
 
@@ -288,25 +306,37 @@ fi
 # Enable the desktop host for graphical VM profiles. CMake builds the pinned SDK.
 # Console-only builds and all non-VM components keep their existing SDK independence.
 SDL2_SDK_DIR="${SDL2_DIR:-}"
-if { has vm || has disvm-editor; } && [[ "$player" != OFF ]]; then
-    graphical_vm=0
-    if has disvm-editor; then
-        graphical_vm=1
-    fi
+graphical_vm=0
+if has vm && [[ "$player" != OFF ]]; then
     if [[ -z "$vm_profiles" ]]; then
         if ! grep -q '^NO_GRAPHICS[[:space:]]*$' "$ROOT/flashVM/DEFS.txt"; then
             graphical_vm=1
         fi
     else
         for profile in "${requested_profiles[@]}"; do
-            [[ "$profile" == minimal ]] || graphical_vm=1
+            case "$profile" in
+                minimal) ;;
+                default)
+                    if ! grep -q '^NO_GRAPHICS[[:space:]]*$' "$ROOT/flashVM/DEFS.txt"; then
+                        graphical_vm=1
+                    fi
+                    ;;
+                *) graphical_vm=1 ;;
+            esac
         done
     fi
-    if [[ "$graphical_vm" == 1 ]]; then
+fi
+if [[ "$player" != OFF ]] && { has vm || has disvm-editor; }; then
+    if [[ "$graphical_vm" == 1 ]] || has disvm-editor; then
         player=ON
     else
         player=OFF
     fi
+fi
+if [[ "$graphical_vm" == 1 && "$vm_frontend" == clutter3d ]]; then
+    [[ -n "$clutter_sdk" ]] || fail 'Clutter3D requires --clutter-sdk DIR or FVM_CLUTTER3D_SDK'
+    clutter_sdk=$(absolute "$clutter_sdk")
+    [[ -f "$clutter_sdk/clutter3d-source.json" ]] || fail "Clutter3D SDK has no provenance marker: $clutter_sdk"
 fi
 need_cocor=0
 need_limbo=0
@@ -377,6 +407,31 @@ build_project() {
         run_tests "$build_root/$project"
     fi
 }
+# EN: Configure one VM profile and keep build products per presentation host.
+# RU: Настроить один профиль VM и хранить результаты отдельно для каждого хоста.
+# Parameters: output name and absolute DEFS path. Build errors propagate.
+# Параметры: имя каталога сборки и абсолютный путь к DEFS. Ошибки передаются вызывающему.
+build_vm_profile() {
+    local output=$1 definitions=$2 frontend=$vm_frontend
+    local sdl=OFF clutter=OFF framebuffer=OFF
+    if [[ "$player" != ON ]] || grep -q '^NO_GRAPHICS[[:space:]]*$' "$definitions"; then
+        frontend=none
+    fi
+    case "$frontend" in
+        sdl) sdl=ON ;;
+        clutter3d) clutter=ON ;;
+        fb) framebuffer=ON ;;
+    esac
+    case "$frontend" in
+        clutter3d | fb) output="$output-$frontend" ;;
+    esac
+    build_project "$output" flashVM "-DFVM_DEFS_FILE=$definitions" "-DFVM_BUILD_TESTS=$tests" \
+        -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_REFERENCE_RUNNER=ON \
+        "-DFVM_BUILD_DESKTOP_FRONTEND=$sdl" "-DFVM_ENABLE_SDL_AUDIO=$sdl" "-DSDL2_DIR=$SDL2_SDK_DIR" \
+        "-DFVM_EXAMPLE_CLUTTER3D=$clutter" "-DFVM_CLUTTER3D_SDK=$clutter_sdk" \
+        "-DFVM_EXAMPLE_LINUX_FB=$framebuffer"
+}
+
 # Native host tools bootstrap without requiring CMake, Make or an installed mk.
 if has iyacc || has limbo-bootstrap || [[ "$need_limbo" == 1 ]]; then
     BUILD_ROOT="$build_root" "$ROOT/tools/build-native.sh" iyacc
@@ -410,27 +465,19 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
     args=()
     case "$project" in
         vm)
-            source=flashVM
-            args+=("-DFVM_BUILD_TESTS=$tests" -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_REFERENCE_RUNNER=ON "-DFVM_BUILD_DESKTOP_FRONTEND=$player" "-DFVM_ENABLE_SDL_AUDIO=$player")
-            args+=("-DSDL2_DIR=$SDL2_SDK_DIR")
-            if [[ -n "$vm_profiles" ]]; then
+            if [[ -z "$vm_profiles" ]]; then
+                build_vm_profile vm "$ROOT/flashVM/DEFS.txt"
+            else
                 for profile in "${requested_profiles[@]}"; do
-                    if [[ "$profile" == default ]]; then
-                        definitions="$ROOT/flashVM/DEFS.txt"
-                    elif [[ "$profile" == player ]]; then
-                        definitions="$ROOT/flashVM/cmake/profiles/player-jit.defs"
-                    else
-                        definitions="$ROOT/flashVM/cmake/profiles/$profile.defs"
-                    fi
-                    if [[ "$profile" == minimal ]]; then
-                        profile_player=OFF
-                    else
-                        profile_player=$player
-                    fi
-                    build_project "vm-$profile" "$source" "${args[@]}" "-DFVM_DEFS_FILE=$definitions" "-DFVM_BUILD_DESKTOP_FRONTEND=$profile_player" "-DFVM_ENABLE_SDL_AUDIO=$profile_player"
+                    case "$profile" in
+                        default) definitions="$ROOT/flashVM/DEFS.txt" ;;
+                        player) definitions="$ROOT/flashVM/cmake/profiles/player-jit.defs" ;;
+                        *) definitions="$ROOT/flashVM/cmake/profiles/$profile.defs" ;;
+                    esac
+                    build_vm_profile "vm-$profile" "$definitions"
                 done
-                continue
             fi
+            continue
             ;;
         compilers | fir | symbols | as1 | as2 | as3 | limbo)
             source=compiler

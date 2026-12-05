@@ -21,6 +21,10 @@ class FrontendTests(unittest.TestCase):
             root = Path(directory)
             (root / "flashVM").mkdir()
             (root / "flashVM/DEFS.txt").write_text("GRAPHICS_AGG\nHEADLESS\n")
+            (root / "flashVM/cmake/profiles").mkdir(parents=True)
+            (root / "flashVM/cmake/profiles/minimal.defs").write_text("NO_GRAPHICS\nHEADLESS\n")
+            (root / "clutter sdk").mkdir()
+            (root / "clutter sdk/clutter3d-source.json").write_text("{}")
             (root / "tools/sdl2").mkdir(parents=True)
             (root / "build-workspace.sh").write_bytes((ROOT / "build-workspace.sh").read_bytes())
             log = root / "calls"
@@ -58,6 +62,7 @@ class FrontendTests(unittest.TestCase):
                     *options,
                 ],
                 env=environment,
+                cwd=root,
                 capture_output=True,
                 text=True,
             )
@@ -85,6 +90,32 @@ class FrontendTests(unittest.TestCase):
         result, log = self.probe_builder(["--vm-profiles", "minimal"])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("SDK_BOOTSTRAP", log)
+
+    def test_explicit_frontends_select_separate_build_dirs_and_flags(self):
+        """Clutter and fb enable their own demo and require no SDL target."""
+        cases = (
+            ("clutter3d", ["--clutter-sdk", "clutter sdk"], "ON", "OFF"),
+            ("fb", [], "OFF", "ON"),
+            ("none", [], "OFF", "OFF"),
+        )
+        for frontend, options, clutter, framebuffer in cases:
+            with self.subTest(frontend=frontend):
+                result, log = self.probe_builder(["--frontend", frontend, *options])
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("-DFVM_BUILD_DESKTOP_FRONTEND=OFF", log)
+                self.assertIn("-DFVM_ENABLE_SDL_AUDIO=OFF", log)
+                self.assertIn("-DFVM_BUILD_EXAMPLES=OFF", log)
+                self.assertIn(f"-DFVM_EXAMPLE_CLUTTER3D={clutter}", log)
+                self.assertIn(f"-DFVM_EXAMPLE_LINUX_FB={framebuffer}", log)
+                if frontend != "none":
+                    self.assertIn(f"/output/vm-{frontend}\n", log)
+
+    def test_clutter_requires_sdk_before_configuring(self):
+        """An explicit Clutter build cannot silently fall back to another SDK."""
+        result, log = self.probe_builder(["--frontend", "clutter3d", "--clutter-sdk", "absent"])
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("no provenance marker", result.stderr)
+        self.assertEqual(log, "")
 
     def test_dis_editor_package_uses_ordinary_disvm(self):
         """Keep the embedded editor disabled in both package modes."""

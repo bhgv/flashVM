@@ -58,7 +58,10 @@ def main():
             if text.count(anchor) != 1:
                 raise ValueError("Debug native-cell width declaration changed")
             text = text.replace(anchor, "IBY2WD:\t\tcon 8;")
-        (args.output / (name + ".b")).write_text(text)
+        destination = args.output / (name + ".b")
+        content = text.encode()
+        if not destination.is_file() or destination.read_bytes() != content:
+            destination.write_bytes(content)
 
 
 if __name__ == "__main__":
