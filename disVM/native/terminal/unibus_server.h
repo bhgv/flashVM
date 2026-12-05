@@ -145,6 +145,7 @@ typedef struct StyxUnibusLaunch
     size_t program_count; /* Number of additional images. */
     DVM_Provider *catalog; /* Borrowed immutable list of names, retained through join. */
     DVM_Provider *(*upload)(void *bytes, size_t size); /* Optional RAM factory; adopts bytes on success only. */
+    DVM_Provider *ram_files; /* Optional RAM directory; retained through join. */
 } StyxUnibusLaunch;
 
 /* EN: Publish a launch inbox, exit result and mounted native/Dis functions.
@@ -161,8 +162,10 @@ StyxUnibusServer *styxunibusserverstartlaunchmounted(RemotePhy *channel,
 StyxUnibusServer *styxunibusserverstartscopedlaunchtable(RemotePhy *channel,
     const StyxMountedScalar *entries, size_t count, DVM_Provider *reverse, const StyxUnibusLaunch *launch);
 
-/* EN: Publish persistent executable images without library exports. Consume channel.
- * RU: Опубликовать исполняемые образы без библиотечных экспортов. Принять channel. */
+/* EN: Serve a persistent launch endpoint with the supplied images and optional RAM directory.
+ * Consume channel; borrow launch through setup and retain its published providers.
+ * RU: Обслужить постоянную точку запуска с образами и необязательным каталогом RAM.
+ * Принять channel; заимствовать launch на время настройки и удерживать провайдеры. */
 StyxUnibusServer *styxunibusserverstartprograms(RemotePhy *channel, const StyxUnibusLaunch *launch);
 
 typedef struct StyxLaunchTicket StyxLaunchTicket;

@@ -25,6 +25,7 @@ Available applications: [executable selected modules](libraries/README.md),
 module availability and missing /prog/VFS services are documented separately.
 
 [OS filesystem services and example](runtime/FILESYSTEM.md).
+[Program, library and data upload into RAM](examples/ram-launch/README.md).
 
 [Reviewed synchronization](SYNC.md) · [Native64 profiles](PLATFORM-PROFILES.md) ·
 [Cooperative task owner](../compiler/runtime/ASINC-TASKS.md).

@@ -6,11 +6,7 @@
 typedef struct UploadFid
 {
     StyxProgramUpload *slot; /* Borrowed dispatcher-owned reservation until close. */
-    unsigned char *bytes; /* Owned incomplete native image. */
-    size_t size; /* Exact declared byte length, zero before the header. */
-    size_t used; /* Accepted contiguous image prefix. */
-    size_t capacity; /* Allocated storage grows with the accepted prefix. */
-    size_t header; /* A four- or eight-byte length frame. */
+    UploadBuffer buffer; /* Owned incomplete image with a four- or eight-byte header. */
 } UploadFid;
 
 
@@ -20,7 +16,7 @@ static void close_upload(void *state)
 {
     UploadFid *fid = state;
     fid->slot->receiving = 0;
-    free(fid->bytes);
+    free(fid->buffer.bytes);
     free(fid);
 }
 
@@ -57,61 +53,33 @@ static char *open_upload(size_t index, int mode)
 static char *write_upload(size_t index, const char *bytes, size_t count, vlong offset)
 {
     UploadFid *fid = styxgetaux(&current->server);
-    if (!fid || fid->slot->image || offset < 0)
+    if (!fid || fid->slot != &current->uploads[index] || fid->slot->image || offset < 0)
     {
         return Ebadarg;
     }
-    if (!fid->size)
+    UploadBuffer *buffer = &fid->buffer;
+    if (!buffer->header)
     {
         if (offset || (count != 4 && count != 8))
         {
             return Ebadarg;
         }
-        const unsigned char *header = (const unsigned char *)bytes;
-        uint64_t size = 0;
-        for (size_t i = 0; i < count; i++)
-        {
-            size = (size << 8) | header[i];
-        }
-        if (!size || size > PTRDIFF_MAX || size > INT64_MAX - count)
-        {
-            return Ebadarg;
-        }
-        fid->size = size;
-        fid->header = count;
-        return nil;
+        return upload_size(buffer, (const unsigned char *)bytes, count, count, 0) ? nil : Ebadarg;
     }
-    if ((uvlong)offset != (uint64_t)fid->used + fid->header ||
-        !count || count > fid->size - fid->used)
+    char *error = upload_copy(buffer, bytes, count, offset);
+    if (error)
     {
-        return Ebadarg;
+        return error;
     }
-    size_t end = fid->used + count;
-    if (end > fid->capacity)
-    {
-        size_t capacity = fid->capacity < fid->size / 2 ? fid->capacity * 2 : fid->size;
-        if (capacity < end)
-        {
-            capacity = end;
-        }
-        unsigned char *grown = realloc(fid->bytes, capacity);
-        if (!grown)
-        {
-            return Eperm;
-        }
-        fid->bytes = grown;
-        fid->capacity = capacity;
-    }
-    memcpy(fid->bytes + fid->used, bytes, count);
-    if (count == fid->size - fid->used)
+    if (count == buffer->size - buffer->used)
     {
         Styxfile *node = styxfindfile(&current->server, FIRST_PROGRAM + index * 2);
-        DVM_Provider *image = node ? current->upload(fid->bytes, fid->size) : NULL;
+        DVM_Provider *image = node ? current->upload(buffer->bytes, buffer->size) : NULL;
         if (image)
         {
-            fid->bytes = NULL;
-            fid->capacity = 0;
-            fid->used = fid->size;
+            buffer->bytes = NULL;
+            buffer->capacity = 0;
+            buffer->used = buffer->size;
         }
         StyxBacking *backing = image ? styxbacking(image) : NULL;
         if (!backing)
@@ -119,11 +87,12 @@ static char *write_upload(size_t index, const char *bytes, size_t count, vlong o
             dvm_provider_release(image);
             return Eperm;
         }
-        node->d.length = fid->size;
+        node->d.length = buffer->size;
         current->programs[index] = backing;
         fid->slot->image = image;
+        return nil;
     }
-    fid->used = end;
+    buffer->used += count;
     return nil;
 }
 

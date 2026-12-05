@@ -413,6 +413,13 @@ to transfer an image into the owner's RAM. Launch it by the same named VFS path.
 Use [`--receive-for-transfer`](../examples/live-migration/README.md#move-over-an-existing-mount)
 to reserve a slot whose VFS request prepares the module before process creation.
 
+For library or data uploads, configure
+[`--receive-files /PATH`](../examples/ram-launch/RAM-FILES.md) on the
+receiver's delegated persistent connection. The sender can use
+`--upload-file LOCAL_FILE NAME` before starting its bootstrap. The file
+appears at `/PATH/NAME` on the receiver, where an ordinary `load` can link
+an uploaded `.dis` library.
+
 ## Serve several loaded libraries over one Styx session
 
 Run the provider with one connected stream delegated by the host. Repeat

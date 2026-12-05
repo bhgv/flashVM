@@ -19,9 +19,12 @@ static size_t read_image(void *state, void *bytes, size_t capacity)
     return fread(bytes, 1, capacity, state);
 }
 
-/* EN: Borrow the client and close the local file on every outcome.
- * RU: Заимствовать клиент и закрыть локальный файл при любом исходе. */
-int upload_file_example(StyxClient *client, const char *path, const char *name)
+
+/* EN: Borrow the mounted client and measure and read the same local file.
+ * Close it on every outcome. files selects the receiver's ordinary RAM VFS.
+ * RU: Заимствовать смонтированный клиент, измерить и прочитать тот же локальный файл.
+ * Закрыть его при любом исходе. files выбирает обычную VFS получателя в памяти. */
+static int upload_local(StyxClient *client, const char *path, const char *name, int files)
 {
     int fd = open(path, O_RDONLY | O_NONBLOCK);
     if (fd < 0)
@@ -29,17 +32,35 @@ int upload_file_example(StyxClient *client, const char *path, const char *name)
         return 0;
     }
     struct stat info;
-    FILE *source = !fstat(fd, &info) && S_ISREG(info.st_mode) && info.st_size > 0 ?
+    FILE *source = !fstat(fd, &info) && S_ISREG(info.st_mode) && info.st_size >= (files ? 0 : 1) ?
         fdopen(fd, "rb") : NULL;
     if (!source)
     {
         close(fd);
         return 0;
     }
-    int status = styxdisupload(client, name, (uint64_t)info.st_size, read_image, source);
+    int status = files ? styxfileupload(client, name, (uint64_t)info.st_size, read_image, source) :
+        styxdisupload(client, name, (uint64_t)info.st_size, read_image, source);
     fclose(source);
     return status;
 }
+
+
+/* EN: Upload a local image to a previously reserved executable slot.
+ * RU: Загрузить локальный образ в заранее зарезервированный слот запуска. */
+int upload_file_example(StyxClient *client, const char *path, const char *name)
+{
+    return upload_local(client, path, name, 0);
+}
+
+
+/* EN: Upload a local file, including an empty one, to a new name in the RAM directory.
+ * RU: Загрузить локальный файл, в том числе пустой, под новым именем в каталоге RAM. */
+int upload_ram_file_example(StyxClient *client, const char *path, const char *name)
+{
+    return upload_local(client, path, name, 1);
+}
+
 
 /* EN: Run a named image with the actual caller exposed on the reverse lane.
  * RU: Запустить образ с контекстом действительного вызывающего на встречном канале. */

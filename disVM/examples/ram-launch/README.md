@@ -1,6 +1,62 @@
-# Run an uploaded Dis program on another machine
+# Upload a program, library or data file to DisVM
 
 [Русский](README.ru.md) · [Styx launch commands](../../runtime/TERMINAL-LAUNCH-CLI.md) · [Vfsctl.run](../../runtime/VFS-RUN.md)
+
+Use a persistent Styx session to place files in the receiving DisVM's RAM.
+An ordinary file belongs to its [RAM filesystem](RAM-FILES.md), where Limbo
+can link a `.dis` library with the usual `load` instruction. A program
+submitted through a reserved launch slot has its own VFS launch route.
+
+## Upload a library or data file
+
+On the receiver, mount a RAM directory at `/ram`. Descriptor 3 is the
+connected end of the delegated Styx stream. `owner.dis` is the receiver's
+configured default image.
+
+```sh
+disvm --styx-serve-fd 3 --persistent --receive-files /ram -- --native-spawn owner.dis
+```
+
+On the sender, build the library with the matching native compiler,
+then send it before starting the local `caller.dis`. Descriptor 3 is the
+other end of the same stream.
+
+```sh
+limbo-native -I disVM/upstream/module -I disVM/module -I disVM/examples/ram-launch \
+    -o sample.dis disVM/examples/ram-launch/ram-library.b
+disvm --styx-mount-fd 3 --upload-file ./sample.dis sample.dis -- --native-spawn caller.dis
+```
+
+The receiver opens `/ram/sample.dis`, and the default client mount exposes
+the same bytes at `/peer/files/sample.dis`. On the receiver include
+[`ram-library.m`](ram-library.m) and use the standard Limbo linker.
+
+```limbo
+library := load RamLibrary "/ram/sample.dis";
+answer := library->answer(2);
+```
+
+The export reads the receiver's `/provider-only.txt` containing `40` and
+returns `42`. Loading the library leaves its `init` untouched.
+The [verification program](use-ram-files.b) checks this and reads the
+other files through normal VFS descriptors.
+
+From an already mounted shell the sender can add another file with
+[`styxput -f /peer ./data.bin data.bin`](STYXPUT.md). Limbo provides
+[`Styxupload.putramfile`](PUTRAMFILE.md) and [`Styxupload.putram`](PUTRAM.md).
+The [C example](upload.c) calls [`styxfileupload`](STYXFILEUPLOAD.md).
+
+Run the complete scenario from the repository root with the packaged runtime
+and native Limbo compiler. It verifies the receiver's ordinary `load`, a
+binary file over 9 MiB, a zero-byte file and retry after closing an incomplete
+writer. It checks the receiving host directory and closes the session in each
+execution mode.
+
+```sh
+python3 disVM/examples/ram-launch/check_files.py /path/to/disvm /path/to/limbo-native
+```
+
+## Upload and run
 
 Use an existing delegated, bidirectional DisVM Styx connection to a machine
 with available CPU, RAM or a resource that your local namespace lacks. The
@@ -9,8 +65,6 @@ The owner's DisVM holds the image in RAM and runs it in a new local Dis
 process. Host resources and library mounts configured on the owner remain
 available to the program. The caller context is imported by the usual
 persistent Styx launch.
-
-## Upload and run
 
 The following commands assume the transport has already given each DisVM
 process a connected socket as FD 3. The owner must trust that connection.
