@@ -20,9 +20,9 @@ input. The console entry accepts the packaged `constant.swf` or your own file.
 
 ## Commands for automation
 
-Pass `--frontend` to `build-workspace.sh` to choose a host. Initialize the
-pinned submodules once with `git submodule update --init --recursive` before
-the first SDL build.
+Pass `--frontend` to `build-workspace.sh` to choose a host. If the SDL2
+submodule is empty, the first build downloads the pinned SDL2 release into the
+build cache. Other source dependencies follow their documented setup.
 
 ```sh
 ./build-workspace.sh --projects vm

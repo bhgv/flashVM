@@ -59,7 +59,7 @@ Optional explicit SDK overrides:
   SDL2_DIR, SDL3_DIR              Optional existing SDL CMake SDK directories
   FVM_CLUTTER3D_SOURCE_REPOSITORY  Optional local Git source for the managed Clutter SDK
   CMAKE, CTEST, PYTHON              Optional host executable paths
-The default SDL VM build compiles SDL2 from external after git submodule update --init --recursive.
+The default SDL VM build uses the SDL2 submodule or fetches its pinned release into the build cache.
 Clutter3D and framebuffer builds install their native demos alongside the console SWF runner.
 The framebuffer frontend targets Linux and accepts evdev and mousedev paths at runtime.
 No administrator/system installation or upstream writes; --no-player keeps VM builds offline.
