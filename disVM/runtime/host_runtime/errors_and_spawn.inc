@@ -206,6 +206,7 @@ static int initialize_process(Prog *process, Prog *parent, Modlink *module, cons
         return 0;
     }
     ((DVM_RuntimeProcess *)process)->parent_pid = parent ? parent->pid : 0;
+    ((DVM_RuntimeProcess *)process)->migration_job = parent ? ((DVM_RuntimeProcess *)parent)->migration_job : 0;
     ((DVM_RuntimeProcess *)process)->script_scope = parent ? ((DVM_RuntimeProcess *)parent)->script_scope : 0;
     process->quanta = scheduler_quantum;
     process->xec = xec;
@@ -234,6 +235,10 @@ int dvm_runtime_prepare_resident(Prog *process)
         return 0;
     }
     process->pid = ++nextpid;
+    if (!resident->migration_job)
+    {
+        resident->migration_job = process->pid;
+    }
     if (native_spawn)
     {
         resident->channel_close.kind = DVM_PROG_MESSAGE_CHANNEL_CLOSE;
@@ -277,6 +282,7 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
     if (handoff)
     {
         process->migration_first = handoff->migration_first;
+        ((DVM_RuntimeProcess *)process)->migration_job = 0;
     }
     if (handoff && !dvm_launch_process_adopt(process, handoff))
     {

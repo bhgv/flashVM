@@ -51,7 +51,7 @@ int dvm_debug_session_init(void)
 
 /* EN: Bind this OS owner once to pid. Allocate native storage; return0 on failure.
  * RU: Привязать OS owner к pid один раз. Native storage; вернуть0 при отказе. */
-int dvm_debug_bind(int pid)
+int dvm_debug_bind(int pid, int migration_job)
 {
     DebugTarget *target;
     if (!dvm_debug_enabled)
@@ -74,6 +74,7 @@ int dvm_debug_bind(int pid)
         return 0;
     }
     target->pid = pid;
+    target->migration_job = migration_job;
     target->last_engine = -1;
     fvm_port_sync_lock(dvm_debug_service.lock);
     target->next = dvm_debug_service.targets;

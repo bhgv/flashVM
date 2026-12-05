@@ -23,7 +23,9 @@ struct MigrationRestore;
 #define DVM_MIGRATION_FRAMES 128
 #define DVM_MIGRATION_PREPARE "disvm-transfer-prepare" /* Standalone snapshot controller. */
 #define DVM_MIGRATION_SOURCE "disvm-transfer-source" /* Mounted source publishes its own process grant. */
-#define DVM_MIGRATION_COMMIT "disvm-transfer-commit"
+#define DVM_MIGRATION_COMMIT "disvm-transfer-commit" /* Original manual controller, replies after completion. */
+#define DVM_MIGRATION_START "disvm-transfer-start" /* Mounted controller, replies after activation. */
+#define DVM_MIGRATION_WAIT "disvm-transfer-wait" /* Exact admitted group's completion. */
 
 /* EN/RU: Frozen owner identity used to fence one complete group. / Идентичность владельца для завершения группы. */
 typedef struct MigrationMember

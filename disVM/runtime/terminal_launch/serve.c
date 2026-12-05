@@ -41,6 +41,15 @@ typedef struct Startup
 } Startup;
 
 
+/* EN: Match a complete private migration command against the borrowed startup bytes.
+ * RU: Сопоставить целую приватную команду переноса с заимствованными стартовыми байтами. */
+static int startup_verb(const Startup *startup, const char *verb)
+{
+    size_t size = strlen(verb);
+    return startup->size == size && !memcmp(startup->bytes, verb, size);
+}
+
+
 /* EN: Copy a complete payload into the owner's private startup storage.
  * RU: Скопировать полные стартовые данные в частную память владельца. */
 static int save_startup(void *state, const void *bytes, size_t size)
@@ -382,8 +391,9 @@ static int dvm_terminal_prepare_shared_launch(StyxUnibusServer *server, DVM_Prov
     }
     size_t slot = styxunibuslaunchslot(*ticket);
     int committing = slot && launch_programs && slot <= launch_programs->count &&
-        launch_programs->stage_only[slot - 1] && startup.size == sizeof(DVM_MIGRATION_COMMIT) - 1 &&
-        !memcmp(startup.bytes, DVM_MIGRATION_COMMIT, startup.size);
+        launch_programs->stage_only[slot - 1] &&
+        (startup_verb(&startup, DVM_MIGRATION_COMMIT) ||
+         startup_verb(&startup, DVM_MIGRATION_START) || startup_verb(&startup, DVM_MIGRATION_WAIT));
     if (committing)
     {
         handoff->program_pid = startup.program.pid;

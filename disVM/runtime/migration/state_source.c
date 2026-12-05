@@ -218,7 +218,7 @@ static const char *capture_members(Capture *capture, DebugTarget *target)
     size_t filled = 1;
     for (DebugTarget *member = dvm_debug_service.targets; member; member = member->next)
     {
-        if (member != target)
+        if (member != target && member->migration_job == target->migration_job)
         {
             fvm_port_sync_lock(member->wake);
             capture->members[filled++].target = member;
@@ -322,7 +322,10 @@ const char *dvm_migration_capture(DebugTarget *target, MigrationBytes *wire)
     Capture capture = {0};
     for (DebugTarget *member = dvm_debug_service.targets; member; member = member->next)
     {
-        capture.member_count++;
+        if (member->migration_job == target->migration_job)
+        {
+            capture.member_count++;
+        }
     }
     if (!capture.member_count || capture.member_count > UINT32_MAX)
     {

@@ -28,7 +28,8 @@ static int runtime_debug_park(void)
 static void runtime_debug_instruction(void)
 {
     DVM_DiagnosticLocation location;
-    if (!dvm_debug_bind(currun()->pid))
+    Prog *process = currun();
+    if (!dvm_debug_bind(process->pid, ((DVM_RuntimeProcess *)process)->migration_job))
     {
         error(exNomem);
     }
@@ -62,7 +63,8 @@ static int runtime_debug_fault(Prog *process)
     {
         return 0;
     }
-    if (!dvm_debug_bind(process->pid) || !dvm_native_context_set_process(context, process))
+    if (!dvm_debug_bind(process->pid, ((DVM_RuntimeProcess *)process)->migration_job) ||
+        !dvm_native_context_set_process(context, process))
     {
         return 0;
     }
@@ -110,7 +112,7 @@ static void runtime_debug_idle(Prog *process)
     {
         return;
     }
-    if (!dvm_debug_bind(process->pid))
+    if (!dvm_debug_bind(process->pid, ((DVM_RuntimeProcess *)process)->migration_job))
     {
         error(exNomem);
     }

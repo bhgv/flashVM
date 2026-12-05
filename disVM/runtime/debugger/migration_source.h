@@ -58,6 +58,18 @@ void dvm_debug_migration_native_return(struct Frame *, struct Type *);
 int dvm_debug_migration_freeze(int root, int *ready);
 int dvm_debug_migration_fence(int root, unsigned long sequence);
 
+enum
+{
+    DVM_MIGRATION_SEAL, /* Retain every original owner but prevent debugger resume. */
+    DVM_MIGRATION_RELEASE, /* Clear that protection after a conclusive refusal. */
+    DVM_MIGRATION_WITHDRAW, /* Retire protected owners after confirmed destination publication. */
+    DVM_MIGRATION_RETIRE /* Retire an unsealed group via the original manual protocol. */
+};
+
+/* EN: Apply an action to the root PID's exact paused snapshot sequence. Return zero if its identity changed.
+ * RU: Применить действие к точной остановке корня. Вернуть ноль, если идентичность изменилась. */
+int dvm_debug_migration_change(int root, unsigned long sequence, int action);
+
 
 /* EN: Borrow this owner's admitted Dis PC if its matching wait has reached the idle turn.
  * RU: Заимствовать допущенный PC этого владельца, если соответствующее ожидание дошло до простоя. */
