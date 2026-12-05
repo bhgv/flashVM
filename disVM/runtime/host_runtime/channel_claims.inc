@@ -154,12 +154,10 @@ static int wake_cancelled_channel_wait(void *argument)
 }
 
 
-/* Remove this guest's registrations under its completion claim. A pending
- * exception survives cancellation; a detached waiter is made runnable once. */
-static int cancel_parked_channel_wait(void *argument)
+/* EN: Remove the given resident's registrations under its completion claim.
+ * RU: Снять регистрации данного резидента под его захватом завершения. */
+static void detach_parked_channel_wait(Prog *peer)
 {
-    Prog *peer = argument;
-
     if (dvm_runqueue_observed_state(peer) == Palt)
     {
         dvm_runtime_alt_preflight(peer->R.s);
@@ -177,6 +175,15 @@ static int cancel_parked_channel_wait(void *argument)
         queue = dvm_runqueue_observed_state(peer) == Psend ? &channel->send : &channel->recv;
         cqdelp(queue, peer);
     }
+}
+
+
+/* EN: Publish a cancelled wait after the caller detached its registrations.
+ * The existing pending exception takes precedence over the cancellation.
+ * RU: Опубликовать отмену после снятия регистраций вызывающим.
+ * Уже ожидающее исключение имеет приоритет над отменой. */
+static int finish_cancelled_channel_wait(Prog *peer)
+{
     DVM_RuntimeProcess *process = (DVM_RuntimeProcess *)peer;
     if (!peer->kill && process->messages && dvm_messages_pending(process->messages, 0, DVM_PROG_MESSAGE_CHANNEL_CLOSE))
     {
@@ -190,6 +197,16 @@ static int cancel_parked_channel_wait(void *argument)
         krethrow();
     }
     return 1;
+}
+
+
+/* EN: Detach and complete the claimed wait as an ordinary cancellation.
+ * RU: Снять и завершить захваченное ожидание штатной отменой. */
+static int cancel_parked_channel_wait(void *argument)
+{
+    Prog *peer = argument;
+    detach_parked_channel_wait(peer);
+    return finish_cancelled_channel_wait(peer);
 }
 
 

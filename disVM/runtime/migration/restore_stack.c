@@ -79,6 +79,10 @@ int dvm_migration_allocate_stack(MigrationRestore *state, RestoreResident *resid
         saved->region.type = saved->type;
         saved->region.start = sizeof(*frame);
     }
+    if (resident->wait_rank && r->PC->op != IALT && r->PC->op != IRECV && r->PC->op != ISEND)
+    {
+        return 0;
+    }
     if (state->graph)
     {
         if (resident->xpc != UINT32_MAX)

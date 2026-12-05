@@ -59,6 +59,7 @@ typedef struct RestoreResident
     uint32_t frame_count; /* Number of active Dis frames. */
     uint32_t xpc; /* Optional original exception coordinate. */
     uint32_t parent; /* Prior resident index, or UINT32_MAX. */
+    uint32_t wait_rank; /* One-based position of a withdrawn local wait, or zero. */
     int published; /* The native owner is responsible for destruction. */
 } RestoreResident;
 
@@ -67,9 +68,10 @@ typedef struct RestoreResident
 typedef struct MigrationRestore
 {
     struct DVM_Namespace *libraries; /* Borrowed approved lookup namespace during preparation. */
-    int graph; /* DVMCONT2 graph format. */
+    int graph; /* Shared DVMCONT2 or DVMCONT3 graph format. */
     RestoreResident *residents; /* Private source-shaped group. */
     uint32_t resident_count; /* Number of decoded resident descriptors. */
+    uint32_t wait_count; /* Number of waiting instructions to replay in original order. */
     RestoreImage *images; /* Exact code definitions for the graph. */
     uint32_t image_count; /* Number of allocated image entries. */
     Module *module; /* Legacy parsed module, or borrowed first graph image. */

@@ -18,8 +18,10 @@ from test_retained_debug import require, retained
 
 # EN: Pair two owned TCP stream ends using the normal low-latency launch carrier.
 # RU: Соединить два TCP-конца обычного транспорта запуска.
-def carriers():
+def carriers(receive_buffer=None):
     with socket.socket() as listener:
+        if receive_buffer is not None:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, receive_buffer)
         listener.bind(("127.0.0.1", 0))
         listener.listen()
         client = socket.create_connection(listener.getsockname())

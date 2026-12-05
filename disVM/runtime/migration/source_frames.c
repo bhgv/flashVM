@@ -8,6 +8,7 @@
 #include "debugger/internal.h"
 #include "debugger/frames.h"
 #include "state_source.h"
+#include <string.h>
 
 
 /* EN: Return one logical original instruction index, rejecting native PCs.
@@ -103,4 +104,39 @@ int dvm_migration_capture_frames(Capture *capture)
 SourceRegion dvm_migration_frame_region(const DebugFrame *frame)
 {
     return (SourceRegion){frame->data, frame->type, (size_t)frame->type->size, sizeof(Frame)};
+}
+
+
+/* EN/RU: See state_source.h. Limbo emits the ALT guard table in the current frame.
+ * См. state_source.h. Limbo размещает таблицу веток ALT в текущем кадре. */
+int dvm_migration_source_alt(Capture *capture)
+{
+    const DebugFrame *frame = &capture->frames[0];
+    const Inst *instruction = frame->pc;
+    capture->alt_guards = NULL;
+    capture->alt_guard_count = 0;
+    if (instruction->op != IALT && instruction->op != INBALT)
+    {
+        return 1;
+    }
+    WORD offset = instruction->s.ind;
+    size_t size = (size_t)frame->type->size;
+    size_t header = offsetof(Alt, ac);
+    if (USRC(instruction->add) != AFP || offset < (WORD)sizeof(Frame) || offset % sizeof(void *) ||
+        (uint64_t)offset > size || size - (size_t)offset < header)
+    {
+        return 0;
+    }
+    const unsigned char *table = frame->data + offset;
+    size_t limit = (size - (size_t)offset - header) / sizeof(Altc);
+    WORD sends, receives;
+    memcpy(&sends, table + offsetof(Alt, nsend), sizeof(sends));
+    memcpy(&receives, table + offsetof(Alt, nrecv), sizeof(receives));
+    if (sends < 0 || receives < 0 || (uint64_t)sends > limit || (uint64_t)receives > limit - (size_t)sends)
+    {
+        return 0;
+    }
+    capture->alt_guards = table + header;
+    capture->alt_guard_count = (size_t)sends + (size_t)receives;
+    return 1;
 }

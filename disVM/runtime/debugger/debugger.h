@@ -98,4 +98,11 @@ void dvm_debug_native_publish(struct Prog *process, const struct REG *registers)
  * RU: Задержать NATIVE->ACTIVE при pause; не снимать roots и не загружать REG.
  * Supervisor может исследовать frozen publication под её lock. */
 void dvm_debug_native_gate(struct Prog *process);
+
+
+/* EN: Park an idle resident, or return 1 to reconsider its queued wait for migration.
+ * reconsider selects whether a migration request may reopen this idle gate.
+ * RU: Удержать простаивающего резидента или вернуть 1 для проверки его ожидания.
+ * reconsider разрешает открыть шлюз простоя при запросе переноса. */
+int dvm_debug_idle_gate(struct Prog *process, int reconsider);
 #endif

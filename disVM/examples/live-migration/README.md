@@ -62,6 +62,44 @@ accessible through `/.prog/.self/.var` and the adopted `/.vfs` mount. It connect
 ordinary Terminal stream. Each scenario runs with the interpreter and with
 JIT enabled at source startup.
 
+## Move a waiting program
+
+The [channel example](channelwait.b) parks local SEND, RECV and ALT
+operations. It expects two pending sends in the order they joined the same
+queue. [nativewait.b](nativewait.b) exercises a socket read with an
+outstanding request and a write under backpressure. In both cases the
+receiver continues with the original TCP connection.
+
+```sh
+python3 disVM/runtime/test_migration_waits.py /path/to/disvm /path/to/limbo-native disVM/upstream/module
+```
+
+For two Linux hosts, compile `channelwait.b` as `channelwait.dis` on the
+source and [styx-owner.b](../remote-scalar/styx-owner.b) as `owner.dis` on the
+destination. Give Limbo the `disVM/upstream/module` and `disVM/module` include
+directories. Use the connected descriptors from [the mounted setup](#move-over-an-existing-mount).
+From the destination's working directory, prepare the files that let the
+restored job deliver messages and report completion.
+
+```sh
+touch deliver finish provider-result.txt
+disvm --styx-serve-fd 3 --persistent --receive-for-transfer waits.dis -- --native-spawn owner.dis
+```
+
+From the source's working directory, start the job with `second`, `deliver`
+and `finish` absent.
+
+```sh
+disvm --styx-mount-fd 3 -- --debug "$PWD/source.sock" --native-spawn --migration-source channelwait.dis
+```
+
+After `waiting job started`, use the debugger to confirm that the last
+spawned resident is waiting at SEND. Create `second` in the source directory
+and wait for the other sender to reach SEND. Run the existing
+[mounted transfer driver](../../runtime/MIGRATION-MOVE.md) with the root Dis
+PID and `--mounted waits.dis`. The destination writes `exact local waits`
+to `provider-result.txt`. Remove the sample files when done.
+
 ## Use a delegated connection
 
 Start the source with a private debugger endpoint. The working directory and

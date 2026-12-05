@@ -91,6 +91,13 @@ altcommunicate(void *arg)""",
             "    }",
         ),
         ("static ulong xrand = 0x20342;", "static _Thread_local ulong xrand = 0x20342;"),
+        (
+            "altresult(result);",
+            "altresult(result);\n"
+            "    if (dvm_migration_source_enabled) {\n"
+            "        dvm_debug_migration_alt(a, (size_t)nsend + (size_t)nrecv);\n"
+            "    }",
+        ),
         ("p = currun();\n\n\ta = DVM_R.s;", "p = currun();\nretry_alt:\n\ta = DVM_R.s;"),
         (
             "delrun(Palt);\n\t\t\tp->R.s = DVM_R.s;\n\t\t\tp->R.d = DVM_R.d;\n"
@@ -167,6 +174,7 @@ static int altready_guarded(void *arg)
 
 ALT_SHARED_WAIT = r"""
 #include <stdint.h>
+#include "debugger/migration_source.h"
 extern Prog *dvm_runtime_channel_peer(Channel *channel, int receive, void *owner_cell);
 extern int dvm_runtime_channel_wait_state(Channel *channel);
 extern uint64_t dvm_runtime_channel_snapshot(void);
@@ -221,6 +229,7 @@ static int publish_alt_park(void *argument)
     DVM_R.IC = 1;
     DVM_R.t = 1;
     delrun(Palt);
+    dvm_runtime_migration_wait_registered(process);
     if (park->mixed_deadline)
     {
         extern void dvm_runqueue_arm_mixed_alt(Prog *, uint64_t);

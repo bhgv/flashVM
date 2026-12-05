@@ -45,6 +45,7 @@ typedef struct DebugTarget
     unsigned long steps;             /* Saturating admitted-op count, debug mode only. */
     int pid;                         /* VM-lifetime PID, not a cross-VM capability. */
     int requested;                   /* Cooperative pause request, never pthread suspension. */
+    int migration_requested;          /* Advance transient waits to an instruction boundary for capture. */
     int terminate;                   /* Source owner applies managed termination. */
     int closing;                     /* Runtime shutdown releases every native gate. */
     int native_ready;                /* Matching source NATIVE publication is stable. */
@@ -61,6 +62,8 @@ typedef struct DebugTarget
     Prog *process;                   /* Borrowed only while native_ready and wake held. */
     DVM_JitFault native_fault;       /* Copied CPU signal context, never used to resume execution. */
     REG registers;                   /* Diagnostic publication, never resume source. */
+    Inst *migration_pc;              /* Exact last admitted Dis instruction on this owner. */
+    uint64_t migration_wait_order;   /* Registration order of the withdrawn wait at this stop. */
     const void *migration_return_frame; /* Checked builtin frame issuing a result. */
     void *migration_return_slot; /* Borrowed destination until successful native return. */
     size_t migration_return_size; /* Validated complete result span. */

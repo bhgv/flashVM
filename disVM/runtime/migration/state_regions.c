@@ -49,6 +49,20 @@ static int fixup_value(const MigrationRestore *state, const RestoreResident *res
         }
         *target = state->mp.data;
         return 1;
+    case MigrationBorrowedObject:
+    {
+        if (!resident || fixup->index >= state->object_count || fixup->offset)
+        {
+            return 0;
+        }
+        const RestoreObject *object = &state->objects[fixup->index];
+        if (object->kind != MigrationChannel && object->kind != MigrationArray && object->kind != MigrationArrayView)
+        {
+            return 0;
+        }
+        *target = object->value;
+        return 1;
+    }
     case MigrationAddressMP:
         if (fixup->index)
         {

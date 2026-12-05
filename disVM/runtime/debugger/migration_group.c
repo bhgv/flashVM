@@ -59,6 +59,7 @@ int dvm_debug_migration_freeze(int root, int *ready)
         pids[i++] = target->pid;
         fvm_port_sync_lock(target->wake);
         target->requested = 1;
+        target->migration_requested = 1;
         if (target->native_ready)
         {
             target->state = target->fault ? DebugFaulted : DebugPaused;
@@ -130,6 +131,7 @@ int dvm_debug_migration_fence(int pid, unsigned long sequence)
         {
             DebugTarget *member = locked[i];
             member->requested = 0;
+            member->migration_requested = 0;
             member->state = DebugRunning;
             member->terminate = 1;
             fvm_port_sync_signal_all(member->wake);

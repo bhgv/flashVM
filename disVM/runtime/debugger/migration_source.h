@@ -5,6 +5,7 @@
 #ifndef DVM_MIGRATION_SOURCE_H
 #define DVM_MIGRATION_SOURCE_H
 #include <stddef.h>
+#include <stdint.h>
 
 struct Module;
 struct DebugTarget;
@@ -12,6 +13,9 @@ struct REG;
 struct Modlink;
 struct Frame;
 struct Type;
+struct Inst;
+struct Alt;
+struct Prog;
 
 extern int dvm_migration_source_enabled; /* Set by the host CLI before the first load. */
 
@@ -30,6 +34,10 @@ void dvm_migration_source_inspect(struct DebugTarget *target, const char *comman
 void dvm_debug_migration_begin(unsigned, const struct REG *);
 void dvm_debug_migration_end(int translated);
 
+/* EN: Record the admitted ALT's non-owning guard cells.
+ * RU: Записать заимствованные ячейки веток допущенного ALT. */
+void dvm_debug_migration_alt(const struct Alt *, size_t count);
+
 /* EN: Track a checked import and a frame about to retire.
  * RU: Зафиксировать проверенный импорт и удалить завершающийся кадр. */
 void dvm_debug_migration_import(const struct Module *, const struct Modlink *, int);
@@ -45,4 +53,19 @@ void dvm_debug_migration_native_return(struct Frame *, struct Type *);
 /* EN/RU: Control a source group through private debugger gates. / Управлять группой через приватные шлюзы отладки. */
 int dvm_debug_migration_freeze(int root, int *ready);
 int dvm_debug_migration_fence(int root, unsigned long sequence);
+
+
+/* EN: Borrow this owner's admitted Dis PC if its matching wait has reached the idle turn.
+ * RU: Заимствовать допущенный PC этого владельца, если соответствующее ожидание дошло до простоя. */
+struct Inst *dvm_debug_migration_wait_pc(const struct REG *, unsigned opcode);
+
+
+/* EN: Remember the order of the last withdrawn wait on its permanent owner.
+ * RU: Сохранить порядок последнего снятого ожидания на его постоянном владельце. */
+void dvm_debug_migration_wait_order(uint64_t order);
+
+
+/* EN: Record local queue publication while the existing channel mutex is held.
+ * RU: Записать постановку в локальную очередь под существующим мьютексом каналов. */
+void dvm_runtime_migration_wait_registered(struct Prog *);
 #endif

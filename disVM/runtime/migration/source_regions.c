@@ -79,6 +79,50 @@ static int relocate(const Capture *capture, const void *value, int address, uint
     }
     return 0;
 }
+
+
+/* EN: Classify a cell belonging to the currently live ALT table.
+ * RU: Классифицировать ячейку живой таблицы ALT. */
+static int alt_cell(const Capture *capture, const void *cell)
+{
+    uintptr_t offset = (uintptr_t)cell - (uintptr_t)capture->alt_guards;
+    if (offset / sizeof(Altc) >= capture->alt_guard_count)
+    {
+        return 0;
+    }
+    return offset % sizeof(Altc) == offsetof(Altc, c) ? 1 : 2;
+}
+
+
+/* EN: Encode a non-owning guard reference only to a channel or array already in the graph.
+ * A dead temporary may be discarded, while an active guard requires an exact owner.
+ * RU: Записать заимствованную ссылку только на канал либо массив из графа.
+ * Мёртвый временный слот можно очистить, активной ветке нужен точный владелец. */
+static int relocate_guard(const Capture *capture, const void *value, int active,
+    uint32_t *kind, uint32_t *index)
+{
+    if (!value || value == H)
+    {
+        return 1;
+    }
+    for (size_t i = 0; i < capture->count; i++)
+    {
+        const SourceObject *object = &capture->objects[i];
+        if (object->value == value)
+        {
+            if (object->kind != MigrationChannel && object->kind != MigrationArray && object->kind != MigrationArrayView)
+            {
+                return !active;
+            }
+            *kind = MigrationBorrowedObject;
+            *index = (uint32_t)i;
+            return 1;
+        }
+    }
+    return !active;
+}
+
+
 /* EN: Emit an entire region with zeroed address cells followed by sorted relocations.
  * RU: Записать область с нулевыми адресными ячейками и отсортированными правками. */
 int dvm_migration_emit_region(Capture *capture, MigrationBytes *wire, SourceRegion region)
@@ -105,9 +149,15 @@ int dvm_migration_emit_region(Capture *capture, MigrationBytes *wire, SourceRegi
     {
         int strong = dvm_migration_region_mapped(region, at);
         int address = dvm_migration_slot(&capture->target->migration, region.data + at);
-        if (address < 0)
+        int alt = alt_cell(capture, region.data + at);
+        if (address < 0 || (alt == 2 && address != DVM_MIG_ADDRESS) ||
+            (alt == 1 && (strong || (address && address != DVM_MIG_BORROWED))))
         {
             return 0;
+        }
+        if (alt == 1)
+        {
+            address = DVM_MIG_BORROWED;
         }
         if (!strong && !address)
         {
@@ -134,7 +184,14 @@ int dvm_migration_emit_region(Capture *capture, MigrationBytes *wire, SourceRegi
                 return 0;
             }
         }
-        if (address && !relocate(capture, value, address, &kind, &index, &offset))
+        if (address == DVM_MIG_BORROWED)
+        {
+            if (!relocate_guard(capture, value, alt == 1, &kind, &index))
+            {
+                return 0;
+            }
+        }
+        else if (address && !relocate(capture, value, address, &kind, &index, &offset))
         {
             return 0;
         }
