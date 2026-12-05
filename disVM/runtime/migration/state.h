@@ -11,6 +11,7 @@ struct DebugTarget;
 struct Module;
 struct Type;
 struct DVM_LaunchHandoff;
+struct DVM_Provider;
 struct DVM_LaunchCompletion;
 struct MigrationRestore;
 
@@ -84,6 +85,10 @@ const char *dvm_migration_capture(const struct DebugTarget *, MigrationBytes *);
 /* EN: Prepare strictly private state from the uploaded envelope, without running init.
  * RU: Подготовить приватное состояние из полученного контейнера без запуска init. */
 struct MigrationRestore *dvm_migration_prepare(const char *, const unsigned char *, size_t);
+
+/* EN: Create an owned VFS view of the exact source .dis image.
+ * RU: Создать отдельное представление исходного образа .dis для VFS. */
+struct DVM_Provider *dvm_migration_image(const struct MigrationRestore *);
 
 /* EN: Publish the prepared stack and registers into one fresh dedicated child.
  * RU: Передать подготовленные стек и регистры одному новому выделенному потомку. */

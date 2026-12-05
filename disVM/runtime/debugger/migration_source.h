@@ -34,4 +34,8 @@ void dvm_debug_migration_end(int translated);
  * RU: Зафиксировать проверенный импорт и удалить завершающийся кадр. */
 void dvm_debug_migration_import(const struct Module *, const struct Modlink *, int);
 void dvm_debug_migration_pop(struct Frame *, struct Type *);
+
+/* EN: Account for a checked builtin's return into a guest cell.
+ * RU: Учесть возврат проверенной нативной функции в ячейку гостя. */
+void dvm_debug_migration_native_return(struct Frame *, struct Type *);
 #endif

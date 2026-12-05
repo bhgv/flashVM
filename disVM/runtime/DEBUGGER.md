@@ -1,6 +1,6 @@
 # Retained continuation debugger
 
-[Prepare a running Dis image for transfer](../examples/live-migration/README.md)
+[Move a running Dis program](../examples/live-migration/README.md)
 
 Native namespace summary and revision-checked text pages are now available for
 retained guests: [contract and fields](NAMESPACE-DEBUG.md). No heap inspection

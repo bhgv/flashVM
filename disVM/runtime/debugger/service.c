@@ -6,6 +6,7 @@
 #include "dat.h"
 #include "fns.h"
 #include "interp.h"
+#include "isa.h"
 #include "internal.h"
 #include "frames.h"
 #include "migration_source.h"
@@ -350,5 +351,21 @@ void dvm_debug_migration_pop(Frame *frame, Type *type)
     if (current)
     {
         dvm_migration_trace_pop(&current->migration, frame, (size_t)type->size);
+    }
+}
+
+
+/* EN/RU: See migration_source.h. / См. migration_source.h. */
+void dvm_debug_migration_native_return(Frame *frame, Type *type)
+{
+    if (current)
+    {
+        void *result;
+        memcpy(&result, (uchar *)frame + REGRET * sizeof(WORD), sizeof(result));
+        if (dvm_migration_slot(&current->migration, result))
+        {
+            current->migration.failure = "native return overwrote an address cell";
+        }
+        dvm_debug_migration_pop(frame, type);
     }
 }

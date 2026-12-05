@@ -19,6 +19,7 @@
 #include "runtime_gc.h"
 #include "vfsnative_decl.h"
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
 #ifdef DVM_TERMINAL_LAUNCH
@@ -78,7 +79,14 @@ static int continuation_action(void *state)
         stage->caller = launch->handoff.program_pid;
         return 1;
     }
-    if (!dvm_migration_resume(stage->continuation, &launch->handoff, &launch->completion))
+    char path[sizeof(launch->handoff.description.module) + 1];
+    snprintf(path, sizeof(path), "/%s", launch->handoff.description.module);
+    DVM_Provider *image = dvm_migration_image(stage->continuation);
+    DVM_NamespacePlan target;
+    int mounted = image && dvm_namespace_plan(launch->handoff.group, path, &target) &&
+        dvm_namespace_mount_provider(launch->handoff.group, &target, image, path) == 1;
+    dvm_provider_release(image);
+    if (!mounted || !dvm_migration_resume(stage->continuation, &launch->handoff, &launch->completion))
     {
         return 0;
     }
@@ -123,7 +131,7 @@ static void accept_stage(HostedLaunch *launch, HostedStage *stage)
             return;
         }
     }
-    else if (!handoff->description.argument_bytes && !stage->committed && !stage->continuation)
+    else if (!stage->committed && !stage->continuation)
     {
         ok = stage->module != NULL || kprotect(start_hosted, launch);
         if (ok && launch->module)

@@ -274,6 +274,10 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
             error("cannot initialize process namespace");
         }
     }
+    if (handoff)
+    {
+        process->migration_first = handoff->migration_first;
+    }
     if (handoff && !dvm_launch_process_adopt(process, handoff))
     {
         dvm_process_environment_destroy(process);

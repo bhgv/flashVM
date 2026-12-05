@@ -11,7 +11,9 @@
 #include "module_counts.h"
 #include "root_registry.h"
 #include "vfs/launch/runtime.h"
+#include "vfs/module_adapter.h"
 #include "state_restore.h"
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -74,7 +76,7 @@ static int read_frames(MigrationRestore *state, MigrationRead *cursor)
         {
             return 0;
         }
-        if (frame->type->np && frame->type->map[0] & 0xf8)
+        if (frame->type->np && (frame->type->map[0] & 0xf8))
         {
             return 0;
         }
@@ -102,6 +104,8 @@ static int read_state(MigrationRestore *state, const char *label, MigrationRead 
     {
         return 0;
     }
+    state->image = image;
+    state->image_size = image_size;
     Dir metadata = {.length = image_size};
     state->module = parsemod((char *)label, (uchar *)image, image_size, &metadata);
     if (!state->module || state->module->compiled || !state->module->prog ||
@@ -317,11 +321,24 @@ MigrationRestore *dvm_migration_prepare(const char *label, const unsigned char *
 
 
 /* EN/RU: See state.h. / См. state.h. */
+DVM_Provider *dvm_migration_image(const MigrationRestore *state)
+{
+    return state ? dvm_module_adapter(state->image, state->image_size) : NULL;
+}
+
+
+/* EN/RU: See state.h. / См. state.h. */
 int dvm_migration_resume(MigrationRestore *state, DVM_LaunchHandoff *handoff,
     const DVM_LaunchCompletion *completion)
 {
-    if (!state || state->published ||
-        !dvm_runtime_create_hosted_child(state->link, &state->registers, handoff, completion))
+    if (!state || state->published)
+    {
+        return 0;
+    }
+    handoff->migration_first = 1;
+    handoff->arguments = NULL;
+    handoff->description.argument_bytes = 0;
+    if (!dvm_runtime_create_hosted_child(state->link, &state->registers, handoff, completion))
     {
         return 0;
     }

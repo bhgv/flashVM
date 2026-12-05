@@ -1259,7 +1259,7 @@ static int fetch_for_dispatch(VmFetch *instruction)
     }
 \tc.source = sa;""", 1)
             code = '#include "vfs/live_ref_proxy.h"\n' + code
-            code = adapt_channel_finalizer(code)
+            code = prepare_migration.adapt_heap(adapt_channel_finalizer(code))
             anchor = ("\tif(!dvm_runtime_heap_release(&h->ref) || gchalt > 64) "
                       "\t/* Protect 'C' thread stack */\n\t\treturn;")
             if code.count(anchor) != 1:

@@ -6,6 +6,7 @@
 #include "interp.h"
 #include "isa.h"
 #include "trace.h"
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -14,6 +15,7 @@ typedef struct MigrationSlot
 {
     void *cell;
     int kind;
+    uintptr_t original; /* Verify even stores performed by a native callee. */
 } MigrationSlot;
 
 /* EN/RU: Module bindings recovered through an original import site. / Привязка по исходному месту импорта. */
@@ -134,14 +136,14 @@ static void scalar_read(MigrationTrace *trace, const void *cell, size_t width)
 /* EN/RU: See trace.h. / См. trace.h. */
 void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
 {
-    trace->opcode = op;
-    trace->width = 0;
-    trace->address = 0;
-    trace->write = r->d;
     if (trace->failure)
     {
         return;
     }
+    trace->opcode = op;
+    trace->width = 0;
+    trace->address = 0;
+    trace->write = r->d;
 
     if (op == IFRAME || op == IMFRAME || op == ILEA || op == IMOVPC ||
         op == IINDX || op == IINDW || op == IINDB || op == IINDL || op == IINDF)
@@ -236,6 +238,13 @@ void dvm_migration_trace_end(MigrationTrace *trace)
     overwrite(trace, trace->write, (size_t)trace->width);
     if (trace->address)
     {
+        if (!trace->write || trace->write == H || (uintptr_t)trace->write % sizeof(void *))
+        {
+            trace->failure = "unaligned native-address cell";
+            return;
+        }
+        uintptr_t original;
+        memcpy(&original, trace->write, sizeof(original));
         void *storage = grow(trace->slots, trace->count, &trace->capacity, sizeof(*trace->slots));
         if (!storage)
         {
@@ -243,7 +252,7 @@ void dvm_migration_trace_end(MigrationTrace *trace)
             return;
         }
         trace->slots = storage;
-        trace->slots[trace->count++] = (MigrationSlot){trace->write, trace->address};
+        trace->slots[trace->count++] = (MigrationSlot){trace->write, trace->address, original};
     }
 }
 
@@ -274,7 +283,9 @@ int dvm_migration_slot(const MigrationTrace *trace, const void *cell)
     {
         if (trace->slots[i].cell == cell)
         {
-            return trace->slots[i].kind;
+            uintptr_t value;
+            memcpy(&value, cell, sizeof(value));
+            return value == trace->slots[i].original ? trace->slots[i].kind : -1;
         }
     }
     return 0;

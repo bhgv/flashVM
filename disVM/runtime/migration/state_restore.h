@@ -42,6 +42,8 @@ typedef struct MigrationRestore
 {
     REG registers;
     Module *module;
+    const unsigned char *image; /* Borrowed from the immutable, session-owned upload. */
+    size_t image_size;
     Modlink *link;
     int link_rooted;
     int published;

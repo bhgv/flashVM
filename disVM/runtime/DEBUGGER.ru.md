@@ -1,6 +1,6 @@
 # Отладка с сохранением исходного состояния
 
-[Подготовка работающего образа Dis к переносу](../examples/live-migration/README.ru.md)
+[Перенос работающей программы Dis](../examples/live-migration/README.ru.md)
 
 Добавлено чтение native namespace удержанного потока: summary и text pages с
 проверкой revision. [Контракт и fields](NAMESPACE-DEBUG.ru.md). Без heap inspection

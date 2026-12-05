@@ -7,14 +7,14 @@
 #include "fns.h"
 #include "interp.h"
 #include "isa.h"
-#include "pool.h"
 #include "debugger/internal.h"
 #include "debugger/frames.h"
+#include "vfs/live_ref_proxy.h"
 #include "state.h"
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
-extern Pool *heapmem;
 /* EN/RU: Rooted bytes and an optional repeated pointer map. / Укоренённые байты и необязательная повторяемая карта. */
 typedef struct SourceRegion
 {
@@ -23,7 +23,6 @@ typedef struct SourceRegion
     size_t size;
     size_t start;
 } SourceRegion;
-
 /* EN/RU: Object identity stays local; all outgoing links use object indices.
  * Идентичность локальна; исходящие ссылки передаются по индексам. */
 typedef struct SourceObject
@@ -34,7 +33,6 @@ typedef struct SourceObject
     uint32_t descriptor;
     uint32_t count;
 } SourceObject;
-
 /* EN/RU: All regions are borrowed through the paused owner. / Все области заимствованы у остановленного владельца. */
 typedef struct Capture
 {
@@ -47,8 +45,6 @@ typedef struct Capture
     size_t count;
     size_t capacity;
 } Capture;
-
-
 /* EN: Identify a real instruction in this module's retained original text.
  * RU: Определить реальную инструкцию в исходном коде этого модуля. */
 static int pc_index(const Module *module, const void *pc, uint32_t *index)
@@ -127,7 +123,7 @@ static int capture_frames(Capture *capture)
             !pc_index(capture->module, frame->pc, &pc) ||
             !type_index(capture->module, frame->type, &ordinal) ||
             frame->type->size < NREG * (int)sizeof(WORD) ||
-            (uintptr_t)frame->data > (uintptr_t)end ||
+            (uintptr_t)frame->data % sizeof(void *) || (uintptr_t)frame->data > (uintptr_t)end ||
             (uintptr_t)end - (uintptr_t)frame->data != (unsigned)frame->type->size ||
             (uintptr_t)end > (uintptr_t)allocation)
         {
@@ -163,9 +159,9 @@ static int capture_frames(Capture *capture)
 static int describe_object(const Capture *capture, SourceObject *item, const void *value)
 {
     const Heap *heap = D2H(value);
-    ulong block = poolmsize(heapmem, (void *)heap);
+    int block = hmsize((void *)heap);
     const Type *type = heap->t;
-    if (block < sizeof(Heap) || !type || type == H)
+    if (block < (int)sizeof(Heap) || !type || type == H)
     {
         return 0;
     }
@@ -186,7 +182,7 @@ static int describe_object(const Capture *capture, SourceObject *item, const voi
     if (type == &Tarray)
     {
         const Array *a = value;
-        if (payload < sizeof(*a) || (a->root && a->root != H) || !a->t || a->t == H ||
+        if (payload < sizeof(*a) || dvm_live_array_backed(a) || (a->root && a->root != H) || !a->t || a->t == H ||
             a->len < 0 || a->len > INT_MAX || a->t->size <= 0 ||
             !element_index(capture->module, a->t, &item->descriptor))
         {
@@ -372,6 +368,10 @@ static int emit_region(Capture *capture, MigrationBytes *wire, SourceRegion regi
     {
         int strong = mapped(region, at);
         int address = dvm_migration_slot(&capture->target->migration, region.data + at);
+        if (address < 0)
+        {
+            return 0;
+        }
         if (!strong && !address)
         {
             if (region.start && at == REGRET * sizeof(WORD))
