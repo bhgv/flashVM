@@ -10,6 +10,8 @@
 #include "debugger/frames.h"
 #include "vfs/live_ref_proxy.h"
 #include "state_source.h"
+#include "channel_grants.h"
+#include "vfs/channel_proxy.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -73,7 +75,8 @@ static int describe_object(Capture *capture, SourceObject *item, const void *val
     }
     if (type == &Tchannel)
     {
-        return payload >= sizeof(Channel) && dvm_migration_source_channel(capture, item, value);
+        return payload >= sizeof(Channel) && (dvm_call_channel_is_proxy((Channel *)value) ?
+            dvm_migration_source_proxy(capture, item, value) : dvm_migration_source_channel(capture, item, value));
     }
     if (dvm_migration_source_is_fd(type))
     {

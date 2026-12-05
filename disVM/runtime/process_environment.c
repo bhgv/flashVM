@@ -21,6 +21,7 @@
 #include "disvm/unibus_binding.h"
 #include "vfs/cancel.h"
 #include "vfs/channel_proxy.h"
+#include "migration/ids.h"
 #include "vfs/scalar_owner_internal.h"
 #include "../native/terminal/unibus_inbox.h"
 #include <stdio.h>
@@ -52,6 +53,11 @@ int dvm_process_environment_init(Prog *process, Prog *parent)
         snprintf(environment->syserrstr, ERRMAX, "%s", source->syserrstr);
     }
     DVM_RuntimeProcess *source_owner = (DVM_RuntimeProcess *)parent;
+    if (source_owner && !dvm_migration_ids_retain(source_owner->migration_ids))
+    {
+        return 0;
+    }
+    owner->migration_ids = source_owner ? source_owner->migration_ids : NULL;
     DVM_Namespace *group = parent ? (parent == currun() && source_owner->remote_call_handoff != 1 ?
         dvm_namespace_current_group() : source_owner->namespace_group) : dvm_namespace_boot_group();
     if (!group || !dvm_namespace_retain(group))
@@ -101,6 +107,8 @@ void dvm_process_environment_destroy(Prog *process)
     if (process)
     {
         DVM_RuntimeProcess *owner = (DVM_RuntimeProcess *)process;
+        dvm_migration_ids_release(owner->migration_ids);
+        owner->migration_ids = NULL;
         dvm_child_wait_release(process);
         unibusownerretired(owner->unibus, (uintptr_t)process);
         unibusrelease(owner->unibus);

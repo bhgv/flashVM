@@ -12,7 +12,8 @@ struct SblMap;
 enum
 {
     DVM_SCRIPT_DIAGNOSTIC, /* Open an error location and display its note. */
-    DVM_SCRIPT_EDIT        /* Open an ordinary file from the shell. */
+    DVM_SCRIPT_EDIT,       /* Open an ordinary file from the shell. */
+    DVM_SCRIPT_TRANSFER    /* No event, the diagnostic wait yielded to migration. */
 };
 
 /* EN: Bounded copied report. Coordinates refer to the first authored frame.

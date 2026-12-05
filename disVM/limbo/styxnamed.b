@@ -70,9 +70,9 @@ submit(fd: ref Sys->FD, operation: int, body: array of byte)
 }
 
 
-# EN: Read a complete acknowledgement length. The provider holds the read until pairing.
-# RU: Прочитать полную длину ответа. Провайдер удерживает чтение до появления пары.
-response(fd: ref Sys->FD, limit: int): int
+# EN: Read an acknowledgement length. An opted-in receive can yield without consuming its pending reply.
+# RU: Прочитать длину ответа. Допускающий перенос приём может остановиться, сохранив ожидание ответа.
+replyheader(fd: ref Sys->FD, limit, resumable: int): int
 {
     if (sys->seek(fd, big 0, Sys->SEEKSTART) != big 0) {
         raise sys->sprint("seek named channel reply: %r");
@@ -81,6 +81,9 @@ response(fd: ref Sys->FD, limit: int): int
     at := 0;
     while (at < Reply) {
         n := sys->read(fd, prefix[at:], Reply-at);
+        if (n == 0 && resumable && at == 0) {
+            continue;
+        }
         if (n <= 0) {
             raise sys->sprint("named channel reply failed: %r");
         }
@@ -94,6 +97,14 @@ response(fd: ref Sys->FD, limit: int): int
         raise "invalid named channel reply length";
     }
     return size;
+}
+
+
+# EN: Read the acknowledgement length for an ordinary request.
+# RU: Прочитать длину подтверждения обычного запроса.
+response(fd: ref Sys->FD, limit: int): int
+{
+    return replyheader(fd, limit, 0);
 }
 
 

@@ -11,7 +11,9 @@
 #include "runqueue.h"
 #include "debugger/internal.h"
 #include "debugger/frames.h"
+#include "launch_files_internal.h"
 #include "state_source.h"
+#include "ids.h"
 #ifdef DVM_TERMINAL_LAUNCH
 #include "terminal_launch/paired_ui.h"
 #endif
@@ -137,25 +139,19 @@ static uint32_t wait_rank(const Capture *capture, size_t index)
  * RU: Записать каждый исходный PC и родительские связи в одном графе. */
 static int encode(Capture *capture, MigrationBytes *wire, uint32_t abi)
 {
-    int ordered = 0;
-    for (size_t i = 0; i < capture->member_count; i++)
-    {
-        ordered |= capture->members[i].target->migration_wait_order != 0;
-    }
-    const char *magic = DVM_MIGRATION_GRAPH;
-    if (capture->ui_provider)
-    {
-        ordered = 1;
-        magic = DVM_MIGRATION_PAIRED;
-    }
-    else if (ordered)
-    {
-        magic = DVM_MIGRATION_ORDERED;
-    }
-    if (!dvm_migration_append(wire, magic, sizeof(DVM_MIGRATION_GRAPH) - 1) ||
+    if (!dvm_migration_append(wire, DVM_MIGRATION_IDENTITIES, sizeof(DVM_MIGRATION_IDENTITIES) - 1) ||
         !dvm_migration_put(wire, abi) || !dvm_migration_put(wire, (uint32_t)capture->image_count) ||
         !dvm_migration_put(wire, (uint32_t)capture->member_count) ||
         !dvm_migration_put(wire, (uint32_t)capture->count))
+    {
+        return 0;
+    }
+    uint32_t flags = (capture->ui_provider ? DVM_CONT_PAIRED : 0U) |
+        (capture->script_scope ? DVM_CONT_SCRIPT_SCOPE : 0U) |
+        (capture->file_tables ? DVM_CONT_FILE_TABLES : 0U);
+    const DVM_RuntimeProcess *root = (const DVM_RuntimeProcess *)capture->members[0].target->process;
+    if (!dvm_migration_put(wire, flags) ||
+        !dvm_migration_put(wire, (uint32_t)dvm_migration_ids_last(root->migration_ids)))
     {
         return 0;
     }
@@ -178,11 +174,15 @@ static int encode(Capture *capture, MigrationBytes *wire, uint32_t abi)
         SourceMember *member = &capture->members[i];
         select_member(capture, member);
         const REG *r = &member->target->registers;
+        const DVM_LaunchFiles *files = ((const DVM_RuntimeProcess *)member->target->process)->launch_files;
         uint32_t xpc = UINT32_MAX;
         if ((r->xpc && !dvm_migration_pc_index(r->M->m, r->xpc, &xpc)) ||
             !dvm_migration_put(wire, member->parent) ||
             !dvm_migration_put(wire, member->frame_count) || !dvm_migration_put(wire, xpc) ||
-            (ordered && !dvm_migration_put(wire, wait_rank(capture, i))) ||
+            !dvm_migration_put(wire, wait_rank(capture, i)) ||
+            (capture->file_tables && (!dvm_migration_put(wire, member->file_owner) ||
+             !dvm_migration_put(wire, files->hidden) || !dvm_migration_put(wire, files->reserved))) ||
+            !dvm_migration_put(wire, (uint32_t)dvm_process_guest_pid(member->target->process)) ||
             !dvm_migration_source_alt(capture) || !emit_frames(capture, wire))
         {
             return 0;
@@ -194,8 +194,8 @@ static int encode(Capture *capture, MigrationBytes *wire, uint32_t abi)
 }
 
 
-/* EN: Verify that all resident grants are exactly shared with the selected job root.
- * RU: Проверить точное совместное владение выдачами с выбранным корнем задачи. */
+/* EN: Verify a retained owner in the job's shared namespace.
+ * RU: Проверить удержанного владельца в общем пространстве задачи. */
 static int compatible_member(const DebugTarget *target, const DVM_RuntimeProcess *root)
 {
     if (!target->requested || !target->native_ready || !target->process || !target->boundary ||
@@ -205,7 +205,7 @@ static int compatible_member(const DebugTarget *target, const DVM_RuntimeProcess
         return 0;
     }
     const DVM_RuntimeProcess *process = (const DVM_RuntimeProcess *)target->process;
-    return process->namespace_group == root->namespace_group && process->launch_files == root->launch_files &&
+    return process->namespace_group == root->namespace_group && process->launch_files &&
         !process->remote_call_context;
 }
 
@@ -218,7 +218,7 @@ static const char *capture_members(Capture *capture, DebugTarget *target)
     size_t filled = 1;
     for (DebugTarget *member = dvm_debug_service.targets; member; member = member->next)
     {
-        if (member != target)
+        if (member != target && member->migration_job == target->migration_job)
         {
             fvm_port_sync_lock(member->wake);
             capture->members[filled++].target = member;
@@ -240,6 +240,8 @@ static const char *capture_members(Capture *capture, DebugTarget *target)
         capture->members[least].target = earlier;
     }
     const DVM_RuntimeProcess *root = (const DVM_RuntimeProcess *)target->process;
+    capture->script_scope = root->script_scope == target->pid;
+    capture->file_tables = capture->script_scope;
     for (size_t i = 0; i < capture->member_count; i++)
     {
         SourceMember *member = &capture->members[i];
@@ -261,6 +263,15 @@ static const char *capture_members(Capture *capture, DebugTarget *target)
             }
             member->parent = (uint32_t)j;
         }
+        const DVM_LaunchFiles *files = ((const DVM_RuntimeProcess *)member->target->process)->launch_files;
+        size_t first = 0;
+        while (first < i &&
+            ((const DVM_RuntimeProcess *)capture->members[first].target->process)->launch_files != files)
+        {
+            first++;
+        }
+        member->file_owner = (uint32_t)first;
+        capture->file_tables |= first != 0;
         select_member(capture, member);
         if (!dvm_migration_capture_frames(capture))
         {
@@ -322,7 +333,10 @@ const char *dvm_migration_capture(DebugTarget *target, MigrationBytes *wire)
     Capture capture = {0};
     for (DebugTarget *member = dvm_debug_service.targets; member; member = member->next)
     {
-        capture.member_count++;
+        if (member->migration_job == target->migration_job)
+        {
+            capture.member_count++;
+        }
     }
     if (!capture.member_count || capture.member_count > UINT32_MAX)
     {

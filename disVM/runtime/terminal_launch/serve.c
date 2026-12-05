@@ -3,6 +3,7 @@
  * RU: Обслужить один запуск Dis, выбранный владельцем выданного транспорта Styx.
  */
 #include "migration/state.h"
+#include "migration/mounted.h"
 #include "config.h"
 #include "offer.h"
 #include "programs.h"
@@ -39,6 +40,15 @@ typedef struct Startup
     int scoped; /* Expect the process header before the startup bytes. */
     DVM_LaunchProgram program; /* Decoded caller selector. */
 } Startup;
+
+
+/* EN: Match a complete private migration command against the borrowed startup bytes.
+ * RU: Сопоставить целую приватную команду переноса с заимствованными стартовыми байтами. */
+static int startup_verb(const Startup *startup, const char *verb)
+{
+    size_t size = strlen(verb);
+    return startup->size == size && !memcmp(startup->bytes, verb, size);
+}
 
 
 /* EN: Copy a complete payload into the owner's private startup storage.
@@ -238,10 +248,17 @@ int dvm_styx_serve_cli(int argc, char **argv)
         dvm_terminal_parse_programs(&programs, argc, argv, &separator, persistent && !tcp) &&
         (persistent || !programs.count);
     valid = valid && dvm_terminal_parse_libraries(libraries, &count, argc, argv, &separator);
+    size_t migration = count;
+    if (valid && persistent && !tcp && argc > separator + 1 && !strcmp(argv[separator], "--migration-at"))
+    {
+        migration = dvm_terminal_migration_library(libraries, count, "/.prog", argv[separator + 1]);
+        valid = migration < count;
+        separator += 2;
+    }
     if (!valid || argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
         fprintf(stderr, "usage: disvm (--styx-serve-fd FD | --styx-serve-tcp HOST PORT) [--context] [--persistent [--execute-as NAME.dis IMAGE.dis]...] [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... -- [VM OPTIONS] OWNER.dis\n"
-            "       --styx-serve-fd --persistent accepts --receive-files /PATH before program options and --receive-as NAME.dis or --receive-for-transfer NAME.dis\n");
+            "       --styx-serve-fd --persistent accepts --receive-files /PATH before program options, --receive-as NAME.dis or --receive-for-transfer NAME.dis, and --migration-at PATH after library mounts\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 1) : dvm_terminal_connected(argv[2]);
@@ -312,14 +329,22 @@ int dvm_styx_serve_cli(int argc, char **argv)
     int ready = server && (!scoped || root);
     LibrarySession sessions[LIBRARY_MOUNT_LIMIT] = {0};
     size_t opened = 0;
-    int library_ready = ready && dvm_terminal_mount_libraries(handoff.group, libraries, count, sessions, &opened, count);
+    int library_ready = ready && dvm_terminal_mount_libraries(handoff.group, libraries, count, sessions, &opened, migration);
     int received = !persistent && library_ready && recv_startup(styxunibusserverinbox(server), &startup, OWNER_WAIT_SECONDS);
     if (persistent && library_ready)
     {
         strcpy(handoff.description.module, "styx-launch-listener");
+        if (migration < count)
+        {
+            dvm_migration_mount_begin(sessions[migration].client, libraries[migration].path);
+        }
         dvm_terminal_configure_shared_launch(server, root, program, image, &programs);
         result = dvm_runtime_main_launch_listener(argc - separator, argv + separator, &handoff);
         dvm_terminal_configure_shared_launch(NULL, NULL, NULL, NULL, NULL);
+        if (migration < count)
+        {
+            dvm_migration_mount_end();
+        }
     }
     else if (received &&
         (!scoped || dvm_launch_handoff_program(&handoff, root, startup.program.pid,
@@ -382,8 +407,9 @@ static int dvm_terminal_prepare_shared_launch(StyxUnibusServer *server, DVM_Prov
     }
     size_t slot = styxunibuslaunchslot(*ticket);
     int committing = slot && launch_programs && slot <= launch_programs->count &&
-        launch_programs->stage_only[slot - 1] && startup.size == sizeof(DVM_MIGRATION_COMMIT) - 1 &&
-        !memcmp(startup.bytes, DVM_MIGRATION_COMMIT, startup.size);
+        launch_programs->stage_only[slot - 1] &&
+        (startup_verb(&startup, DVM_MIGRATION_COMMIT) ||
+         startup_verb(&startup, DVM_MIGRATION_START) || startup_verb(&startup, DVM_MIGRATION_WAIT));
     if (committing)
     {
         handoff->program_pid = startup.program.pid;

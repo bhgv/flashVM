@@ -15,11 +15,11 @@ control(): ref Sys->FD
 }
 
 
-# EN: Read one nonempty reply frame from the current fid.
-# RU: Прочитать один непустой кадр ответа из текущего fid.
-readframe(fd: ref Sys->FD, limit: int): array of byte
+# EN: Read one nonempty frame, allowing a named receive to retain its exact pending reply on migration.
+# RU: Прочитать непустой кадр, позволяя именованному приёму сохранить ожидающий ответ при переносе.
+readreply(fd: ref Sys->FD, limit, resumable: int): array of byte
 {
-    size := response(fd, limit);
+    size := replyheader(fd, limit, resumable);
     if (!size) {
         raise "empty named channel read reply";
     }
@@ -33,6 +33,14 @@ readframe(fd: ref Sys->FD, limit: int): array of byte
         at += n;
     }
     return bytes;
+}
+
+
+# EN: Read the frame produced by an ordinary submitted request.
+# RU: Прочитать кадр, полученный в ответ на обычный запрос.
+readframe(fd: ref Sys->FD, limit: int): array of byte
+{
+    return readreply(fd, limit, 0);
 }
 
 

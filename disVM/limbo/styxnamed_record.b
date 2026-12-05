@@ -232,7 +232,7 @@ RecordPort.recv(port: self ref RecordPort, mode: int): ref RecordMessage
         raise "invalid S-record receive mode";
     }
     submit(port.fd, Read, nil);
-    record := srecord(readframe(port.fd, Maxframe));
+    record := srecord(readreply(port.fd, Maxframe, 1));
     holdview(record, mode);
     return projectrecord(record, mode, 1);
 }

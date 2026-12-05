@@ -17,7 +17,7 @@ loaded modules and tracks native address-producing instructions.
 | `migration-code PID INDEX OFFSET COUNT` | Read up to 1024 exact code bytes as hex. |
 | `migration-state PID` | Capture one continuation and return its total byte count and stop sequence. |
 | `migration-state PID OFFSET COUNT` | Read up to 1024 snapshot bytes with the same sequence. |
-| `migration-retire PID SEQUENCE` | Retire the whole source job only if every member still matches the captured snapshot. Use after the destination acknowledges preparation. |
+| `migration-retire PID SEQUENCE` | Retire the exact frozen job for the original manual protocol. For receiver-confirmed activation use [`migration-move`](MIGRATION-MOVE.md). |
 
 A partial read with a different sequence belongs to a different stop. A
 prepared but uncommitted continuation is discarded when its receiving session
@@ -39,17 +39,15 @@ acknowledges success.
 | --- | --- |
 | `array of byte "disvm-transfer-prepare"` | Parse the embedded code and privately allocate and validate the module data, objects, stack and logical registers. |
 | `array of byte "disvm-transfer-source"` | Prepare a mounted transfer and pin the original caller's existing Styx program context. Used by `migration-move`. |
-| `array of byte "disvm-transfer-commit"` | After source retirement, publish the prepared group, with one dedicated owner per resident. The command reports the group's completion. |
+| `array of byte "disvm-transfer-start"` | In a mounted transfer, read the source's one-use permission, activate all owners, then acknowledge activation. The same caller can repeat the request to confirm an existing activation. |
+| `array of byte "disvm-transfer-wait"` | Report the mounted transfer's final execution result. The request belongs to the same caller and slot. |
+| `array of byte "disvm-transfer-commit"` | Original manual protocol. After manual source retirement, activate the prepared group and report its execution result. |
 
-The receiver recognizes commit once per slot and accepts it from the caller
-that prepared it. Preparation opens the numbered capabilities in that caller's
-existing Styx context and holds the exact files and variable tree across
-source retirement. The held export remains served until the destination
-finishes. The controller owns source fencing. Confirm
-retirement before commit and query the receiver if the transport is lost
-after commit. The prepared state lives for the receiving session, so losing
-the session before commit can lose the continuation once the source has
-retired.
+The receiver activates a prepared slot once, for the caller that prepared it.
+Preparation opens the numbered capabilities in that caller's existing Styx
+context. The export holds the exact files and variable tree through destination
+completion, including across source retirement. See [interrupted mounted
+transfers](MIGRATION-MOVE.md#interrupted-transfer) for the recovery rules.
 
 The new resident executes its first instruction in the interpreter and
 then follows the destination's engine configuration. Its private VFS exposes
@@ -59,8 +57,15 @@ parsing without creating a resident.
 
 ## Supported state
 
-A snapshot can include related residents that share the same namespace and
-descriptor view. Every resident has a complete original Dis stack, with up to
+A snapshot can include related residents in the same namespace. The individual
+descriptor views in that job may differ. The receiver opens each exact view and
+preserves descriptor numbers, aliases, visibility and open positions.
+It also restores the original parent links and the PIDs seen by Dis code.
+A parent can pass a saved child PID to `Processctl.kill`, `killwait` or
+`cancelwait` after the move. New members receive unused PIDs from the same
+job's counter. The private debugger and native diagnostics on the receiver
+show IDs from its local resident registry.
+Every resident has a complete original Dis stack, with up to
 128 frames. The graph preserves multiple module images, module instances and
 caller links, module data, scalar cells, strings, arrays, views, records and
 their shared or cyclic references.
@@ -73,8 +78,9 @@ retains the buffered contents of local channels.
 
 An admitted native read or write runs to completion on the source. Its
 confirmed result and descriptor position are visible at the next
-instruction boundary. A call that remains blocked keeps the freeze pending.
-Native Sys.FD references
+instruction boundary. An ordinary call that remains blocked keeps the freeze
+pending. A local named-channel receive and the desktop's script diagnostic
+receive can yield their idle wait without consuming an event. Native Sys.FD references
 in a mounted transfer bind to the exact numbered descriptor grant of the
 source, including connected stream handles supported by the ordinary Styx
 export. The receiver uses the existing `.vfs` and `.var` grants of that same
@@ -85,7 +91,10 @@ through the same Styx caller context. This includes the open streams and
 channel root in a VFS-backed `Terminal.Session`. Existing `Vfsexport.intget`
 and `Vfsexport.intset` operations on a captured integer cell go to the
 original cell. The same cell remains accessible through the original
-variable grant under `/.prog/.self/.var`.
+variable grant under `/.prog/.self/.var`. Persistent Dis channel proxies
+returned by a provider keep the original provider lease and channel keys.
+The receiver can continue their send, receive and selection operations.
+The provider's queue stays with the original provider.
 
 A loaded Styx library adapter is rebound through the receiving VM's configured
 library mount. The captured compiler import group checks the interface before
@@ -95,13 +104,15 @@ must finish before the source can reach the instruction boundary.
 
 The source and receiver use the same little-endian 64-bit native-cell Dis
 layout. Snapshot data has no 8 MiB ceiling. Available memory and the usual Dis
-parser bounds determine the supported sizes. The receiver reads DVMCONT1 and
-DVMCONT2 snapshots. Snapshots with ordered waits use DVMCONT3. DVMCONT4
-adds the two presentation channel identities and startup values to the
-ordered graph. Native presentation I/O uses the scoped grant for that cut.
+parser bounds determine the supported sizes. The receiver reads DVMCONT1
+through DVMCONT5. Newly captured DVMCONT5 graphs carry guest PIDs, each job's
+last issued PID, optional individual descriptor views and the optional
+inherited diagnostic scope. Native presentation I/O uses the scoped grant for that cut.
 See [migration-move](MIGRATION-MOVE.md#use-an-independent-migration-mount)
 for the two connections required to retain the original FlashVM port.
 
-Capture requires original instruction boundaries. Active exception
-continuations, independently forked descriptor views, and remote Dis
-channel proxy objects remain outside this profile.
+A caught exception can move at an instruction boundary inside its handler,
+after Dis has installed the exception value and unwound the stack. A debugger
+stop before exception delivery still requires choosing whether to continue
+to the handler. In-flight native RPC calls and separately forked namespaces
+remain outside the snapshot profile.

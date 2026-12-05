@@ -10,6 +10,24 @@ struct Prog;
 struct DVM_MigrationGroup;
 struct DVM_LaunchHandoff;
 struct DVM_LaunchCompletion;
+struct DVM_LaunchFiles;
+struct DVM_MigrationIds;
+
+/* EN/RU: Borrowed owner inputs before publication. / Заимствованные параметры до публикации владельца. */
+typedef struct DVM_RestoredOwner
+{
+    struct DVM_LaunchFiles *files; /* Optional member-specific descriptor view. */
+    struct DVM_MigrationIds *ids; /* Optional shared portable PID counter. */
+    int pid; /* Original guest-visible PID, or zero for an earlier snapshot. */
+} DVM_RestoredOwner;
+
+/* EN: Pin an earlier admission across another hop. The caller already owns a live reference.
+ * RU: Удержать предыдущий запуск при следующем переносе. Вызывающий уже владеет живой ссылкой. */
+int dvm_migration_completion_retain(struct DVM_MigrationGroup *);
+
+/* EN: Drop an owned admission reference, contributing the last hop's result on failure.
+ * RU: Снять свою ссылку запуска, учтя отказ последнего перехода. */
+void dvm_migration_completion_release(struct DVM_MigrationGroup *, int failed);
 struct MigrationRestore;
 
 /* EN/RU: Held, committed or aborted. / Удержано, запущено или отменено. */

@@ -32,9 +32,9 @@ void dvm_debug_quiesce(void);
 void dvm_debug_destroy(void);
 
 
-/* EN/RU: Bind this permanent owner to pid; zero on native allocation failure.
- * Привязать permanent owner к pid; ноль при native allocation failure. */
-int dvm_debug_bind(int pid);
+/* EN: Bind the permanent owner to its PID and independent launch root. Return zero on allocation failure.
+ * RU: Привязать владельца к PID и корню независимого запуска. При отказе выделения вернуть ноль. */
+int dvm_debug_bind(int pid, int migration_job);
 
 
 /* EN/RU: Withdraw this owner's card before its process storage disappears.

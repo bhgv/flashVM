@@ -8,6 +8,7 @@
 #include "styxrpc/named_cell.h"
 #include "cancel.h"
 #include "entropy.h"
+#include "debugger/migration_source.h"
 #include <inttypes.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -18,6 +19,7 @@ typedef struct NamedCursor
 {
     StyxRpcNamedEndpoint *endpoint; /* Owned registration and wire framing state. */
     long position;                  /* Exact current offset on this descriptor. */
+    int receiving;                  /* The submitted command waits for a new frame. */
 } NamedCursor;
 
 
@@ -54,9 +56,9 @@ static void drop_wait(void *state)
 }
 
 
-/* EN: Park only this cursor's native read until a peer pairs or cancel fires.
- * RU: Приостановить только чтение этого курсора до пары или отмены. */
-static FVM_Result wait_reply(StyxRpcNamedEndpoint *endpoint, DVM_Cancel *cancel)
+/* EN: Park the exact command until pairing, cancellation or a safe migration pause.
+ * RU: Приостановить точную команду до пары, отмены либо безопасной паузы для переноса. */
+static FVM_Result wait_reply(NamedCursor *cursor, DVM_Cancel *cancel, int *paused)
 {
     NamedWake *wake = calloc(1, sizeof(*wake));
     if (!wake || pthread_mutex_init(&wake->lock, NULL))
@@ -76,7 +78,11 @@ static FVM_Result wait_reply(StyxRpcNamedEndpoint *endpoint, DVM_Cancel *cancel)
         drop_wait(wake);
         return FVM_OUT_OF_MEMORY;
     }
-    styxrpc_named_listen(endpoint, signal_wait, wake);
+    if (cursor->receiving && !cursor->position)
+    {
+        dvm_debug_migration_interruptible(cancel);
+    }
+    styxrpc_named_listen(cursor->endpoint, signal_wait, wake);
     pthread_mutex_lock(&wake->lock);
     int error = 0;
     while (!wake->signalled && !error)
@@ -85,7 +91,8 @@ static FVM_Result wait_reply(StyxRpcNamedEndpoint *endpoint, DVM_Cancel *cancel)
     }
     pthread_mutex_unlock(&wake->lock);
     int stopped = dvm_cancel_requested(cancel);
-    styxrpc_named_unlisten(endpoint, error || stopped);
+    *paused = dvm_debug_migration_interrupted(cancel) && stopped && !error;
+    styxrpc_named_unlisten(cursor->endpoint, error || (stopped && !*paused));
     if (tap)
     {
         dvm_cancel_unsubscribe(tap);
@@ -149,7 +156,12 @@ static FVM_Result cursor_read(void *state, void *bytes, size_t size, size_t *use
     }
     if (!*used && size)
     {
-        FVM_Result status = wait_reply(cursor->endpoint, cancel);
+        int paused = 0;
+        FVM_Result status = wait_reply(cursor, cancel, &paused);
+        if (paused)
+        {
+            return FVM_OK;
+        }
         if (status != FVM_OK)
         {
             styxrpc_named_unlisten(cursor->endpoint, 1);
@@ -174,6 +186,10 @@ static FVM_Result cursor_write(void *state, const void *bytes, size_t size)
         !styxrpc_named_submit(cursor->endpoint, cursor->position, bytes, size))
     {
         return FVM_ERROR;
+    }
+    if (!cursor->position && size)
+    {
+        cursor->receiving = *(const unsigned char *)bytes == STYXRPC_NAMED_READ;
     }
     cursor->position += (long)size;
     return FVM_OK;
@@ -246,7 +262,8 @@ static FVM_Result open_control(void *state, const char *path, const char *mode, 
         return FVM_OUT_OF_MEMORY;
     }
     *out = (DVM_VfsHandle){.ops = &ops, .state = cursor,
-        .native_flags = DVM_VFS_CANCEL_DATA | DVM_VFS_CANCEL_INFO | DVM_VFS_CANCEL_SEEK | DVM_VFS_CANCEL_CLOSE};
+        .native_flags = DVM_VFS_CANCEL_DATA | DVM_VFS_CANCEL_INFO | DVM_VFS_CANCEL_SEEK | DVM_VFS_CANCEL_CLOSE |
+            DVM_VFS_DEFER_DATA};
     return FVM_OK;
 }
 

@@ -150,7 +150,7 @@ def migrate_mounted(options):
         if status == "completed":
             print("Dis continuation completed on the receiver")
             return
-        if status.endswith("refused") or status in ("destination-failed", "uncertain"):
+        if status.endswith("refused") or status in ("held", "destination-failed", "uncertain"):
             raise RuntimeError(f"migration outcome: {status}")
         time.sleep(0.05)
     raise TimeoutError("migration has no confirmed result yet")

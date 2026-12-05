@@ -63,6 +63,11 @@ typedef struct RestoreResident
     uint32_t xpc; /* Optional original exception coordinate. */
     uint32_t parent; /* Prior resident index, or UINT32_MAX. */
     uint32_t wait_rank; /* One-based position of a withdrawn local wait, or zero. */
+    uint32_t file_owner; /* First resident using the same descriptor view. */
+    uint32_t hidden_files; /* Explicitly absent descriptor numbers. */
+    uint32_t reserved_files; /* Descriptor numbers reserved for native grants. */
+    uint32_t guest_pid; /* Original process-control identity. */
+    struct DVM_LaunchFiles *files; /* Owned descriptor table on its first resident. */
     int published; /* The native owner is responsible for destruction. */
 } RestoreResident;
 
@@ -72,6 +77,9 @@ typedef struct MigrationRestore
 {
     struct DVM_Namespace *libraries; /* Borrowed approved lookup namespace during preparation. */
     int graph; /* Shared graph format from DVMCONT2 onward. */
+    int file_tables; /* The continuation has explicit descriptor views. */
+    int script_scope; /* Recreate the migrated root's inherited script inbox. */
+    uint32_t last_pid; /* Last allocated portable identity, including retired children. */
     RestoreResident *residents; /* Private source-shaped group. */
     uint32_t resident_count; /* Number of decoded resident descriptors. */
     uint32_t wait_count; /* Number of waiting instructions to replay in original order. */

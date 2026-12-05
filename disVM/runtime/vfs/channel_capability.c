@@ -40,6 +40,13 @@ int dvm_call_channel_is_proxy(Channel *channel)
 }
 
 
+/* EN/RU: See channel_proxy.h. / См. channel_proxy.h. */
+Channel *dvm_channel_proxy_create(void)
+{
+    return cnewc(&Tword, proxy_mover, 0);
+}
+
+
 /* [GC:] EN: Retain one live heap channel before inserting it in an owner table.
  * RU: Удержать живой канал перед добавлением в таблицу владельца. */
 static int root_channel(Channel *channel)
@@ -63,7 +70,7 @@ static int root_channel(Channel *channel)
  * RU: Создать или удержать канонический прокси схемы schema в живой аренде. */
 static Channel *lease_proxy(DVM_ReturnedLease *lease, const DVM_ChannelSchema *schema)
 {
-    Channel *candidate = cnewc(&Tword, proxy_mover, 0);
+    Channel *candidate = dvm_channel_proxy_create();
     Channel *proxy = dvm_returned_proxy_arm(candidate, lease, schema) ?
         dvm_returned_proxy_canonical(candidate) : NULL;
     if (proxy != candidate)

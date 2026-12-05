@@ -81,41 +81,7 @@ static void release_owner(DVM_NativeContext *temporary)
 }
 
 
-#if defined(F_DUPFD_CLOEXEC)
-/* EN: Transfer once on a duplicated regular file or socket. Preserve the kernel cursor.
- * RU: Передать данные через дубликат обычного файла с общей позицией ядра. */
-static void host_io(FdGrant *grant, void *input, const void *output, size_t size, DVM_IoResult *result)
-{
-    if (dvm_cancel_requested(dvm_cancel_current()))
-    {
-        *result = (DVM_IoResult){.status = FVM_ERROR, .stop = DVM_IO_CANCELLED};
-        return;
-    }
-    ssize_t count = 0;
-    if (size)
-    {
-#if defined(MSG_DONTWAIT) && defined(MSG_NOSIGNAL)
-        if (grant->socket_stream)
-        {
-            count = input ? recv(grant->host, input, size, MSG_DONTWAIT) :
-                send(grant->host, output, size, MSG_DONTWAIT | MSG_NOSIGNAL);
-        }
-        else
-#endif
-        {
-            count = input ? read(grant->host, input, size) : write(grant->host, output, size);
-        }
-    }
-    if (count < 0)
-    {
-        *result = (DVM_IoResult){.status = FVM_ERROR,
-            .stop = errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK ? DVM_IO_AGAIN : DVM_IO_FAILURE};
-        return;
-    }
-    *result = (DVM_IoResult){.status = FVM_OK, .flags = DVM_IO_PREFIX, .count = (size_t)count,
-        .stop = input && size && !count ? DVM_IO_EOF : DVM_IO_NONE};
-}
-#endif
+#include "launch_fd_host.inc"
 
 
 /* EN: Read from the existing file position, preserving the inner outcome.
@@ -202,6 +168,30 @@ static FVM_Result handle_info(void *state, FVM_FileInfo *out)
 }
 
 
+/* EN: Seek the original shared cursor under its gate, including offset-based named replies.
+ * RU: Сменить позицию общей исходной записи под шлюзом, включая ответы именованных каналов. */
+static FVM_Result seek_file(void *state, long offset, int origin, long *position)
+{
+    FdGrant *grant = state;
+    DVM_NativeContext *temporary;
+    if (grant->slot < 0 || !ensure_owner(&temporary))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    DVM_FileGate *gate;
+    DVM_FileTicket ticket = {0};
+    DVM_VfsHandle *file = enter(grant, &gate, &ticket);
+    FVM_Result result = FVM_ERROR;
+    if (file)
+    {
+        result = dvm_vfs_seek(file, offset, origin, position);
+        dvm_file_gate_leave(gate, &ticket);
+    }
+    release_owner(temporary);
+    return result;
+}
+
+
 /* EN: An alias is borrowed through the handle's factory reference.
  * RU: Псевдоним заимствован через ссылку дескриптора на фабрику. */
 static void alias_close(void *state)
@@ -209,10 +199,12 @@ static void alias_close(void *state)
     (void)state;
 }
 
-static const DVM_VfsOps read_ops = {.info = handle_info, .read_chunk = read_file, .close = alias_close}; /* Read-only alias. */
-static const DVM_VfsOps write_ops = {.info = handle_info, .write_chunk = write_file, .close = alias_close}; /* Write-only alias. */
+static const DVM_VfsOps read_ops = {.info = handle_info, .read_chunk = read_file,
+    .seek = seek_file, .close = alias_close}; /* Read-only alias. */
+static const DVM_VfsOps write_ops = {.info = handle_info, .write_chunk = write_file,
+    .seek = seek_file, .close = alias_close}; /* Write-only alias. */
 static const DVM_VfsOps both_ops = {.info = handle_info, .read_chunk = read_file, .write_chunk = write_file,
-    .close = alias_close}; /* Read/write alias. */
+    .seek = seek_file, .close = alias_close}; /* Read/write alias. */
 
 
 /* EN: Check the requested access against the imported open mode.
@@ -239,6 +231,11 @@ static FVM_Result open_alias(void *state, const char *path, const char *mode, DV
     FdGrant *grant = state;
     out->native_flags = DVM_VFS_CANCEL_INFO | DVM_VFS_CANCEL_CLOSE |
         (grant->socket_stream ? DVM_VFS_CANCEL_DATA : 0);
+    DVM_VfsHandle *file = grant->slot >= 0 ? dvm_runtime_resource(grant->slot) : NULL;
+    if (file)
+    {
+        out->native_flags |= file->native_flags & (DVM_VFS_CANCEL_DATA | DVM_VFS_CANCEL_SEEK | DVM_VFS_DEFER_DATA);
+    }
     return FVM_OK;
 }
 

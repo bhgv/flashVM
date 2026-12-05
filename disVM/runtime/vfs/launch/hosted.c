@@ -16,6 +16,7 @@
 #include "../loader.h"
 #include "../module_adapter.h"
 #include "migration/state.h"
+#include "migration/permit.h"
 #include "runtime_gc.h"
 #include "vfsnative_decl.h"
 #include <stdlib.h>
@@ -27,14 +28,24 @@
 #include "terminal_launch/shared_launch.h"
 #define DVM_HOSTED_STAGE_SLOTS 16 /* Same maximum as the named Styx program catalogue. */
 
+/* EN/RU: Independent native completion of an admitted group. / Итог запущенной группы. */
+typedef struct HostedMove
+{
+    unsigned refs; /* Listener pin plus the admitted group's callback pin. */
+    int result; /* Atomic 0 running, 1 completed, -1 failed. */
+} HostedMove;
+
 /* EN: Each delegated slot stages a code image or a private continuation once.
  * RU: Каждый выданный слот один раз подготавливает образ либо приватное продолжение. */
 typedef struct HostedStage
 {
-    Module *module;
+    Module *module; /* Parsed staged code for the original load-only operation. */
     struct MigrationRestore *continuation; /* Private managed graph held across source retirement. */
     DVM_LaunchHandoff *context; /* Open resources and granted namespace captured at prepare. */
-    uint32_t caller;
+    uint32_t caller; /* Exact delegated source PID. */
+    int mounted_source; /* The source published its own scoped reverse view. */
+    HostedMove *move; /* Listener's pin on a mounted activation result. */
+    DVM_LaunchCompletion waiter; /* Optional request waiting for the result. */
     int committed; /* Prevent replay once a destination owner exists. */
     int mounted; /* Image mounted once even if pre-publication activation fails. */
 } HostedStage;
@@ -50,8 +61,49 @@ typedef struct HostedLaunch
     HostedStage *stage;
     int action; /* 1 prepares, 2 commits the held context. */
     int original; /* Source mounted runtime publishes its own numbered grants. */
+    HostedMove *move; /* New mounted activation replies before the guest returns. */
     size_t stage_only; /* One-based slot for an immutable module with no Prog. */
 } HostedLaunch;
+
+
+/* EN: Release one native completion reference without touching the stage or its fids.
+ * RU: Снять ссылку завершения без обращения к записи подготовки и её fid. */
+static void release_move(HostedMove *move)
+{
+    if (move && __atomic_fetch_sub(&move->refs, 1, __ATOMIC_ACQ_REL) == 1)
+    {
+        free(move);
+    }
+}
+
+
+/* EN: Publish the whole restored group's exit and wake the listener to reply to its wait request.
+ * RU: Опубликовать выход восстановленной группы и разбудить слушателя для ответа. */
+static void report_move(void *state, int failed)
+{
+    HostedMove *move = state;
+    __atomic_store_n(&move->result, failed ? -1 : 1, __ATOMIC_RELEASE);
+    dvm_terminal_wake_shared_launch();
+    release_move(move);
+}
+
+
+/* EN: Complete a borrowed stage's outstanding wait exactly once when its result is known.
+ * RU: Один раз завершить ожидающий запрос заимствованной записи при известном результате. */
+static void report_waiter(HostedStage *stage)
+{
+    if (!stage->waiter.report)
+    {
+        return;
+    }
+    int result = __atomic_load_n(&stage->move->result, __ATOMIC_ACQUIRE);
+    if (result)
+    {
+        DVM_LaunchCompletion waiter = stage->waiter;
+        stage->waiter = (DVM_LaunchCompletion){0};
+        waiter.report(waiter.state, result < 0);
+    }
+}
 
 
 /* EN: Load and publish the configured program in a new Dis process.
@@ -82,6 +134,7 @@ static int continuation_action(void *state)
             return 0;
         }
         stage->caller = launch->handoff.program_pid;
+        stage->mounted_source = launch->original;
         /* EN/RU: Move the exact grant and leave the borrowed control bytes behind.
          * Перенести точную выдачу, оставив заимствованные управляющие байты. */
         *stage->context = launch->handoff;
@@ -101,7 +154,12 @@ static int continuation_action(void *state)
             dvm_namespace_mount_provider(context->group, &target, image, path) == 1;
         dvm_provider_release(image);
     }
-    if (!stage->mounted || !dvm_migration_resume(stage->continuation, context, &launch->completion))
+    DVM_LaunchCompletion completion = launch->completion;
+    if (launch->move)
+    {
+        completion = (DVM_LaunchCompletion){.report = report_move, .state = launch->move};
+    }
+    if (!stage->mounted || !dvm_migration_resume(stage->continuation, context, &completion))
     {
         return 0;
     }
@@ -147,6 +205,42 @@ static void accept_stage(HostedLaunch *launch, HostedStage *stage)
                 dvm_launch_handoff_free(stage->context);
                 stage->context = NULL;
             }
+        }
+    }
+    else if (action_is(handoff, DVM_MIGRATION_START))
+    {
+        if (stage->mounted_source && stage->caller == handoff->program_pid)
+        {
+            ok = stage->committed && stage->move;
+            if (!stage->committed && stage->continuation && dvm_migration_permit_claim(stage->context->program) &&
+                (launch->move = calloc(1, sizeof(*launch->move))))
+            {
+                launch->move->refs = 2;
+                launch->action = 2;
+                ok = kprotect(continuation_action, launch);
+                if (ok)
+                {
+                    stage->move = launch->move;
+                }
+                else
+                {
+                    release_move(launch->move);
+                    release_move(launch->move);
+                    dvm_migration_release(stage->continuation);
+                    dvm_launch_handoff_free(stage->context);
+                    stage->continuation = NULL;
+                    stage->context = NULL;
+                }
+            }
+        }
+    }
+    else if (action_is(handoff, DVM_MIGRATION_WAIT))
+    {
+        if (stage->move && stage->caller == handoff->program_pid && !stage->waiter.report)
+        {
+            stage->waiter = launch->completion;
+            report_waiter(stage);
+            return;
         }
     }
     else if (action_is(handoff, DVM_MIGRATION_COMMIT))
@@ -236,6 +330,11 @@ static void release_staged(HostedStage *staged)
         }
         dvm_migration_release(staged[i].continuation);
         dvm_launch_handoff_free(staged[i].context);
+        if (staged[i].waiter.report)
+        {
+            staged[i].waiter.report(staged[i].waiter.state, 1);
+        }
+        release_move(staged[i].move);
     }
     free(staged);
 }
@@ -260,6 +359,10 @@ void Vfsnative_acceptsharedlaunch(void *frame)
     }
     for (;;)
     {
+        for (size_t i = 0; i < DVM_HOSTED_STAGE_SLOTS; i++)
+        {
+            report_waiter(&staged[i]);
+        }
         int progress = dvm_paired_ui_dispatch();
         if (progress < 0)
         {

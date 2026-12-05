@@ -8,6 +8,7 @@
 #include "child_wait.h"
 #include "pipe_sys.h"
 #include "migration/activation.h"
+#include "migration/ids.h"
 #include "diagnostics/instruction_profile.h"
 #include "diagnostics/function_profile.h"
 #ifdef DVM_TERMINAL_LAUNCH

@@ -9,7 +9,7 @@ int dvm_paired_ui_migration_allowed(void)
 {
     PairedUi *ui = pin_current();
     int allowed = !ui || !__atomic_load_n(&ui->attached, __ATOMIC_ACQUIRE) ||
-        (ui->client && dvm_migration_mount_distinct(ui->client));
+        dvm_migration_mount_distinct(ui->client);
     if (ui)
     {
         unibusrelease(ui->binding);
@@ -51,7 +51,7 @@ static const char *capture_locked(PairedUi *ui, const Prog *owner, DvmPairedCut 
         return NULL;
     }
     size_t length = ui->document ? strlen(ui->document) : 0;
-    if (!ui->client || !dvm_migration_mount_distinct(ui->client) || length >= sizeof(cut->document) ||
+    if (!dvm_migration_mount_distinct(ui->client) || length >= sizeof(cut->document) ||
         __atomic_load_n(&ui->stopping, __ATOMIC_ACQUIRE))
     {
         return "native presentation requires an independent mounted migration peer";
@@ -183,6 +183,11 @@ void dvm_paired_ui_discard(PairedUi *ui)
 
 /* EN: Exchange copied frames with the old controller. Admit at most one frame per direction.
  * RU: Обменяться кадрами со старым контроллером. Допускать по кадру в каждом направлении. */
+static int move_relay(PairedUi *ui, int *progress);
+
+
+/* EN: Drive the previous controller's stream into local channels or a subsequent native relay.
+ * RU: Направлять поток предыдущего контроллера в местные каналы либо следующему посреднику. */
 static int move_forward(PairedUi *ui, int *progress)
 {
     if (!ui->terminal.size)
@@ -196,7 +201,7 @@ static int move_forward(PairedUi *ui, int *progress)
         }
     }
     ui->terminal.writable = 1;
-    if (!move_local(ui, progress))
+    if (!(ui->relay ? move_relay(ui, progress) : move_local(ui, progress)))
     {
         return 0;
     }

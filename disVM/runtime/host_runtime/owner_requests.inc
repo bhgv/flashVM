@@ -68,13 +68,13 @@ static int apply_child_reply(Prog *guest, DVM_RuntimeProcess *process, DVM_Owner
     if (process->cancel_waiting && reply->kind == DVM_PROG_MESSAGE_CANCEL_RESULT &&
         reply->request == process->cancel_wait_request)
     {
-        process->cancel_ready_pid = (int)reply->sender;
+        process->cancel_ready_pid = process->exit_guest_pid;
         process->cancel_ready_result = (int)reply->value;
     }
     else if (!process->cancel_waiting && reply->kind == DVM_PROG_MESSAGE_CHILD_RETIRED &&
              reply->request == (uint64_t)process->exit_wait_pid)
     {
-        process->exit_ready_pid = (int)reply->request;
+        process->exit_ready_pid = process->exit_guest_pid;
     }
     else
     {

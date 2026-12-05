@@ -33,6 +33,9 @@ For deterministic local probes, use `--headless --capture frame.ppm`.
 The `disvm-editor` package builds and installs two separate executables,
 `disvm` and `flashvm_styx_player`.
 
+The DisVM job of an open editor can move through a second Styx mount while
+the original FlashVM window remains open and accepts input. See [move an open DesktopIDE](../disVM/examples/live-migration/README.md#move-an-open-desktopide).
+
 ## Build, Debug and Terminal
 
 In the terminal, drag the vertical scrollbar, use the mouse wheel, swipe

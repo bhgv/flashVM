@@ -13,6 +13,8 @@
 #include "vfs/launch/runtime.h"
 #include "state_restore.h"
 #include "activation.h"
+#include "ids.h"
+#include <stdint.h>
 #include <stdlib.h>
 
 
@@ -29,7 +31,7 @@ typedef struct DVM_MigrationGroup
 } DVM_MigrationGroup;
 
 extern Prog *dvm_runtime_create_continuation(Prog *, const REG *, DVM_LaunchHandoff *,
-    const DVM_LaunchCompletion *);
+    const DVM_LaunchCompletion *, const DVM_RestoredOwner *);
 
 
 /* EN/RU: See activation.h. / См. activation.h. */
@@ -73,9 +75,12 @@ int dvm_migration_replay_done(Prog *process)
 
 /* EN: Release one owner completion and report exactly one result for a committed batch.
  * RU: Снять одно владение и выдать ровно один результат запущенной группы. */
-static void release_owner(void *state, int failed)
+void dvm_migration_completion_release(DVM_MigrationGroup *group, int failed)
 {
-    DVM_MigrationGroup *group = state;
+    if (!group)
+    {
+        return;
+    }
     if (failed)
     {
         __atomic_store_n(&group->failed, 1, __ATOMIC_RELEASE);
@@ -91,6 +96,34 @@ static void release_owner(void *state, int failed)
 }
 
 
+/* EN/RU: See activation.h. / См. activation.h. */
+int dvm_migration_completion_retain(DVM_MigrationGroup *group)
+{
+    if (!group)
+    {
+        return 1;
+    }
+    size_t refs = __atomic_load_n(&group->refs, __ATOMIC_RELAXED);
+    while (refs != SIZE_MAX && refs)
+    {
+        if (__atomic_compare_exchange_n(&group->refs, &refs, refs + 1, 0,
+            __ATOMIC_RELAXED, __ATOMIC_RELAXED))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Drop the completed owner's share of the restored job.
+ * RU: Снять долю завершившегося владельца восстановленной задачи. */
+static void release_owner(void *state, int failed)
+{
+    dvm_migration_completion_release(state, failed);
+}
+
+
 /* EN: Borrow one unpublished resident and create its gated dedicated owner.
  * RU: Заимствовать неопубликованного резидента и создать владельца за шлюзом. */
 typedef struct StartResident
@@ -98,6 +131,7 @@ typedef struct StartResident
     Prog *parent; /* Borrowed, retained by the closed activation gate. */
     RestoreResident *resident; /* Private stack and registers. */
     DVM_LaunchHandoff *handoff; /* The first owner adopts the exact staged context. */
+    DVM_RestoredOwner owner; /* Borrowed member-specific descriptor view and guest identity. */
     const DVM_LaunchCompletion *completion; /* Borrowed shared native gate. */
     Prog *process; /* Published shell, still unable to dispatch. */
 } StartResident;
@@ -109,7 +143,7 @@ static int start_one(void *state)
 {
     StartResident *start = state;
     start->process = dvm_runtime_create_continuation(start->parent, &start->resident->registers,
-        start->handoff, start->completion);
+        start->handoff, start->completion, &start->owner);
     return start->process != NULL;
 }
 
@@ -120,10 +154,12 @@ int dvm_migration_activate(MigrationRestore *state, DVM_LaunchHandoff *handoff,
 {
     DVM_MigrationGroup *group = calloc(1, sizeof(*group));
     Prog **processes = calloc(state->resident_count, sizeof(*processes));
-    if (!group || !processes)
+    DVM_MigrationIds *ids = state->last_pid ? dvm_migration_ids_create((int)state->last_pid) : NULL;
+    if (!group || !processes || (state->last_pid && !ids))
     {
         free(processes);
         free(group);
+        dvm_migration_ids_release(ids);
         return 0;
     }
     group->original = *completion;
@@ -144,7 +180,9 @@ int dvm_migration_activate(MigrationRestore *state, DVM_LaunchHandoff *handoff,
     {
         RestoreResident *resident = &state->residents[i];
         StartResident start = {.parent = i ? processes[resident->parent] : NULL, .resident = resident,
-            .handoff = i ? NULL : handoff, .completion = &child};
+            .handoff = i ? NULL : handoff, .completion = &child,
+            .owner = {.ids = ids, .pid = (int)resident->guest_pid,
+                .files = i && state->file_tables ? state->residents[resident->file_owner].files : NULL}};
         __atomic_fetch_add(&group->refs, 1, __ATOMIC_RELAXED);
         if (!kprotect(start_one, &start))
         {
@@ -174,6 +212,7 @@ int dvm_migration_activate(MigrationRestore *state, DVM_LaunchHandoff *handoff,
     __atomic_store_n(&group->phase, ok ? 1 : -1, __ATOMIC_RELEASE);
     dvm_managed_workers_wake();
     release_owner(group, !ok);
+    dvm_migration_ids_release(ids);
     free(processes);
     return ok;
 }

@@ -16,6 +16,7 @@ struct Type;
 struct Inst;
 struct Alt;
 struct Prog;
+struct DVM_Cancel;
 
 extern int dvm_migration_source_enabled; /* Set by the host CLI before the first load. */
 
@@ -57,6 +58,30 @@ void dvm_debug_migration_native_return(struct Frame *, struct Type *);
 /* EN/RU: Control a source group through private debugger gates. / Управлять группой через приватные шлюзы отладки. */
 int dvm_debug_migration_freeze(int root, int *ready);
 int dvm_debug_migration_fence(int root, unsigned long sequence);
+
+/* EN: Check whether a retained boundary has no prepared, unentered call frame.
+ * RU: Проверить, что на удержанной границе нет подготовленного кадра ещё не начатого вызова. */
+int dvm_debug_migration_stack_ready(const struct DebugTarget *target);
+
+enum
+{
+    DVM_MIGRATION_SEAL, /* Retain every original owner but prevent debugger resume. */
+    DVM_MIGRATION_RELEASE, /* Clear that protection after a conclusive refusal. */
+    DVM_MIGRATION_WITHDRAW, /* Retire protected owners after confirmed destination publication. */
+    DVM_MIGRATION_RETIRE /* Retire an unsealed group via the original manual protocol. */
+};
+
+/* EN: Apply an action to the root PID's exact paused snapshot sequence. Return zero if its identity changed.
+ * RU: Применить действие к точной остановке корня. Вернуть ноль, если идентичность изменилась. */
+int dvm_debug_migration_change(int root, unsigned long sequence, int action);
+
+/* EN: Register a borrowed cancel source for a native wait with replayable idle behavior.
+ * RU: Зарегистрировать заимствованный источник отмены нативного ожидания, которое можно продолжить. */
+void dvm_debug_migration_interruptible(struct DVM_Cancel *);
+
+/* EN: Clear the owner's wait registration and report whether migration requested its wake.
+ * RU: Снять регистрацию ожидания и сообщить, запрашивал ли перенос его пробуждение. */
+int dvm_debug_migration_interrupted(struct DVM_Cancel *);
 
 
 /* EN: Borrow this owner's admitted Dis PC if its matching wait has reached the idle turn.

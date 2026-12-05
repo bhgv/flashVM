@@ -53,7 +53,7 @@ python3 disVM/runtime/test_migration_resources.py /path/to/disvm /path/to/limbo-
 ```
 
 The test starts two DisVMs and prepares all its connections and files. It
-checks shared buffered channels with [group.b](group.b), the same cursor, TCP
+checks shared buffered channels and stable child PIDs with [group.b](group.b), the same cursor, TCP
 peer and exported variable with [resources.b](resources.b), and a matching
 Styx library interface with [librarymove.b](librarymove.b). The
 [capmove.b](capmove.b) scenario resumes a duplex `Terminal.Session`, opens
@@ -153,6 +153,68 @@ working directory. Leave `proceed` and `provider-result.txt` on the receiver.
 Run `migrate.py --mounted moved.dis` for the source PID after the program
 prints `mounted paired player ready`. The test driver removes its temporary
 files and closes all three processes after checking the result.
+
+Run the same terminal scenario through two consecutive moves with the first
+receiver acting as the next source. The controller on each earlier host
+keeps forwarding the original terminal's traffic.
+
+```sh
+python3 disVM/runtime/test_migration_hops.py /path/to/disvm /path/to/flashvm_styx_player \
+    /path/to/limbo-native disVM/upstream/module /path/to/terminal.swf
+```
+
+## Verify state and interruption
+
+Set `PACKAGE` to the absolute path of the installed `disvm-editor` directory.
+Run these checks from the repository root. Each compiles its own Dis examples,
+uses temporary working directories and exercises both interpreter and JIT.
+
+```sh
+python3 disVM/runtime/test_migration_cases.py "$PACKAGE/disvm" "$PACKAGE/limbo-native" disVM/upstream/module
+python3 disVM/runtime/test_migration_disconnect.py "$PACKAGE/disvm" "$PACKAGE/limbo-native" disVM/upstream/module
+```
+
+- [handler-move.b](handler-move.b) pauses inside a caught exception handler. The receiver reports `local exception 42` from the saved handler state.
+- [filetables.b](filetables.b) uses descriptor 15 for a different file in each process. The receiver reads the next byte from both cursors, then the parent uses its saved child's PID to retire it. It reports `independent descriptor tables`.
+- [proxy-move.b](proxy-move.b) keeps two references to a channel returned by a provider. The receiver consumes its existing queued value and exchanges a new one with the same provider. It reports `same provider channel`.
+
+The interruption check first cuts the carrier before the receiver claims
+permission. The source can resume at its paused instructions. A second cut
+drops the receiver's successful activation acknowledgment. The source remains
+paused in `held` and rejects `continue`. See [interrupted transfer](../../runtime/MIGRATION-MOVE.md#interrupted-transfer).
+
+## Move an open DesktopIDE
+
+Build the `disvm-editor` package and keep its corresponding `paired-flashvm`
+build directory. The standard build command creates both.
+
+```sh
+./build-workspace.sh --backend cmake --projects disvm-editor
+PACKAGE="$PWD/out/disvm-editor"
+python3 ide/tests/check_desktop_migration.py "$PACKAGE" "$PACKAGE/disvm" "$PWD/build/workspace/paired-flashvm"
+```
+
+The check launches the stock DesktopIDE and its original FlashVM player.
+It transfers the DisVM job, sends keyboard events to the existing SDL window,
+saves the document and closes the desktop. It expects `after-move original`
+on the receiver and `original` in the source file. The check runs separate
+processes over loopback TCP.
+
+For two hosts, leave FlashVM on the source. Start the receiver from its own
+working directory as in [the mounted setup](#move-over-an-existing-mount).
+The source DisVM needs a connected descriptor 3 for the local player and
+descriptor 4 for the receiver. Run it from the source working directory.
+
+```sh
+"$PACKAGE/disvm" --styx-mount-fd 3 --at /rpc --assets "$PACKAGE" --document /move-note.b \
+    --library-bidir-fd 4 --library-at /transfer --migration-at /transfer -- \
+    --debug "$PWD/source.sock" --native-spawn --migration-source "$PACKAGE/desktop-paired.dis"
+```
+
+Open the document before running `migrate.py --mounted moved.dis` for the
+root PID. Keep the player and source controller running throughout the move.
+Edit and save from the same window, then check the file in the receiver's
+workspace. The [paired desktop guide](../../../ide/DESKTOP-PAIRED.md) describes the player and the installed package.
 
 ## Use a delegated connection
 

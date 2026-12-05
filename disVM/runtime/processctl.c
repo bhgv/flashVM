@@ -14,6 +14,7 @@
 #include "raise.h"
 #include "sys_capture.h"
 #include "managed_workers.h"
+#include "migration/ids.h"
 #include "processctlmod.h"
 #include <limits.h>
 #include <stddef.h>
@@ -42,7 +43,7 @@ void Processctl_pid(void *frame)
     WORD result;
 
     dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Processctl_pid, ret), sizeof(*call.ret));
-    result = currun()->pid;
+    result = dvm_process_guest_pid(currun());
     dvm_sys_scalar_result(&result, call.ret, sizeof(result));
 }
 

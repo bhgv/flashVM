@@ -15,6 +15,7 @@
 #include "runtime_gc.h"
 #include "vfs/cancel.h"
 #include "vfs/native_wait.h"
+#include "debugger/migration_source.h"
 #include <pthread.h>
 
 #define SCRIPT_INBOX 16U /* Maximum queued reports across live desktop scopes. */
@@ -207,10 +208,13 @@ void Limboscript_recv(void *frame)
         return;
     }
     DvmScriptError report;
+    DVM_Cancel *cancel = dvm_cancel_current();
+    dvm_debug_migration_interruptible(cancel);
     int found = wait_report(scope, &report) && report.path[0];
+    int interrupted = dvm_debug_migration_interrupted(cancel);
     int cancelled = dvm_vfs_wait_end(wait);
     dvm_runtime_gc_native_enter(released);
-    if (found && !cancelled)
+    if (found && (!cancelled || interrupted))
     {
         uchar *slot = (uchar *)call.ret;
         ScriptResult result = {H, report.line, report.offset, report.length, report.column,
@@ -219,6 +223,11 @@ void Limboscript_recv(void *frame)
         retstr(report.path, slot + offsetof(ScriptResult, path));
         retstr(report.note, slot + offsetof(ScriptResult, note));
         retstr(report.trace, slot + offsetof(ScriptResult, trace));
+    }
+    else if (interrupted)
+    {
+        WORD kind = DVM_SCRIPT_TRANSFER;
+        memcpy((uchar *)call.ret + offsetof(ScriptResult, kind), &kind, sizeof(kind));
     }
 }
 

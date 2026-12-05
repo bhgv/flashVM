@@ -85,6 +85,10 @@ void dvm_channel_route_end(DVM_ChannelRoute **route);
  * RU: Проверить, использует ли проверенный живой Channel прокси-обработчик. */
 int dvm_call_channel_is_proxy(struct Channel *channel);
 
+/* EN: Allocate one managed proxy with its route left private for staged migration.
+ * RU: Выделить управляемый прокси с маршрутом, который ещё предстоит подключить при переносе. */
+struct Channel *dvm_channel_proxy_create(void);
+
 
 /* EN: Forward one blocking Dis operation. On receive, set the mapped destination.
  * RU: Передать блокирующую операцию Dis. При приёме записать mapped назначение. */

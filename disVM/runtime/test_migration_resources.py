@@ -184,6 +184,7 @@ def main():
         source, receiver = work / "source", work / "receiver"
         source.mkdir()
         receiver.mkdir()
+        (receiver / "proceed").touch()
         library = work / "library"
         library.mkdir()
         scalar = root.parent / "examples/remote-scalar"
@@ -205,7 +206,7 @@ def main():
             verify(runtime, source, receiver, mode)
             print(f"PASS {mode}: cross-module frames, isolated module data, exact FD cursor and exported variable")
             verify(runtime, source, receiver, mode, group=True)
-            print(f"PASS {mode}: two resident owners, buffered channel and shared array view")
+            print(f"PASS {mode}: two stable PIDs, buffered channel and shared array view")
             (source / "vars.db").unlink(missing_ok=True)
             verify_socket(runtime, source, receiver, mode)
             print(f"PASS {mode}: original connected TCP socket used after source retirement")

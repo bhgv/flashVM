@@ -27,6 +27,7 @@ typedef struct SourceObject
     uint32_t descriptor; /* Type ordinal or linked module data node. */
     const Module *import_owner; /* Exact original import table owner for a remote instance. */
     struct DVM_Provider *grant; /* Borrowed root from a rooted source capability shell. */
+    struct DVM_ReturnedLease *proxy_lease; /* Borrowed from a persistent channel in the frozen graph. */
     const Type *channel_type; /* Typed element descriptor, resolved after graph discovery. */
     uint32_t count; /* Array elements or link exports. */
 } SourceObject;
@@ -39,6 +40,8 @@ typedef struct SourceMember
     DebugFrame frames[DVM_MIGRATION_FRAMES]; /* Innermost to outermost. */
     unsigned frame_count; /* Number of active Dis frames. */
     uint32_t parent; /* Prior member, or UINT32_MAX for the root. */
+    uint32_t file_owner; /* First resident with the same descriptor view. */
+    uint32_t private_files; /* Referenced capability descriptors of that view. */
 } SourceMember;
 
 
@@ -51,6 +54,8 @@ typedef struct Capture
     unsigned frame_count; /* Current member's frame count. */
     SourceMember *members; /* Source resident descriptions. */
     size_t member_count; /* All acknowledged participants. */
+    int file_tables; /* Export exact numbered views for separate tables or the desktop diagnostic scope. */
+    int script_scope; /* The selected root owns an inherited script inbox. */
     Module **images; /* Borrowed original parsed modules. */
     size_t image_count; /* Code identities already assigned. */
     size_t image_capacity; /* Native image-index allocation. */

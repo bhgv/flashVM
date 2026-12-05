@@ -4,7 +4,7 @@
 Limboscript: module
 {
     PATH: con "$Limboscript"; # Native service in hosted DisVM.
-    Diagnostic, Edit: con iota; # Event kind in the last recv result.
+    Diagnostic, Edit, Transfer: con iota; # Event kind or an interrupted migration wait.
 
     # EN: Give the calling process and subsequent descendants a diagnostic
     # scope. Returns one on success. Call before spawning the shell or reader.
@@ -15,11 +15,13 @@ Limboscript: module
     # EN: Wait for an error in the caller's inherited scope. Returns path,
     # one-based line, UTF-8 byte offset (or -1), byte length, zero-based
     # first/end columns (or -1), message and optional backtrace.
-    # Empty path indicates cancellation or scope absence. Only the caller waits.
+    # Empty path indicates cancellation or scope absence. Transfer with empty
+    # path means the next recv continues waiting after the migration cut.
     # RU: Дождаться ошибки в унаследованной области. Результат включает путь,
     # строку от единицы, смещение UTF-8 (или -1), длину в байтах, начальный
     # и конечный столбцы от нуля (или -1), сообщение и стек вызовов.
-    # Пустой путь означает отмену или отсутствие области. Ждёт только читатель.
+    # Пустой путь означает отмену или отсутствие области. При Transfer следующий
+    # recv продолжит ожидание после остановки для переноса. Ждёт только читатель.
     recv: fn(): (string, int, int, int, int, int, string, string, int);
 
     # EN: Request a code window for a canonical file in this shell's desktop scope.

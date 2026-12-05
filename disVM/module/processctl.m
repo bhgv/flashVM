@@ -10,7 +10,8 @@ Processctl: module
     Requested: con 1;
     Retired: con 1;
 
-    # Return the caller's runtime process ID.
+    # EN: Return the caller's process ID, preserved inside its job during migration.
+    # RU: Вернуть PID вызывающего процесса, сохраняемый внутри задачи при переносе.
     pid: fn(): int;
 
     # Cancel a current wait of a direct child. Missing and foreign IDs are denied.

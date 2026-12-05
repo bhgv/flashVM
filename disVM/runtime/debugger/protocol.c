@@ -329,6 +329,15 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         return;
     }
     fvm_port_sync_lock(target->wake);
+    if (target->migration_sealed &&
+        (!strcmp(command, "continue") || !strcmp(command, "step") ||
+         !strcmp(command, "next") || !strcmp(command, "terminate") || !strcmp(command, "pause")))
+    {
+        snprintf(output, capacity, "{\"ok\":false,\"error\":\"source launch decision is pending\"}\n");
+        fvm_port_sync_unlock(target->wake);
+        fvm_port_sync_unlock(dvm_debug_service.lock);
+        return;
+    }
     if ((!strcmp(command, "pause") || !strcmp(command, "continue") || !strcmp(command, "terminate")) &&
         sscanf(line, "%23s %d %c", command, &pid, &extra) == 2)
     {

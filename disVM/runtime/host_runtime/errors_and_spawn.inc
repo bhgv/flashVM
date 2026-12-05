@@ -206,6 +206,7 @@ static int initialize_process(Prog *process, Prog *parent, Modlink *module, cons
         return 0;
     }
     ((DVM_RuntimeProcess *)process)->parent_pid = parent ? parent->pid : 0;
+    ((DVM_RuntimeProcess *)process)->migration_job = parent ? ((DVM_RuntimeProcess *)parent)->migration_job : 0;
     ((DVM_RuntimeProcess *)process)->script_scope = parent ? ((DVM_RuntimeProcess *)parent)->script_scope : 0;
     process->quanta = scheduler_quantum;
     process->xec = xec;
@@ -223,17 +224,38 @@ static int initialize_process(Prog *process, Prog *parent, Modlink *module, cons
 }
 
 
+/* EN/RU: See migration/ids.h. / См. migration/ids.h. */
+int dvm_runtime_last_pid(void)
+{
+    return __atomic_load_n(&nextpid, __ATOMIC_RELAXED);
+}
+
+
 /* EN: Reserve identity and initialize the private native message endpoint.
  * RU: Зарезервировать PID и подготовить приватный нативный ящик сообщений. */
 int dvm_runtime_prepare_resident(Prog *process)
 {
     DVM_RuntimeProcess *resident = (DVM_RuntimeProcess *)process;
-    if (__atomic_load_n(&live, __ATOMIC_RELAXED) == PROCESS_MAX || nextpid == INT_MAX)
+    if (__atomic_load_n(&live, __ATOMIC_RELAXED) == PROCESS_MAX || dvm_runtime_last_pid() == INT_MAX)
     {
         resident->startup_error = "process quota exceeded";
         return 0;
     }
-    process->pid = ++nextpid;
+    process->pid = __atomic_add_fetch(&nextpid, 1, __ATOMIC_RELAXED);
+    if (!resident->migration_job)
+    {
+        resident->migration_job = process->pid;
+    }
+    if (resident->script_scope < 0)
+    {
+        resident->script_scope = process->pid;
+    }
+    if (resident->migration_ids && !resident->migration_pid &&
+        !(resident->migration_pid = dvm_migration_ids_next(resident->migration_ids)))
+    {
+        resident->startup_error = "guest PID space exhausted";
+        return 0;
+    }
     if (native_spawn)
     {
         resident->channel_close.kind = DVM_PROG_MESSAGE_CHANNEL_CLOSE;
@@ -257,7 +279,7 @@ int dvm_runtime_prepare_resident(Prog *process)
  * RU: Parent/module/registers borrowed; prepared поглощается, optional handoff принят до publication.
  * При отказе private process освобождается; caller владеет исходным frame/link. */
 static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, Prog *prepared, DVM_LaunchHandoff *handoff,
-    const DVM_LaunchCompletion *completion)
+    const DVM_LaunchCompletion *completion, const DVM_RestoredOwner *restored)
 {
     Prog *process = prepared;
     if (!process)
@@ -274,9 +296,17 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
             error("cannot initialize process namespace");
         }
     }
+    DVM_RuntimeProcess *resident = (DVM_RuntimeProcess *)process;
     if (handoff)
     {
         process->migration_first = handoff->migration_first;
+        resident->migration_job = 0;
+        dvm_migration_ids_release(resident->migration_ids);
+        resident->migration_ids = NULL;
+        if (handoff->migration_script_scope)
+        {
+            resident->script_scope = -1;
+        }
     }
     if (handoff && !dvm_launch_process_adopt(process, handoff))
     {
@@ -284,13 +314,35 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
         free(process);
         error("cannot adopt launch handoff");
     }
+    if (restored && restored->ids)
+    {
+        if (!dvm_migration_ids_retain(restored->ids))
+        {
+            dvm_process_environment_destroy(process);
+            free(process);
+            error("cannot retain restored guest identities");
+        }
+        dvm_migration_ids_release(resident->migration_ids);
+        resident->migration_ids = restored->ids;
+        resident->migration_pid = restored->pid;
+    }
+    if (restored && restored->files)
+    {
+        if (!dvm_launch_files_retain(restored->files))
+        {
+            dvm_process_environment_destroy(process);
+            free(process);
+            error("cannot retain restored descriptor view");
+        }
+        dvm_launch_files_release(resident->launch_files);
+        resident->launch_files = restored->files;
+    }
     if (dvm_refcount_retain_u(&D2H(module)->ref) != DVM_REFCOUNT_LIVE)
     {
         dvm_process_environment_destroy(process);
         free(process);
         error(exHeap);
     }
-    DVM_RuntimeProcess *resident = (DVM_RuntimeProcess *)process;
     if (completion)
     {
         resident->migration_group = completion->group;
@@ -366,7 +418,7 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
  * См. launch/startup_internal.h; при construction guest instructions не выполняются. */
 Prog *dvm_runtime_create_initial(Modlink *link, const REG *initial, DVM_LaunchHandoff *handoff)
 {
-    return create_process(nil, link, initial, NULL, handoff, NULL);
+    return create_process(nil, link, initial, NULL, handoff, NULL, NULL);
 }
 
 
@@ -375,16 +427,18 @@ Prog *dvm_runtime_create_initial(Modlink *link, const REG *initial, DVM_LaunchHa
 Prog *dvm_runtime_create_hosted_child(Modlink *link, const REG *initial, DVM_LaunchHandoff *handoff,
     const DVM_LaunchCompletion *completion)
 {
-    return create_process(currun(), link, initial, NULL, handoff, completion);
+    return create_process(currun(), link, initial, NULL, handoff, completion, NULL);
 }
 
 
 /* EN: Create one independently gated destination owner, inheriting a restored parent when present.
- * RU: Создать отдельного владельца за шлюзом, наследуя восстановленного родителя при наличии. */
+ * The optional descriptor view is borrowed until this owner takes its own pin.
+ * RU: Создать отдельного владельца за шлюзом, наследуя восстановленного родителя при наличии.
+ * Необязательная таблица заимствуется, пока владелец не закрепит свою ссылку. */
 Prog *dvm_runtime_create_continuation(Prog *parent, const REG *initial, DVM_LaunchHandoff *handoff,
-    const DVM_LaunchCompletion *completion)
+    const DVM_LaunchCompletion *completion, const DVM_RestoredOwner *restored)
 {
-    return create_process(parent ? parent : currun(), initial->M, initial, NULL, handoff, completion);
+    return create_process(parent ? parent : currun(), initial->M, initial, NULL, handoff, completion, restored);
 }
 
 
@@ -392,109 +446,8 @@ Prog *dvm_runtime_create_continuation(Prog *parent, const REG *initial, DVM_Laun
  * RU: Вход для вызывающих без подготовленного образа регистров. */
 Prog *newprog(Prog *parent, Modlink *module)
 {
-    return create_process(parent, module, NULL, NULL, NULL, NULL);
+    return create_process(parent, module, NULL, NULL, NULL, NULL, NULL);
 }
 
 
-/* EN: Native preparation ledger for a child whose source frame is still owned.
- * RU: Журнал подготовки потомка, исходный кадр ещё во владении создателя. */
-typedef struct SpawnPreparation
-{
-    Prog *parent;    /* Current resident, whose source argument frame stays rooted. */
-    Modlink *module; /* Rooted for the duration of private preparation. */
-    Inst *entry;     /* Initial program counter captured by the spawn opcode. */
-    Prog *initial;   /* Private stack and initial registers, freed by spawn on failure. */
-    Prog *storage;   /* Private Prog allocation, transferred only after preparation. */
-} SpawnPreparation;
-
-
-/* EN: Allocate and fill only the child stack and its private process storage.
- * RU: Выделить и заполнить только приватный стек и Prog потомка. */
-static int prepare_spawn_storage(void *argument)
-{
-    SpawnPreparation *request = argument;
-    request->storage = calloc(1, sizeof(DVM_RuntimeProcess));
-    if (!request->storage)
-    {
-        error(exNomem);
-    }
-    request->initial->R.M = request->module;
-    request->initial->R.MP = request->module->MP;
-    request->initial->R.PC = request->entry;
-    newstack(request->initial);
-    if (!initialize_process(request->storage, request->parent, request->module, &request->initial->R))
-    {
-        error("cannot initialize process namespace");
-    }
-    return 1;
-}
-
-
-/* EN: Prepare child storage in the caller's shared native interval, then publish.
- * parent/module/entry/initial remain borrowed; root module through preparation.
- * On failure restore admission and release the temporary root before raising.
- * Other native guests keep executing; no live register image is restored.
- * RU: Подготовить память потомка в shared-интервале, затем опубликовать.
- * parent/module/entry/initial заимствованы; module укоренён до конца подготовки.
- * При ошибке вернуть допуск и снять временный корень до исключения. Другие гости
- * продолжают исполняться; живые регистры из снимка не восстанавливаются. */
-void dvm_runtime_spawn_prepared(Prog *parent, Modlink *module, Inst *entry, Prog *initial)
-{
-    SpawnPreparation request = {parent, module, entry, initial, NULL};
-    if (native_spawn)
-    {
-        Heap *module_root = D2H(module);
-        if (!dvm_runtime_root_add(module_root))
-        {
-            error(exHeap);
-        }
-        int shared = dvm_runtime_gc_shared_try_enter();
-        if (shared <= 0)
-        {
-            if (!dvm_runtime_root_remove(module_root))
-            {
-                abort();
-            }
-            error("cannot prepare native guest outside exclusive admission");
-        }
-        int prepared = kprotect(prepare_spawn_storage, &request);
-        dvm_runtime_gc_shared_finish();
-        if (!dvm_runtime_root_remove(module_root))
-        {
-            abort();
-        }
-        if (!prepared)
-        {
-            dvm_process_environment_destroy(request.storage);
-            free(request.storage);
-            krethrow();
-        }
-    }
-    else if (!kprotect(prepare_spawn_storage, &request))
-    {
-        dvm_process_environment_destroy(request.storage);
-        free(request.storage);
-        krethrow();
-    }
-    DVM_RuntimeProcess *source = (DVM_RuntimeProcess *)parent;
-    if (source && source->remote_call_handoff == 1)
-    {
-        DVM_RuntimeProcess *child = (DVM_RuntimeProcess *)request.storage;
-        child->remote_call_key = source->remote_call_key;
-        source->remote_call_key = (DVM_StyxCallerKey){0};
-        child->remote_call_group = source->remote_call_group;
-        child->remote_call_context = source->remote_call_context;
-        child->remote_call_events = source->remote_call_events;
-        child->remote_call_reply = source->remote_call_reply;
-        child->remote_call_cancel = source->remote_call_cancel;
-        child->remote_call_cancel_delivered = 1;
-        child->remote_call_handoff = 2;
-        source->remote_call_group = NULL;
-        source->remote_call_context = NULL;
-        source->remote_call_events = NULL;
-        source->remote_call_reply = NULL;
-        source->remote_call_cancel = NULL;
-        source->remote_call_handoff = 0;
-    }
-    (void)create_process(parent, module, NULL, request.storage, NULL, NULL);
-}
+#include "spawn_preparation.inc"

@@ -44,8 +44,12 @@ typedef struct DebugTarget
     FVM_PortSync *wake;              /* Protect every field except immutable pid/next. */
     unsigned long steps;             /* Saturating admitted-op count, debug mode only. */
     int pid;                         /* VM-lifetime PID, not a cross-VM capability. */
+    int migration_job;               /* Immutable root PID of this launch. */
     int requested;                   /* Cooperative pause request, never pthread suspension. */
     int migration_requested;          /* Advance transient waits to an instruction boundary for capture. */
+    int migration_sealed;             /* Remote publication may be in flight, forbidding local resume. */
+    struct DVM_Cancel *migration_interrupt; /* Borrowed opt-in native wait, protected by wake. */
+    int migration_interrupted;        /* This specific wait was stopped for migration. */
     int terminate;                   /* Source owner applies managed termination. */
     int closing;                     /* Runtime shutdown releases every native gate. */
     int native_ready;                /* Matching source NATIVE publication is stable. */

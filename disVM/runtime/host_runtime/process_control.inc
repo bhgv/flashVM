@@ -60,6 +60,7 @@ static int wake_child_exit_wait(Prog *process)
         return 0;
     }
     ((DVM_RuntimeProcess *)process)->exit_wait_pid = 0;
+    ((DVM_RuntimeProcess *)process)->exit_guest_pid = 0;
     ((DVM_RuntimeProcess *)process)->cancel_waiting = 0;
     ((DVM_RuntimeProcess *)process)->cancel_wait_request = 0;
     addrun(process);
@@ -80,7 +81,7 @@ static int detach_child_exit_wait(Prog *process)
     {
         fvm_port_sync_lock(channel_queue_mutex);
     }
-    child = find_child(process, ((DVM_RuntimeProcess *)process)->exit_wait_pid);
+    child = find_child(process, ((DVM_RuntimeProcess *)process)->exit_wait_pid, 0);
     if (child && !((DVM_RuntimeProcess *)process)->cancel_waiting)
     {
         ((DVM_RuntimeProcess *)child)->exit_notify_parent = 0;
@@ -134,10 +135,14 @@ static int wake_for_termination(Prog *child)
 }
 
 
-/* Post termination to the child owner before it resumes execution. */
-static void send_resident_exit(Prog *child)
+/* EN: Post termination to the borrowed owner under the registry guard. A parent
+ * request is an ordinary child exit for the restored job's completion result.
+ * RU: Под замком реестра поставить запрос выхода владельцу. Запрос родителя
+ * для результата восстановленной задачи означает штатный выход ребёнка. */
+static void send_resident_exit(Prog *child, int from_parent)
 {
     DVM_RuntimeProcess *process = (DVM_RuntimeProcess *)child;
+    __atomic_store_n(&process->exit_from_parent, from_parent, __ATOMIC_RELAXED);
     __atomic_fetch_or(&child->flags, Pkilled, __ATOMIC_RELEASE);
     if (dvm_messages_send_once(guest_messages, (uintptr_t)child->pid, &process->channel_exit) == 1)
     {
@@ -171,7 +176,7 @@ void dvm_runtime_cancel_hosted_launch(int pid, void *state)
         if ((child->pid == pid || resident->migration_group) && resident_can_exit(child) &&
             resident->report_launch_identity == state)
         {
-            send_resident_exit(child);
+            send_resident_exit(child, 0);
             cancel_registered_guest_wait(child->pid);
         }
     }
@@ -207,16 +212,16 @@ int dvm_runtime_kill_child(Prog *caller, int pid)
 {
     if (!native_spawn)
     {
-        return request_child_exit(find_child(caller, pid));
+        return request_child_exit(find_child(caller, pid, 1));
     }
 
     int result = Processctl_Denied;
     fvm_port_sync_lock(channel_queue_mutex);
-    Prog *child = find_child(caller, pid);
+    Prog *child = find_child(caller, pid, 1);
     if (resident_can_exit(child))
     {
-        send_resident_exit(child);
-        cancel_registered_guest_wait(pid);
+        send_resident_exit(child, 1);
+        cancel_registered_guest_wait(child->pid);
         result = Processctl_Requested;
     }
     else if (child)
@@ -245,7 +250,7 @@ int dvm_runtime_kill_child(Prog *caller, int pid)
 static int prepare_dedicated_child_wait(Prog *caller, int pid)
 {
     fvm_port_sync_lock(channel_queue_mutex);
-    Prog *child = find_child(caller, pid);
+    Prog *child = find_child(caller, pid, 1);
     if (!child)
     {
         fvm_port_sync_unlock(channel_queue_mutex);
@@ -267,15 +272,16 @@ static int prepare_dedicated_child_wait(Prog *caller, int pid)
         fvm_port_sync_unlock(channel_queue_mutex);
         error("invalid runnable process removal");
     }
-    ((DVM_RuntimeProcess *)caller)->exit_wait_pid = pid;
+    ((DVM_RuntimeProcess *)caller)->exit_wait_pid = child->pid;
+    ((DVM_RuntimeProcess *)caller)->exit_guest_pid = pid;
     DVM_R.PC--;
     DVM_R.IC = 1;
     DVM_R.t = 1;
     ((DVM_RuntimeProcess *)child)->exit_notify_parent = 1;
     if (!retiring)
     {
-        send_resident_exit(child);
-        cancel_registered_guest_wait(pid);
+        send_resident_exit(child, 1);
+        cancel_registered_guest_wait(child->pid);
     }
     fvm_port_sync_unlock(channel_queue_mutex);
     return 1;
@@ -297,13 +303,14 @@ int dvm_runtime_prepare_killwait(Prog *caller, int pid)
     {
         return !prepare_dedicated_child_wait(caller, pid);
     }
-    child = find_child(caller, pid);
+    child = find_child(caller, pid, 1);
     if (request_child_exit(child) != Processctl_Requested)
     {
         return 1;
     }
     ((DVM_RuntimeProcess *)child)->exit_notify_parent = 1;
-    process->exit_wait_pid = pid;
+    process->exit_wait_pid = child->pid;
+    process->exit_guest_pid = pid;
     DVM_R.PC--;
     DVM_R.IC = 1;
     DVM_R.t = 1;
@@ -326,7 +333,7 @@ int dvm_runtime_killwait_result(Prog *caller, int pid)
     {
         fvm_port_sync_lock(channel_queue_mutex);
     }
-    int result = find_child(caller, pid) ? Processctl_NotWaiting : Processctl_Denied;
+    int result = find_child(caller, pid, 1) ? Processctl_NotWaiting : Processctl_Denied;
     if (native_spawn)
     {
         fvm_port_sync_unlock(channel_queue_mutex);
@@ -382,7 +389,7 @@ static void publish_child_exit(int parent_pid, int child_pid, DVM_OwnerMessage *
         }
         else
         {
-            process->exit_ready_pid = child_pid;
+            process->exit_ready_pid = process->exit_guest_pid;
             wake_child_exit_wait(parent);
         }
     }

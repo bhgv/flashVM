@@ -156,11 +156,13 @@ static int runtime_dispatch_turn(void)
         }
         dvm_proxyhost_retire();
         DVM_RuntimeProcess *launch = (DVM_RuntimeProcess *)process;
+        int killed = __atomic_load_n(&process->flags, __ATOMIC_ACQUIRE) & Pkilled;
+        int parent_stop = launch->migration_group && __atomic_load_n(&launch->exit_from_parent, __ATOMIC_RELAXED);
         int failed_launch = launch->report_launch_exit &&
-            (owner_error()[0] || (__atomic_load_n(&process->flags, __ATOMIC_ACQUIRE) & Pkilled));
+            !__atomic_load_n(&launch->migration_departed, __ATOMIC_ACQUIRE) &&
+            (owner_error()[0] || (killed && !parent_stop));
         char child_status[ERRMAX];
-        snprintf(child_status, sizeof(child_status), "%s", owner_error()[0] ? owner_error() :
-            (__atomic_load_n(&process->flags, __ATOMIC_ACQUIRE) & Pkilled) ? "killed" : "");
+        snprintf(child_status, sizeof(child_status), "%s", owner_error()[0] ? owner_error() : killed ? "killed" : "");
         if (owner_error()[0] && !launch->report_launch_exit && !launch->child_exit && !script_failure)
         {
             const char *path;

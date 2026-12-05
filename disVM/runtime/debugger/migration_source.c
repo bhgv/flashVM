@@ -27,6 +27,21 @@ void dvm_migration_source_image(Module *module, const unsigned char *image, size
 }
 
 
+/* EN/RU: See migration_source.h. Borrow the top frame under the owner's debug gate.
+ * См. migration_source.h. Заимствовать верхний кадр под шлюзом отладки владельца. */
+int dvm_debug_migration_stack_ready(const DebugTarget *target)
+{
+    DebugFrame frame;
+    if (!target->boundary || !dvm_debug_frame(target, 0, &frame))
+    {
+        return 0;
+    }
+    uintptr_t begin = (uintptr_t)frame.data;
+    uintptr_t end = (uintptr_t)target->registers.SP;
+    return end >= begin && end - begin == (size_t)frame.type->size;
+}
+
+
 /* EN: Locate the first frame holding the same instance without exporting its address.
  * RU: Найти первый кадр с тем же экземпляром без выдачи его адреса. */
 static unsigned instance_index(const DebugTarget *target, unsigned depth, Modlink *instance)
@@ -99,6 +114,13 @@ static void snapshot(DebugTarget *target, const char *command, char *output, siz
 void dvm_migration_source_inspect(DebugTarget *target, const char *command,
     char *output, size_t capacity)
 {
+    if (dvm_migration_source_enabled && !strncmp(command, "migration-state ", 16) &&
+        target->migration.failure)
+    {
+        snprintf(output, capacity, "{\"ok\":false,\"error\":\"%s\",\"opcode\":%u}\n",
+            target->migration.failure, target->migration.opcode);
+        return;
+    }
     if (!dvm_migration_source_enabled || !target->boundary || target->fault ||
         !__atomic_load_n(&target->interpreter_only, __ATOMIC_ACQUIRE))
     {

@@ -10,6 +10,7 @@
 #include "internal.h"
 #include "frames.h"
 #include "migration_source.h"
+#include "vfs/cancel.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -51,7 +52,7 @@ int dvm_debug_session_init(void)
 
 /* EN: Bind this OS owner once to pid. Allocate native storage; return0 on failure.
  * RU: Привязать OS owner к pid один раз. Native storage; вернуть0 при отказе. */
-int dvm_debug_bind(int pid)
+int dvm_debug_bind(int pid, int migration_job)
 {
     DebugTarget *target;
     if (!dvm_debug_enabled)
@@ -74,6 +75,7 @@ int dvm_debug_bind(int pid)
         return 0;
     }
     target->pid = pid;
+    target->migration_job = migration_job;
     target->last_engine = -1;
     fvm_port_sync_lock(dvm_debug_service.lock);
     target->next = dvm_debug_service.targets;
@@ -190,7 +192,6 @@ void dvm_debug_fault(const char *message)
         snprintf(current->error, sizeof(current->error), "%s", message);
         dvm_jit_fault_copy(&current->native_fault);
         current->fault = 1;
-        current->migration.failure = "source has executed an exception path";
         current->requested = 1;
         current->boundary = 0;
         fvm_port_sync_unlock(current->wake);
@@ -239,7 +240,7 @@ Inst *dvm_debug_migration_wait_pc(const REG *registers, unsigned opcode)
         fvm_port_sync_lock(current->wake);
         Inst *admitted = current->migration_pc;
         if (dvm_migration_source_enabled && current->requested && current->migration_requested &&
-            !current->fault && !current->terminate && !current->closing && !current->migration.failure &&
+            !current->fault && !current->terminate && !current->closing &&
             admitted && current->instruction.op == opcode && registers->PC == admitted + 1)
         {
             pc = admitted;
@@ -326,7 +327,8 @@ static int native_gate(Prog *process, int idle, int reconsider)
         fvm_port_sync_lock(current->wake);
         while (current->process == process && current->requested && !current->closing && !current->terminate)
         {
-            if (current->migration_requested && !current->boundary && !current->fault && (!idle || reconsider))
+            if (current->migration_requested && !current->fault &&
+                (current->boundary ? !dvm_debug_migration_stack_ready(current) : (!idle || reconsider)))
             {
                 retry = idle;
                 break;
@@ -340,6 +342,9 @@ static int native_gate(Prog *process, int idle, int reconsider)
     }
     return retry;
 }
+
+
+#include "migration_wait.inc"
 
 
 /* EN/RU: See debugger.h. / См. debugger.h. */

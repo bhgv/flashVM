@@ -110,7 +110,8 @@ static int relocate_guard(const Capture *capture, const void *value, int active,
         const SourceObject *object = &capture->objects[i];
         if (object->value == value)
         {
-            if (object->kind != MigrationChannel && object->kind != MigrationArray && object->kind != MigrationArrayView)
+            if (object->kind != MigrationChannel && object->kind != MigrationChannelProxy &&
+                object->kind != MigrationArray && object->kind != MigrationArrayView)
             {
                 return !active;
             }

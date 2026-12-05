@@ -10,6 +10,7 @@
 #include "runt.h"
 #include "kernel.h"
 #include "runqueue.h"
+#include "migration/ids.h"
 #include "sys_capture.h"
 #include "runtime_gc.h"
 #include "metadata_wait.h"
@@ -114,7 +115,7 @@ void Sys_pctl(void *frame)
         if ((call.flags == Sys_FORKFD ? call.movefd == H : file_selection(call.movefd, &keep)) &&
             dvm_launch_fork_files(keep))
         {
-            publish(call.ret, process->pid);
+            publish(call.ret, dvm_process_guest_pid(process));
         }
         else
         {
@@ -131,7 +132,7 @@ void Sys_pctl(void *frame)
     }
     if (!call.flags)
     {
-        publish(call.ret, process->pid);
+        publish(call.ret, dvm_process_guest_pid(process));
         return;
     }
     if (call.flags == Sys_FORKNS)
@@ -169,7 +170,7 @@ void Sys_pctl(void *frame)
         DVM_Namespace *previous = owner->remote_call_group;
         owner->remote_call_group = replacement;
         dvm_namespace_release(previous);
-        publish(call.ret, process->pid);
+        publish(call.ret, dvm_process_guest_pid(process));
         return;
     }
     DVM_Provider *movie = owner->terminal_channels ? styxmovieservice(replacement) : NULL;
@@ -201,7 +202,7 @@ void Sys_pctl(void *frame)
         owner->movie_offer_generation = generation;
     }
     dvm_provider_release(previous_movie);
-    publish(call.ret, process->pid);
+    publish(call.ret, dvm_process_guest_pid(process));
 }
 
 

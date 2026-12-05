@@ -336,6 +336,9 @@ add_executable(disvm
     migration/descriptors.c
     migration/grants.c
     migration/channel_values.c
+    migration/channel_grants.c
+    migration/permit.c
+    migration/ids.c
     migration/state_read.c
     migration/restore_stack.c
     migration/activation.c

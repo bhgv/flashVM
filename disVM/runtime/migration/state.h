@@ -20,10 +20,16 @@ struct MigrationRestore;
 #define DVM_MIGRATION_GRAPH "DVMCONT2" /* Shared graph and original code for all module instances. */
 #define DVM_MIGRATION_ORDERED "DVMCONT3" /* Shared graph with the order of pending local queue registrations. */
 #define DVM_MIGRATION_PAIRED "DVMCONT4" /* Ordered graph with a scoped native presentation lease. */
+#define DVM_MIGRATION_IDENTITIES "DVMCONT5" /* Guest PIDs and optional per-resident descriptor views. */
 #define DVM_MIGRATION_FRAMES 128
 #define DVM_MIGRATION_PREPARE "disvm-transfer-prepare" /* Standalone snapshot controller. */
 #define DVM_MIGRATION_SOURCE "disvm-transfer-source" /* Mounted source publishes its own process grant. */
-#define DVM_MIGRATION_COMMIT "disvm-transfer-commit"
+#define DVM_MIGRATION_COMMIT "disvm-transfer-commit" /* Original manual controller, replies after completion. */
+#define DVM_MIGRATION_START "disvm-transfer-start" /* Mounted controller, replies after activation. */
+#define DVM_MIGRATION_WAIT "disvm-transfer-wait" /* Exact admitted group's completion. */
+#define DVM_CONT_PAIRED 1U /* Graph has an attached presentation descriptor. */
+#define DVM_CONT_SCRIPT_SCOPE 2U /* The job root owns an inherited diagnostic scope. */
+#define DVM_CONT_FILE_TABLES 4U /* The snapshot carries explicit descriptor views. */
 
 /* EN/RU: Frozen owner identity used to fence one complete group. / Идентичность владельца для завершения группы. */
 typedef struct MigrationMember
@@ -64,6 +70,7 @@ enum
     MigrationChannel, /* Local mover, owning buffer and ring geometry. */
     MigrationRemoteLink, /* Original compiler import table and a granted Styx library path. */
     MigrationVfsRoot, /* Exact VFS capability projected under the original caller grant. */
+    MigrationChannelProxy, /* Persistent remote channel with an exact delegated native route. */
 
     MigrationStrong = 1,
     MigrationStrongMP,

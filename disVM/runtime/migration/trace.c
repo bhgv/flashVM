@@ -105,7 +105,7 @@ static int result_width(unsigned op)
         return sizeof(SHORT);
     case INEWCB: case INEWCW: case INEWCF: case INEWCL: case INEWCP: case INEWCM: case INEWCMP:
     case ISLICEA: case IMOVP: case ILOAD: case ISELF: case INEW: case INEWZ: case INEWA:
-    case INEWAZ: case IADDC: case ICVTWC: case ICVTLC: case ICVTFC: case ICVTAC:
+    case INEWAZ: case IMNEWZ: case IADDC: case ICVTWC: case ICVTLC: case ICVTFC: case ICVTAC:
     case ICVTCA: case IHEADP: case ITAIL: case ICONSB: case ICONSW: case ICONSL:
     case ICONSP: case ICONSF: case ISLICEC:
         return sizeof(void *);
@@ -172,8 +172,14 @@ void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
 
     if (op == IRET || op == IMCALL || op == ISEND || op == IRECV || op == IALT ||
         op == INBALT || op == ISPAWN || op == IMSPAWN || op == IJMP || op == ICALL ||
-        op == INOP || op == IEXIT)
+        op == INOP || op == IECLR || op == IEXIT)
     {
+        return;
+    }
+
+    if (op == IRAISE)
+    {
+        scalar_read(trace, r->s, sizeof(void *));
         return;
     }
 
@@ -182,7 +188,16 @@ void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
         scalar_read(trace, r->m, sizeof(WORD));
         return;
     }
-    if (op == IGOTO || op == ICASE || op == ICASEC || op == ICASEL)
+    if (op == IGOTO)
+    {
+        /* A successful original GOTO checked its integer jump-table index. Discard any
+         * provenance left at that cell by a withdrawn or completed ALT selection.
+         * Успешный GOTO проверил целый индекс. Снять прежнюю метку с ячейки выбора ALT. */
+        trace->write = r->s;
+        trace->width = sizeof(WORD);
+        return;
+    }
+    if (op == ICASE || op == ICASEC || op == ICASEL)
     {
         scalar_read(trace, r->s, op == ICASEL ? sizeof(LONG) : op == ICASEC ? sizeof(void *) : sizeof(WORD));
         return;
@@ -201,9 +216,12 @@ void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
         return;
     }
 
-    /* A nil source or shared absent middle operand is normal in decoded Dis.
-     * Пустой операнд в декодированном Dis допустим. */
-    scalar_read(trace, r->s, sizeof(WORD));
+    /* Builtin channel constructors use only the optional middle capacity.
+     * Встроенные конструкторы каналов читают только необязательный размер буфера. */
+    if (op != INEWCB && op != INEWCW && op != INEWCF && op != INEWCL && op != INEWCP && op != ISELF)
+    {
+        scalar_read(trace, r->s, sizeof(WORD));
+    }
     if (r->m != r->d)
     {
         scalar_read(trace, r->m, sizeof(WORD));

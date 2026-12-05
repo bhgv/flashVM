@@ -281,18 +281,23 @@ static int cancel_scheduler_guest_wait(int pid)
 }
 
 
-/* EN: Borrow a direct child. Dedicated callers hold channel_queue_mutex for
- * the entire lookup/use; the single-threaded reference owns its managed turn.
- * RU: Заимствовать прямого ребёнка. Выделенные потоки держат channel_queue_mutex
- * на всё время поиска/использования; однопоточный эталон владеет своим вызовом. */
-static Prog *find_child(Prog *caller, int pid)
+/* EN: Borrow a direct child. A restored caller resolves guest PIDs in its own
+ * identity space. Dedicated callers hold channel_queue_mutex until use ends.
+ * RU: Заимствовать прямого ребёнка. Восстановленный родитель ищет гостевые PID
+ * в своём пространстве. Выделенные потоки держат channel_queue_mutex до конца работы. */
+static Prog *find_child(Prog *caller, int pid, int guest)
 {
-    Prog *child;
-
-    for (child = dvm_runtime_process_roots(); child && child->pid != pid; child = child->next)
+    DVM_MigrationIds *ids = guest ? ((DVM_RuntimeProcess *)caller)->migration_ids : NULL;
+    for (Prog *child = dvm_runtime_process_roots(); child; child = child->next)
     {
+        const DVM_RuntimeProcess *entry = (const DVM_RuntimeProcess *)child;
+        int identity = ids ? dvm_process_guest_pid(child) : child->pid;
+        if (identity == pid && entry->parent_pid == caller->pid && (!ids || ids == entry->migration_ids))
+        {
+            return child;
+        }
     }
-    return child && ((DVM_RuntimeProcess *)child)->parent_pid == caller->pid ? child : nil;
+    return nil;
 }
 
 
@@ -353,20 +358,21 @@ int dvm_runtime_cancel_child_wait(Prog *caller, int pid)
     {
         fvm_port_sync_lock(channel_queue_mutex);
         int result = Processctl_Denied;
-        if (find_child(caller, pid))
+        Prog *child = find_child(caller, pid, 1);
+        if (child)
         {
-            result = cancel_registered_guest_wait(pid) == 1 ? Processctl_Cancelled : Processctl_NotWaiting;
+            result = cancel_registered_guest_wait(child->pid) == 1 ? Processctl_Cancelled : Processctl_NotWaiting;
         }
         fvm_port_sync_unlock(channel_queue_mutex);
         return result;
     }
-    Prog *child = find_child(caller, pid);
+    Prog *child = find_child(caller, pid, 1);
     if (!child)
     {
         return Processctl_Denied;
     }
     return cancel_parked_guest(child) || dvm_bigtable_cancel_wait(child) || cancel_child_exit_wait(child) ||
-                   dvm_runtime_cancel_guest_wait(pid)
+                   dvm_runtime_cancel_guest_wait(child->pid)
                ? Processctl_Cancelled
                : Processctl_NotWaiting;
 }
@@ -390,7 +396,7 @@ int dvm_runtime_prepare_cancelwait(Prog *caller, int pid)
 
 
     fvm_port_sync_lock(channel_queue_mutex);
-    Prog *child = find_child(caller, pid);
+    Prog *child = find_child(caller, pid, 1);
     if (!child || !resident_wait_request_supported(child))
     {
         fvm_port_sync_unlock(channel_queue_mutex);
@@ -417,7 +423,8 @@ int dvm_runtime_prepare_cancelwait(Prog *caller, int pid)
     request->request = ++process->cancel_sequence;
     request->kind = DVM_PROG_MESSAGE_CANCEL_WAIT;
     process->cancel_wait_request = request->request;
-    process->exit_wait_pid = pid;
+    process->exit_wait_pid = child->pid;
+    process->exit_guest_pid = pid;
     process->cancel_waiting = 1;
     if (!dvm_runqueue_pop_expected(caller, DVM_CHILD_EXIT_WAIT))
     {
@@ -427,9 +434,10 @@ int dvm_runtime_prepare_cancelwait(Prog *caller, int pid)
     }
     /* The child may already be polling its mailbox. Publish the caller's
      * reply destination and wait state before making the request visible. */
-    if (!dvm_messages_send(guest_messages, (uintptr_t)pid, 0, request))
+    if (!dvm_messages_send(guest_messages, (uintptr_t)child->pid, 0, request))
     {
         process->exit_wait_pid = 0;
+        process->exit_guest_pid = 0;
         process->cancel_waiting = 0;
         process->cancel_wait_request = 0;
         free(request);

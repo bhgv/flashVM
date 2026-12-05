@@ -37,11 +37,17 @@ typedef struct DVM_RuntimeProcess
 {
     Prog process;                      /* Retained interpreter/GC-visible prefix. */
     int exit_notify_parent;            /* A parent parked until this guest retires. */
+    int exit_from_parent;              /* Atomic ordinary child stop requested through Processctl. */
     int exit_wait_pid;                 /* Child awaited by a prepared killwait frame. */
+    int exit_guest_pid;                /* Guest-visible identity for the parked call's result. */
     int exit_ready_pid;                /* Retired child acknowledged by the next MCALL retry. */
     struct DVM_ChildWait *child_wait;    /* Parent-owned /prog/PID/wait queue, allocated on first open. */
     struct DVM_ChildExit *child_exit;    /* Reserved parent completion or NULL with no wait subscriber. */
     int parent_pid;                    /* Immutable numeric identity of the spawning guest. */
+    int migration_job;                 /* Stable root PID of this independent launch. */
+    int migration_pid;                 /* Original guest PID, zero in an ordinary job. */
+    struct DVM_MigrationIds *migration_ids; /* Owned identity counter shared by descendants. */
+    int migration_departed;            /* Confirmed remote successor owns this retiring continuation. */
     int lifetime_holds;                /* Native borrows acquired under the heap turn. */
     DVM_MessageEndpoint *messages;     /* Dedicated guest registration, stable until retirement. */
     DVM_OwnerMessage channel_close;    /* Embedded close request, coalesced until wait completes. */

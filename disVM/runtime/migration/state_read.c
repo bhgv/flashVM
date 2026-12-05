@@ -237,8 +237,23 @@ static int read_graph(MigrationRestore *state, const char *label, MigrationRead 
     {
         return 0;
     }
+    uint32_t flags = version == 4 ? DVM_CONT_PAIRED : 0U;
+    if (version >= 5 && (!dvm_migration_get(&cursor, &flags) ||
+        (flags & ~(DVM_CONT_PAIRED | DVM_CONT_SCRIPT_SCOPE | DVM_CONT_FILE_TABLES)) ||
+        !dvm_migration_get(&cursor, &state->last_pid) || !state->last_pid || state->last_pid > INT_MAX))
+    {
+        return 0;
+    }
+    state->script_scope = (flags & DVM_CONT_SCRIPT_SCOPE) != 0;
+    state->file_tables = (flags & DVM_CONT_FILE_TABLES) != 0;
+    int paired = (flags & DVM_CONT_PAIRED) != 0;
 #ifdef DVM_TERMINAL_LAUNCH
-    if (version == 4 && !read_paired(state, &cursor, objects))
+    if (paired && !read_paired(state, &cursor, objects))
+    {
+        return 0;
+    }
+#else
+    if (paired)
     {
         return 0;
     }
@@ -263,6 +278,25 @@ static int read_graph(MigrationRestore *state, const char *label, MigrationRead 
             !dvm_migration_get(&cursor, &frames) || !frames || frames > DVM_MIGRATION_FRAMES ||
             !dvm_migration_get(&cursor, &resident->xpc) ||
             (version >= 3 && !dvm_migration_get(&cursor, &resident->wait_rank)))
+        {
+            return 0;
+        }
+        if (state->file_tables &&
+            (!dvm_migration_get(&cursor, &resident->file_owner) || resident->file_owner > r ||
+             !dvm_migration_get(&cursor, &resident->hidden_files) ||
+             !dvm_migration_get(&cursor, &resident->reserved_files)))
+        {
+            return 0;
+        }
+        if (version >= 5 && (!dvm_migration_get(&cursor, &resident->guest_pid) ||
+             resident->guest_pid <= (r ? state->residents[r - 1].guest_pid : 0U) ||
+             resident->guest_pid > state->last_pid))
+        {
+            return 0;
+        }
+        const RestoreResident *selected = &state->residents[resident->file_owner];
+        if (selected->file_owner != resident->file_owner || selected->hidden_files != resident->hidden_files ||
+            selected->reserved_files != resident->reserved_files)
         {
             return 0;
         }
@@ -326,6 +360,10 @@ int dvm_migration_read_state(MigrationRestore *state, const char *label, Migrati
     if (!memcmp(magic, DVM_MIGRATION_ORDERED, sizeof(DVM_MIGRATION_ORDERED) - 1))
     {
         return read_graph(state, label, cursor, 3);
+    }
+    if (!memcmp(magic, DVM_MIGRATION_IDENTITIES, sizeof(DVM_MIGRATION_IDENTITIES) - 1))
+    {
+        return read_graph(state, label, cursor, 5);
     }
 #ifdef DVM_TERMINAL_LAUNCH
     if (!memcmp(magic, DVM_MIGRATION_PAIRED, sizeof(DVM_MIGRATION_PAIRED) - 1))

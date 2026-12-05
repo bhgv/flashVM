@@ -6,9 +6,12 @@
 #include "vfs/native_wait.h"
 #include "debugger/internal.h"
 #include "debugger/frames.h"
+#include "launch_files.h"
+#include "runqueue.h"
 #include "file_slots.h"
 #include "state_source.h"
 #include "state_restore.h"
+#include "channel_grants.h"
 #ifdef DVM_TERMINAL_LAUNCH
 #include "terminal_launch/paired_relay.h"
 #endif
@@ -41,6 +44,29 @@ static void release_projection(void *state)
 }
 
 
+/* EN: Export the canonical native descriptor view, including an empty one.
+ * RU: Выдать каноническую нативную таблицу дескрипторов, включая пустую. */
+static int project_files(DVM_View *view, const SourceMember *member)
+{
+    const DVM_RuntimeProcess *owner = (const DVM_RuntimeProcess *)member->target->process;
+    int ready;
+    DVM_Provider *fds = dvm_launch_fd_view_with_base(owner->launch_files, NULL, &ready, member->private_files);
+    DVM_View *directory = ready ? dvm_view_create(NULL, NULL, NULL) : NULL;
+    if (directory && fds && !dvm_view_map(directory, "/.fd", fds, ".", FVM_ACCESS_MASK, DVM_VIEW_TREE))
+    {
+        dvm_view_discard(directory);
+        directory = NULL;
+    }
+    dvm_provider_release(fds);
+    DVM_Provider *root = dvm_view_freeze(directory);
+    char path[sizeof("/fd-4294967295")];
+    snprintf(path, sizeof(path), "/fd-%" PRIu32, member->file_owner);
+    int mapped = root && dvm_view_map(view, path, root, ".", FVM_ACCESS_MASK, DVM_VIEW_TREE);
+    dvm_provider_release(root);
+    return mapped;
+}
+
+
 /* EN/RU: See grants.h. Source roots stay live until after the private projection is pinned.
  * См. grants.h. Исходные корни живы до удержания приватной проекции. */
 int dvm_migration_grants_capture(const Capture *capture, MigrationGrants *out)
@@ -58,15 +84,38 @@ int dvm_migration_grants_capture(const Capture *capture, MigrationGrants *out)
         }
     }
 #endif
-    uint32_t private_files = 0;
+    if (capture->file_tables)
+    {
+        if (!view)
+        {
+            view = dvm_view_create(NULL, NULL, NULL);
+        }
+        for (size_t i = 0; i < capture->member_count; i++)
+        {
+            if (!view || (capture->members[i].file_owner == i && !project_files(view, &capture->members[i])))
+            {
+                dvm_view_discard(view);
+                return 0;
+            }
+        }
+    }
+    uint32_t private_files = capture->members[0].private_files;
     for (size_t i = 0; i < capture->count; i++)
     {
         const SourceObject *object = &capture->objects[i];
-        if (object->kind == MigrationDescriptor && (object->count & DVM_FD_MIGRATION_PRIVATE))
+        if (object->kind == MigrationChannelProxy && object->count == i)
         {
-            private_files |= UINT32_C(1) << object->descriptor;
+            if (!view)
+            {
+                view = dvm_view_create(NULL, NULL, NULL);
+            }
+            if (!view || !dvm_migration_project_proxy(view, object))
+            {
+                dvm_view_discard(view);
+                return 0;
+            }
         }
-        if (object->grant)
+        else if (object->grant && object->kind != MigrationChannelProxy)
         {
             if (!view)
             {

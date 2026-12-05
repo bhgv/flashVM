@@ -44,6 +44,9 @@ readscriptfaults(scripts: Limboscript, control: Processctl, output: chan of ref 
     ready <-= control->pid();
     for (;;) {
         (path, line, offset, length, column, endcolumn, note, trace, kind) := scripts->recv();
+        if (kind == Limboscript->Transfer) {
+            continue;
+        }
         if (path == "") {
             return;
         }

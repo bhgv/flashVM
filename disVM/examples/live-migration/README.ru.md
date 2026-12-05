@@ -55,7 +55,7 @@ python3 disVM/runtime/test_migration_resources.py /path/to/disvm /path/to/limbo-
 ```
 
 Тест запускает две DisVM и сам подготавливает соединения и файлы. Он проверяет
-общий буфер канала в [group.b](group.b), ту же позицию файла, TCP-соединение и
+общий буфер канала и сохранение PID потомка в [group.b](group.b), ту же позицию файла, TCP-соединение и
 выданную переменную в [resources.b](resources.b), а также подходящую библиотеку
 Styx в [librarymove.b](librarymove.b). Сценарий [capmove.b](capmove.b)
 продолжает двустороннюю `Terminal.Session`, открывает ещё один дескриптор
@@ -157,6 +157,68 @@ SWF в рабочий каталог источника, а `proceed` и `provid
 в рабочий каталог получателя. После строки `mounted paired player ready`
 запустите `migrate.py --mounted moved.dis` с PID источника. Тестовый скрипт
 после проверки освобождает временные файлы и закрывает все три процесса.
+
+Тот же терминал можно перенести два раза подряд, используя первого
+получателя как следующий источник. Контроллеры на предыдущих хостах
+продолжают передавать трафик исходного терминала.
+
+```sh
+python3 disVM/runtime/test_migration_hops.py /path/to/disvm /path/to/flashvm_styx_player \
+    /path/to/limbo-native disVM/upstream/module /path/to/terminal.swf
+```
+
+## Проверка состояния и восстановления после обрыва
+
+Задайте `PACKAGE` как абсолютный путь к установленному каталогу `disvm-editor`.
+Запустите проверки из корня репозитория. Каждая собирает свои примеры Dis,
+использует временные рабочие каталоги и проверяет интерпретатор и JIT.
+
+```sh
+python3 disVM/runtime/test_migration_cases.py "$PACKAGE/disvm" "$PACKAGE/limbo-native" disVM/upstream/module
+python3 disVM/runtime/test_migration_disconnect.py "$PACKAGE/disvm" "$PACKAGE/limbo-native" disVM/upstream/module
+```
+
+- [handler-move.b](handler-move.b) останавливается внутри обработчика исключения. Получатель выводит `local exception 42` из сохранённого состояния.
+- [filetables.b](filetables.b) использует дескриптор 15 для разных файлов в двух процессах. Получатель читает следующий байт из обоих файлов, а родитель завершает потомка по сохранённому PID. Результат — `independent descriptor tables`.
+- [proxy-move.b](proxy-move.b) сохраняет две ссылки на канал, возвращённый провайдером. Получатель принимает ожидавшее значение и обменивается новым с тем же провайдером. Результат — `same provider channel`.
+
+Первая проверка обрывает соединение до получения разрешения на запуск.
+Исходные процессы продолжают с сохранённых инструкций. Вторая проверка
+теряет положительное подтверждение запуска. Источник остаётся на паузе
+в `held` и отклоняет `continue`. См. [обрыв во время переноса](../../runtime/MIGRATION-MOVE.ru.md#обрыв-переноса).
+
+## Перенос открытого DesktopIDE
+
+Соберите пакет `disvm-editor` и сохраните соответствующий каталог сборки
+`paired-flashvm`. Штатная команда сборки создаёт оба каталога.
+
+```sh
+./build-workspace.sh --backend cmake --projects disvm-editor
+PACKAGE="$PWD/out/disvm-editor"
+python3 ide/tests/check_desktop_migration.py "$PACKAGE" "$PACKAGE/disvm" "$PWD/build/workspace/paired-flashvm"
+```
+
+Проверка запускает штатный DesktopIDE и его плеер FlashVM. Она переносит
+задачу DisVM, посылает клавиатурные события в исходное окно SDL, сохраняет
+документ и закрывает IDE. Ожидается `after-move original` у получателя и
+`original` в файле источника. Процессы соединяются по TCP на loopback.
+
+При запуске на двух хостах оставьте FlashVM на источнике. Запустите
+получателя из его рабочего каталога по схеме
+[переноса по маунту](#перенос-по-существующему-маунту). Исходному DisVM
+передайте подключённый дескриптор 3 для местного плеера и дескриптор 4
+для получателя. Запустите его из рабочего каталога источника.
+
+```sh
+"$PACKAGE/disvm" --styx-mount-fd 3 --at /rpc --assets "$PACKAGE" --document /move-note.b \
+    --library-bidir-fd 4 --library-at /transfer --migration-at /transfer -- \
+    --debug "$PWD/source.sock" --native-spawn --migration-source "$PACKAGE/desktop-paired.dis"
+```
+
+Откройте документ перед `migrate.py --mounted moved.dis` с PID корневого
+процесса. Оставьте плеер и исходный контроллер запущенными. Измените и
+сохраните документ в том же окне и проверьте файл в рабочем каталоге
+получателя. Плеер и пакет описаны в [руководстве по парной IDE](../../../ide/DESKTOP-PAIRED.ru.md).
 
 ## Использовать выданное соединение
 
