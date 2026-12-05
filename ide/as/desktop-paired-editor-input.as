@@ -78,10 +78,14 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
     var terminal = _root.activeDesktopShell();
     var svg = _root.activeDesktopSVG();
     var consumed = false;
-    if (desktopLibraryRemoval) {
-        consumed = _root.handleDesktopLibraryRemovalKey(kind, code, phase);
+    if (desktopFileDialog) {
+        consumed = _root.handleDesktopFileKey(kind, code, phase, text, control);
     } else {
-        consumed = _root.dispatchDesktopEditorFocus(terminal, svg, kind, code, phase, text, control);
+        if (desktopLibraryRemoval) {
+            consumed = _root.handleDesktopLibraryRemovalKey(kind, code, phase);
+        } else {
+            consumed = _root.dispatchDesktopEditorFocus(terminal, svg, kind, code, phase, text, control);
+        }
     }
     return consumed;
 };

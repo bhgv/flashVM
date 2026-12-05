@@ -339,6 +339,7 @@ run(paired: int)
     searchtext := ""; # First stage of Replace; no source mutation until replacement is entered.
     replacing := 0; # Second-stage replacement field when1.
     modal := 0;
+    filetarget := 0; # The document slot which requested the modal file operation.
     closing := 0; # Stable editor slot retained while its dirty-close decision is modal.
     field := fields->create();
     bulk := load Idebulk Idebulk->PATH;
@@ -596,7 +597,14 @@ run(paired: int)
                 caret := field.caret - first;
                 anchor := field.anchor - first;
                 if (paired) {
-                    send(codec, output, desk->FieldValue, view.ticket, field.caret, field.anchor, field.text);
+                    filemode := 0;
+                    if (modal == desk->OpenFile) {
+                        filemode = 1;
+                    } else if (modal == desk->SaveFile) {
+                        filemode = 2;
+                    }
+                    send(codec, output, desk->FieldValue, view.ticket, field.caret + 65536 * filemode + 262144 * filetarget * (filemode != 0),
+                         field.anchor, field.text);
                     fieldtext = "";
                     caret = 0;
                     anchor = 0;
@@ -825,6 +833,7 @@ run(paired: int)
             drawing = 0;
         }
         action := 0;
+        filecommand := active; # A shelf action can name a different acknowledged document.
         approved := 0; # Only an admitted click on the explicit discard control.
         if (event.kind == codec->Request && event.code == host->Quit) {
             if (!dirty || event.flags == 1) {
@@ -932,12 +941,19 @@ run(paired: int)
                 refresh = 0;
                 continue;
             }
-            if (event.first == desk->ChromeTool && event.text == "" &&
+            filetool := event.second == desk->OpenFile || event.second == desk->SaveFile || event.second == Idetools->SaveAs;
+            shelftarget := int event.text;
+            namedfile := filetool && shelftarget >= 1 && shelftarget <= len windows &&
+                event.text == string shelftarget && windows[shelftarget - 1] != nil;
+            if (event.first == desk->ChromeTool && (event.text == "" || namedfile) &&
                 ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
                  (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
                  (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
                  (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal))) {
                 action = event.second;
+                if (namedfile) {
+                    filecommand = shelftarget;
+                }
                 if (action == desk->ShowAll || action == desk->MaxNorm || action == desk->Help) {
                     request.operation = desk->ChromeAction;
                     request.window = action;
@@ -1027,7 +1043,7 @@ run(paired: int)
                 if (modal == desk->SaveFile) {
                     operation = panes->Save;
                 }
-                result := panecall(windows[active - 1], operation, field.text, nil);
+                result := panecall(windows[filetarget - 1], operation, field.text, nil);
                 panecall(windows[1], panes->SetText, "File status=" + string result.status + " " + result.path, nil);
                 if (result.status == Idecore->Ok) {
                     recentpaths = recents->remember(recentpaths, result.path);
@@ -1481,24 +1497,25 @@ run(paired: int)
             control = 0;
             shift = 0;
         } else if (action == desk->OpenFile || action == desk->SaveFile || action == Idetools->SaveAs) {
-            current := panecall(windows[active - 1], panes->Snapshot, "", nil);
+            current := panecall(windows[filecommand - 1], panes->Snapshot, "", nil);
             if (current.kind == panes->Editor || current.kind == panes->Vector) {
                 if (action == desk->SaveFile && current.path != "" && !shift) {
-                    result := panecall(windows[active - 1], panes->Save, "", nil);
+                    result := panecall(windows[filecommand - 1], panes->Save, "", nil);
                     panecall(windows[1], panes->SetText, "Save status=" + string result.status, nil);
                     if (result.status == Idecore->Ok) {
                         recentpaths = recents->remember(recentpaths, result.path);
                     }
                 } else {
                     modal = action;
+                    filetarget = filecommand;
                     if (action == Idetools->SaveAs) {
                         modal = desk->SaveFile;
                     }
-                    panecall(windows[active - 1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
+                    panecall(windows[filecommand - 1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
                     field = fields->create();
                     destination := current.path;
                     if (destination == "") {
-                        destination = draftnames[active - 1];
+                        destination = draftnames[filecommand - 1];
                     }
                     fields->set(field, destination, 1);
                     request.operation = desk->Tool;

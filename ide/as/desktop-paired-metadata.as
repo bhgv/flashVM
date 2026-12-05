@@ -35,7 +35,11 @@ function applyDesktopMetadata(kind) {
         var searched = _root.queueDesktopEditorSearch(desktopWire);
     }
     if (!kind.indexOf("00010036") * !!desktopOpen * !desktopWire.substr(29, 8).indexOf(desktopTicket)) {
+        var marked = ("0x" + desktopWire.substr(37, 8)) * 1;
+        var slot = Math.floor(marked / 262144);
+        marked = marked - slot * 262144;
+        var mode = Math.floor(marked / 65536);
         desktopStagedField = [desktopWire.substr(53), ("0x" + desktopWire.substr(45, 8)) * 1,
-            ("0x" + desktopWire.substr(37, 8)) * 1];
+            marked - mode * 65536, mode, slot];
     }
 }

@@ -6,30 +6,8 @@
 // EN: Redraw the borrowed pane's ID field from owner-local input state.
 // RU: Перерисовать поле ID панели по локальному состоянию ввода владельца.
 paintDesktopSVGId = function(editor) {
-    var entry = editor.objectIdEdit;
-    var pane = editor.pane;
-    if (!!entry * !!pane) {
-        var field = pane.getInstanceAtDepth(13);
-        if (!field) {
-            var width = Math.min(380, pane._hitWidth - 2 * editor.gutter - 4);
-            field = pane.createEmptyMovieClip("objectIdField", 13);
-            field._x = (pane._hitWidth - width) / 2;
-            field._y = 28;
-            var background = _root.paintDesktopSVGRect(field, 0, 0, width, 54, 14739684);
-            var input = _root.paintDesktopSVGRect(field, 4, 17, width - 8, 18, 16777215);
-            var title = field.createTextField("title", 1, 5, 1, width - 10, 16);
-            title.text = entry.title;
-            var value = field.createTextField("value", 2, 6, 18, width - 12, 16);
-            var hint = field.createTextField("hint", 3, 5, 36, width - 10, 17);
-        }
-        var visible = Math.max(8, Math.floor((field.value._width - 10) / 7));
-        var tail = entry.value.substr(Math.max(0, entry.value.length - visible));
-        field.value.text = tail + "|";
-        var message = entry.error;
-        if (!message) {
-            message = "Enter to apply   Esc to cancel";
-        }
-        field.hint.text = message;
+    if (!!editor.objectIdEdit * !!editor.pane) {
+        var drawn = _root.paintDesktopSVGProperty(editor, editor.objectIdEdit);
     }
 };
 
@@ -55,6 +33,7 @@ openDesktopSVGField = function(editor, identity, title, value, action, limit) {
     entry.action = action;
     entry.limit = limit;
     editor.objectIdEdit = entry;
+    desktopSVGPropertyOwner = editor;
     var painted = _root.paintDesktopSVGId(editor);
     var shown = _root.presentDesktopEditor(editor.pane);
 };
@@ -65,7 +44,8 @@ openDesktopSVGField = function(editor, identity, title, value, action, limit) {
 closeDesktopSVGId = function(editor) {
     if (editor.objectIdEdit) {
         editor.objectIdEdit = false;
-        var field = editor.pane.getInstanceAtDepth(13);
+        desktopSVGPropertyOwner = false;
+        var field = desktopFront.getInstanceAtDepth(21);
         if (field) {
             var removed = field.removeMovieClip();
             var shown = _root.presentDesktopEditor(editor.pane);

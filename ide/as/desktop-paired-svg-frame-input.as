@@ -76,14 +76,8 @@ recoverDesktopSVGFrameSource = function(editor, frame, path) {
 // RU: Направить команды Movie для подтверждённого кадра и выделения.
 pressDesktopSVGMovieControl = function(editor, view, code) {
     if (!(code - 60) * !!editor.frame[5].length) {
-        var value = "";
-        if (view[8]) {
-            value = "" + view[8];
-            if (view[10][view[8]]) {
-                value = view[10][view[8]];
-            }
-        }
-        var field = _root.openDesktopSVGField(editor, 0, "Button target frame or label", value, "linkFrame", 65);
+        var value = "" + Math.max(1, view[8]);
+        var field = _root.openDesktopSVGField(editor, 0, "Button target frame", value, "linkFrame", 65);
     }
     if (!(code - 61)) {
         var cleared = _root.queueDesktopScene(editor, "clearFrame", "");
@@ -92,11 +86,10 @@ pressDesktopSVGMovieControl = function(editor, view, code) {
         var tested = _root.testDesktopSVGMovie(editor);
     }
     if (!(code - 63) * !editor.sceneExport) {
-        var field = _root.openDesktopSVGField(editor, 0, "New SWF path in workspace", "scene.swf", "export", 1024);
+        var field = _root.openDesktopSVGFile(editor, "Export SWF", "export", 0, "scene.swf", true);
     }
     if (!(code - 64) * !editor.sceneScriptTask) {
-        var field = _root.openDesktopSVGField(editor, view[0], "AS2 source path for frame " + view[0],
-            "", "frameFile", 1024);
+        var field = _root.openDesktopSVGFile(editor, "Load AS2 for frame " + view[0], "frameFile", view[0], "", false);
     }
     if (!(code - 65)) {
         editor.sceneNotice = "";
@@ -104,8 +97,8 @@ pressDesktopSVGMovieControl = function(editor, view, code) {
     }
     var action = ("," + view[9].join(",") + ",").indexOf("," + view[0] + ",") + 1;
     if (!(code - 66) * !!action * !editor.sceneScriptTask) {
-        var field = _root.openDesktopSVGField(editor, view[0], "New AS2 path for frame " + view[0],
-            "frame-" + view[0] + ".as2", "frameSave", 1024);
+        var field = _root.openDesktopSVGFile(editor, "Save AS2 for frame " + view[0], "frameSave", view[0],
+            "frame-" + view[0] + ".as2", true);
     }
     if (!(code - 67)) {
         var edited = _root.openDesktopSVGFrameEditor(editor);

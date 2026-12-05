@@ -17,7 +17,7 @@ Idedesktop: module
     TerminalView: con 65587; # Staged terminal slot, ownership generation and focus.
     TerminalOutput: con 65588; # Slot generation, slot, status and appended terminal text.
     VectorView: con 65589; # Staged SVG slot, ownership generation and revision.
-    FieldValue: con 65590; # View: ticket, caret, anchor, initial field. Request: ticket and final field text.
+    FieldValue: con 65590; # View: ticket, caret + 65536*file mode (0 text, 1 open, 2 save) + 262144*file target, anchor, initial field. Request: ticket and final field text.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     ChromeFocus: con 5; # Local pane focus. Reply: base ticket, new ticket, focused slot.
     VectorEditor: con 17; # Create another independently owned vector document.

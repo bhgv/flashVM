@@ -37,6 +37,10 @@ commitDesktopField = function() {
         pane.body.multiline = false;
         pane.body.wordWrap = false;
         var shown = _root.paintDesktopField(field);
+        if (initial[3]) {
+            pane._visible = false;
+            var file = _root.bindDesktopWorkspaceFile(initial);
+        }
     } else {
         desktopField = false;
         desktopFieldOutgoing = false;

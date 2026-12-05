@@ -14,7 +14,7 @@ pressDesktopLibraryControls = function(editor, code) {
         editor.libraryCursor = Math.max(0, Math.min(library.length - 1, selected + 2 * !(code - 52) - 1));
     }
     if (!(code - 53) * !editor.sceneImport) {
-        var field = _root.openDesktopSVGField(editor, 0, "Image path in workspace", "", "import", 1024);
+        var field = _root.openDesktopSVGFile(editor, "Import image", "import", 0, "", false);
     }
     if (!(code - 54) * !!editor.frame[5].length) {
         var field = _root.openDesktopSVGField(editor, 0, "Symbol name", "", "define", 65);

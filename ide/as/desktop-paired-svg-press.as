@@ -18,11 +18,6 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
     var handled = false;
     var tools = svg.pane.getInstanceAtDepth(12);
     var button = tools.getChildDepthAtPoint(x, y);
-    var entry = svg.pane.getInstanceAtDepth(13);
-    var editing = !!entry * entry.hitTest(x, y, false);
-    if (editing) {
-        button = 33;
-    }
     if (!button) {
         button = _root.desktopSVGHeaderButton(svg.pane, x, y);
     }

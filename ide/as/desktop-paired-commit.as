@@ -38,6 +38,7 @@ function commitDesktopScene() {
         var terminals = _root.commitDesktopShells();
         var drawings = _root.commitDesktopSVG();
         var field = _root.commitDesktopField();
+        var files = _root.paintDesktopFileDialog();
         var tutorials = _root.commitDesktopTutorial();
     }
     if (desktopInkClip) {
@@ -79,6 +80,7 @@ function commitDesktopScene() {
         var chrome = _root.configureDesktopChrome(desktopPan, desktopScroll);
     }
     if (desktopInputEnabled) {
+        var marker = _root.paintDesktopFocusMarker();
         desktopPresentation = desktopPresentation + 1;
         desktopScenePalettesDirty = false;
         desktopPresented = hostInput.publishFrame(desktopPresentation);

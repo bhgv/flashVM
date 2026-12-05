@@ -91,6 +91,9 @@ synchronizeDesktopEditorCommand = function(wire) {
         !Math.max(0, 30 - hit) * !Math.max(0, hit - 37);
     if (key * shortcut + desktopRequest * (lifecycle + toolbar + pointer)) {
         var target = desktopEditorActive + desktopSVGActive;
+        if (toolbar * !!wire.substr(53)) {
+            target = wire.substr(53) * 1;
+        }
         if (pointer) {
             target = hit - 29;
         }

@@ -76,6 +76,7 @@ paintDesktopEditor = function(editor) {
 // RU: Передать изменившуюся панель или сцену независимому растровому потоку.
 presentDesktopEditor = function(pane) {
     if (desktopInputEnabled) {
+        var marker = _root.paintDesktopFocusMarker();
         desktopPresentation = desktopPresentation + 1;
         if (!!pane * !pane._dragRasterKey * pane._parent._desktopWindowRoot) {
             pane = pane._parent;

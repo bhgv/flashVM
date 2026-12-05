@@ -48,11 +48,16 @@ function applyDesktopChromeState(region, state) {
     }
     if (verb) {
         // EN/RU: Reserve queued typing for the new pane or dialog / Сохранить ожидающий ввод для нового окна или диалога.
-        var target = "|1|27|17|28|29|30|31|25|26|32|33|34|35|49|";
+        var target = "|1|2|27|17|28|29|30|31|25|26|32|33|34|35|49|";
         if (!(verb - 1) * (target.indexOf("|" + value + "|") + 1)) {
             desktopEditorInputHeld = true;
         }
-        var queued = desktopChromeCommands.push([verb, value, ""]);
+        var slot = desktopEditorActive + desktopSVGActive;
+        var payload = "";
+        if (!(verb - 1) * (!!slot) * (!(value - 1) + !(value - 2) + !(value - 27))) {
+            payload = "" + slot;
+        }
+        var queued = desktopChromeCommands.push([verb, value, payload]);
     }
     if (changed) {
         desktopPresentation = desktopPresentation + 1;
