@@ -18,6 +18,12 @@ vectorAuthoringSteps = vectorAuthoringSteps.concat([
 ], [
     ["point", 1, 390, 220, 20, false], ["point", 3, 438, 348, 20, false], ["bounds", "350,260,550,410"]
 ]);
+vectorAuthoringSteps = vectorAuthoringSteps.concat([
+    ["snap", 97], ["zeroAt", 498, 278], ["origin", "498,278"],
+    ["snap", 96], ["zeroAt", 498, 278], ["origin", "500,280"]
+], [
+    ["snap", 96], ["snap", 97], ["zeroAt", 568, 192], ["origin", "570,190"]
+]);
 
 
 // EN: Offer one pointer transition in pixels relative to the rendered paper.
@@ -37,6 +43,12 @@ vectorControlRulerPointer = function(editor, phase, x, y) {
 vectorAuthoringStep = function(editor, step) {
     var op = step[0];
     var good = true;
+    if (!op.indexOf("zeroAt")) {
+        var armed = _root.pressDesktopSVGPropertyBar(editor, 98);
+        var zero = _root.vectorControlRulerPointer(editor, 2, step[1] * editor.scale, step[2] * editor.scale);
+        desktopSVGRelease = false;
+        op = "handled";
+    }
     if (!op.indexOf("zero")) {
         var corner = _root.vectorControlRulerPointer(editor, 2, 0 - 8, 0 - 8);
         var zero = _root.vectorControlRulerPointer(editor, 2, 50 * editor.scale, 60 * editor.scale);
@@ -56,7 +68,9 @@ vectorAuthoringStep = function(editor, step) {
                 if (!op.indexOf("snap")) {
                     var setting = _root.pressDesktopSVGNumericControls(editor, step[1]);
                 } else {
-                    good = _root.vectorControlsStockStep(editor, step);
+                    if (op.indexOf("handled")) {
+                        good = _root.vectorControlsStockStep(editor, step);
+                    }
                 }
             }
         }

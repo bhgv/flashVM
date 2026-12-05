@@ -165,8 +165,8 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                     camera[2] * !vertical + center * vertical];
                 result = [sequence, "camera", model.camera];
             }
-            if (!op.indexOf("construction")) {
-                model.setRulers(job[2]);
+            if (!op.indexOf("ruler")) {
+                result = model.rulerCommand(job);
             }
             if (!op.indexOf("point")) {
                 gesture(model.snapGesture(job));

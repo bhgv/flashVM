@@ -112,11 +112,11 @@ resizeDesktopSVGPage = function(editor) {
     var pane = editor.pane;
     var width = pane._hitWidth;
     var height = pane._hitHeight;
-    var scale = Math.max(1 / 1000, Math.min((width - 2 * editor.gutter - 14) / 1000, (height - 42) / 600));
+    var scale = Math.max(1 / 1000, Math.min((width - 2 * editor.gutter - 14) / 1000, (height - 70) / 600));
     pane._vectorScale = scale;
     editor.scale = scale;
     editor.paper._x = (width - 10 - 1000 * scale) / 2;
-    editor.paper._y = 28;
+    editor.paper._y = 56;
 };
 
 

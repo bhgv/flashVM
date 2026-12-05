@@ -53,7 +53,7 @@ static void inspect_files_menu(SDL_Renderer *renderer)
     {
         files_phase = FILES_CHOOSER_READY;
     }
-    else if (files_phase == FILES_WAIT_OPEN && ink_pixel(renderer, 200, 440) == 0xe04444)
+    else if (files_phase == FILES_WAIT_OPEN && ink_pixel(renderer, 200, 468) == 0xe04444)
     {
         files_phase = FILES_OPEN_READY;
     }
@@ -104,8 +104,8 @@ static void advance_files_menu(void)
     {
         SDL_Event event;
         files_phase = FILES_DONE;
-        click(113, 448); /* Rect in the SVG pane's left palette. */
-        drag(230, 495, 365, 565);
+        click(106, 482); /* Rectangle icon in the SVG pane's left rail. */
+        drag(230, 523, 365, 593);
         shortcut(SDLK_s);
         memset(&event, 0, sizeof(event));
         event.type = SDL_QUIT;

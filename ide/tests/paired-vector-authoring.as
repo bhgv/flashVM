@@ -101,8 +101,11 @@ asinc function writeVectorAuthoringFailure(value) {
 vectorAuthoringStep = function(editor, step) {
     var op = step[0];
     var good = true;
-    if (!op.indexOf("bounds")) {
+    if (!op.indexOf("bounds") + !op.indexOf("origin")) {
         var value = editor.frame[5][0].join(",");
+        if (!op.indexOf("origin")) {
+            value = _root.desktopSVGRulerState(editor).origin.join(",");
+        }
         good = !(value.length - step[1].length) * !value.indexOf(step[1]);
     } else {
         if (!op.indexOf("rev")) {

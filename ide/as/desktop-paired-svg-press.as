@@ -19,6 +19,9 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
     var tools = svg.pane.getInstanceAtDepth(12);
     var button = tools.getChildDepthAtPoint(x, y);
     if (!button) {
+        button = _root.desktopSVGPropertyBarHit(svg, x, y);
+    }
+    if (!button) {
         button = _root.desktopSVGHeaderButton(svg.pane, x, y);
     }
     if (!button * point[0] * (svg.toolJobs + !!svg.sceneImport)) {
@@ -34,7 +37,11 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
             if (!(button - 33)) {
                 var opened = _root.openDesktopSVGId(svg);
             } else {
-                var tapped = _root.queueDesktopSVGTool(svg, button, 0, 0);
+                if (Math.max(0, button - 89)) {
+                    var changed = _root.pressDesktopSVGPropertyBar(svg, button);
+                } else {
+                    var tapped = _root.queueDesktopSVGTool(svg, button, 0, 0);
+                }
             }
             desktopSVGRelease = [kind, code];
         } else {

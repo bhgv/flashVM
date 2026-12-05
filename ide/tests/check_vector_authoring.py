@@ -166,7 +166,7 @@ def main():
             if base is None or base.get("d", "").strip() != "M 350 260 L 550 260 L 550 410 L 350 410 Z":
                 raise RuntimeError(f"incorrect saved ruler and numeric geometry in {controlled}")
             outputs.append((saved, exported, verify_overlapping_fills(merged), controlled.read_bytes()))
-            print(f"PASS {mode}: ruler zero, exact position/shift/size and separate guide and node snapping")
+            print(f"PASS {mode}: ruler zero with optional snapping, exact geometry and separate guide and node snapping")
             print(f"PASS {mode}: marquee, alignment, Boolean paths, paint, pen, join, shape tween, layer lock and symbol edit")
             print(f"PASS {mode}: same-color brush and rectangle union preserves named and disjoint fills")
         if outputs[0] != outputs[1]:

@@ -169,6 +169,7 @@ applyDesktopSVG = function(editor, response) {
 paintDesktopSVGPane = function(editor) {
     var view = editor.frame;
     var style = view[3];
+    var hint = _root.clearDesktopSVGToolHint();
     var pane = editor.pane;
     var key = style.join("|") + "|" + view[4][0] + "|" + (!(style[0] - 6) * !!view[5].length);
     if (!!key.indexOf(editor.palette) + Math.abs(editor.palette.length - key.length)) {
@@ -184,6 +185,7 @@ paintDesktopSVGPane = function(editor) {
     if (!!order.indexOf(previous) + Math.abs(order.length - previous.length)) {
         var paths = _root.updateDesktopSVGPaths(editor, editor, ids);
     }
+    var properties = _root.paintDesktopSVGPropertyBar(editor);
     var names = _root.paintDesktopSVGId(editor);
     var timeline = _root.paintDesktopSVGScenePanel(editor);
     var shown = _root.finishDesktopSVGFrame(editor);

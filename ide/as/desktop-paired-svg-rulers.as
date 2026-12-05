@@ -14,6 +14,7 @@ desktopSVGRulerState = function(editor) {
         state.snapGuides = false;
         state.snapNodes = false;
         state.setOrigin = false;
+        state.originPending = false;
         editor.rulers = state;
     }
     return editor.rulers;
@@ -82,22 +83,43 @@ paintDesktopSVGRulers = function(editor) {
             zero.text = "0";
             var ticks = _root.paintDesktopSVGRulerAxis(clip, 0, width, scale, layout[3], state.origin[0]);
             var ticks = _root.paintDesktopSVGRulerAxis(clip, 1, height, scale, layout[4], state.origin[1]);
-            var at = 0;
-            while (Math.max(0, state.vertical.length - at)) {
-                var x = (state.vertical[at] - layout[3]) * scale;
-                if (!Math.max(0, 0 - x) * Math.max(0, width - x)) {
-                    var line = _root.paintDesktopSVGRect(clip, x, 0, 1, height, 3452305);
-                }
-                at = at + 1;
-            }
-            at = 0;
-            while (Math.max(0, state.horizontal.length - at)) {
-                var y = (state.horizontal[at] - layout[4]) * scale;
-                if (!Math.max(0, 0 - y) * Math.max(0, height - y)) {
-                    var line = _root.paintDesktopSVGRect(clip, 0, y, width, 1, 3452305);
-                }
-                at = at + 1;
-            }
+            var marks = _root.paintDesktopSVGConstruction(clip, state, layout);
         }
+    }
+};
+
+
+// EN: Draw the zero marker and guidelines clipped to the page projection.
+// RU: Нарисовать ноль и направляющие в пределах проекции листа.
+paintDesktopSVGConstruction = function(clip, state, layout) {
+    var width = layout[0];
+    var height = layout[1];
+    var scale = layout[2];
+    var zeroX = (state.origin[0] - layout[3]) * scale;
+    var zeroY = (state.origin[1] - layout[4]) * scale;
+    if (!!(state.origin[0] + state.origin[1]) * !Math.max(0, 0 - zeroX) *
+        !Math.max(0, zeroX - width) * !Math.max(0, 0 - zeroY) * !Math.max(0, zeroY - height)) {
+        var startX = Math.max(0, zeroX - 4);
+        var startY = Math.max(0, zeroY - 4);
+        var cross = _root.paintDesktopSVGRect(clip, startX, Math.max(0, Math.min(height - 1, zeroY)),
+            Math.min(width, zeroX + 5) - startX, 1, 3452305);
+        var cross = _root.paintDesktopSVGRect(clip, Math.max(0, Math.min(width - 1, zeroX)), startY, 1,
+            Math.min(height, zeroY + 5) - startY, 3452305);
+    }
+    var at = 0;
+    while (Math.max(0, state.vertical.length - at)) {
+        var x = (state.vertical[at] - layout[3]) * scale;
+        if (!Math.max(0, 0 - x) * Math.max(0, width - x)) {
+            var line = _root.paintDesktopSVGRect(clip, x, 0, 1, height, 3452305);
+        }
+        at = at + 1;
+    }
+    at = 0;
+    while (Math.max(0, state.horizontal.length - at)) {
+        var y = (state.horizontal[at] - layout[4]) * scale;
+        if (!Math.max(0, 0 - y) * Math.max(0, height - y)) {
+            var line = _root.paintDesktopSVGRect(clip, 0, y, width, 1, 3452305);
+        }
+        at = at + 1;
     }
 };

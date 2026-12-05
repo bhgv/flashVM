@@ -68,6 +68,12 @@ selection leave the document revision unchanged.
 
 ## Edit several objects and their appearance
 
+The left rail starts with **Pick objects** and **Edit nodes**, followed by the
+drawing tools. Hover an icon for its name. The bar above the rulers shows
+**X**, **Y**, **W** and **H** for the selected artwork and provides shortcuts for
+snapping, setting zero and opening Style. When editing nodes, the same bar
+shows node operations. Color swatches stay available on the right.
+
 Use **Obj** to pick the painted artwork. Ctrl-click adds or removes a figure.
 Drag a rectangle from blank space to enclose figures on the current layer.
 Drag the selection or use its shared corner and rotation handles. The gesture
@@ -86,7 +92,8 @@ amount. W and H resize it from its upper-left corner.
 Drag from the top ruler to create a horizontal guide, or from the left ruler to
 create a vertical guide. **Set zero** or the rulers' shared corner lets you pick a
 new zero on the page. **Snap guides** and **Snap nodes** independently enable
-snapping during supported path and selection gestures. **Clear guides** removes
+snapping during supported path and selection gestures and when setting the ruler zero.
+**Clear guides** removes
 all guides in the current pane. Ruler settings belong to the open pane.
 
 **Style** opens a visual window for the selected paths. Choose **Fill**,

@@ -43,7 +43,7 @@ paintDesktopSVGNumericControls = function(editor, panel, width) {
 // RU: Изменить число с проверкой ID выделения или включить операцию линейки.
 pressDesktopSVGNumericControls = function(editor, code) {
     var rulers = _root.desktopSVGRulerState(editor);
-    if (!Math.max(0, code - 95) * !!editor.frame[5].length) {
+    if (!Math.max(0, code - 95) * !!editor.frame[5].length * !rulers.originPending) {
         var index = code - 90;
         var field = _root.desktopSVGNumericFields(editor)[index];
         var opened = _root.openDesktopSVGField(editor, editor.frame[5][2], field[0] + " (page units)",

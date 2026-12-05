@@ -4,7 +4,7 @@
 
 import xml.etree.ElementTree as ET
 
-RECT_AT_FIT = "M 338 290 L 803 290 L 803 531 L 338 531 Z"  # Canvas at (132, 411), 0.29 px/unit / лист в (132, 411), 0,29 пкс/ед.
+RECT_AT_FIT = "M 338 290 L 803 290 L 803 531 L 338 531 Z"  # Canvas at (132, 439), 0.29 px/unit / лист в (132, 439), 0,29 пкс/ед.
 
 
 # EN: Require the renamed contour and the original named primitive in the saved file.
@@ -34,9 +34,9 @@ def verify_vector(drawing, capture):
         offset = len(header) + (960 * y + x) * 3
         return data[offset:offset + 3]
 
-    original = sum(pixel(x, y) == bytes.fromhex("e04444") for x in range(123, 209) for y in range(440, 510))
+    original = sum(pixel(x, y) == bytes.fromhex("e04444") for x in range(123, 209) for y in range(468, 538))
     # EN/RU: The fitted bottom edge covers two rows / Нижняя граница вписанной фигуры занимает две строки.
-    added = sum(pixel(x, 564) == bytes.fromhex("dde5f6") and pixel(x, 565) == bytes.fromhex("e1e8f7")
+    added = sum(pixel(x, 592) == bytes.fromhex("dde5f6") and pixel(x, 593) == bytes.fromhex("e1e8f7")
                 for x in range(235, 360))
     if original < 1000 or added < 80:
         raise RuntimeError("the raster lost the SVG fill or the added rectangle")

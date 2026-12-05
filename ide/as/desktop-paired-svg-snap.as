@@ -9,13 +9,6 @@ desktopSVGSnap = function(model) {
     model.rulerOrigin = [0, 0];
     model.rulerSettings = [false, false, [], []];
 
-    // EN/RU: Receive copied pane settings / Принять копию разметки панели.
-    model.setRulers = function(state) {
-        model.rulerOrigin = state[0];
-        model.rulerSettings = state[1];
-    };
-
-
     // EN: Return the shortest adjustment to an axis guide, within the threshold.
     // RU: Вернуть ближайшее смещение к направляющей в пределах порога.
     var axis = function(guides, value, threshold) {
@@ -116,6 +109,20 @@ desktopSVGSnap = function(model) {
         }
         return [Math.max(0, Math.min(1000, Math.round(point[0] + deltaX))),
             Math.max(0, Math.min(600, Math.round(point[1] + deltaY)))];
+    };
+
+
+    // EN: Apply copied settings or resolve a zero using the same snapping as gestures.
+    // RU: Применить настройки или вычислить ноль с той же привязкой, что и при жестах.
+    model.rulerCommand = function(job) {
+        var result = false;
+        if (!job[1].indexOf("rulerOrigin")) {
+            model.rulerOrigin = model.snapPoint(job[2], job[3], false);
+            result = [job[0], "rulerOrigin", model.rulerOrigin];
+        } else {
+            model.rulerSettings = job[2];
+        }
+        return result;
     };
 
 

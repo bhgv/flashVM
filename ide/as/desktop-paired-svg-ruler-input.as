@@ -8,9 +8,33 @@
 sendDesktopSVGRulers = function(editor) {
     var rulers = _root.desktopSVGRulerState(editor);
     var settings = [rulers.snapGuides, rulers.snapNodes, rulers.vertical.slice(), rulers.horizontal.slice()];
-    var queued = _root.queueDesktopEditorJob(editor, ["construction", [rulers.origin.slice(), settings]], false);
+    var queued = _root.queueDesktopEditorJob(editor, ["rulerSettings", settings], false);
     var palette = _root.paintDesktopSVGScenePanel(editor);
     var painted = _root.paintDesktopSVGRulers(editor);
+    var properties = _root.paintDesktopSVGPropertyBar(editor);
+    var shown = _root.presentDesktopEditor(editor.pane);
+};
+
+
+// EN: Set zero in document order with the current guide and contour snapping.
+// RU: Установить ноль в порядке команд документа с текущими привязками.
+queueDesktopSVGOrigin = function(editor, point) {
+    var rulers = _root.desktopSVGRulerState(editor);
+    rulers.setOrigin = false;
+    rulers.originPending = true;
+    var radius = Math.max(1, Math.floor(6 / point[3]));
+    var queued = _root.queueDesktopEditorJob(editor, ["rulerOrigin", [point[1], point[2]], radius], function(result) {
+        if (!editor.closed) {
+            rulers.originPending = false;
+            rulers.origin = result[2];
+            var panel = _root.paintDesktopSVGScenePanel(editor);
+            var ruler = _root.paintDesktopSVGRulers(editor);
+            var properties = _root.paintDesktopSVGPropertyBar(editor);
+            var shown = _root.presentDesktopEditor(editor.pane);
+        }
+    });
+    var painted = _root.paintDesktopSVGRulers(editor);
+    var properties = _root.paintDesktopSVGPropertyBar(editor);
     var shown = _root.presentDesktopEditor(editor.pane);
 };
 
@@ -89,9 +113,7 @@ routeDesktopSVGRulerPointer = function(kind, code, phase, x, y) {
             if (!handled * rulers.setOrigin) {
                 var point = _root.mapDesktopSVGPointer(editor, x, y);
                 if (point[0]) {
-                    rulers.origin = [point[1], point[2]];
-                    rulers.setOrigin = false;
-                    var sent = _root.sendDesktopSVGRulers(editor);
+                    var sent = _root.queueDesktopSVGOrigin(editor, point);
                     desktopSVGRelease = [kind, code];
                     handled = hostInput.accept();
                 }

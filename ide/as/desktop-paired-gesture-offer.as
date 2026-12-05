@@ -12,14 +12,16 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
         desktopPointerY = hostInput.get("y");
         var held = _root.observeDesktopClipHold(kind, code, phase, desktopPointerX, desktopPointerY);
         if (!(kind - 2) * !code * !(phase - 1)) {
+            var picked = _root.pickDesktopPane();
+            var tip = _root.hoverDesktopSVGToolHint(desktopPointerPane._desktopVector, desktopPointerX, desktopPointerY);
             if (!!desktopSVGMovieHover + !!desktopSVG[desktopSVGActive].sceneMovie) {
-                var picked = _root.pickDesktopPane();
                 var hovered = _root.hoverDesktopSVGMovie(desktopPointerPane._desktopVector,
                     desktopPointerX, desktopPointerY);
             }
             handled = hostInput.accept();
         }
         if (!handled) {
+            var hint = _root.clearDesktopSVGToolHint();
             handled = _root.takeDesktopInk(kind, code, phase);
         }
         if (!handled * !!desktopChromeCapture * !(phase - 1 - !(kind - 8))) {

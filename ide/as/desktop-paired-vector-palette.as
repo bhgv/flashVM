@@ -9,11 +9,18 @@
 // остаётся дочерним клипом своей панели, в том числе во вкладке MDI.
 function paintDesktopVectorPalette(pane, width, height, gutter, source, tool) {
     var palette = pane.createEmptyMovieClip("tools", 12);
+    var paired = !!pane._desktopVector;
     var commands = [1, 16, 2, 3, 4, 18, 19];
-    var added = commands.push(5, 6, 7, 8, 15, 17);
-    var labels = "Brush|Pen|Rect|Oval|Line|Obj|Node|Undo|Redo|-|+|Fill|End";
-    labels = labels.split("|");
+    var strokeLabels = "Brush|Pen|Rectangle|Ellipse|Line|Pick objects|Edit nodes";
     var tools = [1, 5, 2, 3, 4, 6, 7];
+    if (paired) {
+        commands = [18, 19, 1, 16, 2, 3, 4];
+        strokeLabels = "Pick objects|Edit nodes|Brush|Pen|Rectangle|Ellipse|Line";
+        tools = [6, 7, 1, 5, 2, 3, 4];
+    }
+    var added = commands.push(5, 6, 7, 8, 15, 17);
+    var labels = strokeLabels + "|Undo|Redo|Thinner|Thicker|Toggle fill|Finish path";
+    labels = labels.split("|");
     var wide = Math.max(1, gutter - 6);
 
     // EN: Attach a button owned by palette. Its depth is the Dis VectorControl
@@ -24,6 +31,10 @@ function paintDesktopVectorPalette(pane, width, height, gutter, source, tool) {
         var button = palette.createEmptyMovieClip("tool" + command, command);
         button._x = x;
         button._y = y;
+        var buttonWidth = wide;
+        if (paired * !(x - 3)) {
+            buttonWidth = Math.max(1, gutter - 16);
+        }
         var edge = 8622754;
         if (selected) {
             edge = 3198719;
@@ -31,18 +42,23 @@ function paintDesktopVectorPalette(pane, width, height, gutter, source, tool) {
         var paint = button.lineStyle(1, edge, 100);
         paint = button.beginFill(color);
         paint = button.moveTo(0, 0);
-        paint = button.lineTo(wide, 0);
-        paint = button.lineTo(wide, height);
+        paint = button.lineTo(buttonWidth, 0);
+        paint = button.lineTo(buttonWidth, height);
         paint = button.lineTo(0, height);
         paint = button.lineTo(0, 0);
         paint = button.endFill();
         if (label) {
-            var text = button.createTextField("label", 1, 0, 0, wide + 1, height);
-            var format = text.getNewTextFormat();
-            format.size = Math.max(5, Math.min(9, height - 4));
-            format.color = 2107702;
-            var styled = text.setNewTextFormat(format);
-            text.text = label;
+            button.svgLabel = label;
+            if (paired) {
+                var icon = _root.paintDesktopSVGToolIcon(button, command, [0, 0, buttonWidth, height], 2437954);
+            } else {
+                var text = button.createTextField("label", 1, 0, 0, buttonWidth + 1, height);
+                var format = text.getNewTextFormat();
+                format.size = Math.max(5, Math.min(9, height - 4));
+                format.color = 2107702;
+                var styled = text.setNewTextFormat(format);
+                text.text = label;
+            }
         }
     };
 
@@ -63,9 +79,9 @@ function paintDesktopVectorPalette(pane, width, height, gutter, source, tool) {
         at = at + 1;
     }
     var colors = [2382532, 14697540, 2267477, 15774499, 2236962, 10040251];
-    var nodes = "Add|Del|Cut|Join|Line|Curve|Cusp|Smooth|Sym";
+    var nodes = "Add node|Delete node|Break path|Join ends|Make line|Make curve|Cusp|Smooth|Symmetric";
     nodes = nodes.split("|");
-    var mode = !(tool - 7);
+    var mode = !(tool - 7) * !paired;
     var named = !(tool - 6) * !!pane._desktopVector.frame[5].length;
     var rows = colors.length + mode * (nodes.length - colors.length);
     step = Math.max(2, Math.min(22, Math.floor((height - 34) / rows)));
@@ -85,9 +101,9 @@ function paintDesktopVectorPalette(pane, width, height, gutter, source, tool) {
         at = at + 1;
     }
     if (named) {
-        var objectId = paintCommand(33, "ID", width - gutter + 3, 28 + rows * step,
+        var objectId = paintCommand(33, "Object ID", width - gutter + 3, 28 + rows * step,
             Math.max(1, step - 2), 14739684, false);
     }
-    var path = paintCommand(34, "Path", width - gutter + 3, 28 + (rows + !!named) * step,
+    var path = paintCommand(34, "Draw path", width - gutter + 3, 28 + (rows + !!named) * step,
         Math.max(1, step - 2), 14739684, !(tool - 9));
 }
