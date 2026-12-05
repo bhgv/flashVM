@@ -75,12 +75,17 @@ static int fixup_value(const MigrationRestore *state, const RestoreFixup *fixup,
         region = state->objects[fixup->index].region;
         break;
     case MigrationAddressPC:
-        if (fixup->index || fixup->offset >= (uint32_t)state->module->nprog)
+    {
+        Module *module = state->graph ?
+            (fixup->index < state->image_count ? state->images[fixup->index].module : NULL) :
+            (!fixup->index ? state->module : NULL);
+        if (!module || fixup->offset >= (uint32_t)module->nprog)
         {
             return 0;
         }
-        *target = state->module->prog + fixup->offset;
+        *target = module->prog + fixup->offset;
         return 1;
+    }
     default:
         return 0;
     }
@@ -203,7 +208,9 @@ int dvm_migration_restore_regions(MigrationRestore *state)
         }
         for (uint32_t i = 0; i < state->object_count; i++)
         {
-            if (!region_values(state, state->objects[i].region, apply))
+            const RestoreObject *object = &state->objects[i];
+            if (object->kind != MigrationModuleLink && object->kind != MigrationNativeLink &&
+                !region_values(state, object->region, apply))
             {
                 return 0;
             }

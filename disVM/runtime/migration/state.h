@@ -15,7 +15,8 @@ struct DVM_Provider;
 struct DVM_LaunchCompletion;
 struct MigrationRestore;
 
-#define DVM_MIGRATION_MAGIC "DVMCONT1"
+#define DVM_MIGRATION_MAGIC "DVMCONT1" /* Original single-instance format. */
+#define DVM_MIGRATION_GRAPH "DVMCONT2" /* Shared graph and original code for all module instances. */
 #define DVM_MIGRATION_FRAMES 128
 #define DVM_MIGRATION_PREPARE "disvm-transfer-prepare"
 #define DVM_MIGRATION_COMMIT "disvm-transfer-commit"
@@ -43,7 +44,9 @@ enum
     MigrationRunes,
     MigrationRecord,
     MigrationArray,
-    MigrationSys,
+    MigrationSys, /* Legacy state with an original import ordinal. */
+    MigrationModuleLink, /* File-backed module instance, with a separate data node. */
+    MigrationNativeLink, /* Locally registered native module and exact exports. */
 
     MigrationStrong = 1,
     MigrationStrongMP,

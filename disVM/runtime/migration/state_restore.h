@@ -22,8 +22,11 @@ typedef struct RestoreRegion
 typedef struct RestoreFrame
 {
     RestoreRegion region;
-    uint32_t pc;
-    Type *type;
+    uint32_t pc; /* Code position in the frame's instance. */
+    uint32_t instance; /* Graph node of the active module. */
+    uint32_t switched; /* The frame owns the caller's saved module. */
+    uint32_t ordinal; /* Frame descriptor before instance resolution. */
+    Type *type; /* Borrowed from the restored image. */
 } RestoreFrame;
 
 /* EN/RU: Rooted allocation ledger for a decoded graph node. / Журнал корня для узла графа. */
@@ -33,15 +36,29 @@ typedef struct RestoreObject
     void *value;
     uint32_t kind;
     uint32_t descriptor;
+    uint32_t scope; /* Image ordinal for types and module instances. */
     uint32_t count;
     int rooted;
 } RestoreObject;
+
+/* EN/RU: One owned parsed image and its exact bytes. / Один разобранный образ и точные байты. */
+typedef struct RestoreImage
+{
+    Module *module; /* Owned until all graph roots are released. */
+    const unsigned char *bytes; /* Borrowed from the staged upload. */
+    uint32_t size; /* Exact Dis image length. */
+} RestoreImage;
+
 
 /* EN/RU: Private destination resources, consumed once on resume. / Приватные ресурсы получателя для одного возобновления. */
 typedef struct MigrationRestore
 {
     REG registers;
-    Module *module;
+    int graph; /* DVMCONT2 graph format. */
+    uint32_t xpc; /* Optional original exception coordinate. */
+    RestoreImage *images; /* Exact code definitions for the graph. */
+    uint32_t image_count; /* Number of allocated image entries. */
+    Module *module; /* Legacy parsed module, or borrowed first graph image. */
     const unsigned char *image; /* Borrowed from the immutable, session-owned upload. */
     size_t image_size;
     Modlink *link;
@@ -53,6 +70,17 @@ typedef struct MigrationRestore
     RestoreObject *objects;
     uint32_t object_count;
 } MigrationRestore;
+
+/* EN/RU: Decode legacy and graph records. / Разобрать прежние записи и граф. */
+int dvm_migration_read_state(MigrationRestore *, const char *, MigrationRead);
+int dvm_migration_read_region(MigrationRead *, RestoreRegion *);
+
+/* EN/RU: Allocate known frame descriptors and attach saved links. / Создать кадры и восстановить ссылки. */
+int dvm_migration_allocate_stack(MigrationRestore *);
+void dvm_migration_free_stack(MigrationRestore *);
+
+/* EN/RU: Recreate an exact symbol table through the normal linker. / Восстановить символы штатным линкером. */
+Modlink *dvm_migration_restore_binding(MigrationRestore *, const RestoreObject *);
 
 /* EN: Validate all edits and materialize scalar bytes and typed edges.
  * RU: Проверить все правки и разместить скаляры и типизированные связи. */

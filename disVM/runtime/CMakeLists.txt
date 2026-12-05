@@ -328,6 +328,12 @@ add_executable(disvm
     migration/trace.c
     migration/state_wire.c
     migration/state_source.c
+    migration/source_frames.c
+    migration/source_graph.c
+    migration/source_regions.c
+    migration/module_bindings.c
+    migration/state_read.c
+    migration/restore_stack.c
     migration/state_restore.c
     migration/state_regions.c
     debugger/inspection.c
