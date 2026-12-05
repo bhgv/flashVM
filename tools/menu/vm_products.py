@@ -16,6 +16,7 @@ def vm_product_entries(prefix):
         ("21", "Linux framebuffer — демо с прямым выводом", "fb", "flashvm_example_linux_fb"),
         ("22", "FlashVM — консольный запуск SWF", "console", "flashvm-console"),
         ("23", "Clutter3D — демо слоёв MovieClip (EGL / GLES2)", "clutter3d", "flashvm_example_clutter3d_layers"),
+        ("24", "SDL3 GPU — демо слоёв MovieClip", "sdl3-gpu", "flashvm_example_sdl3_gpu"),
     )
     entries = {}
     for key, label, kind, binary in kinds:

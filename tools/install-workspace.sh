@@ -220,6 +220,8 @@ install_component() {
             [[ -n "$graphics" && -n "$display" ]] || fail 'Missing raster/presentation profile keys'
             if grep -q '^FVM_BUILD_DESKTOP_FRONTEND:BOOL=ON$' "$base/CMakeCache.txt"; then
                 display=SDL2
+            elif grep -q '^FVM_EXAMPLE_SDL3_GPU:BOOL=ON$' "$base/CMakeCache.txt"; then
+                display=SDL3_GPU
             elif grep -q '^FVM_EXAMPLE_CLUTTER3D:BOOL=ON$' "$base/CMakeCache.txt"; then
                 display=CLUTTER3D
             elif grep -q '^FVM_EXAMPLE_LINUX_FB:BOOL=ON$' "$base/CMakeCache.txt"; then
@@ -259,6 +261,9 @@ install_component() {
                     copy_file "$sdk_cache/CAPABILITIES.txt" "$destination/BUILD-CAPABILITIES.txt"
                 fi
                 copy_file "$ROOT/tools/sdl2/run-packaged-demo.sh" "$OUT/flashvm/run-demo.sh" 755
+            elif [[ "$display" == SDL3_GPU ]]; then
+                install_program "$base" flashvm_example_sdl3_gpu "$destination"
+                copy_file "$ROOT/external/sdl3/LICENSE.txt" "$destination/LICENSES/SDL3.txt"
             elif [[ "$display" == CLUTTER3D ]]; then
                 install_program "$base" flashvm_example_clutter3d "$destination"
                 install_program "$base" flashvm_example_clutter3d_layers "$destination"
@@ -292,7 +297,7 @@ With display=SDL2, flashvm is the real native player: use ./run-demo.sh or
 ./flashvm examples/player/animation_audio/02-input-audio.swf. The separate
 flashvm-console command is the bounded action-only runner.
 The configured raster and presentation keys are $graphics / $display.
-HEADLESS packages contain the console SWF runner. The CLUTTER3D and FB variants
+HEADLESS packages contain the console SWF runner. The SDL3_GPU, CLUTTER3D and FB variants
 contain a native demo and the separate console SWF runner. Public headers are
 provided for host embedding.
 
@@ -315,6 +320,15 @@ variant. Current FlashVM does not implement DefineVideoStream/VideoFrame playbac
 Read examples/video/README.md; a successful load or blank window is not video acceptance.
 EOF
             case "$display" in
+                SDL3_GPU)
+                    cat >>"$destination/README-FIRSTSTEPS.md" <<'EOF'
+
+## SDL3 GPU
+
+Run `./flashvm_example_sdl3_gpu` to move and scale a retained MovieClip.
+Use `--smoke` to verify texture reuse and pixel blending on the selected GPU driver.
+EOF
+                    ;;
                 CLUTTER3D)
                     cat >>"$destination/README-FIRSTSTEPS.md" <<'EOF'
 

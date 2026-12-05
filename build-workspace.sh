@@ -38,7 +38,7 @@ Usage: ./build-workspace.sh [options]
   --out DIR          Install local packages here (default out/)
   --no-install       Explicitly skip local product installation
   --vm-profiles LIST Build selected VM variants: default,minimal,agg,cairo,player
-  --frontend NAME    sdl (default), clutter3d, fb or none for FlashVM
+  --frontend NAME    sdl (default), sdl3-gpu, clutter3d, fb or none for FlashVM
   --clutter-renderer NAME  glx (default) or gles2 for the managed Linux SDK
   --clutter-sdk DIR  Prepared FlashVM Clutter/Cogl SDK (or FVM_CLUTTER3D_SDK)
   --player           Enable the native player where the selected raster profile permits it
@@ -56,7 +56,7 @@ Optional explicit SDK overrides:
   LIMBO_MODULE_DIR                 Default: bundled bootstrap module headers
   EMU_EXECUTABLE                   Optional reference runtime; no emu needed for building or compiler tests
   DVM_EDITOR_TEST_FONT             Explicit TTF/OpenType font for graphical IDE tests
-  SDL2_DIR                        Optional existing SDL2 CMake SDK directory
+  SDL2_DIR, SDL3_DIR              Optional existing SDL CMake SDK directories
   FVM_CLUTTER3D_SOURCE_REPOSITORY  Optional local Git source for the managed Clutter SDK
   CMAKE, CTEST, PYTHON              Optional host executable paths
 The default SDL VM build compiles SDL2 from external after git submodule update --init --recursive.
@@ -196,7 +196,7 @@ if [[ -n "$vm_profiles" ]]; then
         esac
     done
 fi
-case "$vm_frontend" in sdl | clutter3d | fb | none) ;; *) fail "Unknown frontend: $vm_frontend" ;; esac
+case "$vm_frontend" in sdl | sdl3-gpu | clutter3d | fb | none) ;; *) fail "Unknown frontend: $vm_frontend" ;; esac
 if [[ "$frontend_explicit" == 1 ]]; then
     has vm || fail '--frontend requires vm in --projects'
 fi
@@ -426,17 +426,18 @@ build_project() {
 # Параметры: имя каталога сборки и абсолютный путь к DEFS. Ошибки передаются вызывающему.
 build_vm_profile() {
     local output=$1 definitions=$2 frontend=$vm_frontend
-    local sdl=OFF clutter=OFF framebuffer=OFF
+    local sdl=OFF sdl3_gpu=OFF clutter=OFF framebuffer=OFF
     if [[ "$player" != ON ]] || grep -q '^NO_GRAPHICS[[:space:]]*$' "$definitions"; then
         frontend=none
     fi
     case "$frontend" in
         sdl) sdl=ON ;;
+        sdl3-gpu) sdl3_gpu=ON ;;
         clutter3d) clutter=ON ;;
         fb) framebuffer=ON ;;
     esac
     case "$frontend" in
-        clutter3d | fb) output="$output-$frontend" ;;
+        sdl3-gpu | clutter3d | fb) output="$output-$frontend" ;;
     esac
     if [[ "$frontend" == clutter3d && "$clutter_managed" == 1 ]]; then
         output="$output-$clutter_renderer"
@@ -444,6 +445,7 @@ build_vm_profile() {
     build_project "$output" flashVM "-DFVM_DEFS_FILE=$definitions" "-DFVM_BUILD_TESTS=$tests" \
         -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_REFERENCE_RUNNER=ON \
         "-DFVM_BUILD_DESKTOP_FRONTEND=$sdl" "-DFVM_ENABLE_SDL_AUDIO=$sdl" "-DSDL2_DIR=$SDL2_SDK_DIR" \
+        "-DFVM_EXAMPLE_SDL3_GPU=$sdl3_gpu" "-DSDL3_DIR=${SDL3_DIR:-}" \
         "-DFVM_EXAMPLE_CLUTTER3D=$clutter" "-DFVM_CLUTTER3D_SDK=$clutter_sdk" \
         "-DFVM_EXAMPLE_LINUX_FB=$framebuffer"
 }

@@ -313,7 +313,7 @@ def main(argv=None):
     parser.add_argument(
         "--vm-profiles", help="Comma-separated VM profiles: default,minimal,agg,cairo,player"
     )
-    parser.add_argument("--frontend", choices=("sdl", "clutter3d", "fb", "none"), help="FlashVM host")
+    parser.add_argument("--frontend", choices=("sdl", "sdl3-gpu", "clutter3d", "fb", "none"), help="FlashVM host")
     parser.add_argument("--clutter-sdk", help="Prepared Clutter/Cogl SDK directory")
     parser.add_argument("--clutter-renderer", choices=("glx", "gles2"), help="Managed Clutter SDK renderer")
     presentation = parser.add_mutually_exclusive_group()

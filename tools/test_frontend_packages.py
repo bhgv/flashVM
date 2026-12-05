@@ -103,6 +103,7 @@ class FrontendTests(unittest.TestCase):
         """Clutter and fb enable their own demo and require no SDL target."""
         cases = (
             ("clutter3d", ["--clutter-sdk", "clutter sdk"], "ON", "OFF"),
+            ("sdl3-gpu", [], "OFF", "OFF"),
             ("fb", [], "OFF", "ON"),
             ("none", [], "OFF", "OFF"),
         )
@@ -113,6 +114,7 @@ class FrontendTests(unittest.TestCase):
                 self.assertIn("-DFVM_BUILD_DESKTOP_FRONTEND=OFF", log)
                 self.assertIn("-DFVM_ENABLE_SDL_AUDIO=OFF", log)
                 self.assertIn("-DFVM_BUILD_EXAMPLES=OFF", log)
+                self.assertIn("-DFVM_EXAMPLE_SDL3_GPU=" + ("ON" if frontend == "sdl3-gpu" else "OFF"), log)
                 self.assertIn(f"-DFVM_EXAMPLE_CLUTTER3D={clutter}", log)
                 self.assertIn(f"-DFVM_EXAMPLE_LINUX_FB={framebuffer}", log)
                 if frontend != "none":

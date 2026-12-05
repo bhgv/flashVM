@@ -18,7 +18,7 @@ function(fvm_add_program source)
     if(relative MATCHES "^examples/player/(frame_parts|frame_capture|playback_mailbox|playback_control|image_loading|unload_loading|redirect_loading|monitored_loading|async_loading|background_loading|configured_host|embedded_movie|loading|socket_loading)/main.c$")
         return() # Requires the optional player's generated metadata and SDL SDK.
     endif()
-    if(relative MATCHES "^examples/frontends/(sdl|clutter3d|gtk3|qt5|linux_fb)/")
+    if(relative MATCHES "^examples/frontends/(sdl|sdl3_gpu|clutter3d|gtk3|qt5|linux_fb)/")
         return() # SDK-specific tutorial targets are registered by examples/frontends/CMakeLists.txt.
     endif()
     if(relative MATCHES "font_libraries" AND NOT FVM_ENABLE_FONTS)
@@ -97,6 +97,6 @@ if(FVM_BUILD_EXAMPLES)
     endforeach()
 endif()
 
-if(FVM_BUILD_EXAMPLES OR FVM_EXAMPLE_CLUTTER3D OR FVM_EXAMPLE_LINUX_FB)
+if(FVM_BUILD_EXAMPLES OR FVM_EXAMPLE_SDL3_GPU OR FVM_EXAMPLE_CLUTTER3D OR FVM_EXAMPLE_LINUX_FB)
     add_subdirectory(examples/frontends)
 endif()

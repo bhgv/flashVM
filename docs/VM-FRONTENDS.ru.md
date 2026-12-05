@@ -6,7 +6,7 @@
 
 Запустите `python3 build-menu.py` из корня и выберите **FlashVM**. В строке
 выбора хоста Enter принимает **SDL2 с JIT**. В этом же списке есть SDL2 с
-интерпретатором, обе сборки SDL2, консоль, Clutter3D и Linux framebuffer.
+интерпретатором, обе сборки SDL2, консоль, Clutter3D, Linux framebuffer и SDL3 GPU.
 В меню **Clutter3D** выберите **OpenGL / GLX** (по умолчанию) или **OpenGL ES 2 / EGL**.
 При первой сборке под Linux проект загрузит закреплённые исходники Clutter/Cogl
 и соберёт компактный SDK. Можно также ввести путь к готовому SDK. Если задана
@@ -26,6 +26,7 @@ SDL загрузите закреплённые подмодули команд�
 
 ```sh
 ./build-workspace.sh --projects vm
+./build-workspace.sh --projects vm --frontend sdl3-gpu
 ./build-workspace.sh --projects vm --frontend clutter3d
 ./build-workspace.sh --projects vm --frontend clutter3d --clutter-renderer gles2
 ./build-workspace.sh --projects vm --frontend fb
@@ -35,6 +36,7 @@ SDL загрузите закреплённые подмодули команд�
 | Значение | Что собирается | Что требуется |
 | --- | --- | --- |
 | `sdl` | `flashvm_player` | Встроенная SDL2 или установленный SDK, указанный через `SDL2_DIR`. |
+| `sdl3-gpu` | `flashvm_example_sdl3_gpu` | SDL 3.4 с GPU-рендерером. Сборка загружает закреплённую SDL 3.4.22 и требует CMake 3.16+. Готовый статический SDK можно указать через `SDL3_DIR`. |
 | `clutter3d` | `flashvm_example_clutter3d`, `flashvm_example_clutter3d_layers` | Зависимости для сборки под Linux или готовый SDK форка Clutter/Cogl через `--clutter-sdk` или `FVM_CLUTTER3D_SDK`. [Сборка SDK](../flashVM/external/clutter3d/README.md). |
 | `fb` | `flashvm_example_linux_fb` | ABI framebuffer и устройств ввода ядра Linux. [Устройства и параметры](../flashVM/examples/frontends/linux_fb/README.md). |
 | `none` | `flashvm-console` | Консольный SWF-раннер и библиотека для встраивания. |
@@ -44,6 +46,32 @@ Clutter3D показывает ввод и композицию сохранён
 источник ввода. В обеих сборках рядом с демонстрациями устанавливается
 `flashvm-console`. Графический плеер произвольных SWF доступен в режиме `sdl`.
 [Демонстрация слоёв](../flashVM/examples/frontends/clutter3d/LAYERS.ru.md)
+
+## Демонстрация слоёв MovieClip на SDL3 GPU
+
+Выберите **FlashVM → SDL3 GPU**, а после сборки запустите демо из меню.
+Подвижное окно можно перетаскивать и масштабировать колёсиком. Окно открывает
+SDL3. Двумерный рендерер поверх SDL GPU рисует текстурированные треугольники
+с аффинными преобразованиями и смешиванием альфы. FlashVM растеризует локальные
+изображения MovieClip. Программа печатает имя активного GPU-драйвера.
+Режим `flashvm_example_sdl3_gpu --smoke` проверяет четыре начальные загрузки
+текстур, отсутствие повторных загрузок при сдвиге, масштабировании и смене
+прозрачности и читает смешанный пиксель. Пакет включает демо и консольный раннер.
+
+| Система | Бэкенд SDL GPU в SDL 3.4 |
+| --- | --- |
+| Linux, включая SteamOS | Vulkan |
+| Windows | Vulkan или Direct3D 12 (D3D12 требует Windows 10+) |
+| macOS | Metal на совместимых GPU, macOS 10.14+ |
+| Android | Vulkan на совместимых устройствах |
+| iOS и tvOS | Metal на физических устройствах, iOS/tvOS 13+ и A9 или новее |
+| Xbox One и Xbox Series X/S | Direct3D 12 через Xbox GDK |
+| Nintendo Switch | Vulkan через отдельный порт SDL для Nintendo SDK |
+
+Это охват API SDL. Меню FlashVM собирает нативный исполняемый файл. Мобильным
+и консольным системам нужна отдельная упаковка. Для сборки под Linux нужны
+заголовки оконной системы ([зависимости SDL](https://wiki.libsdl.org/SDL3/README-linux#build-dependencies)).
+[Требования SDL GPU к драйверам](https://wiki.libsdl.org/SDL3/CategoryGPU#system-requirements)
 
 Укажите пути при запуске установленного примера на Linux-консоли с доступом к
 устройствам. `--evdev` открывает один `/dev/input/eventN`. `--mouse` читает

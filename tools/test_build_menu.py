@@ -192,6 +192,18 @@ class MenuTests(unittest.TestCase):
         self.assertEqual((args.frontend, args.vm_profiles), ("fb", "player"))
         self.assertIsNone(args.clutter_sdk)
 
+    # EN: The optional SDL3 GPU frontend reaches the native builder without extra input.
+    # RU: Пункт SDL3 GPU передаётся сборщику без дополнительных параметров меню.
+    def test_sdl3_gpu_build_menu(self):
+        with contextlib.redirect_stdout(io.StringIO()), patch.object(
+            menu.sys.stdin, "isatty", return_value=True
+        ), patch("builtins.input", side_effect=["1", "", "7", "", ""]), patch.object(
+            menu.subprocess, "call", return_value=0
+        ) as run, patch.object(menu, "show_products", return_value=0):
+            self.assertEqual(menu.main([]), 0)
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--frontend") + 1], "sdl3-gpu")
+
     def test_installed_native_frontends_launch_without_shell(self):
         """Start Clutter directly and pass the explicitly chosen fb/input paths."""
         with tempfile.TemporaryDirectory(prefix="FlashVM packages ") as temporary:
@@ -199,6 +211,7 @@ class MenuTests(unittest.TestCase):
             args = menu.argparse.Namespace(out=temporary, no_install=False)
             cases = [
                 ("clutter3d", "flashvm_example_clutter3d_layers", ["20"], []),
+                ("sdl3-gpu", "flashvm_example_sdl3_gpu", ["24"], []),
                 ("fb", "flashvm_example_linux_fb", ["21", "", "2", "/dev/mouse"],
                  ["--fb", "/dev/fb0", "--mouse", "/dev/mouse"]),
             ]
