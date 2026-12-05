@@ -163,7 +163,7 @@ add_custom_command(OUTPUT "${view}/prepare.stamp"
     prepare_scalar_cons.py scalar_cons.h "${root}/disVM/examples/native-module/nativedemo.m" ${DVM_LIMBO_BINDINGS}
     "${root}/disVM/module/bigtable.m" "${root}/disVM/module/processctl.m" ${runtime_inputs} "${root}/disVM/module/unibus.m"
     "${root}/disVM/module/fircompiler.m" "${root}/disVM/module/limboscript.m" native_tables.c relative_sequence.c prepare_exception.py
-    prepare_type_counts.py prepare_heap_counts.py prepare_opcode_counts.py prepare_module_counts.py
+    prepare_migration.py prepare_type_counts.py prepare_heap_counts.py prepare_opcode_counts.py prepare_module_counts.py
     prepare_debug_dispatch.py prepare_instruction_profile.py
     prepare_snapshots.py prepare_observations.py prepare_jit_counts.py prepare_pointer_builder.py
     prepare_pointer_tail.py prepare_owner_tail.py prepare_aggregate_tail.py prepare_shared_pointer.py
@@ -324,6 +324,11 @@ add_executable(disvm
     debugger/inspector_owner.c
     debugger/frames.c
     debugger/migration_source.c
+    migration/trace.c
+    migration/state_wire.c
+    migration/state_source.c
+    migration/state_restore.c
+    migration/state_regions.c
     debugger/inspection.c
     debugger/census_graph.c
     debugger/census_roots.c

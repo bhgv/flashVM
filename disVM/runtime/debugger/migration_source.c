@@ -7,6 +7,7 @@
 #include "internal.h"
 #include "frames.h"
 #include "migration_source.h"
+#include "migration/state.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,14 +43,71 @@ static unsigned instance_index(const DebugTarget *target, unsigned depth, Modlin
 }
 
 
+/* EN: Materialize once per stop, then return small, stable slices to the private client.
+ * RU: Снять состояние один раз на остановку, затем выдавать неизменные срезы. */
+static void snapshot(DebugTarget *target, const char *command, char *output, size_t capacity)
+{
+    int pid;
+    char extra;
+    unsigned long long offset;
+    unsigned count;
+    if (sscanf(command, "migration-state %d %llu %u %c", &pid, &offset, &count, &extra) == 3)
+    {
+        if (!target->migration_state || !count || count > 1024 ||
+            offset > target->migration_length || count > target->migration_length - offset)
+        {
+            snprintf(output, capacity, "{\"ok\":false,\"error\":\"invalid snapshot range\"}\n");
+            return;
+        }
+        static const char digits[] = "0123456789abcdef";
+        char hex[2049];
+        for (unsigned i = 0; i < count; i++)
+        {
+            unsigned byte = target->migration_state[offset + i];
+            hex[i * 2] = digits[byte >> 4];
+            hex[i * 2 + 1] = digits[byte & 15];
+        }
+        hex[count * 2] = 0;
+        snprintf(output, capacity, "{\"ok\":true,\"sequence\":%lu,\"hex\":\"%s\"}\n", target->steps, hex);
+        return;
+    }
+    if (sscanf(command, "migration-state %d %c", &pid, &extra) != 1)
+    {
+        snprintf(output, capacity, "{\"ok\":false,\"error\":\"invalid snapshot request\"}\n");
+        return;
+    }
+    if (!target->migration_state)
+    {
+        MigrationBytes snapshot = {0};
+        const char *failure = dvm_migration_capture(target, &snapshot);
+        if (failure)
+        {
+            snprintf(output, capacity, "{\"ok\":false,\"error\":\"%s\",\"opcode\":%u}\n",
+                failure, target->migration.opcode);
+            free(snapshot.data);
+            return;
+        }
+        target->migration_state = snapshot.data;
+        target->migration_length = snapshot.size;
+    }
+    snprintf(output, capacity, "{\"ok\":true,\"sequence\":%lu,\"bytes\":%zu}\n",
+        target->steps, target->migration_length);
+}
+
+
 /* EN/RU: See migration_source.h. / См. migration_source.h. */
-void dvm_migration_source_inspect(const DebugTarget *target, const char *command,
+void dvm_migration_source_inspect(DebugTarget *target, const char *command,
     char *output, size_t capacity)
 {
     if (!dvm_migration_source_enabled || !target->boundary || target->fault ||
         !__atomic_load_n(&target->interpreter_only, __ATOMIC_ACQUIRE))
     {
         snprintf(output, capacity, "{\"ok\":false,\"error\":\"migration source requires a retained interpreter boundary\"}\n");
+        return;
+    }
+    if (!strncmp(command, "migration-state ", 16))
+    {
+        snapshot(target, command, output, capacity);
         return;
     }
     DebugFrame frame;

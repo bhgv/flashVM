@@ -8,6 +8,7 @@
 #include "channel_sync.h"
 #include "diagnostics/location.h"
 #include "jit_fault/signals.h"
+#include "migration/trace.h"
 #include <pthread.h>
 #include <sys/types.h>
 
@@ -58,6 +59,9 @@ typedef struct DebugTarget
     Prog *process;                   /* Borrowed only while native_ready and wake held. */
     DVM_JitFault native_fault;       /* Copied CPU signal context, never used to resume execution. */
     REG registers;                   /* Diagnostic publication, never resume source. */
+    MigrationTrace migration; /* Owner-local provenance, frozen with registers. */
+    unsigned char *migration_state; /* Immutable bytes for the current stop. */
+    size_t migration_length;
     Inst instruction;                /* Exact last admitted Dis opcode/operands. */
     DVM_DiagnosticLocation location; /* Copied immutable module display/PC. */
     char error[128];                 /* Bounded copied original error; not a heap string. */

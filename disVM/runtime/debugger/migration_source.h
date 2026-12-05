@@ -8,6 +8,10 @@
 
 struct Module;
 struct DebugTarget;
+struct REG;
+struct Modlink;
+struct Frame;
+struct Type;
 
 extern int dvm_migration_source_enabled; /* Set by the host CLI before the first load. */
 
@@ -19,6 +23,15 @@ void dvm_migration_source_image(struct Module *module, const unsigned char *imag
  * The native inspector holds the acknowledged debugger gate and ACTIVE claim.
  * RU: Вернуть описание кадра без указателей или срез кода под подтверждённым
  * захватом отладчика и допуском ACTIVE инспектора. */
-void dvm_migration_source_inspect(const struct DebugTarget *target, const char *command,
+void dvm_migration_source_inspect(struct DebugTarget *target, const char *command,
     char *output, size_t capacity);
+/* EN: Track an opted-in owner's decoded native address stores.
+ * RU: Отслеживать декодированные записи адресов явно включённого владельца. */
+void dvm_debug_migration_begin(unsigned, const struct REG *);
+void dvm_debug_migration_end(int translated);
+
+/* EN: Track a checked import and a frame about to retire.
+ * RU: Зафиксировать проверенный импорт и удалить завершающийся кадр. */
+void dvm_debug_migration_import(const struct Module *, const struct Modlink *, int);
+void dvm_debug_migration_pop(struct Frame *, struct Type *);
 #endif

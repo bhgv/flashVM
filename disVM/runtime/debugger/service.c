@@ -8,6 +8,7 @@
 #include "interp.h"
 #include "internal.h"
 #include "frames.h"
+#include "migration_source.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -103,6 +104,8 @@ void dvm_debug_retire(void)
     }
     fvm_port_sync_unlock(dvm_debug_service.lock);
     current = NULL;
+    dvm_migration_trace_clear(&target->migration);
+    free(target->migration_state);
     fvm_port_sync_destroy(target->wake);
     free(target);
     __atomic_fetch_add(&dvm_debug_service.freed, 1, __ATOMIC_RELAXED);
@@ -156,6 +159,9 @@ void dvm_debug_instruction_enter(void)
     {
         fvm_port_sync_lock(current->wake);
         current->boundary = 0;
+        free(current->migration_state);
+        current->migration_state = NULL;
+        current->migration_length = 0;
         if (current->steps < ULONG_MAX)
         {
             current->steps++;
@@ -175,6 +181,7 @@ void dvm_debug_fault(const char *message)
         snprintf(current->error, sizeof(current->error), "%s", message);
         dvm_jit_fault_copy(&current->native_fault);
         current->fault = 1;
+        current->migration.failure = "source has executed an exception path";
         current->requested = 1;
         current->boundary = 0;
         fvm_port_sync_unlock(current->wake);
@@ -298,4 +305,50 @@ void dvm_debug_unhandled(void)
 int dvm_debug_exit_status(void)
 {
     return dvm_debug_enabled && __atomic_load_n(&dvm_debug_service.unhandled, __ATOMIC_RELAXED) != 0;
+}
+
+/* EN/RU: Trace the active source owner only. / Отслеживать только активного владельца-источника. */
+void dvm_debug_migration_begin(unsigned op, const REG *registers)
+{
+    if (current)
+    {
+        dvm_migration_trace_begin(&current->migration, op, registers);
+    }
+}
+
+
+/* EN/RU: Commit the decoded store or record an opaque translated step. / Зафиксировать запись или непрозрачный машинный шаг. */
+void dvm_debug_migration_end(int translated)
+{
+    if (current)
+    {
+        if (translated)
+        {
+            current->migration.failure = "source has executed translated code";
+        }
+        else
+        {
+            dvm_migration_trace_end(&current->migration);
+        }
+    }
+}
+
+
+/* EN/RU: See migration_source.h. / См. migration_source.h. */
+void dvm_debug_migration_import(const Module *owner, const Modlink *link, int ordinal)
+{
+    if (current)
+    {
+        dvm_migration_trace_bind(&current->migration, owner, link, ordinal);
+    }
+}
+
+
+/* EN/RU: See migration_source.h. / См. migration_source.h. */
+void dvm_debug_migration_pop(Frame *frame, Type *type)
+{
+    if (current)
+    {
+        dvm_migration_trace_pop(&current->migration, frame, (size_t)type->size);
+    }
 }
