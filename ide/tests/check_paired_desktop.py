@@ -50,7 +50,7 @@ def seed_vector(path, merge=False, dense=False, named=False):
 # RU: Собрать тест AS тем же трактом AS2, FIR и SWL, что используется для ресурсов IDE.
 def compile_movie(args, directory):
     observer = Path(__file__).resolve().with_name("paired-desktop.as")
-    scripts = () if args.native_events else (observer.with_name("paired-palette.as"), observer)
+    scripts = () if args.native_events else (observer.with_name("paired-palette.as"), observer, observer.with_name("paired-desktop-file.as"))
     if args.profile:
         scripts = (observer.with_name("paired-profile.as"),)
     if args.object_ids:

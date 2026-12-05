@@ -7,24 +7,25 @@
 // owns the directory handle. Length prefixes preserve spaces and line breaks.
 // RU: Вернуть страницу имён и признаков каталогов. Дескриптор принадлежит
 // потоку. Префикс длины сохраняет пробелы и переводы строк.
-asinc function readDesktopFilePage(path, offset, limit) {
+asinc function readDesktopFilePage(path, offset, limit, filter) {
     var directory = vfs.opendir(path);
     var entry = directory.next_file();
-    var skipped = 0;
-    while (!!entry * Math.max(0, offset - skipped)) {
-        skipped = skipped + 1;
-        entry = directory.next_file();
-    }
-    var count = 0;
+    var matched = 0;
     var parts = [];
-    while (!!entry * Math.max(0, limit - count)) {
+    while (!!entry * !Math.max(0, parts.length - limit)) {
         var name = entry.name;
-        var added = parts.push(name.length + ":" + (!!entry.directory * 1) + name);
-        count = count + 1;
+        var lower = name.toLowerCase();
+        if (!filter + !!(lower.indexOf(filter) + 1)) {
+            if (!Math.max(0, offset - matched)) {
+                var added = parts.push(name.length + ":" + (!!entry.directory * 1) + name);
+            }
+            matched = matched + 1;
+        }
         entry = directory.next_file();
     }
     var closed = directory.close();
-    return (!!entry * 1) + parts.join("");
+    var more = !!Math.max(0, parts.length - limit);
+    return (more * 1) + parts.slice(0, limit).join("");
 }
 
 
@@ -36,7 +37,10 @@ loadDesktopFilePage = function(dialog, path, offset) {
     dialog.loading = true;
     dialog.confirmName = false;
     dialog.status = "Reading folder…";
-    var task = _root.readDesktopFilePage(path, offset, 9);
+    if (dialog.task) {
+        var cancelled = dialog.task.cancel();
+    }
+    var task = _root.readDesktopFilePage(path, offset, 9, dialog.filter.toLowerCase());
     dialog.task = task;
     var watched = task.onDone(function(reply) {
         if (!!desktopFileDialog * !(dialog.id - desktopFileDialog.id) * !(dialog.serial - serial)) {
@@ -49,6 +53,13 @@ loadDesktopFilePage = function(dialog, path, offset) {
                 dialog.rows = _root.decodeDesktopFilePage(reply.value.substr(1));
                 dialog.selected = 0 - 1;
                 dialog.status = "";
+                if (!!dialog.filter * !!dialog.rows.length) {
+                    dialog.selected = 0;
+                }
+                if (dialog.chooseOnLoad * !!dialog.rows.length) {
+                    var chosen = _root.chooseDesktopFile(dialog);
+                }
+                dialog.chooseOnLoad = false;
             } else {
                 dialog.status = "Could not open this folder.";
             }

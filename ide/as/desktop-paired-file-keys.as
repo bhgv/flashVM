@@ -10,8 +10,14 @@ handleDesktopFileKey = function(kind, code, phase, text, control) {
     if (!(kind - 1) * !!phase * !(code - 27)) {
         var cancelled = _root.finishDesktopFileDialog(false);
     } else {
-        if (!(kind - 1) * !!phase * !(code - 13) * !dialog.loading) {
-            var chosen = _root.chooseDesktopFile(dialog);
+        if (!(kind - 1) * !!phase * !(code - 13)) {
+            if (dialog.loading) {
+                if (!!dialog.filter * !dialog.save) {
+                    dialog.chooseOnLoad = true;
+                }
+            } else {
+                var chosen = _root.chooseDesktopFile(dialog);
+            }
         } else {
             var changed = false;
             if (!(kind - 1) * !!phase * !dialog.loading * (!(code - 38) + !(code - 40))) {
@@ -54,6 +60,9 @@ handleDesktopFileKey = function(kind, code, phase, text, control) {
                     dialog.replaceName = true;
                 }
             }
+            if (!dialog.save) {
+                var filtered = _root.filterDesktopFileKey(dialog, kind, code, phase, text, control);
+            }
             if (changed) {
                 dialog.confirmName = false;
                 dialog.status = "";
@@ -62,4 +71,24 @@ handleDesktopFileKey = function(kind, code, phase, text, control) {
         }
     }
     return true;
+};
+
+
+// EN: Filter the selected directory by a name fragment; never parse a path here.
+// RU: Фильтровать каталог по части имени, не разбирая путь.
+filterDesktopFileKey = function(dialog, kind, code, phase, text, control) {
+    var changed = false;
+    if (!(kind - 4) * !!text * !(text.indexOf("/") + 1)) {
+        dialog.filter = (dialog.filter + text).substr(0, 256);
+        changed = true;
+    }
+    if (!(kind - 1) * !!phase * (!(code - 8) + !(!control + !!(code - 65)))) {
+        var count = Math.max(0, dialog.filter.length - 1) * !control;
+        dialog.filter = dialog.filter.substr(0, count);
+        changed = true;
+    }
+    if (changed) {
+        dialog.chooseOnLoad = false;
+        var loaded = _root.loadDesktopFilePage(dialog, dialog.folder, 0);
+    }
 };

@@ -213,6 +213,19 @@ MovieClip scene and that a rejected update recovers. The `--vector` SDL check pr
 the first completed desktop frame. It measures the first presented palette
 before releasing the button, then chooses SVG and Open through the painted menu.
 
+## Open and save from the right shelf
+
+Click an editor or SVG pane to make it the file-command target. The blue strip
+under its title follows the active pane. Use **Files → Open**, **Save** or
+**Save As** on the right shelf. The dialog names the target document. Save
+writes directly when the active document already has a filename.
+
+Use **Workspace** and **Parent**, or choose a folder from the list. Double-click
+a file or select it and click **Open**. Typing in Open filters the current folder.
+For **Save As**, choose a directory and enter the basename. Replacing an existing
+file requires a separate confirmation. The browser lists the DisVM workspace.
+Image import, AS2 load/save and SWF export use the same dialog.
+
 ## Verified paired path
 
 With the terminal SDK, DisVM also builds `desktop-paired.dis`. Run it with the

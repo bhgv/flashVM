@@ -30,28 +30,43 @@ paintDesktopFileDialog = function() {
         folder.text = shownPath;
         var list = _root.paintDesktopSVGRect(panel, 9, 60, width - 18, 9 * panel.box[2], 16777215);
         var drawn = _root.paintDesktopFileRows(dialog, panel);
-        var status = panel.createTextField("notice", 3, 10, height - 62, width - 20, 17);
-        status.text = dialog.status;
-        if (!dialog.status * !dialog.rows.length) {
-            status.text = "Empty folder";
-        }
-        var previous = _root.paintDesktopSVGSceneButton(panel, 22, "Previous", [9, height - 31, 65, 20], !!dialog.offset);
-        var next = _root.paintDesktopSVGSceneButton(panel, 23, "Next", [76, height - 31, 47, 20], !!dialog.more);
-        var cancel = _root.paintDesktopSVGSceneButton(panel, 24, "Cancel", [width - 145, height - 31, 65, 20], false);
-        var action = "Open";
-        if (dialog.save) {
-            action = "Save";
-            var fieldWidth = width - 26;
-            var border = _root.paintDesktopSVGRect(panel, 9, height - 46, width - 18, 17, 13431008);
-            var name = panel.createTextField("filename", 4, 12, height - 47, fieldWidth, 20);
-            name.text = dialog.filename + "|";
-        }
-        if (dialog.confirmName) {
-            action = "Replace";
-        }
-        var confirm = _root.paintDesktopSVGSceneButton(panel, 25, action, [width - 77, height - 31, 68, 20], true);
+        var footer = _root.paintDesktopFileFooter(dialog, panel);
         var shown = _root.presentDesktopEditor();
     }
+};
+
+
+// EN: Paint pagination, status and the current operation's controls.
+// RU: Нарисовать страницы, состояние и действия текущей операции.
+paintDesktopFileFooter = function(dialog, panel) {
+    var width = panel.box[0];
+    var height = panel.box[1];
+    var status = panel.createTextField("notice", 3, 10, height - 62, width - 20, 17);
+    status.text = dialog.status;
+    if (!dialog.status * !dialog.rows.length) {
+        status.text = "Empty folder";
+    }
+    var previous = _root.paintDesktopSVGSceneButton(panel, 22, "Previous", [9, height - 31, 65, 20], !!dialog.offset);
+    var next = _root.paintDesktopSVGSceneButton(panel, 23, "Next", [76, height - 31, 47, 20], !!dialog.more);
+    var cancel = _root.paintDesktopSVGSceneButton(panel, 24, "Cancel", [width - 145, height - 31, 65, 20], false);
+    var action = "Open";
+    if (dialog.save) {
+        action = "Save";
+        var fieldWidth = width - 26;
+        var border = _root.paintDesktopSVGRect(panel, 9, height - 46, width - 18, 17, 13431008);
+        var name = panel.createTextField("filename", 4, 12, height - 47, fieldWidth, 20);
+        name.text = dialog.filename + "|";
+    } else {
+        var filter = panel.createTextField("filter", 4, 12, height - 47, width - 26, 20);
+        filter.text = "Type to filter";
+        if (dialog.filter) {
+            filter.text = "Filter: " + dialog.filter;
+        }
+    }
+    if (dialog.confirmName) {
+        action = "Replace";
+    }
+    var confirm = _root.paintDesktopSVGSceneButton(panel, 25, action, [width - 77, height - 31, 68, 20], true);
 };
 
 

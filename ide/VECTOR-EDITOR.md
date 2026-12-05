@@ -96,6 +96,11 @@ The width and two opacity sliders work independently. Click **Apply** to commit
 one edit, or **Cancel** to discard the draft. The style survives SVG and SWF
 export.
 
+Geometry and timing open in a separate property window. Use **−/+** to step
+through values, then **Apply**. The frame-target window can choose the current
+frame or step through frame labels. Names and labels remain editable as text
+in the property window.
+
 ## Object IDs
 
 Choose **Obj**, select a path and click **ID** under the color swatches.

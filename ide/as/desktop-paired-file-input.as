@@ -9,6 +9,7 @@ chooseDesktopFile = function(dialog) {
     var row = dialog.rows[dialog.selected];
     if (row[1]) {
         var directory = _root.desktopFilePath(dialog.folder, row[0]);
+        dialog.filter = "";
         var opened = _root.loadDesktopFilePage(dialog, directory, 0);
     } else {
         var name = row[0];
@@ -38,9 +39,11 @@ chooseDesktopFile = function(dialog) {
 // RU: Обработать совпавший клик по кнопке или строке файлового диалога.
 clickDesktopFile = function(dialog, hit) {
     if (!(hit - 20)) {
+        dialog.filter = "";
         var loaded = _root.loadDesktopFilePage(dialog, "/", 0);
     }
     if (!(hit - 21)) {
+        dialog.filter = "";
         var parent = _root.desktopFileParent(dialog.folder);
         var loaded = _root.loadDesktopFilePage(dialog, parent, 0);
     }

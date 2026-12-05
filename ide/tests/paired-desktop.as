@@ -18,7 +18,6 @@ function onDesktopRecord() {
         desktopChanged = false;
         desktopSaved = false;
         desktopFilenameField = false;
-        desktopFilenameEntered = false;
     }
     if (!desktopWire.indexOf("fvd1:000000070000000000010022")) {
         // Two argument words begin at 37, item text after 72 metadata bytes.
@@ -41,7 +40,6 @@ function onDesktopRecord() {
         }
         if (!desktopArguments.indexOf("0000003900000000")) {
             desktopFilenameField = true;
-            desktopFilenameEntered = desktopText.indexOf("paired-output.txt") + 1;
         }
     }
     if (!desktopWire.indexOf("fvd1:000000070000000000010023")) {
@@ -86,18 +84,6 @@ function onDesktopRecord() {
             if (desktopFilenameField) {
                 desktopPhase = 4;
                 desktopOutgoing = "fvd1:000000040000000000000011000000000000000000000000";
-            }
-        }
-        if (!(desktopCompleted - 4)) {
-            if (desktopFilenameField) {
-                desktopPhase = 5;
-                desktopOutgoing = "fvd1:000000050000000000000000000000000000000000000000paired-output.txt";
-            }
-        }
-        if (!(desktopCompleted - 5)) {
-            if (desktopFilenameEntered) {
-                desktopPhase = 6;
-                desktopOutgoing = "fvd1:00000004000000000000000d000000010000000000000000";
             }
         }
         if (!(desktopCompleted - 6)) {

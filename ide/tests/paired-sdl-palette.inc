@@ -13,6 +13,10 @@ enum FilesPhase
     FILES_VISIBLE,      /* The palette is about to be presented. */
     FILES_WAIT_VECTOR,  /* Wait for the newly created SVG, with no imported paths. */
     FILES_VECTOR_READY, /* The blank page and its actual tools are on screen. */
+    FILES_WAIT_CHOOSER, /* Wait for the Open file dialog to be painted. */
+    FILES_CHOOSER_READY, /* The chooser is ready for optional keyboard filtering. */
+    FILES_WAIT_OPEN, /* Wait for the loaded SVG before editing. */
+    FILES_OPEN_READY, /* The opened SVG is visible. */
     FILES_DONE          /* Recorded timing and queued the editing scenario. */
 };
 
@@ -44,6 +48,14 @@ static void inspect_files_menu(SDL_Renderer *renderer)
              ink_pixel(renderer, 240, 460) == 0xffffff)
     {
         files_phase = FILES_VECTOR_READY;
+    }
+    else if (files_phase == FILES_WAIT_CHOOSER && ink_pixel(renderer, 219, 146) == 0xc3d1f3)
+    {
+        files_phase = FILES_CHOOSER_READY;
+    }
+    else if (files_phase == FILES_WAIT_OPEN && ink_pixel(renderer, 170, 470) == 0xe04444)
+    {
+        files_phase = FILES_OPEN_READY;
     }
 }
 
@@ -77,13 +89,21 @@ static void advance_files_menu(void)
     }
     else if (files_phase == FILES_VECTOR_READY)
     {
-        SDL_Event event;
-        files_phase = FILES_DONE;
+        files_phase = FILES_WAIT_CHOOSER;
         puts("PASS new SVG shows a blank page and its tools");
         click(929, 68);
         click(859, 100); /* Open in the active SVG editor. */
+    }
+    else if (files_phase == FILES_CHOOSER_READY)
+    {
+        files_phase = FILES_WAIT_OPEN;
         text("paired-drawing.svg");
         key(SDL_KEYDOWN, SDLK_RETURN, KMOD_NONE);
+    }
+    else if (files_phase == FILES_OPEN_READY)
+    {
+        SDL_Event event;
+        files_phase = FILES_DONE;
         click(113, 448); /* Rect in the SVG pane's left palette. */
         drag(230, 495, 365, 565);
         shortcut(SDLK_s);

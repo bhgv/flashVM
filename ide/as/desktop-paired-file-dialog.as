@@ -46,6 +46,7 @@ openDesktopFileDialog = function(title, target, save, initial, done) {
         dialog.folder = "/";
     }
     dialog.filename = "";
+    dialog.filter = "";
     if (initial) {
         var parts = initial.split("/");
         if (save) {
