@@ -389,9 +389,9 @@ void dvm_launch_mark_guest_file(int slot, unsigned access)
 
 
 /* EN/RU: See launch_files.h. / См. launch_files.h. */
-int dvm_launch_pin_guest_file(DVM_LaunchFiles *files, unsigned number, unsigned *access)
+int dvm_launch_pin_guest_file(DVM_LaunchFiles *files, unsigned number, unsigned *access, int migration)
 {
-    return files ? dvm_file_slots_pin_guest((int)number, files->file_group, access) : 0;
+    return files ? dvm_file_slots_pin_guest((int)number, files->file_group, access, migration) : 0;
 }
 
 
@@ -438,10 +438,18 @@ int dvm_sys_fd_slot(Sys_FD *fd)
 
 /* EN/RU: See launch_files.h. Copy the immutable mode and slot from a pinned table.
  * См. launch_files.h. Прочитать режим и слот из удерживаемой таблицы. */
-int dvm_launch_file_lookup(DVM_LaunchFiles *files, unsigned number, unsigned *access)
+int dvm_launch_file_lookup(DVM_LaunchFiles *files, unsigned number, unsigned *access, int migration)
 {
-    *access = files && number < DVM_LAUNCH_FD_COUNT ? files->modes[number] : 0;
+    unsigned mode = files && number < DVM_LAUNCH_FD_COUNT ? files->modes[number] : 0;
+    *access = migration || !(mode & DVM_FD_MIGRATION_PRIVATE) ? mode : 0;
     return *access ? files->slots[number] : -1;
+}
+
+
+/* EN/RU: See launch_files.h. / См. launch_files.h. */
+void dvm_launch_file_migration_private(DVM_LaunchFiles *files, unsigned number)
+{
+    files->modes[number] |= DVM_FD_MIGRATION_PRIVATE;
 }
 
 

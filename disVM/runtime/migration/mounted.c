@@ -37,6 +37,8 @@ typedef struct MountedMove
     StyxClient *client; /* Borrowed from registered mount until join. */
     DVM_Namespace *group; /* Source namespace, retained under the pause gate. */
     DVM_LaunchFiles *files; /* Source descriptor and variable grants, retained. */
+    DVM_Provider *capabilities; /* Existing capability roots retained for the reverse Styx tree. */
+    uint32_t private_files; /* Capability-opened FDs used by the frozen snapshot. */
     unsigned char *snapshot; /* Owned immutable copy for the upload worker. */
     size_t size; /* Exact snapshot bytes. */
     size_t position; /* Current prefix accepted by the streaming uploader. */
@@ -123,10 +125,15 @@ static int pin_move(MountedMove *move)
                 if (dvm_launch_files_retain(process->launch_files))
                 {
                     move->files = process->launch_files;
-                    move->size = target->migration_length;
-                    memcpy(move->snapshot, target->migration_state, move->size);
-                    memcpy(move->members, target->migration_members, move->member_count * sizeof(*move->members));
-                    ready = 1;
+                    if (dvm_provider_retain(target->migration_grants.root))
+                    {
+                        move->capabilities = target->migration_grants.root;
+                        move->private_files = target->migration_grants.private_files;
+                        move->size = target->migration_length;
+                        memcpy(move->snapshot, target->migration_state, move->size);
+                        memcpy(move->members, target->migration_members, move->member_count * sizeof(*move->members));
+                        ready = 1;
+                    }
                 }
             }
         }
@@ -191,6 +198,7 @@ static void free_move(MountedMove *move)
 {
     dvm_namespace_release(move->group);
     dvm_launch_files_release(move->files);
+    dvm_provider_release(move->capabilities);
     free(move->snapshot);
     free(move->members);
     free(move);
@@ -212,7 +220,8 @@ static int send_move(MountedMove *move)
     DVM_CallerBinding binding;
     if (address && dvm_launch_address_uses_process(address) && dvm_provider_caller_binding(target, &binding))
     {
-        DVM_Provider *tree = dvm_program_current(move->group, move->files, (uint32_t)move->pid);
+        DVM_Provider *tree = dvm_program_current_migration(move->group, move->files,
+            (uint32_t)move->pid, move->capabilities, move->private_files);
         void *lease = tree ? binding.begin(binding.state, target, tree, (uint32_t)move->pid) : NULL;
         outcome = tree ? MoveGrantRefused : MoveViewRefused;
         if (lease)

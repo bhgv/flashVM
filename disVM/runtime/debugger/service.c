@@ -106,6 +106,7 @@ void dvm_debug_retire(void)
     fvm_port_sync_unlock(dvm_debug_service.lock);
     current = NULL;
     dvm_migration_trace_clear(&target->migration);
+    dvm_migration_grants_clear(&target->migration_grants);
     free(target->migration_state);
     free(target->migration_members);
     fvm_port_sync_destroy(target->wake);
@@ -167,6 +168,7 @@ void dvm_debug_instruction_enter(void)
         free(current->migration_members);
         current->migration_members = NULL;
         current->migration_member_count = 0;
+        dvm_migration_grants_clear(&current->migration_grants);
         if (current->steps < ULONG_MAX)
         {
             current->steps++;

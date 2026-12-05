@@ -26,6 +26,7 @@ typedef struct SourceObject
     uint32_t scope; /* Image ordinal for typed storage or a Dis instance. */
     uint32_t descriptor; /* Type ordinal or linked module data node. */
     const Module *import_owner; /* Exact original import table owner for a remote instance. */
+    struct DVM_Provider *grant; /* Borrowed root from a rooted source capability shell. */
     const Type *channel_type; /* Typed element descriptor, resolved after graph discovery. */
     uint32_t count; /* Array elements or link exports. */
 } SourceObject;

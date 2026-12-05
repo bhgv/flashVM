@@ -12,6 +12,9 @@
 #include "debugger/internal.h"
 #include "debugger/frames.h"
 #include "state_source.h"
+#ifdef DVM_TERMINAL_LAUNCH
+#include "terminal_launch/paired_ui.h"
+#endif
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -254,6 +257,12 @@ static int enroll_roots(Capture *capture)
 /* EN/RU: See state.h. / См. state.h. */
 const char *dvm_migration_capture(DebugTarget *target, MigrationBytes *wire)
 {
+#ifdef DVM_TERMINAL_LAUNCH
+    if (dvm_paired_ui_active())
+    {
+        return "source has an attached native FlashVM UniBus session";
+    }
+#endif
     uint32_t abi = dvm_migration_abi();
     if (!abi || target->migration.failure)
     {
@@ -288,6 +297,10 @@ const char *dvm_migration_capture(DebugTarget *target, MigrationBytes *wire)
     if (!failure && !encode(&capture, wire, abi))
     {
         failure = "cannot encode source values or address relocations";
+    }
+    if (!failure && !dvm_migration_grants_capture(&capture, &target->migration_grants))
+    {
+        failure = "cannot project source VFS capabilities";
     }
     if (!failure)
     {

@@ -14,6 +14,7 @@
 #include "debugger/frames.h"
 #include "state_source.h"
 #include "state_restore.h"
+#include "grants.h"
 
 extern Type *TFD; /* Registered builtin Sys.FD descriptor with a native suffix. */
 
@@ -37,7 +38,7 @@ int dvm_migration_source_fd(const Capture *capture, SourceObject *object, const 
     }
     const DVM_RuntimeProcess *process = (const DVM_RuntimeProcess *)capture->target->process;
     unsigned access = 0;
-    int slot = dvm_launch_file_lookup(process->launch_files, (unsigned)number, &access);
+    int slot = dvm_launch_file_lookup(process->launch_files, (unsigned)number, &access, 1);
     if (slot < 0 && !dvm_launch_file_is_hidden(process->launch_files, (unsigned)number))
     {
         if (number <= 2 && !fd->launch_slot)
@@ -45,7 +46,7 @@ int dvm_migration_source_fd(const Capture *capture, SourceObject *object, const 
             slot = (int)number;
             access = number == 0 ? FVM_ACCESS_READ : FVM_ACCESS_WRITE;
         }
-        else if (dvm_launch_pin_guest_file(process->launch_files, (unsigned)number, &access) == 1)
+        else if (dvm_launch_pin_guest_file(process->launch_files, (unsigned)number, &access, 1) == 1)
         {
             slot = (int)number;
             dvm_file_slots_drop_launch(slot);
@@ -68,8 +69,9 @@ int dvm_migration_source_fd(const Capture *capture, SourceObject *object, const 
  * RU: Создать оболочку Sys.FD без нативного дескриптора и обязанности закрытия. */
 void *dvm_migration_restore_fd(const RestoreObject *object)
 {
-    if (!TFD || !object->scope || object->descriptor >= DVM_LAUNCH_FD_COUNT || !object->count ||
-        (object->count & ~(FVM_ACCESS_READ | FVM_ACCESS_WRITE)) ||
+    if (!TFD || !object->scope || object->descriptor >= DVM_LAUNCH_FD_COUNT ||
+        !(object->count & (FVM_ACCESS_READ | FVM_ACCESS_WRITE)) ||
+        (object->count & ~(FVM_ACCESS_READ | FVM_ACCESS_WRITE | DVM_FD_MIGRATION_PRIVATE)) ||
         object->region.size || object->region.count)
     {
         return H;
@@ -87,7 +89,8 @@ int dvm_migration_bind_resources(MigrationRestore *state, DVM_LaunchHandoff *han
     for (uint32_t i = 0; i < state->object_count; i++)
     {
         const RestoreObject *object = &state->objects[i];
-        if (object->kind == MigrationDescriptor && (!original || object->scope != handoff->program_pid))
+        if ((object->kind == MigrationDescriptor || object->kind == MigrationVfsRoot) &&
+            (!original || object->scope != handoff->program_pid))
         {
             return 0;
         }
@@ -105,14 +108,23 @@ int dvm_migration_bind_resources(MigrationRestore *state, DVM_LaunchHandoff *han
         if (object->kind == MigrationDescriptor)
         {
             unsigned access;
-            int slot = dvm_launch_file_lookup(files, object->descriptor, &access);
-            if (slot < 0 || (access & object->count) != object->count || !dvm_file_slots_retain_launch(slot))
+            int slot = dvm_launch_file_lookup(files, object->descriptor, &access, 1);
+            unsigned required = object->count & FVM_ACCESS_MASK;
+            if (slot < 0 || (access & required) != required || !dvm_file_slots_retain_launch(slot))
             {
                 return 0;
             }
             DVM_SysFD *fd = object->value;
             fd->public_fd.fd = object->descriptor;
             fd->launch_slot = slot;
+            if (object->count & DVM_FD_MIGRATION_PRIVATE)
+            {
+                dvm_launch_file_migration_private(files, object->descriptor);
+            }
+        }
+        else if (object->kind == MigrationVfsRoot && !dvm_migration_attach_grant(object, handoff->program))
+        {
+            return 0;
         }
     }
     return 1;

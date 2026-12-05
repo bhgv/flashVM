@@ -10,6 +10,7 @@
 #include "jit_fault/signals.h"
 #include "migration/trace.h"
 #include "migration/state.h"
+#include "migration/grants.h"
 #include <pthread.h>
 #include <sys/types.h>
 
@@ -68,6 +69,7 @@ typedef struct DebugTarget
     size_t migration_length; /* Length of immutable snapshot data. */
     MigrationMember *migration_members; /* Native-only source fence identities. */
     size_t migration_member_count; /* Number of source owners to retire together. */
+    MigrationGrants migration_grants; /* Existing capability roots retained by this stop. */
     Inst instruction;                /* Exact last admitted Dis opcode/operands. */
     DVM_DiagnosticLocation location; /* Copied immutable module display/PC. */
     char error[128];                 /* Bounded copied original error; not a heap string. */

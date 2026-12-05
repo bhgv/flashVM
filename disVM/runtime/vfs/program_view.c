@@ -66,7 +66,8 @@ static int map_program(DVM_View *view, const DVM_ProgramView *program)
         dvm_view_map(view, path, program->unibus, ".", FVM_ACCESS_READ | FVM_ACCESS_WRITE, 0)) &&
         map_tree(view, program->pid, ".fd", program->fds) &&
         map_tree(view, program->pid, ".vfs", program->vfs) &&
-        map_tree(view, program->pid, ".var", program->vars);
+        map_tree(view, program->pid, ".var", program->vars) &&
+        map_tree(view, program->pid, ".cap", program->capabilities);
 }
 
 
@@ -211,17 +212,16 @@ static int inherit_grant(DVM_Provider *context, const char *name, DVM_Provider *
 }
 
 
-/* EN/RU: See program_view.h. Return an owned tree built from the caller's grants.
- * См. program_view.h. Вернуть своё дерево из полномочий клиента. */
-DVM_Provider *dvm_program_current_unibus(DVM_Namespace *group, DVM_LaunchFiles *descriptors,
-    uint32_t pid, DVM_Provider *unibus, int live_fields)
+/* EN: Return an owned tree from the caller's ordinary and request-specific grants.
+ * RU: Вернуть своё дерево из штатных и дополнительных полномочий клиента. */
+static DVM_Provider *program_current(DVM_Namespace *group, DVM_LaunchFiles *descriptors,
+    DVM_ProgramView entry, uint32_t private_files)
 {
-    DVM_ProgramView entry = {.pid = pid, .unibus = unibus, .live_fields = live_fields};
     int captured = capture_grant(group, "/.fd", &entry.fds) &&
         capture_grant(group, "/.vfs", &entry.vfs) &&
         capture_grant(group, "/.var", &entry.vars);
     Prog *process = currun();
-    DVM_Provider *incoming = process && process->pid > 0 && (uint32_t)process->pid == pid ?
+    DVM_Provider *incoming = process && process->pid > 0 && (uint32_t)process->pid == entry.pid ?
         ((DVM_RuntimeProcess *)process)->remote_call_context : NULL;
     if (captured && incoming)
     {
@@ -235,7 +235,7 @@ DVM_Provider *dvm_program_current_unibus(DVM_Namespace *group, DVM_LaunchFiles *
     if (captured && !incoming)
     {
         DVM_Provider *explicit_fds = entry.fds;
-        entry.fds = dvm_launch_fd_view_with_base(descriptors, explicit_fds, &captured);
+        entry.fds = dvm_launch_fd_view_with_base(descriptors, explicit_fds, &captured, private_files);
         dvm_provider_release(explicit_fds);
     }
     entry.events = captured ? events_provider(&entry) : NULL;
@@ -245,6 +245,24 @@ DVM_Provider *dvm_program_current_unibus(DVM_Namespace *group, DVM_LaunchFiles *
     dvm_provider_release(entry.vfs);
     dvm_provider_release(entry.vars);
     return tree;
+}
+
+
+/* EN/RU: See program_view.h. / См. program_view.h. */
+DVM_Provider *dvm_program_current_unibus(DVM_Namespace *group, DVM_LaunchFiles *descriptors,
+    uint32_t pid, DVM_Provider *unibus, int live_fields)
+{
+    return program_current(group, descriptors, (DVM_ProgramView){
+        .pid = pid, .unibus = unibus, .live_fields = live_fields}, 0);
+}
+
+
+/* EN/RU: See program_view.h. / См. program_view.h. */
+DVM_Provider *dvm_program_current_migration(DVM_Namespace *group, DVM_LaunchFiles *descriptors,
+    uint32_t pid, DVM_Provider *capabilities, uint32_t private_files)
+{
+    return program_current(group, descriptors,
+        (DVM_ProgramView){.pid = pid, .capabilities = capabilities}, private_files);
 }
 
 

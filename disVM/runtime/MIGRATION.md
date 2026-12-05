@@ -70,6 +70,13 @@ source, including connected stream handles supported by the ordinary Styx
 export. The receiver uses the existing `.vfs` and `.var` grants of that same
 source context.
 
+Held `Vfsexport->Root` references are reattached to the exact providers
+through the same Styx caller context. This includes the open streams and
+channel root in a VFS-backed `Terminal.Session`. Existing `Vfsexport.intget`
+and `Vfsexport.intset` operations on a captured integer cell go to the
+original cell. The same cell remains accessible through the original
+variable grant under `/.prog/.self/.var`.
+
 A loaded Styx library adapter is rebound through the receiving VM's configured
 library mount. The captured compiler import group checks the interface before
 the source retires. Give the receiver access to the matching library path
@@ -83,6 +90,6 @@ single-resident DVMCONT1 snapshots.
 
 The current capture requires original instruction boundaries. Active native
 waits, queued channel waiters, active exception continuations, independently
-forked descriptor views, and live FlashVM or remote channel proxy objects
-remain outside this profile. Ordinary mounted resources can still be resolved
-through the adopted namespace after activation.
+forked descriptor views, and remote Dis channel proxy objects remain outside
+this profile. A FlashVM desktop with an attached native UniBus port refuses
+capture while that port is attached.

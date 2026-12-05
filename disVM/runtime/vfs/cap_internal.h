@@ -48,6 +48,7 @@ typedef struct DVM_CapState
 {
     FVM_PortSync *lock; /* Serializes ticket result transfer/cancellation. */
     unsigned kind; /* Exact type expected by the managed shell. */
+    unsigned proxied_integer; /* Typed scalar capability restored through its original Styx file. */
     DVM_Provider *root; /* Owned tree or cached granted result. */
     DVM_CapService *service; /* Retained publication service for owner/endpoint/request. */
     DVM_ExportTicket *ticket; /* Owned native requester capability, NULL after cancellation. */

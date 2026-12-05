@@ -79,6 +79,10 @@ static int describe_object(Capture *capture, SourceObject *item, const void *val
     {
         return dvm_migration_source_fd(capture, item, value);
     }
+    if (dvm_migration_source_grant(capture, item, value))
+    {
+        return 1;
+    }
     if (type == &Tmodlink)
     {
         const Modlink *link = value;

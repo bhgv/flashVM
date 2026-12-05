@@ -15,6 +15,7 @@
 #include "vfs/module_adapter.h"
 #include "state_restore.h"
 #include "activation.h"
+#include "grants.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -143,6 +144,13 @@ static int allocate_object(MigrationRestore *state, RestoreObject *object)
     case MigrationDescriptor:
         object->value = dvm_migration_restore_fd(object);
         if (!object->value || object->value == H)
+        {
+            return 0;
+        }
+        break;
+    case MigrationVfsRoot:
+        object->value = state->graph ? dvm_migration_restore_grant(object) : H;
+        if (object->value == H)
         {
             return 0;
         }

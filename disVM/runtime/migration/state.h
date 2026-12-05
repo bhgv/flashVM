@@ -61,6 +61,7 @@ enum
     MigrationArrayView, /* Strong root identity and byte displacement. */
     MigrationChannel, /* Local mover, owning buffer and ring geometry. */
     MigrationRemoteLink, /* Original compiler import table and a granted Styx library path. */
+    MigrationVfsRoot, /* Exact VFS capability projected under the original caller grant. */
 
     MigrationStrong = 1,
     MigrationStrongMP,

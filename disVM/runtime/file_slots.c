@@ -11,7 +11,7 @@
 static DVM_FileSlot slots[DVM_FILE_SLOT_LIMIT]; /* Registry mutex protects slots; 0..2 are host stdio. */
 static unsigned references[DVM_FILE_SLOT_LIMIT]; /* Local owner and exported pins, protected by registry mutex. */
 static uint64_t guest_groups[DVM_LAUNCH_SLOT_FIRST]; /* Group IDs of live guest file objects, never loader slots. */
-static unsigned char guest_access[DVM_LAUNCH_SLOT_FIRST]; /* Original access bits for guest file objects. */
+static unsigned char guest_access[DVM_LAUNCH_SLOT_FIRST]; /* Original access bits and optional private flag. */
 static uint64_t next_group; /* Last assigned group identity, protected by registry mutex. */
 
 
@@ -194,7 +194,7 @@ void dvm_file_slots_mark_guest(int descriptor, uint64_t group, unsigned access)
 
 
 /* EN/RU: See file_slots.h. / См. file_slots.h. */
-int dvm_file_slots_pin_guest(int descriptor, uint64_t group, unsigned *access)
+int dvm_file_slots_pin_guest(int descriptor, uint64_t group, unsigned *access, int migration)
 {
     if (!group || !valid(descriptor) || descriptor >= DVM_LAUNCH_SLOT_FIRST)
     {
@@ -202,7 +202,7 @@ int dvm_file_slots_pin_guest(int descriptor, uint64_t group, unsigned *access)
     }
     fvm_port_registry_lock();
     int result = 0;
-    if (guest_groups[descriptor] == group)
+    if (guest_groups[descriptor] == group && (migration || !(guest_access[descriptor] & DVM_FD_MIGRATION_PRIVATE)))
     {
         if (references[descriptor] == (unsigned)-1)
         {

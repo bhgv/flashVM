@@ -55,8 +55,12 @@ python3 disVM/runtime/test_migration_resources.py /path/to/disvm /path/to/limbo-
 The test starts two DisVMs and prepares all its connections and files. It
 checks shared buffered channels with [group.b](group.b), the same cursor, TCP
 peer and exported variable with [resources.b](resources.b), and a matching
-Styx library interface with [librarymove.b](librarymove.b). It prints a pass
-line per scenario with both interpreter and JIT enabled at source startup.
+Styx library interface with [librarymove.b](librarymove.b). The
+[capmove.b](capmove.b) scenario resumes a duplex `Terminal.Session`, opens
+another handle on its original VFS grant, and updates the same typed integer
+accessible through `/.prog/.self/.var` and the adopted `/.vfs` mount. It connects a TCP test peer to the
+ordinary Terminal stream. Each scenario runs with the interpreter and with
+JIT enabled at source startup.
 
 ## Use a delegated connection
 
