@@ -11,6 +11,7 @@ struct Dir;
 struct DVM_ResourcePlan;
 struct DVM_Provider;
 struct DVM_ScalarFiles;
+struct DVM_Namespace;
 struct Import;
 struct Modlink;
 
@@ -65,6 +66,10 @@ int dvm_namespace_module_cacheable(const struct Dir *metadata);
 /* EN/RU: Open a host-selected launch image directly. / Открыть выданный хостом образ запуска. */
 struct Module *dvm_provider_read_launch_image(struct DVM_Provider *provider, char *label);
 struct Module *dvm_provider_readmod(char *path, struct DVM_ResourcePlan *plan, const struct Import *imports);
+/* EN: Use the exact recovered compiler import table for the already selected provider.
+ * RU: Для выбранного провайдера использовать восстановленную таблицу импорта компилятора. */
+struct Module *dvm_provider_readmod_importer(char *path, struct DVM_ResourcePlan *plan,
+    const struct Import *imports, const struct Module *importer);
 
 
 /* EN/RU: Borrow the associated local adapter, reporting denied execution separately.
@@ -73,6 +78,12 @@ struct DVM_Provider *dvm_module_adapter_source(struct DVM_Provider *provider, co
 /* EN/RU: Consume the loaded module through ordinary linking and bind adapter instances.
  * Передать модуль обычному линкеру и закрепить окружение экземпляров адаптера. */
 struct Modlink *dvm_namespace_link_loaded(struct Module *module, struct Import *imports);
+
+
+/* EN: Consume the module and pin adapter context from the borrowed, selected namespace.
+ * RU: Поглотить модуль и закрепить контекст адаптера из заимствованного пространства. */
+struct Modlink *dvm_namespace_link_selected(struct Module *module, struct Import *imports,
+    struct DVM_Namespace *group);
 /* EN/RU: Resolve once and propagate the instruction's borrowed import table.
  * Разрешить путь один раз и передать заимствованную таблицу импортов инструкции. */
 struct Module *dvm_namespace_read_imports(char *path, struct Module *cached, int sync,

@@ -23,6 +23,18 @@ static int runtime_dispatch_turn(void)
     {
         Prog *guest = dvm_managed_workers_guest();
         guest = guest ? guest : initial_guest;
+        if (guest && ((DVM_RuntimeProcess *)guest)->migration_group)
+        {
+            int admission = dvm_migration_activation_state(((DVM_RuntimeProcess *)guest)->migration_group);
+            if (!admission)
+            {
+                return DVM_MANAGED_TURN_IDLE;
+            }
+            if (admission < 0)
+            {
+                __atomic_fetch_or(&guest->flags, Pkilled, __ATOMIC_RELEASE);
+            }
+        }
         runtime_debug_idle(guest);
         cancelled |= consume_channel_message(guest);
         cancelled |= consume_child_reply(guest);

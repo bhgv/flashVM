@@ -16,15 +16,15 @@ import time
 class PipeDebugger:
     # EN/RU: Launch runtime with private descriptors; preserve application I/O policy.
     # Запустить runtime с private descriptors; сохранить caller application I/O policy.
-    def __init__(self, runtime, arguments, **process_options):
+    def __init__(self, runtime, arguments, launcher=(), **process_options):
         child_input, self.input = os.pipe()
         self.output, child_output = os.pipe()
         self.buffer = b""
         self.session = ""
         try:
             self.process = subprocess.Popen(
-                [str(runtime), "--debug-fds", str(child_input), str(child_output), *arguments],
-                pass_fds=(child_input, child_output),
+                [str(runtime), *launcher, "--debug-fds", str(child_input), str(child_output), *arguments],
+                pass_fds=(child_input, child_output, *process_options.pop("pass_fds", ())),
                 **process_options,
             )
         except BaseException:

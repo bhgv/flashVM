@@ -1,6 +1,6 @@
 # DisVM continuation transfer reference
 
-[Русский](MIGRATION.ru.md) · [Runnable example](../examples/live-migration/README.md) · [Private debugger](DEBUGGER.md)
+[Русский](MIGRATION.ru.md) · [Runnable example](../examples/live-migration/README.md) · [Private debugger](DEBUGGER.md) · [Mounted transfer command](MIGRATION-MOVE.md)
 
 ## Source commands
 
@@ -10,13 +10,14 @@ loaded modules and tracks native address-producing instructions.
 
 | Command | Result |
 | --- | --- |
-| `pause PID` | Request a retained instruction boundary. |
+| `pause PID` | Request a retained instruction boundary for one owner. |
+| `migration-freeze PID` | Request a stop across the source job, then report whether all residents are at interpreter boundaries. |
 | `engine PID interpreter` | Select the interpreter once the source is retained. |
 | `migration-frame PID INDEX` | Read the frame, original instruction index, module-instance index and source image size. Index zero selects the innermost frame. |
 | `migration-code PID INDEX OFFSET COUNT` | Read up to 1024 exact code bytes as hex. |
 | `migration-state PID` | Capture one continuation and return its total byte count and stop sequence. |
 | `migration-state PID OFFSET COUNT` | Read up to 1024 snapshot bytes with the same sequence. |
-| `migration-retire PID SEQUENCE` | Retire the source only if the given snapshot is still retained. Use after the destination acknowledges preparation. |
+| `migration-retire PID SEQUENCE` | Retire the whole source job only if every member still matches the captured snapshot. Use after the destination acknowledges preparation. |
 
 A partial read with a different sequence belongs to a different stop. A
 prepared but uncommitted continuation is discarded when its receiving session
@@ -37,10 +38,14 @@ acknowledges success.
 | Byte array | Effect |
 | --- | --- |
 | `array of byte "disvm-transfer-prepare"` | Parse the embedded code and privately allocate and validate the module data, objects, stack and logical registers. |
-| `array of byte "disvm-transfer-commit"` | After source retirement, publish one new dedicated resident. The command completes with the result of the resumed program. |
+| `array of byte "disvm-transfer-source"` | Prepare a mounted transfer and pin the original caller's existing Styx program context. Used by `migration-move`. |
+| `array of byte "disvm-transfer-commit"` | After source retirement, publish the prepared group, with one dedicated owner per resident. The command reports the group's completion. |
 
-The receiver recognizes commit once per slot and accepts it only from the
-caller that prepared it. The controller owns source fencing. Confirm
+The receiver recognizes commit once per slot and accepts it from the caller
+that prepared it. Preparation opens the numbered capabilities in that caller's
+existing Styx context and holds the exact files and variable tree across
+source retirement. The held export remains served until the destination
+finishes. The controller owns source fencing. Confirm
 retirement before commit and query the receiver if the transport is lost
 after commit. The prepared state lives for the receiving session, so losing
 the session before commit can lose the continuation once the source has
@@ -54,17 +59,37 @@ parsing without creating a resident.
 
 ## Supported state
 
-The current profile covers one retained resident, one Dis module instance and
-up to 128 complete local frames. It supports module data and scalars, strings,
-owned arrays, records, aliases and cycles, and the native `$Sys` import.
-The source and recipient use the same little-endian 64-bit native-cell Dis
-layout. Snapshot data has no 8 MiB ceiling. The ordinary Dis image parser
-and available memory bound the input.
+A snapshot can include related residents that share the same namespace and
+descriptor view. Every resident has a complete original Dis stack, with up to
+128 frames. The graph preserves multiple module images, module instances and
+caller links, module data, scalar cells, strings, arrays, views, records and
+their shared or cyclic references. It preserves local channel buffers when
+the source has no queued waiters on those channels. Native Sys.FD references
+in a mounted transfer bind to the exact numbered descriptor grant of the
+source, including connected stream handles supported by the ordinary Styx
+export. The receiver uses the existing `.vfs` and `.var` grants of that same
+source context.
 
-The format carries logical PC and type ordinals, region-relative return
-destinations and managed object IDs. It rebuilds fresh frame and extent links
-on the destination. The receiving host supplies VFS and numbered descriptors
-through its existing launch context. Live references to FD objects, sockets,
-channels, remote modules, FlashVM capabilities, array views, exception
-continuations and multi-resident state are outside this snapshot profile.
-The source refuses unsupported state before a controller can retire it.
+Held `Vfsexport->Root` references are reattached to the exact providers
+through the same Styx caller context. This includes the open streams and
+channel root in a VFS-backed `Terminal.Session`. Existing `Vfsexport.intget`
+and `Vfsexport.intset` operations on a captured integer cell go to the
+original cell. The same cell remains accessible through the original
+variable grant under `/.prog/.self/.var`.
+
+A loaded Styx library adapter is rebound through the receiving VM's configured
+library mount. The captured compiler import group checks the interface before
+the source retires. Give the receiver access to the matching library path
+through `--library-fd` or `--library-bidir-fd`. An active native library call
+must finish before the source can reach the instruction boundary.
+
+The source and receiver use the same little-endian 64-bit native-cell Dis
+layout. Snapshot data has no 8 MiB ceiling. Available memory and the usual Dis
+parser bounds determine the supported sizes. The receiver also reads earlier
+single-resident DVMCONT1 snapshots.
+
+The current capture requires original instruction boundaries. Active native
+waits, queued channel waiters, active exception continuations, independently
+forked descriptor views, and remote Dis channel proxy objects remain outside
+this profile. A FlashVM desktop with an attached native UniBus port refuses
+capture while that port is attached.

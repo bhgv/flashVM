@@ -56,10 +56,10 @@ if(DVM_TERMINAL_LAUNCH_SDK)
         terminal_launch/live_module_control.c terminal_launch/live_module_routes.c terminal_launch/live_module_guest.c)
     target_sources(disvm PRIVATE "${launch_listener_header}")
     target_include_directories(disvm PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-    target_sources(disvm PRIVATE terminal_launch/cli.c terminal_launch/config.c terminal_launch/mount.c terminal_launch/serve.c terminal_launch/library.c terminal_launch/local_pair.c terminal_launch/mount_assets.c)
+    target_sources(disvm PRIVATE migration/mounted.c terminal_launch/cli.c terminal_launch/config.c terminal_launch/mount.c terminal_launch/serve.c terminal_launch/library.c terminal_launch/local_pair.c terminal_launch/mount_assets.c)
     target_compile_definitions(disvm PRIVATE DVM_TERMINAL_LAUNCH=1)
     target_include_directories(disvm PRIVATE "${root}/lib/styxrpc/include")
-    set(launch_sources terminal_launch/cli.c terminal_launch/config.c terminal_launch/mount.c
+    set(launch_sources migration/mounted.c terminal_launch/cli.c terminal_launch/config.c terminal_launch/mount.c
         terminal_launch/serve.c terminal_launch/library.c ${live_module_sources})
     set(launch_includes
         "${root}/lib/styxrpc/include"

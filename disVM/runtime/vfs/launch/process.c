@@ -140,7 +140,13 @@ int dvm_launch_process_adopt(Prog *process, DVM_LaunchHandoff *handoff)
         *channels = handoff->flashvm;
     }
     DVM_LaunchFiles *files = NULL;
-    if (!dvm_launch_files_open(handoff, &files) || (!files && !(files = dvm_launch_files_create())))
+    int ready_files = handoff->prepared_files ? dvm_launch_files_retain(handoff->prepared_files) :
+        dvm_launch_files_open(handoff, &files);
+    if (handoff->prepared_files && ready_files)
+    {
+        files = handoff->prepared_files;
+    }
+    if (!ready_files || (!files && !(files = dvm_launch_files_create())))
     {
         free(channels);
         return 0;

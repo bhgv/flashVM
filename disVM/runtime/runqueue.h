@@ -77,6 +77,8 @@ typedef struct DVM_RuntimeProcess
     int remote_call_staged_worker; /* Designated receiver of the detached request. */
     void (*report_launch_start)(void *, int); /* Owner-only first dispatch notification. */
     void (*report_launch_exit)(void *, int); /* Owned launch outcome callback binding. */
+    struct DVM_MigrationGroup *migration_group; /* Borrowed while its completion pin is owned. */
+    void *report_launch_identity; /* Exact original native launch cancellation key. */
     void *report_launch_state; /* Borrowed native target through process retirement. */
     struct DVM_ScalarHandoff *remote_call_staged; /* Detached request awaiting the designated worker. */
     DVM_StyxCallerKey remote_call_key; /* Identity tied to the active caller scope. */

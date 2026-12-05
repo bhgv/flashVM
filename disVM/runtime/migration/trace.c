@@ -103,7 +103,8 @@ static int result_width(unsigned op)
         return sizeof(LONG);
     case ICVTWS:
         return sizeof(SHORT);
-    case IMOVP: case ILOAD: case ISELF: case INEW: case INEWZ: case INEWA:
+    case INEWCB: case INEWCW: case INEWCF: case INEWCL: case INEWCP: case INEWCM: case INEWCMP:
+    case ISLICEA: case IMOVP: case ILOAD: case ISELF: case INEW: case INEWZ: case INEWA:
     case INEWAZ: case IADDC: case ICVTWC: case ICVTLC: case ICVTFC: case ICVTAC:
     case ICVTCA: case IHEADP: case ITAIL: case ICONSB: case ICONSW: case ICONSL:
     case ICONSP: case ICONSF:
@@ -168,7 +169,7 @@ void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
         return;
     }
 
-    if (op == IRET || op == IMCALL)
+    if (op == IRET || op == IMCALL || op == ISEND || op == ISPAWN || op == IMSPAWN)
     {
         return;
     }
@@ -293,12 +294,13 @@ int dvm_migration_slot(const MigrationTrace *trace, const void *cell)
 
 
 /* EN/RU: See trace.h. / См. trace.h. */
-int dvm_migration_import(const MigrationTrace *trace, const Module *owner, const Modlink *link)
+int dvm_migration_import(const MigrationTrace *trace, const Modlink *link, const Module **owner)
 {
     for (size_t i = 0; i < trace->binding_count; i++)
     {
-        if (trace->bindings[i].link == link && trace->bindings[i].owner == owner)
+        if (trace->bindings[i].link == link)
         {
+            *owner = trace->bindings[i].owner;
             return trace->bindings[i].ordinal;
         }
     }

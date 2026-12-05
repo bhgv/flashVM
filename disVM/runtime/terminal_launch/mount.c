@@ -6,9 +6,11 @@
 #include "offer.h"
 #include "unibus_server.h"
 #include "peer_mount.h"
+#include "serve_libraries.h"
 #include "launch_send.h"
 #include "mount.h"
 #include "paired_ui.h"
+#include "migration/mounted.h"
 #include "mount_assets.h"
 #include "named_channels.h"
 #include "module_refs.h"
@@ -389,9 +391,12 @@ int dvm_styx_mount_cli(int argc, char **argv)
         granted = 1;
         separator += 2;
     }
-    if (argc <= separator + 1 || strcmp(argv[separator], "--"))
+    LibraryMount libraries[LIBRARY_MOUNT_LIMIT];
+    size_t library_count = 0;
+    int library_options = dvm_terminal_parse_libraries(libraries, &library_count, argc, argv, &separator);
+    if (!library_options || (raw && library_count) || argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
-        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--upload LOCAL.dis NAME.dis] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... -- [VM OPTIONS] BOOTSTRAP.dis\n");
+        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--upload LOCAL.dis NAME.dis] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... -- [VM OPTIONS] BOOTSTRAP.dis\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 0) :
@@ -410,6 +415,12 @@ int dvm_styx_mount_cli(int argc, char **argv)
         }
         fprintf(stderr, "%s\n", tcp ? "disvm: cannot connect TCP Styx endpoint" :
             "disvm: expected a delegated connected stream FD >= 3");
+        return 2;
+    }
+    if (!dvm_terminal_distinct_carriers(fd, libraries, library_count))
+    {
+        close(fd);
+        fprintf(stderr, "disvm: mount and library carriers must be distinct connected sockets\n");
         return 2;
     }
     if (raw)
@@ -484,8 +495,12 @@ int dvm_styx_mount_cli(int argc, char **argv)
     dvm_terminal_module_refs_attach(refs, client);
     DVM_Provider *mount = client ? dvm_terminal_mount_peer(reverse, client, entry, request, tag, scoped) : NULL;
     int result = 1;
-    if (mount && (!live_load || dvm_live_modules_start(group, client, mount)))
+    LibrarySession dependencies[LIBRARY_MOUNT_LIMIT] = {0};
+    size_t opened = 0;
+    if (mount && dvm_terminal_mount_libraries(group, libraries, library_count, dependencies, &opened) &&
+        (!live_load || dvm_live_modules_start(group, client, mount)))
     {
+        dvm_migration_mount_begin(client, path);
         result = run_mounted(argc - separator, argv + separator, mount, path,
             granted ? descriptors : NULL, group, client, document, fresh);
     }
@@ -497,10 +512,12 @@ int dvm_styx_mount_cli(int argc, char **argv)
     dvm_exec_stop(execute);
     shutdown(breaker, SHUT_RDWR);
     close(breaker);
+    dvm_migration_mount_end();
     styxcallerjoin(reverse);
     dvm_live_modules_finish();
     dvm_namespace_release(group);
     dvm_provider_release(mount);
     phybidirfree(mux);
+    dvm_terminal_close_libraries(dependencies, opened);
     return result;
 }

@@ -4,6 +4,7 @@
  */
 #include "cap_internal.h"
 #include "provider_internal.h"
+#include "native_wait.h"
 #include "cancel.h"
 #include "../../native/terminal/variable_file.h"
 
@@ -171,7 +172,68 @@ static const DVM_ProviderOps factory = {.info = metadata, .open = open_cell,
  * RU: Распознать нативную целочисленную ячейку без открытия. */
 int dvm_cap_is_integer(const DVM_CapState *state)
 {
-    return state && state->root && state->root->ops == &factory;
+    return state && state->root && (state->root->ops == &factory || state->proxied_integer);
+}
+
+
+/* EN: Supply the scalar codec with a borrowed native value.
+ * RU: Прочитать заимствованное нативное значение для кодека скаляров. */
+static int copy_out(void *state, int32_t *value)
+{
+    *value = *(const int32_t *)state;
+    return 1;
+}
+
+
+/* EN: Save a decoded scalar into a borrowed native value.
+ * RU: Записать декодированный скаляр в заимствованное нативное значение. */
+static int copy_in(void *state, int32_t value)
+{
+    *(int32_t *)state = value;
+    return 1;
+}
+
+
+/* EN: Read or replace one typed cell through its existing Styx file.
+ * The rooted shell pins root. Each call opens a separate cursor at zero.
+ * RU: Прочитать или заменить целую ячейку через существующий файл Styx.
+ * Укоренённая оболочка удерживает root. У вызова свой курсор с нулевой позиции. */
+static int proxy_integer(DVM_Provider *root, int write, int32_t *value)
+{
+    DVM_CloseJob *close = dvm_close_prepare();
+    if (!close)
+    {
+        return 0;
+    }
+    unsigned char bytes[STYX_VARIABLE_INT_SIZE];
+    StyxIntVariable scalar = {value, copy_out, copy_in};
+    size_t size = sizeof(bytes);
+    if (write && !styxintvariableread(&scalar, 0, bytes, &size))
+    {
+        dvm_close_discard(close);
+        return 0;
+    }
+    DVM_VfsWait *wait;
+    int released = dvm_vfs_path_enter(&wait);
+    DVM_IoResult result = {.status = FVM_ERROR};
+    DVM_VfsHandle handle = {0};
+    if (released >= 0 && dvm_provider_open(root, ".", write ? "wo" : "r", &handle) == FVM_OK)
+    {
+        if (handle.native_flags & DVM_VFS_CANCEL_DATA)
+        {
+            result = write ? dvm_vfs_write_chunk(&handle, bytes, size) : dvm_vfs_read_chunk(&handle, bytes, size);
+        }
+        dvm_close_submit_resource(close, &handle);
+        close = NULL;
+    }
+    dvm_close_discard(close);
+    if (released >= 0)
+    {
+        dvm_vfs_wait_end(wait);
+        dvm_runtime_gc_native_enter(released);
+    }
+    return result.status == FVM_OK && (result.flags & DVM_IO_PREFIX) && !(result.flags & DVM_IO_UNCERTAIN) &&
+        result.count == size && (write || styxintvariablewrite(&scalar, 0, bytes, size));
 }
 
 
@@ -220,7 +282,8 @@ void Vfsexport_intget(void *frame)
     dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Vfsexport_intget, ret), sizeof(result));
     DVM_CapState *state = dvm_cap_get(call.root, DVM_CAP_ROOT);
     int32_t value;
-    if (state && state->root && state->root->ops == &factory && load_value(state->root->state, &value))
+    if (dvm_cap_is_integer(state) && (state->proxied_integer ?
+        proxy_integer(state->root, 0, &value) : load_value(state->root->state, &value)))
     {
         result[0] = 1;
         result[1] = value;
@@ -236,7 +299,11 @@ void Vfsexport_intset(void *frame)
     F_Vfsexport_intset call;
     dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Vfsexport_intset, ret), sizeof(*call.ret));
     DVM_CapState *state = dvm_cap_get(call.root, DVM_CAP_ROOT);
-    WORD result = state && state->root && state->root->ops == &factory && call.value >= INT32_MIN &&
-        call.value <= INT32_MAX && store_value(state->root->state, call.value);
+    WORD result = 0;
+    if (dvm_cap_is_integer(state) && call.value >= INT32_MIN && call.value <= INT32_MAX)
+    {
+        int32_t value = (int32_t)call.value;
+        result = state->proxied_integer ? proxy_integer(state->root, 1, &value) : store_value(state->root->state, value);
+    }
     dvm_sys_scalar_result(&result, call.ret, sizeof(result));
 }

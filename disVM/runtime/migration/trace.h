@@ -54,7 +54,7 @@ int dvm_migration_slot(const MigrationTrace *, const void *);
 
 /* EN: Return the recorded import-table ordinal for a live native binding.
  * RU: Вернуть зафиксированный индекс таблицы импортов живой привязки. */
-int dvm_migration_import(const MigrationTrace *, const struct Module *, const struct Modlink *);
+int dvm_migration_import(const MigrationTrace *, const struct Modlink *, const struct Module **owner);
 
 enum
 {

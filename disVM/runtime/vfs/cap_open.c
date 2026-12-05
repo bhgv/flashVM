@@ -5,6 +5,8 @@
 #include "cap_internal.h"
 #include "view_internal.h"
 #include "open_wait.h"
+#include "launch_files.h"
+#include "debugger/migration_source.h"
 extern Type *TFD; /* Exact Sys.FD identity, initialized before guest startup. */
 
 
@@ -45,6 +47,12 @@ void Vfsexport_open(void *frame)
     {
         dvm_cap_abandon(result);
         result = H;
+    }
+    else if (dvm_migration_source_enabled)
+    {
+        unsigned access = call.mode == 0 ? FVM_ACCESS_READ : call.mode == 1 ?
+            FVM_ACCESS_WRITE : FVM_ACCESS_READ | FVM_ACCESS_WRITE;
+        dvm_launch_mark_guest_file((int)result->fd, access | DVM_FD_MIGRATION_PRIVATE);
     }
     dvm_cap_publish(result, call.ret);
 }

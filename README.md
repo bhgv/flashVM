@@ -16,6 +16,8 @@ Development version **0.1977**. [Русская версия](README.ru.md).
 
 [DisVM volumes for archives, Git and SQLite](disVM/runtime/VFS-VOLUMES.md)
 
+[Move a running Dis program over Styx](disVM/examples/live-migration/README.md)
+
 Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 `--out DIR` if the installation uses a different destination. [Desktop launch](ide/DESKTOP-PAIRED.md)
 

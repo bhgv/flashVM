@@ -12,13 +12,24 @@ struct Module;
 struct Type;
 struct DVM_LaunchHandoff;
 struct DVM_Provider;
+struct DVM_Namespace;
 struct DVM_LaunchCompletion;
 struct MigrationRestore;
 
-#define DVM_MIGRATION_MAGIC "DVMCONT1"
+#define DVM_MIGRATION_MAGIC "DVMCONT1" /* Original single-instance format. */
+#define DVM_MIGRATION_GRAPH "DVMCONT2" /* Shared graph and original code for all module instances. */
 #define DVM_MIGRATION_FRAMES 128
-#define DVM_MIGRATION_PREPARE "disvm-transfer-prepare"
+#define DVM_MIGRATION_PREPARE "disvm-transfer-prepare" /* Standalone snapshot controller. */
+#define DVM_MIGRATION_SOURCE "disvm-transfer-source" /* Mounted source publishes its own process grant. */
 #define DVM_MIGRATION_COMMIT "disvm-transfer-commit"
+
+/* EN/RU: Frozen owner identity used to fence one complete group. / Идентичность владельца для завершения группы. */
+typedef struct MigrationMember
+{
+    int pid; /* Source PID within the private debugger session. */
+    unsigned long sequence; /* Exact acknowledged instruction sequence. */
+} MigrationMember;
+
 
 /* EN/RU: Append-only snapshot buffer. / Буфер последовательной записи снимка. */
 typedef struct MigrationBytes
@@ -43,7 +54,14 @@ enum
     MigrationRunes,
     MigrationRecord,
     MigrationArray,
-    MigrationSys,
+    MigrationSys, /* Legacy state with an original import ordinal. */
+    MigrationModuleLink, /* File-backed module instance, with a separate data node. */
+    MigrationNativeLink, /* Locally registered native module and exact exports. */
+    MigrationDescriptor, /* Exact numbered descriptor from the original caller grant. */
+    MigrationArrayView, /* Strong root identity and byte displacement. */
+    MigrationChannel, /* Local mover, owning buffer and ring geometry. */
+    MigrationRemoteLink, /* Original compiler import table and a granted Styx library path. */
+    MigrationVfsRoot, /* Exact VFS capability projected under the original caller grant. */
 
     MigrationStrong = 1,
     MigrationStrongMP,
@@ -80,11 +98,16 @@ int dvm_migration_mapped(const struct Type *, size_t offset);
 
 /* EN: Build a coherent continuation from an acknowledged interpreter stop.
  * RU: Собрать согласованное продолжение из подтверждённой остановки. */
-const char *dvm_migration_capture(const struct DebugTarget *, MigrationBytes *);
+const char *dvm_migration_capture(struct DebugTarget *, MigrationBytes *);
 
 /* EN: Prepare strictly private state from the uploaded envelope, without running init.
  * RU: Подготовить приватное состояние из полученного контейнера без запуска init. */
-struct MigrationRestore *dvm_migration_prepare(const char *, const unsigned char *, size_t);
+struct MigrationRestore *dvm_migration_prepare(const char *, const unsigned char *, size_t,
+    struct DVM_Namespace *libraries);
+
+/* EN: Preopen the exact file grants and attach snapshot FD roots to that owned table.
+ * RU: Открыть точные выдачи и привязать корни FD снимка к полученной таблице. */
+int dvm_migration_bind_resources(struct MigrationRestore *, struct DVM_LaunchHandoff *, int original);
 
 /* EN: Create an owned VFS view of the exact source .dis image.
  * RU: Создать отдельное представление исходного образа .dis для VFS. */

@@ -2,6 +2,7 @@
  * EN: Serve one provider-selected Dis launch over a delegated Styx carrier.
  * RU: Обслужить один запуск Dis, выбранный владельцем выданного транспорта Styx.
  */
+#include "migration/state.h"
 #include "config.h"
 #include "offer.h"
 #include "programs.h"
@@ -340,9 +341,20 @@ static int dvm_terminal_prepare_shared_launch(StyxUnibusServer *server, DVM_Prov
     Startup startup = {.scoped = 1};
     StyxLaunchReceiver receiver = {.tag = DVM_STYX_LAUNCH_TAG, .start_payload = save_startup,
         .state = &startup, .payload_limit = sizeof(startup.bytes)};
-    if (!styxterminallaunchrecv(&receiver, 0, wire, size) ||
-        !dvm_launch_handoff_program(handoff, root, startup.program.pid,
-            startup.program.parent_pid, startup.program.hidden_fds))
+    if (!styxterminallaunchrecv(&receiver, 0, wire, size))
+    {
+        return -1;
+    }
+    size_t slot = styxunibuslaunchslot(*ticket);
+    int committing = slot && launch_programs && slot <= launch_programs->count &&
+        launch_programs->stage_only[slot - 1] && startup.size == sizeof(DVM_MIGRATION_COMMIT) - 1 &&
+        !memcmp(startup.bytes, DVM_MIGRATION_COMMIT, startup.size);
+    if (committing)
+    {
+        handoff->program_pid = startup.program.pid;
+    }
+    else if (!dvm_launch_handoff_program(handoff, root, startup.program.pid,
+        startup.program.parent_pid, startup.program.hidden_fds))
     {
         return -1;
     }

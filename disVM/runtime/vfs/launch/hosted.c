@@ -32,9 +32,11 @@ extern int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *, unsigned char *,
 typedef struct HostedStage
 {
     Module *module;
-    struct MigrationRestore *continuation;
+    struct MigrationRestore *continuation; /* Private managed graph held across source retirement. */
+    DVM_LaunchHandoff *context; /* Open resources and granted namespace captured at prepare. */
     uint32_t caller;
-    int committed;
+    int committed; /* Prevent replay once a destination owner exists. */
+    int mounted; /* Image mounted once even if pre-publication activation fails. */
 } HostedStage;
 
 /* EN/RU: Request-specific owners released by the accept loop. / Владельцы одного запроса. */
@@ -46,7 +48,8 @@ typedef struct HostedLaunch
     const char *image; /* Borrowed host CLI image path. */
     Module *module; /* Owned loader reference, released after publication. */
     HostedStage *stage;
-    int action;
+    int action; /* 1 prepares, 2 commits the held context. */
+    int original; /* Source mounted runtime publishes its own numbered grants. */
     size_t stage_only; /* One-based slot for an immutable module with no Prog. */
 } HostedLaunch;
 
@@ -71,28 +74,42 @@ static int continuation_action(void *state)
     {
         size_t size;
         const unsigned char *bytes = dvm_module_upload_bytes(launch->provider, &size);
-        stage->continuation = bytes ? dvm_migration_prepare(launch->image, bytes, size) : NULL;
-        if (!stage->continuation)
+        stage->continuation = bytes ? dvm_migration_prepare(launch->image, bytes, size, launch->handoff.group) : NULL;
+        stage->context = calloc(1, sizeof(*stage->context));
+        if (!stage->continuation || !stage->context ||
+            !dvm_migration_bind_resources(stage->continuation, &launch->handoff, launch->original))
         {
             return 0;
         }
         stage->caller = launch->handoff.program_pid;
+        /* EN/RU: Move the exact grant and leave the borrowed control bytes behind.
+         * Перенести точную выдачу, оставив заимствованные управляющие байты. */
+        *stage->context = launch->handoff;
+        stage->context->arguments = NULL;
+        stage->context->description.argument_bytes = 0;
+        memset(&launch->handoff, 0, sizeof(launch->handoff));
         return 1;
     }
-    char path[sizeof(launch->handoff.description.module) + 1];
-    snprintf(path, sizeof(path), "/%s", launch->handoff.description.module);
-    DVM_Provider *image = dvm_migration_image(stage->continuation);
-    DVM_NamespacePlan target;
-    int mounted = image && dvm_namespace_plan(launch->handoff.group, path, &target) &&
-        dvm_namespace_mount_provider(launch->handoff.group, &target, image, path) == 1;
-    dvm_provider_release(image);
-    if (!mounted || !dvm_migration_resume(stage->continuation, &launch->handoff, &launch->completion))
+    DVM_LaunchHandoff *context = stage->context;
+    if (!stage->mounted)
+    {
+        char path[sizeof(context->description.module) + 1];
+        snprintf(path, sizeof(path), "/%s", context->description.module);
+        DVM_Provider *image = dvm_migration_image(stage->continuation);
+        DVM_NamespacePlan target;
+        stage->mounted = image && dvm_namespace_plan(context->group, path, &target) &&
+            dvm_namespace_mount_provider(context->group, &target, image, path) == 1;
+        dvm_provider_release(image);
+    }
+    if (!stage->mounted || !dvm_migration_resume(stage->continuation, context, &launch->completion))
     {
         return 0;
     }
     stage->committed = 1;
     dvm_migration_release(stage->continuation);
     stage->continuation = NULL;
+    dvm_launch_handoff_free(stage->context);
+    stage->context = NULL;
     return 1;
 }
 
@@ -113,13 +130,23 @@ static void accept_stage(HostedLaunch *launch, HostedStage *stage)
     DVM_LaunchHandoff *handoff = &launch->handoff;
     launch->stage = stage;
     int ok = 0;
-    if (action_is(handoff, DVM_MIGRATION_PREPARE))
+    launch->original = action_is(handoff, DVM_MIGRATION_SOURCE);
+    if (launch->original || action_is(handoff, DVM_MIGRATION_PREPARE))
     {
         launch->action = 1;
         if (!stage->committed && !stage->module)
         {
-            ok = stage->continuation ? stage->caller == handoff->program_pid :
-                kprotect(continuation_action, launch);
+            if (stage->continuation)
+            {
+                ok = stage->caller == handoff->program_pid;
+            }
+            else if (!(ok = kprotect(continuation_action, launch)))
+            {
+                dvm_migration_release(stage->continuation);
+                stage->continuation = NULL;
+                dvm_launch_handoff_free(stage->context);
+                stage->context = NULL;
+            }
         }
     }
     else if (action_is(handoff, DVM_MIGRATION_COMMIT))
@@ -189,6 +216,10 @@ static int accept_hosted(HostedStage *staged)
     dvm_provider_release(handoff->program_parent);
     dvm_provider_release(handoff->program_vfs);
     dvm_provider_release(handoff->program_var);
+    if (handoff->release_prepared_files)
+    {
+        handoff->release_prepared_files(handoff->prepared_files);
+    }
     dvm_namespace_release(handoff->group);
     return outcome && !cancelled;
 }
@@ -204,6 +235,7 @@ static void release_staged(HostedStage *staged)
             unload(staged[i].module);
         }
         dvm_migration_release(staged[i].continuation);
+        dvm_launch_handoff_free(staged[i].context);
     }
     free(staged);
 }

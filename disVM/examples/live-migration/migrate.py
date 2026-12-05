@@ -127,19 +127,50 @@ def migrate(options):
         os.close(source)
 
 
+# EN: Coordinate an already mounted job without downloading the private resource snapshot.
+# RU: Управлять уже смонтированной задачей без скачивания приватного снимка ресурсов.
+def migrate_mounted(options):
+    debugger = SocketDebugger(options.debug)
+    deadline = time.monotonic() + min(options.timeout, 10)
+    while time.monotonic() < deadline:
+        status = acknowledged(debugger, f"migration-freeze {options.pid}")
+        if status["ready"]:
+            break
+        time.sleep(0.01)
+    else:
+        raise TimeoutError("source group did not reach retained interpreter boundaries")
+    header = acknowledged(debugger, f"migration-state {options.pid}")
+    acknowledged(debugger, f"migration-move {options.pid} {header['sequence']} {options.mounted}")
+    deadline = time.monotonic() + options.timeout
+    while time.monotonic() < deadline:
+        status = acknowledged(debugger, "migration-progress 0")["phase"]
+        if status == "completed":
+            print("Dis continuation completed on the receiver")
+            return
+        if status.endswith("refused") or status in ("destination-failed", "uncertain"):
+            raise RuntimeError(f"migration outcome: {status}")
+        time.sleep(0.05)
+    raise TimeoutError("migration has no confirmed result yet")
+
+
 # EN: Parse only the already-delegated connection and existing debugger identity.
 # RU: Принять уже выданное соединение и идентичность открытого отладчика.
 def main():
     parser = argparse.ArgumentParser(description="Transfer one retained DisVM continuation over Styx")
     parser.add_argument("--debug", required=True, help="private source debugger socket")
     parser.add_argument("--pid", required=True, type=int, help="Dis PID reported by 'list 0'")
-    parser.add_argument("--carrier", required=True, type=int, help="connected Styx file descriptor")
+    transport = parser.add_mutually_exclusive_group(required=True)
+    transport.add_argument("--carrier", type=int, help="connected Styx descriptor for a standalone source")
+    transport.add_argument("--mounted", metavar="NAME.dis", help="reserved slot on the source's existing mount")
     parser.add_argument("--disvm", default="disvm")
     parser.add_argument("--activate", default="activate.dis")
     parser.add_argument("--timeout", type=float, default=120)
     options = parser.parse_args()
     try:
-        migrate(options)
+        if options.mounted:
+            migrate_mounted(options)
+        else:
+            migrate(options)
     except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, str(error) + "\n")
 

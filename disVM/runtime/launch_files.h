@@ -45,11 +45,11 @@ void dvm_launch_files_reserve_numbers(DVM_LaunchFiles *files, uint32_t reserved)
 void dvm_launch_mark_guest_file(int slot, unsigned access);
 
 
-/* EN/RU: Retain an ordinary slot from the borrowed group and write its original mode.
+/* EN: Retain a slot from the borrowed group and copy its mode. Private slots require migration.
  * Returns 1 on success, 0 on absence, -1 on retention failure.
- * Удержать обычный слот заимствованной группы и записать исходный режим.
+ * RU: Удержать слот заимствованной группы и записать режим. Закрытые слоты доступны при переносе.
  * Возвращает 1 при успехе, 0 при отсутствии, -1 при ошибке удержания. */
-int dvm_launch_pin_guest_file(DVM_LaunchFiles *files, unsigned number, unsigned *access);
+int dvm_launch_pin_guest_file(DVM_LaunchFiles *files, unsigned number, unsigned *access, int migration);
 
 
 /* EN/RU: Retain a borrowed table (NULL allowed), return 1 or zero on overflow.
@@ -109,9 +109,14 @@ int dvm_launch_file_hidden(unsigned number);
  * Вернуть внутренний слот проверенного живого builtin FD, либо -1 при неверном номере. */
 int dvm_sys_fd_slot(Sys_FD *fd);
 
-/* EN: Lookup one imported number in a borrowed pinned table. Writes its access or zero.
- * RU: Найти импортированный номер в удерживаемой таблице. Записать права либо ноль. */
-int dvm_launch_file_lookup(DVM_LaunchFiles *files, unsigned number, unsigned *access);
+/* EN: Lookup an imported number and copy its access or zero. Migration includes private slots.
+ * RU: Найти импортированный номер и записать права либо ноль. Закрытые слоты доступны при переносе. */
+int dvm_launch_file_lookup(DVM_LaunchFiles *files, unsigned number, unsigned *access, int migration);
+
+
+/* EN: Hide one existing number in an exclusively prepared migration table from ordinary discovery.
+ * RU: Скрыть выданный номер от обычного поиска в эксклюзивно подготовленной таблице переноса. */
+void dvm_launch_file_migration_private(DVM_LaunchFiles *files, unsigned number);
 
 /* EN: Inspect the hidden mask of a borrowed launch table, including NULL.
  * RU: Проверить маску скрытых номеров заимствованной таблицы, включая NULL. */
@@ -124,11 +129,14 @@ DVM_Provider *dvm_launch_fd_view(DVM_LaunchFiles *files, int *success);
 
 /* EN: Return an owned virtual directory, or NULL when empty. Optional explicit_fds
  * is a borrowed base and takes precedence over ordinary opens with the same number.
+ * private_files selects additional capability-opened descriptors held by a snapshot.
  * Writes 1 to success on a complete build including an empty table, otherwise 0.
  * RU: Построить виртуальный каталог либо вернуть NULL для пустого. Необязательный
  * explicit_fds заимствуется и имеет приоритет над обычным FD с тем же номером.
+ * private_files выбирает дополнительные открытые через полномочие дескрипторы снимка.
  * Записать 1 при полной сборке, включая пустую таблицу, иначе 0. */
-DVM_Provider *dvm_launch_fd_view_with_base(DVM_LaunchFiles *files, DVM_Provider *explicit_fds, int *success);
+DVM_Provider *dvm_launch_fd_view_with_base(DVM_LaunchFiles *files, DVM_Provider *explicit_fds,
+    int *success, uint32_t private_files);
 
 /* EN: Project only adopted slots, preserving modes, omissions and cursors.
  * RU: Отобразить принятые слоты с их режимами, исключениями и курсорами. */

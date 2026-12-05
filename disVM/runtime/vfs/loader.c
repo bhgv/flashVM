@@ -134,7 +134,7 @@ int dvm_namespace_module_cacheable(const Dir *metadata)
 
 /* [GC:] EN/RU: Link consumes module; perform no managed allocation after receiving the private link.
  * Линкер поглощает module. После получения приватного link нет управляемых аллокаций. */
-Modlink *dvm_namespace_link_loaded(Module *module, Import *imports)
+Modlink *dvm_namespace_link_selected(Module *module, Import *imports, DVM_Namespace *group)
 {
     int adapter = module && module->qid.type == DVM_MODULE_ADAPTER_QID;
     uint64_t revision = adapter ? module->qid.path : 0; /* Native namespace revision captured during selection. */
@@ -143,9 +143,8 @@ Modlink *dvm_namespace_link_loaded(Module *module, Import *imports)
     {
         return link;
     }
-    DVM_Namespace *active = dvm_namespace_current_group();
-    DVM_Namespace *snapshot = active ? dvm_namespace_copy(active) : NULL;
-    int attached = snapshot && dvm_stack_current(active, revision) &&
+    DVM_Namespace *snapshot = group ? dvm_namespace_copy(group) : NULL;
+    int attached = snapshot && dvm_stack_current(group, revision) &&
         dvm_module_environment_bind(link, snapshot);
     dvm_namespace_release(snapshot);
     if (!attached)
@@ -155,4 +154,12 @@ Modlink *dvm_namespace_link_loaded(Module *module, Import *imports)
         return H;
     }
     return link;
+}
+
+
+/* EN: Link using the active owner's ordinary namespace.
+ * RU: Связать модуль в штатном пространстве активного владельца. */
+Modlink *dvm_namespace_link_loaded(Module *module, Import *imports)
+{
+    return dvm_namespace_link_selected(module, imports, dvm_namespace_current_group());
 }

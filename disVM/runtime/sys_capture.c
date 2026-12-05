@@ -14,6 +14,9 @@
 #include "interp.h"
 #include "raise.h"
 #include "sys_capture.h"
+#ifdef DVM_RUNTIME_GC_FIELDS
+#include "debugger/migration_source.h"
+#endif
 #include "disvm/refcount.h"
 #include <stdint.h>
 #include <string.h>
@@ -45,6 +48,12 @@ void dvm_sys_capture(const void *frame, void *local, size_t size, size_t ret_off
     {
         error(exBounds);
     }
+#ifdef DVM_RUNTIME_GC_FIELDS
+    if (dvm_migration_source_enabled)
+    {
+        dvm_debug_migration_return_span(frame, result, result_bytes);
+    }
+#endif
 }
 
 

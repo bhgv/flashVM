@@ -30,7 +30,7 @@ static int mapped(RestoreRegion region, size_t at)
 
 /* EN: Resolve an input coordinate only after checking its complete domain.
  * RU: Разрешить входную координату только после проверки области назначения. */
-static int fixup_value(const MigrationRestore *state, const RestoreFixup *fixup, void **target)
+static int fixup_value(const MigrationRestore *state, const RestoreResident *resident, const RestoreFixup *fixup, void **target)
 {
     RestoreRegion region;
     switch (fixup->kind)
@@ -57,11 +57,11 @@ static int fixup_value(const MigrationRestore *state, const RestoreFixup *fixup,
         region = state->mp;
         break;
     case MigrationAddressFrame:
-        if (fixup->index >= state->frame_count)
+        if (!resident || fixup->index >= resident->frame_count)
         {
             return 0;
         }
-        region = state->frames[fixup->index].region;
+        region = resident->frames[fixup->index].region;
         if (fixup->offset && fixup->offset < region.start)
         {
             return 0;
@@ -75,12 +75,17 @@ static int fixup_value(const MigrationRestore *state, const RestoreFixup *fixup,
         region = state->objects[fixup->index].region;
         break;
     case MigrationAddressPC:
-        if (fixup->index || fixup->offset >= (uint32_t)state->module->nprog)
+    {
+        Module *module = state->graph ?
+            (fixup->index < state->image_count ? state->images[fixup->index].module : NULL) :
+            (!fixup->index ? state->module : NULL);
+        if (!module || fixup->offset >= (uint32_t)module->nprog)
         {
             return 0;
         }
-        *target = state->module->prog + fixup->offset;
+        *target = module->prog + fixup->offset;
         return 1;
+    }
     default:
         return 0;
     }
@@ -132,7 +137,7 @@ static int next_fixup(MigrationRead *cursor, RestoreRegion region, uint32_t prev
 
 /* EN: Patch one private region in validation or commit mode.
  * RU: Обработать приватную область в режиме проверки либо записи. */
-static int region_values(MigrationRestore *state, RestoreRegion region, int apply)
+static int region_values(MigrationRestore *state, const RestoreResident *resident, RestoreRegion region, int apply)
 {
     MigrationRead fixups = {region.fixups, (size_t)region.count * 16};
     static const unsigned char zero[sizeof(void *)];
@@ -163,7 +168,7 @@ static int region_values(MigrationRestore *state, RestoreRegion region, int appl
     {
         RestoreFixup edit;
         void *target;
-        if (!next_fixup(&fixups, region, previous, &edit) || !fixup_value(state, &edit, &target))
+        if (!next_fixup(&fixups, region, previous, &edit) || !fixup_value(state, resident, &edit, &target))
         {
             return 0;
         }
@@ -190,20 +195,27 @@ int dvm_migration_restore_regions(MigrationRestore *state)
 {
     for (int apply = 0; apply < 2; apply++)
     {
-        if (!region_values(state, state->mp, apply))
+        if (!region_values(state, NULL, state->mp, apply))
         {
             return 0;
         }
-        for (unsigned i = 0; i < state->frame_count; i++)
+        for (uint32_t r = 0; r < state->resident_count; r++)
         {
-            if (!region_values(state, state->frames[i].region, apply))
+            const RestoreResident *resident = &state->residents[r];
+            for (uint32_t i = 0; i < resident->frame_count; i++)
             {
-                return 0;
+                if (!region_values(state, resident, resident->frames[i].region, apply))
+                {
+                    return 0;
+                }
             }
         }
         for (uint32_t i = 0; i < state->object_count; i++)
         {
-            if (!region_values(state, state->objects[i].region, apply))
+            const RestoreObject *object = &state->objects[i];
+            if (object->kind != MigrationModuleLink && object->kind != MigrationNativeLink &&
+                object->kind != MigrationChannel && object->kind != MigrationRemoteLink &&
+                !region_values(state, NULL, object->region, apply))
             {
                 return 0;
             }

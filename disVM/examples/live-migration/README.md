@@ -26,6 +26,42 @@ preparation, and activates the continuation once. The receiver opens its exact
 - [activate.b](activate.b) prepares and commits through `Vfsnative.runargs`.
 - [migrate.py](migrate.py) coordinates an existing Linux source via its private debugger socket.
 
+## Move over an existing mount
+
+Give each host one end of the same connected stream as descriptor 3. Run the
+receiver first with a persistent listener and the intended slot name.
+
+```sh
+disvm --styx-serve-fd 3 --persistent --receive-for-transfer moved.dis -- --native-spawn owner.dis
+```
+
+In the source host's working directory, start the program through its ordinary
+bidirectional mount and enable capture. The private debugger reports the
+source's Dis PID with `list 0`.
+
+```sh
+disvm --styx-mount-fd 3 -- --debug /path/to/source.sock --native-spawn --migration-source job.dis
+python3 disVM/examples/live-migration/migrate.py --debug /path/to/source.sock --pid 1 --mounted moved.dis
+```
+
+The [mounted command](../../runtime/MIGRATION-MOVE.md) keeps the source
+transport alive during the receiver's execution. It retains the existing
+Styx grants and prepares the destination in RAM before retiring the source.
+
+```sh
+python3 disVM/runtime/test_migration_resources.py /path/to/disvm /path/to/limbo-native disVM/upstream/module
+```
+
+The test starts two DisVMs and prepares all its connections and files. It
+checks shared buffered channels with [group.b](group.b), the same cursor, TCP
+peer and exported variable with [resources.b](resources.b), and a matching
+Styx library interface with [librarymove.b](librarymove.b). The
+[capmove.b](capmove.b) scenario resumes a duplex `Terminal.Session`, opens
+another handle on its original VFS grant, and updates the same typed integer
+accessible through `/.prog/.self/.var` and the adopted `/.vfs` mount. It connects a TCP test peer to the
+ordinary Terminal stream. Each scenario runs with the interpreter and with
+JIT enabled at source startup.
+
 ## Use a delegated connection
 
 Start the source with a private debugger endpoint. The working directory and

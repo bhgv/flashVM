@@ -26,6 +26,44 @@ python3 disVM/runtime/test_migration_resume.py /path/to/disvm /path/to/limbo-nat
 - [activate.b](activate.b) выполняет подготовку и запуск через `Vfsnative.runargs`.
 - [migrate.py](migrate.py) управляет уже работающим источником Linux через приватный сокет отладчика.
 
+## Перенос по существующему маунту
+
+Передайте каждому хосту соответствующий конец одного подключённого потока
+как дескриптор 3. Сначала запустите слушатель получателя и зарезервируйте
+имя слота.
+
+```sh
+disvm --styx-serve-fd 3 --persistent --receive-for-transfer moved.dis -- --native-spawn owner.dis
+```
+
+В рабочем каталоге источника запустите программу через обычный двусторонний
+маунт с включённым захватом состояния. PID Dis виден в ответе `list 0`
+приватного отладчика.
+
+```sh
+disvm --styx-mount-fd 3 -- --debug /path/to/source.sock --native-spawn --migration-source job.dis
+python3 disVM/examples/live-migration/migrate.py --debug /path/to/source.sock --pid 1 --mounted moved.dis
+```
+
+[Команда переноса по маунту](../../runtime/MIGRATION-MOVE.ru.md) держит
+соединение источника открытым до завершения получателя. Она удерживает
+существующие выдачи Styx и подготавливает продолжение в RAM до завершения
+исходной задачи.
+
+```sh
+python3 disVM/runtime/test_migration_resources.py /path/to/disvm /path/to/limbo-native disVM/upstream/module
+```
+
+Тест запускает две DisVM и сам подготавливает соединения и файлы. Он проверяет
+общий буфер канала в [group.b](group.b), ту же позицию файла, TCP-соединение и
+выданную переменную в [resources.b](resources.b), а также подходящую библиотеку
+Styx в [librarymove.b](librarymove.b). Сценарий [capmove.b](capmove.b)
+продолжает двустороннюю `Terminal.Session`, открывает ещё один дескриптор
+по исходной выдаче VFS и меняет ту же целочисленную переменную, которая
+доступна через `/.prog/.self/.var` и принятый маунт `/.vfs`. К штатному потоку Terminal подключён
+тестовый TCP-клиент. Каждый сценарий выполняется на источнике с интерпретатором
+и с включённым JIT.
+
 ## Использовать выданное соединение
 
 Запустите источник с приватным сокетом отладчика. Рабочий каталог и путь к

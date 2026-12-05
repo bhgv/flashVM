@@ -11,6 +11,7 @@
 
 #define DVM_FILE_SLOT_LIMIT 64 /* Ordinary slots 3..31, retained launch files 32..63. */
 #define DVM_LAUNCH_SLOT_FIRST 32 /* First internal slot for a shared launch file. */
+#define DVM_FD_MIGRATION_PRIVATE 8U /* Held capability FD, eligible only for a scoped continuation. */
 
 /* EN: One reserved/open descriptor's detached native ownership, without VM roots.
  * RU: Отделённое владение одним занятым/открытым дескриптором, без корней VM. */
@@ -64,11 +65,11 @@ uint64_t dvm_file_slots_new_group(void);
 void dvm_file_slots_mark_guest(int descriptor, uint64_t group, unsigned access);
 
 
-/* EN: Pin a live ordinary file in the specified group and copy its open mode.
+/* EN: Pin a live file from group and copy its open mode. Only migration includes private capabilities.
  * Returns 1 when pinned, 0 on absence, -1 on reference overflow.
- * RU: Удержать обычный файл заданной группы и скопировать режим открытия.
+ * RU: Удержать файл группы и скопировать режим открытия. Приватные полномочия только при миграции.
  * Возвращает 1 при успехе, 0 при отсутствии, -1 при переполнении. */
-int dvm_file_slots_pin_guest(int descriptor, uint64_t group, unsigned *access);
+int dvm_file_slots_pin_guest(int descriptor, uint64_t group, unsigned *access, int migration);
 
 
 /* EN: Remove an ordinary file from discovery and drop its local owner.

@@ -22,7 +22,7 @@ static int pin(DVM_LaunchFiles *files, int number, int ordinary, unsigned *acces
     {
         return -1;
     }
-    int slot = dvm_launch_file_lookup(files, (unsigned)number, access);
+    int slot = dvm_launch_file_lookup(files, (unsigned)number, access, 0);
     if (slot >= 0)
     {
         return dvm_file_slots_retain_launch(slot) ? slot : -2;
@@ -31,7 +31,7 @@ static int pin(DVM_LaunchFiles *files, int number, int ordinary, unsigned *acces
     {
         return -1;
     }
-    int result = dvm_launch_pin_guest_file(files, (unsigned)number, access);
+    int result = dvm_launch_pin_guest_file(files, (unsigned)number, access, 0);
     return result > 0 ? number : result == 0 ? -1 : -2;
 }
 

@@ -293,6 +293,13 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
     DVM_RuntimeProcess *resident = (DVM_RuntimeProcess *)process;
     if (completion)
     {
+        resident->migration_group = completion->group;
+        resident->report_launch_identity = completion->request_identity ?
+            completion->request_identity : completion->state;
+        if (completion->group)
+        {
+            process->migration_first = 1;
+        }
         resident->report_launch_start = completion->started;
         resident->report_launch_exit = completion->report;
         resident->report_launch_state = completion->state;
@@ -369,6 +376,15 @@ Prog *dvm_runtime_create_hosted_child(Modlink *link, const REG *initial, DVM_Lau
     const DVM_LaunchCompletion *completion)
 {
     return create_process(currun(), link, initial, NULL, handoff, completion);
+}
+
+
+/* EN: Create one independently gated destination owner, inheriting a restored parent when present.
+ * RU: Создать отдельного владельца за шлюзом, наследуя восстановленного родителя при наличии. */
+Prog *dvm_runtime_create_continuation(Prog *parent, const REG *initial, DVM_LaunchHandoff *handoff,
+    const DVM_LaunchCompletion *completion)
+{
+    return create_process(parent ? parent : currun(), initial->M, initial, NULL, handoff, completion);
 }
 
 

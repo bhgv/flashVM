@@ -292,12 +292,13 @@ static int map_fd(DVM_View *view, unsigned number, FdGrant *grant)
 
 /* EN: Pin a named ordinary file owned by the caller's inherited file group.
  * RU: Удержать номерной файл, принадлежащий унаследованной файловой группе. */
-static int prepare_guest(DVM_LaunchFiles *files, unsigned number, FdGrant *grant)
+static int prepare_guest(DVM_LaunchFiles *files, unsigned number, FdGrant *grant, int migration)
 {
-    int pinned = dvm_launch_pin_guest_file(files, number, &grant->access);
+    int pinned = dvm_launch_pin_guest_file(files, number, &grant->access, migration);
     if (pinned > 0)
     {
         grant->slot = (int)number;
+        grant->access &= FVM_ACCESS_MASK;
     }
     return pinned;
 }
@@ -305,10 +306,11 @@ static int prepare_guest(DVM_LaunchFiles *files, unsigned number, FdGrant *grant
 
 /* EN: Prepare an imported slot or a supported non-hidden standard descriptor.
  * RU: Подготовить импортированный слот или нескрытый стандартный FD. */
-static int prepare(DVM_LaunchFiles *files, unsigned number, FdGrant *grant, int delegated, int imported_only)
+static int prepare(DVM_LaunchFiles *files, unsigned number, FdGrant *grant, int delegated, int imported_only, int migration)
 {
     grant->host = -1;
-    grant->slot = dvm_launch_file_lookup(files, number, &grant->access);
+    grant->slot = dvm_launch_file_lookup(files, number, &grant->access, migration);
+    grant->access &= FVM_ACCESS_MASK;
     if (grant->slot >= 0)
     {
         return dvm_file_slots_retain_launch(grant->slot) ? 1 : -1;
@@ -368,14 +370,14 @@ static int prepare(DVM_LaunchFiles *files, unsigned number, FdGrant *grant, int 
         return 1;
     }
 #endif
-    return imported_only ? 0 : prepare_guest(files, number, grant);
+    return imported_only ? 0 : prepare_guest(files, number, grant, migration);
 }
 
 
 /* EN/RU: See launch_files.h. Publish the directory only after mapping all slots.
  * См. launch_files.h. Опубликовать каталог после отображения всех слотов. */
 static DVM_Provider *fd_view(DVM_LaunchFiles *files, int *success, const int *delegated,
-    int imported_only, DVM_Provider *explicit_fds)
+    int imported_only, DVM_Provider *explicit_fds, uint32_t private_files)
 {
     DVM_View *view = NULL;
     *success = 0;
@@ -392,8 +394,9 @@ static DVM_Provider *fd_view(DVM_LaunchFiles *files, int *success, const int *de
     {
         FdGrant candidate = {.slot = -1, .host = -1};
         int host = delegated ? delegated[number] : -1;
-        int present = explicit_fds && number >= 3 ? prepare_guest(files, number, &candidate) :
-            explicit_fds ? 0 : prepare(files, number, &candidate, host, imported_only);
+        int migration = (private_files & (UINT32_C(1) << number)) != 0;
+        int present = explicit_fds && number >= 3 ? prepare_guest(files, number, &candidate, migration) :
+            explicit_fds ? 0 : prepare(files, number, &candidate, host, imported_only, migration);
         if (present > 0 && explicit_fds)
         {
             char name[sizeof("31")];
@@ -445,25 +448,26 @@ static DVM_Provider *fd_view(DVM_LaunchFiles *files, int *success, const int *de
 /* EN/RU: See launch_files.h. / См. launch_files.h. */
 DVM_Provider *dvm_launch_fd_view(DVM_LaunchFiles *files, int *success)
 {
-    return dvm_launch_fd_view_with_base(files, NULL, success);
+    return dvm_launch_fd_view_with_base(files, NULL, success, 0);
 }
 
 
 /* EN/RU: See launch_files.h. / См. launch_files.h. */
-DVM_Provider *dvm_launch_fd_view_with_base(DVM_LaunchFiles *files, DVM_Provider *explicit_fds, int *success)
+DVM_Provider *dvm_launch_fd_view_with_base(DVM_LaunchFiles *files, DVM_Provider *explicit_fds,
+    int *success, uint32_t private_files)
 {
-    return fd_view(files, success, NULL, 0, explicit_fds);
+    return fd_view(files, success, NULL, 0, explicit_fds, private_files);
 }
 
 
 /* EN/RU: See launch_files.h. / См. launch_files.h. */
 DVM_Provider *dvm_launch_host_fd_view(const int descriptors[DVM_LAUNCH_FD_COUNT], int *success)
 {
-    return fd_view(NULL, success, descriptors, 0, NULL);
+    return fd_view(NULL, success, descriptors, 0, NULL, 0);
 }
 
 /* EN/RU: See launch_files.h. / См. launch_files.h. */
 DVM_Provider *dvm_launch_imported_fd_view(DVM_LaunchFiles *files, int *success)
 {
-    return fd_view(files, success, NULL, 1, NULL);
+    return fd_view(files, success, NULL, 1, NULL, 0);
 }

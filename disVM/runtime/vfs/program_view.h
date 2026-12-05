@@ -21,6 +21,7 @@ typedef struct DVM_ProgramView
     DVM_Provider *events; /* Optional read-only event stream for the published grants. */
     DVM_Provider *vars; /* Granted shared variable proxies. */
     DVM_Provider *unibus; /* Optional private UniBus endpoint for this call. */
+    DVM_Provider *capabilities; /* Optional exact continuation capabilities. */
     int live_fields; /* Advertise native field operations on the optional endpoint. */
 } DVM_ProgramView;
 
@@ -81,6 +82,12 @@ DVM_Provider *dvm_program_current(DVM_Namespace *group, struct DVM_LaunchFiles *
  * RU: Те же полномочия текущего процесса с удержанием необязательного .unibus. */
 DVM_Provider *dvm_program_current_unibus(DVM_Namespace *group, struct DVM_LaunchFiles *descriptors,
     uint32_t pid, DVM_Provider *unibus, int live_fields);
+
+
+/* EN: Same context with a borrowed capability directory and the snapshot's private FD mask.
+ * RU: Тот же контекст с заимствованным каталогом полномочий и маской закрытых FD снимка. */
+DVM_Provider *dvm_program_current_migration(DVM_Namespace *group, struct DVM_LaunchFiles *descriptors,
+    uint32_t pid, DVM_Provider *capabilities, uint32_t private_files);
 
 
 /* EN: Return an owned private .prog root over one borrowed context directory.
