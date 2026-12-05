@@ -81,10 +81,28 @@ static int runtime_debug_fault(Prog *process)
 }
 
 
-/* [GC:] EN: A channel-blocked owner has no dispatch claim. Publish its own TLS
- * roots and leave rootless admission before the same debug reentry gate.
- * RU: Channel-blocked owner не имеет dispatch claim. Публиковать свои TLS roots
- * и выйти из rootless admission перед тем же debug reentry gate. */
+/* [GC:] EN: Park the idle owner's publication. Reconsider permits a subsequent
+ * migration request to return to the native scheduler without dispatching Dis.
+ * RU: Удержать публикацию простаивающего владельца. reconsider разрешает
+ * последующему запросу переноса вернуться к планировщику без выполнения Dis. */
+static int runtime_debug_idle_pause(Prog *process, int reconsider)
+{
+    process->R = DVM_R;
+    if (!dvm_managed_workers_debug_leave())
+    {
+        error("cannot publish idle debug continuation");
+    }
+    dvm_debug_native_publish(process, &DVM_R);
+    int retry = dvm_debug_idle_gate(process, reconsider);
+    dvm_managed_workers_debug_enter();
+    return retry;
+}
+
+
+/* [GC:] EN: Service a pause or the migration of an unclaimed resident wait.
+ * The following normal instruction hook will acknowledge a retried wait.
+ * RU: Обслужить паузу или перенос незахваченного ожидания резидента.
+ * Повтор ожидания подтвердит штатный шлюз перед инструкцией. */
 static void runtime_debug_idle(Prog *process)
 {
     if (!dvm_debug_enabled || !process || !dvm_native_execution()->resident_registers_valid ||
@@ -96,16 +114,13 @@ static void runtime_debug_idle(Prog *process)
     {
         error(exNomem);
     }
-    if (dvm_debug_requested())
+    if (dvm_debug_requested() && !runtime_migration_wait(process) && !dvm_runqueue_is_ready(process))
     {
-        process->R = DVM_R;
-        if (!dvm_managed_workers_debug_leave())
+        if (runtime_debug_idle_pause(process, 1) && !runtime_migration_wait(process) &&
+            !dvm_runqueue_is_ready(process))
         {
-            error("cannot publish idle debug continuation");
+            runtime_debug_idle_pause(process, 0);
         }
-        dvm_debug_native_publish(process, &DVM_R);
-        dvm_debug_native_gate(process);
-        dvm_managed_workers_debug_enter();
     }
     if (dvm_debug_terminated())
     {

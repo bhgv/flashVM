@@ -316,6 +316,7 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
     if ((!strcmp(command, "pause") || !strcmp(command, "continue") || !strcmp(command, "terminate")) &&
         sscanf(line, "%23s %d %c", command, &pid, &extra) == 2)
     {
+        target->migration_requested = 0;
         if (!strcmp(command, "pause"))
         {
             target->requested = 1;
@@ -342,6 +343,7 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
             target->step_after = 1;
             target->step_over = !strcmp(command, "next") ? target->registers.FP : NULL;
             target->requested = 0;
+            target->migration_requested = 0;
             target->state = DebugRunning;
             fvm_port_sync_signal_all(target->wake);
             snprintf(output, capacity, "{\"ok\":true,\"accepted\":true}\n");

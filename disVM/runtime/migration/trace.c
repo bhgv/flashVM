@@ -169,7 +169,8 @@ void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
         return;
     }
 
-    if (op == IRET || op == IMCALL || op == ISEND || op == ISPAWN || op == IMSPAWN)
+    if (op == IRET || op == IMCALL || op == ISEND || op == IRECV || op == IALT ||
+        op == INBALT || op == ISPAWN || op == IMSPAWN)
     {
         return;
     }

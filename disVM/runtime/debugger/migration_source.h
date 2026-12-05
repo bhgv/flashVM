@@ -12,6 +12,7 @@ struct REG;
 struct Modlink;
 struct Frame;
 struct Type;
+struct Inst;
 
 extern int dvm_migration_source_enabled; /* Set by the host CLI before the first load. */
 
@@ -45,4 +46,9 @@ void dvm_debug_migration_native_return(struct Frame *, struct Type *);
 /* EN/RU: Control a source group through private debugger gates. / Управлять группой через приватные шлюзы отладки. */
 int dvm_debug_migration_freeze(int root, int *ready);
 int dvm_debug_migration_fence(int root, unsigned long sequence);
+
+
+/* EN: Borrow this owner's admitted Dis PC if its matching wait has reached the idle turn.
+ * RU: Заимствовать допущенный PC этого владельца, если соответствующее ожидание дошло до простоя. */
+struct Inst *dvm_debug_migration_wait_pc(const struct REG *, unsigned opcode);
 #endif

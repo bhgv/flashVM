@@ -127,6 +127,7 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
     dvm_jit_fault_clear();
     memset(&current->native_fault, 0, sizeof(current->native_fault));
     current->registers = *registers;
+    current->migration_pc = registers->PC;
     current->instruction = *instruction;
     current->location = *location;
     current->boundary = 1;
@@ -206,6 +207,7 @@ void dvm_debug_stop_refused(void)
         fvm_port_sync_lock(current->wake);
         current->refused = 1;
         current->requested = 0;
+        current->migration_requested = 0;
         fvm_port_sync_unlock(current->wake);
     }
 }
@@ -223,6 +225,27 @@ int dvm_debug_requested(void)
         fvm_port_sync_unlock(current->wake);
     }
     return result;
+}
+
+
+/* EN/RU: See migration_source.h. No data from Prog.R is used to resume the owner.
+ * См. migration_source.h. Prog.R не используется для возобновления владельца. */
+Inst *dvm_debug_migration_wait_pc(const REG *registers, unsigned opcode)
+{
+    Inst *pc = NULL;
+    if (current)
+    {
+        fvm_port_sync_lock(current->wake);
+        Inst *admitted = current->migration_pc;
+        if (dvm_migration_source_enabled && current->requested && current->migration_requested &&
+            !current->fault && !current->terminate && !current->closing && !current->migration.failure &&
+            admitted && current->instruction.op == opcode && registers->PC == admitted + 1)
+        {
+            pc = admitted;
+        }
+        fvm_port_sync_unlock(current->wake);
+    }
+    return pc;
 }
 
 /* EN/RU: See debugger.h. / См. debugger.h. */
@@ -282,13 +305,19 @@ void dvm_debug_native_publish(Prog *process, const REG *registers)
  * Clear borrowed publication before ACTIVE; never reload REG from a snapshot.
  * RU: Ждать до NATIVE reentry, сохраняя C/TLS continuation source. Снять borrowed
  * publication до ACTIVE; не загружать REG из snapshot. */
-void dvm_debug_native_gate(Prog *process)
+static int native_gate(Prog *process, int idle, int reconsider)
 {
+    int retry = 0;
     if (current)
     {
         fvm_port_sync_lock(current->wake);
         while (current->process == process && current->requested && !current->closing && !current->terminate)
         {
+            if (current->migration_requested && !current->boundary && !current->fault && (!idle || reconsider))
+            {
+                retry = idle;
+                break;
+            }
             fvm_port_sync_wait(current->wake);
         }
         current->native_ready = 0;
@@ -296,6 +325,21 @@ void dvm_debug_native_gate(Prog *process)
         current->state = DebugRunning;
         fvm_port_sync_unlock(current->wake);
     }
+    return retry;
+}
+
+
+/* EN/RU: See debugger.h. / См. debugger.h. */
+void dvm_debug_native_gate(Prog *process)
+{
+    native_gate(process, 0, 0);
+}
+
+
+/* EN/RU: See debugger.h. / См. debugger.h. */
+int dvm_debug_idle_gate(Prog *process, int reconsider)
+{
+    return native_gate(process, 1, reconsider);
 }
 
 
