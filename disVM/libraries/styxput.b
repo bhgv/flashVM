@@ -21,7 +21,7 @@ init(context: ref Draw->Context, arguments: list of string)
         raise "fail:usage: styxput [-r] MOUNT FILE.dis NAME.dis";
     upload := load Styxupload Styxupload->PATH;
     if (upload == nil)
-        upload = load Styxupload "lib/styxupload.dis";
+        upload = load Styxupload "/dis/lib/styxupload.dis";
     if (upload == nil)
         raise sys->sprint("fail:styxput: %r");
     mount := hd args;

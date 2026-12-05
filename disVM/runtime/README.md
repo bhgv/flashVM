@@ -2,6 +2,8 @@
 
 [Filesystem volumes](VFS-VOLUMES.md) · [Русский](VFS-VOLUMES.ru.md)
 
+[DisVM RAM upload and remote execution](../examples/ram-launch/README.md) · [Русский](../examples/ram-launch/README.ru.md)
+
 [Local Limbo publication capabilities — runtime0.135](VFS-PUBLICATION.md)
 
 [Prepared trees and publication requests — runtime0.134](VFS-EXPORT.md)

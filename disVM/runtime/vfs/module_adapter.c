@@ -9,6 +9,7 @@
 #include "loader.h"
 #include "module_shapes.h"
 #include "cancel.h"
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -80,7 +81,45 @@ static FVM_Result cursor_read(void *state, void *bytes, size_t size, size_t *rec
     return FVM_OK;
 }
 
-static const DVM_VfsOps stream = {.info = cursor_info, .read = cursor_read, .close = free}; /* Read-only cursor. */
+/* EN: Seek within the immutable byte extent, without signed overflow.
+ * RU: Переместить курсор в пределах образа без знакового переполнения. */
+static FVM_Result cursor_seek(void *state, long offset, int origin, long *position)
+{
+    AdapterCursor *cursor = state;
+    if (origin < 0 || origin > 2 || dvm_cancel_requested(dvm_cancel_current()))
+    {
+        return FVM_ERROR;
+    }
+    size_t base = origin == 0 ? 0 : origin == 1 ? cursor->offset : cursor->image->size;
+    if (offset < 0)
+    {
+        unsigned long back = (unsigned long)(-(offset + 1)) + 1;
+        if (back > base)
+        {
+            return FVM_ERROR;
+        }
+        base -= back;
+    }
+    else
+    {
+        if ((unsigned long)offset > cursor->image->size - base)
+        {
+            return FVM_ERROR;
+        }
+        base += offset;
+    }
+    if (base > LONG_MAX)
+    {
+        return FVM_ERROR;
+    }
+    cursor->offset = base;
+    *position = (long)base;
+    return FVM_OK;
+}
+
+static const DVM_VfsOps stream = { /* Read-only cursor with independent position. */
+    .info = cursor_info, .read = cursor_read, .seek = cursor_seek, .close = free
+};
 
 
 /* EN/RU: Allocate a read cursor for dot. Writable opens have no authority.
@@ -103,7 +142,7 @@ static FVM_Result image_open(void *state, const char *relative, const char *mode
     cursor->image = state;
     out->ops = &stream;
     out->state = cursor;
-    out->native_flags = DVM_VFS_CANCEL_DATA | DVM_VFS_CANCEL_INFO | DVM_VFS_CANCEL_CLOSE;
+    out->native_flags = DVM_VFS_CANCEL_DATA | DVM_VFS_CANCEL_INFO | DVM_VFS_CANCEL_SEEK | DVM_VFS_CANCEL_CLOSE;
     return FVM_OK;
 }
 

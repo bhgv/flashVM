@@ -4,6 +4,9 @@
 implement Ramcaller;
 include "sys.m";
 include "vfsctl.m";
+include "styxupload.m";
+include "draw.m";
+include "sh.m";
 
 Ramcaller: module { init: fn(); };
 
@@ -11,8 +14,8 @@ init()
 {
     sys := load Sys Sys->PATH;
     vfs := load Vfsctl Vfsctl->PATH;
-    path := "/peer/programs/job.dis";
-    (local, localstat) := sys->stat("/job.dis");
+    path := "/peer/programs/large.dis";
+    (local, localstat) := sys->stat("/large.dis");
     (remote, remotestat) := sys->stat(path);
     if (vfs == nil || local < 0 || remote < 0 || localstat.length != remotestat.length)
         raise "uploaded executable missing from peer VFS";
@@ -22,6 +25,16 @@ init()
         if (result != 1)
             raise sys->sprint("RAM launch failed: %d", result);
     }
+    upload := load Styxupload "/dis/lib/styxupload.dis";
+    if (upload == nil || upload->putfile("/peer", "job.dis", "/job.dis") != 1 ||
+        upload->run("/peer", "job.dis") != 1)
+        raise "Limbo upload or launch failed";
+    sh := load Sh Sh->PATH;
+    if (sh == nil)
+        raise "missing Inferno sh";
+    message := sh->system(nil, "/dis/styxput.dis -r /peer /job.dis shell.dis");
+    if (message != nil)
+        raise "sh upload or launch failed: " + message;
     check_retry(sys, vfs);
     sys->print("PASS ordinary VFS run of the uploaded image\n");
 }
@@ -39,8 +52,9 @@ check_retry(sys: Sys, vfs: Vfsctl)
     header := array[] of {byte (size >> 24), byte (size >> 16), byte (size >> 8), byte size};
     writer := sys->open(endpoint, Sys->OWRITE);
     data := array[127] of byte;
+    huge := array[] of {byte 0, byte 0, byte 0, byte 1, byte 0, byte 0, byte 0, byte 1};
     if (status < 0 || source == nil || writer == nil ||
-        sys->write(writer, header, len header) != len header ||
+        sys->write(writer, huge, len huge) != len huge ||
         sys->read(source, data, 1) != 1 || sys->write(writer, data, 1) != 1)
         raise "cannot stage a partial RAM upload";
     if (sys->open(path, Sys->OREAD) != nil || sys->open(endpoint, Sys->OWRITE) != nil ||

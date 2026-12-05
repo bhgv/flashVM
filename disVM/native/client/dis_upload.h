@@ -7,6 +7,10 @@
 #include "client.h"
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define STYX_LAUNCH_NAME_LIMIT 31U /* Maximum published basename length. */
 #define STYX_LAUNCH_PROGRAMS "programs" /* Directory holding the named images. */
 #define STYX_LAUNCH_UPLOAD_PREFIX ".upload." /* Write-only sibling of an image. */
@@ -25,4 +29,8 @@ int styxdisuploadname(const char *name);
  * 0 при отказе или неполном вводе, -1 при неизвестном исходе записи. */
 int styxdisupload(StyxClient *client, const char *name, uint64_t size,
     StyxDisUploadRead read, void *state);
+
+#ifdef __cplusplus
+}
+#endif
 #endif

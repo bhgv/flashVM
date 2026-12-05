@@ -16,6 +16,7 @@
 #include "live_modules.h"
 #include "disvm/unibus_binding.h"
 #include "vfs/cancel.h"
+#include "vfs/boot.h"
 #include "vfs/launch/runtime.h"
 #include "vfs/export.h"
 #include "drivers/posix/fd.h"
