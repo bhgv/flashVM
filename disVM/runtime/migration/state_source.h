@@ -25,17 +25,30 @@ typedef struct SourceObject
     uint32_t kind; /* Wire node category. */
     uint32_t scope; /* Image ordinal for typed storage or a Dis instance. */
     uint32_t descriptor; /* Type ordinal or linked module data node. */
+    const Type *channel_type; /* Typed element descriptor, resolved after graph discovery. */
     uint32_t count; /* Array elements or link exports. */
 } SourceObject;
+
+
+/* EN/RU: Frames of one retained resident. / Кадры одного остановленного резидента. */
+typedef struct SourceMember
+{
+    const DebugTarget *target; /* Retained and locked throughout encoding. */
+    DebugFrame frames[DVM_MIGRATION_FRAMES]; /* Innermost to outermost. */
+    unsigned frame_count; /* Number of active Dis frames. */
+    uint32_t parent; /* Prior member, or UINT32_MAX for the root. */
+} SourceMember;
 
 
 /* EN/RU: One graph across every active and reachable Dis module instance.
  * Один граф всех активных и достижимых экземпляров модулей Dis. */
 typedef struct Capture
 {
-    const DebugTarget *target; /* Retained source owner. */
-    DebugFrame frames[DVM_MIGRATION_FRAMES]; /* Innermost to outermost. */
-    unsigned frame_count; /* Number of active Dis frames. */
+    const DebugTarget *target; /* Current source owner or job root for shared data. */
+    DebugFrame *frames; /* Current member's active frames. */
+    unsigned frame_count; /* Current member's frame count. */
+    SourceMember *members; /* Source resident descriptions. */
+    size_t member_count; /* All acknowledged participants. */
     Module **images; /* Borrowed original parsed modules. */
     size_t image_count; /* Code identities already assigned. */
     size_t image_capacity; /* Native image-index allocation. */
@@ -62,6 +75,14 @@ int dvm_migration_region_mapped(SourceRegion, size_t);
 
 /* EN/RU: Return a checked stack region. / Вернуть проверенную область стека. */
 SourceRegion dvm_migration_frame_region(const DebugFrame *);
+
+/* EN/RU: Borrow an exact FD identity from the frozen source view. / Заимствовать FD из остановленного вида. */
+int dvm_migration_source_fd(const Capture *, SourceObject *, const void *);
+int dvm_migration_source_is_fd(const Type *);
+
+/* EN/RU: Describe locally owned channels and slices. / Описать местные каналы и срезы. */
+int dvm_migration_source_channel(Capture *, SourceObject *, const Channel *);
+int dvm_migration_emit_channel(Capture *, SourceObject *);
 
 /* EN/RU: Capture a checked, complete local or cross-module stack. / Снять полный локальный либо межмодульный стек. */
 int dvm_migration_capture_frames(Capture *);

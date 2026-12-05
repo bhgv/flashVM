@@ -50,12 +50,25 @@ typedef struct RestoreImage
 } RestoreImage;
 
 
+/* EN/RU: One private stack and logical native owner to publish.
+ * Отдельный приватный стек и логический владелец для публикации. */
+typedef struct RestoreResident
+{
+    REG registers; /* Roots and registers transferred once to a new owner. */
+    RestoreFrame *frames; /* Outermost to innermost. */
+    uint32_t frame_count; /* Number of active Dis frames. */
+    uint32_t xpc; /* Optional original exception coordinate. */
+    uint32_t parent; /* Prior resident index, or UINT32_MAX. */
+    int published; /* The native owner is responsible for destruction. */
+} RestoreResident;
+
+
 /* EN/RU: Private destination resources, consumed once on resume. / Приватные ресурсы получателя для одного возобновления. */
 typedef struct MigrationRestore
 {
-    REG registers;
     int graph; /* DVMCONT2 graph format. */
-    uint32_t xpc; /* Optional original exception coordinate. */
+    RestoreResident *residents; /* Private source-shaped group. */
+    uint32_t resident_count; /* Number of decoded resident descriptors. */
     RestoreImage *images; /* Exact code definitions for the graph. */
     uint32_t image_count; /* Number of allocated image entries. */
     Module *module; /* Legacy parsed module, or borrowed first graph image. */
@@ -65,8 +78,6 @@ typedef struct MigrationRestore
     int link_rooted;
     int published;
     RestoreRegion mp;
-    RestoreFrame frames[DVM_MIGRATION_FRAMES]; /* Outermost to innermost. */
-    unsigned frame_count;
     RestoreObject *objects;
     uint32_t object_count;
 } MigrationRestore;
@@ -76,11 +87,21 @@ int dvm_migration_read_state(MigrationRestore *, const char *, MigrationRead);
 int dvm_migration_read_region(MigrationRead *, RestoreRegion *);
 
 /* EN/RU: Allocate known frame descriptors and attach saved links. / Создать кадры и восстановить ссылки. */
-int dvm_migration_allocate_stack(MigrationRestore *);
-void dvm_migration_free_stack(MigrationRestore *);
+int dvm_migration_allocate_stack(MigrationRestore *, RestoreResident *);
+void dvm_migration_free_stack(RestoreResident *);
 
 /* EN/RU: Recreate an exact symbol table through the normal linker. / Восстановить символы штатным линкером. */
 Modlink *dvm_migration_restore_binding(MigrationRestore *, const RestoreObject *);
+
+/* EN/RU: Allocate a builtin FD wrapper whose capability is attached in preparation.
+ * Создать оболочку builtin FD, получающую полномочие при подготовке. */
+void *dvm_migration_restore_fd(const RestoreObject *);
+
+/* EN/RU: Build local channels and attach their buffers and array views.
+ * Создать локальные каналы и подключить их буферы и срезы. */
+void *dvm_migration_restore_channel(MigrationRestore *, const RestoreObject *);
+void *dvm_migration_restore_view(MigrationRestore *, const RestoreObject *);
+int dvm_migration_attach_channel(MigrationRestore *, RestoreObject *);
 
 /* EN: Validate all edits and materialize scalar bytes and typed edges.
  * RU: Проверить все правки и разместить скаляры и типизированные связи. */

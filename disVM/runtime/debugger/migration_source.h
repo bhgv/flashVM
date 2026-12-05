@@ -35,7 +35,14 @@ void dvm_debug_migration_end(int translated);
 void dvm_debug_migration_import(const struct Module *, const struct Modlink *, int);
 void dvm_debug_migration_pop(struct Frame *, struct Type *);
 
+/* EN: Remember a generated builtin's checked output span until it returns.
+ * RU: Запомнить проверенную область результата builtin до возврата. */
+void dvm_debug_migration_return_span(const void *frame, void *result, size_t size);
+
 /* EN: Account for a checked builtin's return into a guest cell.
  * RU: Учесть возврат проверенной нативной функции в ячейку гостя. */
 void dvm_debug_migration_native_return(struct Frame *, struct Type *);
+/* EN/RU: Control a source group through private debugger gates. / Управлять группой через приватные шлюзы отладки. */
+int dvm_debug_migration_freeze(int root, int *ready);
+int dvm_debug_migration_fence(int root, unsigned long sequence);
 #endif

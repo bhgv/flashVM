@@ -38,11 +38,11 @@ static Type *legacy_type(Module *module, uint32_t ordinal)
 
 /* EN: Validate frame records against the staged image before reserving native stack memory.
  * RU: Проверить записи кадров по образу до выделения нативного стека. */
-static int read_frames(MigrationRestore *state, MigrationRead *cursor)
+static int read_frames(MigrationRestore *state, RestoreResident *resident, MigrationRead *cursor)
 {
-    for (unsigned i = 0; i < state->frame_count; i++)
+    for (unsigned i = 0; i < resident->frame_count; i++)
     {
-        RestoreFrame *frame = &state->frames[i];
+        RestoreFrame *frame = &resident->frames[i];
         uint32_t ordinal;
         if (!dvm_migration_get(cursor, &ordinal) || !dvm_migration_get(cursor, &frame->pc) ||
             !(frame->type = legacy_type(state->module, ordinal)) ||
@@ -87,9 +87,22 @@ static int read_legacy(MigrationRestore *state, const char *label, MigrationRead
     {
         return 0;
     }
-    state->registers.xpc = xpc != UINT32_MAX ? state->module->prog + xpc : NULL;
-    state->frame_count = frames;
-    if (!dvm_migration_read_region(&cursor, &state->mp) || !read_frames(state, &cursor))
+    state->residents = calloc(1, sizeof(*state->residents));
+    if (!state->residents)
+    {
+        return 0;
+    }
+    state->resident_count = 1;
+    RestoreResident *resident = state->residents;
+    resident->registers.xpc = xpc != UINT32_MAX ? state->module->prog + xpc : NULL;
+    resident->parent = UINT32_MAX;
+    resident->frames = calloc(frames, sizeof(*resident->frames));
+    if (!resident->frames)
+    {
+        return 0;
+    }
+    resident->frame_count = frames;
+    if (!dvm_migration_read_region(&cursor, &state->mp) || !read_frames(state, resident, &cursor))
     {
         return 0;
     }
@@ -156,26 +169,49 @@ static int read_images(MigrationRestore *state, const char *label, MigrationRead
  * RU: Прочитать записи графа. Координаты правок проверяются после выделения. */
 static int read_graph(MigrationRestore *state, const char *label, MigrationRead cursor)
 {
-    uint32_t abi, images, frames, objects;
+    uint32_t abi, images, residents, objects;
     state->graph = 1;
     if (!dvm_migration_get(&cursor, &abi) || !abi || abi != dvm_migration_abi() ||
         !dvm_migration_get(&cursor, &images) ||
-        !dvm_migration_get(&cursor, &frames) || !frames || frames > DVM_MIGRATION_FRAMES ||
-        !dvm_migration_get(&cursor, &objects) || !objects ||
-        !dvm_migration_get(&cursor, &state->xpc) || !read_images(state, label, &cursor, images))
+        !dvm_migration_get(&cursor, &residents) || !residents ||
+        !dvm_migration_get(&cursor, &objects) || !objects || !read_images(state, label, &cursor, images) ||
+        residents > cursor.size / 36 || residents > SIZE_MAX / sizeof(*state->residents))
     {
         return 0;
     }
-    state->frame_count = frames;
-    for (uint32_t i = 0; i < frames; i++)
+    state->residents = calloc(residents, sizeof(*state->residents));
+    if (!state->residents)
     {
-        RestoreFrame *frame = &state->frames[i];
-        if (!dvm_migration_get(&cursor, &frame->instance) || frame->instance >= objects ||
-            !dvm_migration_get(&cursor, &frame->switched) || frame->switched > (i != 0) ||
-            !dvm_migration_get(&cursor, &frame->ordinal) || !dvm_migration_get(&cursor, &frame->pc) ||
-            !dvm_migration_read_region(&cursor, &frame->region))
+        return 0;
+    }
+    state->resident_count = residents;
+    for (uint32_t r = 0; r < residents; r++)
+    {
+        RestoreResident *resident = &state->residents[r];
+        uint32_t frames;
+        if (!dvm_migration_get(&cursor, &resident->parent) ||
+            (r ? resident->parent >= r : resident->parent != UINT32_MAX) ||
+            !dvm_migration_get(&cursor, &frames) || !frames || frames > DVM_MIGRATION_FRAMES ||
+            !dvm_migration_get(&cursor, &resident->xpc))
         {
             return 0;
+        }
+        resident->frames = calloc(frames, sizeof(*resident->frames));
+        if (!resident->frames)
+        {
+            return 0;
+        }
+        resident->frame_count = frames;
+        for (uint32_t i = 0; i < frames; i++)
+        {
+            RestoreFrame *frame = &resident->frames[i];
+            if (!dvm_migration_get(&cursor, &frame->instance) || frame->instance >= objects ||
+                !dvm_migration_get(&cursor, &frame->switched) || frame->switched > (i != 0) ||
+                !dvm_migration_get(&cursor, &frame->ordinal) || !dvm_migration_get(&cursor, &frame->pc) ||
+                !dvm_migration_read_region(&cursor, &frame->region))
+            {
+                return 0;
+            }
         }
     }
     if (objects > cursor.size / 24 || objects > SIZE_MAX / sizeof(*state->objects))

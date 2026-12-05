@@ -42,10 +42,27 @@ static int describe_object(Capture *capture, SourceObject *item, const void *val
     if (type == &Tarray)
     {
         const Array *a = value;
-        if (payload < sizeof(*a) || dvm_live_array_backed(a) || (a->root && a->root != H) || !a->t || a->t == H ||
+        if (payload < sizeof(*a) || dvm_live_array_backed(a) || !a->root || !a->t || a->t == H ||
             a->len < 0 || a->len > INT_MAX || a->t->size <= 0)
         {
             return 0;
+        }
+        if (a->root != H)
+        {
+            const Array *root = a->root;
+            uintptr_t offset = (uintptr_t)a->data - (uintptr_t)root->data;
+            if (D2H(root)->t != &Tarray || root->root != H || a->t != root->t ||
+                offset > UINT32_MAX || offset % (unsigned)a->t->size ||
+                offset / (unsigned)a->t->size > (uint64_t)root->len ||
+                (uint64_t)a->len > (uint64_t)root->len - offset / (unsigned)a->t->size ||
+                !dvm_migration_source_object(capture, root, &item->scope))
+            {
+                return 0;
+            }
+            item->kind = MigrationArrayView;
+            item->descriptor = (uint32_t)offset;
+            item->count = (uint32_t)a->len;
+            return 1;
         }
         item->kind = MigrationArray;
         item->count = (uint32_t)a->len;
@@ -53,6 +70,14 @@ static int describe_object(Capture *capture, SourceObject *item, const void *val
         uintptr_t offset = (uintptr_t)a->data - (uintptr_t)a;
         item->region = (SourceRegion){a->data, a->t, bytes, 0};
         return offset <= payload && bytes <= payload - offset && bytes <= UINT32_MAX;
+    }
+    if (type == &Tchannel)
+    {
+        return payload >= sizeof(Channel) && dvm_migration_source_channel(capture, item, value);
+    }
+    if (dvm_migration_source_is_fd(type))
+    {
+        return dvm_migration_source_fd(capture, item, value);
     }
     if (type == &Tmodlink)
     {

@@ -107,6 +107,7 @@ void dvm_debug_retire(void)
     current = NULL;
     dvm_migration_trace_clear(&target->migration);
     free(target->migration_state);
+    free(target->migration_members);
     fvm_port_sync_destroy(target->wake);
     free(target);
     __atomic_fetch_add(&dvm_debug_service.freed, 1, __ATOMIC_RELAXED);
@@ -163,6 +164,9 @@ void dvm_debug_instruction_enter(void)
         free(current->migration_state);
         current->migration_state = NULL;
         current->migration_length = 0;
+        free(current->migration_members);
+        current->migration_members = NULL;
+        current->migration_member_count = 0;
         if (current->steps < ULONG_MAX)
         {
             current->steps++;
@@ -356,16 +360,35 @@ void dvm_debug_migration_pop(Frame *frame, Type *type)
 
 
 /* EN/RU: See migration_source.h. / См. migration_source.h. */
+void dvm_debug_migration_return_span(const void *frame, void *result, size_t size)
+{
+    if (current)
+    {
+        current->migration_return_frame = frame;
+        current->migration_return_slot = result;
+        current->migration_return_size = size;
+    }
+}
+
+
+/* EN/RU: See migration_source.h. / См. migration_source.h. */
 void dvm_debug_migration_native_return(Frame *frame, Type *type)
 {
     if (current)
     {
         void *result;
         memcpy(&result, (uchar *)frame + REGRET * sizeof(WORD), sizeof(result));
-        if (dvm_migration_slot(&current->migration, result))
+        if (current->migration_return_frame == frame && current->migration_return_slot == result)
+        {
+            dvm_migration_trace_pop(&current->migration, result, current->migration_return_size);
+        }
+        else if (dvm_migration_slot(&current->migration, result))
         {
             current->migration.failure = "native return overwrote an address cell";
         }
+        current->migration_return_frame = NULL;
+        current->migration_return_slot = NULL;
+        current->migration_return_size = 0;
         dvm_debug_migration_pop(frame, type);
     }
 }

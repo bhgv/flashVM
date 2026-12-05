@@ -7,6 +7,8 @@
 #include "fns.h"
 #include "interp.h"
 #include "isa.h"
+#include "runt.h"
+#include "runqueue.h"
 #include "debugger/internal.h"
 #include "debugger/frames.h"
 #include "state_source.h"
@@ -61,7 +63,12 @@ static int emit_objects(Capture *capture, MigrationBytes *wire)
 {
     for (size_t i = 0; i < capture->count; i++)
     {
-        SourceObject object = capture->objects[i];
+        SourceObject *entry = &capture->objects[i];
+        if (entry->kind == MigrationChannel && !dvm_migration_emit_channel(capture, entry))
+        {
+            return 0;
+        }
+        SourceObject object = *entry;
         if ((object.kind == MigrationRecord || object.kind == MigrationArray) &&
             !dvm_migration_source_type(capture, object.region.type, &object.scope, &object.descriptor))
         {
@@ -78,56 +85,219 @@ static int emit_objects(Capture *capture, MigrationBytes *wire)
 }
 
 
-/* EN: Serialize a graph only after every rooted region can be visited.
- * RU: Записать граф после проверки всех укоренённых областей. */
+/* EN: Select one member's source registers and frame regions.
+ * RU: Выбрать регистры и кадры одного исходного резидента. */
+static void select_member(Capture *capture, SourceMember *member)
+{
+    capture->target = member->target;
+    capture->frames = member->frames;
+    capture->frame_count = member->frame_count;
+}
+
+
+/* EN: Serialize every original PC and restore parent relationships within the same graph.
+ * RU: Записать каждый исходный PC и родительские связи в одном графе. */
 static int encode(Capture *capture, MigrationBytes *wire, uint32_t abi)
 {
-    const REG *r = &capture->target->registers;
-    uint32_t xpc = UINT32_MAX;
-    return (!r->xpc || dvm_migration_pc_index(r->M->m, r->xpc, &xpc)) &&
-        dvm_migration_append(wire, DVM_MIGRATION_GRAPH, sizeof(DVM_MIGRATION_GRAPH) - 1) &&
-        dvm_migration_put(wire, abi) && dvm_migration_put(wire, (uint32_t)capture->image_count) &&
-        dvm_migration_put(wire, capture->frame_count) && dvm_migration_put(wire, (uint32_t)capture->count) &&
-        dvm_migration_put(wire, xpc) && emit_images(capture, wire) && emit_frames(capture, wire) &&
-        emit_objects(capture, wire);
+    if (!dvm_migration_append(wire, DVM_MIGRATION_GRAPH, sizeof(DVM_MIGRATION_GRAPH) - 1) ||
+        !dvm_migration_put(wire, abi) || !dvm_migration_put(wire, (uint32_t)capture->image_count) ||
+        !dvm_migration_put(wire, (uint32_t)capture->member_count) ||
+        !dvm_migration_put(wire, (uint32_t)capture->count) || !emit_images(capture, wire))
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < capture->member_count; i++)
+    {
+        SourceMember *member = &capture->members[i];
+        select_member(capture, member);
+        const REG *r = &member->target->registers;
+        uint32_t xpc = UINT32_MAX;
+        if ((r->xpc && !dvm_migration_pc_index(r->M->m, r->xpc, &xpc)) ||
+            !dvm_migration_put(wire, member->parent) ||
+            !dvm_migration_put(wire, member->frame_count) || !dvm_migration_put(wire, xpc) ||
+            !emit_frames(capture, wire))
+        {
+            return 0;
+        }
+    }
+    select_member(capture, &capture->members[0]);
+    return emit_objects(capture, wire);
+}
+
+
+/* EN: Verify that all resident grants are exactly shared with the selected job root.
+ * RU: Проверить точное совместное владение выдачами с выбранным корнем задачи. */
+static int compatible_member(const DebugTarget *target, const DVM_RuntimeProcess *root)
+{
+    if (!target->requested || !target->native_ready || !target->process || !target->boundary ||
+        target->fault || target->terminate || target->migration.failure ||
+        !__atomic_load_n(&target->interpreter_only, __ATOMIC_ACQUIRE) || target->process->exval != H)
+    {
+        return 0;
+    }
+    const DVM_RuntimeProcess *process = (const DVM_RuntimeProcess *)target->process;
+    return process->namespace_group == root->namespace_group && process->launch_files == root->launch_files &&
+        !process->remote_call_context;
+}
+
+
+/* EN: Acquire all other retained cards under the already held registry lock.
+ * RU: Удержать остальные остановленные карточки под уже занятым замком реестра. */
+static const char *capture_members(Capture *capture, DebugTarget *target)
+{
+    capture->members[0].target = target;
+    size_t filled = 1;
+    for (DebugTarget *member = dvm_debug_service.targets; member; member = member->next)
+    {
+        if (member != target)
+        {
+            fvm_port_sync_lock(member->wake);
+            capture->members[filled++].target = member;
+        }
+    }
+    capture->members[0].parent = UINT32_MAX;
+    for (size_t i = 1; i < capture->member_count; i++)
+    {
+        size_t least = i;
+        for (size_t j = i + 1; j < capture->member_count; j++)
+        {
+            if (capture->members[j].target->pid < capture->members[least].target->pid)
+            {
+                least = j;
+            }
+        }
+        const DebugTarget *earlier = capture->members[i].target;
+        capture->members[i].target = capture->members[least].target;
+        capture->members[least].target = earlier;
+    }
+    const DVM_RuntimeProcess *root = (const DVM_RuntimeProcess *)target->process;
+    for (size_t i = 0; i < capture->member_count; i++)
+    {
+        SourceMember *member = &capture->members[i];
+        if (!compatible_member(member->target, root))
+        {
+            return "source residents need retained interpreter boundaries and shared launch grants";
+        }
+        if (i)
+        {
+            int parent = ((const DVM_RuntimeProcess *)member->target->process)->parent_pid;
+            size_t j = 0;
+            while (j < i && capture->members[j].target->pid != parent)
+            {
+                j++;
+            }
+            if (j == i)
+            {
+                return "source contains a resident outside the selected job";
+            }
+            member->parent = (uint32_t)j;
+        }
+        select_member(capture, member);
+        if (!dvm_migration_capture_frames(capture))
+        {
+            return "source needs a complete local Dis stack";
+        }
+        member->frame_count = capture->frame_count;
+    }
+    return NULL;
+}
+
+
+/* EN: Enroll roots while all selected residents remain inactive.
+ * RU: Зарегистрировать корни, пока все выбранные резиденты не исполняются. */
+static int enroll_roots(Capture *capture)
+{
+    const SourceMember *root = &capture->members[0];
+    uint32_t index;
+    if (!dvm_migration_source_image_id(capture, root->frames[root->frame_count - 1].module->m, &index))
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < capture->member_count; i++)
+    {
+        select_member(capture, &capture->members[i]);
+        for (unsigned j = 0; j < capture->frame_count; j++)
+        {
+            DebugFrame *frame = &capture->frames[j];
+            if (!dvm_migration_source_object(capture, frame->module, &index) ||
+                !dvm_migration_discover(capture, dvm_migration_frame_region(frame)))
+            {
+                return 0;
+            }
+        }
+    }
+    select_member(capture, &capture->members[0]);
+    for (size_t i = 0; i < capture->count; i++)
+    {
+        if (!dvm_migration_discover(capture, capture->objects[i].region))
+        {
+            return 0;
+        }
+    }
+    return 1;
 }
 
 
 /* EN/RU: See state.h. / См. state.h. */
-const char *dvm_migration_capture(const DebugTarget *target, MigrationBytes *wire)
+const char *dvm_migration_capture(DebugTarget *target, MigrationBytes *wire)
 {
     uint32_t abi = dvm_migration_abi();
     if (!abi || target->migration.failure)
     {
         return target->migration.failure ? target->migration.failure : "unsupported native layout";
     }
-    if (target != dvm_debug_service.targets || target->next || !target->process || target->process->exval != H)
+    if (!target->process)
     {
-        return "source requires one resident and no active exception";
+        return "source resident is unavailable";
     }
-    Capture capture = {.target = target};
-    if (!dvm_migration_capture_frames(&capture))
+    Capture capture = {0};
+    for (DebugTarget *member = dvm_debug_service.targets; member; member = member->next)
     {
-        return "source needs a complete local Dis stack";
+        capture.member_count++;
     }
-    uint32_t index;
-    int valid = dvm_migration_source_image_id(&capture, capture.frames[capture.frame_count - 1].module->m, &index);
-    for (unsigned i = 0; valid && i < capture.frame_count; i++)
+    if (!capture.member_count || capture.member_count > UINT32_MAX)
     {
-        valid = dvm_migration_source_object(&capture, capture.frames[i].module, &index) &&
-            dvm_migration_discover(&capture, dvm_migration_frame_region(&capture.frames[i]));
+        return "cannot represent source residents";
     }
-    for (size_t i = 0; valid && i < capture.count; i++)
+    capture.members = calloc(capture.member_count, sizeof(*capture.members));
+    MigrationMember *fence = calloc(capture.member_count, sizeof(*fence));
+    if (!capture.members || !fence)
     {
-        valid = dvm_migration_discover(&capture, capture.objects[i].region);
+        free(capture.members);
+        free(fence);
+        return "cannot retain source member identities";
     }
-    const char *failure = !valid ? "unsupported object in source roots" :
-        !encode(&capture, wire, abi) ? "cannot encode source values or address relocations" : NULL;
+    const char *failure = capture_members(&capture, target);
+    if (!failure && !enroll_roots(&capture))
+    {
+        failure = "unsupported object in source roots";
+    }
+    if (!failure && !encode(&capture, wire, abi))
+    {
+        failure = "cannot encode source values or address relocations";
+    }
+    if (!failure)
+    {
+        for (size_t i = 0; i < capture.member_count; i++)
+        {
+            const DebugTarget *member = capture.members[i].target;
+            fence[i] = (MigrationMember){member->pid, member->steps};
+        }
+        target->migration_members = fence;
+        target->migration_member_count = capture.member_count;
+        fence = NULL;
+    }
+    for (size_t i = 1; i < capture.member_count; i++)
+    {
+        fvm_port_sync_unlock(capture.members[i].target->wake);
+    }
     for (size_t i = 0; i < capture.count; i++)
     {
         free(capture.objects[i].binding.data);
     }
     free(capture.objects);
     free(capture.images);
+    free(capture.members);
+    free(fence);
     return failure;
 }

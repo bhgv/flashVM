@@ -14,12 +14,10 @@
 #include "vfs/launch/runtime.h"
 #include "vfs/module_adapter.h"
 #include "state_restore.h"
+#include "activation.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-
-extern Prog *dvm_runtime_create_hosted_child(Modlink *, const REG *, DVM_LaunchHandoff *,
-    const DVM_LaunchCompletion *);
 
 /* EN: Resolve an exact image type or a fixed scalar array element type.
  * RU: Разрешить точный тип образа или встроенный тип элемента массива. */
@@ -128,6 +126,27 @@ static int allocate_object(MigrationRestore *state, RestoreObject *object)
             return 0;
         }
         break;
+    case MigrationChannel:
+        object->value = dvm_migration_restore_channel(state, object);
+        if (!object->value || object->value == H)
+        {
+            return 0;
+        }
+        break;
+    case MigrationArrayView:
+        object->value = dvm_migration_restore_view(state, object);
+        if (!object->value || object->value == H)
+        {
+            return 0;
+        }
+        break;
+    case MigrationDescriptor:
+        object->value = dvm_migration_restore_fd(object);
+        if (!object->value || object->value == H)
+        {
+            return 0;
+        }
+        break;
     case MigrationModuleLink:
     case MigrationNativeLink:
         if (!state->graph || (object->kind == MigrationModuleLink && object->descriptor != UINT32_MAX &&
@@ -160,8 +179,8 @@ static int build_legacy_link(MigrationRestore *state)
     {
         return 0;
     }
-    state->registers.M = state->link;
-    state->registers.MP = state->link->MP;
+    state->residents[0].registers.M = state->link;
+    state->residents[0].registers.MP = state->link->MP;
     if (state->link->MP != H)
     {
         state->mp.data = state->link->MP;
@@ -208,13 +227,32 @@ static int build_state(MigrationRestore *state)
     }
     for (uint32_t i = 0; i < state->object_count; i++)
     {
-        if (!allocate_object(state, &state->objects[i]))
+        if (state->objects[i].kind != MigrationArrayView && !allocate_object(state, &state->objects[i]))
         {
             return 0;
         }
     }
-    return attach_module_data(state) && dvm_migration_allocate_stack(state) &&
-        dvm_migration_restore_regions(state);
+    for (uint32_t i = 0; i < state->object_count; i++)
+    {
+        RestoreObject *object = &state->objects[i];
+        if ((object->kind == MigrationArrayView && !allocate_object(state, object)) ||
+            (object->kind == MigrationChannel && !dvm_migration_attach_channel(state, object)))
+        {
+            return 0;
+        }
+    }
+    if (!attach_module_data(state))
+    {
+        return 0;
+    }
+    for (uint32_t i = 0; i < state->resident_count; i++)
+    {
+        if (!dvm_migration_allocate_stack(state, &state->residents[i]))
+        {
+            return 0;
+        }
+    }
+    return dvm_migration_restore_regions(state);
 }
 
 
@@ -259,12 +297,7 @@ int dvm_migration_resume(MigrationRestore *state, DVM_LaunchHandoff *handoff,
     handoff->migration_first = 1;
     handoff->arguments = NULL;
     handoff->description.argument_bytes = 0;
-    if (!dvm_runtime_create_hosted_child(state->link, &state->registers, handoff, completion))
-    {
-        return 0;
-    }
-    state->published = 1;
-    return 1;
+    return dvm_migration_activate(state, handoff, completion);
 }
 
 
@@ -284,14 +317,18 @@ void dvm_migration_release(MigrationRestore *state)
             dvm_migration_discard_region(state->objects[i].region);
         }
         dvm_migration_discard_region(state->mp);
-        for (unsigned i = 0; i < state->frame_count; i++)
-        {
-            dvm_migration_discard_region(state->frames[i].region);
-        }
-        dvm_migration_free_stack(state);
         for (uint32_t i = 0; i < state->object_count; i++)
         {
             RestoreObject *object = &state->objects[i];
+            if (object->kind == MigrationChannel && object->value && object->value != H)
+            {
+                Channel *channel = object->value;
+                if (channel->buf != H)
+                {
+                    destroy(channel->buf);
+                    channel->buf = H;
+                }
+            }
             if (object->kind == MigrationModuleLink && object->value && object->value != H)
             {
                 Modlink *link = object->value;
@@ -303,6 +340,20 @@ void dvm_migration_release(MigrationRestore *state)
             }
         }
     }
+    for (uint32_t r = 0; r < state->resident_count; r++)
+    {
+        RestoreResident *resident = &state->residents[r];
+        if (!resident->published)
+        {
+            for (uint32_t i = 0; i < resident->frame_count; i++)
+            {
+                dvm_migration_discard_region(resident->frames[i].region);
+            }
+            dvm_migration_free_stack(resident);
+        }
+        free(resident->frames);
+    }
+    free(state->residents);
     for (uint32_t i = 0; i < state->object_count; i++)
     {
         RestoreObject *object = &state->objects[i];

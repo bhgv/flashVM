@@ -183,6 +183,10 @@ void dvm_launch_handoff_free(DVM_LaunchHandoff *handoff)
         dvm_provider_release(handoff->program_parent);
         dvm_provider_release(handoff->program_vfs);
         dvm_provider_release(handoff->program_var);
+        if (handoff->release_prepared_files)
+        {
+            handoff->release_prepared_files(handoff->prepared_files);
+        }
         dvm_movie_offer_release(handoff->flashvm.offers);
         unibusrelease(handoff->unibus);
         dvm_launch_contract_free(handoff->contract);

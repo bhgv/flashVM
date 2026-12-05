@@ -9,6 +9,10 @@
 #include "internal.h"
 #include "jit_fault/fp_view.h"
 #include "managed_workers.h"
+#include "migration_source.h"
+#ifdef DVM_TERMINAL_LAUNCH
+#include "migration/mounted.h"
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -258,6 +262,31 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         }
         return;
     }
+#ifdef DVM_TERMINAL_LAUNCH
+    if (dvm_migration_mount_command(command, pid, line + consumed, output, capacity))
+    {
+        return;
+    }
+#endif
+    if (!strcmp(command, "migration-freeze") && !line[consumed])
+    {
+        int ready;
+        int ok = dvm_migration_source_enabled && dvm_debug_migration_freeze(pid, &ready);
+        snprintf(output, capacity, "{\"ok\":%s,\"ready\":%s}\n", ok ? "true" : "false",
+            ok && ready ? "true" : "false");
+        return;
+    }
+    if (!strcmp(command, "migration-retire"))
+    {
+        const char *sequence = line + consumed;
+        errno = 0;
+        unsigned long expected = strtoul(sequence + (sequence[0] == ' '), &end, 10);
+        int accepted = !errno && sequence[0] == ' ' && isdigit((unsigned char)sequence[1]) &&
+            !*end && dvm_debug_migration_fence(pid, expected);
+        snprintf(output, capacity, "%s\n", accepted ? "{\"ok\":true,\"accepted\":true}" :
+            "{\"ok\":false,\"error\":\"snapshot is no longer retained\"}");
+        return;
+    }
     fvm_port_sync_lock(dvm_debug_service.lock);
     if (!strcmp(command, "list"))
     {
@@ -305,29 +334,6 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         fvm_port_sync_signal_all(target->wake);
         wake = 1;
         snprintf(output, capacity, "{\"ok\":true,\"accepted\":true}\n");
-    }
-    else if (!strcmp(command, "migration-retire"))
-    {
-        const char *sequence = line + consumed;
-        errno = 0;
-        unsigned long expected = strtoul(sequence + (sequence[0] == ' '), &end, 10);
-        if (!errno && sequence[0] == ' ' && isdigit((unsigned char)sequence[1]) && !*end &&
-            target->steps == expected && target->migration_state && target->native_ready &&
-            target->requested && !target->terminate && !target->fault && target->boundary &&
-            __atomic_load_n(&target->interpreter_only, __ATOMIC_ACQUIRE))
-        {
-            target->requested = 0;
-            target->state = DebugRunning;
-            target->terminate = 1;
-            fvm_port_sync_signal_all(target->wake);
-            wake = 1;
-            terminate = 1;
-            snprintf(output, capacity, "{\"ok\":true,\"accepted\":true}\n");
-        }
-        else
-        {
-            snprintf(output, capacity, "{\"ok\":false,\"error\":\"snapshot is no longer retained\"}\n");
-        }
     }
     else if ((!strcmp(command, "step") || !strcmp(command, "next")) && !line[consumed])
     {

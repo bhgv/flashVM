@@ -9,6 +9,7 @@
 #include "launch_send.h"
 #include "mount.h"
 #include "paired_ui.h"
+#include "migration/mounted.h"
 #include "mount_assets.h"
 #include "named_channels.h"
 #include "module_refs.h"
@@ -486,6 +487,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
     int result = 1;
     if (mount && (!live_load || dvm_live_modules_start(group, client, mount)))
     {
+        dvm_migration_mount_begin(client, path);
         result = run_mounted(argc - separator, argv + separator, mount, path,
             granted ? descriptors : NULL, group, client, document, fresh);
     }
@@ -497,6 +499,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
     dvm_exec_stop(execute);
     shutdown(breaker, SHUT_RDWR);
     close(breaker);
+    dvm_migration_mount_end();
     styxcallerjoin(reverse);
     dvm_live_modules_finish();
     dvm_namespace_release(group);

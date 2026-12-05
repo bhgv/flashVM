@@ -325,6 +325,7 @@ add_executable(disvm
     debugger/inspector_owner.c
     debugger/frames.c
     debugger/migration_source.c
+    debugger/migration_group.c
     migration/trace.c
     migration/state_wire.c
     migration/state_source.c
@@ -332,8 +333,11 @@ add_executable(disvm
     migration/source_graph.c
     migration/source_regions.c
     migration/module_bindings.c
+    migration/descriptors.c
+    migration/channel_values.c
     migration/state_read.c
     migration/restore_stack.c
+    migration/activation.c
     migration/state_restore.c
     migration/state_regions.c
     debugger/inspection.c

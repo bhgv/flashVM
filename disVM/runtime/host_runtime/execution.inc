@@ -256,7 +256,7 @@ static int runtime_execute_inner(const RuntimeEntry *argument)
            || (__atomic_load_n(&live, __ATOMIC_RELAXED) && dvm_editor_attached())
 #endif
 #ifdef DVM_TERMINAL_LAUNCH
-           || dvm_paired_ui_active()
+           || dvm_paired_ui_active() || dvm_migration_mount_busy()
 #endif
            || guest_cancel_pending_or_close())
     {
@@ -269,6 +269,14 @@ static int runtime_execute_inner(const RuntimeEntry *argument)
         if (dvm_paired_ui_dispatch() < 0)
         {
             error("paired Unibus channel transport failed");
+        }
+        if (dvm_migration_mount_busy() && !__atomic_load_n(&live, __ATOMIC_RELAXED))
+        {
+            if (!dvm_managed_workers_yield(1))
+            {
+                error("migration resource lease wait failed");
+            }
+            continue;
         }
 #endif
 #ifdef DVM_RUNTIME_EDITOR

@@ -165,15 +165,15 @@ static int resident_can_exit(Prog *child)
 void dvm_runtime_cancel_hosted_launch(int pid, void *state)
 {
     fvm_port_sync_lock(channel_queue_mutex);
-    Prog *child = dvm_runtime_process_roots();
-    while (child && child->pid != pid)
+    for (Prog *child = dvm_runtime_process_roots(); child; child = child->next)
     {
-        child = child->next;
-    }
-    if (resident_can_exit(child) && ((DVM_RuntimeProcess *)child)->report_launch_state == state)
-    {
-        send_resident_exit(child);
-        cancel_registered_guest_wait(pid);
+        DVM_RuntimeProcess *resident = (DVM_RuntimeProcess *)child;
+        if ((child->pid == pid || resident->migration_group) && resident_can_exit(child) &&
+            resident->report_launch_identity == state)
+        {
+            send_resident_exit(child);
+            cancel_registered_guest_wait(child->pid);
+        }
     }
     fvm_port_sync_unlock(channel_queue_mutex);
 }

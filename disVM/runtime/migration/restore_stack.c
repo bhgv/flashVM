@@ -36,12 +36,12 @@ static Modlink *frame_link(MigrationRestore *state, RestoreFrame *frame)
 
 
 /* EN/RU: See state_restore.h. / См. state_restore.h. */
-int dvm_migration_allocate_stack(MigrationRestore *state)
+int dvm_migration_allocate_stack(MigrationRestore *state, RestoreResident *resident)
 {
-    REG *r = &state->registers;
-    for (unsigned i = 0; i < state->frame_count; i++)
+    REG *r = &resident->registers;
+    for (unsigned i = 0; i < resident->frame_count; i++)
     {
-        RestoreFrame *saved = &state->frames[i];
+        RestoreFrame *saved = &resident->frames[i];
         Modlink *link = frame_link(state, saved);
         if (!link || (i && !saved->switched && link != r->M))
         {
@@ -81,14 +81,13 @@ int dvm_migration_allocate_stack(MigrationRestore *state)
     }
     if (state->graph)
     {
-        state->link = r->M;
-        if (state->xpc != UINT32_MAX)
+        if (resident->xpc != UINT32_MAX)
         {
-            if (state->xpc >= (uint32_t)r->M->m->nprog)
+            if (resident->xpc >= (uint32_t)r->M->m->nprog)
             {
                 return 0;
             }
-            r->xpc = r->M->m->prog + state->xpc;
+            r->xpc = r->M->m->prog + resident->xpc;
         }
     }
     return 1;
@@ -97,9 +96,9 @@ int dvm_migration_allocate_stack(MigrationRestore *state)
 
 /* EN/RU: Remove any private saved module references before freeing the stack.
  * Удалить приватные сохранённые ссылки модулей перед освобождением стека. */
-void dvm_migration_free_stack(MigrationRestore *state)
+void dvm_migration_free_stack(RestoreResident *resident)
 {
-    uchar *extent = state->registers.EX;
+    uchar *extent = resident->registers.EX;
     while (extent)
     {
         Stkext *stack = (Stkext *)extent;

@@ -41,6 +41,8 @@ typedef struct DVM_LaunchCompletion
     void (*report)(void *, int); /* Native callback receiving zero on success. */
     void *state; /* Borrowed callback target through child retirement. */
     void (*started)(void *, int); /* Optional notification before the first instruction. */
+    struct DVM_MigrationGroup *group; /* Optional first-dispatch gate for one restored job. */
+    void *request_identity; /* Native launch cancellation key, independent of completion state. */
 } DVM_LaunchCompletion;
 
 /* EN/RU: Stop the registered child matching the native launch identity. / Остановить потомка данного запуска. */
