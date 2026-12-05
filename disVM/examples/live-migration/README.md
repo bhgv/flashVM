@@ -241,6 +241,23 @@ root PID. Keep the player and source controller running throughout the move.
 Edit and save from the same window, then check the file in the receiver's
 workspace. The [paired desktop guide](../../../ide/DESKTOP-PAIRED.md) describes the player and the installed package.
 
+### Move an uploaded desktop with an external player
+
+With the same package and build tree, run the combined scenario.
+
+```sh
+python3 ide/tests/check_uploaded_desktop_migration.py "$PACKAGE" "$PACKAGE/disvm" "$PWD/build/workspace/paired-flashvm"
+```
+
+The uploader sends `desktop-paired.dis` to the first DisVM's RAM. The first
+listener starts it with `--flashvm /screens/editor`, using a separately exported
+[FlashVM device](../../runtime/FLASHVM-DEVICE.md). The test freezes the desktop
+while its editor waits for named input and transfers it to the final DisVM.
+It types and opens Save As in the original SDL window. Success means
+`moved-note.b` contains `after-move ` on the final receiver and the same window
+acknowledges shutdown. The example uses separate processes, working directories
+and loopback TCP connections.
+
 ## Use a delegated connection
 
 Start the source with a private debugger endpoint. The working directory and

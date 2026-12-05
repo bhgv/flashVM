@@ -82,6 +82,7 @@ replyheader(fd: ref Sys->FD, limit, resumable: int): int
     while (at < Reply) {
         n := sys->read(fd, prefix[at:], Reply-at);
         if (n == 0 && resumable && at == 0) {
+            sys->sleep(5);
             continue;
         }
         if (n <= 0) {

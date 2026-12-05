@@ -6,6 +6,8 @@
 #define DVM_NAMED_CHANNELS_H
 #include "../vfs/resource.h"
 
+#define DVM_NAMED_POLL "poll" /* Provider-relative node for resumable record receives. */
+
 /* EN: Create an owned named channel service. Use a private registry when group is NULL.
  * RU: Создать собственную службу имён каналов. При group == NULL использовать частный реестр. */
 DVM_Provider *dvm_named_channels_provider(DVM_Namespace *group);

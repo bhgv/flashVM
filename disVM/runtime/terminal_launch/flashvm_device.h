@@ -14,6 +14,7 @@ struct StyxFid;
 #define DVM_FLASHVM_CONNECT "connect" /* Read the device declaration through ordinary VFS I/O. */
 #define DVM_FLASHVM_PROFILE "disvm-flashvm 1\n" /* Exact declaration for one reusable player session. */
 #define DVM_FLASHVM_PORTS "ports/" /* Ordinary forwarded exchange nodes, scoped to this device. */
+#define DVM_FLASHVM_NAMED_POLL "ports/.channels" /* Optional named endpoint with resumable receives. */
 
 /* EN: Publish the attached player and its borrowed named service in one owned VFS directory.
  * RU: Выдать подключённый плеер и его заимствованную службу имён в одном собственном каталоге VFS. */

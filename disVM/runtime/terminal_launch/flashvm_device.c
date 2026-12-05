@@ -4,6 +4,7 @@
  */
 #include "flashvm_device.h"
 #include "flashvm_port_file.h"
+#include "named_channels.h"
 #include "vfs/export.h"
 #include "vfs/resource.h"
 #include "mount_grant.h"
@@ -148,6 +149,7 @@ static DVM_Provider *device_view(DVM_Provider *player, DVM_Provider *profile, DV
     if (!view || !player || !profile || !terminal || !exchange || !named ||
         !dvm_view_map(view, "/" DVM_FLASHVM_CONNECT, profile, ".", FVM_ACCESS_READ, 0) ||
         !dvm_view_map(view, "/" STYXRPC_NAMED_SERVICE, named, ".", io, 0) ||
+        !dvm_view_map(view, "/" DVM_FLASHVM_NAMED_POLL, named, DVM_NAMED_POLL, io, 0) ||
         !dvm_view_map(view, "/.upload", player, ".upload", FVM_ACCESS_WRITE, 0) ||
         !dvm_view_map(view, "/.state", player, ".state", io, 0) ||
         !dvm_view_map(view, "/" DVM_FLASHVM_PORTS STYXRPC_UNIBUS_FILE, terminal, ".", io, 0) ||

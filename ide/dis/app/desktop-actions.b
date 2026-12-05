@@ -63,8 +63,10 @@ compileframe(native: Fircompiler, input: array of byte): array of byte
 # затем отвечать на каждый принятый запрос отдельно по его fid.
 serveframecompiler(control: Processctl, ready: chan of int)
 {
+    sys := load Sys Sys->PATH;
+    (available, nil) := sys->stat("/.execctl");
     exec := load Styxexec Styxexec->PATH;
-    if (exec == nil) {
+    if (available < 0 || exec == nil) {
         ready <-= 0;
         return;
     }

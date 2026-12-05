@@ -20,6 +20,7 @@ typedef struct NamedCursor
     StyxRpcNamedEndpoint *endpoint; /* Owned registration and wire framing state. */
     long position;                  /* Exact current offset on this descriptor. */
     int receiving;                  /* The submitted command waits for a new frame. */
+    int polling;                    /* Return an empty read while a reply prefix is pending. */
 } NamedCursor;
 
 
@@ -105,12 +106,12 @@ static FVM_Result wait_reply(NamedCursor *cursor, DVM_Cancel *cancel, int *pause
 }
 
 
-/* EN: Describe the private service file. Relative names other than root are absent.
- * RU: Описать закрытый служебный файл. Другие относительные имена отсутствуют. */
+/* EN: Describe the private service file or its explicitly exposed polling view.
+ * RU: Описать закрытый служебный файл либо явно выданный вариант с опросом. */
 static FVM_Result info(void *state, const char *path, FVM_FileInfo *output)
 {
     (void)state;
-    if (strcmp(path, "."))
+    if (strcmp(path, ".") && strcmp(path, DVM_NAMED_POLL))
     {
         return FVM_NOT_FOUND;
     }
@@ -126,7 +127,8 @@ static FVM_Result info(void *state, const char *path, FVM_FileInfo *output)
 static FVM_Result access(void *state, const char *path, unsigned requested)
 {
     (void)state;
-    return !strcmp(path, ".") && !(requested & FVM_ACCESS_EXEC) ? FVM_OK : FVM_NOT_FOUND;
+    return (!strcmp(path, ".") || !strcmp(path, DVM_NAMED_POLL)) &&
+        !(requested & FVM_ACCESS_EXEC) ? FVM_OK : FVM_NOT_FOUND;
 }
 
 
@@ -138,8 +140,8 @@ static FVM_Result cursor_info(void *state, FVM_FileInfo *output)
 }
 
 
-/* EN: Read one fragment, waiting only if the channel has yet to find its peer.
- * RU: Прочитать фрагмент. Ждать, если каналу ещё нужна ответная операция. */
+/* EN: Read one fragment. The polling view keeps an unfulfilled receive queued and returns zero.
+ * RU: Прочитать фрагмент. При опросе оставить ожидающий приём в очереди и вернуть ноль. */
 static FVM_Result cursor_read(void *state, void *bytes, size_t size, size_t *used)
 {
     NamedCursor *cursor = state;
@@ -154,7 +156,8 @@ static FVM_Result cursor_read(void *state, void *bytes, size_t size, size_t *use
     {
         return FVM_ERROR;
     }
-    if (!*used && size)
+    int poll_reply = cursor->polling && cursor->receiving && !cursor->position;
+    if (!*used && size && !poll_reply)
     {
         int paused = 0;
         FVM_Result status = wait_reply(cursor, cancel, &paused);
@@ -251,7 +254,8 @@ static FVM_Result open_control(void *state, const char *path, const char *mode, 
     static const DVM_VfsOps ops = {.info = cursor_info, .read = cursor_read,
         .write = cursor_write, .seek = cursor_seek, .close = cursor_close,
         .read_chunk = read_chunk, .write_chunk = write_chunk};
-    if (strcmp(path, ".") || (strcmp(mode, "rwo") && strcmp(mode, "rw")))
+    int polling = !strcmp(path, DVM_NAMED_POLL);
+    if ((!polling && strcmp(path, ".")) || (strcmp(mode, "rwo") && strcmp(mode, "rw")))
     {
         return FVM_UNSUPPORTED;
     }
@@ -261,6 +265,7 @@ static FVM_Result open_control(void *state, const char *path, const char *mode, 
         free(cursor);
         return FVM_OUT_OF_MEMORY;
     }
+    cursor->polling = polling;
     *out = (DVM_VfsHandle){.ops = &ops, .state = cursor,
         .native_flags = DVM_VFS_CANCEL_DATA | DVM_VFS_CANCEL_INFO | DVM_VFS_CANCEL_SEEK | DVM_VFS_CANCEL_CLOSE |
             DVM_VFS_DEFER_DATA};

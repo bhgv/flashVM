@@ -15,7 +15,11 @@ static UnibusBinding *prepare_hosted_display(HostedLaunch *launch)
     DVM_VfsHandle claim = {0};
     DVM_Provider *root = dvm_flashvm_select(visible, launch->display, &claim);
     dvm_namespace_release(visible);
-    DVM_Provider *named = dvm_provider_capture(root, STYXRPC_NAMED_SERVICE);
+    DVM_Provider *named = dvm_provider_capture(root, DVM_FLASHVM_NAMED_POLL);
+    if (!named)
+    {
+        named = dvm_provider_capture(root, STYXRPC_NAMED_SERVICE);
+    }
     DVM_NamespacePlan target;
     int mounted = named && dvm_namespace_plan(handoff->group, "/rpc", &target) &&
         dvm_namespace_mount_provider(handoff->group, &target, root, launch->display) == 1 &&

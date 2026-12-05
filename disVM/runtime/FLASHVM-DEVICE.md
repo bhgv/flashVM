@@ -23,7 +23,8 @@ presentation, keyboard and pointer events on the machine that provides it.
 | `connect` | Open for reading to acquire the device. Read the ASCII line `disvm-flashvm 1` followed by a newline. Keep the fid open while using the device. |
 | `.upload` | Write the SWF size as four big-endian bytes and then the SWF. The player validates and installs the completed upload. |
 | `.state` | Read state and counters, or write a [playback command](../../flashVM/doc/STYX_RPC_PLAYER.md). |
-| `.channels` | Open read/write for the private [named channel service](STYX-NAMED-VALUES.md). The job also sees it at `/.channels` so the paired editor can exchange text. |
+| `.channels` | Open read/write for the private [named channel service](STYX-NAMED-VALUES.md) with blocking receives. |
+| `ports/.channels` | Named service view for hosted Limbo jobs. The receiver mounts it at `/.channels` when available. An empty read at the beginning of a pending receive leaves the request queued, so the task can reach a migration boundary while the editor is waiting for input. |
 | `ports/.unibus` | Open read/write for credited terminal messages. DisVM opens this file for `Unibus.attach`. |
 | `ports/.rpc` | Open read/write for the [default mixed exchange](STYX-CHANNEL.md). |
 
