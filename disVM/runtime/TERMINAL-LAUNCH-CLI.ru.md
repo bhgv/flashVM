@@ -248,6 +248,10 @@ disvm --styx-serve-fd 3 --persistent --execute-as second.dis other.dis -- owner.
 прямой и забинженный пути со
 [вторым исполняемым файлом](../examples/remote-scalar/styx-named-launch-owner.b).
 
+В многоразовом соединении, выданном владельцем, параметры
+[`--receive-as NAME.dis` и `--upload LOCAL.dis NAME.dis`](../examples/ram-launch/README.ru.md)
+загружают образ в память принимающей DisVM. Запускайте его по тому же
+именованному пути VFS.
 
 ## Публикация нескольких библиотек через одну сессию Styx
 

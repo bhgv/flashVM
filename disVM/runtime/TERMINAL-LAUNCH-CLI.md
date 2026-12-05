@@ -407,6 +407,9 @@ library exports remain under `mounted/`. The
 direct and bound paths with the
 [second executable](../examples/remote-scalar/styx-named-launch-owner.b).
 
+On a delegated persistent launch connection, use
+[`--receive-as NAME.dis` and `--upload LOCAL.dis NAME.dis`](../examples/ram-launch/README.md)
+to transfer an image into the owner's RAM. Launch it by the same named VFS path.
 
 ## Serve several loaded libraries over one Styx session
 

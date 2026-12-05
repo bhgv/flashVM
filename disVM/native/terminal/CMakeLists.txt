@@ -173,4 +173,8 @@ if(INFERNO_DISVM_TERMINAL_CLI AND INFERNO_LIMBO_COMPILER)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/scalar/mount_cli.py"
         "${INFERNO_DISVM_TERMINAL_CLI}" "${INFERNO_LIMBO_COMPILER}" "$<TARGET_FILE:terminal-caller-mount-peer>")
     set_tests_properties(terminal-caller-mount-cli PROPERTIES TIMEOUT 75 LABELS "native-guest")
+    add_test(NAME terminal-ram-launch COMMAND "${PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../examples/ram-launch/check.py"
+        "${INFERNO_DISVM_TERMINAL_CLI}" "${INFERNO_LIMBO_COMPILER}")
+    set_tests_properties(terminal-ram-launch PROPERTIES TIMEOUT 90 LABELS "native-guest")
 endif()
