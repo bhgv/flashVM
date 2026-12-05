@@ -116,7 +116,7 @@ static void status(DebugTarget *target, int registers, char *output, size_t capa
         snprintf(
             output,
             capacity,
-            "{\"ok\":true,\"pid\":%d,\"state\":\"%s\",\"requested\":%s,\"retained\":%s,\"steps\":%lu,\"fault_stop_refused\":%s,\"module\":\"%s\",\"path\":\"%s\",\"pc\":%d,\"opcode\":%u,\"error\":\"%s\"}\n",
+            "{\"ok\":true,\"pid\":%d,\"state\":\"%s\",\"requested\":%s,\"retained\":%s,\"steps\":%lu,\"fault_stop_refused\":%s,\"engine\":\"%s\",\"module\":\"%s\",\"path\":\"%s\",\"pc\":%d,\"opcode\":%u,\"error\":\"%s\"}\n",
             target->pid,
             target->state == DebugFaulted  ? "faulted"
             : target->state == DebugPaused ? "paused"
@@ -125,6 +125,7 @@ static void status(DebugTarget *target, int registers, char *output, size_t capa
             target->native_ready && target->requested ? "true" : "false",
             target->steps,
             target->refused ? "true" : "false",
+            __atomic_load_n(&target->interpreter_only, __ATOMIC_ACQUIRE) ? "interpreter" : "auto",
             name,
             path,
             target->location.next_pc,
@@ -318,6 +319,27 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         else
         {
             snprintf(output, capacity, "{\"ok\":false,\"error\":\"step requires instruction-boundary pause\"}\n");
+        }
+    }
+    else if (!strcmp(command, "engine"))
+    {
+        const char *mode = line + consumed;
+        if (!strcmp(mode, " interpreter") || !strcmp(mode, " auto"))
+        {
+            if (target->native_ready && target->requested && !target->fault && target->boundary &&
+                (target->location.flags & DVM_LOCATION_VALID))
+            {
+                __atomic_store_n(&target->interpreter_only, mode[1] == 'i', __ATOMIC_RELEASE);
+                snprintf(output, capacity, "{\"ok\":true}\n");
+            }
+            else
+            {
+                snprintf(output, capacity, "{\"ok\":false,\"error\":\"engine requires an original Dis instruction boundary\"}\n");
+            }
+        }
+        else
+        {
+            snprintf(output, capacity, "{\"ok\":false,\"error\":\"expected interpreter or auto\"}\n");
         }
     }
     else if (!strcmp(command, "break") || !strcmp(command, "clear"))

@@ -93,6 +93,10 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
         {
             show_stats = 1;
         }
+        else if (strcmp(argv[1], "--migration-source") == 0)
+        {
+            dvm_migration_source_enabled = 1;
+        }
         else if (strcmp(argv[1], "--debug-fds") == 0)
         {
             size_t input;
@@ -446,6 +450,11 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
     if (native_spawn && show_stats)
     {
         dvm_runqueue_trace_waits();
+    }
+    if (dvm_migration_source_enabled && !debug_path && debug_input < 0)
+    {
+        fprintf(stderr, "disvm: --migration-source requires a private debugger endpoint\n");
+        return 2;
     }
     dontcompile = !cflag;
     if (sizeof(WORD) != 8 || sizeof(void *) != 8 || IBY2WD != 8 || offsetof(Alt, ac) != 16 ||

@@ -43,6 +43,7 @@
 #include "jit_quarantine.h"
 #include "jit_fault/signals.h"
 #include "debugger/debugger.h"
+#include "debugger/migration_source.h"
 #include "root_registry.h"
 #include "shared_bytes.h"
 #include "shared_arithmetic.h"

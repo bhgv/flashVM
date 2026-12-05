@@ -210,6 +210,11 @@ int dvm_debug_requested(void)
     return result;
 }
 
+/* EN/RU: See debugger.h. / См. debugger.h. */
+int dvm_debug_interpreter_only(void)
+{
+    return current && __atomic_load_n(&current->interpreter_only, __ATOMIC_ACQUIRE);
+}
 
 /* EN/RU: Read this owner's synchronized termination flag; no foreign Prog access.
  * Прочитать termination flag своего owner под lock; без foreign Prog access. */

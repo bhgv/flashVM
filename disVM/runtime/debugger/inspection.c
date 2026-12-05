@@ -11,6 +11,7 @@
 #include "heap_pool.h"
 #include "managed_owner.h"
 #include "internal.h"
+#include "migration_source.h"
 #include "frames.h"
 #include "census.h"
 #include <stddef.h>
@@ -208,6 +209,12 @@ void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, s
     }
     __atomic_fetch_add(&dvm_debug_service.inspections, 1, __ATOMIC_RELAXED);
     snprintf(output, capacity, "{\"ok\":false,\"error\":\"invalid region or command\"}\n");
+    if (!strncmp(command, "migration-frame ", 16) || !strncmp(command, "migration-code ", 15))
+    {
+        dvm_migration_source_inspect(target, command, output, capacity);
+        dvm_debug_inspector_leave();
+        return;
+    }
     if (!strcmp(command, "census") || !strncmp(command, "census ", 7))
     {
         dvm_debug_census(target, output, capacity);

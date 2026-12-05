@@ -90,6 +90,7 @@ string(REPLACE "\tuchar *code; // Generated instructions" "\tunsigned long gener
 string(REPLACE "\tint\tmptype;" "\tstruct DVM_ScalarFiles *scalar_files; /* Native Styx route grant. */\n\tint\tmptype;" native_interp "${native_interp}")
 string(REPLACE "\tint\tmptype;" "\tstruct DVM_ExportShapes *export_shapes; /* Owned immutable compiler metadata. */\n\tint\tmptype;" native_interp "${native_interp}")
 string(REPLACE "\tint\tmptype;" "\tstruct SblMap *script_symbols; /* Owned symbols of an interpreted Limbo script. */\n\tint\tmptype;" native_interp "${native_interp}")
+string(REPLACE "\tint\tmptype;" "\tuchar *migration_image; /* Optional exact successfully parsed upload source. */\n\tsize_t migration_size; /* Extent of the immutable image. */\n\tint\tmptype;" native_interp "${native_interp}")
 # Route hosted C write barriers through the same scalar fields as the collector.
 string(APPEND native_interp "\n#ifdef DVM_RUNTIME_GC_FIELDS\n#include \"gc_fields.h\"\n#undef Setmark\n#define Setmark(h) dvm_runtime_gc_mark(&(h)->color, &mutator, &nprop)\n#endif\n")
 file(GENERATE OUTPUT "${view}/interp.h" CONTENT "${native_interp}\n#include \"disvm/native_context.h\"\nextern REG *dvm_native_registers(void);\n#define DVM_R (*dvm_native_registers())\nextern int dvm_runtime_leaf(Jit *, int, REG *);\nextern int dvm_runtime_fast(int, int (*)(REG *), REG *);\nextern unsigned long dvm_runtime_instructions;\nextern unsigned long dvm_runtime_instruction_limit;\nextern void dvm_runtime_step(void);\n")
@@ -322,6 +323,7 @@ add_executable(disvm
     debugger/profile.c
     debugger/inspector_owner.c
     debugger/frames.c
+    debugger/migration_source.c
     debugger/inspection.c
     debugger/census_graph.c
     debugger/census_roots.c
