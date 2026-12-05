@@ -9,12 +9,16 @@ paintDesktopSVGObjects = function(editor, panel, width, view) {
         ["Style", "Union", "Subtract", "Intersect"]);
     var second = _root.paintDesktopSVGSceneRow(panel, 40, width, [77, 78, 79, 80, 81, 82],
         ["Left", "Center", "Right", "Top", "Middle", "Bottom"]);
+    var numeric = _root.paintDesktopSVGNumericControls(editor, panel, width);
 };
 
 
 // EN: Dispatch a palette control with copied arguments to the document worker.
 // RU: Направить команду палитры с копией аргументов потоку документа.
 pressDesktopSVGObjects = function(editor, code) {
+    if (Math.max(0, code - 89) * !Math.max(0, code - 99)) {
+        var numeric = _root.pressDesktopSVGNumericControls(editor, code);
+    }
     if (!(code - 70)) {
         var queued = _root.queueDesktopScene(editor, "keyShape", 0);
     }
@@ -25,8 +29,7 @@ pressDesktopSVGObjects = function(editor, code) {
         editor.sceneTab = 5;
     }
     if (!(code - 73) * !!editor.frame[5][4]) {
-        var field = _root.openDesktopSVGField(editor, editor.frame[5][2], "Fill, stroke, width, fill %, stroke %, gradient",
-            editor.frame[5][4], "objectStyle", 80);
+        var style = _root.openDesktopSVGStyle(editor);
     }
     if (Math.max(0, code - 73) * !Math.max(0, code - 76)) {
         var queued = _root.queueDesktopScene(editor, "boolean", code - 74);

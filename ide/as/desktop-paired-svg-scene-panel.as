@@ -46,6 +46,11 @@ paintDesktopSVGScenePanel = function(editor) {
             "|" + editor.libraryCursor + "|" +
             !!editor.scenePlaying + "|" + !!editor.sceneTesting + "|" + editor.movieFrame + "|" +
             !!editor.frameDraft + "|" + !!editor.onionEnabled + "|" + view.join("|") + "|" + editor.sceneNotice;
+        if (!(editor.sceneTab - 5)) {
+            var rulers = _root.desktopSVGRulerState(editor);
+            signature = signature + "|" + editor.frame[5].join("|") + "|" + rulers.origin.join("|") +
+                "|" + rulers.snapGuides + "|" + rulers.snapNodes + "|" + rulers.setOrigin;
+        }
         var panel = palette.controls;
         if (!panel + !!signature.indexOf(editor.scenePanelKey) + Math.abs(signature.length - editor.scenePanelKey.length)) {
             editor.scenePanelKey = signature;
@@ -87,7 +92,7 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
     var buttonWidth = Math.min(60, width / 4);
     var grid = editor.scenePalette.timelineGrid;
     var y = 60 + timeline * grid[3] * desktopSVGTimelineRowHeight +
-        20 * (!(editor.sceneTab - 4) + !(editor.sceneTab - 3));
+        20 * (!(editor.sceneTab - 4) + !(editor.sceneTab - 3)) + 40 * !(editor.sceneTab - 5);
     var statusX = 2;
     var statusRight = timeline * 2 * buttonWidth;
     if (timeline) {

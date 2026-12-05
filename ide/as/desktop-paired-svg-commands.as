@@ -81,6 +81,9 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
         if (!op.indexOf("movieTiming")) {
             error = model.putMovieTiming(model.sceneValue(), identity, value);
         }
+        if (!op.indexOf("objectGeometry")) {
+            error = model.putGeometry(identity, value);
+        }
         if (!op.indexOf("objectStyle")) {
             error = model.putStyle(identity, value);
         }
@@ -162,13 +165,17 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                     camera[2] * !vertical + center * vertical];
                 result = [sequence, "camera", model.camera];
             }
+            if (!op.indexOf("construction")) {
+                model.setRulers(job[2]);
+            }
             if (!op.indexOf("point")) {
-                gesture(job);
+                gesture(model.snapGesture(job));
             }
             if (!op.indexOf("scene")) {
                 sceneCommand(job);
             }
-            if (!op.indexOf("name") + !op.indexOf("frameLabel") + !op.indexOf("movieTiming") + !op.indexOf("objectStyle")) {
+            if (!op.indexOf("name") + !op.indexOf("frameLabel") + !op.indexOf("movieTiming") +
+                !op.indexOf("objectStyle") + !op.indexOf("objectGeometry")) {
                 var error = fieldCommand(op, job[2], job[3]);
                 if (error) {
                     result = [sequence, "nameRefused", error];

@@ -90,15 +90,19 @@ submitDesktopSVGId = function(editor, entry) {
 submitDesktopObjectField = function(editor, entry) {
     var checked = !entry.action.indexOf("frameLabel") + !entry.action.indexOf("movieTiming") +
         !entry.action.indexOf("objectStyle");
-    if (!!entry.action * !checked) {
-        var closed = _root.closeDesktopSVGId(editor);
-        var submitted = _root.submitDesktopSceneEntry(editor, entry.action, entry.value, entry[0]);
+    if (!entry.action.indexOf("objectGeometry")) {
+        var numeric = _root.sendDesktopSVGId(editor, entry, "objectGeometry");
     } else {
-        var operation = "name";
-        if (entry.action) {
-            operation = entry.action;
+        if (!!entry.action * !checked) {
+            var closed = _root.closeDesktopSVGId(editor);
+            var submitted = _root.submitDesktopSceneEntry(editor, entry.action, entry.value, entry[0]);
+        } else {
+            var operation = "name";
+            if (entry.action) {
+                operation = entry.action;
+            }
+            var queued = _root.sendDesktopSVGId(editor, entry, operation);
         }
-        var queued = _root.sendDesktopSVGId(editor, entry, operation);
     }
 };
 
@@ -109,7 +113,11 @@ submitDesktopObjectField = function(editor, entry) {
 // панели и игнорирует ответы для уже заменённых полей.
 sendDesktopSVGId = function(editor, entry, operation) {
     entry.pending = true;
-    var queued = _root.queueDesktopEditorJob(editor, [operation, entry[0], entry.value], function(result) {
+    var value = entry.value;
+    if (!operation.indexOf("objectGeometry")) {
+        value = [entry.action.substr(14) * 1, value];
+    }
+    var queued = _root.queueDesktopEditorJob(editor, [operation, entry[0], value], function(result) {
         if (!editor.closed) {
             var current = editor.objectIdEdit;
             if (!result[1].indexOf("nameRefused")) {

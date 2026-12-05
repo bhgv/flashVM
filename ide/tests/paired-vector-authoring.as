@@ -109,9 +109,7 @@ vectorAuthoringStep = function(editor, step) {
             good = !(editor.frame[6] - step[1]);
         } else {
             if (!op.indexOf("style")) {
-                var opened = _root.pressDesktopSVGObjects(editor, 73);
-                var typed = _root.handleDesktopSVGIdKey(editor, 4, 0, 0, "#ff0000,#0000ff,3,80,40,#00ff00", false);
-                var accepted = _root.handleDesktopSVGIdKey(editor, 1, 13, 1, "", false);
+                good = _root.vectorAuthoringVisualStyle(editor);
             } else {
                 if (!op.indexOf("morph")) {
                     var names = editor.frame[8];

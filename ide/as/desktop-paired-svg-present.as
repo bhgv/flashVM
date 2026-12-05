@@ -123,6 +123,10 @@ finishDesktopSVGFrame = function(editor) {
             editor.cameraKey = camera;
         }
         var bars = _root.paintDesktopSVGScroll(editor);
+        var rulers = _root.paintDesktopSVGRulers(editor);
+        if (!!editor.styleEdit * !editor.pane.getInstanceAtDepth(18)) {
+            var style = _root.paintDesktopSVGStyle(editor);
+        }
         if (editor.sceneMovie) {
             var testing = _root.paintDesktopSVGTest(editor);
         }

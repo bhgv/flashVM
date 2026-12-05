@@ -78,6 +78,10 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     editSymbol(model);
     var makeStyle = objects[5];
     makeStyle(model);
+    makeStyle = operations[7][0];
+    makeStyle(model, nativeGeometry[2], extra[1]);
+    makeStyle = operations[7][1];
+    makeStyle(model);
     model.alignSelection = function(mode) {
         var aligned = align(model, bounds, nativeGeometry[2], extra[1], mode);
     };

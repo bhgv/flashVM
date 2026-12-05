@@ -56,7 +56,10 @@ routeDesktopEditorPointer = function(phase, code, x, y) {
 
 // EN/RU: Accept editor input from the native offer / Принять ввод редактора из нативного события.
 routeDesktopOfferedPointer = function(kind, code, phase) {
-    var handled = _root.routeDesktopLibraryRemoval(kind, code, phase, desktopPointerX, desktopPointerY);
+    var handled = _root.routeDesktopSVGStylePointer(kind, code, phase, desktopPointerX, desktopPointerY);
+    if (!handled) {
+        handled = _root.routeDesktopLibraryRemoval(kind, code, phase, desktopPointerX, desktopPointerY);
+    }
     if (!handled) {
         handled = _root.routeDesktopSVGClipMenu(kind, code, phase, desktopPointerX, desktopPointerY);
     }
@@ -80,6 +83,9 @@ routeDesktopOfferedPointer = function(kind, code, phase) {
     }
     if (!handled * !desktopEditorInputHeld * !desktopFront.getInstanceAtDepth(7).item57) {
         handled = _root.routeDesktopSVGScroll(kind, code, phase, desktopPointerX, desktopPointerY);
+    }
+    if (!handled * !desktopEditorInputHeld * !desktopFront.getInstanceAtDepth(7).item57) {
+        handled = _root.routeDesktopSVGRulerPointer(kind, code, phase, desktopPointerX, desktopPointerY);
     }
     if (!handled * !desktopEditorInputHeld * !desktopFront.getInstanceAtDepth(7).item57) {
         handled = _root.routeDesktopSVGInput(kind, code, phase);

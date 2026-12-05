@@ -135,15 +135,16 @@ def main():
     with TemporaryDirectory(prefix="paired-vector-authoring-") as directory:
         root = Path(directory)
         observer = Path(__file__).with_name("paired-vector-authoring.as").resolve()
+        style_input = observer.with_name("paired-vector-style-input.as")
         opener = root / "vector-authoring-reopen.as"
         opener.write_text(
             'vectorAuthoringSteps = [["scene", "seek", 3], ["morph"], ["scene", "seek", 1]];\n',
             encoding="ascii",
         )
-        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=1)
-        reopen = build_movie(root / "reopen.swf", args.as2, args.fir, args.swl, (observer, opener), fps=1)
+        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (style_input, observer), fps=1)
+        reopen = build_movie(root / "reopen.swf", args.as2, args.fir, args.swl, (style_input, observer, opener), fps=1)
         merging = Path(__file__).with_name("paired-vector-merge-fills.as").resolve()
-        merge_movie = build_movie(root / "merge.swf", args.as2, args.fir, args.swl, (observer, merging), fps=1)
+        merge_movie = build_movie(root / "merge.swf", args.as2, args.fir, args.swl, (style_input, observer, merging), fps=1)
         outputs = []
         for mode in ("--no-jit", "--jit"):
             drawing = run_grid(args, root / mode[2:], movie, mode, source(), "", ())
