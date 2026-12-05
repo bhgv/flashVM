@@ -183,9 +183,9 @@
             wr(c, &f);
             break;
         }
-        if (f.count > sizeof(c->data) - IOHDRSZ)
+        if (f.count > styxmessagecapacity(c) - IOHDRSZ)
         {
-            f.count = sizeof(c->data) - IOHDRSZ;
+            f.count = styxmessagecapacity(c) - IOHDRSZ;
         }
         if (c->msize != 0 && f.count > c->msize - IOHDRSZ)
         {
@@ -208,7 +208,7 @@
             }
             else
             {
-                dircount = devdirread(fp, file, c->data, f.count);
+                dircount = devdirread(fp, file, styxmessagedata(c), f.count);
                 if (dircount < 0)
                 {
                     f.ename = "directory entry exceeds read capacity";
@@ -239,7 +239,7 @@
                 f.type = Rerror;
                 f.ename = "invalid read count";
             }
-            else if (isdir && !validdir(c->data, count))
+            else if (isdir && !validdir(styxmessagedata(c), count))
             {
                 f.type = Rerror;
                 f.ename = "invalid directory records";
@@ -247,7 +247,7 @@
             else
             {
                 f.count = count;
-                f.data = c->data;
+                f.data = styxmessagedata(c);
             }
         }
         wr(c, &f);
@@ -333,17 +333,18 @@
             fprint(2, "Tstat %d qid=%llx\n", f.fid, fp->qid.path);
         }
         memset(&dir, 0, sizeof(dir));
-        f.stat = styxmalloc(MAXSTAT);
+        statcap = c->msize != 0 && c->msize - 9 < MAXSTAT ? c->msize - 9 : MAXSTAT;
+        f.stat = styxmalloc(statcap);
         f.ename = "stat error";
         if (ops->stat == nil && file != nil)
         {
             f.type = Rstat;
-            f.nstat = convD2M(&file->d, f.stat, c->msize != 0 ? c->msize - 9 : MAXSTAT);
+            f.nstat = convD2M(&file->d, f.stat, statcap);
         }
         else if (ops->stat && (f.ename = ops->stat(fp->qid, &dir)) == nil)
         {
             f.type = Rstat;
-            f.nstat = convD2M(&dir, f.stat, c->msize != 0 ? c->msize - 9 : MAXSTAT);
+            f.nstat = convD2M(&dir, f.stat, statcap);
         }
         else
         {
@@ -364,7 +365,7 @@
         }
         f.ename = Eperm;
         memset(&dir, 0, sizeof(dir));
-        if (f.nstat < STATFIXLEN || convM2D(f.stat, f.nstat, &dir, strs) != f.nstat)
+        if (f.nstat < STATFIXLEN || f.nstat > MAXSTAT || convM2D(f.stat, f.nstat, &dir, strs) != f.nstat)
         {
             f.type = Rerror;
             f.ename = "invalid stat record";
@@ -386,18 +387,31 @@
         wr(c, &f);
         break;
     case Tversion:
-        if (f.tag != NOTAG || f.msize < 256)
+        if (f.tag != NOTAG || f.msize < STYX_MIN_MSIZE)
         {
             f.type = Rerror;
             f.ename = "invalid version tag or msize below 256";
             wr(c, &f);
             break;
         }
+        messagesize = styxmessageceiling(c->server);
+        if (f.msize < messagesize)
+        {
+            messagesize = f.msize;
+        }
+        versioned = strcmp(f.version, VERSION9P) == 0 || strncmp(f.version, VERSION9P ".", 7) == 0 ? 1 : -1;
+        if (versioned > 0 && !styxmessagegrow(c, messagesize))
+        {
+            f.type = Rerror;
+            f.ename = Enomem;
+            wr(c, &f);
+            break;
+        }
         cancelattach(c);
         cancelreads(c, nil);
         deletefids(c);
-        c->msize = f.msize > MSGMAX ? MSGMAX : f.msize;
-        c->versioned = strcmp(f.version, VERSION9P) == 0 || strncmp(f.version, VERSION9P ".", 7) == 0 ? 1 : -1;
+        c->msize = messagesize;
+        c->versioned = versioned;
         f.msize = c->msize;
         f.version = c->versioned > 0 ? VERSION9P : "unknown";
         f.type = Rversion;

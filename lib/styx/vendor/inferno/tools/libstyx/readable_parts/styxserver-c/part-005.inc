@@ -100,6 +100,7 @@ char *styxinit(Styxserver *server, Styxops *ops, char *port, int perm, int needf
     }
     server->ops = ops;
     server->connfd = -1;
+    server->maxmsize = 0;
     server->priv = nil;
     server->curc = nil;
     server->clients = nil;

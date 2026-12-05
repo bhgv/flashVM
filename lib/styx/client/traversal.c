@@ -42,10 +42,11 @@ StyxClient *styxclientwalkmountphy(RemotePhy *phy,
 {
     PhyInfo info;
     int bidir = phyinfo(phy, &info) && (info.capabilities & PHY_BIDIR_SESSION);
-    StyxMux *mux = tag && tag <= 0xffffffffUL ? styxmuxcreatewalkphy(phy, msize, timeout, limit, tag) : NULL;
+    int valid = tag && tag <= 0xffffffffUL && msize <= STYX_WALK_MSIZE_MAX;
+    StyxMux *mux = valid ? styxmuxcreatewalkphy(phy, STYX_MIN_MSIZE, timeout, limit, tag) : NULL;
     if (!mux)
     {
-        if (!tag || tag > 0xffffffffUL)
+        if (!valid)
         {
             phyfree(phy);
         }

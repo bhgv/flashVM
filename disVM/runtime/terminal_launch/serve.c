@@ -5,6 +5,7 @@
 #include "migration/state.h"
 #include "migration/mounted.h"
 #include "config.h"
+#include "../../native/client/msize_config.h"
 #include "offer.h"
 #include "programs.h"
 #include "vfs/module_adapter.h"
@@ -342,7 +343,7 @@ int dvm_styx_serve_cli(int argc, char **argv)
     dvm_provider_release(profile);
     int published = image != NULL;
     StyxClient *reverse = server && scoped ?
-        styxclientmountphy(phybidirchannel(mux, 1), STYX_HOST_MSIZE, "provider", "", 5000, 8) : NULL;
+        styxclientmountphy(phybidirchannel(mux, 1), styxconfiguredmsize(STYX_HOST_MSIZE), "provider", "", 5000, 8) : NULL;
     DVM_Provider *root = reverse ? styxmountprovider(reverse, FVM_ACCESS_MASK) : NULL;
     Startup startup = {.scoped = scoped};
     int result = 1;

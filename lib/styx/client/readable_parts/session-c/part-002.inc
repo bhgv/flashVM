@@ -1,6 +1,33 @@
 /* Copyright (c) 2026 bhgv — readability annotations only; original notices remain in the accompanying source.
  * EN: Sequential implementation section of session.c; inherits the facade's C scope and original declarations.
  * RU: Последовательная часть реализации; наследует C scope и исходные declarations facade. */
+/* EN: Allocate only the negotiated size before attaching. On failure the
+ * constructor retires client and all of its current buffers.
+ * RU: Выделить согласованный объём перед attach. При отказе конструктор
+ * закрывает client и освобождает его текущие буферы. */
+static int styxclientbuffers(StyxClient *client, unsigned size)
+{
+    if (size == client->msize)
+    {
+        return 1;
+    }
+    uchar *send = realloc(client->send, size);
+    if (!send)
+    {
+        return 0;
+    }
+    client->send = send;
+    uchar *recv = realloc(client->recv, size);
+    if (!recv)
+    {
+        return 0;
+    }
+    client->recv = recv;
+    client->msize = size;
+    return !client->mux || styxmuxresize(client->mux, size);
+}
+
+
 /* [standalone-contract:styxclientstart]
  * EN: styxclientstart: native client session operations and lifetime.
  * RU: styxclientstart: нативные client-операции session и время жизни.
@@ -26,7 +53,8 @@ styxclientstart(const StyxTransport *transport, StyxMux *mux, unsigned msize, co
     {
         return NULL;
     }
-    if (msize < 256 || msize > 65536 || !user || !name || strlen(user) > 4095 || strlen(name) > 4095)
+    if (msize < STYX_MIN_MSIZE || msize > STYX_MAX_MSIZE ||
+        !user || !name || strlen(user) > 4095 || strlen(name) > 4095)
     {
         startfailed(transport, mux);
         return NULL;
@@ -37,8 +65,8 @@ styxclientstart(const StyxTransport *transport, StyxMux *mux, unsigned msize, co
         startfailed(transport, mux);
         return NULL;
     }
-    client->send = malloc(msize);
-    client->recv = malloc(msize);
+    client->send = malloc(STYX_MIN_MSIZE);
+    client->recv = malloc(STYX_MIN_MSIZE);
     if (!client->send || !client->recv || pthread_mutex_init(&client->lock, NULL))
     {
         free(client->send);
@@ -62,7 +90,7 @@ styxclientstart(const StyxTransport *transport, StyxMux *mux, unsigned msize, co
     {
         client->transport = *transport;
     }
-    client->msize = msize;
+    client->msize = STYX_MIN_MSIZE;
     client->references = 1;
     client->lastfid = 1;
     Fcall request, reply;
@@ -71,15 +99,15 @@ styxclientstart(const StyxTransport *transport, StyxMux *mux, unsigned msize, co
     request.type = Tversion;
     request.version = VERSION9P;
     request.msize = msize;
-    if (styxrpc(client, &request, &reply) != 1 || reply.msize < 256 || reply.msize > msize ||
-        GBIT32(client->recv) != 7 + BIT32SZ + BIT16SZ + 6 || strcmp(reply.version, VERSION9P))
+    if (styxrpc(client, &request, &reply) != 1 || reply.msize < STYX_MIN_MSIZE || reply.msize > msize ||
+        GBIT32(client->recv) != 7 + BIT32SZ + BIT16SZ + 6 || strcmp(reply.version, VERSION9P) ||
+        !styxclientbuffers(client, reply.msize))
     {
         pthread_mutex_unlock(&client->lock);
         styxclientshutdown(client);
         styxclientfree(client);
         return NULL;
     }
-    client->msize = reply.msize;
     request.type = Tattach;
     request.fid = 1;
     request.afid = NOFID;

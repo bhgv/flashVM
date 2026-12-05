@@ -160,7 +160,8 @@ int styxsend(Styxserver *server, int token, char *bytes, int size, int flags)
 {
     StyxPhyWake *context = server->priv;
     USED(flags);
-    if (token != 2 || size <= 0 || size > MSGMAX || context->failed || context->queued == context->slots)
+    if (token != 2 || size <= 0 || (unsigned)size > context->msize ||
+        context->failed || context->queued == context->slots)
     {
         context->failed = 1;
         return -1;

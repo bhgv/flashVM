@@ -19,7 +19,8 @@ single-flight because its shared blocking deadline contract is different.
 
 ## Bounded admission and replies / Ограниченный admission и ответы
 
-`msize` is256..65536, `timeout_ms` is1..120000, and `limit` is1..128 outstanding
+`msize` is 256 through 8,388,608 bytes for ordinary 9P, `timeout_ms` is 1 through 120,000,
+and `limit` is 1 through 128 outstanding
 requests. Quota/OOM/token-binding rejection occurs before wire effects; it does
 not break a healthy connection. There is no unbounded admission queue. Each
 admitted transaction owns its encoded frame, reply buffer and native condition.

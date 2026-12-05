@@ -166,6 +166,8 @@ void styxdebug()
     Debug = 1;
 }
 
+#include "message-size.c"
+
 /* [standalone-contract:newclient]
  * EN: newclient: original server session/fid dispatch and callback-backed namespace operations.
  * RU: newclient: исходная диспетчеризация сессий/fid и callback-операции namespace.
@@ -191,7 +193,7 @@ static Client *newclient(Styxserver *server, int fd)
     c->nread = 0;
     c->nc = 0;
     c->state = 0;
-    c->msize = MSGMAX;
+    c->msize = styxmessageceiling(server);
     c->versioned = -1;
     c->fids = nil;
     c->uname = strdup(eve);
@@ -240,6 +242,7 @@ static void freeclient(Client *c)
             *p = c->next;
             free(c->uname);
             free(c->aname);
+            free(c->large);
             if (server->curc == c)
             {
                 server->curc = nil;
@@ -272,7 +275,7 @@ static int nbread(Client *c, int nr)
     }
     do
     {
-        nb = styxrecv(c->server, c->fd, c->msg + c->nread, nr, 0);
+        nb = styxrecv(c->server, c->fd, styxmessageinput(c) + c->nread, nr, 0);
     } while (nb < 0 && errno == EINTR);
     if (nb <= 0)
     {
@@ -302,6 +305,8 @@ static int nbread(Client *c, int nr)
 static int rd(Client *c, Fcall *r)
 {
     u32int n;
+    char *msg = styxmessageinput(c);
+    uint capacity = styxmessagecapacity(c);
 
     if (c->nc > 0)
     {
@@ -310,13 +315,13 @@ static int rd(Client *c, Fcall *r)
             goto Bad;
         }
         c->nread -= c->nc;
-        memmove(c->msg, c->msg + c->nc, c->nread);
+        memmove(msg, msg + c->nc, c->nread);
         c->nc = 0;
     }
     if (c->state & CRECV)
     {
         c->state &= ~CRECV;
-        if (nbread(c, MSGMAX - c->nread) != 0)
+        if (nbread(c, capacity - c->nread) != 0)
         {
             goto Bad;
         }
@@ -326,12 +331,12 @@ static int rd(Client *c, Fcall *r)
     {
         return 0;
     }
-    n = GBIT32((uchar *)c->msg);
-    if (n < 7 || n > MSGMAX)
+    n = GBIT32((uchar *)msg);
+    if (n < 7 || n > capacity || n > styxmessageceiling(c->server))
     {
         goto Bad;
     }
-    if (c->nread >= 5 && c->msg[4] != Tversion && c->msize != 0 && n > c->msize)
+    if (c->nread >= 5 && msg[4] != Tversion && c->msize != 0 && n > c->msize)
     {
         goto Bad;
     }
@@ -339,7 +344,7 @@ static int rd(Client *c, Fcall *r)
     {
         return 0;
     }
-    c->nc = convM2S((uchar *)c->msg, n, r);
+    c->nc = convM2S((uchar *)msg, n, r);
     if (c->nc != n)
     {
         goto Bad;
@@ -373,14 +378,16 @@ Bad:
 static int wr(Client *c, Fcall *r)
 {
     int n, sent, m;
-    char buf[MSGMAX];
+    char small[MSGMAX];
+    char *buf = c->large ? c->large + 2U * c->largecap : small;
+    uint capacity = styxmessagecapacity(c);
 
-    n = convS2M(r, (uchar *)buf, sizeof(buf));
+    n = convS2M(r, (uchar *)buf, capacity);
     if (n > (c->msize != 0 ? c->msize : MSGMAX))
     {
         r->type = Rerror;
         r->ename = "reply exceeds negotiated msize";
-        n = convS2M(r, (uchar *)buf, sizeof(buf));
+        n = convS2M(r, (uchar *)buf, capacity);
     }
     if (n <= 0)
     {

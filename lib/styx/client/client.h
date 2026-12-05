@@ -38,7 +38,7 @@ typedef struct StyxTransport
 } StyxTransport;
 
 
-/* EN/RU: Consume a valid transport on every outcome; negotiate256..65536 bytes and
+/* EN/RU: Consume a valid transport on every outcome; negotiate 256 through 8,388,608 bytes and
  * attach NOFID with copied host-supplied identity hints. Invalid callback struct
  * is not adopted. Caller serializes creation; returned connection is owned/NULL.
  * Принять valid transport всегда; negotiate+attach, свой client/NULL. */

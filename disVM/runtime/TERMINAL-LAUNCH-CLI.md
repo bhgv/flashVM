@@ -46,6 +46,7 @@ The hosted Linux64 build can open its own carrier. Use
 `--styx-library-serve-tcp HOST PORT` in place of `--styx-library-serve-fd FD`.
 Keep the remaining arguments of the corresponding command. A mounted Dis
 program sees the same live VFS and delegated StyxRPC context.
+To set each side's message ceiling, use [Styx message-size negotiation](STYX-MSIZE.md).
 
 ```sh
 disvm --styx-serve-tcp 127.0.0.1 7474 --persistent --execute-as job.dis job.dis -- --native-spawn owner.dis

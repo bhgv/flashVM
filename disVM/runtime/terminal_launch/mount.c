@@ -3,6 +3,7 @@
  * RU: Запуск локальной программы Dis с двусторонним маунтом Styx в /peer.
  */
 #include "config.h"
+#include "../../native/client/msize_config.h"
 #include "offer.h"
 #include "unibus_server.h"
 #include "peer_mount.h"
@@ -443,7 +444,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
     dvm_provider_release(exec_service);
     dvm_provider_release(shared);
     const char *attach = dvm_terminal_module_refs_local(refs, reverse) ? STYXRPC_MODULE_REF_BOTH_ATTACH : "";
-    StyxClient *client = reverse ? styxclientmountphy(phybidirchannel(mux, 0), STYX_HOST_MSIZE,
+    StyxClient *client = reverse ? styxclientmountphy(phybidirchannel(mux, 0), styxconfiguredmsize(STYX_HOST_MSIZE),
         "caller", attach, 5000, 8) : NULL;
     if (client && upload.path && upload_file(client, &upload) != 1)
     {

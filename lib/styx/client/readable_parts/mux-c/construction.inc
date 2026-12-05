@@ -2,6 +2,38 @@
  * EN: Construct a bounded mux over the existing PHY.
  * RU: Создание ограниченного мультиплексора поверх PHY.
  */
+
+
+/* EN: Set the mux buffer bound to the agreed size during session construction.
+ * The owner has retired the version request and has yet to attach.
+ * RU: Установить согласованный предел буферов при открытии сессии.
+ * Владелец уже завершил обмен версией и ещё не выполнил attach. */
+int styxmuxresize(StyxMux *mux, unsigned capacity)
+{
+    unsigned wire = capacity + (mux->walk_tag ? 128U : 0U);
+    uchar *recv = malloc(wire);
+    uchar *decode = malloc(capacity);
+    pthread_mutex_lock(&mux->lock);
+    int ok = recv && decode && !mux->failed && !mux->stopping && !mux->used;
+    if (ok)
+    {
+        free(mux->recv);
+        free(mux->decode);
+        mux->recv = recv;
+        mux->decode = decode;
+        mux->wire_capacity = wire;
+        mux->capacity = capacity;
+    }
+    pthread_mutex_unlock(&mux->lock);
+    if (!ok)
+    {
+        free(recv);
+        free(decode);
+    }
+    return ok;
+}
+
+
 /* EN/RU: See mux.h; ordinary construction retains the exact raw 9P framing and allocation bounds.
  * См. mux.h; ordinary constructor сохраняет raw 9P framing и allocation bounds.
  */

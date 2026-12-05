@@ -186,6 +186,8 @@ void styxmuxshutdown(StyxMux *);
  * Владение/потоки: действуют исходный контракт выше и требования публичного header.
  */
 void styxmuxfree(StyxMux *);
+#define STYX_WALK_MSIZE_MAX 65536U /* Existing proposal bound of the optional traversal profile. */
+int styxmuxresize(StyxMux *, unsigned capacity); /* Construction only, after the version reply. */
 /* EN/RU: Nonwaiting PHY interrupt while holding engine owner or bound cancel token.
  * Сигнал PHY без ожидания при owner ref либо bound cancel token. */
 

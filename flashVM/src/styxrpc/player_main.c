@@ -8,6 +8,7 @@
 #include "player_terminal.h"
 #include "session_methods.h"
 #include "player_peer.h"
+#include "msize_config.h"
 #include "movie_load.h"
 #include "flashvm/swf.h"
 #include "styxrpc/diagnostics.h"
@@ -209,7 +210,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     StyxClient *root = NULL;
     if (mux && !flash_peer)
     {
-        root = styxclientmountphy(phybidirchannel(mux, client_lane), PLAYER_MSIZE, "flash", "", PLAYER_WAIT_MS,
+        root = styxclientmountphy(phybidirchannel(mux, client_lane), styxconfiguredmsize(PLAYER_MSIZE), "flash", "", PLAYER_WAIT_MS,
             PLAYER_TAGS);
     }
     host.view = view;

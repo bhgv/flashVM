@@ -3,6 +3,7 @@
  * RU: Монтирование peer без блокировки владельца встречного сервера Styx.
  */
 #include "player_peer.h"
+#include "msize_config.h"
 #include "../../ports/channel_sync.h"
 #include "../../ports/monotonic_port.h"
 #include "../../ports/network_port.h"
@@ -92,7 +93,7 @@ typedef struct PeerMount
 static void mount_lane(void *state)
 {
     PeerMount *mount = state;
-    StyxClient *result = styxclientmountphy(mount->lane, PLAYER_MSIZE, "flash",
+    StyxClient *result = styxclientmountphy(mount->lane, styxconfiguredmsize(PLAYER_MSIZE), "flash",
         STYXRPC_NAMED_PEER_ATTACH, PLAYER_WAIT_MS, PLAYER_TAGS);
     pthread_mutex_lock(&mount->lock);
     mount->result = result;
@@ -224,14 +225,14 @@ int fvm_styxrpc_player_peer_channels(FVM_StyxRpcPlayback *playback, PhyBidir *mu
             styxrpc_named_diagnostics_enable(channels->registry);
         }
         offer = fvm_port_secure_random(scope, sizeof(scope)) ? scope : NULL;
-        channels->host = styxrpc_named_peer_host_scoped(lane, channels->registry, PLAYER_MSIZE,
+        channels->host = styxrpc_named_peer_host_scoped(lane, channels->registry, styxconfiguredmsize(PLAYER_MSIZE),
             PLAYER_WAIT_MS, PLAYER_TAGS, offer);
         channels->client = styxrpc_named_peer_client(channels->host);
         channels->refs.host = channels->host;
     }
     else
     {
-        channels->client = styxclientmountphy(lane, PLAYER_MSIZE, "flash",
+        channels->client = styxclientmountphy(lane, styxconfiguredmsize(PLAYER_MSIZE), "flash",
             STYXRPC_MODULE_REF_ATTACH, PLAYER_WAIT_MS, PLAYER_TAGS);
         channels->refs.enabled = styxrpc_named_peer_read_ref_scope(channels->client, channels->refs.scope);
     }

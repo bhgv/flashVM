@@ -3,6 +3,7 @@
  * RU: Опубликовать заданную хостом таблицу экспортов Dis через один поток Styx.
  */
 #include "config.h"
+#include "../../native/client/msize_config.h"
 #include "unibus_server.h"
 #include "mount.h"
 #include "offer.h"
@@ -124,7 +125,7 @@ int dvm_styx_library_cli(int argc, char **argv)
         return 2;
     }
     PhyBidir *mux = phybidircreate(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 65536);
-    StyxClient *reverse = mux ? styxclientmountphy(phybidirchannel(mux, 1), STYX_HOST_MSIZE,
+    StyxClient *reverse = mux ? styxclientmountphy(phybidirchannel(mux, 1), styxconfiguredmsize(STYX_HOST_MSIZE),
         "provider", "", 5000, 8) : NULL;
     DVM_Provider *root = reverse ? styxmountprovider(reverse, FVM_ACCESS_MASK) : NULL;
     char cwd[DVM_NS_PATH_LIMIT], config[LIBRARY_CONFIG_CAPACITY];

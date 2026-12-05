@@ -3,6 +3,7 @@
  * RU: Native PHY server admission, original-core owner scoping и safe wake-pin retirement.
  */
 #include "internal.h"
+#include "../../client/msize_config.h"
 
 
 /* EN/RU: Consume one native context ref; last release occurs after server and wake users retire.
@@ -73,7 +74,9 @@ char *styxphyinitprofile(Styxserver *server, Styxops *ops, RemotePhy *phy,
     int permissions, int needfile, unsigned queued_frames, const WalkEntity *root)
 {
     PhyInfo info;
-    if (!server || !ops || server->ftab || server->priv || queued_frames < 1 || queued_frames > 128 ||
+    unsigned ceiling = styxconfiguredmsize(MSGMAX);
+    if (ceiling < STYX_MIN_MSIZE || ceiling > STYX_MAX_MSIZE ||
+        !server || !ops || server->ftab || server->priv || queued_frames < 1 || queued_frames > 128 ||
         !phyinfo(phy, &info) || !info.connected ||
         (info.capabilities & (PHY_STREAM|PHY_ORDERED|PHY_RELIABLE)) != (PHY_STREAM|PHY_ORDERED|PHY_RELIABLE))
     {
@@ -91,13 +94,14 @@ char *styxphyinitprofile(Styxserver *server, Styxops *ops, RemotePhy *phy,
     {
         context->walk_root = *root;
     }
-    context->capacity = MSGMAX + (root ? WALK_PACKET_OVERHEAD : 0);
-    context->stride = MSGMAX + (root ? 128U : 0);
+    context->msize = root && ceiling > MSGMAX ? MSGMAX : ceiling;
+    context->capacity = context->msize + (root ? WALK_PACKET_OVERHEAD : 0);
+    context->stride = context->msize + (root ? 128U : 0);
     context->references = 1;
     context->phy = phy;
     context->wanted = 4;
     context->slots = queued_frames;
-    context->walk_decode = root ? malloc(MSGMAX) : NULL;
+    context->walk_decode = root ? malloc(context->msize) : NULL;
     context->recv = malloc(context->capacity);
     context->output = malloc((size_t)queued_frames*context->stride);
     context->lengths = calloc(queued_frames, sizeof(*context->lengths));
@@ -113,6 +117,10 @@ char *styxphyinitprofile(Styxserver *server, Styxops *ops, RemotePhy *phy,
     if (error)
     {
         styxphywakefree(context);
+    }
+    else
+    {
+        server->maxmsize = context->msize;
     }
     return error;
 }

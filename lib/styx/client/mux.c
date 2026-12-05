@@ -388,7 +388,8 @@ StyxMux *styxmuxcreatewalkphy(RemotePhy *phy, unsigned capacity, unsigned timeou
     PhyInfo info;
     if (!phyinfo(phy, &info) || !info.connected ||
         (info.capabilities & (PHY_STREAM | PHY_ORDERED | PHY_RELIABLE)) != (PHY_STREAM | PHY_ORDERED | PHY_RELIABLE) ||
-        capacity < 256 || capacity > 65536 || !timeout || timeout > 120000 || !limit || limit > 128)
+        capacity < STYX_MIN_MSIZE || capacity > STYX_MAX_MSIZE || (tag && capacity > STYX_WALK_MSIZE_MAX) ||
+        !timeout || timeout > 120000 || !limit || limit > 128)
     {
         phyfree(phy);
         return NULL;
@@ -441,6 +442,7 @@ StyxMux *styxmuxcreatewalkphy(RemotePhy *phy, unsigned capacity, unsigned timeou
     pthread_attr_destroy(&attributes);
     return mux;
 }
+
 
 /* EN/RU: See mux.h; caller retains engine owner through any source retain.
  * См. mux.h; caller удерживает engine owner во время source retain. */

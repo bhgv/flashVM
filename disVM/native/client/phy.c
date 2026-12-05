@@ -12,7 +12,7 @@ StyxClient *styxclientmountphy(RemotePhy *phy, unsigned msize, const char *user,
 {
     PhyInfo info;
     int bidir = phyinfo(phy, &info) && (info.capabilities & PHY_BIDIR_SESSION);
-    StyxMux *mux = styxmuxcreatephy(phy, msize, timeout, limit);
+    StyxMux *mux = styxmuxcreatephy(phy, STYX_MIN_MSIZE, timeout, limit);
     StyxClient *client = mux ? styxclientstart(NULL, mux, msize, user, name) : NULL;
     if (client)
     {

@@ -31,6 +31,7 @@ DisVM или код встречного процесса, если DisVM зав
 `--styx-library-serve-fd FD` — `--styx-library-serve-tcp HOST PORT`.
 Остальные аргументы каждой команды те же. Программа в Dis получает ту же
 живую VFS и контекст StyxRPC.
+Предел каждой стороны задаёт [согласование размера сообщений Styx](STYX-MSIZE.ru.md).
 
 ```sh
 disvm --styx-serve-tcp 127.0.0.1 7474 --persistent --execute-as job.dis job.dis -- --native-spawn owner.dis

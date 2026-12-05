@@ -6,6 +6,7 @@
 #include "drivers/posix/fd.h"
 #include "mount.h"
 #include "order/broker/attach.h"
+#include "../../client/msize_config.h"
 #include <fcntl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -85,7 +86,7 @@ int unibuscli_connect(const UnibusCliConfig *config, UnibusCliLink *link)
     }
     RemotePhy *unused = phybidirchannel(link->mux, 1U - config->channel); /* No reverse filesystem authority exported by this tool. */
     phyfree(unused);
-    link->client = styxclientmountphy(phybidirchannel(link->mux, config->channel), STYX_HOST_MSIZE,
+    link->client = styxclientmountphy(phybidirchannel(link->mux, config->channel), styxconfiguredmsize(STYX_HOST_MSIZE),
         "", "", config->timeout, 8);
     if (!link->client || !styxclientretain(link->client))
     {

@@ -29,6 +29,14 @@ symbols. Do not link both into one program or mix the codec-only scalar facade
 with a second conflicting set of Inferno native type declarations. Native client
 and server consumers use their supplied native headers through their targets.
 
+Ordinary hosted sessions negotiate the complete 9P message size in
+`Tversion`/`Rversion`. The client starts with 256-byte buffers and grows
+them to the agreed size before attach. The hosted PHY server reads its
+local ceiling in decimal bytes from `STYX_MSIZE`, from 256 through
+8,388,608 bytes. A C client proposes its own ceiling with `msize`. The
+original POSIX server also exposes a per-listener configuration API.
+[C server API](vendor/inferno/tools/libstyx/MSIZE.md) · [Test over TCP](tests/message_size.c)
+
 ## Build a small codec-only project
 
 ```sh

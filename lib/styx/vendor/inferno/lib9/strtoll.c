@@ -4,6 +4,8 @@
  */
 #include "lib9.h"
 
+/* Modern ARM32 Bionic provides this entry point, including in its static libc. */
+#if !defined(__ANDROID__) || !defined(__arm__) || __ANDROID_API__ < 21
 /* Accumulate signed conversion bit patterns without host signed overflow. */
 
 
@@ -132,3 +134,4 @@ Return:
     }
     return n;
 }
+#endif

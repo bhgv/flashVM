@@ -55,7 +55,8 @@ bytes are ready, it sends just those bytes immediately. A Styx transfer
 can contain several S-records or a fragment of a larger one. RX requests
 up to the read fid's `iounit` and processes the actual returned count.
 The DisVM hosted mount proposes `msize` of 16 KiB, including Styx headers.
-If the peer accepts that value and leaves `iounit` unrestricted, each
+Set `STYX_MSIZE` on each hosted side to negotiate another limit. If the peer
+accepts 16 KiB and leaves `iounit` unrestricted, each
 transfer carries up to 16,360 payload bytes. A smaller peer limit applies
 to that connection. [Effective fid limit](../client/io-unit.md)
 
@@ -68,7 +69,8 @@ RPCs through the existing Tflush cancellation path.
 меньше, отправляется ровно доступный объём. Передача Styx может содержать
 несколько S-записей или часть длинной записи. Приёмник запрашивает до
 `iounit` своего дескриптора и обрабатывает фактически возвращённые байты.
-DisVM предлагает `msize` 16 КиБ с учётом заголовков. Если обе стороны
+DisVM предлагает `msize` 16 КиБ с учётом заголовков. Переменная `STYX_MSIZE`
+задаёт местный предел каждой стороны. Если обе стороны
 согласовали этот размер и узел не задал меньший `iounit`, полезная нагрузка
 занимает до 16 360 байт. Короткое подтверждение продвигает только принятый
 префикс очереди. Ошибка, нулевой прогресс или неопределённый исход

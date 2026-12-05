@@ -83,7 +83,8 @@ contain several S-records or a fragment of a record. The receive buffer is
 the negotiated `msize` minus the reserved Styx header space, capped by a
 smaller nonzero `iounit` returned on open. The reader processes the reply's
 actual count. The bundled FlashVM and DisVM clients propose 16 KiB for
-`msize`. A standalone SDK application supplies its own mount size.
+`msize` by default. Hosted processes can set their local ceiling through
+`STYX_MSIZE`. A standalone C client passes its proposal to the mount call.
 
 The client pump never replays an uncertain write. A write can contain several
 records, so a failure may follow the processing of earlier records. An

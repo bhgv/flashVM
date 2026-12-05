@@ -327,7 +327,8 @@ StyxMux *styxmuxcreatewalkphy(RemotePhy *phy, unsigned capacity, unsigned timeou
     PhyInfo info;
     if (!phyinfo(phy, &info) || !info.connected ||
         (info.capabilities & (PHY_STREAM|PHY_ORDERED|PHY_RELIABLE)) != (PHY_STREAM|PHY_ORDERED|PHY_RELIABLE) ||
-        capacity < 256 || capacity > 65536 || !timeout || timeout > 120000 || !limit || limit > 128)
+        capacity < STYX_MIN_MSIZE || capacity > STYX_MAX_MSIZE || (tag && capacity > STYX_WALK_MSIZE_MAX) ||
+        !timeout || timeout > 120000 || !limit || limit > 128)
     {
         phyfree(phy);
         return NULL;
@@ -378,6 +379,36 @@ StyxMux *styxmuxcreatewalkphy(RemotePhy *phy, unsigned capacity, unsigned timeou
     }
     pthread_attr_destroy(&attributes);
     return mux;
+}
+
+
+/* EN: Set the mux buffer bound to the agreed size during session construction.
+ * The owner has retired the version request and has yet to attach.
+ * RU: Установить согласованный предел буферов при открытии сессии.
+ * Владелец уже завершил обмен версией и ещё не выполнил attach. */
+int styxmuxresize(StyxMux *mux, unsigned capacity)
+{
+    unsigned wire = capacity + (mux->walk_tag ? 128U : 0U);
+    uchar *recv = malloc(wire);
+    uchar *decode = malloc(capacity);
+    pthread_mutex_lock(&mux->lock);
+    int ok = recv && decode && !mux->failed && !mux->stopping && !mux->used;
+    if (ok)
+    {
+        free(mux->recv);
+        free(mux->decode);
+        mux->recv = recv;
+        mux->decode = decode;
+        mux->wire_capacity = wire;
+        mux->capacity = capacity;
+    }
+    pthread_mutex_unlock(&mux->lock);
+    if (!ok)
+    {
+        free(recv);
+        free(decode);
+    }
+    return ok;
 }
 
 

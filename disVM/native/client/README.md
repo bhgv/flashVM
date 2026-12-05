@@ -17,7 +17,7 @@ authentication and endpoint access; a wire uname/aname is not a credential.
 
 `styxclientmount` consumes a valid callback transport on every outcome, including
 bad options/OOM/negotiation/attach failure. An invalid callback struct remains
-caller-owned. It negotiates base9P2000 at256..65536 message bytes, attaches with
+caller-owned. It negotiates base 9P2000 at 256 through 8,388,608 message bytes, attaches with
 NOFID, and returns one owned connection reference. There is no implicit dial,
 Tauth exchange, reconnect or retry. `styxmountprovider` subsequently consumes that
 reference. Live independent fids retain the connection after its owner drops it.

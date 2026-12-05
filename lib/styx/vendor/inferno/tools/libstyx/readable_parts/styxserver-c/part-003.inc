@@ -362,6 +362,8 @@ static void dispatch(Client *c)
     int i, open, mode, isdir;
     long dircount;
     ulong count;
+    uint statcap, messagesize;
+    int versioned;
     char ebuf[EMSGLEN];
     Walkqid *wq;
     Styxfile *file;

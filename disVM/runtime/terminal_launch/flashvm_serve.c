@@ -4,6 +4,7 @@
  */
 #include "flashvm_device.h"
 #include "config.h"
+#include "../../native/client/msize_config.h"
 #include "entropy.h"
 #include "mount_assets.h"
 #include "named_channels.h"
@@ -80,7 +81,7 @@ static int serve_flashvm(int export_fd, int player_fd, DVM_Provider *assets)
     PhyBidir *mux = phybidircreate(phyposixfd(player_fd, DVM_FLASHVM_PHY), 65536);
     StyxCallerServer *reverse = mux && shared ? styxcallerserver_view(phybidirchannel(mux, 1), shared) : NULL;
     dvm_provider_release(shared);
-    StyxClient *player = reverse ? styxclientmountphy(phybidirchannel(mux, 0), STYX_HOST_MSIZE,
+    StyxClient *player = reverse ? styxclientmountphy(phybidirchannel(mux, 0), styxconfiguredmsize(STYX_HOST_MSIZE),
         "flashvm-device", "", 5000, 8) : NULL;
     DVM_Provider *device = player ? dvm_flashvm_export(player, named) : NULL;
     dvm_provider_release(named);
