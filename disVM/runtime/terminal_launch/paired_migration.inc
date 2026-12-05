@@ -7,7 +7,7 @@
 /* EN/RU: See paired_ui.h. / См. paired_ui.h. */
 int dvm_paired_ui_migration_allowed(void)
 {
-    PairedUi *ui = pin_current();
+    PairedUi *ui = pin_binding(NULL);
     int allowed = !ui || !__atomic_load_n(&ui->attached, __ATOMIC_ACQUIRE) ||
         dvm_migration_mount_distinct(ui->client);
     if (ui)
@@ -80,7 +80,8 @@ static const char *capture_locked(PairedUi *ui, const Prog *owner, DvmPairedCut 
 /* EN/RU: See paired_ui.h. / См. paired_ui.h. */
 const char *dvm_paired_ui_capture(const Prog *owner, DvmPairedCut *cut, DVM_Provider **provider)
 {
-    PairedUi *ui = pin_current();
+    const DVM_RuntimeProcess *resident = (const DVM_RuntimeProcess *)owner;
+    PairedUi *ui = resident->unibus ? pin_binding(resident->unibus) : NULL;
     if (!ui)
     {
         return NULL;

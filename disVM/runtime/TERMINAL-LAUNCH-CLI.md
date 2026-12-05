@@ -36,6 +36,8 @@ application to initialize its buffer without reading the file first.
 
 [Typed mixed UniBus exchange](STYX-CHANNEL.md) uses the bidirectional mount session already established by the CLI.
 
+For an uploaded Dis program, [mount and select an exported FlashVM device](STYX-FLASHVM-SERVE-FD.md) in the receiving namespace.
+
 ## TCP endpoints
 
 The hosted Linux64 build can open its own carrier. Use

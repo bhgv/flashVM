@@ -18,6 +18,7 @@
 
 [Файлы и каталоги по ОС, пример](runtime/FILESYSTEM.ru.md).
 [Загрузка программ, библиотек и данных в RAM](examples/ram-launch/README.ru.md).
+[Устройства FlashVM для загруженных Dis-программ](runtime/FLASHVM-DEVICE.ru.md).
 [Запуск через VFS](runtime/VFS-LAUNCH.ru.md) · [Запускаемый пример](examples/vfs-run/README.ru.md)
 
 

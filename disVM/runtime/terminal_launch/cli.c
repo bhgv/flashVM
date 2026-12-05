@@ -22,6 +22,7 @@
 #include <sys/random.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #define DVM_STYX_TCP_DIAL_MS 5000 /* Connect budget after name resolution. */
@@ -48,6 +49,36 @@ int dvm_terminal_tcp(const char *host, const char *port, int listen_once)
     close(listener);
     return fd;
 }
+
+/* EN: Dial the explicitly selected local stream. Return an owned descriptor.
+ * RU: Подключиться к выбранному локальному потоку. Вернуть свой дескриптор. */
+int dvm_terminal_unix(const char *path)
+{
+    struct sockaddr_un address;
+    int fd;
+    if (path[0] != '/' || strlen(path) >= sizeof(address.sun_path))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+    memset(&address, 0, sizeof(address));
+    address.sun_family = AF_UNIX;
+    memcpy(address.sun_path, path, strlen(path) + 1);
+    fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0)
+    {
+        return -1;
+    }
+    if (fcntl(fd, F_SETFD, FD_CLOEXEC) || connect(fd, (struct sockaddr *)&address, sizeof(address)))
+    {
+        int saved = errno;
+        close(fd);
+        errno = saved;
+        return -1;
+    }
+    return fd;
+}
+
 
 /* EN/RU: Duplicate a delegated connected socket, preserving the original FD.
  * Дублировать выданный подключённый сокет, сохранив исходный FD. */

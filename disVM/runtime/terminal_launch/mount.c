@@ -35,7 +35,6 @@
 #include "vfs/program_view.h"
 #include <string.h>
 #include <sys/socket.h>
-#include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -373,7 +372,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 0) :
-        local ? dial_unix(argv[2]) : dvm_terminal_connected(argv[2]);
+        local ? dvm_terminal_unix(argv[2]) : dvm_terminal_connected(argv[2]);
     if (fd < 0)
     {
         if (local)

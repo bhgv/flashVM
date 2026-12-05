@@ -26,8 +26,11 @@
 #include <time.h>
 
 #ifdef DVM_TERMINAL_LAUNCH
+#include "disvm/unibus_binding.h"
+#include "terminal_launch/flashvm_device.h"
 #include "terminal_launch/paired_ui.h"
 #include "terminal_launch/shared_launch.h"
+#include "styxrpc/named_channel.h"
 #define DVM_HOSTED_STAGE_SLOTS 16 /* Same maximum as the named Styx program catalogue. */
 #define DVM_HOSTED_EXIT_POLL_MS 100UL /* Notice normal last-child retirement during a grace period. */
 
@@ -64,6 +67,7 @@ typedef struct HostedLaunch
     DVM_LaunchCompletion completion; /* Owned until transferred to the child or reported. */
     DVM_Provider *provider; /* Borrowed exact image for the standalone listener. */
     const char *image; /* Borrowed host CLI image path. */
+    const char *display; /* Borrowed receiving slot's fully qualified VFS device path. */
     Module *module; /* Owned loader reference, released after publication. */
     HostedStage *stage;
     int action; /* 1 prepares, 2 commits the held context. */
@@ -285,6 +289,8 @@ static void accept_stage(HostedLaunch *launch, HostedStage *stage)
 }
 
 
+#include "hosted_display.inc"
+
 /* EN: Start one hosted child and return whether to keep accepting.
  * RU: Запустить одного потомка и сообщить, продолжать ли принимать запросы. */
 static int accept_hosted(HostedStage *staged)
@@ -303,7 +309,7 @@ static int accept_hosted(HostedStage *staged)
     if (released >= 0)
     {
         outcome = dvm_terminal_take_shared_launch(handoff, arguments, &launch.image, &launch.provider,
-            &launch.completion, &launch.stage_only);
+            &launch.completion, &launch.stage_only, &launch.display);
         cancelled = dvm_vfs_wait_end(wait);
         dvm_runtime_gc_native_enter(released);
     }
@@ -317,7 +323,7 @@ static int accept_hosted(HostedStage *staged)
         {
             accept_stage(&launch, &staged[launch.stage_only - 1]);
         }
-        else if (!kprotect(start_hosted, &launch))
+        else if (!launch_hosted_program(&launch))
         {
             launch.completion.report(launch.completion.state, 1);
         }
@@ -330,6 +336,7 @@ static int accept_hosted(HostedStage *staged)
     dvm_provider_release(handoff->program_parent);
     dvm_provider_release(handoff->program_vfs);
     dvm_provider_release(handoff->program_var);
+    unibusrelease(handoff->unibus);
     if (handoff->release_prepared_files)
     {
         handoff->release_prepared_files(handoff->prepared_files);

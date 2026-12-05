@@ -1,3 +1,4 @@
+Для загруженной Dis-программы [смонтируйте и выберите устройство FlashVM](STYX-FLASHVM-SERVE-FD.ru.md) в пространстве получателя.
 
 ## Локальный встречный процесс
 `disvm --styx-local-pair PROGRAM [PEER OPTIONS] -- [MOUNT OPTIONS] -- [VM OPTIONS] BOOTSTRAP.dis`

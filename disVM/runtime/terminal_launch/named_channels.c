@@ -423,23 +423,32 @@ static int entropy(void *state, unsigned char *bytes, size_t size)
 
 
 /* EN/RU: See named_channels.h. / См. named_channels.h. */
-int dvm_named_channels_install(DVM_Namespace *group)
+DVM_Provider *dvm_named_channels_provider(DVM_Namespace *group)
 {
     static const DVM_ProviderOps ops = {.info = info, .open = open_control, .destroy = destroy, .access = access};
-    StyxRpcNamedRegistry *registry = styxrpc_named_registry(claim, visible, unclaim, group);
+    StyxRpcNamedRegistry *registry = group ? styxrpc_named_registry(claim, visible, unclaim, group) :
+        styxrpc_named_registry(NULL, NULL, NULL, NULL);
     DVM_Provider *provider = styxrpc_named_cells_enable(registry, entropy, NULL) ? dvm_provider_create(&ops, registry) : NULL;
     if (!provider)
     {
         styxrpc_named_destroy(registry);
-        return 0;
+        return NULL;
     }
     const char *profile = getenv(STYXRPC_DIAGNOSTICS_ENV);
     if (profile && !strcmp(profile, "1"))
     {
         styxrpc_named_diagnostics_enable(registry);
     }
+    return provider;
+}
+
+
+/* EN/RU: See named_channels.h. / См. named_channels.h. */
+int dvm_named_channels_install(DVM_Namespace *group)
+{
+    DVM_Provider *provider = dvm_named_channels_provider(group);
     DVM_NamespacePlan target;
-    int mounted = dvm_namespace_plan(group, "/" STYXRPC_NAMED_SERVICE, &target) &&
+    int mounted = provider && dvm_namespace_plan(group, "/" STYXRPC_NAMED_SERVICE, &target) &&
         dvm_namespace_mount_provider(group, &target, provider, "/styx-rpc-channels") == 1;
     dvm_provider_release(provider);
     return mounted;

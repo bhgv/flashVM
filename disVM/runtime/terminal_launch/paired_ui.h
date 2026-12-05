@@ -31,6 +31,10 @@ typedef struct DvmPairedCut
  * RU: Начать сессию смонтированного runtime и вернуть собственную привязку запуска. */
 struct UnibusBinding *dvm_paired_ui_begin(struct StyxClient *client, const char *document, int fresh);
 
+/* EN: Register a hosted binding, retaining device and moving its open claim into the binding.
+ * RU: Зарегистрировать привязку принятой задачи, удержать device и перенести открытый захват. */
+struct UnibusBinding *dvm_paired_ui_device(DVM_Provider *device, DVM_VfsHandle *claim);
+
 /* EN: Unregister after the managed controller has finished. Consume the launch binding.
  * RU: Снять регистрацию после завершения контроллера. Освободить привязку запуска. */
 void dvm_paired_ui_end(struct UnibusBinding *binding);

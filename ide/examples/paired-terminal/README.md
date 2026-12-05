@@ -2,6 +2,8 @@
 
 [Русский](README.ru.md)
 
+[Run the uploaded terminal on a selected FlashVM device](UPLOAD.md).
+
 The two bytecode files exercise successive view updates on the paired IDE transport.
 The Limbo application uploads the linked movie to `.upload`, attaches two
 ordinary `chan of array of byte` channels with `$Unibus.attach` and starts playback

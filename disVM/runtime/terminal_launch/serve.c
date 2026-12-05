@@ -11,9 +11,11 @@
 #include "vfs/loader.h"
 #include "vfs/cancel.h"
 #include "unibus_server.h"
+#include "control.h"
 #include "launch_recv.h"
 #include "program_record.h"
 #include "mount.h"
+#include "mount_assets.h"
 #include "ram_files.h"
 #include "peer_mount.h"
 #include "serve_libraries.h"
@@ -225,6 +227,7 @@ int dvm_styx_serve_cli(int argc, char **argv)
 {
     int scoped = 0, persistent = 0;
     const char *ram_path = NULL;
+    const char *assets = NULL;
     int tcp = !strcmp(argv[1], "--styx-serve-tcp");
     int separator = tcp ? 4 : 3;
     while (argc > separator)
@@ -241,6 +244,10 @@ int dvm_styx_serve_cli(int argc, char **argv)
         {
             ram_path = argv[++separator];
         }
+        else if (!assets && argc > separator + 1 && !strcmp(argv[separator], "--assets"))
+        {
+            assets = argv[++separator];
+        }
         else
         {
             break;
@@ -251,7 +258,8 @@ int dvm_styx_serve_cli(int argc, char **argv)
     DVM_TerminalPrograms programs = {0};
     LibraryMount libraries[LIBRARY_MOUNT_LIMIT];
     size_t count = 0;
-    int valid = (!ram_path || (persistent && !tcp && dvm_terminal_mount_path_valid(ram_path))) &&
+    int valid = (!assets || (persistent && assets[0] == '/')) &&
+        (!ram_path || (persistent && !tcp && dvm_terminal_mount_path_valid(ram_path))) &&
         dvm_terminal_parse_programs(&programs, argc, argv, &separator, persistent && !tcp) &&
         (persistent || !programs.count);
     valid = valid && dvm_terminal_parse_libraries(libraries, &count, argc, argv, &separator);
@@ -264,8 +272,8 @@ int dvm_styx_serve_cli(int argc, char **argv)
     }
     if (!valid || argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
-        fprintf(stderr, "usage: disvm (--styx-serve-fd FD | --styx-serve-tcp HOST PORT) [--context] [--persistent [--execute-as NAME.dis IMAGE.dis]...] [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... -- [VM OPTIONS] OWNER.dis\n"
-            "       --styx-serve-fd --persistent accepts --receive-files /PATH before program options, --receive-as NAME.dis or --receive-for-transfer NAME.dis, and --migration-at PATH after library mounts\n");
+        fprintf(stderr, "usage: disvm (--styx-serve-fd FD | --styx-serve-tcp HOST PORT) [--context] [--persistent [--assets ABSOLUTE_PACKAGE] [--execute-as NAME.dis IMAGE.dis]...] [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... -- [VM OPTIONS] OWNER.dis\n"
+            "       --styx-serve-fd --persistent accepts --receive-files /PATH before program options, --receive-as NAME.dis [--flashvm /DEVICE] or --receive-for-transfer NAME.dis, and --migration-at PATH after library mounts\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 1) : dvm_terminal_connected(argv[2]);
@@ -307,7 +315,12 @@ int dvm_styx_serve_cli(int argc, char **argv)
     }
     dvm_namespace_release(host);
     DVM_Provider *ram = image && ram_path ? mount_ram_files(handoff.group, ram_path) : NULL;
-    int configured = image && (!ram_path || ram);
+    int assets_ready = !assets || (image && dvm_terminal_mount_assets(handoff.group, assets));
+    if (image && !assets_ready)
+    {
+        fprintf(stderr, "disvm: cannot mount hosted application assets %s\n", assets);
+    }
+    int configured = image && (!ram_path || ram) && assets_ready;
     PhyBidir *mux = configured ? phybidircreate(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 65536) : NULL;
     if (!configured)
     {
@@ -392,109 +405,4 @@ int dvm_styx_serve_cli(int argc, char **argv)
     return result;
 }
 
-/* EN: Acquire one queued launch and populate the borrowed startup buffer.
- * RU: Принять один запуск из очереди и заполнить заимствованный буфер. */
-static int dvm_terminal_prepare_shared_launch(StyxUnibusServer *server, DVM_Provider *root,
-    DVM_LaunchHandoff *handoff, unsigned char *arguments, StyxLaunchTicket **ticket)
-{
-    unsigned char wire[64];
-    size_t size;
-    int woke;
-    *ticket = styxunibusservernextlaunchwake(server, wire, sizeof(wire), &size, &woke);
-    if (!*ticket)
-    {
-        return woke ? DVM_SHARED_LAUNCH_WAKE : 0;
-    }
-    Startup startup = {.scoped = 1};
-    StyxLaunchReceiver receiver = {.tag = DVM_STYX_LAUNCH_TAG, .start_payload = save_startup,
-        .state = &startup, .payload_limit = sizeof(startup.bytes)};
-    if (!styxterminallaunchrecv(&receiver, 0, wire, size))
-    {
-        return -1;
-    }
-    size_t slot = styxunibuslaunchslot(*ticket);
-    int committing = slot && launch_programs && slot <= launch_programs->count &&
-        launch_programs->stage_only[slot - 1] &&
-        (startup_verb(&startup, DVM_MIGRATION_COMMIT) ||
-         startup_verb(&startup, DVM_MIGRATION_START) || startup_verb(&startup, DVM_MIGRATION_WAIT));
-    if (committing)
-    {
-        handoff->program_pid = startup.program.pid;
-    }
-    else if (!dvm_launch_handoff_program(handoff, root, startup.program.pid,
-        startup.program.parent_pid, startup.program.hidden_fds))
-    {
-        return -1;
-    }
-    memcpy(arguments, startup.bytes, startup.size);
-    handoff->arguments = arguments;
-    handoff->description.argument_bytes = startup.size;
-    return 1;
-}
-/* EN: Publish cancellation authority when the hosted child owns its thread.
- * RU: Опубликовать возможность отмены после закрепления потока потомка. */
-static void start_shared_launch(void *ticket, int pid)
-{
-    styxunibuslaunchstarted(ticket, pid, dvm_runtime_cancel_hosted_launch);
-}
-
-
-/* EN/RU: See shared_launch.h. / См. shared_launch.h. */
-int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *handoff, unsigned char *arguments,
-    const char **image, DVM_Provider **provider, DVM_LaunchCompletion *completion, size_t *stage_only)
-{
-    *stage_only = 0;
-    StyxUnibusServer *server = __atomic_load_n(&launch_server, __ATOMIC_ACQUIRE);
-    if (!server)
-    {
-        return 0;
-    }
-    handoff->local_role = DVM_ORIGIN_PROVIDER;
-    StyxLaunchTicket *ticket = NULL;
-    int outcome = dvm_terminal_prepare_shared_launch(server, launch_root, handoff, arguments, &ticket);
-    if (!ticket)
-    {
-        return outcome;
-    }
-    *completion = (DVM_LaunchCompletion){.report = report_shared_launch, .state = ticket, .started = start_shared_launch};
-    *image = launch_image;
-    *provider = launch_provider;
-    size_t slot = styxunibuslaunchslot(ticket);
-    if (slot)
-    {
-        if (!launch_programs || slot > launch_programs->count)
-        {
-            return -1;
-        }
-        const StyxUnibusProgram *entry = &launch_programs->entries[slot - 1];
-        if (launch_programs->stage_only[slot - 1])
-        {
-            *stage_only = slot;
-        }
-        *provider = entry->image;
-        *image = entry->name;
-        snprintf(handoff->description.module, sizeof(handoff->description.module), "%s/%s",
-            STYX_LAUNCH_PROGRAMS, entry->name);
-        if (!entry->image)
-        {
-            *provider = styxunibuslaunchimage(server, ticket);
-            if (*stage_only)
-            {
-                return *provider ? outcome : -1;
-            }
-            char path[STYX_LAUNCH_NAME_LIMIT + sizeof(STYX_LAUNCH_PROGRAMS) + 2];
-            snprintf(path, sizeof(path), "/%s/%s", STYX_LAUNCH_PROGRAMS, entry->name);
-            DVM_NamespacePlan target;
-            if (!*provider || !dvm_namespace_plan(handoff->group, path, &target) ||
-                dvm_namespace_mount_provider(handoff->group, &target, *provider, path) != 1)
-            {
-                return -1;
-            }
-        }
-    }
-    else
-    {
-        strcpy(handoff->description.module, DVM_STYX_LAUNCH_ENTRY);
-    }
-    return outcome;
-}
+#include "serve_requests.inc"

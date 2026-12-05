@@ -27,6 +27,6 @@ int dvm_terminal_retire_shared_launch(void);
  * RU: Ждать вне допуска к куче. Заполнить буферы для принятого билета, вернуть 0 после закрытия,
  * -1 при неверном запросе либо DVM_SHARED_LAUNCH_WAKE для работы контроллера. */
 int dvm_terminal_take_shared_launch(struct DVM_LaunchHandoff *, unsigned char *,
-    const char **, struct DVM_Provider **, struct DVM_LaunchCompletion *, size_t *);
+    const char **, struct DVM_Provider **, struct DVM_LaunchCompletion *, size_t *, const char **);
 
 #endif

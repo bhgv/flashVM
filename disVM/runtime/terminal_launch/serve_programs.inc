@@ -35,6 +35,17 @@ int dvm_terminal_parse_programs(DVM_TerminalPrograms *programs, int argc, char *
         programs->stage_only[i] = stage;
         programs->uploads += upload;
         *at += width;
+        if (*at < argc && !strcmp(argv[*at], "--flashvm"))
+        {
+            const char *path = *at + 1 < argc ? argv[*at + 1] : "";
+            if (!uploads || stage || path[0] != '/' || strlen(path) >= DVM_NS_PATH_LIMIT ||
+                !strcmp(path + 1, ".") || !dvm_terminal_channel_paths_valid(path + 1, path + 1))
+            {
+                return 0;
+            }
+            programs->flashvm[i] = path;
+            *at += 2;
+        }
     }
     return 1;
 }

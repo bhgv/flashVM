@@ -9,6 +9,7 @@
 #include "interp.h"
 #include "runt.h"
 #include "paired_exchange.h"
+#include "flashvm_device.h"
 #include "runtime_gc.h"
 #include "sys_capture.h"
 #include "disvm/unibus_binding.h"
@@ -59,7 +60,8 @@ static DvmPairedPort *select_port(DvmPairedExchange *exchange, int lease)
 
 /* [ASINC] EN: Open one exact exchange root outside managed admission. Return its lease or -1.
  * RU: Открыть точный корень обмена вне допуска к куче. Вернуть жетон либо -1. */
-static WORD open_port(DvmPairedExchange *exchange, struct StyxClient *client, const char *address)
+static WORD open_port(DvmPairedExchange *exchange, struct StyxClient *client, DVM_Provider *device,
+    const char *address)
 {
     DvmPairedPort *port = select_port(exchange, 0);
     if (!port || exchange->last == INT_MAX)
@@ -77,7 +79,7 @@ static WORD open_port(DvmPairedExchange *exchange, struct StyxClient *client, co
         StyxRpcMessageType type;
         StyxRpcMessageSpec spec;
         styxrpc_exchange_spec(port->exchange, 0, &type, &spec);
-        if (styxrpc_messages_open_at(client, address, &spec, &port->wire) == STYXRPC_OK)
+        if (dvm_flashvm_messages(device, client, address, &spec, &port->wire) == STYXRPC_OK)
         {
             styxrpc_exchange_attach(port->exchange, port->wire);
             port->lease = ++exchange->last;
@@ -270,7 +272,7 @@ static void recv_frame(DvmPairedExchange *exchange, void *frame)
 
 
 /* [ASINC] [GC:] EN/RU: See paired_exchange.h. / См. paired_exchange.h. */
-int dvm_paired_exchange_invoke(DvmPairedExchange *exchange, struct StyxClient *client,
+int dvm_paired_exchange_invoke(DvmPairedExchange *exchange, struct StyxClient *client, DVM_Provider *device,
     unsigned method, void *frame)
 {
     switch (method)
@@ -292,7 +294,7 @@ int dvm_paired_exchange_invoke(DvmPairedExchange *exchange, struct StyxClient *c
             if (size && size <= STYXRPC_TREE_NAME && !strchr(name, '/'))
             {
                 memcpy(address, name, size + 1);
-                result = open_port(exchange, client, address);
+                result = open_port(exchange, client, device, address);
             }
         }
         dvm_sys_scalar_result(&result, call.ret, sizeof(result));

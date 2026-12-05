@@ -21,6 +21,11 @@ int main(int argc, char **argv)
     extern int dvm_styx_serve_cli(int, char **);
     extern int dvm_styx_library_cli(int, char **);
     extern int dvm_styx_local_pair_cli(int, char **);
+    extern int dvm_styx_flashvm_cli(int, char **);
+    if (argc > 1 && !strcmp(argv[1], "--styx-flashvm-serve-fd"))
+    {
+        return dvm_styx_flashvm_cli(argc, argv);
+    }
     if (argc > 1 && !strcmp(argv[1], "--styx-local-pair"))
     {
         return dvm_styx_local_pair_cli(argc, argv);

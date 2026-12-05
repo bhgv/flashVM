@@ -39,6 +39,9 @@ int dvm_terminal_connected(const char *value);
 /* EN: Return an owned TCP fd. Server mode announces its port and accepts once.
  * RU: Вернуть свой TCP fd. Сервер объявляет порт и принимает одно соединение. */
 int dvm_terminal_tcp(const char *host, const char *port, int listen_once);
+/* EN: Connect to an absolute Unix socket path. Return an owned fd or -1.
+ * RU: Подключиться к абсолютному пути Unix-сокета. Вернуть свой fd либо -1. */
+int dvm_terminal_unix(const char *path);
 /* EN: Validate an absolute mount target outside reserved caller trees.
  * RU: Проверить абсолютную точку вне служебных деревьев клиента. */
 int dvm_terminal_mount_path_valid(const char *path);

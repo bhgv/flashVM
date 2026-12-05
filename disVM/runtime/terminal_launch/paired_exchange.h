@@ -24,7 +24,8 @@ typedef struct DvmPairedExchange
 
 /* EN: Dispatch one generated typed builtin frame while its original caller is pinned.
  * RU: Выполнить один сгенерированный builtin-вызов, пока удерживается вызывающий. */
-int dvm_paired_exchange_invoke(DvmPairedExchange *exchange, struct StyxClient *client,
+struct DVM_Provider;
+int dvm_paired_exchange_invoke(DvmPairedExchange *exchange, struct StyxClient *client, struct DVM_Provider *device,
     unsigned method, void *frame);
 
 
