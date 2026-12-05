@@ -38,7 +38,7 @@ def wait_children(source, root, opcodes):
 
 # EN: Freeze one group, require a coherent snapshot, and observe source-owned completion.
 # RU: Остановить группу, получить согласованный снимок и дождаться результата от источника.
-def move(source, pid):
+def move(source, pid, name="waits.dis"):
     deadline = time.monotonic() + 8
     while time.monotonic() < deadline:
         freeze = source.command(f"migration-freeze {pid}")
@@ -50,7 +50,7 @@ def move(source, pid):
         raise RuntimeError("waiting job did not reach a transferable boundary")
     snapshot = source.command(f"migration-state {pid}")
     require(snapshot.get("ok"), str(snapshot))
-    delivery = source.command(f"migration-move {pid} {snapshot['sequence']} waits.dis")
+    delivery = source.command(f"migration-move {pid} {snapshot['sequence']} {name}")
     require(delivery.get("ok"), str(delivery))
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:

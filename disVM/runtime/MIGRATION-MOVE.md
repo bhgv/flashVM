@@ -36,3 +36,18 @@ The reported result is briefly available after the receiver finishes.
 The tool [migrate.py](../examples/live-migration/migrate.py) coordinates these
 commands with its `--mounted` option. The [runtime implementation](migration/mounted.c)
 reuses the existing program-scope caller binding and `styxdisupload`.
+
+## Use an independent migration mount
+
+By default, the transfer uses the primary bidirectional mount. If that mount
+serves an application peer such as a FlashVM player, provide another connected
+stream to the DisVM receiver. Mount it at a distinct path with
+`--library-bidir-fd FD --library-at PATH` and select that path with
+`--migration-at PATH` after the dependency options. Use the same `NAME.dis`
+reserved by the receiver when calling `migration-move`.
+
+The source keeps the primary carrier available until the receiver finishes.
+The receiver can use the original VFS nodes the program captured as
+`Vfsexport.Root` grants. A native `$Unibus` port remains outside the capture
+profile. The [two-mount example](../examples/live-migration/README.md#preserve-a-flashvm-vfs-grant)
+uses a real player and reopens its state node after the move.

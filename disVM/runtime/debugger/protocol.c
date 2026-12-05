@@ -12,6 +12,7 @@
 #include "migration_source.h"
 #ifdef DVM_TERMINAL_LAUNCH
 #include "migration/mounted.h"
+#include "terminal_launch/paired_ui.h"
 #endif
 #include <stdio.h>
 #include <string.h>
@@ -270,6 +271,14 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
 #endif
     if (!strcmp(command, "migration-freeze") && !line[consumed])
     {
+#ifdef DVM_TERMINAL_LAUNCH
+        if (dvm_migration_source_enabled && dvm_paired_ui_active())
+        {
+            snprintf(output, capacity, "{\"ok\":false,\"ready\":false,"
+                "\"error\":\"source has an attached native FlashVM UniBus session\"}\n");
+            return;
+        }
+#endif
         int ready;
         int ok = dvm_migration_source_enabled && dvm_debug_migration_freeze(pid, &ready);
         snprintf(output, capacity, "{\"ok\":%s,\"ready\":%s}\n", ok ? "true" : "false",

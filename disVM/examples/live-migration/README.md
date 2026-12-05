@@ -100,6 +100,36 @@ and wait for the other sender to reach SEND. Run the existing
 PID and `--mounted waits.dis`. The destination writes `exact local waits`
 to `provider-result.txt`. Remove the sample files when done.
 
+## Preserve a FlashVM VFS grant
+
+[playerlink.b](playerlink.b) captures the actual paired player's `.state`
+node with `Vfsexport.capture`. It keeps that grant while the source sends
+the continuation over a second Styx mount. The receiver opens the same
+node through the grant. It writes `same player after transfer` to its
+working directory after reading the response from FlashVM.
+
+Run the check with the packaged runtime and player and the native Limbo
+compiler. It starts the three processes and connects them over loopback TCP.
+
+```sh
+python3 disVM/runtime/test_migration_transport.py /path/to/disvm /path/to/flashvm_styx_player /path/to/limbo-native disVM/upstream/module
+```
+
+For a delegated setup, on the receiver reserve `moved.dis` as in the
+mounted example above. Give the source descriptor 3 for the player and
+descriptor 4 for the receiver. Select the receiver's mount for the move.
+
+```sh
+disvm --styx-mount-fd 3 --at /rpc --library-bidir-fd 4 --library-at /transfer \
+    --migration-at /transfer -- --debug /path/to/source.sock --native-spawn --migration-source playerlink.dis
+```
+
+Compile `playerlink.b` with Limbo using the `disVM/upstream/module` and
+`disVM/module` include directories. Create `proceed` and
+`provider-result.txt` in the receiver directory. After `mounted primary player ready`,
+use the [mounted transfer driver](../../runtime/MIGRATION-MOVE.md) with
+the source PID and `--mounted moved.dis`. Remove the two files after the check.
+
 ## Use a delegated connection
 
 Start the source with a private debugger endpoint. The working directory and

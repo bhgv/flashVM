@@ -63,3 +63,54 @@ static int run_mounted(int argc, char **argv, DVM_Provider *mount, const char *p
     dvm_namespace_release(handoff.group);
     return result;
 }
+
+
+/* EN: Dial the explicitly selected local stream. Return an owned descriptor.
+ * RU: Подключиться к выбранному локальному потоку. Вернуть свой дескриптор. */
+static int dial_unix(const char *path)
+{
+    struct sockaddr_un address;
+    int fd;
+    if (path[0] != '/' || strlen(path) >= sizeof(address.sun_path))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+    memset(&address, 0, sizeof(address));
+    address.sun_family = AF_UNIX;
+    memcpy(address.sun_path, path, strlen(path) + 1);
+    fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0)
+    {
+        return -1;
+    }
+    if (fcntl(fd, F_SETFD, FD_CLOEXEC) || connect(fd, (struct sockaddr *)&address, sizeof(address)))
+    {
+        int saved = errno;
+        close(fd);
+        errno = saved;
+        return -1;
+    }
+    return fd;
+}
+
+
+/* EN: Consume the raw carrier and launch in the mounted namespace with no paired binding.
+ * RU: Принять односторонний транспорт и запустить программу в маунте без парной привязки. */
+static int run_raw_mount(int fd, const char *path, const int *descriptors, int argc, char **argv)
+{
+    StyxClient *client = styxclientmountphy(
+        phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 4096, "caller", "", 5000, 8);
+    DVM_Provider *mount = client ? styxmountprovider(client, FVM_ACCESS_MASK) : NULL;
+    if (!mount)
+    {
+        fprintf(stderr, "disvm: cannot initialize raw Styx mount\n");
+        return 1;
+    }
+    DVM_Namespace *group = mounted_group();
+    int result = run_mounted(argc, argv, mount, path,
+        descriptors, group, NULL, NULL, 0);
+    dvm_namespace_release(group);
+    dvm_provider_release(mount);
+    return result;
+}
