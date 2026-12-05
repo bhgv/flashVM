@@ -8,7 +8,7 @@ function(fvm_add_external directory target)
     if(TARGET "${target}")
         return()
     endif()
-    if(NOT EXISTS "${FVM_EXTERNAL_ROOT}/${directory}/upstream")
+    if(NOT EXISTS "${FVM_EXTERNAL_ROOT}/${directory}/CMakeLists.txt")
         message(FATAL_ERROR "Missing dependency ${directory} under ${FVM_EXTERNAL_ROOT}")
     endif()
     add_subdirectory("${FVM_EXTERNAL_ROOT}/${directory}"

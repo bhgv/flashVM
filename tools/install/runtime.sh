@@ -251,8 +251,8 @@ install_runtime_package() {
         copy_file "$ROOT/ide/dis/app/desktop-paired.b" "$destination/source/desktop-paired.b"
     fi
     install_program "$base" disvm "$destination"
-    copy_file "$ROOT/external/libarchive/upstream/COPYING" "$destination/LICENSES/libarchive.txt"
-    copy_file "$ROOT/external/libgit2/upstream/COPYING" "$destination/LICENSES/libgit2.txt"
+    copy_file "$base/bundled/libarchive/COPYING" "$destination/LICENSES/libarchive.txt"
+    copy_file "$base/bundled/libgit2/COPYING" "$destination/LICENSES/libgit2.txt"
     if [[ "$component" == disvm-editor ]]; then
         # Retire the files owned by the former embedded-editor installation.
         rm -f -- "$destination/disvm-editor" "$destination/disvm-editor.exe" \

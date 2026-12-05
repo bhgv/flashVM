@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Build the portable volume libraries with a selected target SDK.
 # RU: Собирать переносимые библиотеки томов выбранным целевым SDK.
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.10)
 project(FlashVMVolumeLibraries LANGUAGES C)
 include(Dependencies.cmake)
 fvm_add_zlib()
