@@ -15,6 +15,7 @@ struct Import;
 struct Modlink;
 
 #define DVM_MODULE_IMAGE_LIMIT (8UL * 1024UL * 1024UL) /* Existing reader's exclusive image byte bound. */
+#define DVM_DIS_PARSER_MAX INT32_MAX /* Inclusive image extent accepted by parsemod. */
 
 #define DVM_MODULE_NO_CACHE (1UL << 30) /* Private Dir marker when native identity cannot fit retained fields. */
 #define DVM_MODULE_UNCACHEABLE_QID 1U   /* Copied into Module.qid: cannot match a later representable identity. */

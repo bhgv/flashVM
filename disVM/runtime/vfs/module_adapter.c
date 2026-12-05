@@ -15,10 +15,11 @@
 
 typedef struct AdapterImage
 {
-    size_t size; /* Immutable positive byte length below the loader limit. */
+    size_t size; /* Immutable positive byte length. */
     const char *name; /* Static file name with lifetime beyond the provider. */
     unsigned mode; /* Exact access mask, including optional Dis execute rights. */
-    unsigned char bytes[]; /* Copied native bytes, pinned by provider and open handles. */
+    int uploaded; /* Set for an image adopted from an authorized upload. */
+    unsigned char *bytes; /* Owned native bytes, pinned by provider and open handles. */
 } AdapterImage;
 
 
@@ -45,7 +46,8 @@ static FVM_Result image_info(void *state, const char *relative, FVM_FileInfo *ou
     memset(out, 0, sizeof(*out));
     strcpy(out->name, image->name);
     out->mode = image->mode;
-    out->length.low = (unsigned long)image->size;
+    out->length.high = (unsigned long)((uint64_t)image->size >> 32);
+    out->length.low = (uint32_t)image->size;
     return FVM_OK;
 }
 
@@ -118,21 +120,30 @@ static FVM_Result image_access(void *state, const char *relative, unsigned acces
         FVM_ERROR : FVM_OK;
 }
 
+/* EN: Consume the owned bytes after the last open handle closes.
+ * RU: Освободить байты после закрытия последнего открытого дескриптора. */
+static void image_destroy(void *state)
+{
+    AdapterImage *image = state;
+    free(image->bytes);
+    free(image);
+}
+
 static const DVM_ProviderOps factory = { /* Private identity distinguishes local adapter grants. */
-    .info = image_info, .open = image_open, .destroy = free, .flags = DVM_PROVIDER_STABLE_BIND,
+    .info = image_info, .open = image_open, .destroy = image_destroy, .flags = DVM_PROVIDER_STABLE_BIND,
     .access = image_access
 };
 
 
-/* EN: Copy immutable bytes and use the supplied static name and permissions.
- * RU: Скопировать неизменяемые байты со статическим именем и заданными правами. */
-static DVM_Provider *image_provider(const void *bytes, size_t size, const char *name, unsigned mode)
+/* EN: Adopt bytes only once the immutable provider is ready.
+ * RU: Принять байты только после создания неизменяемого провайдера. */
+static DVM_Provider *adopt_image(void *bytes, size_t size, const char *name, unsigned mode, int uploaded)
 {
-    if (!bytes || !size || size >= DVM_MODULE_IMAGE_LIMIT)
+    if (!bytes || !size)
     {
         return NULL;
     }
-    AdapterImage *image = malloc(sizeof(*image) + size);
+    AdapterImage *image = malloc(sizeof(*image));
     if (!image)
     {
         return NULL;
@@ -140,7 +151,8 @@ static DVM_Provider *image_provider(const void *bytes, size_t size, const char *
     image->size = size;
     image->name = name;
     image->mode = mode;
-    memcpy(image->bytes, bytes, size);
+    image->uploaded = uploaded;
+    image->bytes = bytes;
     DVM_Provider *provider = dvm_provider_create_native(&factory, image, NULL, 1,
         DVM_PROVIDER_CANCEL_PATH | DVM_PROVIDER_CANCEL_CAPTURE);
     if (!provider)
@@ -150,6 +162,43 @@ static DVM_Provider *image_provider(const void *bytes, size_t size, const char *
     return provider;
 }
 
+/* EN: Copy small immutable adapters, preserving the existing admission limit.
+ * RU: Копировать малые неизменяемые адаптеры с прежним пределом допуска. */
+static DVM_Provider *image_provider(const void *bytes, size_t size, const char *name, unsigned mode)
+{
+    if (!bytes || !size || size >= DVM_MODULE_IMAGE_LIMIT)
+    {
+        return NULL;
+    }
+    void *copy = malloc(size);
+    if (!copy)
+    {
+        return NULL;
+    }
+    memcpy(copy, bytes, size);
+    DVM_Provider *provider = adopt_image(copy, size, name, mode, 0);
+    if (!provider)
+    {
+        free(copy);
+    }
+    return provider;
+}
+
+DVM_Provider *dvm_module_upload_image(void *bytes, size_t size)
+{
+    return adopt_image(bytes, size, "upload.dis", 0555, 1);
+}
+
+const unsigned char *dvm_module_upload_bytes(DVM_Provider *provider, size_t *size)
+{
+    AdapterImage *image = provider && provider->ops == &factory ? provider->state : NULL;
+    if (!image || !image->uploaded)
+    {
+        return NULL;
+    }
+    *size = image->size;
+    return image->bytes;
+}
 
 /* EN/RU: See module_adapter.h. / См. module_adapter.h. */
 DVM_Provider *dvm_module_adapter(const void *bytes, size_t size)

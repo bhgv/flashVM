@@ -7,14 +7,7 @@
 /* EN/RU: See unibus_server.h. / См. unibus_server.h. */
 int styxunibusprogramname(const char *name)
 {
-    static const char initial[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-    size_t size = name ? strlen(name) : 0;
-    if (size <= 4 || size > STYX_LAUNCH_NAME_LIMIT || strcmp(name + size - 4, ".dis") ||
-        !strchr(initial, name[0]))
-    {
-        return 0;
-    }
-    return strspn(name, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") == size;
+    return styxdisuploadname(name);
 }
 
 
@@ -41,8 +34,7 @@ static int retain_programs(StyxUnibusServer *server, const StyxUnibusLaunch *lau
     {
         return !launch->catalog;
     }
-    if (!launch->persistent || !launch->programs || !launch->catalog || count > STYX_LAUNCH_EXTRA_LIMIT ||
-        (!!launch->upload != !!launch->upload_limit) || launch->upload_limit > UINT32_MAX)
+    if (!launch->persistent || !launch->programs || !launch->catalog || count > STYX_LAUNCH_EXTRA_LIMIT)
     {
         return 0;
     }
@@ -54,7 +46,6 @@ static int retain_programs(StyxUnibusServer *server, const StyxUnibusLaunch *lau
     }
     server->program_count = count;
     server->upload = launch->upload;
-    server->upload_limit = launch->upload_limit;
     for (size_t i = 0; i < count; i++)
     {
         const StyxUnibusProgram *entry = &launch->programs[i];

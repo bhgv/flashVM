@@ -6,6 +6,7 @@
 #define STYX_UNIBUS_SERVER_H
 #include "unibus_inbox.h"
 #include "phy.h"
+#include "dis_upload.h"
 
 #define STYX_UNIBUS_REPLY_TAG 17UL /* One-shot terminal launch completion tag. */
 
@@ -120,9 +121,6 @@ StyxUnibusServer *styxunibusserverstartscopedtable(RemotePhy *channel,
 
 
 #define STYX_LAUNCH_EXTRA_LIMIT 16U /* Maximum additional runnable images. */
-#define STYX_LAUNCH_NAME_LIMIT 31U /* Maximum length of an exported basename. */
-#define STYX_LAUNCH_PROGRAMS "programs" /* Directory with named images and their request files. */
-#define STYX_LAUNCH_UPLOAD_PREFIX ".upload." /* Write-only sibling of one explicitly authorized image. */
 #define STYX_LAUNCH_CATALOG ".programs" /* Bounded list of published basenames. */
 
 typedef struct StyxUnibusProgram
@@ -146,8 +144,7 @@ typedef struct StyxUnibusLaunch
     const StyxUnibusProgram *programs; /* Additional persistent launch images, borrowed during setup. */
     size_t program_count; /* Number of additional images. */
     DVM_Provider *catalog; /* Borrowed immutable list of names, retained through join. */
-    DVM_Provider *(*upload)(const void *bytes, size_t size); /* Optional owner factory returning an owned RAM image. */
-    size_t upload_limit; /* Inclusive byte limit per image when uploads are enabled. */
+    DVM_Provider *(*upload)(void *bytes, size_t size); /* Optional RAM factory; adopts bytes on success only. */
 } StyxUnibusLaunch;
 
 /* EN: Publish a launch inbox, exit result and mounted native/Dis functions.

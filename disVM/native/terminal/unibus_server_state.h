@@ -63,8 +63,7 @@ struct StyxUnibusServer
     StyxBacking **programs; /* Owned backing per additional executable. */
     size_t program_count; /* Count of slots represented by programs. */
     StyxProgramUpload uploads[STYX_LAUNCH_EXTRA_LIMIT]; /* One reservation and immutable image per slot. */
-    DVM_Provider *(*upload)(const void *bytes, size_t size); /* Borrowed host RAM factory. */
-    size_t upload_limit; /* Inclusive byte bound for one staging buffer. */
+    DVM_Provider *(*upload)(void *bytes, size_t size); /* Host RAM factory adopts bytes on success. */
     StyxBacking *file;   /* Retained backing for write fids. */
 };
 

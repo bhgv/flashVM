@@ -264,8 +264,7 @@ int dvm_styx_serve_cli(int argc, char **argv)
         RemotePhy *forward = phybidirchannel(mux, 0);
         StyxUnibusLaunch launch = {.tag = DVM_STYX_LAUNCH_TAG, .original = image, .profile = profile,
             .persistent = 1, .programs = programs.entries, .program_count = programs.count,
-            .catalog = programs.catalog, .upload = programs.uploads ? dvm_module_adapter : NULL,
-            .upload_limit = programs.uploads ? DVM_MODULE_IMAGE_LIMIT - 1 : 0};
+            .catalog = programs.catalog, .upload = programs.uploads ? dvm_module_upload_image : NULL};
         server = programs.count ? styxunibusserverstartprograms(forward, &launch) :
             persistent ? styxunibusserverstartpersistent(forward, DVM_STYX_LAUNCH_TAG, image, profile) :
             styxunibusserverstartexit(forward, DVM_STYX_LAUNCH_TAG, image, profile);

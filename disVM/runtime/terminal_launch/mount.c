@@ -18,7 +18,6 @@
 #include "vfs/cancel.h"
 #include "vfs/launch/runtime.h"
 #include "vfs/export.h"
-#include "vfs/loader.h"
 #include "drivers/posix/fd.h"
 #include "mux/bidir.h"
 #include "styxrpc/nodes.h"
@@ -475,7 +474,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
     const char *attach = dvm_terminal_module_refs_local(refs, reverse) ? STYXRPC_MODULE_REF_BOTH_ATTACH : "";
     StyxClient *client = reverse ? styxclientmountphy(phybidirchannel(mux, 0), 4096,
         "caller", attach, 5000, 8) : NULL;
-    if (client && upload_path && !upload_program(client, upload_path, upload_name))
+    if (client && upload_path && upload_program(client, upload_path, upload_name) != 1)
     {
         fprintf(stderr, "disvm: upload was not confirmed for %s\n", upload_name);
         styxclientfree(client);

@@ -9,6 +9,8 @@ typedef struct UploadFid
     unsigned char *bytes; /* Owned incomplete native image. */
     size_t size; /* Exact declared byte length, zero before the header. */
     size_t used; /* Accepted contiguous image prefix. */
+    size_t capacity; /* Allocated storage grows with the accepted prefix. */
+    size_t header; /* A four- or eight-byte length frame. */
 } UploadFid;
 
 
@@ -61,29 +63,56 @@ static char *write_upload(size_t index, const char *bytes, size_t count, vlong o
     }
     if (!fid->size)
     {
-        if (offset || count != 4)
+        if (offset || (count != 4 && count != 8))
         {
             return Ebadarg;
         }
         const unsigned char *header = (const unsigned char *)bytes;
-        uint32_t size = (uint32_t)header[0] << 24 | (uint32_t)header[1] << 16 |
-            (uint32_t)header[2] << 8 | header[3];
-        if (!size || size > current->upload_limit || !(fid->bytes = malloc(size)))
+        uint64_t size = 0;
+        for (size_t i = 0; i < count; i++)
+        {
+            size = (size << 8) | header[i];
+        }
+        if (!size || size > PTRDIFF_MAX || size > INT64_MAX - count)
         {
             return Ebadarg;
         }
         fid->size = size;
+        fid->header = count;
         return nil;
     }
-    if ((uvlong)offset != fid->used + 4 || !count || count > fid->size - fid->used)
+    if ((uvlong)offset != (uint64_t)fid->used + fid->header ||
+        !count || count > fid->size - fid->used)
     {
         return Ebadarg;
+    }
+    size_t end = fid->used + count;
+    if (end > fid->capacity)
+    {
+        size_t capacity = fid->capacity < fid->size / 2 ? fid->capacity * 2 : fid->size;
+        if (capacity < end)
+        {
+            capacity = end;
+        }
+        unsigned char *grown = realloc(fid->bytes, capacity);
+        if (!grown)
+        {
+            return Eperm;
+        }
+        fid->bytes = grown;
+        fid->capacity = capacity;
     }
     memcpy(fid->bytes + fid->used, bytes, count);
     if (count == fid->size - fid->used)
     {
         Styxfile *node = styxfindfile(&current->server, FIRST_PROGRAM + index * 2);
         DVM_Provider *image = node ? current->upload(fid->bytes, fid->size) : NULL;
+        if (image)
+        {
+            fid->bytes = NULL;
+            fid->capacity = 0;
+            fid->used = fid->size;
+        }
         StyxBacking *backing = image ? styxbacking(image) : NULL;
         if (!backing)
         {
@@ -93,10 +122,8 @@ static char *write_upload(size_t index, const char *bytes, size_t count, vlong o
         node->d.length = fid->size;
         current->programs[index] = backing;
         fid->slot->image = image;
-        free(fid->bytes);
-        fid->bytes = NULL;
     }
-    fid->used += count;
+    fid->used = end;
     return nil;
 }
 

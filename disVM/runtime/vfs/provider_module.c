@@ -10,6 +10,7 @@
 #include "kernel.h"
 #include "raise.h"
 #include "loader.h"
+#include "module_adapter.h"
 #include "module_shapes.h"
 #include "scalar_files.h"
 #include "managed_value.h"
@@ -348,6 +349,20 @@ static DVM_ScalarFiles *mounted_functions(DVM_ResourcePlan *plan, const ScalarIm
  * RU: Разобрать образ, выданный хостом при настройке самостоятельного запуска. */
 Module *dvm_provider_read_launch_image(DVM_Provider *provider, char *label)
 {
+    size_t size;
+    const unsigned char *uploaded = dvm_module_upload_bytes(provider, &size);
+    if (uploaded)
+    {
+        if (size > DVM_DIS_PARSER_MAX)
+        {
+            kwerrstr("uploaded image exceeds the Dis parser extent");
+            return NULL;
+        }
+        Dir metadata = {.length = size, .mode = DVM_MODULE_NO_CACHE};
+        metadata.qid.type = DVM_MODULE_UNCACHEABLE_QID;
+        /* EN/RU: parsemod borrows these bytes and only reads the input. */
+        return parsemod(label, (uchar *)uploaded, (ulong)size, &metadata);
+    }
     ProviderModule image = {0};
     image.close = dvm_close_prepare();
     if (!image.close)

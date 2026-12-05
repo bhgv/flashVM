@@ -27,7 +27,7 @@ foreach(mapping "sh:appl/cmd/sh/sh" "sh/std:appl/cmd/sh/std" "lib/filepat:appl/l
             "${root}/tools/limbo-bootstrap/upstream/module/workdir.m" VERBATIM)
     list(APPEND shell_modules "${shell}/${module}.dis" "${shell}/${module}.sbl")
 endforeach()
-foreach(library arg bufio readdir string)
+foreach(library arg bufio readdir string styxupload)
     add_custom_command(OUTPUT "${shell}/lib/${library}.dis" "${shell}/lib/${library}.sbl"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_BINARY_DIR}/${library}.dis" "${shell}/lib/${library}.dis"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_BINARY_DIR}/${library}.sbl" "${shell}/lib/${library}.sbl"
@@ -45,6 +45,12 @@ add_custom_command(OUTPUT "${shell}/mount.dis" "${shell}/mount.sbl"
     DEPENDS limbo_dis "${root}/disVM/libraries/mount-volume.b" ${module_headers}
         "${root}/disVM/module/vfsnative.m" VERBATIM)
 list(APPEND shell_modules "${shell}/mount.dis" "${shell}/mount.sbl")
+add_custom_command(OUTPUT "${shell}/styxput.dis" "${shell}/styxput.sbl"
+    COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${shell}/styxput.dis"
+        "${root}/disVM/libraries/styxput.b"
+    DEPENDS limbo_dis "${root}/disVM/libraries/styxput.b" ${module_headers}
+        "${root}/disVM/module/styxupload.m" VERBATIM)
+list(APPEND shell_modules "${shell}/styxput.dis" "${shell}/styxput.sbl")
 add_custom_target(disvm_shell_modules ALL DEPENDS ${shell_modules})
 add_dependencies(disvm_shell_modules disvm_native_modules)
 add_dependencies(disvm disvm_shell_modules)

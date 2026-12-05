@@ -13,6 +13,14 @@
  * Вызывающий владеет возвращённым провайдером. */
 DVM_Provider *dvm_module_adapter(const void *bytes, size_t size);
 
+/* EN: Adopt a complete immutable RAM image on success only.
+ * RU: Принять полный неизменяемый образ из RAM только при успехе. */
+DVM_Provider *dvm_module_upload_image(void *bytes, size_t size);
+
+/* EN: Borrow immutable uploaded bytes while the exact provider is held.
+ * RU: Заимствовать неизменяемые байты при удержании точного провайдера. */
+const unsigned char *dvm_module_upload_bytes(DVM_Provider *provider, size_t *size);
+
 /* EN/RU: Pair an exact read-only original node with a trusted local adapter.
  * Связать исходный узел только для чтения с доверенным локальным адаптером. */
 DVM_Provider *dvm_module_publish(DVM_Provider *original, DVM_Provider *adapter);
