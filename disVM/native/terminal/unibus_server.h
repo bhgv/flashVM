@@ -145,6 +145,7 @@ typedef struct StyxUnibusLaunch
     size_t program_count; /* Number of additional images. */
     DVM_Provider *catalog; /* Borrowed immutable list of names, retained through join. */
     DVM_Provider *(*upload)(void *bytes, size_t size); /* Optional RAM factory; adopts bytes on success only. */
+    DVM_Provider *ram_files; /* Optional RAM directory; retained through join. */
 } StyxUnibusLaunch;
 
 /* EN: Publish a launch inbox, exit result and mounted native/Dis functions.

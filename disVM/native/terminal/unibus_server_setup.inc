@@ -212,7 +212,8 @@ StyxUnibusServer *styxunibusstarttable(RemotePhy *channel,
              styxaddfile(&server->server, Qroot, count ? LAUNCH_EXIT : MOUNTED_ROOT, ".exit", 0444, "unibus") &&
              styxaddfile(&server->server, Qroot, 1, STYX_UNIBUS_NODE, 0666, "unibus"));
         if (launch_nodes && (!count || export_modules(server, entries, loaded)) &&
-            (!launch || export_programs(server, launch)) && !pthread_create(&server->thread, NULL, serve, server))
+            (!launch || (export_programs(server, launch) && export_ram_files(server, launch->ram_files))) &&
+            !pthread_create(&server->thread, NULL, serve, server))
         {
             return server;
         }
@@ -225,6 +226,7 @@ StyxUnibusServer *styxunibusstarttable(RemotePhy *channel,
     dvm_provider_release(server->inbox);
     free_modules(server);
     free_programs(server);
+    free_ram_files(server);
     dvm_provider_release(server->caller_root);
     free(server);
     return NULL;

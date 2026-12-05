@@ -15,6 +15,9 @@
 #define FIRST_CHANNEL_PROFILE 326UL /* One profile qid per possible module entry. */
 #define FIRST_CHANNEL_STATUS 390UL /* One optional diagnostic qid per module entry. */
 #define FIRST_MODULE_CHANNELS 262UL /* After the mounted delta-capability qids. */
+#define RAM_DIRECTORY 1024UL /* Dynamic RAM VFS directory, outside the static module routes. */
+#define RAM_UPLOAD 1025UL /* One write-only ingress; each fid owns its upload. */
+#define FIRST_RAM_FILE 1026UL /* Monotonic qids for files committed in this session. */
 
 typedef struct MountedExport
 {
@@ -64,6 +67,9 @@ struct StyxUnibusServer
     size_t program_count; /* Count of slots represented by programs. */
     StyxProgramUpload uploads[STYX_LAUNCH_EXTRA_LIMIT]; /* One reservation and immutable image per slot. */
     DVM_Provider *(*upload)(void *bytes, size_t size); /* Host RAM factory adopts bytes on success. */
+    DVM_Provider *ram_files; /* Owned local RAM VFS shared with the receiving runtime. */
+    StyxBacking *ram_tree; /* Owned cursor factory rooted in that same provider. */
+    Path next_ram_file; /* Dispatcher-owned next available resource identity. */
     StyxBacking *file;   /* Retained backing for write fids. */
 };
 

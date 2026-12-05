@@ -13,6 +13,7 @@
 #include "launch_recv.h"
 #include "program_record.h"
 #include "mount.h"
+#include "ram_files.h"
 #include "peer_mount.h"
 #include "serve_libraries.h"
 #include "shared_launch.h"
@@ -154,6 +155,21 @@ static DVM_Provider *snapshot_program(DVM_Provider *original)
 #include "serve_libraries.inc"
 
 
+/* EN: Pin the same local-code RAM provider in the receiver's namespace and Styx server.
+ * RU: Закрепить один провайдер RAM в пространстве получателя и сервере Styx. */
+static DVM_Provider *mount_ram_files(DVM_Namespace *group, const char *path)
+{
+    DVM_NamespacePlan target;
+    DVM_Provider *root = dvm_namespace_plan(group, path, &target) ? dvm_ram_files() : NULL;
+    if (root && dvm_namespace_mount_provider(group, &target, root, path) == 1)
+    {
+        return root;
+    }
+    dvm_provider_release(root);
+    return NULL;
+}
+
+
 static StyxUnibusServer *launch_server; /* Borrowed from the active CLI through runtime shutdown. */
 static DVM_Provider *launch_root; /* Borrowed reverse session. */
 static const char *launch_image; /* Borrowed host-selected image name. */
@@ -191,6 +207,7 @@ static void report_shared_launch(void *ticket, int status)
 int dvm_styx_serve_cli(int argc, char **argv)
 {
     int scoped = 0, persistent = 0;
+    const char *ram_path = NULL;
     int tcp = !strcmp(argv[1], "--styx-serve-tcp");
     int separator = tcp ? 4 : 3;
     while (argc > separator)
@@ -203,6 +220,10 @@ int dvm_styx_serve_cli(int argc, char **argv)
         {
             persistent = 1;
         }
+        else if (!ram_path && argc > separator + 1 && !strcmp(argv[separator], "--receive-files"))
+        {
+            ram_path = argv[++separator];
+        }
         else
         {
             break;
@@ -213,13 +234,14 @@ int dvm_styx_serve_cli(int argc, char **argv)
     DVM_TerminalPrograms programs = {0};
     LibraryMount libraries[LIBRARY_MOUNT_LIMIT];
     size_t count = 0;
-    int valid = dvm_terminal_parse_programs(&programs, argc, argv, &separator, persistent && !tcp) &&
+    int valid = (!ram_path || (persistent && !tcp && dvm_terminal_mount_path_valid(ram_path))) &&
+        dvm_terminal_parse_programs(&programs, argc, argv, &separator, persistent && !tcp) &&
         (persistent || !programs.count);
     valid = valid && dvm_terminal_parse_libraries(libraries, &count, argc, argv, &separator);
     if (!valid || argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
         fprintf(stderr, "usage: disvm (--styx-serve-fd FD | --styx-serve-tcp HOST PORT) [--context] [--persistent [--execute-as NAME.dis IMAGE.dis]...] [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... -- [VM OPTIONS] OWNER.dis\n"
-            "       --styx-serve-fd --persistent also accepts --receive-as NAME.dis or --receive-for-transfer NAME.dis\n");
+            "       --styx-serve-fd --persistent accepts --receive-files /PATH before program options and --receive-as NAME.dis or --receive-for-transfer NAME.dis\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 1) : dvm_terminal_connected(argv[2]);
@@ -260,8 +282,10 @@ int dvm_styx_serve_cli(int argc, char **argv)
         image = NULL;
     }
     dvm_namespace_release(host);
-    PhyBidir *mux = image ? phybidircreate(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 65536) : NULL;
-    if (!image)
+    DVM_Provider *ram = image && ram_path ? mount_ram_files(handoff.group, ram_path) : NULL;
+    int configured = image && (!ram_path || ram);
+    PhyBidir *mux = configured ? phybidircreate(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 65536) : NULL;
+    if (!configured)
     {
         close(fd);
     }
@@ -273,8 +297,8 @@ int dvm_styx_serve_cli(int argc, char **argv)
         RemotePhy *forward = phybidirchannel(mux, 0);
         StyxUnibusLaunch launch = {.tag = DVM_STYX_LAUNCH_TAG, .original = image, .profile = profile,
             .persistent = 1, .programs = programs.entries, .program_count = programs.count,
-            .catalog = programs.catalog, .upload = programs.uploads ? dvm_module_upload_image : NULL};
-        server = programs.count ? styxunibusserverstartprograms(forward, &launch) :
+            .catalog = programs.catalog, .upload = programs.uploads ? dvm_module_upload_image : NULL, .ram_files = ram};
+        server = programs.count || ram ? styxunibusserverstartprograms(forward, &launch) :
             persistent ? styxunibusserverstartpersistent(forward, DVM_STYX_LAUNCH_TAG, image, profile) :
             styxunibusserverstartexit(forward, DVM_STYX_LAUNCH_TAG, image, profile);
     }
@@ -314,6 +338,7 @@ int dvm_styx_serve_cli(int argc, char **argv)
             styxunibusserverexit(server, result);
         }
         fprintf(stderr, "%s\n", !published ? "disvm: cannot publish the owner program" :
+            !configured ? "disvm: cannot mount the RAM directory" :
             !server ? "disvm: cannot start the Styx launch server" :
             !ready ? "disvm: cannot mount reverse launch context" :
             !library_ready ? "disvm: cannot mount Styx library at the configured path" : "disvm: no accepted Styx launch request");
@@ -322,6 +347,7 @@ int dvm_styx_serve_cli(int argc, char **argv)
     close(breaker);
     styxunibusserverjoin(server);
     dvm_provider_release(image);
+    dvm_provider_release(ram);
     dvm_terminal_release_programs(&programs);
     dvm_provider_release(handoff.program);
     dvm_provider_release(handoff.program_parent);
