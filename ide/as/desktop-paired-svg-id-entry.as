@@ -3,11 +3,12 @@
 // RU: Редактировать ID выбранного объекта в поле панели у владельца MovieClip.
 
 
-// EN: Redraw the borrowed pane's ID field from owner-local input state.
-// RU: Перерисовать поле ID панели по локальному состоянию ввода владельца.
+// EN: Draw the desktop-level property window and present it with the whole scene.
+// RU: Нарисовать окно свойств рабочего стола и показать его вместе со всей сценой.
 paintDesktopSVGId = function(editor) {
     if (!!editor.objectIdEdit * !!editor.pane) {
         var drawn = _root.paintDesktopSVGProperty(editor, editor.objectIdEdit);
+        var shown = _root.presentDesktopEditor();
     }
 };
 
@@ -35,7 +36,6 @@ openDesktopSVGField = function(editor, identity, title, value, action, limit) {
     editor.objectIdEdit = entry;
     desktopSVGPropertyOwner = editor;
     var painted = _root.paintDesktopSVGId(editor);
-    var shown = _root.presentDesktopEditor(editor.pane);
 };
 
 
@@ -48,7 +48,7 @@ closeDesktopSVGId = function(editor) {
         var field = desktopFront.getInstanceAtDepth(21);
         if (field) {
             var removed = field.removeMovieClip();
-            var shown = _root.presentDesktopEditor(editor.pane);
+            var shown = _root.presentDesktopEditor();
         }
     }
 };
@@ -105,7 +105,6 @@ sendDesktopSVGId = function(editor, entry, operation) {
                     current.pending = false;
                     current.error = result[2];
                     var painted = _root.paintDesktopSVGId(editor);
-                    var shown = _root.presentDesktopEditor(editor.pane);
                 }
             } else {
                 if (!(current[1] - entry[1])) {
@@ -156,7 +155,6 @@ handleDesktopSVGIdKey = function(editor, kind, code, phase, text, control) {
     if (changed) {
         entry.error = "";
         var painted = _root.paintDesktopSVGId(editor);
-        var shown = _root.presentDesktopEditor(editor.pane);
     }
     return !!handled;
 };

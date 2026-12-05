@@ -92,5 +92,4 @@ stepDesktopSVGProperty = function(editor, entry, hit) {
     entry.all = false;
     entry.error = "";
     var painted = _root.paintDesktopSVGId(editor);
-    var shown = _root.presentDesktopEditor();
 };

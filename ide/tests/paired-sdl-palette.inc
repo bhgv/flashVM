@@ -17,6 +17,22 @@ enum FilesPhase
     FILES_CHOOSER_READY, /* The chooser is ready for optional keyboard filtering. */
     FILES_WAIT_OPEN, /* Wait for the loaded SVG before editing. */
     FILES_OPEN_READY, /* The opened SVG is visible. */
+    FILES_WAIT_GUIDE_SNAP, /* Wait for the selected guide magnet. */
+    FILES_GUIDE_SNAP_READY, /* The selected guide magnet is visible. */
+    FILES_WAIT_NODE_SNAP, /* Wait for the selected node magnet. */
+    FILES_NODE_SNAP_READY, /* Both selected magnets are visible. */
+    FILES_WAIT_ZERO, /* Wait for the highlighted origin button. */
+    FILES_ZERO_READY, /* The origin button is armed. */
+    FILES_WAIT_ORIGIN, /* Wait for the cross on the sheet. */
+    FILES_ORIGIN_READY, /* The cross is visible at the chosen point. */
+    FILES_WAIT_PICK, /* Wait for the Pick tool to become active. */
+    FILES_PICK_READY, /* The Pick tool is active. */
+    FILES_WAIT_SELECTION, /* Wait for the bounds of the selected path. */
+    FILES_SELECTION_READY, /* The path is selected. */
+    FILES_WAIT_STYLE, /* Wait for the visual Style window. */
+    FILES_STYLE_READY, /* Style is ready to dismiss. */
+    FILES_WAIT_FIELD, /* Wait for the numeric position window. */
+    FILES_FIELD_READY, /* The numeric position window is visible. */
     FILES_DONE          /* Recorded timing and queued the editing scenario. */
 };
 
@@ -53,9 +69,43 @@ static void inspect_files_menu(SDL_Renderer *renderer)
     {
         files_phase = FILES_CHOOSER_READY;
     }
-    else if (files_phase == FILES_WAIT_OPEN && ink_pixel(renderer, 200, 468) == 0xe04444)
+    else if (files_phase == FILES_WAIT_OPEN && ink_pixel(renderer, 200, 468) == 0xe04444 &&
+             ink_pixel(renderer, 345, 409) == 0xdee1ee && ink_pixel(renderer, 412, 433) == 0xd8e0de)
     {
         files_phase = FILES_OPEN_READY;
+    }
+    else if (files_phase == FILES_WAIT_GUIDE_SNAP && ink_pixel(renderer, 345, 409) == 0xbf9be1)
+    {
+        files_phase = FILES_GUIDE_SNAP_READY;
+    }
+    else if (files_phase == FILES_WAIT_NODE_SNAP && ink_pixel(renderer, 367, 409) == 0xbf9be1)
+    {
+        files_phase = FILES_NODE_SNAP_READY;
+    }
+    else if (files_phase == FILES_WAIT_ZERO && ink_pixel(renderer, 389, 409) == 0xbf9be1)
+    {
+        files_phase = FILES_ZERO_READY;
+    }
+    else if (files_phase == FILES_WAIT_ORIGIN && ink_pixel(renderer, 389, 409) == 0xdee1ee &&
+             ink_pixel(renderer, 300, 490) != 0xffffff)
+    {
+        files_phase = FILES_ORIGIN_READY;
+    }
+    else if (files_phase == FILES_WAIT_PICK && ink_pixel(renderer, 102, 413) == 0xaed4f2)
+    {
+        files_phase = FILES_PICK_READY;
+    }
+    else if (files_phase == FILES_WAIT_SELECTION && ink_pixel(renderer, 150, 520) == 0xe9eff9)
+    {
+        files_phase = FILES_SELECTION_READY;
+    }
+    else if (files_phase == FILES_WAIT_STYLE && ink_pixel(renderer, 297, 412) == 0xa0b2af)
+    {
+        files_phase = FILES_STYLE_READY;
+    }
+    else if (files_phase == FILES_WAIT_FIELD && ink_pixel(renderer, 599, 259) == 0xc0caf6)
+    {
+        files_phase = FILES_FIELD_READY;
     }
 }
 
@@ -102,8 +152,53 @@ static void advance_files_menu(void)
     }
     else if (files_phase == FILES_OPEN_READY)
     {
+        files_phase = FILES_WAIT_GUIDE_SNAP;
+        click(345, 409);
+    }
+    else if (files_phase == FILES_GUIDE_SNAP_READY)
+    {
+        files_phase = FILES_WAIT_NODE_SNAP;
+        click(367, 409);
+    }
+    else if (files_phase == FILES_NODE_SNAP_READY)
+    {
+        files_phase = FILES_WAIT_ZERO;
+        click(389, 409);
+    }
+    else if (files_phase == FILES_ZERO_READY)
+    {
+        files_phase = FILES_WAIT_ORIGIN;
+        click(300, 490);
+    }
+    else if (files_phase == FILES_ORIGIN_READY)
+    {
+        files_phase = FILES_WAIT_PICK;
+        click(106, 416);
+    }
+    else if (files_phase == FILES_PICK_READY)
+    {
+        files_phase = FILES_WAIT_SELECTION;
+        click(198, 480);
+    }
+    else if (files_phase == FILES_SELECTION_READY)
+    {
+        files_phase = FILES_WAIT_STYLE;
+        click(420, 416);
+    }
+    else if (files_phase == FILES_STYLE_READY)
+    {
+        files_phase = FILES_WAIT_FIELD;
+        key(SDL_KEYDOWN, SDLK_ESCAPE, KMOD_NONE);
+        click(155, 416);
+    }
+    else if (files_phase == FILES_FIELD_READY)
+    {
         SDL_Event event;
         files_phase = FILES_DONE;
+        puts("PASS SVG toolbar opened Style and numeric geometry after toggling both magnets and setting zero");
+        key(SDL_KEYDOWN, SDLK_ESCAPE, KMOD_NONE);
+        click(345, 409); /* Restore the fixture's original snapping options. */
+        click(367, 409);
         click(106, 482); /* Rectangle icon in the SVG pane's left rail. */
         drag(230, 523, 365, 593);
         shortcut(SDLK_s);
