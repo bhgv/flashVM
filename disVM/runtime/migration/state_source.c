@@ -142,11 +142,34 @@ static int encode(Capture *capture, MigrationBytes *wire, uint32_t abi)
     {
         ordered |= capture->members[i].target->migration_wait_order != 0;
     }
-    const char *magic = ordered ? DVM_MIGRATION_ORDERED : DVM_MIGRATION_GRAPH;
+    const char *magic = DVM_MIGRATION_GRAPH;
+    if (capture->ui_provider)
+    {
+        ordered = 1;
+        magic = DVM_MIGRATION_PAIRED;
+    }
+    else if (ordered)
+    {
+        magic = DVM_MIGRATION_ORDERED;
+    }
     if (!dvm_migration_append(wire, magic, sizeof(DVM_MIGRATION_GRAPH) - 1) ||
         !dvm_migration_put(wire, abi) || !dvm_migration_put(wire, (uint32_t)capture->image_count) ||
         !dvm_migration_put(wire, (uint32_t)capture->member_count) ||
-        !dvm_migration_put(wire, (uint32_t)capture->count) || !emit_images(capture, wire))
+        !dvm_migration_put(wire, (uint32_t)capture->count))
+    {
+        return 0;
+    }
+    if (capture->ui_provider)
+    {
+        size_t length = strlen(capture->ui_document);
+        if (!dvm_migration_put(wire, capture->ui_input) || !dvm_migration_put(wire, capture->ui_output) ||
+            !dvm_migration_put(wire, capture->ui_fresh) || !dvm_migration_put(wire, (uint32_t)length) ||
+            !dvm_migration_append(wire, capture->ui_document, length))
+        {
+            return 0;
+        }
+    }
+    if (!emit_images(capture, wire))
     {
         return 0;
     }
@@ -287,12 +310,6 @@ static int enroll_roots(Capture *capture)
 /* EN/RU: See state.h. / См. state.h. */
 const char *dvm_migration_capture(DebugTarget *target, MigrationBytes *wire)
 {
-#ifdef DVM_TERMINAL_LAUNCH
-    if (dvm_paired_ui_active())
-    {
-        return "source has an attached native FlashVM UniBus session";
-    }
-#endif
     uint32_t abi = dvm_migration_abi();
     if (!abi || target->migration.failure)
     {
@@ -320,6 +337,25 @@ const char *dvm_migration_capture(DebugTarget *target, MigrationBytes *wire)
         return "cannot retain source member identities";
     }
     const char *failure = capture_members(&capture, target);
+#ifdef DVM_TERMINAL_LAUNCH
+    DvmPairedCut cut = {0};
+    if (!failure)
+    {
+        failure = dvm_paired_ui_capture(target->process, &cut, &capture.ui_provider);
+        if (capture.ui_provider)
+        {
+            select_member(&capture, &capture.members[0]);
+            capture.ui_relay = cut.relay;
+            capture.ui_document = cut.document;
+            capture.ui_fresh = cut.fresh;
+            if (!dvm_migration_source_object(&capture, cut.input, &capture.ui_input) ||
+                !dvm_migration_source_object(&capture, cut.output, &capture.ui_output))
+            {
+                failure = "cannot encode the native presentation channels";
+            }
+        }
+    }
+#endif
     if (!failure && !enroll_roots(&capture))
     {
         failure = "unsupported object in source roots";
@@ -332,6 +368,9 @@ const char *dvm_migration_capture(DebugTarget *target, MigrationBytes *wire)
     {
         failure = "cannot project source VFS capabilities";
     }
+#ifdef DVM_TERMINAL_LAUNCH
+    dvm_provider_release(capture.ui_provider);
+#endif
     if (!failure)
     {
         for (size_t i = 0; i < capture.member_count; i++)

@@ -349,10 +349,7 @@ void dvm_runtime_channel_waiter_published(void)
     dvm_runtime_channel_buffer_notify();
     fvm_port_sync_unlock(channel_queue_mutex);
 #ifdef DVM_TERMINAL_LAUNCH
-    if (dvm_paired_ui_active())
-    {
-        dvm_managed_workers_wake();
-    }
+    dvm_paired_ui_wake();
 #endif
 }
 

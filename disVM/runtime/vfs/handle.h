@@ -14,6 +14,8 @@
 #define DVM_VFS_CANCEL_CLOSE 16U /* Consuming native close honours the current cancellation source, including pre-cancel. */
 #define DVM_VFS_CANCEL_MASK 31U /* Known immutable handle cancellation capabilities. */
 #define DVM_VFS_CANCEL_DATA 1U /* Native read/write consumes current cancel scope; not directory/control I/O. */
+#define DVM_VFS_DEFER_DATA 32U /* Cancellable data calls may wait for peer progress on the same connection. */
+#define DVM_VFS_NATIVE_MASK (DVM_VFS_CANCEL_MASK | DVM_VFS_DEFER_DATA) /* Immutable capabilities forwarded by handle wrappers. */
 
 
 /* EN/RU: Trusted immutable native callbacks. State is borrowed for each serialized
@@ -46,7 +48,7 @@ typedef struct DVM_VfsHandle
     void *state; /* Exclusive native ownership, provider-defined; never a VM pointer. */
     DVM_IoResult last_io; /* Last synchronous chunk outcome under the existing caller FIFO. */
     int io_valid; /* Last outcome exists; clear with handle retirement/move source. */
-    unsigned native_flags; /* Immutable owned-handle capabilities; known mask DVM_VFS_CANCEL_MASK. */
+    unsigned native_flags; /* Immutable owned-handle capabilities; known mask DVM_VFS_NATIVE_MASK. */
     int (*close_ready)(void *state); /* Optional1/0 close capability query under exclusive ownership; no allocation/I/O/VM access. */
 } DVM_VfsHandle;
 

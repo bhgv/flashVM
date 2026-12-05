@@ -21,6 +21,11 @@ extern "C" {
  * captured root/immutable attached file, без обхода старого pathname либо другого root.
  */
 StyxFid *styxmountgrantfid(DVM_Provider *grant, StyxClient *client, unsigned access);
+
+
+/* EN: Retain the native session of an exact captured directory grant for a scoped adapter.
+ * RU: Удержать нативную сессию точной выдачи каталога для контекстного адаптера. */
+StyxClient *styxmountgrantclient(DVM_Provider *grant);
 #ifdef __cplusplus
 }
 #endif

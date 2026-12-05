@@ -282,7 +282,7 @@ FVM_Result dvm_view_open(DVM_View *view, const char *path, const char *mode, DVM
             dvm_vfs_close(&stream->inner);
         }
     }
-    output->native_flags = stream->inner.native_flags & (directory ? DVM_VFS_CANCEL_INFO : DVM_VFS_CANCEL_MASK);
+    output->native_flags = stream->inner.native_flags & (directory ? DVM_VFS_CANCEL_INFO : DVM_VFS_NATIVE_MASK);
     if (stream->projected)
     {
         output->native_flags = (output->native_flags & ~DVM_VFS_CANCEL_INFO) |

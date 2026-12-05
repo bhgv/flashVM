@@ -19,6 +19,7 @@ struct MigrationRestore;
 #define DVM_MIGRATION_MAGIC "DVMCONT1" /* Original single-instance format. */
 #define DVM_MIGRATION_GRAPH "DVMCONT2" /* Shared graph and original code for all module instances. */
 #define DVM_MIGRATION_ORDERED "DVMCONT3" /* Shared graph with the order of pending local queue registrations. */
+#define DVM_MIGRATION_PAIRED "DVMCONT4" /* Ordered graph with a scoped native presentation lease. */
 #define DVM_MIGRATION_FRAMES 128
 #define DVM_MIGRATION_PREPARE "disvm-transfer-prepare" /* Standalone snapshot controller. */
 #define DVM_MIGRATION_SOURCE "disvm-transfer-source" /* Mounted source publishes its own process grant. */

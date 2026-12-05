@@ -5,6 +5,9 @@
 #ifndef DVM_MIGRATION_RESTORE_H
 #define DVM_MIGRATION_RESTORE_H
 #include "state.h"
+#ifdef DVM_TERMINAL_LAUNCH
+#include "terminal_launch/paired_ui.h"
+#endif
 
 /* EN/RU: Bounded wire fields and local owning region. / Проверенные границы и локальная область. */
 typedef struct RestoreRegion
@@ -68,7 +71,7 @@ typedef struct RestoreResident
 typedef struct MigrationRestore
 {
     struct DVM_Namespace *libraries; /* Borrowed approved lookup namespace during preparation. */
-    int graph; /* Shared DVMCONT2 or DVMCONT3 graph format. */
+    int graph; /* Shared graph format from DVMCONT2 onward. */
     RestoreResident *residents; /* Private source-shaped group. */
     uint32_t resident_count; /* Number of decoded resident descriptors. */
     uint32_t wait_count; /* Number of waiting instructions to replay in original order. */
@@ -83,6 +86,14 @@ typedef struct MigrationRestore
     RestoreRegion mp;
     RestoreObject *objects;
     uint32_t object_count;
+#ifdef DVM_TERMINAL_LAUNCH
+    int paired; /* Continuation requires the exact native presentation lease. */
+    uint32_t ui_input; /* Index of the restored local receive channel. */
+    uint32_t ui_output; /* Index of the restored local send channel. */
+    uint32_t ui_fresh; /* Original startup's new-document flag. */
+    char ui_document[DVM_NS_PATH_LIMIT]; /* Copied startup value visible to Unibus.path. */
+    PairedUi *ui; /* Preparation reference before activation. */
+#endif
 } MigrationRestore;
 
 /* EN/RU: Decode legacy and graph records. / Разобрать прежние записи и граф. */

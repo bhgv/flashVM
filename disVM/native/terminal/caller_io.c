@@ -165,6 +165,11 @@ void styxcaller_finish_io(StyxCallerServer *server, int closing)
     while (*link)
     {
         CallerIo *work = *link;
+        uint64_t generation = work->opened->generation;
+        if (generation && styxcallerscopefind(&server->scopes, 0, generation, NULL) < 0)
+        {
+            dvm_cancel_request(work->cancel);
+        }
         if (!closing && (!__atomic_load_n(&work->done, __ATOMIC_ACQUIRE) ||
             (work->request && !styxphyspace(&server->server))))
         {

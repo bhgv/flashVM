@@ -11,6 +11,7 @@ struct DVM_CloseJob;
 struct Capture;
 struct SourceObject;
 struct RestoreObject;
+struct DvmPairedRelay;
 
 
 /* EN/RU: Own a native projection and its retirement reservation for one cut.
@@ -20,6 +21,7 @@ typedef struct MigrationGrants
     struct DVM_Provider *root; /* Frozen VFS directory over source capabilities. */
     struct DVM_CloseJob *retire; /* Preallocated native close operation. */
     uint32_t private_files; /* Exact set of private descriptors referenced by the snapshot. */
+    struct DvmPairedRelay *ui_relay; /* Borrowed from root, NULL for an ordinary cut. */
 } MigrationGrants;
 
 

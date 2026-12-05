@@ -48,6 +48,19 @@ reserved by the receiver when calling `migration-move`.
 
 The source keeps the primary carrier available until the receiver finishes.
 The receiver can use the original VFS nodes the program captured as
-`Vfsexport.Root` grants. A native `$Unibus` port remains outside the capture
-profile. The [two-mount example](../examples/live-migration/README.md#preserve-a-flashvm-vfs-grant)
-uses a real player and reopens its state node after the move.
+`Vfsexport.Root` grants. The [two-mount example](../examples/live-migration/README.md#preserve-a-flashvm-vfs-grant)
+reopens the original player's state node after the move.
+
+An attached `$Unibus` presentation port also uses this two-mount setup.
+Preparation opens a pair of private files in the exact caller grant. After
+source retirement the controller relays frames between those files and the
+original player. Keep both connections and the source controller running as
+long as the restored application uses that port. The receiver opens its
+original channels from the snapshot. Its application code can continue using
+them without calling `$Unibus.attach` again.
+
+[The live terminal example](../examples/live-migration/README.md#keep-the-open-flashvm-terminal)
+checks a pending reply and a new exchange after the move. Snapshots with open
+mixed `$Unibus.rpc*` ports or a previously forwarded presentation port are
+rejected. For an attached presentation use `migration-move` to prepare both
+ends before the source retires.

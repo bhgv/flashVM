@@ -373,6 +373,19 @@ StyxFid *styxmountgrantfid(DVM_Provider *grant, StyxClient *client, unsigned acc
 }
 
 
+/* EN/RU: See mount_grant.h. The caller still resolves all endpoint paths inside grant.
+ * См. mount_grant.h. Вызывающий разрешает пути концов только внутри grant. */
+StyxClient *styxmountgrantclient(DVM_Provider *grant)
+{
+    if (!grant || grant->ops != &operations || !dvm_provider_bindable_at(grant, "."))
+    {
+        return NULL;
+    }
+    struct Mount *mount = grant->state;
+    return mount->root && !mount->file_root && styxclientretain(mount->client) ? mount->client : NULL;
+}
+
+
 /* EN/RU: See mount.h. / См. mount.h. */
 int styxmounttagcounts(DVM_Provider *provider, unsigned *occupied, unsigned *capacity)
 {

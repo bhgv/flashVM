@@ -349,7 +349,7 @@ static char *read_node(Qid qid, char *bytes, ulong *count, vlong offset)
     {
         return Ebadarg;
     }
-    if (*count && shared_data(qid) && styxfilecancellableread(opened, offset))
+    if (*count && (shared_data(qid) || styxfiledeferred(opened)) && styxfilecancellableread(opened, offset))
     {
         return styxcaller_defer_io(owner, styxgetaux(&owner->server), NULL, count, offset);
     }
@@ -377,7 +377,7 @@ static char *write_node(Qid qid, char *bytes, ulong *count, vlong offset)
     {
         return Ebadarg;
     }
-    if (*count && shared_data(qid) && styxfilecancellablewrite(opened, offset))
+    if (*count && (shared_data(qid) || styxfiledeferred(opened)) && styxfilecancellablewrite(opened, offset))
     {
         return styxcaller_defer_io(owner, styxgetaux(&owner->server), bytes, count, offset);
     }

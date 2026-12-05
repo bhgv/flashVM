@@ -53,6 +53,7 @@ struct StyxBidirControl
     unsigned char *tx_batch;       /* TX scratch for one maximum negotiated write. */
     size_t rx_capacity;            /* Effective payload limit of the read fid. */
     size_t tx_capacity;            /* Effective payload limit of the write fid. */
+    void (*notify)(void);          /* Atomic process-lifetime wake function, optional. */
 };
 
 
