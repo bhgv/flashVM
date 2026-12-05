@@ -164,6 +164,24 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(command[command.index("--frontend") + 1], "clutter3d")
         self.assertEqual(command[command.index("--clutter-sdk") + 1], str(sdk.resolve()))
 
+    # EN: Check both managed choices, including overriding a supplied SDK.
+    # RU: Проверить оба профиля сборки из исходников и отмену заданного SDK.
+    def test_clutter_menu_builds_selected_renderer(self):
+        for choice, renderer in (("", "glx"), ("2", "gles2")):
+            with self.subTest(renderer=renderer):
+                override = "/external/sdk" if choice else ""
+                with patch.dict(os.environ, {"FVM_CLUTTER3D_SDK": override}), contextlib.redirect_stdout(
+                    io.StringIO()
+                ), patch.object(menu.sys.stdin, "isatty", return_value=True), patch(
+                    "builtins.input", side_effect=["1", "", "5", choice, "", ""]
+                ), patch.object(menu.subprocess, "call", return_value=0) as run, patch.object(
+                    menu, "show_products", return_value=0
+                ):
+                    self.assertEqual(menu.main([]), 0)
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index("--clutter-renderer") + 1], renderer)
+                self.assertEqual(command[command.index("--clutter-sdk") + 1], "")
+
     def test_clutter_sdk_back_returns_to_frontend_options(self):
         """An incomplete SDK choice can switch to fb without launching a builder."""
         args = menu.argparse.Namespace(vm_profiles=None)
@@ -196,6 +214,25 @@ class MenuTests(unittest.TestCase):
                     ) as run:
                         self.assertEqual(menu.show_products(args, "/bin/bash", True), 0)
                     run.assert_called_once_with([str(program), *expected], cwd=program.parent)
+
+    # EN: Open both installed renderer builds through separate menu entries.
+    # RU: Запустить обе установленные сборки через разные пункты меню.
+    def test_installed_clutter_renderers_have_separate_entries(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            out = Path(temporary)
+            programs = {}
+            for key, renderer in (("20", "glx"), ("23", "gles2")):
+                program = out / "flashvm" / f"agg-clutter3d-{renderer}-jit" / "flashvm_example_clutter3d_layers"
+                program.parent.mkdir(parents=True)
+                program.touch()
+                programs[key] = program
+            args = menu.argparse.Namespace(out=temporary, no_install=False)
+            for key, program in programs.items():
+                with self.subTest(key=key), contextlib.redirect_stdout(io.StringIO()), patch(
+                    "builtins.input", side_effect=[key, ""]
+                ), patch.object(menu.subprocess, "call", return_value=0) as run:
+                    self.assertEqual(menu.show_products(args, "/bin/bash", True), 0)
+                run.assert_called_once_with([str(program)], cwd=program.parent)
 
     def test_installed_console_launches_packaged_swf(self):
         """The console item stays usable even without any graphical package."""

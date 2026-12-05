@@ -195,7 +195,7 @@ EOF
 # Parameters: component name. Returns: installation failure propagates to the builder.
 # RU: Установить компонент из аргумента; разделяемые helpers наследуют локальные пути.
 install_component() {
-    local component=$1 base="$BUILD/$1" destination="$OUT/$1" source="$ROOT/$1" profile graphics display variant file sdk_cache native_demo_enabled
+    local component=$1 base="$BUILD/$1" destination="$OUT/$1" source="$ROOT/$1" profile graphics display variant file sdk_cache native_demo_enabled clutter_renderer
     case "$component" in
         compilers)
             for language in as1 as2 as3 limbo; do
@@ -226,6 +226,12 @@ install_component() {
                 display=FB
             fi
             variant=$(printf '%s-%s' "${graphics#GRAPHICS_}" "$display" | tr '[:upper:]_' '[:lower:]-')
+            if [[ "$display" == CLUTTER3D ]]; then
+                clutter_renderer=$(sed -n 's/^FVM_CLUTTER3D_PACKAGE_RENDERER:INTERNAL=//p' "$base/CMakeCache.txt")
+                case "$clutter_renderer" in
+                    glx | gles2) variant="$variant-$clutter_renderer" ;;
+                esac
+            fi
             if grep -q '^JIT[[:space:]]*$' "$profile"; then
                 variant="$variant-jit"
             fi

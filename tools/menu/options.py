@@ -18,20 +18,23 @@ PRESENTATIONS = {
 }
 
 
-# EN: Read the prepared SDK prefix. Return a literal absolute path or None on back.
-# RU: Запросить каталог готового SDK. Вернуть абсолютный путь или None при возврате.
+# EN: Return (SDK path, renderer) for args, or None when the user goes back.
+# RU: Вернуть (каталог SDK, рендерер) для args или None при возврате в меню.
 def choose_clutter_sdk(args):
-    default = getattr(args, "clutter_sdk", None) or os.environ.get("FVM_CLUTTER3D_SDK")
-    prompt = f"Каталог готового Clutter3D SDK [{default}] (q — назад): " if default else (
-        "Каталог готового Clutter3D SDK (Enter — назад): "
-    )
+    sdk = getattr(args, "clutter_sdk", None) or os.environ.get("FVM_CLUTTER3D_SDK")
+    default = sdk or ("2" if getattr(args, "clutter_renderer", None) == "gles2" else "1")
+    print("  1. Собрать Clutter из исходников — OpenGL / GLX")
+    print("  2. Собрать Clutter из исходников — OpenGL ES 2 / EGL")
     while True:
-        value = input(prompt).strip()
-        if value == "q" or not (value or default):
+        value = input(f"Профиль или каталог готового SDK [{default}] (q — назад): ").strip()
+        choice = value or default
+        if choice == "q":
             return None
-        sdk = Path(value or default).expanduser().resolve()
+        if choice in ("1", "2"):
+            return "", "glx" if choice == "1" else "gles2"
+        sdk = Path(choice).expanduser().resolve()
         if (sdk / "clutter3d-source.json").is_file():
-            return str(sdk)
+            return str(sdk), None
         print(f"В {sdk} нет файла clutter3d-source.json. Инструкция: flashVM/external/clutter3d/README.md")
 
 
@@ -53,7 +56,7 @@ def choose_presentation(args):
         if frontend == "clutter3d" and sdk is None:
             continue
         args.frontend = frontend
-        args.clutter_sdk = sdk
+        args.clutter_sdk, args.clutter_renderer = sdk or (None, None)
         args.vm_profiles = profiles
         args.no_player = frontend == "none"
         args.player = not args.no_player

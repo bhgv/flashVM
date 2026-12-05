@@ -6,11 +6,14 @@
 
 Run `python3 build-menu.py` from the repository root and select **FlashVM**.
 Enter accepts **SDL2 with JIT**. The same list offers SDL2 with the interpreter,
-both SDL2 variants, console, Clutter3D and Linux framebuffer. For Clutter3D
-enter the prepared SDK directory. If `FVM_CLUTTER3D_SDK` is set, Enter accepts
-that path. [Prepare the SDK](../flashVM/external/clutter3d/README.md)
+both SDL2 variants, console, Clutter3D and Linux framebuffer. In **Clutter3D**,
+choose **OpenGL / GLX** (the default) or **OpenGL ES 2 / EGL**. The first
+Linux build fetches the pinned Clutter/Cogl sources and builds a compact SDK.
+You can also enter a prepared SDK directory. If `FVM_CLUTTER3D_SDK` is set,
+Enter accepts that path. [SDK prerequisites](../flashVM/external/clutter3d/README.md)
 
-After installation the menu lists the available launch options. The framebuffer
+After installation the menu lists the available launch options. GLX and GLES2
+Clutter3D builds have separate packages and launch entries. The framebuffer
 entry asks for the device path and offers evdev, mousedev or display without
 input. The console entry accepts the packaged `constant.swf` or your own file.
 `build_menu.py` opens the same menu.
@@ -23,7 +26,8 @@ the first SDL build.
 
 ```sh
 ./build-workspace.sh --projects vm
-./build-workspace.sh --projects vm --frontend clutter3d --clutter-sdk /absolute/clutter3d-sdk
+./build-workspace.sh --projects vm --frontend clutter3d
+./build-workspace.sh --projects vm --frontend clutter3d --clutter-renderer gles2
 ./build-workspace.sh --projects vm --frontend fb
 ./build-workspace.sh --projects vm --frontend none
 ```
@@ -31,7 +35,7 @@ the first SDL build.
 | Value | Build product | Requirements |
 | --- | --- | --- |
 | `sdl` | `flashvm_player` | Bundled SDL2 or the existing `SDL2_DIR` override. |
-| `clutter3d` | `flashvm_example_clutter3d`, `flashvm_example_clutter3d_layers` | Prepared Clutter/Cogl fork SDK, supplied via `--clutter-sdk` or `FVM_CLUTTER3D_SDK`. [Prepare the SDK](../flashVM/external/clutter3d/README.md). |
+| `clutter3d` | `flashvm_example_clutter3d`, `flashvm_example_clutter3d_layers` | Linux build prerequisites, or a prepared Clutter/Cogl fork SDK via `--clutter-sdk` or `FVM_CLUTTER3D_SDK`. [Prepare the SDK](../flashVM/external/clutter3d/README.md). |
 | `fb` | `flashvm_example_linux_fb` | Linux framebuffer and input kernel ABI. [Device setup](../flashVM/examples/frontends/linux_fb/README.md). |
 | `none` | `flashvm-console` | Console SWF runner and embedding library. |
 
@@ -60,8 +64,10 @@ profile stays console-only. `--frontend` applies to the FlashVM component.
 
 Use the same build root, toolchain, configuration and VM profile to reuse object
 files. The `clutter3d` and `fb` modes append their name to the VM build directory,
-so switching between those modes and SDL leaves all three caches available.
-For example `--vm-profiles player` produces `vm-player`, `vm-player-clutter3d` or
-`vm-player-fb` under `build/workspace`. Configuration messages can still appear
+so switching between those modes leaves their caches available. With
+`--vm-profiles player`, these include `vm-player`, `vm-player-clutter3d-glx`,
+`vm-player-clutter3d-gles2` and `vm-player-fb` under `build/workspace`.
+The SDK has its own cache in the build root and is reused until its source
+version, patches or build recipe changes. Configuration messages can still appear
 on a repeat build. Recompilation should follow changed inputs and build flags.
 Use `--no-install` to skip copying the resulting local packages.

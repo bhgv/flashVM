@@ -12,15 +12,18 @@ import sys
 def vm_product_entries(prefix):
     root = prefix / "flashvm"
     kinds = (
-        ("20", "Clutter3D — демо слоёв MovieClip", "clutter3d", "flashvm_example_clutter3d_layers"),
+        ("20", "Clutter3D — демо слоёв MovieClip (GLX или готовый SDK)", "clutter3d", "flashvm_example_clutter3d_layers"),
         ("21", "Linux framebuffer — демо с прямым выводом", "fb", "flashvm_example_linux_fb"),
         ("22", "FlashVM — консольный запуск SWF", "console", "flashvm-console"),
+        ("23", "Clutter3D — демо слоёв MovieClip (EGL / GLES2)", "clutter3d", "flashvm_example_clutter3d_layers"),
     )
     entries = {}
     for key, label, kind, binary in kinds:
         if kind == "fb" and not sys.platform.startswith("linux"):
             continue
         matches = [path for suffix in ("", ".exe") for path in root.glob(f"*/{binary}{suffix}") if path.is_file()]
+        if kind == "clutter3d":
+            matches = [path for path in matches if ("-clutter3d-gles2" in path.parent.name) == (key == "23")]
         if kind == "console":
             matches = [path for path in matches if (path.parent / "constant.swf").is_file()]
         if matches:

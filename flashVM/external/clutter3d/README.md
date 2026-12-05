@@ -2,14 +2,64 @@
 
 Source: **https://github.com/bhgv/Inferno-OS_Android-Clutter3d**.
 Pinned revision: **2a616b264f0045a3ba00ce77aa1930ca905956ea**.
-This directory contains source selection/build instructions and minimal patches,
-not another unrelated Clutter implementation. The upstream library remains an
-independent SDK. `inferno-os` is excluded from the exported SDK source tree,
-compilation and linking. No libinterp/libdraw/client symbols are used by FlashVM.
+The workspace can build a compact SDK from the pinned fork on Linux. An
+explicit prepared SDK is also supported. The upstream library is independent of
+the Inferno client. Both source profiles exclude its executable and libraries.
 
-## Prepare the actual fork
+## FlashVM Linux profile / Профиль FlashVM для Linux
 
-Needs Git, patch, and Python ≥3.12 for safe tar extraction. The explicit local
+In the root `build-menu.py`, choose **FlashVM → Clutter3D**, then **OpenGL / GLX**
+or **OpenGL ES 2 / EGL**. The first build fetches the pinned Git object and
+exports only the two library trees and upstream license files. Later builds reuse
+the SDK under `build/workspace/clutter3d-sdk`. The workspace requires a build
+path without whitespace for the managed SDK, following upstream Autotools.
+For offline builds from a local Git repository containing the pinned revision,
+set `FVM_CLUTTER3D_SOURCE_REPOSITORY`. A prepared SDK can be selected in the same menu.
+
+The [Linux profile patch](patches/linux-flashvm-profile.patch) omits Cally/ATK
+accessibility and Cogl file-image decoding (both GdkPixbuf and the stb_image
+fallback). FlashVM provides decoded RGBA textures. The build also disables
+Cogl's Cairo atlas debugging and skips building Cogl's examples and tests.
+Clutter still uses Cairo-GObject, Pango and JSON-GLib for canvas, text and scene
+support. FlashVM's own AGG/Cairo rasterizer supplies the pixels for SWF layers.
+Cogl handles transforms, blending, depth testing and shader execution. Mesa
+can execute the same GL paths on the CPU. The Linux framebuffer output
+copies rasterized pixels and has no GL or independent software 3D renderer.
+
+Build prerequisites are Git, patch, Python with `tarfile.data_filter`
+(for example Python 3.12), a C/C++ toolchain, make, pkg-config, autoconf,
+automake, libtool, gettext/autopoint, gtk-doc-tools, autotools-dev, and
+development files for GLib, Pango, Cairo-GObject, JSON-GLib and X11
+(including Xext, Xfixes, Xdamage, Xcomposite, Xrandr and Xi). Install OpenGL/GLX
+development files for GLX, or EGL/GLES2 for the GLES profile. The package
+examples below also list ATK and GdkPixbuf for the full SDK.
+
+В корневом `build-menu.py` выберите **FlashVM → Clutter3D**, затем
+**OpenGL / GLX** или **OpenGL ES 2 / EGL**. Первая сборка загружает закреплённую
+ревизию из Git и извлекает только исходники двух библиотек и лицензии. SDK
+переиспользуется из `build/workspace/clutter3d-sdk`. Для сборки SDK Autotools
+требует путь без пробелов. Для сборки без сети укажите репозиторий с нужной
+ревизией в `FVM_CLUTTER3D_SOURCE_REPOSITORY`. В этом же меню можно выбрать
+готовый SDK.
+
+Из компактного профиля исключены Cally/ATK и декодирование файлов изображений
+через GdkPixbuf и stb_image. FlashVM передаёт готовые RGBA-текстуры. Сборка также
+отключает отладочную выгрузку атласов Cogl через Cairo и пропускает сборку
+примеров и тестов Cogl. Clutter использует Cairo-GObject, Pango и JSON-GLib для
+холста, текста и сцен. AGG/Cairo в FlashVM растеризует слои SWF. Cogl выполняет
+преобразования, смешивание, проверку глубины и шейдеры. Mesa может выполнять
+тот же GL-код на CPU. Прямой вывод в Linux framebuffer копирует готовые
+пиксели, без GL и отдельного программного 3D-растеризатора.
+
+Для сборки нужны Git, patch, Python с `tarfile.data_filter` (например Python
+3.12), инструменты C/C++, make, pkg-config, autoconf, automake, libtool,
+gettext/autopoint, gtk-doc-tools, autotools-dev и пакеты разработки GLib,
+Pango, Cairo-GObject, JSON-GLib, X11 с перечисленными выше расширениями и
+OpenGL/GLX или EGL/GLES2. ATK и GdkPixbuf из списка ниже нужны полному SDK.
+
+## Prepare the full SDK manually / Ручная подготовка полного SDK
+
+Needs Git, patch and Python with `tarfile.data_filter` for safe tar extraction. The explicit local
 Git repository can be a no-checkout partial clone; the exporter reads only the
 pinned library/glue paths and root license files. It refuses a nonempty output.
 
@@ -30,7 +80,7 @@ not relabel third-party code as FlashVM MIT or modify the source Git repository.
 Выходной каталог должен быть новым/пустым. Manifest хранит revision и hash
 патча; Git-оригинал не переписывается. Лицензии сохраняются.
 
-## Linux static library build
+## Full Linux SDK build / Сборка полного SDK под Linux
 
 Provide a native C/C++ toolchain, make, pkg-config, autoconf, automake ≥1.11,
 libtool, gettext/autopoint, gtk-doc-tools, autotools-dev and SDKs for GLib,

@@ -17,6 +17,8 @@ install_outputs=1                                                      # Install
 player=auto                                                             # Window/audio/input host is automatic for graphical VM profiles.
 vm_frontend=sdl                                                        # Selected native VM presentation host.
 frontend_explicit=0                                                    # Require vm for an explicit frontend selection.
+clutter_renderer=glx                                                   # Renderer for the managed Linux Clutter SDK.
+clutter_managed=0                                                      # Distinguish managed renderer builds from an explicit SDK.
 clutter_sdk=${FVM_CLUTTER3D_SDK:-}                                       # Optional prefix of the prepared Clutter/Cogl fork.
 vm_profiles=""                                                         # Optional comma-separated VM build profiles.
 
@@ -37,6 +39,7 @@ Usage: ./build-workspace.sh [options]
   --no-install       Explicitly skip local product installation
   --vm-profiles LIST Build selected VM variants: default,minimal,agg,cairo,player
   --frontend NAME    sdl (default), clutter3d, fb or none for FlashVM
+  --clutter-renderer NAME  glx (default) or gles2 for the managed Linux SDK
   --clutter-sdk DIR  Prepared FlashVM Clutter/Cogl SDK (or FVM_CLUTTER3D_SDK)
   --player           Enable the native player where the selected raster profile permits it
   --no-player        Disable the VM frontend and optional paired SDL player
@@ -54,6 +57,7 @@ Optional explicit SDK overrides:
   EMU_EXECUTABLE                   Optional reference runtime; no emu needed for building or compiler tests
   DVM_EDITOR_TEST_FONT             Explicit TTF/OpenType font for graphical IDE tests
   SDL2_DIR                        Optional existing SDL2 CMake SDK directory
+  FVM_CLUTTER3D_SOURCE_REPOSITORY  Optional local Git source for the managed Clutter SDK
   CMAKE, CTEST, PYTHON              Optional host executable paths
 The default SDL VM build compiles SDL2 from external after git submodule update --init --recursive.
 Clutter3D and framebuffer builds install their native demos alongside the console SWF runner.
@@ -99,7 +103,7 @@ while (($#)); do
                 shift
             fi
             ;;
-        --projects | --build-root | --jobs | --config | --backend | --out | --vm-profiles | --frontend | --clutter-sdk)
+        --projects | --build-root | --jobs | --config | --backend | --out | --vm-profiles | --frontend | --clutter-sdk | --clutter-renderer)
             (($# >= 2)) || fail "Missing value for $1"
             case "$1" in
                 --projects)
@@ -127,6 +131,9 @@ while (($#)); do
                     vm_frontend=$2
                     frontend_explicit=1
                     ;;
+                --clutter-renderer)
+                    clutter_renderer=$2
+                    ;;
                 --clutter-sdk)
                     clutter_sdk=$2
                     ;;
@@ -138,6 +145,7 @@ while (($#)); do
             ;;
     esac
 done
+case "$clutter_renderer" in glx | gles2) ;; *) fail "Unknown Clutter renderer: $clutter_renderer" ;; esac
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || fail 'jobs must be a positive integer'
 [[ -n "$config" && -n "$build_root" ]] || fail 'Empty configuration or build root'
 [[ -n "$projects" && "$projects" != ,* && "$projects" != *, && "$projects" != *,,* ]] || fail 'Invalid project list'
@@ -334,8 +342,13 @@ if [[ "$player" != OFF ]] && { has vm || has disvm-editor; }; then
     fi
 fi
 if [[ "$graphical_vm" == 1 && "$vm_frontend" == clutter3d ]]; then
-    [[ -n "$clutter_sdk" ]] || fail 'Clutter3D requires --clutter-sdk DIR or FVM_CLUTTER3D_SDK'
-    clutter_sdk=$(absolute "$clutter_sdk")
+    if [[ -n "$clutter_sdk" ]]; then
+        clutter_sdk=$(absolute "$clutter_sdk")
+    else
+        clutter_managed=1
+        clutter_sdk=$("${PYTHON:-python3}" -B "$ROOT/flashVM/external/clutter3d/build_managed.py" \
+            --cache "$build_root/clutter3d-sdk" --renderer "$clutter_renderer" --jobs "$jobs") || exit 2
+    fi
     [[ -f "$clutter_sdk/clutter3d-source.json" ]] || fail "Clutter3D SDK has no provenance marker: $clutter_sdk"
 fi
 need_cocor=0
@@ -425,6 +438,9 @@ build_vm_profile() {
     case "$frontend" in
         clutter3d | fb) output="$output-$frontend" ;;
     esac
+    if [[ "$frontend" == clutter3d && "$clutter_managed" == 1 ]]; then
+        output="$output-$clutter_renderer"
+    fi
     build_project "$output" flashVM "-DFVM_DEFS_FILE=$definitions" "-DFVM_BUILD_TESTS=$tests" \
         -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_REFERENCE_RUNNER=ON \
         "-DFVM_BUILD_DESKTOP_FRONTEND=$sdl" "-DFVM_ENABLE_SDL_AUDIO=$sdl" "-DSDL2_DIR=$SDL2_SDK_DIR" \

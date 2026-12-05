@@ -278,8 +278,10 @@ def build_command(args, projects, bash):
         command.extend(["--vm-profiles", args.vm_profiles])
     if getattr(args, "frontend", None):
         command.extend(["--frontend", args.frontend])
-    if getattr(args, "clutter_sdk", None):
+    if getattr(args, "clutter_sdk", None) is not None:
         command.extend(["--clutter-sdk", args.clutter_sdk])
+    if getattr(args, "clutter_renderer", None):
+        command.extend(["--clutter-renderer", args.clutter_renderer])
     if getattr(args, "player", False):
         command.append("--player")
     if getattr(args, "no_player", False):
@@ -313,6 +315,7 @@ def main(argv=None):
     )
     parser.add_argument("--frontend", choices=("sdl", "clutter3d", "fb", "none"), help="FlashVM host")
     parser.add_argument("--clutter-sdk", help="Prepared Clutter/Cogl SDK directory")
+    parser.add_argument("--clutter-renderer", choices=("glx", "gles2"), help="Managed Clutter SDK renderer")
     presentation = parser.add_mutually_exclusive_group()
     presentation.add_argument(
         "--no-player", action="store_true", help="Explicit console-only/offline VM build"

@@ -39,6 +39,14 @@ class FrontendTests(unittest.TestCase):
                 'p.write_text(p.read_text()+"SDK_BOOTSTRAP\\n" if p.exists() else "SDK_BOOTSTRAP\\n")\n'
                 'print("/private SDL SDK/lib/cmake/SDL2")\n'
             )
+            sdk_builder = root / "flashVM/external/clutter3d/build_managed.py"
+            sdk_builder.parent.mkdir(parents=True)
+            sdk_builder.write_text(
+                'import os, sys\nfrom pathlib import Path\n'
+                'with open(os.environ["PROBE_LOG"], "a") as log:\n'
+                '    log.write("CLUTTER_BOOTSTRAP " + sys.argv[sys.argv.index("--renderer") + 1] + "\\n")\n'
+                'print(Path("clutter sdk").resolve())\n'
+            )
             if project == "disvm-editor":
                 # Dependency selection is exercised with an explicit host SDK stub;
                 # real generator/AVM1 execution has separate compiler/runtime checks.
@@ -49,7 +57,7 @@ class FrontendTests(unittest.TestCase):
                     'select_cocor_sdk() { COCOR_ROOT="$1/sdk"; '
                     'COCOR_EXECUTABLE="$2/cocor/cocor"; need_cocor=1; }\n'
                 )
-            environment = dict(os.environ, CMAKE=str(cmake), PROBE_LOG=str(log), SDL2_DIR="")
+            environment = dict(os.environ, CMAKE=str(cmake), PROBE_LOG=str(log), SDL2_DIR="", FVM_CLUTTER3D_SDK="")
             result = subprocess.run(
                 [
                     "bash",
@@ -109,6 +117,15 @@ class FrontendTests(unittest.TestCase):
                 self.assertIn(f"-DFVM_EXAMPLE_LINUX_FB={framebuffer}", log)
                 if frontend != "none":
                     self.assertIn(f"/output/vm-{frontend}\n", log)
+
+    # EN: Check that the selected renderer reaches the bootstrap and its independent build directory.
+    # RU: Проверить передачу рендерера сборщику SDK и выбор отдельного каталога сборки.
+    def test_managed_clutter_uses_separate_renderer_build(self):
+        result, log = self.probe_builder(["--frontend", "clutter3d", "--clutter-renderer", "gles2"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("CLUTTER_BOOTSTRAP gles2\n", log)
+        self.assertIn("/output/vm-clutter3d-gles2\n", log)
+        self.assertIn("clutter sdk\n", log)
 
     def test_clutter_requires_sdk_before_configuring(self):
         """An explicit Clutter build cannot silently fall back to another SDK."""

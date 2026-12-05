@@ -1,0 +1,216 @@
+--- a/sources/clutter-android/configure.ac
++++ b/sources/clutter-android/configure.ac
+@@ -208,7 +208,7 @@
+ experimental_input_backend=no
+ 
+ # base dependencies for core
+-CLUTTER_BASE_PC_FILES="cogl-1.0 >= $COGL_REQ_VERSION cairo-gobject >= $CAIRO_REQ_VERSION atk >= $ATK_REQ_VERSION pangocairo >= $PANGO_REQ_VERSION cogl-pango-1.0 json-glib-1.0 >= $JSON_GLIB_REQ_VERSION"
++CLUTTER_BASE_PC_FILES="cogl-1.0 >= $COGL_REQ_VERSION cairo-gobject >= $CAIRO_REQ_VERSION pangocairo >= $PANGO_REQ_VERSION cogl-pango-1.0 json-glib-1.0 >= $JSON_GLIB_REQ_VERSION"
+ 
+ # private base dependencies
+ CLUTTER_BASE_PC_FILES_PRIVATE=""
+@@ -816,7 +816,7 @@
+ AC_ARG_ENABLE([gdk-pixbuf],
+               [AS_HELP_STRING([--enable-gdk-pixbuf=@<:@no/yes@:>@],
+                               [Enable tests using GDK-Pixbuf @<:@default=]pixbuf_default[@:>@])],
+-              [enable_pixbuf=$enable_val],
++              [enable_pixbuf=$enableval],
+               [enable_pixbuf=pixbuf_default])
+ 
+ AS_CASE([$enable_pixbuf],
+--- a/sources/clutter-android/clutter/Makefile.am
++++ b/sources/clutter-android/clutter/Makefile.am
+@@ -822,9 +822,6 @@
+ 	$(NULL)
+ 
+ cally_includedir = $(clutter_base_includedir)/cally
+-cally_include_HEADERS = $(cally_sources_h)
+-
+-pc_files += cally/cally-$(CLUTTER_API_VERSION).pc
+ EXTRA_DIST += cally/cally.pc.in
+ 
+ # general build rules:
+@@ -879,9 +876,6 @@
+ 	$(deprecated_h) \
+ 	$(deprecated_c_priv) \
+ 	$(deprecated_h_priv) \
+-	$(cally_sources_c) \
+-	$(cally_sources_h) \
+-	$(cally_sources_private) \
+ 	$(NULL)
+ 
+ nodist_libclutter_@CLUTTER_API_VERSION@_la_SOURCES = \
+--- a/sources/clutter-android/clutter/clutter-actor.h
++++ b/sources/clutter-android/clutter/clutter-actor.h
+@@ -32,7 +32,7 @@
+ /* clutter-actor.h */
+ 
+ #include <pango/pango.h>
+-#include <atk/atk.h>
++struct _AtkObject;
+ 
+ #include <cogl/cogl.h>
+ 
+@@ -254,7 +254,7 @@
+   void     (* queue_relayout)       (ClutterActor         *self);
+ 
+   /* accessibility support */
+-  AtkObject * (* get_accessible)    (ClutterActor         *self);
++  struct _AtkObject * (* get_accessible)    (ClutterActor         *self);
+ 
+   gboolean (* get_paint_volume)     (ClutterActor         *actor,
+                                      ClutterPaintVolume   *volume);
+@@ -319,7 +319,7 @@
+ void                            clutter_actor_set_name                          (ClutterActor                *self,
+                                                                                  const gchar                 *name);
+ const gchar *                   clutter_actor_get_name                          (ClutterActor                *self);
+-AtkObject *                     clutter_actor_get_accessible                    (ClutterActor                *self);
++struct _AtkObject *                     clutter_actor_get_accessible                    (ClutterActor                *self);
+ 
+ /* Size negotiation */
+ void                            clutter_actor_set_request_mode                  (ClutterActor                *self,
+--- a/sources/clutter-android/clutter/clutter-actor.c
++++ b/sources/clutter-android/clutter/clutter-actor.c
+@@ -997,7 +997,6 @@
+ static void clutter_container_iface_init  (ClutterContainerIface  *iface);
+ static void clutter_scriptable_iface_init (ClutterScriptableIface *iface);
+ static void clutter_animatable_iface_init (ClutterAnimatableIface *iface);
+-static void atk_implementor_iface_init    (AtkImplementorIface    *iface);
+ 
+ /* These setters are all static for now, maybe they should be in the
+  * public API, but they are perhaps obscure enough to leave only as
+@@ -1091,9 +1090,7 @@
+                          G_IMPLEMENT_INTERFACE (CLUTTER_TYPE_SCRIPTABLE,
+                                                 clutter_scriptable_iface_init)
+                          G_IMPLEMENT_INTERFACE (CLUTTER_TYPE_ANIMATABLE,
+-                                                clutter_animatable_iface_init)
+-                         G_IMPLEMENT_INTERFACE (ATK_TYPE_IMPLEMENTOR,
+-                                                atk_implementor_iface_init));
++                                                clutter_animatable_iface_init));
+ 
+ /*< private >
+  * clutter_actor_get_debug_name:
+@@ -5867,9 +5864,9 @@
+  * library contains more information about accessible objects and
+  * their uses.
+  *
+- * Returns: (transfer none): the #AtkObject associated with @actor
+- */
+-AtkObject *
++ * Returns: (transfer none) (nullable): the accessible object, if provided
++ */
++struct _AtkObject *
+ clutter_actor_get_accessible (ClutterActor *self)
+ {
+   g_return_val_if_fail (CLUTTER_IS_ACTOR (self), NULL);
+@@ -5877,28 +5874,10 @@
+   return CLUTTER_ACTOR_GET_CLASS (self)->get_accessible (self);
+ }
+ 
+-static AtkObject *
++static struct _AtkObject *
+ clutter_actor_real_get_accessible (ClutterActor *actor)
+ {
+-  return atk_gobject_accessible_for_object (G_OBJECT (actor));
+-}
+-
+-static AtkObject *
+-_clutter_actor_ref_accessible (AtkImplementor *implementor)
+-{
+-  AtkObject *accessible;
+-
+-  accessible = clutter_actor_get_accessible (CLUTTER_ACTOR (implementor));
+-  if (accessible != NULL)
+-    g_object_ref (accessible);
+-
+-  return accessible;
+-}
+-
+-static void
+-atk_implementor_iface_init (AtkImplementorIface *iface)
+-{
+-  iface->ref_accessible = _clutter_actor_ref_accessible;
++  return NULL;
+ }
+ 
+ static gboolean
+--- a/sources/clutter-android/clutter/clutter-main.c
++++ b/sources/clutter-android/clutter/clutter-main.c
+@@ -138,7 +138,6 @@
+ #include <cogl/cogl.h>
+ #include <cogl-pango/cogl-pango.h>
+ 
+-#include "cally.h" /* For accessibility support */
+ 
+ /* main context */
+ static ClutterMainContext *ClutterCntx       = NULL;
+@@ -506,7 +505,7 @@
+ gboolean
+ clutter_get_accessibility_enabled (void)
+ {
+-  return cally_get_cally_initialized ();
++  return FALSE;
+ }
+ 
+ /**
+@@ -1664,10 +1663,6 @@
+ 
+   clutter_is_initialized = TRUE;
+   ctx->is_initialized = TRUE;
+-
+-  /* Initialize a11y */
+-  if (clutter_enable_accessibility)
+-    cally_accessibility_init ();
+ 
+   return CLUTTER_INIT_SUCCESS;
+ }
+--- a/sources/cogl-android/configure.ac
++++ b/sources/cogl-android/configure.ac
+@@ -478,11 +478,7 @@
+     COGL_IMAGE_BACKEND="quartz"
+   ],
+   [
+-    EXPERIMENTAL_CONFIG=yes
+-    EXPERIMENTAL_OPTIONS="$EXPERIMENTAL_OPTIONS fallback image decoding (stb_image),"
+-    AC_DEFINE([USE_INTERNAL], 1,
+-	      [Use internal image decoding for loading image data])
+-    COGL_IMAGE_BACKEND="stb_image"
++    COGL_IMAGE_BACKEND="none"
+   ]
+ )
+ 
+--- a/sources/cogl-android/cogl/cogl-bitmap-pixbuf.c
++++ b/sources/cogl-android/cogl/cogl-bitmap-pixbuf.c
+@@ -264,6 +264,32 @@
+   return bmp;
+ }
+ 
++#elif !defined(USE_INTERNAL)
++
++/* FlashVM uploads decoded pixels. Do not select a second file decoder. */
++CoglBool
++_cogl_bitmap_get_size_from_file (const char *filename,
++                                 int        *width,
++                                 int        *height)
++{
++  if (width)
++    *width = 0;
++  if (height)
++    *height = 0;
++  return FALSE;
++}
++
++CoglBitmap *
++_cogl_bitmap_from_file (CoglContext *ctx,
++                        const char *filename,
++                        CoglError **error)
++{
++  _cogl_set_error_literal (error,
++                           COGL_BITMAP_ERROR,
++                           COGL_BITMAP_ERROR_FAILED,
++                           "File image decoding is disabled in this Cogl build");
++  return NULL;
++}
+ #else
+ 
+ #include "stb_image.c"

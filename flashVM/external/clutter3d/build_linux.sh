@@ -1,5 +1,7 @@
 #!/bin/sh
-# Build the selected fork's Cogl and Clutter as static Linux libraries, not the Inferno client.
+# Copyright (c) 2026 bhgv
+# EN: Build the selected static Linux libraries from the prepared source profile.
+# RU: Собрать статические библиотеки Linux из подготовленного профиля исходников.
 # Usage: build_linux.sh /absolute/prepared-sources /absolute/sdk-prefix [jobs] [glx|gles2]
 set -eu
 sources=$1
@@ -44,20 +46,37 @@ export AUTOMAKE ACLOCAL
 # Preserve caller-provided dependency SDK paths, then prefer the matching fork Cogl.
 PKG_CONFIG_PATH="$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 export PKG_CONFIG_PATH
+cogl_image_options=
+cogl_subdirs=
+clutter_image_options=
+if grep -q '"profile": "flashvm-linux"' "$sources/clutter3d-source.json"; then
+    cogl_image_options="--disable-gdk-pixbuf --disable-cairo"
+    cogl_subdirs="deps cogl cogl-pango"
+    clutter_image_options=--disable-gdk-pixbuf
+fi
 cd "$sources/sources/cogl-android"
 NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix="$prefix" --enable-static --disable-shared \
     --disable-introspection --disable-gtk-doc --disable-examples-install \
-    "$@"
-make -j"$jobs"
-make install
+    $cogl_image_options "$@"
+if [ -n "$cogl_subdirs" ]; then
+    for directory in $cogl_subdirs; do
+        make -C "$directory" -j"$jobs"
+        make -C "$directory" install
+    done
+else
+    make -j"$jobs"
+    make install
+fi
 cd "$sources/sources/clutter-android"
 NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix="$prefix" --enable-static --disable-shared \
     --disable-introspection --disable-gtk-doc --disable-tests --disable-examples \
-    --enable-x11-backend --disable-gdk-backend --disable-android-backend
-make -j"$jobs"
+    --enable-x11-backend --disable-gdk-backend --disable-android-backend \
+    --disable-maintainer-flags $clutter_image_options
+make -j"$jobs" MAINTAINER_CFLAGS=-fno-strict-aliasing
 make install
 # Only a successfully installed pair receives the source provenance marker.
-cp "$sources/clutter3d-source.json" "$prefix/clutter3d-source.json"
 printf '%s\n' "$renderer" > "$prefix/clutter3d-linux-renderer.txt"
+cp "$sources/clutter3d-source.json" "$prefix/clutter3d-source.json.tmp"
+mv "$prefix/clutter3d-source.json.tmp" "$prefix/clutter3d-source.json"
