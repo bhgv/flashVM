@@ -57,6 +57,8 @@ typedef struct Capture
     SourceObject *objects; /* Borrowed managed identities with owned metadata. */
     size_t count; /* Identities already assigned. */
     size_t capacity; /* Native object-index allocation. */
+    const unsigned char *alt_guards; /* Current active ALT's verified first guard. */
+    size_t alt_guard_count; /* Number of guard cells in that frame. */
 } Capture;
 
 
@@ -88,6 +90,11 @@ int dvm_migration_emit_channel(Capture *, SourceObject *);
 
 /* EN/RU: Capture a checked, complete local or cross-module stack. / Снять полный локальный либо межмодульный стек. */
 int dvm_migration_capture_frames(Capture *);
+
+
+/* EN: Locate the current ALT table in its verified compiler frame, when present.
+ * RU: Найти активную таблицу ALT в её проверенном кадре компилятора, если она есть. */
+int dvm_migration_source_alt(Capture *);
 
 /* EN/RU: Encode a reconstructed binding using names and signatures. / Записать привязку по именам и подписям. */
 int dvm_migration_source_binding(Capture *, SourceObject *, const Modlink *);

@@ -63,8 +63,18 @@ A snapshot can include related residents that share the same namespace and
 descriptor view. Every resident has a complete original Dis stack, with up to
 128 frames. The graph preserves multiple module images, module instances and
 caller links, module data, scalar cells, strings, arrays, views, records and
-their shared or cyclic references. It preserves local channel buffers when
-the source has no queued waiters on those channels. Native Sys.FD references
+their shared or cyclic references.
+
+The source withdraws an unmatched local `recv`, `send` or blocking `alt`
+under the ordinary channel completion claim. A transfer that wins that
+claim completes before the snapshot. The receiver reissues withdrawn waits
+in their original registration order before ordinary dispatch. It also
+retains the buffered contents of local channels.
+
+An admitted native read or write runs to completion on the source. Its
+confirmed result and descriptor position are visible at the next
+instruction boundary. A call that remains blocked keeps the freeze pending.
+Native Sys.FD references
 in a mounted transfer bind to the exact numbered descriptor grant of the
 source, including connected stream handles supported by the ordinary Styx
 export. The receiver uses the existing `.vfs` and `.var` grants of that same
@@ -85,11 +95,10 @@ must finish before the source can reach the instruction boundary.
 
 The source and receiver use the same little-endian 64-bit native-cell Dis
 layout. Snapshot data has no 8 MiB ceiling. Available memory and the usual Dis
-parser bounds determine the supported sizes. The receiver also reads earlier
-single-resident DVMCONT1 snapshots.
+parser bounds determine the supported sizes. The receiver reads DVMCONT1 and
+DVMCONT2 snapshots. Snapshots with ordered waits use DVMCONT3.
 
-The current capture requires original instruction boundaries. Active native
-waits, queued channel waiters, active exception continuations, independently
-forked descriptor views, and remote Dis channel proxy objects remain outside
-this profile. A FlashVM desktop with an attached native UniBus port refuses
-capture while that port is attached.
+Capture requires original instruction boundaries. Active exception
+continuations, independently forked descriptor views, and remote Dis
+channel proxy objects remain outside this profile. A FlashVM desktop with
+an attached native UniBus port refuses capture while that port is attached.

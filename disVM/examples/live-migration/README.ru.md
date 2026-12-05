@@ -64,6 +64,45 @@ Styx в [librarymove.b](librarymove.b). Сценарий [capmove.b](capmove.b)
 тестовый TCP-клиент. Каждый сценарий выполняется на источнике с интерпретатором
 и с включённым JIT.
 
+## Перенос ожидающей программы
+
+[Пример с каналами](channelwait.b) оставляет в очередях локальные SEND,
+RECV и ALT. Две ожидающие отправки должны прийти в порядке постановки в одну
+очередь. [nativewait.b](nativewait.b) проверяет сокет с уже начатым чтением
+и запись, ограниченную приёмным буфером. Получатель продолжает работу с тем
+же TCP-соединением.
+
+```sh
+python3 disVM/runtime/test_migration_waits.py /path/to/disvm /path/to/limbo-native disVM/upstream/module
+```
+
+Для двух Linux-машин соберите `channelwait.b` в `channelwait.dis` на
+источнике и [styx-owner.b](../remote-scalar/styx-owner.b) в `owner.dis`
+на получателе. Передайте Limbo каталоги включения `disVM/upstream/module`
+и `disVM/module`. Передайте обеим VM подключённые дескрипторы по схеме
+[переноса по маунту](#перенос-по-существующему-маунту). В рабочем каталоге
+получателя создайте файлы, по которым возобновлённая программа узнает,
+что пора доставить сообщения и записать результат.
+
+```sh
+touch deliver finish provider-result.txt
+disvm --styx-serve-fd 3 --persistent --receive-for-transfer waits.dis -- --native-spawn owner.dis
+```
+
+Запустите программу в рабочем каталоге источника, где пока нет файлов
+`second`, `deliver` и `finish`.
+
+```sh
+disvm --styx-mount-fd 3 -- --debug "$PWD/source.sock" --native-spawn --migration-source channelwait.dis
+```
+
+После `waiting job started` убедитесь через отладчик, что последний
+созданный резидент ждёт на SEND. Создайте `second` в каталоге источника
+и дождитесь, пока другой отправитель дойдёт до SEND. Запустите
+[перенос по маунту](../../runtime/MIGRATION-MOVE.ru.md) с PID корневого
+резидента и аргументом `--mounted waits.dis`. Получатель запишет
+`exact local waits` в `provider-result.txt`. По завершении удалите файлы примера.
+
 ## Использовать выданное соединение
 
 Запустите источник с приватным сокетом отладчика. Рабочий каталог и путь к

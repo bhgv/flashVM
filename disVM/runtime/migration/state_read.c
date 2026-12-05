@@ -165,9 +165,42 @@ static int read_images(MigrationRestore *state, const char *label, MigrationRead
 }
 
 
+/* EN: Check ordered replay has unique, contiguous ranks in the private job.
+ * RU: Проверить непрерывные неповторяющиеся номера ожиданий приватной задачи. */
+static int validate_wait_order(MigrationRestore *state)
+{
+    unsigned char *seen = calloc(state->resident_count, 1);
+    if (!seen)
+    {
+        return 0;
+    }
+    uint32_t highest = 0;
+    for (uint32_t i = 0; i < state->resident_count; i++)
+    {
+        uint32_t rank = state->residents[i].wait_rank;
+        if (rank)
+        {
+            if (rank > state->resident_count || seen[rank - 1])
+            {
+                free(seen);
+                return 0;
+            }
+            seen[rank - 1] = 1;
+            state->wait_count++;
+            if (rank > highest)
+            {
+                highest = rank;
+            }
+        }
+    }
+    free(seen);
+    return highest == state->wait_count;
+}
+
+
 /* EN: Copy counted graph records. Relocation coordinates are checked after allocation.
  * RU: Прочитать записи графа. Координаты правок проверяются после выделения. */
-static int read_graph(MigrationRestore *state, const char *label, MigrationRead cursor)
+static int read_graph(MigrationRestore *state, const char *label, MigrationRead cursor, int ordered)
 {
     uint32_t abi, images, residents, objects;
     state->graph = 1;
@@ -192,7 +225,8 @@ static int read_graph(MigrationRestore *state, const char *label, MigrationRead 
         if (!dvm_migration_get(&cursor, &resident->parent) ||
             (r ? resident->parent >= r : resident->parent != UINT32_MAX) ||
             !dvm_migration_get(&cursor, &frames) || !frames || frames > DVM_MIGRATION_FRAMES ||
-            !dvm_migration_get(&cursor, &resident->xpc))
+            !dvm_migration_get(&cursor, &resident->xpc) ||
+            (ordered && !dvm_migration_get(&cursor, &resident->wait_rank)))
         {
             return 0;
         }
@@ -214,7 +248,8 @@ static int read_graph(MigrationRestore *state, const char *label, MigrationRead 
             }
         }
     }
-    if (objects > cursor.size / 24 || objects > SIZE_MAX / sizeof(*state->objects))
+    if ((ordered && !validate_wait_order(state)) ||
+        objects > cursor.size / 24 || objects > SIZE_MAX / sizeof(*state->objects))
     {
         return 0;
     }
@@ -250,7 +285,11 @@ int dvm_migration_read_state(MigrationRestore *state, const char *label, Migrati
     }
     if (!memcmp(magic, DVM_MIGRATION_GRAPH, sizeof(DVM_MIGRATION_GRAPH) - 1))
     {
-        return read_graph(state, label, cursor);
+        return read_graph(state, label, cursor, 0);
+    }
+    if (!memcmp(magic, DVM_MIGRATION_ORDERED, sizeof(DVM_MIGRATION_ORDERED) - 1))
+    {
+        return read_graph(state, label, cursor, 1);
     }
     return !memcmp(magic, DVM_MIGRATION_MAGIC, sizeof(DVM_MIGRATION_MAGIC) - 1) &&
         read_legacy(state, label, cursor);

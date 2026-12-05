@@ -163,6 +163,7 @@ void dvm_debug_instruction_enter(void)
     {
         fvm_port_sync_lock(current->wake);
         current->boundary = 0;
+        current->migration_wait_order = 0;
         free(current->migration_state);
         current->migration_state = NULL;
         current->migration_length = 0;
@@ -246,6 +247,18 @@ Inst *dvm_debug_migration_wait_pc(const REG *registers, unsigned opcode)
         fvm_port_sync_unlock(current->wake);
     }
     return pc;
+}
+
+
+/* EN/RU: See migration_source.h. / См. migration_source.h. */
+void dvm_debug_migration_wait_order(uint64_t order)
+{
+    if (current)
+    {
+        fvm_port_sync_lock(current->wake);
+        current->migration_wait_order = order;
+        fvm_port_sync_unlock(current->wake);
+    }
 }
 
 /* EN/RU: See debugger.h. / См. debugger.h. */
@@ -381,6 +394,16 @@ void dvm_debug_migration_end(int translated)
         {
             dvm_migration_trace_end(&current->migration);
         }
+    }
+}
+
+
+/* EN/RU: See migration_source.h. / См. migration_source.h. */
+void dvm_debug_migration_alt(const Alt *table, size_t count)
+{
+    if (current)
+    {
+        dvm_migration_trace_alt(&current->migration, table, count);
     }
 }
 

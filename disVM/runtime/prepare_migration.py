@@ -15,11 +15,17 @@ def adapt_xec(source):
         ("\t\t/* Commit changes to the root geometry before the next safepoint. */",
          "\t\tif(dvm_migration_source_enabled) {\n"
          "\t\t\tdvm_debug_migration_end(instruction_engine == DVM_INSTRUCTION_TRANSLATED);\n\t\t}\n"
-         "\t\tif(p->migration_first) {\n\t\t\tp->migration_first = 0;\n\t\t}\n"
+         "\t\tif(p->migration_first) {\n\t\t\tp->migration_first = 0;\n"
+         "\t\t\tif(dvm_migration_replay_done(p)) {\n\t\t\t\tDVM_R.IC = 1;\n\t\t\t}\n\t\t}\n"
          "\t\t/* Commit changes to the root geometry before the next safepoint. */", 1),
         ("\tf = (Frame*)DVM_R.SP;\n\tDVM_R.SP =",
          "\tf = (Frame*)DVM_R.SP;\n\tif(dvm_migration_source_enabled) {\n"
+         "\t\tdvm_debug_migration_pop(f, t);\n"
          "\t\tmemset(f, 0, size);\n\t}\n\tDVM_R.SP =", 2),
+        ("\t\textend();\n\t\tmemmove(destination, &DVM_R.s, sizeof(DVM_R.s));",
+         "\t\textend();\n\t\tif(dvm_migration_source_enabled) {\n"
+         "\t\t\tdvm_debug_migration_pop(DVM_R.s, t);\n\t\t}\n"
+         "\t\tmemmove(destination, &DVM_R.s, sizeof(DVM_R.s));", 2),
         ("\tmemmove(destination, &ml, sizeof(ml));\n\tdestroy(t);",
          "\tmemmove(destination, &ml, sizeof(ml));\n"
          "\tif(dvm_migration_source_enabled) {\n"
@@ -35,7 +41,7 @@ def adapt_xec(source):
         if source.count(before) != count:
             raise ValueError("migration interpreter boundary changed: " + before)
         source = source.replace(before, after)
-    return '#include "debugger/migration_source.h"\n' + source
+    return '#include "debugger/migration_source.h"\n#include "migration/activation.h"\n' + source
 
 
 # EN: Clear only the newly allocated extent, before creating mapped roots.

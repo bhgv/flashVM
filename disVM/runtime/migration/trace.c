@@ -175,6 +175,11 @@ void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
         return;
     }
 
+    if (op == IGOTO)
+    {
+        scalar_read(trace, r->s, sizeof(WORD));
+        return;
+    }
     if (op == ICALL || op == INOP || op == IEXIT || op == IJMP ||
         (op >= IBEQB && op <= IBGEC) || (op >= IBNEL && op <= IBEQL))
     {
@@ -255,6 +260,28 @@ void dvm_migration_trace_end(MigrationTrace *trace)
         }
         trace->slots = storage;
         trace->slots[trace->count++] = (MigrationSlot){trace->write, trace->address, original};
+    }
+}
+
+
+/* EN/RU: See trace.h. Values are borrowed in the exact frame checked by ALT.
+ * См. trace.h. Значения заимствуются из точного кадра, проверенного ALT. */
+void dvm_migration_trace_alt(MigrationTrace *trace, const Alt *table, size_t count)
+{
+    for (size_t i = 0; !trace->failure && i < count; i++)
+    {
+        void *cell = (unsigned char *)table + offsetof(Alt, ac) + i * sizeof(Altc) + offsetof(Altc, c);
+        overwrite(trace, cell, sizeof(void *));
+        uintptr_t original;
+        memcpy(&original, cell, sizeof(original));
+        void *storage = grow(trace->slots, trace->count, &trace->capacity, sizeof(*trace->slots));
+        if (!storage)
+        {
+            trace->failure = "cannot retain ALT guard provenance";
+            return;
+        }
+        trace->slots = storage;
+        trace->slots[trace->count++] = (MigrationSlot){cell, DVM_MIG_BORROWED, original};
     }
 }
 

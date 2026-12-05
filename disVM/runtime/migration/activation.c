@@ -9,6 +9,7 @@
 #include "raise.h"
 #include "kernel.h"
 #include "managed_workers.h"
+#include "runqueue.h"
 #include "vfs/launch/runtime.h"
 #include "state_restore.h"
 #include "activation.h"
@@ -23,6 +24,8 @@ typedef struct DVM_MigrationGroup
     size_t refs; /* One constructor reference plus one per admitted owner. */
     int phase; /* Atomic 0 held, 1 committed, -1 abort. */
     int failed; /* Atomic aggregate of every completed owner's status. */
+    uint32_t replay_count; /* Number of local waits withdrawn at the source. */
+    uint32_t replay_next; /* Atomic rank permitted before ordinary dispatch. */
 } DVM_MigrationGroup;
 
 extern Prog *dvm_runtime_create_continuation(Prog *, const REG *, DVM_LaunchHandoff *,
@@ -33,6 +36,38 @@ extern Prog *dvm_runtime_create_continuation(Prog *, const REG *, DVM_LaunchHand
 int dvm_migration_activation_state(const DVM_MigrationGroup *group)
 {
     return __atomic_load_n(&group->phase, __ATOMIC_ACQUIRE);
+}
+
+
+/* EN/RU: See activation.h. / См. activation.h. */
+int dvm_migration_replay_ready(const DVM_MigrationGroup *group, uint32_t rank)
+{
+    uint32_t next = __atomic_load_n(&group->replay_next, __ATOMIC_ACQUIRE);
+    return next > group->replay_count || next == rank;
+}
+
+
+/* EN/RU: See activation.h. / См. activation.h. */
+int dvm_migration_replay_done(Prog *process)
+{
+    DVM_RuntimeProcess *owner = (DVM_RuntimeProcess *)process;
+    uint32_t rank = owner->migration_wait_rank;
+    if (!rank)
+    {
+        return 0;
+    }
+    owner->migration_wait_rank = 0;
+    DVM_MigrationGroup *group = owner->migration_group;
+    if (dvm_migration_activation_state(group) > 0)
+    {
+        if (!__atomic_compare_exchange_n(&group->replay_next, &rank, rank + 1U, 0,
+            __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+        {
+            abort();
+        }
+        dvm_managed_workers_wake();
+    }
+    return 1;
 }
 
 
@@ -93,6 +128,8 @@ int dvm_migration_activate(MigrationRestore *state, DVM_LaunchHandoff *handoff,
     }
     group->original = *completion;
     group->refs = 1;
+    group->replay_count = state->wait_count;
+    group->replay_next = 1;
     const DVM_LaunchCompletion child = {.report = release_owner, .state = group,
         .request_identity = completion->state, .group = group};
     int ok = 1;
@@ -109,6 +146,7 @@ int dvm_migration_activate(MigrationRestore *state, DVM_LaunchHandoff *handoff,
             break;
         }
         processes[i] = start.process;
+        ((DVM_RuntimeProcess *)start.process)->migration_wait_rank = resident->wait_rank;
         resident->published = 1;
         state->published = 1;
     }

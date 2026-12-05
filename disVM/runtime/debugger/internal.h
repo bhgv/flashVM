@@ -63,6 +63,7 @@ typedef struct DebugTarget
     DVM_JitFault native_fault;       /* Copied CPU signal context, never used to resume execution. */
     REG registers;                   /* Diagnostic publication, never resume source. */
     Inst *migration_pc;              /* Exact last admitted Dis instruction on this owner. */
+    uint64_t migration_wait_order;   /* Registration order of the withdrawn wait at this stop. */
     const void *migration_return_frame; /* Checked builtin frame issuing a result. */
     void *migration_return_slot; /* Borrowed destination until successful native return. */
     size_t migration_return_size; /* Validated complete result span. */

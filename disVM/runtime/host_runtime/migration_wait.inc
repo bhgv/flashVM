@@ -3,6 +3,16 @@
  * RU: Вернуть незавершённое ожидание локального канала к штатной границе Dis.
  */
 
+static uint64_t registration_order; /* Serialized by the ordinary channel queue mutex. */
+
+
+/* EN/RU: See migration_source.h. / См. migration_source.h. */
+void dvm_runtime_migration_wait_registered(Prog *process)
+{
+    ((DVM_RuntimeProcess *)process)->channel_wait_order =
+        dvm_migration_source_enabled && registration_order != UINT64_MAX ? ++registration_order : 0;
+}
+
 
 /* EN/RU: Borrow this resident and its last admitted instruction for one match claim.
  * Заимствовать резидента и его последнюю допущенную инструкцию на время захвата. */
@@ -32,7 +42,8 @@ static int migration_channel_waiting(void *argument)
 {
     MigrationChannelWait *wait = argument;
     Prog *peer = wait->resident;
-    if (!cancellable_channel_wait(peer) || dvm_runqueue_observed_state(peer) != wait->state || wait_has_request(peer))
+    if (!cancellable_channel_wait(peer) || dvm_runqueue_observed_state(peer) != wait->state || wait_has_request(peer) ||
+        !((DVM_RuntimeProcess *)peer)->channel_wait_order)
     {
         return 0;
     }
@@ -59,6 +70,7 @@ static int retry_migration_channel_wait(void *argument)
         return finish_cancelled_channel_wait(peer);
     }
     DVM_R.PC = wait->instruction;
+    dvm_debug_migration_wait_order(((DVM_RuntimeProcess *)peer)->channel_wait_order);
     dvm_runtime_channel_wake(peer, nil);
     return 1;
 }

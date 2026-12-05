@@ -59,12 +59,22 @@ def retained(debugger, pid):
     raise RuntimeError("source did not reach a retained instruction boundary")
 
 
+# EN: Ask the native runtime to retain every resident of the selected job.
+# RU: Запросить у runtime остановку всех резидентов выбранной задачи.
+def freeze(debugger, pid, timeout):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        status = acknowledged(debugger, f"migration-freeze {pid}")
+        if status["ready"]:
+            return
+        time.sleep(0.01)
+    raise TimeoutError("source group did not reach retained interpreter boundaries")
+
+
 # EN: Stream one frozen sequence into the RAM file consumed by the ordinary Styx uploader.
 # RU: Передать один замороженный снимок в RAM-файл обычного загрузчика Styx.
-def save_snapshot(debugger, pid, snapshot):
-    acknowledged(debugger, f"pause {pid}")
-    retained(debugger, pid)
-    acknowledged(debugger, f"engine {pid} interpreter")
+def save_snapshot(debugger, pid, snapshot, timeout):
+    freeze(debugger, pid, timeout)
     for _ in range(32):
         header = debugger.command(f"migration-state {pid}", timeout=30)
         if header.get("ok"):
@@ -103,7 +113,7 @@ def migrate(options):
     source = source_pidfd(debugger)
     try:
         with os.fdopen(os.memfd_create("disvm-continuation"), "wb") as snapshot:
-            sequence = save_snapshot(debugger, options.pid, snapshot)
+            sequence = save_snapshot(debugger, options.pid, snapshot, options.timeout)
             command = [options.disvm, "--styx-mount-fd", str(options.carrier), "--upload",
                        f"/proc/self/fd/{snapshot.fileno()}", "continuation.dis", "--",
                        "--native-spawn", options.activate]
@@ -131,14 +141,7 @@ def migrate(options):
 # RU: Управлять уже смонтированной задачей без скачивания приватного снимка ресурсов.
 def migrate_mounted(options):
     debugger = SocketDebugger(options.debug)
-    deadline = time.monotonic() + min(options.timeout, 10)
-    while time.monotonic() < deadline:
-        status = acknowledged(debugger, f"migration-freeze {options.pid}")
-        if status["ready"]:
-            break
-        time.sleep(0.01)
-    else:
-        raise TimeoutError("source group did not reach retained interpreter boundaries")
+    freeze(debugger, options.pid, options.timeout)
     header = acknowledged(debugger, f"migration-state {options.pid}")
     acknowledged(debugger, f"migration-move {options.pid} {header['sequence']} {options.mounted}")
     deadline = time.monotonic() + options.timeout

@@ -4,7 +4,9 @@
  */
 #ifndef DVM_MIGRATION_ACTIVATION_H
 #define DVM_MIGRATION_ACTIVATION_H
+#include <stdint.h>
 
+struct Prog;
 struct DVM_MigrationGroup;
 struct DVM_LaunchHandoff;
 struct DVM_LaunchCompletion;
@@ -12,6 +14,16 @@ struct MigrationRestore;
 
 /* EN/RU: Held, committed or aborted. / Удержано, запущено или отменено. */
 int dvm_migration_activation_state(const struct DVM_MigrationGroup *);
+
+
+/* EN: Permit the next pending instruction in queue order, then permit all residents.
+ * RU: Допустить следующее ожидание в порядке очереди, затем всех резидентов. */
+int dvm_migration_replay_ready(const struct DVM_MigrationGroup *, uint32_t rank);
+
+
+/* EN: Complete the calling owner's first pending instruction. Return whether it was sequenced.
+ * RU: Завершить первое ожидание вызывающего владельца. Вернуть признак упорядоченного запуска. */
+int dvm_migration_replay_done(struct Prog *);
 
 /* EN: Create all dedicated owners without dispatch, then release their shared native gate.
  * RU: Создать всех выделенных владельцев без dispatch и открыть общий нативный шлюз. */

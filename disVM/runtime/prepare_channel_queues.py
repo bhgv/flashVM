@@ -138,6 +138,7 @@ typedef struct ChannelQueueRequest
 
 
 extern void dvm_runtime_channel_waiter_published(void);
+extern void dvm_runtime_migration_wait_registered(Prog *);
 
 typedef struct ChannelPark
 {
@@ -174,6 +175,7 @@ static int publish_channel_park(void *argument)
     DVM_R.IC = 1;
     DVM_R.t = 1;
     delrun(request->state);
+    dvm_runtime_migration_wait_registered(peer);
     request->published = 1;
     return 1;
 }

@@ -111,11 +111,39 @@ static void select_member(Capture *capture, SourceMember *member)
 }
 
 
+/* EN: Convert a still-live wait's original queue timestamp to its compact one-based rank.
+ * RU: Преобразовать порядок исходной постановки живого ожидания в компактный номер с единицы. */
+static uint32_t wait_rank(const Capture *capture, size_t index)
+{
+    uint64_t order = capture->members[index].target->migration_wait_order;
+    if (!order)
+    {
+        return 0;
+    }
+    uint32_t rank = 1;
+    for (size_t i = 0; i < capture->member_count; i++)
+    {
+        uint64_t other = capture->members[i].target->migration_wait_order;
+        if (other && other < order)
+        {
+            rank++;
+        }
+    }
+    return rank;
+}
+
+
 /* EN: Serialize every original PC and restore parent relationships within the same graph.
  * RU: Записать каждый исходный PC и родительские связи в одном графе. */
 static int encode(Capture *capture, MigrationBytes *wire, uint32_t abi)
 {
-    if (!dvm_migration_append(wire, DVM_MIGRATION_GRAPH, sizeof(DVM_MIGRATION_GRAPH) - 1) ||
+    int ordered = 0;
+    for (size_t i = 0; i < capture->member_count; i++)
+    {
+        ordered |= capture->members[i].target->migration_wait_order != 0;
+    }
+    const char *magic = ordered ? DVM_MIGRATION_ORDERED : DVM_MIGRATION_GRAPH;
+    if (!dvm_migration_append(wire, magic, sizeof(DVM_MIGRATION_GRAPH) - 1) ||
         !dvm_migration_put(wire, abi) || !dvm_migration_put(wire, (uint32_t)capture->image_count) ||
         !dvm_migration_put(wire, (uint32_t)capture->member_count) ||
         !dvm_migration_put(wire, (uint32_t)capture->count) || !emit_images(capture, wire))
@@ -131,12 +159,14 @@ static int encode(Capture *capture, MigrationBytes *wire, uint32_t abi)
         if ((r->xpc && !dvm_migration_pc_index(r->M->m, r->xpc, &xpc)) ||
             !dvm_migration_put(wire, member->parent) ||
             !dvm_migration_put(wire, member->frame_count) || !dvm_migration_put(wire, xpc) ||
-            !emit_frames(capture, wire))
+            (ordered && !dvm_migration_put(wire, wait_rank(capture, i))) ||
+            !dvm_migration_source_alt(capture) || !emit_frames(capture, wire))
         {
             return 0;
         }
     }
     select_member(capture, &capture->members[0]);
+    capture->alt_guard_count = 0;
     return emit_objects(capture, wire);
 }
 

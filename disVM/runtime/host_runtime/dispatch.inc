@@ -25,7 +25,8 @@ static int runtime_dispatch_turn(void)
         guest = guest ? guest : initial_guest;
         if (guest && ((DVM_RuntimeProcess *)guest)->migration_group)
         {
-            int admission = dvm_migration_activation_state(((DVM_RuntimeProcess *)guest)->migration_group);
+            DVM_RuntimeProcess *owner = (DVM_RuntimeProcess *)guest;
+            int admission = dvm_migration_activation_state(owner->migration_group);
             if (!admission)
             {
                 return DVM_MANAGED_TURN_IDLE;
@@ -33,6 +34,10 @@ static int runtime_dispatch_turn(void)
             if (admission < 0)
             {
                 __atomic_fetch_or(&guest->flags, Pkilled, __ATOMIC_RELEASE);
+            }
+            else if (!dvm_migration_replay_ready(owner->migration_group, owner->migration_wait_rank))
+            {
+                return DVM_MANAGED_TURN_IDLE;
             }
         }
         runtime_debug_idle(guest);
@@ -94,6 +99,7 @@ static int runtime_dispatch_turn(void)
     dvm_native_execution()->instruction_boundary_error = 0;
     if (waserror())
     {
+        dvm_migration_replay_done(process);
         dvm_runtime_mixed_alt_probe_end();
         dvm_jit_native_error(owner_error());
         dvm_native_execution()->resident_registers_valid = 0;

@@ -18,6 +18,7 @@ struct MigrationRestore;
 
 #define DVM_MIGRATION_MAGIC "DVMCONT1" /* Original single-instance format. */
 #define DVM_MIGRATION_GRAPH "DVMCONT2" /* Shared graph and original code for all module instances. */
+#define DVM_MIGRATION_ORDERED "DVMCONT3" /* Shared graph with the order of pending local queue registrations. */
 #define DVM_MIGRATION_FRAMES 128
 #define DVM_MIGRATION_PREPARE "disvm-transfer-prepare" /* Standalone snapshot controller. */
 #define DVM_MIGRATION_SOURCE "disvm-transfer-source" /* Mounted source publishes its own process grant. */
@@ -68,7 +69,8 @@ enum
     MigrationAddressMP,
     MigrationAddressFrame,
     MigrationAddressObject,
-    MigrationAddressPC
+    MigrationAddressPC,
+    MigrationBorrowedObject /* Exact identity used by a raw ALT guard cell. */
 };
 
 /* EN/RU: Reserved array descriptors beyond module type indices. / Встроенные типы элементов вне таблицы модуля. */

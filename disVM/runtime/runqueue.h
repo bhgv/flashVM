@@ -57,6 +57,8 @@ typedef struct DVM_RuntimeProcess
     int cancel_delivering;             /* Owner is completing a posted cancellation. */
     DVM_OwnerMessage *retirement_reply; /* Owned reserve for this child's single retirement event. */
     const void *channel_claimed;       /* Match reservation protected by channel_queue_mutex. */
+    uint64_t channel_wait_order;       /* Original registration order, set under the channel mutex. */
+    uint32_t migration_wait_rank;      /* Private startup rank, cleared after the first instruction. */
     uint64_t mixed_alt_deadline;       /* Atomic native deadline while this process has a mixed Palt wait. */
     unsigned int arithmetic_retries;   /* Consecutive pre-effect retries of the current instruction. */
     struct ManagedWorker *dedicated;   /* Native wake slot, stable until guest retirement. */
