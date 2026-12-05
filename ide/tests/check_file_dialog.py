@@ -32,7 +32,10 @@ def main():
             base = ET.parse(copied).getroot().find(f"{SVG}path[@id='base']")
             if base is None or base.get("d", "").strip() != "M 101 100 L 251 100 L 251 200 L 101 200 Z":
                 raise RuntimeError("the file chooser lost the visual property edit")
-            results.append(copied.read_bytes())
+            code = drawing.parent / "Copies" / "Source.txt"
+            if code.read_text(encoding="utf-8") != "saved from editor four":
+                raise RuntimeError("right-shelf Save As used the wrong document")
+            results.append((copied.read_bytes(), code.read_bytes()))
             print(f"PASS {mode}: property stepper and right-shelf Save As/Open in the workspace")
         if results[0] != results[1]:
             raise RuntimeError("interpreter and JIT saved different drawings")

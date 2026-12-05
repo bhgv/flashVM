@@ -39,6 +39,32 @@ dialogTestFiles = function(editor, step) {
         }
     }
     if (!(step - 8) * !dialog * !desktopField * !desktopFieldOutgoing) {
+        var source = desktopEditors[4];
+        if (source.frame) {
+            var focused = _root.focusDesktopSource(source);
+            var typed = _root.queueDesktopEditorJob(source, ["key", 0, false, false, "saved from editor four"], false);
+            handled = true;
+        }
+    }
+    if (!(step - 9) * !(desktopEditorActive - 4) * !desktopFocusFlight *
+        !desktopEditors[4].pending * !desktopEditors[4].queue.length) {
+        var saved = _root.dialogShelf(27);
+        handled = true;
+    }
+    if (!(step - 10) * ready * !!dialog.save * !!(dialog.target.indexOf("Editor 4") + 1)) {
+        var row = _root.dialogFindRow(dialog.rows, "Copies");
+        if (row) {
+            var selected = _root.clickDesktopFile(dialog, row);
+            var opened = _root.chooseDesktopFile(dialog);
+            handled = true;
+        }
+    }
+    if (!(step - 11) * ready * !dialog.folder.indexOf("/Copies")) {
+        var named = _root.handleDesktopFileKey(4, 0, 0, "Source.txt", false);
+        var saved = _root.dialogPress(desktopFront.getInstanceAtDepth(20), 25, true);
+        handled = true;
+    }
+    if (!(step - 12) * !dialog * !desktopField * !desktopFieldOutgoing) {
         var quit = _root.dialogShelf(7);
         handled = true;
     }

@@ -20,9 +20,27 @@ paintDesktopFocusMarker = function() {
         var marker = false;
         if (pane) {
             marker = pane.createEmptyMovieClip("fileTarget", 19);
-            var stripe = _root.paintDesktopSVGRect(marker, 1, 21, Math.max(1, width - 2), 3, 2442964);
+            var stripe = _root.paintDesktopSVGRect(marker, 1, 1, Math.max(1, width - 2), 3, 2442964);
         }
         desktopFocusMarker = [pane, width, marker];
         desktopScenePalettesDirty = true;
+    }
+};
+
+
+// EN: Focus one source editor, repaint local caret state and mirror the slot to Dis.
+// RU: Выбрать редактор исходника, обновить курсор и передать его слот в Dis.
+focusDesktopSource = function(editor) {
+    if (editor.slot - desktopEditorActive) {
+        var old = desktopEditors[desktopEditorActive];
+        if (old) {
+            old.focused = false;
+            var cleared = _root.paintDesktopEditor(old);
+        }
+        desktopEditorActive = editor.slot;
+        desktopSVGActive = 0;
+        desktopShellActive = 0;
+        editor.focused = true;
+        var focused = _root.mirrorDesktopLocalFocus(editor.pane, editor.slot);
     }
 };

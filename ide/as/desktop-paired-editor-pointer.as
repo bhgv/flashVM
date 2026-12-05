@@ -23,18 +23,7 @@ routeDesktopEditorPointer = function(phase, code, x, y) {
             var begin = !(phase - 1);
             if (begin) {
                 desktopEditorPointer = editor;
-                if (editor.slot - desktopEditorActive) {
-                    var old = desktopEditors[desktopEditorActive];
-                    if (old) {
-                        old.focused = false;
-                        var cleared = _root.paintDesktopEditor(old);
-                    }
-                    desktopEditorActive = editor.slot;
-                    desktopSVGActive = 0;
-                    desktopShellActive = 0;
-                    editor.focused = true;
-                    var focused = _root.mirrorDesktopLocalFocus(editor.pane, editor.slot);
-                }
+                var focused = _root.focusDesktopSource(editor);
             }
             if (desktopEditorPointer) {
                 var placed = _root.queueDesktopEditorJob(editor,

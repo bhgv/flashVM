@@ -216,7 +216,7 @@ before releasing the button, then chooses SVG and Open through the painted menu.
 ## Open and save from the right shelf
 
 Click an editor or SVG pane to make it the file-command target. The blue strip
-under its title follows the active pane. Use **Files → Open**, **Save** or
+above its title follows the active pane. Use **Files → Open**, **Save** or
 **Save As** on the right shelf. The dialog names the target document. Save
 writes directly when the active document already has a filename.
 
