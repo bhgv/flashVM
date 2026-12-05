@@ -9,12 +9,14 @@ paintDesktopSVGBarButton = function(bar, command, label, box, active, icon) {
     var button = bar.createEmptyMovieClip("property" + command, command);
     button._x = box[0];
     button.svgLabel = label;
-    var width = box[1];
-    var back = _root.paintDesktopSVGRect(button, 0, 0, width - 1, 17, 14606830 - 2049549 * active);
+    var width = box[1] - 1;
+    button._hitWidth = width;
+    button._hitHeight = 17;
+    var back = _root.paintDesktopSVGRect(button, 0, 0, width, 17, 14606830 - 2049549 * active);
     if (icon) {
-        var mark = _root.paintDesktopSVGToolIcon(button, command, [0, 0, width - 1, 17], 2437954);
+        var mark = _root.paintDesktopSVGToolIcon(button, command, [0, 0, width, 17], 2437954);
     } else {
-        var caption = button.createTextField("value", 1, 2, 0, Math.max(1, width - 4), 17);
+        var caption = button.createTextField("value", 1, 2, 0, Math.max(1, width - 3), 17);
         var format = caption.getNewTextFormat();
         format.size = 9;
         format.color = 2437954;
@@ -36,7 +38,11 @@ paintDesktopSVGPropertyBar = function(editor) {
         var node = !(editor.frame[3][0] - 7);
         var key = pane._hitWidth + "|" + node + "|" + fields.join("|") + "|" + picked + "|" + rulers.snapGuides +
             "|" + rulers.snapNodes + "|" + rulers.setOrigin;
-        if (!old + !!key.indexOf(old.key) + Math.abs(old.key.length - key.length)) {
+        var previous = "";
+        if (old) {
+            previous = old.key;
+        }
+        if (key != previous) {
             var bar = pane.createEmptyMovieClip("properties", 14);
             bar._x = editor.gutter + 3;
             bar._y = 24;

@@ -67,7 +67,11 @@ paintDesktopSVGRulers = function(editor) {
     var key = layout.join("|") + "|" + state.origin.join("|") + "|" + state.vertical.join(",") +
         "|" + state.horizontal.join(",") + "|" + state.setOrigin + "|" + !!editor.sceneTesting;
     var old = pane.getInstanceAtDepth(17);
-    if (!old + !!key.indexOf(old.key) + Math.abs(key.length - old.key.length)) {
+    var previous = "";
+    if (old) {
+        previous = old.key;
+    }
+    if (key != previous) {
         var clip = pane.createEmptyMovieClip("rulers", 17);
         clip.key = key;
         clip._x = editor.paper._x;

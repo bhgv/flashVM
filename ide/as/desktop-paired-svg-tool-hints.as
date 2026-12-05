@@ -35,7 +35,11 @@ hoverDesktopSVGToolHint = function(editor, x, y) {
         }
     }
     var old = desktopSVGToolHint;
-    if (!!button.svgLabel * !old + !button.svgLabel * !!old + !!(id - old[1]) + !!(editor.slot - old[0].slot)) {
+    var changed = !!button.svgLabel;
+    if (old) {
+        changed = !button.svgLabel + !!(id - old[1]) + !!(editor.slot - old[0].slot);
+    }
+    if (changed) {
         var cleared = _root.clearDesktopSVGToolHint();
         if (button.svgLabel) {
             var point = [];
