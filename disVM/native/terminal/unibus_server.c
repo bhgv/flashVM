@@ -366,6 +366,7 @@ static void *serve(void *arg)
         styxunibusmailboxseal(server->modules[i].load_offer);
     }
     current = NULL;
+    close_upload_scope(server, UploadDispatcherClosed);
     __atomic_store_n(&server->stopped, 1, __ATOMIC_RELEASE);
     return NULL;
 }

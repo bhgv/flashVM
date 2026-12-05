@@ -48,6 +48,10 @@ typedef struct DVM_LaunchCompletion
 /* EN/RU: Stop the registered child matching the native launch identity. / Остановить потомка данного запуска. */
 void dvm_runtime_cancel_hosted_launch(int pid, void *state);
 
+/* EN: Inspect a receiver-assigned migration job PID, optionally asking each live member to stop.
+ * RU: Проверить PID задачи, выданный получателем, при необходимости запросив остановку всех участников. */
+int dvm_runtime_migration_job_live(int pid, int stop);
+
 struct Prog *dvm_runtime_launch_child(struct Module *module, DVM_LaunchHandoff *handoff,
     const DVM_LaunchCompletion *completion);
 

@@ -143,7 +143,10 @@ def migrate_mounted(options):
     debugger = SocketDebugger(options.debug)
     freeze(debugger, options.pid, options.timeout)
     header = acknowledged(debugger, f"migration-state {options.pid}")
-    acknowledged(debugger, f"migration-move {options.pid} {header['sequence']} {options.mounted}")
+    command = f"migration-move {options.pid} {header['sequence']} {options.mounted}"
+    if options.stop_after_disconnect is not None:
+        command += f" {options.stop_after_disconnect}"
+    acknowledged(debugger, command)
     deadline = time.monotonic() + options.timeout
     while time.monotonic() < deadline:
         status = acknowledged(debugger, "migration-progress 0")["phase"]
@@ -168,7 +171,12 @@ def main():
     parser.add_argument("--disvm", default="disvm")
     parser.add_argument("--activate", default="activate.dis")
     parser.add_argument("--timeout", type=float, default=120)
+    parser.add_argument("--stop-after-disconnect", type=int, metavar="SECONDS",
+                        help="stop the job this many seconds after the receiver detects a closed Styx session")
     options = parser.parse_args()
+    if options.stop_after_disconnect is not None and (
+            not options.mounted or not 0 <= options.stop_after_disconnect <= 0xffffffff):
+        parser.error("--stop-after-disconnect requires --mounted and a nonnegative 32-bit timeout")
     try:
         if options.mounted:
             migrate_mounted(options)

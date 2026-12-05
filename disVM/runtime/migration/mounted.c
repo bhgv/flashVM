@@ -20,6 +20,7 @@
 #include "terminal_launch/paired_relay.h"
 #include "state.h"
 #include "activation.h"
+#include "disconnect.h"
 #include "permit.h"
 #include "mounted.h"
 #include <ctype.h>
@@ -51,6 +52,7 @@ typedef struct MountedMove
     size_t member_count; /* Number of source owners in the immutable snapshot. */
     int pid; /* Source debugger PID, scoped to this session. */
     int withdrawn; /* The destination has taken over and the original owners are retiring. */
+    DVM_MigrationDisconnect disconnect; /* Prepared recipient policy for this move. */
     unsigned long sequence; /* Frozen instruction sequence for retirement. */
     char name[DVM_NS_PATH_LIMIT]; /* Validated named upload slot. */
     char path[DVM_NS_PATH_LIMIT]; /* Runtime-visible qualified launch path. */
@@ -293,9 +295,11 @@ static int send_move(MountedMove *move)
         outcome = tree ? MoveGrantRefused : MoveViewRefused;
         if (lease)
         {
+            char payload[DVM_MIGRATION_SOURCE_CAPACITY];
+            size_t length = dvm_migration_source_payload(payload, &move->disconnect);
             __atomic_store_n(&phase, MovePrepare, __ATOMIC_RELEASE);
             DVM_LaunchDelivery prepared = dvm_launch_address_send_process(address, (uint32_t)move->pid,
-                DVM_MIGRATION_SOURCE, sizeof(DVM_MIGRATION_SOURCE) - 1);
+                payload, length);
             outcome = prepared == DVM_LAUNCH_DELIVERED ? activate_move(move, address, permit) : MovePrepareRefused;
             if (move->relay)
             {
@@ -406,10 +410,13 @@ const char *dvm_migration_mount_project(const char *path)
 static int begin_move(int pid, const char *arguments)
 {
     char *end;
+    char name[DVM_NS_PATH_LIMIT];
+    DVM_MigrationDisconnect policy;
     errno = 0;
     unsigned long sequence = strtoul(arguments + (*arguments == ' '), &end, 10);
     if (!dvm_migration_source_enabled || errno || arguments[0] != ' ' ||
-        !isdigit((unsigned char)arguments[1]) || *end != ' ' || !styxdisuploadname(end + 1))
+        !isdigit((unsigned char)arguments[1]) || *end != ' ' ||
+        !dvm_migration_target(end + 1, name, sizeof(name), &policy))
     {
         return 0;
     }
@@ -430,7 +437,8 @@ static int begin_move(int pid, const char *arguments)
         move->client = session_client;
         move->pid = pid;
         move->sequence = sequence;
-        strcpy(move->name, end + 1);
+        move->disconnect = policy;
+        strcpy(move->name, name);
         int size = snprintf(move->path, sizeof(move->path), "%s/%s/%s", session_path,
             STYX_LAUNCH_PROGRAMS, move->name);
         if (size > 0 && (size_t)size < sizeof(move->path) && pin_move(move))

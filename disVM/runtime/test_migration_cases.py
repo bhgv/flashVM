@@ -15,9 +15,9 @@ from test_owner_location import compile_image
 from test_retained_debug import require, retained
 
 
-# EN: Wait for the acknowledged boundary, capture it, and submit one mounted move.
-# RU: Дождаться подтверждённой границы, снять её и отправить один запрос переноса.
-def stage(source, pid, name="moved.dis"):
+# EN: Wait for the acknowledged boundary, capture it, and submit a move with its optional timeout.
+# RU: Дождаться подтверждённой границы, снять её и отправить перенос с необязательным таймаутом.
+def stage(source, pid, name="moved.dis", stop_after=None):
     deadline = time.monotonic() + 8
     while time.monotonic() < deadline:
         freeze = source.command(f"migration-freeze {pid}")
@@ -29,7 +29,10 @@ def stage(source, pid, name="moved.dis"):
         raise RuntimeError(f"owner {pid} did not reach a transferable boundary")
     snapshot = source.command(f"migration-state {pid}")
     require(snapshot.get("ok"), str(snapshot))
-    delivery = source.command(f"migration-move {pid} {snapshot['sequence']} {name}")
+    command = f"migration-move {pid} {snapshot['sequence']} {name}"
+    if stop_after is not None:
+        command += f" {stop_after}"
+    delivery = source.command(command)
     require(delivery.get("ok"), str(delivery))
     return snapshot
 

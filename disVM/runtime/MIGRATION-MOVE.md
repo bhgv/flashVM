@@ -5,7 +5,7 @@
 ```text
 migration-freeze PID
 migration-state PID
-migration-move PID SEQUENCE NAME.dis
+migration-move PID SEQUENCE NAME.dis [STOP_SECONDS]
 migration-progress 0
 ```
 
@@ -19,7 +19,9 @@ peer must reserve `NAME.dis` with
 requests a stop from every resident. When it returns `ready=true`, request
 `migration-state` to capture a coherent snapshot. `SEQUENCE` is the sequence
 number returned by that command. `NAME.dis` is a reserved filename relative
-to the mounted peer's program directory.
+to the mounted peer's program directory. Set `STOP_SECONDS` to request a
+receiver-side shutdown when the Styx session closes. Omit it for independent
+execution on the receiver.
 
 `migration-move` returns immediately after scheduling the native transfer. It
 keeps the existing Styx context and its open handles alive. It uploads the
@@ -54,6 +56,25 @@ keeps the original residents stopped to prevent simultaneous execution.
 The source can confirm admission again while the same Styx session is live.
 Determining where the job ran after losing that session requires the
 destination's status. All retained state in this protocol lives in RAM.
+
+## Receiver lifetime after disconnect
+
+An admitted job keeps running in the receiving DisVM by default. Pass
+`--stop-after-disconnect SECONDS` to [migrate.py](../examples/live-migration/migrate.py)
+with `--mounted NAME.dis` to change this run. The driver puts the number
+in the existing preparation record, using ordinary Styx file I/O. It accepts
+whole seconds from 0 through 4294967295. Zero requests shutdown as soon as the
+receiver detects closure. A larger value starts a monotonic timer at session
+closure. The receiver requests shutdown of the group and any children it has
+spawned during the run. Normal retirement of the group ends the timer early.
+
+The session releases its upload once its fids and preparation references are
+closed. The running job owns a mount of the original executable until its
+namespace is released. It can keep using its local VFS resources. Resources
+served over the closed connection are subject to ordinary Styx I/O errors.
+The receiver applies this policy after admission. The source still uses the
+one-time permission and activation confirmation to decide whether it can
+resume locally.
 
 ## Use an independent migration mount
 

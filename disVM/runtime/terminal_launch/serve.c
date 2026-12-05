@@ -204,6 +204,13 @@ void dvm_terminal_wake_shared_launch(void)
 }
 
 
+/* EN/RU: See shared_launch.h. / См. shared_launch.h. */
+int dvm_terminal_retire_shared_launch(void)
+{
+    return styxunibusservercloseuploadscope(__atomic_load_n(&launch_server, __ATOMIC_ACQUIRE));
+}
+
+
 /* EN: Report the hosted child result to its own fid, then retire its ticket.
  * RU: Передать итог потомка в его fid и освободить билет. */
 static void report_shared_launch(void *ticket, int status)

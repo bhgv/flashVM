@@ -184,6 +184,30 @@ void dvm_runtime_cancel_hosted_launch(int pid, void *state)
 }
 
 
+/* EN/RU: See vfs/launch/runtime.h. Inspect only native registration while pinned.
+ * См. vfs/launch/runtime.h. Читать только закреплённые нативные записи. */
+int dvm_runtime_migration_job_live(int pid, int stop)
+{
+    int alive = 0;
+    fvm_port_sync_lock(channel_queue_mutex);
+    for (Prog *child = dvm_runtime_process_roots(); child; child = child->next)
+    {
+        const DVM_RuntimeProcess *resident = (const DVM_RuntimeProcess *)child;
+        if (resident->migration_job == pid)
+        {
+            alive = 1;
+            if (stop && resident_can_exit(child))
+            {
+                send_resident_exit(child, 0);
+                cancel_registered_guest_wait(child->pid);
+            }
+        }
+    }
+    fvm_port_sync_unlock(channel_queue_mutex);
+    return alive;
+}
+
+
 /* Schedule termination for a runnable or supported blocked child. Never
  * retire a native stack on a foreign worker. The child unwinds it first. */
 static int request_child_exit(Prog *child)

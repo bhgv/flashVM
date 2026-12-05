@@ -15,6 +15,7 @@
 #include "../native_wait.h"
 #include "../loader.h"
 #include "../module_adapter.h"
+#include "migration/disconnect.h"
 #include "migration/state.h"
 #include "migration/permit.h"
 #include "runtime_gc.h"
@@ -22,17 +23,22 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #ifdef DVM_TERMINAL_LAUNCH
 #include "terminal_launch/paired_ui.h"
 #include "terminal_launch/shared_launch.h"
 #define DVM_HOSTED_STAGE_SLOTS 16 /* Same maximum as the named Styx program catalogue. */
+#define DVM_HOSTED_EXIT_POLL_MS 100UL /* Notice normal last-child retirement during a grace period. */
+
+extern int dvm_runtime_guest_sleep(unsigned long milliseconds); /* Uses native admission and cancellation. */
 
 /* EN/RU: Independent native completion of an admitted group. / Итог запущенной группы. */
 typedef struct HostedMove
 {
     unsigned refs; /* Listener pin plus the admitted group's callback pin. */
     int result; /* Atomic 0 running, 1 completed, -1 failed. */
+    int job; /* Receiver-native job root PID, set before first dispatch. */
 } HostedMove;
 
 /* EN: Each delegated slot stages a code image or a private continuation once.
@@ -44,6 +50,7 @@ typedef struct HostedStage
     DVM_LaunchHandoff *context; /* Open resources and granted namespace captured at prepare. */
     uint32_t caller; /* Exact delegated source PID. */
     int mounted_source; /* The source published its own scoped reverse view. */
+    DVM_MigrationDisconnect disconnect; /* Lifetime chosen with this staged upload. */
     HostedMove *move; /* Listener's pin on a mounted activation result. */
     DVM_LaunchCompletion waiter; /* Optional request waiting for the result. */
     int committed; /* Prevent replay once a destination owner exists. */
@@ -61,6 +68,7 @@ typedef struct HostedLaunch
     HostedStage *stage;
     int action; /* 1 prepares, 2 commits the held context. */
     int original; /* Source mounted runtime publishes its own numbered grants. */
+    DVM_MigrationDisconnect disconnect; /* Policy supplied by the borrowed request. */
     HostedMove *move; /* New mounted activation replies before the guest returns. */
     size_t stage_only; /* One-based slot for an immutable module with no Prog. */
 } HostedLaunch;
@@ -85,6 +93,14 @@ static void report_move(void *state, int failed)
     __atomic_store_n(&move->result, failed ? -1 : 1, __ATOMIC_RELEASE);
     dvm_terminal_wake_shared_launch();
     release_move(move);
+}
+
+
+/* EN: Remember the exact destination job before any resumed member can run.
+ * RU: Запомнить точную задачу получателя до исполнения любого возобновлённого участника. */
+static void start_move(void *state, int pid)
+{
+    ((HostedMove *)state)->job = pid;
 }
 
 
@@ -135,6 +151,7 @@ static int continuation_action(void *state)
         }
         stage->caller = launch->handoff.program_pid;
         stage->mounted_source = launch->original;
+        stage->disconnect = launch->disconnect;
         /* EN/RU: Move the exact grant and leave the borrowed control bytes behind.
          * Перенести точную выдачу, оставив заимствованные управляющие байты. */
         *stage->context = launch->handoff;
@@ -157,7 +174,7 @@ static int continuation_action(void *state)
     DVM_LaunchCompletion completion = launch->completion;
     if (launch->move)
     {
-        completion = (DVM_LaunchCompletion){.report = report_move, .state = launch->move};
+        completion = (DVM_LaunchCompletion){.report = report_move, .state = launch->move, .started = start_move};
     }
     if (!stage->mounted || !dvm_migration_resume(stage->continuation, context, &completion))
     {
@@ -188,7 +205,8 @@ static void accept_stage(HostedLaunch *launch, HostedStage *stage)
     DVM_LaunchHandoff *handoff = &launch->handoff;
     launch->stage = stage;
     int ok = 0;
-    launch->original = action_is(handoff, DVM_MIGRATION_SOURCE);
+    launch->original = dvm_migration_source_policy(handoff->arguments, handoff->description.argument_bytes,
+        &launch->disconnect);
     if (launch->original || action_is(handoff, DVM_MIGRATION_PREPARE))
     {
         launch->action = 1;
@@ -196,7 +214,9 @@ static void accept_stage(HostedLaunch *launch, HostedStage *stage)
         {
             if (stage->continuation)
             {
-                ok = stage->caller == handoff->program_pid;
+                ok = stage->caller == handoff->program_pid && stage->mounted_source == launch->original &&
+                    stage->disconnect.stop == launch->disconnect.stop &&
+                    stage->disconnect.seconds == launch->disconnect.seconds;
             }
             else if (!(ok = kprotect(continuation_action, launch)))
             {
@@ -318,25 +338,89 @@ static int accept_hosted(HostedStage *staged)
     return outcome && !cancelled;
 }
 
-/* EN: Release the listener's staged module references, including on unwind.
- * RU: Освободить ссылки подготовленных образов при обычном выходе и исключении. */
-static void release_staged(HostedStage *staged)
+/* EN: Release every staged image and reply fid before the native upload scope is retired.
+ * RU: Освободить подготовленные образы и fid ответов до снятия нативной области загрузок. */
+static void release_requests(HostedStage *staged)
 {
     for (size_t i = 0; i < DVM_HOSTED_STAGE_SLOTS; i++)
     {
         if (staged[i].module)
         {
             unload(staged[i].module);
+            staged[i].module = NULL;
         }
         dvm_migration_release(staged[i].continuation);
         dvm_launch_handoff_free(staged[i].context);
+        staged[i].continuation = NULL;
+        staged[i].context = NULL;
         if (staged[i].waiter.report)
         {
             staged[i].waiter.report(staged[i].waiter.state, 1);
+            staged[i].waiter = (DVM_LaunchCompletion){0};
         }
+    }
+}
+
+
+/* EN: Consume the listener's staging array and its remaining native completion references.
+ * RU: Поглотить массив записей приёмника и оставшиеся ссылки нативных завершений. */
+static void release_staged(HostedStage *staged)
+{
+    release_requests(staged);
+    for (size_t i = 0; i < DVM_HOSTED_STAGE_SLOTS; i++)
+    {
         release_move(staged[i].move);
     }
     free(staged);
+}
+
+
+/* EN: Read the receiving VM's monotonic clock in milliseconds. Zero indicates unavailable.
+ * RU: Прочитать монотонные часы получателя в миллисекундах. Ноль означает отказ. */
+static uint64_t disconnect_clock(void)
+{
+    struct timespec time;
+    return clock_gettime(CLOCK_MONOTONIC, &time) ? 0 :
+        (uint64_t)time.tv_sec * 1000U + (uint64_t)time.tv_nsec / 1000000U + 1U;
+}
+
+
+/* EN: Hold the native listener only for explicitly timed jobs. A second registry scan
+ * covers children a concurrent spawn had not yet published on the first stop request.
+ * RU: Держать приёмник только ради явно заданных таймеров. Повторный обход захватывает
+ * потомков, которых параллельный spawn ещё не опубликовал при первом запросе выхода. */
+static void finish_disconnected(HostedStage *staged, uint64_t since)
+{
+    for (;;)
+    {
+        uint64_t now = disconnect_clock();
+        uint64_t elapsed = now && since ? now - since : UINT64_MAX;
+        unsigned long pause = DVM_HOSTED_EXIT_POLL_MS;
+        int pending = 0;
+        for (size_t i = 0; i < DVM_HOSTED_STAGE_SLOTS; i++)
+        {
+            HostedStage *stage = &staged[i];
+            if (!stage->move || !stage->disconnect.stop || !stage->move->job)
+            {
+                continue;
+            }
+            uint64_t delay = (uint64_t)stage->disconnect.seconds * 1000U;
+            if (!dvm_runtime_migration_job_live(stage->move->job, elapsed >= delay))
+            {
+                stage->move->job = 0;
+                continue;
+            }
+            pending = 1;
+            if (delay > elapsed && delay - elapsed < pause)
+            {
+                pause = (unsigned long)(delay - elapsed);
+            }
+        }
+        if (!pending || dvm_runtime_guest_sleep(pause) != 1)
+        {
+            return;
+        }
+    }
 }
 #endif
 
@@ -372,6 +456,12 @@ void Vfsnative_acceptsharedlaunch(void *frame)
         {
             break;
         }
+    }
+    uint64_t since = disconnect_clock();
+    release_requests(staged);
+    if (dvm_terminal_retire_shared_launch())
+    {
+        finish_disconnected(staged, since);
     }
     poperror();
     release_staged(staged);

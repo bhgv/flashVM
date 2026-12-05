@@ -9,6 +9,52 @@ typedef struct UploadFid
     UploadBuffer buffer; /* Owned incomplete image with a four- or eight-byte header. */
 } UploadFid;
 
+enum
+{
+    UploadDispatcherClosed = 1U, /* The server has closed all fids. */
+    UploadListenerClosed = 2U /* The consumer has released all borrowed staged images. */
+};
+
+
+/* EN: Drop uploaded images exactly once when both users of the session VFS have left.
+ * RU: Снять ссылки загруженных образов один раз после выхода обоих пользователей VFS сессии. */
+static void close_upload_scope(StyxUnibusServer *server, unsigned owner)
+{
+    unsigned closed = __atomic_fetch_or(&server->upload_scope_closed, owner, __ATOMIC_ACQ_REL);
+    if (!(closed & owner) && (closed | owner) == (UploadDispatcherClosed | UploadListenerClosed))
+    {
+        for (size_t i = 0; i < server->program_count; i++)
+        {
+            if (server->uploads[i].allowed)
+            {
+                styxbackingfree(server->programs[i]);
+                dvm_provider_release(server->uploads[i].image);
+                server->programs[i] = NULL;
+                server->uploads[i].image = NULL;
+            }
+        }
+    }
+}
+
+
+/* EN/RU: See unibus_server.h. / См. unibus_server.h. */
+int styxunibusservercloseuploadscope(StyxUnibusServer *server)
+{
+    StyxLaunchQueue *queue = server ? server->launches : NULL;
+    if (!queue)
+    {
+        return 0;
+    }
+    fvm_port_sync_lock(queue->lock);
+    int closed = queue->sealed;
+    fvm_port_sync_unlock(queue->lock);
+    if (closed)
+    {
+        close_upload_scope(server, UploadListenerClosed);
+    }
+    return closed;
+}
+
 
 /* EN: Discard incomplete data and release the exclusive writer reservation.
  * RU: Освободить неполный образ и занятый слот записи. */

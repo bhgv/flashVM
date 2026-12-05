@@ -183,6 +183,31 @@ permission. The source can resume at its paused instructions. A second cut
 drops the receiver's successful activation acknowledgment. The source remains
 paused in `held` and rejects `continue`. See [interrupted transfer](../../runtime/MIGRATION-MOVE.md#interrupted-transfer).
 
+## Choose what runs after disconnect
+
+For a job that should stop 30 seconds after the receiving DisVM notices
+the connection close, add this option to the mounted command.
+
+```sh
+python3 disVM/examples/live-migration/migrate.py --debug /path/to/source.sock \
+    --pid 1 --mounted moved.dis --stop-after-disconnect 30
+```
+
+Omit the option for a job that should continue as a local application on the
+receiver. Use `0` to request immediate shutdown on disconnect. The receiving
+session's upload is released when its VFS and preparation references close.
+
+```sh
+python3 disVM/runtime/test_migration_lifecycle.py "$PACKAGE/disvm" "$PACKAGE/limbo-native" disVM/upstream/module
+```
+
+[disconnect.b](disconnect.b) starts a worker after it reaches the receiver.
+The test cuts TCP after activation and checks that the worker and the
+executable remain available for independent operation. It also checks
+immediate shutdown, a grace period and normal exit before its deadline.
+The [mounted command reference](../../runtime/MIGRATION-MOVE.md#receiver-lifetime-after-disconnect)
+describes the timeout and file ownership in detail.
+
 ## Move an open DesktopIDE
 
 Build the `disvm-editor` package and keep its corresponding `paired-flashvm`

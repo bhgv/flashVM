@@ -17,6 +17,10 @@ struct DVM_LaunchCompletion;
  * RU: Разбудить принимающего владельца для работы с предъявлением при удержанной сессии. */
 void dvm_terminal_wake_shared_launch(void);
 
+/* EN: Retire the exclusive consumer's upload scope and report an actual transport closure.
+ * RU: Снять область загрузок единственного получателя и сообщить о закрытии транспорта. */
+int dvm_terminal_retire_shared_launch(void);
+
 
 /* EN: Wait outside heap admission. Fill the borrowed buffers only for an admitted ticket,
  * return zero after session retirement, -1 on invalid request or DVM_SHARED_LAUNCH_WAKE for host work.

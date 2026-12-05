@@ -174,9 +174,15 @@ typedef struct StyxLaunchTicket StyxLaunchTicket;
  * RU: Вернуть номер образа из билета, ноль для основного образа. */
 size_t styxunibuslaunchslot(const StyxLaunchTicket *ticket);
 
-/* EN: Borrow the immutable uploaded image of an accepted ticket through server join.
- * RU: Заимствовать загруженный образ принятого билета до join сервера. */
+/* EN: Borrow the uploaded image of an accepted ticket until upload scope closure or server join.
+ * RU: Заимствовать загруженный образ принятого билета до снятия области загрузок или join сервера. */
 DVM_Provider *styxunibuslaunchimage(StyxUnibusServer *server, const StyxLaunchTicket *ticket);
+
+/* EN: The exclusive consumer has released its image borrows. Return 1 after the
+ * queue is sealed by transport shutdown. Dispatcher fid closure then drops the session's uploads.
+ * RU: Единственный получатель снял заимствования образов. Вернуть 1 после закрытия очереди
+ * транспортом. После закрытия fid диспетчер освобождает загрузки сессии. */
+int styxunibusservercloseuploadscope(StyxUnibusServer *server);
 
 /* EN: Wait on a persistent endpoint. wire holds at least 64 bytes. Return an
  * owned ticket and the exact request, or NULL on shutdown/cancel.
