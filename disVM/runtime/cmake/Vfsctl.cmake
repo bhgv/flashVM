@@ -10,6 +10,7 @@ add_custom_command(OUTPUT "${view}/vfsnative_decl.h" "${view}/vfsnative_table.h"
 add_custom_target(disvm_vfsnative_sources DEPENDS "${view}/vfsnative_decl.h" "${view}/vfsnative_table.h")
 add_dependencies(disvm disvm_vfsnative_sources)
 target_sources(disvm PRIVATE vfs/provider_module.c vfs/module_adapter.c vfs/vfsnative.c vfs/stack.c vfs/stack_target.c)
+target_sources(disvm PRIVATE vfs/mounted_functions.c)
 list(APPEND module_names vfsctl vfspublish terminal styxscalar scalarowner styxmodule)
 list(APPEND module_sources "${root}/disVM/limbo/vfsctl.b" "${root}/disVM/limbo/vfspublish.b" "${root}/disVM/limbo/terminal.b"
     "${root}/disVM/limbo/styxscalar.b" "${root}/disVM/limbo/scalarowner.b" "${root}/disVM/limbo/styxmodule.b")

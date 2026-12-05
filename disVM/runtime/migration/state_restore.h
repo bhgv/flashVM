@@ -66,6 +66,7 @@ typedef struct RestoreResident
 /* EN/RU: Private destination resources, consumed once on resume. / Приватные ресурсы получателя для одного возобновления. */
 typedef struct MigrationRestore
 {
+    struct DVM_Namespace *libraries; /* Borrowed approved lookup namespace during preparation. */
     int graph; /* DVMCONT2 graph format. */
     RestoreResident *residents; /* Private source-shaped group. */
     uint32_t resident_count; /* Number of decoded resident descriptors. */

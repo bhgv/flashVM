@@ -16,9 +16,9 @@ from test_owner_location import compile_image
 from test_retained_debug import require, retained
 
 
-# EN: Run the real source and receiver, using the existing delegated carrier.
-# RU: Запустить источник и получатель через существующее выданное соединение.
-def verify(runtime, source_dir, receiver_dir, mode, group=False):
+# EN: Pair two owned TCP stream ends using the normal low-latency launch carrier.
+# RU: Соединить два TCP-конца обычного транспорта запуска.
+def carriers():
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen()
@@ -26,24 +26,41 @@ def verify(runtime, source_dir, receiver_dir, mode, group=False):
         owner, _ = listener.accept()
     for carrier in (client, owner):
         carrier.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    return client, owner
+
+
+# EN: Run the real source and receiver, using the existing delegated carrier.
+# RU: Запустить источник и получатель через существующее выданное соединение.
+def verify(runtime, source_dir, receiver_dir, mode, group=False, network=None, library=None):
+    client, owner = carriers()
+    source_dependencies, receiver_dependencies = (), ()
+    if library:
+        source_dependency, receiver_dependency = library
+        source_dependencies = ("--library-bidir-fd", str(source_dependency.fileno()))
+        receiver_dependencies = ("--library-bidir-fd", str(receiver_dependency.fileno()))
+    fd_options = ("--fd3", str(network.fileno())) if network else ()
+    inherited_receiver = (owner.fileno(), *((receiver_dependency.fileno(),) if library else ()))
+    inherited_source = (client.fileno(), *((network.fileno(),) if network else ()),
+                        *((source_dependency.fileno(),) if library else ()))
+    image = "group.dis" if group else "librarymove.dis" if library else "resources.dis"
     result = receiver_dir / "provider-result.txt"
     result.write_bytes(b"")
     with client, owner, subprocess.Popen(
         [runtime, "--styx-serve-fd", str(owner.fileno()), "--persistent", "--receive-for-transfer",
-         "moved.dis", "--", "--native-spawn", mode, "owner.dis"],
-        cwd=receiver_dir, pass_fds=(owner.fileno(),), stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, text=True,
+         "moved.dis", *receiver_dependencies, "--", "--native-spawn", mode, "owner.dis"],
+        cwd=receiver_dir, pass_fds=inherited_receiver, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
     ) as receiver:
         owner.close()
         source = PipeDebugger(
-            runtime, ["--native-spawn", "--migration-source", mode, "group.dis" if group else "resources.dis"],
-            launcher=("--styx-mount-fd", str(client.fileno()), "--"),
-            pass_fds=(client.fileno(),), cwd=source_dir, stdin=subprocess.DEVNULL,
+            runtime, ["--native-spawn", "--migration-source", mode, image],
+            launcher=("--styx-mount-fd", str(client.fileno()), *fd_options, *source_dependencies, "--"),
+            pass_fds=inherited_source, cwd=source_dir, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
         client.close()
         try:
-            marker(source.process, "mounted group ready" if group else "mounted continuation ready")
+            marker(source.process, "mounted group ready" if group else
+                   "mounted library ready" if library else "mounted continuation ready")
             pid = source.command("list 0")["pid"]
             if group:
                 deadline = time.monotonic() + 5
@@ -62,8 +79,9 @@ def verify(runtime, source_dir, receiver_dir, mode, group=False):
                 require(step(source, pid)["last_engine"] == 0, "source did not use interpreter")
                 frame = source.command(f"migration-frame {pid} 0")
                 caller = source.command(f"migration-frame {pid} 1")
-                require(frame.get("ok") and caller.get("ok") and frame["instance"] != caller["instance"],
-                        str((frame, caller)))
+                if not library:
+                    require(frame.get("ok") and caller.get("ok") and frame["instance"] != caller["instance"],
+                            str((frame, caller)))
             state = source.command(f"migration-state {pid}")
             require(state.get("ok"), str(state))
             move = source.command(f"migration-move {pid} {state['sequence']} moved.dis")
@@ -80,10 +98,11 @@ def verify(runtime, source_dir, receiver_dir, mode, group=False):
                 time.sleep(0.01)
             local, err = source.process.communicate(timeout=20)
             remote, _ = receiver.communicate(timeout=10)
-            expected = b"shared buffered group\n" if group else b"shared cursor and vars\n"
+            expected = b"shared buffered group\n" if group else (
+                b"restored remote library\n" if library else b"shared cursor and vars\n")
             require(not source.process.returncode and not receiver.returncode and
                     result.read_bytes() == expected, local + err + remote)
-            if not group:
+            if not group and not library:
                 with sqlite3.connect(source_dir / "vars.db") as variables:
                     counter = variables.execute("SELECT data FROM dvm_files WHERE name = 'counter'").fetchone()
                 require(counter == (b"movedvar",), str(counter))
@@ -103,6 +122,36 @@ def verify(runtime, source_dir, receiver_dir, mode, group=False):
                     process.wait()
 
 
+# EN: Provision the ordinary library route independently on both sides of the migration.
+# RU: Выдать штатный путь библиотеки на обеих сторонах переноса.
+def verify_library(runtime, source, receiver, library, mode):
+    first, first_owner = carriers()
+    second, second_owner = carriers()
+    peers = []
+    with first, first_owner, second, second_owner:
+        try:
+            for connection in (first_owner, second_owner):
+                peers.append(subprocess.Popen(
+                    [runtime, "--styx-library-serve-fd", str(connection.fileno()),
+                     "--export", "move.dis", "libraryowner.dis", "compute", "--",
+                     "--native-spawn", mode, "scalarowner.dis"],
+                    cwd=library, pass_fds=(connection.fileno(),), stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT, text=True,
+                ))
+                connection.close()
+            verify(runtime, source, receiver, mode, library=(first, second))
+            first.close()
+            second.close()
+            for peer in peers:
+                output, _ = peer.communicate(timeout=10)
+                require(not peer.returncode, output)
+        finally:
+            for peer in peers:
+                if peer.poll() is None:
+                    peer.kill()
+                    peer.wait()
+
+
 # EN/RU: Exercise the same cut with initially interpreted and JIT-enabled source owners.
 # Проверить одну границу у источника с интерпретатором и у источника с JIT.
 def main():
@@ -114,6 +163,12 @@ def main():
         source, receiver = work / "source", work / "receiver"
         source.mkdir()
         receiver.mkdir()
+        library = work / "library"
+        library.mkdir()
+        scalar = root.parent / "examples/remote-scalar"
+        compile_image(compiler, include, root, example / "librarymove.b", source / "librarymove.dis", extra=[scalar])
+        compile_image(compiler, include, root, example / "libraryowner.b", library / "libraryowner.dis", extra=[scalar])
+        compile_image(compiler, include, root, root.parent / "limbo/scalarowner.b", library / "scalarowner.dis")
         (source / ".var").mkdir()
         (source / "cursor.txt").write_bytes(b"ABCDE")
         compile_image(compiler, include, root, example / "group.b", source / "group.dis")
@@ -127,6 +182,17 @@ def main():
             print(f"PASS {mode}: cross-module frames, isolated module data, exact FD cursor and exported variable")
             verify(runtime, source, receiver, mode, group=True)
             print(f"PASS {mode}: two resident owners, buffered channel and shared array view")
+            (source / "vars.db").unlink(missing_ok=True)
+            socket_fd, remote = carriers()
+            with socket_fd, remote:
+                remote.sendall(b"ABCD")
+                verify(runtime, source, receiver, mode, network=socket_fd)
+                remote.settimeout(3)
+                with remote.makefile("rb") as replies:
+                    require(replies.read(2) == b"OK", "original TCP peer received no continuation reply")
+            print(f"PASS {mode}: original connected TCP socket used after source retirement")
+            verify_library(runtime, source, receiver, library, mode)
+            print(f"PASS {mode}: exact interface rebound through the destination's ordinary Styx library mount")
 
 
 if __name__ == "__main__":

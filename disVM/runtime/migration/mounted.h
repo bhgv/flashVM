@@ -17,6 +17,10 @@ void dvm_migration_mount_end(void);
  * Удержать нативного издателя ресурсов до завершения удалённого вызова. */
 int dvm_migration_mount_busy(void);
 
+/* EN/RU: Project an original mount path into the receiving peer when it is on this mount.
+ * Проецировать исходный путь в пространство получателя, если он относится к этому маунту. */
+const char *dvm_migration_mount_project(const char *path);
+
 /* EN/RU: Process the private start or progress command outside the debugger registry lock.
  * Обработать приватный запуск или прогресс вне замка реестра отладчика. */
 int dvm_migration_mount_command(const char *command, int pid, const char *arguments,

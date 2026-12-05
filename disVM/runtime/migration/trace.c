@@ -294,12 +294,13 @@ int dvm_migration_slot(const MigrationTrace *trace, const void *cell)
 
 
 /* EN/RU: See trace.h. / См. trace.h. */
-int dvm_migration_import(const MigrationTrace *trace, const Module *owner, const Modlink *link)
+int dvm_migration_import(const MigrationTrace *trace, const Modlink *link, const Module **owner)
 {
     for (size_t i = 0; i < trace->binding_count; i++)
     {
-        if (trace->bindings[i].link == link && trace->bindings[i].owner == owner)
+        if (trace->bindings[i].link == link)
         {
+            *owner = trace->bindings[i].owner;
             return trace->bindings[i].ordinal;
         }
     }

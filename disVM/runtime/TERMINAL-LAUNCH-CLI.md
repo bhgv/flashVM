@@ -410,7 +410,7 @@ direct and bound paths with the
 On a delegated persistent launch connection, use
 [`--receive-as NAME.dis` and `--upload LOCAL.dis NAME.dis`](../examples/ram-launch/README.md)
 to transfer an image into the owner's RAM. Launch it by the same named VFS path.
-Use [`--receive-for-transfer`](../examples/live-migration/README.md#receiver-preparation)
+Use [`--receive-for-transfer`](../examples/live-migration/README.md#move-over-an-existing-mount)
 to reserve a slot whose VFS request prepares the module before process creation.
 
 ## Serve several loaded libraries over one Styx session

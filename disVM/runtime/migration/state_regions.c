@@ -214,7 +214,7 @@ int dvm_migration_restore_regions(MigrationRestore *state)
         {
             const RestoreObject *object = &state->objects[i];
             if (object->kind != MigrationModuleLink && object->kind != MigrationNativeLink &&
-                object->kind != MigrationChannel &&
+                object->kind != MigrationChannel && object->kind != MigrationRemoteLink &&
                 !region_values(state, NULL, object->region, apply))
             {
                 return 0;

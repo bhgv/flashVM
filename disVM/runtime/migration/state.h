@@ -12,6 +12,7 @@ struct Module;
 struct Type;
 struct DVM_LaunchHandoff;
 struct DVM_Provider;
+struct DVM_Namespace;
 struct DVM_LaunchCompletion;
 struct MigrationRestore;
 
@@ -59,6 +60,7 @@ enum
     MigrationDescriptor, /* Exact numbered descriptor from the original caller grant. */
     MigrationArrayView, /* Strong root identity and byte displacement. */
     MigrationChannel, /* Local mover, owning buffer and ring geometry. */
+    MigrationRemoteLink, /* Original compiler import table and a granted Styx library path. */
 
     MigrationStrong = 1,
     MigrationStrongMP,
@@ -99,7 +101,8 @@ const char *dvm_migration_capture(struct DebugTarget *, MigrationBytes *);
 
 /* EN: Prepare strictly private state from the uploaded envelope, without running init.
  * RU: Подготовить приватное состояние из полученного контейнера без запуска init. */
-struct MigrationRestore *dvm_migration_prepare(const char *, const unsigned char *, size_t);
+struct MigrationRestore *dvm_migration_prepare(const char *, const unsigned char *, size_t,
+    struct DVM_Namespace *libraries);
 
 /* EN: Preopen the exact file grants and attach snapshot FD roots to that owned table.
  * RU: Открыть точные выдачи и привязать корни FD снимка к полученной таблице. */

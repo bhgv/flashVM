@@ -74,7 +74,7 @@ static int continuation_action(void *state)
     {
         size_t size;
         const unsigned char *bytes = dvm_module_upload_bytes(launch->provider, &size);
-        stage->continuation = bytes ? dvm_migration_prepare(launch->image, bytes, size) : NULL;
+        stage->continuation = bytes ? dvm_migration_prepare(launch->image, bytes, size, launch->handoff.group) : NULL;
         stage->context = calloc(1, sizeof(*stage->context));
         if (!stage->continuation || !stage->context ||
             !dvm_migration_bind_resources(stage->continuation, &launch->handoff, launch->original))

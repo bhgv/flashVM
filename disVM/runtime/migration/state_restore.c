@@ -149,6 +149,7 @@ static int allocate_object(MigrationRestore *state, RestoreObject *object)
         break;
     case MigrationModuleLink:
     case MigrationNativeLink:
+    case MigrationRemoteLink:
         if (!state->graph || (object->kind == MigrationModuleLink && object->descriptor != UINT32_MAX &&
             object->descriptor >= state->object_count))
         {
@@ -257,13 +258,15 @@ static int build_state(MigrationRestore *state)
 
 
 /* EN/RU: See state.h. / См. state.h. */
-MigrationRestore *dvm_migration_prepare(const char *label, const unsigned char *bytes, size_t size)
+MigrationRestore *dvm_migration_prepare(const char *label, const unsigned char *bytes, size_t size,
+    DVM_Namespace *libraries)
 {
     MigrationRestore *state = calloc(1, sizeof(*state));
     if (!state)
     {
         return NULL;
     }
+    state->libraries = libraries;
     if (waserror())
     {
         dvm_migration_release(state);

@@ -24,7 +24,10 @@ init()
     if (counter == nil || sys->fprint(counter, "styx-var") != 8)
         raise "cannot create source variable";
     counter = nil;
-    fd := sys->open("/cursor.txt", Sys->OREAD);
+    sock := sys->open("/.fd/3", Sys->ORDWR);
+    fd := sock;
+    if (fd == nil)
+        fd = sys->open("/cursor.txt", Sys->OREAD);
     if (fd == nil)
         raise "cannot open original cursor";
     alias := sys->fildes(fd.fd);
@@ -37,6 +40,8 @@ init()
     if (first != 'C' || sys->read(alias, tail, 1) != 1 || tail[0] != byte 'D' ||
         worker->value() != 500017 || separate->value() != 0)
         raise "cursor or module instance changed";
+    if (sock != nil && sys->fprint(sock, "OK") != 2)
+        raise "cannot reply through original socket";
     value := sys->open("/.prog/.self/.var/counter", Sys->ORDWR);
     bytes := array[16] of byte;
     if (value == nil || sys->read(value, bytes, 8) != 8 || string bytes[0:8] != "styx-var")

@@ -69,6 +69,19 @@ static int emit_objects(Capture *capture, MigrationBytes *wire)
             return 0;
         }
         SourceObject object = *entry;
+        if (object.kind == MigrationRemoteLink)
+        {
+            size_t image = 0;
+            while (image < capture->image_count && capture->images[image] != object.import_owner)
+            {
+                image++;
+            }
+            if (image == capture->image_count)
+            {
+                return 0;
+            }
+            object.scope = (uint32_t)image;
+        }
         if ((object.kind == MigrationRecord || object.kind == MigrationArray) &&
             !dvm_migration_source_type(capture, object.region.type, &object.scope, &object.descriptor))
         {

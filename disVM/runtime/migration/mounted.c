@@ -65,6 +65,7 @@ enum
     MoveGrantRefused, /* The source context could not be published. */
     MovePrepareRefused, /* The receiver refused preparation. */
     MoveFenceRefused, /* The original group stopped matching the snapshot. */
+    MoveDestinationFailed, /* Destination reported failure after source retirement. */
     MoveUncertain /* Source retired, destination outcome may require inspection. */
 };
 
@@ -72,6 +73,7 @@ static pthread_mutex_t session_lock = PTHREAD_MUTEX_INITIALIZER; /* Protect sess
 static pthread_t worker; /* Only one transfer per configured native mount at a time. */
 static int joinable; /* Worker thread retained until joined. */
 static int phase; /* Atomic migration phase for debugger and controller. */
+static uint64_t report_until; /* Bounded native lifetime for reading the final outcome. */
 static StyxClient *session_client; /* Borrowed registered mount client. */
 static const char *session_path; /* Borrowed mount path, valid until the caller joins. */
 
@@ -226,10 +228,15 @@ static int send_move(MountedMove *move)
                 if (wait_retired(move))
                 {
                     __atomic_store_n(&phase, MoveCommit, __ATOMIC_RELEASE);
-                    if (dvm_launch_address_send_process(address, (uint32_t)move->pid,
-                        DVM_MIGRATION_COMMIT, sizeof(DVM_MIGRATION_COMMIT) - 1) == DVM_LAUNCH_DELIVERED)
+                    DVM_LaunchDelivery result = dvm_launch_address_send_process(address, (uint32_t)move->pid,
+                        DVM_MIGRATION_COMMIT, sizeof(DVM_MIGRATION_COMMIT) - 1);
+                    if (result == DVM_LAUNCH_DELIVERED)
                     {
                         outcome = MoveDone;
+                    }
+                    else if (result == DVM_LAUNCH_FAILED)
+                    {
+                        outcome = MoveDestinationFailed;
                     }
                 }
             }
@@ -243,6 +250,15 @@ static int send_move(MountedMove *move)
 }
 
 
+/* EN: Read seconds on the same monotonic clock as the bounded result lifetime.
+ * RU: Прочитать секунды монотонных часов, определяющих время выдачи результата. */
+static uint64_t clock_seconds(void)
+{
+    struct timespec time;
+    return clock_gettime(CLOCK_MONOTONIC, &time) ? 0 : (uint64_t)time.tv_sec;
+}
+
+
 /* EN: A native-only transfer owns no resident or live register accessor.
  * RU: Нативный перенос не владеет резидентом или доступом к живым регистрам. */
 static void *move_worker(void *argument)
@@ -250,6 +266,14 @@ static void *move_worker(void *argument)
     MountedMove *move = argument;
     int result = send_move(move);
     free_move(move);
+    if (result == MoveDone || result == MoveDestinationFailed || result == MoveUncertain)
+    {
+        uint64_t now = clock_seconds();
+        if (now)
+        {
+            __atomic_store_n(&report_until, now + 2, __ATOMIC_RELEASE);
+        }
+    }
     __atomic_store_n(&phase, result, __ATOMIC_RELEASE);
     return NULL;
 }
@@ -261,6 +285,7 @@ void dvm_migration_mount_begin(StyxClient *client, const char *path)
     pthread_mutex_lock(&session_lock);
     session_client = client;
     session_path = path;
+    __atomic_store_n(&report_until, 0, __ATOMIC_RELEASE);
     __atomic_store_n(&phase, MoveIdle, __ATOMIC_RELEASE);
     pthread_mutex_unlock(&session_lock);
 }
@@ -285,7 +310,20 @@ void dvm_migration_mount_end(void)
 int dvm_migration_mount_busy(void)
 {
     int value = __atomic_load_n(&phase, __ATOMIC_ACQUIRE);
-    return value >= MoveUpload && value <= MoveCommit;
+    if (value >= MoveUpload && value <= MoveCommit)
+    {
+        return 1;
+    }
+    uint64_t deadline = __atomic_load_n(&report_until, __ATOMIC_ACQUIRE);
+    return deadline && clock_seconds() < deadline;
+}
+
+
+/* EN/RU: See mounted.h. / См. mounted.h. */
+const char *dvm_migration_mount_project(const char *path)
+{
+    size_t size = session_path ? strlen(session_path) : 0;
+    return size && !strncmp(path, session_path, size) && path[size] == '/' ? path + size : path;
 }
 
 
@@ -359,7 +397,7 @@ int dvm_migration_mount_command(const char *command, int pid, const char *argume
     {
         static const char *const names[] = {"idle", "uploading", "preparing", "retiring",
             "committing", "completed", "refused", "upload-refused", "route-refused",
-            "view-refused", "grant-refused", "prepare-refused", "fence-refused", "uncertain"};
+            "view-refused", "grant-refused", "prepare-refused", "fence-refused", "destination-failed", "uncertain"};
         int value = __atomic_load_n(&phase, __ATOMIC_ACQUIRE);
         snprintf(output, capacity, "{\"ok\":true,\"phase\":\"%s\"}\n", names[value]);
         return 1;
