@@ -8,6 +8,7 @@
 #include "channel_sync.h"
 #include "diagnostics/location.h"
 #include "jit_fault/signals.h"
+#include "migration/trace.h"
 #include <pthread.h>
 #include <sys/types.h>
 
@@ -47,6 +48,8 @@ typedef struct DebugTarget
     int native_ready;                /* Matching source NATIVE publication is stable. */
     int state;                       /* DebugRunning/Paused/Faulted. */
     int boundary;                    /* Current owner is before an instruction, permitting single-step. */
+    int interpreter_only;            /* Atomic owner policy, set only at a retained Dis boundary. */
+    int last_engine;                 /* Committed engine of the previous opcode, under wake. */
     int step_after;                  /* Pause on the next original Dis instruction boundary. */
     const uchar *step_over;          /* Compared on the active owner, never read by the debugger. */
     unsigned point_count;           /* Active prefix of the exact breakpoint table. */
@@ -56,6 +59,9 @@ typedef struct DebugTarget
     Prog *process;                   /* Borrowed only while native_ready and wake held. */
     DVM_JitFault native_fault;       /* Copied CPU signal context, never used to resume execution. */
     REG registers;                   /* Diagnostic publication, never resume source. */
+    MigrationTrace migration; /* Owner-local provenance, frozen with registers. */
+    unsigned char *migration_state; /* Immutable bytes for the current stop. */
+    size_t migration_length;
     Inst instruction;                /* Exact last admitted Dis opcode/operands. */
     DVM_DiagnosticLocation location; /* Copied immutable module display/PC. */
     char error[128];                 /* Bounded copied original error; not a heap string. */

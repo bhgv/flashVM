@@ -14,13 +14,30 @@
 #include "../namespace.h"
 #include "../native_wait.h"
 #include "../loader.h"
+#include "../module_adapter.h"
+#include "migration/state.h"
 #include "runtime_gc.h"
 #include "vfsnative_decl.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
 
 #ifdef DVM_TERMINAL_LAUNCH
+#define DVM_HOSTED_STAGE_SLOTS 16 /* Same maximum as the named Styx program catalogue. */
 extern int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *, unsigned char *,
-    const char **, DVM_Provider **, DVM_LaunchCompletion *);
+    const char **, DVM_Provider **, DVM_LaunchCompletion *, size_t *);
 
+/* EN: Each delegated slot stages a code image or a private continuation once.
+ * RU: Каждый выданный слот один раз подготавливает образ либо приватное продолжение. */
+typedef struct HostedStage
+{
+    Module *module;
+    struct MigrationRestore *continuation;
+    uint32_t caller;
+    int committed;
+} HostedStage;
+
+/* EN/RU: Request-specific owners released by the accept loop. / Владельцы одного запроса. */
 typedef struct HostedLaunch
 {
     DVM_LaunchHandoff handoff; /* Pending adoption transfers its namespace ownership. */
@@ -28,6 +45,9 @@ typedef struct HostedLaunch
     DVM_Provider *provider; /* Borrowed exact image for the standalone listener. */
     const char *image; /* Borrowed host CLI image path. */
     Module *module; /* Owned loader reference, released after publication. */
+    HostedStage *stage;
+    int action;
+    size_t stage_only; /* One-based slot for an immutable module with no Prog. */
 } HostedLaunch;
 
 
@@ -38,11 +58,95 @@ static int start_hosted(void *state)
     HostedLaunch *launch = state;
     launch->module = launch->provider ? dvm_provider_read_launch_image(launch->provider, (char *)launch->image) :
         load((char *)launch->image);
-    return launch->module && dvm_runtime_launch_child(launch->module, &launch->handoff, &launch->completion);
+    return launch->module && (launch->stage_only ||
+        dvm_runtime_launch_child(launch->module, &launch->handoff, &launch->completion));
 }
+/* EN: Prepare without a process, or transfer ownership to a new dedicated child.
+ * RU: Подготовить без создания процесса либо передать владение новому потомку. */
+static int continuation_action(void *state)
+{
+    HostedLaunch *launch = state;
+    HostedStage *stage = launch->stage;
+    if (launch->action == 1)
+    {
+        size_t size;
+        const unsigned char *bytes = dvm_module_upload_bytes(launch->provider, &size);
+        stage->continuation = bytes ? dvm_migration_prepare(launch->image, bytes, size) : NULL;
+        if (!stage->continuation)
+        {
+            return 0;
+        }
+        stage->caller = launch->handoff.program_pid;
+        return 1;
+    }
+    char path[sizeof(launch->handoff.description.module) + 1];
+    snprintf(path, sizeof(path), "/%s", launch->handoff.description.module);
+    DVM_Provider *image = dvm_migration_image(stage->continuation);
+    DVM_NamespacePlan target;
+    int mounted = image && dvm_namespace_plan(launch->handoff.group, path, &target) &&
+        dvm_namespace_mount_provider(launch->handoff.group, &target, image, path) == 1;
+    dvm_provider_release(image);
+    if (!mounted || !dvm_migration_resume(stage->continuation, &launch->handoff, &launch->completion))
+    {
+        return 0;
+    }
+    stage->committed = 1;
+    dvm_migration_release(stage->continuation);
+    stage->continuation = NULL;
+    return 1;
+}
+
+
+/* EN: Match an entire binary startup command in an explicitly delegated slot.
+ * RU: Сопоставить всю бинарную команду в явно выданном слоте. */
+static int action_is(const DVM_LaunchHandoff *handoff, const char *verb)
+{
+    size_t size = strlen(verb);
+    return handoff->description.argument_bytes == size && !memcmp(handoff->arguments, verb, size);
+}
+
+
+/* EN: Handle one authorized transfer operation. Commit completion belongs to the new child.
+ * RU: Обработать операцию передачи. После commit ответ принадлежит новому потомку. */
+static void accept_stage(HostedLaunch *launch, HostedStage *stage)
+{
+    DVM_LaunchHandoff *handoff = &launch->handoff;
+    launch->stage = stage;
+    int ok = 0;
+    if (action_is(handoff, DVM_MIGRATION_PREPARE))
+    {
+        launch->action = 1;
+        if (!stage->committed && !stage->module)
+        {
+            ok = stage->continuation ? stage->caller == handoff->program_pid :
+                kprotect(continuation_action, launch);
+        }
+    }
+    else if (action_is(handoff, DVM_MIGRATION_COMMIT))
+    {
+        launch->action = 2;
+        if (!stage->committed && stage->continuation && stage->caller == handoff->program_pid &&
+            kprotect(continuation_action, launch))
+        {
+            return;
+        }
+    }
+    else if (!stage->committed && !stage->continuation)
+    {
+        ok = stage->module != NULL || kprotect(start_hosted, launch);
+        if (ok && launch->module)
+        {
+            stage->module = launch->module;
+            launch->module = NULL;
+        }
+    }
+    launch->completion.report(launch->completion.state, !ok);
+}
+
+
 /* EN: Start one hosted child and return whether to keep accepting.
  * RU: Запустить одного потомка и сообщить, продолжать ли принимать запросы. */
-static int accept_hosted(void)
+static int accept_hosted(HostedStage *staged)
 {
     HostedLaunch launch = {0};
     DVM_LaunchHandoff *handoff = &launch.handoff;
@@ -57,13 +161,25 @@ static int accept_hosted(void)
     int outcome = 0, cancelled = 0;
     if (released >= 0)
     {
-        outcome = dvm_terminal_take_shared_launch(handoff, arguments, &launch.image, &launch.provider, &launch.completion);
+        outcome = dvm_terminal_take_shared_launch(handoff, arguments, &launch.image, &launch.provider,
+            &launch.completion, &launch.stage_only);
         cancelled = dvm_vfs_wait_end(wait);
         dvm_runtime_gc_native_enter(released);
     }
-    if (launch.completion.report && (outcome != 1 || cancelled || !kprotect(start_hosted, &launch)))
+    if (launch.completion.report)
     {
-        launch.completion.report(launch.completion.state, 1);
+        if (outcome != 1 || cancelled || launch.stage_only > DVM_HOSTED_STAGE_SLOTS)
+        {
+            launch.completion.report(launch.completion.state, 1);
+        }
+        else if (launch.stage_only)
+        {
+            accept_stage(&launch, &staged[launch.stage_only - 1]);
+        }
+        else if (!kprotect(start_hosted, &launch))
+        {
+            launch.completion.report(launch.completion.state, 1);
+        }
     }
     if (launch.module)
     {
@@ -76,6 +192,21 @@ static int accept_hosted(void)
     dvm_namespace_release(handoff->group);
     return outcome && !cancelled;
 }
+
+/* EN: Release the listener's staged module references, including on unwind.
+ * RU: Освободить ссылки подготовленных образов при обычном выходе и исключении. */
+static void release_staged(HostedStage *staged)
+{
+    for (size_t i = 0; i < DVM_HOSTED_STAGE_SLOTS; i++)
+    {
+        if (staged[i].module)
+        {
+            unload(staged[i].module);
+        }
+        dvm_migration_release(staged[i].continuation);
+    }
+    free(staged);
+}
 #endif
 
 
@@ -85,8 +216,20 @@ void Vfsnative_acceptsharedlaunch(void *frame)
 {
     (void)frame;
 #ifdef DVM_TERMINAL_LAUNCH
-    while (accept_hosted())
+    HostedStage *staged = calloc(DVM_HOSTED_STAGE_SLOTS, sizeof(*staged));
+    if (!staged)
+    {
+        error(exNomem);
+    }
+    if (waserror())
+    {
+        release_staged(staged);
+        nexterror();
+    }
+    while (accept_hosted(staged))
     {
     }
+    poperror();
+    release_staged(staged);
 #endif
 }

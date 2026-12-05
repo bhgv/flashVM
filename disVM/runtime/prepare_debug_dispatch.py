@@ -20,4 +20,25 @@ def adapt(code, replace):
         "if(dvm_debug_enabled || dvm_runtime_instruction_limit) {",
         1,
     )
+    code = replace(
+        code,
+        "if(!fetch_for_dispatch(&fetched)){",
+        "if(!fetch_for_dispatch(&fetched)){\n"
+        "\t\t\tif(dvm_debug_enabled && dvm_debug_interpreter_only()) error(exCompile);",
+        1,
+    )
+    code = replace(
+        code,
+        "\t\t/* Successful translated steps own their register/PC publication. */",
+        "\t\tint interpreter_only = dvm_debug_enabled && dvm_debug_interpreter_only();\n"
+        "\t\t/* Successful translated steps own their register/PC publication. */",
+        1,
+    )
+    code = replace(code, "if(step != nil && step())", "if(!interpreter_only && step != nil && step())", 1)
+    code = replace(
+        code,
+        "j = dvm_jit_select(fetched.module, DVM_R.PC, DVM_R.FP);",
+        "j = interpreter_only ? nil : dvm_jit_select(fetched.module, DVM_R.PC, DVM_R.FP);",
+        1,
+    )
     return '#include "debugger/debugger.h"\n' + code

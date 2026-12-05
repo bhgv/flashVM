@@ -210,7 +210,7 @@ int dvm_styx_serve_cli(int argc, char **argv)
     if (!valid || argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
         fprintf(stderr, "usage: disvm (--styx-serve-fd FD | --styx-serve-tcp HOST PORT) [--context] [--persistent [--execute-as NAME.dis IMAGE.dis]...] [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... -- [VM OPTIONS] OWNER.dis\n"
-            "       --styx-serve-fd --persistent also accepts --receive-as NAME.dis on a trusted delegated stream\n");
+            "       --styx-serve-fd --persistent also accepts --receive-as NAME.dis or --receive-for-transfer NAME.dis\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 1) : dvm_terminal_connected(argv[2]);
@@ -362,8 +362,9 @@ static void start_shared_launch(void *ticket, int pid)
 /* EN: Wait for the next request outside managed admission.
  * RU: Дождаться следующего запроса вне допуска VM. */
 int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *handoff, unsigned char *arguments,
-    const char **image, DVM_Provider **provider, DVM_LaunchCompletion *completion)
+    const char **image, DVM_Provider **provider, DVM_LaunchCompletion *completion, size_t *stage_only)
 {
+    *stage_only = 0;
     if (!launch_server)
     {
         return 0;
@@ -386,6 +387,10 @@ int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *handoff, unsigned char *a
             return -1;
         }
         const StyxUnibusProgram *entry = &launch_programs->entries[slot - 1];
+        if (launch_programs->stage_only[slot - 1])
+        {
+            *stage_only = slot;
+        }
         *provider = entry->image;
         *image = entry->name;
         snprintf(handoff->description.module, sizeof(handoff->description.module), "%s/%s",
@@ -393,6 +398,10 @@ int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *handoff, unsigned char *a
         if (!entry->image)
         {
             *provider = styxunibuslaunchimage(launch_server, ticket);
+            if (*stage_only)
+            {
+                return *provider ? outcome : -1;
+            }
             char path[STYX_LAUNCH_NAME_LIMIT + sizeof(STYX_LAUNCH_PROGRAMS) + 2];
             snprintf(path, sizeof(path), "/%s/%s", STYX_LAUNCH_PROGRAMS, entry->name);
             DVM_NamespacePlan target;

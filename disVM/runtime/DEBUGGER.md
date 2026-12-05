@@ -1,5 +1,7 @@
 # Retained continuation debugger
 
+[Move a running Dis program](../examples/live-migration/README.md)
+
 Native namespace summary and revision-checked text pages are now available for
 retained guests: [contract and fields](NAMESPACE-DEBUG.md). No heap inspection
 or global stop is needed; shared peers continue changing their own group.

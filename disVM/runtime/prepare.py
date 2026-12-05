@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import prepare_jit_publication
+import prepare_migration
 from prepare_string_view import adapt as adapt_string_view_cache
 from prepare_type_counts import adapt as adapt_type_counts
 from prepare_heap_counts import adapt as adapt_heap_counts
@@ -1234,12 +1235,16 @@ static int fetch_for_dispatch(VmFetch *instruction)
                     adapt_shared_integer, adapt_shared_arithmetic, adapt_shared_shift, adapt_shared_branch, adapt_shared_string_branch, adapt_shared_real_branch, adapt_shared_real_arithmetic, adapt_shared_real_conversion, adapt_shared_array_length, adapt_shared_list_length):
         hosted = adapter(hosted)
     pointer_path.write_text(hosted)
+    stack_source = args.output / "stack.c"
+    stack_source.write_text(prepare_migration.adapt_stack(stack_source.read_text()))
 
     for unit, adapter in (('comp-leaf64.h', prepare_jit_publication.compiler),
                           ('xec.c', prepare_jit_publication.dispatch),
                           ('loader.c', prepare_jit_publication.loader)):
         path = args.output / unit
         path.write_text(adapter(path.read_text(), relative_replace))
+
+    pointer_path.write_text(prepare_migration.adapt_xec(pointer_path.read_text()))
 
     validate_gc_header((args.source.parent / 'include/interp.h').read_text())
     for unit in ('gc', 'heap'):
@@ -1254,7 +1259,7 @@ static int fetch_for_dispatch(VmFetch *instruction)
     }
 \tc.source = sa;""", 1)
             code = '#include "vfs/live_ref_proxy.h"\n' + code
-            code = adapt_channel_finalizer(code)
+            code = prepare_migration.adapt_heap(adapt_channel_finalizer(code))
             anchor = ("\tif(!dvm_runtime_heap_release(&h->ref) || gchalt > 64) "
                       "\t/* Protect 'C' thread stack */\n\t\treturn;")
             if code.count(anchor) != 1:

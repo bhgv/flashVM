@@ -77,6 +77,14 @@ int dvm_debug_exit_status(void);
 int dvm_debug_requested(void);
 int dvm_debug_terminated(void);
 
+/* EN: Read this owner's interpreter policy at a checked dispatch boundary.
+ * RU: Прочитать режим интерпретатора владельца на проверенной границе инструкции. */
+int dvm_debug_interpreter_only(void);
+
+/* EN: Publish the engine that completed this owner's most recent opcode.
+ * RU: Опубликовать режим, завершивший последнюю инструкцию владельца. */
+void dvm_debug_completed_engine(int engine);
+
 
 /* [GC:] EN: Owner publishes registers only after NATIVE release. Its live C
  * continuation and process root keep storage alive until the matching gate.

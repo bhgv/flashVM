@@ -252,6 +252,8 @@ disvm --styx-serve-fd 3 --persistent --execute-as second.dis other.dis -- owner.
 [`--receive-as NAME.dis` и `--upload LOCAL.dis NAME.dis`](../examples/ram-launch/README.ru.md)
 загружают образ в память принимающей DisVM. Запускайте его по тому же
 именованному пути VFS.
+Параметр [`--receive-for-transfer`](../examples/live-migration/README.ru.md#подготовка-на-получателе)
+резервирует слот, запрос VFS к которому подготавливает модуль до создания процесса.
 
 ## Публикация нескольких библиотек через одну сессию Styx
 

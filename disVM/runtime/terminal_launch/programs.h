@@ -13,6 +13,7 @@ typedef struct DVM_TerminalPrograms
     size_t uploads; /* Number of explicitly reserved in-memory slots. */
     StyxUnibusProgram entries[STYX_LAUNCH_EXTRA_LIMIT]; /* Slot n + 1 refers to entries[n]. */
     const char *paths[STYX_LAUNCH_EXTRA_LIMIT]; /* Borrowed host-only executable paths. */
+    unsigned char stage_only[STYX_LAUNCH_EXTRA_LIMIT]; /* Prepare the module without creating a Prog. */
     DVM_Provider *catalog; /* Owned immutable list advertised over Styx. */
 } DVM_TerminalPrograms;
 

@@ -1,0 +1,62 @@
+# Move a running Dis program
+
+[Русский](README.ru.md) · [Migration reference](../../runtime/MIGRATION.md) · [DisVM RAM upload](../ram-launch/README.md)
+
+The source pauses before a Dis instruction and transfers the original `.dis`
+image and the stopped resident's state. The destination prepares a private
+continuation in RAM. After the source terminates, the destination resumes at
+the captured instruction. The example verifies the return from an already
+active call, the original caller's state, and a cyclic record shared by two
+frames.
+
+## Run the example
+
+From the repository root, with the packaged runtime and native Limbo compiler:
+
+```sh
+python3 disVM/runtime/test_migration_resume.py /path/to/disvm /path/to/limbo-native disVM/upstream/module
+```
+
+The example connects two DisVM processes by a delegated TCP stream. It captures
+a live array larger than 8 MiB, checks that the receiver stays idle during
+preparation, and activates the continuation once. The receiver opens its exact
+`.dis` image through its VFS and writes the result to an existing provider file.
+
+- [resume.b](resume.b) supplies the program to transfer.
+- [activate.b](activate.b) prepares and commits through `Vfsnative.runargs`.
+- [migrate.py](migrate.py) coordinates an existing Linux source via its private debugger socket.
+
+## Use a delegated connection
+
+Start the source with a private debugger endpoint. The working directory and
+`.dis` path are those of the source VM.
+
+```sh
+disvm --debug /path/to/source.sock --native-spawn --migration-source /path/to/long-running.dis
+```
+
+On the destination, give the listener one end of the delegated stream as
+descriptor 3. Use your existing Styx listener bootstrap as `owner.dis`.
+
+```sh
+disvm --styx-serve-fd 3 --persistent --receive-for-transfer continuation.dis -- --native-spawn owner.dis
+```
+
+Build the companion `activate.dis` on the sender. These commands run from the
+repository root. On the sender, descriptor 3 is the other end of the stream.
+
+```sh
+limbo-native -I "$PWD/disVM/upstream/module" -I "$PWD/disVM/module" \
+    -o "$PWD/activate.dis" "$PWD/disVM/examples/live-migration/activate.b"
+python3 disVM/examples/live-migration/migrate.py --debug /path/to/source.sock \
+    --pid 1 --carrier 3 --activate "$PWD/activate.dis"
+```
+
+Use the Dis PID returned by `list 0` on the private debugger. The driver
+waits for preparation, then terminates that source and confirms its OS
+process has exited before sending commit. The sender stages the snapshot in
+an anonymous RAM file. For the sample program, create `provider-result.txt`
+in the destination's working directory before starting the listener.
+
+The original code-only workflow is still available under a separate reserved
+name. [stage.b](stage.b) shows the plain `Vfsnative.run` preparation.
