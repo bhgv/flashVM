@@ -53,7 +53,7 @@ static void inspect_files_menu(SDL_Renderer *renderer)
     {
         files_phase = FILES_CHOOSER_READY;
     }
-    else if (files_phase == FILES_WAIT_OPEN && ink_pixel(renderer, 170, 470) == 0xe04444)
+    else if (files_phase == FILES_WAIT_OPEN && ink_pixel(renderer, 200, 440) == 0xe04444)
     {
         files_phase = FILES_OPEN_READY;
     }
