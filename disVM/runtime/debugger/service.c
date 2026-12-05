@@ -381,6 +381,16 @@ void dvm_debug_migration_begin(unsigned op, const REG *registers)
 }
 
 
+/* EN/RU: See migration_source.h. / См. migration_source.h. */
+void dvm_debug_migration_copy(const void *source, void *target, size_t size)
+{
+    if (current)
+    {
+        dvm_migration_trace_copy(&current->migration, source, target, size);
+    }
+}
+
+
 /* EN/RU: Commit the decoded store or record an opaque translated step. / Зафиксировать запись или непрозрачный машинный шаг. */
 void dvm_debug_migration_end(int translated)
 {

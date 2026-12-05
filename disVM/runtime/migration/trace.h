@@ -25,7 +25,8 @@ typedef struct MigrationTrace
     const char *failure; /* First opcode outside the portable snapshot profile. */
     unsigned opcode;
     void *write; /* Decoded store site borrowed only for this opcode. */
-    int width;
+    const void *copy; /* Source span of a validated bulk copy, otherwise NULL. */
+    size_t width; /* Number of bytes changed on successful completion. */
     int address;
 } MigrationTrace;
 
@@ -36,6 +37,10 @@ void dvm_migration_trace_begin(MigrationTrace *, unsigned, const struct REG *);
 /* EN: Update the address ledger after the opcode succeeds.
  * RU: Обновить журнал адресов после успешной инструкции. */
 void dvm_migration_trace_end(MigrationTrace *);
+
+/* EN: Save the validated bulk operands until the instruction's completion gate.
+ * RU: Сохранить проверенные операнды копирования до шлюза завершения инструкции. */
+void dvm_migration_trace_copy(MigrationTrace *, const void *source, void *target, size_t);
 
 /* EN: Record the resolved module from a checked import instruction.
  * RU: Сохранить модуль, полученный в проверенной инструкции импорта. */

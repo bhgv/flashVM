@@ -107,7 +107,7 @@ static int result_width(unsigned op)
     case ISLICEA: case IMOVP: case ILOAD: case ISELF: case INEW: case INEWZ: case INEWA:
     case INEWAZ: case IADDC: case ICVTWC: case ICVTLC: case ICVTFC: case ICVTAC:
     case ICVTCA: case IHEADP: case ITAIL: case ICONSB: case ICONSW: case ICONSL:
-    case ICONSP: case ICONSF:
+    case ICONSP: case ICONSF: case ISLICEC:
         return sizeof(void *);
     default:
         return 0;
@@ -145,6 +145,7 @@ void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
     trace->width = 0;
     trace->address = 0;
     trace->write = r->d;
+    trace->copy = NULL;
 
     if (op == IFRAME || op == IMFRAME || op == ILEA || op == IMOVPC ||
         op == IINDX || op == IINDW || op == IINDB || op == IINDL || op == IINDF)
@@ -170,24 +171,26 @@ void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
     }
 
     if (op == IRET || op == IMCALL || op == ISEND || op == IRECV || op == IALT ||
-        op == INBALT || op == ISPAWN || op == IMSPAWN)
+        op == INBALT || op == ISPAWN || op == IMSPAWN || op == IJMP || op == ICALL ||
+        op == INOP || op == IEXIT)
     {
         return;
     }
 
-    if (op == IGOTO)
+    if (op == IMOVM || op == IMOVMP || op == ISLICELA)
     {
-        scalar_read(trace, r->s, sizeof(WORD));
+        scalar_read(trace, r->m, sizeof(WORD));
         return;
     }
-    if (op == ICALL || op == INOP || op == IEXIT || op == IJMP ||
-        (op >= IBEQB && op <= IBGEC) || (op >= IBNEL && op <= IBEQL))
+    if (op == IGOTO || op == ICASE || op == ICASEC || op == ICASEL)
     {
-        if (op != ICALL && op != INOP && op != IEXIT)
-        {
-            scalar_read(trace, r->s, sizeof(WORD));
-            scalar_read(trace, r->m, sizeof(WORD));
-        }
+        scalar_read(trace, r->s, op == ICASEL ? sizeof(LONG) : op == ICASEC ? sizeof(void *) : sizeof(WORD));
+        return;
+    }
+    if ((op >= IBEQB && op <= IBGEC) || (op >= IBNEL && op <= IBEQL))
+    {
+        scalar_read(trace, r->s, sizeof(WORD));
+        scalar_read(trace, r->m, sizeof(WORD));
         return;
     }
 
@@ -205,6 +208,71 @@ void dvm_migration_trace_begin(MigrationTrace *trace, unsigned op, const REG *r)
     {
         scalar_read(trace, r->m, sizeof(WORD));
     }
+}
+
+
+/* EN/RU: See trace.h. / См. trace.h. */
+void dvm_migration_trace_copy(MigrationTrace *trace, const void *source, void *target, size_t size)
+{
+    trace->copy = source;
+    trace->write = target;
+    trace->width = size;
+}
+
+
+/* EN: Relocate the tracked cells of a completed memmove, including overlapping spans.
+ * RU: Перенести учтённые ячейки завершённого memmove, включая перекрывающиеся области. */
+static void copy_slots(MigrationTrace *trace)
+{
+    if (trace->copy == trace->write)
+    {
+        return;
+    }
+    MigrationSlot *copied = NULL;
+    size_t count = 0, capacity = 0;
+    for (size_t i = 0; i < trace->count; i++)
+    {
+        MigrationSlot slot = trace->slots[i];
+        if (!overlaps(trace->copy, trace->width, slot.cell, sizeof(void *)))
+        {
+            continue;
+        }
+        uintptr_t start = (uintptr_t)trace->copy, cell = (uintptr_t)slot.cell;
+        if (cell < start || trace->width < sizeof(void *) || cell - start > trace->width - sizeof(void *))
+        {
+            trace->failure = "partial copy of a native-address cell";
+            break;
+        }
+        slot.cell = (unsigned char *)trace->write + (cell - start);
+        uintptr_t actual;
+        memcpy(&actual, slot.cell, sizeof(actual));
+        if ((uintptr_t)slot.cell % sizeof(void *) || actual != slot.original)
+        {
+            trace->failure = "cannot verify a copied native-address cell";
+            break;
+        }
+        void *storage = grow(copied, count, &capacity, sizeof(*copied));
+        if (!storage)
+        {
+            trace->failure = "cannot retain copied address provenance";
+            break;
+        }
+        copied = storage;
+        copied[count++] = slot;
+    }
+    overwrite(trace, trace->write, trace->width);
+    for (size_t i = 0; i < count && !trace->failure; i++)
+    {
+        void *storage = grow(trace->slots, trace->count, &trace->capacity, sizeof(*trace->slots));
+        if (!storage)
+        {
+            trace->failure = "cannot retain address provenance";
+            break;
+        }
+        trace->slots = storage;
+        trace->slots[trace->count++] = copied[i];
+    }
+    free(copied);
 }
 
 
@@ -242,7 +310,12 @@ void dvm_migration_trace_end(MigrationTrace *trace)
     {
         return;
     }
-    overwrite(trace, trace->write, (size_t)trace->width);
+    if (trace->copy)
+    {
+        copy_slots(trace);
+        return;
+    }
+    overwrite(trace, trace->write, trace->width);
     if (trace->address)
     {
         if (!trace->write || trace->write == H || (uintptr_t)trace->write % sizeof(void *))
