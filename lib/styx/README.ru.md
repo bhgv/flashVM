@@ -36,7 +36,7 @@ Copyright (c) 2026 bhgv. Исходные уведомления Inferno сох�
 местный предел из `STYX_MSIZE` в десятичных байтах от 256 до 8 388 608.
 Клиент C передаёт свой предел в `msize`. Оригинальный POSIX-сервер
 предоставляет C API настройки слушателя.
-[API сервера](vendor/inferno/tools/libstyx/MSIZE.ru.md) · [Проверка TCP](tests/message_size.c)
+[Пределы сборки](vendor/inferno/include/styxmsize.h) · [API сервера](vendor/inferno/tools/libstyx/MSIZE.ru.md) · [Проверка TCP](tests/message_size.c)
 
 ## Минимальная сборка codec
 

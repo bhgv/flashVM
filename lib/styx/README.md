@@ -35,7 +35,7 @@ them to the agreed size before attach. The hosted PHY server reads its
 local ceiling in decimal bytes from `STYX_MSIZE`, from 256 through
 8,388,608 bytes. A C client proposes its own ceiling with `msize`. The
 original POSIX server also exposes a per-listener configuration API.
-[C server API](vendor/inferno/tools/libstyx/MSIZE.md) · [Test over TCP](tests/message_size.c)
+[Build-time limits](vendor/inferno/include/styxmsize.h) · [C server API](vendor/inferno/tools/libstyx/MSIZE.md) · [Test over TCP](tests/message_size.c)
 
 ## Build a small codec-only project
 

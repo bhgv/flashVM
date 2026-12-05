@@ -13,7 +13,9 @@ including the two directions of a bidirectional carrier.
 commands, the FlashVM Styx player and the hosted C SDK server used by libstyxrpc.
 Set a decimal number of bytes between 256 and 8,388,608 for the complete
 message including its header. The stock clients propose 16,384 bytes when the
-variable is absent. The native server's default ceiling remains 16,640 bytes.
+variable is absent. The native server's default ceiling is 16,640 bytes.
+The build takes the range from `STYX_MIN_MSIZE` and `STYX_MAX_MSIZE`.
+[Build-time limits](../native/src/include/styxmsize.h)
 
 ## Set a limit on each side
 
