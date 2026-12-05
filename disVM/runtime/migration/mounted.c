@@ -252,10 +252,10 @@ static int send_move(MountedMove *move)
                         outcome = MoveDestinationFailed;
                     }
                 }
-                if (move->relay)
-                {
-                    dvm_paired_relay_stop(move->relay);
-                }
+            }
+            if (move->relay)
+            {
+                dvm_paired_relay_stop(move->relay);
             }
             binding.end(binding.state, lease);
         }
@@ -282,6 +282,10 @@ static void *move_worker(void *argument)
 {
     MountedMove *move = argument;
     int result = send_move(move);
+    if (move->relay)
+    {
+        dvm_paired_relay_stop(move->relay);
+    }
     free_move(move);
     if (result == MoveDone || result == MoveDestinationFailed || result == MoveUncertain)
     {

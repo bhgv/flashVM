@@ -89,14 +89,22 @@ static void drop_forward(PairedUi *ui)
 }
 
 
+/* [GC:] EN: Release the adapter's local channel roots while admitted.
+ * RU: Снять местные корни каналов адаптера под допуском к куче. */
+static void release_ports(PairedUi *ui)
+{
+    release_channel(ui->input);
+    release_channel(ui->output);
+    ui->input = ui->output = NULL;
+}
+
+
 /* [GC:] EN: Consume the channel pins and exact port while the caller holds the adapter lock.
  * RU: Освободить корни каналов и точный порт с удержанием мьютекса адаптера. */
 static void detach_locked(PairedUi *ui)
 {
     __atomic_store_n(&ui->attached, 0, __ATOMIC_RELEASE);
-    release_channel(ui->input);
-    release_channel(ui->output);
-    ui->input = ui->output = NULL;
+    release_ports(ui);
     if (ui->terminal.port)
     {
         drop_port(ui);
@@ -437,6 +445,10 @@ int dvm_paired_ui_dispatch(void)
     {
         dvm_paired_relay_release(ui->relay);
         ui->relay = NULL;
+    }
+    if (ui->relay && ui->input && __atomic_load_n(&ui->stopping, __ATOMIC_ACQUIRE))
+    {
+        release_ports(ui);
     }
     int forwarding = !ui->client;
     int stopped = !__atomic_load_n(&ui->attached, __ATOMIC_ACQUIRE) ||
