@@ -9,8 +9,10 @@ static size_t input_size; /* Total supplied input bytes. */
 static size_t input_at; /* RX worker-only cursor. */
 static unsigned char output[512]; /* TX worker-only confirmed bytes. */
 static size_t output_size; /* TX worker-only count, inspected after join. */
+static size_t requests[512]; /* Actual requested write sizes, captured before each reply. */
 static unsigned writes; /* TX worker-only physical call count. */
 static int uncertain; /* Immutable injected output policy. */
+static int short_write; /* Acknowledge at most two bytes per request. */
 
 
 /* EN/RU: Explicit fatal fixture invariant. / Явный fatal invariant. */
@@ -40,23 +42,23 @@ void __wrap_styxclientreadwatch(StyxFid *fid, unsigned long long offset, void *b
 }
 
 
-/* EN/RU: Fake exact two-byte output prefixes or one uncertain attempt; no actual transport.
- * Подменить two-byte prefix либо один uncertain attempt; это не actual transport. */
+/* EN/RU: Record each requested extent and fake full, short or uncertain replies.
+ * Запомнить размер каждого запроса и подменить полный, короткий или неизвестный ответ. */
 void __wrap_styxclientwritecancel(StyxFid *fid, unsigned long long offset, const void *bytes, size_t size,
     StyxCancel *cancel, StyxTransfer *result)
 {
     (void)fid;
-    (void)offset;
     (void)cancel;
+    check(offset == output_size && writes < sizeof(requests) / sizeof(*requests), "exact request offset and count");
+    requests[writes++] = size;
     memset(result, 0, sizeof(*result));
     result->confirmed = 1;
     result->success = !uncertain;
     result->uncertain = uncertain;
-    result->count = size < 2 ? size : 2;
+    result->count = short_write && size > 2 ? 2 : size;
     check(output_size+result->count <= sizeof(output), "output bounds");
     memcpy(output+output_size, bytes, result->count);
     output_size += result->count;
-    writes++;
 }
 
 
@@ -76,7 +78,12 @@ static StyxBidirControl *fixture(unsigned limit, unsigned slots)
     control->incoming.bytes = malloc(control->extent*slots);
     control->outgoing.bytes = malloc(control->extent*slots);
     control->decode = malloc(control->extent);
-    check(control->incoming.bytes && control->outgoing.bytes && control->decode, "bounded fixture storage");
+    control->rx_capacity = 2048;
+    control->tx_capacity = sizeof(output);
+    control->rx_batch = malloc(control->rx_capacity);
+    control->tx_batch = malloc(control->tx_capacity);
+    check(control->incoming.bytes && control->outgoing.bytes && control->decode && control->rx_batch &&
+        control->tx_batch, "bounded fixture storage");
     return control;
 }
 
@@ -133,13 +140,28 @@ static void receiving(const char *mode)
  * Проверить exact output FIFO и sticky uncertain refusal; acceptance не равно delivery. */
 static void sending(const char *mode)
 {
-    StyxBidirControl *control = fixture(64, 2);
+    int single = !strcmp(mode, "single");
+    int capped = !strcmp(mode, "ceiling");
+    int full = !strcmp(mode, "short") || !strcmp(mode, "uncertain");
+    unsigned records = single ? 1 : capped ? 3 : 2;
+    StyxBidirControl *control = fixture(64, full ? 2 : 4);
     unsigned char payload[] = {0, 128, 255};
-    check(styxbidircontrolsend(control, 7, payload, sizeof(payload)) &&
-        styxbidircontrolsend(control, 8, NULL, 0) && !styxbidircontrolsend(control, 9, NULL, 0),
-        "deterministic TX queue bound before worker start");
+    if (capped)
+    {
+        control->tx_capacity = 10;
+    }
+    for (unsigned i = 0; i < records; ++i)
+    {
+        check(styxbidircontrolsend(control, 7 + i, i == 1 ? NULL : payload, i == 1 ? 0 : sizeof(payload)),
+            "admit a record before worker start");
+    }
+    if (full)
+    {
+        check(!styxbidircontrolsend(control, 9, NULL, 0), "deterministic TX queue bound before worker start");
+    }
     check(!styxbidircontrolflush(control, 0), "zero-budget flush preserves queued frames");
     uncertain = !strcmp(mode, "uncertain");
+    short_write = full;
     check(!pthread_create(&control->workers[0], NULL, controltransmit, control), "native writer fixture");
     control->started = 1;
     check(styxbidircontrolflush(control, 2000) == !uncertain, "exact native drain outcome");
@@ -155,12 +177,30 @@ static void sending(const char *mode)
     }
     else
     {
-        FVM_SRecord first, second;
-        size_t prefix, suffix;
-        check(writes > 2 && fvm_srecord_read(output, output_size, 64, &first, &prefix) == FVM_S_OK &&
-            first.tag == 7 && first.size == 3 && !memcmp(first.payload, payload, 3) &&
-            fvm_srecord_read(output+prefix, output_size-prefix, 64, &second, &suffix) == FVM_S_OK &&
-            second.tag == 8 && second.size == 0 && prefix+suffix == output_size, "short writes never interleave records");
+        size_t at = 0;
+        for (unsigned i = 0; i < records; ++i)
+        {
+            FVM_SRecord record;
+            size_t used;
+            check(fvm_srecord_read(output + at, output_size - at, 64, &record, &used) == FVM_S_OK &&
+                record.tag == 7 + i && record.size == (i == 1 ? 0 : sizeof(payload)) &&
+                (!record.size || !memcmp(record.payload, payload, sizeof(payload))), "ordered complete record");
+            at += used;
+        }
+        check(at == output_size, "no padding or duplicate suffix");
+        if (short_write)
+        {
+            check(writes > 2 && requests[0] == output_size, "short acknowledgements retain the batched suffix");
+        }
+        else if (capped)
+        {
+            check(writes > 1 && requests[0] == 10 && requests[writes - 1] == (output_size - 1) % 10 + 1,
+                "full writes use the limit and the final one uses the remaining bytes");
+        }
+        else
+        {
+            check(writes == 1 && requests[0] == output_size, "single or batched records go in one exact-size write");
+        }
     }
 }
 
@@ -170,7 +210,8 @@ static void sending(const char *mode)
 int main(int argc, char **argv)
 {
     check(argc == 2, "fault variant");
-    if (!strcmp(argv[1], "short") || !strcmp(argv[1], "uncertain"))
+    if (!strcmp(argv[1], "short") || !strcmp(argv[1], "uncertain") ||
+        !strcmp(argv[1], "single") || !strcmp(argv[1], "packed") || !strcmp(argv[1], "ceiling"))
     {
         sending(argv[1]);
     }

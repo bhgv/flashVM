@@ -99,7 +99,7 @@ add_executable(terminal-record-fault tests/faults.c)
 target_link_libraries(terminal-record-fault PRIVATE styx_terminal)
 set_property(TARGET terminal-record-fault APPEND_STRING PROPERTY LINK_FLAGS
     " -Wl,--wrap=styxclientreadwatch -Wl,--wrap=styxclientwritecancel")
-foreach(record_fault crc truncated limit batch short uncertain)
+foreach(record_fault crc truncated limit batch short uncertain single packed ceiling)
     add_test(NAME terminal-record-${record_fault} COMMAND terminal-record-fault ${record_fault})
     set_tests_properties(terminal-record-${record_fault} PROPERTIES TIMEOUT 10)
 endforeach()

@@ -49,12 +49,30 @@ verifies bounds/canonical framing/CRC before publishing a record. It stops at a
 full RX queue using a native condition; no record is dropped or batched into one
 application event. Queued records drain after a terminal outcome.
 
-TX uses the existing codec once per accepted record and one native writer for
-the entire channel. Confirmed short writes advance only that frame's prefix;
-other records never interleave. Failure, zero progress or uncertain effects stops
-output; no unknown tail is replayed. Stop interrupts active read/write RPCs through
-the existing Tflush cancellation path and leaves the host's client owned/alive
-unless the underlying connection itself failed.
+TX encodes each accepted record once. The native writer takes ready bytes
+in FIFO order up to the exact write fid's negotiated `iounit`. If fewer
+bytes are ready, it sends just those bytes immediately. A Styx transfer
+can contain several S-records or a fragment of a larger one. RX requests
+up to the read fid's `iounit` and processes the actual returned count.
+The DisVM hosted mount proposes `msize` of 16 KiB, including Styx headers.
+If the peer accepts that value and leaves `iounit` unrestricted, each
+transfer carries up to 16,360 payload bytes. A smaller peer limit applies
+to that connection. [Effective fid limit](../client/io-unit.md)
+
+Confirmed short writes advance the acknowledged FIFO prefix. Failure,
+zero progress or an uncertain result stops output. Stop interrupts active
+RPCs through the existing Tflush cancellation path.
+
+Отправитель сразу берёт из очереди готовые байты в порядке FIFO. В один
+запрос входит до согласованного `iounit` дескриптора записи. Если байтов
+меньше, отправляется ровно доступный объём. Передача Styx может содержать
+несколько S-записей или часть длинной записи. Приёмник запрашивает до
+`iounit` своего дескриптора и обрабатывает фактически возвращённые байты.
+DisVM предлагает `msize` 16 КиБ с учётом заголовков. Если обе стороны
+согласовали этот размер и узел не задал меньший `iounit`, полезная нагрузка
+занимает до 16 360 байт. Короткое подтверждение продвигает только принятый
+префикс очереди. Ошибка, нулевой прогресс или неопределённый исход
+останавливают отправку. [Предел дескриптора](../client/io-unit.ru.md)
 
 A direct [client-terminal subscription](LINK-RETIREMENT.md) also retires the
 transport when RX is blocked on a full queue and TX is idle. It uses no extra

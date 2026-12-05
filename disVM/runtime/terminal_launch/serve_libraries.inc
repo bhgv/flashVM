@@ -44,7 +44,7 @@ static int mount_library(DVM_Namespace *group, const LibraryMount *library, Libr
         session->reverse = session->mux ? styxcallerserver(phybidirchannel(session->mux, 1)) : NULL;
         carrier = session->reverse ? phybidirchannel(session->mux, 0) : NULL;
     }
-    StyxClient *client = carrier ? styxclientmountphy(carrier, 4096, "owner", "", 5000, 8) : NULL;
+    StyxClient *client = carrier ? styxclientmountphy(carrier, STYX_HOST_MSIZE, "owner", "", 5000, 8) : NULL;
     if (client && migration)
     {
         if (!styxclientretain(client))

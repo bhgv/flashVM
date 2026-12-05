@@ -85,7 +85,8 @@ int unibuscli_connect(const UnibusCliConfig *config, UnibusCliLink *link)
     }
     RemotePhy *unused = phybidirchannel(link->mux, 1U - config->channel); /* No reverse filesystem authority exported by this tool. */
     phyfree(unused);
-    link->client = styxclientmountphy(phybidirchannel(link->mux, config->channel), 4096, "", "", config->timeout, 8);
+    link->client = styxclientmountphy(phybidirchannel(link->mux, config->channel), STYX_HOST_MSIZE,
+        "", "", config->timeout, 8);
     if (!link->client || !styxclientretain(link->client))
     {
         unibuscli_disconnect(link);

@@ -47,8 +47,12 @@ struct StyxBidirControl
     int reason;                    /* Sticky first terminal reason. */
     DVM_Cancel *retired;           /* Owned sticky native notification source; callbacks run outside control lock. */
     ControlQueue incoming;         /* Verified individual records, drainable after stop/failure. */
-    ControlQueue outgoing;         /* Encoded frames; head remains pinned until acknowledged. */
+    ControlQueue outgoing;         /* Encoded frames retained until their last byte is acknowledged. */
     unsigned char *decode;         /* RX-only incremental decoder storage. */
+    unsigned char *rx_batch;       /* RX scratch for one maximum negotiated read. */
+    unsigned char *tx_batch;       /* TX scratch for one maximum negotiated write. */
+    size_t rx_capacity;            /* Effective payload limit of the read fid. */
+    size_t tx_capacity;            /* Effective payload limit of the write fid. */
 };
 
 

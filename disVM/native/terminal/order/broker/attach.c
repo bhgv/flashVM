@@ -6,6 +6,8 @@
 #include "cancel.h"
 #include "flashvm/sordctl.h"
 
+#define ORDERED_TRANSPORT_SLOTS 16U /* Bounded staging so ready ordered packets can share one Styx write. */
+
 
 /* EN/RU: See attach.h; encode tag privately to charge its exact original S-integer cost.
  * См. attach.h; кодировать tag локально для учёта точного размера исходного S-числа.
@@ -56,7 +58,7 @@ StyxOrdered *styxbidirorderedchannels(StyxClient *client, const DVM_TerminalChan
     {
         outer_limit = FVM_SORDER_CTL_MAX;
     }
-    StyxBidirControl *control = styxbidircontrol(client, channels, outer_limit, 1); /* Captured authority, owned on success. */
+    StyxBidirControl *control = styxbidircontrol(client, channels, outer_limit, ORDERED_TRANSPORT_SLOTS);
     if (dvm_cancel_requested(dvm_cancel_current()))
     {
         styxbidircontrolfree(control);

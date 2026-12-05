@@ -38,6 +38,8 @@ void styxbidircontrolfree(StyxBidirControl *control)
         free(control->incoming.bytes);
         free(control->outgoing.bytes);
         free(control->decode);
+        free(control->rx_batch);
+        free(control->tx_batch);
         pthread_cond_destroy(&control->changed);
         pthread_mutex_destroy(&control->lock);
         free(control);
@@ -107,7 +109,11 @@ StyxBidirControl *styxbidircontrol(StyxClient *client, const DVM_TerminalChannel
         styxbidircontrolfree(control);
         return NULL;
     }
-    if (!controllinkattach(control) || styxbidircontrolstate(control))
+    control->rx_capacity = styxclientfidiounit(control->rx);
+    control->tx_capacity = styxclientfidiounit(control->tx);
+    control->rx_batch = control->rx_capacity ? malloc(control->rx_capacity) : NULL;
+    control->tx_batch = control->tx_capacity ? malloc(control->tx_capacity) : NULL;
+    if (!control->rx_batch || !control->tx_batch || !controllinkattach(control) || styxbidircontrolstate(control))
     {
         styxbidircontrolfree(control);
         return NULL;

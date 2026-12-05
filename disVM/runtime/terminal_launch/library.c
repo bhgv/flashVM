@@ -124,7 +124,8 @@ int dvm_styx_library_cli(int argc, char **argv)
         return 2;
     }
     PhyBidir *mux = phybidircreate(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 65536);
-    StyxClient *reverse = mux ? styxclientmountphy(phybidirchannel(mux, 1), 4096, "provider", "", 5000, 8) : NULL;
+    StyxClient *reverse = mux ? styxclientmountphy(phybidirchannel(mux, 1), STYX_HOST_MSIZE,
+        "provider", "", 5000, 8) : NULL;
     DVM_Provider *root = reverse ? styxmountprovider(reverse, FVM_ACCESS_MASK) : NULL;
     char cwd[DVM_NS_PATH_LIMIT], config[LIBRARY_CONFIG_CAPACITY];
     int have_cwd = getcwd(cwd, sizeof(cwd)) != NULL;

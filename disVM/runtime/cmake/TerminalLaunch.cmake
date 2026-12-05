@@ -67,6 +67,21 @@ if(DVM_TERMINAL_LAUNCH_SDK)
         "${root}/disVM/native/terminal/order" "${root}/disVM/native/vfs"
         "${root}/disVM/native/launch" "${CMAKE_CURRENT_SOURCE_DIR}/vfs"
         "${root}/disVM/host/traversal" "${root}/remote_phy")
+    # EN: Give the DisVM build of the shared message port a full hosted receive buffer.
+    # RU: Выделить полный приёмный буфер хоста порту сообщений в сборке DisVM.
+    set(message_client_source "${root}/lib/styxrpc/src/message_client.c")
+    set(message_client "${CMAKE_CURRENT_BINARY_DIR}/disvm_styx_message_client.c")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${message_client_source}")
+    file(READ "${message_client_source}" message_client_text)
+    string(REGEX MATCHALL "#define MESSAGE_READ_BATCH [0-9]+U" message_batch_definitions "${message_client_text}")
+    list(LENGTH message_batch_definitions message_batch_definition_count)
+    if(NOT message_batch_definition_count EQUAL 1)
+        message(FATAL_ERROR "Cannot select the DisVM Styx message receive buffer")
+    endif()
+    string(REPLACE "${message_batch_definitions}" "#define MESSAGE_READ_BATCH STYX_HOST_MSIZE"
+        message_client_text "${message_client_text}")
+    file(GENERATE OUTPUT "${message_client}" CONTENT "${message_client_text}")
+    set_source_files_properties("${message_client}" PROPERTIES GENERATED TRUE)
     set(styxrpc_terminal_sources
         terminal_launch/paired_ui.c
         terminal_launch/paired_exchange.c
@@ -89,7 +104,7 @@ if(DVM_TERMINAL_LAUNCH_SDK)
         "${root}/lib/styxrpc/src/value_codec.c"
         "${root}/lib/styxrpc/src/unibus_terminal.c"
         "${root}/lib/styxrpc/src/message_port.c"
-        "${root}/lib/styxrpc/src/message_client.c"
+        "${message_client}"
         "${root}/lib/styxrpc/src/vfs.c"
         "${root}/lib/styxrpc/src/vfs_client.c"
         "${root}/lib/styxrpc/src/vfs_int.c"

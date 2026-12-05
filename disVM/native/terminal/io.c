@@ -101,13 +101,12 @@ void *controlrecv(void *opaque)
     unsigned long long offset = 0;
     for (;;)
     {
-        unsigned char bytes[1024];
         StyxTransfer result;
-        if (!controlio(control, 0, offset, bytes, sizeof(bytes), &result))
+        if (!controlio(control, 0, offset, control->rx_batch, control->rx_capacity, &result))
         {
             break;
         }
-        if (!result.success || !result.confirmed || result.uncertain || result.count > sizeof(bytes))
+        if (!result.success || !result.confirmed || result.uncertain || result.count > control->rx_capacity)
         {
             controlend(control, STYX_CONTROL_READ_FAILED);
             break;
@@ -128,7 +127,8 @@ void *controlrecv(void *opaque)
         {
             FVM_SRecord record;
             size_t used = 0;
-            FVM_SResult status = fvm_sstream_push(&decoder, bytes+position, result.count-position, &record, &used);
+            FVM_SResult status = fvm_sstream_push(&decoder, control->rx_batch + position,
+                result.count - position, &record, &used);
             position += used;
             if (status == FVM_S_OK)
             {
@@ -149,12 +149,58 @@ void *controlrecv(void *opaque)
 }
 
 
-/* EN/RU: See internal.h; exactly one serialized writer, retaining head/prefix through every chunk.
- * См. internal.h; один writer, head/prefix удерживаются до подтверждения всех chunks. */
+/* EN: With the queue locked, copy the ready FIFO prefix to the write buffer. The first
+ * record may already have head_prefix confirmed bytes. Return the actual batch length.
+ * RU: Под замком очереди скопировать доступный префикс FIFO в буфер записи. У первой
+ * записи уже могли подтвердиться head_prefix байтов. Вернуть фактический размер порции. */
+static size_t pack_output(StyxBidirControl *control, size_t head_prefix)
+{
+    const ControlQueue *queue = &control->outgoing;
+    size_t size = 0;
+    for (unsigned index = 0; index < queue->count && size < control->tx_capacity; ++index)
+    {
+        unsigned slot = (queue->first + index) % control->slots;
+        size_t remain = queue->sizes[slot] - head_prefix;
+        size_t open = control->tx_capacity - size;
+        size_t copy = remain < open ? remain : open;
+        memcpy(control->tx_batch + size, queue->bytes + slot * control->extent + head_prefix, copy);
+        size += copy;
+        head_prefix = 0;
+    }
+    return size;
+}
+
+
+/* EN: Charge the confirmed byte count against the locked FIFO. Release complete records
+ * and return the confirmed prefix length inside the next head, if any.
+ * RU: Учесть подтверждённые байты под замком FIFO. Освободить полные записи
+ * и вернуть длину подтверждённого префикса в следующей записи, если она есть. */
+static size_t acknowledge_output(StyxBidirControl *control, size_t head_prefix, size_t count)
+{
+    ControlQueue *queue = &control->outgoing;
+    while (count)
+    {
+        size_t remain = queue->sizes[queue->first] - head_prefix;
+        if (count < remain)
+        {
+            return head_prefix + count;
+        }
+        count -= remain;
+        head_prefix = 0;
+        queue->first = (queue->first + 1) % control->slots;
+        queue->count--;
+    }
+    return head_prefix;
+}
+
+
+/* EN/RU: See internal.h; one writer sends ready batches and advances only on a confirmed reply.
+ * См. internal.h; один отправитель передаёт готовые порции и продвигается только по подтверждению. */
 void *controltransmit(void *opaque)
 {
     StyxBidirControl *control = opaque;
     unsigned long long offset = 0;
+    size_t head_prefix = 0;
     for (;;)
     {
         pthread_mutex_lock(&control->lock);
@@ -162,35 +208,31 @@ void *controltransmit(void *opaque)
         {
             pthread_cond_wait(&control->changed, &control->lock);
         }
-        int ended = control->reason;
-        unsigned slot = control->outgoing.first;
-        size_t size = control->outgoing.sizes[slot];
+        size_t size = control->reason ? 0 : pack_output(control, head_prefix);
         pthread_mutex_unlock(&control->lock);
-        if (ended)
+        if (!size)
         {
             break;
         }
-        size_t sent = 0;
-        while (sent < size)
+        StyxTransfer result;
+        if (!controlio(control, 1, offset, control->tx_batch, size, &result))
         {
-            StyxTransfer result;
-            if (!controlio(control, 1, offset, control->outgoing.bytes+slot*control->extent+sent, size-sent, &result))
-            {
-                return NULL;
-            }
-            if (!result.success || !result.confirmed || result.uncertain || !result.count ||
-                result.count > size-sent || result.count > 0x7fffffffffffffffULL-offset)
-            {
-                controlend(control, STYX_CONTROL_WRITE_FAILED);
-                return NULL;
-            }
-            sent += result.count;
-            offset += result.count;
+            return NULL;
         }
+        if (!result.success || !result.confirmed || result.uncertain || !result.count ||
+            result.count > size || result.count > 0x7fffffffffffffffULL - offset)
+        {
+            controlend(control, STYX_CONTROL_WRITE_FAILED);
+            return NULL;
+        }
+        offset += result.count;
         pthread_mutex_lock(&control->lock);
-        control->outgoing.first = (slot+1)%control->slots;
-        control->outgoing.count--;
-        pthread_cond_broadcast(&control->changed);
+        unsigned before = control->outgoing.count;
+        head_prefix = acknowledge_output(control, head_prefix, result.count);
+        if (control->outgoing.count < before)
+        {
+            pthread_cond_broadcast(&control->changed);
+        }
         pthread_mutex_unlock(&control->lock);
     }
     return NULL;

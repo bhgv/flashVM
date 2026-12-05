@@ -46,6 +46,13 @@ int styxclientfiddirectory(StyxFid *fid)
 
 
 /* EN/RU: See client.h. / См. client.h. */
+size_t styxclientfidiounit(const StyxFid *fid)
+{
+    return fid && fid->opened ? fid->unit : 0;
+}
+
+
+/* EN/RU: See client.h. / См. client.h. */
 int styxclientfidcancellable(StyxFid *fid)
 {
     return fid && styxclientcancellable(fid->client);

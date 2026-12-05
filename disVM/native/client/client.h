@@ -23,6 +23,8 @@ int styxclienttagcounts(StyxClient *client, unsigned *occupied, unsigned *capaci
 typedef struct StyxCancel StyxCancel; /* Owned sticky native cancellation capability. */
 typedef struct StyxFid StyxFid; /* Owned independent remote fid and connection pin. */
 
+#define STYX_HOST_MSIZE 16384U /* Hosted session's proposed full-message limit, including headers. */
+
 
 /* EN/RU: Native stream callbacks; positive bounded counts,0 EOF,-1 error.
  * Host supplies bounded I/O/deadline and trusted connection; no guest callbacks.
@@ -259,6 +261,13 @@ StyxFid *styxclientwalkfromcancel(StyxFid *base, const char *relative, StyxCance
  * Открыть fid без create/truncate;1/0, iounit ограничивает chunk. Sent open без
  * acknowledgement запрещает повторный open/data; stat/clunk остаются доступны. */
 int styxclientopen(StyxFid *fid, int mode);
+
+
+/* EN: Return the effective one-request payload limit of a retained open fid in bytes, or zero
+ * for NULL or unopened. The open fixes this limit. No I/O or ownership transfer.
+ * RU: Вернуть предел полезных данных одного запроса в байтах для удерживаемого открытого fid.
+ * Для NULL и ещё не открытого fid вернуть ноль. Предел фиксируется при open. Без I/O и смены владельца. */
+size_t styxclientfidiounit(const StyxFid *fid);
 
 
 /* EN/RU: Query current remote fid metadata;1/0, output changes only on success.
