@@ -7,7 +7,8 @@ def adapt_xec(source):
         ("\t\tint interpreter_only = dvm_debug_enabled && dvm_debug_interpreter_only();",
          "\t\tint interpreter_only = dvm_debug_enabled && dvm_debug_interpreter_only();\n"
          "\t\tif(p->migration_first || (dvm_migration_source_enabled &&\n"
-         "\t\t   (op == IFRAME || op == IMFRAME || op == ILOAD || op == IMCALL || op == IRET))) {\n"
+         "\t\t   (op == IFRAME || op == IMFRAME || op == ILOAD || op == IMCALL || op == IRET ||\n"
+         "\t\t    op == IMOVM || op == IMOVMP || op == ISLICELA))) {\n"
          "\t\t\tinterpreter_only = 1;\n\t\t}", 1),
         ("\t\tvmdecode(&fetched);", "\t\tvmdecode(&fetched);\n"
          "\t\tif(dvm_migration_source_enabled) {\n"
@@ -41,7 +42,32 @@ def adapt_xec(source):
         if source.count(before) != count:
             raise ValueError("migration interpreter boundary changed: " + before)
         source = source.replace(before, after)
-    return '#include "debugger/migration_source.h"\n#include "migration/activation.h"\n' + source
+    return '#include "debugger/migration_source.h"\n#include "migration/activation.h"\n' + copy_hooks(source)
+
+
+# EN: Capture validated copy geometry. A rejected or retried store never reaches trace completion.
+# RU: Сохранить проверенную геометрию копирования. Отказ или повтор не проходят завершение трассировки.
+def copy_hooks(source):
+    instructions = (
+        ("movm", "\t\tif(dvm_runtime_guarded_copies) {\n            const char *problem = dvm_runtime_bytes_copy_opcode(IMOVM,",
+         "\t\t", "DVM_R.s, DVM_R.d, (size_t)n"),
+        ("movmp", "\tdestination = DVM_R.d;\n", "\t", "source, destination, (size_t)size"),
+        ("slicela", "\tif(t->size == 0)\n\t\treturn;\n",
+         "\t", "source, destination, (size_t)ss->len * (size_t)t->size"),
+    )
+    for instruction, anchor, indent, args in instructions:
+        start = source.index("\nOP(" + instruction + ")\n")
+        end = source.index("\n}\n", start)
+        body = source[start:end]
+        if body.count(anchor) != 1:
+            raise ValueError("migration copy geometry changed: " + instruction)
+        offset = start + body.index(anchor)
+        if instruction != "movm":
+            offset += len(anchor)
+        hook = (indent + "if(dvm_migration_source_enabled) {\n" +
+                indent + "\tdvm_debug_migration_copy(" + args + ");\n" + indent + "}\n")
+        source = source[:offset] + hook + source[offset:]
+    return source
 
 
 # EN: Clear only the newly allocated extent, before creating mapped roots.

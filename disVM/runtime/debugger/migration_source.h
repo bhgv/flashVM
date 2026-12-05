@@ -34,6 +34,10 @@ void dvm_migration_source_inspect(struct DebugTarget *target, const char *comman
 void dvm_debug_migration_begin(unsigned, const struct REG *);
 void dvm_debug_migration_end(int translated);
 
+/* EN: Publish the active owner's checked bulk spans. The instruction may still retry.
+ * RU: Опубликовать проверенные области активного владельца. Инструкция ещё может повториться. */
+void dvm_debug_migration_copy(const void *source, void *target, size_t size);
+
 /* EN: Record the admitted ALT's non-owning guard cells.
  * RU: Записать заимствованные ячейки веток допущенного ALT. */
 void dvm_debug_migration_alt(const struct Alt *, size_t count);
