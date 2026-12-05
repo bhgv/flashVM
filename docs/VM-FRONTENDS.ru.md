@@ -2,9 +2,24 @@
 
 [English](VM-FRONTENDS.md) · [Рабочее пространство](../README.ru.md)
 
-Из корня репозитория выберите хост флагом `--frontend`. По умолчанию действует
-`--frontend sdl`, который собирает SDL2-плеер для SWF. Перед первой сборкой SDL
-однократно загрузите закреплённые подмодули командой `git submodule update --init --recursive`.
+## Меню сборки
+
+Запустите `python3 build-menu.py` из корня и выберите **FlashVM**. В строке
+выбора хоста Enter принимает **SDL2 с JIT**. В этом же списке есть SDL2 с
+интерпретатором, обе сборки SDL2, консоль, Clutter3D и Linux framebuffer.
+При выборе Clutter3D меню попросит каталог готового SDK. Если задана
+`FVM_CLUTTER3D_SDK`, можно принять этот путь клавишей Enter.
+[Как подготовить SDK](../flashVM/external/clutter3d/README.md)
+
+После установки меню показывает доступные запуски. Для Linux framebuffer оно
+запрашивает путь framebuffer и вид ввода. Можно выбрать evdev, поток мыши или
+вывод без ввода. Для консоли меню предлагает комплектный `constant.swf`
+или путь к своему SWF. `build_menu.py` открывает то же меню.
+
+## Команды для автоматизации
+
+Флаг `--frontend` выбирает хост в `build-workspace.sh`. Перед первой сборкой
+SDL загрузите закреплённые подмодули командой `git submodule update --init --recursive`.
 
 ```sh
 ./build-workspace.sh --projects vm

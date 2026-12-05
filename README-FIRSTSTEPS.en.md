@@ -32,6 +32,8 @@ python3 build-menu.py
 Choose one number/name, several separated by commas/spaces, or all. Individual
 language projects are as1/as2/as3/limbo. Explicit tools and disvm have separate menu
 entries. Builds are incremental; --build-root, --jobs and --config remain available.
+The FlashVM menu offers SDL2, Clutter3D, Linux framebuffer and console.
+[Selection and launch guide](docs/VM-FRONTENDS.md)
 Successful builds now install local packages under out/ or --out. No system
 installation, cleanup, Git writes or scheduling is performed. Graphical builds compile the pinned SDL2 from the [bundled checkout](external/README.md).
 

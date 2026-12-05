@@ -149,6 +149,71 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(args.vm_profiles, "agg,player")
         self.assertTrue(args.player)
 
+    def test_interactive_menu_passes_clutter_sdk_as_one_argument(self):
+        """The user picks a number and a prepared SDK path, including spaces."""
+        with tempfile.TemporaryDirectory(prefix="Clutter SDK ") as temporary:
+            sdk = Path(temporary)
+            (sdk / "clutter3d-source.json").write_text("{}")
+            with contextlib.redirect_stdout(io.StringIO()), patch.object(
+                menu.sys.stdin, "isatty", return_value=True
+            ), patch("builtins.input", side_effect=["1", "", "5", str(sdk), "", ""]), patch.object(
+                menu.subprocess, "call", return_value=0
+            ) as run, patch.object(menu, "show_products", return_value=0):
+                self.assertEqual(menu.main([]), 0)
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--frontend") + 1], "clutter3d")
+        self.assertEqual(command[command.index("--clutter-sdk") + 1], str(sdk.resolve()))
+
+    def test_clutter_sdk_back_returns_to_frontend_options(self):
+        """An incomplete SDK choice can switch to fb without launching a builder."""
+        args = menu.argparse.Namespace(vm_profiles=None)
+        with patch.dict(os.environ, {"FVM_CLUTTER3D_SDK": ""}), contextlib.redirect_stdout(
+            io.StringIO()
+        ), patch("builtins.input", side_effect=["5", "q", "6"]):
+            menu.choose_presentation(args)
+        self.assertEqual((args.frontend, args.vm_profiles), ("fb", "player"))
+        self.assertIsNone(args.clutter_sdk)
+
+    def test_installed_native_frontends_launch_without_shell(self):
+        """Start Clutter directly and pass the explicitly chosen fb/input paths."""
+        with tempfile.TemporaryDirectory(prefix="FlashVM packages ") as temporary:
+            out = Path(temporary)
+            args = menu.argparse.Namespace(out=temporary, no_install=False)
+            cases = [
+                ("clutter3d", "flashvm_example_clutter3d_layers", ["20"], []),
+                ("fb", "flashvm_example_linux_fb", ["21", "", "2", "/dev/mouse"],
+                 ["--fb", "/dev/fb0", "--mouse", "/dev/mouse"]),
+            ]
+            for provider, binary, replies, expected in cases:
+                with self.subTest(provider=provider):
+                    program = out / "flashvm" / f"agg-{provider}-jit" / binary
+                    program.parent.mkdir(parents=True)
+                    program.touch()
+                    with contextlib.redirect_stdout(io.StringIO()), patch.object(
+                        menu.sys, "platform", "linux"
+                    ), patch("builtins.input", side_effect=replies), patch.object(
+                        menu.subprocess, "call", return_value=0
+                    ) as run:
+                        self.assertEqual(menu.show_products(args, "/bin/bash", True), 0)
+                    run.assert_called_once_with([str(program), *expected], cwd=program.parent)
+
+    def test_installed_console_launches_packaged_swf(self):
+        """The console item stays usable even without any graphical package."""
+        with tempfile.TemporaryDirectory() as temporary:
+            out = Path(temporary)
+            package = out / "flashvm/no-graphics-headless"
+            package.mkdir(parents=True)
+            (package / "flashvm-console").touch()
+            (package / "constant.swf").touch()
+            args = menu.argparse.Namespace(out=temporary, no_install=False)
+            with contextlib.redirect_stdout(io.StringIO()), patch(
+                "builtins.input", side_effect=["22", ""]
+            ), patch.object(menu.subprocess, "call", return_value=0) as run:
+                self.assertEqual(menu.show_products(args, "/bin/bash", True), 0)
+            run.assert_called_once_with(
+                [str(package / "flashvm-console"), str(package / "constant.swf")], cwd=package
+            )
+
     def test_advanced_menu_settings_need_no_switches(self):
         """Jobs, paths with spaces, config and installation are editable interactively."""
         args = menu.argparse.Namespace(

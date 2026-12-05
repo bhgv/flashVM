@@ -4,8 +4,7 @@
 # RU: Выбор сборщика и компонентов; установленные команды и настройки вынесены отдельно.
 """Interactive native workspace build selector; delegates builds to Bash.
 
-Uses only Python 3's standard library. External SDK paths are inherited from
-Default dependencies are source-built from tools/. Explicit SDK overrides use
+Uses only Python 3's standard library. Default dependencies are source-built from tools/. Explicit SDK overrides use
 COCOR_ROOT/COCOR_EXECUTABLE, LIMBO_EXECUTABLE, EMU_EXECUTABLE and
 LIMBO_MODULE_DIR, as documented for build-workspace.sh.
 """
@@ -26,7 +25,7 @@ from menu.options import choose_presentation, choose_settings as _choose_setting
 
 # Stable display order also determines the component numbers in the menu.
 COMPONENTS = (
-    ("vm", "FlashVM: окно, графика, ввод, звук, JIT и консольный runner"),
+    ("vm", "FlashVM: SDL2, Clutter3D, Linux framebuffer или консоль"),
     ("compilers", "Синтаксические фронтенды AS1, AS2, AS3, Limbo"),
     ("fir", "FIR: компилятор, проверка и оптимизатор"),
     ("linker", "SWL: линкер SWO/SWA в SWF"),
@@ -251,8 +250,8 @@ def choose_example():
 
 # EN: Edit args through the shared options UI; injected ask_yes stays testable.
 # RU: Изменить args через общие настройки; ask_yes передаётся для проверки.
-def choose_settings(args):
-    return _choose_settings(args, ask_yes)
+def choose_settings(args, include_vm=True):
+    return _choose_settings(args, ask_yes, include_vm)
 
 
 # Build an argv list, never a shell expression; SDK preflight belongs to Bash.
@@ -277,6 +276,10 @@ def build_command(args, projects, bash):
         command.append("--no-install")
     if getattr(args, "vm_profiles", None):
         command.extend(["--vm-profiles", args.vm_profiles])
+    if getattr(args, "frontend", None):
+        command.extend(["--frontend", args.frontend])
+    if getattr(args, "clutter_sdk", None):
+        command.extend(["--clutter-sdk", args.clutter_sdk])
     if getattr(args, "player", False):
         command.append("--player")
     if getattr(args, "no_player", False):
@@ -308,6 +311,8 @@ def main(argv=None):
     parser.add_argument(
         "--vm-profiles", help="Comma-separated VM profiles: default,minimal,agg,cairo,player"
     )
+    parser.add_argument("--frontend", choices=("sdl", "clutter3d", "fb", "none"), help="FlashVM host")
+    parser.add_argument("--clutter-sdk", help="Prepared Clutter/Cogl SDK directory")
     presentation = parser.add_mutually_exclusive_group()
     presentation.add_argument(
         "--no-player", action="store_true", help="Explicit console-only/offline VM build"
@@ -359,9 +364,9 @@ def main(argv=None):
         projects, args.backend = choose_compatible_backend(projects, args.backend)
         if projects is None:
             return 0
-        if "vm" in projects and not args.vm_profiles and not args.no_player:
+        if "vm" in projects and not args.frontend and not args.vm_profiles and not args.no_player:
             choose_presentation(args)
-        choose_settings(args)
+        choose_settings(args, include_vm="vm" in projects)
         if (
             args.backend not in NATIVE_BACKENDS or set(projects).issubset(NATIVE_TEST_COMPONENTS)
         ) and not args.tests:
@@ -385,6 +390,8 @@ def main(argv=None):
         validate_backend(args.backend, projects, args.tests, args.demo)
     except ValueError as error:
         parser.error(str(error))
+    if args.frontend and "vm" not in projects:
+        parser.error("--frontend requires vm in the selection")
     if args.demo and "ide" not in projects:
         parser.error("--demo requires ide in the selection")
     bash = shutil.which("bash")

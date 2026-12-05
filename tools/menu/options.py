@@ -3,37 +3,67 @@
 # RU: Интерактивные настройки представления и сборки; исполнение команд остаётся снаружи.
 
 
-# Select a visible player configuration; Enter builds the real AGG/JIT desktop host.
-# args receives explicit profile/player settings. Returns nothing; invalid input retries.
-# RU: Изменить профиль/player в args после ввода; неверный ввод повторяется.
-def choose_presentation(args):
-    print("\nFlashVM: что собрать?")
-    print("  1. Окно, графика, мышь/клавиатура, звук + JIT (по умолчанию)")
-    print("  2. Окно, графика, ввод и звук: интерпретатор")
-    print("  3. Обе оконные сборки: интерпретатор и JIT")
-    print("  4. Только консоль, без графического SDK")
+import os
+from pathlib import Path
+
+
+# The option number, frontend, VM profiles and label form one menu entry.
+PRESENTATIONS = {
+    "1": ("sdl", "player", "SDL2 — окно, ввод, звук и JIT (по умолчанию)"),
+    "2": ("sdl", "agg", "SDL2 — окно, ввод и звук в интерпретаторе"),
+    "3": ("sdl", "agg,player", "SDL2 — обе сборки, интерпретатор и JIT"),
+    "4": ("none", "minimal", "Только консоль"),
+    "5": ("clutter3d", "player", "Clutter3D — демо ввода и слоёв MovieClip"),
+    "6": ("fb", "player", "Linux framebuffer — прямой вывод и ввод с устройства"),
+}
+
+
+# EN: Read the prepared SDK prefix. Return a literal absolute path or None on back.
+# RU: Запросить каталог готового SDK. Вернуть абсолютный путь или None при возврате.
+def choose_clutter_sdk(args):
+    default = getattr(args, "clutter_sdk", None) or os.environ.get("FVM_CLUTTER3D_SDK")
+    prompt = f"Каталог готового Clutter3D SDK [{default}] (q — назад): " if default else (
+        "Каталог готового Clutter3D SDK (Enter — назад): "
+    )
     while True:
-        value = input("Вариант FlashVM [1]: ").strip()
-        if value in ("", "1", "2", "3", "4"):
-            args.vm_profiles = {
-                "": "player",
-                "1": "player",
-                "2": "agg",
-                "3": "agg,player",
-                "4": "minimal",
-            }[value]
-            args.no_player = value == "4"
-            args.player = not args.no_player
-            if args.player:
-                print("SDL2 SDK при необходимости соберётся автоматически; примеры будут в out/.")
-            return
-        print("Введите 1, 2, 3 или 4.")
+        value = input(prompt).strip()
+        if value == "q" or not (value or default):
+            return None
+        sdk = Path(value or default).expanduser().resolve()
+        if (sdk / "clutter3d-source.json").is_file():
+            return str(sdk)
+        print(f"В {sdk} нет файла clutter3d-source.json. Инструкция: flashVM/external/clutter3d/README.md")
+
+
+# EN: Record the chosen host and VM profiles. Enter accepts the current choice or SDL/JIT.
+# RU: Сохранить хост и профили VM. Enter принимает текущий вариант или SDL/JIT.
+def choose_presentation(args):
+    current = (getattr(args, "frontend", None), args.vm_profiles)
+    default = next((key for key, row in PRESENTATIONS.items() if row[:2] == current), "1")
+    print("\nFlashVM: что собрать?")
+    for key, (_, _, label) in PRESENTATIONS.items():
+        print(f"  {key}. {label}")
+    while True:
+        key = input(f"Вариант FlashVM [{default}]: ").strip() or default
+        if key not in PRESENTATIONS:
+            print("Введите номер варианта.")
+            continue
+        frontend, profiles, _ = PRESENTATIONS[key]
+        sdk = choose_clutter_sdk(args) if frontend == "clutter3d" else None
+        if frontend == "clutter3d" and sdk is None:
+            continue
+        args.frontend = frontend
+        args.clutter_sdk = sdk
+        args.vm_profiles = profiles
+        args.no_player = frontend == "none"
+        args.player = not args.no_player
+        return
 
 
 # Edit all remaining build settings without requiring command-line switches.
 # args is the parsed settings object. Returns after the user accepts the settings.
 # RU: Изменить args через callback ask_yes(prompt); вернуть после подтверждения.
-def choose_settings(args, ask_yes):
+def choose_settings(args, ask_yes, include_vm=True):
     if not ask_yes("Изменить дополнительные настройки сборки?"):
         return
     while True:
@@ -57,6 +87,8 @@ def choose_settings(args, ask_yes):
                 "да" if args.dry_run else "нет"
             )
         )
+        if include_vm:
+            print(f"  8 — выбрать хост FlashVM ({getattr(args, 'frontend', None) or 'SDL2'})")
         value = input("Настройка: ").strip()
         if not value:
             return
@@ -94,6 +126,8 @@ def choose_settings(args, ask_yes):
                 print("Неизвестный профиль.")
         elif value == "7":
             args.dry_run = ask_yes("Только показать команду, не собирать?")
+        elif value == "8" and include_vm:
+            choose_presentation(args)
         else:
             print("Введите номер настройки или Enter.")
 

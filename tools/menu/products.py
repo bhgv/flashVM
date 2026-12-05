@@ -7,6 +7,8 @@ from pathlib import Path
 import shlex
 import subprocess
 
+from .vm_products import launch_vm_product, vm_product_entries
+
 ROOT = Path(__file__).resolve().parents[2]  # Checkout root for the default out/ prefix.
 
 
@@ -135,6 +137,7 @@ def show_products(args, bash, interactive):
     checker = prefix / "run-checks.sh"
     window = prefix / "flashvm/run-demo.sh"
     entries = product_entries(prefix)
+    vm_entries = vm_product_entries(prefix)
     print("\nРезультаты сборки: " + str(prefix))
     if checker.is_file():
         print("1 — Проверки: " + str(checker))
@@ -142,6 +145,8 @@ def show_products(args, bash, interactive):
         print("2 — Окно, ввод и звук: " + str(window))
     for key, (_, label, script, _) in entries.items():
         print(key + " — " + label + ": " + str(script))
+    for key, (_, label, program) in vm_entries.items():
+        print(key + " — " + label + ": " + str(program))
     for component in ("disvm-editor", "disvm-runtime"):
         guide = prefix / component / "ENTRYPOINTS.md"
         if guide.is_file():
@@ -160,7 +165,7 @@ def show_products(args, bash, interactive):
             )
             return 2
         return launch_product(entry, args, bash, False)
-    if not interactive or (not entries and not checker.is_file() and not window.is_file()):
+    if not interactive or (not entries and not vm_entries and not checker.is_file() and not window.is_file()):
         return 0
     while True:
         print("\nЗапустить установленный продукт:")
@@ -172,11 +177,18 @@ def show_products(args, bash, interactive):
                 print("  3 — проверки и окно")
         for key, (_, label, _, _) in entries.items():
             print("  " + key + " — " + label)
+        for key, (_, label, _) in vm_entries.items():
+            print("  " + key + " — " + label)
         value = input("Enter — закончить, либо номер запуска: ").strip()
         if not value:
             return 0
         if value in entries:
             return launch_product(entries[value], args, bash, True)
+        if value in vm_entries:
+            status = launch_vm_product(vm_entries[value])
+            if status is not None:
+                return status
+            continue
         if value in ("1", "3") and checker.is_file():
             status = subprocess.call([bash, str(checker)])
             if status or value == "1":
