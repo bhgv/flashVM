@@ -10,6 +10,7 @@
 #define PROGRAM_DIRECTORY 512UL /* Beyond the mounted export and delta qids. */
 #define PROGRAM_CATALOG 513UL /* Named launch list. */
 #define FIRST_PROGRAM 514UL /* Two consecutive qids per additional image. */
+#define FIRST_UPLOAD (FIRST_PROGRAM + 2 * STYX_LAUNCH_EXTRA_LIMIT) /* One qid per reserved image slot. */
 #define FIRST_MODULE 5UL /* Three consecutive qids per module. */
 #define FIRST_CHANNEL_PROFILE 326UL /* One profile qid per possible module entry. */
 #define FIRST_CHANNEL_STATUS 390UL /* One optional diagnostic qid per module entry. */
@@ -30,6 +31,13 @@ typedef struct MountedExport
 } MountedExport;
 
 typedef struct StyxLaunchQueue StyxLaunchQueue;
+
+typedef struct StyxProgramUpload
+{
+    DVM_Provider *image; /* Published once; borrowed by admitted tickets until join. */
+    int allowed; /* Immutable host authorization for this slot. */
+    int receiving; /* Dispatcher-owned writer reservation. */
+} StyxProgramUpload;
 
 #define STYX_LOADED_LIVE 2 /* Load-backed resident with a private reply for each scalar call. */
 
@@ -54,6 +62,9 @@ struct StyxUnibusServer
     StyxBacking *catalog; /* Immutable program advertisement. */
     StyxBacking **programs; /* Owned backing per additional executable. */
     size_t program_count; /* Count of slots represented by programs. */
+    StyxProgramUpload uploads[STYX_LAUNCH_EXTRA_LIMIT]; /* One reservation and immutable image per slot. */
+    DVM_Provider *(*upload)(const void *bytes, size_t size); /* Borrowed host RAM factory. */
+    size_t upload_limit; /* Inclusive byte bound for one staging buffer. */
     StyxBacking *file;   /* Retained backing for write fids. */
 };
 

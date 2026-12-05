@@ -76,7 +76,7 @@ int dvm_styx_library_cli(int argc, char **argv)
         separator += 2;
     }
     DVM_TerminalPrograms programs = {0};
-    int valid = dvm_terminal_parse_programs(&programs, argc, argv, &separator) && (execute || !programs.count);
+    int valid = dvm_terminal_parse_programs(&programs, argc, argv, &separator, 0) && (execute || !programs.count);
     LibraryMount libraries[LIBRARY_MOUNT_LIMIT];
     size_t library_count = 0;
     while (valid && argc > separator)

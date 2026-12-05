@@ -18,6 +18,7 @@
 #include "vfs/cancel.h"
 #include "vfs/launch/runtime.h"
 #include "vfs/export.h"
+#include "vfs/loader.h"
 #include "drivers/posix/fd.h"
 #include "mux/bidir.h"
 #include "styxrpc/nodes.h"
@@ -220,6 +221,7 @@ static MountedLaunch *open_launch_route(StyxClient *client, const char *request,
 
 
 #include "mount_programs.inc"
+#include "mount_upload.inc"
 
 
 /* EN: Consume an attached client and configure an exact optional launch route.
@@ -337,6 +339,19 @@ int dvm_styx_mount_cli(int argc, char **argv)
         live_load = 1;
         separator++;
     }
+    const char *upload_path = NULL, *upload_name = NULL;
+    if (argc > separator && !strcmp(argv[separator], "--upload"))
+    {
+        if (raw || argc - separator < 3 || !argv[separator + 1][0] ||
+            !styxunibusprogramname(argv[separator + 2]))
+        {
+            fprintf(stderr, "disvm: --upload requires LOCAL.dis NAME.dis on a bidirectional mount\n");
+            return 2;
+        }
+        upload_path = argv[separator + 1];
+        upload_name = argv[separator + 2];
+        separator += 3;
+    }
     if (!raw && argc > separator + 1 && (!strcmp(argv[separator], "--document") || !strcmp(argv[separator], "--new")))
     {
         fresh = !strcmp(argv[separator], "--new");
@@ -376,7 +391,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
     }
     if (argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
-        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... -- [VM OPTIONS] BOOTSTRAP.dis\n");
+        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--upload LOCAL.dis NAME.dis] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... -- [VM OPTIONS] BOOTSTRAP.dis\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 0) :
@@ -460,6 +475,12 @@ int dvm_styx_mount_cli(int argc, char **argv)
     const char *attach = dvm_terminal_module_refs_local(refs, reverse) ? STYXRPC_MODULE_REF_BOTH_ATTACH : "";
     StyxClient *client = reverse ? styxclientmountphy(phybidirchannel(mux, 0), 4096,
         "caller", attach, 5000, 8) : NULL;
+    if (client && upload_path && !upload_program(client, upload_path, upload_name))
+    {
+        fprintf(stderr, "disvm: upload was not confirmed for %s\n", upload_name);
+        styxclientfree(client);
+        client = NULL;
+    }
     dvm_terminal_module_refs_attach(refs, client);
     DVM_Provider *mount = client ? dvm_terminal_mount_peer(reverse, client, entry, request, tag, scoped) : NULL;
     int result = 1;

@@ -204,12 +204,13 @@ int dvm_styx_serve_cli(int argc, char **argv)
     DVM_TerminalPrograms programs = {0};
     LibraryMount libraries[LIBRARY_MOUNT_LIMIT];
     size_t count = 0;
-    int valid = dvm_terminal_parse_programs(&programs, argc, argv, &separator) &&
+    int valid = dvm_terminal_parse_programs(&programs, argc, argv, &separator, persistent && !tcp) &&
         (persistent || !programs.count);
     valid = valid && dvm_terminal_parse_libraries(libraries, &count, argc, argv, &separator);
     if (!valid || argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
-        fprintf(stderr, "usage: disvm (--styx-serve-fd FD | --styx-serve-tcp HOST PORT) [--context] [--persistent [--execute-as NAME.dis IMAGE.dis]...] [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... -- [VM OPTIONS] OWNER.dis\n");
+        fprintf(stderr, "usage: disvm (--styx-serve-fd FD | --styx-serve-tcp HOST PORT) [--context] [--persistent [--execute-as NAME.dis IMAGE.dis]...] [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... -- [VM OPTIONS] OWNER.dis\n"
+            "       --styx-serve-fd --persistent also accepts --receive-as NAME.dis on a trusted delegated stream\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 1) : dvm_terminal_connected(argv[2]);
@@ -263,7 +264,8 @@ int dvm_styx_serve_cli(int argc, char **argv)
         RemotePhy *forward = phybidirchannel(mux, 0);
         StyxUnibusLaunch launch = {.tag = DVM_STYX_LAUNCH_TAG, .original = image, .profile = profile,
             .persistent = 1, .programs = programs.entries, .program_count = programs.count,
-            .catalog = programs.catalog};
+            .catalog = programs.catalog, .upload = programs.uploads ? dvm_module_adapter : NULL,
+            .upload_limit = programs.uploads ? DVM_MODULE_IMAGE_LIMIT - 1 : 0};
         server = programs.count ? styxunibusserverstartprograms(forward, &launch) :
             persistent ? styxunibusserverstartpersistent(forward, DVM_STYX_LAUNCH_TAG, image, profile) :
             styxunibusserverstartexit(forward, DVM_STYX_LAUNCH_TAG, image, profile);
@@ -389,6 +391,18 @@ int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *handoff, unsigned char *a
         *image = entry->name;
         snprintf(handoff->description.module, sizeof(handoff->description.module), "%s/%s",
             STYX_LAUNCH_PROGRAMS, entry->name);
+        if (!entry->image)
+        {
+            *provider = styxunibuslaunchimage(launch_server, ticket);
+            char path[STYX_LAUNCH_NAME_LIMIT + sizeof(STYX_LAUNCH_PROGRAMS) + 2];
+            snprintf(path, sizeof(path), "/%s/%s", STYX_LAUNCH_PROGRAMS, entry->name);
+            DVM_NamespacePlan target;
+            if (!*provider || !dvm_namespace_plan(handoff->group, path, &target) ||
+                dvm_namespace_mount_provider(handoff->group, &target, *provider, path) != 1)
+            {
+                return -1;
+            }
+        }
     }
     else
     {

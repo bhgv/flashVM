@@ -5,12 +5,18 @@
 
 
 /* EN/RU: See programs.h. / См. programs.h. */
-int dvm_terminal_parse_programs(DVM_TerminalPrograms *programs, int argc, char **argv, int *at)
+int dvm_terminal_parse_programs(DVM_TerminalPrograms *programs, int argc, char **argv, int *at, int uploads)
 {
-    while (*at < argc && !strcmp(argv[*at], "--execute-as"))
+    while (*at < argc)
     {
-        if (argc - *at < 3 || programs->count == STYX_LAUNCH_EXTRA_LIMIT ||
-            !styxunibusprogramname(argv[*at + 1]) || !argv[*at + 2][0])
+        int upload = !strcmp(argv[*at], "--receive-as");
+        if (!upload && strcmp(argv[*at], "--execute-as"))
+        {
+            break;
+        }
+        int width = upload ? 2 : 3;
+        if ((upload && !uploads) || argc - *at < width || programs->count == STYX_LAUNCH_EXTRA_LIMIT ||
+            !styxunibusprogramname(argv[*at + 1]) || (!upload && !argv[*at + 2][0]))
         {
             return 0;
         }
@@ -24,8 +30,9 @@ int dvm_terminal_parse_programs(DVM_TerminalPrograms *programs, int argc, char *
         }
         size_t i = programs->count++;
         programs->entries[i].name = name;
-        programs->paths[i] = argv[*at + 2];
-        *at += 3;
+        programs->paths[i] = upload ? NULL : argv[*at + 2];
+        programs->uploads += upload;
+        *at += width;
     }
     return 1;
 }
@@ -39,13 +46,16 @@ int dvm_terminal_publish_programs(DVM_Namespace *host, DVM_TerminalPrograms *pro
     for (size_t i = 0; i < programs->count; i++)
     {
         StyxUnibusProgram *entry = &programs->entries[i];
-        DVM_Provider *file = dvm_terminal_publish_program(host, programs->paths[i]);
-        entry->image = file ? snapshot_program(file) : NULL;
-        dvm_provider_release(file);
-        if (!entry->image)
+        if (programs->paths[i])
         {
-            fprintf(stderr, "disvm: cannot publish named program %s\n", entry->name);
-            return 0;
+            DVM_Provider *file = dvm_terminal_publish_program(host, programs->paths[i]);
+            entry->image = file ? snapshot_program(file) : NULL;
+            dvm_provider_release(file);
+            if (!entry->image)
+            {
+                fprintf(stderr, "disvm: cannot publish named program %s\n", entry->name);
+                return 0;
+            }
         }
         size_t size = strlen(entry->name);
         memcpy(catalog + used, entry->name, size);

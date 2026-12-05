@@ -122,12 +122,13 @@ StyxUnibusServer *styxunibusserverstartscopedtable(RemotePhy *channel,
 #define STYX_LAUNCH_EXTRA_LIMIT 16U /* Maximum additional runnable images. */
 #define STYX_LAUNCH_NAME_LIMIT 31U /* Maximum length of an exported basename. */
 #define STYX_LAUNCH_PROGRAMS "programs" /* Directory with named images and their request files. */
+#define STYX_LAUNCH_UPLOAD_PREFIX ".upload." /* Write-only sibling of one explicitly authorized image. */
 #define STYX_LAUNCH_CATALOG ".programs" /* Bounded list of published basenames. */
 
 typedef struct StyxUnibusProgram
 {
     const char *name; /* Public basename ending in .dis, copied when exported. */
-    DVM_Provider *image; /* Borrowed image retained by the server through join. */
+    DVM_Provider *image; /* Borrowed fixed image, or NULL for a host-authorized upload slot. */
 } StyxUnibusProgram;
 
 /* EN: Check a public basename with no path components or hidden prefix.
@@ -145,6 +146,8 @@ typedef struct StyxUnibusLaunch
     const StyxUnibusProgram *programs; /* Additional persistent launch images, borrowed during setup. */
     size_t program_count; /* Number of additional images. */
     DVM_Provider *catalog; /* Borrowed immutable list of names, retained through join. */
+    DVM_Provider *(*upload)(const void *bytes, size_t size); /* Optional owner factory returning an owned RAM image. */
+    size_t upload_limit; /* Inclusive byte limit per image when uploads are enabled. */
 } StyxUnibusLaunch;
 
 /* EN: Publish a launch inbox, exit result and mounted native/Dis functions.
@@ -170,6 +173,10 @@ typedef struct StyxLaunchTicket StyxLaunchTicket;
 /* EN: Return the borrowed ticket's image slot, zero for the default.
  * RU: Вернуть номер образа из билета, ноль для основного образа. */
 size_t styxunibuslaunchslot(const StyxLaunchTicket *ticket);
+
+/* EN: Borrow the immutable uploaded image of an accepted ticket through server join.
+ * RU: Заимствовать загруженный образ принятого билета до join сервера. */
+DVM_Provider *styxunibuslaunchimage(StyxUnibusServer *server, const StyxLaunchTicket *ticket);
 
 /* EN: Wait on a persistent endpoint. wire holds at least 64 bytes. Return an
  * owned ticket and the exact request, or NULL on shutdown/cancel.

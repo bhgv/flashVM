@@ -10,14 +10,15 @@
 typedef struct DVM_TerminalPrograms
 {
     size_t count; /* Parsed entries; each image becomes owned at publication. */
+    size_t uploads; /* Number of explicitly reserved in-memory slots. */
     StyxUnibusProgram entries[STYX_LAUNCH_EXTRA_LIMIT]; /* Slot n + 1 refers to entries[n]. */
     const char *paths[STYX_LAUNCH_EXTRA_LIMIT]; /* Borrowed host-only executable paths. */
     DVM_Provider *catalog; /* Owned immutable list advertised over Styx. */
 } DVM_TerminalPrograms;
 
-/* EN: Parse repeated --execute-as NAME.dis IMAGE.dis before the separator.
- * RU: Разобрать повторяемые --execute-as NAME.dis IMAGE.dis перед разделителем. */
-int dvm_terminal_parse_programs(DVM_TerminalPrograms *programs, int argc, char **argv, int *at);
+/* EN: Parse fixed named images and, on a delegated launch connection, RAM slots.
+ * RU: Разобрать именованные образы и, на выданном соединении запуска, слоты RAM. */
+int dvm_terminal_parse_programs(DVM_TerminalPrograms *programs, int argc, char **argv, int *at, int uploads);
 
 /* EN: Create exactly the published names and immutable images; caller cleans up on failure.
  * RU: Создать заданные имена и неизменяемые образы; при ошибке очищает вызывающий код. */

@@ -25,6 +25,7 @@ static void free_programs(StyxUnibusServer *server)
     for (size_t i = 0; i < server->program_count; i++)
     {
         styxbackingfree(server->programs[i]);
+        dvm_provider_release(server->uploads[i].image);
     }
     free(server->programs);
     styxbackingfree(server->catalog);
@@ -40,7 +41,8 @@ static int retain_programs(StyxUnibusServer *server, const StyxUnibusLaunch *lau
     {
         return !launch->catalog;
     }
-    if (!launch->persistent || !launch->programs || !launch->catalog || count > STYX_LAUNCH_EXTRA_LIMIT)
+    if (!launch->persistent || !launch->programs || !launch->catalog || count > STYX_LAUNCH_EXTRA_LIMIT ||
+        (!!launch->upload != !!launch->upload_limit) || launch->upload_limit > UINT32_MAX)
     {
         return 0;
     }
@@ -51,13 +53,29 @@ static int retain_programs(StyxUnibusServer *server, const StyxUnibusLaunch *lau
         return 0;
     }
     server->program_count = count;
+    server->upload = launch->upload;
+    server->upload_limit = launch->upload_limit;
     for (size_t i = 0; i < count; i++)
     {
         const StyxUnibusProgram *entry = &launch->programs[i];
-        if (!styxunibusprogramname(entry->name) || !entry->image ||
-            !(server->programs[i] = styxbacking(entry->image)))
+        if (!styxunibusprogramname(entry->name))
         {
             return 0;
+        }
+        if (entry->image)
+        {
+            if (!(server->programs[i] = styxbacking(entry->image)))
+            {
+                return 0;
+            }
+        }
+        else if (!server->upload)
+        {
+            return 0;
+        }
+        else
+        {
+            server->uploads[i].allowed = 1;
         }
     }
     return 1;
@@ -83,8 +101,21 @@ static int export_programs(StyxUnibusServer *server, const StyxUnibusLaunch *lau
         const char *name = launch->programs[i].name;
         char request[STYX_LAUNCH_NAME_LIMIT + 2] = ".";
         strcat(request, name);
-        if (!export_file(&server->server, PROGRAM_DIRECTORY, server->programs[i], path, name) ||
-            !styxaddfile(&server->server, PROGRAM_DIRECTORY, path + 1, request, 0666, "unibus"))
+        if (server->uploads[i].allowed)
+        {
+            char upload[sizeof(STYX_LAUNCH_UPLOAD_PREFIX) + STYX_LAUNCH_NAME_LIMIT] = STYX_LAUNCH_UPLOAD_PREFIX;
+            strcat(upload, name);
+            if (!styxaddfile(&server->server, PROGRAM_DIRECTORY, FIRST_UPLOAD + i, upload, 0222, "unibus") ||
+                !styxaddfile(&server->server, PROGRAM_DIRECTORY, path, (char *)name, 0444, "unibus"))
+            {
+                return 0;
+            }
+        }
+        else if (!export_file(&server->server, PROGRAM_DIRECTORY, server->programs[i], path, name))
+        {
+            return 0;
+        }
+        if (!styxaddfile(&server->server, PROGRAM_DIRECTORY, path + 1, request, 0666, "unibus"))
         {
             return 0;
         }

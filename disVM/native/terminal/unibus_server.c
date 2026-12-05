@@ -65,6 +65,8 @@ static size_t program_slot(Path path, unsigned offset)
     return index % 2 == offset && index / 2 < current->program_count ? index / 2 + 1 : 0;
 }
 
+#include "unibus_server_upload.inc"
+
 
 typedef struct LaunchFid
 {
@@ -93,6 +95,10 @@ static void close_launch_file(void *state)
  * Разрешить обход корня и доступ только на запись в опубликованный файл. */
 static char *open_node(Qid *qid, int mode)
 {
+    if (qid->path >= FIRST_UPLOAD && qid->path - FIRST_UPLOAD < current->program_count)
+    {
+        return open_upload(qid->path - FIRST_UPLOAD, mode);
+    }
     MountedExport *module = mounted_node(qid->path, 1);
     if (module)
     {
@@ -185,6 +191,10 @@ static char *open_node(Qid *qid, int mode)
  * Опубликовать только полностью подтверждённую запись. */
 static char *write_record(Qid qid, char *bytes, ulong *count, vlong offset)
 {
+    if (qid.path >= FIRST_UPLOAD && qid.path - FIRST_UPLOAD < current->program_count)
+    {
+        return write_upload(qid.path - FIRST_UPLOAD, bytes, *count, offset);
+    }
     if (mounted_node(qid.path, 1))
     {
         return styxscalarfunctionwrite(styxgetaux(&current->server), bytes, *count, offset);
@@ -206,7 +216,8 @@ static char *write_record(Qid qid, char *bytes, ulong *count, vlong offset)
     }
     if (current->launches)
     {
-        if (offset || fid->submitted || !enqueue_launch(current->launches, bytes, *count,
+        if (offset || fid->submitted || (slot && !current->programs[slot - 1]) ||
+            !enqueue_launch(current->launches, bytes, *count,
                 fid->waiting, slot, &fid->ticket))
         {
             return Ebadarg;
