@@ -15,6 +15,10 @@
 #include "state_source.h"
 #include "state_restore.h"
 #include "grants.h"
+#ifdef DVM_TERMINAL_LAUNCH
+#include "runtime_gc.h"
+#include "vfs/native_wait.h"
+#endif
 
 extern Type *TFD; /* Registered builtin Sys.FD descriptor with a native suffix. */
 
@@ -82,6 +86,31 @@ void *dvm_migration_restore_fd(const RestoreObject *object)
 }
 
 
+#ifdef DVM_TERMINAL_LAUNCH
+/* EN: Prepare the presentation lease from the approved original-caller view outside admission.
+ * RU: Подготовить предъявление из присланного вида исходного клиента вне допуска к куче. */
+static int bind_presentation(MigrationRestore *state, DVM_LaunchHandoff *handoff, int original)
+{
+    DVM_VfsWait *wait;
+    int released = original && handoff->program &&
+        state->objects[state->ui_input].kind == MigrationChannel &&
+        state->objects[state->ui_output].kind == MigrationChannel ? dvm_vfs_path_enter(&wait) : -1;
+    if (released < 0)
+    {
+        return 0;
+    }
+    state->ui = dvm_paired_ui_prepare(handoff->program, state->ui_document, state->ui_fresh);
+    if (dvm_vfs_wait_end(wait))
+    {
+        dvm_paired_ui_discard(state->ui);
+        state->ui = NULL;
+    }
+    dvm_runtime_gc_native_enter(released);
+    return state->ui != NULL;
+}
+#endif
+
+
 /* EN: Consume the caller's existing export once, then pin each alias to the same retained cursor.
  * RU: Один раз принять существующую выдачу клиента и закрепить ссылки на ту же позицию файла. */
 int dvm_migration_bind_resources(MigrationRestore *state, DVM_LaunchHandoff *handoff, int original)
@@ -127,5 +156,11 @@ int dvm_migration_bind_resources(MigrationRestore *state, DVM_LaunchHandoff *han
             return 0;
         }
     }
+#ifdef DVM_TERMINAL_LAUNCH
+    if (state->paired)
+    {
+        return bind_presentation(state, handoff, original);
+    }
+#endif
     return 1;
 }

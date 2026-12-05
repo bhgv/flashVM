@@ -59,6 +59,12 @@ typedef struct Capture
     size_t capacity; /* Native object-index allocation. */
     const unsigned char *alt_guards; /* Current active ALT's verified first guard. */
     size_t alt_guard_count; /* Number of guard cells in that frame. */
+    struct DVM_Provider *ui_provider; /* Owned temporary provider for the native presentation cut. */
+    struct DvmPairedRelay *ui_relay; /* Borrowed from ui_provider while building the projection. */
+    const char *ui_document; /* Startup path held by the encoder. */
+    uint32_t ui_input; /* Graph identity of the attached receive channel. */
+    uint32_t ui_output; /* Graph identity of the attached send channel. */
+    uint32_t ui_fresh; /* Preserve the original launch's choice of a new document. */
 } Capture;
 
 

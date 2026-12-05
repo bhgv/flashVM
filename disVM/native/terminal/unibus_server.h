@@ -181,6 +181,19 @@ DVM_Provider *styxunibuslaunchimage(StyxUnibusServer *server, const StyxLaunchTi
  * Вернуть собственный билет и точный запрос либо NULL при остановке/отмене. */
 StyxLaunchTicket *styxunibusservernextlaunch(StyxUnibusServer *server, void *wire, size_t capacity, size_t *size);
 
+
+/* EN: Wake the hosted listener for other local work without consuming a launch.
+ * RU: Разбудить принимающий процесс для другой местной работы, не потребляя запрос запуска. */
+void styxunibusserverlaunchwake(StyxUnibusServer *server);
+
+
+/* EN: Same queue wait, with an optional wake result. NULL ticket with *woke=1 means
+ * the host requested a turn. Shutdown and cancellation leave *woke=0.
+ * RU: То же ожидание с результатом пробуждения. NULL при *woke=1 означает,
+ * что хост запросил ход. При закрытии и отмене *woke=0. */
+StyxLaunchTicket *styxunibusservernextlaunchwake(StyxUnibusServer *server, void *wire,
+    size_t capacity, size_t *size, int *woke);
+
 /* EN: Bind a borrowed ticket to the registered child once, before its first instruction.
  * The callback can run on the Styx dispatcher and must target this ticket identity.
  * RU: Привязать билет к зарегистрированному потомку перед первой инструкцией.

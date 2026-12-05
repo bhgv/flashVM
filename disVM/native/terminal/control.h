@@ -98,6 +98,14 @@ int styxbidircontrolstate(StyxBidirControl *control);
 StyxClient *styxbidircontrolclient(StyxBidirControl *control);
 
 
+/* EN: Register a process-lifetime nonwaiting wake function for RX, TX space and retirement.
+ * It may run on either worker, with the control lock released. Caller pins control through setup.
+ * RU: Установить живущую до выхода процесса функцию пробуждения для приёма, освобождения места
+ * и завершения. Вызывается рабочими потоками без мьютекса control. При установке удерживать control. */
+void styxbidircontrolnotify(StyxBidirControl *control, void (*notify)(void));
+
+
+
 /* EN/RU: Walk a canonical relative name from the owned grant root; owned unopened fid/NULL.
  * Borrow control/path through scoped native I/O. No ambient-root fallback; a file root allows dot only.
  * Host pins control through all calls and retires them before free; never open/clunk its private root.

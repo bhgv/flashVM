@@ -272,10 +272,10 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
     if (!strcmp(command, "migration-freeze") && !line[consumed])
     {
 #ifdef DVM_TERMINAL_LAUNCH
-        if (dvm_migration_source_enabled && dvm_paired_ui_active())
+        if (dvm_migration_source_enabled && !dvm_paired_ui_migration_allowed())
         {
             snprintf(output, capacity, "{\"ok\":false,\"ready\":false,"
-                "\"error\":\"source has an attached native FlashVM UniBus session\"}\n");
+                "\"error\":\"native presentation requires an independent mounted migration peer\"}\n");
             return;
         }
 #endif
@@ -287,6 +287,13 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
     }
     if (!strcmp(command, "migration-retire"))
     {
+#ifdef DVM_TERMINAL_LAUNCH
+        if (dvm_paired_ui_active())
+        {
+            snprintf(output, capacity, "{\"ok\":false,\"error\":\"use mounted migration for the native presentation\"}\n");
+            return;
+        }
+#endif
         const char *sequence = line + consumed;
         errno = 0;
         unsigned long expected = strtoul(sequence + (sequence[0] == ' '), &end, 10);

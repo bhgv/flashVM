@@ -15,6 +15,7 @@
 #include "mount.h"
 #include "peer_mount.h"
 #include "serve_libraries.h"
+#include "shared_launch.h"
 #include "vfs/launch/runtime.h"
 #include "vfs/export.h"
 #include "drivers/posix/fd.h"
@@ -162,11 +163,18 @@ static const DVM_TerminalPrograms *launch_programs; /* Borrowed additional image
 void dvm_terminal_configure_shared_launch(StyxUnibusServer *server, DVM_Provider *root,
     const char *image, DVM_Provider *provider, const DVM_TerminalPrograms *programs)
 {
-    launch_server = server;
     launch_root = root;
     launch_image = image;
     launch_provider = provider;
     launch_programs = programs;
+    __atomic_store_n(&launch_server, server, __ATOMIC_RELEASE);
+}
+
+
+/* EN/RU: See shared_launch.h. / См. shared_launch.h. */
+void dvm_terminal_wake_shared_launch(void)
+{
+    styxunibusserverlaunchwake(__atomic_load_n(&launch_server, __ATOMIC_ACQUIRE));
 }
 
 
@@ -333,10 +341,11 @@ static int dvm_terminal_prepare_shared_launch(StyxUnibusServer *server, DVM_Prov
 {
     unsigned char wire[64];
     size_t size;
-    *ticket = styxunibusservernextlaunch(server, wire, sizeof(wire), &size);
+    int woke;
+    *ticket = styxunibusservernextlaunchwake(server, wire, sizeof(wire), &size, &woke);
     if (!*ticket)
     {
-        return 0;
+        return woke ? DVM_SHARED_LAUNCH_WAKE : 0;
     }
     Startup startup = {.scoped = 1};
     StyxLaunchReceiver receiver = {.tag = DVM_STYX_LAUNCH_TAG, .start_payload = save_startup,
@@ -371,22 +380,22 @@ static void start_shared_launch(void *ticket, int pid)
 }
 
 
-/* EN: Wait for the next request outside managed admission.
- * RU: Дождаться следующего запроса вне допуска VM. */
+/* EN/RU: See shared_launch.h. / См. shared_launch.h. */
 int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *handoff, unsigned char *arguments,
     const char **image, DVM_Provider **provider, DVM_LaunchCompletion *completion, size_t *stage_only)
 {
     *stage_only = 0;
-    if (!launch_server)
+    StyxUnibusServer *server = __atomic_load_n(&launch_server, __ATOMIC_ACQUIRE);
+    if (!server)
     {
         return 0;
     }
     handoff->local_role = DVM_ORIGIN_PROVIDER;
     StyxLaunchTicket *ticket = NULL;
-    int outcome = dvm_terminal_prepare_shared_launch(launch_server, launch_root, handoff, arguments, &ticket);
-    if (!outcome)
+    int outcome = dvm_terminal_prepare_shared_launch(server, launch_root, handoff, arguments, &ticket);
+    if (!ticket)
     {
-        return 0;
+        return outcome;
     }
     *completion = (DVM_LaunchCompletion){.report = report_shared_launch, .state = ticket, .started = start_shared_launch};
     *image = launch_image;
@@ -409,7 +418,7 @@ int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *handoff, unsigned char *a
             STYX_LAUNCH_PROGRAMS, entry->name);
         if (!entry->image)
         {
-            *provider = styxunibuslaunchimage(launch_server, ticket);
+            *provider = styxunibuslaunchimage(server, ticket);
             if (*stage_only)
             {
                 return *provider ? outcome : -1;

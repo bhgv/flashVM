@@ -84,6 +84,7 @@ if(DVM_TERMINAL_LAUNCH_SDK)
     set_source_files_properties("${message_client}" PROPERTIES GENERATED TRUE)
     set(styxrpc_terminal_sources
         terminal_launch/paired_ui.c
+        terminal_launch/paired_relay.c
         terminal_launch/paired_exchange.c
         terminal_launch/named_channels.c
         terminal_launch/module_refs.c
@@ -116,6 +117,7 @@ if(DVM_TERMINAL_LAUNCH_SDK)
     set(styxrpc_terminal_includes
         "${root}/lib/styxrpc/include" "${root}/lib/styxrpc/protocol" "${root}/lib/styxrpc/src"
         "${root}/disVM/native/client" "${root}/disVM/native/vfs"
+        "${root}/disVM/native"
         "${root}/disVM/native/terminal" "${root}/remote_phy")
     if(CMAKE_VERSION VERSION_LESS 3.11)
         # Keep these quoted headers ahead of the target includes, including its other client.h.

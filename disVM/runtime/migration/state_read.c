@@ -198,16 +198,52 @@ static int validate_wait_order(MigrationRestore *state)
 }
 
 
-/* EN: Copy counted graph records. Relocation coordinates are checked after allocation.
+#ifdef DVM_TERMINAL_LAUNCH
+/* EN: Read the presentation descriptor before images. Check channel indices and path bytes.
+ * RU: Прочитать описание предъявления перед образами. Проверить индексы каналов и байты пути. */
+static int read_paired(MigrationRestore *state, MigrationRead *cursor, uint32_t objects)
+{
+    uint32_t length;
+    if (!dvm_migration_get(cursor, &state->ui_input) || state->ui_input >= objects ||
+        !dvm_migration_get(cursor, &state->ui_output) || state->ui_output >= objects ||
+        state->ui_input == state->ui_output || !dvm_migration_get(cursor, &state->ui_fresh) ||
+        state->ui_fresh > 1 || !dvm_migration_get(cursor, &length) || length >= sizeof(state->ui_document))
+    {
+        return 0;
+    }
+    const unsigned char *document = dvm_migration_take(cursor, length);
+    if (!document || memchr(document, 0, length))
+    {
+        return 0;
+    }
+    memcpy(state->ui_document, document, length);
+    state->ui_document[length] = 0;
+    state->paired = 1;
+    return 1;
+}
+#endif
+
+
+/* EN: Copy counted graph records in the indicated version. Check relocations after allocation.
  * RU: Прочитать записи графа. Координаты правок проверяются после выделения. */
-static int read_graph(MigrationRestore *state, const char *label, MigrationRead cursor, int ordered)
+static int read_graph(MigrationRestore *state, const char *label, MigrationRead cursor, unsigned version)
 {
     uint32_t abi, images, residents, objects;
     state->graph = 1;
     if (!dvm_migration_get(&cursor, &abi) || !abi || abi != dvm_migration_abi() ||
         !dvm_migration_get(&cursor, &images) ||
         !dvm_migration_get(&cursor, &residents) || !residents ||
-        !dvm_migration_get(&cursor, &objects) || !objects || !read_images(state, label, &cursor, images) ||
+        !dvm_migration_get(&cursor, &objects) || !objects)
+    {
+        return 0;
+    }
+#ifdef DVM_TERMINAL_LAUNCH
+    if (version == 4 && !read_paired(state, &cursor, objects))
+    {
+        return 0;
+    }
+#endif
+    if (!read_images(state, label, &cursor, images) ||
         residents > cursor.size / 36 || residents > SIZE_MAX / sizeof(*state->residents))
     {
         return 0;
@@ -226,7 +262,7 @@ static int read_graph(MigrationRestore *state, const char *label, MigrationRead 
             (r ? resident->parent >= r : resident->parent != UINT32_MAX) ||
             !dvm_migration_get(&cursor, &frames) || !frames || frames > DVM_MIGRATION_FRAMES ||
             !dvm_migration_get(&cursor, &resident->xpc) ||
-            (ordered && !dvm_migration_get(&cursor, &resident->wait_rank)))
+            (version >= 3 && !dvm_migration_get(&cursor, &resident->wait_rank)))
         {
             return 0;
         }
@@ -248,7 +284,7 @@ static int read_graph(MigrationRestore *state, const char *label, MigrationRead 
             }
         }
     }
-    if ((ordered && !validate_wait_order(state)) ||
+    if ((version >= 3 && !validate_wait_order(state)) ||
         objects > cursor.size / 24 || objects > SIZE_MAX / sizeof(*state->objects))
     {
         return 0;
@@ -285,12 +321,18 @@ int dvm_migration_read_state(MigrationRestore *state, const char *label, Migrati
     }
     if (!memcmp(magic, DVM_MIGRATION_GRAPH, sizeof(DVM_MIGRATION_GRAPH) - 1))
     {
-        return read_graph(state, label, cursor, 0);
+        return read_graph(state, label, cursor, 2);
     }
     if (!memcmp(magic, DVM_MIGRATION_ORDERED, sizeof(DVM_MIGRATION_ORDERED) - 1))
     {
-        return read_graph(state, label, cursor, 1);
+        return read_graph(state, label, cursor, 3);
     }
+#ifdef DVM_TERMINAL_LAUNCH
+    if (!memcmp(magic, DVM_MIGRATION_PAIRED, sizeof(DVM_MIGRATION_PAIRED) - 1))
+    {
+        return read_graph(state, label, cursor, 4);
+    }
+#endif
     return !memcmp(magic, DVM_MIGRATION_MAGIC, sizeof(DVM_MIGRATION_MAGIC) - 1) &&
         read_legacy(state, label, cursor);
 }

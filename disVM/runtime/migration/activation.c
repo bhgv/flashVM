@@ -133,7 +133,14 @@ int dvm_migration_activate(MigrationRestore *state, DVM_LaunchHandoff *handoff,
     const DVM_LaunchCompletion child = {.report = release_owner, .state = group,
         .request_identity = completion->state, .group = group};
     int ok = 1;
-    for (uint32_t i = 0; i < state->resident_count; i++)
+#ifdef DVM_TERMINAL_LAUNCH
+    if (state->ui)
+    {
+        ok = dvm_paired_ui_stage(state->ui, state->objects[state->ui_input].value,
+            state->objects[state->ui_output].value, handoff);
+    }
+#endif
+    for (uint32_t i = 0; ok && i < state->resident_count; i++)
     {
         RestoreResident *resident = &state->residents[i];
         StartResident start = {.parent = i ? processes[resident->parent] : NULL, .resident = resident,
@@ -154,6 +161,16 @@ int dvm_migration_activate(MigrationRestore *state, DVM_LaunchHandoff *handoff,
     {
         completion->started(completion->state, processes[0]->pid);
     }
+#ifdef DVM_TERMINAL_LAUNCH
+    if (state->ui)
+    {
+        dvm_paired_ui_commit(state->ui, ok ? processes[0]->pid : 0);
+        if (ok)
+        {
+            state->ui = NULL;
+        }
+    }
+#endif
     __atomic_store_n(&group->phase, ok ? 1 : -1, __ATOMIC_RELEASE);
     dvm_managed_workers_wake();
     release_owner(group, !ok);

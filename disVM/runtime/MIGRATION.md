@@ -96,10 +96,12 @@ must finish before the source can reach the instruction boundary.
 The source and receiver use the same little-endian 64-bit native-cell Dis
 layout. Snapshot data has no 8 MiB ceiling. Available memory and the usual Dis
 parser bounds determine the supported sizes. The receiver reads DVMCONT1 and
-DVMCONT2 snapshots. Snapshots with ordered waits use DVMCONT3.
+DVMCONT2 snapshots. Snapshots with ordered waits use DVMCONT3. DVMCONT4
+adds the two presentation channel identities and startup values to the
+ordered graph. Native presentation I/O uses the scoped grant for that cut.
+See [migration-move](MIGRATION-MOVE.md#use-an-independent-migration-mount)
+for the two connections required to retain the original FlashVM port.
 
 Capture requires original instruction boundaries. Active exception
 continuations, independently forked descriptor views, and remote Dis
-channel proxy objects remain outside this profile. If a native FlashVM
-UniBus port is already attached, `migration-freeze` reports it before
-requesting a pause. Snapshot capture also checks the port.
+channel proxy objects remain outside this profile.

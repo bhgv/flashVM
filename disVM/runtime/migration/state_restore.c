@@ -319,6 +319,9 @@ void dvm_migration_release(MigrationRestore *state)
     {
         return;
     }
+#ifdef DVM_TERMINAL_LAUNCH
+    dvm_paired_ui_discard(state->ui);
+#endif
     if (!state->published)
     {
         /* Break the graph while all allocated nodes still have private roots.

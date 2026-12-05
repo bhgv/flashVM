@@ -13,6 +13,10 @@ struct StyxClient;
 void dvm_migration_mount_begin(struct StyxClient *, const char *path);
 void dvm_migration_mount_end(void);
 
+/* EN: Check whether the registered destination is distinct from a borrowed application client.
+ * RU: Проверить, отличается ли клиент получателя от заимствованного клиента приложения. */
+int dvm_migration_mount_distinct(const struct StyxClient *);
+
 /* EN/RU: Keep the native resource publisher alive through the remote call.
  * Удержать нативного издателя ресурсов до завершения удалённого вызова. */
 int dvm_migration_mount_busy(void);

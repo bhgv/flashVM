@@ -23,9 +23,9 @@
 #include <string.h>
 
 #ifdef DVM_TERMINAL_LAUNCH
+#include "terminal_launch/paired_ui.h"
+#include "terminal_launch/shared_launch.h"
 #define DVM_HOSTED_STAGE_SLOTS 16 /* Same maximum as the named Styx program catalogue. */
-extern int dvm_terminal_take_shared_launch(DVM_LaunchHandoff *, unsigned char *,
-    const char **, DVM_Provider **, DVM_LaunchCompletion *, size_t *);
 
 /* EN: Each delegated slot stages a code image or a private continuation once.
  * RU: Каждый выданный слот один раз подготавливает образ либо приватное продолжение. */
@@ -258,8 +258,17 @@ void Vfsnative_acceptsharedlaunch(void *frame)
         release_staged(staged);
         nexterror();
     }
-    while (accept_hosted(staged))
+    for (;;)
     {
+        int progress = dvm_paired_ui_dispatch();
+        if (progress < 0)
+        {
+            error("hosted UniBus channel transport failed");
+        }
+        if (!progress && !accept_hosted(staged))
+        {
+            break;
+        }
     }
     poperror();
     release_staged(staged);

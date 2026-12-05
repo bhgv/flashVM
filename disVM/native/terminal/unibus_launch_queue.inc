@@ -22,19 +22,20 @@ struct StyxLaunchTicket
 
 struct StyxLaunchQueue
 {
-    pthread_mutex_t lock;
+    FVM_PortSync *lock; /* Protects the queue and signals request or presentation readiness. */
     StyxLaunchTicket *first;
     StyxLaunchTicket *last;
     StyxLaunchTicket *legacy; /* One compatibility result for the write-only endpoint. */
     unsigned count;
     unsigned long tag;
     int sealed;
+    int wake; /* Coalesced host readiness while the embedded listener is waiting. */
 };
 
 static StyxLaunchQueue *launch_queue(unsigned long tag)
 {
     StyxLaunchQueue *queue = calloc(1, sizeof(*queue));
-    if (!queue || pthread_mutex_init(&queue->lock, NULL))
+    if (!queue || !(queue->lock = fvm_port_sync_create()))
     {
         free(queue);
         return NULL;
@@ -89,12 +90,13 @@ static void seal_launch_queue(StyxLaunchQueue *queue)
     {
         return;
     }
-    pthread_mutex_lock(&queue->lock);
+    fvm_port_sync_lock(queue->lock);
     queue->sealed = 1;
     StyxLaunchTicket *ticket = queue->first;
     queue->first = queue->last = NULL;
     queue->count = 0;
-    pthread_mutex_unlock(&queue->lock);
+    fvm_port_sync_signal_all(queue->lock);
+    fvm_port_sync_unlock(queue->lock);
     while (ticket)
     {
         StyxLaunchTicket *next = ticket->next;
@@ -109,7 +111,7 @@ static void free_launch_queue(StyxLaunchQueue *queue)
     {
         seal_launch_queue(queue);
         drop_launch(queue->legacy);
-        pthread_mutex_destroy(&queue->lock);
+        fvm_port_sync_destroy(queue->lock);
         free(queue);
     }
 }
@@ -136,7 +138,7 @@ static int enqueue_launch(StyxLaunchQueue *queue, const void *bytes, size_t size
     ticket->size = size;
     ticket->slot = slot;
     memcpy(ticket->wire, bytes, size);
-    pthread_mutex_lock(&queue->lock);
+    fvm_port_sync_lock(queue->lock);
     int accepted = !queue->sealed && queue->count < LAUNCH_PENDING_LIMIT && (waiting || !queue->legacy);
     if (accepted)
     {
@@ -158,8 +160,9 @@ static int enqueue_launch(StyxLaunchQueue *queue, const void *bytes, size_t size
         {
             queue->legacy = ticket;
         }
+        fvm_port_sync_signal_all(queue->lock);
     }
-    pthread_mutex_unlock(&queue->lock);
+    fvm_port_sync_unlock(queue->lock);
     if (!accepted)
     {
         free(ticket);
@@ -169,17 +172,35 @@ static int enqueue_launch(StyxLaunchQueue *queue, const void *bytes, size_t size
 
 
 /* EN/RU: See unibus_server.h. / См. unibus_server.h. */
-StyxLaunchTicket *styxunibusservernextlaunch(StyxUnibusServer *server, void *wire, size_t capacity, size_t *size)
+void styxunibusserverlaunchwake(StyxUnibusServer *server)
 {
     StyxLaunchQueue *queue = server ? server->launches : NULL;
+    if (queue)
+    {
+        fvm_port_sync_lock(queue->lock);
+        queue->wake = 1;
+        fvm_port_sync_signal_all(queue->lock);
+        fvm_port_sync_unlock(queue->lock);
+    }
+}
+
+
+/* EN/RU: See unibus_server.h. / См. unibus_server.h. */
+StyxLaunchTicket *styxunibusservernextlaunchwake(StyxUnibusServer *server, void *wire,
+    size_t capacity, size_t *size, int *woke)
+{
+    StyxLaunchQueue *queue = server ? server->launches : NULL;
+    if (woke)
+    {
+        *woke = 0;
+    }
     if (!queue || !wire || capacity < LAUNCH_WIRE_LIMIT || !size)
     {
         return NULL;
     }
-    const struct timespec pause = {0, 10000000};
     while (!dvm_cancel_requested(dvm_cancel_current()))
     {
-        pthread_mutex_lock(&queue->lock);
+        fvm_port_sync_lock(queue->lock);
         int sealed = queue->sealed;
         StyxLaunchTicket *ticket = queue->first;
         if (ticket)
@@ -191,7 +212,16 @@ StyxLaunchTicket *styxunibusservernextlaunch(StyxUnibusServer *server, void *wir
             }
             queue->count--;
         }
-        pthread_mutex_unlock(&queue->lock);
+        else if (!sealed && woke && queue->wake)
+        {
+            queue->wake = 0;
+            *woke = 1;
+        }
+        else if (!sealed && !fvm_port_sync_wait_ms(queue->lock, 10))
+        {
+            sealed = 1;
+        }
+        fvm_port_sync_unlock(queue->lock);
         if (ticket)
         {
             if (__atomic_load_n(&ticket->abandoned, __ATOMIC_ACQUIRE))
@@ -203,13 +233,19 @@ StyxLaunchTicket *styxunibusservernextlaunch(StyxUnibusServer *server, void *wir
             *size = ticket->size;
             return ticket;
         }
-        if (sealed)
+        if (sealed || (woke && *woke))
         {
             break;
         }
-        nanosleep(&pause, NULL);
     }
     return NULL;
+}
+
+
+/* EN/RU: See unibus_server.h. / См. unibus_server.h. */
+StyxLaunchTicket *styxunibusservernextlaunch(StyxUnibusServer *server, void *wire, size_t capacity, size_t *size)
+{
+    return styxunibusservernextlaunchwake(server, wire, capacity, size, NULL);
 }
 
 

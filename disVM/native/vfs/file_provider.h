@@ -24,4 +24,9 @@ int styxfilecancellableread(StyxOpen *opened, unsigned long long offset);
  * RU: Проверить, допускает ли заимствованный курсор отмену записи и нужного seek. */
 int styxfilecancellablewrite(StyxOpen *opened, unsigned long long offset);
 
+
+/* EN: Report the borrowed cursor's explicit native request for deferred data dispatch.
+ * RU: Сообщить о явном требовании заимствованного курсора откладывать обмен данными. */
+int styxfiledeferred(const StyxOpen *opened);
+
 #endif

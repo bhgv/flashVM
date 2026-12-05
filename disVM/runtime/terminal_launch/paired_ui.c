@@ -15,17 +15,28 @@
 #include "disvm/ui_frame.h"
 #include "paired_ui.h"
 #include "paired_exchange.h"
+#include "paired_relay.h"
+#include "shared_launch.h"
 #include "styxrpc/unibus_terminal.h"
+#include "migration/mounted.h"
+#include "terminal/control.h"
+#include "mount_grant.h"
+#include "vfs/launch/runtime.h"
 #include "managed_workers.h"
 #include "root_registry.h"
+#include "runqueue.h"
 #include "runtime_gc.h"
 #include "sys_capture.h"
 #include <pthread.h>
 #include <stdlib.h>
 
-typedef struct PairedUi
+struct PairedUi
 {
     struct StyxClient *client;                /* Borrowed through mount teardown. */
+    UnibusBinding *binding;                   /* Registry and launch owners hold references. */
+    DvmPairedRelay *relay;                    /* Source-only state retained through the moved job. */
+    StyxBidirControl *forward;               /* Destination-only copied frame stream. */
+    int destination_pid;                      /* New owner after activation, zero for mounted UI. */
     char *document;                           /* Owned startup path or NULL for a blank pane. */
     int fresh;                                /* Skip reading an existing file for --new. */
     pthread_mutex_t lock;                    /* Serializes builtin registration and controller I/O. */
@@ -37,57 +48,13 @@ typedef struct PairedUi
     size_t queued_size;                      /* Pending outbound bytes. */
     int attached;                            /* Published to the controller with release ordering. */
     int stopping;                            /* Owner requested detach or its binding retired. */
-} PairedUi;
+};
 
-typedef struct Transfer
-{
-    Channel *channel;        /* [GC:] Borrowed pinned channel on the controller. */
-    Array *array;            /* [GC:] Temporary typed send source or receive destination. */
-    int recv;             /* Ordinary ALT receive when set, send otherwise. */
-    int matched;             /* Whether the native scheduler committed a transfer. */
-    const void *bytes;       /* Borrowed incoming bytes when sending. */
-    size_t size;             /* Incoming bytes; at most the terminal bound. */
-} Transfer;
+static pthread_mutex_t registry = PTHREAD_MUTEX_INITIALIZER; /* Serializes publication and independent pins. */
+static PairedUi *current_ui; /* One mounted or restored paired binding per runtime. */
+extern int dvm_runtime_request_guest_cancel(int pid); /* Exact local cancellation route. */
 
-static PairedUi *current_ui; /* One mounted runtime, set before and reset after its controller. */
-
-extern int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int recv);
-
-
-/* [GC:] EN: Pin a live pointer-mover channel with independent counted and GC ownership.
- * RU: Удержать живой канал с pointer mover отдельной ссылкой и корнем GC. */
-static int retain_channel(Channel *channel)
-{
-    Heap *heap;
-    if (!channel || channel == H || channel->mover != movp)
-    {
-        return 0;
-    }
-    heap = D2H(channel);
-    if (!dvm_runtime_root_add(heap))
-    {
-        return 0;
-    }
-    if (dvm_refcount_retain_u(&heap->ref) != DVM_REFCOUNT_LIVE)
-    {
-        dvm_runtime_root_remove(heap);
-        return 0;
-    }
-    Setmark(heap);
-    return 1;
-}
-
-
-/* [GC:] EN: Retire one counted root on an admitted native heap owner.
- * RU: Снять один корень и ссылку в допущенном потоке владельца кучи. */
-static void release_channel(Channel *channel)
-{
-    if (channel)
-    {
-        dvm_runtime_root_remove(D2H(channel));
-        destroy(channel);
-    }
-}
+#include "paired_frames.inc"
 
 
 /* EN: Clunk outside managed admission when available, then clear the copied state.
@@ -105,6 +72,23 @@ static void drop_port(PairedUi *ui)
 }
 
 
+/* EN: Join both native relay workers before releasing the runtime wake target.
+ * RU: Присоединить оба нативных потока канала до освобождения цели пробуждения. */
+static void drop_forward(PairedUi *ui)
+{
+    if (ui->forward)
+    {
+        int released = dvm_runtime_gc_native_try_leave();
+        styxbidircontrolfree(ui->forward);
+        ui->forward = NULL;
+        if (released >= 0)
+        {
+            dvm_runtime_gc_native_enter(released);
+        }
+    }
+}
+
+
 /* [GC:] EN: Consume the channel pins and exact port while the caller holds the adapter lock.
  * RU: Освободить корни каналов и точный порт с удержанием мьютекса адаптера. */
 static void detach_locked(PairedUi *ui)
@@ -117,6 +101,13 @@ static void detach_locked(PairedUi *ui)
     {
         drop_port(ui);
     }
+    drop_forward(ui);
+    if (ui->relay)
+    {
+        dvm_paired_relay_stop(ui->relay);
+        dvm_paired_relay_release(ui->relay);
+        ui->relay = NULL;
+    }
 }
 
 /* EN: Wake the Limbo dispatcher for native transport progress.
@@ -124,7 +115,7 @@ static void detach_locked(PairedUi *ui)
 static void notify_controller(void *state)
 {
     (void)state;
-    dvm_managed_workers_wake();
+    dvm_paired_ui_wake();
 }
 
 /* [GC:] EN: Root both ports before leaving the heap to open the terminal on the existing mount.
@@ -132,7 +123,7 @@ static void notify_controller(void *state)
 static int attach(PairedUi *ui, Channel *input, Channel *output)
 {
     int result = -1;
-    if (input == output || pthread_mutex_trylock(&ui->lock))
+    if (!ui->client || input == output || pthread_mutex_trylock(&ui->lock))
     {
         return result;
     }
@@ -182,7 +173,7 @@ static int attach(PairedUi *ui, Channel *input, Channel *output)
     {
         /* EN: A resident may attach just after the controller enters its idle wait.
          * RU: Резидент может подключиться уже после перехода контроллера в ожидание. */
-        dvm_managed_workers_wake();
+        dvm_paired_ui_wake();
     }
     return result;
 }
@@ -194,7 +185,7 @@ static void retire(void *state)
 {
     PairedUi *ui = state;
     __atomic_store_n(&ui->stopping, 1, __ATOMIC_RELEASE);
-    dvm_managed_workers_wake();
+    dvm_paired_ui_wake();
 }
 
 
@@ -216,7 +207,7 @@ static int invoke(void *state, int pid, unsigned method, void *frame)
         return 1;
     }
     case UNIBUS_DETACH:
-        if (__atomic_load_n(&ui->attached, __ATOMIC_ACQUIRE))
+        if (!ui->client || __atomic_load_n(&ui->attached, __ATOMIC_ACQUIRE))
         {
             retire(ui);
         }
@@ -255,6 +246,7 @@ static int invoke(void *state, int pid, unsigned method, void *frame)
 static void dispose(void *state)
 {
     PairedUi *ui = state;
+    drop_forward(ui);
     dvm_paired_exchange_finish(&ui->exchange);
     pthread_mutex_destroy(&ui->lock);
     free(ui->document);
@@ -262,11 +254,12 @@ static void dispose(void *state)
 }
 
 
-/* EN/RU: See paired_ui.h. / См. paired_ui.h. */
-UnibusBinding *dvm_paired_ui_begin(struct StyxClient *client, const char *document, int fresh)
+/* EN: Construct a native binding with borrowed primary client or a destination context.
+ * RU: Создать нативную привязку с заимствованным основным клиентом либо контекстом получателя. */
+static PairedUi *make_ui(struct StyxClient *client, const char *document, int fresh)
 {
     static const UnibusOps ops = {invoke, retire, dispose};
-    PairedUi *ui = current_ui || !client ? NULL : calloc(1, sizeof(*ui));
+    PairedUi *ui = calloc(1, sizeof(*ui));
     if (!ui)
     {
         return NULL;
@@ -283,14 +276,74 @@ UnibusBinding *dvm_paired_ui_begin(struct StyxClient *client, const char *docume
         return NULL;
     }
     ui->fresh = fresh;
-    UnibusBinding *binding = unibusbinding(&ops, ui, UNIBUS_INHERIT | UNIBUS_OWNER_PORTS | UNIBUS_CLOSE_WITH_OWNER);
-    if (!binding)
+    ui->binding = unibusbinding(&ops, ui, UNIBUS_INHERIT | UNIBUS_OWNER_PORTS | UNIBUS_CLOSE_WITH_OWNER);
+    if (!ui->binding)
     {
         dispose(ui);
         return NULL;
     }
-    current_ui = ui;
-    return binding;
+    return ui;
+}
+
+
+/* EN: Register ui with a reference held independently of the caller.
+ * RU: Зарегистрировать ui с отдельной от вызывающего ссылкой. */
+static int register_ui(PairedUi *ui)
+{
+    pthread_mutex_lock(&registry);
+    int installed = !current_ui && unibusretain(ui->binding);
+    if (installed)
+    {
+        current_ui = ui;
+    }
+    pthread_mutex_unlock(&registry);
+    return installed;
+}
+
+
+/* EN: Borrow the registered object through an owned binding reference, or return NULL.
+ * RU: Удержать опубликованный объект отдельной ссылкой привязки либо вернуть NULL. */
+static PairedUi *pin_current(void)
+{
+    pthread_mutex_lock(&registry);
+    PairedUi *ui = current_ui && unibusretain(current_ui->binding) ? current_ui : NULL;
+    pthread_mutex_unlock(&registry);
+    return ui;
+}
+
+
+/* EN: Drop the registry's reference only if ui still owns its slot.
+ * RU: Снять ссылку реестра, если ui всё ещё занимает своё место. */
+static void unregister_ui(PairedUi *ui)
+{
+    pthread_mutex_lock(&registry);
+    int registered = current_ui == ui;
+    if (registered)
+    {
+        current_ui = NULL;
+    }
+    pthread_mutex_unlock(&registry);
+    if (registered)
+    {
+        unibusrelease(ui->binding);
+    }
+}
+
+
+/* EN/RU: See paired_ui.h. / См. paired_ui.h. */
+UnibusBinding *dvm_paired_ui_begin(struct StyxClient *client, const char *document, int fresh)
+{
+    PairedUi *ui = client ? make_ui(client, document, fresh) : NULL;
+    if (!ui)
+    {
+        return NULL;
+    }
+    if (!register_ui(ui))
+    {
+        unibusrelease(ui->binding);
+        return NULL;
+    }
+    return ui->binding;
 }
 
 
@@ -299,7 +352,15 @@ void dvm_paired_ui_end(UnibusBinding *binding)
 {
     if (binding)
     {
-        current_ui = NULL;
+        PairedUi *ui = pin_current();
+        if (ui)
+        {
+            if (ui->binding == binding)
+            {
+                unregister_ui(ui);
+            }
+            unibusrelease(ui->binding);
+        }
         unibusrelease(binding);
     }
 }
@@ -308,128 +369,96 @@ void dvm_paired_ui_end(UnibusBinding *binding)
 /* EN/RU: See paired_ui.h. / См. paired_ui.h. */
 int dvm_paired_ui_active(void)
 {
-    return current_ui && __atomic_load_n(&current_ui->attached, __ATOMIC_ACQUIRE);
+    pthread_mutex_lock(&registry);
+    int attached = current_ui && __atomic_load_n(&current_ui->attached, __ATOMIC_ACQUIRE);
+    pthread_mutex_unlock(&registry);
+    return attached;
 }
 
 
-/* [GC:] EN: Prepare or receive a native byte-array channel transfer inside kprotect.
- * RU: Подготовить либо принять массив байтов канала внутри kprotect. */
-static int transfer(void *context)
+/* EN/RU: See paired_ui.h. / См. paired_ui.h. */
+void dvm_paired_ui_wake(void)
 {
-    Transfer *attempt = context;
-    if (!attempt->recv)
+    pthread_mutex_lock(&registry);
+    if (current_ui && __atomic_load_n(&current_ui->attached, __ATOMIC_ACQUIRE))
     {
-        attempt->array = H2D(Array *, heaparray(&Tbyte, (int)attempt->size));
-        memmove(attempt->array->data, attempt->bytes, attempt->size);
+        dvm_managed_workers_wake();
+        dvm_terminal_wake_shared_launch();
     }
-    attempt->matched = dvm_runtime_alt_try_transfer(attempt->channel, &attempt->array, attempt->recv);
-    return 1;
+    pthread_mutex_unlock(&registry);
 }
 
 
-/* [GC:] EN: Copy a checked envelope between the native mailbox and its original managed ports.
- * RU: Скопировать проверенный кадр между нативной очередью и исходными managed-каналами. */
-static int move_local(PairedUi *ui, int *progress)
+#include "paired_migration.inc"
+
+
+/* EN: Pump the original port under its lock, updating progress and retaining unsent bytes.
+ * RU: Обслужить исходный порт под мьютексом, сообщая прогресс и удерживая неотправленные байты. */
+static int move_direct(PairedUi *ui, int *progress)
 {
-    DVM_UIMessage validated;
-    if (ui->terminal.size)
+    StyxRpcStatus incoming = styxrpc_messages_pump(ui->terminal.port);
+    *progress = incoming == STYXRPC_OK;
+    if (incoming == STYXRPC_INVALID ||
+        !(ui->relay ? move_relay(ui, progress) : move_local(ui, progress)) ||
+        styxrpc_terminal_allow(&ui->terminal) == STYXRPC_INVALID)
     {
-        if (dvm_ui_frame_decode(ui->terminal.bytes, ui->terminal.size, &validated) != FVM_OK)
+        return 0;
+    }
+    if (ui->queued_size)
+    {
+        StyxRpcStatus status = styxrpc_terminal_send(&ui->terminal, ui->queued, ui->queued_size);
+        if (status == STYXRPC_INVALID)
         {
             return 0;
         }
-        Transfer attempt = {.channel = ui->input, .array = H,
-            .bytes = ui->terminal.bytes, .size = ui->terminal.size};
-        REG saved = DVM_R;
-        int ok = kprotect(transfer, &attempt);
-        DVM_R = saved;
-        if (attempt.array != H && attempt.array)
+        if (status == STYXRPC_OK)
         {
-            destroy(attempt.array);
-        }
-        if (!ok)
-        {
-            return 0;
-        }
-        if (attempt.matched)
-        {
-            ui->terminal.size = 0;
-            *progress = 1;
+            ui->queued_size = 0;
         }
     }
-    if (!ui->queued_size && ui->terminal.writable)
-    {
-        Transfer attempt = {.channel = ui->output, .array = H, .recv = 1};
-        REG saved = DVM_R;
-        int ok = kprotect(transfer, &attempt);
-        DVM_R = saved;
-        Array *array = attempt.array;
-        if (ok && attempt.matched)
-        {
-            ok = array && array != H && array->t && array->t != H &&
-                array->t->size == 1 && !array->t->np && array->len >= 0 &&
-                (size_t)array->len <= sizeof(ui->queued) &&
-                dvm_ui_frame_decode(array->data, (size_t)array->len, &validated) == FVM_OK;
-            if (ok)
-            {
-                ui->queued_size = (size_t)array->len;
-                memcpy(ui->queued, array->data, ui->queued_size);
-                *progress = 1;
-            }
-        }
-        if (array && array != H)
-        {
-            destroy(array);
-        }
-        if (!ok)
-        {
-            return 0;
-        }
-    }
-    return 1;
+    return styxrpc_messages_flush(ui->terminal.port) != STYXRPC_INVALID;
 }
 
 
 /* [ASINC] EN/RU: See paired_ui.h. / См. paired_ui.h. */
 int dvm_paired_ui_dispatch(void)
 {
-    PairedUi *ui = current_ui;
-    if (!dvm_paired_ui_active() || pthread_mutex_trylock(&ui->lock))
+    PairedUi *ui = pin_current();
+    if (!ui)
     {
         return 0;
     }
-    int progress = 0;
-    int good = 1;
-    if (__atomic_exchange_n(&ui->stopping, 0, __ATOMIC_ACQ_REL))
+    if (!__atomic_load_n(&ui->attached, __ATOMIC_ACQUIRE) || pthread_mutex_trylock(&ui->lock))
+    {
+        unibusrelease(ui->binding);
+        return 0;
+    }
+    if (ui->relay && dvm_paired_relay_closed(ui->relay))
+    {
+        dvm_paired_relay_release(ui->relay);
+        ui->relay = NULL;
+    }
+    int forwarding = !ui->client;
+    int stopped = !__atomic_load_n(&ui->attached, __ATOMIC_ACQUIRE) ||
+        (!ui->relay && __atomic_exchange_n(&ui->stopping, 0, __ATOMIC_ACQ_REL));
+    int progress = stopped;
+    int good = stopped || (forwarding ? move_forward(ui, &progress) : move_direct(ui, &progress));
+    if (stopped || !good)
     {
         detach_locked(ui);
-        progress = 1;
     }
-    else
-    {
-        StyxRpcStatus incoming = styxrpc_messages_pump(ui->terminal.port);
-        progress = incoming == STYXRPC_OK;
-        good = incoming != STYXRPC_INVALID && move_local(ui, &progress) &&
-            styxrpc_terminal_allow(&ui->terminal) != STYXRPC_INVALID;
-        if (good && ui->queued_size)
-        {
-            StyxRpcStatus status = styxrpc_terminal_send(&ui->terminal, ui->queued, ui->queued_size);
-            if (status == STYXRPC_OK)
-            {
-                ui->queued_size = 0;
-            }
-            good = status != STYXRPC_INVALID;
-        }
-        if (good)
-        {
-            good = styxrpc_messages_flush(ui->terminal.port) != STYXRPC_INVALID;
-        }
-        if (!good)
-        {
-            detach_locked(ui);
-        }
-    }
+    int pid = ui->destination_pid;
     pthread_mutex_unlock(&ui->lock);
+    if (forwarding && (stopped || !good))
+    {
+        unregister_ui(ui);
+        if (!good && pid > 0)
+        {
+            dvm_runtime_request_guest_cancel(pid);
+        }
+        good = progress = 1;
+    }
+    unibusrelease(ui->binding);
     return good ? progress : -1;
 }
 
@@ -437,11 +466,14 @@ int dvm_paired_ui_dispatch(void)
 /* EN/RU: See paired_ui.h. / См. paired_ui.h. */
 void dvm_paired_ui_finish(void)
 {
-    if (current_ui)
+    PairedUi *ui = pin_current();
+    if (ui)
     {
-        pthread_mutex_lock(&current_ui->lock);
-        __atomic_store_n(&current_ui->stopping, 1, __ATOMIC_RELEASE);
-        detach_locked(current_ui);
-        pthread_mutex_unlock(&current_ui->lock);
+        pthread_mutex_lock(&ui->lock);
+        __atomic_store_n(&ui->stopping, 1, __ATOMIC_RELEASE);
+        detach_locked(ui);
+        pthread_mutex_unlock(&ui->lock);
+        unregister_ui(ui);
+        unibusrelease(ui->binding);
     }
 }

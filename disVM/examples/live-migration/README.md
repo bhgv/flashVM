@@ -130,6 +130,30 @@ Compile `playerlink.b` with Limbo using the `disVM/upstream/module` and
 use the [mounted transfer driver](../../runtime/MIGRATION-MOVE.md) with
 the source PID and `--mounted moved.dis`. Remove the two files after the check.
 
+## Keep the open FlashVM terminal
+
+[pairedmove.b](pairedmove.b) uploads the sample SWF and attaches two local
+channels. The first echo proves playback is running. The source sends another
+view, then waits for a file that exists in the receiver's working directory.
+After the move it receives the outstanding reply and exchanges another view
+with the same movie. The expected result in the receiving directory is
+`same terminal after transfer`.
+
+Build `terminal.swf` with the [paired sample's build instructions](../../../ide/examples/paired-terminal/README.md#build).
+Give the compiled SWF as the last argument to the existing test driver. The
+driver prepares both connections and runs the scenario with JIT and interpretation.
+
+```sh
+python3 disVM/runtime/test_migration_transport.py /path/to/disvm /path/to/flashvm_styx_player /path/to/limbo-native disVM/upstream/module /path/to/terminal.swf
+```
+
+For a delegated setup, substitute `pairedmove.dis` for `playerlink.dis` in
+the preceding two-mount commands. Place the compiled SWF in the source
+working directory. Leave `proceed` and `provider-result.txt` on the receiver.
+Run `migrate.py --mounted moved.dis` for the source PID after the program
+prints `mounted paired player ready`. The test driver removes its temporary
+files and closes all three processes after checking the result.
+
 ## Use a delegated connection
 
 Start the source with a private debugger endpoint. The working directory and

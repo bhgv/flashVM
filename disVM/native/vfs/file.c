@@ -206,6 +206,13 @@ int styxfilecancellablewrite(StyxOpen *opened, unsigned long long offset)
 }
 
 
+/* EN/RU: See file_provider.h. / См. file_provider.h. */
+int styxfiledeferred(const StyxOpen *opened)
+{
+    return opened && (opened->handle.native_flags & DVM_VFS_DEFER_DATA);
+}
+
+
 /* EN/RU: See file.h; only the actual operation's result determines success.
  * См. file.h; успех определяет результат самой операции. */
 void styxfileread(StyxOpen *opened, unsigned long long offset, void *bytes, size_t size, StyxTransfer *output)

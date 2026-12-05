@@ -23,6 +23,7 @@
 #include <time.h>
 #include <stdio.h>
 #include "mount.h"
+#include "channel_sync.h"
 #include "unibus_launch_queue.inc"
 static __thread StyxUnibusServer *current; /* Set only on the native server thread. */
 

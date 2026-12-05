@@ -5,6 +5,26 @@
 #include "internal.h"
 
 
+/* EN: Notify a controller after a queue change, outside all control locks.
+ * RU: Разбудить контроллер после изменения очереди вне мьютексов control. */
+static void notify_controller(StyxBidirControl *control)
+{
+    void (*notify)(void) = __atomic_load_n(&control->notify, __ATOMIC_ACQUIRE);
+    if (notify)
+    {
+        notify();
+    }
+}
+
+
+/* EN/RU: See control.h. / См. control.h. */
+void styxbidircontrolnotify(StyxBidirControl *control, void (*notify)(void))
+{
+    __atomic_store_n(&control->notify, notify, __ATOMIC_RELEASE);
+    notify_controller(control);
+}
+
+
 /* EN/RU: See internal.h; mutex pins active tokens across nonwaiting native cancellation signals.
  * См. internal.h; mutex удерживает active tokens во время native cancellation. */
 void controlend(StyxBidirControl *control, int reason)
@@ -24,6 +44,7 @@ void controlend(StyxBidirControl *control, int reason)
     pthread_cond_broadcast(&control->changed);
     pthread_mutex_unlock(&control->lock);
     dvm_cancel_request(control->retired);
+    notify_controller(control);
 }
 
 
@@ -87,6 +108,10 @@ static int publish(StyxBidirControl *control, const FVM_SRecord *record)
         pthread_cond_broadcast(&control->changed);
     }
     pthread_mutex_unlock(&control->lock);
+    if (live)
+    {
+        notify_controller(control);
+    }
     return live;
 }
 
@@ -229,11 +254,16 @@ void *controltransmit(void *opaque)
         pthread_mutex_lock(&control->lock);
         unsigned before = control->outgoing.count;
         head_prefix = acknowledge_output(control, head_prefix, result.count);
-        if (control->outgoing.count < before)
+        int released = control->outgoing.count < before;
+        if (released)
         {
             pthread_cond_broadcast(&control->changed);
         }
         pthread_mutex_unlock(&control->lock);
+        if (released)
+        {
+            notify_controller(control);
+        }
     }
     return NULL;
 }

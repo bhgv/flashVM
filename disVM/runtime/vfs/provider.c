@@ -388,7 +388,7 @@ FVM_Result dvm_provider_open(DVM_Provider *provider, const char *relative, const
     handle->ops.abort_list = handle->inner.ops->abort_list ? wrapped_abort : NULL;
     handle->ops.take_context = handle->inner.ops->take_context ? wrapped_context : NULL;
     output->close_ready = wrapped_close_ready;
-    output->native_flags = handle->inner.native_flags & DVM_VFS_CANCEL_MASK;
+    output->native_flags = handle->inner.native_flags & DVM_VFS_NATIVE_MASK;
     output->ops = &handle->ops;
     output->state = handle;
     return FVM_OK;

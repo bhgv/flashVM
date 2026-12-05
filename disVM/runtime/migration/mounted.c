@@ -17,6 +17,7 @@
 #include "vfs/launch/route.h"
 #include "client.h"
 #include "dis_upload.h"
+#include "terminal_launch/paired_relay.h"
 #include "state.h"
 #include "mounted.h"
 #include <ctype.h>
@@ -38,6 +39,7 @@ typedef struct MountedMove
     DVM_Namespace *group; /* Source namespace, retained under the pause gate. */
     DVM_LaunchFiles *files; /* Source descriptor and variable grants, retained. */
     DVM_Provider *capabilities; /* Existing capability roots retained for the reverse Styx tree. */
+    DvmPairedRelay *relay; /* Borrowed from capabilities until the restored job exits. */
     uint32_t private_files; /* Capability-opened FDs used by the frozen snapshot. */
     unsigned char *snapshot; /* Owned immutable copy for the upload worker. */
     size_t size; /* Exact snapshot bytes. */
@@ -128,6 +130,7 @@ static int pin_move(MountedMove *move)
                     if (dvm_provider_retain(target->migration_grants.root))
                     {
                         move->capabilities = target->migration_grants.root;
+                        move->relay = target->migration_grants.ui_relay;
                         move->private_files = target->migration_grants.private_files;
                         move->size = target->migration_length;
                         memcpy(move->snapshot, target->migration_state, move->size);
@@ -230,11 +233,12 @@ static int send_move(MountedMove *move)
             DVM_LaunchDelivery prepared = dvm_launch_address_send_process(address, (uint32_t)move->pid,
                 DVM_MIGRATION_SOURCE, sizeof(DVM_MIGRATION_SOURCE) - 1);
             outcome = prepared == DVM_LAUNCH_DELIVERED ? MoveFenceRefused : MovePrepareRefused;
-            if (prepared == DVM_LAUNCH_DELIVERED && dvm_debug_migration_fence(move->pid, move->sequence))
+            if (prepared == DVM_LAUNCH_DELIVERED && (!move->relay || dvm_paired_relay_admit(move->relay, 0)) &&
+                dvm_debug_migration_fence(move->pid, move->sequence))
             {
                 outcome = MoveUncertain;
                 __atomic_store_n(&phase, MoveRetire, __ATOMIC_RELEASE);
-                if (wait_retired(move))
+                if (wait_retired(move) && (!move->relay || dvm_paired_relay_admit(move->relay, 1)))
                 {
                     __atomic_store_n(&phase, MoveCommit, __ATOMIC_RELEASE);
                     DVM_LaunchDelivery result = dvm_launch_address_send_process(address, (uint32_t)move->pid,
@@ -247,6 +251,10 @@ static int send_move(MountedMove *move)
                     {
                         outcome = MoveDestinationFailed;
                     }
+                }
+                if (move->relay)
+                {
+                    dvm_paired_relay_stop(move->relay);
                 }
             }
             binding.end(binding.state, lease);
@@ -292,7 +300,7 @@ static void *move_worker(void *argument)
 void dvm_migration_mount_begin(StyxClient *client, const char *path)
 {
     pthread_mutex_lock(&session_lock);
-    session_client = client;
+    __atomic_store_n(&session_client, client, __ATOMIC_RELEASE);
     session_path = path;
     __atomic_store_n(&report_until, 0, __ATOMIC_RELEASE);
     __atomic_store_n(&phase, MoveIdle, __ATOMIC_RELEASE);
@@ -309,9 +317,17 @@ void dvm_migration_mount_end(void)
         pthread_join(worker, NULL);
         joinable = 0;
     }
-    session_client = NULL;
+    __atomic_store_n(&session_client, NULL, __ATOMIC_RELEASE);
     session_path = NULL;
     pthread_mutex_unlock(&session_lock);
+}
+
+
+/* EN/RU: See mounted.h. / См. mounted.h. */
+int dvm_migration_mount_distinct(const StyxClient *client)
+{
+    StyxClient *selected = __atomic_load_n(&session_client, __ATOMIC_ACQUIRE);
+    return selected && selected != client;
 }
 
 

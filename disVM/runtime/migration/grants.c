@@ -9,6 +9,9 @@
 #include "file_slots.h"
 #include "state_source.h"
 #include "state_restore.h"
+#ifdef DVM_TERMINAL_LAUNCH
+#include "terminal_launch/paired_relay.h"
+#endif
 #include <inttypes.h>
 #include <stdio.h>
 
@@ -43,6 +46,18 @@ static void release_projection(void *state)
 int dvm_migration_grants_capture(const Capture *capture, MigrationGrants *out)
 {
     DVM_View *view = NULL;
+#ifdef DVM_TERMINAL_LAUNCH
+    if (capture->ui_provider)
+    {
+        view = dvm_view_create(NULL, NULL, NULL);
+        if (!view || !dvm_view_map(view, "/" DVM_PAIRED_RELAY_NODE, capture->ui_provider, ".",
+            FVM_ACCESS_MASK, DVM_VIEW_TREE))
+        {
+            dvm_view_discard(view);
+            return 0;
+        }
+    }
+#endif
     uint32_t private_files = 0;
     for (size_t i = 0; i < capture->count; i++)
     {
@@ -83,7 +98,8 @@ int dvm_migration_grants_capture(const Capture *capture, MigrationGrants *out)
         dvm_close_discard(retire);
         return 0;
     }
-    *out = (MigrationGrants){root, retire, private_files};
+    *out = (MigrationGrants){.root = root, .retire = retire, .private_files = private_files,
+        .ui_relay = capture->ui_relay};
     return 1;
 }
 
