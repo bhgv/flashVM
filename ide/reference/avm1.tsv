@@ -362,6 +362,7 @@ TextField.bottomScroll	property	bottomScroll:Number	6	TextField.html#bottomScrol
 TextField.condenseWhite	property	condenseWhite:Boolean	6	TextField.html#condenseWhite
 TextField.embedFonts	property	embedFonts:Boolean	6	TextField.html#embedFonts
 TextField.filters	property	filters:Array	8	TextField.html#filters
+TextField.getDepth	method	getDepth():Number	6	TextField.html#getDepth%28%29
 TextField.getNewTextFormat	method	getNewTextFormat():TextFormat	6	TextField.html#getNewTextFormat%28%29
 TextField.getTextFormat	method	getTextFormat([beginIndex:Number], [endIndex:Number]):TextFormat	6	TextField.html#getTextFormat%28%29
 TextField.hscroll	property	hscroll:Number	6	TextField.html#hscroll
@@ -372,6 +373,8 @@ TextField.maxChars	property	maxChars:Number	6	TextField.html#maxChars
 TextField.maxhscroll	property	maxhscroll:Number	6	TextField.html#maxhscroll
 TextField.maxscroll	property	maxscroll:Number	6	TextField.html#maxscroll
 TextField.multiline	property	multiline:Boolean	6	TextField.html#multiline
+TextField.onChanged	method	onChanged([changedField:TextField]):Void	6	TextField.html#event:onChanged
+TextField.onScroller	method	onScroller(scrolledField:TextField):Void	6	TextField.html#event:onScroller
 TextField.password	property	password:Boolean	6	TextField.html#password
 TextField.removeListener	method	removeListener(listener:Object):Boolean	6	TextField.html#removeListener%28%29
 TextField.removeTextField	method	removeTextField():Void	6	TextField.html#removeTextField%28%29

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 155">
+  <title>Visual lines</title>
+  <path d="M 141 17 L 330 17 L 330 140 L 141 140 Z" fill="#f3f6f7" stroke="#718493"/>
+  <path d="M 141 47 L 330 47 L 330 109 L 141 109 Z" fill="#d9eef7" stroke="#286180" stroke-width="2"/>
+  <path d="M 141 78 L 330 78" fill="none" stroke="#a4bdce"/>
+  <path d="M 331 50 L 361 50 M 331 106 L 361 106" fill="none" stroke="#286180"/>
+  <text x="12" y="34" font-size="12" fill="#164360">Visual lines</text>
+  <text x="154" y="36" font-size="12" fill="#4a5967">Line 1</text>
+  <text x="154" y="66" font-size="12" fill="#164360">Line 2</text>
+  <text x="154" y="98" font-size="12" fill="#164360">Line 3</text>
+  <text x="154" y="130" font-size="12" fill="#4a5967">Line 4</text>
+  <text x="365" y="82" font-size="12" fill="#164360">Viewport</text>
+  <text x="365" y="52" font-size="11" fill="#164360">Top line = 2</text>
+  <text x="365" y="109" font-size="11" fill="#164360">Bottom line = 3</text>
+</svg>

@@ -2,7 +2,7 @@
 
 [English](../en/TextField.setNewTextFormat.md)
 
-Задать формат текста, который будет введён позже или назначен пустому полю.
+Устанавливает шаблон форматирования при последующей записи текста и вставке в пустое поле.
 
 ## Синтаксис
 
@@ -10,21 +10,30 @@
 field.setNewTextFormat(format:TextFormat):Void
 ```
 
-## Контракт
+## Параметры
 
-Передайте [TextFormat](TextFormat.md) с настройками будущего текста. Поле хранит собственную копию. Для немедленного изменения существующего текста используется [setTextFormat](TextField.setTextFormat.md). Вызов не возвращает значения.
+- `format` — Объект `TextFormat` из того же контекста. Параметры null и undefined сохраняют прежние значения соответствующих атрибутов.
+
+## Результат и ошибки
+
+Без возвращаемого значения. Поле хранит свою копию. Существующий текст сохраняет текущий вид до изменения содержимого или явного форматирования. Отсутствующий шрифт и неподдержанные параметры могут вызвать ошибку до сохранения шаблона.
 
 ## Доступность
 
-Flash Player 6–8 · текстовая библиотека FlashVM
+Классический Flash Player 6+ · AVM1 FlashVM до SWF 8 · Текстовая библиотека в автономном и парном FlashVM.
 
 ## Пример
 
+Измените шаблон до записи подписи и затем прочитайте применённый формат. В Output появится `18`.
+
 ```actionscript
-var format = new TextFormat();
-format.color = 0x246D87;
+var field = _root.createTextField("caption", 12, 8, 8, 90, 24);
+var format = field.getNewTextFormat();
+format.size = 18;
 field.setNewTextFormat(format);
-field.text = "New text";
+field.text = "Ready";
+var applied = field.getTextFormat();
+trace(applied.size);
 ```
 
-[Руководство](../../../flashVM/doc/STANDARD_TEXT.ru.md)
+[TextField](TextField.md) · [TextFormat](TextFormat.md) · [TextField.getNewTextFormat](TextField.getNewTextFormat.md) · [TextField.setTextFormat](TextField.setTextFormat.md) · [Руководство по реализации](../../../flashVM/doc/STANDARD_TEXT.ru.md) · [Реализация](../../../flashVM/src/standard/text.cpp#L1780) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/TextField.html#setNewTextFormat%28%29)

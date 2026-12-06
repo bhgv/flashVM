@@ -47,13 +47,33 @@ referenceTestCollections = function() {
 referenceTestMovieClip = function(editor) {
     var entry = _root.desktopCodeBuiltinEntry("as2", "MovieClip");
     var extension = _root.desktopCodeBuiltinEntry("as2", "MovieClip.snapshotBitmap");
-    var opened = _root.showDesktopCodeHelp(editor, entry);
+    _root.showDesktopCodeHelp(editor, entry);
     var note = editor.helpNote;
     var shown = !!note.pane.referenceFigure;
-    var followed = _root.followDesktopReference(note, [0, 0, "MovieClip.hitTest.md"]);
+    _root.followDesktopReference(note, [0, 0, "MovieClip.hitTest.md"]);
     var history = note.reference.history;
     var visit = history[note.reference.index];
     var article = visit[1];
     return shown * !visit[0].indexOf("MovieClip.hitTest") * !(extension[6] - 2) *
         !!(article.indexOf("shapeFlag") + 1) * !!(article.indexOf("эффективного") + 1);
+};
+
+
+// EN: Check the updated format contract against a real formatted text span.
+// RU: Сверить обновлённый контракт форматирования с реальным диапазоном текста.
+referenceTestTextField = function(editor) {
+    var method = _root.desktopCodeBuiltinEntry("as2", "TextField.setTextFormat");
+    var depth = _root.desktopCodeBuiltinEntry("as2", "TextField.getDepth");
+    var article = _root.desktopCodeHelpPage("as2", method, 1);
+    var entry = _root.desktopCodeBuiltinEntry("as2", "TextField");
+    _root.showDesktopCodeHelp(editor, entry);
+    var figure = !!editor.helpNote.pane.referenceFigure;
+    var pane = _root.createEmptyMovieClip("referenceTextProbe", 123);
+    var field = pane.createTextField("caption", 12, 0, 0, 90, 24);
+    field.html = true;
+    field.htmlText = "<font color='#346799'>A</font>B";
+    var format = field.getTextFormat(0, 1);
+    pane.removeMovieClip();
+    return figure * !(depth[6] - 1) * !(format.color - 3434393) *
+        !!(article.indexOf("цвет и подчёркивание") + 1);
 };

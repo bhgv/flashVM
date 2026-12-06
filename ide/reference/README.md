@@ -10,7 +10,7 @@ In a code window, open **Built-ins** for the selected language or **Extensions**
 | --- | --- |
 | Display and timeline | [MovieClip](en/MovieClip.md), [localToGlobal](en/MovieClip.localToGlobal.md), [hitTest](en/MovieClip.hitTest.md), [snapshotBitmap](en/MovieClip.snapshotBitmap.md), [Button.setMask](en/Button.setMask.md) |
 | Collections and strings | [Array](en/Array.md), [sort](en/Array.sort.md), [String](en/String.md), [scalarOffset](en/String.scalarOffset.md) |
-| Text | [TextField.text](en/TextField.text.md), [TextFormat](en/TextFormat.md), [getTextExtent](en/TextFormat.getTextExtent.md) |
+| Text | [TextField](en/TextField.md), [setTextFormat](en/TextField.setTextFormat.md), [onScroller](en/TextField.onScroller.md), [TextFormat](en/TextFormat.md), [getTextExtent](en/TextFormat.getTextExtent.md) |
 | Host services | [getURL](en/getURL.md), [ExternalInterface.call](en/flash.external.ExternalInterface.call.md), [trace](en/trace.md) |
 | Scheduling and workers | [Async](en/Async.md), [AsyncTask](en/AsyncTask.md), [thread](en/thread.md), [Thread](en/types/Thread.md) |
 | Queues and synchronization | [channel](en/channel.md), [Channel](en/types/Channel.md), [mutex](en/mutex.md), [Mutex](en/types/Mutex.md) |
