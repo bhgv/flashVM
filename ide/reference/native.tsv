@@ -58,11 +58,11 @@ metatable.get	method	metatable.get(value:Object):Object
 mutex	object	mutex
 mutex.list	method	mutex.list():Object
 mutex.new	method	mutex.new():Mutex
-styxChannel	function	styxChannel(signature:String, [capacity:Number])
+styxChannel	function	styxChannel(signature:String, slots:Number):Object
 styxTerminal	object	styxTerminal
 styxTerminal.bidir	property	bidir:Boolean
 styxTerminal.enableNotifications	method	styxTerminal.enableNotifications():Boolean
-styxTerminal.recv	method	styxTerminal.recv([flags:Number])
+styxTerminal.recv	method	styxTerminal.recv([flags:Number = 0]):String
 styxTerminal.send	method	styxTerminal.send(frame:String, [flags:Number]):Boolean
 thread	object	thread
 thread.id	method	thread.id():Number
@@ -78,26 +78,27 @@ TextField.getScalarCount	method	getScalarCount():Number
 TextField.getViewLineCapacity	method	getViewLineCapacity():Number
 TextField.setSelectionPreview	method	setSelectionPreview(anchor:Number, caret:Number, fill:Number, ink:Number):Void
 vfs	object	vfs
+vfs.attr	method	vfs.attr(path:String, [root:String]):Object
 vfs.callInt	method	vfs.callInt(module:String, name:String, argument:Number):Number
 vfs.cd	method	vfs.cd(path:String):Boolean
-vfs.chan	method	vfs.chan(path:String, [slots:Number], [mode:String])
-vfs.exec	method	vfs.exec(path:String, [bytes:Array])
-vfs.intVariable	method	vfs.intVariable(path:String, writable:Boolean)
+vfs.chan	method	vfs.chan(path:String, [slots:Number = 0], [mode:String = "mixed"]):Object
+vfs.exec	method	vfs.exec(path:String, [bytes:Array], [capacity:Number]):Array
+vfs.intVariable	method	vfs.intVariable(path:String, [writable:Boolean = false]):Object
 vfs.launch	method	vfs.launch(name:String, startup:String):Number
-vfs.mkdir	method	vfs.mkdir(path:String)
+vfs.mkdir	method	vfs.mkdir(path:String):Boolean
 vfs.newChannel	method	vfs.newChannel(address:String)
-vfs.newNode	method	vfs.newNode(path:String, permissions:String, callback:Function, [length:Number])
-vfs.open	method	vfs.open(path:String, [mode:String])
-vfs.opendir	method	vfs.opendir(path:String)
+vfs.newNode	method	vfs.newNode(path:String, permissions:String, callback:Function, [length:Number]):Boolean
+vfs.open	method	vfs.open(path:String, [mode:String = "r"]):Object
+vfs.opendir	method	vfs.opendir(path:String):Object
 vfs.publishChannel	method	vfs.publishChannel(address:String, callback:Function)
 vfs.pwd	method	vfs.pwd():String
 vfs.read	method	vfs.read(path:String, offset:Number, count:Number):Array
 vfs.ready	method	vfs.ready():Boolean
 vfs.recv	method	vfs.recv([flags:Number])
 vfs.removeNode	method	vfs.removeNode(path:String):Boolean
-vfs.rm	method	vfs.rm(path:String)
+vfs.rm	method	vfs.rm(path:String):Boolean
 vfs.send	method	vfs.send(value:Object, [flags:Number]):Boolean
 vfs.stat	method	vfs.stat(path:String):Array
-vfs.status	method	vfs.status([token])
+vfs.status	method	vfs.status() or vfs.status(token:Number)
 vfs.write	method	vfs.write(path:String, offset:Number, bytes:Array):Array
 vfs.close	method	vfs.close(token:Number):Boolean

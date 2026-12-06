@@ -21,12 +21,33 @@ desktopReferenceLocale = function(language, ru) {
 };
 
 
+// EN: Reuse the paired session contract for aliases without their own article.
+// RU: Использовать контракт парной сессии для имён без собственной статьи.
+desktopReferenceArticle = function(locale, name, ru) {
+    var page = desktopCodeHelpDocs[locale + name];
+    var owner = name.split(".")[0];
+    var aliases = "|os|styxRpc|styxrpc|";
+    if (!page * !locale.indexOf("avm1:") * (aliases.indexOf("|" + owner + "|") + 1)) {
+        var target = "vfs" + name.substr(owner.length);
+        var shared = desktopCodeHelpDocs[locale + target];
+        if (shared) {
+            var link = "[" + target + "](" + target + ".md)";
+            var label = ["In the paired player this name uses the same session API as ",
+                "В парном плеере это имя использует тот же API сессии, что и "][ru];
+            page = "# " + name + "\n\n" + label + link + ".\n\n" +
+                shared.substr(shared.indexOf("\n") + 1);
+        }
+    }
+    return page;
+};
+
+
 // EN: Compose one article from the authored page, provider contract or verified declaration.
 // RU: Собрать статью из готовой страницы, контракта поставщика или проверенного объявления.
 desktopCodeHelpPage = function(language, entry, ru) {
     var locale = _root.desktopReferenceLocale(language, ru);
     var name = entry[5];
-    var page = desktopCodeHelpDocs[locale + name];
+    var page = _root.desktopReferenceArticle(locale, name, ru);
     if (!page) {
         page = "# " + name + "\n\n";
         var summary = entry[4];

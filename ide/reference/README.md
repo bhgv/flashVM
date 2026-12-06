@@ -14,7 +14,9 @@ In a code window, open **Built-ins** for the selected language or **Extensions**
 | Scheduling and workers | [Async](en/Async.md), [AsyncTask](en/AsyncTask.md), [thread](en/thread.md), [Thread](en/types/Thread.md) |
 | Queues and synchronization | [channel](en/channel.md), [Channel](en/types/Channel.md), [mutex](en/mutex.md), [Mutex](en/types/Mutex.md) |
 | Heap and metadata | [gc](en/gc.md), [metatable](en/metatable.md) |
-| Mounted services | [styxRpc.cd](en/styxRpc.cd.md), [styxTerminal.send](en/styxTerminal.send.md) |
+| FlashVM files | [fs](en/fs.md), [vfs](en/vfs.md), [styxRpc](en/styxRpc.md) |
+| Paired terminal | [styxTerminal](en/styxTerminal.md) |
+| Limbo files | [Sys](limbo/en/Sys.md), [open](limbo/en/Sys.open.md), [create](limbo/en/Sys.create.md), [dirread](limbo/en/Sys.dirread.md) |
 | ActionScript 3 | [trace](as3/en/trace.md) |
 
 The catalogue combines [classic Flash signatures and version metadata](avm1.tsv), [registered FlashVM APIs](native.tsv), [bundled Limbo interfaces](../../disVM/module/) and AS3 editing declarations. The article builder brings in existing FlashVM contracts and examples. Classic version metadata and external links use the ActionScript 2 dictionary. The lesson scenarios draw on the Flash 8 textbook.

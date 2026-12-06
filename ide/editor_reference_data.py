@@ -30,6 +30,7 @@ AVM1_LEGACY_NAMES = frozenset({  # Compatible spellings omitted from browsing / 
 AVM1_IMPLEMENTATION_NAMES = frozenset({"_limbo", "Async._call"})  # Bytecode bridge names / внутренние имена.
 NATIVE_DOCS = {  # Per-command repository reference pages / страницы команд в проекте.
     "acceptIntRef": "STYX_RPC_REFS",
+    "attr": "STYX_RPC_OS",
     "callInt": "STYX_RPC_SESSION_CALL_INT",
     "cd": "STYX_VFS_CD",
     "chan": "STYX_RPC_NAMED_CHANNEL",

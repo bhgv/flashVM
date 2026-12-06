@@ -55,7 +55,8 @@ def main():
             copy2(module, package / module.name)
         copytree(ROOT / "ide/assets/fonts", package / "fonts")
         probe = Path(__file__).with_name("paired-reference-help.as")
-        build_movie(package / "desktop-view.swf", args.as2, args.fir, args.swl, (probe,))
+        probes = (probe.with_name("paired-reference-files.as"), probe)
+        build_movie(package / "desktop-view.swf", args.as2, args.fir, args.swl, probes)
         history = work / "history.sqlite3"
         verify(args, package, work / "interpreter", history, "--no-jit", "")
         verify(args, package, work / "jit", history, "--jit", "getUrl")

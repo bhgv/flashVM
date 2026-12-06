@@ -235,7 +235,8 @@ def native_signatures():
             name, kind, syntax = row.split("\t")
             yield name, kind, syntax
             if name == "vfs" or name.startswith("vfs."):
-                yield "styxRpc" + name[3:], kind, syntax.replace("vfs", "styxRpc", 1)
+                alias = "styxRpc" if name == "vfs" else syntax.replace("vfs.", "styxRpc.")
+                yield "styxRpc" + name[3:], kind, alias
 
 
 # EN: Emit bounded catalogue pieces for the AS2 compiler, preserving exact spellings.

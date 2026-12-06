@@ -30,7 +30,9 @@ desktopReferenceIndex = function(language, ru) {
             }
             at = at + 1;
         }
-        var guides = _root.indexDesktopReferenceGuides(cache, ru);
+        if (!language.indexOf("as1") + !language.indexOf("as2")) {
+            var guides = _root.indexDesktopReferenceGuides(cache, ru);
+        }
         desktopReferenceIndexes[language + "/" + ru] = cache;
     }
     return cache;
@@ -56,18 +58,22 @@ indexDesktopReferenceGuides = function(cache, ru) {
 // RU: Поднять точные совпадения и префиксы выше частичных совпадений и текста статей.
 desktopReferenceMatches = function(language, ru, query, limit) {
     var index = _root.desktopReferenceIndex(language, ru);
-    var buckets = [[], [], [], []];
+    var buckets = [[], [], [], [], []];
     var at = 0;
     var needle = query.toLowerCase();
     while (needle.length * Math.max(0, index.length - at)) {
         var row = index[at];
         var place = row[1].indexOf(needle);
-        var order = 3;
+        var order = 4;
         if (place + 1) {
-            order = 2;
+            order = 3;
         }
         if (!place) {
-            order = 1 * !!(row[1].length - needle.length);
+            var hasTail = !!(row[1].length - needle.length);
+            order = 1 + hasTail;
+            if (!hasTail * !row[0].indexOf(query)) {
+                order = 0;
+            }
         }
         if ((place + 1) + (row[2].indexOf(needle) + 1)) {
             var bucket = buckets[order];
@@ -77,7 +83,7 @@ desktopReferenceMatches = function(language, ru, query, limit) {
         }
         at = at + 1;
     }
-    var matches = buckets[0].concat(buckets[1], buckets[2], buckets[3]);
+    var matches = buckets[0].concat(buckets[1], buckets[2], buckets[3], buckets[4]);
     return matches.slice(0, limit);
 };
 

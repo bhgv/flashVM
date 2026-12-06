@@ -169,11 +169,12 @@ onTerminalEvent = function() {
         var catalogued = _root.referenceTestCatalogue();
         var extensions = _root.referenceTestExtensions();
         var synchronized = _root.referenceTestSynchronization();
+        var files = _root.referenceTestFiles();
         var pause = thread.sleepMs(0);
         var previous = thread.sleepms(0);
         var cwd = styxRpc.pwd();
         var legacy = styxrpc.pwd();
-        if (valid * copied * linked * searched * catalogued * extensions * synchronized * !cwd.indexOf(legacy)) {
+        if (valid * copied * linked * searched * catalogued * extensions * synchronized * files * !cwd.indexOf(legacy)) {
             var passed = trace("PASS reference article, copy, search, history and compatibility names");
         }
         desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
