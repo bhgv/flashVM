@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 532 126">
+  <title>Async owner queue and detached worker</title>
+  <path d="M 4 25 L 160 25 L 160 113 L 4 113 Z" fill="#dbedf5" stroke="#286180"/>
+  <path d="M 324 5 L 528 5 L 528 55 L 324 55 Z" fill="#e1f3ea" stroke="#286180"/>
+  <path d="M 324 69 L 528 69 L 528 119 L 324 119 Z" fill="#fff1d9" stroke="#286180"/>
+  <path d="M 160 42 L 322 42 M 314 36 L 322 42 L 314 48 M 160 103 L 322 103 M 314 97 L 322 103 L 314 109"
+        fill="none" stroke="#286180" stroke-width="2"/>
+  <text x="16" y="64" font-size="15" fill="#164360">Movie owner</text>
+  <text x="16" y="85" font-size="12" fill="#164360">FlashVM context</text>
+  <text x="178" y="34" font-size="13" fill="#164360">Async.post</text>
+  <text x="178" y="94" font-size="13" fill="#164360">Async.run</text>
+  <text x="337" y="27" font-size="14" fill="#164360">Owner callback queue</text>
+  <text x="337" y="43" font-size="11" fill="#164360">Runs during the timer poll</text>
+  <text x="337" y="91" font-size="14" fill="#164360">Dedicated worker</text>
+  <text x="337" y="108" font-size="11" fill="#164360">Runs in a separate context</text>
+</svg>

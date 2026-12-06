@@ -39,15 +39,16 @@ followDesktopReference = function(note, link) {
             if (anchor + 1) {
                 target = target.substr(0, anchor);
             }
-            if (!target.indexOf("../ru/")) {
+            if (target.indexOf("/ru/") + 1) {
                 russian = 1;
             }
-            if (!target.indexOf("../en/")) {
+            if (target.indexOf("/en/") + 1) {
                 russian = 0;
             }
             var leaf = target.substr(target.lastIndexOf("/") + 1);
             var name = leaf.split(".md")[0];
-            var article = desktopCodeHelpDocs[["en", "ru"][russian] + ":" + name];
+            var locale = _root.desktopReferenceLocale(state.language, russian);
+            var article = desktopCodeHelpDocs[locale + name];
             if (!article) {
                 article = desktopCodeHelpDocs["source:" + leaf];
                 if (article) {

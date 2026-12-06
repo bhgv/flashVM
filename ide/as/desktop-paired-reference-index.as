@@ -10,17 +10,17 @@ desktopReferenceIndex = function(language, ru) {
     if (!cache) {
         cache = [];
         var entries = _root.desktopCodeBuiltins(language);
-        var locale = ["en", "ru"][ru];
+        var locale = _root.desktopReferenceLocale(language, ru);
         var at = 0;
         while (Math.max(0, entries.length - at)) {
             var entry = entries[at];
             if (entry[1].indexOf("keyword")) {
                 var name = entry[5];
-                var article = desktopCodeHelpDocs[locale + ":" + name];
-                var detail = desktopReferenceDetails[locale + ":" + name];
+                var article = desktopCodeHelpDocs[locale + name];
+                var detail = desktopReferenceDetails[locale + name];
                 var text = entry[3] + " " + entry[4];
                 if (detail) {
-                    text = text + " " + detail[0];
+                    text = text + " " + detail[0] + " " + detail[1];
                 }
                 if (article) {
                     text = text + " " + article;

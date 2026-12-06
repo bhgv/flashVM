@@ -9,7 +9,7 @@ FLASH_DICTIONARY = "https://open-flash.github.io/mirrors/as2-language-reference/
 AS3_DICTIONARY = "https://airsdk.dev/reference/actionscript/3.0/"  # AS3 language reference / справочник AS3.
 INFERNO_MAN = "https://github.com/inferno-os/inferno-os/blob/36616fe590c21a8d04981dcce15db66639f7bbd7/man/2/"  # Original man(2) tree.
 AVM1_EXTENSION_ROOTS = frozenset({  # FlashVM namespace objects and handle types / расширения FlashVM.
-    "Async", "Channel", "Thread", "channel", "fs", "gc", "metatable", "mutex", "os", "styxChannel",
+    "Async", "AsyncTask", "Channel", "Mutex", "Thread", "channel", "fs", "gc", "metatable", "mutex", "os", "styxChannel",
     "styxRpc", "styxTerminal", "thread", "vfs",
 })
 AVM1_EXTENSION_MEMBERS = frozenset({  # Additions to classic class surfaces / дополнения классических классов.
@@ -66,7 +66,8 @@ NATIVE_DOCS = {  # Per-command repository reference pages / страницы к�
 }
 AVM1_NATIVE_REFERENCES = {  # Provider guides for namespaces and individually documented members / руководства и страницы.
     "Async": "ASINC_TASK",
-    "Async.cancel": "ASINC_CANCEL",
+    "Async.cancel": "ASYNC",
+    "Async.post": "ASYNC",
     "Async.run": "ASINC_RUN",
     "Async.wait": "ASINC_WAIT",
     "Channel.close": "ACTIONSCRIPT_EXTENSIONS",
@@ -74,10 +75,10 @@ AVM1_NATIVE_REFERENCES = {  # Provider guides for namespaces and individually do
     "Channel.send": "AS_CHANNEL_OPTIONS",
     "channel": "AS_CHANNEL_OPTIONS",
     "channel.create": "ACTIONSCRIPT_EXTENSIONS",
-    "channel.ref": "ASINC_LOCAL_CHANNEL",
-    "fs": "STYX_RPC_OS",
+    "channel.ref": "AS_VARIABLE_REFS",
+    "fs": "STYX_RPC_FILESYSTEM",
     "gc": "ACTIONSCRIPT_EXTENSIONS",
-    "metatable": "ACTIONSCRIPT_EXTENSIONS",
+    "metatable": "FILE_CHANNELS",
     "mutex": "MUTEX_CHANNEL_DEBUG",
     "styxChannel": "STYX_RPC_CHANNEL_FACTORY",
     "styxRpc": "STYX_RPC_DEFAULT",

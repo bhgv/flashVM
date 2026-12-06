@@ -10,15 +10,23 @@ Start a registered named ActionScript function on a separate OS thread with its 
 thread.run(functionName:String, [input:Object], [sharedChannel:Channel]):Thread
 ```
 
-## Contract
+## Parameters
 
-Pass the registered function name, a serializable input value, and optionally a shared channel. The worker receives a graph snapshot, preserving supported aliases and cycles. Its handle allows joining or requesting cancellation. Check the provider contract for transferable values and the worker’s lifetime.
+- `functionName` — Exact name of a registered ActionScript function.
+- `input` — Optional serializable value passed to the function. Omission passes `undefined`. The worker receives a graph snapshot that preserves supported aliases and cycles.
+- `sharedChannel` — An optional native [Channel](types/Channel.md) published in the worker as `sharedChannel`. Omit this argument for no sharing.
+
+## Result and errors
+
+Returns an active [Thread](types/Thread.md). The worker has its own heap and receives copies of named function definitions. Invalid arguments, a missing function, a failed snapshot or an exclusive filesystem mount prevent launch. Use [join](types/Thread.join.md) to retrieve the result and observe execution errors.
 
 ## Availability
 
-FlashVM extension · local and paired players · DisVM optional
+FlashVM extension for a local context with `fvm_extensions_install` and without an exclusive root mount. For the paired movie with its mounted VFS use [Async.run](Async.run.md) or `asinc`.
 
 ## Example
+
+In a local player, the owner prints `42` after the worker finishes.
 
 ```actionscript
 function twice(value) {

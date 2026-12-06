@@ -975,15 +975,15 @@ PRODUCTIONS
   .
 
   /* EN: Chain members, indexes and calls before suffix ++/--.
-   * After a dot, delete is also the name of the channel removal method.
+   * After a dot, delete and new can name the channel and mutex methods.
    * RU: Доступ к полям, индексирование и вызовы перед постфиксным ++/--.
-   * После точки delete также обозначает метод удаления канала. */
+   * После точки delete и new могут быть именами методов канала и мьютекса. */
   Postfix =
     Primary
     {
         IF(Sym == PointSym || Sym == LbrackSym || Sym == LparenSym)
         (
-            "." ( Identifier | "delete" )
+            "." ( Identifier | "delete" | "new" )
             | Subscript
             | Arguments
         )

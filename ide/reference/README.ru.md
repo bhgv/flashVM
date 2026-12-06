@@ -11,7 +11,11 @@
 | Графика и таймлайн | [MovieClip](ru/MovieClip.md), [gotoAndStop](ru/MovieClip.gotoAndStop.md), [Button.setMask](ru/Button.setMask.md) |
 | Текст | [TextField.text](ru/TextField.text.md), [TextFormat](ru/TextFormat.md), [getTextExtent](ru/TextFormat.getTextExtent.md) |
 | Службы контейнера | [getURL](ru/getURL.md), [ExternalInterface.call](ru/flash.external.ExternalInterface.call.md), [trace](ru/trace.md) |
-| Расширения | [styxRpc.cd](ru/styxRpc.cd.md), [styxTerminal.send](ru/styxTerminal.send.md), [thread.sleepMs](ru/thread.sleepMs.md) |
+| Планирование и потоки | [Async](ru/Async.md), [AsyncTask](ru/AsyncTask.md), [thread](ru/thread.md), [Thread](ru/types/Thread.md) |
+| Очереди и синхронизация | [channel](ru/channel.md), [Channel](ru/types/Channel.md), [mutex](ru/mutex.md), [Mutex](ru/types/Mutex.md) |
+| Куча и метаданные | [gc](ru/gc.md), [metatable](ru/metatable.md) |
+| Смонтированные службы | [styxRpc.cd](ru/styxRpc.cd.md), [styxTerminal.send](ru/styxTerminal.send.md) |
+| ActionScript 3 | [trace](as3/ru/trace.md) |
 
 Каталог объединяет [сигнатуры и версии классического Flash](avm1.tsv), [API FlashVM](native.tsv), [поставляемые интерфейсы Limbo](../../disVM/module/) и объявления профиля редактирования AS3. Сборка статей включает существующие контракты и примеры FlashVM. Сигнатуры и версии сверены со справочником ActionScript 2. Сценарии применения опираются на учебник Flash 8.
 

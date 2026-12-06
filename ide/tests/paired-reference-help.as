@@ -71,6 +71,42 @@ referenceTestCatalogue = function() {
 };
 
 
+// EN: Check the worker reference, field names, separate locale keys and body search.
+// RU: Проверить справку о потоках, имена полей, профили языков и поиск по тексту.
+referenceTestExtensions = function() {
+    var cancel = _root.desktopCodeBuiltinEntry("as2", "Async.cancel");
+    var request = _root.desktopCodeHelpPage("as2", cancel, 0);
+    var worker = _root.desktopCodeBuiltinEntry("as2", "AsyncTask.cancel");
+    var stop = _root.desktopCodeHelpPage("as2", worker, 0);
+    var as3 = _root.desktopCodeBuiltinEntry("as3", "trace");
+    var debug = _root.desktopCodeHelpPage("as3", as3, 0);
+    var limbo = _root.desktopCodeBuiltinEntry("limbo", "Math.atan2");
+    var atan = _root.desktopCodeHelpPage("limbo", limbo, 0);
+    var rows = _root.desktopReferenceMatches("as2", 0, "private input snapshot", 1);
+    return !!(request.indexOf("id:Number") + 1) * !!(stop.indexOf("task.cancel()") + 1) *
+        !!(debug.indexOf("trace(...arguments):void") + 1) * !!(atan.indexOf("Limbo") + 1) *
+        !(atan.indexOf("Math.atan2(1, -1)") + 1) * !rows[0][0].indexOf("thread.runSuspended") *
+        !(worker[6] - 2);
+};
+
+
+// EN: Run the documented mutex and channel calls with the View compiler's bytecode.
+// RU: Выполнить описанные вызовы мьютекса и канала в байткоде компилятора View.
+referenceTestSynchronization = function() {
+    var guard = mutex.new();
+    var locked = guard.set();
+    var state = guard.state;
+    var released = guard.reset();
+    var closed = guard.close();
+    var port = channel.create(1);
+    var sent = port.send(42, channel.NOWAIT);
+    var full = port.send(0, channel.NOWAIT);
+    var message = port.recv(channel.NOWAIT);
+    var retired = port.close();
+    return locked * state * released * sent * !full * !(message - 42);
+};
+
+
 // EN: Follow a local type reference through the native shaped-text hit coordinates.
 // RU: Перейти по ссылке на тип через нативные координаты разложенного текста.
 referenceTestLink = function(note) {
@@ -131,11 +167,13 @@ onTerminalEvent = function() {
         var linked = _root.referenceTestLink(note);
         var searched = _root.referenceTestSearch(note);
         var catalogued = _root.referenceTestCatalogue();
+        var extensions = _root.referenceTestExtensions();
+        var synchronized = _root.referenceTestSynchronization();
         var pause = thread.sleepMs(0);
         var previous = thread.sleepms(0);
         var cwd = styxRpc.pwd();
         var legacy = styxrpc.pwd();
-        if (valid * copied * linked * searched * catalogued * !cwd.indexOf(legacy)) {
+        if (valid * copied * linked * searched * catalogued * extensions * synchronized * !cwd.indexOf(legacy)) {
             var passed = trace("PASS reference article, copy, search, history and compatibility names");
         }
         desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";

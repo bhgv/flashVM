@@ -54,6 +54,7 @@ AS3_DECLARATIONS = (  # AS3 language references implemented as editor help data 
     ("Vector", "type", "Vector.<T>", "An indexed collection whose elements have a declared type."),
     ("Vector.length", "property", "length:uint", "Number of elements in the vector."),
     ("Vector.push", "method", "push(...args):uint", "Append values of the element type and return the new length."),
+    ("trace", "function", "trace(...arguments):void", "Write values to the AS3 runtime's debug output."),
 )
 AS3_PACKAGES = {  # Standard namespaces used in AS3 editing / стандартные пространства имён AS3 для редактора.
     "flash.accessibility": "Accessibility AccessibilityImplementation AccessibilityProperties",

@@ -11,7 +11,7 @@ GUIDES = frozenset({  # Shared concept and provider pages used by the command re
     *AVM1_NATIVE_REFERENCES.values(), *NATIVE_DOCS.values(), *guide_map().values(),
     "ASINC_CANCEL", "ASINC_LOCAL_CHANNEL", "ASINC_ON_DONE", "ASINC_POLL", "ASINC_RUN", "ASINC_TASK",
     "ASINC_VFS", "ASINC_WAIT", "AS_CHANNEL_OPTIONS", "AVM1_DISPLAY_FILTERS", "AVM1_HOST_SERVICES",
-    "AVM1_URL", "STANDARD_TEXT", "SWF_AUTHORED_TEXT", "SWF_BUTTON_GRID", "TEXT_FONT_VARIANTS",
+    "AVM1_URL", "FILE_CHANNELS", "STANDARD_TEXT", "SWF_AUTHORED_TEXT", "SWF_BUTTON_GRID", "TEXT_FONT_VARIANTS",
     "TEXT_INDENT", "TEXT_INSETS", "TEXT_JUSTIFY", "TEXT_KERNING", "TEXT_LAYOUT",
     "TEXT_SPACING", "TEXT_TABS", "TEXT_UNDERLINE",
 })
@@ -21,6 +21,8 @@ WORD = re.compile(r"\]\(([^ ):]+)\)")  # Relative repository links / относ�
 # EN: Preserve local targets and translate source-file links to retrievable GitHub URLs.
 # RU: Сохранить местные ссылки, а ссылки на исходники перевести в открываемые адреса GitHub.
 def repository_links(page, article):
+    # EN: Keep an offline reference link or return the corresponding repository URL.
+    # RU: Оставить автономную ссылку либо вернуть её адрес в репозитории.
     def replace(match):
         target = (page.parent / match[1].split("#")[0]).resolve()
         if not target.is_file() or ROOT not in target.parents:
@@ -28,7 +30,11 @@ def repository_links(page, article):
         name = target.stem
         if name.endswith(".ru"):
             name = name[:-3]
-        if name in GUIDES or target.parent.parent == REFERENCE or target.parent == REFERENCE / "images":
+        bundled = REFERENCE in target.parents and (
+            target.parent == REFERENCE / "images"
+            or any(parent.name in {"en", "ru"} for parent in target.relative_to(REFERENCE).parents)
+        )
+        if name in GUIDES or bundled:
             return match[0]
         fragment = match[1].partition("#")[2]
         if fragment:
@@ -57,21 +63,29 @@ def reference_details(work):
             heading = "Пример" if language == "ru" else "Example"
             sample = f"## {heading}\n\n```actionscript\ntrace({example});\n```\n\n"
             details = action_data([explanation, sample])
-            statements.append(f"desktopReferenceDetails[{json.dumps(language + ':' + name)}] = {details};")
+            key = json.dumps(f"avm1:{language}:{name}")
+            statements.append(f"desktopReferenceDetails[{key}] = {details};")
     for start in range(0, len(statements), 6):
         module = work / f"editor-help-details-{start}.as"
         module.write_text("\n".join(statements[start:start + 6]) + "\n", encoding="utf-8")
         yield module
 
 
+# EN: Read articles by language profile and locale, allowing the same title in different languages.
+# RU: Читать статьи по профилю и локали, допуская одинаковые имена в разных языках.
+def language_articles():
+    for profile, directory in (("avm1", REFERENCE), ("limbo", REFERENCE / "limbo"),
+                               ("as3", REFERENCE / "as3")):
+        for locale in ("en", "ru"):
+            for page in sorted((directory / locale).rglob("*.md")):
+                yield f"{profile}:{locale}:{page.stem}", reference_article(page)
+
+
 # EN: Package each language's reference records independently of the desktop's source tools.
 # RU: Встроить справочные записи каждого языка отдельно от средств редактирования.
 def editor_help_sources(work):
     yield from reference_details(work)
-    articles = {}
-    for locale in ("en", "ru"):
-        for page in sorted((REFERENCE / locale).glob("*.md")):
-            articles[locale + ":" + page.stem] = reference_article(page)
+    articles = dict(language_articles())
     guide_index = [[], []]
     for name in sorted(GUIDES):
         for language, suffix in enumerate((".md", ".ru.md")):

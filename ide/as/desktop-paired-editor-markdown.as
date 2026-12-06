@@ -10,19 +10,27 @@ desktopMarkdownText = function(text) {
 };
 
 
+// EN: Use a common AS1/AS2 reference while keeping unrelated languages distinct.
+// RU: Использовать общую справку AS1/AS2 и отдельные статьи других языков.
+desktopReferenceLocale = function(language, ru) {
+    var profile = "avm1";
+    if (!language.indexOf("limbo") + !language.indexOf("as3")) {
+        profile = language;
+    }
+    return profile + ":" + ["en", "ru"][ru] + ":";
+};
+
+
 // EN: Compose one article from the authored page, provider contract or verified declaration.
 // RU: Собрать статью из готовой страницы, контракта поставщика или проверенного объявления.
 desktopCodeHelpPage = function(language, entry, ru) {
-    var locale = ["en", "ru"][ru];
+    var locale = _root.desktopReferenceLocale(language, ru);
     var name = entry[5];
-    var page = desktopCodeHelpDocs[locale + ":" + name];
-    if (!language.indexOf("as3") * !name.indexOf("trace")) {
-        page = "";
-    }
+    var page = desktopCodeHelpDocs[locale + name];
     if (!page) {
         page = "# " + name + "\n\n";
         var summary = entry[4];
-        var details = desktopReferenceDetails[locale + ":" + name];
+        var details = desktopReferenceDetails[locale + name];
         if (details) {
             page = page + details[0] + "\n\n";
             summary = "";

@@ -1,29 +1,73 @@
 # FlashVM declarations verified against the native bindings. / Объявления из нативных регистраций FlashVM.
 Async	object	Async
-Async.cancel	method	Async.cancel(task)
-Async.run	method	Async.run(fn:Function, ...args)
-Async.wait	method	Async.wait()
-Channel	object	channel.create(capacity)
+Async.block	method	Async.block(fn:Function, [captures:String]):AsyncTask
+Async.cancel	method	Async.cancel(id:Number):Void
+Async.observe	method	Async.observe(name:String, callback:Function):Void
+Async.post	method	Async.post(callback:Function, [...args]):Number
+Async.run	method	Async.run(fn:Function, [...args]):AsyncTask
+Async.wait	method	Async.wait():Void
+Async.wrap	method	Async.wrap(fn:Function, [captures:String]):Function
+AsyncTask	type	AsyncTask
+AsyncTask.cancel	method	cancel():Void
+AsyncTask.onDone	method	onDone(callback:Function):Void
+AsyncTask.poll	method	poll():Object
+Channel	type	channel.create([capacity:Number = 0]):Channel
+Channel.capacity	method	capacity(limit:Number):Void
+Channel.close	method	close():Void
+Channel.pending	method	pending():Number
+Channel.ready	method	ready():Boolean
+Channel.recv	method	recv([flags:Number = 0]):Object
+Channel.send	method	send(value:Object, [flags:Number = 0]):Boolean
+Channel.waitDirections	method	waitDirections():Number
+Channel.waitingRecvs	method	waitingRecvs():Number
+Channel.waitingSenders	method	waitingSenders():Number
+Mutex	type	Mutex
+Mutex.close	method	close():Void
+Mutex.origin	property	origin:Object
+Mutex.reset	method	reset():Boolean
+Mutex.set	method	set():Boolean
+Mutex.state	property	state:Number
+Mutex.touch	method	touch():Boolean
 Thread	object	thread.run(functionName, input, sharedChannel)
+Thread.id	property	id:Number
+Thread.join	method	join():Object
+Thread.ret	method	ret():Object
+Thread.start	method	start():Void
+Thread.state	method	state():Number
+Thread.stop	method	stop():Void
+channel	object	channel
 channel.COPY	constant	COPY:Number = 2
 channel.NOWAIT	constant	NOWAIT:Number = 1
 channel.SRECORD	constant	SRECORD:Number = 4
 channel.SRECORD_DATA	constant	SRECORD_DATA:Number = 8
-channel.ref	method	channel.ref(name:String)
-fs.list	method	fs.list(path:String)
+channel.create	method	channel.create([capacity:Number = 0]):Channel
+channel.ref	method	channel.ref(value:Object) or channel.ref(owner:Object, key:Object)
+fs	object	fs
+fs.list	method	fs.list(path:String) or fs.list(path:String, skip:Number, limit:Number):Array
 fs.open	method	fs.open(path:String, [mode:String])
-fs.stat	method	fs.stat(path:String)
+fs.stat	method	fs.stat(path:String):Array
+gc	object	gc
 gc.collect	method	gc.collect():Number
 gc.count	method	gc.count():Number
-gc.mode	method	gc.mode(mode:Number)
+gc.mode	method	gc.mode(mode:Number):Void
 gc.state	method	gc.state():Number
 gc.step	method	gc.step():Number
+metatable	object	metatable
+metatable.attach	method	metatable.attach(value:Object, table:Object):Object
+metatable.get	method	metatable.get(value:Object):Object
+mutex	object	mutex
+mutex.list	method	mutex.list():Object
+mutex.new	method	mutex.new():Mutex
 styxChannel	function	styxChannel(signature:String, [capacity:Number])
 styxTerminal	object	styxTerminal
 styxTerminal.bidir	property	bidir:Boolean
 styxTerminal.enableNotifications	method	styxTerminal.enableNotifications():Boolean
 styxTerminal.recv	method	styxTerminal.recv([flags:Number])
 styxTerminal.send	method	styxTerminal.send(frame:String, [flags:Number]):Boolean
+thread	object	thread
+thread.id	method	thread.id():Number
+thread.join	method	thread.join(first:Thread, [...others]):Object
+thread.run	method	thread.run(functionName:String, [input:Object], [sharedChannel:Channel]):Thread
 thread.runSuspended	method	thread.runSuspended(functionName:String, [input:Object], [sharedChannel:Channel]):Thread
 thread.sleep	method	thread.sleep(seconds:Number):Void
 thread.sleepMs	method	thread.sleepMs(milliseconds:Number):Void
