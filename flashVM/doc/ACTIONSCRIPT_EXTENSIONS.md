@@ -36,19 +36,22 @@ rejected or deferred according to the C API. See `GC_COMPLETION.md`.
 | Method | Contract |
 | --- | --- |
 | `thread.run(name, input?, sharedChannel?)` | Snapshot named functions and input, start private VM |
-| `thread.run_suspended(...)` | Same snapshot, wait for start |
+| `thread.runSuspended(...)` | Same snapshot, wait for start |
 | `thread.join(handle, ...)` | Join all validated unique handles; one gives its result, several give an indexed result table |
 | `thread.stopRequested()` | Cooperative cancellation state in current worker; false in host VM |
-| `thread.sleep(seconds)` / `sleepms(ms)` / `sleepus(us)` | Nonnegative duration, best-effort OS sleep with cancellation checks |
+| `thread.sleep(seconds)` / `sleepMs(ms)` / `sleepUs(us)` | Nonnegative duration, best-effort OS sleep with cancellation checks |
 | `handle.start()` | Idempotent start |
 | `handle.stop()` | Request cancellation; also wakes suspended worker |
 | `handle.state()` | 0 suspended, 1 running, 2 finished, 3 joined |
 | `handle.join()` | Wait, return result; joins implicitly start suspended workers |
 | `handle.ret()` | Undefined while unfinished, otherwise cached result |
 
+FlashVM 0.1990 introduced the camelCase names. Existing SWFs can still use
+`run_suspended`, `sleepms` and `sleepus`.
+
 Worker inputs/results support primitives and ordinary object graphs. Copies
 preserve cycles and aliasing within each snapshot, with no shared VM objects.
-Mutating input after `run_suspended` does not change the worker's input. Named
+Mutating input after `runSuspended` leaves the worker's input intact. Named
 function definitions are copied at creation; host globals, arbitrary native
 registrations and closures are not copied. Standard namespaces are installed in
 the worker. An optional shared channel is published as `sharedChannel`; each VM

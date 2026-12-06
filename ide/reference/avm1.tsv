@@ -1,0 +1,620 @@
+# Flash ActionScript 2 dictionary facts: name, kind, declaration, first player version, HTML destination.
+# Факты из справочника Flash AS2: имя, вид, объявление, первая версия плеера, адрес HTML.
+Array	class	Array([value:Object])	5	Array.html
+Array.CASEINSENSITIVE	constant	CASEINSENSITIVE:Number	7	Array.html#CASEINSENSITIVE
+Array.DESCENDING	constant	DESCENDING:Number	7	Array.html#DESCENDING
+Array.NUMERIC	constant	NUMERIC:Number	7	Array.html#NUMERIC
+Array.RETURNINDEXEDARRAY	constant	RETURNINDEXEDARRAY:Number	7	Array.html#RETURNINDEXEDARRAY
+Array.UNIQUESORT	constant	UNIQUESORT:Number	7	Array.html#UNIQUESORT
+Array.concat	method	concat([value:Object]):Array	5	Array.html#concat%28%29
+Array.join	method	join([delimiter:String]):String	5	Array.html#join%28%29
+Array.pop	method	pop():Object	5	Array.html#pop%28%29
+Array.push	method	push(value:Object):Number	5	Array.html#push%28%29
+Array.reverse	method	reverse():Void	5	Array.html#reverse%28%29
+Array.shift	method	shift():Object	5	Array.html#shift%28%29
+Array.slice	method	slice([startIndex:Number], [endIndex:Number]):Array	5	Array.html#slice%28%29
+Array.sort	method	sort([compareFunction:Object], [options:Number]):Array	5	Array.html#sort%28%29
+Array.sortOn	method	sortOn(fieldName:Object, [options:Object]):Array	6	Array.html#sortOn%28%29
+Array.splice	method	splice(startIndex:Number, [deleteCount:Number], [value:Object]):Array	5	Array.html#splice%28%29
+Array.toString	method	toString():String	5	Array.html#toString%28%29
+Array.unshift	method	unshift(value:Object):Number	5	Array.html#unshift%28%29
+Boolean	class	Boolean([value:Object])	5	Boolean.html
+Boolean.toString	method	toString():String	5	Boolean.html#toString%28%29
+Boolean.valueOf	method	valueOf():Boolean	5	Boolean.html#valueOf%28%29
+Button	class	Button	6	Button.html
+Button._height	property	_height:Number	6	Button.html#_height
+Button._highquality	property	_highquality:Number	6	Button.html#_highquality
+Button._parent	property	_parent:MovieClip	6	Button.html#_parent
+Button._quality	property	_quality:String	6	Button.html#_quality
+Button._target	property	_target:String	6	Button.html#_target
+Button._url	property	_url:String	6	Button.html#_url
+Button._width	property	_width:Number	6	Button.html#_width
+Button._xmouse	property	_xmouse:Number	6	Button.html#_xmouse
+Button._ymouse	property	_ymouse:Number	6	Button.html#_ymouse
+Button.blendMode	property	blendMode:Object	8	Button.html#blendMode
+Button.cacheAsBitmap	property	cacheAsBitmap:Boolean	8	Button.html#cacheAsBitmap
+Button.filters	property	filters:Array	8	Button.html#filters
+Button.getDepth	method	getDepth():Number	6	Button.html#getDepth%28%29
+Camera	object	Camera	6	Camera.html
+Camera.currentFps	property	currentFps:Number	6	Camera.html#currentFps
+Camera.fps	property	fps:Number	6	Camera.html#fps
+Camera.get	method	get([index:Number]):Camera	6	Camera.html#get%28%29
+Camera.height	property	height:Number	6	Camera.html#height
+Camera.index	property	index:Number	6	Camera.html#index
+Camera.muted	property	muted:Boolean	6	Camera.html#muted
+Camera.name	property	name:String	6	Camera.html#name
+Camera.names	property	names:Array	6	Camera.html#names
+Camera.setMode	method	setMode([width:Number], [height:Number], [fps:Number], [favorArea:Boolean]):Void	6	Camera.html#setMode%28%29
+Camera.width	property	width:Number	6	Camera.html#width
+Date	class	Date([yearOrTimevalue:Number], [month:Number], [date:Number], [hour:Number], [minute:Number], [second:Number], [millisecond:Number])	5	Date.html
+Date.UTC	method	UTC(year:Number, month:Number, [date:Number], [hour:Number], [minute:Number], [second:Number], [millisecond:Number]):Number	5	Date.html#UTC%28%29
+Date.getDate	method	getDate():Number	5	Date.html#getDate%28%29
+Date.getDay	method	getDay():Number	5	Date.html#getDay%28%29
+Date.getFullYear	method	getFullYear():Number	5	Date.html#getFullYear%28%29
+Date.getHours	method	getHours():Number	5	Date.html#getHours%28%29
+Date.getMilliseconds	method	getMilliseconds():Number	5	Date.html#getMilliseconds%28%29
+Date.getMinutes	method	getMinutes():Number	5	Date.html#getMinutes%28%29
+Date.getMonth	method	getMonth():Number	5	Date.html#getMonth%28%29
+Date.getSeconds	method	getSeconds():Number	5	Date.html#getSeconds%28%29
+Date.getTime	method	getTime():Number	5	Date.html#getTime%28%29
+Date.getTimezoneOffset	method	getTimezoneOffset():Number	5	Date.html#getTimezoneOffset%28%29
+Date.getUTCDate	method	getUTCDate():Number	5	Date.html#getUTCDate%28%29
+Date.getUTCDay	method	getUTCDay():Number	5	Date.html#getUTCDay%28%29
+Date.getUTCFullYear	method	getUTCFullYear():Number	5	Date.html#getUTCFullYear%28%29
+Date.getUTCHours	method	getUTCHours():Number	5	Date.html#getUTCHours%28%29
+Date.getUTCMilliseconds	method	getUTCMilliseconds():Number	5	Date.html#getUTCMilliseconds%28%29
+Date.getUTCMinutes	method	getUTCMinutes():Number	5	Date.html#getUTCMinutes%28%29
+Date.getUTCMonth	method	getUTCMonth():Number	5	Date.html#getUTCMonth%28%29
+Date.getUTCSeconds	method	getUTCSeconds():Number	5	Date.html#getUTCSeconds%28%29
+Date.getUTCYear	method	getUTCYear():Number	8	Date.html#getUTCYear%28%29
+Date.getYear	method	getYear():Number	5	Date.html#getYear%28%29
+Date.setDate	method	setDate(date:Number):Number	5	Date.html#setDate%28%29
+Date.setFullYear	method	setFullYear(year:Number, [month:Number], [date:Number]):Number	5	Date.html#setFullYear%28%29
+Date.setHours	method	setHours(hour:Number):Number	5	Date.html#setHours%28%29
+Date.setMilliseconds	method	setMilliseconds(millisecond:Number):Number	5	Date.html#setMilliseconds%28%29
+Date.setMinutes	method	setMinutes(minute:Number):Number	5	Date.html#setMinutes%28%29
+Date.setMonth	method	setMonth(month:Number, [date:Number]):Number	5	Date.html#setMonth%28%29
+Date.setSeconds	method	setSeconds(second:Number):Number	5	Date.html#setSeconds%28%29
+Date.setTime	method	setTime(millisecond:Number):Number	5	Date.html#setTime%28%29
+Date.setUTCDate	method	setUTCDate(date:Number):Number	5	Date.html#setUTCDate%28%29
+Date.setUTCFullYear	method	setUTCFullYear(year:Number, [month:Number], [date:Number]):Number	5	Date.html#setUTCFullYear%28%29
+Date.setUTCHours	method	setUTCHours(hour:Number, [minute:Number], [second:Number], [millisecond:Number]):Number	5	Date.html#setUTCHours%28%29
+Date.setUTCMilliseconds	method	setUTCMilliseconds(millisecond:Number):Number	5	Date.html#setUTCMilliseconds%28%29
+Date.setUTCMinutes	method	setUTCMinutes(minute:Number, [second:Number], [millisecond:Number]):Number	5	Date.html#setUTCMinutes%28%29
+Date.setUTCMonth	method	setUTCMonth(month:Number, [date:Number]):Number	5	Date.html#setUTCMonth%28%29
+Date.setUTCSeconds	method	setUTCSeconds(second:Number, [millisecond:Number]):Number	5	Date.html#setUTCSeconds%28%29
+Date.setYear	method	setYear(year:Number):Number	5	Date.html#setYear%28%29
+Date.toString	method	toString():String	5	Date.html#toString%28%29
+Date.valueOf	method	valueOf():Number	5	Date.html#valueOf%28%29
+Error	class	Error([message:String])	7	Error.html
+Error.message	property	message:String	7	Error.html#message
+Error.name	property	name:String	7	Error.html#name
+Error.toString	method	toString():String	7	Error.html#toString%28%29
+Function	class	Function	6	Function.html
+Function.apply	method	apply(thisObject:Object, [argArray:Array]):Void	6	Function.html#apply%28%29
+Function.call	method	call(thisObject:Object, [parameter1:Object]):Object	6	Function.html#call%28%29
+Key	class	Key	6	Key.html
+Key.BACKSPACE	constant	BACKSPACE:Number	5	Key.html#BACKSPACE
+Key.CAPSLOCK	constant	CAPSLOCK:Number	5	Key.html#CAPSLOCK
+Key.CONTROL	constant	CONTROL:Number	5	Key.html#CONTROL
+Key.DELETEKEY	constant	DELETEKEY:Number	5	Key.html#DELETEKEY
+Key.DOWN	constant	DOWN:Number	5	Key.html#DOWN
+Key.END	constant	END:Number	5	Key.html#END
+Key.ENTER	constant	ENTER:Number	5	Key.html#ENTER
+Key.ESCAPE	constant	ESCAPE:Number	5	Key.html#ESCAPE
+Key.HOME	constant	HOME:Number	5	Key.html#HOME
+Key.INSERT	constant	INSERT:Number	5	Key.html#INSERT
+Key.LEFT	constant	LEFT:Number	5	Key.html#LEFT
+Key.PGDN	constant	PGDN:Number	5	Key.html#PGDN
+Key.PGUP	constant	PGUP:Number	5	Key.html#PGUP
+Key.RIGHT	constant	RIGHT:Number	5	Key.html#RIGHT
+Key.SHIFT	constant	SHIFT:Number	5	Key.html#SHIFT
+Key.SPACE	constant	SPACE:Number	5	Key.html#SPACE
+Key.TAB	constant	TAB:Number	5	Key.html#TAB
+Key.UP	constant	UP:Number	5	Key.html#UP
+Key.addListener	method	addListener(listener:Object):Void	6	Key.html#addListener%28%29
+Key.getAscii	method	getAscii():Number	5	Key.html#getAscii%28%29
+Key.getCode	method	getCode():Number	5	Key.html#getCode%28%29
+Key.isDown	method	isDown(code:Number):Boolean	5	Key.html#isDown%28%29
+Key.isToggled	method	isToggled(code:Number):Boolean	5	Key.html#isToggled%28%29
+Key.removeListener	method	removeListener(listener:Object):Boolean	6	Key.html#removeListener%28%29
+LoadVars	class	LoadVars()	6	LoadVars.html
+LoadVars.addRequestHeader	method	addRequestHeader(header:Object, headerValue:String):Void	6	LoadVars.html#addRequestHeader%28%29
+LoadVars.contentType	property	contentType:String	6	LoadVars.html#contentType
+LoadVars.decode	method	decode(queryString:String):Void	7	LoadVars.html#decode%28%29
+LoadVars.getBytesLoaded	method	getBytesLoaded():Number	6	LoadVars.html#getBytesLoaded%28%29
+LoadVars.getBytesTotal	method	getBytesTotal():Number	6	LoadVars.html#getBytesTotal%28%29
+LoadVars.load	method	load(url:String):Boolean	6	LoadVars.html#load%28%29
+LoadVars.sendAndLoad	method	sendAndLoad(url:String, target:Object, [method:String]):Boolean	6	LoadVars.html#sendAndLoad%28%29
+LoadVars.toString	method	toString():String	6	LoadVars.html#toString%28%29
+LocalConnection	class	LocalConnection()	6	LocalConnection.html
+LocalConnection.close	method	close():Void	6	LocalConnection.html#close%28%29
+LocalConnection.connect	method	connect(connectionName:String):Boolean	6	LocalConnection.html#connect%28%29
+LocalConnection.domain	method	domain():String	6	LocalConnection.html#domain%28%29
+LocalConnection.send	method	send(connectionName:String, methodName:String, [args:Object]):Boolean	6	LocalConnection.html#send%28%29
+Math	object	Math	5	Math.html
+Math.E	constant	E:Number	5	Math.html#E
+Math.LN10	constant	LN10:Number	5	Math.html#LN10
+Math.LN2	constant	LN2:Number	5	Math.html#LN2
+Math.LOG10E	constant	LOG10E:Number	5	Math.html#LOG10E
+Math.LOG2E	constant	LOG2E:Number	5	Math.html#LOG2E
+Math.PI	constant	PI:Number	5	Math.html#PI
+Math.SQRT1_2	constant	SQRT1_2:Number	5	Math.html#SQRT1_2
+Math.SQRT2	constant	SQRT2:Number	5	Math.html#SQRT2
+Math.abs	method	abs(x:Number):Number	5	Math.html#abs%28%29
+Math.acos	method	acos(x:Number):Number	5	Math.html#acos%28%29
+Math.asin	method	asin(x:Number):Number	5	Math.html#asin%28%29
+Math.atan	method	atan(tangent:Number):Number	5	Math.html#atan%28%29
+Math.atan2	method	atan2(y:Number, x:Number):Number	5	Math.html#atan2%28%29
+Math.ceil	method	ceil(x:Number):Number	5	Math.html#ceil%28%29
+Math.cos	method	cos(x:Number):Number	5	Math.html#cos%28%29
+Math.exp	method	exp(x:Number):Number	5	Math.html#exp%28%29
+Math.floor	method	floor(x:Number):Number	5	Math.html#floor%28%29
+Math.log	method	log(x:Number):Number	5	Math.html#log%28%29
+Math.max	method	max(x:Number, y:Number):Number	5	Math.html#max%28%29
+Math.min	method	min(x:Number, y:Number):Number	5	Math.html#min%28%29
+Math.pow	method	pow(x:Number, y:Number):Number	5	Math.html#pow%28%29
+Math.random	method	random():Number	5	Math.html#random%28%29
+Math.round	method	round(x:Number):Number	5	Math.html#round%28%29
+Math.sin	method	sin(x:Number):Number	5	Math.html#sin%28%29
+Math.sqrt	method	sqrt(x:Number):Number	5	Math.html#sqrt%28%29
+Math.tan	method	tan(x:Number):Number	5	Math.html#tan%28%29
+Microphone	object	Microphone	6	Microphone.html
+Microphone.activityLevel	property	activityLevel:Number	6	Microphone.html#activityLevel
+Microphone.gain	property	gain:Number	6	Microphone.html#gain
+Microphone.get	method	get([index:Number]):Microphone	6	Microphone.html#get%28%29
+Microphone.index	property	index:Number	6	Microphone.html#index
+Microphone.muted	property	muted:Boolean	6	Microphone.html#muted
+Microphone.name	property	name:String	6	Microphone.html#name
+Microphone.names	property	names:Array	6	Microphone.html#names
+Microphone.rate	property	rate:Number	6	Microphone.html#rate
+Microphone.setGain	method	setGain(gain:Number):Void	6	Microphone.html#setGain%28%29
+Microphone.setRate	method	setRate(rate:Number):Void	6	Microphone.html#setRate%28%29
+Microphone.setSilenceLevel	method	setSilenceLevel(silenceLevel:Number, [timeOut:Number]):Void	6	Microphone.html#setSilenceLevel%28%29
+Microphone.silenceLevel	property	silenceLevel:Number	6	Microphone.html#silenceLevel
+Microphone.silenceTimeOut	property	silenceTimeOut:Number	6	Microphone.html#silenceTimeOut
+Mouse	class	Mouse	5	Mouse.html
+Mouse.addListener	method	addListener(listener:Object):Void	6	Mouse.html#addListener%28%29
+Mouse.hide	method	hide():Number	5	Mouse.html#hide%28%29
+Mouse.removeListener	method	removeListener(listener:Object):Boolean	6	Mouse.html#removeListener%28%29
+Mouse.show	method	show():Number	5	Mouse.html#show%28%29
+MovieClip	class	MovieClip	3	MovieClip.html
+MovieClip._alpha	property	_alpha:Number	4	MovieClip.html#_alpha
+MovieClip._currentframe	property	_currentframe:Number	4	MovieClip.html#_currentframe
+MovieClip._focusrect	property	_focusrect:Boolean	6	MovieClip.html#_focusrect
+MovieClip._framesloaded	property	_framesloaded:Number	4	MovieClip.html#_framesloaded
+MovieClip._height	property	_height:Number	4	MovieClip.html#_height
+MovieClip._highquality	property	_highquality:Number	6	MovieClip.html#_highquality
+MovieClip._lockroot	property	_lockroot:Boolean	7	MovieClip.html#_lockroot
+MovieClip._name	property	_name:String	4	MovieClip.html#_name
+MovieClip._parent	property	_parent:MovieClip	5	MovieClip.html#_parent
+MovieClip._quality	property	_quality:String	6	MovieClip.html#_quality
+MovieClip._rotation	property	_rotation:Number	4	MovieClip.html#_rotation
+MovieClip._soundbuftime	property	_soundbuftime:Number	6	MovieClip.html#_soundbuftime
+MovieClip._target	property	_target:String	4	MovieClip.html#_target
+MovieClip._totalframes	property	_totalframes:Number	4	MovieClip.html#_totalframes
+MovieClip._url	property	_url:String	4	MovieClip.html#_url
+MovieClip._visible	property	_visible:Boolean	4	MovieClip.html#_visible
+MovieClip._width	property	_width:Number	4	MovieClip.html#_width
+MovieClip._x	property	_x:Number	3	MovieClip.html#_x
+MovieClip._xmouse	property	_xmouse:Number	5	MovieClip.html#_xmouse
+MovieClip._xscale	property	_xscale:Number	4	MovieClip.html#_xscale
+MovieClip._y	property	_y:Number	3	MovieClip.html#_y
+MovieClip._ymouse	property	_ymouse:Number	5	MovieClip.html#_ymouse
+MovieClip._yscale	property	_yscale:Number	4	MovieClip.html#_yscale
+MovieClip.attachBitmap	method	attachBitmap(bmp:BitmapData, depth:Number, [pixelSnapping:String], [smoothing:Boolean]):Void	8	MovieClip.html#attachBitmap%28%29
+MovieClip.attachMovie	method	attachMovie(id:String, name:String, depth:Number, [initObject:Object]):MovieClip	5	MovieClip.html#attachMovie%28%29
+MovieClip.beginBitmapFill	method	beginBitmapFill(bmp:BitmapData, [matrix:Matrix], [repeat:Boolean], [smoothing:Boolean]):Void	8	MovieClip.html#beginBitmapFill%28%29
+MovieClip.beginFill	method	beginFill(rgb:Number, [alpha:Number]):Void	6	MovieClip.html#beginFill%28%29
+MovieClip.beginGradientFill	method	beginGradientFill(fillType:String, colors:Array, alphas:Array, ratios:Array, matrix:Object, [spreadMethod:String], [interpolationMethod:String], [focalPointRatio:Number]):Void	6	MovieClip.html#beginGradientFill%28%29
+MovieClip.blendMode	property	blendMode:Object	8	MovieClip.html#blendMode
+MovieClip.cacheAsBitmap	property	cacheAsBitmap:Boolean	8	MovieClip.html#cacheAsBitmap
+MovieClip.clear	method	clear():Void	6	MovieClip.html#clear%28%29
+MovieClip.createEmptyMovieClip	method	createEmptyMovieClip(name:String, depth:Number):MovieClip	6	MovieClip.html#createEmptyMovieClip%28%29
+MovieClip.createTextField	method	createTextField(instanceName:String, depth:Number, x:Number, y:Number, width:Number, height:Number):TextField	6	MovieClip.html#createTextField%28%29
+MovieClip.curveTo	method	curveTo(controlX:Number, controlY:Number, anchorX:Number, anchorY:Number):Void	6	MovieClip.html#curveTo%28%29
+MovieClip.duplicateMovieClip	method	duplicateMovieClip(name:String, depth:Number, [initObject:Object]):MovieClip	5	MovieClip.html#duplicateMovieClip%28%29
+MovieClip.enabled	property	enabled:Boolean	6	MovieClip.html#enabled
+MovieClip.endFill	method	endFill():Void	6	MovieClip.html#endFill%28%29
+MovieClip.filters	property	filters:Array	8	MovieClip.html#filters
+MovieClip.getBounds	method	getBounds(bounds:Object):Object	5	MovieClip.html#getBounds%28%29
+MovieClip.getBytesLoaded	method	getBytesLoaded():Number	5	MovieClip.html#getBytesLoaded%28%29
+MovieClip.getBytesTotal	method	getBytesTotal():Number	5	MovieClip.html#getBytesTotal%28%29
+MovieClip.getDepth	method	getDepth():Number	6	MovieClip.html#getDepth%28%29
+MovieClip.getInstanceAtDepth	method	getInstanceAtDepth(depth:Number):MovieClip	7	MovieClip.html#getInstanceAtDepth%28%29
+MovieClip.getNextHighestDepth	method	getNextHighestDepth():Number	7	MovieClip.html#getNextHighestDepth%28%29
+MovieClip.getRect	method	getRect(bounds:Object):Object	8	MovieClip.html#getRect%28%29
+MovieClip.getSWFVersion	method	getSWFVersion():Number	7	MovieClip.html#getSWFVersion%28%29
+MovieClip.globalToLocal	method	globalToLocal(pt:Object):Void	5	MovieClip.html#globalToLocal%28%29
+MovieClip.gotoAndPlay	method	gotoAndPlay(frame:Object):Void	5	MovieClip.html#gotoAndPlay%28%29
+MovieClip.gotoAndStop	method	gotoAndStop(frame:Object):Void	5	MovieClip.html#gotoAndStop%28%29
+MovieClip.hitTest	method	hitTest():Boolean	5	MovieClip.html#hitTest%28%29
+MovieClip.lineGradientStyle	method	lineGradientStyle(fillType:String, colors:Array, alphas:Array, ratios:Array, matrix:Object, [spreadMethod:String], [interpolationMethod:String], [focalPointRatio:Number]):Void	8	MovieClip.html#lineGradientStyle%28%29
+MovieClip.lineStyle	method	lineStyle(thickness:Number, rgb:Number, alpha:Number, pixelHinting:Boolean, noScale:String, capsStyle:String, jointStyle:String, miterLimit:Number):Void	6	MovieClip.html#lineStyle%28%29
+MovieClip.lineTo	method	lineTo(x:Number, y:Number):Void	6	MovieClip.html#lineTo%28%29
+MovieClip.localToGlobal	method	localToGlobal(pt:Object):Void	5	MovieClip.html#localToGlobal%28%29
+MovieClip.moveTo	method	moveTo(x:Number, y:Number):Void	6	MovieClip.html#moveTo%28%29
+MovieClip.nextFrame	method	nextFrame():Void	5	MovieClip.html#nextFrame%28%29
+MovieClip.play	method	play():Void	5	MovieClip.html#play%28%29
+MovieClip.prevFrame	method	prevFrame():Void	5	MovieClip.html#prevFrame%28%29
+MovieClip.removeMovieClip	method	removeMovieClip():Void	5	MovieClip.html#removeMovieClip%28%29
+MovieClip.scale9Grid	property	scale9Grid:Rectangle	8	MovieClip.html#scale9Grid
+MovieClip.setMask	method	setMask(mc:Object):Void	6	MovieClip.html#setMask%28%29
+MovieClip.startDrag	method	startDrag([lockCenter:Boolean], [left:Number], [top:Number], [right:Number], [bottom:Number]):Void	5	MovieClip.html#startDrag%28%29
+MovieClip.stop	method	stop():Void	5	MovieClip.html#stop%28%29
+MovieClip.stopDrag	method	stopDrag():Void	5	MovieClip.html#stopDrag%28%29
+MovieClip.swapDepths	method	swapDepths(target:Object):Void	5	MovieClip.html#swapDepths%28%29
+MovieClip.transform	property	transform:Transform	8	MovieClip.html#transform
+MovieClip.useHandCursor	property	useHandCursor:Boolean	6	MovieClip.html#useHandCursor
+MovieClipLoader	class	MovieClipLoader()	7	MovieClipLoader.html
+MovieClipLoader.getProgress	method	getProgress(target:Object):Object	7	MovieClipLoader.html#getProgress%28%29
+MovieClipLoader.loadClip	method	loadClip(url:String, target:Object):Boolean	7	MovieClipLoader.html#loadClip%28%29
+MovieClipLoader.unloadClip	method	unloadClip(target:Object):Boolean	7	MovieClipLoader.html#unloadClip%28%29
+NetConnection	class	NetConnection()	7	NetConnection.html
+NetConnection.call	method	call(remoteMethod:String, resultObject:Object):Void	6	NetConnection.html#call%28%29
+NetConnection.close	method	close():Void	6	NetConnection.html#close%28%29
+NetConnection.connect	method	connect(targetURI:String):Boolean	6	NetConnection.html#connect%28%29
+NetConnection.isConnected	property	isConnected:Boolean	6	NetConnection.html#isConnected
+NetConnection.uri	property	uri:String	6	NetConnection.html#uri
+NetStream	class	NetStream(connection:NetConnection)	7	NetStream.html
+NetStream.attachAudio	method	attachAudio(theMicrophone:Microphone):Void	6	NetStream.html#attachAudio%28%29
+NetStream.attachVideo	method	attachVideo(theCamera:Camera, snapshotMilliseconds:Number):Void	6	NetStream.html#attachVideo%28%29
+NetStream.bufferLength	property	bufferLength:Number	7	NetStream.html#bufferLength
+NetStream.bufferTime	property	bufferTime:Number	7	NetStream.html#bufferTime
+NetStream.bytesLoaded	property	bytesLoaded:Number	7	NetStream.html#bytesLoaded
+NetStream.bytesTotal	property	bytesTotal:Number	7	NetStream.html#bytesTotal
+NetStream.close	method	close():Void	7	NetStream.html#close%28%29
+NetStream.pause	method	pause([flag:Boolean]):Void	7	NetStream.html#pause%28%29
+NetStream.play	method	play(name:Object, start:Number, len:Number, reset:Object):Void	7	NetStream.html#play%28%29
+NetStream.publish	method	publish(name:Object, type:String):Void	6	NetStream.html#publish%28%29
+NetStream.seek	method	seek(offset:Number):Void	7	NetStream.html#seek%28%29
+NetStream.send	method	send(handlerName:String, [optionalArgs:]):Void	6	NetStream.html#send%28%29
+NetStream.setBufferTime	method	setBufferTime(bufferTime:Number):Void	7	NetStream.html#setBufferTime%28%29
+NetStream.time	property	time:Number	7	NetStream.html#time
+Number	class	Number(num:Object)	5	Number.html
+Number.MAX_VALUE	constant	MAX_VALUE:Number	5	Number.html#MAX_VALUE
+Number.MIN_VALUE	constant	MIN_VALUE:Number	5	Number.html#MIN_VALUE
+Number.NEGATIVE_INFINITY	constant	NEGATIVE_INFINITY:Number	5	Number.html#NEGATIVE_INFINITY
+Number.NaN	constant	NaN:Number	5	Number.html#NaN
+Number.POSITIVE_INFINITY	constant	POSITIVE_INFINITY:Number	5	Number.html#POSITIVE_INFINITY
+Number.toString	method	toString(radix:Number):String	5	Number.html#toString%28%29
+Number.valueOf	method	valueOf():Number	5	Number.html#valueOf%28%29
+Object	class	Object()	5	Object.html
+Object.addProperty	method	addProperty(name:String, getter:Function, setter:Function):Boolean	6	Object.html#addProperty%28%29
+Object.hasOwnProperty	method	hasOwnProperty(name:String):Boolean	6	Object.html#hasOwnProperty%28%29
+Object.isPropertyEnumerable	method	isPropertyEnumerable(name:String):Boolean	6	Object.html#isPropertyEnumerable%28%29
+Object.isPrototypeOf	method	isPrototypeOf(theClass:Object):Boolean	6	Object.html#isPrototypeOf%28%29
+Object.registerClass	method	registerClass(name:String, theClass:Function):Boolean	6	Object.html#registerClass%28%29
+Object.toString	method	toString():String	5	Object.html#toString%28%29
+Object.unwatch	method	unwatch(name:String):Boolean	6	Object.html#unwatch%28%29
+Object.valueOf	method	valueOf():Object	5	Object.html#valueOf%28%29
+Object.watch	method	watch(name:String, callback:Function, [userData:Object]):Boolean	6	Object.html#watch%28%29
+Selection	class	Selection	5	Selection.html
+Selection.addListener	method	addListener(listener:Object):Void	6	Selection.html#addListener%28%29
+Selection.getBeginIndex	method	getBeginIndex():Number	5	Selection.html#getBeginIndex%28%29
+Selection.getCaretIndex	method	getCaretIndex():Number	5	Selection.html#getCaretIndex%28%29
+Selection.getEndIndex	method	getEndIndex():Number	5	Selection.html#getEndIndex%28%29
+Selection.getFocus	method	getFocus():String	5	Selection.html#getFocus%28%29
+Selection.removeListener	method	removeListener(listener:Object):Boolean	6	Selection.html#removeListener%28%29
+Selection.setFocus	method	setFocus(newFocus:Object):Boolean	5	Selection.html#setFocus%28%29
+Selection.setSelection	method	setSelection(beginIndex:Number, endIndex:Number):Void	5	Selection.html#setSelection%28%29
+SharedObject	object	SharedObject	6	SharedObject.html
+SharedObject.clear	method	clear():Void	7	SharedObject.html#clear%28%29
+SharedObject.flush	method	flush([minDiskSpace:Number]):Object	6	SharedObject.html#flush%28%29
+SharedObject.getLocal	method	getLocal(name:String, [localPath:String], [secure:Boolean]):SharedObject	6	SharedObject.html#getLocal%28%29
+SharedObject.getSize	method	getSize():Number	6	SharedObject.html#getSize%28%29
+Sound	class	Sound([target:Object])	5	Sound.html
+Sound.attachSound	method	attachSound(id:String):Void	5	Sound.html#attachSound%28%29
+Sound.duration	property	duration:Number	6	Sound.html#duration
+Sound.getBytesLoaded	method	getBytesLoaded():Number	6	Sound.html#getBytesLoaded%28%29
+Sound.getBytesTotal	method	getBytesTotal():Number	6	Sound.html#getBytesTotal%28%29
+Sound.getPan	method	getPan():Number	5	Sound.html#getPan%28%29
+Sound.getTransform	method	getTransform():Object	5	Sound.html#getTransform%28%29
+Sound.getVolume	method	getVolume():Number	5	Sound.html#getVolume%28%29
+Sound.loadSound	method	loadSound(url:String, isStreaming:Boolean):Void	6	Sound.html#loadSound%28%29
+Sound.position	property	position:Number	6	Sound.html#position
+Sound.setPan	method	setPan(value:Number):Void	5	Sound.html#setPan%28%29
+Sound.setTransform	method	setTransform(transformObject:Object):Void	5	Sound.html#setTransform%28%29
+Sound.setVolume	method	setVolume(value:Number):Void	5	Sound.html#setVolume%28%29
+Sound.start	method	start([secondOffset:Number], [loops:Number]):Void	5	Sound.html#start%28%29
+Sound.stop	method	stop([linkageID:String]):Void	5	Sound.html#stop%28%29
+Stage	class	Stage	5	Stage.html
+Stage.addListener	method	addListener(listener:Object):Void	6	Stage.html#addListener%28%29
+Stage.align	property	align:String	6	Stage.html#align
+Stage.height	property	height:Number	6	Stage.html#height
+Stage.removeListener	method	removeListener(listener:Object):Boolean	6	Stage.html#removeListener%28%29
+Stage.scaleMode	property	scaleMode:String	6	Stage.html#scaleMode
+Stage.showMenu	property	showMenu:Boolean	6	Stage.html#showMenu
+Stage.width	property	width:Number	6	Stage.html#width
+String	class	String(value:String)	5	String.html
+String.charAt	method	charAt(index:Number):String	5	String.html#charAt%28%29
+String.charCodeAt	method	charCodeAt(index:Number):Number	5	String.html#charCodeAt%28%29
+String.concat	method	concat(value:Object):String	5	String.html#concat%28%29
+String.fromCharCode	method	fromCharCode():String	5	String.html#fromCharCode%28%29
+String.indexOf	method	indexOf(value:String, [startIndex:Number]):Number	5	String.html#indexOf%28%29
+String.lastIndexOf	method	lastIndexOf(value:String, [startIndex:Number]):Number	5	String.html#lastIndexOf%28%29
+String.slice	method	slice(start:Number, end:Number):String	5	String.html#slice%28%29
+String.split	method	split(delimiter:String, [limit:Number]):Array	5	String.html#split%28%29
+String.substr	method	substr(start:Number, length:Number):String	5	String.html#substr%28%29
+String.substring	method	substring(start:Number, end:Number):String	5	String.html#substring%28%29
+String.toLowerCase	method	toLowerCase():String	5	String.html#toLowerCase%28%29
+String.toString	method	toString():String	5	String.html#toString%28%29
+String.toUpperCase	method	toUpperCase():String	5	String.html#toUpperCase%28%29
+String.valueOf	method	valueOf():String	5	String.html#valueOf%28%29
+System	object	System	6	System.html
+TextField	class	TextField	6	TextField.html
+TextField._alpha	property	_alpha:Number	6	TextField.html#_alpha
+TextField._height	property	_height:Number	6	TextField.html#_height
+TextField._visible	property	_visible:Boolean	6	TextField.html#_visible
+TextField._width	property	_width:Number	6	TextField.html#_width
+TextField._x	property	_x:Number	6	TextField.html#_x
+TextField._y	property	_y:Number	6	TextField.html#_y
+TextField.addListener	method	addListener(listener:Object):Boolean	6	TextField.html#addListener%28%29
+TextField.autoSize	property	autoSize:Object	6	TextField.html#autoSize
+TextField.background	property	background:Boolean	6	TextField.html#background
+TextField.backgroundColor	property	backgroundColor:Number	6	TextField.html#backgroundColor
+TextField.border	property	border:Boolean	6	TextField.html#border
+TextField.borderColor	property	borderColor:Number	6	TextField.html#borderColor
+TextField.bottomScroll	property	bottomScroll:Number	6	TextField.html#bottomScroll
+TextField.condenseWhite	property	condenseWhite:Boolean	6	TextField.html#condenseWhite
+TextField.embedFonts	property	embedFonts:Boolean	6	TextField.html#embedFonts
+TextField.filters	property	filters:Array	8	TextField.html#filters
+TextField.getNewTextFormat	method	getNewTextFormat():TextFormat	6	TextField.html#getNewTextFormat%28%29
+TextField.getTextFormat	method	getTextFormat([beginIndex:Number], [endIndex:Number]):TextFormat	6	TextField.html#getTextFormat%28%29
+TextField.hscroll	property	hscroll:Number	6	TextField.html#hscroll
+TextField.html	property	html:Boolean	6	TextField.html#html
+TextField.htmlText	property	htmlText:String	6	TextField.html#htmlText
+TextField.length	property	length:Number	6	TextField.html#length
+TextField.maxChars	property	maxChars:Number	6	TextField.html#maxChars
+TextField.maxhscroll	property	maxhscroll:Number	6	TextField.html#maxhscroll
+TextField.maxscroll	property	maxscroll:Number	6	TextField.html#maxscroll
+TextField.multiline	property	multiline:Boolean	6	TextField.html#multiline
+TextField.password	property	password:Boolean	6	TextField.html#password
+TextField.removeListener	method	removeListener(listener:Object):Boolean	6	TextField.html#removeListener%28%29
+TextField.removeTextField	method	removeTextField():Void	6	TextField.html#removeTextField%28%29
+TextField.replaceSel	method	replaceSel(newText:String):Void	6	TextField.html#replaceSel%28%29
+TextField.replaceText	method	replaceText(beginIndex:Number, endIndex:Number, newText:String):Void	7	TextField.html#replaceText%28%29
+TextField.restrict	property	restrict:String	6	TextField.html#restrict
+TextField.scroll	property	scroll:Number	6	TextField.html#scroll
+TextField.selectable	property	selectable:Boolean	6	TextField.html#selectable
+TextField.setNewTextFormat	method	setNewTextFormat(tf:TextFormat):Void	6	TextField.html#setNewTextFormat%28%29
+TextField.setTextFormat	method	setTextFormat([beginIndex:Number], [endIndex:Number], textFormat:TextFormat):Void	6	TextField.html#setTextFormat%28%29
+TextField.text	property	text:String	6	TextField.html#text
+TextField.textColor	property	textColor:Number	6	TextField.html#textColor
+TextField.textHeight	property	textHeight:Number	6	TextField.html#textHeight
+TextField.textWidth	property	textWidth:Number	6	TextField.html#textWidth
+TextField.type	property	type:String	6	TextField.html#type
+TextField.variable	property	variable:String	6	TextField.html#variable
+TextField.wordWrap	property	wordWrap:Boolean	6	TextField.html#wordWrap
+TextFormat	class	TextFormat([font:String], [size:Number], [color:Number], [bold:Boolean], [italic:Boolean], [underline:Boolean], [url:String], [target:String], [align:String], [leftMargin:Number], [rightMargin:Number], [indent:Number], [leading:Number])	6	TextFormat.html
+TextFormat.align	property	align:String	6	TextFormat.html#align
+TextFormat.blockIndent	property	blockIndent:Number	6	TextFormat.html#blockIndent
+TextFormat.bold	property	bold:Boolean	6	TextFormat.html#bold
+TextFormat.bullet	property	bullet:Boolean	6	TextFormat.html#bullet
+TextFormat.color	property	color:Number	6	TextFormat.html#color
+TextFormat.font	property	font:String	6	TextFormat.html#font
+TextFormat.getTextExtent	method	getTextExtent(text:String, [width:Number]):Object	6	TextFormat.html#getTextExtent%28%29
+TextFormat.indent	property	indent:Number	6	TextFormat.html#indent
+TextFormat.italic	property	italic:Boolean	6	TextFormat.html#italic
+TextFormat.kerning	property	kerning:Boolean	8	TextFormat.html#kerning
+TextFormat.leading	property	leading:Number	6	TextFormat.html#leading
+TextFormat.leftMargin	property	leftMargin:Number	6	TextFormat.html#leftMargin
+TextFormat.letterSpacing	property	letterSpacing:Number	8	TextFormat.html#letterSpacing
+TextFormat.rightMargin	property	rightMargin:Number	6	TextFormat.html#rightMargin
+TextFormat.size	property	size:Number	6	TextFormat.html#size
+TextFormat.tabStops	property	tabStops:Array	6	TextFormat.html#tabStops
+TextFormat.target	property	target:String	6	TextFormat.html#target
+TextFormat.underline	property	underline:Boolean	6	TextFormat.html#underline
+TextFormat.url	property	url:String	6	TextFormat.html#url
+Video	class	Video	6	Video.html
+Video._height	property	_height:Number	8	Video.html#_height
+Video._parent	property	_parent:MovieClip	8	Video.html#_parent
+Video._width	property	_width:Number	8	Video.html#_width
+Video._xmouse	property	_xmouse:Number	8	Video.html#_xmouse
+Video._ymouse	property	_ymouse:Number	8	Video.html#_ymouse
+Video.attachVideo	method	attachVideo(source:Object):Void	6	Video.html#attachVideo%28%29
+Video.clear	method	clear():Void	6	Video.html#clear%28%29
+XML	class	XML(text:String)	5	XML.html
+XML.addRequestHeader	method	addRequestHeader(header:Object, headerValue:String):Void	6	XML.html#addRequestHeader%28%29
+XML.createElement	method	createElement(name:String):XMLNode	5	XML.html#createElement%28%29
+XML.createTextNode	method	createTextNode(value:String):XMLNode	5	XML.html#createTextNode%28%29
+XML.getBytesLoaded	method	getBytesLoaded():Number	6	XML.html#getBytesLoaded%28%29
+XML.getBytesTotal	method	getBytesTotal():Number	6	XML.html#getBytesTotal%28%29
+XML.load	method	load(url:String):Boolean	5	XML.html#load%28%29
+XML.parseXML	method	parseXML(value:String):Void	5	XML.html#parseXML%28%29
+XML.sendAndLoad	method	sendAndLoad(url:String, resultXML:XML, [method:String]):Void	5	XML.html#sendAndLoad%28%29
+XMLNode	class	XMLNode(type:Number, value:String)	8	XMLNode.html
+XMLNode.appendChild	method	appendChild(newChild:XMLNode):Void	5	XMLNode.html#appendChild%28%29
+XMLNode.childNodes	property	childNodes:Array	5	XMLNode.html#childNodes
+XMLNode.cloneNode	method	cloneNode(deep:Boolean):XMLNode	5	XMLNode.html#cloneNode%28%29
+XMLNode.firstChild	property	firstChild:XMLNode	5	XMLNode.html#firstChild
+XMLNode.getNamespaceForPrefix	method	getNamespaceForPrefix(prefix:String):String	8	XMLNode.html#getNamespaceForPrefix%28%29
+XMLNode.getPrefixForNamespace	method	getPrefixForNamespace(nsURI:String):String	8	XMLNode.html#getPrefixForNamespace%28%29
+XMLNode.hasChildNodes	method	hasChildNodes():Boolean	5	XMLNode.html#hasChildNodes%28%29
+XMLNode.insertBefore	method	insertBefore(newChild:XMLNode, insertPoint:XMLNode):Void	5	XMLNode.html#insertBefore%28%29
+XMLNode.lastChild	property	lastChild:XMLNode	5	XMLNode.html#lastChild
+XMLNode.localName	property	localName:String	8	XMLNode.html#localName
+XMLNode.namespaceURI	property	namespaceURI:String	8	XMLNode.html#namespaceURI
+XMLNode.nextSibling	property	nextSibling:XMLNode	5	XMLNode.html#nextSibling
+XMLNode.nodeName	property	nodeName:String	5	XMLNode.html#nodeName
+XMLNode.nodeType	property	nodeType:Number	5	XMLNode.html#nodeType
+XMLNode.nodeValue	property	nodeValue:String	5	XMLNode.html#nodeValue
+XMLNode.parentNode	property	parentNode:XMLNode	5	XMLNode.html#parentNode
+XMLNode.prefix	property	prefix:String	8	XMLNode.html#prefix
+XMLNode.previousSibling	property	previousSibling:XMLNode	5	XMLNode.html#previousSibling
+XMLNode.removeNode	method	removeNode():Void	5	XMLNode.html#removeNode%28%29
+XMLNode.toString	method	toString():String	5	XMLNode.html#toString%28%29
+XMLSocket	class	XMLSocket()	5	XMLSocket.html
+XMLSocket.close	method	close():Void	5	XMLSocket.html#close%28%29
+XMLSocket.connect	method	connect(host:String, port:Number):Boolean	5	XMLSocket.html#connect%28%29
+XMLSocket.send	method	send(data:Object):Void	5	XMLSocket.html#send%28%29
+clearInterval	function	clearInterval(intervalID:Number) : Void	6	global_functions.html#clearInterval%28%29
+clearTimeout	function	clearTimeout(id:Number) : Void	8	global_functions.html#clearTimeout%28%29
+escape	function	escape(expression:String) : String	5	global_functions.html#escape%28%29
+flash.display.BitmapData	class	BitmapData(width:Number, height:Number, [transparent:Boolean], [fillColor:Number])	8	flash/display/BitmapData.html
+flash.display.BitmapData.applyFilter	method	applyFilter(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, filter:BitmapFilter):Number	8	flash/display/BitmapData.html#applyFilter%28%29
+flash.display.BitmapData.clone	method	clone():BitmapData	8	flash/display/BitmapData.html#clone%28%29
+flash.display.BitmapData.colorTransform	method	colorTransform(rect:Rectangle, colorTransform:ColorTransform):Void	8	flash/display/BitmapData.html#colorTransform%28%29
+flash.display.BitmapData.copyChannel	method	copyChannel(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, sourceChannel:Number, destChannel:Number):Void	8	flash/display/BitmapData.html#copyChannel%28%29
+flash.display.BitmapData.copyPixels	method	copyPixels(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, [alphaBitmap:BitmapData], [alphaPoint:Point], [mergeAlpha:Boolean]):Void	8	flash/display/BitmapData.html#copyPixels%28%29
+flash.display.BitmapData.dispose	method	dispose():Void	8	flash/display/BitmapData.html#dispose%28%29
+flash.display.BitmapData.draw	method	draw(source:Object, [matrix:Matrix], [colorTransform:ColorTransform], [blendMode:Object], [clipRect:Rectangle], [smooth:Boolean]):Void	8	flash/display/BitmapData.html#draw%28%29
+flash.display.BitmapData.fillRect	method	fillRect(rect:Rectangle, color:Number):Void	8	flash/display/BitmapData.html#fillRect%28%29
+flash.display.BitmapData.floodFill	method	floodFill(x:Number, y:Number, color:Number):Void	8	flash/display/BitmapData.html#floodFill%28%29
+flash.display.BitmapData.generateFilterRect	method	generateFilterRect(sourceRect:Rectangle, filter:BitmapFilter):Rectangle	8	flash/display/BitmapData.html#generateFilterRect%28%29
+flash.display.BitmapData.getColorBoundsRect	method	getColorBoundsRect(mask:Number, color:Number, [findColor:Boolean]):Rectangle	8	flash/display/BitmapData.html#getColorBoundsRect%28%29
+flash.display.BitmapData.getPixel	method	getPixel(x:Number, y:Number):Number	8	flash/display/BitmapData.html#getPixel%28%29
+flash.display.BitmapData.getPixel32	method	getPixel32(x:Number, y:Number):Number	8	flash/display/BitmapData.html#getPixel32%28%29
+flash.display.BitmapData.height	property	height:Number	8	flash/display/BitmapData.html#height
+flash.display.BitmapData.hitTest	method	hitTest(firstPoint:Point, firstAlphaThreshold:Number, secondObject:Object, [secondBitmapPoint:Point], [secondAlphaThreshold:Number]):Boolean	8	flash/display/BitmapData.html#hitTest%28%29
+flash.display.BitmapData.loadBitmap	method	loadBitmap(id:String):BitmapData	8	flash/display/BitmapData.html#loadBitmap%28%29
+flash.display.BitmapData.merge	method	merge(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, redMult:Number, greenMult:Number, blueMult:Number, alphaMult:Number):Void	8	flash/display/BitmapData.html#merge%28%29
+flash.display.BitmapData.noise	method	noise(randomSeed:Number, [low:Number], [high:Number], [channelOptions:Number], [grayScale:Boolean]):Void	8	flash/display/BitmapData.html#noise%28%29
+flash.display.BitmapData.paletteMap	method	paletteMap(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, [redArray:Array], [greenArray:Array], [blueArray:Array], [alphaArray:Array]):Void	8	flash/display/BitmapData.html#paletteMap%28%29
+flash.display.BitmapData.perlinNoise	method	perlinNoise(baseX:Number, baseY:Number, numOctaves:Number, randomSeed:Number, stitch:Boolean, fractalNoise:Boolean, [channelOptions:Number], [grayScale:Boolean], [offsets:Object]):Void	8	flash/display/BitmapData.html#perlinNoise%28%29
+flash.display.BitmapData.pixelDissolve	method	pixelDissolve(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, [randomSeed:Number], [numberOfPixels:Number], [fillColor:Number]):Number	8	flash/display/BitmapData.html#pixelDissolve%28%29
+flash.display.BitmapData.rectangle	property	rectangle:Rectangle	8	flash/display/BitmapData.html#rectangle
+flash.display.BitmapData.scroll	method	scroll(x:Number, y:Number):Void	8	flash/display/BitmapData.html#scroll%28%29
+flash.display.BitmapData.setPixel	method	setPixel(x:Number, y:Number, color:Number):Void	8	flash/display/BitmapData.html#setPixel%28%29
+flash.display.BitmapData.setPixel32	method	setPixel32(x:Number, y:Number, color:Number):Void	8	flash/display/BitmapData.html#setPixel32%28%29
+flash.display.BitmapData.threshold	method	threshold(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, operation:String, threshold:Number, [color:Number], [mask:Number], [copySource:Boolean]):Number	8	flash/display/BitmapData.html#threshold%28%29
+flash.display.BitmapData.transparent	property	transparent:Boolean	8	flash/display/BitmapData.html#transparent
+flash.display.BitmapData.width	property	width:Number	8	flash/display/BitmapData.html#width
+flash.external.ExternalInterface	object	flash.external.ExternalInterface	8	flash/external/ExternalInterface.html
+flash.external.ExternalInterface.addCallback	method	addCallback(methodName:String, instance:Object, method:Function):Boolean	8	flash/external/ExternalInterface.html#addCallback%28%29
+flash.external.ExternalInterface.available	property	available:Boolean	8	flash/external/ExternalInterface.html#available
+flash.external.ExternalInterface.call	method	call(methodName:String, [parameter1:Object]):Object	8	flash/external/ExternalInterface.html#call%28%29
+flash.filters.BevelFilter	class	BevelFilter([distance:Number], [angle:Number], [highlightColor:Number], [highlightAlpha:Number], [shadowColor:Number], [shadowAlpha:Number], [blurX:Number], [blurY:Number], [strength:Number], [quality:Number], [type:String], [knockout:Boolean])	8	flash/filters/BevelFilter.html
+flash.filters.BevelFilter.clone	method	clone():BevelFilter	8	flash/filters/BevelFilter.html#clone%28%29
+flash.filters.BitmapFilter	class	flash.filters.BitmapFilter	8	flash/filters/BitmapFilter.html
+flash.filters.BitmapFilter.clone	method	clone():BitmapFilter	8	flash/filters/BitmapFilter.html#clone%28%29
+flash.filters.BlurFilter	class	BlurFilter([blurX:Number], [blurY:Number], [quality:Number])	8	flash/filters/BlurFilter.html
+flash.filters.BlurFilter.blurX	property	blurX:Number	8	flash/filters/BlurFilter.html#blurX
+flash.filters.BlurFilter.blurY	property	blurY:Number	8	flash/filters/BlurFilter.html#blurY
+flash.filters.BlurFilter.clone	method	clone():BlurFilter	8	flash/filters/BlurFilter.html#clone%28%29
+flash.filters.BlurFilter.quality	property	quality:Number	8	flash/filters/BlurFilter.html#quality
+flash.filters.ColorMatrixFilter	class	ColorMatrixFilter(matrix:Array)	8	flash/filters/ColorMatrixFilter.html
+flash.filters.ColorMatrixFilter.clone	method	clone():ColorMatrixFilter	8	flash/filters/ColorMatrixFilter.html#clone%28%29
+flash.filters.ColorMatrixFilter.matrix	property	matrix:Array	8	flash/filters/ColorMatrixFilter.html#matrix
+flash.filters.ConvolutionFilter	class	ConvolutionFilter(matrixX:Number, matrixY:Number, matrix:Array, [divisor:Number], [bias:Number], [preserveAlpha:Boolean], [clamp:Boolean], [color:Number], [alpha:Number])	8	flash/filters/ConvolutionFilter.html
+flash.filters.ConvolutionFilter.alpha	property	alpha:Number	8	flash/filters/ConvolutionFilter.html#alpha
+flash.filters.ConvolutionFilter.bias	property	bias:Number	8	flash/filters/ConvolutionFilter.html#bias
+flash.filters.ConvolutionFilter.clamp	property	clamp:Boolean	8	flash/filters/ConvolutionFilter.html#clamp
+flash.filters.ConvolutionFilter.clone	method	clone():ConvolutionFilter	8	flash/filters/ConvolutionFilter.html#clone%28%29
+flash.filters.ConvolutionFilter.color	property	color:Number	8	flash/filters/ConvolutionFilter.html#color
+flash.filters.ConvolutionFilter.divisor	property	divisor:Number	8	flash/filters/ConvolutionFilter.html#divisor
+flash.filters.ConvolutionFilter.matrix	property	matrix:Array	8	flash/filters/ConvolutionFilter.html#matrix
+flash.filters.ConvolutionFilter.matrixX	property	matrixX:Number	8	flash/filters/ConvolutionFilter.html#matrixX
+flash.filters.ConvolutionFilter.matrixY	property	matrixY:Number	8	flash/filters/ConvolutionFilter.html#matrixY
+flash.filters.ConvolutionFilter.preserveAlpha	property	preserveAlpha:Boolean	8	flash/filters/ConvolutionFilter.html#preserveAlpha
+flash.filters.DisplacementMapFilter	class	DisplacementMapFilter(mapBitmap:BitmapData, mapPoint:Point, componentX:Number, componentY:Number, scaleX:Number, scaleY:Number, [mode:String], [color:Number], [alpha:Number])	8	flash/filters/DisplacementMapFilter.html
+flash.filters.DisplacementMapFilter.alpha	property	alpha:Number	8	flash/filters/DisplacementMapFilter.html#alpha
+flash.filters.DisplacementMapFilter.clone	method	clone():DisplacementMapFilter	8	flash/filters/DisplacementMapFilter.html#clone%28%29
+flash.filters.DisplacementMapFilter.color	property	color:Number	8	flash/filters/DisplacementMapFilter.html#color
+flash.filters.DisplacementMapFilter.componentX	property	componentX:Number	8	flash/filters/DisplacementMapFilter.html#componentX
+flash.filters.DisplacementMapFilter.componentY	property	componentY:Number	8	flash/filters/DisplacementMapFilter.html#componentY
+flash.filters.DisplacementMapFilter.mapBitmap	property	mapBitmap:BitmapData	8	flash/filters/DisplacementMapFilter.html#mapBitmap
+flash.filters.DisplacementMapFilter.mapPoint	property	mapPoint:Point	8	flash/filters/DisplacementMapFilter.html#mapPoint
+flash.filters.DisplacementMapFilter.mode	property	mode:String	8	flash/filters/DisplacementMapFilter.html#mode
+flash.filters.DisplacementMapFilter.scaleX	property	scaleX:Number	8	flash/filters/DisplacementMapFilter.html#scaleX
+flash.filters.DisplacementMapFilter.scaleY	property	scaleY:Number	8	flash/filters/DisplacementMapFilter.html#scaleY
+flash.filters.DropShadowFilter	class	DropShadowFilter([distance:Number], [angle:Number], [color:Number], [alpha:Number], [blurX:Number], [blurY:Number], [strength:Number], [quality:Number], [inner:Boolean], [knockout:Boolean], [hideObject:Boolean])	8	flash/filters/DropShadowFilter.html
+flash.filters.DropShadowFilter.clone	method	clone():DropShadowFilter	8	flash/filters/DropShadowFilter.html#clone%28%29
+flash.filters.GlowFilter	class	GlowFilter([color:Number], [alpha:Number], [blurX:Number], [blurY:Number], [strength:Number], [quality:Number], [inner:Boolean], [knockout:Boolean])	8	flash/filters/GlowFilter.html
+flash.filters.GlowFilter.clone	method	clone():GlowFilter	8	flash/filters/GlowFilter.html#clone%28%29
+flash.filters.GradientBevelFilter	class	GradientBevelFilter([distance:Number], [angle:Number], [colors:Array], [alphas:Array], [ratios:Array], [blurX:Number], [blurY:Number], [strength:Number], [quality:Number], [type:String], [knockout:Boolean])	8	flash/filters/GradientBevelFilter.html
+flash.filters.GradientBevelFilter.clone	method	clone():GradientBevelFilter	8	flash/filters/GradientBevelFilter.html#clone%28%29
+flash.filters.GradientGlowFilter	class	GradientGlowFilter([distance:Number], [angle:Number], [colors:Array], [alphas:Array], [ratios:Array], [blurX:Number], [blurY:Number], [strength:Number], [quality:Number], [type:String], [knockout:Boolean])	8	flash/filters/GradientGlowFilter.html
+flash.filters.GradientGlowFilter.clone	method	clone():GradientGlowFilter	8	flash/filters/GradientGlowFilter.html#clone%28%29
+flash.geom.ColorTransform	class	ColorTransform([redMultiplier:Number], [greenMultiplier:Number], [blueMultiplier:Number], [alphaMultiplier:Number], [redOffset:Number], [greenOffset:Number], [blueOffset:Number], [alphaOffset:Number])	8	flash/geom/ColorTransform.html
+flash.geom.ColorTransform.alphaMultiplier	property	alphaMultiplier:Number	8	flash/geom/ColorTransform.html#alphaMultiplier
+flash.geom.ColorTransform.alphaOffset	property	alphaOffset:Number	8	flash/geom/ColorTransform.html#alphaOffset
+flash.geom.ColorTransform.blueMultiplier	property	blueMultiplier:Number	8	flash/geom/ColorTransform.html#blueMultiplier
+flash.geom.ColorTransform.blueOffset	property	blueOffset:Number	8	flash/geom/ColorTransform.html#blueOffset
+flash.geom.ColorTransform.concat	method	concat(second:ColorTransform):Void	8	flash/geom/ColorTransform.html#concat%28%29
+flash.geom.ColorTransform.greenMultiplier	property	greenMultiplier:Number	8	flash/geom/ColorTransform.html#greenMultiplier
+flash.geom.ColorTransform.greenOffset	property	greenOffset:Number	8	flash/geom/ColorTransform.html#greenOffset
+flash.geom.ColorTransform.redMultiplier	property	redMultiplier:Number	8	flash/geom/ColorTransform.html#redMultiplier
+flash.geom.ColorTransform.redOffset	property	redOffset:Number	8	flash/geom/ColorTransform.html#redOffset
+flash.geom.ColorTransform.rgb	property	rgb:Number	8	flash/geom/ColorTransform.html#rgb
+flash.geom.ColorTransform.toString	method	toString():String	8	flash/geom/ColorTransform.html#toString%28%29
+flash.geom.Matrix	class	Matrix([a:Number], [b:Number], [c:Number], [d:Number], [tx:Number], [ty:Number])	8	flash/geom/Matrix.html
+flash.geom.Matrix.clone	method	clone():Matrix	8	flash/geom/Matrix.html#clone%28%29
+flash.geom.Matrix.concat	method	concat(m:Matrix):Void	8	flash/geom/Matrix.html#concat%28%29
+flash.geom.Matrix.createBox	method	createBox(scaleX:Number, scaleY:Number, [rotation:Number], [tx:Number], [ty:Number]):Void	8	flash/geom/Matrix.html#createBox%28%29
+flash.geom.Matrix.createGradientBox	method	createGradientBox(width:Number, height:Number, [rotation:Number], [tx:Number], [ty:Number]):Void	8	flash/geom/Matrix.html#createGradientBox%28%29
+flash.geom.Matrix.deltaTransformPoint	method	deltaTransformPoint(pt:Point):Point	8	flash/geom/Matrix.html#deltaTransformPoint%28%29
+flash.geom.Matrix.identity	method	identity():Void	8	flash/geom/Matrix.html#identity%28%29
+flash.geom.Matrix.invert	method	invert():Void	8	flash/geom/Matrix.html#invert%28%29
+flash.geom.Matrix.rotate	method	rotate(angle:Number):Void	8	flash/geom/Matrix.html#rotate%28%29
+flash.geom.Matrix.scale	method	scale(sx:Number, sy:Number):Void	8	flash/geom/Matrix.html#scale%28%29
+flash.geom.Matrix.toString	method	toString():String	8	flash/geom/Matrix.html#toString%28%29
+flash.geom.Matrix.transformPoint	method	transformPoint(pt:Point):Point	8	flash/geom/Matrix.html#transformPoint%28%29
+flash.geom.Matrix.translate	method	translate(tx:Number, ty:Number):Void	8	flash/geom/Matrix.html#translate%28%29
+flash.geom.Point	class	Point(x:Number, y:Number)	8	flash/geom/Point.html
+flash.geom.Point.add	method	add(v:Point):Point	8	flash/geom/Point.html#add%28%29
+flash.geom.Point.clone	method	clone():Point	8	flash/geom/Point.html#clone%28%29
+flash.geom.Point.distance	method	distance(pt1:Point, pt2:Point):Number	8	flash/geom/Point.html#distance%28%29
+flash.geom.Point.equals	method	equals(toCompare:Object):Boolean	8	flash/geom/Point.html#equals%28%29
+flash.geom.Point.interpolate	method	interpolate(pt1:Point, pt2:Point, f:Number):Point	8	flash/geom/Point.html#interpolate%28%29
+flash.geom.Point.length	property	length:Number	8	flash/geom/Point.html#length
+flash.geom.Point.normalize	method	normalize(length:Number):Void	8	flash/geom/Point.html#normalize%28%29
+flash.geom.Point.offset	method	offset(dx:Number, dy:Number):Void	8	flash/geom/Point.html#offset%28%29
+flash.geom.Point.polar	method	polar(len:Number, angle:Number):Point	8	flash/geom/Point.html#polar%28%29
+flash.geom.Point.subtract	method	subtract(v:Point):Point	8	flash/geom/Point.html#subtract%28%29
+flash.geom.Point.toString	method	toString():String	8	flash/geom/Point.html#toString%28%29
+flash.geom.Rectangle	class	Rectangle(x:Number, y:Number, width:Number, height:Number)	8	flash/geom/Rectangle.html
+flash.geom.Rectangle.bottom	property	bottom:Number	8	flash/geom/Rectangle.html#bottom
+flash.geom.Rectangle.bottomRight	property	bottomRight:Point	8	flash/geom/Rectangle.html#bottomRight
+flash.geom.Rectangle.clone	method	clone():Rectangle	8	flash/geom/Rectangle.html#clone%28%29
+flash.geom.Rectangle.contains	method	contains(x:Number, y:Number):Boolean	8	flash/geom/Rectangle.html#contains%28%29
+flash.geom.Rectangle.containsPoint	method	containsPoint(pt:Point):Boolean	8	flash/geom/Rectangle.html#containsPoint%28%29
+flash.geom.Rectangle.containsRectangle	method	containsRectangle(rect:Rectangle):Boolean	8	flash/geom/Rectangle.html#containsRectangle%28%29
+flash.geom.Rectangle.equals	method	equals(toCompare:Object):Boolean	8	flash/geom/Rectangle.html#equals%28%29
+flash.geom.Rectangle.inflate	method	inflate(dx:Number, dy:Number):Void	8	flash/geom/Rectangle.html#inflate%28%29
+flash.geom.Rectangle.inflatePoint	method	inflatePoint(pt:Point):Void	8	flash/geom/Rectangle.html#inflatePoint%28%29
+flash.geom.Rectangle.intersection	method	intersection(toIntersect:Rectangle):Rectangle	8	flash/geom/Rectangle.html#intersection%28%29
+flash.geom.Rectangle.intersects	method	intersects(toIntersect:Rectangle):Boolean	8	flash/geom/Rectangle.html#intersects%28%29
+flash.geom.Rectangle.isEmpty	method	isEmpty():Boolean	8	flash/geom/Rectangle.html#isEmpty%28%29
+flash.geom.Rectangle.left	property	left:Number	8	flash/geom/Rectangle.html#left
+flash.geom.Rectangle.offset	method	offset(dx:Number, dy:Number):Void	8	flash/geom/Rectangle.html#offset%28%29
+flash.geom.Rectangle.offsetPoint	method	offsetPoint(pt:Point):Void	8	flash/geom/Rectangle.html#offsetPoint%28%29
+flash.geom.Rectangle.right	property	right:Number	8	flash/geom/Rectangle.html#right
+flash.geom.Rectangle.setEmpty	method	setEmpty():Void	8	flash/geom/Rectangle.html#setEmpty%28%29
+flash.geom.Rectangle.size	property	size:Point	8	flash/geom/Rectangle.html#size
+flash.geom.Rectangle.toString	method	toString():String	8	flash/geom/Rectangle.html#toString%28%29
+flash.geom.Rectangle.top	property	top:Number	8	flash/geom/Rectangle.html#top
+flash.geom.Rectangle.topLeft	property	topLeft:Point	8	flash/geom/Rectangle.html#topLeft
+flash.geom.Rectangle.union	method	union(toUnion:Rectangle):Rectangle	8	flash/geom/Rectangle.html#union%28%29
+flash.geom.Transform	class	Transform(mc:MovieClip)	8	flash/geom/Transform.html
+flash.geom.Transform.colorTransform	property	colorTransform:ColorTransform	8	flash/geom/Transform.html#colorTransform
+flash.geom.Transform.concatenatedColorTransform	property	concatenatedColorTransform:ColorTransform	8	flash/geom/Transform.html#concatenatedColorTransform
+flash.geom.Transform.concatenatedMatrix	property	concatenatedMatrix:Matrix	8	flash/geom/Transform.html#concatenatedMatrix
+flash.geom.Transform.matrix	property	matrix:Matrix	8	flash/geom/Transform.html#matrix
+flash.geom.Transform.pixelBounds	property	pixelBounds:Rectangle	8	flash/geom/Transform.html#pixelBounds
+flash.net.FileReference	class	FileReference()	8	flash/net/FileReference.html
+flash.net.FileReference.browse	method	browse([typelist:Array]):Boolean	8	flash/net/FileReference.html#browse%28%29
+flash.net.FileReference.cancel	method	cancel():Void	8	flash/net/FileReference.html#cancel%28%29
+flash.net.FileReference.creationDate	property	creationDate:Date	8	flash/net/FileReference.html#creationDate
+flash.net.FileReference.creator	property	creator:String	8	flash/net/FileReference.html#creator
+flash.net.FileReference.download	method	download(url:String, [defaultFileName:String]):Boolean	8	flash/net/FileReference.html#download%28%29
+flash.net.FileReference.modificationDate	property	modificationDate:Date	8	flash/net/FileReference.html#modificationDate
+flash.net.FileReference.name	property	name:String	8	flash/net/FileReference.html#name
+flash.net.FileReference.size	property	size:Number	8	flash/net/FileReference.html#size
+flash.net.FileReference.type	property	type:String	8	flash/net/FileReference.html#type
+flash.net.FileReference.upload	method	upload(url:String, uploadDataFieldName:String, testUpload:Boolean):Boolean	8	flash/net/FileReference.html#upload%28%29
+flash.net.FileReferenceList	class	FileReferenceList()	8	flash/net/FileReferenceList.html
+flash.net.FileReferenceList.browse	method	browse([typelist:Array]):Boolean	8	flash/net/FileReferenceList.html#browse%28%29
+flash.net.FileReferenceList.fileList	property	fileList:Array	8	flash/net/FileReferenceList.html#fileList
+getTimer	function	getTimer() : Number	4	global_functions.html#getTimer%28%29
+getURL	function	getURL(url:String, [window:String, [method:String]]) : Void	2	global_functions.html#getURL%28%29
+isFinite	function	isFinite(expression:Object) : Boolean	5	global_functions.html#isFinite%28%29
+isNaN	function	isNaN(expression:Object) : Boolean	5	global_functions.html#isNaN%28%29
+parseFloat	function	parseFloat(string:String) : Number	5	global_functions.html#parseFloat%28%29
+parseInt	function	parseInt(expression:String, [radix:Number]) : Number	5	global_functions.html#parseInt%28%29
+setInterval	function	setInterval()	6	global_functions.html#setInterval%28%29
+setTimeout	function	setTimeout() : Number	8	global_functions.html#setTimeout%28%29
+stopAllSounds	function	stopAllSounds() : Void	3	global_functions.html#stopAllSounds%28%29
+trace	function	trace(expression:Object)	4	global_functions.html#trace%28%29
+unescape	function	unescape(string:String) : String	5	global_functions.html#unescape%28%29
+updateAfterEvent	function	updateAfterEvent() : Void	5	global_functions.html#updateAfterEvent%28%29

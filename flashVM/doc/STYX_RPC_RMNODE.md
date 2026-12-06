@@ -1,13 +1,13 @@
-# vfs.rmnode
+# vfs.removeNode
 
 [Русский](STYX_RPC_RMNODE.ru.md) · [Publication](STYX_RPC_NEWNODE.md) · [Default session](STYX_RPC_DEFAULT.md) · [C SDK](../../lib/styxrpc/reference/module_slot_remove_node.md) · [Implementation](../src/styxrpc/player_services.c#L189)
 
 ```actionscript
-removed = vfs.rmnode(path)
+removed = vfs.removeNode(path)
 ```
 
 Withdraw a callback file published by the active movie through
-[`vfs.newnode`](STYX_RPC_NEWNODE.md). In the paired player, `os.rmnode`
+[`vfs.newNode`](STYX_RPC_NEWNODE.md). In the paired player, `os.removeNode`
 uses the same publication. `path` is a UTF-8 name relative to the
 movie's exported root, with an optional leading slash. It follows the
 publication path rules. It accepts at most 1024 bytes excluding the
@@ -28,8 +28,8 @@ the published function without asking the other VM to remove anything.
 Use [`vfs.rm`](STYX_VFS_RM.md) for the peer's ordinary VFS.
 
 ```actionscript
-if (vfs.rmnode("/app/value")) {
-    vfs.newnode("/app/value", "r", readNewValue);
+if (vfs.removeNode("/app/value")) {
+    vfs.newNode("/app/value", "r", readNewValue);
 }
 ```
 

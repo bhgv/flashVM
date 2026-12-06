@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Render the authored catalogue's Markdown headings and code blocks.
-// RU: Отображать заголовки и блоки кода из Markdown справочника.
+// EN: Resolve language-specific Markdown reference pages.
+// RU: Выбирать страницы Markdown для языка программы и интерфейса.
 
 
 // EN: Escape authored text before passing it to the TextField HTML subset.
@@ -10,69 +10,79 @@ desktopMarkdownText = function(text) {
 };
 
 
-// EN: Compose one focused reference page from an authored file or its localized declaration template.
-// RU: Собрать справку из готового файла либо локализованного шаблона объявления.
-desktopCodeHelpPage = function(language, entry) {
-    var ru = !!hostInput.language * !hostInput.language.indexOf("ru");
+// EN: Compose one article from the authored page, provider contract or verified declaration.
+// RU: Собрать статью из готовой страницы, контракта поставщика или проверенного объявления.
+desktopCodeHelpPage = function(language, entry, ru) {
     var locale = ["en", "ru"][ru];
     var name = entry[5];
     var page = desktopCodeHelpDocs[locale + ":" + name];
-    if (!page + !language.indexOf("as3") * !name.indexOf("trace")) {
-        var kinds = [["Class or object", "Function or method", "Variable or property", "Constant"],
-            ["Класс или объект", "Функция или метод", "Переменная или свойство", "Константа"]];
-        var kind = _root.desktopLibraryKind(entry[1]);
-        var signature = entry[3];
-        if (!signature) {
-            signature = name;
-        }
+    if (!language.indexOf("as3") * !name.indexOf("trace")) {
+        page = "";
+    }
+    if (!page) {
+        page = "# " + name + "\n\n";
         var summary = entry[4];
-        if (ru + !summary) {
-            summary = kinds[ru][kind] + " · " + name;
+        if (!!summary * !ru * !!summary.indexOf("Declared in") * !!summary.indexOf("Standard class in")) {
+            page = page + summary + "\n\n";
         }
-        var profile = "ActionScript " + language.substr(2);
-        if (!language.indexOf("limbo")) {
-            profile = "Limbo";
+        var source = entry[7][1];
+        var signature = entry[3];
+        if (!!signature * !!(signature.length - name.length)) {
+            page = page + ["## Declaration", "## Объявление"][ru] + "\n\n";
+            page = page + "```\n" + signature + "\n```\n\n";
         }
-        page = desktopCodeHelpDocs[locale + ":default"];
-        page = page.split("@NAME@").join(name);
-        page = page.split("@SUMMARY@").join(summary);
-        page = page.split("@SIGNATURE@").join(signature);
-        page = page.split("@PROFILE@").join(profile);
-        page = page.split("@KIND@").join(kinds[ru][kind]);
+        page = page + _root.desktopReferenceAvailability(language, entry, ru);
+        var ref = ["See the reference", "Открыть справочник"][ru];
+        if (source) {
+            if (!source.indexOf("https://")) {
+                page = page + "[" + ["Original Flash dictionary", "Справочник Flash"][ru] + "](" + source + ")\n\n";
+            } else {
+                var leaf = source + ["", ".ru"][ru] + ".md";
+                var document = desktopCodeHelpDocs["source:" + leaf];
+                if (document) {
+                    page = page + document.substr(document.indexOf("\n") + 1) + "\n\n";
+                } else {
+                    page = page + "[" + ref + "](" + leaf + ")\n\n";
+                }
+            }
+        }
+        if (entry[2]) {
+            page = page + "[" + entry[2] + "](" + entry[2] + ".md)\n\n";
+        }
     }
     return page;
 };
 
 
-// EN: Color titles, sections and literal code in the floating reference window.
-// RU: Выделить цветом заголовки, разделы и код в плавающем окне справки.
-desktopMarkdownHTML = function(markdown) {
-    var lines = markdown.split("\n");
-    var output = [];
-    var code = false;
-    var at = 0;
-    while (Math.max(0, lines.length - at)) {
-        var line = lines[at];
-        if (!line.indexOf("```")) {
-            code = !code;
+// EN: State the verified profile and the historical Flash version when known.
+// RU: Указать проверенный профиль и историческую версию Flash, если она известна.
+desktopReferenceAvailability = function(language, entry, ru) {
+    var title = ["## Availability\n\n", "## Доступность\n\n"][ru];
+    var text = "";
+    if (!language.indexOf("limbo")) {
+        text = ["Limbo · DisVM " + desktopCodeVersion + ". The module signature comes from the bundled interface.",
+            "Limbo · DisVM " + desktopCodeVersion + ". Сигнатура взята из поставляемого интерфейса модуля."][ru];
+    } else {
+        if (!language.indexOf("as3")) {
+            text = ["ActionScript 3 editing profile. The FlashVM AVM1 player runs AS1/AS2 bytecode.",
+                "Профиль редактирования ActionScript 3. Плеер AVM1 FlashVM исполняет байткод AS1/AS2."][ru];
         } else {
-            var escaped = _root.desktopMarkdownText(line.split("**").join(""));
-            if (code) {
-                var leading = escaped.split(" ").join("&nbsp;");
-                var added = output.push("<font color='#366747'>" + leading + "</font><br>");
+            if (!(entry[6] - 2)) {
+                text = ["FlashVM " + desktopCodeVersion + " extension.", "Расширение FlashVM " + desktopCodeVersion + "."][ru];
+                var pair = "|os|vfs|styxRpc|styxTerminal|";
+                if (pair.indexOf("|" + entry[5].split(".")[0] + "|") + 1) {
+                    text = text + [" Requires the service of a mounted Styx session. The paired IDE uses DisVM.",
+                        " Требуется служба смонтированной сессии Styx. Парная IDE использует DisVM."][ru];
+                }
             } else {
-                if (!line.indexOf("# ")) {
-                    var added = output.push("<font size='16' color='#174C69'><b>" + escaped.substr(2) + "</b></font><br>");
-                } else {
-                    if (!line.indexOf("## ")) {
-                        var added = output.push("<font color='#246D87'><b>" + escaped.substr(3) + "</b></font><br>");
-                    } else {
-                        var added = output.push(escaped + "<br>");
-                    }
+                text = ["FlashVM " + desktopCodeVersion + " · AVM1 library.",
+                    "FlashVM " + desktopCodeVersion + " · библиотека AVM1."][ru];
+                if (entry[7][0]) {
+                    text = ["Classic Flash Player, from ", "Классический Flash Player, с версии "][ru] + entry[7][0] +
+                        ".\n\n" + text;
                 }
             }
         }
-        at = at + 1;
     }
-    return output.join("");
+    return title + text + "\n\n";
 };

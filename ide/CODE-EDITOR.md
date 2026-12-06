@@ -8,20 +8,28 @@ DesktopIDE selects the language from the source path. `.b` and `.bs` use Limbo, 
 
 The **Tags** tab groups declarations by their enclosing function, class, ADT or module. Color identifies the kind, and the number at the right is the source line. Click the expansion marker to toggle a group. Double-click a tag to place the caret at its definition.
 
-The **Built-ins** tab, labeled **API** in narrow windows, puts classes, objects and
-modules first. Functions and methods, properties and constants have separate
-sections. The headings group related items, and names are alphabetized within
-each group. Expand a class or module to see its member sections.
+**Built-ins** lists the standard classes, objects and modules for the selected
+language. **Extensions** lists additions from FlashVM and DisVM. Both tabs
+separate functions and methods, properties and constants. Names are alphabetized
+within each group. Expand a class or module to see its members.
 
 Click an entry to select it. Right-click or hold a finger to open **Help**.
-The floating help window renders Markdown with distinct headings and code blocks.
+The floating help window displays Markdown, SVG figures and syntax-highlighted
+code. Click a related article and use **Back** and **Forward** to return to the
+same place. **Find** shows live suggestions from the catalogue, article text
+and recent SQLite queries. **Copy code** sends the original example text to the
+editor clipboard and the native clipboard when available.
 It uses the player's message locale or an explicit `FVM_IDE_LANGUAGE=ru` or
 `FVM_IDE_LANGUAGE=en` setting. Double-click an entry to insert its name at the
 caret. [Reference source and examples](reference/README.md)
 
 Completion opens after a brief pause in typing. **Ctrl+Space** requests it explicitly. Rows show the name, declaration kind and origin. Arrow keys, Page Up, Page Down, the wheel and the scrollbar navigate the list. Enter, Tab or a click applies a row. Escape closes the list. Completion replaces the current name prefix and preserves an existing member qualifier such as `sys->`.
 
-Scroll with a vertical or horizontal thumb, a track click, or the wheel. Hold Shift to scroll horizontally with the wheel. The [window controls guide](DESKTOP-PAIRED.md#window-size-and-scrolling) explains resizing and maximizing.
+Scroll with a vertical or horizontal thumb, a track click, or the wheel. Hold
+Shift to scroll horizontally. The viewport follows the caret when it reaches an
+edge, using the shaped text coordinates of the current font. The
+[window controls guide](DESKTOP-PAIRED.md#window-size-and-scrolling) explains
+resizing and maximizing.
 
 ## Indexing and latency
 

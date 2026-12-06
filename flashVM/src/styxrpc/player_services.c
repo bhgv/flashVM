@@ -319,11 +319,23 @@ FVM_Result fvm_styxrpc_player_services(FVM_Context *context, struct StyxClient *
     }
     if (status == FVM_OK)
     {
+        status = fvm_object_define_method_rooted(context, object.object, "newNode", new_node, services, NULL);
+    }
+    if (status == FVM_OK)
+    {
         status = fvm_object_define_method_rooted(context, object.object, "newnode", new_node, services, NULL);
     }
     if (status == FVM_OK)
     {
+        status = fvm_object_define_method_rooted(context, object.object, "removeNode", remove_node, services, NULL);
+    }
+    if (status == FVM_OK)
+    {
         status = fvm_object_define_method_rooted(context, object.object, "rmnode", remove_node, services, NULL);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_set_global(context, "styxRpc", &object);
     }
     if (status == FVM_OK)
     {

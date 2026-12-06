@@ -22,7 +22,7 @@ The function returns no ActionScript value. In FlashVM the sink runs synchronous
 
 ## Availability
 
-- Classic Flash Player — versions 4–8 in the AVM1 reference range.
+- Classic Flash Player — versions 2–8 in the AVM1 reference range. `GET` and `POST` are available from version 4.
 - FlashVM — the bytecode bridge dates to 0.109. The named ActionScript global is available from 0.1989 with the standard library installed. The host registers a [URL request sink](../../../flashVM/doc/AVM1_URL.md).
 - FlashVM with DisVM — uses the paired movie host's target policy. The paired player can accept a legacy SWF request to `_level0`. Browser window targets need a host that provides browser navigation. DisVM is optional for the global.
 

@@ -1,20 +1,18 @@
-# Built-in language reference
+# IDE API reference
 
-[Русский](README.ru.md) · [Using the IDE library](../CODE-EDITOR.md)
+[Русский](README.ru.md) · [Source editor](../CODE-EDITOR.md)
 
-The IDE packages these Markdown pages with the editor. Each authored page
-describes the specific declaration. Entries without an authored page show
-the available signature and category using the localized default template.
-Limbo declarations come from bundled interfaces. The AVM1 catalogue also
-reads the standard classes and namespaces installed in the player before
-the desktop script runs. AS3 entries are reference declarations for editing.
+In a code window, open **Built-ins** for the selected language or **Extensions** for FlashVM and DisVM additions. Open **Help** from an item's context menu. Local links stay in that window. **Back** and **Forward** preserve article position, and the section arrows move through longer articles. **Copy code** preserves indentation and line breaks and also fills the editor clipboard.
 
-| Declaration | Reference |
+**Find** offers suggestions from the names, declarations and text of bundled articles as you type. A **History** row repeats a previous search. The local DesktopIDE launcher stores the 50 most recent distinct submitted queries in SQLite. On Linux the usual file is `$XDG_DATA_HOME/FlashVM/DesktopIDE/help-search.sqlite3`, with `~/.local/share` as SDL's default data directory. When running an independent trusted IDE player session, set `FVM_IDE_HISTORY=1` on the FlashVM host. Set `FVM_IDE_HISTORY_FILE` on that host to select a different local file.
+
+| Reference | Entry |
 | --- | --- |
-| MovieClip | [Class](en/MovieClip.md) |
-| MovieClip.gotoAndStop | [Method](en/MovieClip.gotoAndStop.md) |
-| TextField.text | [Property](en/TextField.text.md) |
-| trace | [Function](en/trace.md) |
+| Display and timeline | [MovieClip](en/MovieClip.md), [gotoAndStop](en/MovieClip.gotoAndStop.md), [Button.setMask](en/Button.setMask.md) |
+| Text | [TextField.text](en/TextField.text.md), [TextFormat](en/TextFormat.md), [getTextExtent](en/TextFormat.getTextExtent.md) |
+| Host services | [getURL](en/getURL.md), [ExternalInterface.call](en/flash.external.ExternalInterface.call.md), [trace](en/trace.md) |
+| Extensions | [styxRpc.cd](en/styxRpc.cd.md), [styxTerminal.send](en/styxTerminal.send.md), [thread.sleepMs](en/thread.sleepMs.md) |
 
-The pages use separate syntax, parameter, result and example sections as
-appropriate to the declaration. [Flash 8 AS2 reference](https://archives.oinam.com/as2/MovieClip.html) · [QNX function reference](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/o/open.html)
+The catalogue combines [classic Flash signatures and version metadata](avm1.tsv), [registered FlashVM APIs](native.tsv), [bundled Limbo interfaces](../../disVM/module/) and AS3 editing declarations. The article builder brings in existing FlashVM contracts and examples. Classic version metadata and external links use the ActionScript 2 dictionary. The lesson scenarios draw on the Flash 8 textbook.
+
+[Flash ActionScript dictionary](https://open-flash.github.io/mirrors/as2-language-reference/) · [Learning ActionScript 2.0 in Flash](https://open-flash.github.io/mirrors/learning-as2.pdf) · [Paired IDE](../DESKTOP-PAIRED.md)

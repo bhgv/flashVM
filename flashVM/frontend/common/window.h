@@ -62,6 +62,14 @@ typedef struct FVM_DesktopWindow FVM_DesktopWindow;
 int fvm_desktop_window_file_gesture(FVM_DesktopWindow *);
 #endif
 
+/* EN: Copy counted UTF-8 bytes to the system clipboard on the SDL owner.
+ * RU: Скопировать строку UTF-8 заданной длины в системный буфер из потока SDL. */
+int fvm_desktop_window_copy_text(FVM_DesktopWindow *, const char *, size_t);
+
+/* EN: Ask the OS to open an HTTPS documentation URL on the SDL owner.
+ * RU: Попросить ОС открыть адрес документации HTTPS из потока SDL. */
+int fvm_desktop_window_open_reference(FVM_DesktopWindow *, const char *, size_t);
+
 /* EN: Coalesce the captured primary mouse moves on the SDL owner.
  * The primary release disables this mode before subsequent events are copied.
  * RU: Объединять движения захваченной мыши у владельца SDL.

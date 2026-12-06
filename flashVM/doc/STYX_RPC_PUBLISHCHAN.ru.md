@@ -1,8 +1,8 @@
-# vfs.publishchan
+# vfs.publishChannel
 
 [English](STYX_RPC_PUBLISHCHAN.md) · [Штатная сессия](STYX_RPC_DEFAULT.ru.md) · [Реализация](../src/styxrpc/session_channel.c)
 
-`vfs.publishchan(address, callback)` резервирует синтаксис приёма нового
+`vfs.publishChannel(address, callback)` резервирует синтаксис приёма нового
 соединения. `address` — непустая строка без NUL, например
 `tcp!port`. `callback` предназначен для подготовки VFS принятого
 соединения.

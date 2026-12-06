@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 532 108">
+  <title>Existing and future text styles</title>
+  <path d="M 4 25 L 142 25 L 142 82 L 4 82 Z" fill="#dbedf5" stroke="#286180"/>
+  <path d="M 354 5 L 528 5 L 528 46 L 354 46 Z" fill="#e1f3ea" stroke="#286180"/>
+  <path d="M 354 59 L 528 59 L 528 102 L 354 102 Z" fill="#fff1d9" stroke="#286180"/>
+  <path d="M 142 45 L 168 45 L 168 25 L 351 25 M 344 19 L 351 25 L 344 31 M 142 62 L 168 62 L 168 80 L 351 80 M 344 74 L 351 80 L 344 86"
+        fill="none" stroke="#286180" stroke-width="2"/>
+  <text x="16" y="58" font-size="15" fill="#164360">TextFormat</text>
+  <text x="184" y="19" font-size="12" fill="#164360">setTextFormat</text>
+  <text x="184" y="74" font-size="12" fill="#164360">setNewTextFormat</text>
+  <text x="364" y="30" font-size="13" fill="#164360">TextField.text</text>
+  <text x="364" y="86" font-size="13" fill="#164360">TextField.replaceText</text>
+</svg>

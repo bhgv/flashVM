@@ -6,6 +6,7 @@
 #include "player_view.h"
 #include "player_preview.h"
 #include "player_catalog.h"
+#include "player_help_history.h"
 #include "player_terminal.h"
 #include "playback_clock.h"
 #include "flashvm/movieclip.h"
@@ -64,6 +65,8 @@ struct FVM_PairedView
     double mouse_x;             /* Last delivered mouse point in stage pixels. */
     double mouse_y;             /* Last delivered mouse point in stage pixels. */
     unsigned mouse_button;     /* Held button at that point, or zero. */
+    int reference_gesture;    /* One clipboard or reference action per admitted primary press. */
+    FVM_HelpHistory help_history; /* Owner-local persisted documentation history. */
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     unsigned long gesture_activity; /* Input serial already offered ahead of other work. */
     void (*notify)(void *);    /* Wake a host waiting on the transport. */
@@ -425,6 +428,7 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
     {
 #ifdef FVM_STYXRPC_WINDOW
         stop_wake(&view->wake);
+        fvm_help_history_close(&view->help_history);
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         fvm_render_queue_destroy(view->drag_queue);
         fvm_render_queue_destroy(view->raster_queue);

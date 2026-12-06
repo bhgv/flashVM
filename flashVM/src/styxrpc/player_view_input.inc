@@ -92,6 +92,7 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     int motion_mode = count == 1 && args[0].type == FVM_VALUE_BOOLEAN;
     int gesture_only = motion_mode && args[0].boolean;
     unsigned kind = 0;
+    view->reference_gesture = 0;
     if (count && !motion_mode)
     {
         if (count != 1 || args[0].type != FVM_VALUE_NUMBER ||
@@ -195,8 +196,59 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     if (result == FVM_OK)
     {
         fvm_value_number(out, event.kind);
+        view->reference_gesture = (event.kind == FVM_DESKTOP_EVENT_MOUSE && event.phase == FVM_MOUSE_EVENT_DOWN &&
+            event.code == FVM_DESKTOP_BUTTON_LEFT) ||
+            (event.kind == FVM_DESKTOP_EVENT_TOUCH && event.phase == 1 && event.code == 2);
     }
     return result;
+}
+
+
+/* EN: Forward one counted string from the last primary press. Deny repeat requests.
+ * RU: Передать строку заданной длины по последнему основному нажатию. Запретить повторный вызов. */
+static FVM_Result reference_action(FVM_Context *c, unsigned count, const FVM_Value *args, FVM_Value *out,
+    FVM_PairedView *view, int open)
+{
+    int ok = 0;
+    (void)c;
+    if (count != 1 || args[0].type != FVM_VALUE_STRING)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (view->reference_gesture)
+    {
+        view->reference_gesture = 0;
+        if (open)
+        {
+            ok = fvm_desktop_window_open_reference(view->window, args[0].string, fvm_value_string_size(args));
+        }
+        else
+        {
+            ok = fvm_desktop_window_copy_text(view->window, args[0].string, fvm_value_string_size(args));
+        }
+    }
+    fvm_value_boolean(out, ok);
+    return FVM_OK;
+}
+
+
+/* EN: Copy the text selected by a native input gesture; return whether SDL accepted it.
+ * RU: Скопировать текст по жесту ввода и вернуть, принял ли его SDL. */
+static FVM_Result copy_reference_text(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    (void)receiver;
+    return reference_action(c, count, args, out, (FVM_PairedView *)state, 0);
+}
+
+
+/* EN: Open the documentation URL selected by a native input gesture.
+ * RU: Открыть URL документации, выбранный жестом ввода. */
+static FVM_Result open_reference_url(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    (void)receiver;
+    return reference_action(c, count, args, out, (FVM_PairedView *)state, 1);
 }
 
 #ifdef FVM_STYXRPC_ASYNC_RASTER
@@ -214,6 +266,7 @@ static FVM_Result accept_input(FVM_Context *c, FVM_Object *receiver, unsigned co
     {
         return FVM_INVALID_ARGUMENT;
     }
+    view->reference_gesture = 0;
     if (view->input_offered && view->drag_event_pending)
     {
         view->input_offered = 0;
@@ -253,6 +306,7 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         view->painted = 0;
         view->painted_revision = 0;
         view->mouse_button = 0;
+        view->reference_gesture = 0;
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         view->displayed_scene = 0;
         view->dirty_pane = 0;
@@ -324,6 +378,18 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         if (result == FVM_OK)
         {
             result = fvm_object_define_method_rooted(context, object.object, "drag", begin_drag, view, NULL);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, object.object, "copyText", copy_reference_text, view, NULL);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, object.object, "openHelpURL", open_reference_url, view, NULL);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_help_history_install(context, object.object, &view->help_history);
         }
 #ifdef FVM_STYXRPC_RASTER
         if (result == FVM_OK)

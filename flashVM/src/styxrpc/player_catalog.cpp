@@ -45,7 +45,7 @@ fvm_detail::string qualify(const fvm_detail::string &prefix, const fvm_detail::s
  * RU: Принимать публичные идентификаторы. Служебные имена и управляющие символы пропускать. */
 bool identifier(const fvm_detail::string &name)
 {
-    if (name.empty() || (name.size() >= 2 && name[0] == '_' && name[1] == '_') ||
+    if (name.empty() || name[0] == '$' || (name.size() >= 2 && name[0] == '_' && name[1] == '_') ||
         name == "constructor" || name == "prototype")
     {
         return false;

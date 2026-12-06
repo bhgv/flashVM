@@ -297,7 +297,15 @@ FVM_Result fvm_styxrpc_channel_members(FVM_Context *context, FVM_Object *object,
         fvm_styxrpc_open_named_channel, binding, NULL);
     if (status == FVM_OK)
     {
+        status = fvm_object_define_method_rooted(context, object, "newChannel", new_channel, binding, NULL);
+    }
+    if (status == FVM_OK)
+    {
         status = fvm_object_define_method_rooted(context, object, "newchan", new_channel, binding, NULL);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_object_define_method_rooted(context, object, "publishChannel", publish_channel, binding, NULL);
     }
     if (status == FVM_OK)
     {

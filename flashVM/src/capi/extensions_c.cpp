@@ -1458,6 +1458,7 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
         method(objects[1], "id", thread_id, 0);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         method(objects[1], "run", run, 0);
+        method(objects[1], "runSuspended", run_suspended, 1);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         method(objects[1], "run_suspended", run_suspended, 1);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
@@ -1466,6 +1467,8 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
         method(objects[1], "stopRequested", stop_requested, 3);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         method(objects[1], "sleep", sleep, 4);
+        method(objects[1], "sleepMs", sleepms, 5);
+        method(objects[1], "sleepUs", sleepus, 6);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         method(objects[1], "sleepms", sleepms, 5);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

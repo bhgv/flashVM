@@ -83,7 +83,7 @@ clean()
 trap clean 0
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
-"$SCRIPT_DIR/flashvm_styx_player" --daemon "$socket" "$mode" ${window:+"$window"} "$@" >"$session/player.log" &
+FVM_IDE_HISTORY=1 "$SCRIPT_DIR/flashvm_styx_player" --daemon "$socket" "$mode" ${window:+"$window"} "$@" >"$session/player.log" &
 daemon=$!
 attempt=0
 while ! grep -Fqx "styx listening $socket" "$session/player.log"; do

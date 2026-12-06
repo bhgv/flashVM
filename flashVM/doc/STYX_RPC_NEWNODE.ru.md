@@ -1,8 +1,8 @@
-# vfs.newnode
+# vfs.newNode
 
 [English](STYX_RPC_NEWNODE.md) · [Штатная сессия](STYX_RPC_DEFAULT.ru.md) · [Реализация](../src/styxrpc/session_nodes.cpp#L166)
 
-`vfs.newnode(path, permissions, callback[, length])` публикует файл с колбэком в
+`vfs.newNode(path, permissions, callback[, length])` публикует файл с колбэком в
 VFS действующего фильма. Путь разрешается от корня парной сессии,
 независимо от cwd. Отсутствующие родительские каталоги создаются
 вместе с файлом. Допустимы неповторяющиеся буквы `r`, `w`, `x`
@@ -38,7 +38,7 @@ function readValue(op, buf, len) {
     buf[0] = 42;
     return 1;
 }
-vfs.newnode("/app/value", "r", readValue);
+vfs.newNode("/app/value", "r", readValue);
 ```
 
 Колбэк остаётся в контексте фильма до его смены или закрытия сессии.
@@ -48,4 +48,4 @@ vfs.newnode("/app/value", "r", readValue);
 
 [Регистрация узла через SDK](../../lib/styxrpc/reference/module_slot_new_node.ru.md).
 
-Чтобы отозвать один файл, вызовите [vfs.rmnode](STYX_RPC_RMNODE.ru.md).
+Чтобы отозвать один файл, вызовите [vfs.removeNode](STYX_RPC_RMNODE.ru.md).

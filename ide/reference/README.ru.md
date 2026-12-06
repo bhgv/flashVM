@@ -1,19 +1,18 @@
-# Справочник встроенных объявлений
+# Справочник API IDE
 
-[English](README.md) · [Работа с библиотекой IDE](../CODE-EDITOR.ru.md)
+[English](README.md) · [Редактор исходников](../CODE-EDITOR.ru.md)
 
-IDE включает эти страницы Markdown в редактор. Авторская страница описывает
-конкретное объявление. Для остальных записей локализованный шаблон показывает
-доступную сигнатуру и категорию. Для Limbo объявления читаются из поставляемых
-интерфейсов. Каталог AVM1 также читает классы и пространства имён, установленные
-в плеере до запуска рабочего стола. Записи AS3 предназначены для редактора.
+В окне кода выберите **Built-ins** для стандартных функций текущего языка или **Extensions** для расширений FlashVM и DisVM. Пункт **Справка** в контекстном меню открывает статью. Локальные ссылки открываются в том же окне. **Назад** и **Вперёд** сохраняют место чтения, стрелки страниц переключают части длинных статей. **Копировать код** сохраняет отступы и переносы строк и заполняет буфер редактора.
 
-| Объявление | Справка |
+Кнопка **Поиск** выводит подсказки по именам, объявлениям и тексту встроенных статей по мере ввода. Строка **История** повторяет один из прошлых запросов. Локальный запуск DesktopIDE хранит в SQLite 50 последних разных отправленных запросов. В Linux обычный путь — `$XDG_DATA_HOME/FlashVM/DesktopIDE/help-search.sqlite3`. Каталог SDL по умолчанию — `~/.local/share`. Если запускаете отдельный доверенный сеанс IDE, задайте `FVM_IDE_HISTORY=1` на стороне плеера FlashVM. Переменная `FVM_IDE_HISTORY_FILE` там же позволяет выбрать другой локальный файл.
+
+| Раздел | Статья |
 | --- | --- |
-| MovieClip | [Класс](ru/MovieClip.md) |
-| MovieClip.gotoAndStop | [Метод](ru/MovieClip.gotoAndStop.md) |
-| TextField.text | [Свойство](ru/TextField.text.md) |
-| trace | [Функция](ru/trace.md) |
+| Графика и таймлайн | [MovieClip](ru/MovieClip.md), [gotoAndStop](ru/MovieClip.gotoAndStop.md), [Button.setMask](ru/Button.setMask.md) |
+| Текст | [TextField.text](ru/TextField.text.md), [TextFormat](ru/TextFormat.md), [getTextExtent](ru/TextFormat.getTextExtent.md) |
+| Службы контейнера | [getURL](ru/getURL.md), [ExternalInterface.call](ru/flash.external.ExternalInterface.call.md), [trace](ru/trace.md) |
+| Расширения | [styxRpc.cd](ru/styxRpc.cd.md), [styxTerminal.send](ru/styxTerminal.send.md), [thread.sleepMs](ru/thread.sleepMs.md) |
 
-По назначению объявления выделены синтаксис, параметры, результат и пример.
-[Справочник Flash 8 AS2](https://archives.oinam.com/as2/MovieClip.html) · [Справочник функций QNX](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/o/open.html)
+Каталог объединяет [сигнатуры и версии классического Flash](avm1.tsv), [API FlashVM](native.tsv), [поставляемые интерфейсы Limbo](../../disVM/module/) и объявления профиля редактирования AS3. Сборка статей включает существующие контракты и примеры FlashVM. Сигнатуры и версии сверены со справочником ActionScript 2. Сценарии применения опираются на учебник Flash 8.
+
+[Справочник ActionScript Flash](https://open-flash.github.io/mirrors/as2-language-reference/) · [Learning ActionScript 2.0 in Flash](https://open-flash.github.io/mirrors/learning-as2.pdf) · [Парная IDE](../DESKTOP-PAIRED.ru.md)

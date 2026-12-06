@@ -77,10 +77,11 @@ queueDesktopEditorKey = function(code, phase, control, source) {
 dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
     var terminal = _root.activeDesktopShell();
     var svg = _root.activeDesktopSVG();
-    var consumed = false;
-    if (desktopFileDialog) {
+    var consumed = _root.handleDesktopReferenceKey(kind, code, phase, text, control);
+    if (!consumed * !!desktopFileDialog) {
         consumed = _root.handleDesktopFileKey(kind, code, phase, text, control);
-    } else {
+    }
+    if (!consumed * !desktopFileDialog) {
         if (desktopLibraryRemoval) {
             consumed = _root.handleDesktopLibraryRemovalKey(kind, code, phase);
         } else {

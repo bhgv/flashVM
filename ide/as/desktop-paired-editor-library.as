@@ -60,7 +60,7 @@ desktopLibrarySubject = function(name) {
 
 // EN: Index children once per language and sort each owner's exact spelling keys.
 // RU: Один раз индексировать детей по языку и сортировать имена у каждого владельца.
-desktopLibraryIndex = function(language) {
+desktopLibraryIndex = function(language, edition) {
     var entries = _root.desktopCodeBuiltins(language);
     var index = [];
     var row = [];
@@ -73,9 +73,9 @@ desktopLibraryIndex = function(language) {
     var at = 0;
     while (Math.max(0, entries.length - at)) {
         var entry = entries[at];
-        if (entry[1].indexOf("keyword")) {
+        if (entry[1].indexOf("keyword") * !(entry[6] - edition)) {
             var parent = entry[2];
-            if (!row["@" + parent]) {
+            if (!row["@" + parent] + !!(row["@" + parent][6] - edition)) {
                 parent = "";
             }
             if (!index["@" + parent]) {
@@ -140,9 +140,11 @@ desktopLibraryBranch = function(editor, result, catalog, parent, depth) {
 // EN: Reuse the sorted catalogue until a code pane switches languages.
 // RU: Использовать отсортированный каталог до смены языка окна кода.
 desktopCodeLibraryRows = function(editor) {
-    if (!editor.libraryIndex + !!editor.language.indexOf(editor.libraryLanguage)) {
+    if (!editor.libraryIndex + !!editor.language.indexOf(editor.libraryLanguage) +
+        !!(editor.codeTab - editor.libraryEdition)) {
         editor.libraryLanguage = editor.language;
-        editor.libraryIndex = _root.desktopLibraryIndex(editor.language);
+        editor.libraryEdition = editor.codeTab;
+        editor.libraryIndex = _root.desktopLibraryIndex(editor.language, editor.libraryEdition);
         var groups = editor.libraryIndex[0];
         var entries = _root.desktopCodeBuiltins(editor.language);
         var at = 0;
@@ -153,7 +155,9 @@ desktopCodeLibraryRows = function(editor) {
             }
             at = at + 1;
         }
-        var sorted = groups["@"].sort();
+        if (groups["@"]) {
+            var sorted = groups["@"].sort();
+        }
     }
     var rows = [];
     var added = _root.desktopLibraryBranch(editor, rows, editor.libraryIndex, "", 0);

@@ -70,6 +70,7 @@ struct FVM_DesktopWindow
     size_t last_frame_size;         /* Allocated snapshot bytes, logical width * height * RGBA bytes. */
 };
 
+#include "sdl_reference.inc"
 
 /* Create a fixed logical stage and an independently resizable OS window. */
 FVM_DesktopWindow *fvm_desktop_window_open(const char *title, unsigned int width, unsigned int height)

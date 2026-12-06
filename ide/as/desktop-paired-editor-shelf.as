@@ -121,13 +121,7 @@ paintDesktopCodeShelf = function(editor) {
         shelf._hitHeight = height;
         var background = _root.paintDesktopSVGRect(shelf, 0, 0, width - 2, height, 15395566);
         var tabs = shelf.createEmptyMovieClip("tabs", 1);
-        var library = "Built-ins";
-        if (Math.max(0, 122 - width)) {
-            library = "API";
-        }
-        var tab = _root.paintDesktopSVGSceneRow(tabs, 0, width - 2, [1, 2], ["Tags", library]);
-        var selection = _root.paintDesktopSVGRect(shelf, Math.floor(width / 2) * editor.codeTab,
-            19, Math.floor(width / 2) - 1, 2, 2442964);
+        var tabsShown = _root.paintDesktopCodeTabs(tabs, width, editor.codeTab);
         var list = shelf.createEmptyMovieClip("rows", 2);
         list._y = 23;
         var rows = editor.codeRows;
@@ -191,7 +185,11 @@ paintDesktopCodeTreeRow = function(list, row, at, width, library, selected) {
     var lineWidth = 31 * !library;
     var label = _root.desktopCodeText(cell, "label", 2, start + 11, 0,
         width - start - 11 - lineWidth, 17, _root.desktopCodeKindColor(row[0][1]));
-    label.text = row[0][0];
+    var spelling = row[0][0];
+    if (library * !row[2] * !!row[0][2]) {
+        spelling = row[0][5];
+    }
+    label.text = spelling;
     if (!library) {
         var line = _root.desktopCodeText(cell, "line", 3, width - lineWidth, 0, lineWidth, 17, 6579326);
         line.text = row[0][3].toString();

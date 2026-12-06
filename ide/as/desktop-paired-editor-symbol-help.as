@@ -48,6 +48,11 @@ showDesktopCodeHelp = function(editor, entry) {
     origin.y = 42;
     var placed = pane.localToGlobal(origin);
     var closed = _root.closeDesktopCodeHelp(editor, false);
-    var page = _root.desktopCodeHelpPage(editor.language, entry);
-    editor.helpNote = _root.openDesktopFloatingNote(false, entry[5], page, origin.x, origin.y, false, false, true);
+    var ru = !!hostInput.language * !hostInput.language.indexOf("ru");
+    var page = _root.desktopCodeHelpPage(editor.language, entry, ru);
+    var state = [];
+    state.language = editor.language;
+    state.history = [[entry[5], page, ru, 0, 1]];
+    state.index = 0;
+    editor.helpNote = _root.openDesktopFloatingNote(false, entry[5], page, origin.x, origin.y, false, false, state);
 };

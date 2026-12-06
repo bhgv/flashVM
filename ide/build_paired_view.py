@@ -8,7 +8,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from build_tutorials import tutorial_sources
-from build_editor_catalog import editor_catalog_sources, editor_help_sources
+from build_editor_catalog import editor_catalog_sources
+from build_editor_reference import editor_help_sources
 
 SOURCES = Path(__file__).resolve().with_name("as")  # EN/RU: Application sources / исходники приложения.
 
@@ -54,8 +55,10 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "editor-symbol-lex", "editor-symbol-functions", "editor-symbol-actions", "editor-symbol-limbo",
              "editor-symbol-index", "editor-symbol-wire", "editor-symbol-source", "editor-symbol-jobs",
              "editor-catalog", "editor-completion",
-             "editor-completion-view", "editor-completion-input", "editor-library", "editor-shelf", "editor-shelf-input",
+             "editor-completion-view", "editor-completion-input", "editor-library", "editor-shelf", "editor-shelf-tabs", "editor-shelf-input",
              "floating-note", "floating-note-input", "editor-symbol-help", "editor-markdown", "editor-code-pointer",
+             "reference-code", "reference-inline", "reference-markdown", "reference-note", "reference-input",
+             "reference-index", "reference-search", "reference-query",
              "editor-scrollbar", "editor-scroll-input", "content-pan",
              "editor-transport", "editor-scene", "editor-paint", "editor-breakpoints", "editor-label",
              "editor-sync", "editor-input", "editor-pointer", "editor-tool", "editor-search", "field",
@@ -106,7 +109,10 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
         work = Path(temporary)
         objects = []
         help_start = work / "editor-help-start.as"
-        help_start.write_text("desktopCodeHelpDocs = [];\n", encoding="utf-8")
+        help_start.write_text("desktopCodeHelpDocs = [];\ndesktopCodeHelpImages = [];\n"
+                              'desktopReferenceGuides = ["", ""];\n'
+                              "desktopReferenceIndexes = [];\ndesktopReferenceSearch = false;\n"
+                              "desktopReferenceQueries = false;\n", encoding="utf-8")
         build_sources = (tuple(chrome_sources(work)) + tuple(tutorial_sources(work)) +
                          tuple(editor_catalog_sources(work)) + (help_start,) + tuple(editor_help_sources(work)))
         for index, source in enumerate(build_sources + sources):

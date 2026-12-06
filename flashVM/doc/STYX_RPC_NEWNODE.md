@@ -1,8 +1,8 @@
-# vfs.newnode
+# vfs.newNode
 
 [Русский](STYX_RPC_NEWNODE.ru.md) · [Default session](STYX_RPC_DEFAULT.md) · [Implementation](../src/styxrpc/session_nodes.cpp#L166)
 
-`vfs.newnode(path, permissions, callback[, length])` publishes a callback file in
+`vfs.newNode(path, permissions, callback[, length])` publishes a callback file in
 the active movie's VFS. The path is rooted at the paired session,
 independent of cwd. Missing parent directories are created with the file.
 Permissions are distinct letters from `r`, `w` and `x`. Conflicting
@@ -39,10 +39,10 @@ function readValue(op, buf, len) {
     buf[0] = 42;
     return 1;
 }
-vfs.newnode("/app/value", "r", readValue);
+vfs.newNode("/app/value", "r", readValue);
 ```
 
-Use [vfs.rmnode](STYX_RPC_RMNODE.md) to withdraw one publication.
+Use [vfs.removeNode](STYX_RPC_RMNODE.md) to withdraw one publication.
 
 The movie retains its callback until retirement or session shutdown. Open
 fids retire with their nodes. Callback execution is synchronous with the

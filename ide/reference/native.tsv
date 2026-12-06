@@ -1,0 +1,59 @@
+# FlashVM declarations verified against the native bindings. / Объявления из нативных регистраций FlashVM.
+Async	object	Async
+Async.cancel	method	Async.cancel(task)
+Async.run	method	Async.run(fn:Function, ...args)
+Async.wait	method	Async.wait()
+Channel	object	channel.create(capacity)
+Thread	object	thread.run(functionName, input, sharedChannel)
+channel.COPY	constant	COPY:Number = 2
+channel.NOWAIT	constant	NOWAIT:Number = 1
+channel.SRECORD	constant	SRECORD:Number = 4
+channel.SRECORD_DATA	constant	SRECORD_DATA:Number = 8
+channel.ref	method	channel.ref(name:String)
+fs.list	method	fs.list(path:String)
+fs.open	method	fs.open(path:String, [mode:String])
+fs.stat	method	fs.stat(path:String)
+gc.collect	method	gc.collect():Number
+gc.count	method	gc.count():Number
+gc.mode	method	gc.mode(mode:Number)
+gc.state	method	gc.state():Number
+gc.step	method	gc.step():Number
+styxChannel	function	styxChannel(signature:String, [capacity:Number])
+styxTerminal	object	styxTerminal
+styxTerminal.bidir	property	bidir:Boolean
+styxTerminal.enableNotifications	method	styxTerminal.enableNotifications():Boolean
+styxTerminal.recv	method	styxTerminal.recv([flags:Number])
+styxTerminal.send	method	styxTerminal.send(frame:String, [flags:Number]):Boolean
+thread.runSuspended	method	thread.runSuspended(functionName:String, [input:Object], [sharedChannel:Channel]):Thread
+thread.sleep	method	thread.sleep(seconds:Number):Void
+thread.sleepMs	method	thread.sleepMs(milliseconds:Number):Void
+thread.sleepUs	method	thread.sleepUs(microseconds:Number):Void
+thread.stopRequested	method	thread.stopRequested():Boolean
+TextField.getCaretX	method	getCaretX(index:Number):Number
+TextField.getScalarCount	method	getScalarCount():Number
+TextField.getViewLineCapacity	method	getViewLineCapacity():Number
+TextField.setSelectionPreview	method	setSelectionPreview(anchor:Number, caret:Number, fill:Number, ink:Number):Void
+vfs	object	vfs
+vfs.callInt	method	vfs.callInt(module:String, name:String, argument:Number):Number
+vfs.cd	method	vfs.cd(path:String):Boolean
+vfs.chan	method	vfs.chan(path:String, [slots:Number], [mode:String])
+vfs.exec	method	vfs.exec(path:String, [bytes:Array])
+vfs.intVariable	method	vfs.intVariable(path:String, writable:Boolean)
+vfs.launch	method	vfs.launch(name:String, startup:String):Number
+vfs.mkdir	method	vfs.mkdir(path:String)
+vfs.newChannel	method	vfs.newChannel(address:String)
+vfs.newNode	method	vfs.newNode(path:String, permissions:String, callback:Function, [length:Number])
+vfs.open	method	vfs.open(path:String, [mode:String])
+vfs.opendir	method	vfs.opendir(path:String)
+vfs.publishChannel	method	vfs.publishChannel(address:String, callback:Function)
+vfs.pwd	method	vfs.pwd():String
+vfs.read	method	vfs.read(path:String, offset:Number, count:Number):Array
+vfs.ready	method	vfs.ready():Boolean
+vfs.recv	method	vfs.recv([flags:Number])
+vfs.removeNode	method	vfs.removeNode(path:String):Boolean
+vfs.rm	method	vfs.rm(path:String)
+vfs.send	method	vfs.send(value:Object, [flags:Number]):Boolean
+vfs.stat	method	vfs.stat(path:String):Array
+vfs.status	method	vfs.status([token])
+vfs.write	method	vfs.write(path:String, offset:Number, bytes:Array):Array
+vfs.close	method	vfs.close(token:Number):Boolean

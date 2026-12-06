@@ -40,6 +40,9 @@ finishDesktopFloatingNoteDrop = function(drop, endX, endY) {
 // EN: Close one floating text window and free its raster identity.
 // RU: Закрыть одно плавающее текстовое окно и освободить его номер растера.
 closeDesktopFloatingNote = function(note) {
+    if (!!desktopReferenceSearch * !(desktopReferenceSearch.id - note.id)) {
+        var closed = _root.closeDesktopReferenceSearch(note);
+    }
     note.closed = true;
     desktopNotes[note.id] = false;
     var removed = note.pane.removeMovieClip();
@@ -61,6 +64,9 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
     var down = !(kind - 2) * !(phase - 2) + !(kind - 8) * !(phase - 1);
     var handled = false;
     var nativeDrag = false;
+    if (!!desktopReferenceSearch * pointer * down * (!note + !!(desktopReferenceSearch.id - note.id))) {
+        var closed = _root.closeDesktopReferenceSearch(desktopReferenceSearch);
+    }
     if (!!held * (pointer + !(kind - 8) * !(code - 6))) {
         var note = held[0];
         if (pointer * !note.closed) {
@@ -96,8 +102,13 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
                 }
             }
             if (!(kind - 3) * !note.preview) {
-                var details = pane.details;
-                details.scroll = Math.max(1, Math.min(details.maxscroll, details.scroll - hostInput.get("wheel")));
+                if (!!desktopReferenceSearch * !(desktopReferenceSearch.id - note.id)) {
+                    var wheel = hostInput.get("wheel");
+                    var moved = _root.moveDesktopReferenceSuggestion(note, 1 - 2 * !!Math.max(0, wheel));
+                } else {
+                    var details = pane.details;
+                    details.scroll = Math.max(1, Math.min(details.maxscroll, details.scroll - hostInput.get("wheel")));
+                }
                 var shown = _root.presentDesktopEditor(pane);
             }
             handled = true;
@@ -124,6 +135,9 @@ routeDesktopFloatingNoteBody = function(note, x, y, kind, code) {
             desktopNotePointer = [note, point.x, point.y];
         }
     } else {
+        if (note.reference) {
+            var opened = _root.pressDesktopReference(note, x, y);
+        }
         if (note.preview.sceneMovie) {
             var stage = _root.mapDesktopSVGTestPointer(note.preview, x, y);
             if (stage[0]) {

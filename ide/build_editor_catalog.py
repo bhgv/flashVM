@@ -4,6 +4,11 @@
 import json
 from pathlib import Path
 import re
+from build_tutorials import action_data
+from editor_reference_data import (
+    AVM1_EXTENSION_MEMBERS, AVM1_EXTENSION_ROOTS, AVM1_IMPLEMENTATION_NAMES, AVM1_LEGACY_NAMES,
+    avm1_facts, edition, native_reference,
+)
 
 ROOT = Path(__file__).resolve().parents[1]  # Repository holding the language definitions / корень исходников языков.
 STRING = r'"(?:\\.|[^"\\])*"'  # Quoted declaration field / строковое поле объявления.
@@ -20,7 +25,7 @@ MODULES = (  # Headers for the bundled standard interfaces / заголовки 
     "vfspublish", "workdir",
 )
 AS3_LEGACY = {  # AVM1-only entries replaced by AS3 package declarations / имена AVM1 для замены в AS3.
-    "MovieClip", "TextField", "Button", "Key", "Mouse", "Selection", "Stage", "Sound", "System",
+    "MovieClip", "TextField", "TextFormat", "Button", "Key", "Mouse", "Selection", "Stage", "Sound", "System",
     "LoadVars", "XML", "XMLNode", "NetConnection", "NetStream", "SharedObject", "Accessibility", "Color",
 }
 AS3_DECLARATIONS = (  # AS3 language references implemented as editor help data / справочные записи AS3.
@@ -93,7 +98,7 @@ def documented(language):
         name, signature, summary = map(json.loads, (name, signature, summary))
         if kind not in KINDS or kind == "Keyword":
             continue
-        if language == "as3" and (name.split(".", 1)[0] in AS3_LEGACY or name.startswith("_")):
+        if language == "as3" and (name.split(".", 1)[0] in AS3_LEGACY | AVM1_EXTENSION_ROOTS or name.startswith("_")):
             continue
         yield name, KINDS[kind], signature, summary
 
@@ -148,49 +153,67 @@ def as3_headers():
             yield qualified, "class", f"import {qualified};", f"Standard class in {package}."
 
 
-# EN: Emit small AS units, retaining authored docs and keyword/profile distinctions.
-# RU: Записать небольшие модули AS с исходной справкой и профилями ключевых слов.
+# EN: Combine declarations with their edition, historical version and exact reference location.
+# RU: Соединить объявления с разделом, исторической версией и адресом справки.
+def catalog_records(language):
+    data = {word: (word, "keyword", word, "") for word in keywords(language)}
+    data.update((row[0], row) for row in documented(language))
+    facts = {}
+    if language == "limbo":
+        for row in limbo_headers():
+            data.setdefault(row[0], row)
+    if language == "as3":
+        data.update((row[0], row) for row in as3_headers())
+        data.update((row[0], row) for row in AS3_DECLARATIONS)
+    if language in {"as1", "as2"}:
+        for name, kind, syntax, since, url in avm1_facts():
+            summary = data.get(name, ("", "", "", ""))[3]
+            data[name] = (name, kind, syntax, summary)
+            facts[name] = (since, url)
+        for name, kind, syntax in native_signatures():
+            summary = data.get(name, ("", "", "", ""))[3]
+            data[name] = (name, kind, syntax, summary)
+    for row in sorted(data.values()):
+        name = row[0]
+        version, source = facts.get(name, ("", ""))
+        if not source and language in {"as1", "as2"}:
+            source = native_reference(name)
+        yield (language, *row, edition(language, name), version, source)
+
+
+# EN: Read callable and property signatures that exist only in the native FlashVM libraries.
+# RU: Прочитать сигнатуры, существующие только в штатных библиотеках FlashVM.
+def native_signatures():
+    for row in (ROOT / "ide/reference/native.tsv").read_text(encoding="utf-8").splitlines():
+        if row and not row.startswith("#"):
+            name, kind, syntax = row.split("\t")
+            yield name, kind, syntax
+            if name == "vfs" or name.startswith("vfs."):
+                yield "styxRpc" + name[3:], kind, syntax.replace("vfs", "styxRpc", 1)
+
+
+# EN: Emit bounded catalogue pieces for the AS2 compiler, preserving exact spellings.
+# RU: Записать ограниченные части каталога для компилятора AS2 с точными именами.
 def editor_catalog_sources(work):
-    block = ['desktopCodeCatalogText = "";']
-    block_bytes = len(block[0])
-    sequence = 0
+    header = work / "editor-catalog-start.as"
+    root_names = "|" + "|".join(sorted(AVM1_EXTENSION_ROOTS)) + "|"
+    members = "|" + "|".join(sorted(AVM1_EXTENSION_MEMBERS)) + "|"
+    legacy = "|" + "|".join(sorted(AVM1_LEGACY_NAMES | AVM1_IMPLEMENTATION_NAMES)) + "|"
+    header.write_text(
+        'desktopCodeCatalogText = "";\n'
+        f'desktopCodeVersion = "{(ROOT / "flashVM/VERSION.txt").read_text().strip()}";\n'
+        f"desktopCodeExtensionRoots = {action_data(root_names)};\n"
+        f"desktopCodeExtensionMembers = {action_data(members)};\n"
+        f"desktopCodeLegacyNames = {action_data(legacy)};\n", encoding="utf-8",
+    )
+    yield header
+    records = []
     for language in ("limbo", "as1", "as2", "as3"):
-        reserved = keywords(language)
-        data = {word: (word, "keyword", word, f"Reserved word in {language.upper()}.") for word in reserved}
-        data.update((row[0], row) for row in documented(language))
-        if language == "limbo":
-            for row in limbo_headers():
-                data.setdefault(row[0], row)
-        if language == "as3":
-            data.update((row[0], row) for row in as3_headers())
-            data.update((row[0], row) for row in AS3_DECLARATIONS)
-        for row in sorted(data.values()):
-            record = "\t".join((language, *(value.replace("\t", " ").replace("\n", " ") for value in row)))
-            line = f"desktopCodeCatalogText = desktopCodeCatalogText + {json.dumps(record + chr(10))};"
-            if block_bytes + len(line) > 7200:
-                path = work / f"editor-catalog-{sequence}.as"
-                path.write_text("// Copyright (c) 2026 bhgv\n" + "\n".join(block) + "\n")
-                yield path
-                block = []
-                block_bytes = 0
-                sequence += 1
-            block.append(line)
-            block_bytes += len(line) + 1
-    if block:
-        path = work / f"editor-catalog-{sequence}.as"
-        path.write_text("// Copyright (c) 2026 bhgv\n" + "\n".join(block) + "\n")
+        for fields in catalog_records(language):
+            records.append("\t".join(value.replace("\t", " ").replace("\n", " ") for value in fields) + "\n")
+    catalogue = "".join(records)
+    for at in range(0, len(catalogue), 2850):
+        path = work / f"editor-catalog-{at}.as"
+        chunk = action_data(catalogue[at:at + 2850])
+        path.write_text(f"desktopCodeCatalogText = desktopCodeCatalogText + {chunk};\n", encoding="utf-8")
         yield path
-
-
-# EN: Compile authored Markdown into primitive strings without a runtime Python dependency.
-# RU: Включить исходники Markdown как строки без зависимости от Python при запуске.
-def editor_help_sources(work):
-    for locale in ("en", "ru"):
-        for page in sorted((ROOT / "ide/reference" / locale).glob("*.md")):
-            title = locale + ":" + page.stem
-            text = page.read_text(encoding="utf-8")
-            segments = [json.dumps(text[at:at+48], ensure_ascii=False) for at in range(0, len(text), 48)]
-            path = work / f"editor-help-{locale}-{page.stem.replace('.', '-')}.as"
-            body = " +\n    ".join(segments)
-            path.write_text(f"desktopCodeHelpDocs[{json.dumps(title)}] = {body};\n", encoding="utf-8")
-            yield path

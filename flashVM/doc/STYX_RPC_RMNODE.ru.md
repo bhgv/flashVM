@@ -1,13 +1,13 @@
-# vfs.rmnode
+# vfs.removeNode
 
 [English](STYX_RPC_RMNODE.md) · [Публикация](STYX_RPC_NEWNODE.ru.md) · [Штатная сессия](STYX_RPC_DEFAULT.ru.md) · [SDK на C](../../lib/styxrpc/reference/module_slot_remove_node.ru.md) · [Реализация](../src/styxrpc/player_services.c#L189)
 
 ```actionscript
-removed = vfs.rmnode(path)
+removed = vfs.removeNode(path)
 ```
 
 Отозвать файл с колбэком, опубликованный текущим фильмом через
-[`vfs.newnode`](STYX_RPC_NEWNODE.ru.md). В парном плеере `os.rmnode`
+[`vfs.newNode`](STYX_RPC_NEWNODE.ru.md). В парном плеере `os.removeNode`
 работает с той же публикацией. `path` — имя в UTF-8 от корня экспорта
 фильма с необязательной начальной косой чертой. Применяются правила
 пути публикации. Допустимо до 1024 байтов без учёта начальной косой
@@ -30,8 +30,8 @@ removed = vfs.rmnode(path)
 служит [`vfs.rm`](STYX_VFS_RM.ru.md).
 
 ```actionscript
-if (vfs.rmnode("/app/value")) {
-    vfs.newnode("/app/value", "r", readNewValue);
+if (vfs.removeNode("/app/value")) {
+    vfs.newNode("/app/value", "r", readNewValue);
 }
 ```
 

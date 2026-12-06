@@ -58,6 +58,9 @@ bindDesktopFloatingNote = function(note, width, height) {
         var top = 1;
         if (pane) {
             top = pane.details.scroll;
+            if (note.reference) {
+                note.reference.history[note.reference.index][4] = top;
+            }
             var removed = pane.removeMovieClip();
         }
         pane = layer.createEmptyMovieClip("floatingNote" + note.id, Math.max(1, layer.getNextHighestDepth()));
@@ -127,9 +130,8 @@ updateDesktopFloatingNote = function(note, text) {
 // RU: Включать оформление только для справочных окон из Markdown.
 setDesktopFloatingContents = function(note) {
     var details = note.pane.details;
-    if (note.markdown) {
-        details.html = true;
-        details.htmlText = _root.desktopMarkdownHTML(note.text);
+    if (note.reference) {
+        var article = _root.paintDesktopReference(note);
     } else {
         details.text = note.text;
     }
@@ -154,7 +156,7 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, mar
         note.height = 195;
         note.follow = follow;
         if (markdown) {
-            note.markdown = true;
+            note.reference = markdown;
             note.width = 475;
             note.height = 328;
         }

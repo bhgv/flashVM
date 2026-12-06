@@ -29,7 +29,8 @@ if(FVM_ENABLE_STYXRPC)
     target_link_libraries(flashvm_styxrpc PUBLIC flashvm StyxRpc::launch StyxRpc::serve)
     if(UNIX AND NOT ANDROID AND TARGET Styx::bidir)
         add_executable(flashvm_styx_player src/styxrpc/player_main.c src/styxrpc/player_view.c
-            src/styxrpc/player_terminal.c src/styxrpc/player_peer.c src/styxrpc/player_loop.c)
+            src/styxrpc/player_terminal.c src/styxrpc/player_peer.c src/styxrpc/player_loop.c
+            src/styxrpc/player_help_history.c)
         if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
             target_sources(flashvm_styx_player PRIVATE src/styxrpc/player_preview.cpp src/styxrpc/player_catalog.cpp)
             target_compile_definitions(flashvm_styx_player PRIVATE FVM_STYXRPC_RASTER)

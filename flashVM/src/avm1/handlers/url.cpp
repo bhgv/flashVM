@@ -103,6 +103,11 @@ FVM_Result fvm_builtin_get_url(FVM_Context *context, FVM_Object *, unsigned int 
             return FVM_INVALID_ARGUMENT;
         }
     }
+    if (flags != FVM_AVM1_URL_METHOD_NONE && context->swf_loaded &&
+        context->swf_info.version < FVM_URL_GET_METHOD_SWF_VERSION)
+    {
+        return FVM_UNSUPPORTED;
+    }
     FVM_Value target;
     fvm_value_string(&target, "");
     if (count > 1 && args[1].type != FVM_VALUE_UNDEFINED && args[1].type != FVM_VALUE_NULL)
