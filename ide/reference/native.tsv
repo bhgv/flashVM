@@ -22,6 +22,11 @@ Channel.send	method	send(value:Object, [flags:Number = 0]):Boolean
 Channel.waitDirections	method	waitDirections():Number
 Channel.waitingRecvs	method	waitingRecvs():Number
 Channel.waitingSenders	method	waitingSenders():Number
+MovieClip.cubicCurveTo	method	cubicCurveTo(control1X:Number, control1Y:Number, control2X:Number, control2Y:Number, anchorX:Number, anchorY:Number):Void
+MovieClip.getChildDepthAtPoint	method	getChildDepthAtPoint(x:Number, y:Number):Number
+MovieClip.getTextScalarAtPoint	method	getTextScalarAtPoint(depth:Number, x:Number, y:Number):Number
+MovieClip.snapshotBitmap	method	snapshotBitmap(width:Number, height:Number, scaleX:Number, scaleY:Number, translateX:Number, translateY:Number, [deferred:Boolean = false]):BitmapData
+MovieClip.toString	method	toString():String
 Mutex	type	Mutex
 Mutex.close	method	close():Void
 Mutex.origin	property	origin:Object

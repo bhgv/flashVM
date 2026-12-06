@@ -1,27 +1,35 @@
 # MovieClip.gotoAndStop
 
-Переводит курсор клипа на выбранный кадр и оставляет его шкалу на паузе.
+[English](../en/MovieClip.gotoAndStop.md)
+
+Выбирает кадр таймлайна получателя и оставляет таймлайн на паузе.
 
 ## Синтаксис
 
 ```actionscript
-clip.gotoAndStop(frame);
+clip.gotoAndStop(frame:Object):Void
 ```
 
 ## Параметры
 
-frame · Номер кадра от единицы или метка на шкале этого клипа.
+- `frame` — Метка кадра этого таймлайна или числовой номер. Строка ищется как метка. Число округляется вниз и ограничивается диапазоном от 1 до `_totalframes`.
 
-## Результат
+## Результат и ошибки
 
-Метод меняет состояние шкалы клипа. Возвращаемого значения нет.
-
-## Пример
-
-```actionscript
-_root.gotoAndStop("outro");
-```
+Без возвращаемого значения. Номер выбранного кадра доступен сразу. Список объектов и сценарий кадра обрабатываются при входе в кадр. Неизвестная метка в FlashVM даёт ошибку поиска.
 
 ## Доступность
 
-ActionScript 1 и 2 в FlashVM AVM1. В клипе должна существовать указанная метка.
+Классический Flash Player 5+ · AVM1 FlashVM до SWF 8 · FlashVM отдельно и в связке с DisVM.
+
+## Пример
+
+Запустите код на пробном таймлайне. Вызовите переход по номеру. В собранном ролике можно передать метку, заданную в том же таймлайне. В журнале появится `1`.
+
+```actionscript
+var clip = _root.createEmptyMovieClip("panel", 10);
+clip.gotoAndStop(1);
+trace(clip._currentframe);
+```
+
+[MovieClip](MovieClip.md) · [MovieClip.gotoAndPlay](MovieClip.gotoAndPlay.md) · [MovieClip._currentframe](MovieClip._currentframe.md) · [MovieClip.play](MovieClip.play.md) · [MovieClip.stop](MovieClip.stop.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_TICKS.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L1650) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#gotoAndStop%28%29)

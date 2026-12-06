@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 218">
+  <title>Мировые координаты</title>
+  <path d="M 28 40 L 500 40 M 28 40 L 28 201" fill="none" stroke="#718493" stroke-width="2"/>
+  <path d="M 500 40 L 491 35 L 491 45 Z M 28 201 L 23 192 L 33 192 Z" fill="#718493"/>
+  <path d="M 148 120 L 308 120 L 308 200 L 148 200 Z" fill="#d9eef7" stroke="#286180" stroke-width="2"/>
+  <path d="M 28 120 L 148 120 M 148 40 L 148 120" fill="none" stroke="#abb8c0"/>
+  <path d="M 188 146 L 194 152 L 188 158 L 182 152 Z" fill="#b55031"/>
+  <text x="34" y="23" font-size="15" fill="#164360">Мировые координаты</text>
+  <text x="34" y="62" font-size="11" fill="#4a5967">Начало сцены (0, 0)</text>
+  <text x="152" y="107" font-size="12" fill="#164360">Локальное начало клипа (30, 20)</text>
+  <text x="202" y="156" font-size="12" fill="#81371d">P (10, 8)</text>
+  <text x="322" y="156" font-size="12" fill="#81371d">P на сцене (40, 28)</text>
+</svg>

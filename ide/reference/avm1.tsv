@@ -190,6 +190,7 @@ MovieClip._lockroot	property	_lockroot:Boolean	7	MovieClip.html#_lockroot
 MovieClip._name	property	_name:String	4	MovieClip.html#_name
 MovieClip._parent	property	_parent:MovieClip	5	MovieClip.html#_parent
 MovieClip._quality	property	_quality:String	6	MovieClip.html#_quality
+MovieClip._root	property	_root:MovieClip	5	global_props.html#_root
 MovieClip._rotation	property	_rotation:Number	4	MovieClip.html#_rotation
 MovieClip._soundbuftime	property	_soundbuftime:Number	6	MovieClip.html#_soundbuftime
 MovieClip._target	property	_target:String	4	MovieClip.html#_target
@@ -222,16 +223,16 @@ MovieClip.getBounds	method	getBounds(bounds:Object):Object	5	MovieClip.html#getB
 MovieClip.getBytesLoaded	method	getBytesLoaded():Number	5	MovieClip.html#getBytesLoaded%28%29
 MovieClip.getBytesTotal	method	getBytesTotal():Number	5	MovieClip.html#getBytesTotal%28%29
 MovieClip.getDepth	method	getDepth():Number	6	MovieClip.html#getDepth%28%29
-MovieClip.getInstanceAtDepth	method	getInstanceAtDepth(depth:Number):MovieClip	7	MovieClip.html#getInstanceAtDepth%28%29
+MovieClip.getInstanceAtDepth	method	getInstanceAtDepth(depth:Number):Object	7	MovieClip.html#getInstanceAtDepth%28%29
 MovieClip.getNextHighestDepth	method	getNextHighestDepth():Number	7	MovieClip.html#getNextHighestDepth%28%29
 MovieClip.getRect	method	getRect(bounds:Object):Object	8	MovieClip.html#getRect%28%29
 MovieClip.getSWFVersion	method	getSWFVersion():Number	7	MovieClip.html#getSWFVersion%28%29
 MovieClip.globalToLocal	method	globalToLocal(pt:Object):Void	5	MovieClip.html#globalToLocal%28%29
 MovieClip.gotoAndPlay	method	gotoAndPlay(frame:Object):Void	5	MovieClip.html#gotoAndPlay%28%29
 MovieClip.gotoAndStop	method	gotoAndStop(frame:Object):Void	5	MovieClip.html#gotoAndStop%28%29
-MovieClip.hitTest	method	hitTest():Boolean	5	MovieClip.html#hitTest%28%29
+MovieClip.hitTest	method	hitTest(target:Object):Boolean | hitTest(x:Number, y:Number, [shapeFlag:Boolean = false]):Boolean	5	MovieClip.html#hitTest%28%29
 MovieClip.lineGradientStyle	method	lineGradientStyle(fillType:String, colors:Array, alphas:Array, ratios:Array, matrix:Object, [spreadMethod:String], [interpolationMethod:String], [focalPointRatio:Number]):Void	8	MovieClip.html#lineGradientStyle%28%29
-MovieClip.lineStyle	method	lineStyle(thickness:Number, rgb:Number, alpha:Number, pixelHinting:Boolean, noScale:String, capsStyle:String, jointStyle:String, miterLimit:Number):Void	6	MovieClip.html#lineStyle%28%29
+MovieClip.lineStyle	method	lineStyle([thickness:Number], [rgb:Number = 0], [alpha:Number = 100], [pixelHinting:Boolean = false], [noScale:String = "normal"], [capsStyle:String = "round"], [jointStyle:String = "round"], [miterLimit:Number = 3]):Void	6	MovieClip.html#lineStyle%28%29
 MovieClip.lineTo	method	lineTo(x:Number, y:Number):Void	6	MovieClip.html#lineTo%28%29
 MovieClip.localToGlobal	method	localToGlobal(pt:Object):Void	5	MovieClip.html#localToGlobal%28%29
 MovieClip.moveTo	method	moveTo(x:Number, y:Number):Void	6	MovieClip.html#moveTo%28%29

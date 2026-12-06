@@ -40,3 +40,20 @@ referenceTestCollections = function() {
     return !(method[6] - 2) * !(property[6] - 1) * !!(article.toLowerCase().indexOf("суррогатная пара") + 1) *
         !(split - 3) * !suffix.indexOf("B") * !order.indexOf("1,2,0") * !(numbers[0] - 30);
 };
+
+
+// EN: Open the illustrated clip help and follow its local hit-test article.
+// RU: Открыть иллюстрированную справку о клипе и перейти к статье о попадании.
+referenceTestMovieClip = function(editor) {
+    var entry = _root.desktopCodeBuiltinEntry("as2", "MovieClip");
+    var extension = _root.desktopCodeBuiltinEntry("as2", "MovieClip.snapshotBitmap");
+    var opened = _root.showDesktopCodeHelp(editor, entry);
+    var note = editor.helpNote;
+    var shown = !!note.pane.referenceFigure;
+    var followed = _root.followDesktopReference(note, [0, 0, "MovieClip.hitTest.md"]);
+    var history = note.reference.history;
+    var visit = history[note.reference.index];
+    var article = visit[1];
+    return shown * !visit[0].indexOf("MovieClip.hitTest") * !(extension[6] - 2) *
+        !!(article.indexOf("shapeFlag") + 1) * !!(article.indexOf("эффективного") + 1);
+};

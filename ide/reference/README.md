@@ -8,7 +8,7 @@ In a code window, open **Built-ins** for the selected language or **Extensions**
 
 | Reference | Entry |
 | --- | --- |
-| Display and timeline | [MovieClip](en/MovieClip.md), [gotoAndStop](en/MovieClip.gotoAndStop.md), [Button.setMask](en/Button.setMask.md) |
+| Display and timeline | [MovieClip](en/MovieClip.md), [localToGlobal](en/MovieClip.localToGlobal.md), [hitTest](en/MovieClip.hitTest.md), [snapshotBitmap](en/MovieClip.snapshotBitmap.md), [Button.setMask](en/Button.setMask.md) |
 | Collections and strings | [Array](en/Array.md), [sort](en/Array.sort.md), [String](en/String.md), [scalarOffset](en/String.scalarOffset.md) |
 | Text | [TextField.text](en/TextField.text.md), [TextFormat](en/TextFormat.md), [getTextExtent](en/TextFormat.getTextExtent.md) |
 | Host services | [getURL](en/getURL.md), [ExternalInterface.call](en/flash.external.ExternalInterface.call.md), [trace](en/trace.md) |

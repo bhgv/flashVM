@@ -56,11 +56,11 @@ MovieClip.createEmptyMovieClip	MOVIECLIP_DEPTHS
 MovieClip.createTextField	STANDARD_TEXT
 MovieClip.duplicateMovieClip	MOVIECLIP_DUPLICATE
 MovieClip.filters	AVM1_DISPLAY_FILTERS
-MovieClip.getBounds	MOVIECLIP_CONTENT_INFO
+MovieClip.getBounds	MOVIECLIP_NAMED_PROPERTIES
 MovieClip.getDepth	MOVIECLIP_DEPTHS
 MovieClip.getInstanceAtDepth	MOVIECLIP_DEPTHS
 MovieClip.getNextHighestDepth	MOVIECLIP_DEPTHS
-MovieClip.getRect	MOVIECLIP_CONTENT_INFO
+MovieClip.getRect	MOVIECLIP_NAMED_PROPERTIES
 MovieClip.hitTest	MOVIECLIP_SHAPE_HIT
 MovieClip.removeMovieClip	MOVIECLIP_REMOVAL_ATOMICITY
 MovieClip.scale9Grid	SWF_BUTTON_GRID
@@ -69,10 +69,10 @@ MovieClip.snapshotBitmap	MOVIECLIP_SNAPSHOT_BITMAP
 MovieClip.startDrag	MOVIECLIP_DRAG
 MovieClip.stopDrag	MOVIECLIP_DRAG
 MovieClip.swapDepths	MOVIECLIP_DEPTHS
-MovieClip.transform	MOVIECLIP_NAMED_PROPERTIES
-MovieClip._height	MOVIECLIP_DIMENSION_WRITES
+MovieClip.transform	CLIP_COPY_TRANSFORM
+MovieClip._height	MOVIECLIP_NAMED_PROPERTIES
 MovieClip._lockroot	MOVIECLIP_LOCKROOT
-MovieClip._width	MOVIECLIP_DIMENSION_WRITES
+MovieClip._width	MOVIECLIP_NAMED_PROPERTIES
 MovieClipLoader	AVM1_MOVIE_LOADER
 NetConnection	AVM1_NET_REMOTING
 NetStream	AVM1_NET_STREAM
