@@ -129,17 +129,17 @@ openbuilderror(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array o
 }
 
 
-# EN: Register a newly opened diagnostic editor in the borrowed membership
+# EN: Register a newly opened editor in the borrowed membership
 # owner and its local metadata. Return the accepted registry revision.
 # RU: Зарегистрировать открытый редактор у владельца группировки и в локальных
 # данных. Вернуть новую принятую ревизию реестра.
-registererrorsource(membership: chan of Idemdi->Request, revision, slot: int,
+registersource(membership: chan of Idemdi->Request, revision, slot, kind: int,
     families: array of int, draftnames: array of string, path: string): int
 {
-    family := sourcefamily(Idedeskpane->Editor, path);
+    family := sourcefamily(kind, path);
     registered := mdicall(membership, revision, Idemdi->Register, slot, family);
     if (registered.status != Idemdi->Ok) {
-        raise "fail: diagnostic source MDI registration";
+        raise "fail: opened source MDI registration";
     }
     families[slot - 1] = family;
     draftnames[slot - 1] = "";

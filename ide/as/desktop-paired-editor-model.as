@@ -15,6 +15,7 @@ makeDesktopEditorModel = function(source, anchor, caret) {
     model.historySize = 0;
     model.top = 0;
     model.line = 1;
+    model.lineCount = Math.max(1, source.split("\n").length);
     model.rows = 10;
     model.column = 0 - 1;
 

@@ -182,17 +182,15 @@ textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
         return;
     }
     language := "";
-    n := len snapshot.path;
-    if (n == 0 || (n >= 2 && snapshot.path[n-2:] == ".b") ||
-        (n >= 3 && (snapshot.path[n-3:] == ".bs" || snapshot.path[n-2:] == ".m"))) {
+    extension := domains->suffix(snapshot.path);
+    if (snapshot.path == "" || extension == ".b" || extension == ".bs" || extension == ".m") {
         language = "limbo";
     }
-    if (n >= 3 && snapshot.path[n-3:] == ".as") {
+    if (extension == ".as") {
         language = "as2";
     }
-    if (n >= 4 && snapshot.path[n-4:n-1] == ".as" &&
-        snapshot.path[n-1] >= '1' && snapshot.path[n-1] <= '3') {
-        language = snapshot.path[n-3:];
+    if (extension == ".as1" || extension == ".as2" || extension == ".as3") {
+        language = extension[1:];
     }
     send(codec, output, Idedesktop->SourceView, ticket, slot, snapshot.revision,
         codec->hexword(identity[index]) + codec->hexword(snapshot.saved) +

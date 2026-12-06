@@ -18,6 +18,11 @@ function prepareDesktopOutgoing() {
     }
     if (!desktopOutgoing * desktopReady * !desktopEditorBarrier) {
         if (desktopEditorResume) {
+            if (!desktopEditorResume.substr(21, 8).indexOf("0001002e")) {
+                // EN: A synchronized document can publish a new title and layout ticket.
+                // RU: Синхронизация документа может обновить заголовок и билет раскладки.
+                desktopEditorResume = desktopEditorResume.substr(0, 29) + desktopFrontTicket + desktopEditorResume.substr(37);
+            }
             desktopOutgoing = desktopEditorResume;
         } else {
             var ink = _root.collectDesktopInk();

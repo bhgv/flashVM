@@ -37,7 +37,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
     output = output.resolve()
     parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "viewport-preview", "pointer", "menu-pointer", "pointer-queue",
              "drag", "drag-finish", "drag-placement", "drag-replay", "drag-poll", "gesture-offer", "raise", "window-placement", "window-bounds",
-             "window-grid", "window-scale", "window-zoom", "window-zoom-apply",
+             "window-grid", "window-resize-outline", "window-resize", "window-scale", "window-zoom", "window-zoom-apply",
              "pane-worker", "retire-panes", "gesture-task", "gesture-result", "gesture-send", "gesture-collect",
              "gesture-ack", "gesture-receipt", "gesture-input",
              "chrome-worker", "chrome-menu-worker", "chrome-lane", "chrome-lane-send", "chrome-submit", "chrome-start",
@@ -54,7 +54,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "editor-symbol-index", "editor-symbol-wire", "editor-symbol-source", "editor-symbol-jobs",
              "editor-catalog", "editor-completion",
              "editor-completion-view", "editor-completion-input", "editor-shelf", "editor-shelf-input",
-             "editor-symbol-help", "editor-code-pointer",
+             "editor-symbol-help", "editor-code-pointer", "editor-scrollbar", "editor-scroll-input",
              "editor-transport", "editor-scene", "editor-paint", "editor-label", "editor-sync", "editor-input", "editor-pointer", "editor-tool", "editor-search", "field",
              "file-browser", "file-dialog", "file-view", "file-input", "file-keys", "focus-marker",
              "scrollbar", "shell-model", "shell-worker", "shell-paint", "shell-scene", "shell-input", "shell-scroll",

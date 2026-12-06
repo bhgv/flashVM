@@ -218,16 +218,42 @@ before releasing the button, then chooses SVG and Open through the painted menu.
 
 ## Open and save from the right shelf
 
-Click an editor or SVG pane to make it the file-command target. The blue strip
-above its title follows the active pane. Use **Files → Open**, **Save** or
-**Save As** on the right shelf. The dialog names the target document. Save
-writes directly when the active document already has a filename.
+Choose **Files → Open** on the right shelf to open a workspace file from any pane.
+SVG opens in the drawing editor. Limbo and ActionScript suffixes select their
+source language, and other text opens as plain text. An already open file
+receives focus. A clean untitled SVG editor can take a selected SVG.
+
+Click an editor to target **Save** or **Files → Save As**. The blue strip above
+its title shows focus. The dialog names the document being saved. **Save**
+writes directly when that document already has a filename.
 
 Use **Workspace** and **Parent**, or choose a folder from the list. Double-click
 a file or select it and click **Open**. Typing in Open filters the current folder.
 For **Save As**, choose a directory and enter the basename. Replacing an existing
 file requires a separate confirmation. The browser lists the DisVM workspace.
-Image import, AS2 load/save and SWF export use the same dialog.
+Image import, AS2 load/save and SWF export use the same dialog. The chooser
+uses the shared window border and title bar.
+
+## Window size and scrolling
+
+Drag any edge or corner of a document window, MDI container or floating
+MovieClip code window. An outline follows the pointer. Release to apply the
+new size and reflow the body. The [border handler](as/desktop-paired-window-resize.as)
+sends one final rectangle to the [layout owner](dis/bridge/idedesktopgeometry.b)
+in unscaled table pixels. MovieClip drafts apply their own size locally.
+
+Double-click a title or use **View → Max/N** to fill the visible table.
+The maximized window stays in the ordinary stack and pans with the table.
+Use another window's thumbnail to bring it to the front, or drag the table
+with the middle mouse button. Max/N restores the previous window geometry.
+
+Shelf cards retain their width and resize according to the pane's aspect
+ratio. Cards below move to accommodate the new height. Source and plain
+text editors have vertical and horizontal scrollbars. Drag either thumb or
+click its track. The wheel scrolls vertically and Shift+wheel scrolls horizontally.
+
+[SDL window check](tests/check_window_controls.py) verifies both scrollbars,
+window borders, thumbnail reflow and maximized stacking in code and text panes.
 
 ## Verified paired path
 

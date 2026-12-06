@@ -65,7 +65,7 @@ static void inspect_files_menu(SDL_Renderer *renderer)
     {
         files_phase = FILES_VECTOR_READY;
     }
-    else if (files_phase == FILES_WAIT_CHOOSER && ink_pixel(renderer, 219, 146) == 0xc3d1f3)
+    else if (files_phase == FILES_WAIT_CHOOSER && ink_pixel(renderer, 224, 211) == 0xf6f6f6)
     {
         files_phase = FILES_CHOOSER_READY;
     }
@@ -135,14 +135,14 @@ static void advance_files_menu(void)
         files_phase = FILES_WAIT_VECTOR;
         puts("PASS Files palette presented before release");
         button(SDL_MOUSEBUTTONUP, 929, 68);
-        click(811, 100); /* SVG in the second row, middle column. */
+        click(859, 100); /* SVG in the second row, right column. */
     }
     else if (files_phase == FILES_VECTOR_READY)
     {
         files_phase = FILES_WAIT_CHOOSER;
         puts("PASS new SVG shows a blank page and its tools");
         click(929, 68);
-        click(859, 100); /* Open in the active SVG editor. */
+        click(761, 67); /* Open is the first Files action. */
     }
     else if (files_phase == FILES_CHOOSER_READY)
     {

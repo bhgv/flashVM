@@ -19,6 +19,10 @@ moveDesktopClipWindow = function(draft, x, y, width, height) {
 bindDesktopClipWindow = function(draft, width, height) {
     var wide = Math.min(480, width - 8);
     var tall = Math.min(322, height - 8);
+    if (draft.width) {
+        wide = Math.min(draft.width, width - 8);
+        tall = Math.min(draft.height, height - 8);
+    }
     var layer = desktopFront.windows.floatingCode;
     var pane = draft.pane;
     if (!pane + !!(pane._hitWidth - wide) + !!(pane._hitHeight - tall) +

@@ -19,6 +19,8 @@ Idedesktop: module
     VectorView: con 65589; # Staged SVG slot, ownership generation and revision.
     FieldValue: con 65590; # View: ticket, caret + 65536*file mode (0 text, 1 open, 2 save) + 262144*file target, anchor, initial field. Request: ticket and final field text.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
+    ChromeOpen: con 7; # Workspace path selected by the local file chooser.
+    ChromeResize: con 6; # Root key and four hex words: signed left, top, width, height.
     ChromeFocus: con 5; # Local pane focus. Reply: base ticket, new ticket, focused slot.
     VectorEditor: con 17; # Create another independently owned vector document.
     BeginView: con 65569; # flags=last processed drop, width/height, ticket/count/scroll/scale/pan/reveal.
@@ -43,6 +45,12 @@ Idedesktop: module
     PaneHit: con 16; # Ticket-bound frontmost pane hit including its header.
     PlaceWindows: con 17; # Mirror one ordered batch of FlashVM's window state.
     PlaceViewport, MaximizeWindow, ChromeAction: con iota + 18; # AS presentation and layout commands.
+    SizeWindow: con 21; # Validated paired border drag; x/y=origin, caret/anchor=width/height.
+    StyleTableMax: con 268435456; # Root was maximized within the table stack.
+    StyleManualSize: con 536870912; # Root has authored width and height in table pixels.
+    MinWindowWidth: con 220; # Smallest usable horizontally resized pane.
+    MinWindowHeight: con 140; # Smallest usable vertically resized pane.
+    MaxWindowExtent: con 2048; # Upper bound in table pixels on either axis.
     Ok, Invalid, Conflict: con iota; # Explicit layout/input admission.
     OpenFile, SaveFile, Compile, NewEditor, Debugger, Help, Quit, CloseEditor, ClipboardTool, ShowAll, MaxNorm, Focus, CancelClose, CopySelection, CutSelection, PasteSelection: con iota + 1; # Tool/activation actions.
 

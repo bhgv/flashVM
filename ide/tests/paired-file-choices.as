@@ -15,6 +15,10 @@ dialogTestFiles = function(editor, step) {
             var selected = _root.clickDesktopFile(dialog, row);
             var opened = _root.chooseDesktopFile(dialog);
             handled = true;
+        } else {
+            if (dialog.more) {
+                var next = _root.clickDesktopFile(dialog, 23);
+            }
         }
     }
     if (!(step - 4) * ready * !dialog.folder.indexOf("/Copies")) {
@@ -36,11 +40,17 @@ dialogTestFiles = function(editor, step) {
             var selected = _root.clickDesktopFile(dialog, row);
             var opened = _root.dialogPress(desktopFront.getInstanceAtDepth(20), 25, true);
             handled = true;
+        } else {
+            if (dialog.more) {
+                var next = _root.clickDesktopFile(dialog, 23);
+            }
         }
     }
     if (!(step - 8) * !dialog * !desktopField * !desktopFieldOutgoing) {
         var source = desktopEditors[4];
-        if (source.frame) {
+        var reopened = desktopSVG[desktopSVGActive];
+        var title = reopened.pane.getInstanceAtDepth(1).text;
+        if (!!source.frame * !!reopened.frame * !title.indexOf("/drawing.svg")) {
             var focused = _root.focusDesktopSource(source);
             var typed = _root.queueDesktopEditorJob(source, ["key", 0, false, false, "saved from editor four"], false);
             handled = true;
@@ -57,15 +67,15 @@ dialogTestFiles = function(editor, step) {
             var selected = _root.clickDesktopFile(dialog, row);
             var opened = _root.chooseDesktopFile(dialog);
             handled = true;
+        } else {
+            if (dialog.more) {
+                var next = _root.clickDesktopFile(dialog, 23);
+            }
         }
     }
     if (!(step - 11) * ready * !dialog.folder.indexOf("/Copies")) {
         var named = _root.handleDesktopFileKey(4, 0, 0, "Source.txt", false);
         var saved = _root.dialogPress(desktopFront.getInstanceAtDepth(20), 25, true);
-        handled = true;
-    }
-    if (!(step - 12) * !dialog * !desktopField * !desktopFieldOutgoing) {
-        var quit = _root.dialogShelf(7);
         handled = true;
     }
     return handled;
@@ -77,18 +87,27 @@ dialogTestFiles = function(editor, step) {
 onTerminalEvent = function() {
     var delay = _root.dialogStock();
     var editor = desktopSVG[1];
-    if (desktopReady * !!editor.frame * !editor.pending * !editor.queue.length * !desktopOutgoing) {
+    var dispatching = !!Math.max(0, dialogStep - 2);
+    var ready = dispatching + !!editor.frame * !editor.pending * !editor.queue.length;
+    if (desktopReady * ready * !desktopOutgoing) {
         var step = dialogStep;
         var handled = false;
         if (Math.max(0, 3 - step)) {
             handled = _root.dialogTestStage(editor, step);
         } else {
-            handled = _root.dialogTestFiles(editor, step);
+            if (Math.max(0, 12 - step)) {
+                handled = _root.dialogTestFiles(editor, step);
+            } else {
+                handled = _root.dialogTestDispatch(step);
+            }
         }
         if (handled) {
             dialogStep = dialogStep + 1;
             delay = 0;
         }
+    }
+    if (Math.max(0, 17 - dialogStep)) {
+        delay = 15;
     }
     return delay;
 };

@@ -42,6 +42,10 @@ Window: adt
     zoom: int; # Bounded percent of responsive grid dimensions, 50..180.
     dx: int; # Persistent horizontal offset from the responsive grid.
     dy: int; # Persistent vertical offset from the responsive grid.
+    tablemax: int; # Maximized within the table instead of the legacy viewport layer.
+    maxleft: int; # Table-local left edge of the maximized rectangle.
+    manualwide: int; # Authored normal width at window zoom 100, or zero for the grid.
+    manualhigh: int; # Authored normal height at window zoom 100, or zero for the grid.
 };
 
 
@@ -82,7 +86,15 @@ position(index, width, height: int, window: ref Window): (int, int, int, int)
         high = 400;
     }
     if (window.maximized) {
-        return (84, window.maxtop, window.maxwide, window.maxhigh);
+        left := 84;
+        if (window.tablemax) {
+            left = window.maxleft;
+        }
+        return (left, window.maxtop, window.maxwide, window.maxhigh);
+    }
+    if (window.manualwide > 0) {
+        wide = window.manualwide;
+        high = window.manualhigh;
     }
     wide = wide * window.zoom / 100;
     high = high * window.zoom / 100;
@@ -131,6 +143,7 @@ maximize(window: ref Window, width, height, scroll, zoom: int)
         return;
     }
     window.maximized = !window.maximized;
+    window.tablemax = 0;
     window.maxwide = width - tools->RightWidth - 92;
     window.maxhigh = height - 60;
     window.maxtop = 48;
@@ -167,7 +180,7 @@ move(window: ref Window, dx, dy: int)
 restore(window: ref Window, index, width, height, scroll, zoom, pan: int): (int, int, int)
 {
     window.hidden = 0;
-    if (window.maximized) {
+    if (viewportfixed(window)) {
         return (scroll, zoom, pan);
     }
     if (window.container != nil) {
@@ -427,7 +440,7 @@ paneitem(window: ref Window, index, width, height, focus, moving, zooming: int):
         y -= gy;
         parentid = 4 + parent.root;
     }
-    return ref Item(index + 1, parentid, 0, x, y, wide, high, style + window.line * 8, caption, caret, anchor);
+    return ref Item(index + 1, parentid, 0, x, y, wide, high, style + window.line * 8 + windowstyle(window), caption, caret, anchor);
 }
 
 
@@ -464,7 +477,7 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
                 gx = 65536;
                 gy = 65536;
             }
-            items[used++] = ref Item(rootid, plane, 0, gx, gy, gw, gh, 4, root.title, -1, -1);
+            items[used++] = ref Item(rootid, plane, 0, gx, gy, gw, gh, 4 + windowstyle(root), root.title, -1, -1);
             tabwide := tabs->width(gw, root.count, 100);
             for (child := 0; child < len windows; child++) {
                 window := windows[child];
@@ -485,18 +498,14 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
     }
     items[used++] = ref Item(11, 2, 0, 0, 0, 80, height, 2, "", -1, -1);
     items[used++] = ref Item(12, 3, 0, 0, 0, tools->RightWidth, height, 2, "", -1, -1);
-    thumbnailcount := 0;
-    for (slot := 0; slot < len windows; slot++) {
-        thumbnailcount += windows[slot] != nil;
-    }
-    thumbstep := thumbview->step(thumbnailcount, height);
-    ordinal := 0;
+    sizes := thumbsizes(windows, width, height);
+    cardy := 72 - leftscroll;
     for (rank := 0; rank < len thumbnails; rank++) {
         index := thumbnails[rank];
-        if (windows[index] != nil) {
-            items[used++] = ref Item(20 + index, 2, index + 1, 6, 72 + ordinal * thumbstep - leftscroll, 68, thumbstep - 8,
+        if (sizes[index] != 0) {
+            items[used++] = ref Item(20 + index, 2, index + 1, 6, cardy, 68, sizes[index],
                                     index + 1 == focus, windows[index].title, -1, -1);
-            ordinal++;
+            cardy += sizes[index] + 8;
         }
     }
     names := array[] of {"", "Open", "Save", "Build", "New", "Debug", "Help", "Quit", "Close", "Clip", "All", "Max/N", "Draw", "MDI", "SDI"};
@@ -655,13 +664,7 @@ serve(requests: chan of Request)
         previousleft := leftscroll;
         previousright := rightscroll;
         previousreveal := reveal;
-        present := array[MaxWindows] of { * => 0 };
-        live := 0;
-        for (presenceindex := 0; presenceindex < len windows; presenceindex++) {
-            present[presenceindex] = windows[presenceindex] != nil;
-            live += present[presenceindex];
-        }
-        thumbstep := thumbview->step(live, height);
+        sizes := thumbsizes(windows, width, height);
         status := Invalid;
         action := 0;
         changed := 0;
@@ -698,7 +701,7 @@ serve(requests: chan of Request)
                             name = "ActionScript MDI";
                         }
                         containers[target] = ref Window(nil, target + 1, request.x, 0, 0,
-                            name, "", -1, -1, 0, 0, 0, 0, 0, 0, 100, 0, 0);
+                            name, "", -1, -1, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0);
                     }
                     windows[request.window - 1].container = nil;
                     if (target >= 0) {
@@ -745,18 +748,12 @@ serve(requests: chan of Request)
                 changed = 1;
                 status = Ok;
             } else if (request.operation == MaximizeWindow && request.ticket == ticket) {
-                key := request.window;
-                slot := key - 1;
-                if (key >= 13 && key <= 19) {
-                    slot = MaxWindows + key - 13;
-                } else if (key == 28) {
-                    slot = MaxWindows * 2 - 1;
-                }
-                if ((key >= 1 && key <= MaxWindows) || (key >= 13 && key <= 19) || key == 28) {
+                slot := rootindex(request.window);
+                if (slot >= 0) {
                     root := stackwindow(windows, containers, slot);
                     if (root != nil && !root.hidden && (request.x == 0 || request.x == 1)) {
                         if (root.maximized != request.x) {
-                            maximize(root, width, height, scroll, deskzoom);
+                            maximizeintable(root, width, height, deskpan, scroll, deskzoom, request.x);
                             changed = 1;
                         }
                         if (root.root != 0) {
@@ -765,6 +762,21 @@ serve(requests: chan of Request)
                             focus = slot + 1;
                         }
                         changed = changed || previousfocus != focus;
+                        status = Ok;
+                    }
+                }
+            } else if (request.operation == SizeWindow && request.ticket == ticket) {
+                slot := rootindex(request.window);
+                if (slot >= 0) {
+                    root := stackwindow(windows, containers, slot);
+                    if (root != nil && !root.hidden) {
+                        resizewindow(root, slot, width, request.x, request.y, request.caret, request.anchor);
+                        if (root.root != 0) {
+                            focus = root.rank;
+                        } else {
+                            focus = slot + 1;
+                        }
+                        changed = 1;
                         status = Ok;
                     }
                 }
@@ -787,7 +799,7 @@ serve(requests: chan of Request)
                     dx = old.dx;
                     dy = old.dy;
                 }
-                windows[request.window - 1] = ref Window(nil, 0, 0, 0, 0, request.title, request.body, request.caret, request.anchor, 0, 0, 0, 0, request.line, hidden, zoom, dx, dy);
+                windows[request.window - 1] = ref Window(nil, 0, 0, 0, 0, request.title, request.body, request.caret, request.anchor, 0, 0, 0, 0, request.line, hidden, zoom, dx, dy, 0, 0, 0, 0);
                 if (old != nil) {
                     current := windows[request.window - 1];
                     current.container = old.container;
@@ -796,6 +808,10 @@ serve(requests: chan of Request)
                     current.maxwide = old.maxwide;
                     current.maxhigh = old.maxhigh;
                     current.maxtop = old.maxtop;
+                    current.tablemax = old.tablemax;
+                    current.maxleft = old.maxleft;
+                    current.manualwide = old.manualwide;
+                    current.manualhigh = old.manualhigh;
                 }
                 status = Ok;
             } else if (request.operation == Remove && request.window >= 1 && request.window <= MaxWindows &&
@@ -834,13 +850,13 @@ serve(requests: chan of Request)
                 width = request.x;
                 height = request.y;
                 for (slot := 0; slot < len windows; slot++) {
-                    if (windows[slot] != nil && windows[slot].maximized) {
+                    if (windows[slot] != nil && viewportfixed(windows[slot]) && windows[slot].maximized) {
                         windows[slot].maximized = 0;
                         maximize(windows[slot], width, height, scroll, deskzoom);
                     }
                 }
                 for (group := 0; group < len containers; group++) {
-                    if (containers[group] != nil && containers[group].maximized) {
+                    if (containers[group] != nil && viewportfixed(containers[group])) {
                         containers[group].maximized = 0;
                         maximize(containers[group], width, height, scroll, deskzoom);
                     }
@@ -1046,7 +1062,7 @@ serve(requests: chan of Request)
                         raildrag = 0;
                         rail := rails->region(x, y, width);
                         railpan := fingers == 3 ||
-                            (rail == 2 && (x < 6 || x >= 74 || y < 72 || (y - 72 + leftscroll) % thumbstep >= thumbstep - 8)) ||
+                            (rail == 2 && (x < 6 || x >= 74 || y < 72 || thumbview->at(thumbnails, sizes, y - 72 + leftscroll, 0) < 0)) ||
                             (rail == 3 && (picked == 12 || x < width - tools->RightWidth + tools->ButtonLeft || x >= width - 6 ||
                                 y < tools->ButtonTop || (y - tools->ButtonTop + rightscroll) % tools->ButtonStep >= tools->ButtonHeight));
                         mapdrag = 0;
@@ -1101,9 +1117,8 @@ serve(requests: chan of Request)
                                 railorigin = rightscroll;
                             }
                         } else if (x < 80 && y >= 72) {
-                            rank := (y - 72 + leftscroll) / thumbstep;
+                            rank := thumbview->at(thumbnails, sizes, y - 72 + leftscroll, 0);
                             slot := -1;
-                            rank = thumbview->slot(thumbnails, present, rank);
                             if (rank >= 0) {
                                 slot = thumbnails[rank];
                             }
@@ -1193,14 +1208,7 @@ serve(requests: chan of Request)
                             changed = dx != target.dx || dy != target.dy;
                         }
                         if (thumbdrag >= 0) {
-                            rank := (y - 72 + leftscroll) / thumbstep;
-                            if (rank < 0) {
-                                rank = 0;
-                            }
-                            if (rank >= live) {
-                                rank = live - 1;
-                            }
-                            rank = thumbview->slot(thumbnails, present, rank);
+                            rank := thumbview->at(thumbnails, sizes, y - 72 + leftscroll, 1);
                             if (rank < 0) {
                                 rank = thumbdrag;
                             }
@@ -1483,7 +1491,16 @@ serve(requests: chan of Request)
             raisestack(stack, slot);
         }
         maximum := atlas->maximum(height, deskzoom);
-        leftscroll = rails->clamp(leftscroll, live, thumbstep, 72, height);
+        shelflimit := 72 + thumbview->extent(thumbsizes(windows, width, height)) - height;
+        if (shelflimit < 0) {
+            shelflimit = 0;
+        }
+        if (leftscroll > shelflimit) {
+            leftscroll = shelflimit;
+        }
+        if (leftscroll < 0) {
+            leftscroll = 0;
+        }
         (mapx, maptop, mapw, maph) := atlas->bounds(width, height);
         rightscroll = rails->clamp(rightscroll, tools->Count, tools->ButtonStep, tools->ButtonTop, maptop);
         if (tools->palette(drawer)) {
@@ -1589,7 +1606,11 @@ start(): chan of Request
 # Borrow presentation metadata only; no document ownership or channel operation.
 viewportfixed(window: ref Window): int
 {
-    return window.maximized || (window.container != nil && window.container.maximized);
+    root := window;
+    if (window.container != nil) {
+        root = window.container;
+    }
+    return root.maximized && !root.tablemax;
 }
 
 
@@ -1615,5 +1636,7 @@ controlzoom(window: ref Window, zoom: int): int
 }
 
 include "idedesktopatlas.b";
+include "idedesktopgeometry.b";
+include "idedesktopshelf.b";
 
 include "idedesktoptools.b";

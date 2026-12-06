@@ -6,6 +6,20 @@
 // EN: Change the local subtree, then publish copied state to the pane's worker.
 // RU: Изменить локальное поддерево, затем передать состояние потоку панели.
 function zoomDesktopWindow(pane, step) {
+    if (pane._desktopSized) {
+        var ratio = 1 + step / 100;
+        var wide = Math.max(220, Math.min(2048, Math.round(pane._hitWidth * ratio)));
+        var high = Math.max(140, Math.min(2048, Math.round(pane._hitHeight * ratio)));
+        var applied = _root.applyDesktopWindowSize(pane, [pane._x, pane._y, wide, high]);
+    } else {
+        var zoomed = _root.zoomDesktopGridWindow(pane, step);
+    }
+}
+
+
+// EN: Preview zoom of a grid-sized window and mirror the retained grid scale.
+// RU: Показать масштаб окна сетки и передать его сохранённый коэффициент.
+function zoomDesktopGridWindow(pane, step) {
     var width = desktopFrontWidth;
     var zoom = pane._desktopWindowZoom;
     if (!zoom) {

@@ -17,7 +17,8 @@ desktopEditorError = function(editor, message) {
 // RU: Вычислить число логических строк, помещающихся в тело текущего клипа.
 resizeDesktopEditor = function(editor) {
     var pane = editor.pane;
-    var rows = Math.max(1, Math.min(64, Math.floor((pane.body._height) / 15)));
+    var space = _root.reserveDesktopSourceScrollbars(pane);
+    var rows = Math.max(1, Math.min(128, Math.floor(pane.body._height / 15)));
     if (!!pane.body * (rows - editor.rows)) {
         editor.rows = rows;
         var queued = _root.queueDesktopEditorJob(editor, ["rows", rows], false);
@@ -32,6 +33,7 @@ paintDesktopEditor = function(editor) {
     var view = editor.frame;
     if (!editor.closed * !(!pane.body)) {
         var body = pane.body;
+        var space = _root.reserveDesktopSourceScrollbars(pane);
         var margin = _root.layoutDesktopCodeShelf(editor, pane, body);
         var gutter = pane.lineNumbers;
         if (!gutter) {
@@ -67,6 +69,7 @@ paintDesktopEditor = function(editor) {
             body._desktopEditorColors = view[4];
         }
         var labels = _root.paintDesktopEditorLabel(editor, pane, body, view);
+        var bars = _root.paintDesktopSourceScrollbars(editor);
     }
 };
 

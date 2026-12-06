@@ -12,6 +12,8 @@ The **Built-ins** tab, labeled **API** in narrow windows, lists standard types, 
 
 Completion opens after a brief pause in typing. **Ctrl+Space** requests it explicitly. Rows show the name, declaration kind and origin. Arrow keys, Page Up, Page Down, the wheel and the scrollbar navigate the list. Enter, Tab or a click applies a row. Escape closes the list. Completion replaces the current name prefix and preserves an existing member qualifier such as `sys->`.
 
+Scroll with a vertical or horizontal thumb, a track click, or the wheel. Hold Shift to scroll horizontally with the wheel. The [window controls guide](DESKTOP-PAIRED.md#window-size-and-scrolling) explains resizing and maximizing.
+
 ## Indexing and latency
 
 The [source index](as/desktop-paired-editor-symbol-index.as) uses the current buffer, with scope boundaries and types from declaration annotations and common constructors. It follows quoted includes relative to the containing file and named AS imports under the workspace root. Missing includes leave local declarations available. The [standard catalog](build_editor_catalog.py) uses the existing IDE reference and bundled Limbo interfaces. Live analysis tolerates unfinished code. **Build** provides the full compiler diagnostics supported by each language frontend.

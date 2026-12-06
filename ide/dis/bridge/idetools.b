@@ -48,7 +48,7 @@ rows(value: int): array of string
         return array[] of {"Panels", "Flash", "Dis", "Pause", "Cont.", "Step", "Next", "Break", "Clear", "Detach", "Profile"};
     }
     if (value == Files) {
-        return array[] of {"Limbo", "AS1", "AS2", "AS3", "SVG", "Open", "Save", "SaveAs", "Undo", "Redo", "R1", "R2", "R3", "R4", "Close", "Quit"};
+        return array[] of {"Open", "Limbo", "AS1", "AS2", "AS3", "SVG", "Save", "SaveAs", "Undo", "Redo", "R1", "R2", "R3", "R4", "Close", "Quit"};
     }
     if (value == Edit) {
         return array[] of {"Undo", "Redo", "Copy", "Cut", "Paste"};
@@ -76,7 +76,7 @@ command(value, row: int): int
         commands = array[] of {Debug, DebugFlash, DebugDis, DebugPause, DebugContinue,
             DebugStep, DebugNext, DebugBreak, DebugClear, DebugDetach, DebugProfile};
     } else if (value == Files) {
-        commands = array[] of {NewLimbo, NewAS1, NewAS2, NewAS3, 17, 1, 2, SaveAs, Undo, Redo, Recent, Recent + 1, Recent + 2, Recent + 3, 8, 7};
+        commands = array[] of {1, NewLimbo, NewAS1, NewAS2, NewAS3, 17, 2, SaveAs, Undo, Redo, Recent, Recent + 1, Recent + 2, Recent + 3, 8, 7};
     } else if (value == Edit) {
         commands = array[] of {Undo, Redo, 14, 15, 16};
     } else if (value == Search) {

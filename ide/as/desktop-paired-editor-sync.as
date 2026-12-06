@@ -66,6 +66,35 @@ continueDesktopEditorSync = function(batch) {
 };
 
 
+// EN: Collect the live owners with local work pending at the command boundary.
+// RU: Собрать владельцев документов с незавершёнными локальными правками.
+pendingDesktopEditorOwners = function(target) {
+    var editors = [];
+    var slot = 1;
+    while (Math.max(0, 9 - slot)) {
+        var editor = desktopEditors[slot];
+        var dirty = 0;
+        if (editor.frame) {
+            dirty = Math.abs(editor.frame[6] - editor.synced);
+        }
+        var included = !target + !(slot - target);
+        if (included * !!editor * (!!editor.pending + editor.queue.length + dirty)) {
+            var added = editors.push(editor);
+        }
+        var drawing = desktopSVG[slot];
+        var changed = 0;
+        if (drawing.frame) {
+            changed = Math.abs(drawing.frame[6] - drawing.synced);
+        }
+        if (included * !!drawing.task * (changed + !!drawing.pending + drawing.queue.length)) {
+            var added = editors.push(drawing);
+        }
+        slot = slot + 1;
+    }
+    return editors;
+};
+
+
 // EN: Park only commands which may consume source state. The original command
 // retains its order while snapshot preparation and remote I/O run off-owner.
 // RU: Отложить команды, использующие исходник. Команда сохраняет порядок,
@@ -92,7 +121,11 @@ synchronizeDesktopEditorCommand = function(wire) {
     if (key * shortcut + desktopRequest * (lifecycle + toolbar + pointer)) {
         var target = desktopEditorActive + desktopSVGActive;
         if (toolbar * !!wire.substr(53)) {
-            target = wire.substr(53) * 1;
+            var name = wire.substr(53);
+            target = name * 1;
+            if (!(name.length - 16)) {
+                target = ("0x" + name.substr(0, 8)) * 1;
+            }
         }
         if (pointer) {
             target = hit - 29;
@@ -100,29 +133,8 @@ synchronizeDesktopEditorCommand = function(wire) {
         if (desktopRequest * (lifecycle + toolbar * (!(action - 3) + !(action - 7) + !(action - 47))) + key * build) {
             target = 0;
         }
-        var editors = [];
-        var slot = 1;
-        while (Math.max(0, 9 - slot)) {
-            var editor = desktopEditors[slot];
-            var dirty = 0;
-            if (editor.frame) {
-                dirty = Math.abs(editor.frame[6] - editor.synced);
-            }
-            var included = !target + !(slot - target);
-            if (included * !!editor * (!!editor.pending + editor.queue.length + dirty)) {
-                var added = editors.push(editor);
-            }
-            var drawing = desktopSVG[slot];
-            var changed = 0;
-            if (drawing.frame) {
-                changed = Math.abs(drawing.frame[6] - drawing.synced);
-            }
-            if (included * !!drawing.task * (changed + !!drawing.pending + drawing.queue.length)) {
-                var added = editors.push(drawing);
-            }
-            slot = slot + 1;
-        }
-        var retiring = key * shortcut * (!(keyCode - 87) + !(keyCode - 79)) + desktopRequest * (lifecycle + pointer + toolbar * (!(action - 1) + !(action - 7) + !(action - 8) + !(action - 47)));
+        var editors = _root.pendingDesktopEditorOwners(target);
+        var retiring = key * shortcut * !(keyCode - 87) + desktopRequest * (lifecycle + pointer + toolbar * (!(action - 7) + !(action - 8) + !(action - 47)));
         if (retiring) {
             paused = _root.guardDesktopClipRetirement(target, wire);
         }

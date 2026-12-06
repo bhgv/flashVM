@@ -263,10 +263,9 @@ run(paired: int)
     pointing := 0; # Stable source slot for the admitted body selection gesture.
     path := host->path();
     source := "";
-    initialkind := panes->Editor;
+    initialkind := workspacekind(path);
     limit := 65536;
-    if (len path >= 4 && path[len path - 4:] == ".svg") {
-        initialkind = panes->Vector;
+    if (initialkind == panes->Vector) {
         limit = Idevector->MaxSVG;
     }
     if (path != "" && !host->fresh()) {
@@ -278,7 +277,7 @@ run(paired: int)
     }
     windows[0] = panes->startnotified(initialkind, path, source, notices, 1);
     windows[1] = panes->start(panes->Console, "", "Build output appears here. Choose Build on the right toolbar to compile a source document.");
-    windows[2] = panes->start(panes->Help, "", "F1 Help; PageUp/Down pages. Drag a header to move. Double-tap/click a header or View > Max/N to maximize/restore. Ctrl+wheel/pinch: header sizes a window; table scales all. View > All fits every window. Dock when the dragging mouse/finger enters the left shelf; transitions ease over240ms. Tap/swipe a miniature right to reveal the entire pane by smoothly panning the table; drag it vertically to reorder. Two fingers move a window; three pan the table. The right Help button hides/restores this pane.\n\nBottom-right map: seven-page strip, live window previews and a viewport frame. Tap or drag the map to navigate. Buttons scroll above it; the map stays fixed. The first finger selects the shelf/table for a three-finger pan. Added fingers cancel a provisional button/paint tap.\n\nKeyboard: Ctrl+S: Save. Ctrl+O: Open. Ctrl+N: New editor. Ctrl+W: Close editor. Ctrl+C/X/V: session clipboard. Click text to place the caret. Shift-click or drag selects.\nDrag titles to move windows. Click a window to focus. Drag EMPTY table space, three fingers, middle mouse, or Ctrl+Shift+left drag to pan. Left thumbnails jump. Tools expand on the right.\n\nFiles > SVG / Ctrl+Shift+N creates a vector window. Left: Objects (V), Nodes (N), drawing tools, Undo/Redo, size +/-, Fill, Finish. Objects: drag figure, corner scale, upper handle rotate. Nodes: click/Ctrl-click handles, drag group or marquee. Node commands: Add, Delete, Break, Join, Line, Bezier, Cusp, Smooth, Symmetric. Delete/Backspace removes selected anchors or a whole selected figure. Ctrl+C/X/V copies/cuts/pastes SVG through the session clipboard; Paste replaces a selected figure. Smooth keeps opposite handle length; Symmetric mirrors angle and length. Magnifier: wheel/pinch or left-drag frame; double-click/tap magnifier resets viewport 1:1. Right: colours. Geometry uses thin XOR outlines until release. Line drags continue one figure; Finish ends it, release near the first node closes/fills it. B/P/R/E/L: brush/pen/rectangle/ellipse/line.1..6: colour. F: fill. +/-: width. Ctrl+Z/Y: Undo/Redo. Ctrl+S/O: SVG Save/Open.\n\nView > MDI / Ctrl+G groups this source or drawing. Shift+MDI / Ctrl+Shift+G creates a separate matching container. View > SDI / Ctrl+D detaches with saved geometry. MDI uses tabs; AS, Limbo and graphics have separate containers. Drag the container title.\n\nSyntax: colours and line numbers run in the source window’s AS thread. Unknown suffixes stay plain.\n\nFiles: Open protects unsaved edits. Save records the active editor only. New keeps existing editors open.\n\nBuild toolbar: Build compiles the source editor and opens the first located error. Error revisits that location, Log opens the build console, and Term opens the Inferno shell. Use edit filename there to open a code window. Choose a .b, .bs, .as, .as1, .as2 or .as3 path first.\n\nClose: dirty editors offer Discard this editor or Cancel/Escape. Help and console owners remain alive.\n\nQuit: unsaved editors require an explicit Discard and close action. Debug > Panels opens source, stack and data windows. Flash and Dis attach to the target supplied by the host.");
+    windows[2] = panes->start(panes->Help, "", "F1 Help; PageUp/Down pages. Drag a header to move. Double-tap/click a header or View > Max/N to maximize/restore. Ctrl+wheel/pinch: header sizes a window; table scales all. View > All fits every window. Dock when the dragging mouse/finger enters the left shelf; transitions ease over240ms. Tap/swipe a miniature right to reveal the entire pane by smoothly panning the table; drag it vertically to reorder. Two fingers move a window; three pan the table. The right Help button hides/restores this pane.\n\nBottom-right map: seven-page strip, live window previews and a viewport frame. Tap or drag the map to navigate. Buttons scroll above it; the map stays fixed. The first finger selects the shelf/table for a three-finger pan. Added fingers cancel a provisional button/paint tap.\n\nKeyboard: Ctrl+S: Save. Ctrl+O: Open. Ctrl+N: New editor. Ctrl+W: Close editor. Ctrl+C/X/V: session clipboard. Click text to place the caret. Shift-click or drag selects.\nDrag titles to move windows. Click a window to focus. Drag EMPTY table space, three fingers, middle mouse, or Ctrl+Shift+left drag to pan. Left thumbnails jump. Tools expand on the right.\n\nFiles > SVG / Ctrl+Shift+N creates a vector window. Left: Objects (V), Nodes (N), drawing tools, Undo/Redo, size +/-, Fill, Finish. Objects: drag figure, corner scale, upper handle rotate. Nodes: click/Ctrl-click handles, drag group or marquee. Node commands: Add, Delete, Break, Join, Line, Bezier, Cusp, Smooth, Symmetric. Delete/Backspace removes selected anchors or a whole selected figure. Ctrl+C/X/V copies/cuts/pastes SVG through the session clipboard; Paste replaces a selected figure. Smooth keeps opposite handle length; Symmetric mirrors angle and length. Magnifier: wheel/pinch or left-drag frame; double-click/tap magnifier resets viewport 1:1. Right: colours. Geometry uses thin XOR outlines until release. Line drags continue one figure; Finish ends it, release near the first node closes/fills it. B/P/R/E/L: brush/pen/rectangle/ellipse/line.1..6: colour. F: fill. +/-: width. Ctrl+Z/Y: Undo/Redo. Ctrl+S/O: SVG Save/Open.\n\nView > MDI / Ctrl+G groups this source or drawing. Shift+MDI / Ctrl+Shift+G creates a separate matching container. View > SDI / Ctrl+D detaches with saved geometry. MDI uses tabs; AS, Limbo and graphics have separate containers. Drag the container title.\n\nSyntax: colours and line numbers run in the source window’s AS thread. Unknown suffixes stay plain.\n\nFiles: Open chooses an editor by extension and keeps the existing windows. Save records the active editor only. New keeps existing editors open.\n\nBuild toolbar: Build compiles the source editor and opens the first located error. Error revisits that location, Log opens the build console, and Term opens the Inferno shell. Use edit filename there to open a code window. Choose a .b, .bs, .as, .as1, .as2 or .as3 path first.\n\nClose: dirty editors offer Discard this editor or Cancel/Escape. Help and console owners remain alive.\n\nQuit: unsaved editors require an explicit Discard and close action. Debug > Panels opens source, stack and data windows. Flash and Dis attach to the target supplied by the host.");
     windows[3] = panes->startnotified(panes->Editor, "", "", notices, 4);
     for (index := 0; index < 4; index++) {
         if (windows[index] == nil) {
@@ -377,7 +376,7 @@ run(paired: int)
         if (scriptfault != nil) {
             (slot, opened) := revealscript(sys, panes, files, windows, shown, notices, scriptfault);
             if (opened != "") {
-                mdirevision = registererrorsource(membership, mdirevision, slot, families, draftnames, opened);
+                mdirevision = registersource(membership, mdirevision, slot, panes->Editor, families, draftnames, opened);
             }
             if (active != slot) {
                 panecall(windows[active - 1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
@@ -834,6 +833,7 @@ run(paired: int)
         }
         action := 0;
         filecommand := active; # A shelf action can name a different acknowledged document.
+        openedworkspace := "";
         approved := 0; # Only an admitted click on the explicit discard control.
         if (event.kind == codec->Request && event.code == host->Quit) {
             if (!dirty || event.flags == 1) {
@@ -876,10 +876,10 @@ run(paired: int)
         }
         if (paired && event.kind == codec->Request && event.code == desk->WindowPlaces) {
             if (event.first != 0 || event.second != 0 || event.flags != 0 || event.text != "") {
-                (ack, mirrored) := windowplaces(codec, layout, view, event, modal != 0 || closing != 0, dropack);
+                (ack, mirrored, stretched) := windowplaces(codec, layout, view, event, modal != 0 || closing != 0, dropack);
                 dropack = ack;
                 view = mirrored;
-                dropbase = event.flags;
+                dropbase = event.flags * !stretched;
             }
             refresh = 0;
             if (view.focus != active) {
@@ -891,7 +891,16 @@ run(paired: int)
             continue;
         }
         if (paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
-            event.flags == view.ticket && !modal && !closing) {
+            event.first == desk->ChromeOpen && !modal && !closing && len event.text <= 256) {
+            openedworkspace = event.text;
+        }
+        stablefile := 0;
+        if (paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
+            event.first == desk->ChromeTool && (event.second == desk->SaveFile || event.second == Idetools->SaveAs)) {
+            stablefile = shelffiletarget(codec, event.text, windows, textids);
+        }
+        if (paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
+            (event.flags == view.ticket || stablefile != 0) && !modal && !closing) {
             if (event.first == desk->ChromeViewport && len event.text == 8) {
                 (valid, pan) := codec->parseword(array of byte event.text, 0);
                 if (valid && pan >= -4096 && pan <= 4096 && event.second >= 0 && event.second <= 26000) {
@@ -904,6 +913,17 @@ run(paired: int)
                     refresh = 0;
                     continue;
                 }
+            }
+            if (event.first == desk->ChromeResize && len array of byte event.text == 32) {
+                view = windowresize(codec, layout, view, event);
+                if (view.focus != active) {
+                    panecall(windows[active-1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
+                    active = view.focus;
+                    control = 0;
+                    shift = 0;
+                }
+                refresh = 0;
+                continue;
             }
             if (event.first == desk->ChromeFocus && event.text == "" &&
                 event.second >= 1 && event.second <= len windows && windows[event.second - 1] != nil) {
@@ -945,13 +965,15 @@ run(paired: int)
             shelftarget := int event.text;
             namedfile := filetool && shelftarget >= 1 && shelftarget <= len windows &&
                 event.text == string shelftarget && windows[shelftarget - 1] != nil;
-            if (event.first == desk->ChromeTool && (event.text == "" || namedfile) &&
+            if (event.first == desk->ChromeTool && (event.text == "" || namedfile || stablefile != 0) &&
                 ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
                  (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
                  (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
                  (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal))) {
                 action = event.second;
-                if (namedfile) {
+                if (stablefile != 0) {
+                    filecommand = stablefile;
+                } else if (namedfile) {
                     filecommand = shelftarget;
                 }
                 if (action == desk->ShowAll || action == desk->MaxNorm || action == desk->Help) {
@@ -1357,7 +1379,27 @@ run(paired: int)
                 action = Idetools->BuildDiagnostic;
             }
         }
-        if (action >= Idetools->Recent && action < Idetools->Recent + 4) {
+        if (paired && action >= Idetools->Recent && action < Idetools->Recent + 4) {
+            openedworkspace = recentpaths[action - Idetools->Recent];
+        }
+        if (openedworkspace != "") {
+            (selected, created, problem) := openworkspacefile(sys, panes, files, windows, shown, notices, openedworkspace, active);
+            if (selected != 0) {
+                if (created) {
+                    mdirevision = registersource(membership, mdirevision, selected, workspacekind(openedworkspace),
+                        families, draftnames, openedworkspace);
+                }
+                if (selected != active) {
+                    panecall(windows[active - 1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
+                    active = selected;
+                    control = 0;
+                    shift = 0;
+                }
+                recentpaths = recents->remember(recentpaths, openedworkspace);
+            } else {
+                panecall(windows[1], panes->SetText, problem, nil);
+            }
+        } else if (action >= Idetools->Recent && action < Idetools->Recent + 4) {
             slot := action - Idetools->Recent;
             if (recentpaths[slot] != "") {
                 result := panecall(windows[active - 1], panes->Open, recentpaths[slot], nil);
@@ -1682,7 +1724,7 @@ run(paired: int)
                 (target, opened) := buildcommand(sys, panes, files, windows, shown, notices, source, action);
                 selected = target;
                 if (opened != "") {
-                    mdirevision = registererrorsource(membership, mdirevision, selected, families, draftnames, opened);
+                    mdirevision = registersource(membership, mdirevision, selected, panes->Editor, families, draftnames, opened);
                     buildinclude = opened;
                 } else if (selected != 0 && selected != source && shown[selected - 1].kind == panes->Editor) {
                     buildinclude = shown[selected - 1].path;
@@ -1766,6 +1808,7 @@ include "desktop-drop.b";
 include "desktop-palette.b";
 include "desktop-profile.b";
 include "desktop-build.b";
+include "desktop-open.b";
 include "desktop-script.b";
 include "desktop-text.b";
 include "desktop-actions.b";

@@ -24,7 +24,7 @@ layoutDesktopCodeShelf = function(editor, pane, body) {
         width = Math.min(166, Math.max(70, Math.floor(pane._hitWidth * 3 / 10)));
     }
     var x = 40 + width;
-    var wide = Math.max(1, pane._hitWidth - x - 4);
+    var wide = Math.max(1, pane._hitWidth - x - 16);
     if (body.wordWrap) {
         body.wordWrap = false;
     }

@@ -6,20 +6,22 @@
 // EN: Read the model's visible lines using scalar coordinates for TextField.
 // RU: Прочитать видимые строки модели в символьных координатах TextField.
 projectDesktopEditor = function(model, sequence) {
+    // EN/RU: Stay inside the native TextField's 4096-scalar budget / Соблюдать лимит TextField в 4096 скаляров.
     var first = model.top;
-    var window = model.text.substr(first, 8193);
+    var window = model.text.substr(first, 4097);
     var lines = window.split("\n", model.rows);
     var gutter = [];
     var length = 0;
     var rows = 0;
-    while (Math.max(0, lines.length - rows) * Math.max(0, 8192 - length)) {
+    while (Math.max(0, lines.length - rows) * Math.max(0, 4096 - length)) {
         var numbered = gutter.push((model.line + rows).toString());
         length = length + lines[rows].length + 1;
         rows = rows + 1;
     }
+    model.visibleRows = Math.max(1, rows);
     var end = first + Math.min(window.length, length);
     var base = first;
-    if (Math.max(0, model.caret - first - 8190) * !(model.lineStart(model.caret) - first)) {
+    if (Math.max(0, model.caret - first - 4094) * !(model.lineStart(model.caret) - first)) {
         var newline = model.text.indexOf("\n", first);
         end = model.text.length;
         if (newline + 1) {
@@ -28,7 +30,7 @@ projectDesktopEditor = function(model, sequence) {
         first = model.caret - 256;
         first = first + model.low(model.text.charCodeAt(first));
     }
-    end = Math.min(end, first + 8192);
+    end = Math.min(end, first + 4096);
     if (Math.max(0, model.text.length - end)) {
         end = end - model.low(model.text.charCodeAt(end));
     }
@@ -50,6 +52,6 @@ projectDesktopEditor = function(model, sequence) {
     if (Math.max(0, first - model.caret) + Math.max(0, model.caret - end)) {
         point = 0 - 1;
     }
-    return [sequence, "view", text, gutter.join("\n"), "", [first, anchor, point, column, model.caret, model.anchor],
+    return [sequence, "view", text, gutter.join("\n"), "", [first, anchor, point, column, model.caret, model.anchor, model.lineCount, model.visibleRows],
         model.change, model.line];
 };

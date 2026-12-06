@@ -98,8 +98,8 @@ openDesktopSVGFile = function(editor, title, action, identity, initial, save) {
 };
 
 
-// EN: Use the existing Dis field reply for main-workspace open and save.
-// RU: Использовать существующий ответ Dis при открытии и сохранении документа.
+// EN: Use the Dis field reply for a file dialog requested by a document owner.
+// RU: Ответить через поле Dis на запрос файлового диалога от владельца документа.
 bindDesktopWorkspaceFile = function(initial) {
     if (!desktopFileDialog) {
         var slot = initial[4];
@@ -107,7 +107,10 @@ bindDesktopWorkspaceFile = function(initial) {
         if (desktopSVG[slot]) {
             active = desktopSVG[slot];
         }
-        var title = active.pane.getInstanceAtDepth(1).text;
+        var title = "";
+        if (active) {
+            title = active.pane.getInstanceAtDepth(1).text;
+        }
         var saving = !(initial[3] - 2);
         var purpose = "Open";
         if (saving) {
@@ -125,4 +128,15 @@ bindDesktopWorkspaceFile = function(initial) {
             }
         });
     }
+};
+
+
+// EN: Browse immediately and send the selected VFS path to the application owner.
+// RU: Сразу открыть проводник и отправить выбранный путь владельцу приложения.
+openDesktopWorkspaceFile = function() {
+    var opened = _root.openDesktopFileDialog("Open", "", false, "", function(path) {
+        if (path) {
+            var sent = desktopChromeCommands.push([7, 0, path]);
+        }
+    });
 };

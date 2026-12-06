@@ -27,8 +27,11 @@ runDesktopEditorCommand = function(model, next, edit, navigation, project, searc
     if (!action.indexOf("rows")) {
         model.rows = next[2];
     }
-    if (!action.indexOf("scroll")) {
-        var moved = model.scroll(next[2]);
+    if (!action.indexOf("scroll") * !(action.length - 6)) {
+        var moved = model.scrollTo(model.line + next[2]);
+    }
+    if (!action.indexOf("scrollTo")) {
+        var moved = model.scrollTo(next[2]);
     }
     if (!action.indexOf("point")) {
         var position = next[2] + model.units(model.text.substr(next[2]), next[3]);

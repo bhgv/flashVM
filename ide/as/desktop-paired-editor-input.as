@@ -84,6 +84,12 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
         if (desktopLibraryRemoval) {
             consumed = _root.handleDesktopLibraryRemovalKey(kind, code, phase);
         } else {
+            if (!(kind - 1) * !(code - 79) * !!phase * control * !desktopField * !desktopClipMenu) {
+                var opened = _root.openDesktopWorkspaceFile();
+                consumed = true;
+            }
+        }
+        if (!consumed * !desktopLibraryRemoval) {
             consumed = _root.dispatchDesktopCodeToolKey(terminal, svg, kind, code, phase, control);
             if (!consumed) {
                 consumed = _root.dispatchDesktopEditorFocus(terminal, svg, kind, code, phase, text, control);

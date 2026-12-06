@@ -13,7 +13,7 @@ function takeDesktopWindowZoom(step) {
     var picked = _root.pickDesktopPane();
     var handled = false;
     var pane = desktopPointerPane;
-    if (!(!pane) * pane._dragRasterKey * !(Math.min(8, pane._dragRasterKey) - pane._dragRasterKey)) {
+    if (!(!pane) * pane._dragRasterKey * !pane._desktopMaximized * !(Math.min(8, pane._dragRasterKey) - pane._dragRasterKey)) {
         var point = [];
         point.x = desktopPointerX;
         point.y = desktopPointerY;

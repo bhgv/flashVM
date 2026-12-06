@@ -14,7 +14,7 @@ def tool(name):
               "Search": 7, "Find": 8, "Undo": 9, "Redo": 10, "View": 11}
     if name in direct:
         return click(932, 69 + (direct[name] - 1) * 32)
-    groups = {"SVG": ("Files", 4), "Open": ("Files", 5), "SaveAs": ("Files", 7),
+    groups = {"SVG": ("Files", 5), "Open": ("Files", 0), "SaveAs": ("Files", 7),
               "All": ("View", 0), "Max/N": ("View", 1), "MDI": ("View", 2), "SDI": ("View", 3),
               "Copy": ("Edit", 2), "Cut": ("Edit", 3), "Paste": ("Edit", 4),
               "Compile": ("Build", 0), "Error": ("Build", 1), "Log": ("Build", 2),

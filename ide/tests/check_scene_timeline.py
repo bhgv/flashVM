@@ -58,10 +58,12 @@ def verify(drawing):
 
 # EN: Mount the supplied SVG in the real UI and await the selected SDL fixture's trace.
 # RU: Открыть переданный SVG в штатном интерфейсе и дождаться сообщений нативного теста.
-def run_grid(args, root, movie, mode, contents, fixture, traces):
+def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=()):
     root.mkdir()
     drawing = root / "drawing.svg"
     drawing.write_text(contents, encoding="ascii")
+    for name, text in extra_files:
+        (root / name).write_text(text, encoding="utf-8")
     assets = root / "assets"
     assets.mkdir()
     for module in args.disvm.glob("*.dis"):

@@ -58,14 +58,28 @@ setDesktopEditorCoordinates = function(model) {
             delta = delta + 1;
         }
     };
+    // EN: Scroll by viewport rows and keep the last page filled.
+    // RU: Прокрутить до строки вида, сохраняя заполнение последней страницы.
+    model.scrollTo = function(line) {
+        var visible = model.visibleRows;
+        if (!visible) {
+            visible = model.rows;
+        }
+        var target = Math.max(1, Math.min(line, model.lineCount - visible + 1));
+        var moved = model.scroll(target - model.line);
+    };
     model.reveal = function() {
         var row = model.lineStart(model.caret);
         while (Math.max(0, model.top - row)) {
             var applied = model.scroll(0 - 1);
         }
+        var visible = model.rows;
+        if (model.visibleRows) {
+            visible = Math.min(visible, model.visibleRows);
+        }
         var end = model.top;
         var i = 1;
-        while (Math.max(0, model.rows - i) * Math.max(0, row - end)) {
+        while (Math.max(0, visible - i) * Math.max(0, row - end)) {
             end = model.text.indexOf("\n", end) + 1;
             i = i + 1;
         }

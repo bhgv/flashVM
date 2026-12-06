@@ -3,29 +3,38 @@ include "idesourcedomain.m";
 include "idemdi.m";
 
 
-# Return a stable tool/navigation family from copied suffix and graphics flag.
-# Unknown or untitled sources use Limbo; suffix comparisons ignore ASCII case.
-family(path: string, graphics: int): int
+# EN: Return the final basename suffix, folded in ASCII.
+# RU: Вернуть последнее расширение имени в нижнем регистре ASCII.
+suffix(path: string): string
 {
-    if (graphics) {
-        return Idemdi->Graphics;
-    }
-    suffix := "";
+    result := "";
     for (index := len path - 1; index >= 0; index--) {
         if (path[index] == '.') {
-            suffix = path[index:];
+            result = path[index:];
             break;
         }
         if (path[index] == '/') {
             break;
         }
     }
-    for (index = 0; index < len suffix; index++) {
-        if (suffix[index] >= 'A' && suffix[index] <= 'Z') {
-            suffix[index] += 'a' - 'A';
+    for (index = 0; index < len result; index++) {
+        if (result[index] >= 'A' && result[index] <= 'Z') {
+            result[index] += 'a' - 'A';
         }
     }
-    if (suffix == ".as" || suffix == ".as1" || suffix == ".as2" || suffix == ".as3") {
+    return result;
+}
+
+
+# EN: Return the tool/navigation family for the borrowed path and graphics flag.
+# RU: Вернуть семейство инструментов по расширению и признаку графики.
+family(path: string, graphics: int): int
+{
+    if (graphics) {
+        return Idemdi->Graphics;
+    }
+    extension := suffix(path);
+    if (extension == ".as" || extension == ".as1" || extension == ".as2" || extension == ".as3") {
         return Idemdi->ActionScript;
     }
     return Idemdi->Source;

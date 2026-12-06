@@ -21,11 +21,12 @@ def main():
     with TemporaryDirectory(prefix="paired-file-dialog-") as temporary:
         root = Path(temporary)
         scripts = tuple(Path(__file__).with_name(name).resolve() for name in
-                        ("paired-file-dialog.as", "paired-file-choices.as"))
+                        ("paired-file-dialog.as", "paired-file-choices.as", "paired-file-dispatch.as"))
         movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, scripts, fps=1)
         results = []
         for mode in ("--no-jit", "--jit"):
-            drawing = run_grid(args, root / mode[2:], movie, mode, source(), "", ())
+            extra = (("Example.AS3", "var example:int = 3;\n"), ("Other.SVG", source()))
+            drawing = run_grid(args, root / mode[2:], movie, mode, source(), "", (), extra)
             copied = drawing.parent / "Copies" / "Copy.svg"
             if drawing.read_text(encoding="ascii") != source():
                 raise RuntimeError("Save As wrote to the original drawing")

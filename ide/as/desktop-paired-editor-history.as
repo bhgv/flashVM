@@ -13,6 +13,8 @@ setDesktopEditorHistory = function(model) {
         var admitted = !Math.max(0, count - 1048576);
         if (admitted) {
             model.limit = count;
+            model.lineCount = model.lineCount + text.split("\n").length -
+                model.text.substring(first, last).split("\n").length;
             while (Math.max(0, model.top - first)) {
                 var applied = model.scroll(0 - 1);
             }
