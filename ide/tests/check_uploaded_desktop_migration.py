@@ -133,9 +133,9 @@ def main():
         player = wrap_player(build, work) if build.is_dir() else build
         caller_image, owner_image = work / "caller.dis", work / "owner.dis"
         modules = ROOT / "disVM/upstream/module"
-        compile_image(package / "limbo-native", modules, RUNTIME_TESTS,
+        compile_image(runtime.parent / "limbo-native", modules, RUNTIME_TESTS,
                       ROOT / "ide/tests/paired-migration-caller.b", caller_image)
-        compile_image(package / "limbo-native", modules, RUNTIME_TESTS,
+        compile_image(runtime.parent / "limbo-native", modules, RUNTIME_TESTS,
                       ROOT / "disVM/examples/remote-scalar/styx-owner.b", owner_image)
         for mode in ("--no-jit", "--jit"):
             layout = work / mode[2:]

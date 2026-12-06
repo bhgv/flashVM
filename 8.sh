@@ -19,7 +19,10 @@ case "$destination" in
     /*) ;;
     *) destination=$PWD/$destination ;;
 esac
-launcher=$destination/disvm-editor/run-desktop-ide.sh
+launcher=$destination/desktop-ide/run-desktop-ide.sh
+if [ ! -f "$launcher" ] && [ -f "$destination/disvm-editor/run-desktop-ide.sh" ]; then
+    launcher=$destination/disvm-editor/run-desktop-ide.sh
+fi
 if [ ! -f "$launcher" ]; then
     printf 'Готовый запуск пункта 8 ожидается в %s\n' "$launcher" >&2
     exit 1

@@ -39,11 +39,10 @@ if(DVM_TERMINAL_LAUNCH_SDK)
     add_dependencies(disvm_desktop_paired disvm_desktop_app)
 endif()
 
-set(DVM_PAIRED_PLAYER_BIN "" CACHE FILEPATH "Matched SDL FlashVM StyxRPC player for the installed paired desktop")
-if(DVM_PAIRED_PLAYER_BIN)
-    if(NOT DVM_TERMINAL_LAUNCH_SDK OR NOT EXISTS "${DVM_PAIRED_PLAYER_BIN}" OR
-        NOT DVM_AS_VIEW_COMPILER OR NOT DVM_FIR_COMPILER OR NOT DVM_SWF_LINKER)
-        message(FATAL_ERROR "The paired desktop needs a built FlashVM player, terminal SDK, AS2, FIR and SWL")
+option(DVM_DESKTOP_BYTECODE "Build the DesktopIDE SWF and its companion assets" OFF)
+if(DVM_DESKTOP_BYTECODE)
+    if(NOT DVM_TERMINAL_LAUNCH_SDK OR NOT DVM_AS_VIEW_COMPILER OR NOT DVM_FIR_COMPILER OR NOT DVM_SWF_LINKER)
+        message(FATAL_ERROR "DesktopIDE needs the terminal SDK and the AS2, FIR and SWL build tools")
     endif()
     get_filename_component(paired_fir_directory "${DVM_FIR_COMPILER}" DIRECTORY)
     file(GLOB paired_as_sources "${root}/ide/as/desktop-paired-*.as" "${root}/ide/as/chrome/*.as")
@@ -70,15 +69,6 @@ if(DVM_PAIRED_PLAYER_BIN)
     add_dependencies(disvm_desktop_paired disvm_desktop_paired_movie disvm_desktop_help)
 endif()
 
-if(DVM_RUNTIME_EDITOR)
-    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-example.dis"
-        "${CMAKE_CURRENT_BINARY_DIR}/desktop-example.sbl"
-        COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -I "${root}/ide/dis/app"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/desktop-example.dis" "${root}/ide/dis/examples/desktop/main.b"
-        DEPENDS limbo_dis "${root}/ide/dis/examples/desktop/main.b" "${root}/ide/dis/app/desktop.m" VERBATIM)
-    add_custom_target(disvm_desktop_example ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/desktop-example.dis")
-endif()
-
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-lifecycle.dis"
     "${CMAKE_CURRENT_BINARY_DIR}/desktop-lifecycle.sbl"
     COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes}
@@ -98,10 +88,3 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-clipboard.dis"
         -o "${CMAKE_CURRENT_BINARY_DIR}/desktop-clipboard.dis" "${root}/ide/dis/examples/desktop-clipboard/main.b"
     DEPENDS limbo_dis "${root}/ide/dis/examples/desktop-clipboard/main.b" ${module_headers} VERBATIM)
 add_custom_target(disvm_desktop_clipboard_example ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/desktop-clipboard.dis")
-
-# EN: Rebuild the application and its relative imports together for installation.
-# RU: Пересобирать приложение и относительные импорты вместе перед установкой.
-if(DVM_RUNTIME_EDITOR)
-    add_dependencies(disvm-editor disvm_desktop_app disvm_desktop_example
-        disvm_desktop_lifecycle disvm_desktop_pointer_example disvm_desktop_clipboard_example)
-endif()

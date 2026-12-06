@@ -47,10 +47,10 @@ class FrontendTests(unittest.TestCase):
                 '    log.write("CLUTTER_BOOTSTRAP " + sys.argv[sys.argv.index("--renderer") + 1] + "\\n")\n'
                 'print(Path("clutter sdk").resolve())\n'
             )
-            if project == "disvm-editor":
+            (root / "tools/build-paired-sdk.sh").write_bytes((ROOT / "tools/build-paired-sdk.sh").read_bytes())
+            if project in ("desktop-ide", "disvm-editor"):
                 # Dependency selection is exercised with an explicit host SDK stub;
                 # real generator/AVM1 execution has separate compiler/runtime checks.
-                (root / "tools/build-paired-sdk.sh").write_bytes((ROOT / "tools/build-paired-sdk.sh").read_bytes())
                 sdk = root / "tools/coco-r-C"
                 sdk.mkdir()
                 (sdk / "select-sdk.sh").write_text(
@@ -136,24 +136,24 @@ class FrontendTests(unittest.TestCase):
         self.assertIn("no provenance marker", result.stderr)
         self.assertEqual(log, "")
 
-    def test_dis_editor_package_uses_ordinary_disvm(self):
-        """Keep the embedded editor disabled in both package modes."""
-        for options, windowed in (([], True), (["--no-player"], False)):
-            result, log = self.probe_builder(options, "disvm-editor")
+    @unittest.skipUnless(sys.platform.startswith("linux") and sys.maxsize > 2**32, "DesktopIDE packaging uses Linux64")
+    def test_desktop_assets_use_ordinary_vm_builds(self):
+        """Check that the legacy selector and desktop-ide build the same ordinary engines."""
+        for project, options in (("desktop-ide", []), ("disvm-editor", ["--no-player"])):
+            result, log = self.probe_builder(options, project)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("-DDVM_RUNTIME_EDITOR=OFF", log)
-            self.assertNotIn("-DDVM_RUNTIME_EDITOR=ON", log)
+            self.assertNotIn("DVM_RUNTIME_EDITOR", log)
+            self.assertNotIn("paired-flashvm", log)
+            self.assertIn("/output/vm\n", log)
+            self.assertIn("/output/disvm-runtime\n", log)
+            self.assertIn("-DFVM_ENABLE_STYXRPC=ON", log)
+            self.assertIn("-DDVM_DESKTOP_BYTECODE=ON", log)
+            self.assertIn("/paired-native", log)
+            self.assertIn("-DFVM_BUILD_DESKTOP_FRONTEND=" + ("OFF" if options else "ON"), log)
             for option in ("-DDVM_AS_VIEW_COMPILER=", "-DDVM_FIR_COMPILER=",
                            "-DDVM_FIR_OPTIMIZER=", "-DDVM_SWF_LINKER=", "compiler/as2"):
                 self.assertIn(option, log)
             self.assertNotIn("SDK_BOOTSTRAP", log)
-            if not windowed:
-                self.assertIn("-DDVM_PAIRED_PLAYER_BIN=\n", log)
-                self.assertIn("-DDVM_TERMINAL_LAUNCH_SDK=\n", log)
-            elif sys.platform.startswith("linux") and sys.maxsize > 2**32:
-                self.assertIn("--target\nflashvm_styx_player\n", log)
-                self.assertIn("/paired-flashvm/flashvm_styx_player", log)
-                self.assertIn("/paired-native", log)
 
     # EN: Run the complete relocated Dis64 documentation regression with this interpreter.
     # RU: Проверить все ссылки отдельного SDK Dis64 тем же интерпретатором Python.

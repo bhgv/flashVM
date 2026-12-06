@@ -94,7 +94,7 @@ bundle unchanged while it is mounted.
 
 ## IDE assets in archives
 
-The installer puts themed help ZIPs in `out/disvm-editor/help/`.
+The installer puts themed help ZIPs in `out/desktop-ide/help/`.
 The standard launcher and the paired DisVM entry discover the package
 beside `desktop-paired.dis` and mount it at `/ide-assets`. DisVM also reads
 `help/mounts.tsv` from that package. Each row has a mount point relative
@@ -118,7 +118,7 @@ the bootstrap. DisVM looks for `ide-assets` first, then `ide-assets.zip`,
 can be either a directory or a supported image.
 
 ```sh
-cd out/disvm-editor
+cd out/desktop-ide
 zip -r ide-assets.zip desktop-view.swf ./*.dis fonts shell help
 ./run-desktop-ide.sh --document /path/to/project/main.b
 ```

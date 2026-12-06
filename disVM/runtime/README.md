@@ -129,8 +129,8 @@ workspace tutorial: it creates document owners, takes a revision-bound build
 snapshot and stops all services through channels. It does not fabricate compiler
 output. The [interactive terminal editor](../../ide/dis/examples/editor-console/README.md)
 also provides editing, Undo/Redo, search, AS/Limbo declarations/call tips and actual
-UTF-8 file save/load. The optional `disvm-editor` executable now connects these document/input services to actual FlashVM TextField rendering; see the graphical tutorial below. The FlashVM
-windowed examples remain separately launchable from the same build menu.
+UTF-8 file save/load. DesktopIDE connects these document and input services to
+FlashVM TextField rendering. See the [paired application guide](../../ide/DESKTOP-PAIRED.md).
 
 ## Explicit experimental ABI
 
@@ -274,22 +274,12 @@ cannot silently truncate a destination PC.
 поддержанные функции и проверяет ошибочные входы; подробные ограничения указаны
 в таблице готовности модулей.
 
-### Graphical editor (runtime 0.3.0)
+### DesktopIDE application
 
-[English tutorial](../../ide/dis/examples/graphical-editor/README.md) ·
-[Русское руководство](../../ide/dis/examples/graphical-editor/README.ru.md).
-Build [our AS2 display compiler](../../compiler/as2/view/README.md), then build
-`disvm-editor` with `DVM_RUNTIME_EDITOR=ON` and
-`DVM_AS_VIEW_COMPILER=/absolute/path/as2_viewc`, `DVM_FIR_COMPILER`,
-`DVM_FIR_OPTIMIZER` and `DVM_SWF_LINKER` paths; SDL windows additionally require
-`DVM_EDITOR_SDL=ON` and an explicit SDL2 SDK. The console `disvm` keeps its existing
-graphics-free build. `$Unibus` is registered by the shared runtime; operations
-resolve the current process's [native launch binding](host_interface/README.md).
-The optional local editor backend borrows stack-rooted channels until Limbo
-explicitly detaches. No cross-heap
-pointers are transmitted. File/save/history policy runs in Limbo; TextField
-presentation uses FlashVM, and the thin SDL host only presents pixels/events.
-The Dis-selected viewport, mouse/scrolling, search/path fields and bundled-font scaling are documented in the tutorial; AS-worker/debugger integration remains open. `--events` is offscreen replay, not physical UI proof.
+The [DesktopIDE build](../../ide/DESKTOP-PAIRED.md) packages the Limbo modules,
+SWF and companion assets. DisVM owns the document services and starts the
+application over its standard Styx connection to FlashVM. FlashVM owns the
+window, presentation and input.
 
 ### Bundled font and size (runtime 0.4.0)
 
@@ -400,15 +390,12 @@ Our Coco/R/FIR compiler now emits [native table Dis images](../../fir/v1/doc/TAB
 
 ## IDE application entry
 
-On Linux64 with SDL2 the graphical package ships `desktop-paired.dis`,
+On Linux64 `desktop-ide` ships `desktop-paired.dis`,
 `desktop-view.swf` and `run-desktop-ide.sh` for menu 8. The launcher connects
 DisVM to the FlashVM daemon over a private Unix StyxRPC socket.
-The workspace package builds and installs `disvm` and `flashvm_styx_player`
-as its runtime executables. The older embedded editor can be built separately
-with `DVM_RUNTIME_EDITOR=ON` in the runtime CMake project.
-[Entry points](../../ide/ENTRYPOINTS.md). Portable lifecycle and pointer clients
-remain available in both runtime packages. The console launcher in the paired
-package is `run-ide-console.sh`.
+The launcher uses `disvm` and `flashvm_styx_player` from the ordinary VM packages.
+[Entry points](../../ide/ENTRYPOINTS.md). The portable lifecycle and pointer
+clients and the `run-ide.sh` console launcher are in `disvm-runtime`.
 F7 Build/F8 diagnostics are implemented; Run/Debug controls and full Dis debugger wiring remain unfinished.
 
 Compiler 0.21/runtime 0.24 table helpers are documented in

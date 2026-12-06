@@ -93,7 +93,7 @@ if (file != nil)
 
 ## Ресурсы IDE в архивах
 
-Установщик помещает тематические ZIP справки в `out/disvm-editor/help/`.
+Установщик помещает тематические ZIP справки в `out/desktop-ide/help/`.
 Штатный лаунчер и парный запуск DisVM находят пакет рядом с
 `desktop-paired.dis` и монтируют его в `/ide-assets`. DisVM также читает
 из пакета `help/mounts.tsv`. В каждой строке через табуляцию указаны
@@ -117,7 +117,7 @@ DisVM ищет сначала `ide-assets`, затем `ide-assets.zip`, `ide-as
 или образ поддерживаемого формата.
 
 ```sh
-cd out/disvm-editor
+cd out/desktop-ide
 zip -r ide-assets.zip desktop-view.swf ./*.dis fonts shell help
 ./run-desktop-ide.sh --document /путь/к/проекту/main.b
 ```

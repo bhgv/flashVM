@@ -7,9 +7,10 @@
 
 В парной IDE модули `.dis` на Limbo работают в DisVM, а `.swf` на ActionScript
 исполняется во FlashVM. Машины обмениваются данными по штатному каналу
-Styx RPC. В графическом пакете `disvm-editor` для Linux64 выберите пункт 8
-или `--launch desktop`. Установленный `run-desktop-ide.sh` запускает штатные
-DisVM и плеер FlashVM. Лаунчер сначала запускает FlashVM в режиме демона
+Styx RPC. Соберите `desktop-ide` для Linux64 и выберите пункт 8 или
+`--launch desktop`. Пакет приложения содержит SWF, модули Dis и ресурсы.
+Установленный `run-desktop-ide.sh` запускает штатные DisVM и FlashVM.
+Сначала он запускает FlashVM в режиме демона
 в закрытом каталоге пользователя. После объявления сокета DisVM монтирует
 его, загружает стартовый SWF и запускает контроллер IDE.
 
@@ -17,13 +18,15 @@ DisVM и плеер FlashVM. Лаунчер сначала запускает Fl
 [Монтирование ресурсов](../disVM/runtime/VFS-VOLUMES.ru.md#ресурсы-ide-в-архивах)
 
 ```sh
-python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop --document "example.b"
+python3 build-menu.py --projects desktop-ide --backend cmake --launch desktop --document "example.b"
 ./8.sh --jit --new "drawing.svg"
 ```
 
-Скрипт в корне запускает готовый пакет из `out/disvm-editor`. Если при
-установке использовался другой каталог, передайте `./8.sh --out DIR`.
-Аргументы файла, режима VM, снимка и сокета передаются лаунчеру пакета.
+Приложение находится в `out/desktop-ide`. Лаунчер использует штатные
+`out/disvm-runtime/disvm` и `out/flashvm/flashvm_styx_player`. Плеер Styx
+собирается вместе с консольным и SDL-плеерами FlashVM. Если VM установлены
+в другом месте, задайте `DISVM_EXECUTABLE` и `FLASHVM_STYX_PLAYER`.
+Для другого каталога установки приложения передайте `./8.sh --out DIR`.
 
 Рабочей областью становится каталог выбранного файла. При запуске без файла
 используется текущий каталог. DisVM монтирует установленные модули, шрифт и SWF в `/ide-assets` для чтения.
@@ -32,17 +35,16 @@ Limbo открывает SWF в этом каталоге и передаёт п
 По умолчанию обе машины запускаются с `--jit`. Ключ `--no-jit` включает
 интерпретаторы. Для локальной проверки можно
 передать `--headless --capture frame.ppm` установленному лаунчеру.
-`disvm-editor` — имя пакета. Сборка пакета использует два отдельных
-исполняемых файла `disvm` и `flashvm_styx_player`.
+После сборки с `--no-player` запускайте приложение с `--headless`.
 
-В `out/disvm-editor/help/` справка хранится в сжатых томах. DisVM
+В `out/desktop-ide/help/` справка хранится в сжатых томах. DisVM
 подключает их в `/ide-assets/help` при запуске. Статьи и уроки лежат в
 одном томе со своими SVG. Том каталога содержит объявления, поисковый
 индекс и шпаргалку. Чтобы пересобрать тома из исходников и загрузить их
 при следующем запуске IDE, выполните эту команду.
 
 ```sh
-python3 ide/build_desktop_help.py out/disvm-editor/help
+python3 ide/build_desktop_help.py out/desktop-ide/help
 ```
 
 Задачу DisVM открытой IDE можно перенести через второй маунт Styx. Исходное
@@ -101,19 +103,19 @@ edit 'src/main file.b'
 
 ## Отдельный запуск демона
 
-В каталоге установленного пакета запустите FlashVM в одном терминале.
+Из корня проекта запустите штатный плеер FlashVM в одном терминале.
 
 ```sh
 umask 077
 session=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/flashvm.XXXXXXXX")
-./flashvm_styx_player --daemon "$session/styx" --jit --window
+out/flashvm/flashvm_styx_player --daemon "$session/styx" --jit --window
 ```
 
 После сообщения `styx listening` выполните во втором терминале команду с
 объявленным абсолютным путём к сокету.
 
 ```sh
-sh run-desktop-ide.sh --socket /абсолютный/путь/styx --document example.b
+sh out/desktop-ide/run-desktop-ide.sh --socket /абсолютный/путь/styx --document example.b
 ```
 
 Демон принимает по одному клиенту и после его выхода ждёт следующее

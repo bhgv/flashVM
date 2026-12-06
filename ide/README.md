@@ -125,8 +125,8 @@ late results. Without the option, legacy compiler messages remain supported.
 
 [Executable tutorial and limitations](dis/examples/graphical-editor/README.md):
 Limbo controller, actual Dis runtime, channel-owned document/history/file I/O and
-FlashVM TextField rendering. Build component `disvm-editor`, launch menu item 8.
-AS-worker execution and debugger integration remain open.
+FlashVM TextField rendering. Build `desktop-ide`, then launch menu item 8.
+The [DesktopIDE package](DESKTOP-PAIRED.md) uses the ordinary VM installations.
 
 ## Editor series v0.1551–v0.1554 / Серия редактора
 

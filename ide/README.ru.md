@@ -94,9 +94,9 @@ Unit fixtures используют детерминированные process do
 
 [Исполняемый пример и ограничения](dis/examples/graphical-editor/README.ru.md):
 контроллер на Limbo, настоящий Dis runtime, отображение через TextField FlashVM,
-каналы, Unicode, история и файловый ввод-вывод. Это отдельный компонент
-`disvm-editor`; меню запуска — 8. Существующие AS-workers и отладчик ещё не
-подключены. Python-backend выше остаётся независимым инструментом хоста.
+каналы, Unicode, история и файловый ввод-вывод. Соберите `desktop-ide` и выберите
+пункт 8. [Пакет DesktopIDE](DESKTOP-PAIRED.ru.md) использует штатные установки VM.
+Python-backend выше остаётся независимым инструментом хоста.
 
 ## Исполняемая часть IDE
 

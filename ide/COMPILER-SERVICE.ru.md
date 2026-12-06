@@ -111,8 +111,8 @@ Reply.status относится к workspace; Reply.compiler — нативна�
 
 ## Сборка и проверка
 
-Корневая сборка fir,linker,disvm-editor подключает сервис после согласованных
-библиотек. Runtime-only сборка подключает его при выборе fir и linker вместе.
+Корневая сборка `disvm-runtime` или `desktop-ide` собирает согласованные
+библиотеки FIR и SWL и подключает сервис к штатному DisVM.
 Для отдельного CMake нужны DVM_RUNTIME_COMPILER=ON и четыре явных каталога:
 DVM_COMPILER_FIR_INCLUDE/LIB и DVM_COMPILER_SWL_INCLUDE/LIB. Требуются
 libfir1_source_api.a, libfir1_ir.a, libfir1_io.a и libswl_core.a.
@@ -133,7 +133,7 @@ compiler-service.dis/.sbl, idecompiler.dis/.sbl, интерфейсы, исхо�
 Именованная сборка использует `limbo-native` и `include/limbo`, уже поставляемые
 рядом с runtime.
 
-При `DVM_RUNTIME_COMPILER=ON` сборка `disvm` или `disvm-editor` также создаёт
+При `DVM_RUNTIME_COMPILER=ON` сборка `disvm` также создаёт
 `compiler-service.dis`, `build-panel.dis`, `artifact-export.dis`, их отладочные
 символы и согласованные импортируемые модули. Производственные цели доступны
 и при `DVM_RUNTIME_TESTS=OFF`; определения находятся в

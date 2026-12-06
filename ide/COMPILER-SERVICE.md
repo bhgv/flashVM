@@ -116,10 +116,10 @@ again before admitting the result.
 Root graphical builds enable the service after building the matching FIR/linker:
 
 ```sh
-./build-workspace.sh --projects fir,linker,disvm-editor --jobs 4
+./build-workspace.sh --projects desktop-ide --jobs 4
 ```
 
-Runtime-only root builds enable it when both fir and linker are selected. A
+Workspace builds of `disvm-runtime` also build the matching FIR and SWL libraries. A
 standalone runtime requires DVM_RUNTIME_COMPILER=ON and four explicit matching
 paths: DVM_COMPILER_FIR_INCLUDE, DVM_COMPILER_FIR_LIB,
 DVM_COMPILER_SWL_INCLUDE, DVM_COMPILER_SWL_LIB. Library directories contain
@@ -148,7 +148,7 @@ tutorial/archive products. The ordinary worker module remains loadable and its
 start reports unavailable. The named build uses the `limbo-native` and
 `include/limbo` already shipped beside the runtime.
 
-With `DVM_RUNTIME_COMPILER=ON`, building `disvm` or `disvm-editor` also builds
+With `DVM_RUNTIME_COMPILER=ON`, building `disvm` also builds
 `compiler-service.dis`, `build-panel.dis` and `artifact-export.dis`, including
 their debug symbols and matching imported modules. These production targets stay
 available when `DVM_RUNTIME_TESTS=OFF`; they are defined in

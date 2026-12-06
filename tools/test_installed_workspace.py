@@ -707,15 +707,20 @@ def broker_packages(prefix, work, environment):
 
 # EN: Check the relocated paired entry and the identities of its shipped products.
 # RU: Проверить команду запуска и состав перенесённого парного пакета.
-def check_paired_package(package):
-    for retired in ("disvm-editor", "disvm-editor.exe", "run-desktop-local.sh", "run-graphical-editor.sh", "run-ide.sh"):
+def check_paired_package(prefix, package):
+    retired = ("disvm-editor", "disvm-editor.exe", "run-desktop-local.sh", "run-graphical-editor.sh", "run-ide.sh")
+    if package.name == "desktop-ide":
+        retired += ("disvm", "flashvm_styx_player", "lib")
+        for executable in ("disvm-runtime/disvm", "flashvm/flashvm_styx_player"):
+            if not (prefix / executable).is_file():
+                raise RuntimeError("shared VM executable missing after relocation: " + executable)
+    for retired in retired:
         if (package / retired).exists():
             raise RuntimeError("embedded editor product still installed: " + retired)
     launcher = package / "run-desktop-ide.sh"
     if not launcher.is_file():
         return  # Console-only package.
-    for required in ("disvm", "flashvm_styx_player", "desktop-paired.dis", "desktop-ide.dis",
-                     "fonts/NotoSansMono-Regular.ttf"):
+    for required in ("desktop-paired.dis", "desktop-ide.dis", "fonts/NotoSansMono-Regular.ttf", "help/mounts.tsv"):
         if not (package / required).is_file():
             raise RuntimeError("missing paired desktop product: " + required)
     if not (package / "desktop-view.swf").read_bytes().startswith(b"CWS\x08"):
@@ -816,9 +821,10 @@ def main():
         base = Path(directory)
         prefix = base / "installed products"
         shutil.copytree(args.prefix.resolve(), prefix)
-        paired = prefix / "disvm-editor"
-        if paired.is_dir():
-            check_paired_package(paired)
+        for name in ("desktop-ide", "disvm-editor"):
+            paired = prefix / name
+            if paired.is_dir():
+                check_paired_package(prefix, paired)
         work = base / "work"
         work.mkdir()
         environment = dict(os.environ, TMPDIR=str(work), TEMP=str(work), TMP=str(work))

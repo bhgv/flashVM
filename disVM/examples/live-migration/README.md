@@ -165,7 +165,7 @@ python3 disVM/runtime/test_migration_hops.py /path/to/disvm /path/to/flashvm_sty
 
 ## Verify state and interruption
 
-Set `PACKAGE` to the absolute path of the installed `disvm-editor` directory.
+Set `PACKAGE` to the absolute path of the installed `disvm-runtime` directory.
 Run these checks from the repository root. Each compiles its own Dis examples,
 uses temporary working directories and exercises both interpreter and JIT.
 
@@ -210,13 +210,14 @@ describes the timeout and file ownership in detail.
 
 ## Move an open DesktopIDE
 
-Build the `disvm-editor` package and keep its corresponding `paired-flashvm`
-build directory. The standard build command creates both.
+Build the `desktop-ide` package and keep the ordinary FlashVM build directory.
+The test uses it to link the SDL input fixture.
 
 ```sh
-./build-workspace.sh --backend cmake --projects disvm-editor
-PACKAGE="$PWD/out/disvm-editor"
-python3 ide/tests/check_desktop_migration.py "$PACKAGE" "$PACKAGE/disvm" "$PWD/build/workspace/paired-flashvm"
+./build-workspace.sh --backend cmake --projects desktop-ide
+PACKAGE="$PWD/out/desktop-ide"
+DISVM="$PWD/out/disvm-runtime/disvm"
+python3 ide/tests/check_desktop_migration.py "$PACKAGE" "$DISVM" "$PWD/build/workspace/vm"
 ```
 
 The check launches the stock DesktopIDE and its original FlashVM player.
@@ -231,7 +232,7 @@ The source DisVM needs a connected descriptor 3 for the local player and
 descriptor 4 for the receiver. Run it from the source working directory.
 
 ```sh
-"$PACKAGE/disvm" --styx-mount-fd 3 --at /rpc --assets "$PACKAGE" --document /move-note.b \
+"$DISVM" --styx-mount-fd 3 --at /rpc --assets "$PACKAGE" --document /move-note.b \
     --library-bidir-fd 4 --library-at /transfer --migration-at /transfer -- \
     --debug "$PWD/source.sock" --native-spawn --migration-source "$PACKAGE/desktop-paired.dis"
 ```
@@ -246,7 +247,7 @@ workspace. The [paired desktop guide](../../../ide/DESKTOP-PAIRED.md) describes 
 With the same package and build tree, run the combined scenario.
 
 ```sh
-python3 ide/tests/check_uploaded_desktop_migration.py "$PACKAGE" "$PACKAGE/disvm" "$PWD/build/workspace/paired-flashvm"
+python3 ide/tests/check_uploaded_desktop_migration.py "$PACKAGE" "$DISVM" "$PWD/build/workspace/vm"
 ```
 
 The uploader sends `desktop-paired.dis` to the first DisVM's RAM. The first

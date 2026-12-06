@@ -1,0 +1,38 @@
+# Copyright (c) 2026 bhgv
+# EN: Install the bytecode and resources for the ordinary VM packages.
+# RU: Установить байткод и ресурсы приложения для штатных пакетов VM.
+
+
+# EN: Install compiled modules from base and app resources into destination.
+# The sibling VM packages are independently replaceable and own their binaries.
+# RU: Установить модули из base и ресурсы приложения в destination.
+# Исполняемые файлы находятся в соседних, независимо обновляемых пакетах VM.
+install_desktop_ide() {
+    local base=$1 destination=$2 module
+    copy_file "$base/desktop-view.swf" "$destination/desktop-view.swf"
+    [[ -f "$base/desktop-paired.dis" ]] || fail "Missing DesktopIDE entry module: $base/desktop-paired.dis"
+    for module in "$base"/*.dis "$base"/*.sbl; do
+        copy_file "$module" "$destination/$(basename -- "$module")"
+    done
+    copy_tree "$base/shell" "$destination/shell"
+    copy_tree "$ROOT/ide/assets/fonts" "$destination/fonts"
+    copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/LICENSES/Noto-OFL.txt"
+    "${PYTHON:-python3}" "$ROOT/ide/build_desktop_help.py" "$destination/help" --install "$base/help-volumes"
+    copy_file "$ROOT/disVM/runtime/run-desktop-ide.sh" "$destination/run-desktop-ide.sh" 755
+    copy_file "$ROOT/ide/DESKTOP-PAIRED.md" "$destination/README-FIRSTSTEPS.md"
+    copy_file "$ROOT/ide/DESKTOP-PAIRED.md" "$destination/DESKTOP-PAIRED.md"
+    copy_file "$ROOT/ide/DESKTOP-PAIRED.ru.md" "$destination/DESKTOP-PAIRED.ru.md"
+    copy_file "$ROOT/ide/ENTRYPOINTS.md" "$destination/ENTRYPOINTS.md"
+    copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/assets/desktop-v0.1719.png"
+    copy_file "$ROOT/ide/assets/desktop-v0.1677.png" "$destination/DESKTOP-CLIPBOARD.png"
+    copy_tree "$ROOT/ide/as" "$destination/source/as"
+    copy_tree "$ROOT/ide/dis/app" "$destination/source/app"
+    copy_tree "$ROOT/ide/dis/examples/graphical-editor" "$destination/examples/graphical-editor"
+    copy_file "$ROOT/compiler/as2/view/README.md" "$destination/docs/as2/VIEW.md"
+    copy_file "$ROOT/compiler/as2/view/README.ru.md" "$destination/docs/as2/VIEW.ru.md"
+    copy_file "$ROOT/fir/v1/doc/AS_PROPERTIES.md" "$destination/docs/fir/AS_PROPERTIES.md"
+    copy_file "$ROOT/fir/v1/doc/AS_PROPERTIES.ru.md" "$destination/docs/fir/AS_PROPERTIES.ru.md"
+    for module in "$ROOT/ide/dis/"*.md; do
+        copy_file "$module" "$destination/docs/dis/$(basename -- "$module")"
+    done
+}

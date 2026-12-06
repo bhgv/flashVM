@@ -32,7 +32,7 @@ def product_entries(prefix):
             "8",
             "desktop",
             "IDE MovieClip: парный запуск DisVM + FlashVM, MDI, Draw/SVG, Limbo/AS, F7/F8",
-            (prefix / "disvm-editor/run-desktop-ide.sh",),
+            (prefix / "desktop-ide/run-desktop-ide.sh", prefix / "disvm-editor/run-desktop-ide.sh"),
             True,
         ),
         (
@@ -147,13 +147,13 @@ def show_products(args, bash, interactive):
         print(key + " — " + label + ": " + str(script))
     for key, (_, label, program) in vm_entries.items():
         print(key + " — " + label + ": " + str(program))
-    for component in ("disvm-editor", "disvm-runtime"):
+    for component in ("desktop-ide", "disvm-runtime", "disvm-editor"):
         guide = prefix / component / "ENTRYPOINTS.md"
         if guide.is_file():
             print("Запуск и возможности: " + str(guide))
     if "9" in entries and "8" not in entries:
         print(
-            "MovieClip-стол отсутствует в этом пакете. Пересоберите и установите disvm-editor; пункт 9 запускает прежний редактор."
+            "MovieClip-стол отсутствует в этом пакете. Соберите desktop-ide."
         )
     if requested:
         entry = next((row for row in entries.values() if row[0] == requested), None)
@@ -161,7 +161,7 @@ def show_products(args, bash, interactive):
             print(
                 "Не установлен запуск "
                 + requested
-                + ". Для desktop соберите графический пакет disvm-editor; для примеров — disvm-runtime; для envelope/pilot/storage также подходит disvm-host."
+                + ". Для desktop соберите desktop-ide, для примеров — disvm-runtime. Для envelope/pilot/storage также подходит disvm-host."
             )
             return 2
         return launch_product(entry, args, bash, False)

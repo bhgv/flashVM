@@ -13,9 +13,6 @@ from zlib import compress
 from check_paired_desktop import build_movie, paired_exchange
 from check_scene_authoring import decode_cws
 
-ROOT = Path(__file__).resolve().parents[2]  # Installed asset provenance / исходники ресурсов.
-
-
 # EN: Run one production desktop reading and updating the same history file.
 # RU: Запустить штатную IDE для чтения и обновления одной базы истории.
 def verify(args, package, directory, history, mode, previous, marker):
@@ -62,15 +59,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "as2", "fir", "swl"):
         parser.add_argument("--" + name, required=True, type=lambda path: Path(path).resolve())
+    parser.add_argument("--assets", type=Path, help="Installed DesktopIDE bytecode and resources")
     args = parser.parse_args()
+    assets = args.assets.resolve() if args.assets else args.disvm
     with TemporaryDirectory(prefix="paired-reference-") as temporary:
         work = Path(temporary)
         package = work / "package"
         package.mkdir()
-        for module in args.disvm.glob("*.dis"):
+        for module in assets.glob("*.dis"):
             copy2(module, package / module.name)
-        copytree(ROOT / "ide/assets/fonts", package / "fonts")
-        copytree(args.disvm / "help", package / "help")
+        copytree(assets / "fonts", package / "fonts")
+        copytree(assets / "help", package / "help")
         probe = Path(__file__).with_name("paired-reference-help.as")
         probes = (probe.with_name("paired-reference-files.as"), probe)
         movie = build_movie(package / "desktop-view.swf", args.as2, args.fir, args.swl, probes)
@@ -83,7 +82,7 @@ def main():
         original = members[article].rstrip()
         zip_marker = "Из тома ZIP 413"
         sqlite_marker = "Из тома SQLite 413"
-        installed = args.disvm / "desktop-view.swf"
+        installed = assets / "desktop-view.swf"
         prose = ("F1 Help; PageUp/Down pages.", "The new window contains a blank Stage",
                  "Run a loaded named task in a FlashVM worker")
         for artifact in (movie, installed, args.player, args.disvm / "disvm",

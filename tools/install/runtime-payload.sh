@@ -18,7 +18,7 @@ install_runtime_payload() {
     copy_file "$base/bootstrap/target-abi.json" "$destination/ABI.json"
     for file in "$base"/*.dis "$base"/*.sbl; do
         case "$(basename "$file")" in
-            managed-workers.dis | managed-workers.sbl) continue ;;
+            managed-workers.dis | managed-workers.sbl | desktop-paired.dis | desktop-paired.sbl) continue ;;
         esac
         if [[ "$native_demo_enabled" != ON && ( "$(basename "$file")" == native-demo.dis || "$(basename "$file")" == native-demo.sbl ) ]]; then
             continue
@@ -42,11 +42,7 @@ install_runtime_payload() {
         fi
     done
     copy_file "$ROOT/disVM/runtime/run-console.sh" "$destination/run-console.sh" 755
-    if [[ "$component" == disvm-editor ]]; then
-        copy_file "$ROOT/disVM/runtime/run-ide.sh" "$destination/run-ide-console.sh" 755
-    else
-        copy_file "$ROOT/disVM/runtime/run-ide.sh" "$destination/run-ide.sh" 755
-    fi
+    copy_file "$ROOT/disVM/runtime/run-ide.sh" "$destination/run-ide.sh" 755
     copy_file "$ROOT/disVM/runtime/run-editor.sh" "$destination/run-editor.sh" 755
     copy_file "$ROOT/disVM/runtime/run-modules.sh" "$destination/run-modules.sh" 755
     copy_file "$ROOT/disVM/runtime/run-resident-owners.sh" "$destination/run-resident-owners.sh" 755

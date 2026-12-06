@@ -29,7 +29,7 @@ usage() {
 Usage: ./build-workspace.sh [options]
   --projects LIST    vm,compilers,fir,linker,symbols,disvm,disvm-host,disvm-runtime,ide (default main components)
                     Individual frontends: as1,as2,as3,limbo
-                    Paired IDE package: disvm-editor (Linux64, SDL2; --no-player for console tools)
+                    DesktopIDE: desktop-ide (Linux64; uses DisVM and FlashVM over Styx)
                     Explicit tools: cocor,cocor-limbo,cocor-as,limbo-bootstrap,mk,iyacc
   --backend NAME    auto, cmake (3.10+), meson, mk or make; native subset documented
   --build-root DIR   Default build/workspace; repeated builds are incremental
@@ -150,9 +150,14 @@ case "$clutter_renderer" in glx | gles2) ;; *) fail "Unknown Clutter renderer: $
 [[ -n "$config" && -n "$build_root" ]] || fail 'Empty configuration or build root'
 [[ -n "$projects" && "$projects" != ,* && "$projects" != *, && "$projects" != *,,* ]] || fail 'Invalid project list'
 IFS=, read -r -a selected <<<"$projects"
-for project in "${selected[@]}"; do
+for index in "${!selected[@]}"; do
+    project=${selected[$index]}
+    if [[ "$project" == disvm-editor ]]; then
+        project=desktop-ide
+        selected[$index]=$project
+    fi
     case "$project" in
-        vm | compilers | fir | linker | symbols | disvm | disvm-host | disvm-runtime | disvm-editor | ide | as1 | as2 | as3 | limbo | cocor | cocor-limbo | cocor-as | limbo-bootstrap | mk | iyacc) ;;
+        vm | compilers | fir | linker | symbols | disvm | disvm-host | disvm-runtime | desktop-ide | ide | as1 | as2 | as3 | limbo | cocor | cocor-limbo | cocor-as | limbo-bootstrap | mk | iyacc) ;;
         *)
             fail "Unknown project: $project"
             ;;
@@ -168,6 +173,17 @@ has() {
     done
     return 1
 }
+
+if has desktop-ide; then
+    [[ $(uname -s) == Linux && $(getconf LONG_BIT) == 64 ]] || fail 'DesktopIDE workspace packaging requires Linux64'
+    selected+=(vm disvm-runtime)
+fi
+if has disvm-runtime; then
+    selected+=(fir linker)
+    if ! has compilers; then
+        selected+=(as2)
+    fi
+fi
 
 # SDK paths are resolved relative to the invoking shell, not an implicit sibling checkout.
 # Parameters: $1 is a path. Prints its absolute spelling; does not test existence.
@@ -316,7 +332,7 @@ fi
 SDL2_SDK_DIR="${SDL2_DIR:-}"
 graphical_vm=0
 if has vm && [[ "$player" != OFF ]]; then
-    if [[ -z "$vm_profiles" ]]; then
+    if [[ -z "$vm_profiles" ]] || has desktop-ide; then
         if ! grep -q '^NO_GRAPHICS[[:space:]]*$' "$ROOT/flashVM/DEFS.txt"; then
             graphical_vm=1
         fi
@@ -334,8 +350,8 @@ if has vm && [[ "$player" != OFF ]]; then
         done
     fi
 fi
-if [[ "$player" != OFF ]] && { has vm || has disvm-editor; }; then
-    if [[ "$graphical_vm" == 1 ]] || has disvm-editor; then
+if [[ "$player" != OFF ]] && has vm; then
+    if [[ "$graphical_vm" == 1 ]]; then
         player=ON
     else
         player=OFF
@@ -353,7 +369,7 @@ if [[ "$graphical_vm" == 1 && "$vm_frontend" == clutter3d ]]; then
 fi
 need_cocor=0
 need_limbo=0
-if has compilers || has fir || has symbols || has as1 || has as2 || has as3 || has limbo || has disvm-editor; then
+if has compilers || has fir || has symbols || has as1 || has as2 || has as3 || has limbo || has desktop-ide; then
     # The selector verifies the complete frame set before touching build products.
     source "$ROOT/tools/coco-r-C/select-sdk.sh"
     select_cocor_sdk "$ROOT" "$build_root" || exit 2
@@ -376,7 +392,7 @@ if has ide && [[ "$tests" == ON || "$demo" == 1 ]]; then
         EMU_EXECUTABLE=$(absolute "$EMU_EXECUTABLE")
         ide_runtime=1
     else
-        printf '%s\n' 'IDE module-only target: compiling Dis/debug products without the reference emu tests. Select disvm-runtime/disvm-editor for applications on our embedded VM.' >&2
+        printf '%s\n' 'IDE module-only target: compiling Dis/debug products without the reference emu tests. Select disvm-runtime or desktop-ide for applications on DisVM.' >&2
     fi
     command -v "${PYTHON:-python3}" >/dev/null || fail 'Python 3 not found for IDE host tests'
 fi
@@ -427,6 +443,10 @@ build_project() {
 build_vm_profile() {
     local output=$1 definitions=$2 frontend=$vm_frontend
     local sdl=OFF sdl3_gpu=OFF clutter=OFF framebuffer=OFF
+    local styx_options=(-DFVM_ENABLE_STYXRPC=OFF)
+    if [[ "$output" == vm && -n "$styx_sdk" ]]; then
+        styx_options=(-DFVM_ENABLE_STYXRPC=ON "-DCMAKE_PREFIX_PATH=$styx_sdk")
+    fi
     if [[ "$player" != ON ]] || grep -q '^NO_GRAPHICS[[:space:]]*$' "$definitions"; then
         frontend=none
     fi
@@ -447,7 +467,7 @@ build_vm_profile() {
         "-DFVM_BUILD_DESKTOP_FRONTEND=$sdl" "-DFVM_ENABLE_SDL_AUDIO=$sdl" "-DSDL2_DIR=$SDL2_SDK_DIR" \
         "-DFVM_EXAMPLE_SDL3_GPU=$sdl3_gpu" "-DSDL3_DIR=${SDL3_DIR:-}" \
         "-DFVM_EXAMPLE_CLUTTER3D=$clutter" "-DFVM_CLUTTER3D_SDK=$clutter_sdk" \
-        "-DFVM_EXAMPLE_LINUX_FB=$framebuffer"
+        "-DFVM_EXAMPLE_LINUX_FB=$framebuffer" "${styx_options[@]}"
 }
 
 # Native host tools bootstrap without requiring CMake, Make or an installed mk.
@@ -481,14 +501,28 @@ fi
 if has cocor-as; then
     build_project cocor-as tools/coco-r-as
 fi
-for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-host disvm-runtime disvm-editor ide; do
+styx_sdk=
+terminal_sdk=
+if [[ $(uname -s) == Linux && $(getconf LONG_BIT) == 64 ]] && { has vm || has disvm-runtime; }; then
+    source "$ROOT/tools/build-paired-sdk.sh"
+    if has vm; then
+        styx_sdk="$build_root/paired-sdk"
+        build_flashvm_styx_sdk
+    fi
+    if has disvm-runtime; then
+        build_disvm_styx_sdk
+        terminal_sdk="$build_root/paired-native"
+    fi
+fi
+for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-host disvm-runtime ide; do
     has "$project" || continue
     args=()
     case "$project" in
         vm)
-            if [[ -z "$vm_profiles" ]]; then
+            if [[ -z "$vm_profiles" ]] || has desktop-ide; then
                 build_vm_profile vm "$ROOT/flashVM/DEFS.txt"
-            else
+            fi
+            if [[ -n "$vm_profiles" ]]; then
                 for profile in "${requested_profiles[@]}"; do
                     case "$profile" in
                         default) definitions="$ROOT/flashVM/DEFS.txt" ;;
@@ -518,56 +552,31 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
             args+=("-DDVM_LIMBO_EXECUTABLE=$LIMBO_EXECUTABLE")
             args+=("-DDVM_FLASHVM_SOURCE_ROOT=$ROOT/flashVM")
             ;;
-        disvm-runtime | disvm-editor)
+        disvm-runtime)
             source=disVM/runtime
-            args+=("-DDVM_RUNTIME_TESTS=$tests" "-DDVM_LEGACY_IMAGE=" -DDVM_RUNTIME_EDITOR=OFF)
+            args+=("-DDVM_RUNTIME_TESTS=$tests" "-DDVM_LEGACY_IMAGE=" "-DDVM_TERMINAL_LAUNCH_SDK=$terminal_sdk")
             args+=("-DDVM_FLASHVM_SOURCE_ROOT=$ROOT/flashVM")
-            if [[ "$project" == disvm-editor ]]; then
-                if [[ "$player" == ON && $(uname -s) == Linux && $(getconf LONG_BIT) == 64 ]]; then
-                    source "$ROOT/tools/build-paired-sdk.sh"
-                    build_paired_sdk
-                    args+=("-DDVM_TERMINAL_LAUNCH_SDK=$build_root/paired-native"
-                        "-DDVM_PAIRED_PLAYER_BIN=$build_root/paired-flashvm/flashvm_styx_player")
-                else
-                    args+=("-DDVM_PAIRED_PLAYER_BIN=" "-DDVM_TERMINAL_LAUNCH_SDK=")
-                fi
-                # Reuse the AS2 compiler product; build it first when only the IDE was requested.
-                if has compilers; then
-                    as_view_build="$build_root/compilers/as2"
-                else
-                    if ! has as2; then
-                        build_project as2 compiler/as2 "-DCOCOR_ROOT=$COCOR_ROOT" "-DCOCOR_EXECUTABLE=$COCOR_EXECUTABLE"
-                    fi
-                    as_view_build="$build_root/as2"
-                fi
-                if ! has fir; then
-                    build_project fir fir/v1 "-DCOCOR_ROOT=$COCOR_ROOT" "-DCOCOR_EXECUTABLE=$COCOR_EXECUTABLE" "-DFIR_TABLE_CORE_ROOT=$ROOT/common/table"
-                fi
-                if ! has linker; then
-                    build_project linker linker "-DSWL_ZLIB_ROOT=$ROOT/flashVM/external/zlib"
-                fi
-                args+=("-DDVM_FIR_COMPILER=$build_root/fir/fir1"
-                    "-DDVM_FIR_OPTIMIZER=$build_root/fir/fir1_opt"
-                    "-DDVM_SWF_LINKER=$build_root/linker/swl")
-                args+=("-DDVM_AS_VIEW_COMPILER=$as_view_build/view/as2_viewc"
-                    "-DDVM_COMPILER_AS2_VIEW_INCLUDE=$ROOT/compiler/as2/view"
-                    "-DDVM_COMPILER_AS2_VIEW_LIBRARY=$as_view_build/view/libas2_view.a"
-                    "-DDVM_COMPILER_AS2_FRONTEND_LIBRARY=$as_view_build/frontend/libas2_frontend.a")
+            desktop_bytecode=OFF
+            if has desktop-ide; then
+                desktop_bytecode=ON
             fi
-            # The GUI already builds FIR/linker above; runtime-only users opt in
-            # by selecting both independent compiler projects explicitly.
-            if [[ "$project" == disvm-editor ]] || { has fir && has linker; }; then
-                args+=(-DDVM_RUNTIME_COMPILER=ON
-                    "-DDVM_COMPILER_FIR_INCLUDE=$ROOT/fir/v1/include"
-                    "-DDVM_COMPILER_FIR_LIB=$build_root/fir"
-                    "-DDVM_COMPILER_SWL_INCLUDE=$ROOT/linker/include"
-                    "-DDVM_COMPILER_SWL_LIB=$build_root/linker"
-                    "-DDVM_FIR_SOURCE_COMPILER=$build_root/fir/fir1_source"
-                    "-DDVM_FIR_COMPILER=$build_root/fir/fir1"
-                    "-DDVM_SWF_LINKER=$build_root/linker/swl")
-            else
-                args+=(-DDVM_RUNTIME_COMPILER=OFF)
+            as_view_build="$build_root/as2"
+            if has compilers; then
+                as_view_build="$build_root/compilers/as2"
             fi
+            args+=("-DDVM_DESKTOP_BYTECODE=$desktop_bytecode" -DDVM_RUNTIME_COMPILER=ON
+                "-DDVM_COMPILER_FIR_INCLUDE=$ROOT/fir/v1/include"
+                "-DDVM_COMPILER_FIR_LIB=$build_root/fir"
+                "-DDVM_COMPILER_SWL_INCLUDE=$ROOT/linker/include"
+                "-DDVM_COMPILER_SWL_LIB=$build_root/linker"
+                "-DDVM_FIR_SOURCE_COMPILER=$build_root/fir/fir1_source"
+                "-DDVM_FIR_COMPILER=$build_root/fir/fir1"
+                "-DDVM_FIR_OPTIMIZER=$build_root/fir/fir1_opt"
+                "-DDVM_SWF_LINKER=$build_root/linker/swl"
+                "-DDVM_AS_VIEW_COMPILER=$as_view_build/view/as2_viewc"
+                "-DDVM_COMPILER_AS2_VIEW_INCLUDE=$ROOT/compiler/as2/view"
+                "-DDVM_COMPILER_AS2_VIEW_LIBRARY=$as_view_build/view/libas2_view.a"
+                "-DDVM_COMPILER_AS2_FRONTEND_LIBRARY=$as_view_build/frontend/libas2_frontend.a")
             if [[ -f "$build_root/disvm/console-check.dis" ]]; then
                 args+=("-DDVM_LEGACY_IMAGE=$build_root/disvm/console-check.dis")
             fi
@@ -600,6 +609,9 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
     build_project "$project" "$source" "${args[@]}"
 done
 if [[ "$install_outputs" == 1 ]]; then
+    if has desktop-ide; then
+        bash "$ROOT/tools/install-workspace.sh" --projects desktop-ide --build-root "$build_root" --out "$out_root" --config "$config"
+    fi
     for project in mk iyacc; do
         if [[ -f "$build_root/$project/$project" || -f "$build_root/$project/$project.exe" ]]; then
             bash "$ROOT/tools/install-workspace.sh" --projects "$project" --build-root "$build_root" --out "$out_root" --config "$config"
@@ -611,7 +623,7 @@ if has ide && [[ "$tests" == ON ]]; then
 fi
 if [[ "$demo" == 1 && "$ide_runtime" == 0 ]]; then
     printf 'Build complete: %s\n' "$build_root"
-    printf '%s\n' 'NOT RUN: --demo for the module-only ide target needs its reference emu. Compilation succeeded; select disvm-runtime/disvm-editor for applications using our embedded VM.' >&2
+    printf '%s\n' 'NOT RUN: --demo for the module-only ide target needs its reference emu. Compilation succeeded; select disvm-runtime or desktop-ide for applications on DisVM.' >&2
     exit 3
 fi
 if [[ "$demo" == 1 ]]; then

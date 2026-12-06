@@ -22,7 +22,7 @@ def check_launch(menu, prefix, workspace, fixture, interactive, mode):
     source = workspace / "source Я ; literal.b"
     source.write_text("seed", encoding="utf-8")
     capture = workspace / "menu.ppm"
-    expected = ["/bin/sh", str(prefix / "disvm-editor/run-desktop-ide.sh"), "--document", str(source)]
+    expected = ["/bin/sh", str(prefix / "desktop-ide/run-desktop-ide.sh"), "--document", str(source)]
     observed = []
 
     # EN: Run the actual launcher and require two acknowledged process exits.
@@ -61,7 +61,7 @@ def check_resident_daemon(package, workspace, fixture, endpoint_dir):
     capture = workspace / "daemon.ppm"
     environment = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                        LD_PRELOAD=str(fixture), FVM_PAIRED_TEST_DOCUMENT="1")
-    with subprocess.Popen([package / "flashvm_styx_player", "--daemon", endpoint, "--jit", "--window",
+    with subprocess.Popen([package.parent / "flashvm/flashvm_styx_player", "--daemon", endpoint, "--jit", "--window",
                            "--capture", capture], cwd=workspace, env=environment,
                           stdout=subprocess.PIPE, text=True) as daemon:
         try:
@@ -101,10 +101,14 @@ def main():
     with tempfile.TemporaryDirectory(prefix="menu desktop ") as temporary:
         base = Path(temporary)
         prefix = base / "installed products"
-        relocated = prefix / "disvm-editor"
+        relocated = prefix / "desktop-ide"
         shutil.copytree(package, relocated)
-        if any((relocated / name).exists() for name in ("disvm-editor", "disvm-editor.exe", "run-desktop-local.sh")):
-            raise RuntimeError("paired package still ships the embedded editor")
+        for executable in ("disvm-runtime/disvm", "flashvm/flashvm_styx_player"):
+            target = prefix / executable
+            target.parent.mkdir()
+            shutil.copy2(package.parent / executable, target)
+        if any((relocated / name).exists() for name in ("disvm", "flashvm_styx_player", "disvm-editor")):
+            raise RuntimeError("DesktopIDE assets include a VM executable")
         workspace = base / "external documents"
         workspace.mkdir()
         for interactive in (False, True):

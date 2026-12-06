@@ -7,20 +7,22 @@ Building the paired IDE on Linux64 requires CMake 3.10 or later. Set `CMAKE` to 
 
 The paired IDE runs Limbo `.dis` modules in DisVM and an ActionScript `.swf`
 in FlashVM. The machines exchange data through their standard Styx RPC
-channel. On Linux64, build the graphical `disvm-editor` package and select
-menu 8 or `--launch desktop`. Its installed `run-desktop-ide.sh` runs the
-ordinary DisVM and FlashVM player processes. The launcher starts
+channel. On Linux64, build `desktop-ide` and select menu 8 or `--launch desktop`.
+The application package contains SWF, Dis modules and companion resources.
+Its launcher runs the ordinary DisVM and FlashVM processes. It starts
 the FlashVM listener first in a private directory. When it announces the
 socket, DisVM mounts the channel, uploads the startup SWF and starts the IDE.
 
 ```sh
-python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop --document "example.b"
+python3 build-menu.py --projects desktop-ide --backend cmake --launch desktop --document "example.b"
 ./8.sh --jit --new "drawing.svg"
 ```
 
-The root launcher uses the existing package under `out/disvm-editor`. Pass
-`./8.sh --out DIR` to match a custom installation. It forwards document,
-interpreter, capture, asset and socket options to the installed launcher.
+The application lives in `out/desktop-ide`. Its default executables come from
+`out/disvm-runtime/disvm` and `out/flashvm/flashvm_styx_player`. The latter
+comes from the same FlashVM build as the console and SDL players.
+Set `DISVM_EXECUTABLE` and `FLASHVM_STYX_PLAYER` when using VM installations
+elsewhere. Pass `./8.sh --out DIR` to select another application installation.
 
 The launcher uses the selected file's directory as the live workspace. With
 no selected file it uses the current directory. DisVM mounts the installed modules, font
@@ -31,17 +33,16 @@ Pass `--no-jit` to select the interpreters. DisVM discovers any companion
 asset image beside `desktop-paired.dis` at startup.
 [Companion volumes](../disVM/runtime/VFS-VOLUMES.md#ide-assets-in-archives)
 For deterministic local probes, use `--headless --capture frame.ppm`.
-The `disvm-editor` package builds and installs two separate executables,
-`disvm` and `flashvm_styx_player`.
+With a `--no-player` build, use `--headless` to start the application.
 
-On disk, `out/disvm-editor/help/` contains compressed volumes. DisVM mounts
+On disk, `out/desktop-ide/help/` contains compressed volumes. DisVM mounts
 them under `/ide-assets/help` before the IDE starts. Articles and tutorials
 share a volume with their SVG illustrations. The catalogue volume carries
 the declarations, search index and shortcuts. To regenerate the volumes
 from source and load them on the next IDE start, run this command.
 
 ```sh
-python3 ide/build_desktop_help.py out/disvm-editor/help
+python3 ide/build_desktop_help.py out/desktop-ide/help
 ```
 
 The DisVM job of an open editor can move through a second Styx mount while
@@ -97,19 +98,19 @@ text output. Closing its window and opening **Term** again starts a new shell.
 
 ## Starting the daemon separately
 
-Start FlashVM in the installed package directory.
+Start the installed FlashVM Styx player from the workspace.
 
 ```sh
 umask 077
 session=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/flashvm.XXXXXXXX")
-./flashvm_styx_player --daemon "$session/styx" --jit --window
+out/flashvm/flashvm_styx_player --daemon "$session/styx" --jit --window
 ```
 
 After the `styx listening` message, run the client in a second terminal
 with the announced absolute socket path.
 
 ```sh
-sh run-desktop-ide.sh --socket /absolute/path/styx --document example.b
+sh out/desktop-ide/run-desktop-ide.sh --socket /absolute/path/styx --document example.b
 ```
 
 The daemon serves one client at a time and waits for the next connection

@@ -14,7 +14,4 @@ if(DVM_RUNTIME_NATIVE_DEMO)
     add_custom_target(disvm_native_module_tutorial ALL
         DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/native-demo.dis")
     add_dependencies(disvm disvm_native_module_tutorial)
-    if(DVM_RUNTIME_EDITOR)
-        add_dependencies(disvm-editor disvm_native_module_tutorial)
-    endif()
 endif()

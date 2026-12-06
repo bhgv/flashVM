@@ -1,10 +1,9 @@
 # Copyright (c) 2026 bhgv
 # EN: Compose deployable runtime products independently of acceptance registration.
 # RU: Сборка поставляемых runtime-продуктов независимо от регистрации проверок.
-# EN: Parent owns root/includes/module_headers and disvm; editor remains optional.
-# RU: Родитель задаёт root/includes/module_headers и disvm; editor необязателен.
+# EN: Parent owns root/includes/module_headers and disvm.
+# RU: Родитель задаёт root/includes/module_headers и disvm.
 
-include("${CMAKE_CURRENT_LIST_DIR}/EditorTargets.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/DesktopModules.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ShellModules.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/CompilerModules.cmake")

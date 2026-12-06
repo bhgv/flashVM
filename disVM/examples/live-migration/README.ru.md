@@ -169,7 +169,7 @@ python3 disVM/runtime/test_migration_hops.py /path/to/disvm /path/to/flashvm_sty
 
 ## Проверка состояния и восстановления после обрыва
 
-Задайте `PACKAGE` как абсолютный путь к установленному каталогу `disvm-editor`.
+Задайте `PACKAGE` как абсолютный путь к установленному каталогу `disvm-runtime`.
 Запустите проверки из корня репозитория. Каждая собирает свои примеры Dis,
 использует временные рабочие каталоги и проверяет интерпретатор и JIT.
 
@@ -215,13 +215,14 @@ python3 disVM/runtime/test_migration_lifecycle.py "$PACKAGE/disvm" "$PACKAGE/lim
 
 ## Перенос открытого DesktopIDE
 
-Соберите пакет `disvm-editor` и сохраните соответствующий каталог сборки
-`paired-flashvm`. Штатная команда сборки создаёт оба каталога.
+Соберите пакет `desktop-ide` и сохраните каталог штатной сборки FlashVM.
+Проверка использует его для подключения тестового ввода SDL.
 
 ```sh
-./build-workspace.sh --backend cmake --projects disvm-editor
-PACKAGE="$PWD/out/disvm-editor"
-python3 ide/tests/check_desktop_migration.py "$PACKAGE" "$PACKAGE/disvm" "$PWD/build/workspace/paired-flashvm"
+./build-workspace.sh --backend cmake --projects desktop-ide
+PACKAGE="$PWD/out/desktop-ide"
+DISVM="$PWD/out/disvm-runtime/disvm"
+python3 ide/tests/check_desktop_migration.py "$PACKAGE" "$DISVM" "$PWD/build/workspace/vm"
 ```
 
 Проверка запускает штатный DesktopIDE и его плеер FlashVM. Она переносит
@@ -233,7 +234,7 @@ python3 ide/tests/check_desktop_migration.py "$PACKAGE" "$PACKAGE/disvm" "$PWD/b
 используйте тот же пакет и каталог сборки.
 
 ```sh
-python3 ide/tests/check_uploaded_desktop_migration.py "$PACKAGE" "$PACKAGE/disvm" "$PWD/build/workspace/paired-flashvm"
+python3 ide/tests/check_uploaded_desktop_migration.py "$PACKAGE" "$DISVM" "$PWD/build/workspace/vm"
 ```
 
 Отправитель загружает `desktop-paired.dis` в RAM первой DisVM. Она запускает
@@ -252,7 +253,7 @@ IDE с `--flashvm /screens/editor`, выбирая отдельный экспо
 для получателя. Запустите его из рабочего каталога источника.
 
 ```sh
-"$PACKAGE/disvm" --styx-mount-fd 3 --at /rpc --assets "$PACKAGE" --document /move-note.b \
+"$DISVM" --styx-mount-fd 3 --at /rpc --assets "$PACKAGE" --document /move-note.b \
     --library-bidir-fd 4 --library-at /transfer --migration-at /transfer -- \
     --debug "$PWD/source.sock" --native-spawn --migration-source "$PACKAGE/desktop-paired.dis"
 ```

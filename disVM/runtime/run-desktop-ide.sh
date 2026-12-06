@@ -19,17 +19,46 @@ while [ "$#" -gt 0 ]; do
         --capture) capture=${2:?missing capture path}; shift 2 ;;
         --headless) window=; shift ;;
         --help)
-            printf '%s\n' 'Usage: run-desktop-ide.sh [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH]'
+            printf '%s\n' 'Usage: run-desktop-ide.sh [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH]' \
+                'Set DISVM_EXECUTABLE and FLASHVM_STYX_PLAYER to select separate VM installations.'
             exit 0 ;;
         *) printf 'Unknown paired desktop option: %s\n' "$1" >&2; exit 2 ;;
     esac
 done
+
+# EN: Resolve an executable before entering the document's working directory.
+# RU: Найти исполняемый файл до перехода в рабочую папку документа.
+resolve_engine()
+{
+    engine=$1
+    case "$engine" in
+        /*) ;;
+        */*) engine=$PWD/$engine ;;
+        *) engine=$(command -v "$engine") || return 1 ;;
+    esac
+    if [ ! -f "$engine" ] || [ ! -x "$engine" ]; then
+        return 1
+    fi
+    printf '%s\n' "$engine"
+}
+
+disvm=${DISVM_EXECUTABLE:-$SCRIPT_DIR/../disvm-runtime/disvm}
+disvm=$(resolve_engine "$disvm") || {
+    printf '%s\n' 'Install DisVM beside DesktopIDE or set DISVM_EXECUTABLE.' >&2
+    exit 2
+}
 if [ "$external" = 1 ]; then
     case "$socket" in /*) ;; *) socket=$PWD/$socket ;; esac
     if [ -n "$capture" ] || [ -z "$window" ]; then
         printf '%s\n' 'Set --capture or window mode on the already running FlashVM daemon.' >&2
         exit 2
     fi
+else
+    player=${FLASHVM_STYX_PLAYER:-$SCRIPT_DIR/../flashvm/flashvm_styx_player}
+    player=$(resolve_engine "$player") || {
+        printf '%s\n' 'Install the FlashVM Styx player beside DesktopIDE or set FLASHVM_STYX_PLAYER.' >&2
+        exit 2
+    }
 fi
 if [ -n "$capture" ]; then
     case "$capture" in /*) ;; *) capture=$PWD/$capture ;; esac
@@ -47,14 +76,14 @@ fi
 # RU: Заменить процесс программой Dis с выбранным монтированием.
 run_dis()
 {
-    exec "$SCRIPT_DIR/disvm" --styx-mount-unix "$socket" \
+    exec "$disvm" --styx-mount-unix "$socket" \
         --at /rpc "$document_mode" "$document" -- --native-spawn "$mode" "$SCRIPT_DIR/desktop-paired.dis"
 }
 if [ "$external" = 1 ]; then
     run_dis
 fi
 
-session=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/flashvm.XXXXXXXX")
+session=$(mktemp -d "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/flashvm.XXXXXXXX")
 socket=$session/styx
 if [ -n "$capture" ]; then
     set -- --capture "$session/final.ppm"
@@ -80,7 +109,7 @@ clean()
 trap clean 0
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
-FVM_IDE_HISTORY=1 "$SCRIPT_DIR/flashvm_styx_player" --daemon "$socket" "$mode" ${window:+"$window"} "$@" >"$session/player.log" &
+FVM_IDE_HISTORY=1 "$player" --daemon "$socket" "$mode" ${window:+"$window"} "$@" >"$session/player.log" &
 daemon=$!
 attempt=0
 while ! grep -Fqx "styx listening $socket" "$session/player.log"; do

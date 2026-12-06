@@ -137,7 +137,7 @@ def main():
         first, second = work / "first", work / "second"
         first.mkdir()
         second.mkdir()
-        compile_image(package / "limbo-native", ROOT / "disVM/upstream/module", RUNTIME_TESTS,
+        compile_image(runtime.parent / "limbo-native", ROOT / "disVM/upstream/module", RUNTIME_TESTS,
                       ROOT / "disVM/examples/remote-scalar/styx-owner.b", second / "owner.dis")
         for mode in ("--jit", "--no-jit"):
             verify(package, runtime, player, first, second, mode)

@@ -2,10 +2,9 @@
 
 [Workspace gestures / Жесты и оформление](DESKTOP-WORKSPACE.md) · [Русский](DESKTOP-WORKSPACE.ru.md)
 
-После сборки пакета `disvm-editor` пункт **8** запускает парную IDE.
-Пакет содержит штатный `disvm`, плеер `flashvm_styx_player`, модули,
-SWF и шрифт. В ранее установленных пакетах пункт **9** может запускать
-прежний одиночный редактор.
+После сборки `desktop-ide` пункт **8** запускает IDE из SWF, модулей Dis,
+шрифта и ресурсов. Лаунчер использует `disvm` и `flashvm_styx_player` из
+штатных пакетов DisVM и FlashVM.
 
 | Пункт / Entry | Команда в установленном пакете / Installed command | Назначение / Purpose |
 | --- | --- | --- |
@@ -18,10 +17,9 @@ SWF и шрифт. В ранее установленных пакетах пу�
 | 19 / resident-owners | `sh run-resident-owners.sh` | Четыре закреплённых нативных потока, личное состояние и ответы через каналы; без пула и миграций |
 | 12 / clipboard | `sh run-desktop-clipboard.sh` | Сессионный Copy/Cut/Paste через отдельного владельца Limbo |
 
-Пункты 10/11/12 доступны также в `disvm-runtime`, без графики. Они запускают настоящие
-Dis-модули и завершаются после PASS; это не макеты GUI. Оконные launcher-скрипты
-поставляются в пакете `disvm-editor`. Пункт 8 доступен в графической сборке Linux64
-с SDL2. Сборка `--no-player` устанавливает консольные программы и инструменты.
+Пункты 10/11/12 запускают модули из `disvm-runtime` и завершаются после PASS.
+Пункт 8 открывает окно в сборке Linux64 с SDL2. После сборки с `--no-player`
+используйте `./8.sh --headless`.
 
 Контроллер из пункта 8 также собирается для обычного DisVM. Статус
 двухпроцессного запуска и проверка правки с сохранением описаны отдельно.
@@ -31,8 +29,8 @@ Dis-модули и завершаются после PASS; это не маке
 интерактивного выбора:
 
 ```sh
-python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop
-python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop --document "my source.b"
+python3 build-menu.py --projects desktop-ide --backend cmake --launch desktop
+python3 build-menu.py --projects desktop-ide --backend cmake --launch desktop --document "my source.b"
 python3 build-menu.py --projects disvm-runtime --backend cmake --launch pointer
 ```
 
@@ -55,11 +53,12 @@ Python/Bash/CMake — инструменты сборки из исходник�
 
 Post-build menu **8** launches the paired Limbo and ActionScript desktop with
 the ordinary DisVM and FlashVM player executables on Linux64 with SDL2.
-The package installs `disvm`, `flashvm_styx_player`, the IDE modules, SWF and font.
+DesktopIDE installs as application bytecode and resources. The launcher uses
+`disvm` and `flashvm_styx_player` from the sibling VM packages.
 Menu **9** is available from older packages that include the single-editor launcher.
 Use `--launch desktop|lifecycle|pointer|clipboard` after a successful source build.
 `--document` supplies a literal file path to the desktop. A `--no-player`
-build installs console programs and tools.
+build can run the application with `./8.sh --headless`.
 
 [Сессионный clipboard](DESKTOP-CLIPBOARD.ru.md) · [Session clipboard](DESKTOP-CLIPBOARD.md).
 

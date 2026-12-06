@@ -21,6 +21,3 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/resident-owners.dis"
         ${module_headers} VERBATIM)
 add_custom_target(disvm_resident_owners ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/resident-owners.dis")
 add_dependencies(disvm disvm_resident_owners)
-if(DVM_RUNTIME_EDITOR)
-    add_dependencies(disvm-editor disvm_resident_owners)
-endif()

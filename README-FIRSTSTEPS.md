@@ -18,7 +18,7 @@ FlashVM, инструменты и экспериментальный Linux AMD6
 **10/11** — примеры владельцев и Unicode-выделения, **12** — сессионный Copy/Cut/Paste.
 [Жесты и оформление стола](ide/DESKTOP-WORKSPACE.ru.md): готовая картинка при движении, два/три контакта, Ctrl+колесо над шапкой, миниатюры и Help.
 [Все точки запуска](ide/ENTRYPOINTS.md). Для прямого запуска после сборки:
-`python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop`.
+`python3 build-menu.py --projects desktop-ide --backend cmake --launch desktop`.
 В редакторе `inspect PATH` показывает размер и hex-заголовок бинарного ресурса;
 `complete` и `hint` дают AS/Limbo-дополнение и справку. См.
 [редактор](ide/dis/examples/editor-console/README.md) и
@@ -135,7 +135,7 @@ Dis interpreter/JIT перенесён отдельно в disVM/. Источн�
 ./build-workspace.sh --projects disvm --tests
 ```
 
-Цели `disvm-runtime` и `disvm-editor` собирают модули Limbo через
+Цели `disvm-runtime` и `desktop-ide` собирают модули Limbo через
 Coco/R, FIR и линкер. Для классической цели `ide` используется совместимый
 SDK Limbo и emu. [Нативный компилятор](compiler/limbo/OWN_COMPILER.ru.md).
 
@@ -464,7 +464,7 @@ availability is distinguished from executed function coverage in the status guid
 
 ## Graphical Dis/FlashVM editor / Графический редактор
 
-Build component `disvm-editor`, then use launch menu **8**. The controller is
+Build component `desktop-ide`, then use launch menu **8**. The controller is
 Limbo bytecode on our Dis VM; graphics use FlashVM TextField and an optional SDL2
 window. Bundled OFL Noto Sans Mono starts at size 11; no font-location prompt. [English](ide/dis/examples/graphical-editor/README.md) ·
 [Русский](ide/dis/examples/graphical-editor/README.ru.md). This first graphical

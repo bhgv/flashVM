@@ -250,59 +250,10 @@ install_runtime_package() {
     copy_file "$ROOT/compiler/limbo/SCRIPT.md" "$destination/SCRIPT.md"
     copy_file "$ROOT/compiler/limbo/SCRIPT.ru.md" "$destination/SCRIPT.ru.md"
     copy_file "$ROOT/ide/dis/app/desktop.m" "$destination/include/limbo/desktop.m"
-    if [[ -f "$base/desktop-paired.dis" ]]; then
-        copy_file "$ROOT/ide/dis/app/desktop-paired.b" "$destination/source/desktop-paired.b"
-    fi
     install_program "$base" disvm "$destination"
     copy_file "$base/bundled/libarchive/COPYING" "$destination/LICENSES/libarchive.txt"
     copy_file "$base/bundled/libgit2/COPYING" "$destination/LICENSES/libgit2.txt"
-    if [[ "$component" == disvm-editor ]]; then
-        # Retire the files owned by the former embedded-editor installation.
-        rm -f -- "$destination/disvm-editor" "$destination/disvm-editor.exe" \
-            "$destination/run-desktop-local.sh" "$destination/run-graphical-editor.sh" "$destination/run-ide.sh"
-        local paired_player
-        paired_player=$(sed -n 's/^DVM_PAIRED_PLAYER_BIN:FILEPATH=//p' "$base/CMakeCache.txt")
-        if [[ -n "$paired_player" ]]; then
-            python3 "$ROOT/ide/build_desktop_help.py" "$destination/help" --install "$base/help-volumes"
-            copy_file "$paired_player" "$destination/flashvm_styx_player" 755
-            copy_file "$base/desktop-view.swf" "$destination/desktop-view.swf"
-            copy_file "$base/desktop-paired.dis" "$destination/desktop-paired.dis"
-            copy_file "$base/desktop-paired.sbl" "$destination/desktop-paired.sbl"
-            copy_file "$ROOT/disVM/runtime/run-desktop-ide.sh" "$destination/run-desktop-ide.sh" 755
-            copy_file "$ROOT/external/sdl2/LICENSE.txt" "$destination/LICENSES/SDL2.txt"
-            copy_file "$ROOT/flashVM/external/libpng/upstream/LICENSE" "$destination/LICENSES/libpng.txt"
-            copy_file "$ROOT/flashVM/external/libjpeg/upstream/README" "$destination/LICENSES/libjpeg.txt"
-            copy_file "$ROOT/flashVM/external/giflib/upstream/COPYING" "$destination/LICENSES/giflib.txt"
-            copy_file "$ROOT/flashVM/external/pixman/upstream/COPYING" "$destination/LICENSES/pixman.txt"
-            copy_file "$ROOT/flashVM/external/nanosvg/upstream/LICENSE.txt" "$destination/LICENSES/NanoSVG.txt"
-            for notice in "$ROOT"/flashVM/external/cairo/upstream/COPYING*; do
-                copy_file "$notice" "$destination/LICENSES/Cairo-$(basename -- "$notice").txt"
-            done
-        else
-            rm -f -- "$destination/run-desktop-ide.sh" "$destination/flashvm_styx_player" \
-                "$destination/desktop-view.swf"
-            copy_tree "$base/help/providers" "$destination/help/providers"
-            copy_file "$base/help/shortcuts.txt" "$destination/help/shortcuts.txt"
-        fi
-        copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/DESKTOP.png"
-        copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/assets/desktop-v0.1719.png"
-        copy_file "$ROOT/ide/assets/desktop-v0.1677.png" "$destination/DESKTOP-CLIPBOARD.png"
-        copy_tree "$ROOT/ide/as" "$destination/source/as"
-        copy_file "$ROOT/compiler/as2/view/README.md" "$destination/docs/as2/VIEW.md"
-        copy_file "$ROOT/compiler/as2/view/README.ru.md" "$destination/docs/as2/VIEW.ru.md"
-        copy_file "$ROOT/fir/v1/doc/AS_PROPERTIES.md" "$destination/docs/fir/AS_PROPERTIES.md"
-        copy_file "$ROOT/fir/v1/doc/AS_PROPERTIES.ru.md" "$destination/docs/fir/AS_PROPERTIES.ru.md"
-        copy_tree "$ROOT/ide/assets/fonts" "$destination/fonts"
-        for file in "$ROOT/ide/dis/"*.md; do
-            copy_file "$file" "$destination/docs/dis/$(basename "$file")"
-        done
-        copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/LICENSES/Noto-OFL.txt"
-        copy_tree "$ROOT/ide/dis/app" "$destination/source/app"
-        copy_tree "$ROOT/ide/dis/examples/graphical-editor" "$destination/examples/graphical-editor"
-    fi
-    if [[ "$component" == disvm-runtime ]]; then
-        copy_tree "$base/help/providers" "$destination/help/providers"
-        copy_file "$base/help/shortcuts.txt" "$destination/help/shortcuts.txt"
-    fi
+    copy_tree "$base/help/providers" "$destination/help/providers"
+    copy_file "$base/help/shortcuts.txt" "$destination/help/shortcuts.txt"
     install_runtime_payload
 }

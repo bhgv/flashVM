@@ -72,6 +72,7 @@ install_program() {
 source "$ROOT/tools/install/dis64-envelope.sh"
 source "$ROOT/tools/install/runtime.sh"
 source "$ROOT/tools/install/runtime-payload.sh"
+source "$ROOT/tools/install/desktop-ide.sh"
 source "$ROOT/tools/install/host.sh"
 source "$ROOT/tools/install/fir.sh"
 
@@ -276,6 +277,10 @@ install_component() {
             else
                 copy_file "$file" "$destination/flashvm" 755
             fi
+            if grep -q '^FVM_ENABLE_STYXRPC:BOOL=ON$' "$base/CMakeCache.txt"; then
+                install_program "$base" flashvm_styx_player "$destination"
+                ln -sfn "$variant/flashvm_styx_player" "$OUT/flashvm/flashvm_styx_player"
+            fi
             copy_tree "$ROOT/flashVM/include/flashvm" "$destination/include/flashvm"
             copy_file "$profile" "$destination/configured.defs"
             for example in constant arithmetic; do
@@ -386,8 +391,13 @@ EOF
             fi
             printf '%s\n' '# Limbo symbols' './sblmap examples/idecore.sbl' 'Build IDE first to include its real .sbl example.' >"$destination/README-FIRSTSTEPS.md"
             ;;
-        disvm-runtime | disvm-editor)
+        disvm-runtime)
             install_runtime_package
+            ;;
+        desktop-ide)
+            base="$BUILD/disvm-runtime"
+            source="$ROOT/ide"
+            install_desktop_ide "$base" "$destination"
             ;;
         disvm | disvm-host)
             install_host_package
@@ -488,8 +498,10 @@ EOF
             fail "Unsupported package: $component"
             ;;
     esac
-    libraries "$base" "$destination"
-    if [[ "$component" == disvm-runtime || "$component" == disvm-editor ]]; then
+    if [[ "$component" != desktop-ide ]]; then
+        libraries "$base" "$destination"
+    fi
+    if [[ "$component" == disvm-runtime ]]; then
         # Retire this obsolete installer-owned location after copying libraries.
         rm -f -- "$destination/lib/libdisvm_compiler_engine.a"
         if [[ "$compiler_enabled" != ON ]]; then
