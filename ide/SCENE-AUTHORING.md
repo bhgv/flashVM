@@ -168,7 +168,7 @@ It writes a standalone, uncompressed SWF 8 with a 1000×600 stage and the
 Visibility, paint order, named placements, tween poses, labels, stops and button
 releases carry over. Images retain their encoded bytes. The exporter
 approximates cubic contours with subdivided quadratic curves. An I/O error
-after creation can leave a partial new file. Export has a 4 MiB limit.
+after creation can leave a partial new file. Export has a 4 MiB limit. Shape records use the same packed bytes in both dispatch modes.
 
 ## Run a script on a frame
 

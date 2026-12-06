@@ -38,6 +38,14 @@ vectorControlRulerPointer = function(editor, phase, x, y) {
 };
 
 
+// EN: Project test page coordinates into the current camera's paper pixels.
+// RU: Перевести тестовые координаты листа в пиксели текущей камеры.
+vectorControlPagePoint = function(editor, x, y) {
+    var view = _root.desktopSVGRulerLayout(editor);
+    return [(x - view[3]) * view[2], (y - view[4]) * view[2]];
+};
+
+
 // EN: Submit the requested UI operation, leaving the observer to verify its reply.
 // RU: Отправить операцию интерфейса и проверить её ответ в следующем событии.
 vectorAuthoringStep = function(editor, step) {
@@ -45,19 +53,22 @@ vectorAuthoringStep = function(editor, step) {
     var good = true;
     if (!op.indexOf("zeroAt")) {
         var armed = _root.pressDesktopSVGPropertyBar(editor, 98);
-        var zero = _root.vectorControlRulerPointer(editor, 2, step[1] * editor.scale, step[2] * editor.scale);
+        var pixel = _root.vectorControlPagePoint(editor, step[1], step[2]);
+        var zero = _root.vectorControlRulerPointer(editor, 2, pixel[0], pixel[1]);
         desktopSVGRelease = false;
         op = "handled";
     }
     if (!op.indexOf("zero")) {
         var corner = _root.vectorControlRulerPointer(editor, 2, 0 - 8, 0 - 8);
-        var zero = _root.vectorControlRulerPointer(editor, 2, 50 * editor.scale, 60 * editor.scale);
+        var pixel = _root.vectorControlPagePoint(editor, 50, 60);
+        var zero = _root.vectorControlRulerPointer(editor, 2, pixel[0], pixel[1]);
         desktopSVGRelease = false;
     } else {
         if (!op.indexOf("guide")) {
             var axis = step[1];
             var start = _root.vectorControlRulerPointer(editor, 2, 20 * axis - 8 * !axis, 20 * !axis - 8 * axis);
-            var offset = step[2] * editor.scale;
+            var pixel = _root.vectorControlPagePoint(editor, step[2], step[2]);
+            var offset = pixel[axis];
             var finish = _root.vectorControlRulerPointer(editor, 3, offset * !axis + 30 * axis, offset * axis + 30 * !axis);
         } else {
             if (!op.indexOf("number")) {

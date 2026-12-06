@@ -6,20 +6,12 @@
 // EN: Create private encoders for a single movie export.
 // RU: Создать частные упаковщики для одного экспорта ролика.
 desktopSWFBits = function() {
-    var powers = [1];
-    var bits = 1;
-    while (Math.max(0, 33 - bits)) {
-        powers[bits] = 2 * powers[bits - 1];
-        bits = bits + 1;
-    }
-
     // EN: Append the little-endian low bytes of a nonnegative integer.
     // RU: Записать младшие байты неотрицательного числа.
     var scalar = function(bytes, value, count) {
         while (count) {
-            var high = Math.floor(value / 256);
-            var written = bytes.push(value - 256 * high);
-            value = high;
+            var written = bytes.push(value & 255);
+            value = value >>> 8;
             count = count - 1;
         }
     };
@@ -28,36 +20,56 @@ desktopSWFBits = function() {
     // RU: Создать курсор в заимствованном массиве с начала нового байта.
     var writer = function(bytes) {
         var space = 0;
+        var index = bytes.length - 1;
+        var current = 0;
         return function(value, width) {
-            if (Math.max(0, 0 - value)) {
-                value = powers[width] + value;
-            }
+            var bits = Math.floor(value);
             while (width) {
                 if (!space) {
-                    var added = bytes.push(0);
+                    index = index + 1;
+                    current = 0;
                     space = 8;
                 }
                 var take = Math.min(space, width);
                 width = width - take;
                 space = space - take;
-                var part = Math.floor(value / powers[width]);
-                value = value - part * powers[width];
-                bytes[bytes.length - 1] = bytes[bytes.length - 1] + part * powers[space];
+                var part = (bits >>> width) & ((1 << take) - 1);
+                current = current | (part << space);
+                bytes[index] = current;
             }
         };
     };
 
-    // EN: Compute the shared signed width of two or four components.
-    // RU: Вычислить общую ширину знаковых полей для двух или четырёх чисел.
+    // EN: Count significant bits of the largest signed magnitude after folding
+    // negatives into their ones' complement. Add one bit for the common sign.
+    // RU: Посчитать значащие биты максимума с обратным кодом отрицательных
+    // чисел. Добавить один бит для общего знакового размера.
     var widthOf = function(a, b, c, d) {
         var maximum = Math.max(Math.max(a, b), Math.max(c, d));
         var minimum = Math.min(Math.min(a, b), Math.min(c, d));
-        var width = 2;
-        while (Math.max(0, 1 + maximum - powers[width - 1]) +
-            Math.max(0, 0 - minimum - powers[width - 1])) {
+        maximum = Math.ceil(Math.max(maximum, 0 - 1 - minimum));
+        var width = 1;
+        if (maximum >>> 16) {
+            maximum = maximum >>> 16;
+            width = width + 16;
+        }
+        if (maximum >>> 8) {
+            maximum = maximum >>> 8;
+            width = width + 8;
+        }
+        if (maximum >>> 4) {
+            maximum = maximum >>> 4;
+            width = width + 4;
+        }
+        if (maximum >>> 2) {
+            maximum = maximum >>> 2;
+            width = width + 2;
+        }
+        if (maximum >>> 1) {
+            maximum = maximum >>> 1;
             width = width + 1;
         }
-        return width;
+        return Math.max(2, width + !!maximum);
     };
 
     // EN: Append a rectangle from logical pixel bounds, encoded in twips.
