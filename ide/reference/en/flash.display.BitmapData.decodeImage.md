@@ -16,7 +16,7 @@ flash.display.BitmapData.decodeImage(encoded:String):BitmapData
 
 ## Result and errors
 
-Returns a new BitmapData, or undefined for invalid/unsupported data or a codec unavailable in this build. Decoding is synchronous on the caller's context; the VM reports resource errors. File or network reads are the caller's responsibility.
+Returns a new BitmapData, or undefined for invalid/unsupported data or a codec unavailable in this build. Decoding runs synchronously in the caller's context. The VM reports resource errors. File or network reads are the caller's responsibility.
 
 ## Availability
 

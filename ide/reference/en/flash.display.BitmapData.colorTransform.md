@@ -17,7 +17,7 @@ image.colorTransform(rect:Rectangle, colorTransform:ColorTransform):Void
 
 ## Result and errors
 
-Returns no value on success. Channel results are clamped to 0–255; an opaque bitmap remains opaque. The transform object is read for this call and can later be reused.
+Returns no value on success. Channel results are clamped to 0–255. Opaque bitmaps retain alpha 255. The transform object is read for this call and can later be reused.
 
 ## Availability
 
@@ -34,4 +34,4 @@ image.colorTransform(image.rectangle, paint);
 trace(image.getPixel(0, 0));
 ```
 
-[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.getPixel](flash.display.BitmapData.getPixel.md) · [flash.display.BitmapData.applyFilter](flash.display.BitmapData.applyFilter.md) · [ColorMatrixFilter](https://open-flash.github.io/mirrors/as2-language-reference/flash/filters/ColorMatrixFilter.html) · [Provider guide](../../../flashVM/doc/BITMAP_DATA.md) · [Implementation](../../../flashVM/src/standard/bitmap.cpp#L462) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#colorTransform%28%29)
+[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.getPixel](flash.display.BitmapData.getPixel.md) · [flash.display.BitmapData.applyFilter](flash.display.BitmapData.applyFilter.md) · [ColorMatrixFilter](flash.filters.ColorMatrixFilter.md) · [Provider guide](../../../flashVM/doc/BITMAP_DATA.md) · [Implementation](../../../flashVM/src/standard/bitmap.cpp#L462) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#colorTransform%28%29)

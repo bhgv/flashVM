@@ -29,4 +29,4 @@ var effects = field.filters;
 trace(effects.length);
 ```
 
-[TextField](TextField.md) · [MovieClip.filters](MovieClip.filters.md) · [TextField.textColor](TextField.textColor.md) · [Provider guide](../../../flashVM/doc/AVM1_DISPLAY_FILTERS.md) · [Implementation](../../../flashVM/src/standard/text.cpp#L3002) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/TextField.html#filters)
+[Types of filters](flash.filters.md) · [TextField](TextField.md) · [MovieClip.filters](MovieClip.filters.md) · [TextField.textColor](TextField.textColor.md) · [Provider guide](../../../flashVM/doc/AVM1_DISPLAY_FILTERS.md) · [Implementation](../../../flashVM/src/standard/text.cpp#L3002) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/TextField.html#filters)

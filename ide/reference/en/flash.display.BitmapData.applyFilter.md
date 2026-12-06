@@ -19,7 +19,7 @@ target.applyFilter(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Poin
 
 ## Result and errors
 
-FlashVM returns undefined on success. Some invalid resources yield −1; a shade effect on an opaque target gives −6. Unsupported filters and VM failures propagate. For a padded filter, use `generateFilterRect` and align the original source origin at `destPoint`.
+FlashVM returns undefined on success. Some invalid resources yield −1. A shade effect on an opaque target gives −6. Unsupported filters and VM failures propagate. For a padded filter, use `generateFilterRect` and align the original source origin at `destPoint`.
 
 ## Availability
 
@@ -38,4 +38,4 @@ target.applyFilter(source, source.rectangle, point, color);
 trace(target.getPixel(1, 1));
 ```
 
-[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.generateFilterRect](flash.display.BitmapData.generateFilterRect.md) · [BitmapFilter](https://open-flash.github.io/mirrors/as2-language-reference/flash/filters/BitmapFilter.html) · [ColorMatrixFilter](https://open-flash.github.io/mirrors/as2-language-reference/flash/filters/ColorMatrixFilter.html) · [Display filters / mask integration](../../../flashVM/doc/AVM1_DISPLAY_FILTERS.md) · [Provider guide](../../../flashVM/doc/AVM1_DISPLAY_FILTERS.md) · [Implementation](../../../flashVM/src/standard/bitmap_effects.cpp#L236) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#applyFilter%28%29)
+[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.generateFilterRect](flash.display.BitmapData.generateFilterRect.md) · [BitmapFilter](flash.filters.BitmapFilter.md) · [ColorMatrixFilter](flash.filters.ColorMatrixFilter.md) · [Display filters / mask integration](../../../flashVM/doc/AVM1_DISPLAY_FILTERS.md) · [Provider guide](../../../flashVM/doc/AVM1_DISPLAY_FILTERS.md) · [Implementation](../../../flashVM/src/standard/bitmap_effects.cpp#L236) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#applyFilter%28%29)

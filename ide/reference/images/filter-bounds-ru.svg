@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 219">
+  <title>Границы после размытия</title>
+  <path d="M 122 42 L 302 42 L 302 192 L 122 192 Z" fill="#e1eef4" stroke="#286180" stroke-width="2"/>
+  <path d="M 152 72 L 272 72 L 272 162 L 152 162 Z" fill="#dbeee2" stroke="#526f5b" stroke-width="2"/>
+  <path d="M 272 116 L 302 116 M 302 44 L 322 44 M 302 116 L 322 116" fill="none" stroke="#5d7788"/>
+  <text x="122" y="24" font-size="15" fill="#173e54">Границы после размытия</text>
+  <text x="172" y="117" font-size="14" fill="#375446">Источник 4 × 3</text>
+  <text x="328" y="49" font-size="13" fill="#173e54">Результат 6 × 5</text>
+  <text x="328" y="120" font-size="12" fill="#173e54">Поле в 1 пиксель</text>
+  <text x="127" y="61" font-size="11" fill="#173e54">(−1, −1)</text>
+  <text x="167" y="88" font-size="11" fill="#375446">(0, 0)</text>
+</svg>

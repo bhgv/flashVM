@@ -15,11 +15,11 @@ target.paletteMap(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point
 - `sourceBitmap` — Live BitmapData in the same context. It may also be the destination.
 - `sourceRect` — Source rectangle in bitmap pixels. Supply a Rectangle or numeric x, y, width and height.
 - `destPoint` — Destination pixel to align with the top-left corner of the requested source rectangle. Aligned clipping preserves the offset.
-- `redArray, greenArray, blueArray, alphaArray` — Optional 256-entry tables indexed by the corresponding 8-bit channel. Each entry contributes an entire word; omitted or null tables retain the channel's original contribution. Missing entries in a supplied table contribute zero.
+- `redArray, greenArray, blueArray, alphaArray` — Optional 256-entry tables indexed by the corresponding 8-bit channel. Each entry contributes an entire word. Omitted or null tables retain the channel's original contribution. Missing entries in a supplied table contribute zero.
 
 ## Result and errors
 
-Returns no value on success. The four contributions are added modulo 2³². Lookup and snapshot finish before pixel writes; an opaque destination keeps alpha 255.
+Returns no value on success. The four contributions are added modulo 2³². Lookup and snapshot finish before pixel writes. An opaque destination keeps alpha 255.
 
 ## Availability
 

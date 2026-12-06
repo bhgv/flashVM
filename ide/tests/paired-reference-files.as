@@ -96,3 +96,24 @@ referenceTestBitmapData = function(editor) {
     return diagram * !(decode[6] - 2) * !visit[0].indexOf("flash.display.BitmapData.applyFilter") *
         !!(visit[1].indexOf("undefined при успехе") + 1) * !(target.getPixel(1, 0) - 3434393);
 };
+
+
+// EN: Check the filter package, stop properties and independent scene copies.
+// RU: Проверить пакет фильтров, параметры градиента и отдельные копии для сцены.
+referenceTestRasterFilters = function(editor) {
+    var packageHelp = _root.desktopCodeBuiltinEntry("as2", "flash.filters");
+    var ramps = _root.desktopCodeBuiltinEntry("as2", "flash.filters.GradientBevelFilter.colors");
+    _root.showDesktopCodeHelp(editor, packageHelp);
+    var figure = !!editor.helpNote.pane.referenceFigure;
+    var article = _root.desktopCodeHelpPage("as2", ramps, 1);
+    var candidates = _root.desktopReferenceMatches("as2", 1, "GradientBevelFilter.colors", 1);
+    var layer = _root.createEmptyMovieClip("referenceFilterProbe", 123);
+    var effect = flash.filters.BlurFilter(3, 5, 1);
+    layer.filters = [effect];
+    effect.blurX = 9;
+    var applied = layer.filters;
+    var kept = applied[0].blurX;
+    layer.removeMovieClip();
+    return figure * !(ramps[6] - 1) * !(kept - 3) * !!(article.indexOf("до 15") + 1) *
+        !candidates[0][0].indexOf("flash.filters.GradientBevelFilter.colors");
+};

@@ -13,7 +13,7 @@ image.getColorBoundsRect(mask:Number, color:Number, [findColor:Boolean = true]):
 ## Parameters
 
 - `mask` — A 32-bit mask applied to the stored ARGB pixel. For example, `0x00FFFFFF` selects RGB.
-- `color` — The 32-bit value compared with the masked pixel. FlashVM compares this value as supplied; prepare it with the same desired channel bits.
+- `color` — The 32-bit value compared with the masked pixel. Supply the 32-bit comparison value with the desired channel bits already selected.
 - `findColor` — True (default) includes equal values. False includes unequal values.
 
 ## Result and errors

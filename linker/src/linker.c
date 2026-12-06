@@ -131,6 +131,7 @@ void swl_destroy(SwlContext *c)
     {
         free(c->objects[i].data);
     }
+    free(c->objects);
     for (i = 0; i < c->asset_count; ++i)
     {
         free(c->assets[i].item.data);
@@ -139,6 +140,8 @@ void swl_destroy(SwlContext *c)
 }
 
 
+/* EN: Own a validated copy and append it in input order. Failed additions leave accepted objects intact.
+ * RU: Скопировать проверенный объект и добавить в порядке входа. Ошибка сохраняет принятые объекты. */
 int swl_add_object(SwlContext *c, const void *data, size_t n, char *e, size_t cap)
 {
     const unsigned char *p = (const unsigned char *)data;
@@ -182,13 +185,30 @@ int swl_add_object(SwlContext *c, const void *data, size_t n, char *e, size_t ca
             return swl_fail(e, cap, "duplicate module name");
         }
     }
-    if (c->count == SWL_ITEMS || n > SWL_LIMIT - c->bytes)
+    if (c->count == SWL_OBJECT_LIMIT || n > SWL_LIMIT - c->bytes)
     {
         return swl_fail(e, cap, "link input limit exceeded");
     }
     if (!actions(p + 24 + name, code, 0, 0))
     {
         return swl_fail(e, cap, "invalid AVM1 records or branch targets");
+    }
+    if (c->count == c->object_capacity)
+    {
+        /* EN: Small links allocate only the object slots they need. The object cap bounds geometric growth.
+         * RU: Малые сборки выделяют лишь нужные позиции. Лимит объектов ограничивает рост таблицы. */
+        size_t capacity = c->object_capacity ? c->object_capacity * 2 : SWL_INITIAL_OBJECT_CAPACITY;
+        if (capacity > SWL_OBJECT_LIMIT)
+        {
+            capacity = SWL_OBJECT_LIMIT;
+        }
+        Item *objects = (Item *)realloc(c->objects, capacity * sizeof(*objects));
+        if (!objects)
+        {
+            return swl_fail(e, cap, "out of memory");
+        }
+        c->objects = objects;
+        c->object_capacity = capacity;
     }
     item.data = (unsigned char *)malloc(code);
     if (!item.data)

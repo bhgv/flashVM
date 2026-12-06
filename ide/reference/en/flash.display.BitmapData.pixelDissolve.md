@@ -21,7 +21,7 @@ target.pixelDissolve(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Po
 
 ## Result and errors
 
-Returns the continuation seed. With distinct bitmaps, selected pixels are copied; with a single bitmap they are filled and the destination point is ignored after reading. Empty areas return zero. The sequence follows FlashVM's deterministic permutation.
+Returns the continuation seed. With distinct bitmaps, selected pixels are copied. For an in-place dissolve, selected pixels are filled at their existing positions. Empty areas return zero. The sequence follows FlashVM's deterministic permutation.
 
 ## Availability
 

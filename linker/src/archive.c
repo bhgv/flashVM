@@ -16,7 +16,7 @@ int swl_add_archive(SwlContext *c, const void *data, size_t size, char *e, size_
     count = swl_u32(p + 8);
     old_count = c->count;
     old_bytes = c->bytes;
-    if (!count || count > SWL_ITEMS)
+    if (!count || count > SWL_OBJECT_LIMIT)
     {
         return swl_fail(e, cap, "invalid archive member count");
     }
@@ -61,7 +61,7 @@ int swl_archive(const SwlObject *objects, size_t count, SwlWriter writer, void *
     Buffer b = {0};
     size_t i;
     int ok = 0;
-    if (!objects || !count || count > SWL_ITEMS || !writer)
+    if (!objects || !count || count > SWL_OBJECT_LIMIT || !writer)
     {
         return swl_fail(e, cap, "invalid archive arguments");
     }

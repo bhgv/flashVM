@@ -138,6 +138,9 @@ flash.display.BitmapData.pixelDissolve	BITMAP_DISSOLVE
 flash.display.BitmapData.threshold	BITMAP_THRESHOLD
 flash.external.ExternalInterface	AVM1_HOST_SERVICES
 flash.filters	AVM1_DISPLAY_FILTERS
+flash.filters.BlurFilter	BLUR_FILTER
+flash.filters.ColorMatrixFilter	COLOR_MATRIX_FILTER
+flash.filters.ConvolutionFilter	CONVOLUTION_FILTER
 flash.geom.Point	AVM1_POINT_FIELDS
 flash.net.FileReference	AVM1_HOST_SERVICES
 flash.net.FileReferenceList	AVM1_HOST_SERVICES

@@ -12,7 +12,7 @@ image.clone():BitmapData
 
 ## Result and errors
 
-Writing or disposing of the copy leaves the original unchanged. A disposed receiver returns −1; allocation errors propagate.
+Writing or disposing of the copy leaves the original unchanged. A disposed receiver returns −1. Allocation errors propagate.
 
 ## Availability
 

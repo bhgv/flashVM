@@ -39,4 +39,4 @@ clip.attachBitmap(image, 1);
 
 Flash Player 8 и FlashVM AVM1. Примеры используют возможность FlashVM вызывать встроенные фабрики напрямую. Классический ActionScript 2 использует форму конструктора с `new`. Пиксельные операции доступны в автономном и парном FlashVM. Для рисования MovieClip нужен растеризатор, для [decodeImage](flash.display.BitmapData.decodeImage.md) — кодеки изображений.
 
-[Растр на сцене](MovieClip.attachBitmap.md) · [Изображение из SWF](flash.display.BitmapData.loadBitmap.md) · [Фильтры и маски на сцене](../../../flashVM/doc/AVM1_DISPLAY_FILTERS.ru.md) · [Исходники конструктора](../../../flashVM/src/standard/bitmap.cpp#L99) · [Справочник Flash AS2](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html)
+[Растр на сцене](MovieClip.attachBitmap.md) · [Изображение из SWF](flash.display.BitmapData.loadBitmap.md) · [Фильтры и маски на сцене](flash.filters.md) · [Исходники конструктора](../../../flashVM/src/standard/bitmap.cpp#L99) · [Справочник Flash AS2](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html)

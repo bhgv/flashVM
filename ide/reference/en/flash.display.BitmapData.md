@@ -39,4 +39,4 @@ clip.attachBitmap(image, 1);
 
 Flash Player 8 and FlashVM AVM1. The examples call the FlashVM native factories directly. The classic ActionScript 2 syntax uses `new`. Pixel operations work in standalone and DisVM-paired FlashVM. Drawing a MovieClip requires raster support, and [decodeImage](flash.display.BitmapData.decodeImage.md) requires image codecs.
 
-[Display a bitmap](MovieClip.attachBitmap.md) · [Load SWF artwork](flash.display.BitmapData.loadBitmap.md) · [Display filters and masks](../../../flashVM/doc/AVM1_DISPLAY_FILTERS.md) · [Native constructor](../../../flashVM/src/standard/bitmap.cpp#L99) · [Flash AS2 reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html)
+[Display a bitmap](MovieClip.attachBitmap.md) · [Load SWF artwork](flash.display.BitmapData.loadBitmap.md) · [Display filters and masks](flash.filters.md) · [Native constructor](../../../flashVM/src/standard/bitmap.cpp#L99) · [Flash AS2 reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html)

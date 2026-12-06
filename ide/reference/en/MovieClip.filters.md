@@ -29,4 +29,4 @@ var applied = clip.filters;
 trace(applied.length);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.cacheAsBitmap](MovieClip.cacheAsBitmap.md) · [MovieClip.blendMode](MovieClip.blendMode.md) · [Provider guide](../../../flashVM/doc/AVM1_DISPLAY_FILTERS.md) · [Implementation](../../../flashVM/src/standard/clip_filters.cpp) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#filters)
+[Types of filters](flash.filters.md) · [MovieClip](MovieClip.md) · [MovieClip.cacheAsBitmap](MovieClip.cacheAsBitmap.md) · [MovieClip.blendMode](MovieClip.blendMode.md) · [Provider guide](../../../flashVM/doc/AVM1_DISPLAY_FILTERS.md) · [Implementation](../../../flashVM/src/standard/clip_filters.cpp) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#filters)

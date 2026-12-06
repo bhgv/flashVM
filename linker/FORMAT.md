@@ -19,7 +19,7 @@ not authentication. The final instruction is ActionEnd. Record boundaries,
 Push payloads and branch targets are validated; unknown opcodes fail. This is
 the current FIR backend's instruction profile, not all of AVM1.
 
-SWA1: four bytes `SWA1`, u32 version=1, u32 count (1..1024), then count records
+SWA1 starts with four bytes `SWA1`, u32 version=1, u32 count (1..4096), then count records
 `[u32 SWO1 size][SWO1 bytes]`. Trailing bytes fail. Module names identify v1
 initializers; function-call relocations are not defined yet. SWF8 contains one
 DoAction per object, then ShowFrame and End. Intra-object jumps need no changes.

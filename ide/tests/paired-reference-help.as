@@ -174,12 +174,13 @@ onTerminalEvent = function() {
         var movieClip = _root.referenceTestMovieClip(editor);
         var textField = _root.referenceTestTextField(editor);
         var bitmap = _root.referenceTestBitmapData(editor);
+        var filters = _root.referenceTestRasterFilters(editor);
         var pause = thread.sleepMs(0);
         var previous = thread.sleepms(0);
         var cwd = styxRpc.pwd();
         var legacy = styxrpc.pwd();
         if (valid * copied * linked * searched * catalogued * extensions * synchronized * files *
-            collections * movieClip * textField * bitmap * !cwd.indexOf(legacy)) {
+            collections * movieClip * textField * bitmap * filters * !cwd.indexOf(legacy)) {
             var passed = trace("PASS reference article, copy, search, history and compatibility names");
         }
         desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";

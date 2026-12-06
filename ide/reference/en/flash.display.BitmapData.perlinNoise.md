@@ -16,14 +16,14 @@ image.perlinNoise(baseX:Number, baseY:Number, numOctaves:Number, randomSeed:Numb
 - `numOctaves` — Number of octave layers. Each successive layer doubles its frequency and halves its amplitude. FlashVM admits up to sixteen octaves.
 - `randomSeed` — Signed 32-bit pattern seed independent of Math.random.
 - `stitch` — True requests a lattice adjusted for repeating tiles at the image edges.
-- `fractalNoise` — True adds signed samples across octaves; false adds their absolute values to make turbulence.
+- `fractalNoise` — True adds signed samples across octaves. False adds their absolute values to make turbulence.
 - `channelOptions` — Channel flags, default 7 for RGB. Use 1 red, 2 green, 4 blue and 8 alpha.
 - `grayScale` — Optional true shares one texture plane across RGB. Defaults to false.
 - `offsets` — Optional array-like per-octave Points, in pixels, to shift samples. Missing offsets are zero.
 
 ## Result and errors
 
-Returns no value on success. Output is deterministic within FlashVM's gradient model. Opaque targets retain alpha 255; out-of-range or malformed options follow the native admission checks in the guide.
+Returns no value on success. Output is deterministic within FlashVM's gradient model. Opaque targets retain alpha 255. The implementation guide specifies the input ranges.
 
 ## Availability
 
@@ -41,4 +41,4 @@ other.perlinNoise(4, 4, 2, 23, false, true);
 trace(!(image.getPixel(2, 1) - other.getPixel(2, 1)));
 ```
 
-[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.noise](flash.display.BitmapData.noise.md) · [DisplacementMapFilter](https://open-flash.github.io/mirrors/as2-language-reference/flash/filters/DisplacementMapFilter.html) · [Provider guide](../../../flashVM/doc/BITMAP_PERLIN.md) · [Implementation](../../../flashVM/src/standard/bitmap_perlin.cpp#L224) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#perlinNoise%28%29)
+[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.noise](flash.display.BitmapData.noise.md) · [DisplacementMapFilter](flash.filters.DisplacementMapFilter.md) · [Provider guide](../../../flashVM/doc/BITMAP_PERLIN.md) · [Implementation](../../../flashVM/src/standard/bitmap_perlin.cpp#L224) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#perlinNoise%28%29)

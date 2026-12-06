@@ -1,4 +1,4 @@
-# SWL linker 0.3.16
+# SWL linker 0.3.17
 
 Working independent C99 component. FIR compiles into `.swo`; SWL combines objects
 and `.swa` libraries into SWF8. The compiler no longer creates SWF containers.
@@ -31,9 +31,10 @@ rejected by default; opt in with `SwlOptions.allow_flashvm_extensions` or
 
 [Formats](FORMAT.md). C99, without FIR, Coco/R or VM dependencies. Detached
 copies retain the root MIT LICENSE. CLI statuses: 0 success, 1 input/link/write
-failure, 2 invalid arguments. Inputs/output are bounded by 64 MiB, at most 1024
-objects. Validation failures preserve existing output; a write failure itself
-may leave a partial output file.
+failure, 2 invalid arguments. Input and output have a 64 MiB bound. Each link
+accepts up to 4096 code objects, with storage allocated as objects are added.
+There are separate limits of 1024 resources and 1024 events. Validation failures
+preserve existing output. A write failure may leave a partial output file.
 
 [SVG, bitmap and audio resources](ASSETS.md).
 

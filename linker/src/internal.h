@@ -4,7 +4,9 @@
 #include "swl.h"
 
 #define SWL_LIMIT (64u * 1024u * 1024u)
-#define SWL_ITEMS 1024
+#define SWL_OBJECT_LIMIT 4096U /* Object and archive member cap. / Лимит объектов и членов архива. */
+#define SWL_RESOURCE_LIMIT 1024U /* Resource and event caps. / Лимиты ресурсов и событий. */
+#define SWL_INITIAL_OBJECT_CAPACITY 16U /* Initial allocation for code objects. / Начальный размер таблицы кода. */
 #define SWL_AVM1_GET_MEMBER 0x4eU /* Bounded, payload-free member read in a SWO action block. */
 #define SWL_AVM1_SET_MEMBER 0x4fU /* Bounded, payload-free member write in a SWO action block. */
 #define SWL_AVM1_RETURN 0x3eU /* Return one stack value from a nested action block. */
@@ -42,10 +44,10 @@ typedef struct
 struct SwlContext
 {
     SwlOptions options;
-    Item objects[SWL_ITEMS];
-    Asset assets[SWL_ITEMS];
-    Event events[SWL_ITEMS];
-    size_t count, asset_count, event_count, bytes;
+    Item *objects;
+    Asset assets[SWL_RESOURCE_LIMIT];
+    Event events[SWL_RESOURCE_LIMIT];
+    size_t count, object_capacity, asset_count, event_count, bytes;
 };
 
 

@@ -19,7 +19,7 @@ target.merge(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, red
 
 ## Result and errors
 
-Returns no value on success. Each weighted result is divided by 256 and rounded down. Source/destination clipping is aligned; opaque targets retain alpha 255.
+Returns no value on success. Each weighted result is divided by 256 and rounded down. Source and destination are clipped in alignment. Opaque targets retain alpha 255.
 
 ## Availability
 

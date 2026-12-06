@@ -17,7 +17,7 @@ image.setPixel32(x:Number, y:Number, color:Number):Void
 
 ## Result and errors
 
-Returns no value on success. A point outside the bitmap is skipped; a disposed receiver yields −1. The supplied alpha is used on a transparent bitmap.
+Returns no value on success. A point outside the bitmap is skipped. A disposed receiver yields −1. The supplied alpha is used on a transparent bitmap.
 
 ## Availability
 

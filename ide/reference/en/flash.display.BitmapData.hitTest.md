@@ -20,7 +20,7 @@ image.hitTest(firstPoint:Point, firstAlphaThreshold:Number, secondObject:Object,
 
 ## Result and errors
 
-Returns a Boolean for valid inputs. FlashVM can return −1 for an invalid receiver, −2 for the first point, −3 for the comparison object, or −4 for the second bitmap point. This query uses bitmap positions rather than MovieClip transforms.
+Returns a Boolean for valid inputs. FlashVM can return −1 for an invalid receiver, −2 for the first point, −3 for the comparison object, or −4 for the second bitmap point. The comparison uses the image positions in the shared bitmap pixel space.
 
 ## Availability
 

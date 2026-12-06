@@ -41,4 +41,4 @@ other.perlinNoise(4, 4, 2, 23, false, true);
 trace(!(image.getPixel(2, 1) - other.getPixel(2, 1)));
 ```
 
-[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.noise](flash.display.BitmapData.noise.md) · [DisplacementMapFilter](https://open-flash.github.io/mirrors/as2-language-reference/flash/filters/DisplacementMapFilter.html) · [Руководство по реализации](../../../flashVM/doc/BITMAP_PERLIN.md) · [Реализация](../../../flashVM/src/standard/bitmap_perlin.cpp#L224) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#perlinNoise%28%29)
+[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.noise](flash.display.BitmapData.noise.md) · [DisplacementMapFilter](flash.filters.DisplacementMapFilter.md) · [Руководство по реализации](../../../flashVM/doc/BITMAP_PERLIN.md) · [Реализация](../../../flashVM/src/standard/bitmap_perlin.cpp#L224) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#perlinNoise%28%29)

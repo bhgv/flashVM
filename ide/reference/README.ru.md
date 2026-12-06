@@ -9,7 +9,7 @@
 | Раздел | Статья |
 | --- | --- |
 | Графика и таймлайн | [MovieClip](ru/MovieClip.md), [localToGlobal](ru/MovieClip.localToGlobal.md), [hitTest](ru/MovieClip.hitTest.md), [snapshotBitmap](ru/MovieClip.snapshotBitmap.md), [Button.setMask](ru/Button.setMask.md) |
-| Растровые изображения | [BitmapData](ru/flash.display.BitmapData.md), [copyPixels](ru/flash.display.BitmapData.copyPixels.md), [applyFilter](ru/flash.display.BitmapData.applyFilter.md), [decodeImage](ru/flash.display.BitmapData.decodeImage.md) |
+| Растровые изображения и фильтры | [BitmapData](ru/flash.display.BitmapData.md), [copyPixels](ru/flash.display.BitmapData.copyPixels.md), [decodeImage](ru/flash.display.BitmapData.decodeImage.md), [flash.filters](ru/flash.filters.md), [applyFilter](ru/flash.display.BitmapData.applyFilter.md) |
 | Массивы и строки | [Array](ru/Array.md), [sort](ru/Array.sort.md), [String](ru/String.md), [scalarOffset](ru/String.scalarOffset.md) |
 | Текст | [TextField](ru/TextField.md), [setTextFormat](ru/TextField.setTextFormat.md), [onScroller](ru/TextField.onScroller.md), [TextFormat](ru/TextFormat.md), [getTextExtent](ru/TextFormat.getTextExtent.md) |
 | Службы контейнера | [getURL](ru/getURL.md), [ExternalInterface.call](ru/flash.external.ExternalInterface.call.md), [trace](ru/trace.md) |

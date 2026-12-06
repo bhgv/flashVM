@@ -12,7 +12,7 @@ image.dispose():Void
 
 ## Result and errors
 
-The first call returns no value. Later property reads and many pixel operations return −1. Any display object using this live bitmap loses its pixels; an independent clone remains usable.
+The first call returns no value. Later property reads and many pixel operations return −1. Display objects using this buffer lose the pixels when it is disposed. Independent clones keep their pixels.
 
 ## Availability
 

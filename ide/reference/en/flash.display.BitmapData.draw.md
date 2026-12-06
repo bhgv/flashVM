@@ -12,12 +12,12 @@ target.draw(source:Object, [matrix:Matrix], [colorTransform:ColorTransform], [bl
 
 ## Parameters
 
-- `source` — Live BitmapData or MovieClip in the current context. A clip is drawn from its own local content; its descendants keep their transforms and visibility.
+- `source` — Live BitmapData or MovieClip in the current context. The draw uses clip-local content and preserves the descendant transforms and visibility.
 - `matrix` — Mapping from source-local coordinates to destination pixels. An omitted or null value uses the identity matrix.
 - `colorTransform` — Optional channel factors and offsets. An omitted or null value uses identity color.
 - `blendMode` — A supported Flash blend name or integer selector 1–14. The default is `normal`. Alpha and erase use a transparent target.
 - `clipRect` — Optional rectangle in destination pixels. The coverage test uses the pixel centers.
-- `smooth` — False by default selects nearest bitmap sampling; true uses bilinear sampling. MovieClip bitmap fills keep their own smoothing.
+- `smooth` — The default false uses nearest bitmap sampling. True enables bilinear sampling. MovieClip bitmap fills keep their own smoothing.
 
 ## Result and errors
 

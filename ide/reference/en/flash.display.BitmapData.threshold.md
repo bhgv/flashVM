@@ -16,7 +16,7 @@ target.threshold(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point,
 - `sourceRect` — Source rectangle in bitmap pixels. Supply a Rectangle or numeric x, y, width and height.
 - `destPoint` — Destination pixel to align with the top-left corner of the requested source rectangle. Aligned clipping preserves the offset.
 - `operation` — One of `<`, `<=`, `>`, `>=`, `==`, `!=`. The operands are unsigned 32-bit words.
-- `threshold` — Comparison word; the same mask is applied to the source pixel and threshold.
+- `threshold` — Comparison word. The same mask is applied to the source pixel and threshold.
 - `color` — Replacement ARGB word on a match, default 0.
 - `mask` — 32-bit mask, default all bits set.
 - `copySource` — If true, copy nonmatching source pixels. False keeps their old destination values.

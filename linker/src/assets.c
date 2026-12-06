@@ -136,7 +136,7 @@ static int available(SwlContext *c, const char *name, char *e, size_t cap)
             return swl_fail(e, cap, "duplicate asset name");
         }
     }
-    if (c->asset_count == SWL_ITEMS)
+    if (c->asset_count == SWL_RESOURCE_LIMIT)
     {
         return swl_fail(e, cap, "asset count limit exceeded");
     }
@@ -401,7 +401,8 @@ int swl_place(SwlContext *c, const char *name, unsigned x, unsigned y, unsigned 
     Asset *asset = find(c, name);
     Event event;
     size_t i;
-    if (!asset || !asset->displayable || x > 3276 || y > 3276 || !depth || depth > 65535 || c->event_count == SWL_ITEMS)
+    if (!asset || !asset->displayable || x > 3276 || y > 3276 || !depth || depth > 65535 ||
+        c->event_count == SWL_RESOURCE_LIMIT)
     {
         return swl_fail(e, cap, "invalid placement/unknown display asset");
     }
@@ -426,7 +427,7 @@ int swl_play(SwlContext *c, const char *name, char *e, size_t cap)
 {
     Asset *asset = find(c, name);
     Event event = {15, 0, 0, 0, 0};
-    if (!asset || asset->displayable || c->event_count == SWL_ITEMS)
+    if (!asset || asset->displayable || c->event_count == SWL_RESOURCE_LIMIT)
     {
         return swl_fail(e, cap, "unknown sound/event limit");
     }

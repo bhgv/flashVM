@@ -558,4 +558,20 @@ with tempfile.TemporaryDirectory() as tmp:
         call("link", out, a, good=False)
         if out.read_bytes() != b"preserve":
             raise RuntimeError("Modulo framing rejection changed existing output")
+
+    # EN: The IDE needs a large archive. Verify action order and the combined input limit.
+    # RU: IDE нужен большой архив. Проверить порядок действий и общий лимит входов.
+    actions = [trace(f"article {index}") for index in range(4096)]
+    members = [object(f"article_{index}", body) for index, body in enumerate(actions)]
+    books = p / "reference.swa"
+    records = b"".join(struct.pack("<I", len(member)) + member for member in members)
+    books.write_bytes(b"SWA1" + struct.pack("<II", 1, len(members)) + records)
+    call("link", out, books)
+    linked = out.read_bytes()
+    if [body for tag, body in tags(linked) if tag == 12] != actions:
+        raise RuntimeError("Large reference archive linked out of order")
+    a.write_bytes(object("another_article", b"\x00"))
+    failure = call("link", out, books, a, good=False)
+    if b"link input limit exceeded" not in failure.stderr or out.read_bytes() != linked:
+        raise RuntimeError("Too many code objects changed existing output")
 print(f"{checks} total checks including stage policy")

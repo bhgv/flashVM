@@ -490,19 +490,32 @@ flash.external.ExternalInterface	object	flash.external.ExternalInterface	8	flash
 flash.external.ExternalInterface.addCallback	method	addCallback(methodName:String, instance:Object, method:Function):Boolean	8	flash/external/ExternalInterface.html#addCallback%28%29
 flash.external.ExternalInterface.available	property	available:Boolean	8	flash/external/ExternalInterface.html#available
 flash.external.ExternalInterface.call	method	call(methodName:String, [parameter1:Object]):Object	8	flash/external/ExternalInterface.html#call%28%29
+flash.filters	module	flash.filters	8	flash/filters/package-detail.html
 flash.filters.BevelFilter	class	BevelFilter([distance:Number], [angle:Number], [highlightColor:Number], [highlightAlpha:Number], [shadowColor:Number], [shadowAlpha:Number], [blurX:Number], [blurY:Number], [strength:Number], [quality:Number], [type:String], [knockout:Boolean])	8	flash/filters/BevelFilter.html
+flash.filters.BevelFilter.angle	property	angle:Number	8	flash/filters/BevelFilter.html#angle
+flash.filters.BevelFilter.blurX	property	blurX:Number	8	flash/filters/BevelFilter.html#blurX
+flash.filters.BevelFilter.blurY	property	blurY:Number	8	flash/filters/BevelFilter.html#blurY
 flash.filters.BevelFilter.clone	method	clone():BevelFilter	8	flash/filters/BevelFilter.html#clone%28%29
+flash.filters.BevelFilter.distance	property	distance:Number	8	flash/filters/BevelFilter.html#distance
+flash.filters.BevelFilter.highlightAlpha	property	highlightAlpha:Number	8	flash/filters/BevelFilter.html#highlightAlpha
+flash.filters.BevelFilter.highlightColor	property	highlightColor:Number	8	flash/filters/BevelFilter.html#highlightColor
+flash.filters.BevelFilter.knockout	property	knockout:Boolean	8	flash/filters/BevelFilter.html#knockout
+flash.filters.BevelFilter.quality	property	quality:Number	8	flash/filters/BevelFilter.html#quality
+flash.filters.BevelFilter.shadowAlpha	property	shadowAlpha:Number	8	flash/filters/BevelFilter.html#shadowAlpha
+flash.filters.BevelFilter.shadowColor	property	shadowColor:Number	8	flash/filters/BevelFilter.html#shadowColor
+flash.filters.BevelFilter.strength	property	strength:Number	8	flash/filters/BevelFilter.html#strength
+flash.filters.BevelFilter.type	property	type:String	8	flash/filters/BevelFilter.html#type
 flash.filters.BitmapFilter	class	flash.filters.BitmapFilter	8	flash/filters/BitmapFilter.html
 flash.filters.BitmapFilter.clone	method	clone():BitmapFilter	8	flash/filters/BitmapFilter.html#clone%28%29
-flash.filters.BlurFilter	class	BlurFilter([blurX:Number], [blurY:Number], [quality:Number])	8	flash/filters/BlurFilter.html
+flash.filters.BlurFilter	class	BlurFilter([blurX:Number = 4], [blurY:Number = 4], [quality:Number = 1])	8	flash/filters/BlurFilter.html
 flash.filters.BlurFilter.blurX	property	blurX:Number	8	flash/filters/BlurFilter.html#blurX
 flash.filters.BlurFilter.blurY	property	blurY:Number	8	flash/filters/BlurFilter.html#blurY
 flash.filters.BlurFilter.clone	method	clone():BlurFilter	8	flash/filters/BlurFilter.html#clone%28%29
 flash.filters.BlurFilter.quality	property	quality:Number	8	flash/filters/BlurFilter.html#quality
-flash.filters.ColorMatrixFilter	class	ColorMatrixFilter(matrix:Array)	8	flash/filters/ColorMatrixFilter.html
+flash.filters.ColorMatrixFilter	class	ColorMatrixFilter([matrix:Array])	8	flash/filters/ColorMatrixFilter.html
 flash.filters.ColorMatrixFilter.clone	method	clone():ColorMatrixFilter	8	flash/filters/ColorMatrixFilter.html#clone%28%29
 flash.filters.ColorMatrixFilter.matrix	property	matrix:Array	8	flash/filters/ColorMatrixFilter.html#matrix
-flash.filters.ConvolutionFilter	class	ConvolutionFilter(matrixX:Number, matrixY:Number, matrix:Array, [divisor:Number], [bias:Number], [preserveAlpha:Boolean], [clamp:Boolean], [color:Number], [alpha:Number])	8	flash/filters/ConvolutionFilter.html
+flash.filters.ConvolutionFilter	class	ConvolutionFilter(matrixX:Number, matrixY:Number, matrix:Array, [divisor:Number = 1], [bias:Number = 0], [preserveAlpha:Boolean = true], [clamp:Boolean = true], [color:Number = 0], [alpha:Number = 0])	8	flash/filters/ConvolutionFilter.html
 flash.filters.ConvolutionFilter.alpha	property	alpha:Number	8	flash/filters/ConvolutionFilter.html#alpha
 flash.filters.ConvolutionFilter.bias	property	bias:Number	8	flash/filters/ConvolutionFilter.html#bias
 flash.filters.ConvolutionFilter.clamp	property	clamp:Boolean	8	flash/filters/ConvolutionFilter.html#clamp
@@ -513,7 +526,7 @@ flash.filters.ConvolutionFilter.matrix	property	matrix:Array	8	flash/filters/Con
 flash.filters.ConvolutionFilter.matrixX	property	matrixX:Number	8	flash/filters/ConvolutionFilter.html#matrixX
 flash.filters.ConvolutionFilter.matrixY	property	matrixY:Number	8	flash/filters/ConvolutionFilter.html#matrixY
 flash.filters.ConvolutionFilter.preserveAlpha	property	preserveAlpha:Boolean	8	flash/filters/ConvolutionFilter.html#preserveAlpha
-flash.filters.DisplacementMapFilter	class	DisplacementMapFilter(mapBitmap:BitmapData, mapPoint:Point, componentX:Number, componentY:Number, scaleX:Number, scaleY:Number, [mode:String], [color:Number], [alpha:Number])	8	flash/filters/DisplacementMapFilter.html
+flash.filters.DisplacementMapFilter	class	DisplacementMapFilter(mapBitmap:BitmapData, mapPoint:Point, componentX:Number, componentY:Number, scaleX:Number, scaleY:Number, [mode:String = "wrap"], [color:Number = 0], [alpha:Number = 0])	8	flash/filters/DisplacementMapFilter.html
 flash.filters.DisplacementMapFilter.alpha	property	alpha:Number	8	flash/filters/DisplacementMapFilter.html#alpha
 flash.filters.DisplacementMapFilter.clone	method	clone():DisplacementMapFilter	8	flash/filters/DisplacementMapFilter.html#clone%28%29
 flash.filters.DisplacementMapFilter.color	property	color:Number	8	flash/filters/DisplacementMapFilter.html#color
@@ -525,13 +538,54 @@ flash.filters.DisplacementMapFilter.mode	property	mode:String	8	flash/filters/Di
 flash.filters.DisplacementMapFilter.scaleX	property	scaleX:Number	8	flash/filters/DisplacementMapFilter.html#scaleX
 flash.filters.DisplacementMapFilter.scaleY	property	scaleY:Number	8	flash/filters/DisplacementMapFilter.html#scaleY
 flash.filters.DropShadowFilter	class	DropShadowFilter([distance:Number], [angle:Number], [color:Number], [alpha:Number], [blurX:Number], [blurY:Number], [strength:Number], [quality:Number], [inner:Boolean], [knockout:Boolean], [hideObject:Boolean])	8	flash/filters/DropShadowFilter.html
+flash.filters.DropShadowFilter.alpha	property	alpha:Number	8	flash/filters/DropShadowFilter.html#alpha
+flash.filters.DropShadowFilter.angle	property	angle:Number	8	flash/filters/DropShadowFilter.html#angle
+flash.filters.DropShadowFilter.blurX	property	blurX:Number	8	flash/filters/DropShadowFilter.html#blurX
+flash.filters.DropShadowFilter.blurY	property	blurY:Number	8	flash/filters/DropShadowFilter.html#blurY
 flash.filters.DropShadowFilter.clone	method	clone():DropShadowFilter	8	flash/filters/DropShadowFilter.html#clone%28%29
+flash.filters.DropShadowFilter.color	property	color:Number	8	flash/filters/DropShadowFilter.html#color
+flash.filters.DropShadowFilter.distance	property	distance:Number	8	flash/filters/DropShadowFilter.html#distance
+flash.filters.DropShadowFilter.hideObject	property	hideObject:Boolean	8	flash/filters/DropShadowFilter.html#hideObject
+flash.filters.DropShadowFilter.inner	property	inner:Boolean	8	flash/filters/DropShadowFilter.html#inner
+flash.filters.DropShadowFilter.knockout	property	knockout:Boolean	8	flash/filters/DropShadowFilter.html#knockout
+flash.filters.DropShadowFilter.quality	property	quality:Number	8	flash/filters/DropShadowFilter.html#quality
+flash.filters.DropShadowFilter.strength	property	strength:Number	8	flash/filters/DropShadowFilter.html#strength
 flash.filters.GlowFilter	class	GlowFilter([color:Number], [alpha:Number], [blurX:Number], [blurY:Number], [strength:Number], [quality:Number], [inner:Boolean], [knockout:Boolean])	8	flash/filters/GlowFilter.html
+flash.filters.GlowFilter.alpha	property	alpha:Number	8	flash/filters/GlowFilter.html#alpha
+flash.filters.GlowFilter.blurX	property	blurX:Number	8	flash/filters/GlowFilter.html#blurX
+flash.filters.GlowFilter.blurY	property	blurY:Number	8	flash/filters/GlowFilter.html#blurY
 flash.filters.GlowFilter.clone	method	clone():GlowFilter	8	flash/filters/GlowFilter.html#clone%28%29
+flash.filters.GlowFilter.color	property	color:Number	8	flash/filters/GlowFilter.html#color
+flash.filters.GlowFilter.inner	property	inner:Boolean	8	flash/filters/GlowFilter.html#inner
+flash.filters.GlowFilter.knockout	property	knockout:Boolean	8	flash/filters/GlowFilter.html#knockout
+flash.filters.GlowFilter.quality	property	quality:Number	8	flash/filters/GlowFilter.html#quality
+flash.filters.GlowFilter.strength	property	strength:Number	8	flash/filters/GlowFilter.html#strength
 flash.filters.GradientBevelFilter	class	GradientBevelFilter([distance:Number], [angle:Number], [colors:Array], [alphas:Array], [ratios:Array], [blurX:Number], [blurY:Number], [strength:Number], [quality:Number], [type:String], [knockout:Boolean])	8	flash/filters/GradientBevelFilter.html
+flash.filters.GradientBevelFilter.alphas	property	alphas:Array	8	flash/filters/GradientBevelFilter.html#alphas
+flash.filters.GradientBevelFilter.angle	property	angle:Number	8	flash/filters/GradientBevelFilter.html#angle
+flash.filters.GradientBevelFilter.blurX	property	blurX:Number	8	flash/filters/GradientBevelFilter.html#blurX
+flash.filters.GradientBevelFilter.blurY	property	blurY:Number	8	flash/filters/GradientBevelFilter.html#blurY
 flash.filters.GradientBevelFilter.clone	method	clone():GradientBevelFilter	8	flash/filters/GradientBevelFilter.html#clone%28%29
+flash.filters.GradientBevelFilter.colors	property	colors:Array	8	flash/filters/GradientBevelFilter.html#colors
+flash.filters.GradientBevelFilter.distance	property	distance:Number	8	flash/filters/GradientBevelFilter.html#distance
+flash.filters.GradientBevelFilter.knockout	property	knockout:Boolean	8	flash/filters/GradientBevelFilter.html#knockout
+flash.filters.GradientBevelFilter.quality	property	quality:Number	8	flash/filters/GradientBevelFilter.html#quality
+flash.filters.GradientBevelFilter.ratios	property	ratios:Array	8	flash/filters/GradientBevelFilter.html#ratios
+flash.filters.GradientBevelFilter.strength	property	strength:Number	8	flash/filters/GradientBevelFilter.html#strength
+flash.filters.GradientBevelFilter.type	property	type:String	8	flash/filters/GradientBevelFilter.html#type
 flash.filters.GradientGlowFilter	class	GradientGlowFilter([distance:Number], [angle:Number], [colors:Array], [alphas:Array], [ratios:Array], [blurX:Number], [blurY:Number], [strength:Number], [quality:Number], [type:String], [knockout:Boolean])	8	flash/filters/GradientGlowFilter.html
+flash.filters.GradientGlowFilter.alphas	property	alphas:Array	8	flash/filters/GradientGlowFilter.html#alphas
+flash.filters.GradientGlowFilter.angle	property	angle:Number	8	flash/filters/GradientGlowFilter.html#angle
+flash.filters.GradientGlowFilter.blurX	property	blurX:Number	8	flash/filters/GradientGlowFilter.html#blurX
+flash.filters.GradientGlowFilter.blurY	property	blurY:Number	8	flash/filters/GradientGlowFilter.html#blurY
 flash.filters.GradientGlowFilter.clone	method	clone():GradientGlowFilter	8	flash/filters/GradientGlowFilter.html#clone%28%29
+flash.filters.GradientGlowFilter.colors	property	colors:Array	8	flash/filters/GradientGlowFilter.html#colors
+flash.filters.GradientGlowFilter.distance	property	distance:Number	8	flash/filters/GradientGlowFilter.html#distance
+flash.filters.GradientGlowFilter.knockout	property	knockout:Boolean	8	flash/filters/GradientGlowFilter.html#knockout
+flash.filters.GradientGlowFilter.quality	property	quality:Number	8	flash/filters/GradientGlowFilter.html#quality
+flash.filters.GradientGlowFilter.ratios	property	ratios:Array	8	flash/filters/GradientGlowFilter.html#ratios
+flash.filters.GradientGlowFilter.strength	property	strength:Number	8	flash/filters/GradientGlowFilter.html#strength
+flash.filters.GradientGlowFilter.type	property	type:String	8	flash/filters/GradientGlowFilter.html#type
 flash.geom.ColorTransform	class	ColorTransform([redMultiplier:Number], [greenMultiplier:Number], [blueMultiplier:Number], [alphaMultiplier:Number], [redOffset:Number], [greenOffset:Number], [blueOffset:Number], [alphaOffset:Number])	8	flash/geom/ColorTransform.html
 flash.geom.ColorTransform.alphaMultiplier	property	alphaMultiplier:Number	8	flash/geom/ColorTransform.html#alphaMultiplier
 flash.geom.ColorTransform.alphaOffset	property	alphaOffset:Number	8	flash/geom/ColorTransform.html#alphaOffset
