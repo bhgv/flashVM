@@ -8,7 +8,10 @@ fixture.h содержит маленький независимый FWS8/FWD8 �
 
 ## Реализация и время жизни
 
-Запрошен JIT, но точный breakpoint корневого тела на offset 8 исключает это тело из native на следующем входе. show_line получает имя/строку, вызывает current_source и показывает её содержимое. Crash action остаётся NONE: source debugger не требует ZIP или обработки ошибок. После callback интерпретатор продолжает Throw.
+Пример запрашивает JIT и ставит точку на строке 2 модуля SWD с ID 7.
+`show_line` получает имя и номер строки, запрашивает её текст и печатает
+его. При политике `NONE` доступ к исходнику сохраняется. После возврата
+из обработчика VM продолжает выполнение до `Throw`.
 
 Общие helpers [`../support.h`](../support.h) создают isolated runtime/context,
 устанавливают стандартные классы, печатают точные коды ошибок и освобождают
@@ -45,7 +48,7 @@ NATURAL/FORCE — политика VM, независимая от CMake Release
 - [`fvm_debug_clear_symbols`](../../../doc/DEBUG_API.md#fvm_debug_clear_symbols) — подробный debugger/runtime-контракт.
 - [`fvm_debug_current_source`](../../../doc/DEBUG_API.md#fvm_debug_current_source) — подробный debugger/runtime-контракт.
 - [`fvm_debug_load_swd`](../../../doc/DEBUG_API.md#fvm_debug_load_swd) — подробный debugger/runtime-контракт.
-- [`fvm_debug_set_breakpoint`](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint) — подробный debugger/runtime-контракт.
+- [`fvm_debug_set_source_breakpoint`](../../../doc/DEBUG_API.md#fvm_debug_set_source_breakpoint) — устанавливает точку для модуля и строки из загруженного SWD.
 - [`fvm_debug_set_breakpoint_handler`](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint_handler) — подробный debugger/runtime-контракт.
 - [`fvm_exception_clear`](../../../include/flashvm/exception.h#L74) — декларация и контракт общего VM API.
 - [`fvm_execution_set_mode`](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — подробный debugger/runtime-контракт.
@@ -66,7 +69,8 @@ function links to its detailed reference or public ownership contract.
 <!-- example-catalog-api:start -->
 ## Назначение и особенности
 
-Подключает согласованную пару SWF/SWD, ставит breakpoint по смещению и показывает Main.as с текущей строкой. Выбранное тело исполняется интерпретатором; crash action NONE не мешает осмотру исходника.
+Подключает согласованную пару SWF/SWD, ставит точку по номеру строки и
+показывает текущую строку Main.as. Политика `NONE` сохраняет доступ к исходнику.
 
 **Текущая CMake-цель:** `flashvm_examples_debugger_source_breakpoints_main`.
 
@@ -82,8 +86,8 @@ function links to its detailed reference or public ownership contract.
 | [`fvm_debug_clear_symbols`](../../../include/flashvm/source_debug.h#L29) | [DEBUG_API.md#fvm_debug_clear_symbols](../../../doc/DEBUG_API.md#fvm_debug_clear_symbols) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_debug_current_source`](../../../include/flashvm/source_debug.h#L51) | [DEBUG_API.md#fvm_debug_current_source](../../../doc/DEBUG_API.md#fvm_debug_current_source) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_debug_load_swd`](../../../include/flashvm/source_debug.h#L24) | [DEBUG_API.md#fvm_debug_load_swd](../../../doc/DEBUG_API.md#fvm_debug_load_swd) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L60) | [DEBUG_API.md#fvm_debug_set_breakpoint](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L65) | [DEBUG_API.md#fvm_debug_set_breakpoint_handler](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint_handler) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_set_source_breakpoint`](../../../include/flashvm/source_debug.h#L57) | [DEBUG_API.md#fvm_debug_set_source_breakpoint](../../../doc/DEBUG_API.md#fvm_debug_set_source_breakpoint) — Ставит или снимает точку на строке. Точка принадлежит набору символов. |
+| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L73) | [DEBUG_API.md#fvm_debug_set_breakpoint_handler](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint_handler) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_exception_clear`](../../../include/flashvm/exception.h#L74) | [STANDARD_ERROR.md](../../../doc/STANDARD_ERROR.md) — Ошибки и сохранение исходного исключения. |
 | [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79) | [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — Параметры, статусы, время жизни и ограничения вызова. |
 
@@ -103,8 +107,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_debug_clear_symbols` | function | [include/flashvm/source_debug.h:29](../../../include/flashvm/source_debug.h#L29) |
 | `fvm_debug_current_source` | function | [include/flashvm/source_debug.h:51](../../../include/flashvm/source_debug.h#L51) |
 | `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:24](../../../include/flashvm/source_debug.h#L24) |
-| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:60](../../../include/flashvm/debug.h#L60) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../../../include/flashvm/debug.h#L65) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:73](../../../include/flashvm/debug.h#L73) |
+| `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:57](../../../include/flashvm/source_debug.h#L57) |
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../../../include/flashvm/exception.h#L74) |
 | `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
 <!-- source-links:end -->

@@ -409,7 +409,7 @@ listener и 9P. [main.c](debugger/resource_debugger/main.c), [контракт](
 
 **Тип:** C/C++ — собираемый пример. **README:** [debugger/source_breakpoints/README.md](debugger/source_breakpoints/README.md).
 
-Подключает согласованную пару SWF/SWD, ставит breakpoint по смещению и показывает Main.as с текущей строкой. Выбранное тело исполняется интерпретатором; crash action NONE не мешает осмотру исходника.
+Подключает согласованную пару SWF/SWD, ставит точку по номеру строки и показывает текущую строку Main.as. Доступ к исходнику сохраняется при политике сбоя `NONE`.
 
 **Файлы:** [main.c](debugger/source_breakpoints/main.c).
 

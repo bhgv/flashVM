@@ -1,9 +1,9 @@
-/* Display SWD source text at an ordinary interpreted breakpoint, even when JIT was requested. */
+/* Display SWD source text at a source breakpoint with the requested engine. */
 #include "../support.h"             /* Share explicit runtime setup and ordinary error cleanup. */
 #include "fixture.h"                /* Supply a tiny matching SWF/SWD pair without implicit file-system reads. */
 #include "flashvm/source_debug.h"   /* Declare validated SWD loading and current source-line views. */
-#include "flashvm/debug.h"          /* Declare named-bytecode breakpoints and their host callback. */
-#include "flashvm/execution_mode.h" /* Request JIT independently of breakpoint exclusion policy. */
+#include "flashvm/debug.h"          /* Declare the host breakpoint callback. */
+#include "flashvm/execution_mode.h" /* Request JIT for the fixture. */
 #include "flashvm/exception.h"      /* Clear the fixture's deliberate Throw after resuming the breakpoint. */
 
 
@@ -21,7 +21,7 @@ static FVM_Result show_line(FVM_Context *context, const FVM_DebugBreakpoint *poi
     fwrite(position.line_text, 1, position.line_size, stdout);                 /* Render only the executing line's counted bytes. */
     fputc('\n', stdout);                                                       /* Finish the textual source marker for this console tutorial. */
     ++*hits;                                                                   /* Confirm that execution entered the source-aware debugger stop. */
-    return FVM_OK;                                                             /* Resume ordinary interpretation after inspecting the current source line. */
+    return FVM_OK;                                                             /* Resume the fixture after inspecting the current source line. */
 } /* The borrowed source pointers remain owned by the attached symbol bundle. */
 
 
@@ -45,15 +45,15 @@ int main(void)                              /* The embedded fixture keeps the tu
     {                                                                                              /* Begin conditional branch: Demonstrate that breakpoint policy is independent of the requested JIT mode. */
         goto cleanup;                                                                              /* Leave the VM unexecuted if mode configuration fails. */
     } /* End conditional branch: Demonstrate that breakpoint policy is independent of the requested JIT mode. */
-    if (!debugger_ok(fvm_debug_set_breakpoint(context, "", 8, 1), "debug_set_breakpoint")) /* Stop at the root body's Throw action, eight bytes after its start. */
-    {                                                                                      /* Begin conditional branch: Stop at the root body's Throw action, eight bytes after its start. */
-        goto cleanup;                                                                      /* Keep a failed breakpoint installation visible. */
-    } /* End conditional branch: Stop at the root body's Throw action, eight bytes after its start. */
+    if (!debugger_ok(fvm_debug_set_source_breakpoint(context, 7, 2, 1), "debug_set_source_breakpoint")) /* Stop at line 2 of the fixture's SWD module 7. */
+    {                                                                                                 /* Check that the selected line has an action mapping. */
+        goto cleanup;                                                                                 /* Keep a failed breakpoint installation visible. */
+    } /* Finish installing the source breakpoint. */
     if (!debugger_ok(fvm_debug_set_breakpoint_handler(context, show_line, &hits), "debug_set_breakpoint_handler")) /* Borrow main's hit counter until the synchronous call finishes. */
     {                                                                                                              /* Begin conditional branch: Borrow main's hit counter until the synchronous call finishes. */
         goto cleanup;                                                                                              /* Avoid executing with a missing host debugger callback. */
     } /* End conditional branch: Borrow main's hit counter until the synchronous call finishes. */
-    status = fvm_avm1_execute(context, debugger_actions, sizeof(debugger_actions));  /* Named-body breakpoint exclusion routes this entry through the interpreter. */
+    status = fvm_avm1_execute(context, debugger_actions, sizeof(debugger_actions));  /* Execute with the requested engine and the installed source breakpoint. */
     if (status != FVM_EXCEPTION || hits != 1)                                        /* The fixture must stop once and then execute its deliberate Throw. */
     {                                                                                /* Report an unexpected breakpoint or execution result. */
         fprintf(stderr, "Source breakpoint result=%d hits=%d\n", (int)status, hits); /* Preserve both outcomes for the host. */

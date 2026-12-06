@@ -230,8 +230,9 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
     used_bytes = (size_t)length;
     if (playback->symbols)
     {
-        length = snprintf(bytes + used_bytes, capacity - used_bytes, "debug.symbols=%s\n",
-            playback->symbol_state > 0 ? "loaded" : playback->symbol_state < 0 ? "rejected" : "pending");
+        length = snprintf(bytes + used_bytes, capacity - used_bytes, "debug.symbols=%s\n%s",
+            playback->symbol_state > 0 ? "loaded" : playback->symbol_state < 0 ? "rejected" : "pending",
+            playback->symbol_state > 0 ? "debug.line.control=1\n" : "");
         if (length >= 0 && (size_t)length < capacity - used_bytes)
         {
             used_bytes += (size_t)length;

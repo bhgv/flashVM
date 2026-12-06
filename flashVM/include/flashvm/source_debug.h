@@ -51,6 +51,18 @@ FVM_API FVM_Result fvm_debug_source_position(FVM_Context *, const void *body, si
 FVM_API FVM_Result fvm_debug_current_source(FVM_Context *, FVM_DebugSourcePosition *);
 
 
+/* Set or clear all mapped action starts for an exact SWD module and one-based line.
+ * The owner may call this while stopped or between calls. A line with no mapping
+ * returns NOT_FOUND. Replacing/clearing the symbols removes these breakpoints. */
+FVM_API FVM_Result fvm_debug_set_source_breakpoint(FVM_Context *, unsigned long module_id,
+                                                   unsigned long line, int enabled);
+
+
+/* At a breakpoint, request the next mapped source line. Pass 1 to step over
+ * deeper frames or 0 to step into calls. Explicit breakpoints still stop. */
+FVM_API FVM_Result fvm_debug_step_source(FVM_Context *, int step_over);
+
+
 /* Resolve a materialized register's SWD name at an action offset, without forcing a spill. */
 FVM_API FVM_Result fvm_debug_register_name(FVM_Context *, const void *body, size_t body_size,
                                            unsigned long offset, unsigned int reg,

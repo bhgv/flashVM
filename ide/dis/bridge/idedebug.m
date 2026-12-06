@@ -47,7 +47,8 @@ Idedebug: module
         epoch: int; # Exact positive session incarnation.
         operation: int; # Command above.
         target: ref Target; # Attach capability or read-only Flash fallback for Profile.
-        point: string; # Optional breakpoint coordinate, empty selects the current action.
+        point: string; # Breakpoint coordinate. "line N PATH" selects a Flash source in the IDE VFS.
+                       # Empty uses the last observed stop, preferring a mapped source.
         reply: chan of Reply; # Required acknowledgement; nil requests ignored.
     };
 

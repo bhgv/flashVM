@@ -8,7 +8,7 @@ WatchPanel: con 2; # Debugger pane registry index.
 # EN: Submit one desktop command, with the exact existing attachment capability.
 # RU: Передать команду стола с выбранным разрешением на подключение.
 requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
-             answers: chan of Idedebug->Reply, action: int)
+             answers: chan of Idedebug->Reply, action: int, point: string)
 {
     Target: import debugger;
     target: ref Idedebug->Target;
@@ -43,7 +43,7 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
     Idetools->DebugDetach =>
         operation = Idedebug->Detach;
     }
-    session <-= Idedebug->Request(action, 1, operation, target, nil, answers);
+    session <-= Idedebug->Request(action, 1, operation, target, point, answers);
 }
 
 

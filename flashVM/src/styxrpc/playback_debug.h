@@ -7,6 +7,7 @@
 #include "flashvm/styxrpc_playback.h"
 
 #define PLAYBACK_DEBUG_FUNCTION_MAX 127U /* Maximum command function-name bytes. */
+#define PLAYBACK_DEBUG_SOURCE_MAX 256U /* Maximum UTF-8 bytes in a source command or location. */
 #define PLAYBACK_DEBUG_SNAPSHOT_MAX 3328U /* Leaves room for the base sample in the 4096-byte .state. */
 #define PLAYBACK_DEBUG_FRAMES_MAX 4U /* Innermost frames included in .state. */
 #define PLAYBACK_DEBUG_LOCALS_MAX 4U /* Copied raw locals per visible frame. */

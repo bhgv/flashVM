@@ -3,6 +3,24 @@
 // RU: Передавать копию позиции остановки штатному владельцу исходника в IDE.
 
 
+// EN: Ask the active source owner for its caret line before placing or clearing a point.
+// RU: Узнать строку курсора у активного владельца исходника для установки или снятия точки.
+routeDesktopSourceBreakpoint = function(action) {
+    var editor = desktopEditors[desktopEditorActive];
+    var source = !!editor.frame * !!editor.focused * !!editor.path *
+        (!editor.language.indexOf("as1") + !editor.language.indexOf("as2"));
+    if (source) {
+        var queued = _root.queueDesktopEditorJob(editor, ["breakPoint"], function(point) {
+            if (!editor.closed * Math.max(0, point[2])) {
+                var target = _root.desktopEditorWord(editor.slot) + _root.desktopEditorWord(editor.instance);
+                var sent = desktopChromeCommands.push([1, action, target + _root.desktopEditorWord(point[2])]);
+            }
+        }, false);
+    }
+    return source;
+};
+
+
 // EN: Separate optional source metadata from the existing reference graph.
 // RU: Отделить необязательные данные исходника от существующего графа ссылок.
 desktopWatchSource = function(watch, rows, hasSource) {

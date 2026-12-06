@@ -19,4 +19,6 @@
 #define FVM_SWD_MAX_BYTES (16UL * 1024UL * 1024UL) /* Maximum SWD input. */
 #define FVM_SWD_MAX_MATCHES 4096UL                 /* Bound ambiguous identical-body candidate searches. */
 #define FVM_SWD_LOOKUP_WORK (128UL * 1024UL * 1024UL) /* Maximum compared body bytes. */
+#define FVM_SWD_ORIGIN_PENDING ((size_t)-1)         /* No live body lookup has run in this activation. */
+#define FVM_SWD_ORIGIN_MISSING ((size_t)-2)         /* No unique mapped SWF origin for this activation. */
 #endif

@@ -30,13 +30,14 @@ Identical bodies with conflicting source locations return NOT_FOUND; register
 queries also require a unique body origin. Unknown/ambiguous names and source
 lines remain unavailable rather than being guessed. This is not decompilation.
 
-Source lookup is cold: reports, explicit debugger queries and actual breakpoint
-hits. It adds no source-file scan to the per-instruction hot path. Symbols keep
-borrowed activation source links available even when crash action is NONE.
-Breakpoints still route the selected named body through the interpreter; an
-active native frame is not patched. A crash callback in JIT can inspect the
-executed source line without replaying that function. Manual action maps take
-precedence for copied report location; they do not create source text.
+Ordinary reports and breakpoint callbacks resolve source on demand. With
+source breakpoints or a source step active, FlashVM resolves a unique mapped
+body origin once per activation, then searches its offset records at each
+checkpoint. Both engines use the same source controls and leave generated
+code intact. Symbols keep borrowed source views available with crash action
+`NONE`. A JIT crash callback can read the executing source line. Manual
+action maps take precedence for the copied report location.
+[Source breakpoint API](DEBUG_API.md#fvm_debug_set_source_breakpoint)
 
 Limits: 64 MiB canonical SWF decoding, 16 MiB SWD, 65536 SWD records, 4096 body
 candidates and 128 MiB compared body bytes per lookup. Exceeding cold lookup
@@ -66,9 +67,11 @@ and [source breakpoint example](../examples/debugger/source_breakpoints/README.m
 Интерпретатор, JIT и postmortem-копии используют одну связь с исходным AVM1-телом.
 API выдаёт полный текст файла, текущую строку без CR/LF и известные имена
 существующих регистров. Неоднозначные одинаковые тела не связываются с чужой
-строкой: возвращается NOT_FOUND. Поиск выполняется при запросе, остановке или
-ошибке, а не на каждой инструкции. При загруженных символах callback breakpoint
-получает имя файла/строку, даже если действие при сбое — NONE.
+строкой. При активной точке или шаге по строкам VM один раз за активацию
+сопоставляет тело с картой и затем ищет в ней смещения. Интерпретатор и
+JIT проверяют команды в общих точках останова. В обработчике доступно
+имя файла и строка, в том числе при политике сбоя `NONE`.
+[Точки останова по исходнику](DEBUG_API.ru.md#fvm_debug_set_source_breakpoint)
 
 В отчёт копируется выполнявшаяся строка; ZIP получает также встроенные исходники.
 После удаления символов postmortem-копия остаётся доступной. Поддерживается один
@@ -97,4 +100,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:24](../include/flashvm/source_debug.h#L24) |
+| `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:57](../include/flashvm/source_debug.h#L57) |
 <!-- source-links:end -->

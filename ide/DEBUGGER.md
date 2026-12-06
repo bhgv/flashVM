@@ -17,7 +17,8 @@ for commands and copied snapshots.
 For an external FlashVM player, select **Flash** and then **Cont.**. Attaching
 for the first time pauses the timeline. **Pause** requests a stop at the next
 action boundary. **Break** sets a breakpoint at the current action, and
-**Clear** removes it. **Step** enters calls and **Next** steps over them.
+**Clear** removes it when working with bytecode. The source controls are
+described below. **Step** enters calls and **Next** steps over them.
 **Detach** releases the IDE session. A stopped target remains available
 for reattachment.
 
@@ -81,6 +82,16 @@ workspace and attach via **Debug → Flash**. The IDE tries the authored name
 and then the same basename at its workspace root. The Watch **Source**,
 **Definition** and **Next use** commands use this file and the copied
 innermost AVM1 frame. [SWD loading and .state fields](../flashVM/doc/STYX_RPC_DEBUG.md#load-source-symbols)
+
+With the matching SWD loaded, put the caret on an executable line in the
+saved AS1/AS2 source and choose **Debug → Break**. **Clear** removes that
+point. You can set points before starting the paused movie. With a debugger
+pane active, Break/Clear use the last observed stop.
+
+At a mapped stop, **Step** moves to the next source line or enters a call.
+**Next** steps over calls. Explicit breakpoints in called functions still
+stop the target. At an unmapped stop the same buttons step by AVM1 action.
+**Source** in Watch takes you to the current stop.
 
 ## StyxRPC
 

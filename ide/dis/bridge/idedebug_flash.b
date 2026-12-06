@@ -58,6 +58,9 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     rows := flashrows(path);
     if (rows == nil) {
         endpoint.stop = nil;
+        endpoint.linecontrol = 0;
+        endpoint.sourceline = nil;
+        endpoint.sourcelabel = nil;
         view.status = Refused;
         view.attached = 0;
         view.capabilities = 0;
@@ -68,11 +71,20 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     endpoint.stop = flashfield(rows, "debug.stop=");
     endpoint.offset = flashfield(rows, "debug.offset=");
     endpoint.function = flashfield(rows, "debug.function=");
+    endpoint.linecontrol = flashfield(rows, "debug.line.control=") == "1";
     status := flashfield(rows, "state=");
     view.source = "FlashVM " + status;
     stopped := state == "stopped" && decimal(endpoint.stop);
     if (!stopped) {
         endpoint.stop = nil;
+    }
+    authored := flashfield(rows, "debug.source.hex=");
+    line := flashfield(rows, "debug.line=");
+    endpoint.sourceline = nil;
+    endpoint.sourcelabel = nil;
+    if (stopped && authored != "" && decimal(line) && big line > big 0) {
+        endpoint.sourceline = line;
+        endpoint.sourcelabel = authored;
     }
     observed := status + "/" + endpoint.stop;
     if (poll && endpoint.observed == observed) {
@@ -83,7 +95,10 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     if (!stopped) {
         return;
     }
-    source := flashfield(rows, "debug.source=");
+    source := symbolunhex(authored);
+    if (source == "") {
+        source = flashfield(rows, "debug.source=");
+    }
     if (source != "") {
         view.source += "\n" + source + ":" + flashfield(rows, "debug.line=");
     }
@@ -93,9 +108,7 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     }
     view.source += "\n" + function + " @" + endpoint.offset;
     watch := ref Watch(nil, flashfield(rows, "debug.watch.partial=") == "1", nil);
-    authored := flashfield(rows, "debug.source.hex=");
-    line := flashfield(rows, "debug.line=");
-    if (authored != "" && decimal(line) && int line > 0) {
+    if (endpoint.sourceline != nil) {
         sourcepath := flashsourcepath(symbolunhex(authored));
         if (sourcepath != "") {
             named := flashfield(rows, "debug.function.hex=");
@@ -160,6 +173,23 @@ flashpoint(point: string): int
 }
 
 
+# EN: Convert a copied IDE source coordinate to one delimited .state argument.
+# RU: Преобразовать копию координаты исходника IDE в один аргумент .state.
+flashsourcepoint(point: string): string
+{
+    for (at := 5; at < len point && point[at] != ' '; ++at) {
+    }
+    if (at + 1 >= len point || !decimal(point[5:at]) || big point[5:at] <= big 0) {
+        return nil;
+    }
+    path := array of byte point[at+1:];
+    if (len path > 256) {
+        return nil;
+    }
+    return point[5:at] + " " + symbolhex(point[at+1:]);
+}
+
+
 # EN: Resume the last observed stop or change a checked bytecode breakpoint.
 # RU: Продолжить последнюю увиденную остановку либо изменить проверенную точку.
 flashcontrol(endpoint: ref Endpoint, path: string, operation: int, point: string): int
@@ -177,23 +207,41 @@ flashcontrol(endpoint: ref Endpoint, path: string, operation: int, point: string
         if (endpoint.stop == nil) {
             return Refused;
         }
-        command = "step " + endpoint.stop;
+        verb := "step";
         if (operation == Next) {
-            command = "next " + endpoint.stop;
+            verb = "next";
         }
+        if (endpoint.linecontrol && endpoint.sourceline != nil) {
+            verb += "-line";
+        }
+        command = verb + " " + endpoint.stop;
     Break or Clear =>
-        if (point == "") {
-            point = endpoint.offset;
-            if (point != "" && endpoint.function != "") {
-                point += " " + endpoint.function;
-            }
-        }
-        if (!flashpoint(point)) {
-            return Invalid;
-        }
-        command = "break " + point;
+        verb := "break";
         if (operation == Clear) {
-            command = "clear " + point;
+            verb = "clear";
+        }
+        if (len point >= 5 && point[:5] == "line ") {
+            if (!endpoint.linecontrol) {
+                return Unsupported;
+            }
+            point = flashsourcepoint(point);
+            if (point == "") {
+                return Invalid;
+            }
+            command = verb + "-line " + point;
+        } else if (point == "" && endpoint.linecontrol && endpoint.sourceline != nil) {
+            command = verb + "-line " + endpoint.sourceline + " " + endpoint.sourcelabel;
+        } else {
+            if (point == "") {
+                point = endpoint.offset;
+                if (point != "" && endpoint.function != "") {
+                    point += " " + endpoint.function;
+                }
+            }
+            if (!flashpoint(point)) {
+                return Invalid;
+            }
+            command = verb + " " + point;
         }
     * =>
         return Unsupported;

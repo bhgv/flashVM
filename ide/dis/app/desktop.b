@@ -285,6 +285,7 @@ run(paired: int)
     debugbusy := 0; # An accepted worker operation still owns the endpoint.
     debugattached := 0; # Enable follow polling only while attached.
     debugqueued := 0; # Preserve one user command arriving during an observation.
+    debugqueuedpoint := ""; # Source path and caret line captured for that command.
     debugtick := chan of int; # Timer waits when the application is disconnected.
     debugclockstop := chan[1] of int; # Retire the helper even if no tick is accepted.
     quietticks := chan of int; # No sender while periodic observation is disabled.
@@ -408,8 +409,9 @@ run(paired: int)
             refresh = 1;
         }
         if (!debugbusy && debugqueued != 0) {
-            requestdebug(sys, debugger, session, debuganswers, debugqueued);
+            requestdebug(sys, debugger, session, debuganswers, debugqueued, debugqueuedpoint);
             debugqueued = 0;
+            debugqueuedpoint = "";
             debugbusy = 1;
         }
         if (profileanswer != nil && !pointing && !drawing) {
@@ -710,7 +712,7 @@ run(paired: int)
             }
             alt {
             <-pendingticks =>
-                requestdebug(sys, debugger, session, debuganswers, 0);
+                requestdebug(sys, debugger, session, debuganswers, 0, "");
                 debugbusy = 1;
             sample := <-debuganswers =>
                 debugbusy = 0;
@@ -880,6 +882,7 @@ run(paired: int)
         }
         action := 0;
         filecommand := active; # A shelf action can name a different acknowledged document.
+        debugpoint := ""; # An explicit target from the editor worker, or the observed stop.
         openedworkspace := "";
         approved := 0; # Only an admitted click on the explicit discard control.
         if (paired && event.kind == codec->Request && event.code == desk->WorkspaceEdit && event.flags > 0) {
@@ -961,12 +964,25 @@ run(paired: int)
             openedworkspace = event.text;
         }
         stablefile := 0;
+        stabledebug := 0;
         if (paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
-            event.first == desk->ChromeTool && (event.second == desk->SaveFile || event.second == Idetools->SaveAs)) {
-            stablefile = shelffiletarget(codec, event.text, windows, textids);
+            event.first == desk->ChromeTool) {
+            if (event.second == desk->SaveFile || event.second == Idetools->SaveAs) {
+                stablefile = shelffiletarget(codec, event.text, windows, textids);
+            } else if ((event.second == Idetools->DebugBreak || event.second == Idetools->DebugClear) &&
+                len event.text == 24 && len (array of byte event.text) == 24) {
+                stabledebug = shelffiletarget(codec, event.text[:16], windows, textids);
+                (validline, line) := codec->parseword(array of byte event.text, 16);
+                if (stabledebug != 0 && validline && line > 0) {
+                    source := panecall(windows[stabledebug - 1], panes->Snapshot, "", nil);
+                    if (source.path != "") {
+                        debugpoint = "line " + string line + " " + source.path;
+                    }
+                }
+            }
         }
         if (paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
-            (event.flags == view.ticket || stablefile != 0) && !modal && !closing) {
+            (event.flags == view.ticket || stablefile != 0 || debugpoint != "") && !modal && !closing) {
             if (event.first == desk->ChromeViewport && len event.text == 8) {
                 (valid, pan) := codec->parseword(array of byte event.text, 0);
                 if (valid && pan >= -4096 && pan <= 4096 && event.second >= 0 && event.second <= 26000) {
@@ -1031,7 +1047,7 @@ run(paired: int)
             shelftarget := int event.text;
             namedfile := filetool && shelftarget >= 1 && shelftarget <= len windows &&
                 event.text == string shelftarget && windows[shelftarget - 1] != nil;
-            if (event.first == desk->ChromeTool && (event.text == "" || namedfile || stablefile != 0) &&
+            if (event.first == desk->ChromeTool && (event.text == "" || namedfile || stablefile != 0 || debugpoint != "") &&
                 ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
                  (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
                  (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
@@ -1726,6 +1742,7 @@ run(paired: int)
             if (debugqueued == 0) {
                 debugorigin = windows[active - 1];
                 debugqueued = action;
+                debugqueuedpoint = debugpoint;
             }
         } else if (action == desk->NewEditor || action == desk->VectorEditor || (action >= Idetools->NewLimbo && action <= Idetools->NewAS3)) {
             created := 0;

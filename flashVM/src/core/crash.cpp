@@ -1,6 +1,7 @@
 /* FlashVM: best-effort raw fault snapshots, ZIP32 storage and live debugger queries. */
 #include "crash_constants.h"
 #include "crash_internal.hpp"
+#include "source_debug_constants.h"
 #include "flashvm/jit.h"
 #include "flashvm/source_debug.h"
 #include <cstdio>
@@ -428,6 +429,7 @@ FVM_CrashScope::FVM_CrashScope(FVM_Context *c,
     frame_.name = name;
     frame_.source = (const unsigned char *)source;
     frame_.source_size = size;
+    frame_.source_origin = FVM_SWD_ORIGIN_PENDING;
     frame_.argc = argc;
     frame_.argv = argv;
     frame_.activation = activation;
@@ -491,6 +493,10 @@ FVM_CrashScope::~FVM_CrashScope()
     }
     if (linked_)
     {
+        if (context_->crash.symbols)
+        {
+            fvm_debug_source_frame_finished(context_, &frame_);
+        }
         context_->crash.active = frame_.previous;
     }
 }

@@ -6,6 +6,7 @@
 #include "source_debug_constants.h"
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <new>
 
 namespace
@@ -29,6 +30,21 @@ struct Module
 struct Line
 {
     unsigned long module, line, offset; /* Module ID, one-based line and absolute SWF offset. */
+    bool breakpoint;                   /* Stop before this mapped action when enabled. */
+};
+
+
+/* Track the originating line and live frame until the next stop or frame return. */
+struct LineStep
+{
+    const FVM_CrashActivation *frame; /* Borrowed frame, cleared as it leaves the activation chain. */
+    unsigned long module, line;      /* Source coordinates when the step was requested. */
+    unsigned int depth;              /* Deepest script call considered for this step. */
+    bool armed;                      /* Wait for a mapped action in the admitted frames. */
+
+    LineStep() : frame(0), module(0), line(0), depth(0), armed(false)
+    {
+    }
 };
 
 
@@ -117,6 +133,12 @@ struct FVM_DebugSymbols
     fvm_detail::vector<Module> modules;                  /* Embedded source files. */
     fvm_detail::vector<Line> lines;                      /* Offset-sorted line records. */
     fvm_detail::vector<Register> registers;              /* Materialized register names and code positions. */
+    size_t breakpoints;                                 /* Enabled line records, including repeated positions. */
+    LineStep step;                                      /* One source step owned by this bundle. */
+
+    FVM_DebugSymbols() : breakpoints(0)
+    {
+    }
 };
 
 
@@ -302,6 +324,7 @@ void parse(FVM_DebugSymbols &s, const void *raw, size_t size, const unsigned cha
             l.module = in.number(FVM_SWD_U32_BYTES);
             l.line = in.number(FVM_SWD_U32_BYTES);
             l.offset = in.number(FVM_SWD_U32_BYTES);
+            l.breakpoint = false;
             if (l.offset >= s.swf.size() || !l.line)
             {
                 throw FVM_INVALID_ARGUMENT;
@@ -441,7 +464,145 @@ FVM_Result find(FVM_DebugSymbols &s,
     }
     return line ? FVM_OK : FVM_NOT_FOUND;
 }
+
+
+/* Resolve a live immutable body once per activation. The last byte identifies
+ * every possible origin with at least one source record within that body. */
+const Line *live_line(FVM_DebugSymbols &s, FVM_CrashActivation *frame, unsigned long offset)
+{
+    if (!frame || frame->external || offset >= frame->source_size)
+    {
+        return 0;
+    }
+    if (frame->source_origin == FVM_SWD_ORIGIN_PENDING)
+    {
+        frame->source_origin = FVM_SWD_ORIGIN_MISSING;
+        if (frame->source_size <= s.swf.size())
+        {
+            const Line *last;
+            size_t start;
+            unsigned long end = static_cast<unsigned long>(frame->source_size - 1);
+            if (find(s, frame->source, frame->source_size, end, last, start, true) == FVM_OK)
+            {
+                frame->source_origin = start;
+            }
+        }
+    }
+    if (frame->source_origin == FVM_SWD_ORIGIN_MISSING)
+    {
+        return 0;
+    }
+    return nearest(s, frame->source_origin, offset);
+}
 } // namespace
+
+
+/* Update all action starts for one source line. This also handles duplicate SWD records. */
+extern "C" FVM_Result
+fvm_debug_set_source_breakpoint(FVM_Context *c, unsigned long module_id, unsigned long line, int enabled)
+{
+    if (!c || c->destroying || c->gc_releasing || c->crash.busy || !line || (enabled != 0 && enabled != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_DebugSymbols *symbols = c->crash.symbols;
+    if (!symbols)
+    {
+        return FVM_NOT_FOUND;
+    }
+    bool found = false;
+    for (size_t i = 0; i < symbols->lines.size(); ++i)
+    {
+        Line &point = symbols->lines[i];
+        if (point.module == module_id && point.line == line)
+        {
+            found = true;
+            if (point.breakpoint != (enabled != 0))
+            {
+                point.breakpoint = enabled != 0;
+                if (enabled)
+                {
+                    ++symbols->breakpoints;
+                }
+                else
+                {
+                    --symbols->breakpoints;
+                }
+            }
+        }
+    }
+    return found ? FVM_OK : FVM_NOT_FOUND;
+}
+
+
+/* Arm a source step without retaining any local values or switching engines. */
+extern "C" FVM_Result fvm_debug_step_source(FVM_Context *c, int step_over)
+{
+    if (!c || c->destroying || !c->execution_mode.breakpoint_busy || (step_over != 0 && step_over != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_DebugSymbols *symbols = c->crash.symbols;
+    if (!symbols || symbols->lines.empty())
+    {
+        return FVM_NOT_FOUND;
+    }
+    const Line *line = live_line(*symbols, c->crash.active, c->debug_offset);
+    LineStep &step = symbols->step;
+    step.frame = line ? c->crash.active : 0;
+    step.module = line ? line->module : 0;
+    step.line = line ? line->line : 0;
+    step.depth = step_over ? c->script_depth : std::numeric_limits<unsigned int>::max();
+    step.armed = true;
+    c->execution_mode.breakpoint_step = false;
+    return FVM_OK;
+}
+
+
+/* Query mapped stops only when source breakpoints or stepping are active. */
+bool fvm_debug_source_stop(FVM_Context *c)
+{
+    FVM_DebugSymbols *symbols = c->crash.symbols;
+    if (!symbols)
+    {
+        return false;
+    }
+    const LineStep &step = symbols->step;
+    bool may_step = step.armed && c->script_depth <= step.depth;
+    if (!symbols->breakpoints && !may_step)
+    {
+        return false;
+    }
+    FVM_CrashActivation *frame = c->crash.active;
+    const Line *line = live_line(*symbols, frame, c->debug_offset);
+    if (!line)
+    {
+        return false;
+    }
+    return (line->breakpoint && line->offset == frame->source_origin + c->debug_offset) ||
+        (may_step && (step.frame != frame || step.module != line->module || step.line != line->line));
+}
+
+
+/* Cancel any pending source step at a new stop or before using another step mode. */
+void fvm_debug_source_step_clear(FVM_Context *c)
+{
+    if (c->crash.symbols)
+    {
+        c->crash.symbols->step = LineStep();
+    }
+}
+
+
+/* The next mapped caller or timeline action becomes eligible once the origin returns. */
+void fvm_debug_source_frame_finished(FVM_Context *c, const FVM_CrashActivation *frame)
+{
+    LineStep &step = c->crash.symbols->step;
+    if (step.frame == frame)
+    {
+        step.frame = 0;
+    }
+}
 
 
 /* Attach fully parsed, matching source metadata atomically; failed imports retain old symbols. */

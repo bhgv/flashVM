@@ -210,19 +210,33 @@ def native_terminal(args, directory, tests, mode, windowed=False):
 # EN: Verify a real VM stop over .state on the existing paired connection.
 # RU: Проверить реальную остановку VM через .state в существующем соединении.
 def native_debug(args, directory, tests, mode):
-    timed = function(("value",), push(7) + b"\x3e\0", "profileProbe")
-    timed += push("node", 0) + b"\x43\x3c"  # EN/RU: Own empty object / собственный пустой объект.
-    timed += push("node") + b"\x1c" + push("self", "node") + b"\x1c\x4f"
-    timed += push("node") + b"\x1c" + push("number", 71) + b"\x4f"
-    timed += (push("node") + b"\x1c" + push(1, "profileProbe") + b"\x3d\x17") * 2
+    callee = push(7) + b"\x3e\0"
+    definition = function(("value",), callee, "profileProbe")
+    setup = push("node", 0) + b"\x43\x3c"  # EN/RU: Own empty object / собственный пустой объект.
+    setup += push("node") + b"\x1c" + push("self", "node") + b"\x1c\x4f"
+    setup += push("node") + b"\x1c" + push("number", 71) + b"\x4f"
+    call = push("node") + b"\x1c" + push(1, "profileProbe") + b"\x3d\x17"
+    timed = definition + setup + call * 3
     identity = bytes(range(1, 17))
     image = movie(timed + push("debug trace") + b"\x26", debug_id=identity)
     (directory / "debug.swf").write_bytes(image)
     source = "Сцена.as2".encode("utf-8")
     symbols = b"FWD\x08" + struct.pack("<I", 3) + identity
-    symbols += struct.pack("<III", 0, 7, 0) + source + b"\0\ntrace('start');\n\0"
-    symbols += struct.pack("<IIIII", 1, 7, 2, image.index(timed), 0xFFFFFFFF)
+    text = ("// Debugger fixture\nvar node = {number:71}; node.self = node;\n"
+            "profileProbe(node);\nprofileProbe(node);\nprofileProbe(node);\ntrace('debug trace');\n"
+            "\nfunction profileProbe(value) {\n  return 7;\n}\n").encode()
+    symbols += struct.pack("<III", 0, 7, 0) + source + b"\0" + text + b"\0"
+    root = image.index(timed)
+    # EN: The parent resumes its own source line after the embedded function definition.
+    # RU: Родитель возвращается к своей строке после определения встроенной функции.
+    first_call = len(definition + setup)
+    locations = ((2, 0), (9, definition.index(callee)), (2, len(definition)),
+                 (3, first_call), (4, first_call + len(call)), (5, first_call + 2 * len(call)),
+                 (6, len(timed)))
+    symbols += b"".join(struct.pack("<IIII", 1, 7, line, root + offset) for line, offset in locations)
+    symbols += struct.pack("<I", 0xFFFFFFFF)
     (directory / "debug.swd").write_bytes(symbols)
+    (directory / source.decode()).write_bytes(text)
     image = compile_image(args, directory, tests / "native_debug.b", "native-debug.dis")
     paired_exchange(
         directory,

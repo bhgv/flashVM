@@ -3,6 +3,7 @@
  * RU: Останавливать выполнение у общего диспетчера действий с удерживаемыми корнями.
  */
 #include "mode_internal.hpp"
+#include "../core/crash_internal.hpp"
 #include "flashvm/source_debug.h"
 #include <limits>
 
@@ -80,6 +81,7 @@ fvm_debug_set_breakpoint_handler(FVM_Context *c, FVM_DebugBreakpointHandler call
     c->execution_mode.breakpoint_handler = callback;
     c->execution_mode.breakpoint_data = userdata;
     c->execution_mode.breakpoint_step = false;
+    fvm_debug_source_step_clear(c);
     return FVM_OK;
 }
 
@@ -93,6 +95,7 @@ extern "C" FVM_Result fvm_debug_step_action(FVM_Context *context)
     }
     context->execution_mode.breakpoint_step = true;
     context->execution_mode.breakpoint_depth = std::numeric_limits<unsigned int>::max();
+    fvm_debug_source_step_clear(context);
     return FVM_OK;
 }
 
@@ -106,7 +109,30 @@ extern "C" FVM_Result fvm_debug_next_action(FVM_Context *context)
     }
     context->execution_mode.breakpoint_step = true;
     context->execution_mode.breakpoint_depth = context->script_depth;
+    fvm_debug_source_step_clear(context);
     return FVM_OK;
+}
+
+
+/* EN: Match an explicit body/offset pair without changing the registered set.
+ * RU: Сопоставить явную пару имя/смещение без изменения набора точек. */
+static bool action_breakpoint(FVM_Context *c)
+{
+    typedef fvm_detail::map<fvm_detail::string, fvm_detail::vector<unsigned long> > Points;
+    const Points &points = c->execution_mode.breakpoints;
+    Points::const_iterator found = points.find(c->debug_function);
+    if (found != points.end())
+    {
+        const fvm_detail::vector<unsigned long> &offsets = found->second;
+        for (size_t i = 0; i < offsets.size(); ++i)
+        {
+            if (offsets[i] == c->debug_offset)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 
@@ -119,31 +145,19 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c)
     {
         return FVM_OK;
     }
-    if (!state.breakpoint_step || c->script_depth > state.breakpoint_depth)
+    bool stepping = state.breakpoint_step && c->script_depth <= state.breakpoint_depth;
+    if (!stepping && !action_breakpoint(c) && !fvm_debug_source_stop(c))
     {
-        fvm_detail::map<fvm_detail::string, fvm_detail::vector<unsigned long> >::iterator found =
-            state.breakpoints.find(c->debug_function);
-        if (found == state.breakpoints.end())
-        {
-            return FVM_OK;
-        }
-        size_t index = 0;
-        while (index < found->second.size() && found->second[index] != c->debug_offset)
-        {
-            ++index;
-        }
-        if (index == found->second.size())
-        {
-            return FVM_OK;
-        }
+        return FVM_OK;
     }
     state.breakpoint_step = false;
+    fvm_debug_source_step_clear(c);
     FVM_DebugBreakpoint location;
     location.function = c->debug_function.c_str();
     location.source = c->debug_source.c_str();
     location.offset = c->debug_offset;
     location.line = c->debug_line;
-    /* Source-content lookup occurs only on a breakpoint hit, not at each checkpoint. */
+    /* Fetch source text only on a stop. The line matcher uses offset records alone. */
     FVM_DebugSourcePosition source;
     if (fvm_debug_current_source(c, &source) == FVM_OK)
     {
@@ -168,6 +182,7 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c)
     if (result != FVM_OK)
     {
         state.breakpoint_step = false;
+        fvm_debug_source_step_clear(c);
     }
     return result;
 }

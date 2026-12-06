@@ -17,10 +17,14 @@ optional newline. Write errors indicate that the command was rejected.
 | `debug` | Pause and install the breakpoint handler in the uploaded movie. |
 | `break <offset> [function]` | Set a breakpoint at the decimal byte offset in the named AVM1 function. Omit the function for a top-level block. |
 | `clear <offset> [function]` | Remove that breakpoint. |
+| `break-line <line> <path-hex>` | Set a breakpoint on a one-based SWD source line. |
+| `clear-line <line> <path-hex>` | Clear the same source breakpoint. |
 | `start` | Start the paused timeline until it encounters an enabled breakpoint. |
 | `continue <stop>` | Continue the current activation from the given stop ID. |
 | `step <stop>` | Resume and stop before the next action, including one in a callee. |
 | `next <stop>` | Resume and stop in the current frame or its caller. A callee's breakpoint can still stop first. |
+| `step-line <stop>` | Resume to the next mapped source line or frame. |
+| `next-line <stop>` | Resume to the next mapped source line in this frame or a caller. An explicit breakpoint can still stop inside a call. |
 | `interrupt` | Request a stop at the next action while the timeline is running. |
 
 For a fresh movie with actions in its first frame, send `debug`, `break 0`
@@ -68,12 +72,21 @@ options. The player reads the local file up to 16 MiB and associates it with
 each uploaded or startup SWF by exact DebugID. An unreadable sidecar prevents
 that session from starting. A mismatched or invalid map leaves the movie
 available for bytecode debugging. The `.state` field `debug.symbols` reports
-`pending`, `loaded` or `rejected`.
+`pending`, `loaded` or `rejected`. Loaded maps advertise
+`debug.line.control=1` for the source commands above.
 
 At a mapped stop, `debug.source.hex` and `debug.function.hex` preserve the
 whole UTF-8 labels within the bounded snapshot. `debug.line` is one-based.
 The [IDE source commands](../../ide/DEBUGGER.md#navigate-actionscript-source)
 open the corresponding file from its VFS. [SWD formats](SWD_DEBUGGING.md)
+
+For `break-line` and `clear-line`, encode the full path in lowercase
+hexadecimal UTF-8 bytes, up to 256 decoded bytes. For example,
+`break-line 12 4d61696e2e6173` sets line 12 of `Main.as`. The player
+compares the path with the SWD label using either slash style. It accepts a
+unique basename when the author and IDE roots differ. A missing or ambiguous
+source, unmapped line or malformed request fails the write. A loaded, paused
+movie can accept line breakpoints before its first stop.
 
 ## Live function timings
 

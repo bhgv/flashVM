@@ -12,6 +12,7 @@ struct FVM_CrashActivation
     const fvm_detail::string *name;     /* Borrowed call label. */
     const unsigned char *source;        /* Borrowed immutable AVM1 source. */
     size_t source_size;                 /* Source body size. */
+    size_t source_origin;               /* Lazily resolved SWF byte offset or a source-origin sentinel. */
     unsigned int argc;                  /* Supplied arguments, independent of parameter binding mutation. */
     const FVM_Value *argv;              /* [GC:] Existing rooted invocation arguments. */
     FVM_Object *activation;             /* [GC:] Existing rooted local activation, if available. */
@@ -59,4 +60,16 @@ class FVM_CrashScope
 
 /* Capture first-chance VM failures without replacing execution status or throwing. */
 void fvm_crash_failure(FVM_Context *, FVM_Result);
+
+
+/* Check enabled SWD breakpoints and a pending line step at this rooted action. */
+bool fvm_debug_source_stop(FVM_Context *);
+
+
+/* Disarm a line step after any stop or when choosing action stepping. */
+void fvm_debug_source_step_clear(FVM_Context *);
+
+
+/* Drop the borrowed step origin before this activation leaves the stack. */
+void fvm_debug_source_frame_finished(FVM_Context *, const FVM_CrashActivation *);
 #endif

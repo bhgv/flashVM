@@ -8,6 +8,21 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.1986 — AVM1 source breakpoints and stepping
+
+The paired debugger sets and clears breakpoints at SWD lines. Step and
+Next use mapped lines in the interpreter and JIT. The native integration
+test covers a Unicode source path, an unmapped line, a stale stop ID and
+an explicit breakpoint inside a call during Next.
+
+Парный отладчик ставит и снимает точки по строкам SWD. Step и Next
+используют карту строк в интерпретаторе и JIT. Проверка на штатном плеере
+включает путь Unicode, строку без карты, устаревший номер остановки и
+явную точку внутри вызова при Next.
+
+[IDE debugger](../../ide/DEBUGGER.md) · [Отладчик IDE](../../ide/DEBUGGER.ru.md) ·
+[Styx fixture](../../lib/styxrpc/tests/flashvm/native_debug.b)
+
 ## v0.1979 — Native motion for floating MovieClip code windows
 
 The paired renderer has a separate movable band for floating code windows.

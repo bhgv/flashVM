@@ -162,6 +162,19 @@ checkwatch(text: string): string
 }
 
 
+# EN: Require an actual stop on the expected SWD line and stack frame.
+# RU: Проверить настоящую остановку на заданной строке SWD и в заданном кадре.
+sourcestop(stop, line: int, name: string): string
+{
+    state := stopped(stop);
+    if (field(state, "debug.line.control=") != "1" || field(state, "debug.line=") != string line ||
+        field(state, "debug.function=") != name) {
+        raise "unexpected source stop: " + state;
+    }
+    return state;
+}
+
+
 # EN: Stop before the first action, prove restricted I/O and stale-command rejection,
 # step to the next action, then resume and verify playback retirement.
 # RU: Остановиться до первого действия, проверить ограничения и устаревшие команды,
@@ -227,6 +240,38 @@ init()
         raise "player did not resume from the AVM1 stop";
     }
 
+    # EN: Set a line in a paused movie, then step over and into real calls.
+    # RU: Поставить точку на паузе, затем пройти через вызов и войти в функцию.
+    loadmovie();
+    command("debug", 1);
+    filename := " d0a1d186d0b5d0bdd0b02e617332";
+    workspace := " 2f776f726b73706163652f" + filename[1:]; # The same basename under /workspace.
+    command("break-line 1" + workspace, 0);
+    command("break-line 3 2", 0);
+    command("break-line 3" + workspace, 1);
+    command("break-line 3" + workspace, 1);
+    command("start", 1);
+    sourcestop(4, 3, "");
+    command("clear-line 3" + filename, 1);
+    command("next-line 3", 0);
+    command("next-line 4", 1);
+    sourcestop(5, 4, "");
+    command("step-line 5", 1);
+    if (checkwatch(sourcestop(6, 9, "profileProbe")) != engine) {
+        raise "source stepping changed the engine of profileProbe";
+    }
+    command("step-line 6", 1);
+    sourcestop(7, 4, "");
+    command("next-line 7", 1);
+    sourcestop(8, 5, "");
+    # EN: An explicit source point still stops inside a call during Step Over.
+    # RU: Явная точка срабатывает внутри вызова даже при шаге через него.
+    command("break-line 9" + filename, 1);
+    command("next-line 8", 1);
+    sourcestop(9, 9, "profileProbe");
+    command("clear-line 9" + filename, 1);
+    command("continue 9", 1);
+
     loadmovie();
     command("debug", 1);
     # EN: The prior upload owns its slot until the remote fid is retired.
@@ -243,8 +288,8 @@ init()
     }
     command("break 0", 1);
     command("start", 1);
-    replacement := stopped(4);
-    if (!profiled(replacement) || field(snapshot(), "debug.stop=") != "4") {
+    replacement := stopped(10);
+    if (!profiled(replacement) || field(snapshot(), "debug.stop=") != "10") {
         raise "profiling changed a stopped activation or discarded process totals";
     }
     command("continue 2", 0);

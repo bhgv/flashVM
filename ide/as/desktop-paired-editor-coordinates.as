@@ -87,6 +87,7 @@ setDesktopEditorCoordinates = function(model) {
         }
         return start;
     };
+
     model.reveal = function() {
         var row = model.lineStart(model.caret);
         while (Math.max(0, model.top - row)) {
@@ -122,4 +123,22 @@ setDesktopEditorCoordinates = function(model) {
     model.anchor = model.units(model.text, model.pendingAnchor);
     model.caret = model.units(model.text, model.pendingCaret);
     var positioned = model.reveal();
+};
+
+
+// EN: Read the caret's logical line even when scrolling left it outside the viewport.
+// RU: Узнать логическую строку курсора, даже если прокрутка увела его за пределы окна.
+desktopEditorCaretLine = function(model) {
+    var target = model.lineStart(model.caret);
+    var at = model.top;
+    var line = model.line;
+    while (Math.max(0, target - at)) {
+        at = model.text.indexOf("\n", at) + 1;
+        line = line + 1;
+    }
+    while (Math.max(0, at - target)) {
+        at = model.lineStart(at - 1);
+        line = line - 1;
+    }
+    return line;
 };

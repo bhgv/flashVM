@@ -16,6 +16,9 @@ Endpoint: adt
     stop: string; # Exact Flash stop number or Dis instruction counter.
     offset: string; # Last inspected action offset.
     function: string; # The current AVM1 function or empty for a root block.
+    sourceline: string; # Observed mapped Flash stop line, or nil.
+    sourcelabel: string; # Authored SWD filename in UTF-8 hex at that stop.
+    linecontrol: int; # The paired Flash player advertises source commands.
     observed: string; # Last sampled run state and stop identity.
 };
 
@@ -49,7 +52,7 @@ attach(target: ref Target): ref Endpoint
     if (target == nil) {
         return nil;
     }
-    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil);
+    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, nil);
     pick route := target {
     Flash =>
         if (len route.state == 0 || !flashattach(route.state)) {
@@ -99,6 +102,9 @@ control(endpoint: ref Endpoint, request: Request): int
     Flash =>
         return flashcontrol(endpoint, route.state, request.operation, request.point);
     Dis =>
+        if (len request.point >= 5 && request.point[:5] == "line ") {
+            return Unsupported;
+        }
         return discontrol(endpoint, route.commands, route.results, request.operation, request.point);
     }
     return Unsupported;
@@ -141,6 +147,19 @@ serve(epoch: int, requests: chan of Request)
         }
         if (request.epoch == epoch && request.operation != Profile && request.operation != Transport) {
             inspect(endpoint, result, request.operation == Poll);
+            if (request.operation == Break || request.operation == Clear) {
+                if (result.status == Ok) {
+                    if (request.operation == Break) {
+                        result.source += "\nBreakpoint set.";
+                    } else {
+                        result.source += "\nBreakpoint cleared.";
+                    }
+                } else if (result.status == Refused) {
+                    result.source += "\nThe target rejected this breakpoint coordinate.";
+                } else if (result.status == Unsupported) {
+                    result.source += "\nThis target does not accept source breakpoints.";
+                }
+            }
             if (endpoint != nil && result.status == Ok &&
                 (request.operation == Pause || request.operation == Step || request.operation == Next)) {
                 for (i := 0; i < 20 && (endpoint.stop == nil ||
