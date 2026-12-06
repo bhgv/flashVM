@@ -11,18 +11,21 @@ desktopReferenceIndex = function(language, ru) {
         cache = [];
         var entries = _root.desktopCodeBuiltins(language);
         var locale = ["en", "ru"][ru];
-        var suffix = [".md", ".ru.md"][ru];
         var at = 0;
         while (Math.max(0, entries.length - at)) {
             var entry = entries[at];
             if (entry[1].indexOf("keyword")) {
                 var name = entry[5];
                 var article = desktopCodeHelpDocs[locale + ":" + name];
-                var source = entry[7][1];
-                if (!article * !!source) {
-                    article = desktopCodeHelpDocs["source:" + source + suffix];
+                var detail = desktopReferenceDetails[locale + ":" + name];
+                var text = entry[3] + " " + entry[4];
+                if (detail) {
+                    text = text + " " + detail[0];
                 }
-                var text = (entry[3] + " " + entry[4] + " " + article).toLowerCase();
+                if (article) {
+                    text = text + " " + article;
+                }
+                text = text.toLowerCase();
                 var added = cache.push([name, name.toLowerCase(), text, entry[6], name + ".md"]);
             }
             at = at + 1;

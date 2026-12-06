@@ -57,7 +57,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "editor-catalog", "editor-completion",
              "editor-completion-view", "editor-completion-input", "editor-library", "editor-shelf", "editor-shelf-tabs", "editor-shelf-input",
              "floating-note", "floating-note-input", "editor-symbol-help", "editor-markdown", "editor-code-pointer",
-             "reference-code", "reference-inline", "reference-markdown", "reference-note", "reference-input",
+             "reference-code", "reference-inline", "reference-markdown", "reference-note", "reference-input", "reference-parameters",
              "reference-index", "reference-search", "reference-query",
              "editor-scrollbar", "editor-scroll-input", "content-pan",
              "editor-transport", "editor-scene", "editor-paint", "editor-breakpoints", "editor-label",
@@ -110,6 +110,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
         objects = []
         help_start = work / "editor-help-start.as"
         help_start.write_text("desktopCodeHelpDocs = [];\ndesktopCodeHelpImages = [];\n"
+                              "desktopReferenceDetails = [];\n"
                               'desktopReferenceGuides = ["", ""];\n'
                               "desktopReferenceIndexes = [];\ndesktopReferenceSearch = false;\n"
                               "desktopReferenceQueries = false;\n", encoding="utf-8")

@@ -2,9 +2,12 @@
 """Version and provider metadata for the IDE catalog. / Версии и поставщики записей каталога IDE."""
 
 from pathlib import Path
+from functools import lru_cache
 
 REFERENCE = Path(__file__).resolve().with_name("reference")  # Bundled API sources / исходники справочника.
 FLASH_DICTIONARY = "https://open-flash.github.io/mirrors/as2-language-reference/"  # Original API facts / справочник API.
+AS3_DICTIONARY = "https://airsdk.dev/reference/actionscript/3.0/"  # AS3 language reference / справочник AS3.
+INFERNO_MAN = "https://github.com/inferno-os/inferno-os/blob/36616fe590c21a8d04981dcce15db66639f7bbd7/man/2/"  # Original man(2) tree.
 AVM1_EXTENSION_ROOTS = frozenset({  # FlashVM namespace objects and handle types / расширения FlashVM.
     "Async", "Channel", "Thread", "channel", "fs", "gc", "metatable", "mutex", "os", "styxChannel",
     "styxRpc", "styxTerminal", "thread", "vfs",
@@ -85,11 +88,6 @@ AVM1_NATIVE_REFERENCES = {  # Provider guides for namespaces and individually do
     "thread": "ACTIONSCRIPT_EXTENSIONS",
     "vfs": "STYX_RPC_OS",
 }
-AVM1_LOCAL_NATIVE = frozenset({  # Names also provided by the local namespace / общий вариант без сессии Styx.
-    "getCaretX", "getScalarCount", "getViewLineCapacity", "setSelectionPreview",
-})
-
-
 # EN: Read checked factual AS2 dictionary metadata, without bundling dictionary prose or examples.
 # RU: Прочитать факты из справочника AS2 без копирования его текста или примеров.
 def avm1_facts():
@@ -120,3 +118,69 @@ def native_reference(name):
     if root in {"gc", "thread", "metatable", "mutex"}:
         return AVM1_NATIVE_REFERENCES[root]
     return AVM1_NATIVE_REFERENCES.get(name, "")
+
+
+# EN: Read reusable implementation articles keyed by class or exact member name.
+# RU: Прочитать статьи реализации по классу или точному имени члена.
+@lru_cache(maxsize=1)
+def guide_map():
+    rows = (REFERENCE / "guides.tsv").read_text(encoding="utf-8").splitlines()
+    return dict(row.split("\t") for row in rows if row and not row.startswith("#"))
+
+
+# EN: Select the nearest documented provider for a qualified AVM1 declaration.
+# RU: Выбрать ближайший документированный контракт объявления AVM1.
+def avm1_guide(name):
+    guide = native_reference(name)
+    if guide:
+        return guide
+    guides = guide_map()
+    while name:
+        if name in guides:
+            return guides[name]
+        name = name.rpartition(".")[0]
+    return ""
+
+
+# EN: Read exact manual links for Limbo names verified against the upstream manual's NAME sections.
+# RU: Прочитать ссылки Limbo, проверенные по разделам NAME руководства Inferno.
+@lru_cache(maxsize=1)
+def limbo_manuals():
+    rows = (REFERENCE / "limbo-manuals.tsv").read_text(encoding="utf-8").splitlines()
+    result = {}
+    for row in rows:
+        if row and not row.startswith("#"):
+            name, path = row.split("\t")
+            result[name] = INFERNO_MAN + path
+    return result
+
+
+# EN: Return the ASDoc entry for a standard package, class, member or top-level function.
+# RU: Вернуть статью ASDoc для стандартного пакета, класса, члена или глобальной функции.
+def as3_reference(name, kind):
+    parts = name.split(".")
+    if kind == "module":
+        return AS3_DICTIONARY + "/".join(parts) + "/package-detail.html"
+    if kind in {"class", "type"}:
+        return AS3_DICTIONARY + "/".join(parts) + ".html"
+    if kind == "function" and name in {"setInterval", "clearInterval"}:
+        return AS3_DICTIONARY + "flash/utils/package.html#" + name + "%28%29"
+    if kind == "function" and len(parts) == 1:
+        return AS3_DICTIONARY + "package.html#" + name + "%28%29"
+    if kind in {"method", "property", "constant"} and len(parts) > 1:
+        anchor = parts[-1] + ("%28%29" if kind == "method" else "")
+        return AS3_DICTIONARY + "/".join(parts[:-1]) + ".html#" + anchor
+    return ""
+
+
+# EN: Split a generated resource by encoded size without splitting UTF-8 characters.
+# RU: Делить генерируемый ресурс по размеру в байтах без разрезания символов UTF-8.
+def reference_chunks(text, limit=8000):
+    encoded = text.encode("utf-8")
+    start = 0
+    while start < len(encoded):
+        end = min(start + limit, len(encoded))
+        while end < len(encoded) and encoded[end] & 0xC0 == 0x80:
+            end -= 1
+        yield encoded[start:end].decode("utf-8")
+        start = end

@@ -83,20 +83,20 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
             var pane = note.pane;
             if (pointer * down) {
                 var hit = pane.getChildDepthAtPoint(x, y);
-                if (!(hit - 5)) {
+                if (!!hit * !(hit - 5)) {
                     var closed = _root.closeDesktopFloatingNote(note);
                 } else {
-                    if (!(hit - 4)) {
+                    if (!!hit * !(hit - 4)) {
                         var toggled = _root.toggleDesktopFloatingNote(note);
                     } else {
-                        if (!(hit - 7) * !!note.preview) {
+                        if (!!hit * !(hit - 7) * !!note.preview) {
                             var log = _root.showDesktopSVGTestOutput(note.preview);
                         } else {
                             nativeDrag = _root.routeDesktopFloatingNoteBody(note, x, y, kind, code);
                         }
                     }
                 }
-                if (!nativeDrag * !note.closed * !!(hit - 7)) {
+                if (!nativeDrag * !note.closed * (!hit + !!(hit - 7))) {
                     var raised = note.pane.swapDepths(note.pane._parent.getNextHighestDepth());
                     var shown = _root.presentDesktopEditor(false, true);
                 }

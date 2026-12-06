@@ -22,6 +22,11 @@ desktopCodeHelpPage = function(language, entry, ru) {
     if (!page) {
         page = "# " + name + "\n\n";
         var summary = entry[4];
+        var details = desktopReferenceDetails[locale + ":" + name];
+        if (details) {
+            page = page + details[0] + "\n\n";
+            summary = "";
+        }
         if (!!summary * !ru * !!summary.indexOf("Declared in") * !!summary.indexOf("Standard class in")) {
             page = page + summary + "\n\n";
         }
@@ -31,20 +36,17 @@ desktopCodeHelpPage = function(language, entry, ru) {
             page = page + ["## Declaration", "## Объявление"][ru] + "\n\n";
             page = page + "```\n" + signature + "\n```\n\n";
         }
+        page = page + _root.desktopReferenceParameters(language, entry[7][3], ru);
         page = page + _root.desktopReferenceAvailability(language, entry, ru);
-        var ref = ["See the reference", "Открыть справочник"][ru];
+        if (details) {
+            page = page + details[1];
+        }
         if (source) {
-            if (!source.indexOf("https://")) {
-                page = page + "[" + ["Original Flash dictionary", "Справочник Flash"][ru] + "](" + source + ")\n\n";
-            } else {
-                var leaf = source + ["", ".ru"][ru] + ".md";
-                var document = desktopCodeHelpDocs["source:" + leaf];
-                if (document) {
-                    page = page + document.substr(document.indexOf("\n") + 1) + "\n\n";
-                } else {
-                    page = page + "[" + ref + "](" + leaf + ")\n\n";
-                }
-            }
+            page = page + "[" + ["Original API reference", "Исходный справочник API"][ru] + "](" + source + ")\n\n";
+        }
+        var provider = entry[7][2];
+        if (provider) {
+            page = page + _root.desktopReferenceProvider(provider, ru);
         }
         if (entry[2]) {
             page = page + "[" + entry[2] + "](" + entry[2] + ".md)\n\n";
@@ -54,14 +56,32 @@ desktopCodeHelpPage = function(language, entry, ru) {
 };
 
 
+// EN: Reuse the implementation contract, showing a link when only the English article is available.
+// RU: Использовать контракт реализации, оставляя ссылку при наличии только английской статьи.
+desktopReferenceProvider = function(provider, ru) {
+    var leaf = provider + ["", ".ru"][ru] + ".md";
+    var document = desktopCodeHelpDocs["source:" + leaf];
+    var section = ["## FlashVM implementation\n\n", "## Реализация FlashVM\n\n"][ru];
+    if (!document) {
+        leaf = provider + ".md";
+    }
+    var link = ["Implementation guide", "Руководство по реализации"][ru];
+    section = section + "[" + link + "](" + leaf + ")\n\n";
+    if (document) {
+        section = section + document.substr(document.indexOf("\n") + 1) + "\n\n";
+    }
+    return section;
+};
+
+
 // EN: State the verified profile and the historical Flash version when known.
 // RU: Указать проверенный профиль и историческую версию Flash, если она известна.
 desktopReferenceAvailability = function(language, entry, ru) {
     var title = ["## Availability\n\n", "## Доступность\n\n"][ru];
     var text = "";
     if (!language.indexOf("limbo")) {
-        text = ["Limbo · DisVM " + desktopCodeVersion + ". The module signature comes from the bundled interface.",
-            "Limbo · DisVM " + desktopCodeVersion + ". Сигнатура взята из поставляемого интерфейса модуля."][ru];
+        text = ["Limbo · DisVM in the " + desktopCodeVersion + " package. The signature comes from the bundled interface.",
+            "Limbo · DisVM в поставке " + desktopCodeVersion + ". Сигнатура взята из поставляемого интерфейса."][ru];
     } else {
         if (!language.indexOf("as3")) {
             text = ["ActionScript 3 editing profile. The FlashVM AVM1 player runs AS1/AS2 bytecode.",
@@ -78,8 +98,13 @@ desktopReferenceAvailability = function(language, entry, ru) {
                 text = ["FlashVM " + desktopCodeVersion + " · AVM1 library.",
                     "FlashVM " + desktopCodeVersion + " · библиотека AVM1."][ru];
                 if (entry[7][0]) {
-                    text = ["Classic Flash Player, from ", "Классический Flash Player, с версии "][ru] + entry[7][0] +
-                        ".\n\n" + text;
+                    var first = entry[7][0];
+                    var through = "";
+                    if (!Math.max(0, parseFloat(first) - 8)) {
+                        through = [" through 8 in the AVM1 reference range", " по 8 в диапазоне справочника AVM1"][ru];
+                    }
+                    text = ["Classic Flash Player, from ", "Классический Flash Player, с версии "][ru] +
+                        first + through + ".\n\n" + text;
                 }
             }
         }

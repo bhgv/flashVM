@@ -33,9 +33,20 @@ desktopReferenceLine = function(section, line) {
         if (split + 1) {
             var address = line.substring(split + 2, end);
             section.image = desktopCodeHelpImages[address.substr(address.lastIndexOf("/") + 1)];
-            section.alt = line.substring(2, split);
+            if (!section.image) {
+                var alt = _root.desktopReferenceInline(section, line.substring(2, split));
+                var advanced = section.html.push("<br>");
+                section.size = section.size + 1;
+            }
         }
     } else {
+        if (!line.indexOf("| ---")) {
+            line = "";
+        }
+        if (!line.indexOf("|")) {
+            var cells = line.split("|");
+            line = cells.slice(1, cells.length - 1).join("  ·  ");
+        }
         var heading = 0;
         if (!line.indexOf("# ")) {
             heading = 2;

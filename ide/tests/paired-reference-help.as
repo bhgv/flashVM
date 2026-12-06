@@ -59,6 +59,59 @@ referenceTestSearch = function(note) {
 };
 
 
+// EN: Check parameter descriptions and existing manual links outside the illustrated example.
+// RU: Проверить параметры и ссылки прежнего справочника вне примера с иллюстрацией.
+referenceTestCatalogue = function() {
+    var method = _root.desktopCodeBuiltinEntry("as2", "Math.atan2");
+    var math = _root.desktopCodeHelpPage("as2", method, 1);
+    var builtin = _root.desktopCodeBuiltinEntry("limbo", "Sys.open");
+    var limbo = _root.desktopCodeHelpPage("limbo", builtin, 1);
+    return !!(math.indexOf("Вертикальная составляющая") + 1) * !!(math.indexOf("Math.atan2(1, -1)") + 1) *
+        !!(limbo.indexOf("Режим открытия") + 1) * !!(limbo.indexOf("man/2/sys-open") + 1);
+};
+
+
+// EN: Follow a local type reference through the native shaped-text hit coordinates.
+// RU: Перейти по ссылке на тип через нативные координаты разложенного текста.
+referenceTestLink = function(note) {
+    var pane = note.pane;
+    var body = pane.details;
+    var before = note.reference.history[0];
+    var rows = before.pages[0].links;
+    var link = false;
+    var at = 0;
+    while (!link * Math.max(0, rows.length - at)) {
+        if (!rows[at][2].indexOf("TextField.setTextFormat.md")) {
+            link = rows[at];
+        }
+        at = at + 1;
+    }
+    var found = false;
+    if (link) {
+        var left = body.getCaretX(link[0]);
+        var localY = 3;
+        while (!found * Math.max(0, body._height - localY - 2)) {
+            var sample = [];
+            sample.x = body._x + left + 6;
+            sample.y = body._y + localY;
+            var global = pane.localToGlobal(sample);
+            var scalar = pane.getTextScalarAtPoint(3, sample.x, sample.y);
+            if (!Math.max(0, link[0] - scalar) * Math.max(0, link[1] - scalar)) {
+                var pressed = _root.pressDesktopReference(note, sample.x, sample.y);
+                var title = pane.caption.text;
+                found = pressed * !title.indexOf("TextField.setTextFormat");
+            }
+            localY = localY + 4;
+        }
+    }
+    if (found) {
+        var restored = _root.referenceTestPress(note, 1);
+        found = restored * !note.reference.index;
+    }
+    return found;
+};
+
+
 // EN: Verify reference metadata, display, clipboard, and query controls in a real code pane.
 // RU: Проверить справочные данные, отображение, буфер и поиск в настоящем окне кода.
 onTerminalEvent = function() {
@@ -75,12 +128,14 @@ onTerminalEvent = function() {
         var valid = !(format[6] - 1) * !(extent[6] - 1) * !(mask[6] - 2) *
             !!(shown.indexOf("Параметры") + 1) * !!note.pane.referenceFigure;
         var copied = _root.referenceTestCopy(note);
+        var linked = _root.referenceTestLink(note);
         var searched = _root.referenceTestSearch(note);
+        var catalogued = _root.referenceTestCatalogue();
         var pause = thread.sleepMs(0);
         var previous = thread.sleepms(0);
         var cwd = styxRpc.pwd();
         var legacy = styxrpc.pwd();
-        if (valid * copied * searched * !cwd.indexOf(legacy)) {
+        if (valid * copied * linked * searched * catalogued * !cwd.indexOf(legacy)) {
             var passed = trace("PASS reference article, copy, search, history and compatibility names");
         }
         desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";

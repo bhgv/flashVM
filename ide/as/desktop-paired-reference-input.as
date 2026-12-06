@@ -84,7 +84,7 @@ pressDesktopReference = function(note, x, y) {
     var command = bar.getChildDepthAtPoint(x, y);
     var handled = false;
     visit[4] = pane.details.scroll;
-    if (!(command - 5)) {
+    if (!!command * !(command - 5)) {
         var opened = _root.openDesktopReferenceSearch(note);
         handled = true;
     }
@@ -105,7 +105,7 @@ pressDesktopReference = function(note, x, y) {
             var chosen = _root.chooseDesktopReferenceSuggestion(note, state.suggestionTop + depth - 1);
             handled = true;
         }
-        if (!(button - 2)) {
+        if (!!button * !(button - 2)) {
             var submitted = _root.submitDesktopReferenceQuery(note, state.query);
             handled = true;
         }

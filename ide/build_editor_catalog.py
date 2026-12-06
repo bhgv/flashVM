@@ -7,12 +7,14 @@ import re
 from build_tutorials import action_data
 from editor_reference_data import (
     AVM1_EXTENSION_MEMBERS, AVM1_EXTENSION_ROOTS, AVM1_IMPLEMENTATION_NAMES, AVM1_LEGACY_NAMES,
-    avm1_facts, edition, native_reference,
+    as3_reference, avm1_facts, avm1_guide, edition, limbo_manuals, reference_chunks,
 )
+from reference_parameters import declaration_parameters, parameter_note
 
 ROOT = Path(__file__).resolve().parents[1]  # Repository holding the language definitions / корень исходников языков.
 STRING = r'"(?:\\.|[^"\\])*"'  # Quoted declaration field / строковое поле объявления.
 ITEM = re.compile(rf'item\(({STRING}),\s*(\w+),\s*({STRING}),\s*({STRING}),')  # Limbo catalogue item / запись справки Limbo.
+PARAMETER = re.compile(rf'parameter\(({STRING}),\s*{STRING},\s*[01],\s*({STRING})\)')  # Authored parameter text.
 KINDS = {  # Presentation categories / категории в интерфейсе.
     "Keyword": "keyword", "TypeName": "type", "Function": "function", "ModuleName": "module",
     "ObjectName": "object", "Method": "method", "Property": "property",
@@ -90,10 +92,16 @@ def keywords(language):
 
 # EN: Read existing public signatures and help summaries, keeping language ownership.
 # RU: Прочитать существующие сигнатуры и справку с учётом их языка.
-def documented(language):
+def documented_body(language):
     text = (ROOT / "ide/dis/bridge/idebuiltins.b").read_text()
     start = "limbo()" if language == "limbo" else "actionscript()"
-    body = text.split(start, 1)[1].split("\n}\n", 1)[0]
+    return text.split(start, 1)[1].split("\n}\n", 1)[0]
+
+
+# EN: Decode the editor's typed declaration data for the requested language.
+# RU: Декодировать типизированные объявления редактора для выбранного языка.
+def documented(language):
+    body = documented_body(language)
     for name, kind, signature, summary in ITEM.findall(body):
         name, signature, summary = map(json.loads, (name, signature, summary))
         if kind not in KINDS or kind == "Keyword":
@@ -103,9 +111,21 @@ def documented(language):
         yield name, KINDS[kind], signature, summary
 
 
-# EN: Yield standard Limbo module members from their own installed interface declarations.
-# RU: Выдать члены стандартных модулей Limbo из объявлений их интерфейсов.
-def limbo_headers():
+# EN: Reuse authored parameter explanations from the installed declaration provider.
+# RU: Переиспользовать авторские пояснения параметров поставщика объявлений.
+def documented_parameters(language):
+    body = documented_body(language)
+    declarations = tuple(ITEM.finditer(body))
+    for index, match in enumerate(declarations):
+        end = declarations[index + 1].start() if index + 1 < len(declarations) else len(body)
+        explanations = {json.loads(name): json.loads(text) for name, text in PARAMETER.findall(body[match.end():end])}
+        if explanations:
+            yield json.loads(match[1]), explanations
+
+
+# EN: Resolve stock and DisVM-supplied Limbo interface sources with their module declaration.
+# RU: Найти исходники стандартных и добавленных интерфейсов Limbo с объявлением модуля.
+def limbo_module_sources():
     for name in MODULES:
         path = ROOT / f"disVM/module/{name}.m"
         if not path.is_file():
@@ -114,8 +134,14 @@ def limbo_headers():
             continue
         source = path.read_text()
         module = re.search(r"(?m)^\s*(\w+)\s*:\s*module\b", source)
-        if not module:
-            continue
+        if module:
+            yield name, path, source, module
+
+
+# EN: Yield standard Limbo module members from their own installed interface declarations.
+# RU: Выдать члены стандартных модулей Limbo из объявлений их интерфейсов.
+def limbo_headers():
+    for name, path, source, module in limbo_module_sources():
         owner = module[1]
         yield owner, "module", f"{owner}: module", f"Standard Limbo interface declared by {name}.m."
         depth = 0
@@ -159,7 +185,13 @@ def catalog_records(language):
     data = {word: (word, "keyword", word, "") for word in keywords(language)}
     data.update((row[0], row) for row in documented(language))
     facts = {}
+    notes = dict(documented_parameters(language))
+    headers = {}
+    manuals = {}
     if language == "limbo":
+        headers = {module[1]: path.relative_to(ROOT).as_posix()
+                   for _, path, _, module in limbo_module_sources()}
+        manuals = limbo_manuals()
         for row in limbo_headers():
             data.setdefault(row[0], row)
     if language == "as3":
@@ -176,9 +208,22 @@ def catalog_records(language):
     for row in sorted(data.values()):
         name = row[0]
         version, source = facts.get(name, ("", ""))
-        if not source and language in {"as1", "as2"}:
-            source = native_reference(name)
-        yield (language, *row, edition(language, name), version, source)
+        if language == "limbo":
+            root = name.split(".", 1)[0]
+            if name in manuals:
+                source = manuals[name]
+            elif root in headers:
+                source = f"https://github.com/bhgv/flashVM/blob/master/{headers[root]}"
+        elif language == "as3":
+            source = as3_reference(name, row[1])
+        provider = avm1_guide(name) if language in {"as1", "as2"} else ""
+        parameters = []
+        if row[1] in {"function", "method", "class"}:
+            for param, typ, optional, default in declaration_parameters(row[2], language):
+                summary = notes.get(name, {}).get(param, "")
+                translated = parameter_note(name, param, summary)
+                parameters.append("~:".join((param, typ, optional, default, *translated)))
+        yield (language, *row, edition(language, name), version, source, provider, "|~|".join(parameters))
 
 
 # EN: Read callable and property signatures that exist only in the native FlashVM libraries.
@@ -212,8 +257,8 @@ def editor_catalog_sources(work):
         for fields in catalog_records(language):
             records.append("\t".join(value.replace("\t", " ").replace("\n", " ") for value in fields) + "\n")
     catalogue = "".join(records)
-    for at in range(0, len(catalogue), 2850):
+    for at, text in enumerate(reference_chunks(catalogue)):
         path = work / f"editor-catalog-{at}.as"
-        chunk = action_data(catalogue[at:at + 2850])
+        chunk = action_data(text)
         path.write_text(f"desktopCodeCatalogText = desktopCodeCatalogText + {chunk};\n", encoding="utf-8")
         yield path

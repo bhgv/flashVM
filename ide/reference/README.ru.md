@@ -15,4 +15,6 @@
 
 Каталог объединяет [сигнатуры и версии классического Flash](avm1.tsv), [API FlashVM](native.tsv), [поставляемые интерфейсы Limbo](../../disVM/module/) и объявления профиля редактирования AS3. Сборка статей включает существующие контракты и примеры FlashVM. Сигнатуры и версии сверены со справочником ActionScript 2. Сценарии применения опираются на учебник Flash 8.
 
+Поиск охватывает все объявления каталога. Справка показывает доступные типы и значения по умолчанию, а ссылки на типы открывают их статьи. [Указатель реализации](guides.tsv) связывает методы и классы AVM1 с контрактами проекта. [Руководство Inferno](limbo-manuals.tsv) дополняет интерфейсы DisVM. Объявления AS3 ведут в справочник этого языка.
+
 [Справочник ActionScript Flash](https://open-flash.github.io/mirrors/as2-language-reference/) · [Learning ActionScript 2.0 in Flash](https://open-flash.github.io/mirrors/learning-as2.pdf) · [Парная IDE](../DESKTOP-PAIRED.ru.md)

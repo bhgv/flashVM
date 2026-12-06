@@ -15,4 +15,6 @@ In a code window, open **Built-ins** for the selected language or **Extensions**
 
 The catalogue combines [classic Flash signatures and version metadata](avm1.tsv), [registered FlashVM APIs](native.tsv), [bundled Limbo interfaces](../../disVM/module/) and AS3 editing declarations. The article builder brings in existing FlashVM contracts and examples. Classic version metadata and external links use the ActionScript 2 dictionary. The lesson scenarios draw on the Flash 8 textbook.
 
+Each available declaration is searchable. The reference shows declared parameter types and defaults where available, with type links to other entries. [Implementation guide index](guides.tsv) connects the applicable AVM1 class or method to its project contract. [Inferno manual links](limbo-manuals.tsv) supplement the DisVM interfaces. AS3 declarations link to the AS3 language reference.
+
 [Flash ActionScript dictionary](https://open-flash.github.io/mirrors/as2-language-reference/) · [Learning ActionScript 2.0 in Flash](https://open-flash.github.io/mirrors/learning-as2.pdf) · [Paired IDE](../DESKTOP-PAIRED.md)

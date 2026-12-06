@@ -4,11 +4,11 @@
 import json
 import re
 from build_tutorials import action_data, illustration
-from editor_reference_data import AVM1_NATIVE_REFERENCES, NATIVE_DOCS, REFERENCE
+from editor_reference_data import AVM1_NATIVE_REFERENCES, NATIVE_DOCS, REFERENCE, guide_map, reference_chunks
 
 ROOT = REFERENCE.parents[1]  # Repository holding Markdown sources / корень дерева Markdown.
 GUIDES = frozenset({  # Shared concept and provider pages used by the command reference / общие понятия и контракты.
-    *AVM1_NATIVE_REFERENCES.values(), *NATIVE_DOCS.values(),
+    *AVM1_NATIVE_REFERENCES.values(), *NATIVE_DOCS.values(), *guide_map().values(),
     "ASINC_CANCEL", "ASINC_LOCAL_CHANNEL", "ASINC_ON_DONE", "ASINC_POLL", "ASINC_RUN", "ASINC_TASK",
     "ASINC_VFS", "ASINC_WAIT", "AS_CHANNEL_OPTIONS", "AVM1_DISPLAY_FILTERS", "AVM1_HOST_SERVICES",
     "AVM1_URL", "STANDARD_TEXT", "SWF_AUTHORED_TEXT", "SWF_BUTTON_GRID", "TEXT_FONT_VARIANTS",
@@ -25,7 +25,9 @@ def repository_links(page, article):
         target = (page.parent / match[1].split("#")[0]).resolve()
         if not target.is_file() or ROOT not in target.parents:
             return match[0]
-        name = target.name.removesuffix(".md").removesuffix(".ru")
+        name = target.stem
+        if name.endswith(".ru"):
+            name = name[:-3]
         if name in GUIDES or target.parent.parent == REFERENCE or target.parent == REFERENCE / "images":
             return match[0]
         fragment = match[1].partition("#")[2]
@@ -42,9 +44,30 @@ def reference_article(page):
     return repository_links(page, article)
 
 
+# EN: Package per-operation explanations and runnable examples independently of provider guides.
+# RU: Встроить пояснения операций и запускаемые примеры отдельно от общих руководств.
+def reference_details(work):
+    rows = (REFERENCE / "math.tsv").read_text(encoding="utf-8").splitlines()
+    statements = []
+    for row in rows:
+        if not row or row.startswith("#"):
+            continue
+        name, english, russian, example = row.split("\t")
+        for language, explanation in (("en", english), ("ru", russian)):
+            heading = "Пример" if language == "ru" else "Example"
+            sample = f"## {heading}\n\n```actionscript\ntrace({example});\n```\n\n"
+            details = action_data([explanation, sample])
+            statements.append(f"desktopReferenceDetails[{json.dumps(language + ':' + name)}] = {details};")
+    for start in range(0, len(statements), 6):
+        module = work / f"editor-help-details-{start}.as"
+        module.write_text("\n".join(statements[start:start + 6]) + "\n", encoding="utf-8")
+        yield module
+
+
 # EN: Package each language's reference records independently of the desktop's source tools.
 # RU: Встроить справочные записи каждого языка отдельно от средств редактирования.
 def editor_help_sources(work):
+    yield from reference_details(work)
     articles = {}
     for locale in ("en", "ru"):
         for page in sorted((REFERENCE / locale).glob("*.md")):
@@ -56,16 +79,32 @@ def editor_help_sources(work):
             if page.is_file():
                 article = reference_article(page)
                 articles["source:" + page.name] = article
-                title = article.splitlines()[0].removeprefix("# ")
+                title = article.splitlines()[0]
+                if title.startswith("# "):
+                    title = title[2:]
                 guide_index[language].append(title + "\t" + page.name + "\n")
-    for sequence, (key, article) in enumerate(articles.items()):
-        for start in range(0, len(article), 2850):
-            path = work / f"editor-help-{sequence}-{start}.as"
+    sequence = 0
+    statements = []
+    size = 0
+    for key, article in articles.items():
+        for start, section in enumerate(reference_chunks(article, limit=7000)):
             index = f"desktopCodeHelpDocs[{json.dumps(key)}]"
             prefix = f"{index} + " if start else ""
-            value = action_data(article[start:start + 2850])
-            path.write_text(f"{index} = {prefix}{value};\n", encoding="utf-8")
-            yield path
+            statement = f"{index} = {prefix}{action_data(section)};\n"
+            length = len(statement.encode("utf-8"))
+            if statements and size + length > 8500:
+                path = work / f"editor-help-{sequence}.as"
+                path.write_text("".join(statements), encoding="utf-8")
+                yield path
+                sequence += 1
+                statements = []
+                size = 0
+            statements.append(statement)
+            size += length
+    if statements:
+        path = work / f"editor-help-{sequence}.as"
+        path.write_text("".join(statements), encoding="utf-8")
+        yield path
     for language, rows in enumerate(guide_index):
         records = "".join(rows)
         for start in range(0, len(records), 2850):

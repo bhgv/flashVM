@@ -35,7 +35,7 @@ readDesktopCodeDeclarations = function(cache, language) {
             var fields = value.split("\t");
             var name = fields[1];
             var split = name.lastIndexOf(".");
-            var source = [fields[6], fields[7]];
+            var source = [fields[6], fields[7], fields[8], fields[9]];
             var entry = [name.substr(split + 1), fields[2], name.substring(0, Math.max(0, split)),
                 fields[3], fields[4], name, fields[5] * 1, source];
             var pushed = cache.push(entry);

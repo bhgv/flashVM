@@ -51,6 +51,7 @@ if(DVM_PAIRED_PLAYER_BIN)
         DEPENDS ${paired_as_sources} ${paired_tutorials} ${paired_reference} "${root}/ide/build_paired_view.py"
             "${root}/ide/build_tutorials.py" "${DVM_AS_VIEW_COMPILER}"
             "${root}/ide/build_editor_catalog.py" "${root}/ide/editor_reference_data.py"
+            "${root}/ide/reference_parameters.py"
             "${root}/ide/build_editor_reference.py" "${root}/ide/dis/bridge/idebuiltins.b"
             "${root}/ide/syntax/limbolex.atg" "${root}/compiler/as1/frontend/as1.atg"
             "${root}/compiler/as2/frontend/as2.atg" "${root}/compiler/as3/frontend/as3.atg" ${module_headers}
