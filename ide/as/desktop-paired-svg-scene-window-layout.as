@@ -77,6 +77,8 @@ fitDesktopScenePalette = function(editor) {
     if (!!(palette._hitWidth - wide) + !!(palette._hitHeight - tall) + !palette.skin) {
         palette._hitWidth = wide;
         palette._hitHeight = tall;
+        palette._dragRasterWidth = wide;
+        palette._dragRasterHeight = tall;
         var skin = _root.drawDesktopChromeItem(palette, 1, 1, [0, 0, wide, tall], 4, "", true);
         palette.skin = skin;
         var title = palette.createTextField("title", 2, 12, 4, wide - 28, 19);

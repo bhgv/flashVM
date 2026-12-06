@@ -83,6 +83,16 @@ FVM_Result fvm_port_anchor_remove_at(FVM_PortAnchor *parent, const char *relativ
 }
 
 
+/* EN/RU: Explicit unsupported anchored rename. / Переименование через anchor пока недоступно. */
+FVM_Result fvm_port_anchor_rename_at(FVM_PortAnchor *parent, const char *relative, const char *name)
+{
+    (void)parent;
+    (void)relative;
+    (void)name;
+    return FVM_UNSUPPORTED;
+}
+
+
 /* EN/RU: No relative HANDLE mkdir backend. / Нет относительного mkdir для HANDLE. */
 FVM_Result fvm_port_anchor_mkdir_at(FVM_PortAnchor *parent, const char *relative)
 {

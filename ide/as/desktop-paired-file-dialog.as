@@ -38,6 +38,7 @@ openDesktopFileDialog = function(title, target, save, initial, done) {
     dialog.target = target;
     dialog.save = save;
     dialog.done = done;
+    dialog.retryStatus = "";
     dialog.rows = [];
     dialog.offset = 0;
     dialog.selected = 0 - 1;
@@ -101,7 +102,7 @@ openDesktopSVGFile = function(editor, title, action, identity, initial, save) {
 // EN: Use the Dis field reply for a file dialog requested by a document owner.
 // RU: Ответить через поле Dis на запрос файлового диалога от владельца документа.
 bindDesktopWorkspaceFile = function(initial) {
-    if (!desktopFileDialog) {
+    if (!desktopFileDialog * !desktopField.pending) {
         var slot = initial[4];
         var active = desktopEditors[slot];
         if (desktopSVG[slot]) {
@@ -127,6 +128,21 @@ bindDesktopWorkspaceFile = function(initial) {
                 desktopFieldOutgoing = [field, !!path];
             }
         });
+        desktopFileDialog.retryStatus = desktopField.fileProblem;
+        desktopField.fileProblem = "";
+    }
+};
+
+
+// EN: Allow another choice after the exact file request reports a failed operation.
+// RU: Разрешить повторный выбор после отказа по данному файловому запросу.
+refuseDesktopWorkspacePath = function(wire) {
+    var file = desktopField;
+    var ticket = ("0x" + wire.substr(29, 8)) * 1;
+    if (!!file.fileTicket * !(file.fileTicket - ticket)) {
+        file.fileProblem = wire.substr(53);
+        file.pending = false;
+        file.sent = false;
     }
 };
 

@@ -110,7 +110,7 @@ finishDesktopSVGFrame = function(editor) {
         var paper = editor.paper;
         if (!paper._svgWhite) {
             var backdrop = _root.paintDesktopSVGRect(paper, 0, 0,
-                1000 * editor.scale, 600 * editor.scale, 16777215);
+                editor.drawWidth, editor.drawHeight, 16777215);
             paper._svgWhite = true;
         }
         var draft = _root.paintDesktopSVGDraft(editor);
@@ -129,9 +129,6 @@ finishDesktopSVGFrame = function(editor) {
         }
         if (editor.sceneMovie) {
             var testing = _root.paintDesktopSVGTest(editor);
-        }
-        if (editor.frameDraft) {
-            var source = _root.paintDesktopFrameEditor(editor);
         }
         var drawn = _root.presentDesktopEditor(editor.pane);
         var preview = _root.scheduleDesktopSVGPlayback(editor);

@@ -10,7 +10,7 @@
 #include <string.h>
 
 static int sequence;     /* Last consumed numbered input file. */
-static int action;       /* Drag left (1), double click (2), click (3), drag middle (4). */
+static int action;       /* Drag left (1), double click (2), click (3), drag middle (4), pan touch (5). */
 static int start_x;      /* Window-device input coordinate. */
 static int start_y;      /* Window-device input coordinate. */
 static int end_x;        /* Final drag coordinate. */
@@ -45,13 +45,49 @@ static void event_at(Uint32 type, unsigned button, int x, int y)
 }
 
 
+/* EN: Post one contact in the fixture's 960 × 640 drawable.
+ * RU: Передать контакт в области теста 960 × 640. */
+static void touch_at(Uint32 type, SDL_FingerID identity, int x, int y)
+{
+    SDL_Event event;
+    memset(&event, 0, sizeof(event));
+    event.type = type;
+    event.tfinger.touchId = 901;
+    event.tfinger.fingerId = identity;
+    event.tfinger.x = ((float)x + 0.25f) / 960.0f;
+    event.tfinger.y = ((float)y + 0.25f) / 640.0f;
+    if (SDL_PushEvent(&event) != 1)
+    {
+        fprintf(stderr, "window controls contact was rejected by SDL\n");
+        exit(2);
+    }
+}
+
+
+/* EN: Move both contacts together in small steps and preserve their separation.
+ * RU: Перемещать оба контакта небольшими шагами с прежним расстоянием. */
+static void touch_sample(void)
+{
+    int step = sample > 6 ? 6 : sample;
+    int x = start_x + (end_x - start_x) * step / 6;
+    int y = start_y + (end_y - start_y) * step / 6;
+    Uint32 type = !step ? SDL_FINGERDOWN : sample > 6 ? SDL_FINGERUP : SDL_FINGERMOTION;
+    touch_at(type, 1, x - 38, y);
+    touch_at(type, 2, x + 38, y);
+}
+
+
 /* EN: Keep press, six motions and release on separate timer turns.
  * RU: Разнести нажатие, шесть движений и отпускание по тактам таймера. */
 static Uint32 SDLCALL gesture(Uint32 interval, void *owner)
 {
     (void)owner;
     unsigned button = action == 4 ? SDL_BUTTON_MIDDLE : SDL_BUTTON_LEFT;
-    if (action == 1 || action == 4)
+    if (action == 5)
+    {
+        touch_sample();
+    }
+    else if (action == 1 || action == 4)
     {
         if (!sample)
         {

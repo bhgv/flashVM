@@ -6,7 +6,7 @@
 // EN: Return the layer above document windows and below menus and dialogs.
 // RU: Вернуть слой выше окон документов и ниже меню и диалогов.
 desktopScenePaletteLayer = function() {
-    return desktopFront.getInstanceAtDepth(desktopPaletteLayerDepth).getInstanceAtDepth(0);
+    return desktopFront.windows.floatingCode;
 };
 
 
@@ -43,6 +43,8 @@ bindDesktopScenePalette = function(editor) {
         var layer = _root.desktopScenePaletteLayer();
         var palette = layer.createEmptyMovieClip("scene" + editor.slot, Math.max(1, layer.getNextHighestDepth()));
         palette._desktopSceneOwner = editor;
+        palette._dragRasterKey = 16384 + editor.slot;
+        palette._dragRasterHeader = 24;
         editor.scenePalette = palette;
         var updated = _root.layoutDesktopScenePalette(editor, desktopFrontWidth, desktopFrontHeight);
     }

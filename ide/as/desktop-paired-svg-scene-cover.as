@@ -21,8 +21,8 @@ desktopSVGSceneCover = function(model, write) {
                 var pos = 1 + part * 2;
                 var x = node[pos];
                 var y = node[pos + 1];
-                node[pos] = Math.max(0, Math.min(1000, Math.round(matrix[0] * x + matrix[2] * y + matrix[4])));
-                node[pos + 1] = Math.max(0, Math.min(600, Math.round(matrix[1] * x + matrix[3] * y + matrix[5])));
+                node[pos] = Math.max(0 - 4000, Math.min(5000, Math.round(matrix[0] * x + matrix[2] * y + matrix[4])));
+                node[pos + 1] = Math.max(0 - 2400, Math.min(3000, Math.round(matrix[1] * x + matrix[3] * y + matrix[5])));
                 part = part + 1;
             }
             var added = nodes.push(node);

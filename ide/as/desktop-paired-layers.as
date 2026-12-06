@@ -17,7 +17,6 @@ function setupDesktopLayers() {
     desktopOverlayLayer = windows.createEmptyMovieClip("overlay", 3);
     desktopOverlayLayer._dragRasterKey = 0 - 2; // EN/RU: Start of fixed panes / начало неподвижных окон.
     var palettes = desktopPending.createEmptyMovieClip("palettes", desktopPaletteLayerDepth);
-    var companions = palettes.createEmptyMovieClip("scenePalettes", 0);
     desktopStagedPalette = palettes.createEmptyMovieClip("drawer1", 1);
     desktopDialogLayer = desktopPending.createEmptyMovieClip("dialogs", desktopDialogLayerDepth);
     desktopTableLayer._xscale = 100 * desktopScale;

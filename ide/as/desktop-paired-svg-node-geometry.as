@@ -60,7 +60,7 @@ desktopSVGReflectHandle = function(anchor, moving, opposite, mode) {
         var x = Math.round(anchor[1] - dx * ratio);
         var y = Math.round(anchor[2] - dy * ratio);
         result = false;
-        if (!(Math.max(0, 0 - x) + Math.max(0, x - 1000) + Math.max(0, 0 - y) + Math.max(0, y - 600))) {
+        if (!(Math.max(0, 0 - 4000 - x) + Math.max(0, x - 5000) + Math.max(0, 0 - 2400 - y) + Math.max(0, y - 3000))) {
             result = [x, y];
         }
     }
@@ -111,10 +111,10 @@ desktopSVGNodeMotion = function(edit, point, project, arms, reflect) {
                 var dy = moved[1] - node[2];
                 var left = [nodes[before][5] + dx, nodes[before][6] + dy];
                 var right = [nodes[after][3] + dx, nodes[after][4] + dy];
-                if (Math.max(0, 0 - left[0]) + Math.max(0, left[0] - 1000) +
-                    Math.max(0, 0 - left[1]) + Math.max(0, left[1] - 600) +
-                    Math.max(0, 0 - right[0]) + Math.max(0, right[0] - 1000) +
-                    Math.max(0, 0 - right[1]) + Math.max(0, right[1] - 600)) {
+                if (Math.max(0, 0 - 4000 - left[0]) + Math.max(0, left[0] - 5000) +
+                    Math.max(0, 0 - 2400 - left[1]) + Math.max(0, left[1] - 3000) +
+                    Math.max(0, 0 - 4000 - right[0]) + Math.max(0, right[0] - 5000) +
+                    Math.max(0, 0 - 2400 - right[1]) + Math.max(0, right[1] - 3000)) {
                     changes = false;
                 } else {
                     var added = changes.push([before, 5, left[0], left[1]], [after, 3, right[0], right[1]]);

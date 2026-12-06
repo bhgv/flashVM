@@ -30,6 +30,11 @@ function startDesktopInk() {
     desktopInkWidth = Math.max(1, desktopInkWidth);
     desktopInkRight = desktopVectorPointerScale * 1000;
     desktopInkBottom = desktopVectorPointerScale * 600;
+    var editor = desktopInkPane._desktopVector;
+    if (editor) {
+        desktopInkRight = editor.drawWidth;
+        desktopInkBottom = editor.drawHeight;
+    }
     desktopInkSampled = _root.appendDesktopInkSample();
     desktopInkPainted = _root.paintDesktopInkSample();
 }

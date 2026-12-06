@@ -18,7 +18,7 @@ ARTWORK = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
   <rect x="595" y="108" width="85" height="65" fill="#189052"/>
 </svg>
 """  # Two grouped shapes and a disposable third / две общие фигуры и отдельная третья.
-SOURCE = "this._x = 145;\nthis.proof = this._name;\nthis.left._x = 9;\n"
+SOURCE = 'this._x = 145;\nthis.proof = this._name;\nthis.left._x = 9;\ntrace("clip started");\n'
 
 
 # EN: Verify the native-format definition and both placed instance names.
@@ -99,7 +99,7 @@ def main():
                 raise RuntimeError("Saving and reopening changed a MovieClip or its export")
             subprocess.run((args.movie_check, export, mode, "clips"), check=True, timeout=20)
             outputs.append((saved, export.read_bytes()))
-            print(f"PASS {mode}: MovieClip source window, library changes, double tap, save and reopen")
+            print(f"PASS {mode}: MovieClip maximize, Apply & Test trace, library edits and save/reopen")
         if outputs[0] != outputs[1]:
             raise RuntimeError("Interpreter and JIT authored different MovieClips")
         if native_events:

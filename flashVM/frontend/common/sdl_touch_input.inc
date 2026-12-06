@@ -162,6 +162,7 @@ static void direct_touch(FVM_DesktopWindow *view, const SDL_TouchFingerEvent *ev
         if (down)
         {
             touch->span = span;
+            touch->scale_candidate = 0;
             touch->span_x = distance > 0 ? dx / distance : 0;
             touch->span_y = distance > 0 ? dy / distance : 0;
         }
@@ -180,15 +181,28 @@ static void direct_touch(FVM_DesktopWindow *view, const SDL_TouchFingerEvent *ev
             }
             if (fabs(span - touch->span) >= FVM_TOUCH_STEP)
             {
-                touch_position(view, x, y, width, height);
-                if (!touch->scaling)
+                const int direction = span > touch->span ? 1 : -1;
+                /* EN: Confirm a span change on two samples. Parallel movement can
+                 * temporarily stretch the span until SDL reports the other finger.
+                 * RU: Подтвердить изменение расстояния двумя отсчётами. При сдвиге
+                 * расстояние временно меняется до события второго пальца. */
+                if (touch->scaling || touch->scale_candidate == direction)
                 {
-                    queue_touch(view, FVM_DESKTOP_TOUCH_CANCEL, 3, event->timestamp);
+                    touch_position(view, x, y, width, height);
+                    if (!touch->scaling)
+                    {
+                        queue_touch(view, FVM_DESKTOP_TOUCH_CANCEL, 3, event->timestamp);
+                    }
+                    queue_touch(view, direction > 0 ? FVM_DESKTOP_TOUCH_GROW : FVM_DESKTOP_TOUCH_SHRINK,
+                                1, event->timestamp);
+                    touch->span = 2 * distance;
+                    touch->scaling = 1;
                 }
-                queue_touch(view, span > touch->span ? FVM_DESKTOP_TOUCH_GROW : FVM_DESKTOP_TOUCH_SHRINK,
-                            1, event->timestamp);
-                touch->span = 2 * distance;
-                touch->scaling = 1;
+                touch->scale_candidate = direction;
+            }
+            else
+            {
+                touch->scale_candidate = 0;
             }
         }
     }

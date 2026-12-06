@@ -6,11 +6,7 @@
 // EN: Clamp one floating code window to the viewport in desktop pixels.
 // RU: Удержать одно окно кода в видимой области в пикселях стола.
 moveDesktopClipWindow = function(draft, x, y, width, height) {
-    var pane = draft.pane;
-    draft.x = Math.round(Math.max(4, Math.min(x, width - pane._hitWidth - 4)));
-    draft.y = Math.round(Math.max(4, Math.min(y, height - pane._hitHeight - 4)));
-    pane._x = draft.x;
-    pane._y = draft.y;
+    var placed = _root.placeDesktopFloatingPane(draft, x, y, width, height);
 };
 
 
@@ -23,10 +19,16 @@ bindDesktopClipWindow = function(draft, width, height) {
         wide = Math.min(draft.width, width - 8);
         tall = Math.min(draft.height, height - 8);
     }
+    var extent = false;
+    if (draft.maximized) {
+        extent = _root.desktopFloatingMaxRect(width, height);
+        wide = extent[2];
+        tall = extent[3];
+    }
     var layer = desktopFront.windows.floatingCode;
     var pane = draft.pane;
     if (!pane + !!(pane._hitWidth - wide) + !!(pane._hitHeight - tall) +
-        !!(draft.geometry - draft.editor.geometry) + !!(draft.frontDepth - desktopFrontDepth)) {
+        !!(draft.frontDepth - desktopFrontDepth)) {
         if (pane) {
             var removed = pane.removeMovieClip();
         }
@@ -34,7 +36,6 @@ bindDesktopClipWindow = function(draft, width, height) {
             Math.max(1, layer.getNextHighestDepth()));
         pane._desktopClipDraft = draft;
         draft.pane = pane;
-        draft.geometry = draft.editor.geometry;
         draft.frontDepth = desktopFrontDepth;
         pane._hitWidth = wide;
         pane._hitHeight = tall;
@@ -44,7 +45,7 @@ bindDesktopClipWindow = function(draft, width, height) {
         pane._dragRasterHeader = 24;
         var skin = _root.drawDesktopChromeItem(pane, 1, 1, [0, 0, wide, tall], 4, "", true);
         var background = _root.paintDesktopSVGRect(pane, 4, 25, wide - 8, tall - 29, 15922423);
-        var title = pane.createTextField("caption", 6, 12, 4, wide - 45, 19);
+        var title = pane.createTextField("caption", 6, 12, 4, wide - 70, 19);
         var format = title.getNewTextFormat();
         format.size = 11;
         format.color = 16185078;
@@ -71,7 +72,21 @@ bindDesktopClipWindow = function(draft, width, height) {
     pane._desktopSourceTitle = draft.title + " · AS2";
     pane.caption.text = pane._desktopSourceTitle;
     pane.status.text = draft.message;
-    var moved = _root.moveDesktopClipWindow(draft, draft.x, draft.y, width, height);
+    if (extent) {
+        pane._x = extent[0];
+        pane._y = extent[1];
+    } else {
+        var moved = _root.moveDesktopClipWindow(draft, draft.x, draft.y, width, height);
+    }
+};
+
+
+// EN: Toggle the draft's viewport extent independently of its drawing.
+// RU: Переключить разворот исходника независимо от окна рисунка.
+toggleDesktopClipWindow = function(draft) {
+    draft.maximized = !draft.maximized;
+    var bound = _root.bindDesktopClipWindow(draft, desktopFrontWidth, desktopFrontHeight);
+    var focused = _root.focusDesktopClipWindow(draft, true);
 };
 
 
@@ -92,9 +107,14 @@ paintDesktopClipButtons = function(draft) {
                     [6, 7, 8], ["Apply & Close", "Discard", "Keep Editing"]);
             }
         } else {
+            var closeText = "Close";
+            if (draft.frameBound) {
+                closeText = "Cancel";
+            }
             var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
-                [1, 2, 3], ["Apply", "Apply & Test", "Close"]);
+                [1, 2, 3], ["Apply", "Apply & Test", closeText]);
         }
+        var maximize = _root.paintDesktopSVGSceneButton(buttons, 9, "□", [wide - 54, 3, 24, 19], false);
         var close = _root.paintDesktopSVGSceneButton(buttons, 4, "×", [wide - 27, 3, 24, 19], false);
         draft.buttonsDrawn = true;
         draft.buttonsConfirm = !!draft.confirmClose;
@@ -129,6 +149,9 @@ focusDesktopClipWindow = function(draft, geometryChanged) {
 // EN: Rebind live drafts after a scene commit or native viewport resize.
 // RU: Перепривязать живые черновики после смены сцены или размера окна.
 bindDesktopClipWindows = function(editor, width, height) {
+    if (editor.frameDraft) {
+        var bound = _root.bindDesktopClipWindow(editor.frameDraft, width, height);
+    }
     var at = 1;
     while (Math.max(0, editor.clipDrafts.length - at)) {
         var draft = editor.clipDrafts[at];
@@ -150,7 +173,11 @@ closeDesktopClipWindow = function(draft) {
         if (!!desktopClipFocus * !(desktopClipFocus.windowId - draft.windowId)) {
             desktopClipFocus = false;
         }
-        draft.editor.clipDrafts[draft.slot] = false;
+        if (draft.frameBound) {
+            draft.editor.frameDraft = false;
+        } else {
+            draft.editor.clipDrafts[draft.slot] = false;
+        }
         var removed = draft.pane.removeMovieClip();
         var retired = _root.retireDesktopEditor(draft);
         var released = _root.releaseDesktopFrameEdit(draft.editor, draft);

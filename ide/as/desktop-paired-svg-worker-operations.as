@@ -12,7 +12,7 @@ desktopSVGWorkerOperations = function() {
     var objects = [_root.desktopSVGAlign, _root.desktopSVGBoolean, _root.desktopSVGEdgeParameters,
         _root.desktopSVGBooleanRings, _root.desktopSVGSymbolEdit, _root.desktopSVGStyle,
         _root.desktopSVGCodecPaint, booleanGeometry];
-    var construction = [_root.desktopSVGNumeric, _root.desktopSVGSnap];
+    var construction = [_root.desktopSVGNumeric, _root.desktopSVGSnap, _root.desktopSVGSceneCommands];
     return [_root.desktopSVGTools, _root.desktopSVGGesture, _root.desktopSVGBrush, _root.desktopSVGPlan,
         _root.desktopSVGCommands, merge, objects, construction];
 };

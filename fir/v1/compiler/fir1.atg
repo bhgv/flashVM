@@ -396,6 +396,7 @@ PRODUCTIONS
     A "," textlit (. capture(B_LITERAL); .) "," B
     | "as.add"                                                          (. fir_build_op(O_ASADD); .)
     A "," B
+    | ASNumericBinary A "," B
     | "as.to_number"                                                    (. fir_build_op(O_NUMBER); .)
     A
     | "as.to_boolean"                                                   (. fir_build_op(O_AS_TO_BOOLEAN); .)
@@ -403,6 +404,17 @@ PRODUCTIONS
     | "limbo.chan_create"                                               (. fir_build_op(O_CHANNEL); .)
     | "limbo.chan_recv"                                              (. fir_build_op(O_RECV); .)
     A
+  .
+
+  /* AVM1 Number coercion, decimal remainder and 32-bit bit operators. */
+  ASNumericBinary =
+    "as.mod"                                                           (. fir_build_op(O_AS_MOD); .)
+    | "as.bitand"                                                       (. fir_build_op(O_AS_BITAND); .)
+    | "as.bitor"                                                        (. fir_build_op(O_AS_BITOR); .)
+    | "as.bitxor"                                                       (. fir_build_op(O_AS_BITXOR); .)
+    | "as.shl"                                                          (. fir_build_op(O_AS_SHL); .)
+    | "as.shr"                                                          (. fir_build_op(O_AS_SHR); .)
+    | "as.ushr"                                                         (. fir_build_op(O_AS_USHR); .)
   .
 
   /* Fixed-width arithmetic specifies wrap explicitly, comparisons return bool. */

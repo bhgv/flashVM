@@ -218,6 +218,7 @@ static int actions(const unsigned char *p, size_t n, unsigned function_depth, un
             case 0x3f: /* Standard Modulo emitted by proven FIR int32 remainders. */
             case 0x60:
             case 0x64:
+            case 0x65: /* BitURShift preserves the full unsigned ActionScript result. */
             case 0x0a:
             case 0x63:
             case 0x61:

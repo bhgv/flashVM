@@ -14,4 +14,5 @@ function previewDesktopViewport(width, height) {
     var right = desktopFront.getInstanceAtDepth(4);
     right._x = width - 60;
     var palettes = _root.resizeDesktopScenePalettes(width, height);
+    var notes = _root.bindDesktopFloatingNotes(width, height);
 }

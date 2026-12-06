@@ -17,7 +17,6 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     var makeGesture = operations[1];
     var makeInk = operations[2];
     var makePlan = operations[3];
-    var makeCommands = operations[4];
     var model = makeModel();
     makeNames(model);
     var objects = operations[6];
@@ -105,5 +104,8 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     var merge = makeMerge(model, [bounds, mergeTools[1], mergeTools[2], mergeTools[3]]);
     var ink = makeInk(codec[0], primes[1], nativeGeometry[3], merge);
     var plan = makePlan(model, bounds, nativeGeometry[4], nativeGeometry[5]);
+    var makeCommands = operations[7][2];
+    makeCommands(model, primes[2]);
+    makeCommands = operations[4];
     return makeCommands(model, codec, tools, gesture, ink, plan, primes[2]);
 };

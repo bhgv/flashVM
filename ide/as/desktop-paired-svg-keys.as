@@ -56,7 +56,9 @@ handleDesktopSVGKey = function(svg, kind, code, phase, text, control) {
         }
     } else {
         if (svg.frameDraft) {
-            consumed = _root.handleDesktopFrameEditorKey(svg, kind, code, phase, text, control);
+            if (!(kind - 1) * !!phase * !(code - 120)) {
+                var raised = _root.openDesktopSVGFrameEditor(svg);
+            }
         } else {
             if (svg.objectIdEdit) {
                 consumed = _root.handleDesktopSVGIdKey(svg, kind, code, phase, text, control);

@@ -13,7 +13,7 @@ paintDesktopFileDialog = function() {
         var panel = desktopFront.createEmptyMovieClip("fileDialog", 20);
         panel._x = Math.floor((desktopFrontWidth - width) / 2);
         panel._y = Math.floor((desktopFrontHeight - height) / 2);
-        panel.box = [width, height, Math.max(12, Math.floor((height - 123) / 9))];
+        panel.box = [width, height, Math.max(4, Math.floor((height - 149) / 9))];
         var skin = _root.drawDesktopChromeItem(panel, 0, 57, [0, 0, width, height], 4, "", true);
         var paper = panel.createEmptyMovieClip("paper", 1);
         var title = _root.desktopCodeText(panel, "caption", 9, 10, 3, width - 24, 20, 16185078);
@@ -30,7 +30,12 @@ paintDesktopFileDialog = function() {
             shownPath = "…" + shownPath.substr(shownPath.length - visible + 1);
         }
         folder.text = shownPath;
-        var list = _root.paintDesktopSVGRect(panel.paper, 9, 60, width - 18, 9 * panel.box[2], 16777215);
+        var button = (width - 18) / 3;
+        var selected = !!dialog.rows[dialog.selected];
+        var create = _root.paintDesktopSVGSceneButton(panel, 26, "New Folder", [9, 60, button, 20], false);
+        var rename = _root.paintDesktopSVGSceneButton(panel, 27, "Rename", [9 + button, 60, button, 20], selected);
+        var remove = _root.paintDesktopSVGSceneButton(panel, 28, "Delete", [9 + 2 * button, 60, button, 20], selected);
+        var list = _root.paintDesktopSVGRect(panel.paper, 9, 85, width - 18, 9 * panel.box[2], 16777215);
         var drawn = _root.paintDesktopFileRows(dialog, panel);
         var footer = _root.paintDesktopFileFooter(dialog, panel);
         var shown = _root.presentDesktopEditor();
@@ -52,12 +57,19 @@ paintDesktopFileFooter = function(dialog, panel) {
     var next = _root.paintDesktopSVGSceneButton(panel, 23, "Next", [76, height - 31, 47, 20], !!dialog.more);
     var cancel = _root.paintDesktopSVGSceneButton(panel, 24, "Cancel", [width - 145, height - 31, 65, 20], false);
     var action = "Open";
-    if (dialog.save) {
+    if (dialog.save + !!dialog.edit) {
         action = "Save";
         var fieldWidth = width - 26;
         var border = _root.paintDesktopSVGRect(panel.paper, 9, height - 46, width - 18, 17, 13431008);
         var name = panel.createTextField("filename", 4, 12, height - 47, fieldWidth, 20);
         name.text = dialog.filename + "|";
+        if (dialog.edit) {
+            name.text = dialog.edit[2] + "|";
+            action = ["Create", "Rename", "Delete"][dialog.edit[0] - 1];
+            if (!(dialog.edit[0] - 3)) {
+                name.text = "";
+            }
+        }
     } else {
         var filter = panel.createTextField("filter", 4, 12, height - 47, width - 26, 20);
         filter.text = "Type to filter";
@@ -65,7 +77,7 @@ paintDesktopFileFooter = function(dialog, panel) {
             filter.text = "Filter: " + dialog.filter;
         }
     }
-    if (dialog.confirmName) {
+    if (dialog.confirmName * !dialog.edit) {
         action = "Replace";
     }
     var confirm = _root.paintDesktopSVGSceneButton(panel, 25, action, [width - 77, height - 31, 68, 20], true);
@@ -81,7 +93,7 @@ paintDesktopFileRows = function(dialog, panel) {
     var step = panel.box[2];
     while (Math.max(0, rows.length - at)) {
         var row = rows[at];
-        var y = 60 + at * step;
+        var y = 85 + at * step;
         var shade = 16185078 - 526344 * (at - 2 * Math.floor(at / 2));
         if (!(at - dialog.selected)) {
             shade = 13033215;

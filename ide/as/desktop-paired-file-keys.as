@@ -7,6 +7,18 @@
 // RU: Обработать выделение клавишами, имя файла, Enter и Escape.
 handleDesktopFileKey = function(kind, code, phase, text, control) {
     var dialog = desktopFileDialog;
+    if (dialog.edit) {
+        var edited = _root.handleDesktopFileEditKey(dialog, kind, code, phase, text, control);
+    } else {
+        var browsed = _root.handleDesktopFileBrowseKey(dialog, kind, code, phase, text, control);
+    }
+    return true;
+};
+
+
+// EN: Use ordinary browse and save-name keyboard bindings.
+// RU: Обработать штатные клавиши проводника и поля имени сохранения.
+handleDesktopFileBrowseKey = function(dialog, kind, code, phase, text, control) {
     if (!(kind - 1) * !!phase * !(code - 27)) {
         var cancelled = _root.finishDesktopFileDialog(false);
     } else {
@@ -70,7 +82,6 @@ handleDesktopFileKey = function(kind, code, phase, text, control) {
             }
         }
     }
-    return true;
 };
 
 

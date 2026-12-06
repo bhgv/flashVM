@@ -38,16 +38,14 @@ mapDesktopSVGPointer = function(svg, x, y) {
     var pane = svg.pane;
     var placed = pane.globalToLocal(point);
     var paper = svg.paper;
-    var scale = svg.scale;
     var u = point.x - paper._x;
     var v = point.y - paper._y;
-    var inside = !(Math.max(0, 0 - u) + Math.max(0, u - 1000 * scale) +
-        Math.max(0, 0 - v) + Math.max(0, v - 600 * scale));
-    var camera = svg.frame[4];
-    var effective = scale * camera[0] / 100;
-    var px = Math.round(camera[1] + (u - 500 * scale) / effective);
-    var py = Math.round(camera[2] + (v - 300 * scale) / effective);
-    inside = inside * !(Math.max(0, 0 - px) + Math.max(0, px - 1000) +
-        Math.max(0, 0 - py) + Math.max(0, py - 600));
-    return [inside, Math.max(0, Math.min(1000, px)), Math.max(0, Math.min(600, py)), effective];
+    var view = _root.desktopSVGRulerLayout(svg);
+    var inside = !(Math.max(0, 0 - u) + Math.max(0, u - view[0]) +
+        Math.max(0, 0 - v) + Math.max(0, v - view[1]));
+    var px = Math.round(view[3] + u / view[2]);
+    var py = Math.round(view[4] + v / view[2]);
+    inside = inside * !(Math.max(0, 0 - 4000 - px) + Math.max(0, px - 5000) +
+        Math.max(0, 0 - 2400 - py) + Math.max(0, py - 3000));
+    return [inside, Math.max(0 - 4000, Math.min(5000, px)), Math.max(0 - 2400, Math.min(3000, py)), view[2]];
 };

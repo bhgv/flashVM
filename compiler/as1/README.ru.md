@@ -1,6 +1,6 @@
 # AS1
 
-Версия 0.4.0. [English](README.md).
+Версия 0.4.1. [English](README.md).
 
 Независимый проект на C99 с [синтаксическим фронтендом](frontend/README.ru.md)
 и [исполняемым профилем AVM1](view/README.ru.md). Профиль использует общий

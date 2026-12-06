@@ -106,17 +106,25 @@ paintDesktopSVGRect = function(clip, x, y, w, h, color) {
 };
 
 
-// EN: Fit the stage to the full drawing area. Floating controls use its sibling layer.
-// RU: Вписать лист в полную область рисования. Палитра находится на соседнем слое.
+// EN: Set the visible drawing extent. Retain the document scale after the first fit.
+// RU: Задать видимую область рисования, сохраняя масштаб после первой подгонки.
 resizeDesktopSVGPage = function(editor) {
     var pane = editor.pane;
     var width = pane._hitWidth;
     var height = pane._hitHeight;
-    var scale = Math.max(1 / 1000, Math.min((width - 2 * editor.gutter - 14) / 1000, (height - 70) / 600));
-    pane._vectorScale = scale;
-    editor.scale = scale;
-    editor.paper._x = (width - 10 - 1000 * scale) / 2;
+    editor.drawWidth = Math.max(1, width - 2 * editor.gutter - 14);
+    editor.drawHeight = Math.max(1, height - 70);
+    if (!editor.scale) {
+        editor.scale = Math.max(1 / 1000, Math.min(editor.drawWidth / 1000, editor.drawHeight / 600));
+    }
+    pane._vectorScale = editor.scale;
+    editor.paper._x = (width - 10 - editor.drawWidth) / 2;
     editor.paper._y = 56;
+    var mask = pane.createEmptyMovieClip("drawingMask", 28);
+    mask._x = editor.paper._x;
+    mask._y = editor.paper._y;
+    var rectangle = _root.paintDesktopSVGRect(mask, 0, 0, editor.drawWidth, editor.drawHeight, 0);
+    var clipped = editor.paper.setMask(mask);
 };
 
 
@@ -147,38 +155,13 @@ bindDesktopSVG = function(editor, pane) {
     var drafts = _root.bindDesktopClipWindows(editor, desktopFrontWidth, desktopFrontHeight);
 };
 
-// EN: For a shifted camera, clip only the on-screen copy to the paper bounds.
-// RU: При сдвиге камеры обрезать только экранное представление по краям страницы.
+// EN: Apply a camera transform to retained artwork under the pane's viewport mask.
+// RU: Применить камеру к сохранённым контурам под маской области просмотра.
 projectDesktopSVG = function(editor) {
-    var camera = editor.frame[4];
+    var view = _root.desktopSVGRulerLayout(editor);
     var paths = editor.paths;
-    var scale = editor.scale;
-    var width = 1000 * scale;
-    var height = 600 * scale;
-    var zoomed = Math.abs(camera[0] - 100) + Math.abs(camera[1] - 500) + Math.abs(camera[2] - 300);
-    var old = editor.paper.getInstanceAtDepth(2);
-    if (zoomed) {
-        paths._visible = true;
-        paths._xscale = 100;
-        paths._yscale = 100;
-        var display = scale * camera[0] / 100;
-        var pixels = paths.snapshotBitmap(Math.max(1, Math.floor(width)), Math.max(1, Math.floor(height)),
-            display, display, width / 2 - camera[1] * display, height / 2 - camera[2] * display, true);
-        paths._visible = false;
-        if (pixels) {
-            // EN: A removable clip owns the static texture through camera reset.
-            // RU: Съёмный клип удерживает статический растр до сброса камеры.
-            if (!old) {
-                old = editor.paper.createEmptyMovieClip("cameraProjection", 2);
-            }
-            var attached = old.attachBitmap(pixels, 1, "never", false);
-        }
-    } else {
-        if (old) {
-            var removed = old.removeMovieClip();
-        }
-        paths._xscale = scale * 100;
-        paths._yscale = scale * 100;
-        paths._visible = true;
-    }
+    paths._xscale = view[2] * 100;
+    paths._yscale = view[2] * 100;
+    paths._x = 0 - view[3] * view[2];
+    paths._y = 0 - view[4] * view[2];
 };

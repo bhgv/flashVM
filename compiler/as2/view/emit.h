@@ -10,6 +10,37 @@
 #define AS2_TARGET_NAMED 1   /* A literal name following a dot. */
 #define AS2_TARGET_KEY 2     /* A captured key from the expression stack. */
 
+
+/* EN: Save one assignment or update target across computed keys and nested expressions.
+ * RU: Сохранить цель присваивания или изменения при вычислении ключей и вложенных выражений. */
+typedef struct As2Target
+{
+    char name[256];     /* Identifier of the binding or of the last named member. */
+    int kind;           /* Binding, named member or computed member. */
+    int local;          /* Define a local in the current activation. */
+    int receiver;       /* Evaluated receiver identity, if this is a member. */
+    int key;            /* Evaluated key identity, if this is a computed member. */
+} As2Target;
+
+
+/* EN: Select AS binary coercions and the corresponding FIR operations.
+ * RU: Выбрать преобразования AS и соответствующие команды FIR. */
+enum As2Operator
+{
+    AS2_SET = -1, /* Plain assignment, with no read of its prior value. */
+    AS2_ADD,      /* Dynamic Add2, including string concatenation. */
+    AS2_SUB,      /* Numeric subtraction. */
+    AS2_MUL,      /* Numeric multiplication. */
+    AS2_DIV,      /* Numeric division. */
+    AS2_MOD,      /* Numeric remainder. */
+    AS2_AND,      /* Signed 32-bit bitwise AND. */
+    AS2_OR,       /* Signed 32-bit bitwise OR. */
+    AS2_XOR,      /* Signed 32-bit bitwise XOR. */
+    AS2_SHL,      /* Left shift, using five low count bits. */
+    AS2_SHR,      /* Sign-extending right shift. */
+    AS2_USHR      /* Zero-filling right shift. */
+};
+
 /* EN/RU: Mark a regular initializer / Начать обычный инициализатор. */
 void emit_initializer(void);
 
@@ -21,11 +52,11 @@ void emit_frame_handler(void);
 #define AS2_INLINE_ASINC 0    /* Wrap a detached function without starting it. */
 #define AS2_INLINE_BLOCK 1    /* Start a worker block and return its task. */
 #define AS2_INLINE_FUNCTION 2 /* Preserve an ordinary lexical callback. */
+#define AS2_CALL_TRACE 2      /* Lower the built-in trace call to an AVM1 Trace effect. */
 
 /* EN/RU: Return 1 for a block, 2/3 for named/anonymous definitions, 4 for a call. */
 int emit_asinc_ahead(void);
 void emit_asinc_call_begin(const char *key);
-int emit_call_ahead(void);
 void emit_inline_begin(int mode);
 void emit_inline_end(void);
 void emit_inline_assign(const char *key);
@@ -54,17 +85,18 @@ int emit_while(void);
 void emit_while_test(int label);
 /* EN/RU: Return to the condition and open the exit / Вернуться к условию и открыть выход. */
 void emit_while_end(int label);
-/* Capture current ASCII target token; no runtime global is read for a simple assignment. */
-void emit_target(int local);
-/* EN/RU: Save the literal target key. / Сохранить буквальный ключ цели. */
-void emit_property(void);
-
-/* EN: Resolve the preceding member before reading the next key.
- * RU: Разрешить предыдущий член до вычисления следующего ключа. */
-void emit_target_member(int kind);
-/* EN: Capture the LHS owner before parsing a computed key.
- * RU: Захватить владельца левой части до разбора вычисляемого ключа. */
-void emit_owner(void);
+/* EN/RU: Capture the source binding / Захватить исходную привязку. */
+void emit_target(As2Target *target, int local);
+/* EN/RU: Resolve the current target as a receiver / Разрешить текущую цель как владельца. */
+void emit_target_receiver(As2Target *target);
+/* EN/RU: Set a literal or evaluated member key / Сохранить буквальный или вычисленный ключ. */
+void emit_target_key(As2Target *target, int computed);
+/* EN/RU: Read a captured target once / Прочитать захваченную цель один раз. */
+int emit_target_read(const As2Target *target);
+/* EN/RU: Admit an assignment or suffix update without consuming tokens / Найти присваивание или суффикс. */
+int emit_target_ahead(int postfix);
+/* EN/RU: Detect a prefix update / Найти префиксное изменение. */
+int emit_update_prefix_ahead(void);
 
 /* EN: Push the namespace before compiling an anonymous slot's initial value.
  * RU: Поместить пространство имён перед компиляцией значения приватного слота. */
@@ -109,8 +141,10 @@ void emit_boolean(int value);
 void emit_not(void);
 /* Combine the two expression operands: 0 AS addition; 1/2/3 numeric sub/mul/div. */
 void emit_binary(int operation);
-/* EN/RU: Commit the assignment using kind. / Выпустить присваивание с видом цели kind. */
-void emit_assign(int kind);
+/* EN/RU: Store the RHS or a compound result, retaining its expression value / Записать значение присваивания. */
+void emit_assign(const As2Target *target, int operation, int before);
+/* EN/RU: Store a numeric increment/decrement and return old or new value / Записать ++/-- и вернуть значение. */
+void emit_update(const As2Target *target, int increment, int postfix);
 
 #define AS2_LIMBO_SHAPE_BYTES 46U /* One type before a channel's outer parentheses. */
 

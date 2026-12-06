@@ -155,7 +155,14 @@ static const char *const ops[] = {"const.i32",
                                   "as.member_get",
                                   "as.member_put",
                                   "as.local_set",
-                                  "as.worker"};
+                                  "as.worker",
+                                  "as.mod",
+                                  "as.bitand",
+                                  "as.bitor",
+                                  "as.bitxor",
+                                  "as.shl",
+                                  "as.shr",
+                                  "as.ushr"};
 
 
 /* Map a private retained-cell type to its exact source payload type.
@@ -621,7 +628,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         FirInstruction *in = &m->instructions[i];
         int unary, binary;
-        if ((unsigned)in->op > O_AS_WORKER || (unsigned)in->type > T_AS_ARGS || in->block < 0 ||
+        if ((unsigned)in->op > O_AS_USHR || (unsigned)in->type > T_AS_ARGS || in->block < 0 ||
             in->block >= m->block_count || in->result < -1 || in->result >= m->value_count || in->a < -1 ||
             in->a >= m->value_count || in->b < -1 || in->b >= m->value_count || in->yes < -1 ||
             in->yes >= m->block_count || in->no < -1 || in->no >= m->block_count || !memchr(in->text, 0, FIR_TEXT))
@@ -683,7 +690,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                  in->op == O_BIG_LT || in->op == O_BIG_EQ || in->op == O_KEYS_AT || in->op == O_TABLE_STORE ||
                  in->op == O_BIG_RANGE || in->op == O_TABLE_SLICE || in->op == O_TABLE_RANGE ||
                  in->op == O_TABLE_SPLICE || in->op == O_STRING_RANGE || in->op == O_STRING_SPLICE ||
-                 in->op == O_STRING_CHAR_RANGE;
+                 in->op == O_STRING_CHAR_RANGE || (in->op >= O_AS_MOD && in->op <= O_AS_USHR);
         if ((in->op != O_RETURN && (in->a >= 0) != (unary || binary || in->op == O_AS_MEMBER_CALL || in->op == O_AS_ARG)) ||
             (in->op != O_AS_MEMBER_CALL && in->op != O_AS_ARG && (in->b >= 0) != binary) ||
             (in->yes >= 0) != (in->op == O_IF || in->op == O_JUMP) || (in->no >= 0) != (in->op == O_IF) ||
@@ -1261,6 +1268,19 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                 goto bad_type;
             }
             expected = T_ANY;
+            break;
+        case O_AS_MOD:
+        case O_AS_BITAND:
+        case O_AS_BITOR:
+        case O_AS_BITXOR:
+        case O_AS_SHL:
+        case O_AS_SHR:
+        case O_AS_USHR:
+            if (!a || !c || a > T_ANY || c > T_ANY)
+            {
+                goto bad_type;
+            }
+            expected = T_F64;
             break;
         case O_NUMBER:
             if (!a || a > T_ANY)

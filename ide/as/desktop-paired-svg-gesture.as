@@ -53,8 +53,8 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
         var box = model.selectionBounds(indices);
         var from = edit[1];
         if (!(edit[2] - 1)) {
-            point = [Math.max(from[0] - box[0], Math.min(from[0] + 1000 - box[2], point[0])),
-                Math.max(from[1] - box[1], Math.min(from[1] + 600 - box[3], point[1]))];
+            point = [Math.max(from[0] - 4000 - box[0], Math.min(from[0] + 5000 - box[2], point[0])),
+                Math.max(from[1] - 2400 - box[1], Math.min(from[1] + 3000 - box[3], point[1]))];
         }
         var base = edit.slice();
         if (release) {

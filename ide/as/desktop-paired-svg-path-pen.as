@@ -27,8 +27,8 @@ desktopSVGPathPen = function(model, insert) {
             var node = [1, next[0], next[1]];
             if (Math.abs(before[2] - before[0]) + Math.abs(before[3] - before[1]) +
                 Math.abs(next[2] - next[0]) + Math.abs(next[3] - next[1])) {
-                var x = Math.max(0, Math.min(1000, 2 * next[0] - next[2]));
-                var y = Math.max(0, Math.min(600, 2 * next[1] - next[3]));
+                var x = Math.max(0 - 4000, Math.min(5000, 2 * next[0] - next[2]));
+                var y = Math.max(0 - 2400, Math.min(3000, 2 * next[1] - next[3]));
                 node = [3, next[0], next[1], before[2], before[3], x, y];
             }
             var added = nodes.push(node);

@@ -12,6 +12,7 @@ Idedeskpane: module
     MarkDiagnostic: con 18; # Revision-bound compiler selection and display; nil event clears.
     FetchSource, SyncSource: con iota + 19; # Paired editor snapshots via a separate exchange.
     SubmitLine, TerminalDelta: con iota + 21; # Committed shell input and pending output only.
+    Relocate: con 23; # Adopt a chooser's renamed path or detach a removed file, without replacing the live buffer.
 
 
     # First compiler error in a source snapshot. Первая ошибка в снимке исходника.

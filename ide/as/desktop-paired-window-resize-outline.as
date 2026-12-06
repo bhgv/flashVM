@@ -63,6 +63,9 @@ rebindDesktopResizeOutline = function() {
     var contact = desktopWindowResize;
     if (contact) {
         var pane = contact.draft.pane;
+        if (contact.note) {
+            pane = contact.note.pane;
+        }
         if (contact.key) {
             pane = _root.desktopRootWindow(contact.key);
         }

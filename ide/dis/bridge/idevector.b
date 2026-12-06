@@ -24,6 +24,14 @@ pointok(x, y: int): int
 }
 
 
+# EN: Check persisted SVG geometry across the paired desk, including its pasteboard.
+# RU: Проверить геометрию SVG на рабочем поле парного редактора, включая монтажный стол.
+workspacepoint(x, y: int): int
+{
+    return x >= -4000 && x <= 5000 && y >= -2400 && y <= 3000;
+}
+
+
 # Form a closed rectangle or four-cubic ellipse from two bounded corners.
 # Returned nodes are private immutable values. Ellipse approximation uses tangent
 # controls at kappa=0.55228475 and integer half-extents. Odd extents may

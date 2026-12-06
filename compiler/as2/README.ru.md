@@ -1,6 +1,6 @@
 # AS2
 
-Версия 0.7.0. [English](README.md).
+Версия 0.7.1. [English](README.md).
 
 Независимый проект компилятора на C99. Общий [фронтенд Coco/R](frontend/README.ru.md)
 теперь используется [исполняемым backend отображения](view/README.ru.md): библиотека

@@ -38,12 +38,12 @@ desktopSVGNumeric = function(model, transform, project) {
                 error = "Set a positive size on an axis with nonzero extent.";
             }
             target[axis] = fixed[axis] + value;
-            if (!error * (Math.max(0, target[0] - 1000) + Math.max(0, target[1] - 600))) {
+            if (!error * (Math.max(0, target[0] - 5000) + Math.max(0, target[1] - 3000))) {
                 error = "Keep the whole selection within the page.";
             }
         } else {
-            if (Math.max(0, 0 - box[0] - target[0]) + Math.max(0, box[2] + target[0] - 1000) +
-                Math.max(0, 0 - box[1] - target[1]) + Math.max(0, box[3] + target[1] - 600)) {
+            if (Math.max(0, 0 - 4000 - box[0] - target[0]) + Math.max(0, box[2] + target[0] - 5000) +
+                Math.max(0, 0 - 2400 - box[1] - target[1]) + Math.max(0, box[3] + target[1] - 3000)) {
                 error = "Keep the whole selection within the page.";
             }
         }

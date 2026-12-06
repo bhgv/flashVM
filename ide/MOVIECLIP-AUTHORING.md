@@ -29,6 +29,16 @@ A figure converted to a MovieClip keeps its **Movie → Button** action on the t
 
 **Apply** or **Ctrl+S** in the code window checks and stores up to 8192 UTF-8 bytes of source. **Apply & Test** or **Ctrl+Enter** starts the selected MovieClip in Test. Compilation errors appear in the code window and leave the previous applied source in place. Close the window with **Close**, **Ctrl+W**, or **Esc**. For an edited draft, choose **Apply & Close**, **Discard**, or **Keep Editing**. **Apply & Close** waits for compilation and preserves the draft if it fails. Save the SVG project to persist the applied source.
 
+Drag the source window by its title or maximize it with the square button in
+its own title bar. This works for MovieClip source and for frame source opened
+with **F9**. The drawing window keeps its position and extent.
+
+To check a clip's code, put `trace("MovieClip started");` in its source and
+choose **Apply & Test**. The first run opens **Test Output** with a build status.
+Once the clip runs, the message appears there. The scene's **Test** uses the
+same output window. Pick **Movie → Output** to reopen the last output after
+closing it. The next test starts a new log.
+
 This script changes the active instance's rotation and, if the definition contains an object named `left`, moves that child by eight pixels within the clip.
 
 ```actionscript

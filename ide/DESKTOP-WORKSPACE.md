@@ -18,7 +18,8 @@ verification tooling and is not part of the installed application runtime.
 | --- | --- |
 | Drag a header | Move that window |
 | Drag empty central table space | Pan the table vertically |
-| Two contacts, dragging over a window body | Move the window without editing its text |
+| Middle-button drag or two contacts over code, text or the SVG canvas | Pan the contents on both axes |
+| Two contacts, dragging over a header | Move that window |
 | Three contacts, dragging over a window | Pan the table without editing its text |
 | Double-click/tap a header, or View → Max/N | Toggle the active window between the visible table extent and its saved normal geometry |
 | Drag a window to the left canvas edge | Minimize it into its live left miniature, retaining its pre-drag normal position |
@@ -34,6 +35,21 @@ Window geometry uses table coordinates and subtracts the current table scroll
 for header admission. Covered headers cannot resize a window behind an overlay.
 Window size is independent of source text. This changes window extents; it does
 not change document bytes or imply a font-scale operation.
+
+The SVG canvas starts at the center of a 9,000 × 5,400 workspace around the
+1,000 × 600 stage. Resize or maximize the SVG window to reveal more workspace at
+the current zoom. The project keeps offstage geometry for editing. SVG and SWF
+previews use the authored stage size.
+
+Open or Save As from the right shelf. In either file window, **New Folder**
+creates a directory in the visible folder. Select a row to **Rename** or
+**Delete** it. Delete asks for confirmation and removes files or empty
+directories. After a successful operation the directory list refreshes.
+
+In the left **Built-ins** tab of a code window, open an item's context menu and
+choose **Help**. Drag the resulting window by its title, resize it by an edge,
+or maximize it using the square in the title bar. The window has its own
+position and can stay open while you edit.
 
 Active windows have a blue outline and paper-colored contents. Windows and
 widgets use rounded drawing contours. A separate title strip makes headers

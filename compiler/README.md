@@ -1,6 +1,6 @@
 # C99 compiler projects
 
-Version 0.6.0. [Русский](README.ru.md).
+Version 0.6.1. [Русский](README.ru.md).
 
 | Project | Current component |
 | --- | --- |

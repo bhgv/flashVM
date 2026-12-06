@@ -12,18 +12,30 @@ applyDesktopWindowSize = function(pane, rect) {
         draft.y = rect[1];
         draft.width = rect[2];
         draft.height = rect[3];
+        draft.maximized = false;
         var bound = _root.bindDesktopClipWindow(draft, desktopFrontWidth, desktopFrontHeight);
         var focused = _root.focusDesktopClipWindow(draft, true);
     } else {
-        var words = [];
-        var at = 0;
-        while (Math.max(0, rect.length - at)) {
-            desktopWord = rect[at];
-            var encoded = words.push(_root.encodeDesktopWord());
-            at = at + 1;
+        var note = pane._desktopNote;
+        if (note) {
+            note.x = rect[0];
+            note.y = rect[1];
+            note.width = rect[2];
+            note.height = rect[3];
+            note.maximized = false;
+            var bound = _root.bindDesktopFloatingNote(note, desktopFrontWidth, desktopFrontHeight);
+            var shown = _root.presentDesktopEditor(false, true);
+        } else {
+            var words = [];
+            var at = 0;
+            while (Math.max(0, rect.length - at)) {
+                desktopWord = rect[at];
+                var encoded = words.push(_root.encodeDesktopWord());
+                at = at + 1;
+            }
+            var encoded = words.join("");
+            var sent = desktopChromeCommands.push([6, pane._desktopWindowRoot, encoded]);
         }
-        var encoded = words.join("");
-        var sent = desktopChromeCommands.push([6, pane._desktopWindowRoot, encoded]);
     }
 };
 
@@ -32,11 +44,11 @@ applyDesktopWindowSize = function(pane, rect) {
 // RU: Найти корень окна за дочерним элементом и сохранить захват границы.
 startDesktopWindowResize = function(x, y) {
     var pane = desktopPointerPane;
-    if (!pane._desktopWindowRoot * !pane._desktopClipDraft) {
+    if (!pane._desktopWindowRoot * !pane._desktopClipDraft * !pane._desktopNote) {
         pane = pane._parent;
     }
     var contact = false;
-    if (!!pane._desktopWindowRoot + !!pane._desktopClipDraft) {
+    if (!!pane._desktopWindowRoot + !!pane._desktopClipDraft + !!pane._desktopNote) {
         var point = _root.desktopCodeLocal(pane, x, y);
         var wide = pane._hitWidth;
         var high = pane._hitHeight;
@@ -54,6 +66,7 @@ startDesktopWindowResize = function(x, y) {
             contact.depth = desktopFrontDepth;
             contact.key = pane._desktopWindowRoot;
             contact.draft = pane._desktopClipDraft;
+            contact.note = pane._desktopNote;
             desktopLastTitleTap = false;
             desktopWindowResize = contact;
         }
@@ -75,7 +88,7 @@ sampleDesktopWindowResize = function(contact, x, y) {
     var high = Math.max(140, Math.min(2048, Math.round(origin[3] + dy * (sides[3] - sides[1]))));
     var left = Math.round(origin[0] + (origin[2] - wide) * sides[0]);
     var top = Math.round(origin[1] + (origin[3] - high) * sides[1]);
-    if (pane._desktopClipDraft) {
+    if (!!pane._desktopClipDraft + !!pane._desktopNote) {
         wide = Math.min(wide, desktopFrontWidth - 8);
         high = Math.min(high, desktopFrontHeight - 8);
         left = Math.max(4, Math.min(left, desktopFrontWidth - wide - 4));

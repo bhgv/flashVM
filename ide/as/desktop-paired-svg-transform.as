@@ -6,8 +6,8 @@
 // EN: Apply the active edit and copied motion to one path coordinate.
 // RU: Применить активную правку и параметры движения к одной координате пути.
 desktopSVGTransformPoint = function(x, y, edit, p, pick, motion) {
-    var clamp = function(value, high) {
-        return Math.max(0, Math.min(high, Math.round(value)));
+    var clamp = function(value, low, high) {
+        return Math.max(low, Math.min(high, Math.round(value)));
     };
     var start = edit[1];
     var mode = edit[2];
@@ -35,10 +35,10 @@ desktopSVGTransformPoint = function(x, y, edit, p, pick, motion) {
         x = center[0] + sx * cosine - sy * sine;
         y = center[1] + sx * sine + sy * cosine;
     }
-    var u = clamp(x, 1000);
-    var v = clamp(y, 600);
-    var outside = Math.max(0, 0 - Math.round(x)) + Math.max(0, Math.round(x) - 1000) +
-        Math.max(0, 0 - Math.round(y)) + Math.max(0, Math.round(y) - 600);
+    var u = clamp(x, 0 - 4000, 5000);
+    var v = clamp(y, 0 - 2400, 3000);
+    var outside = Math.max(0, 0 - 4000 - Math.round(x)) + Math.max(0, Math.round(x) - 5000) +
+        Math.max(0, 0 - 2400 - Math.round(y)) + Math.max(0, Math.round(y) - 3000);
     return [u, v, !!outside];
 };
 

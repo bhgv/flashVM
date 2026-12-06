@@ -61,7 +61,7 @@ startDesktopSVGFit = function(editor) {
                 [_root.desktopBrushEdges, _root.desktopBrushContacts, _root.desktopBrushLineContacts, _root.desktopBrushCircleContact],
                 [_root.desktopBrushRegion, _root.desktopBrushSpan, _root.desktopBrushCoverage],
                 _root.desktopBrushRing, _root.desktopBrushOutline, _root.desktopBrushSweep, _root.desktopBrushExposed,
-                _root.desktopBrushGrid]]);
+                _root.desktopBrushGrid], _root.placeDesktopBrushFit]);
     var stopped = editor.fitTask.onDone(function(reply) {
         var removed = response.onChangeVarAsinc(null);
         editor.fitTask = false;

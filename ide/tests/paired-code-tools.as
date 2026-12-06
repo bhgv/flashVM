@@ -129,9 +129,23 @@ testCodeHelp = function(editor) {
     }
     if (!(codeTestStep - 4) * !!editor.codeHelp[1]) {
         var opened = _root.codeTestClick(editor, editor.pane.codeHelp.getInstanceAtDepth(1), _root.routeDesktopCodeHelp, 1);
-        if (!!editor.pane.codeHelp.details.text.length * !editor.codeHelp[1]) {
-            codeTestStep = 5;
-            var armed = _root.testCodeLibraryHold(editor);
+        if (!!editor.helpNote.pane.details.text.length * !editor.codeHelp[1]) {
+            var note = editor.helpNote;
+            var sourceRect = [editor.pane._x, editor.pane._y, editor.pane._hitWidth];
+            var wide = note.pane._hitWidth;
+            var expanded = _root.toggleDesktopFloatingNote(note);
+            var larger = Math.max(0, note.pane._hitWidth - wide);
+            var normal = _root.toggleDesktopFloatingNote(note);
+            var resized = _root.applyDesktopWindowSize(note.pane, [200, 80, 320, 220]);
+            if (larger * !(note.pane._hitWidth - 320) * !(note.pane._hitHeight - 220) *
+                !(note.pane._x - 200) * !(note.pane._y - 80) * !(editor.pane._x - sourceRect[0]) *
+                !(editor.pane._y - sourceRect[1]) * !(editor.pane._hitWidth - sourceRect[2])) {
+                var closed = _root.closeDesktopFloatingNote(note);
+                codeTestStep = 5;
+                var armed = _root.testCodeLibraryHold(editor);
+            } else {
+                var failed = _root.finishCodeTest("FAIL independent help window geometry");
+            }
         }
     }
 };

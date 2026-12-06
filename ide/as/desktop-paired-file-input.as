@@ -38,6 +38,26 @@ chooseDesktopFile = function(dialog) {
 // EN: Apply a matching button or row click inside the file dialog.
 // RU: Обработать совпавший клик по кнопке или строке файлового диалога.
 clickDesktopFile = function(dialog, hit) {
+    if (dialog.edit) {
+        if (!(hit - 24)) {
+            var canceled = _root.cancelDesktopFileEdit(dialog);
+        }
+        if (!(hit - 25)) {
+            var submitted = _root.submitDesktopFileEdit(dialog);
+        }
+    } else {
+        if (Math.max(0, hit - 25) * !Math.max(0, hit - 28)) {
+            var started = _root.beginDesktopFileEdit(dialog, hit - 25);
+        } else {
+            var browsed = _root.clickDesktopFileBrowse(dialog, hit);
+        }
+    }
+};
+
+
+// EN: Handle ordinary folder, page and file selection controls.
+// RU: Обработать штатные кнопки каталога, страницы и выбора файла.
+clickDesktopFileBrowse = function(dialog, hit) {
     if (!(hit - 20)) {
         dialog.filter = "";
         var loaded = _root.loadDesktopFilePage(dialog, "/", 0);
@@ -92,13 +112,13 @@ routeDesktopFilePointer = function(kind, code, phase, x, y) {
             local.x = x;
             local.y = y;
             var projected = panel.globalToLocal(local);
-            var slot = Math.floor((local.y - 60) / panel.box[2]);
+            var slot = Math.floor((local.y - 85) / panel.box[2]);
             var hit = panel.getChildDepthAtPoint(x, y);
             if (!Math.max(0, 9 - local.x) * !Math.max(0, local.x - panel.box[0] + 9) *
                 !Math.max(0, 0 - slot) * Math.max(0, dialog.rows.length - slot)) {
                 hit = 40 + slot;
             } else {
-                if (Math.max(0, hit - 25) + Math.max(0, 20 - hit)) {
+                if (Math.max(0, hit - 28) + Math.max(0, 20 - hit)) {
                     hit = 0;
                 }
             }
@@ -113,7 +133,7 @@ routeDesktopFilePointer = function(kind, code, phase, x, y) {
                 }
             }
         }
-        if (!(kind - 3) * !dialog.loading) {
+        if (!(kind - 3) * !dialog.loading * !dialog.edit) {
             var wheel = hostInput.get("wheel");
             if (wheel) {
                 var paged = _root.clickDesktopFile(dialog, 22 + !!Math.max(0, 0 - wheel));

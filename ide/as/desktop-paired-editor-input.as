@@ -107,7 +107,7 @@ dispatchDesktopCodeToolKey = function(terminal, svg, kind, code, phase, control)
     if (!terminal * !desktopField * !desktopMenuOpen * !desktopClipMenu * !desktopTutorialFocused) {
         var editor = _root.activeDesktopEditor();
         if (svg) {
-            editor = svg.frameDraft;
+            editor = false;
         }
         if (desktopClipFocus) {
             editor = desktopClipFocus;

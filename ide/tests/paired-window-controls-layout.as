@@ -42,10 +42,10 @@ observeWindowFixtureStack = function(editor, step) {
     if (!(step - 6) * pane._desktopMaximized * Math.max(0, console.getDepth() - pane.getDepth())) {
         windowFixtureStep = 7;
         windowFixtureTableY = table._y;
-        var sent = _root.sendWindowFixture(4, desktopFront, 700, 160, 0, 0 - 66);
+        var sent = _root.sendWindowFixture(4, desktopFront, 700, 55, 0, 0 - 48);
     }
     if (!(step - 7) * pane._desktopMaximized * Math.max(0, windowFixtureTableY - table._y)) {
-        var done = _root.finishWindowFixture("PASS wheel-independent scrollbars, border geometry, shelf and stacking");
+        var done = _root.finishWindowFixture("PASS middle and touch content pan, scrollbars, borders, shelf and stacking");
     }
 };
 
@@ -85,7 +85,8 @@ onTerminalEvent = function() {
             var timed = _root.finishWindowFixture("FAIL stage " + windowFixtureStep + " frame=" + !!editor.frame +
                 " text=" + editor.frame[2].length + " rows=" + editor.rows + " v=" + editor.sourceVertical[1] +
                 " h=" + editor.sourceHorizontal[1] + " total=" + editor.frame[5][6] + " w=" + editor.pane.body._width + " clip=" + !!editor.pane.sourceScrollbars +
-                " size=" + editor.pane._hitWidth + "x" + editor.pane._hitHeight);
+                " size=" + editor.pane._hitWidth + "x" + editor.pane._hitHeight +
+                " offset=" + editor.pane.body.hscroll + "," + editor.frame[7]);
         }
     }
     return delay;

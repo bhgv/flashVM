@@ -200,7 +200,14 @@ typedef enum
     O_AS_MEMBER_GET,     /* Read a member using an evaluated AVM1 key. */
     O_AS_MEMBER_PUT,     /* Store a member using a two-item key/value list. */
     O_AS_LOCAL_SET,      /* Declare a local binding of the current AVM1 activation. */
-    O_AS_WORKER         /* Define an inline AVM1 function in this lexical scope. */
+    O_AS_WORKER,        /* Define an inline AVM1 function in this lexical scope. */
+    O_AS_MOD,           /* AVM1 remainder with dynamic Number conversion. */
+    O_AS_BITAND,        /* AVM1 signed 32-bit bitwise intersection. */
+    O_AS_BITOR,         /* AVM1 signed 32-bit bitwise union. */
+    O_AS_BITXOR,        /* AVM1 signed 32-bit bitwise symmetric difference. */
+    O_AS_SHL,           /* AVM1 left shift with a masked shift count. */
+    O_AS_SHR,           /* AVM1 sign-extending right shift. */
+    O_AS_USHR           /* AVM1 zero-filling right shift yielding a Number. */
 } FirOp;
 
 

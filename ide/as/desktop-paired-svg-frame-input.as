@@ -85,6 +85,9 @@ pressDesktopSVGMovieControl = function(editor, view, code) {
     if (!(code - 62)) {
         var tested = _root.testDesktopSVGMovie(editor);
     }
+    if (!(code - 89)) {
+        var output = _root.showDesktopSVGTestOutput(editor);
+    }
     if (!(code - 63) * !editor.sceneExport) {
         var field = _root.openDesktopSVGFile(editor, "Export SWF", "export", 0, "scene.swf", true);
     }

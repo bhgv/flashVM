@@ -1,6 +1,6 @@
 # AS1
 
-Version 0.4.0. [Русский](README.ru.md).
+Version 0.4.1. [Русский](README.ru.md).
 
 Independent C99 project with a [syntax frontend](frontend/README.md) and an
 [executable AVM1 profile](view/README.md). The profile shares its FIR emitter

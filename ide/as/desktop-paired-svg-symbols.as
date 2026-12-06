@@ -10,10 +10,10 @@ desktopSVGSymbols = function(model, bounds) {
     // EN: Create one independently transformable reference to a library slot.
     // RU: Создать независимо изменяемый экземпляр записи библиотеки.
     model.instance = function(id, x, y, width, height, name) {
-        width = Math.min(1000, Math.max(1, Math.round(width)));
-        height = Math.min(600, Math.max(1, Math.round(height)));
-        x = Math.min(1000 - width, Math.max(0, Math.round(x)));
-        y = Math.min(600 - height, Math.max(0, Math.round(y)));
+        width = Math.min(9000, Math.max(1, Math.round(width)));
+        height = Math.min(5400, Math.max(1, Math.round(height)));
+        x = Math.min(5000 - width, Math.max(0 - 4000, Math.round(x)));
+        y = Math.min(3000 - height, Math.max(0 - 2400, Math.round(y)));
         var quad = [[0, x, y], [1, x + width, y], [1, x + width, y + height], [1, x, y + height], [4, 0, 0]];
         return [2581959, 1, 0, quad, "", 0, name, id];
     };

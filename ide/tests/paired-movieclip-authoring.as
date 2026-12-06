@@ -5,7 +5,8 @@
 clipTestReopen = false; // EN/RU: Reopen only / только повторное открытие.
 clipTestWait = 0;       // EN/RU: Wait for draft (1) or apply (2) / ожидание окна (1) или записи (2).
 clipTestWindow = 0;     // EN/RU: Real draft window identity / ID открытого окна.
-clipTestSource = "this._x = 145;\nthis.proof = this._name;\nthis.left._x = 9;\n";
+clipTestSource = "this._x = 145;\nthis.proof = this._name;\nthis.left._x = 9;\ntrace(\"clip started\");\n";
+clipTestTurns = 0;      // EN/RU: Guest startup wait / ожидание запуска ролика.
 
 vectorAuthoringSteps = [
     ["tool", 18],
@@ -69,7 +70,14 @@ vectorAuthoringStep = function(editor, step) {
             var typed = _root.handleDesktopClipWindowKey(draft, 4, 0, 0, clipTestSource, false);
         } else {
             if (!op.indexOf("applyClip")) {
-                var applied = _root.applyDesktopClipSource(draft, false);
+                var previous = [draft.x, draft.y, draft.pane._hitWidth, editor.pane._hitWidth];
+                var max = _root.pressDesktopClipButton(draft, 9);
+                good = draft.maximized * Math.max(0, draft.pane._hitWidth - previous[2]) *
+                    !(editor.pane._hitWidth - previous[3]);
+                var normal = _root.pressDesktopClipButton(draft, 9);
+                good = good * !(draft.x - previous[0]) * !(draft.y - previous[1]) *
+                    !(draft.pane._hitWidth - previous[2]);
+                var applied = _root.pressDesktopClipButton(draft, 2);
                 clipTestWait = 2;
             } else {
                 good = _root.clipTestAssetStep(editor, step, entry, draft);
@@ -134,9 +142,22 @@ onTerminalEvent = function() {
     }
     if (clipTestWait) {
         delay = _root.vectorAuthoringTerminal();
-        if (!!draft.frame * !draft.applying) {
+        if (!(clipTestWait - 1) * !!draft.frame * !draft.applying) {
             clipTestWait = 0;
             delay = 0;
+        }
+        if (!(clipTestWait - 2)) {
+            clipTestTurns = clipTestTurns + 1;
+            if (!!editor.movieNote.pane * !(editor.movieOutput.indexOf("clip started"))) {
+                var stopped = _root.stopDesktopSVGTest(editor);
+                var dismissed = _root.closeDesktopFloatingNote(editor.movieNote);
+                clipTestWait = 0;
+                delay = 0;
+            } else {
+                if (Math.max(0, clipTestTurns - 600)) {
+                    var failed = _root.failMovieClipAuthoring(["Apply & Test", draft.message, editor.movieOutput]);
+                }
+            }
         }
     } else {
         delay = _root.clipTestDefaultTurn();

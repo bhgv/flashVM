@@ -1,0 +1,109 @@
+// Copyright (c) 2026 bhgv
+// EN: Move, resize and maximize independently hosted text windows.
+// RU: Перемещать, менять размер и разворачивать независимые текстовые окна.
+
+
+// EN: Toggle extent while preserving the previous normal geometry.
+// RU: Переключить разворот с сохранением прежней обычной геометрии.
+toggleDesktopFloatingNote = function(note) {
+    note.maximized = !note.maximized;
+    var bound = _root.bindDesktopFloatingNote(note, desktopFrontWidth, desktopFrontHeight);
+    var shown = _root.presentDesktopEditor(false, true);
+};
+
+
+// EN: Commit the copied final native position or a double title tap.
+// RU: Применить скопированную конечную позицию либо двойной щелчок по заголовку.
+finishDesktopFloatingNoteDrop = function(drop, endX, endY) {
+    var note = drop.note;
+    var pane = drop.pane;
+    if (!note.closed) {
+        var tap = !Math.max(0, hostInput.get("dragTravel") - 5);
+        if (tap * _root.tapDesktopFloatingTitle(note, endX, endY)) {
+            var toggled = _root.toggleDesktopFloatingNote(note);
+        } else {
+            if (!tap) {
+                note.titleTap = false;
+            }
+            var x = pane._x;
+            var y = pane._y;
+            var moved = _root.placeDesktopFloatingPane(note, x + endX - drop.startX, y + endY - drop.startY,
+                desktopFrontWidth, desktopFrontHeight);
+            var raised = pane.swapDepths(pane._parent.getNextHighestDepth());
+            desktopPresentation = desktopPresentation + 1;
+            var shown = hostInput.publishFrame(desktopPresentation, false, pane._x - x, pane._y - y);
+        }
+    }
+};
+
+
+// EN: Close one floating text window and free its raster identity.
+// RU: Закрыть одно плавающее текстовое окно и освободить его номер растера.
+closeDesktopFloatingNote = function(note) {
+    note.closed = true;
+    desktopNotes[note.id] = false;
+    var removed = note.pane.removeMovieClip();
+    var shown = _root.presentDesktopEditor(false, true);
+};
+
+
+// EN: Route a title, corner-control or wheel gesture to the top independent note.
+// RU: Направить заголовок, угловую кнопку или колесо верхнему независимому окну.
+routeDesktopFloatingNote = function(kind, code, phase, x, y) {
+    var held = desktopNotePointer;
+    var note = desktopPointerPane._desktopNote;
+    var pointer = !(kind - 2) * !(code - 1) + !(kind - 8) * !(code - 2);
+    var down = !(kind - 2) * !(phase - 2) + !(kind - 8) * !(phase - 1);
+    var handled = false;
+    var nativeDrag = false;
+    if (!!held * (pointer + !(kind - 8) * !(code - 6))) {
+        var note = held[0];
+        if (pointer * !note.closed) {
+            var moved = _root.placeDesktopFloatingPane(note, x - held[1], y - held[2],
+                desktopFrontWidth, desktopFrontHeight);
+            var shown = _root.presentDesktopEditor(false, true);
+        }
+        if (!(phase - 3) + !(kind - 8) * !(code - 6)) {
+            desktopNotePointer = false;
+        }
+        handled = true;
+    } else {
+        if (note) {
+            var pane = note.pane;
+            if (pointer * down) {
+                var hit = pane.getChildDepthAtPoint(x, y);
+                if (!(hit - 5)) {
+                    var closed = _root.closeDesktopFloatingNote(note);
+                } else {
+                    if (!(hit - 4)) {
+                        var toggled = _root.toggleDesktopFloatingNote(note);
+                    } else {
+                        var point = _root.desktopCodeLocal(pane, x, y);
+                        if (!Math.max(0, point.y - 24)) {
+                            nativeDrag = _root.startDesktopFloatingDrag(pane, x, y, 54);
+                            if (nativeDrag) {
+                                desktopActiveDrag.note = note;
+                            } else {
+                                desktopNotePointer = [note, point.x, point.y];
+                            }
+                        }
+                    }
+                }
+                if (!nativeDrag * !note.closed) {
+                    var raised = note.pane.swapDepths(note.pane._parent.getNextHighestDepth());
+                    var shown = _root.presentDesktopEditor(false, true);
+                }
+            }
+            if (!(kind - 3)) {
+                var details = pane.details;
+                details.scroll = Math.max(1, Math.min(details.maxscroll, details.scroll - hostInput.get("wheel")));
+                var shown = _root.presentDesktopEditor(pane);
+            }
+            handled = true;
+        }
+    }
+    if (handled * !nativeDrag) {
+        handled = hostInput.accept();
+    }
+    return handled + nativeDrag;
+};

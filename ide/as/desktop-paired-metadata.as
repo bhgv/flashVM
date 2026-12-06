@@ -39,7 +39,19 @@ function applyDesktopMetadata(kind) {
         var slot = Math.floor(marked / 262144);
         marked = marked - slot * 262144;
         var mode = Math.floor(marked / 65536);
-        desktopStagedField = [desktopWire.substr(53), ("0x" + desktopWire.substr(45, 8)) * 1,
-            marked - mode * 65536, mode, slot];
+        var initial = desktopWire.substr(53);
+        var ticket = 0;
+        if (mode) {
+            ticket = ("0x" + initial.substr(0, 8)) * 1;
+            initial = initial.substr(8);
+        }
+        desktopStagedField = [initial, ("0x" + desktopWire.substr(45, 8)) * 1,
+            marked - mode * 65536, mode, slot, ticket];
+    }
+    if (!kind.indexOf("00010037")) {
+        var edited = _root.acknowledgeDesktopFileEdit(desktopWire);
+    }
+    if (!kind.indexOf("00010038")) {
+        var refused = _root.refuseDesktopWorkspacePath(desktopWire);
     }
 }

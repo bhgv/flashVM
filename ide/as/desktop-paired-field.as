@@ -26,8 +26,11 @@ commitDesktopField = function() {
     var initial = desktopStagedField;
     if (!!pane.body * !!initial) {
         var field = desktopField;
-        if (!field + !!field.sent) {
+        var ticket = initial[5];
+        if (!field + !!(field.fileTicket - ticket) + !ticket * !!field.sent) {
             field = _root.makeDesktopEditorModel(initial[0], initial[1], initial[2]);
+            field.fileTicket = ticket;
+            field.fileProblem = "";
             var scalars = _root.setDesktopEditorScalars(field);
             var coordinates = _root.setDesktopEditorCoordinates(field);
             field.navigation = _root.makeDesktopEditorNavigation(field);
@@ -141,7 +144,11 @@ offerDesktopField = function() {
     var command = desktopFieldOutgoing;
     desktopFieldOutgoing = false;
     if (command[1]) {
-        desktopOutgoing = "fvd1:000000010000000100010036" + desktopFrontTicket + "0000000000000000" + command[0].text;
+        var ticket = desktopFrontTicket;
+        if (command[0].fileTicket) {
+            ticket = _root.desktopEditorWord(command[0].fileTicket);
+        }
+        desktopOutgoing = "fvd1:000000010000000100010036" + ticket + "0000000000000000" + command[0].text;
     } else {
         desktopOutgoing = "fvd1:00000004000000000000001b000000010000000000000000";
     }

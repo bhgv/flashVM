@@ -13,20 +13,21 @@ paintDesktopSVGScroll = function(editor) {
     }
     clip._visible = !editor.sceneTesting;
     var camera = editor.frame[4];
-    var width = editor.scale * 1000;
-    var height = editor.scale * 600;
+    var width = editor.drawWidth;
+    var height = editor.drawHeight;
     clip._x = editor.paper._x;
     clip._y = editor.paper._y;
     var key = width + "|" + height + "|" + camera.join("|");
     if (Math.abs(key.length - clip.key.length) + !!key.indexOf(clip.key)) {
         clip.key = key;
         var cleared = clip.clear();
-        var column = Math.min(1000, 100000 / camera[0]);
-        var row = Math.min(600, 60000 / camera[0]);
-        editor.scrollX = _root.desktopScrollbarGeometry(width, 1000, column,
-            (camera[1] - column / 2) / Math.max(1, 1000 - column));
-        editor.scrollY = _root.desktopScrollbarGeometry(height, 600, row,
-            (camera[2] - row / 2) / Math.max(1, 600 - row));
+        var scale = editor.scale * camera[0] / 100;
+        var column = Math.min(9000, width / scale);
+        var row = Math.min(5400, height / scale);
+        editor.scrollX = _root.desktopScrollbarGeometry(width, 9000, column,
+            (camera[1] + 4000 - column / 2) / Math.max(1, 9000 - column));
+        editor.scrollY = _root.desktopScrollbarGeometry(height, 5400, row,
+            (camera[2] + 2400 - row / 2) / Math.max(1, 5400 - row));
         var across = _root.paintDesktopScrollbar(clip, 0, height, width, false, editor.scrollX);
         var down = _root.paintDesktopScrollbar(clip, width, 0, height, true, editor.scrollY);
         var corner = _root.paintDesktopSVGRect(clip, width, height, 10, 10, 14214375);
@@ -37,7 +38,9 @@ paintDesktopSVGScroll = function(editor) {
 // EN: Coalesce successive unobserved positions without crossing another worker command.
 // RU: Объединить ещё не принятые позиции, сохраняя порядок относительно других команд.
 queueDesktopSVGScroll = function(editor, vertical, fraction) {
-    var job = ["camera", vertical, fraction];
+    var visible = (editor.drawWidth * !vertical + editor.drawHeight * vertical) * 100 /
+        (editor.scale * editor.frame[4][0]);
+    var job = ["camera", vertical, fraction, visible];
     var last = editor.queue[editor.queue.length - 1];
     var merged = false;
     if (last) {
@@ -95,8 +98,8 @@ routeDesktopSVGScroll = function(kind, code, phase, x, y) {
     var touch = !(kind - 8) * !(code - 1) * !(phase - 1);
     if (!handled * (mouse + touch) * !!editor.pane.drawingScroll._visible * !editor.closed) {
         var point = _root.desktopSVGScrollPoint(editor, x, y);
-        var width = editor.scale * 1000;
-        var height = editor.scale * 600;
+        var width = editor.drawWidth;
+        var height = editor.drawHeight;
         var across = !(Math.max(0, 0 - point.x) + Math.max(0, point.x - width) +
             Math.max(0, height - point.y) + Math.max(0, point.y - height - 10));
         var down = !(Math.max(0, 0 - point.y) + Math.max(0, point.y - height) +

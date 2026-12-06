@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "worker_bytes.inc"
 
 /* EN: Keep the worker's private path and file adapter alive with its namespace.
  * RU: Удерживать путь и файловый адаптер потока вместе с его пространством имён. */
@@ -169,6 +170,10 @@ FVM_Result fvm_styxrpc_worker_vfs(FVM_Context *worker, void *state)
     if (status == FVM_OK)
     {
         status = fvm_styxrpc_sparse_members(worker, value.object);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_object_define_method_rooted(worker, value.object, "hexBytes", worker_hex_bytes, NULL, NULL);
     }
     if (status == FVM_OK)
     {

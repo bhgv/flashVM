@@ -5,6 +5,7 @@
 #include "player_preview.h"
 #include "../standard/bitmap_state.hpp"
 #include "../gc/background/background.h"
+#include "flashvm/avm1.h"
 #include "flashvm/clip_actions.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
@@ -19,10 +20,15 @@
 #include <cstring>
 #include <new>
 
+extern "C" {
+#include "managed_values.h"
+}
+
 #define PREVIEW_MOVIE_BYTES (4U * 1024U * 1024U) /* Same byte limit as the SVG SWF writer. */
 #define PREVIEW_STAGE_PIXELS (1024U * 1024U)     /* Bound the live surface and copied display frames. */
 #define PREVIEW_INSTRUCTIONS 500000UL           /* Charged work allowed for one guest operation. */
 #define PREVIEW_RGBA_BYTES 4U                   /* Straight red, green, blue and alpha channels. */
+#define PREVIEW_TRACE_BYTES 2048U               /* UTF-8 tail of the guest's output. */
 
 namespace
 {
@@ -41,11 +47,14 @@ struct Preview
     FVM_Affine viewport;                        /* Stage-origin translation in pixels. */
     fvm_detail::vector<unsigned char> pixels;   /* Scratch RGBA for the current tick. */
     fvm_detail::vector<unsigned char> previous; /* Exact last raster, for suppressing unchanged frames. */
+    char trace[PREVIEW_TRACE_BYTES];             /* Counted guest output. */
+    size_t trace_size;                          /* Initialized output bytes. */
+    bool trace_dirty;                           /* Output changed since the last owner read. */
 
 
     /* EN: Prepare an empty holder safe to release after partial startup.
      * RU: Подготовить пустого владельца, безопасного при частичном запуске. */
-    Preview() : runtime(0), context(0), root(0)
+    Preview() : runtime(0), context(0), root(0), trace_size(0), trace_dirty(false)
     {
         std::memset(&surface, 0, sizeof(surface));
         std::memset(&viewport, 0, sizeof(viewport));
@@ -72,6 +81,65 @@ struct Preview
         close();
     }
 };
+
+
+/* EN: Drop whole UTF-8 scalars when keeping only the tail of a guest message.
+ * RU: Удалять целые символы UTF-8 при сохранении хвоста сообщения гостя. */
+size_t trace_start(const char *text, size_t size, size_t first)
+{
+    while (first < size && ((unsigned char)text[first] & 0xc0U) == 0x80U)
+    {
+        ++first;
+    }
+    return first;
+}
+
+
+/* EN: Copy one Trace action to the guest's bounded native log before its string expires.
+ * RU: Скопировать строку Trace в ограниченный журнал до освобождения строки гостя. */
+FVM_Result collect_trace(FVM_Context *, FVM_Object *, unsigned count, const FVM_Value *args,
+    FVM_Value *, void *state)
+{
+    Preview &preview = *static_cast<Preview *>(state);
+    if (count == 1 && args->type == FVM_VALUE_STRING)
+    {
+        const size_t size = fvm_value_string_size(args);
+        const size_t limit = sizeof(preview.trace) - 1;
+        const size_t first = trace_start(args->string, size, size > limit ? size - limit : 0);
+        const size_t used = size - first;
+        if (preview.trace_size + used > limit)
+        {
+            const size_t drop = trace_start(preview.trace, preview.trace_size, preview.trace_size + used - limit);
+            preview.trace_size -= drop;
+            std::memmove(preview.trace, preview.trace + drop, preview.trace_size);
+        }
+        std::memcpy(preview.trace + preview.trace_size, args->string + first, used);
+        preview.trace_size += used;
+        preview.trace[preview.trace_size++] = '\n';
+        preview.trace_dirty = true;
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Publish a copy of the pending UTF-8 output in the editor heap.
+ * RU: Опубликовать копию вывода UTF-8 в куче редактора. */
+FVM_Result publish_trace(Preview &preview, FVM_Context *owner, FVM_Object *handle)
+{
+    if (!preview.trace_dirty)
+    {
+        return FVM_OK;
+    }
+    FVM_Value output;
+    const FVM_Result ready = fvm_styxrpc_return_text(owner, preview.trace, preview.trace_size, &output);
+    if (ready != FVM_OK)
+    {
+        return ready;
+    }
+    const FVM_Result result = fvm_object_set(owner, handle, "output", &output);
+    preview.trace_dirty = result != FVM_OK;
+    return result;
+}
 
 
 /* [GC:] EN: Release the exact holder collected with its AS handle.
@@ -161,6 +229,7 @@ bool open_guest(Preview &preview, FVM_Context *owner, const FVM_Value &data)
     preview.viewport.x0 = (0.0 - bounds.x_min) / FVM_SWF_TWIPS_PER_PIXEL;
     preview.viewport.y0 = (0.0 - bounds.y_min) / FVM_SWF_TWIPS_PER_PIXEL;
     return fvm_standard_install(preview.context) == FVM_OK &&
+        fvm_avm1_set_trace_rooted(preview.context, collect_trace, &preview, 0) == FVM_OK &&
         fvm_execution_set_mode(preview.context, execution.mode, 0) == FVM_OK &&
         fvm_gc_string_mode(preview.context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
         fvm_swf_root(preview.context, &preview.root) == FVM_OK;
@@ -250,7 +319,7 @@ FVM_Result tick(FVM_Context *owner, FVM_Object *handle, unsigned argc, const FVM
             ok = false;
         }
     }
-    fvm_value_boolean(out, ok);
+    fvm_value_boolean(out, publish_trace(preview, owner, handle) == FVM_OK && ok);
     return FVM_OK;
 }
 

@@ -25,7 +25,7 @@ desktopSVGSelection = function(model, bounds, anchor, candidate, marquee) {
     // EN: Return the combined bounds for indices in the current exposure.
     // RU: Вернуть общую рамку фигур текущей экспозиции по их индексам.
     model.selectionBounds = function(indices) {
-        var result = [1000, 600, 0, 0];
+        var result = [5000, 3000, 0 - 4000, 0 - 2400];
         var at = 0;
         while (Math.max(0, indices.length - at)) {
             var box = bounds(model.shapes[indices[at]]);

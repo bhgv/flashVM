@@ -12,8 +12,8 @@ function appendDesktopInkSample() {
     desktopInkDelta = desktopInkDelta - desktopInkClockRange * Math.floor(desktopInkDelta / desktopInkClockRange);
     desktopInkElapsed = Math.max(desktopInkElapsed, Math.min(16777215, desktopInkDelta));
     if (desktopInkPane._desktopVector) {
-        // EN/RU: Timestamp above the 20-bit page point / Время над 20 битами точки листа.
-        var stored = desktopInkSamples.push(1048576 * desktopInkElapsed + desktopInkLastPoint);
+        // EN/RU: Timestamp above the 26-bit workspace point / Время над 26 битами точки стола.
+        var stored = desktopInkSamples.push(67108864 * desktopInkElapsed + desktopInkLastPoint);
     } else {
         var point = "00000" + desktopInkLastPoint.toString(16);
         var time = "000000" + desktopInkElapsed.toString(16);

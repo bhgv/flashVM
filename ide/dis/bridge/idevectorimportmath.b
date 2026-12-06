@@ -199,7 +199,7 @@ svgproject(p: SvgPoint, m: SvgMatrix, r: ref Reader): Point
 {
     x := p.x*m.a+p.y*m.c+m.x;
     y := p.x*m.b+p.y*m.d+m.y;
-    if (!(x >= -0.5 && y >= -0.5 && x <= 1000.5 && y <= 600.5)) {
+    if (!(x >= -4000.5 && y >= -2400.5 && x <= 5000.5 && y <= 3000.5)) {
         r.bad = 1;
         return Point(0, 0);
     }

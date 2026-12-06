@@ -27,8 +27,8 @@ desktopSVGRulerLayout = function(editor) {
     var scale = editor.scale;
     var camera = editor.frame[4];
     var effective = scale * camera[0] / 100;
-    return [1000 * scale, 600 * scale, effective,
-        camera[1] - 500 * scale / effective, camera[2] - 300 * scale / effective];
+    return [editor.drawWidth, editor.drawHeight, effective,
+        camera[1] - editor.drawWidth / (2 * effective), camera[2] - editor.drawHeight / (2 * effective)];
 };
 
 

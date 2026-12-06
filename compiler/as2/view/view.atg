@@ -131,9 +131,10 @@ PRODUCTIONS
         | IF(emit_asinc_ahead() == 1) AsincBlock [ ";" ]                  (. emit_discard(); .)
         | IF(emit_asinc_ahead() == 4) AsincCall
         | IF(emit_observer_ahead()) Observe ";"                          (. emit_discard(); .)
-        | IF(Sym == identSym && emit_call_ahead()) IdentifierValue ";"   (. emit_discard(); .)
         | LocalFunction
-        | Assignment
+        | LocalDeclaration
+        | IF(Sym == identSym || emit_update_prefix_ahead())
+          Expression ";"                                             (. emit_discard(); .)
         | Conditional
         | WhileLoop
     .
@@ -155,40 +156,100 @@ PRODUCTIONS
                                                                         (. emit_merge(label); .)
     .
 
-    /* EN: Capture the assignment owner and optional key before reading the RHS.
-     * RU: Захватить владельца и необязательный ключ до разбора правой части. */
-    Assignment =                                                        (. int kind = AS2_TARGET_GLOBAL; int local = 0; .)
-        [ "var"                                                         (. local = 1; .)
-        ] ident                                                         (. emit_target(local); .)
-        [
-            (. emit_owner(); .)
-            AssignmentKey<&kind>
-            { (. emit_target_member(kind); .) AssignmentKey<&kind> }
-        ]
-        "=" Expression ";"                                              (. emit_assign(kind); .)
+    /* EN: A declaration initializes its own lexical binding at the original position.
+     * RU: Объявление инициализирует собственную привязку в исходной позиции. */
+    LocalDeclaration =                                                  (. As2Target target = {0}; .)
+        "var" ident                                                     (. emit_target(&target, 1); .)
+        "=" Expression ";"                                             (. emit_assign(&target, AS2_SET, 0); emit_discard(); .)
     .
 
-    /* EN: Save the last name or evaluated key in kind for the next suffix or store.
-     * RU: Сохранить последнее имя или вычисленный ключ в kind для следующего члена или записи. */
-    AssignmentKey<int *kind> =
-        "." ident                                                       (. emit_property(); *kind = AS2_TARGET_NAMED; .)
-        | "[" Expression "]"                                            (. *kind = AS2_TARGET_KEY; .)
+    /* EN: Save the binding and traverse each member before its following key.
+     * RU: Сохранить привязку и разрешать каждый член перед следующим ключом. */
+    AssignmentTarget<As2Target *target> =
+        ident                                                           (. emit_target(target, 0); .)
+        { (. emit_target_receiver(target); .)
+          ( "." ident                                                   (. emit_target_key(target, 0); .)
+          | "[" Expression "]"                                         (. emit_target_key(target, 1); .)
+          )
+        }
+    .
+
+    /* EN: The left value of a compound assignment is read before the recursive RHS.
+     * RU: Прежнее значение составного присваивания читается перед рекурсивной правой частью. */
+    AssignedValue =                                                     (. As2Target target = {0}; int op = AS2_SET; int before = 0; .)
+        AssignmentTarget<&target> AssignOperator<&op>
+                                                                        (. if (op != AS2_SET) { before = emit_target_read(&target); } .)
+        Expression                                                      (. emit_assign(&target, op, before); .)
+    .
+
+    /* EN: Keep the standard compound operators distinct from a plain store.
+     * RU: Различать стандартные составные операции и простую запись. */
+    AssignOperator<int *op> =
+        "="                                                             (. *op = AS2_SET; .)
+        | "+="                                                          (. *op = AS2_ADD; .)
+        | "-="                                                          (. *op = AS2_SUB; .)
+        | "*="                                                          (. *op = AS2_MUL; .)
+        | "/="                                                          (. *op = AS2_DIV; .)
+        | "%="                                                          (. *op = AS2_MOD; .)
+        | "&="                                                          (. *op = AS2_AND; .)
+        | "|="                                                          (. *op = AS2_OR; .)
+        | "^="                                                          (. *op = AS2_XOR; .)
+        | "<<="                                                         (. *op = AS2_SHL; .)
+        | ">>="                                                         (. *op = AS2_SHR; .)
+        | ">>>="                                                        (. *op = AS2_USHR; .)
+    .
+
+    /* EN: Updates bind to a reference, never to an already evaluated value.
+     * RU: Изменение относится к ссылке, а не к уже вычисленному значению. */
+    PrefixUpdate =                                                      (. As2Target target = {0}; int plus = 0; .)
+        ( "++"                                                         (. plus = 1; .)
+        | "--"
+        ) AssignmentTarget<&target>                                    (. emit_update(&target, plus, 0); .)
+    .
+
+    /* EN: A suffix update returns the old numeric value.
+     * RU: Суффиксное изменение возвращает прежнее числовое значение. */
+    SuffixUpdate =                                                      (. As2Target target = {0}; int plus = 0; .)
+        AssignmentTarget<&target>
+        ( "++"                                                         (. plus = 1; .)
+        | "--"
+        )                                                               (. emit_update(&target, plus, 1); .)
     .
 
     /* EN: Evaluate all operands in order. Lower cons right-to-left after the last sum.
      * RU: Вычислить операнды по порядку. Строить список справа налево после последней суммы. */
     Expression =                                                        (. unsigned cons = 0; .)
-        Sum { "::" Sum                                                  (. ++cons; .) }
+        IF(emit_target_ahead(0)) AssignedValue
+        | BitOr { "::" BitOr                                            (. ++cons; .) }
                                                                         (. emit_cons(cons); .)
     .
+
+    /* EN: Bitwise union is the lowest-precedence supported bit operator.
+     * RU: Побитовое ИЛИ имеет самый низкий приоритет из побитовых операций. */
+    BitOr = BitXor { "|" BitXor                                         (. emit_binary(AS2_OR); .) } .
+
+    /* EN: Bitwise XOR binds between OR and AND.
+     * RU: Побитовое исключающее ИЛИ связывается между ИЛИ и И. */
+    BitXor = BitAnd { "^" BitAnd                                        (. emit_binary(AS2_XOR); .) } .
+
+    /* EN: Bitwise AND consumes shift expressions in source order.
+     * RU: Побитовое И вычисляет сдвиги в исходном порядке. */
+    BitAnd = Shift { "&" Shift                                          (. emit_binary(AS2_AND); .) } .
+
+    /* EN: Apply AVM1 shifts to complete additive operands, left to right.
+     * RU: Применить сдвиги AVM1 к полным суммам слева направо. */
+    Shift = Sum { "<<" Sum                                              (. emit_binary(AS2_SHL); .)
+                | ">>" Sum                                              (. emit_binary(AS2_SHR); .)
+                | ">>>" Sum                                             (. emit_binary(AS2_USHR); .)
+                } .
 
     /* EN: Left-associative AS addition and subtraction inside a cons operand.
      * RU: Левоассоциативное сложение и вычитание внутри операнда ::. */
     Sum =
         Product
         {
-            "+" Product                                               (. emit_binary(0); .)
-            | "-" Product                                             (. emit_binary(1); .)
+            "+" Product                                               (. emit_binary(AS2_ADD); .)
+            | "-" Product                                             (. emit_binary(AS2_SUB); .)
         }
     .
 
@@ -196,8 +257,9 @@ PRODUCTIONS
     Product =
         Unary
         {
-            "*" Unary                                                 (. emit_binary(2); .)
-            | "/" Unary                                               (. emit_binary(3); .)
+            "*" Unary                                                 (. emit_binary(AS2_MUL); .)
+            | "/" Unary                                               (. emit_binary(AS2_DIV); .)
+            | "%" Unary                                               (. emit_binary(AS2_MOD); .)
         }
     .
 
@@ -206,6 +268,8 @@ PRODUCTIONS
     Unary =
         "!" Unary                                                      (. emit_not(); .)
         | IF(emit_word_ahead("delete")) DeleteMember
+        | PrefixUpdate
+        | IF(emit_target_ahead(1)) SuffixUpdate
         | Value
     .
 

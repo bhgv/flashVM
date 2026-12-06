@@ -39,40 +39,46 @@ desktopSVGFit = function(work) {
     var ring = write(edges[1]);
     var sweep = sweepRegion([lines[0], lines[1], solvers[3], cut], prepare, coverage, exposed, join, ring, grid);
     var buildPath = arcs[0];
+    var place = work[7];
     return function(samples, width, tolerance) {
-        var points = smooth(samples);
-        var outline = straight(points, width);
-        var direct = false;
-        if (!outline * Math.max(0, width - 1)) {
-            var reduced = simplify(points);
-            if (reduced) {
-                points = reduced;
-                var path = buildPath(reduced, arcs[1], arcs[2], tolerance);
-                if (path[2]) {
-                    outline = sweep(path, width);
-                    direct = !!outline;
-                }
-                if (!outline) {
-                    var fitting = clearance(reduced, width);
-                    if (fitting) {
-                        var closed = fitting - 1;
-                        var forward = wall(reduced, width, 1, closed);
-                        var reverse = wall(reduced, width, 0 - 1, closed);
-                        if (!!forward * !!reverse) {
-                            if (closed) {
-                                outline = forward + reverse;
-                            } else {
-                                outline = caps(reduced, width, forward, reverse);
+        var local = place(samples, width);
+        var result = false;
+        if (local) {
+            var points = smooth(local[0]);
+            var outline = straight(points, width);
+            var direct = false;
+            if (!outline * Math.max(0, width - 1)) {
+                var reduced = simplify(points);
+                if (reduced) {
+                    points = reduced;
+                    var path = buildPath(reduced, arcs[1], arcs[2], tolerance);
+                    if (path[2]) {
+                        outline = sweep(path, width);
+                        direct = !!outline;
+                    }
+                    if (!outline) {
+                        var fitting = clearance(reduced, width);
+                        if (fitting) {
+                            var closed = fitting - 1;
+                            var forward = wall(reduced, width, 1, closed);
+                            var reverse = wall(reduced, width, 0 - 1, closed);
+                            if (!!forward * !!reverse) {
+                                if (closed) {
+                                    outline = forward + reverse;
+                                } else {
+                                    outline = caps(reduced, width, forward, reverse);
+                                }
                             }
                         }
                     }
-                }
-                if (!outline * !path[2]) {
-                    outline = sweep(path, width);
-                    direct = !!outline;
+                    if (!outline * !path[2]) {
+                        outline = sweep(path, width);
+                        direct = !!outline;
+                    }
                 }
             }
+            result = [points, outline, direct, local[1], local[2]];
         }
-        return [points, outline, direct];
+        return result;
     };
 };

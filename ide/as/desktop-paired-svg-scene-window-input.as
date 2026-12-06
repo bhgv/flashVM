@@ -3,20 +3,6 @@
 // RU: Направлять события плавающей палитре без вмешательства в лист рисунка.
 
 
-// EN: Pick the frontmost companion after the menu and before document windows.
-// RU: Найти переднюю палитру после меню и до окон документов.
-pickDesktopScenePalette = function() {
-    var dialog = !!desktopFront.getInstanceAtDepth(7).item57 + !!_root.desktopLayer(desktopFront, 5).item55;
-    if (!desktopPointerPane * !desktopMenuOpen * !dialog) {
-        var layer = _root.desktopScenePaletteLayer();
-        var depth = layer.getChildDepthAtPoint(desktopPointerX, desktopPointerY);
-        if (depth) {
-            desktopPointerPane = layer.getInstanceAtDepth(depth);
-        }
-    }
-};
-
-
 // EN: Move the exact editor's palette by a captured offset in desktop pixels.
 // RU: Переносить палитру конкретного редактора с захваченным смещением в пикселях.
 dragDesktopScenePalette = function(editor, contact, x, y) {
@@ -35,6 +21,33 @@ dragDesktopScenePalette = function(editor, contact, x, y) {
 };
 
 
+// EN: Admit one title capture or a palette-local command after the initial press.
+// RU: Захватить заголовок либо команду палитры после начального нажатия.
+pressDesktopScenePalette = function(editor, kind, code, x, y) {
+    var palette = editor.scenePalette;
+    var contact = [editor, kind, code];
+    contact.x = x - palette._x;
+    contact.y = y - palette._y;
+    contact.drag = !Math.max(0, contact.y - 24);
+    var nativeDrag = false;
+    if (contact.drag) {
+        nativeDrag = _root.startDesktopFloatingDrag(palette, x, y, 0);
+        if (nativeDrag) {
+            desktopActiveDrag.scenePalette = editor;
+        }
+    }
+    if (!nativeDrag) {
+        var focus = _root.focusDesktopSVG(editor);
+        if (!contact.drag * !!editor.frame * !editor.frameDraft) {
+            contact.command = _root.desktopSVGSceneHit(editor, x, y);
+            var scrubbed = _root.beginDesktopSVGTimelineScrub(editor, contact, x);
+        }
+        desktopScenePaletteContact = contact;
+    }
+    return nativeDrag;
+};
+
+
 // EN: Capture title, button and timeline gestures through their own release.
 // A button requires a matching release in the owner palette.
 // RU: Захватывать жесты заголовка, кнопок и таймлайна до их отпускания.
@@ -42,6 +55,7 @@ dragDesktopScenePalette = function(editor, contact, x, y) {
 routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
     var held = desktopScenePaletteContact;
     var consumed = false;
+    var nativeDrag = false;
     if (held) {
         var editor = held[0];
         var matching = !(kind - held[1]) * !(code - held[2]);
@@ -79,21 +93,11 @@ routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
     } else {
         var editor = desktopPointerPane._desktopSceneOwner;
         if (!!editor * !desktopEditorInputHeld * !desktopSVGContact * !desktopSVGRelease *
-            !desktopSVGMoviePress * !desktopFrameDraftPointer * !desktopEditorPointer * !desktopChromeCapture) {
+            !desktopSVGMoviePress * !desktopClipPointer * !desktopEditorPointer * !desktopChromeCapture) {
             var primary = !(kind - 2) * !(code - 1) * !(phase - 2) +
                 !(kind - 8) * !(code - 2) * !(phase - 1);
             if (primary) {
-                var focus = _root.focusDesktopSVG(editor);
-                var palette = editor.scenePalette;
-                var contact = [editor, kind, code];
-                contact.x = x - palette._x;
-                contact.y = y - palette._y;
-                contact.drag = !Math.max(0, contact.y - 24);
-                if (!contact.drag * !!editor.frame * !editor.frameDraft) {
-                    contact.command = _root.desktopSVGSceneHit(editor, x, y);
-                    var scrubbed = _root.beginDesktopSVGTimelineScrub(editor, contact, x);
-                }
-                desktopScenePaletteContact = contact;
+                nativeDrag = _root.pressDesktopScenePalette(editor, kind, code, x, y);
             }
             if (!(kind - 3) * !!editor.frame * !(editor.sceneTab - 2) * !editor.frameDraft *
                 !hostInput.get("control")) {
@@ -109,8 +113,8 @@ routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
             consumed = true;
         }
     }
-    if (consumed) {
+    if (consumed * !nativeDrag) {
         consumed = hostInput.accept();
     }
-    return consumed;
+    return consumed + nativeDrag;
 };

@@ -79,6 +79,11 @@ FVM_Result fvm_port_directory_open_at(FVM_PortAnchor *parent, const char *relati
 FVM_Result fvm_port_anchor_remove_at(FVM_PortAnchor *parent, const char *relative);
 
 
+/* EN: Rename the relative entry within its directory. An existing sibling is preserved.
+ * RU: Переименовать относительную запись в её каталоге. Существующая запись сохраняется. */
+FVM_Result fvm_port_anchor_rename_at(FVM_PortAnchor *parent, const char *relative, const char *name);
+
+
 /* EN: Create a new directory relative to a borrowed anchor, with mode 0777
  * restricted by the process umask. Existing names are refused.
  * RU: Создать новый каталог от заимствованного anchor с правами 0777,

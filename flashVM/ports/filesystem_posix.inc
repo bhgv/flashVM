@@ -2,6 +2,9 @@
  * EN: Shared native metadata/cursors for Linux/macOS/Android.
  * RU: Общие native metadata/cursors для Linux/macOS/Android.
  */
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE 1 /* Expose the renameat2 syscall entry point. */
+#endif
 #ifndef _POSIX_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #endif
@@ -16,6 +19,9 @@
 #include <errno.h>
 #include <limits.h>
 #include <fcntl.h>
+#if defined(__linux__)
+#include <sys/syscall.h>
+#endif
 
 
 /* One owned directory stream; a failed partial batch cannot silently resume. */
@@ -288,3 +294,4 @@ void fvm_port_directory_close(FVM_PortDirectory *directory)
 }
 
 #include "filesystem_anchor_posix.inc"
+#include "filesystem_anchor_rename.inc"

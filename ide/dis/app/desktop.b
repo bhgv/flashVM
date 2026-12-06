@@ -360,6 +360,7 @@ run(paired: int)
     paletteprevious := 0; # Previous palette action whose toolbar button must be restored.
     publishedticket := 0; # Ticket of the delivered scene, including confirmed local placements.
     pointercredit := 0; # Ordinary pointer transition eligible for a same-ticket receipt.
+    fileticket := 0; # Stable chooser request identity even while the layout changes.
     snapshotmode := "";
     textjobs := chan of ref PairedText;
     textpid := 0;
@@ -602,8 +603,12 @@ run(paired: int)
                     } else if (modal == desk->SaveFile) {
                         filemode = 2;
                     }
+                    initial := field.text;
+                    if (filemode) {
+                        initial = codec->hexword(fileticket) + initial;
+                    }
                     send(codec, output, desk->FieldValue, view.ticket, field.caret + 65536 * filemode + 262144 * filetarget * (filemode != 0),
-                         field.anchor, field.text);
+                         field.anchor, initial);
                     fieldtext = "";
                     caret = 0;
                     anchor = 0;
@@ -835,6 +840,25 @@ run(paired: int)
         filecommand := active; # A shelf action can name a different acknowledged document.
         openedworkspace := "";
         approved := 0; # Only an admitted click on the explicit discard control.
+        if (paired && event.kind == codec->Request && event.code == desk->WorkspaceEdit && event.flags > 0) {
+            (problem, oldpath, newpath) := chooseredit(sys, event.first, event.second, event.text);
+            if (oldpath != "") {
+                for (index := 0; index < len windows; index++) {
+                    if (windows[index] != nil && (shown[index].kind == panes->Editor || shown[index].kind == panes->Vector)) {
+                        (moved, destination) := chooserretarget(shown[index].path, oldpath, newpath);
+                        if (moved) {
+                            panecall(windows[index], panes->Relocate, destination, nil);
+                        }
+                    }
+                }
+                for (index = 0; index < len recentpaths; index++) {
+                    (unused, destination) := chooserretarget(recentpaths[index], oldpath, newpath);
+                    recentpaths[index] = destination;
+                }
+            }
+            send(codec, output, desk->WorkspaceEdit, event.flags, problem != "", 0, problem);
+            continue;
+        }
         if (event.kind == codec->Request && event.code == host->Quit) {
             if (!dirty || event.flags == 1) {
                 finished = 1;
@@ -1016,8 +1040,18 @@ run(paired: int)
         if (modal != 0) {
             # EN/RU: Validate the complete edit once, on Enter / Проверить всё поле один раз при Enter.
             if (paired && event.kind == codec->Request && event.code == desk->FieldValue) {
-                if (event.flags != view.ticket || event.first != 0 || event.second != 0 ||
-                    fields->set(field, event.text, 0) != fields->Ok) {
+                ticket := view.ticket;
+                choosing := modal == desk->OpenFile || modal == desk->SaveFile;
+                if (choosing) {
+                    ticket = fileticket;
+                }
+                if (event.flags != ticket || event.first != 0 || event.second != 0) {
+                    continue;
+                }
+                if (fields->set(field, event.text, 0) != fields->Ok) {
+                    if (choosing) {
+                        send(codec, output, desk->FileFieldRefused, fileticket, 0, 0, "Invalid workspace path.");
+                    }
                     continue;
                 }
                 event = ref Uibridge->Message(codec->Key, 0, 13, 1, 0, 0, "");
@@ -1073,6 +1107,9 @@ run(paired: int)
                     request.operation = desk->Tool;
                     request.window = 0;
                     view = deskcall(layout, request);
+                } else if (paired) {
+                    send(codec, output, desk->FileFieldRefused, fileticket, result.status, 0,
+                        "Could not access this file.");
                 }
             } else {
                 fields->apply(policy, field, event, control, shift);
@@ -1563,6 +1600,7 @@ run(paired: int)
                     request.operation = desk->Tool;
                     request.window = modal;
                     view = deskcall(layout, request);
+                    fileticket = view.ticket;
                 }
             }
         } else if (action == desk->GroupEditor || action == desk->DetachEditor) {
@@ -1809,6 +1847,7 @@ include "desktop-palette.b";
 include "desktop-profile.b";
 include "desktop-build.b";
 include "desktop-open.b";
+include "desktop-file-edit.b";
 include "desktop-script.b";
 include "desktop-text.b";
 include "desktop-actions.b";

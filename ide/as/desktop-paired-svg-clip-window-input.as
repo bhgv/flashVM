@@ -11,18 +11,14 @@ pressDesktopClipWindow = function(draft, x, y) {
     var drag = !button * !Math.max(0, y - pane._y - 24);
     var started = false;
     if (drag) {
-        started = hostInput.drag(pane._dragRasterKey, x, y, 27, 0, 0);
+        started = _root.startDesktopFloatingDrag(pane, x, y, 52);
     }
     if (started) {
-        desktopActiveDrag = [];
-        desktopActiveDrag.key = pane._dragRasterKey;
         desktopActiveDrag.clipCode = draft;
-        desktopActiveDrag.pane = pane;
-        desktopActiveDrag.startX = Math.floor(x);
-        desktopActiveDrag.startY = Math.floor(y);
     } else {
         var focused = _root.focusDesktopClipWindow(draft);
         var captured = [draft, drag, x - pane._x, y - pane._y];
+        captured.start = [x, y];
         if (button) {
             var handled = _root.pressDesktopClipButton(draft, button);
         } else {
@@ -39,6 +35,26 @@ pressDesktopClipWindow = function(draft, x, y) {
 // EN: Route a copied button hit to editing or to the pending close decision.
 // RU: Направить нажатие в редактор или к текущему решению о закрытии.
 pressDesktopClipButton = function(draft, button) {
+    if (!(button - 9)) {
+        var toggled = _root.toggleDesktopClipWindow(draft);
+    } else {
+        if (draft.frameBound) {
+            if (Math.max(0, button - 2) * !draft.committing) {
+                var closed = _root.closeDesktopSVGFrameEditor(draft.editor);
+            }
+            if (button * !Math.max(0, button - 2)) {
+                var applied = _root.applyDesktopSVGFrameEditor(draft.editor, !(button - 2));
+            }
+        } else {
+            var handled = _root.pressDesktopLibrarySourceButton(draft, button);
+        }
+    }
+};
+
+
+// EN: Apply a library draft or resolve its pending close.
+// RU: Применить черновик библиотеки или завершить его запрос закрытия.
+pressDesktopLibrarySourceButton = function(draft, button) {
     if (draft.confirmClose) {
         var choice = button;
         if (!(button - 4)) {
@@ -72,6 +88,12 @@ routeDesktopClipWindowPointer = function(kind, code, phase, x, y) {
                 var moved = _root.moveDesktopClipWindow(held[0], x - held[2], y - held[3],
                     desktopFrontWidth, desktopFrontHeight);
                 var shown = _root.presentDesktopEditor(false, !(phase - 3));
+                var distance = Math.abs(x - held.start[0]) + Math.abs(y - held.start[1]);
+                if (!(phase - 3) * !Math.max(0, distance - 5)) {
+                    if (_root.tapDesktopFloatingTitle(held[0], x, y)) {
+                        var toggled = _root.toggleDesktopClipWindow(held[0]);
+                    }
+                }
             } else {
                 if (held[4]) {
                     var selected = _root.placeDesktopFrameCaret(held[0], x, y, true);
@@ -113,6 +135,18 @@ routeDesktopClipWindowPointer = function(kind, code, phase, x, y) {
 // EN: Route code keys to the focused source, including its local Apply action.
 // RU: Направить клавиши в активный исходник, включая локальное применение кода.
 handleDesktopClipWindowKey = function(draft, kind, code, phase, text, control) {
+    if (draft.frameBound) {
+        var handled = _root.handleDesktopFrameEditorKey(draft.editor, kind, code, phase, text, control);
+    } else {
+        var handled = _root.handleDesktopLibrarySourceKey(draft, kind, code, phase, text, control);
+    }
+    return handled;
+};
+
+
+// EN: Route editing commands for the focused library source.
+// RU: Направить команды в активный исходник библиотеки.
+handleDesktopLibrarySourceKey = function(draft, kind, code, phase, text, control) {
     var command = !(kind - 1) * !!phase;
     if (draft.closeRequest) {
         if (command * !(code - 27)) {

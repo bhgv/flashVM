@@ -47,7 +47,13 @@ routeDesktopEditorPointer = function(phase, code, x, y) {
 routeDesktopOfferedPointer = function(kind, code, phase) {
     var handled = _root.routeDesktopFilePointer(kind, code, phase, desktopPointerX, desktopPointerY);
     if (!handled) {
+        handled = _root.routeDesktopContentPan(kind, code, phase, desktopPointerX, desktopPointerY);
+    }
+    if (!handled) {
         handled = _root.routeDesktopWindowResize(kind, code, phase, desktopPointerX, desktopPointerY);
+    }
+    if (!handled) {
+        handled = _root.routeDesktopFloatingNote(kind, code, phase, desktopPointerX, desktopPointerY);
     }
     if (!handled) {
         handled = _root.routeDesktopCodeToolsPointer(kind, code, phase, desktopPointerX, desktopPointerY);
@@ -84,9 +90,6 @@ routeDesktopOfferedPointer = function(kind, code, phase) {
     }
     if (!handled) {
         handled = _root.routeDesktopChrome(kind, code, phase, desktopPointerX, desktopPointerY);
-    }
-    if (!handled * !desktopEditorInputHeld * !desktopFront.getInstanceAtDepth(7).item57) {
-        handled = _root.routeDesktopFrameEditorPointer(kind, code, phase, desktopPointerX, desktopPointerY);
     }
     if (!handled * !desktopEditorInputHeld * !desktopFront.getInstanceAtDepth(7).item57) {
         handled = _root.routeDesktopSVGScroll(kind, code, phase, desktopPointerX, desktopPointerY);

@@ -107,8 +107,8 @@ desktopSVGSnap = function(model) {
             }
             index = index + 1;
         }
-        return [Math.max(0, Math.min(1000, Math.round(point[0] + deltaX))),
-            Math.max(0, Math.min(600, Math.round(point[1] + deltaY)))];
+        return [Math.max(0 - 4000, Math.min(5000, Math.round(point[0] + deltaX))),
+            Math.max(0 - 2400, Math.min(3000, Math.round(point[1] + deltaY)))];
     };
 
 

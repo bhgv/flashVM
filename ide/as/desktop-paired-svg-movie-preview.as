@@ -5,7 +5,7 @@
 
 // EN: Build the same bytes as export and return a copied primitive to the owner.
 // RU: Собрать байты экспорта и вернуть владельцу копию в виде строки.
-asinc function buildDesktopSVGTest(source, build, tools, encode, focus) {
+asinc function buildDesktopSVGTest(source, build, tools, focus) {
     var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData, focus);
     var parts = built[0];
     var result = "!Could not build the test movie";
@@ -16,13 +16,8 @@ asinc function buildDesktopSVGTest(source, build, tools, encode, focus) {
         var blocks = [];
         var index = 0;
         while (Math.max(0, parts.length - index)) {
-            var part = parts[index];
-            var offset = 0;
-            while (Math.max(0, part.length - offset)) {
-                var bytes = part.slice(offset, offset + 2048);
-                var added = blocks.push(encode(bytes));
-                offset = offset + bytes.length;
-            }
+            var encoded = vfs.hexBytes(parts[index]);
+            var added = blocks.push(encoded);
             index = index + 1;
         }
         result = blocks.join("");
@@ -78,10 +73,34 @@ paintDesktopSVGTest = function(editor) {
         }
         clip._xscale = editor.scale * 100;
         clip._yscale = editor.scale * 100;
+        clip._x = (editor.drawWidth - 1000 * editor.scale) / 2;
+        clip._y = (editor.drawHeight - 600 * editor.scale) / 2;
         if (!clip.previewRevision + !!(clip.previewRevision - guest.revision)) {
             var bitmap = clip.attachBitmap(guest.image, 1, "never", true);
             clip.previewRevision = guest.revision;
         }
+    }
+};
+
+
+// EN: Show the last guest output, including after stopping the preview.
+// RU: Открыть последний вывод гостя, в том числе после остановки просмотра.
+showDesktopSVGTestOutput = function(editor) {
+    var status = editor.movieOutput;
+    if (!status) {
+        status = "trace() output appears here. Run Test to start the movie.";
+    }
+    editor.movieNote = _root.openDesktopFloatingNote(editor.movieNote, "Test Output", status,
+        Math.max(100, desktopFrontWidth - 456), 54, true);
+};
+
+
+// EN: Retain the newest output and update a visible log without raising it again.
+// RU: Сохранить последний вывод и обновить открытый журнал без смены порядка окон.
+updateDesktopSVGTestOutput = function(editor, text) {
+    if (!!text * (!!(text.length - editor.movieOutput.length) + !!text.indexOf(editor.movieOutput))) {
+        editor.movieOutput = text;
+        var shown = _root.updateDesktopFloatingNote(editor.movieNote, text);
     }
 };
 
@@ -91,6 +110,13 @@ paintDesktopSVGTest = function(editor) {
 failDesktopSVGTest = function(editor, message) {
     var stopped = _root.stopDesktopSVGTest(editor);
     editor.sceneNotice = message;
+    var summary = editor.movieOutput;
+    if (editor.sceneTrace) {
+        summary = editor.sceneTrace + "\n" + message;
+    } else {
+        summary = message;
+    }
+    var output = _root.updateDesktopSVGTestOutput(editor, summary);
     var drawn = _root.paintDesktopSVGScenePanel(editor);
     var shown = _root.finishDesktopSVGFrame(editor);
 };
@@ -101,7 +127,12 @@ failDesktopSVGTest = function(editor, message) {
 advanceDesktopSVGTest = function(editor) {
     var guest = editor.sceneMovie;
     if (!!guest * !editor.closed) {
-        if (guest.tick()) {
+        var running = guest.tick();
+        if (guest.output) {
+            editor.sceneTrace = guest.output;
+            var output = _root.updateDesktopSVGTestOutput(editor, guest.output);
+        }
+        if (running) {
             var overlay = editor.paper.getInstanceAtDepth(20);
             var changed = !overlay + !!(overlay.previewRevision - guest.revision);
             var frame = guest.frame;
@@ -132,9 +163,12 @@ testDesktopSVGMovie = function(editor, slot) {
         if (hostInput.openMoviePreview) {
             editor.sceneTesting = true;
             editor.movieFrame = 0;
+            editor.sceneTrace = "";
             editor.movieTicket = editor.movieTicket + 1;
             var ticket = editor.movieTicket;
             editor.sceneNotice = "Building test movie";
+            editor.movieOutput = "Building test movie…";
+            var output = _root.showDesktopSVGTestOutput(editor);
             var ordered = _root.stopDesktopSVGPlayback(editor);
             var focus = editor.frame[9][12];
             if (slot) {
@@ -144,7 +178,7 @@ testDesktopSVGMovie = function(editor, slot) {
                 if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
                     editor.sceneMovieRate = reply[3]; // EN/RU: Guest FPS from snapshot / кадров/с снимка.
                     var task = _root.buildDesktopSVGTest(reply[2], _root.buildDesktopSVGMovie,
-                        _root.desktopSVGMovieTools(), _root.desktopFrameHex, focus);
+                        _root.desktopSVGMovieTools(), focus);
                     editor.movieTask = task;
                     var watched = task.onDone(function(result) {
                         if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
@@ -155,6 +189,7 @@ testDesktopSVGMovie = function(editor, slot) {
                                     editor.sceneMovie = hostInput.openMoviePreview(data);
                                     if (editor.sceneMovie) {
                                         editor.sceneNotice = "";
+                                        var waiting = _root.updateDesktopSVGTestOutput(editor, "Running. Waiting for trace()…");
                                         var played = _root.advanceDesktopSVGTest(editor);
                                     } else {
                                         var failed = _root.failDesktopSVGTest(editor, "Could not open the test movie");

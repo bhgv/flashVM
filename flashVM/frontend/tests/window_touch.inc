@@ -47,15 +47,16 @@ static int check_contacts(FVM_DesktopWindow *view)
     fvm_desktop_window_host_input(view, 1);
     if (!post_contact(SDL_FINGERDOWN, 1, 0.25f) || !post_contact(SDL_FINGERDOWN, 2, 0.5f) ||
         !post_contact(SDL_FINGERMOTION, 1, 0.255f) || !post_contact(SDL_FINGERMOTION, 2, 0.6f) ||
-        !post_contact(SDL_FINGERUP, 2, 0.6f) || !post_contact(SDL_FINGERMOTION, 1, 0.3f) ||
+        !post_contact(SDL_FINGERMOTION, 2, 0.62f) || !post_contact(SDL_FINGERUP, 2, 0.62f) ||
+        !post_contact(SDL_FINGERMOTION, 1, 0.3f) ||
         !post_contact(SDL_FINGERUP, 1, 0.3f) || !fvm_desktop_window_events(view, 0) ||
         !expect_contact(view, FVM_DESKTOP_EVENT_MOUSE, FVM_DESKTOP_BUTTON_LEFT, FVM_MOUSE_EVENT_DOWN, 0.5) ||
         !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, FVM_DESKTOP_TOUCH_CANCEL, 3, 0.5) ||
         !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, 2, 1, 0.75) ||
-        !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, 2, 2, 0.755) ||
-        !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, FVM_DESKTOP_TOUCH_CANCEL, 3, 0.855) ||
-        !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, FVM_DESKTOP_TOUCH_GROW, 1, 0.855) ||
-        !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, 2, 3, 0.855) ||
+        !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, 2, 2, 0.855) ||
+        !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, FVM_DESKTOP_TOUCH_CANCEL, 3, 0.875) ||
+        !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, FVM_DESKTOP_TOUCH_GROW, 1, 0.875) ||
+        !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, 2, 3, 0.875) ||
         fvm_desktop_window_take_input(view, 0, &extra))
     {
         return 0;

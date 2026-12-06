@@ -10,8 +10,8 @@ mapDesktopSVGTestPointer = function(editor, x, y) {
     point.x = x;
     point.y = y;
     var local = editor.paper.globalToLocal(point);
-    var px = point.x / editor.scale;
-    var py = point.y / editor.scale;
+    var px = (point.x - editor.drawWidth / 2) / editor.scale + 500;
+    var py = (point.y - editor.drawHeight / 2) / editor.scale + 300;
     var inside = !(Math.max(0, 0 - px) + Math.max(0, px - 1000) +
         Math.max(0, 0 - py) + Math.max(0, py - 600));
     return [inside, px, py];

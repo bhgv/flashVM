@@ -38,59 +38,6 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
     };
 
 
-    // EN: Apply an ordered scene command after completing any pending path.
-    // RU: Выполнить команду сцены после завершения начатого пути.
-    var sceneCommand = function(job) {
-        var completed = finish();
-        var scene = model.sceneValue();
-        var mode = job[2];
-        if (!mode.indexOf("align")) {
-            var aligned = model.alignSelection(job[3]);
-        }
-        if (!mode.indexOf("boolean")) {
-            var computed = model.booleanSelection(job[3]);
-        }
-        if (!mode.indexOf("symbolEdit")) {
-            if (!(model.symbolSlot - job[3])) {
-                var exited = model.leaveSymbol();
-            } else {
-                var opened = model.openSymbol(job[3]);
-            }
-        }
-        if (!mode.indexOf("symbolExit")) {
-            var exited = model.leaveSymbol();
-        }
-        var layerChanged = model.layerAction(mode, job[3], scene);
-        var libraryChanged = model.libraryAction(mode, job[3], job[4], scene);
-        if (!mode.indexOf("linkFrame") + !mode.indexOf("clearFrame")) {
-            var linked = model.linkFrame(scene, job[3], !mode.indexOf("clearFrame"));
-        }
-    };
-
-
-    // EN: Validate a field against the worker's current document identity.
-    // RU: Проверить поле в текущем документе потока.
-    var fieldCommand = function(op, identity, value) {
-        var error = "";
-        if (!op.indexOf("frameLabel")) {
-            error = model.putFrameLabel(model.sceneValue(), identity, value);
-        }
-        if (!op.indexOf("name")) {
-            error = model.nameObject(identity, value);
-        }
-        if (!op.indexOf("movieTiming")) {
-            error = model.putMovieTiming(model.sceneValue(), identity, value);
-        }
-        if (!op.indexOf("objectGeometry")) {
-            error = model.putGeometry(identity, value);
-        }
-        if (!op.indexOf("objectStyle")) {
-            error = model.putStyle(identity, value);
-        }
-        return error;
-    };
-
-
     // EN: Execute one ordered worker job and return its copied reply.
     // RU: Выполнить одну команду потока по порядку и вернуть копию ответа.
     return function(job) {
@@ -120,77 +67,85 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
             } else {
                 result = [sequence, "loading"];
             }
-        } else {
-            if (!op.indexOf("part")) {
-                var end = Math.min(model.frozen.length, job[2] + 2048);
-                result = [sequence, "part", model.frozen.substring(job[2], end), end];
-            } else {
-                if (!op.indexOf("path")) {
-                    var part = 0;
-                    if (job[4]) {
-                        part = job[4];
-                    }
-                    result = path(sequence, job[2], job[3], part, job[5]);
-                } else {
-                    var movie = !op.indexOf("movieSnapshot");
-                    if (!op.indexOf("freeze") + movie) {
-                        result = freeze(sequence, movie);
-                    }
-                }
+        }
+        if (!op.indexOf("part")) {
+            var end = Math.min(model.frozen.length, job[2] + 2048);
+            result = [sequence, "part", model.frozen.substring(job[2], end), end];
+        }
+        if (!op.indexOf("path")) {
+            var part = 0;
+            if (job[4]) {
+                part = job[4];
             }
-            if (!op.indexOf("onion")) {
-                result = onion(sequence, job[2], job[3], job[4]);
+            result = path(sequence, job[2], job[3], part, job[5]);
+        }
+        var movie = !op.indexOf("movieSnapshot");
+        if (!op.indexOf("freeze") + movie) {
+            result = freeze(sequence, movie);
+        }
+        if (!op.indexOf("onion")) {
+            result = onion(sequence, job[2], job[3], job[4]);
+        }
+        if (!op.indexOf("cancel")) {
+            model.origin = false;
+            model.edit = false;
+            model.marquee = false;
+            model.draft = false;
+            model.movingNode = false;
+            model.cancelPath();
+        }
+        if (!op.indexOf("ink")) {
+            var added = ink(job);
+        }
+        if (!op.indexOf("tool")) {
+            tools(job[2], [job[3], job[4]]);
+        }
+        if (!op.indexOf("camera")) {
+            var vertical = job[2];
+            var camera = model.camera;
+            var extent = 9000 - 3600 * vertical;
+            var visible = Math.min(extent, job[4]);
+            var center = Math.round(0 - 4000 + 1600 * vertical + visible / 2 +
+                (extent - visible) * Math.max(0, Math.min(1, job[3])));
+            model.camera = [camera[0], camera[1] * vertical + center * !vertical,
+                camera[2] * !vertical + center * vertical];
+            result = [sequence, "camera", model.camera];
+        }
+        if (!op.indexOf("panCamera")) {
+            var camera = model.camera;
+            model.camera = [camera[0], Math.round(Math.max(0 - 4000, Math.min(5000, job[2]))),
+                Math.round(Math.max(0 - 2400, Math.min(3000, job[3])))];
+            result = [sequence, "camera", model.camera];
+        }
+        if (!op.indexOf("ruler")) {
+            result = model.rulerCommand(job);
+        }
+        if (!op.indexOf("point")) {
+            if (job[7] * job[8]) {
+                model.viewWide = job[7];
+                model.viewHigh = job[8];
             }
-            if (!op.indexOf("cancel")) {
-                model.origin = false;
-                model.edit = false;
-                model.marquee = false;
-                model.draft = false;
-                model.movingNode = false;
-                model.cancelPath();
+            gesture(model.snapGesture(job));
+        }
+        if (!op.indexOf("scene")) {
+            model.sceneCommand(job);
+        }
+        if (!op.indexOf("name") + !op.indexOf("frameLabel") + !op.indexOf("movieTiming") +
+            !op.indexOf("objectStyle") + !op.indexOf("objectGeometry")) {
+            var error = model.fieldCommand(op, job[2], job[3]);
+            if (error) {
+                result = [sequence, "nameRefused", error];
             }
-            if (!op.indexOf("ink")) {
-                var added = ink(job);
+        }
+        if (!op.indexOf("copy")) {
+            var copied = model.copyObject();
+            if (!!copied * job[2]) {
+                tools(25, []);
             }
-            if (!op.indexOf("tool")) {
-                tools(job[2], [job[3], job[4]]);
-            }
-            if (!op.indexOf("camera")) {
-                var vertical = job[2];
-                var camera = model.camera;
-                var extent = 1000 - 400 * vertical;
-                var visible = Math.min(extent, 100 * extent / camera[0]);
-                var center = Math.round(visible / 2 + (extent - visible) * Math.max(0, Math.min(1, job[3])));
-                model.camera = [camera[0], camera[1] * vertical + center * !vertical,
-                    camera[2] * !vertical + center * vertical];
-                result = [sequence, "camera", model.camera];
-            }
-            if (!op.indexOf("ruler")) {
-                result = model.rulerCommand(job);
-            }
-            if (!op.indexOf("point")) {
-                gesture(model.snapGesture(job));
-            }
-            if (!op.indexOf("scene")) {
-                sceneCommand(job);
-            }
-            if (!op.indexOf("name") + !op.indexOf("frameLabel") + !op.indexOf("movieTiming") +
-                !op.indexOf("objectStyle") + !op.indexOf("objectGeometry")) {
-                var error = fieldCommand(op, job[2], job[3]);
-                if (error) {
-                    result = [sequence, "nameRefused", error];
-                }
-            }
-            if (!op.indexOf("copy")) {
-                var copied = model.copyObject();
-                if (!!copied * job[2]) {
-                    tools(25, []);
-                }
-                result = [sequence, "copy", copied];
-            }
-            if (!op.indexOf("paste") * !!job[2]) {
-                var pasted = model.pasteObject(job[2]);
-            }
+            result = [sequence, "copy", copied];
+        }
+        if (!op.indexOf("paste") * !!job[2]) {
+            var pasted = model.pasteObject(job[2]);
         }
         if (!result) {
             result = view(sequence);

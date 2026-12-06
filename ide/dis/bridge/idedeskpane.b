@@ -361,6 +361,9 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                         current = view.document;
                         status = current.status;
                     }
+                } else if (request.operation == Relocate) {
+                    path = request.text;
+                    annotation = nil;
                 } else if (request.operation == Open) {
                     pointing = 0;
                     status = core->Conflict;
@@ -843,6 +846,8 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             }
         } else if (request.operation == CancelPointer) {
             vector->cancel(doc);
+        } else if (request.operation == Relocate) {
+            path = request.text;
         } else if (request.operation == Open) {
             if (doc.revision != doc.saved || len doc.points != 0 || doc.revision == 2147483647) {
                 status = Idecore->Conflict;

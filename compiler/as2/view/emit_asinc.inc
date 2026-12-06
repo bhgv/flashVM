@@ -24,15 +24,11 @@ typedef struct
     int next_value;        /* First unused enclosing SSA index. */
     int next_label;        /* First unused enclosing branch label. */
     int operands;          /* Enclosing live operand count. */
-    int assignment_owner;  /* Enclosing member assignment receiver. */
-    int declaration;       /* Enclosing assignment is a declaration. */
     int stack[4096];       /* Enclosing expression operands. */
     char method[256];      /* Enclosing method or empty initializer marker. */
     char parameters[VIEW_PARAMETERS][256]; /* Enclosing formal names. */
     char local_names[VIEW_ASINC_LOCALS][256]; /* Enclosing local names. */
     char captures[VIEW_ASINC_CAPTURES][256];  /* Enclosing free names. */
-    char assignment[256]; /* Enclosing variable assignment target. */
-    char property[256];   /* Enclosing literal member assignment target. */
 } InlineFrame;
 
 static InlineFrame inline_frames[VIEW_INLINE_DEPTH]; /* No pointers to parser tokens. */
@@ -88,32 +84,6 @@ void emit_asinc_call_begin(const char *key)
     push(binding_read(key));
 }
 
-/* EN: Look past dot-named receivers for a call without consuming tokens.
- * RU: Проверить вызов после цепочки имён через точку, не снимая токены. */
-int emit_call_ahead(void)
-{
-    long at = next_word_offset(S_NextPos + S_NextLen);
-    while (S_CurrentCh(at) == '.')
-    {
-        long start = next_word_offset(at + 1);
-        at = start;
-        for (;; ++at)
-        {
-            int c = S_CurrentCh(at);
-            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' ||
-                (at > start && c >= '0' && c <= '9')))
-            {
-                break;
-            }
-        }
-        if (at == start)
-        {
-            return 0;
-        }
-        at = next_word_offset(at);
-    }
-    return S_CurrentCh(at) == '(';
-}
 /* EN: Keep separately compiled named entries linkable beside each other and a frame callback.
  * RU: Сохранить возможность линковки именованных модулей друг с другом и с кадром. */
 static void initializer_suffix(char suffix[256])
@@ -203,15 +173,11 @@ void emit_inline_begin(int mode)
     frame->next_value = values;
     frame->next_label = labels;
     frame->operands = depth;
-    frame->assignment_owner = owner;
-    frame->declaration = target_local;
     memcpy(frame->stack, stack, depth * sizeof(*stack));
     memcpy(frame->method, method, sizeof(method));
     memcpy(frame->parameters, parameters, parameter_count * sizeof(*parameters));
     memcpy(frame->local_names, asinc_locals, asinc_locals_count * sizeof(*asinc_locals));
     memcpy(frame->captures, captures, capture_count * sizeof(*captures));
-    memcpy(frame->assignment, target, sizeof(target));
-    memcpy(frame->property, property, sizeof(property));
     snprintf(method, sizeof(method), "_inline%u", frame->serial);
     inline_body = 1;
     detached_method = mode != AS2_INLINE_FUNCTION;
@@ -346,15 +312,11 @@ void emit_inline_end(void)
     values = frame->next_value;
     labels = frame->next_label;
     depth = frame->operands;
-    owner = frame->assignment_owner;
-    target_local = frame->declaration;
     memcpy(stack, frame->stack, depth * sizeof(*stack));
     memcpy(method, frame->method, sizeof(method));
     memcpy(parameters, frame->parameters, parameter_count * sizeof(*parameters));
     memcpy(asinc_locals, frame->local_names, asinc_locals_count * sizeof(*asinc_locals));
     memcpy(captures, frame->captures, capture_count * sizeof(*captures));
-    memcpy(target, frame->assignment, sizeof(target));
-    memcpy(property, frame->property, sizeof(property));
     for (unsigned i = 0; i < child_count; ++i)
     {
         capture_name(child_names[i]);
@@ -392,10 +354,44 @@ void emit_discard(void)
 }
 
 
+/* EN: Check enclosing closures before treating a name as an AVM1 intrinsic.
+ * RU: Проверить внешние замыкания до выбора встроенной операции AVM1. */
+static int lexical_callable(const char *key)
+{
+    if (asinc_local(key))
+    {
+        return 1;
+    }
+    for (unsigned scope = 0; scope < inline_depth; ++scope)
+    {
+        const InlineFrame *frame = &inline_frames[scope];
+        for (unsigned index = 0; index < frame->formals; ++index)
+        {
+            if (!strcmp(frame->parameters[index], key))
+            {
+                return 1;
+            }
+        }
+        for (unsigned index = 0; index < frame->locals; ++index)
+        {
+            if (!strcmp(frame->local_names[index], key))
+            {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Resolve a regular callable before evaluating any actual arguments.
  * RU: Получить обычную функцию до вычисления её аргументов. */
 int emit_call_begin(const char *key)
 {
+    if (!strcmp(key, "trace") && !lexical_callable(key))
+    {
+        return AS2_CALL_TRACE;
+    }
     if (adt_named(key))
     {
         return 0;
@@ -409,7 +405,19 @@ int emit_call_begin(const char *key)
  * RU: Вызвать захваченную функцию или построить объявленный ADT. */
 void emit_call_end(const char *key, unsigned count, int callable)
 {
-    if (callable)
+    if (callable == AS2_CALL_TRACE)
+    {
+        if (count != 1)
+        {
+            failed = 1;
+            return;
+        }
+        append("    trace %%v%d\n", pop());
+        int result = values++;
+        append("    %%v%d: any = as.global_get \"undefined\"\n", result);
+        push(result);
+    }
+    else if (callable)
     {
         emit_method_call("", (int)count);
     }

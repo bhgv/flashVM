@@ -179,6 +179,7 @@ static int emit_arg(int previous, int operand)
 
 #include "emit_binding.inc"
 #include "emit_lim_types.inc"
+#include "emit_target_scan.inc"
 #include "emit_asinc.inc"
 
 
@@ -333,10 +334,11 @@ void emit_boolean(int truth)
 /* Preserve AS coercion: Add2 is dynamic, other arithmetic explicitly converts both operands. */
 void emit_binary(int operation)
 {
+    static const char *const operations[] = {"as.add", "f64.sub", "f64.mul", "f64.div", "as.mod",
+        "as.bitand", "as.bitor", "as.bitxor", "as.shl", "as.shr", "as.ushr"};
     int right = pop();
     int left = pop();
-    int value;
-    if (operation != 0)
+    if (operation >= AS2_SUB && operation <= AS2_DIV)
     {
         int converted_left = values++;
         int converted_right = values++;
@@ -345,17 +347,42 @@ void emit_binary(int operation)
         left = converted_left;
         right = converted_right;
     }
-    value = values++;
-    append("    %%v%d: %s = %s %%v%d, %%v%d\n",
-           value,
-           operation ? "f64" : "any",
-           operation == 0   ? "as.add"
-           : operation == 1 ? "f64.sub"
-           : operation == 2 ? "f64.mul"
-                            : "f64.div",
-           left,
-           right);
+    const int value = values++;
+    append("    %%v%d: %s = %s %%v%d, %%v%d\n", value, operation == AS2_ADD ? "any" : "f64",
+           operations[operation], left, right);
     push(value);
+}
+
+
+/* EN: Combine the captured old value and evaluated RHS, then write once.
+ * RU: Объединить сохранённое прежнее значение с вычисленной правой частью и записать один раз. */
+void emit_assign(const As2Target *target, int operation, int before)
+{
+    int after = pop();
+    if (operation != AS2_SET)
+    {
+        push(before);
+        push(after);
+        emit_binary(operation);
+        after = pop();
+    }
+    store_target(target, after);
+    push(after);
+}
+
+
+/* EN: Convert once before updating. A postfix expression returns the old Number.
+ * RU: Преобразовать один раз перед изменением. Суффикс возвращает прежнее число. */
+void emit_update(const As2Target *target, int increment, int postfix)
+{
+    const int operand = emit_target_read(target);
+    const int before = values++;
+    const int one = values++;
+    const int after = values++;
+    append("    %%v%d: f64 = as.to_number %%v%d\n    %%v%d: f64 = const.f64 1.0\n", before, operand, one);
+    append("    %%v%d: f64 = f64.%s %%v%d, %%v%d\n", after, increment ? "add" : "sub", before, one);
+    store_target(target, after);
+    push(postfix ? before : after);
 }
 
 /* Record the first generated syntax/profile failure, copying only scalar source coordinates. */

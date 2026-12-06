@@ -8,7 +8,7 @@
 desktopSVGBounds = function(shape) {
     var box = shape.bounds;
     if (!box) {
-        box = [1000, 600, 0, 0];
+        box = [5000, 3000, 0 - 4000, 0 - 2400];
         var nodes = shape[3];
         var at = 0;
         while (Math.max(0, nodes.length - at)) {

@@ -10,6 +10,7 @@ ENTRIES = (
     "Sys_bind",
     "Sys_unmount",
     "Sys_remove",
+    "Sys_wstat",
 )  # Native Sys entries implemented together.
 
 

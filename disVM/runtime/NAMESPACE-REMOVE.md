@@ -50,6 +50,16 @@ host umask/access policy remain native. No recursive/secure-erasure/durability
 or full provider semantics are claimed. Windows relative backend returns
 UNSUPPORTED; macOS/Android POSIX selection still needs physical acceptance.
 
+## Renaming an entry
+
+Set `name` on a copy of `Sys->nulldir` and pass it to
+`sys->wstat(oldpath, update)`. The hosted implementation changes the basename
+in the same directory and returns 0 on success or -1 with a Sys error.
+It preserves a sibling that already has the destination name. The operation
+requires an anchored native filesystem that supports atomic non-replacing
+rename. Changes to other metadata and renaming mounted provider entries
+return an error. [Implementation](vfs/wstat.c).
+
 ## Executable checks
 
 The [public example](../examples/namespace-remove/README.md) runs four dedicated

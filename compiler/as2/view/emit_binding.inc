@@ -12,12 +12,6 @@ static char captures[VIEW_ASINC_CAPTURES][256]; /* Free lexical names discovered
 static unsigned capture_count; /* Valid prefix of captures. */
 static int inline_body;    /* Track free names for a nested ordinary closure as well. */
 
-static char target[256];   /* Current assignment binding copied from the source token. */
-static char property[256]; /* Literal member name when the assignment uses dot syntax. */
-static int owner;          /* LHS owner SSA identity set before the key or RHS is parsed. */
-static int target_local;   /* A var declaration introduces a binding in the activation. */
-
-
 /* EN: Recognize a previously declared detached-body binding.
  * RU: Найти ранее объявленное имя отделённого тела. */
 static int asinc_local(const char *key)
@@ -109,44 +103,54 @@ static void key_literal(const char *key)
 
 /* EN: Capture LHS spelling and source position without evaluating a binding.
  * RU: Сохранить имя и позицию левой части без вычисления переменной. */
-void emit_target(int local)
+void emit_target(As2Target *target, int local)
 {
-    if (!name(target))
+    if (!name(target->name))
     {
         return;
     }
-    target_local = local && inline_body;
-    if (local && inline_body && !asinc_local(target))
+    target->kind = AS2_TARGET_GLOBAL;
+    target->local = local && inline_body;
+    if (local && inline_body && !asinc_local(target->name))
     {
         if (asinc_locals_count == VIEW_ASINC_LOCALS)
         {
             asinc_binding_error();
             return;
         }
-        strcpy(asinc_locals[asinc_locals_count++], target);
+        strcpy(asinc_locals[asinc_locals_count++], target->name);
     }
     if (!local)
     {
-        capture_name(target);
+        capture_name(target->name);
     }
     append("    // %s assignment line %d column %d byte %ld\n",
            source_as1 ? "AS1" : "AS2", S_Line, S_Col, S_Pos);
 }
 
 
-/* EN: Evaluate the LHS owner before any key expression or RHS.
- * RU: Вычислить владельца левой части до ключа и правой части. */
-void emit_owner(void)
+/* EN: Make the previous reference the owner of the next suffix.
+ * RU: Сделать предыдущую ссылку владельцем следующего суффикса. */
+void emit_target_receiver(As2Target *target)
 {
-    owner = binding_read(target);
+    target->receiver = emit_target_read(target);
 }
 
 
-/* EN: Capture the literal LHS member key. Its owner was already evaluated.
- * RU: Сохранить имя поля левой части. Владелец уже вычислен. */
-void emit_property(void)
+/* EN: Save the final suffix's key independently of other expressions.
+ * RU: Сохранить ключ последнего суффикса независимо от других выражений. */
+void emit_target_key(As2Target *target, int computed)
 {
-    name(property);
+    if (computed)
+    {
+        target->kind = AS2_TARGET_KEY;
+        target->key = pop();
+    }
+    else
+    {
+        target->kind = AS2_TARGET_NAMED;
+        name(target->name);
+    }
 }
 
 
@@ -268,52 +272,49 @@ void emit_named_read(const char *key)
 }
 
 
-/* EN: Read the preceding member with its captured kind. Use the result as owner.
- * RU: Прочитать предыдущий член согласно kind. Результат становится владельцем. */
-void emit_target_member(int kind)
+/* EN: Read the captured binding or member without reevaluating a receiver or key.
+ * RU: Прочитать захваченную привязку или член без повторного вычисления владельца и ключа. */
+int emit_target_read(const As2Target *target)
 {
-    if (kind == AS2_TARGET_KEY)
+    if (target->kind == AS2_TARGET_GLOBAL)
     {
-        int key = pop();
-        push(owner);
-        push(key);
+        return binding_read(target->name);
+    }
+    push(target->receiver);
+    if (target->kind == AS2_TARGET_KEY)
+    {
+        push(target->key);
         emit_member_read();
     }
     else
     {
-        push(owner);
-        emit_named_read(property);
+        emit_named_read(target->name);
     }
-    owner = pop();
+    return pop();
 }
 
 
-/* EN: Store the RHS once to the captured target selected by kind. Require a balanced stack.
- * RU: Один раз записать правую часть в захваченную цель вида kind. Проверить баланс стека. */
-void emit_assign(int kind)
+/* EN: Store an SSA value to the exact reference captured before the RHS.
+ * RU: Записать SSA-значение по ссылке, захваченной перед вычислением правой части. */
+static void store_target(const As2Target *target, int value)
 {
-    int value = pop();
-    switch (kind)
+    switch (target->kind)
     {
     case AS2_TARGET_KEY:
     {
-        int key = emit_arg(-1, pop());
+        int key = emit_arg(-1, target->key);
         int operands = emit_arg(key, value);
-        append("    as.member_put %%v%d, %%v%d\n", owner, operands);
+        append("    as.member_put %%v%d, %%v%d\n", target->receiver, operands);
         break;
     }
     case AS2_TARGET_NAMED:
-        append("    as.member_set %%v%d, \"%s\", %%v%d\n", owner, property, value);
+        append("    as.member_set %%v%d, \"%s\", %%v%d\n", target->receiver, target->name, value);
         break;
     case AS2_TARGET_GLOBAL:
-        append("    as.%s_set \"%s\", %%v%d\n", target_local ? "local" : "global", target, value);
+        append("    as.%s_set \"%s\", %%v%d\n", target->local ? "local" : "global", target->name, value);
         break;
     default:
         failed = 1;
         break;
-    }
-    if (depth)
-    {
-        failed = 1;
     }
 }

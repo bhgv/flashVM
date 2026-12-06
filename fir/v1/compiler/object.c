@@ -372,6 +372,20 @@ static int emit_actions(Bytes *output, FirModule *m, unsigned depth, char *error
                 byte(&actions, 0x61);
             }
             break;
+        case O_AS_MOD:
+        case O_AS_BITAND:
+        case O_AS_BITOR:
+        case O_AS_BITXOR:
+        case O_AS_SHL:
+        case O_AS_SHR:
+        case O_AS_USHR:
+        {
+            static const unsigned actions_by_op[] = {0x3f, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65};
+            load(&actions, m, in->a);
+            load(&actions, m, in->b);
+            byte(&actions, actions_by_op[in->op - O_AS_MOD]);
+            break;
+        }
         case O_NUMBER:
             load(&actions, m, in->a);
             byte(&actions, 0x4a);

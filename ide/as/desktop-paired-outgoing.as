@@ -4,6 +4,10 @@
 
 
 function prepareDesktopOutgoing() {
+    if (!desktopOutgoing * desktopReady * !!desktopFileEditOutgoing) {
+        desktopOutgoing = desktopFileEditOutgoing;
+        desktopFileEditOutgoing = "";
+    }
     if (!desktopOutgoing * desktopReady * !!desktopFieldOutgoing) {
         var field = _root.offerDesktopField();
     }

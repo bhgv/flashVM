@@ -3,7 +3,7 @@
 // RU: Задавать точки SDL по показанным редакторам исходника и левой полке.
 
 windowFixtureSent = 0; // EN/RU: Last SDL command / последняя команда SDL.
-windowFixtureStep = 0; // EN/RU: Last verified stage / последний проверенный этап.
+windowFixtureStep = 0 - 2; // EN/RU: Last verified stage / последний проверенный этап.
 windowFixtureTurns = 0; // EN/RU: Watchdog counter / предел ожидания.
 windowFixtureStock = onTerminalEvent; // EN/RU: Normal application dispatcher / штатный обработчик IDE.
 
@@ -44,6 +44,22 @@ sendWindowFixture = function(kind, clip, x, y, dx, dy) {
 observeWindowFixtureScroll = function(editor, step) {
     var pane = editor.pane;
     var body = pane.body;
+    if (!(step + 2) * !!pane.sourceScrollbars * !!editor.sourceVertical[1] * !!editor.sourceHorizontal[1]) {
+        windowFixtureStart = [pane._x, pane._y, editor.frame[7], body.hscroll];
+        windowFixtureStep = 0 - 1;
+        var sent = _root.sendWindowFixture(4, pane, body._x + 116, body._y + 90, 0 - 70, 0 - 72);
+    }
+    if (!(step + 1) * Math.max(0, editor.frame[7] - windowFixtureStart[2]) *
+        Math.max(0, body.hscroll - windowFixtureStart[3])) {
+        windowFixtureAfterDrag = [editor.frame[7], body.hscroll];
+        windowFixtureStep = 0 - 3;
+        var sent = _root.sendWindowFixture(5, pane, body._x + 116, body._y + 74, 90, 91);
+    }
+    if (!(step + 3) * Math.max(0, windowFixtureAfterDrag[0] - editor.frame[7]) *
+        Math.max(0, windowFixtureAfterDrag[1] - body.hscroll) *
+        !(pane._x - windowFixtureStart[0]) * !(pane._y - windowFixtureStart[1])) {
+        windowFixtureStep = 0;
+    }
     if (!step * !!pane.sourceScrollbars * !!editor.sourceVertical[1] * !!editor.sourceHorizontal[1]) {
         windowFixtureCaret = editor.frame[5][4];
         windowFixtureWidth = pane._hitWidth;

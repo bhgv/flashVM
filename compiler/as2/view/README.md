@@ -35,6 +35,11 @@ Unary `!` inverts AVM1 truthiness, and parentheses group expressions.
 `+` lowers to dynamic `as.add`; the other arithmetic operators explicitly
 convert operands with `as.to_number` before f64 arithmetic. Values retain AS
 semantics, including strings passed to a property. The LHS owner and computed key are evaluated before the RHS.
+`+= -= *= /= %= &= |= ^= <<= >>= >>>=` update the same slot and return its
+new value. Prefix `++` and `--` return the updated number. Postfix returns
+the old number. For example, `items[index++] += 2;` advances the index once
+and updates the element at the original index. `trace(expression);` emits
+the AVM1 trace action, which an embedding host can display.
 `[]` and dense literals such as `[left, right]` create an Array with up to eight
 elements. Use [Limbo types](LIMBO-VALUES.md) for named records and typed channels.
 `ref binding`, `ref object.property` and `ref object[key]` capture a slot for

@@ -59,17 +59,17 @@ xmlspace(r: ref Reader)
 }
 
 
-# Read an exactly representable unsigned integer <=4096. A decimal suffix is
+# Read an exactly representable unsigned integer up to limit. A decimal suffix is
 # admitted only when every fractional digit is zero; no rounding/truncation,
 # exponent, units or nonzero fractional geometry is accepted.
-number(r: ref Reader): int
+boundednumber(r: ref Reader, limit: int): int
 {
     space(r);
     start := r.at;
     value := 0;
     while (r.at < len r.text && r.text[r.at] >= '0' && r.text[r.at] <= '9') {
         value = value * 10 + r.text[r.at++] - '0';
-        if (value > 4096) {
+        if (value > limit) {
             r.bad = 1;
             return 0;
         }
@@ -91,6 +91,28 @@ number(r: ref Reader): int
         }
     }
     return value;
+}
+
+
+# EN: Keep the unsigned bound for non-coordinate metadata.
+# RU: Сохранить беззнаковый предел для метаданных координатного формата.
+number(r: ref Reader): int
+{
+    return boundednumber(r, 4096);
+}
+
+
+# EN: Read a signed normalized path coordinate before its per-axis check.
+# RU: Прочитать знаковую координату нормализованного пути перед проверкой оси.
+pathcoordinate(r: ref Reader): int
+{
+    space(r);
+    sign := 1;
+    if (r.at < len r.text && r.text[r.at] == '-') {
+        r.at++;
+        sign = -1;
+    }
+    return sign * boundednumber(r, 5000);
 }
 
 
@@ -281,17 +303,17 @@ pathdata(text: string, parent: ref Reader): array of Node
             }
             if (op == 'Q' || op == 'C') {
                 verb = Quadratic;
-                cx = number(r);
-                cy = number(r);
+                cx = pathcoordinate(r);
+                cy = pathcoordinate(r);
             }
             if (op == 'C') {
                 verb = Cubic;
-                c2x = number(r);
-                c2y = number(r);
+                c2x = pathcoordinate(r);
+                c2y = pathcoordinate(r);
             }
-            x = number(r);
-            y = number(r);
-            if (!pointok(x, y) || !pointok(cx, cy) || !pointok(c2x, c2y)) {
+            x = pathcoordinate(r);
+            y = pathcoordinate(r);
+            if (!workspacepoint(x, y) || !workspacepoint(cx, cy) || !workspacepoint(c2x, c2y)) {
                 r.bad = 1;
             }
         } else {

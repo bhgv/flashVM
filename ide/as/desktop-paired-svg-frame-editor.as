@@ -22,16 +22,7 @@ releaseDesktopFrameEdit = function(editor, draft) {
 closeDesktopSVGFrameEditor = function(editor) {
     var draft = editor.frameDraft;
     if (draft) {
-        editor.frameDraft = false;
-        var retired = _root.retireDesktopEditor(draft);
-        if (draft.check) {
-            var stopped = draft.check.cancel();
-        }
-        var released = _root.releaseDesktopFrameEdit(editor, draft);
-        var clip = editor.pane.getInstanceAtDepth(16);
-        if (clip) {
-            var removed = clip.removeMovieClip();
-        }
+        var retired = _root.closeDesktopClipWindow(draft);
         if (!editor.closed) {
             var painted = _root.paintDesktopSVGPane(editor);
         }
@@ -54,12 +45,23 @@ startDesktopFrameEditor = function(editor, draft, source) {
 // RU: После завершения жеста на листе зафиксировать номер выбранного кадра
 // и прочитать его принятый исходник по очереди.
 openDesktopSVGFrameEditor = function(editor) {
+    if (!!editor.frameDraft * !editor.closed) {
+        var raised = _root.focusDesktopClipWindow(editor.frameDraft, true);
+    }
     if (!!editor.frame * !editor.closed * !editor.frameDraft * !desktopInkPointer * !desktopSVGContact) {
         var stopped = _root.stopDesktopSVGPlayback(editor);
         var ended = _root.stopDesktopSVGTest(editor);
         var closed = _root.closeDesktopSVGId(editor);
         var draft = [];
         draft.number = editor.frame[9][0];
+        draft.slot = 0;
+        draft.editor = editor;
+        draft.frameBound = true;
+        desktopClipWindowSerial = desktopClipWindowSerial + 1;
+        draft.windowId = desktopClipWindowSerial;
+        draft.title = "Frame " + draft.number + " ActionScript";
+        draft.x = 142 + 15 * editor.slot;
+        draft.y = 68 + 12 * editor.slot;
         draft.language = "as2";
         draft.focused = true;
         draft.queue = [];
@@ -95,6 +97,7 @@ openDesktopSVGFrameEditor = function(editor) {
             }
         });
         var drawn = _root.showDesktopFrameEditor(editor);
+        var focused = _root.focusDesktopClipWindow(draft, true);
     }
 };
 

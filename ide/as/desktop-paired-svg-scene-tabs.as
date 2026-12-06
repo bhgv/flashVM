@@ -132,5 +132,5 @@ paintDesktopSVGMovie = function(editor, panel, width, view) {
     if (view[12]) {
         rate = rate + " from Stage";
     }
-    var settings = _root.paintDesktopSVGSceneRow(panel, 60, width, [68, 69], [rate, length]);
+    var settings = _root.paintDesktopSVGSceneRow(panel, 60, width, [68, 69, 89], [rate, length, "Output"]);
 };

@@ -3,16 +3,13 @@
 // RU: Направлять события инструментам кода до обработки командами SVG и рабочего стола.
 
 
-// EN: Determine the code pane in front of this event, including embedded drafts.
-// RU: Определить окно исходника под указателем, включая встроенные черновики.
+// EN: Determine the source pane under this event, including floating drafts.
+// RU: Определить окно исходника под указателем, включая плавающие черновики.
 desktopCodePointerEditor = function() {
     var pane = desktopPointerPane;
     var editor = pane._desktopEditor;
     if (pane._desktopClipDraft) {
         editor = pane._desktopClipDraft;
-    }
-    if (pane._desktopVector.frameDraft) {
-        editor = pane._desktopVector.frameDraft;
     }
     return editor;
 };

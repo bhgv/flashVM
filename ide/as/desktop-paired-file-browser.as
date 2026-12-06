@@ -52,7 +52,8 @@ loadDesktopFilePage = function(dialog, path, offset) {
                 dialog.more = reply.value.charAt(0) * 1;
                 dialog.rows = _root.decodeDesktopFilePage(reply.value.substr(1));
                 dialog.selected = 0 - 1;
-                dialog.status = "";
+                dialog.status = dialog.retryStatus;
+                dialog.retryStatus = "";
                 if (!!dialog.filter * !!dialog.rows.length) {
                     dialog.selected = 0;
                 }

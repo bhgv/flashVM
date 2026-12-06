@@ -27,8 +27,8 @@ desktopSVGTween = function(model, shapeTween, fallback) {
     // EN: Round one sampled point into the same units as authored positions.
     // RU: Округлить промежуточную точку до единиц редактируемых координат.
     var corner = function(verb, x, y) {
-        return [verb, Math.max(0, Math.min(1000, Math.round(x))),
-            Math.max(0, Math.min(600, Math.round(y)))];
+        return [verb, Math.max(0 - 4000, Math.min(5000, Math.round(x))),
+            Math.max(0 - 2400, Math.min(3000, Math.round(y)))];
     };
 
     // EN: Return a private shape for the sample; leave both authored keys intact.

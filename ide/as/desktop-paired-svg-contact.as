@@ -7,7 +7,8 @@
 // RU: Поставить точку в очередь и заменить устаревшие соседние движения.
 desktopSVGGestureInput = function(svg, phase, point) {
     var radius = Math.max(2, 14 / point[3]);
-    var message = ["point", phase, point[1], point[2], radius, hostInput.get("control")];
+    var message = ["point", phase, point[1], point[2], radius, hostInput.get("control"),
+        svg.drawWidth / svg.scale, svg.drawHeight / svg.scale];
     var previous = svg.queue[svg.queue.length - 1];
     if (previous) {
         if (!(phase - 2) * !previous[0][0].indexOf("point") * !(previous[0][1] - 2)) {
@@ -49,7 +50,7 @@ queueDesktopSVGTool = function(svg, code, x, y) {
 beginDesktopSVGInk = function(svg, point, style) {
     desktopPointerPane = svg.pane;
     desktopPointerId = _root.desktopEditorWord(svg.slot);
-    desktopPointerOffset = point[1] + 1001 * point[2];
+    desktopPointerOffset = point[1] + 4000 + 9001 * (point[2] + 2400);
     desktopPointerTime = hostInput.get("timeMs");
     desktopPointerScale = point[3];
     desktopVectorPointerScale = svg.scale;
