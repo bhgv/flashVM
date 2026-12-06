@@ -1,0 +1,251 @@
+// Copyright (c) 2026 bhgv
+// EN: Execute the generated scanner over a caller-owned source string.
+// RU: Выполнить сгенерированный сканер по строке вызывающей стороны.
+
+
+// EN: Advance the byte-profile cursor and update one-based line and column.
+// RU: Продвинуть курсор байтового профиля и обновить строку и колонку с единицы.
+@F@ @P@Move(state, end) {
+    while (Math.max(0, end - state.position)) {
+        var code = state.source.charCodeAt(state.position);
+        state.position = state.position + 1;
+        if (!(code - 10)) {
+            state.line = state.line + 1;
+            state.column = 1;
+        } else {
+            var tab = !(code - 9);
+            var span = state.column - 1;
+            state.column = state.column + 1 + tab * (7 - span + 8 * Math.floor(span / 8));
+        }
+    }
+}
+
+
+// EN: Check a delimiter at the exact position; optionally fold ASCII case.
+// RU: Проверить разделитель в точной позиции, при необходимости свернув регистр ASCII.
+@F@ @P@At(state, word) {
+    var actual = state.source.substr(state.position, word.length);
+    if (state.ignoreCase) {
+        actual = actual.toUpperCase();
+    }
+    return !(actual.length - word.length) * !actual.indexOf(word);
+}
+
+
+// EN: Consume ignored characters and whole comments. Report a truncated comment.
+// RU: Пропустить игнорируемые символы и комментарии. Сообщить об оборванном комментарии.
+@F@ @P@Skip(state) {
+    var changed = true;
+    var source = state.source;
+    while (changed * Math.max(0, source.length - state.position)) {
+        var first = state.position;
+        var code = source.charCodeAt(first);
+        if (state.ignoreCase * Math.max(0, code - 96) * !Math.max(0, code - 122)) {
+            code = code - 32;
+        }
+        if (state.ignored[code]) {
+            @P@Move(state, first + 1);
+        } else {
+            var i = 0;
+            while (!(state.position - first) * Math.max(0, state.comments.length - i)) {
+                var rule = state.comments[i];
+                if (@P@At(state, rule[0])) {
+                    @P@Move(state, first + rule[0].length);
+                    var level = 1;
+                    while (level * Math.max(0, source.length - state.position)) {
+                        if (@P@At(state, rule[1])) {
+                            @P@Move(state, state.position + rule[1].length);
+                            level = level - 1;
+                        } else {
+                            if (rule[2] * @P@At(state, rule[0])) {
+                                @P@Move(state, state.position + rule[0].length);
+                                level = level + 1;
+                            } else {
+                                @P@Move(state, state.position + 1);
+                            }
+                        }
+                    }
+                    if (level) {
+                        state.errors.push([first, state.line, state.column, state.noSymbol, 0]);
+                    }
+                }
+                i = i + 1;
+            }
+        }
+        changed = state.position - first;
+    }
+}
+
+
+// EN: Walk the DFA from its start state and return the longest accepting token.
+// RU: Пройти DFA от начального состояния и вернуть самый длинный принятый токен.
+@F@ @P@Scan(state) {
+    @P@Skip(state);
+    var first = state.position;
+    var source = state.source;
+    var end = first;
+    var kind = 0;
+    if (Math.max(0, source.length - first)) {
+        var node = 0;
+        var at = first;
+        var live = true;
+        var cut = 0;
+        end = first + 1;
+        kind = state.noSymbol;
+        while (live * Math.max(0, source.length - at)) {
+            var code = source.charCodeAt(at);
+            if (state.ignoreCase * Math.max(0, code - 96) * !Math.max(0, code - 122)) {
+                code = code - 32;
+            }
+            var edges = state.edges[node];
+            var i = 0;
+            var match = false;
+            while (!match * Math.max(0, edges.length - i)) {
+                var edge = edges[i];
+                if (!(Math.max(0, edge[0] - code) + Math.max(0, code - edge[1]))) {
+                    match = edge;
+                }
+                i = i + 1;
+            }
+            if (match) {
+                if (match[3] * !cut) {
+                    cut = at + 1;
+                }
+                if (!match[3]) {
+                    cut = 0;
+                }
+                node = match[2];
+                at = at + 1;
+                var accepting = state.finals[node];
+                if (accepting) {
+                    kind = accepting;
+                    end = at;
+                    if (cut) {
+                        end = cut - 1;
+                    }
+                }
+            } else {
+                live = false;
+            }
+        }
+        if (!(end - first)) {
+            end = first + 1;
+            kind = state.noSymbol;
+        }
+    }
+    var text = source.substring(first, end);
+    var key = text;
+    if (state.ignoreCase) {
+        key = key.toUpperCase();
+    }
+    var literal = state.literals["@" + key];
+    if (literal) {
+        kind = literal;
+    }
+    var token = [kind, text, first, state.line, state.column];
+    @P@Move(state, end);
+    return token;
+}
+
+
+// EN: Advance one visible terminal. Dispatch and skip scanner pragmas in order.
+// RU: Принять один видимый терминал. Выполнить и пропустить прагмы сканера по порядку.
+@F@ @P@Next(state) {
+    if (state.current) {
+        state.previous = state.current;
+    }
+    state.current = @P@Scan(state);
+    while (Math.max(0, state.current[0] - state.noSymbol)) {
+        @P@Pragma(state);
+        state.current = @P@Scan(state);
+    }
+}
+
+
+// EN: Test an exact terminal ID in a generated set string.
+// RU: Проверить точный номер терминала в сгенерированной строке множества.
+@F@ @P@In(kind, symbols) {
+    return !!(symbols.indexOf("|" + kind + "|") + 1);
+}
+
+
+// EN: Record [offset, line, column, actual, expected] at the current lookahead.
+// RU: Записать [смещение, строка, колонка, получен, ожидался] текущего токена.
+@F@ @P@Error(state, expected) {
+    var token = state.current;
+    var same = false;
+    if (state.errors.length) {
+        var previous = state.errors[state.errors.length - 1];
+        same = !(previous[0] - token[2]) * !(previous[3] - token[0]) * !(previous[4] - expected);
+    }
+    if (!same) {
+        state.errors.push([token[2], token[3], token[4], token[0], expected]);
+    }
+}
+
+
+// EN: Match an expected terminal or record an insertion diagnostic.
+// RU: Принять ожидаемый терминал либо записать диагностику пропущенного токена.
+@F@ @P@Expect(state, expected) {
+    if (!(state.current[0] - expected)) {
+        @P@Next(state);
+    } else {
+        @P@Error(state, expected);
+    }
+}
+
+
+// EN: Recover to the production's follower set for a weak terminal.
+// RU: Восстановить разбор по множеству последователей слабого терминала.
+@F@ @P@ExpectWeak(state, expected, follow) {
+    if (!(state.current[0] - expected)) {
+        @P@Next(state);
+    } else {
+        @P@Error(state, expected);
+        while (state.current[0] * !(@P@In(state.current[0], follow) + @P@In(state.current[0], state.sync))) {
+            @P@Next(state);
+        }
+    }
+}
+
+
+// EN: Decide whether a weak separator starts the next repetition item.
+// RU: Решить, начинает ли слабый разделитель следующий элемент повтора.
+@F@ @P@Separator(state, expected, item, follow) {
+    var next = false;
+    if (!(state.current[0] - expected)) {
+        @P@Next(state);
+        next = true;
+    } else {
+        if (!@P@In(state.current[0], follow)) {
+            @P@Error(state, expected);
+            while (state.current[0] * !(@P@In(state.current[0], item) +
+                @P@In(state.current[0], follow) + @P@In(state.current[0], state.sync))) {
+                @P@Next(state);
+            }
+            next = @P@In(state.current[0], item);
+        }
+    }
+    return next;
+}
+
+
+// EN: Consume a terminal admitted by the generated ANY set.
+// RU: Принять терминал из сгенерированного множества ANY.
+@F@ @P@Any(state, symbols) {
+    if (@P@In(state.current[0], symbols)) {
+        @P@Next(state);
+    } else {
+        @P@Error(state, state.noSymbol);
+    }
+}
+
+
+// EN: Skip ahead to a synchronization terminal or EOF, retaining diagnostics.
+// RU: Пропустить токены до точки синхронизации либо EOF, сохраняя диагностику.
+@F@ @P@Sync(state, symbols) {
+    while (state.current[0] * !@P@In(state.current[0], symbols)) {
+        @P@Error(state, state.noSymbol);
+        @P@Next(state);
+    }
+}

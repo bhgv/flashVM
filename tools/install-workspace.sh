@@ -420,7 +420,7 @@ EOF
             fi
             printf '%s\n' '# IDE document-service package' 'Classic modules/debug symbols are compiled. The separate disvm-runtime package runs matching NC64 IDE services; graphical editor integration remains unfinished.' 'See vm/STATUS.txt. A FlashVM SWF runner cannot execute idecore.dis.' 'No fake runtime or silent emu dependency is installed.' >"$destination/README-FIRSTSTEPS.md"
             ;;
-        mk | iyacc | limbo-bootstrap | cocor | cocor-limbo)
+        mk | iyacc | limbo-bootstrap | cocor | cocor-limbo | cocor-as)
             case "$component" in
                 mk)
                     source="$ROOT/tools/mk"
@@ -442,6 +442,10 @@ EOF
                     source="$ROOT/tools/coco-r-limbo"
                     file=cocor
                     ;;
+                cocor-as)
+                    source="$ROOT/tools/coco-r-as"
+                    file=cocor-as
+                    ;;
             esac
             mkdir -p "$destination"
             install_program "$base" "$file" "$destination"
@@ -453,6 +457,13 @@ EOF
                 if [[ -f "$base/cocor.dis" ]]; then
                     copy_file "$base/cocor.dis" "$destination/cocor.dis"
                 fi
+            elif [[ "$component" == cocor-as ]]; then
+                copy_tree "$source/examples" "$destination/examples"
+                copy_tree "$source/tests" "$destination/tests"
+                copy_file "$source/README.md" "$destination/README.md"
+                copy_file "$source/README.ru.md" "$destination/README.ru.md"
+                copy_file "$ROOT/tools/coco-r-limbo/UPSTREAM.json" "$destination/UPSTREAM.json"
+                copy_file "$ROOT/tools/coco-r-limbo/upstream/read.me" "$destination/UPSTREAM-README.txt"
             elif [[ "$component" == iyacc ]]; then
                 copy_file "$source/upstream/utils/iyacc/yaccpar" "$destination/utils/lib/yaccpar"
                 copy_tree "$ROOT/examples/firststeps/tools/iyacc" "$destination/examples"

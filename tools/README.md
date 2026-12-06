@@ -3,6 +3,9 @@
 [Русский](README.ru.md). These optional host-side tools are not build/runtime
 requirements of detached compilers, FIR or the VM.
 
+[Coco/R for ActionScript](coco-r-as/README.md) generates scanners and parsers
+with semantic actions for AS1, AS2 and AS3.
+
 [atg_format.py](atg_format.py) formats the seven current Coco/R C grammars. It
 lexes strings, comments, C actions and attributes separately; it preserves the
 order of grammar tokens and semantic C tokens. It is a layout tool, not a parser

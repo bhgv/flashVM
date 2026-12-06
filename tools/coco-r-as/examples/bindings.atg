@@ -1,0 +1,32 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse a sequence of typed declarations and call back with each name and type.
+ * RU: Разобрать типизированные объявления и передать колбэку имя и тип каждого. */
+COMPILER Bindings
+
+CHARACTERS
+    /* EN/RU: Identifier letters / буквы идентификаторов. */
+    letter = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_".
+    /* EN/RU: Decimal continuation characters / цифры после начала имени. */
+    digit = "0123456789".
+
+TOKENS
+    /* EN: Recognize one full name before checking its literal spelling.
+     * RU: Распознать всё имя перед проверкой его совпадения с литералом. */
+    name = letter {letter | digit}.
+
+/* EN: Allow nested block comments between declarations and skip ASCII whitespace.
+ * RU: Разрешить вложенные комментарии между объявлениями и пропускать ASCII-пробелы. */
+COMMENTS FROM "/*" TO "*/" NESTED
+IGNORE CHR(9) + CHR(10) + CHR(13) + CHR(32)
+
+PRODUCTIONS
+    /* EN: Parse all declarations. The generated wrapper also enforces EOF.
+     * RU: Разобрать все объявления. Внешняя функция парсера также проверяет EOF. */
+    Bindings = { Binding }.
+
+    /* EN: Call the supplied consumer with the two matched token spellings.
+     * RU: Передать вызывающему два распознанных значения токенов. */
+    Binding = "var" name (. var binding = state.previous[1]; .)
+        ":" name (. var declaredType = state.previous[1]; .)
+        ";" (. state.actions.declare(binding, declaredType); .).
+END Bindings.

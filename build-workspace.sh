@@ -30,7 +30,7 @@ Usage: ./build-workspace.sh [options]
   --projects LIST    vm,compilers,fir,linker,symbols,disvm,disvm-host,disvm-runtime,ide (default main components)
                     Individual frontends: as1,as2,as3,limbo
                     Paired IDE package: disvm-editor (Linux64, SDL2; --no-player for console tools)
-                    Explicit tools: cocor,cocor-limbo,limbo-bootstrap,mk,iyacc
+                    Explicit tools: cocor,cocor-limbo,cocor-as,limbo-bootstrap,mk,iyacc
   --backend NAME    auto, cmake (3.10+), meson, mk or make; native subset documented
   --build-root DIR   Default build/workspace; repeated builds are incremental
   --jobs N           Parallel jobs (default 2)
@@ -152,7 +152,7 @@ case "$clutter_renderer" in glx | gles2) ;; *) fail "Unknown Clutter renderer: $
 IFS=, read -r -a selected <<<"$projects"
 for project in "${selected[@]}"; do
     case "$project" in
-        vm | compilers | fir | linker | symbols | disvm | disvm-host | disvm-runtime | disvm-editor | ide | as1 | as2 | as3 | limbo | cocor | cocor-limbo | limbo-bootstrap | mk | iyacc) ;;
+        vm | compilers | fir | linker | symbols | disvm | disvm-host | disvm-runtime | disvm-editor | ide | as1 | as2 | as3 | limbo | cocor | cocor-limbo | cocor-as | limbo-bootstrap | mk | iyacc) ;;
         *)
             fail "Unknown project: $project"
             ;;
@@ -477,6 +477,9 @@ fi
 if has cocor-limbo; then
     build_project cocor-limbo tools/coco-r-limbo \
         "-DLIMBO_EXECUTABLE=$LIMBO_EXECUTABLE" "-DLIMBO_MODULE_DIR=$LIMBO_MODULE_DIR"
+fi
+if has cocor-as; then
+    build_project cocor-as tools/coco-r-as
 fi
 for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-host disvm-runtime disvm-editor ide; do
     has "$project" || continue
