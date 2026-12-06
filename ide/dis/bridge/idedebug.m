@@ -68,6 +68,8 @@ Idedebug: module
         profile: string; # Read-only process statistics and ranked completed functions.
         watch: ref Watch; # Exact graph at the observed stop, or nil while running.
         changed: int; # Zero on a poll that observed the same state.
+        points: string; # Confirmed ASCII source-point rows from the player, or empty.
+        pointpartial: int; # The player's status budget omitted source points.
     };
 
     # Start a disconnected owner for this positive epoch. Shutdown acknowledges

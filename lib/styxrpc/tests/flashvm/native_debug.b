@@ -248,11 +248,31 @@ init()
     workspace := " 2f776f726b73706163652f" + filename[1:]; # The same basename under /workspace.
     command("break-line 1" + workspace, 0);
     command("break-line 3 2", 0);
+    # EN: Two offsets on one source line yield one confirmed marker.
+    # RU: Два смещения одной строки дают один подтверждённый маркер.
+    command("break-line 2" + filename, 1);
+    command("break-line 2" + filename, 1);
+    point := "debug.point=2 1" + filename;
+    marked := snapshot();
+    (nil, markers) := sys->tokenize(marked, "\n");
+    seen := 0;
+    for (; markers != nil; markers = tl markers) {
+        if (hd markers == point) {
+            ++seen;
+        }
+    }
+    if (seen != 1) {
+        raise "expected one marker for two mapped actions: " + marked;
+    }
+    command("clear-line 2" + filename, 1);
     command("break-line 3" + workspace, 1);
     command("break-line 3" + workspace, 1);
     command("start", 1);
     sourcestop(4, 3, "");
     command("clear-line 3" + filename, 1);
+    if (field(snapshot(), "debug.point=") != "") {
+        raise "cleared breakpoint still has a confirmed marker";
+    }
     command("next-line 3", 0);
     command("next-line 4", 1);
     sourcestop(5, 4, "");

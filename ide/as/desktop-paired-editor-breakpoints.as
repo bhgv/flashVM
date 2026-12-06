@@ -1,0 +1,133 @@
+// Copyright (c) 2026 bhgv
+// EN: Paint acknowledged FlashVM source breakpoints next to the line numbers.
+// RU: Показать подтверждённые точки FlashVM рядом с номерами строк.
+
+desktopBreakpointPaths = [];
+desktopBreakpointNames = [];
+
+
+// EN: Share the player's case-sensitive slash convention, including VFS root paths.
+// RU: Применить разделители плеера с учётом регистра и корня VFS.
+desktopBreakpointPath = function(name) {
+    var path = name.split("\\").join("/");
+    var start = 0;
+    while (!path.substr(start, 1).indexOf("/") * Math.max(0, path.length - start)) {
+        start = start + 1;
+    }
+    return "/" + path.substr(start);
+};
+
+
+// EN: Find the confirmed line set for the exact path or a unique alias.
+// RU: Найти подтверждённые строки по точному пути либо единственному имени.
+desktopBreakpointLines = function(path) {
+    var lines = false;
+    if (path) {
+        var full = _root.desktopBreakpointPath(path);
+        lines = desktopBreakpointPaths[full];
+        if (!lines) {
+            var parts = full.split("/");
+            lines = desktopBreakpointNames["/" + parts[parts.length - 1]];
+        }
+    }
+    return lines;
+};
+
+
+// EN: Use a narrow TextField with the gutter's row geometry to keep markers aligned.
+// RU: Узкое текстовое поле использует геометрию строк нумерации.
+paintDesktopBreakpoints = function(editor) {
+    var pane = editor.pane;
+    var gutter = pane.lineNumbers;
+    var marker = pane.breakpointMarks;
+    var lines = _root.desktopBreakpointLines(editor.path);
+    var changed = false;
+    if (!!lines * !!gutter * !editor.closed) {
+        var shown = gutter.text.split("\n");
+        var out = [];
+        var at = 0;
+        while (Math.max(0, shown.length - at)) {
+            var dot = "";
+            if (lines["l" + shown[at]]) {
+                dot = "●";
+            }
+            var choice = out.push(dot);
+            at = at + 1;
+        }
+        var text = out.join("\n");
+        if (text.indexOf("●") + 1) {
+            if (!marker) {
+                marker = pane.createTextField("breakpointMarks", 16, gutter._x - 3, gutter._y, 12, gutter._height);
+                var style = gutter.getNewTextFormat();
+                style.color = 12527669;
+                style.align = "left";
+                var formatted = marker.setNewTextFormat(style);
+                marker.multiline = true;
+                marker.wordWrap = false;
+            }
+            changed = !marker._visible + Math.abs(marker.text.length - text.length) + !!marker.text.indexOf(text) +
+                Math.abs(marker._x - gutter._x + 3) + Math.abs(marker._y - gutter._y) +
+                Math.abs(marker._height - gutter._height);
+            if (changed) {
+                marker._x = gutter._x - 3;
+                marker._y = gutter._y;
+                marker._height = gutter._height;
+                marker.text = text;
+                marker._visible = true;
+            }
+        } else {
+            changed = !!marker._visible;
+            if (changed) {
+                marker._visible = false;
+            }
+        }
+    } else {
+        changed = !!marker._visible;
+        if (changed) {
+            marker._visible = false;
+        }
+    }
+    return changed;
+};
+
+
+// EN: Replace the complete copied set only after the owner publishes it.
+// RU: Заменить весь скопированный набор только после публикации владельцем.
+recvDesktopBreakpoints = function(text) {
+    var paths = [];
+    var aliases = [];
+    var rows = text.split("\n");
+    var at = 0;
+    while (Math.max(0, rows.length - at)) {
+        var row = rows[at].split(" ");
+        var path = _root.desktopWatchText(row[2], 512);
+        if (!(row.length - 3) * Math.max(0, row[0] * 1) * !!path) {
+            path = _root.desktopBreakpointPath(path);
+            var lines = paths[path];
+            if (!lines) {
+                lines = [];
+                paths[path] = lines;
+            }
+            lines["l" + row[0]] = true;
+            if (!(row[1] - 1)) {
+                var parts = path.split("/");
+                aliases["/" + parts[parts.length - 1]] = lines;
+            }
+        }
+        at = at + 1;
+    }
+    desktopBreakpointPaths = paths;
+    desktopBreakpointNames = aliases;
+    var changed = false;
+    var slot = 1;
+    while (Math.max(0, desktopEditors.length - slot)) {
+        var editor = desktopEditors[slot];
+        if (editor) {
+            changed = changed + _root.paintDesktopBreakpoints(editor);
+        }
+        slot = slot + 1;
+    }
+    if (changed) {
+        var presented = _root.presentDesktopEditor();
+    }
+};

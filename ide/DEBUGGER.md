@@ -88,6 +88,10 @@ saved AS1/AS2 source and choose **Debug → Break**. **Clear** removes that
 point. You can set points before starting the paused movie. With a debugger
 pane active, Break/Clear use the last observed stop.
 
+A red dot beside a line number shows a source breakpoint confirmed by the
+player. Dots follow the scrolled lines. Clearing a point, replacing the
+movie or detaching refreshes the markers from the selected target.
+
 At a mapped stop, **Step** moves to the next source line or enters a call.
 **Next** steps over calls. Explicit breakpoints in called functions still
 stop the target. At an unmapped stop the same buttons step by AVM1 action.

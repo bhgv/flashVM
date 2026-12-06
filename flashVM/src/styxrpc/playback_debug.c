@@ -6,6 +6,7 @@
 #include "playback_internal.h"
 #include "flashvm/debug.h"
 #include "flashvm/source_debug.h"
+#include "../core/source_debug_view.h"
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
@@ -47,6 +48,68 @@ static void hex_label(char *to, size_t capacity, const char *from)
         to[2 * i + 1] = digits[byte & 15];
     }
     to[2 * i] = 0;
+}
+
+
+/* Borrowed output for the enabled source-point visitor. */
+typedef struct PointRows
+{
+    char *bytes;     /* Destination within the current .state sample. */
+    size_t capacity; /* Remaining capacity, excluding the partial notice. */
+    size_t used;     /* Complete rows copied so far. */
+    int omitted;    /* A label exceeded the protocol's source-path limit. */
+} PointRows;
+
+
+/* EN: Append one whole source point, independent of the current stop.
+ * RU: Дописать одну целую точку исходника независимо от текущей остановки. */
+static int point_row(void *state, const char *label, unsigned long line, int basename_unique)
+{
+    PointRows *rows = state;
+    char path[PLAYBACK_DEBUG_SOURCE_MAX * 2 + 1];
+    int written;
+    hex_label(path, sizeof(path), label);
+    if (!path[0])
+    {
+        rows->omitted = 1;
+        return 1;
+    }
+    written = snprintf(rows->bytes + rows->used, rows->capacity - rows->used,
+        "debug.point=%lu %d %s\n", line, basename_unique, path);
+    if (written < 0 || (size_t)written >= rows->capacity - rows->used)
+    {
+        return 0;
+    }
+    rows->used += (size_t)written;
+    return 1;
+}
+
+
+/* EN/RU: See playback_debug.h. / См. playback_debug.h. */
+size_t fvm_styxrpc_debug_points(FVM_Context *context, char *bytes, size_t capacity)
+{
+    static const char partial[] = "debug.points.partial=1\n"; /* The set did not fit in the snapshot. */
+    PointRows rows;
+    int complete;
+    if (capacity > PLAYBACK_DEBUG_POINTS_MAX)
+    {
+        capacity = PLAYBACK_DEBUG_POINTS_MAX;
+    }
+    if (capacity < sizeof(partial))
+    {
+        return 0;
+    }
+    rows.bytes = bytes;
+    rows.capacity = capacity - sizeof(partial) + 1;
+    rows.used = 0;
+    rows.omitted = 0;
+    complete = fvm_debug_visit_source_points(context, point_row, &rows);
+    if (!complete || rows.omitted)
+    {
+        memcpy(bytes + rows.used, partial, sizeof(partial) - 1);
+        rows.used += sizeof(partial) - 1;
+    }
+    return rows.used;
 }
 
 

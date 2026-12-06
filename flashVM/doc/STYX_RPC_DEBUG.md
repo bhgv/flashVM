@@ -88,6 +88,11 @@ unique basename when the author and IDE roots differ. A missing or ambiguous
 source, unmapped line or malformed request fails the write. A loaded, paused
 movie can accept line breakpoints before its first stop.
 
+Each enabled source breakpoint contributes one `debug.point=LINE UNIQUE PATHHEX`
+row even if SWD lists several action offsets. `UNIQUE=1` permits matching a
+basename across VFS roots. Each read is a fresh set. If the rows exceed the
+status budget, `debug.points.partial=1` marks the omitted coordinates.
+
 ## Live function timings
 
 Launch the player with `VM_FUNCTION_PROFILE=1`. A fresh read-only

@@ -282,6 +282,9 @@ run(paired: int)
     watchout: ref Idedebug->Watch; # Pane data sent after the matching desktop scene.
     watchslotout := 0; # Zero unless a Watch message is pending, including an empty stop.
     watchreset := 0; # Reset expansion and pins when the selected target changes.
+    debugpoints := ""; # Last confirmed source-point snapshot sent to the paired view.
+    debugpointpartial := 0;
+    debugpointdirty := 0;
     debugbusy := 0; # An accepted worker operation still owns the endpoint.
     debugattached := 0; # Enable follow polling only while attached.
     debugqueued := 0; # Preserve one user command arriving during an observation.
@@ -378,6 +381,11 @@ run(paired: int)
         }
         if (debuganswer != nil && !pointing && !drawing) {
             debugwindows(panes, windows, debugpanes, debuganswer, paired);
+            if (paired && (debugpoints != debuganswer.points || debugpointpartial != debuganswer.pointpartial)) {
+                debugpoints = debuganswer.points;
+                debugpointpartial = debuganswer.pointpartial;
+                debugpointdirty = 1;
+            }
             watchslot := debugpanes[WatchPanel];
             if (paired && watchslot != 0 && windows[watchslot - 1] != nil) {
                 watchreset = debuganswer.id == Idetools->DebugDetach || (debuganswer.status == debugger->Ok &&
@@ -690,6 +698,10 @@ run(paired: int)
             debugwatch(codec, output, watchslotout, watchreset, watchout);
             watchslotout = 0;
             watchout = nil;
+        }
+        if (debugpointdirty) {
+            send(codec, output, desk->BreakpointView, debugpointpartial, 0, 0, debugpoints);
+            debugpointdirty = 0;
         }
         event: ref Uibridge->Message;
         pointercredit = 0;

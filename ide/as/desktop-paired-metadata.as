@@ -57,4 +57,7 @@ function applyDesktopMetadata(kind) {
     if (!kind.indexOf("00010039")) {
         var watch = _root.recvDesktopWatch(desktopWire);
     }
+    if (!kind.indexOf("0001003a")) {
+        var points = _root.recvDesktopBreakpoints(desktopWire.substr(53));
+    }
 }

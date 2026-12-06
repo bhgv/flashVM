@@ -86,12 +86,25 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
         endpoint.sourceline = line;
         endpoint.sourcelabel = authored;
     }
+    for (fields := rows; fields != nil; fields = tl fields) {
+        row := hd fields;
+        if (len row > 12 && row[:12] == "debug.point=") {
+            view.points += row[12:] + "\n";
+        }
+    }
+    view.pointpartial = flashfield(rows, "debug.points.partial=") == "1";
+    if (view.pointpartial) {
+        view.source += "\nSome breakpoint markers are outside the status snapshot.";
+    }
     observed := status + "/" + endpoint.stop;
-    if (poll && endpoint.observed == observed) {
+    if (poll && endpoint.observed == observed && endpoint.points == view.points &&
+        endpoint.pointpartial == view.pointpartial) {
         view.changed = 0;
         return;
     }
     endpoint.observed = observed;
+    endpoint.points = view.points;
+    endpoint.pointpartial = view.pointpartial;
     if (!stopped) {
         return;
     }

@@ -20,6 +20,8 @@ Endpoint: adt
     sourcelabel: string; # Authored SWD filename in UTF-8 hex at that stop.
     linecontrol: int; # The paired Flash player advertises source commands.
     observed: string; # Last sampled run state and stop identity.
+    points: string; # Last complete counted source-point section received from .state.
+    pointpartial: int; # The last section was truncated at its status budget.
 };
 
 include "idedebug_flash.b";
@@ -52,7 +54,7 @@ attach(target: ref Target): ref Endpoint
     if (target == nil) {
         return nil;
     }
-    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, nil);
+    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, nil, nil, 0);
     pick route := target {
     Flash =>
         if (len route.state == 0 || !flashattach(route.state)) {
@@ -121,7 +123,7 @@ serve(epoch: int, requests: chan of Request)
         if (request.reply == nil) {
             continue;
         }
-        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0);
+        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0);
         previous := "";
         if (endpoint != nil) {
             previous = endpoint.stop;

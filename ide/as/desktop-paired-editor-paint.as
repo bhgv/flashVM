@@ -52,6 +52,7 @@ paintDesktopEditor = function(editor) {
         if (Math.abs(gutter.text.length - view[3].length) + !!gutter.text.indexOf(view[3])) {
             gutter.text = view[3];
         }
+        var points = _root.paintDesktopBreakpoints(editor);
         var changed = Math.abs(body.text.length - view[2].length) + !!body.text.indexOf(view[2]);
         if (changed) {
             body.text = view[2];

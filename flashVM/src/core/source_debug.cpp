@@ -4,6 +4,7 @@
 #include "../swf/record_constants.h"
 #include "crash_internal.hpp"
 #include "source_debug_constants.h"
+#include "source_debug_view.h"
 #include <cstdlib>
 #include <cstring>
 #include <limits>
@@ -18,9 +19,10 @@ struct Module
     unsigned long lines;           /* Number of source lines, validated once during import. */
     unsigned long id;              /* SWD module identity. */
     fvm_detail::string name, text; /* Owned author-supplied filename and source contents. */
+    bool basename_unique;          /* The last path component names only this module. */
 
 
-    Module() : lines(1), id(0)
+    Module() : lines(1), id(0), basename_unique(false)
     {
     } /* Initialize a module awaiting a script record. */
 };
@@ -31,6 +33,7 @@ struct Line
 {
     unsigned long module, line, offset; /* Module ID, one-based line and absolute SWF offset. */
     bool breakpoint;                   /* Stop before this mapped action when enabled. */
+    bool breakpoint_first;             /* First enabled record for this module and line. */
 };
 
 
@@ -325,6 +328,7 @@ void parse(FVM_DebugSymbols &s, const void *raw, size_t size, const unsigned cha
             l.line = in.number(FVM_SWD_U32_BYTES);
             l.offset = in.number(FVM_SWD_U32_BYTES);
             l.breakpoint = false;
+            l.breakpoint_first = false;
             if (l.offset >= s.swf.size() || !l.line)
             {
                 throw FVM_INVALID_ARGUMENT;
@@ -381,6 +385,38 @@ void parse(FVM_DebugSymbols &s, const void *raw, size_t size, const unsigned cha
         {
             throw FVM_INVALID_ARGUMENT;
         }
+    }
+}
+
+
+/* EN: Index last path components once for safe namespace-relative presentation.
+ * RU: Единожды вычислить уникальность имён для показа в другом пространстве имён. */
+void index_basenames(FVM_DebugSymbols &symbols)
+{
+    typedef fvm_detail::map<fvm_detail::string, size_t> Counts;
+    Counts counts;
+    for (size_t i = 0; i < symbols.modules.size(); ++i)
+    {
+        const char *name = symbols.modules[i].name.c_str();
+        const char *base = name;
+        for (const char *at = name; *at; ++at)
+        {
+            if (*at == '/' || *at == '\\')
+            {
+                base = at + 1;
+            }
+        }
+        ++counts[fvm_detail::string(base)];
+    }
+    for (size_t i = 0; i < symbols.modules.size(); ++i)
+    {
+        Module &m = symbols.modules[i];
+        size_t at = m.name.size();
+        while (at && m.name[at - 1] != '/' && m.name[at - 1] != '\\')
+        {
+            --at;
+        }
+        m.basename_unique = counts.find(fvm_detail::string(m.name.c_str() + at))->second == 1;
     }
 }
 
@@ -516,6 +552,7 @@ fvm_debug_set_source_breakpoint(FVM_Context *c, unsigned long module_id, unsigne
         Line &point = symbols->lines[i];
         if (point.module == module_id && point.line == line)
         {
+            point.breakpoint_first = enabled && !found;
             found = true;
             if (point.breakpoint != (enabled != 0))
             {
@@ -532,6 +569,29 @@ fvm_debug_set_source_breakpoint(FVM_Context *c, unsigned long module_id, unsigne
         }
     }
     return found ? FVM_OK : FVM_NOT_FOUND;
+}
+
+
+/* Copy one row per enabled source point, regardless of the number of action offsets. */
+extern "C" int fvm_debug_visit_source_points(const FVM_Context *c, FVM_SourcePointVisitor visit, void *state)
+{
+    const FVM_DebugSymbols *symbols = c->crash.symbols;
+    if (symbols && symbols->breakpoints)
+    {
+        for (size_t i = 0; i < symbols->lines.size(); ++i)
+        {
+            const Line &line = symbols->lines[i];
+            if (line.breakpoint_first)
+            {
+                const Module *source = module(*symbols, line.module);
+                if (!visit(state, source->name.c_str(), line.line, source->basename_unique))
+                {
+                    return 0;
+                }
+            }
+        }
+    }
+    return 1;
 }
 
 
@@ -626,6 +686,7 @@ fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void 
             throw result;
         }
         parse(*s, swd, swd_size, debug_id(s->swf));
+        index_basenames(*s);
         delete c->crash.symbols;
         c->crash.symbols = s;
         return FVM_OK;
