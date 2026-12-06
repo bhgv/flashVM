@@ -77,3 +77,22 @@ referenceTestTextField = function(editor) {
     return figure * !(depth[6] - 1) * !(format.color - 3434393) *
         !!(article.indexOf("цвет и подчёркивание") + 1);
 };
+
+
+// EN: Check the raster reference and construct real bitmaps through their public factories.
+// RU: Проверить справку о растре и создать изображения через публичные фабрики.
+referenceTestBitmapData = function(editor) {
+    var bitmap = _root.desktopCodeBuiltinEntry("as2", "flash.display.BitmapData");
+    var decode = _root.desktopCodeBuiltinEntry("as2", "flash.display.BitmapData.decodeImage");
+    _root.showDesktopCodeHelp(editor, bitmap);
+    var note = editor.helpNote;
+    var diagram = !!note.pane.referenceFigure;
+    _root.followDesktopReference(note, [0, 0, "flash.display.BitmapData.applyFilter.md"]);
+    var visit = note.reference.history[note.reference.index];
+    var source = flash.display.BitmapData(2, 1, false, 3434393);
+    var target = flash.display.BitmapData(4, 2, false, 0);
+    var offset = flash.geom.Point(1, 0);
+    target.copyPixels(source, source.rectangle, offset);
+    return diagram * !(decode[6] - 2) * !visit[0].indexOf("flash.display.BitmapData.applyFilter") *
+        !!(visit[1].indexOf("undefined при успехе") + 1) * !(target.getPixel(1, 0) - 3434393);
+};

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 111">
+  <title>Пиксель ARGB 0x80346799</title>
+  <path d="M 10 38 L 133 38 L 133 101 L 10 101 Z" fill="#e1e9ef" stroke="#516877"/>
+  <path d="M 139 38 L 262 38 L 262 101 L 139 101 Z" fill="#f3d9d4" stroke="#995745"/>
+  <path d="M 268 38 L 391 38 L 391 101 L 268 101 Z" fill="#dbeee2" stroke="#526f5b"/>
+  <path d="M 397 38 L 520 38 L 520 101 L 397 101 Z" fill="#dce8f6" stroke="#476684"/>
+  <text x="10" y="24" font-size="15" fill="#173e54">Пиксель ARGB 0x80346799</text>
+  <text x="22" y="64" font-size="14" fill="#173e54">Альфа 128</text>
+  <text x="151" y="64" font-size="14" fill="#733a30">Красный 52</text>
+  <text x="280" y="64" font-size="14" fill="#375446">Зелёный 103</text>
+  <text x="409" y="64" font-size="14" fill="#284f76">Синий 153</text>
+  <text x="22" y="87" font-size="12" fill="#173e54">0x80</text>
+  <text x="151" y="87" font-size="12" fill="#733a30">0x34</text>
+  <text x="280" y="87" font-size="12" fill="#375446">0x67</text>
+  <text x="409" y="87" font-size="12" fill="#284f76">0x99</text>
+</svg>

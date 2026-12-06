@@ -50,6 +50,7 @@ channel.SRECORD	constant	SRECORD:Number = 4
 channel.SRECORD_DATA	constant	SRECORD_DATA:Number = 8
 channel.create	method	channel.create([capacity:Number = 0]):Channel
 channel.ref	method	channel.ref(value:Object) or channel.ref(owner:Object, key:Object)
+flash.display.BitmapData.decodeImage	method	decodeImage(encoded:String):BitmapData
 fs	object	fs
 fs.list	method	fs.list(path:String) or fs.list(path:String, skip:Number, limit:Number):Array
 fs.open	method	fs.open(path:String, [mode:String])

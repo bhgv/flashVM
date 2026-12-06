@@ -458,7 +458,7 @@ clearInterval	function	clearInterval(intervalID:Number) : Void	6	global_function
 clearTimeout	function	clearTimeout(id:Number) : Void	8	global_functions.html#clearTimeout%28%29
 escape	function	escape(expression:String) : String	5	global_functions.html#escape%28%29
 flash.display.BitmapData	class	BitmapData(width:Number, height:Number, [transparent:Boolean], [fillColor:Number])	8	flash/display/BitmapData.html
-flash.display.BitmapData.applyFilter	method	applyFilter(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, filter:BitmapFilter):Number	8	flash/display/BitmapData.html#applyFilter%28%29
+flash.display.BitmapData.applyFilter	method	applyFilter(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, filter:BitmapFilter):Number | undefined	8	flash/display/BitmapData.html#applyFilter%28%29
 flash.display.BitmapData.clone	method	clone():BitmapData	8	flash/display/BitmapData.html#clone%28%29
 flash.display.BitmapData.colorTransform	method	colorTransform(rect:Rectangle, colorTransform:ColorTransform):Void	8	flash/display/BitmapData.html#colorTransform%28%29
 flash.display.BitmapData.copyChannel	method	copyChannel(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Point, sourceChannel:Number, destChannel:Number):Void	8	flash/display/BitmapData.html#copyChannel%28%29
