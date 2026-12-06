@@ -1,4 +1,5 @@
 # FlashVM declarations verified against the native bindings. / Объявления из нативных регистраций FlashVM.
+Array.toLocaleString	method	toLocaleString():String
 Async	object	Async
 Async.block	method	Async.block(fn:Function, [captures:String]):AsyncTask
 Async.cancel	method	Async.cancel(id:Number):Void
@@ -28,6 +29,8 @@ Mutex.reset	method	reset():Boolean
 Mutex.set	method	set():Boolean
 Mutex.state	property	state:Number
 Mutex.touch	method	touch():Boolean
+String.scalarCount	method	scalarCount([first:Number = 0], [last:Number]):Number
+String.scalarOffset	method	scalarOffset([count:Number = 0]):Number
 Thread	object	thread.run(functionName, input, sharedChannel)
 Thread.id	property	id:Number
 Thread.join	method	join():Object

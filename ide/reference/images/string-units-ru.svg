@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 532 100">
+  <title>Единицы UTF-16 и индексы символов</title>
+  <path d="M 126 7 L 222 7 L 222 45 L 126 45 Z M 224 7 L 320 7 L 320 45 L 224 45 Z M 322 7 L 418 7 L 418 45 L 322 45 Z M 420 7 L 516 7 L 516 45 L 420 45 Z"
+        fill="#dbedf5" stroke="#286180"/>
+  <path d="M 126 54 L 222 54 L 222 92 L 126 92 Z M 224 54 L 418 54 L 418 92 L 224 92 Z M 420 54 L 516 54 L 516 92 L 420 92 Z"
+        fill="#e1f3ea" stroke="#286180"/>
+  <text x="7" y="31" font-size="12" fill="#164360">Единицы UTF-16</text>
+  <text x="7" y="78" font-size="12" fill="#164360">Индексы символов</text>
+  <text x="140" y="31" font-size="13" fill="#164360">0 · 0041</text>
+  <text x="238" y="31" font-size="13" fill="#164360">1 · D83D</text>
+  <text x="336" y="31" font-size="13" fill="#164360">2 · DE42</text>
+  <text x="434" y="31" font-size="13" fill="#164360">3 · 0042</text>
+  <text x="140" y="78" font-size="13" fill="#164360">0 · A</text>
+  <text x="275" y="78" font-size="13" fill="#164360">1 · U+1F642</text>
+  <text x="434" y="78" font-size="13" fill="#164360">2 · B</text>
+</svg>

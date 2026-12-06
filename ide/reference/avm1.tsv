@@ -8,6 +8,7 @@ Array.RETURNINDEXEDARRAY	constant	RETURNINDEXEDARRAY:Number	7	Array.html#RETURNI
 Array.UNIQUESORT	constant	UNIQUESORT:Number	7	Array.html#UNIQUESORT
 Array.concat	method	concat([value:Object]):Array	5	Array.html#concat%28%29
 Array.join	method	join([delimiter:String]):String	5	Array.html#join%28%29
+Array.length	property	length:Number	5	Array.html#length
 Array.pop	method	pop():Object	5	Array.html#pop%28%29
 Array.push	method	push(value:Object):Number	5	Array.html#push%28%29
 Array.reverse	method	reverse():Void	5	Array.html#reverse%28%29
@@ -330,9 +331,10 @@ String	class	String(value:String)	5	String.html
 String.charAt	method	charAt(index:Number):String	5	String.html#charAt%28%29
 String.charCodeAt	method	charCodeAt(index:Number):Number	5	String.html#charCodeAt%28%29
 String.concat	method	concat(value:Object):String	5	String.html#concat%28%29
-String.fromCharCode	method	fromCharCode():String	5	String.html#fromCharCode%28%29
+String.fromCharCode	method	fromCharCode([...codes]):String	5	String.html#fromCharCode%28%29
 String.indexOf	method	indexOf(value:String, [startIndex:Number]):Number	5	String.html#indexOf%28%29
 String.lastIndexOf	method	lastIndexOf(value:String, [startIndex:Number]):Number	5	String.html#lastIndexOf%28%29
+String.length	property	length:Number	5	String.html#length
 String.slice	method	slice(start:Number, end:Number):String	5	String.html#slice%28%29
 String.split	method	split(delimiter:String, [limit:Number]):Array	5	String.html#split%28%29
 String.substr	method	substr(start:Number, length:Number):String	5	String.html#substr%28%29

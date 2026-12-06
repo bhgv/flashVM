@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Verify mounted file operations and their language-specific help.
-// RU: Проверить смонтированные файловые операции и их языковую справку.
+// EN: Verify independent API reference sections with their live operations.
+// RU: Проверить отдельные разделы справочника и их реальные операции.
 
 
 // EN: Compare the live fs and Styx file results and check both help topics.
@@ -22,4 +22,21 @@ referenceTestFiles = function() {
     var status = !mounted[0] * !(bytes.length - mounted[1].length);
     var length = !(info[1] - bytes.length) * !!bytes.length;
     return alias * example * status * length * !match[0][0].indexOf("thread") * !limbo.length;
+};
+
+
+// EN: Check both shelves and compare UTF-16 offsets with an actual native string.
+// RU: Проверить обе полки и сверить смещения UTF-16 с настоящей нативной строкой.
+referenceTestCollections = function() {
+    var method = _root.desktopCodeBuiltinEntry("as2", "String.scalarOffset");
+    var article = _root.desktopCodeHelpPage("as2", method, 1);
+    var property = _root.desktopCodeBuiltinEntry("as2", "String.length");
+    var numbers = [30, 10, 20];
+    var indices = numbers.sort(Array.NUMERIC + Array.RETURNINDEXEDARRAY);
+    var text = "A" + String.fromCharCode(55357, 56898) + "B";
+    var split = text.scalarOffset(2);
+    var suffix = text.slice(split);
+    var order = indices.join();
+    return !(method[6] - 2) * !(property[6] - 1) * !!(article.toLowerCase().indexOf("суррогатная пара") + 1) *
+        !(split - 3) * !suffix.indexOf("B") * !order.indexOf("1,2,0") * !(numbers[0] - 30);
 };
