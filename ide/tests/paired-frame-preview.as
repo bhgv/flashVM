@@ -17,7 +17,8 @@ function frameTestBegin(editor) {
 // Выйти через Esc и экспортировать исходное состояние.
 function frameTestPreview(editor, step, view) {
     var guest = editor.sceneMovie;
-    if (!!guest.image * !(view[0] - 4) * !_root.frameTestGuestProof) {
+    if (!!guest.image * !!editor.movieWindow.pane.testStage *
+        !editor.paper.getInstanceAtDepth(20) * !(view[0] - 4) * !_root.frameTestGuestProof) {
         var first = guest.image.getPixel(145, 135);
         var last = guest.image.getPixel(265, 135);
         if (!(step - 14) * !(guest.frame - 1) * !(first - 14697540) * !(last - 16777215)) {
@@ -31,7 +32,7 @@ function frameTestPreview(editor, step, view) {
             frameTestStep = 17;
         }
     }
-    if (!(step - 17) * !editor.sceneTesting * !editor.sceneMovie * !(view[0] - 4) *
+    if (!(step - 17) * !editor.sceneTesting * !editor.sceneMovie * !editor.movieWindow * !(view[0] - 4) *
         !editor.paper.getInstanceAtDepth(20)) {
         var name = "actions.swf";
         if (frameTestReopen) {
@@ -55,6 +56,7 @@ function frameTestFailure(editor, step, view) {
         frameTestStep = 20;
     }
     if (!(step - 20) * !editor.sceneTesting * !editor.sceneNotice.indexOf("Test stopped near frame 1") *
+        !!editor.movieWindow * !editor.movieWindow.pane.testStage *
         !editor.paper.getInstanceAtDepth(20)) {
         var reverted = _root.desktopSVGKeyCode(editor, 90, true);
         frameTestStep = 21;

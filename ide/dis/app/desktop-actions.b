@@ -7,6 +7,32 @@ FrameCompileVersion: con 1;                 # First version of the desktop compi
 FrameCompileCapacity: con Fircompiler->MaxFrameActions+1; # Request/reply capacity including result byte.
 FrameSourceLimit: con Fircompiler->MaxFrameSource;         # Source bytes before padding.
 FrameCompileHeader: con 3;                   # Version followed by a big-endian source length.
+FrameCacheSize: con 16;                      # Successful immutable source/reply pairs per desktop.
+
+FrameCompile: adt
+{
+    source: array of byte; # Owned exact source, independent of the padded request.
+    reply: array of byte;  # Owned successful AVM1 reply, never modified.
+};
+
+
+# EN: Select a cached reply by exact bytes, without Unicode normalization.
+# RU: Найти сохранённый ответ по точным байтам без нормализации Unicode.
+framecached(cache: array of FrameCompile, source: array of byte): array of byte
+{
+    for (index := 0; index < len cache; ++index) {
+        prior := cache[index].source;
+        if (len prior != len source) {
+            continue;
+        }
+        for (at := 0; at < len source && prior[at] == source[at]; ++at) {
+        }
+        if (at == len source) {
+            return cache[index].reply;
+        }
+    }
+    return nil;
+}
 
 
 # EN: Format a failure as status byte, big-endian line (0 if unknown) and UTF-8.
@@ -26,34 +52,41 @@ framecompileerror(line: int, message: string): array of byte
 # byte precedes one checked AVM1 block. No project files or timelines are touched.
 # RU: Скомпилировать точный префикс исходника из неизменного запроса. За байтом
 # успеха следует проверенный AVM1. Файлы проекта и таймлайн не изменяются.
-compileframe(native: Fircompiler, input: array of byte): array of byte
+compileframe(native: Fircompiler, input: array of byte, cache: array of FrameCompile, slot: int): (array of byte, int)
 {
     if (len input != FrameCompileCapacity || input[0] != byte FrameCompileVersion) {
-        return framecompileerror(0, "Invalid frame compiler request");
+        return (framecompileerror(0, "Invalid frame compiler request"), slot);
     }
     count := (int input[1] << 8) | int input[2];
     if (count < 1 || count > FrameSourceLimit) {
-        return framecompileerror(0, "Frame source must contain 1 to 8192 bytes");
+        return (framecompileerror(0, "Frame source must contain 1 to 8192 bytes"), slot);
     }
     if (native == nil) {
-        return framecompileerror(0, "Frame compiler is unavailable");
+        return (framecompileerror(0, "Frame compiler is unavailable"), slot);
+    }
+    source := input[FrameCompileHeader:FrameCompileHeader+count];
+    cached := framecached(cache, source);
+    if (cached != nil) {
+        return (cached, slot);
     }
     (status, actions, nil, diagnostic, nil, line, nil, nil, nil, note) :=
-        native->compile(Fircompiler->AS2, Fircompiler->Actions, 0,
-            input[FrameCompileHeader:FrameCompileHeader+count], "");
+        native->compile(Fircompiler->AS2, Fircompiler->Actions, 0, source, "");
     if (status != Fircompiler->Ok) {
         if (note != "") {
             diagnostic = note;
         }
-        return framecompileerror(line, diagnostic);
+        return (framecompileerror(line, diagnostic), slot);
     }
     if (len actions < 1 || len actions >= FrameCompileCapacity) {
-        return framecompileerror(0, "Compiled frame action exceeds the reply limit");
+        return (framecompileerror(0, "Compiled frame action exceeds the reply limit"), slot);
     }
     reply := array[len actions+1] of byte;
     reply[0] = byte 0;
     reply[1:] = actions;
-    return reply;
+    copy := array[count] of byte;
+    copy[0:] = source;
+    cache[slot] = FrameCompile(copy, reply);
+    return (reply, (slot + 1) % len cache);
 }
 
 
@@ -80,6 +113,8 @@ serveframecompiler(control: Processctl, ready: chan of int)
         * => ready <-= 0; return;
     }
     ready <-= control->pid();
+    cache := array[FrameCacheSize] of FrameCompile;
+    slot := 0;
     for (;;) {
         request := node.recv();
         if (request == nil) {
@@ -88,7 +123,9 @@ serveframecompiler(control: Processctl, ready: chan of int)
         if (len request.bytes != FrameCompileCapacity) {
             node.refuse(request);
         } else {
-            node.reply(request, compileframe(native, request.bytes));
+            (reply, next) := compileframe(native, request.bytes, cache, slot);
+            slot = next;
+            node.reply(request, reply);
         }
     }
 }

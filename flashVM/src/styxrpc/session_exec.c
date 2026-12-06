@@ -8,10 +8,43 @@
 #include "flashvm/execution.h"
 #include "styxrpc/nodes.h"
 #include <stdlib.h>
+#include <string.h>
+
+
+/* EN: Reserve a larger reply capacity in native bytes. The fixed-size Styx
+ * execute slot still receives the full zero-filled request.
+ * RU: Увеличить ёмкость ответа в нативных байтах. Слот выполнения Styx
+ * по-прежнему получает полный запрос, дополненный нулями. */
+static FVM_Result reserve_execute(unsigned char **bytes, size_t *size, const FVM_Value *capacity)
+{
+    size_t reserved;
+    if (capacity->type != FVM_VALUE_NUMBER ||
+        !(capacity->number >= (double)*size && capacity->number <= STYXRPC_NODE_BUFFER_MAX))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    reserved = (size_t)capacity->number;
+    if ((double)reserved != capacity->number)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (reserved > *size)
+    {
+        unsigned char *padded = realloc(*bytes, reserved);
+        if (!padded)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        memset(padded + *size, 0, reserved - *size);
+        *bytes = padded;
+        *size = reserved;
+    }
+    return FVM_OK;
+}
 
 
 /* [ASINC] [GC:] EN: Resolve args against this binding and return a new byte Array.
- * The optional input is borrowed. Wait on this context's thread and honour
+ * The optional input and reply capacity are borrowed. Wait on this thread and honour
  * the stop flag when it is a detached worker.
  * RU: Разрешить args в этой сессии и вернуть новый Array. Вход заимствуется.
  * Дождаться ответа в потоке контекста и учитывать отмену отделённой задачи. */
@@ -21,18 +54,17 @@ static FVM_Result exec_node(FVM_Context *context, FVM_Object *self, unsigned arg
     const FVM_StyxRpcSession *binding = state;
     char path[FVM_STYXRPC_ABSOLUTE_PATH];
     unsigned char *bytes = NULL;
-    FVM_Value *values;
     FVM_Worker *worker = NULL;
     FVM_Result status;
     StyxRpcIoOutcome outcome;
     size_t size = 0;
     size_t used, i;
     (void)self;
-    if (!argc || argc > 2 || !fvm_styxrpc_resolve_path(binding, args, path) || !path[1])
+    if (!argc || argc > 3 || !fvm_styxrpc_resolve_path(binding, args, path) || !path[1])
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (argc == 2)
+    if (argc >= 2)
     {
         status = fvm_styxrpc_alloc_bytes(context, args + 1, STYXRPC_NODE_BUFFER_MAX, &bytes, &size);
         if (status != FVM_OK)
@@ -40,22 +72,32 @@ static FVM_Result exec_node(FVM_Context *context, FVM_Object *self, unsigned arg
             return status;
         }
     }
-    values = size ? malloc(size * sizeof(*values)) : NULL;
-    if (size && !values)
+    if (argc == 3)
     {
-        free(bytes);
-        return FVM_OUT_OF_MEMORY;
+        status = reserve_execute(&bytes, &size, args + 2);
+        if (status != FVM_OK)
+        {
+            free(bytes);
+            return status;
+        }
     }
     fvm_worker_current(context, &worker);
     outcome = styxrpc_node_exec_until(binding->client, path + 1, bytes, size, &used,
         worker ? fvm_styxrpc_worker_stopped : NULL, worker);
     if (outcome == STYXRPC_IO_OK)
     {
+        FVM_Value *values = used ? malloc(used * sizeof(*values)) : NULL;
+        if (used && !values)
+        {
+            free(bytes);
+            return FVM_OUT_OF_MEMORY;
+        }
         for (i = 0; i < used; ++i)
         {
             fvm_value_number(values + i, bytes[i]);
         }
         status = fvm_exec_literal_array(context, (unsigned)used, values, result);
+        free(values);
     }
     else
     {
@@ -64,7 +106,6 @@ static FVM_Result exec_node(FVM_Context *context, FVM_Object *self, unsigned arg
             outcome == STYXRPC_IO_NOT_OPEN ? "VFS execute service is unavailable" : "VFS execute failed";
         status = fvm_styxrpc_managed_fail(context, message);
     }
-    free(values);
     free(bytes);
     return status;
 }

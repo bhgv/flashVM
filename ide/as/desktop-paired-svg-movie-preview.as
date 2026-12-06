@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Run a frozen SWF in test mode and present its frames over the authoring page.
-// RU: Проигрывать снимок SWF в проверке и показывать кадры поверх листа редактора.
+// EN: Run a frozen SWF and publish frames to the independent test window.
+// RU: Проигрывать снимок SWF и публиковать кадры в независимом окне проверки.
 
 
 // EN: Build the same bytes as export and return a copied primitive to the owner.
@@ -28,7 +28,7 @@ asinc function buildDesktopSVGTest(source, build, tools, focus) {
 
 // EN: Close this pane's exact guest and invalidate delayed compilation callbacks.
 // RU: Закрыть гостя данной панели и отменить отложенные ответы компиляции.
-stopDesktopSVGTest = function(editor) {
+stopDesktopSVGTest = function(editor, keepWindow) {
     if (editor.sceneTesting) {
         editor.sceneTesting = false;
         editor.movieTicket = editor.movieTicket + 1;
@@ -44,10 +44,6 @@ stopDesktopSVGTest = function(editor) {
             var closed = editor.sceneMovie.close();
             editor.sceneMovie = false;
         }
-        var overlay = editor.paper.getInstanceAtDepth(20);
-        if (overlay) {
-            var removed = overlay.removeMovieClip();
-        }
         if (!!desktopSVGMoviePress * !(desktopSVGMoviePress[0].slot - editor.slot)) {
             desktopSVGRelease = [desktopSVGMoviePress[1], desktopSVGMoviePress[2]];
             desktopSVGMoviePress = false;
@@ -57,27 +53,12 @@ stopDesktopSVGTest = function(editor) {
         }
         editor.sceneNotice = "";
     }
-};
-
-
-// EN: Paint one frame using an immutable bitmap from the guest. Placement
-// follows the page and stays independent of the authoring camera.
-// RU: Показать кадр по неизменяемому растру гостя. Позиция следует за листом
-// независимо от камеры редактора.
-paintDesktopSVGTest = function(editor) {
-    var guest = editor.sceneMovie;
-    if (!!guest.image * !!editor.paper) {
-        var clip = editor.paper.getInstanceAtDepth(20);
-        if (!clip) {
-            clip = editor.paper.createEmptyMovieClip("moviePreview", 20);
-        }
-        clip._xscale = editor.scale * 100;
-        clip._yscale = editor.scale * 100;
-        clip._x = (editor.drawWidth - 1000 * editor.scale) / 2;
-        clip._y = (editor.drawHeight - 600 * editor.scale) / 2;
-        if (!clip.previewRevision + !!(clip.previewRevision - guest.revision)) {
-            var bitmap = clip.attachBitmap(guest.image, 1, "never", true);
-            clip.previewRevision = guest.revision;
+    if (!!editor.movieWindow * !keepWindow) {
+        var window = editor.movieWindow;
+        editor.movieWindow = false;
+        if (!window.closed) {
+            window.preview = false;
+            var closed = _root.closeDesktopFloatingNote(window);
         }
     }
 };
@@ -108,7 +89,7 @@ updateDesktopSVGTestOutput = function(editor, text) {
 // EN: Retire a failed guest and keep the authoring page and controls usable.
 // RU: Закрыть отказавшего гостя, сохраняя доступность листа и инструментов.
 failDesktopSVGTest = function(editor, message) {
-    var stopped = _root.stopDesktopSVGTest(editor);
+    var stopped = _root.stopDesktopSVGTest(editor, true);
     editor.sceneNotice = message;
     var summary = editor.movieOutput;
     if (editor.sceneTrace) {
@@ -117,6 +98,11 @@ failDesktopSVGTest = function(editor, message) {
         summary = message;
     }
     var output = _root.updateDesktopSVGTestOutput(editor, summary);
+    var window = editor.movieWindow;
+    if (window) {
+        var painted = _root.paintDesktopMovieWindow(window);
+        var shown = _root.updateDesktopFloatingNote(window, message);
+    }
     var drawn = _root.paintDesktopSVGScenePanel(editor);
     var shown = _root.finishDesktopSVGFrame(editor);
 };
@@ -133,14 +119,15 @@ advanceDesktopSVGTest = function(editor) {
             var output = _root.updateDesktopSVGTestOutput(editor, guest.output);
         }
         if (running) {
-            var overlay = editor.paper.getInstanceAtDepth(20);
-            var changed = !overlay + !!(overlay.previewRevision - guest.revision);
+            var window = editor.movieWindow;
+            var film = window.pane.getInstanceAtDepth(6);
+            var changed = !film + !!(film.previewRevision - guest.revision);
             var frame = guest.frame;
             if (changed + !!(frame - editor.movieFrame)) {
                 editor.movieFrame = frame;
-                var painted = _root.paintDesktopSVGTest(editor);
+                var painted = _root.paintDesktopMovieWindow(window);
                 var controls = _root.paintDesktopSVGScenePanel(editor);
-                var shown = _root.presentDesktopEditor(editor.pane);
+                var shown = _root.presentDesktopEditor(window.pane);
             }
             editor.movieTimer = setTimeout(function() {
                 editor.movieTimer = false;
@@ -168,7 +155,7 @@ testDesktopSVGMovie = function(editor, slot) {
             var ticket = editor.movieTicket;
             editor.sceneNotice = "Building test movie";
             editor.movieOutput = "Building test movie…";
-            var output = _root.showDesktopSVGTestOutput(editor);
+            var window = _root.openDesktopMovieWindow(editor, editor.movieOutput);
             var ordered = _root.stopDesktopSVGPlayback(editor);
             var focus = editor.frame[9][12];
             if (slot) {

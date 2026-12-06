@@ -127,9 +127,6 @@ finishDesktopSVGFrame = function(editor) {
         if (!!editor.styleEdit * !editor.pane.getInstanceAtDepth(18)) {
             var style = _root.paintDesktopSVGStyle(editor);
         }
-        if (editor.sceneMovie) {
-            var testing = _root.paintDesktopSVGTest(editor);
-        }
         var drawn = _root.presentDesktopEditor(editor.pane);
         var preview = _root.scheduleDesktopSVGPlayback(editor);
         var adjacent = _root.pumpDesktopSVGOnion(editor);

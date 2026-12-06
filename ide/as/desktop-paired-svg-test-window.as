@@ -1,0 +1,41 @@
+// Copyright (c) 2026 bhgv
+// EN: Present a frozen test stage in the IDE's independent floating layer.
+// RU: Показывать сцену снимка в независимом плавающем слое IDE.
+
+
+// EN: Fit the stage to the window and replace its bitmap only on guest revision.
+// RU: Вписать сцену в окно и менять растр только при смене ревизии гостя.
+paintDesktopMovieWindow = function(note) {
+    var pane = note.pane;
+    var guest = note.preview.sceneMovie;
+    var film = pane.getInstanceAtDepth(6);
+    pane.details._visible = !guest.image;
+    if (guest.image) {
+        if (!film) {
+            film = pane.createEmptyMovieClip("testStage", 6);
+            var zoom = Math.max(1, Math.min(pane._hitWidth - 16, (pane._hitHeight - 33) * 5 / 3)) / 1000;
+            film._xscale = 100 * zoom;
+            film._yscale = 100 * zoom;
+            film._x = (pane._hitWidth - 1000 * zoom) / 2;
+            film._y = 26 + (pane._hitHeight - 33 - 600 * zoom) / 2;
+        }
+        if (!film.previewRevision + !!(film.previewRevision - guest.revision)) {
+            var bitmap = film.attachBitmap(guest.image, 1, "never", true);
+            film.previewRevision = guest.revision;
+        }
+    } else {
+        if (film) {
+            var removed = film.removeMovieClip();
+        }
+    }
+};
+
+
+// EN: Open, raise or clear this editor's exact test window while the build runs.
+// RU: Открыть, поднять либо очистить окно проверки этого редактора на время сборки.
+openDesktopMovieWindow = function(editor, text) {
+    editor.movieWindow = _root.openDesktopFloatingNote(editor.movieWindow, "Test Movie", text,
+        Math.max(90, (desktopFrontWidth - 574) / 2), 64, false, editor);
+    var painted = _root.paintDesktopMovieWindow(editor.movieWindow);
+    var shown = _root.presentDesktopEditor(editor.movieWindow.pane);
+};

@@ -43,6 +43,11 @@ closeDesktopFloatingNote = function(note) {
     note.closed = true;
     desktopNotes[note.id] = false;
     var removed = note.pane.removeMovieClip();
+    if (note.preview) {
+        var editor = note.preview;
+        note.preview = false;
+        var stopped = _root.stopDesktopSVGTest(editor);
+    }
     var shown = _root.presentDesktopEditor(false, true);
 };
 
@@ -86,6 +91,13 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
                             } else {
                                 desktopNotePointer = [note, point.x, point.y];
                             }
+                        } else {
+                            if (note.preview.sceneMovie) {
+                                var stage = _root.mapDesktopSVGTestPointer(note.preview, x, y);
+                                if (stage[0]) {
+                                    var captured = _root.pressDesktopSVGMovie(note.preview, stage, kind, code);
+                                }
+                            }
                         }
                     }
                 }
@@ -94,7 +106,7 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
                     var shown = _root.presentDesktopEditor(false, true);
                 }
             }
-            if (!(kind - 3)) {
+            if (!(kind - 3) * !note.preview) {
                 var details = pane.details;
                 details.scroll = Math.max(1, Math.min(details.maxscroll, details.scroll - hostInput.get("wheel")));
                 var shown = _root.presentDesktopEditor(pane);

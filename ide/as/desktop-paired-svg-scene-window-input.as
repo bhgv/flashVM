@@ -70,8 +70,7 @@ routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
         }
         var target = desktopPointerPane._desktopSceneOwner;
         var overPalette = !!target * !(target.slot - editor.slot);
-        if (matching * available * !!held.keyFrame * !held.keyCancelled * !editor.frameDraft *
-            !editor.sceneTesting) {
+        if (matching * available * !!held.keyFrame * !held.keyCancelled * !editor.frameDraft) {
             var retimed = _root.moveDesktopSVGKeyDrag(editor, held, x, y, release, overPalette);
         }
         if (cancelled + matching * release) {

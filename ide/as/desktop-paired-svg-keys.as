@@ -83,9 +83,7 @@ handleDesktopSVGCanvasKey = function(svg, kind, code, phase, text, control) {
         if (!(kind - 1) * !!phase * !(code - 120)) {
             var opened = _root.openDesktopSVGFrameEditor(svg);
         } else {
-            if (!svg.sceneTesting) {
-                consumed = _root.handleDesktopSVGEditingKey(svg, kind, code, phase, text, control);
-            }
+            consumed = _root.handleDesktopSVGEditingKey(svg, kind, code, phase, text, control);
         }
     }
     return consumed;

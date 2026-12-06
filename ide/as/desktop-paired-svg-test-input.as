@@ -9,12 +9,13 @@ mapDesktopSVGTestPointer = function(editor, x, y) {
     var point = [];
     point.x = x;
     point.y = y;
-    var local = editor.paper.globalToLocal(point);
-    var px = (point.x - editor.drawWidth / 2) / editor.scale + 500;
-    var py = (point.y - editor.drawHeight / 2) / editor.scale + 300;
-    var inside = !(Math.max(0, 0 - px) + Math.max(0, px - 1000) +
-        Math.max(0, 0 - py) + Math.max(0, py - 600));
-    return [inside, px, py];
+    var film = editor.movieWindow.pane.getInstanceAtDepth(6);
+    if (film) {
+        var local = film.globalToLocal(point);
+    }
+    var inside = !!film * !(Math.max(0, 0 - point.x) + Math.max(0, point.x - 1000) +
+        Math.max(0, 0 - point.y) + Math.max(0, point.y - 600));
+    return [inside, point.x, point.y];
 };
 
 

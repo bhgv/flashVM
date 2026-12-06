@@ -155,7 +155,7 @@ Older SVG scenes open at 12 FPS with automatic length.
    **Clear link** removes the action from that placement.
 2. To wait for interaction, select an exact key on a visible layer and click
    **Timeline → Stop key**. The timeline marks that stop with `!`.
-3. Use **Movie → Test** or **Ctrl+Enter** to run from frame 1 on the page.
+3. Use **Movie → Test** or **Ctrl+Enter** to run from frame 1 in the Test Movie window.
    Clicking linked artwork jumps to the target frame and pauses there.
    **Exit test** or **Esc** returns to the previous editing frame.
 4. Choose **Movie → Export SWF**, enter an unused path ending in `.swf` in
@@ -182,12 +182,15 @@ after creation can leave a partial new file. Export has a 4 MiB limit. Shape rec
    accepted ActionScript.
 3. Choose **Apply & Test** or press **Ctrl+Enter** in the frame editor
    to check the draft and run the changed movie. You can also use
-   **Movie → Test** or **Ctrl+Enter** on the page to run the scene and click its
-   artwork on the page. A frame action runs after its placements are ready.
+   **Movie → Test** or **Ctrl+Enter** on the page to open the **Test Movie**
+   window and click its stage. Move, resize or maximize the playback window
+   using its frame. **Movie → Output** opens the `trace()` log. A frame action
+   runs after its placements are ready.
    The test uses an in-memory SWF of the queued revision in a separate
    FlashVM context with its own timeline, object names and globals. The
-   editable playhead and artwork stay at the prior revision. The test stops
-   with a message if the build fails or a script exhausts its execution budget.
+   editable playhead and artwork stay at the prior revision. Close the test
+   window or use **Exit test** to stop its guest. Build and execution failures
+   appear in the test window.
 4. Press **Ctrl+S** on the page to save the SVG with its frame code.
    **Movie → Export SWF** produces a standalone movie from the same revision.
 
@@ -206,8 +209,10 @@ _root.stop();
 The frame compiler accepts the portable [AS2 View](../compiler/as2/view/README.md)
 profile, including property assignments and timeline calls. It supports
 one source file of up to 8 KiB per frame and up to 32,767 compiled action
-bytes per file. A frame can contain a script with no new artwork. The
-export worker compiles the saved source before creating the destination.
+bytes per file. A frame can contain a script with no new artwork. Apply, test
+and export reuse successful action blocks for identical source bytes during
+the desktop session. Export validates its complete revision before creating
+the destination.
 
 ## Editable SVG and object names
 

@@ -14,7 +14,6 @@ routeDesktopSVGInput = function(kind, code, phase) {
     var down = !(kind - 2) * !(phase - 2) + !(kind - 8) * !(phase - 1);
     var x = desktopPointerX;
     var y = desktopPointerY;
-    consumed = _root.releaseDesktopSVGMovie(kind, code, phase, down, x, y);
     if (desktopSVGRelease) {
         if (!(kind - desktopSVGRelease[0]) * !(code - desktopSVGRelease[1]) * !down) {
             consumed = true;
@@ -44,18 +43,15 @@ routeDesktopSVGInput = function(kind, code, phase) {
     }
     if (!consumed * !!svg.frame * !svg.closed * !desktopSVGWaiting) {
         var point = _root.mapDesktopSVGPointer(svg, x, y);
-        if (svg.sceneTesting) {
-            point = _root.mapDesktopSVGTestPointer(svg, x, y);
-        }
         var style = svg.frame[3];
         if (pointer * down) {
             consumed = _root.pressDesktopSVG(svg, point, style, x, y, kind, code);
         }
         var pinch = !(kind - 8) * (!(code - 4) + !(code - 5));
-        if (zoomInput * point[0] * svg.toolJobs * !svg.sceneTesting) {
+        if (zoomInput * point[0] * svg.toolJobs) {
             desktopSVGWaiting = true;
         }
-        if ((!(kind - 3) + pinch) * point[0] * !(style[0] - 8) * !svg.toolJobs * !svg.sceneTesting) {
+        if ((!(kind - 3) + pinch) * point[0] * !(style[0] - 8) * !svg.toolJobs) {
             var wheel = hostInput.get("wheel");
             var zoomed = _root.queueDesktopSVGTool(svg,
                 21 + !pinch * !!Math.max(0, 0 - wheel) + pinch * !(code - 5), point[1], point[2]);

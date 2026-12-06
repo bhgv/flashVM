@@ -34,19 +34,14 @@ desktopFrameBytes = function(text) {
 };
 
 
-// EN: Submit one source to the compiler's isolated VFS request. The transport
-// needs the request capacity to match the largest possible response.
-// RU: Передать один исходник отдельным запросом VFS. Транспорт требует,
-// чтобы ёмкость запроса вмещала наибольший ответ.
+// EN: Submit only authored bytes. The native VFS adapter reserves the fixed
+// execute reply capacity without materializing padding in the AS heap.
+// RU: Передать только байты исходника. Нативный VFS выделяет ёмкость ответа
+// выполнения без создания заполнителя в куче AS.
 desktopCompileFrame = function(files, strings, source) {
     var high = Math.floor(source.length / 256);
     var input = [1, high, source.length - 256 * high].concat(source);
-    var needed = 32768 - input.length;
-    var padding = [0];
-    while (Math.max(0, needed - padding.length)) {
-        padding = padding.concat(padding);
-    }
-    var reply = files.exec("/ide-compile-frame", input.concat(padding.slice(0, needed)));
+    var reply = files.exec("/ide-compile-frame", input, 32768);
     var result = [false, "Frame compiler returned an incomplete result"];
     if (Math.max(0, reply.length - 1) * !reply[0]) {
         result = [reply.slice(1), ""];

@@ -80,6 +80,9 @@ bindDesktopFloatingNote = function(note, width, height) {
         details.scroll = Math.max(1, Math.min(details.maxscroll, top));
         var maximize = _root.paintDesktopSVGSceneButton(pane, 4, "□", [wide - 54, 3, 24, 19], false);
         var close = _root.paintDesktopSVGSceneButton(pane, 5, "×", [wide - 27, 3, 24, 19], false);
+        if (note.preview) {
+            var painted = _root.paintDesktopMovieWindow(note);
+        }
     }
     if (note.maximized) {
         pane._x = x;
@@ -121,7 +124,7 @@ updateDesktopFloatingNote = function(note, text) {
 
 // EN: Open a retained text window, or raise the existing one for this command.
 // RU: Открыть отдельное текстовое окно или поднять уже открытое для этой команды.
-openDesktopFloatingNote = function(note, title, text, x, y, follow) {
+openDesktopFloatingNote = function(note, title, text, x, y, follow, preview) {
     if (!note + !!note.closed) {
         var index = 0;
         while (!!desktopNotes[index]) {
@@ -136,6 +139,11 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow) {
         note.width = 380;
         note.height = 195;
         note.follow = follow;
+        if (preview) {
+            note.preview = preview;
+            note.width = 574;
+            note.height = 372;
+        }
         desktopNotes[index] = note;
     }
     var bound = _root.bindDesktopFloatingNote(note, desktopFrontWidth, desktopFrontHeight);

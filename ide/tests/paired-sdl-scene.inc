@@ -108,14 +108,14 @@ static void inspect_scene_drag(SDL_Renderer *renderer)
 
 
 /* EN: Confirm the test movie moved the red clip along its scripted positions,
- * driving each transition with a primary click in the default SVG pane.
+ * driving each transition with a primary click in the separate test window.
  * RU: Проверить положения красного клипа на сцене, вызывая каждый переход
- * основным щелчком по листу стандартной панели SVG. */
+ * основным щелчком в отдельном окне проверки. */
 static void inspect_scene_movie(SDL_Renderer *renderer)
 {
-    const int first_x = 191; /* Inside the first scripted pose, outside the source path. */
-    const int last_x = 219;  /* Inside the second scripted pose. */
-    const int y = 141;       /* Both authored poses cover this output row. */
+    const int first_x = 282; /* Stage x=145 after the fixture's test-window fit. */
+    const int last_x = 349;  /* Stage x=265 at the second scripted pose. */
+    const int y = 167;       /* Stage y=135 at both poses. */
     if (!scene_visible || movie_step == 2 || !getenv("FVM_PAIRED_TEST_MOVIE_POINTER"))
     {
         return;
