@@ -285,6 +285,9 @@ run(paired: int)
     debugpoints := ""; # Last confirmed source-point snapshot sent to the paired view.
     debugpointpartial := 0;
     debugpointdirty := 0;
+    debugtaskid := ""; # Last viewed task, used to invalidate copied frame identities.
+    debugtasks := ""; # Last copied task rows from the session.
+    debugtaskdirty := 0;
     debugbusy := 0; # An accepted worker operation still owns the endpoint.
     debugattached := 0; # Enable follow polling only while attached.
     debugqueued := 0; # Preserve one user command arriving during an observation.
@@ -381,6 +384,12 @@ run(paired: int)
         }
         if (debuganswer != nil && !pointing && !drawing) {
             debugwindows(panes, windows, debugpanes, debuganswer, paired);
+            taskchanged := debugtaskid != debuganswer.taskid;
+            if (paired && (taskchanged || debugtasks != debuganswer.tasks)) {
+                debugtaskid = debuganswer.taskid;
+                debugtasks = debuganswer.tasks;
+                debugtaskdirty = 1;
+            }
             if (paired && (debugpoints != debuganswer.points || debugpointpartial != debuganswer.pointpartial)) {
                 debugpoints = debuganswer.points;
                 debugpointpartial = debuganswer.pointpartial;
@@ -388,7 +397,7 @@ run(paired: int)
             }
             watchslot := debugpanes[WatchPanel];
             if (paired && watchslot != 0 && windows[watchslot - 1] != nil) {
-                watchreset = debuganswer.id == Idetools->DebugDetach || (debuganswer.status == debugger->Ok &&
+                watchreset = taskchanged || debuganswer.id == Idetools->DebugDetach || (debuganswer.status == debugger->Ok &&
                     (debuganswer.id == Idetools->DebugDis || debuganswer.id == Idetools->DebugFlash));
                 watchout = debuganswer.watch;
                 watchslotout = watchslot;
@@ -703,6 +712,10 @@ run(paired: int)
             send(codec, output, desk->BreakpointView, debugpointpartial, 0, 0, debugpoints);
             debugpointdirty = 0;
         }
+        if (debugtaskdirty) {
+            send(codec, output, desk->DebugTaskView, 0, 0, 0, debugtaskid + "\n" + debugtasks);
+            debugtaskdirty = 0;
+        }
         event: ref Uibridge->Message;
         pointercredit = 0;
         stroke: ref PairedInk;
@@ -977,6 +990,8 @@ run(paired: int)
         }
         stablefile := 0;
         stabledebug := 0;
+        namedtask := event.first == desk->ChromeTool && event.second == Idetools->DebugTaskSelect &&
+            event.text != "" && len event.text <= 20;
         if (paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
             event.first == desk->ChromeTool) {
             if (event.second == desk->SaveFile || event.second == Idetools->SaveAs) {
@@ -994,7 +1009,7 @@ run(paired: int)
             }
         }
         if (paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
-            (event.flags == view.ticket || stablefile != 0 || debugpoint != "") && !modal && !closing) {
+            (event.flags == view.ticket || stablefile != 0 || debugpoint != "" || namedtask) && !modal && !closing) {
             if (event.first == desk->ChromeViewport && len event.text == 8) {
                 (valid, pan) := codec->parseword(array of byte event.text, 0);
                 if (valid && pan >= -4096 && pan <= 4096 && event.second >= 0 && event.second <= 26000) {
@@ -1059,13 +1074,16 @@ run(paired: int)
             shelftarget := int event.text;
             namedfile := filetool && shelftarget >= 1 && shelftarget <= len windows &&
                 event.text == string shelftarget && windows[shelftarget - 1] != nil;
-            if (event.first == desk->ChromeTool && (event.text == "" || namedfile || stablefile != 0 || debugpoint != "") &&
+            if (event.first == desk->ChromeTool && (event.text == "" || namedfile || namedtask || stablefile != 0 || debugpoint != "") &&
                 ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
                  (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
                  (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
                  (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal) ||
-                 event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport)) {
+                 event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport || namedtask)) {
                 action = event.second;
+                if (namedtask) {
+                    debugpoint = event.text;
+                }
                 if (stablefile != 0) {
                     filecommand = stablefile;
                 } else if (namedfile) {
@@ -1749,7 +1767,7 @@ run(paired: int)
                 profileorigin = windows[active - 1];
                 requestprofile(debugger, session, profileanswers, paired, action);
             }
-        } else if (action == desk->Debugger || action == Idetools->DebugWatch ||
+        } else if (action == desk->Debugger || action == Idetools->DebugWatch || action == Idetools->DebugTaskSelect ||
             (action >= Idetools->DebugFlash && action <= Idetools->DebugDetach)) {
             if (debugqueued == 0) {
                 debugorigin = windows[active - 1];

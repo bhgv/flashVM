@@ -238,11 +238,11 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
             used_bytes += (size_t)length;
         }
     }
-    if (playback->symbol_state > 0)
+    if (playback->context && playback->symbol_state > 0)
     {
         used_bytes += fvm_styxrpc_debug_points(playback->context, bytes + used_bytes, capacity - used_bytes);
     }
-    used_bytes += fvm_styxrpc_debug_sample(&playback->debug, bytes + used_bytes, capacity - used_bytes);
+    used_bytes += fvm_styxrpc_debug_tasks_sample(playback, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_transport(playback, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_profile(bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_registry(playback, bytes + used_bytes, capacity - used_bytes);

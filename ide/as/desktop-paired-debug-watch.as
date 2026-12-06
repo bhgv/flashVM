@@ -124,11 +124,12 @@ recvDesktopWatch = function(wire) {
         if (!(transfer[2].length - size)) {
             var watch = desktopWatch;
             if (!watch + !!(watch.slot - slot) + !!(flags & 64)) {
+                var tasks = !!watch * !(watch.slot - slot) * !(watch.mode - 3);
                 watch = [];
                 watch.slot = slot;
                 watch.open = [];
                 watch.pins = [];
-                watch.mode = 0;
+                watch.mode = 3 * tasks;
                 watch.top = 0;
                 desktopWatch = watch;
             }

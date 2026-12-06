@@ -20,7 +20,10 @@ desktopWatchClick = function(watch, pane, x, y) {
         } else {
             var depth = canvas.rows.getChildDepthAtPoint(x, y);
             var row = watch.rows[watch.top + depth - 1];
-            if (depth * !!row) {
+            if (depth * !!row * !(watch.mode - 3)) {
+                var selectedTask = _root.clickDesktopDebugTask(row);
+            }
+            if (depth * !!row * !!(watch.mode - 3)) {
                 var point = _root.desktopCodeLocal(canvas, x, y);
                 var field = row[0];
                 var edge = 18 + Math.min(7, row[2]) * 12;
@@ -65,7 +68,7 @@ routeDesktopWatch = function(kind, code, phase, x, y) {
         var pane = desktopPointerPane;
         var canvas = pane.watch;
         var watch = desktopWatch;
-        if (!!canvas * !!watch.ready * !desktopFront.getInstanceAtDepth(7).item57) {
+        if (!!canvas * (watch.ready + !!desktopDebugTaskRows.length) * !desktopFront.getInstanceAtDepth(7).item57) {
             var point = _root.desktopCodeLocal(canvas, x, y);
             var inside = !(Math.max(0, 0 - point.x) + Math.max(0, point.x - canvas._hitWidth) +
                 Math.max(0, 0 - point.y) + Math.max(0, point.y - canvas._hitHeight));

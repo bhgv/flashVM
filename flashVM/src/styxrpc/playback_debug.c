@@ -161,7 +161,7 @@ static void capture_locals(PlaybackDebug *debug, FVM_Context *context, size_t fr
 
 /* EN: Format the live AVM1 location and bounded innermost frames into the owner's buffer.
  * RU: Записать текущую позицию AVM1 и ограниченный внутренний стек в буфер владельца. */
-static int capture(PlaybackDebug *debug, FVM_Context *context, const FVM_DebugBreakpoint *point)
+int fvm_styxrpc_debug_capture(PlaybackDebug *debug, FVM_Context *context, const FVM_DebugBreakpoint *point)
 {
     char function[PLAYBACK_DEBUG_FUNCTION_MAX + 1], source[PLAYBACK_DEBUG_FUNCTION_MAX + 1];
     char source_hex[PLAYBACK_DEBUG_SOURCE_MAX * 2 + 1], function_hex[PLAYBACK_DEBUG_FUNCTION_MAX * 2 + 1];
@@ -227,17 +227,25 @@ static int capture(PlaybackDebug *debug, FVM_Context *context, const FVM_DebugBr
  * RU: Удерживать активацию шкалы, обрабатывая только управление до продолжения либо обрыва. */
 static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, void *data)
 {
-    PlaybackDebug *debug = data;
+    FVM_StyxRpcPlayback *playback = data;
+    PlaybackDebug *debug = &playback->debug;
     if (!debug->ticking)
     {
         return FVM_OK;
     }
-    if (debug->stop == ULONG_MAX)
+    if (playback->debug_tasks)
+    {
+        debug->stop = fvm_styxrpc_debug_stop_id(playback->debug_tasks);
+    }
+    else if (debug->stop < ULONG_MAX)
+    {
+        ++debug->stop;
+    }
+    else
     {
         return FVM_UNSUPPORTED;
     }
-    ++debug->stop;
-    if (!capture(debug, context, point))
+    if (!debug->stop || !fvm_styxrpc_debug_capture(debug, context, point))
     {
         return FVM_ERROR;
     }
@@ -408,15 +416,38 @@ static int debug_command(void *data, const char *bytes, size_t size)
     PlaybackDebug *debug = &playback->debug;
     size_t verb, prefix, digits;
     unsigned long value;
+    int assigned;
     char function[PLAYBACK_DEBUG_FUNCTION_MAX + 1];
     if (!debug->attached)
     {
         return 0;
     }
-    if (size == sizeof("interrupt") - 1 && !memcmp(bytes, "interrupt", size))
+    if ((size == sizeof("interrupt") - 1 && !memcmp(bytes, "interrupt", size)) ||
+        (size >= sizeof("interrupt-task ") && !memcmp(bytes, "interrupt-task ", sizeof("interrupt-task ") - 1)))
     {
+        const unsigned long *expected = NULL;
+        if (size >= sizeof("interrupt-task "))
+        {
+            prefix = sizeof("interrupt-task ") - 1;
+            if (decimal(bytes + prefix, size - prefix, &value) != size - prefix)
+            {
+                return 0;
+            }
+            expected = &value;
+        }
+        assigned = fvm_styxrpc_debug_task_command(playback->debug_tasks, PLAYBACK_TASK_PAUSE, 0, expected);
+        if (assigned >= 0)
+        {
+            return assigned;
+        }
         return !debug->stopped && playback->state == PLAYBACK_RUNNING &&
             fvm_debug_step_action(playback->context) == FVM_OK;
+    }
+    if (size >= sizeof("task ") && !memcmp(bytes, "task ", sizeof("task ") - 1))
+    {
+        prefix = sizeof("task ") - 1;
+        return decimal(bytes + prefix, size - prefix, &value) == size - prefix &&
+            fvm_styxrpc_debug_task_select(playback->debug_tasks, value);
     }
     for (verb = 0; verb < sizeof(words) / sizeof(*words); ++verb)
     {
@@ -439,7 +470,18 @@ static int debug_command(void *data, const char *bytes, size_t size)
     }
     if (verb >= CONTINUE)
     {
-        if (!debug->stopped || debug->resume || value != debug->stop || digits != size ||
+        static const PlaybackTaskCommand controls[] = {PLAYBACK_TASK_RESUME, PLAYBACK_TASK_STEP,
+            PLAYBACK_TASK_NEXT, PLAYBACK_TASK_IDLE, PLAYBACK_TASK_IDLE};
+        if (digits != size)
+        {
+            return 0;
+        }
+        assigned = fvm_styxrpc_debug_task_command(playback->debug_tasks, controls[verb - CONTINUE], value, NULL);
+        if (assigned >= 0)
+        {
+            return assigned;
+        }
+        if (!debug->stopped || debug->resume || value != debug->stop ||
             (verb == STEP && fvm_debug_step_action(playback->context) != FVM_OK) ||
             (verb == NEXT && fvm_debug_next_action(playback->context) != FVM_OK) ||
             ((verb == STEP_LINE || verb == NEXT_LINE) &&
@@ -449,6 +491,10 @@ static int debug_command(void *data, const char *bytes, size_t size)
         }
         debug->resume = 1;
         return 1;
+    }
+    if (fvm_styxrpc_debug_task_command(playback->debug_tasks, PLAYBACK_TASK_IDLE, 0, NULL) >= 0)
+    {
+        return 0;
     }
     size -= digits;
     bytes += digits;
@@ -477,6 +523,10 @@ void fvm_styxrpc_debug_init(FVM_StyxRpcPlayback *playback, StyxRpcServer *server
     playback->debug.server = server;
     if (server)
     {
+        if (!playback->debug_tasks)
+        {
+            playback->debug_tasks = fvm_styxrpc_debug_tasks_create();
+        }
         styxrpc_control_set_extension(playback->control, debug_command);
     }
 }
@@ -491,7 +541,7 @@ FVM_Result fvm_styxrpc_debug_attach(FVM_StyxRpcPlayback *playback)
     {
         return FVM_OK;
     }
-    result = fvm_debug_set_breakpoint_handler(playback->context, breakpoint, debug);
+    result = fvm_debug_set_breakpoint_handler(playback->context, breakpoint, playback);
     debug->attached = result == FVM_OK;
     return result;
 }

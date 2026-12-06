@@ -93,6 +93,29 @@ row even if SWD lists several action offsets. `UNIQUE=1` permits matching a
 basename across VFS roots. Each read is a fresh set. If the rows exceed the
 status budget, `debug.points.partial=1` marks the omitted coordinates.
 
+## Select an AS task
+
+When the task selector is available, `debug.target` identifies the selected
+VM and each `debug.task=ID STATE` row identifies a live task. ID zero is
+the timeline. State `r` is running, `p` is a requested pause or a paused
+timeline, and `s` is a retained stop.
+
+Write `task ID` to select a live task or the timeline. Write
+`interrupt-task ID` to request a pause for the observed selection.
+A changed selection rejects that request. The worker publishes its copied
+frames and Watch data at a rooted checkpoint. `step`, `next` and
+`continue` use the selected stop ID. Stop IDs are unique across the paired
+session. Source-line commands target the timeline.
+
+Pausing one worker leaves the timeline and the other workers eligible to run.
+A task that finishes while selected leaves `debug.state=gone` until a new
+selection. A pending pause in a blocked native call takes effect at an AVM1
+checkpoint after the call. Closing the paired transport retires the movie
+and cancels and joins its remaining workers.
+
+[IDE selector](../../ide/DEBUGGER.md#debug-asinc-tasks) ·
+[Integration test](../../ide/tests/check_flash_debug_tasks.py)
+
 ## Live function timings
 
 Launch the player with `VM_FUNCTION_PROFILE=1`. A fresh read-only

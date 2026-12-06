@@ -60,4 +60,7 @@ function applyDesktopMetadata(kind) {
     if (!kind.indexOf("0001003a")) {
         var points = _root.recvDesktopBreakpoints(desktopWire.substr(53));
     }
+    if (!kind.indexOf("0001003b")) {
+        var tasks = _root.recvDesktopDebugTasks(desktopWire.substr(53));
+    }
 }

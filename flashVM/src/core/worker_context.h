@@ -16,6 +16,12 @@ extern "C"
 /* Implement context bind worker for this subsystem. */
 void fvm_context_bind_worker(FVM_Context *, FVM_Worker *);
 
+/* Private owner hook installed from the worker before it invokes its script.
+ * The worker calls the hook at an ordinary cooperative cancellation poll. */
+typedef FVM_Result (*FVM_WorkerCheckpoint)(FVM_Context *, void *);
+void fvm_worker_set_checkpoint(FVM_Worker *, FVM_WorkerCheckpoint, void *);
+FVM_Result fvm_worker_checkpoint(FVM_Context *, FVM_Worker *);
+
 /* EN: Install a native completion signal. If the worker already finished, signal
  * immediately. The callback runs under the worker lock and must only wake the host.
  * RU: Установить нативный сигнал завершения. Для завершённого потока подать сигнал

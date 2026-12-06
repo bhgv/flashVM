@@ -28,7 +28,28 @@ struct FVM_Worker
     int stop_requested;
     void (*notify)(void *); /* Native, nonblocking host wake, protected by sync. */
     void *notify_state;     /* Borrowed until worker join. */
+    FVM_WorkerCheckpoint checkpoint; /* Worker-local host control hook, if installed. */
+    void *checkpoint_state;          /* Borrowed by that same worker through its VM lifetime. */
 };
+
+/* Install owner-local checkpoint state before running the worker's entry. */
+void fvm_worker_set_checkpoint(FVM_Worker *worker, FVM_WorkerCheckpoint checkpoint, void *state)
+{
+    worker->checkpoint = checkpoint;
+    worker->checkpoint_state = state;
+}
+
+
+/* Honor cancellation before handing over to the worker's private control hook. */
+FVM_Result fvm_worker_checkpoint(FVM_Context *context, FVM_Worker *worker)
+{
+    int stopped = 0;
+    if (fvm_worker_stop_requested(worker, &stopped) == FVM_OK && stopped)
+    {
+        return FVM_ERROR;
+    }
+    return worker->checkpoint ? worker->checkpoint(context, worker->checkpoint_state) : FVM_OK;
+}
 
 
 /* Copy value. */

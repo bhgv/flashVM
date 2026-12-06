@@ -22,6 +22,7 @@ Idedesktop: module
     FileFieldRefused: con 65592; # View: stable file ticket, status and diagnostic.
     WatchView: con 65593; # View: watch pane and flags, ASCII fragment offset and total.
     BreakpointView: con 65594; # View: complete copied set of visible source positions. Flags: partial.
+    DebugTaskView: con 65595; # View: selected task ID and complete ASCII task rows.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
     ChromeResize: con 6; # Root key and four hex words: signed left, top, width, height.

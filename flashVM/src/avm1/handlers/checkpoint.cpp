@@ -2,7 +2,7 @@
 #include "../../core/runtime.hpp"
 #include "flashvm/execution.h"
 #include "../../gc/background/background.h"
-#include "flashvm/worker.h"
+#include "../../core/worker_context.h"
 #include "../../jit/mode_internal.hpp"
 #include "../../standard/async_capture.hpp"
 #include "flashvm/timers.h"
@@ -33,10 +33,13 @@ fvm_exec_checkpoint(FVM_Context *c, unsigned long units, unsigned long location,
         }
         if (flags & FVM_EXEC_POLL)
         {
-            int stopped = 0;
-            if (c->worker && fvm_worker_stop_requested(c->worker, &stopped) == FVM_OK && stopped)
+            if (c->worker)
             {
-                return FVM_ERROR;
+                FVM_Result status = fvm_worker_checkpoint(c, c->worker);
+                if (status != FVM_OK)
+                {
+                    return status;
+                }
             }
             if (c->async_capture && !c->timers_dispatching)
             {

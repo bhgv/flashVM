@@ -22,6 +22,8 @@ Endpoint: adt
     observed: string; # Last sampled run state and stop identity.
     points: string; # Last complete counted source-point section received from .state.
     pointpartial: int; # The last section was truncated at its status budget.
+    taskid: string; # Observed selection, including a worker that has retired.
+    tasks: string; # Last sampled native task rows.
 };
 
 include "idedebug_flash.b";
@@ -54,7 +56,7 @@ attach(target: ref Target): ref Endpoint
     if (target == nil) {
         return nil;
     }
-    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, nil, nil, 0);
+    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, nil, nil, 0, nil, nil);
     pick route := target {
     Flash =>
         if (len route.state == 0 || !flashattach(route.state)) {
@@ -76,6 +78,10 @@ inspect(endpoint: ref Endpoint, result: ref Reply, poll: int)
     result.stack = "";
     result.data = "";
     result.watch = nil;
+    result.points = nil;
+    result.pointpartial = 0;
+    result.taskid = nil;
+    result.tasks = nil;
     result.changed = 1;
     if (endpoint == nil) {
         result.source = "No target attached.";
@@ -104,7 +110,7 @@ control(endpoint: ref Endpoint, request: Request): int
     Flash =>
         return flashcontrol(endpoint, route.state, request.operation, request.point);
     Dis =>
-        if (len request.point >= 5 && request.point[:5] == "line ") {
+        if (request.operation == SelectTask || (len request.point >= 5 && request.point[:5] == "line ")) {
             return Unsupported;
         }
         return discontrol(endpoint, route.commands, route.results, request.operation, request.point);
@@ -123,14 +129,14 @@ serve(epoch: int, requests: chan of Request)
         if (request.reply == nil) {
             continue;
         }
-        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0);
+        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0, nil, nil);
         previous := "";
         if (endpoint != nil) {
             previous = endpoint.stop;
         }
         if (request.epoch != epoch) {
             result.status = Stale;
-        } else if (request.id < 0 || request.operation < Snapshot || request.operation > Transport) {
+        } else if (request.id < 0 || request.operation < Snapshot || request.operation > SelectTask) {
             result.status = Invalid;
         } else if (request.operation == Profile) {
             profile(endpoint, request.target, result);

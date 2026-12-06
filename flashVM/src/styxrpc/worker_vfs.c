@@ -21,6 +21,7 @@ typedef struct WorkerVfs
 {
     FVM_StyxRpcSession binding; /* Worker-owned path state; no launch fids. */
     FVM_StyxRpcWorkerScope *scope; /* Borrowed exclusively until the context exits. */
+    PlaybackTask *debug_task;     /* Owned registration released with the worker's native binding. */
     FVM_StyxRpcMovies files;    /* File and named-channel adapter without a display root. */
 } WorkerVfs;
 
@@ -51,6 +52,7 @@ static FVM_StyxRpcWorkerScope *reserve_scope(FVM_StyxRpcWorkerScopes *scopes)
 static void release(void *state)
 {
     WorkerVfs *vfs = state;
+    fvm_styxrpc_debug_task_detach(vfs->debug_task);
     if (vfs->scope)
     {
         fvm_port_registry_lock();
@@ -186,6 +188,10 @@ FVM_Result fvm_styxrpc_worker_vfs(FVM_Context *worker, void *state)
     if (status == FVM_OK)
     {
         status = install_channel_flags(worker);
+    }
+    if (status == FVM_OK)
+    {
+        vfs->debug_task = fvm_styxrpc_debug_task_attach(routes->debug_tasks, worker);
     }
     if (!adopted)
     {

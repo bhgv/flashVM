@@ -47,7 +47,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "tutorial-art", "tutorial-layout", "tutorial", "tutorial-input",
              "chrome-replay-maximize", "chrome-show-maximize", "chrome-input", "chrome-route", "chrome-wheel", "chrome-capture", "chrome-press", "chrome-map",
              "poll", "touch", "text", "source", "diagnostic", "debug-watch", "debug-watch-graph",
-             "debug-watch-view", "debug-watch-input", "debug-watch-source", "debug-watch-use", "error-strip",
+             "debug-watch-view", "debug-watch-values", "debug-watch-input", "debug-watch-source", "debug-watch-use", "debug-tasks", "error-strip",
              "editor-model", "editor-scalars", "editor-coordinates", "editor-history", "editor-keys",
              "editor-colors", "editor-token", "editor-projection", "editor-navigation", "editor-operation",
              "editor-worker", "editor-queue", "editor-exchange", "editor-analysis",

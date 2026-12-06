@@ -42,6 +42,8 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         operation = Idedebug->Clear;
     Idetools->DebugDetach =>
         operation = Idedebug->Detach;
+    Idetools->DebugTaskSelect =>
+        operation = Idedebug->SelectTask;
     }
     session <-= Idedebug->Request(action, 1, operation, target, point, answers);
 }

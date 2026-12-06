@@ -97,6 +97,20 @@ At a mapped stop, **Step** moves to the next source line or enters a call.
 stop the target. At an unmapped stop the same buttons step by AVM1 action.
 **Source** in Watch takes you to the current stop.
 
+## Debug asinc tasks
+
+Attach to the paired FlashVM player and start the movie. **Debug → Watch**
+has a **Tasks** tab with the timeline and the current AS workers. Select
+a worker, then use **Debug → Pause**, **Step**, **Next** or **Cont.**.
+The **Tree**, **Links** and **Pins** tabs show the selected stop. Selecting
+another worker preserves any stops already held. Select **Timeline** to
+control the movie again.
+
+A worker accepts a pause at its next AVM1 checkpoint. A task waiting in a
+native call can report a pending pause until the call returns. Worker
+stepping uses AVM1 actions. Source breakpoint markers show the timeline
+context's SWD points. [Compiled task regression](tests/check_flash_debug_tasks.py)
+
 ## StyxRPC
 
 Start both hosts with `STYXRPC_DIAGNOSTICS=1`. Open **Debug → StyxRPC** to

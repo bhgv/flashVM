@@ -88,8 +88,12 @@ paintDesktopWatch = function() {
         if (old) {
             var removed = old.removeMovieClip();
         }
-        body._visible = !watch.ready;
-        if (watch.ready) {
+        var workers = !!desktopDebugTaskRows.length;
+        if (!workers * !(watch.mode - 3)) {
+            watch.mode = 0;
+        }
+        body._visible = !(watch.ready + workers);
+        if (watch.ready + workers) {
             var wide = Math.max(1, pane._hitWidth - 12);
             var height = Math.max(1, pane._hitHeight - body._y - 7);
             var canvas = pane.createEmptyMovieClip("watch", 19);
@@ -99,48 +103,42 @@ paintDesktopWatch = function() {
             canvas._hitHeight = height;
             var fill = _root.paintDesktopSVGRect(canvas, 0, 0, wide, height, 15660527);
             var tabs = canvas.createEmptyMovieClip("tabs", 1);
-            var buttons = _root.paintDesktopSVGSceneRow(tabs, 0, wide, [1, 2, 3], ["Tree", "Links", "Pins"]);
-            var marker = _root.paintDesktopSVGRect(canvas, wide * watch.mode / 3, 19, wide / 3, 2, 2442964);
+            var ids = [1, 2, 3];
+            var labels = ["Tree", "Links", "Pins"];
+            if (workers) {
+                var choice = ids.push(4);
+                var title = labels.push("Tasks");
+            }
+            var buttons = _root.paintDesktopSVGSceneRow(tabs, 0, wide, ids, labels);
+            var tabWidth = wide / ids.length;
+            var marker = _root.paintDesktopSVGRect(canvas, tabWidth * watch.mode, 19, tabWidth, 2, 2442964);
             var list = canvas.createEmptyMovieClip("rows", 2);
-            list._y = _root.desktopWatchSourceControls(canvas, watch, wide);
-            var rows = [];
-            watch.visits = 0;
-            if (!(watch.mode - 1) * !!watch.focus) {
-                var links = _root.desktopWatchLinks(watch, rows);
-                if (Math.max(0, height - 122)) {
-                    var graph = _root.desktopWatchGraph(canvas, watch, wide, list._y);
-                    list._y = list._y + 37;
-                }
-            } else {
-                var at = 0;
-                while (Math.max(0, watch.frames.length - at)) {
-                    var frame = watch.frames[at];
-                    if (!watch.mode) {
-                        var item = rows.push([[frame, "-", "", "Frame " + frame.substr(1), "", ""],
-                            frame, 0, true, !watch.open[frame], false]);
-                    }
-                    if (!watch.open[frame] + !!watch.mode) {
-                        var fields = _root.desktopWatchChildren(watch, rows, frame, frame, "|", !watch.mode);
-                    }
-                    at = at + 1;
-                }
+            var taskTab = !(watch.mode - 3);
+            var rows = desktopDebugTaskRows;
+            list._y = 23;
+            if (!taskTab) {
+                rows = _root.desktopWatchValueRows(canvas, list, watch, wide, height);
             }
             var count = Math.max(0, Math.floor((height - list._y - 21) / 18));
             watch.top = Math.max(0, Math.min(watch.top, rows.length - count));
             watch.rows = rows;
             var at = 0;
             while (Math.max(0, count - at) * Math.max(0, rows.length - watch.top - at)) {
-                var painted = _root.desktopWatchRow(list, rows[watch.top + at], watch, at, wide - 2);
+                if (taskTab) {
+                    var painted = _root.paintDesktopDebugTask(list, rows[watch.top + at], at, wide - 2);
+                } else {
+                    var painted = _root.desktopWatchRow(list, rows[watch.top + at], watch, at, wide - 2);
+                }
                 at = at + 1;
             }
             var footer = _root.desktopCodeText(canvas, "footer", 3, 4, height - 19, wide - 8, 18, 4738905);
-            if (watch.partial) {
+            if (watch.partial * !taskTab) {
                 footer.text = "Partial snapshot";
             }
             if (!rows.length) {
-                footer.text = "No values in this view";
+                footer.text = "Pause the selected target to inspect it";
             }
-            if (watch.sourceNote) {
+            if (watch.sourceNote * !taskTab) {
                 footer.text = watch.sourceNote;
             }
         }

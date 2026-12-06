@@ -47,6 +47,7 @@ struct FVM_StyxRpcPlayback
     PlaybackState state;         /* State reported to the controller. */
     FVM_Result last;              /* Last timeline or control operation status. */
     PlaybackDebug debug;          /* Stop bookkeeping for the paired owner. */
+    PlaybackTasks *debug_tasks;   /* Optional task registry shared by this session's workers. */
     double period;                /* Milliseconds per frame from the uploaded SWF. */
     unsigned long schedule;        /* Changes when start establishes a new frame deadline. */
     unsigned long ticks;          /* Successfully advanced ticks for the current movie. */

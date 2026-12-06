@@ -69,6 +69,9 @@ teardown requests stops and joins the workers still running. The paired
 player installs `Async` and services its timer queue. C embedders enable it with
 [`fvm_async_install`](../include/flashvm/async.h#L15).
 
+The [IDE task selector](../../ide/DEBUGGER.md#debug-asinc-tasks) can pause a
+paired player's AS worker and inspect its frames and locals.
+
 The [paired player test](../../ide/tests/check_flash_peers.py) compiles a real
 [lexical capture fixture](../tests/styxrpc/peer-asinc-captures.as),
 verifies publication in both directions and checks the callback and array alias

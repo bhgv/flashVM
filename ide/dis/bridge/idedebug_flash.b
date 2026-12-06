@@ -47,7 +47,8 @@ flashattach(path: string): int
 {
     rows := flashrows(path);
     state := flashfield(rows, "debug.state=");
-    return state == "stopped" || state == "armed" || (rows != nil && flashcommand(path, "debug"));
+    return state == "stopped" || state == "armed" || state == "gone" ||
+        (rows != nil && flashcommand(path, "debug"));
 }
 
 
@@ -61,6 +62,8 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
         endpoint.linecontrol = 0;
         endpoint.sourceline = nil;
         endpoint.sourcelabel = nil;
+        endpoint.taskid = nil;
+        endpoint.tasks = nil;
         view.status = Refused;
         view.attached = 0;
         view.capabilities = 0;
@@ -74,6 +77,15 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     endpoint.linecontrol = flashfield(rows, "debug.line.control=") == "1";
     status := flashfield(rows, "state=");
     view.source = "FlashVM " + status;
+    view.taskid = flashfield(rows, "debug.target=");
+    if (view.taskid != "" && view.taskid != "0") {
+        view.source = "FlashVM task " + view.taskid;
+        view.capabilities &= ~CanBreak;
+        if (state == "gone") {
+            view.source += " finished.";
+            view.capabilities = 0;
+        }
+    }
     stopped := state == "stopped" && decimal(endpoint.stop);
     if (!stopped) {
         endpoint.stop = nil;
@@ -90,6 +102,8 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
         row := hd fields;
         if (len row > 12 && row[:12] == "debug.point=") {
             view.points += row[12:] + "\n";
+        } else if (len row > 11 && row[:11] == "debug.task=") {
+            view.tasks += row[11:] + "\n";
         }
     }
     view.pointpartial = flashfield(rows, "debug.points.partial=") == "1";
@@ -98,13 +112,16 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     }
     observed := status + "/" + endpoint.stop;
     if (poll && endpoint.observed == observed && endpoint.points == view.points &&
-        endpoint.pointpartial == view.pointpartial) {
+        endpoint.pointpartial == view.pointpartial && endpoint.taskid == view.taskid &&
+        endpoint.tasks == view.tasks) {
         view.changed = 0;
         return;
     }
     endpoint.observed = observed;
     endpoint.points = view.points;
     endpoint.pointpartial = view.pointpartial;
+    endpoint.taskid = view.taskid;
+    endpoint.tasks = view.tasks;
     if (!stopped) {
         return;
     }
@@ -209,12 +226,25 @@ flashcontrol(endpoint: ref Endpoint, path: string, operation: int, point: string
 {
     command := "";
     case operation {
+    SelectTask =>
+        if (endpoint.taskid == nil) {
+            return Unsupported;
+        }
+        if (!decimal(point)) {
+            return Invalid;
+        }
+        command = "task " + point;
     Pause =>
         command = "interrupt";
+        if (endpoint.taskid != nil) {
+            command = "interrupt-task " + endpoint.taskid;
+        }
     Continue =>
         command = "start";
         if (endpoint.stop != nil) {
             command = "continue " + endpoint.stop;
+        } else if (endpoint.taskid != nil && endpoint.taskid != "0") {
+            return Refused;
         }
     Step or Next =>
         if (endpoint.stop == nil) {
@@ -229,6 +259,9 @@ flashcontrol(endpoint: ref Endpoint, path: string, operation: int, point: string
         }
         command = verb + " " + endpoint.stop;
     Break or Clear =>
+        if (endpoint.taskid != nil && endpoint.taskid != "0") {
+            return Unsupported;
+        }
         verb := "break";
         if (operation == Clear) {
             verb = "clear";

@@ -8,6 +8,7 @@ Idedebug: module
     Break, Clear, Detach, Profile: con iota + Shutdown + 1; # Breakpoint, detach or read-only process snapshot.
     Poll: con Profile + 1; # Yield a new snapshot when the observed state changes.
     Transport: con Poll + 1; # Read transport and named registry counters through the selected capability.
+    SelectTask: con Transport + 1; # Select zero for the Flash timeline or one live AS worker ID.
     Ok, Invalid, Stale, Unsupported, Refused: con iota; # Refused signals a closed or rejected target operation.
     CanPause: con 1; # Cooperative stop.
     CanRun: con 2; # Resume.
@@ -48,7 +49,7 @@ Idedebug: module
         operation: int; # Command above.
         target: ref Target; # Attach capability or read-only Flash fallback for Profile.
         point: string; # Breakpoint coordinate. "line N PATH" selects a Flash source in the IDE VFS.
-                       # Empty uses the last observed stop, preferring a mapped source.
+                       # SelectTask uses a decimal ID. Empty selects the last observed breakpoint site.
         reply: chan of Reply; # Required acknowledgement; nil requests ignored.
     };
 
@@ -70,6 +71,8 @@ Idedebug: module
         changed: int; # Zero on a poll that observed the same state.
         points: string; # Confirmed ASCII source-point rows from the player, or empty.
         pointpartial: int; # The player's status budget omitted source points.
+        taskid: string; # Selected Flash target ID, zero for timeline, nil without a selector.
+        tasks: string; # Copied ASCII rows of task IDs and lifecycle states.
     };
 
     # Start a disconnected owner for this positive epoch. Shutdown acknowledges
