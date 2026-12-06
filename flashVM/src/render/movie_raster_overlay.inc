@@ -98,6 +98,7 @@ extern "C" int fvm_movie_raster_overlay_backdrop(FVM_MovieRaster *overlay, const
             overlay->panes.push_back(tile);
         }
         overlay->movable_panes = base->movable_panes;
+        overlay->floating_start = base->floating_start;
         overlay->preview_tile = selected + 1;
         return 1;
     }

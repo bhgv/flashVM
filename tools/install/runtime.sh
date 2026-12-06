@@ -240,6 +240,8 @@ install_runtime_package() {
     copy_file "$ROOT/ide/ENTRYPOINTS.md" "$destination/ENTRYPOINTS.md"
     copy_file "$ROOT/ide/DESKTOP-PAIRED.md" "$destination/DESKTOP-PAIRED.md"
     copy_file "$ROOT/ide/DESKTOP-PAIRED.ru.md" "$destination/DESKTOP-PAIRED.ru.md"
+    copy_file "$ROOT/ide/CODE-EDITOR.md" "$destination/CODE-EDITOR.md"
+    copy_file "$ROOT/ide/CODE-EDITOR.ru.md" "$destination/CODE-EDITOR.ru.md"
     for file in desktop desktop-ink desktop-drop desktop-palette desktop-profile desktop-build desktop-script; do
         copy_file "$ROOT/ide/dis/app/$file.b" "$destination/source/$file.b"
     done

@@ -8,12 +8,14 @@
 function setupDesktopLayers() {
     desktopStageLayer = desktopPending.createEmptyMovieClip("stage", 1);
     var windows = desktopPending.createEmptyMovieClip("windows", 2);
-    windows._dragRasterKey = 0 - 1;
+    windows._dragRasterKey = 0 - 1; // EN/RU: All cached panes / все кэшируемые панели.
     desktopTableLayer = windows.createEmptyMovieClip("table", 1);
     desktopLeftLayer = desktopPending.createEmptyMovieClip("leftRail", 3);
     desktopRightLayer = desktopPending.createEmptyMovieClip("rightRail", 4);
-    desktopOverlayLayer = windows.createEmptyMovieClip("overlay", 2);
-    desktopOverlayLayer._dragRasterKey = 0 - 2;
+    var code = windows.createEmptyMovieClip("floatingCode", 2);
+    code._dragRasterKey = 0 - 3; // EN/RU: Start of floating panes / начало плавающих окон.
+    desktopOverlayLayer = windows.createEmptyMovieClip("overlay", 3);
+    desktopOverlayLayer._dragRasterKey = 0 - 2; // EN/RU: Start of fixed panes / начало неподвижных окон.
     var palettes = desktopPending.createEmptyMovieClip("palettes", desktopPaletteLayerDepth);
     var companions = palettes.createEmptyMovieClip("scenePalettes", 0);
     desktopStagedPalette = palettes.createEmptyMovieClip("drawer1", 1);

@@ -47,6 +47,9 @@ routeDesktopEditorPointer = function(phase, code, x, y) {
 routeDesktopOfferedPointer = function(kind, code, phase) {
     var handled = _root.routeDesktopFilePointer(kind, code, phase, desktopPointerX, desktopPointerY);
     if (!handled) {
+        handled = _root.routeDesktopCodeToolsPointer(kind, code, phase, desktopPointerX, desktopPointerY);
+    }
+    if (!handled) {
         handled = _root.routeDesktopSVGPropertyPointer(kind, code, phase, desktopPointerX, desktopPointerY);
     }
     if (!handled) {

@@ -5,6 +5,21 @@
 clipInputCode = true; // EN/RU: Require the code window / ожидать окно кода.
 clipInputTargetPosted = false; // EN/RU: Copied library coordinates / координаты библиотеки переданы.
 clipInputObserved = false; // EN/RU: Input sequence complete / последовательность ввода выполнена.
+clipInputMovePosted = false; // EN/RU: Title target published / точка заголовка опубликована.
+clipInputNativeDrag = false; // EN/RU: Capture observed before release / захват замечен до отпускания.
+clipInputOrigin = false;     // EN/RU: Initial code window position / исходное положение окна кода.
+clipInputStockGesture = onDesktopGesture; // EN/RU: Stock native input handler / штатный нативный ввод.
+
+
+// EN: Observe the native capture on its own turn, including while transport is idle.
+// RU: Проверить нативный захват в его собственном проходе, включая ожидание транспорта.
+onDesktopGesture = function() {
+    var handled = _root.clipInputStockGesture();
+    var capture = desktopActiveDrag;
+    if (!!capture.clipCode * !(hostInput.get("dragKey") - capture.key)) {
+        clipInputNativeDrag = true;
+    }
+};
 
 
 // EN: Give the fixture the library hit point or the final model result through VFS.
@@ -29,6 +44,16 @@ onTerminalEvent = function() {
     var editor = desktopSVG[1];
     var draft = editor.clipDrafts[1];
     var entry = editor.frame[9][3][0];
+    if (!!draft.frame * clipInputCode * !clipInputMovePosted) {
+        clipInputMovePosted = true;
+        clipInputOrigin = [draft.pane._x, draft.pane._y];
+        var target = _root.writeMovieClipInputResult("clip-drag.txt",
+            (draft.pane._x + 16) + " " + (draft.pane._y + 10) + "\n");
+    }
+    if (!!draft.frame * !!desktopActiveDrag.clipCode *
+        !(hostInput.get("dragKey") - draft.pane._dragRasterKey)) {
+        clipInputNativeDrag = true;
+    }
     if (!!entry[3] * !clipInputCode * !clipInputTargetPosted * !(editor.sceneTab - 3)) {
         var palette = editor.scenePalette;
         var rowX = Math.round(palette._x + palette.controls._x + 45);
@@ -37,7 +62,9 @@ onTerminalEvent = function() {
         clipInputTargetPosted = true;
     }
     var placed = !clipInputCode * !(editor.frame[2].length - 4);
-    if (!!entry[3] * !clipInputObserved * (clipInputCode * !!draft.frame + placed)) {
+    var moved = clipInputNativeDrag * !(draft.pane._x - clipInputOrigin[0] - 80) *
+        !(draft.pane._y - clipInputOrigin[1] - 48);
+    if (!!entry[3] * !clipInputObserved * (clipInputCode * !!draft.frame * moved + placed)) {
         clipInputObserved = true;
         var proof = entry[1] + "|" + entry[3] + "|" + editor.frame[2].length + "|" + !!draft.frame;
         var file = _root.writeMovieClipInputResult("native-movieclip-ok.txt", proof);

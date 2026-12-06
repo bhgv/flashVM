@@ -15,11 +15,15 @@
 #define HOLD_MS 500       /* Minimum elapsed time for a long tap. */
 #define TAP_INTERVAL 125  /* Gap in milliseconds between native taps. */
 #define WAIT_TARGET 25    /* Milliseconds between fixture coordinate checks. */
+#define DRAG_INTERVAL 16  /* Interval between independently queued drag events. */
+#define DRAG_STEPS 16     /* Motion count, separate from render cadence. */
 
 static int phase;         /* Await artwork, await menu, or finish. */
 static int x, y;          /* The selected rectangle's context point. */
 static Uint32 start;      /* Time the held contact was queued. */
 static int tap_x, tap_y;  /* Displayed library row supplied by the AS observer. */
+static int title_x, title_y; /* Root coordinates of the displayed code window header. */
+static int drag_step;        /* Timer-local index into the title drag. */
 
 
 /* EN: Fail if SDL discards a copied input event.
@@ -96,6 +100,47 @@ static Uint32 SDLCALL library_taps(Uint32 interval, void *data)
 }
 
 
+/* EN: Move the exact floating code window with real SDL samples and a final release.
+ * RU: Переместить окно кода через реальные отсчёты SDL с заключительным отпусканием. */
+static Uint32 SDLCALL code_drag(Uint32 interval, void *data)
+{
+    (void)interval;
+    (void)data;
+    if (!drag_step)
+    {
+        FILE *target = fopen("clip-drag.txt", "r");
+        if (!target)
+        {
+            return WAIT_TARGET;
+        }
+        int ready = fscanf(target, "%d%d", &title_x, &title_y) == 2;
+        fclose(target);
+        if (!ready)
+        {
+            return WAIT_TARGET;
+        }
+        mouse(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_LEFT, title_x, title_y);
+    }
+    else if (drag_step <= DRAG_STEPS)
+    {
+        SDL_Event event;
+        memset(&event, 0, sizeof(event));
+        event.type = SDL_MOUSEMOTION;
+        event.motion.state = SDL_BUTTON_LMASK;
+        event.motion.x = title_x + 5 * drag_step;
+        event.motion.y = title_y + 3 * drag_step;
+        post(&event);
+    }
+    else
+    {
+        mouse(SDL_MOUSEBUTTONUP, SDL_BUTTON_LEFT, title_x + 80, title_y + 48);
+        return 0;
+    }
+    ++drag_step;
+    return DRAG_INTERVAL;
+}
+
+
 /* EN: Return one RGB pixel from the current renderer-owned frame.
  * RU: Вернуть пиксель RGB текущего кадра, принадлежащего рендереру. */
 static unsigned pixel(SDL_Renderer *renderer, int px, int py)
@@ -167,6 +212,11 @@ static void inspect(SDL_Renderer *renderer, int finger)
         {
             mouse(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_LEFT, x + 40, y + 14);
             mouse(SDL_MOUSEBUTTONUP, SDL_BUTTON_LEFT, x + 40, y + 14);
+            if (!SDL_AddTimer(WAIT_TARGET, code_drag, NULL))
+            {
+                fprintf(stderr, "MovieClip SDL drag timer: %s\n", SDL_GetError());
+                exit(2);
+            }
             puts("PASS SDL right click drew the MovieClip menu");
         }
         phase = 2;

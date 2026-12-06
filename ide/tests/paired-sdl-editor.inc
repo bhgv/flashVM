@@ -63,7 +63,7 @@ static void inspect_local_editor(SDL_Renderer *renderer)
         return;
     }
     const SDL_Rect source = {128, editor_phase ? 76 : 105, 350, 62};
-    const SDL_Rect gutter = {104, 105, 32, 50};
+    const SDL_Rect gutter = {211, 105, 32, 50};
     const unsigned inks = editor_inks(renderer, source);
     if (editor_phase == 0 && (inks & 1) && (editor_inks(renderer, gutter) & 4))
     {

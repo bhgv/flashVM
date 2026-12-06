@@ -20,10 +20,19 @@ paintDesktopShellBar = function(terminal) {
     var range = field.maxscroll - 1;
     var geometry = _root.desktopScrollbarGeometry(field._height, range + rows, rows,
         (field.scroll - 1) / Math.max(1, range));
-    terminal.scrollBar = geometry;
+    var before = terminal.scrollBar;
+    var changed = true;
+    if (before) {
+        changed = Math.abs(before[0] - geometry[0]) + Math.abs(before[1] - geometry[1]) +
+            Math.abs(before[2] - geometry[2]) + Math.abs(overlay.barHeight - field._height);
+    }
     terminal.pageRows = rows;
-    var cleared = overlay.scrollBar.clear();
-    var painted = _root.paintDesktopScrollbar(overlay.scrollBar, field._width, 0, field._height, true, geometry);
+    if (changed) {
+        terminal.scrollBar = geometry;
+        overlay.barHeight = field._height;
+        var cleared = overlay.scrollBar.clear();
+        var painted = _root.paintDesktopScrollbar(overlay.scrollBar, field._width, 0, field._height, true, geometry);
+    }
 };
 
 
@@ -40,7 +49,7 @@ paintDesktopShell = function(terminal, publish) {
         var height = body._height;
         var overlay = pane.shellBody;
         if (overlay) {
-            if (Math.abs(width - overlay.text._width) + Math.abs(height - overlay.text._height) +
+            if (Math.abs(width - overlay.text._width) + Math.abs(height - overlay.bodyHeight) +
                 Math.abs(body._x - overlay._x) + Math.abs(body._y - overlay._y)) {
                 var removed = overlay.removeMovieClip();
                 overlay = false;
@@ -50,25 +59,47 @@ paintDesktopShell = function(terminal, publish) {
             overlay = pane.createEmptyMovieClip("shellBody", 6);
             overlay._x = body._x;
             overlay._y = body._y;
+            overlay.bodyHeight = height;
+            overlay.barHeight = 0;
             var filled = _root.paintDesktopSVGRect(overlay, 0, 0, body._width, body._height, 15922161);
             var field = overlay.createTextField("text", 1, 0, 0, width, height);
             var bar = overlay.createEmptyMovieClip("scrollBar", 2);
+            var input = overlay.createTextField("input", 3, 0, Math.max(0, height - 18), width, 18);
             var style = body.getNewTextFormat();
             var styled = field.setNewTextFormat(style);
+            var entryStyle = input.setNewTextFormat(style);
             field.multiline = true;
             field.wordWrap = true;
             body.text = "";
         }
         var field = overlay.text;
-        if (Math.abs(view[1].length - field.text.length) + !!field.text.indexOf(view[1])) {
+        var input = overlay.input;
+        var running = !!(view[3] + 1);
+        var transcriptHeight = Math.max(1, height - 18 * running);
+        var newGeometry = Math.abs(transcriptHeight - field._height);
+        if (newGeometry) {
+            field._height = transcriptHeight;
+        }
+        var newTranscript = Math.abs(view[1].length - field.text.length) + !!field.text.indexOf(view[1]);
+        if (newTranscript) {
             field.text = view[1];
         }
+        input._visible = running;
+        if (Math.abs(view[6].length - input.text.length) + !!input.text.indexOf(view[6])) {
+            input.text = view[6];
+        }
         var active = terminal.focused * (view[3] + 1);
-        var selection = field.setSelectionPreview((view[2] + 1) * !!active - 1,
+        var selection = input.setSelectionPreview((view[2] + 1) * !!active - 1,
             (view[3] + 1) * !!active - 1, 13426431, 2315690);
-        field.scroll = terminal.top + terminal.follow * (field.maxscroll - terminal.top);
-        terminal.top = field.scroll;
-        var drawn = _root.paintDesktopShellBar(terminal);
+        if (running) {
+            input.hscroll = Math.max(0, (view[3] + 2) * 7 - width);
+        }
+        if (newTranscript + newGeometry + !terminal.scrollBar + terminal.follow * !terminal.atEnd) {
+            field.scroll = terminal.top + terminal.follow * (field.maxscroll - terminal.top);
+            terminal.top = field.scroll;
+            terminal.atEnd = !(terminal.top - field.maxscroll);
+            var drawn = _root.paintDesktopShellBar(terminal);
+        }
         if (publish) {
             var shown = _root.presentDesktopShell(terminal);
         }

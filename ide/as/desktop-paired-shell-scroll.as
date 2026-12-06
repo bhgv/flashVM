@@ -12,6 +12,7 @@ scrollDesktopShell = function(terminal, row) {
         field.scroll = Math.max(1, Math.min(field.maxscroll, Math.round(row)));
         terminal.top = field.scroll;
         terminal.follow = !(terminal.top - field.maxscroll);
+        terminal.atEnd = terminal.follow;
         if (terminal.top - current) {
             var painted = _root.paintDesktopShellBar(terminal);
             var shown = _root.presentDesktopShell(terminal);

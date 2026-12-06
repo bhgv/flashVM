@@ -66,7 +66,8 @@ def check_native_input(args, root, vector, mode):
         result = drawing.with_name("native-movieclip-ok.txt")
         if result.read_text() != expected:
             raise RuntimeError(f"{gesture} did not produce the expected native MovieClip result")
-        print(f"PASS {mode}: {gesture} opened and used the MovieClip context menu")
+        proof = "native capture moved the source window" if gesture == "mouse" else "double tap placed a library item"
+        print(f"PASS {mode}: {gesture} opened the MovieClip context menu and {proof}")
 
 
 # EN: Compare saves and run the actual exported MovieClip in both execution modes.

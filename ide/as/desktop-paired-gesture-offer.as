@@ -11,6 +11,7 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
         desktopPointerX = hostInput.get("x");
         desktopPointerY = hostInput.get("y");
         var held = _root.observeDesktopClipHold(kind, code, phase, desktopPointerX, desktopPointerY);
+        var heldCode = _root.observeDesktopCodeHold(kind, code, phase, desktopPointerX, desktopPointerY);
         if (!(kind - 2) * !code * !(phase - 1)) {
             var picked = _root.pickDesktopPane();
             var tip = _root.hoverDesktopSVGToolHint(desktopPointerPane._desktopVector, desktopPointerX, desktopPointerY);

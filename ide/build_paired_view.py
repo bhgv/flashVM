@@ -8,6 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from build_tutorials import tutorial_sources
+from build_editor_catalog import editor_catalog_sources
 
 SOURCES = Path(__file__).resolve().with_name("as")  # EN/RU: Application sources / исходники приложения.
 
@@ -48,7 +49,12 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "poll", "touch", "text", "source", "diagnostic", "error-strip",
              "editor-model", "editor-scalars", "editor-coordinates", "editor-history", "editor-keys",
              "editor-colors", "editor-token", "editor-projection", "editor-navigation", "editor-operation",
-             "editor-worker", "editor-queue", "editor-exchange",
+             "editor-worker", "editor-queue", "editor-exchange", "editor-analysis",
+             "editor-symbol-lex", "editor-symbol-functions", "editor-symbol-actions", "editor-symbol-limbo",
+             "editor-symbol-index", "editor-symbol-wire", "editor-symbol-source", "editor-symbol-jobs",
+             "editor-catalog", "editor-completion",
+             "editor-completion-view", "editor-completion-input", "editor-shelf", "editor-shelf-input",
+             "editor-symbol-help", "editor-code-pointer",
              "editor-transport", "editor-scene", "editor-paint", "editor-label", "editor-sync", "editor-input", "editor-pointer", "editor-tool", "editor-search", "field",
              "file-browser", "file-dialog", "file-view", "file-input", "file-keys", "focus-marker",
              "scrollbar", "shell-model", "shell-worker", "shell-paint", "shell-scene", "shell-input", "shell-scroll",
@@ -95,7 +101,8 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
         work = Path(temporary)
         objects = []
-        for index, source in enumerate(tuple(chrome_sources(work)) + tuple(tutorial_sources(work)) + sources):
+        build_sources = tuple(chrome_sources(work)) + tuple(tutorial_sources(work)) + tuple(editor_catalog_sources(work))
+        for index, source in enumerate(build_sources + sources):
             ir = work / f"{index}.fir"
             optimized = work / f"{index}.opt.fir"
             obj = work / f"{index}.swo"

@@ -19,9 +19,10 @@ moveDesktopClipWindow = function(draft, x, y, width, height) {
 bindDesktopClipWindow = function(draft, width, height) {
     var wide = Math.min(480, width - 8);
     var tall = Math.min(322, height - 8);
-    var layer = _root.desktopScenePaletteLayer();
+    var layer = desktopFront.windows.floatingCode;
     var pane = draft.pane;
-    if (!pane + !!(pane._hitWidth - wide) + !!(pane._hitHeight - tall) + !!(draft.geometry - draft.editor.geometry)) {
+    if (!pane + !!(pane._hitWidth - wide) + !!(pane._hitHeight - tall) +
+        !!(draft.geometry - draft.editor.geometry) + !!(draft.frontDepth - desktopFrontDepth)) {
         if (pane) {
             var removed = pane.removeMovieClip();
         }
@@ -30,11 +31,16 @@ bindDesktopClipWindow = function(draft, width, height) {
         pane._desktopClipDraft = draft;
         draft.pane = pane;
         draft.geometry = draft.editor.geometry;
+        draft.frontDepth = desktopFrontDepth;
         pane._hitWidth = wide;
         pane._hitHeight = tall;
+        pane._dragRasterKey = 32768 + draft.editor.slot * 512 + draft.slot;
+        pane._dragRasterWidth = wide;
+        pane._dragRasterHeight = tall;
+        pane._dragRasterHeader = 24;
         var skin = _root.drawDesktopChromeItem(pane, 1, 1, [0, 0, wide, tall], 4, "", true);
         var background = _root.paintDesktopSVGRect(pane, 4, 25, wide - 8, tall - 29, 15922423);
-        var title = pane.createTextField("title", 6, 12, 4, wide - 45, 19);
+        var title = pane.createTextField("caption", 6, 12, 4, wide - 45, 19);
         var format = title.getNewTextFormat();
         format.size = 11;
         format.color = 16185078;
@@ -58,7 +64,8 @@ bindDesktopClipWindow = function(draft, width, height) {
             var painted = _root.paintDesktopEditor(draft);
         }
     }
-    pane.title.text = draft.title + " · AS2";
+    pane._desktopSourceTitle = draft.title + " · AS2";
+    pane.caption.text = pane._desktopSourceTitle;
     pane.status.text = draft.message;
     var moved = _root.moveDesktopClipWindow(draft, draft.x, draft.y, width, height);
 };
@@ -91,9 +98,9 @@ paintDesktopClipButtons = function(draft) {
 };
 
 
-// EN: Raise the matching window and focus its existing source worker.
-// RU: Поднять нужное окно и сфокусировать существующий поток его исходника.
-focusDesktopClipWindow = function(draft) {
+// EN: Focus the source worker and admit pointer input against the displayed stacking order.
+// RU: Сфокусировать поток исходника и принимать указатель по показанному порядку окон.
+focusDesktopClipWindow = function(draft, geometryChanged) {
     var old = desktopClipFocus;
     if (old) {
         old.focused = false;
@@ -107,10 +114,11 @@ focusDesktopClipWindow = function(draft) {
         var depth = pane._parent.getNextHighestDepth();
         if (Math.max(0, depth - pane.getDepth() - 1)) {
             var raised = pane.swapDepths(depth);
+            geometryChanged = true;
         }
         var painted = _root.paintDesktopEditor(draft);
     }
-    var shown = _root.presentDesktopEditor();
+    var shown = _root.presentDesktopEditor(false, geometryChanged);
 };
 
 
@@ -143,7 +151,7 @@ closeDesktopClipWindow = function(draft) {
         var retired = _root.retireDesktopEditor(draft);
         var released = _root.releaseDesktopFrameEdit(draft.editor, draft);
         if (!draft.editor.closed) {
-            var shown = _root.presentDesktopEditor();
+            var shown = _root.presentDesktopEditor(false, true);
         }
     }
 };

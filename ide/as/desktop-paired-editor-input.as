@@ -84,10 +84,38 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
         if (desktopLibraryRemoval) {
             consumed = _root.handleDesktopLibraryRemovalKey(kind, code, phase);
         } else {
-            consumed = _root.dispatchDesktopEditorFocus(terminal, svg, kind, code, phase, text, control);
+            consumed = _root.dispatchDesktopCodeToolKey(terminal, svg, kind, code, phase, control);
+            if (!consumed) {
+                consumed = _root.dispatchDesktopEditorFocus(terminal, svg, kind, code, phase, text, control);
+            }
         }
     }
     return consumed;
+};
+
+
+// EN: Let the focused code pane claim navigation before close or workspace shortcuts.
+// RU: Дать активному окну кода принять навигацию до закрытия и команд стола.
+dispatchDesktopCodeToolKey = function(terminal, svg, kind, code, phase, control) {
+    var handled = false;
+    if (!terminal * !desktopField * !desktopMenuOpen * !desktopClipMenu * !desktopTutorialFocused) {
+        var editor = _root.activeDesktopEditor();
+        if (svg) {
+            editor = svg.frameDraft;
+        }
+        if (desktopClipFocus) {
+            editor = desktopClipFocus;
+        }
+        if (!!editor * !editor.closed) {
+            if (!!editor.codeHelp * !(kind - 1) * !(code - 27) * phase) {
+                var closed = _root.closeDesktopCodeHelp(editor, true);
+                handled = true;
+            } else {
+                handled = _root.handleDesktopCodeCompletionKey(editor, kind, code, phase, control);
+            }
+        }
+    }
+    return handled;
 };
 
 

@@ -12,7 +12,7 @@ function testShellToolbar(phase, committed, kind) {
     // RU: Начать ввод, когда показанный терминал получил фокус и приглашение.
     if (committed * !(phase - 8) * toolbarTerminalFocused * (toolbarTerminal.indexOf("; ") + 1)) {
         toolbarPhase = 9;
-        desktopOutgoing = text + "mkdir /test; mkdir -p /test/nested/deep; echo 'Привет' | cat; cat missing; cat > received.txt";
+        desktopOutgoing = text + "mkdir test; mkdir -p /test/nested/deep; echo 'Привет' | cat; cat missing; cat > received.txt";
     }
     if (committed * !(phase - 9) * (toolbarTerminal.indexOf("cat > received.txt") + 1)) {
         toolbarPhase = 10;

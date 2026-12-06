@@ -6,19 +6,33 @@
 // EN: Start a title drag, a source selection or one command for this window.
 // RU: Начать перенос за заголовок, выделение кода или команду этого окна.
 pressDesktopClipWindow = function(draft, x, y) {
-    var focused = _root.focusDesktopClipWindow(draft);
     var pane = draft.pane;
     var button = pane.buttons.getChildDepthAtPoint(x, y);
     var drag = !button * !Math.max(0, y - pane._y - 24);
-    var captured = [draft, drag, x - pane._x, y - pane._y];
-    if (button) {
-        var handled = _root.pressDesktopClipButton(draft, button);
-    } else {
-        if (!drag * !!draft.frame * !draft.closeRequest) {
-            captured[4] = _root.placeDesktopFrameCaret(draft, x, y, desktopEditorShift);
-        }
+    var started = false;
+    if (drag) {
+        started = hostInput.drag(pane._dragRasterKey, x, y, 27, 0, 0);
     }
-    desktopClipPointer = captured;
+    if (started) {
+        desktopActiveDrag = [];
+        desktopActiveDrag.key = pane._dragRasterKey;
+        desktopActiveDrag.clipCode = draft;
+        desktopActiveDrag.pane = pane;
+        desktopActiveDrag.startX = Math.floor(x);
+        desktopActiveDrag.startY = Math.floor(y);
+    } else {
+        var focused = _root.focusDesktopClipWindow(draft);
+        var captured = [draft, drag, x - pane._x, y - pane._y];
+        if (button) {
+            var handled = _root.pressDesktopClipButton(draft, button);
+        } else {
+            if (!drag * !!draft.frame * !draft.closeRequest) {
+                captured[4] = _root.placeDesktopFrameCaret(draft, x, y, desktopEditorShift);
+            }
+        }
+        desktopClipPointer = captured;
+    }
+    return started;
 };
 
 
@@ -44,17 +58,20 @@ pressDesktopClipButton = function(draft, button) {
 // EN: Keep the captured release local and process copied coordinates in the same pane.
 // RU: Удержать отпускание и обрабатывать скопированные координаты в той же панели.
 routeDesktopClipWindowPointer = function(kind, code, phase, x, y) {
-    var primary = !(kind - 2) * !(code - 1);
-    var down = primary * !(phase - 2);
+    var mouse = !(kind - 2) * !(code - 1);
+    var touch = !(kind - 8) * !(code - 2);
+    var primary = mouse + touch;
+    var down = mouse * !(phase - 2) + touch * !(phase - 1);
     var held = desktopClipPointer;
     var draft = desktopPointerPane._desktopClipDraft;
     var consumed = false;
+    var nativeDrag = false;
     if (!!held * (primary + !(kind - 8) * !(code - 6))) {
-        if (!held[0].closed * primary * !(phase - 1)) {
+        if (!held[0].closed * primary * !down) {
             if (held[1]) {
                 var moved = _root.moveDesktopClipWindow(held[0], x - held[2], y - held[3],
                     desktopFrontWidth, desktopFrontHeight);
-                var shown = _root.presentDesktopEditor();
+                var shown = _root.presentDesktopEditor(false, !(phase - 3));
             } else {
                 if (held[4]) {
                     var selected = _root.placeDesktopFrameCaret(held[0], x, y, true);
@@ -68,7 +85,7 @@ routeDesktopClipWindowPointer = function(kind, code, phase, x, y) {
     } else {
         if (draft) {
             if (down) {
-                var pressed = _root.pressDesktopClipWindow(draft, x, y);
+                nativeDrag = _root.pressDesktopClipWindow(draft, x, y);
             }
             if (!(kind - 3) * !hostInput.get("control") * !!draft.frame) {
                 var wheel = hostInput.get("wheel");
@@ -86,10 +103,10 @@ routeDesktopClipWindowPointer = function(kind, code, phase, x, y) {
             }
         }
     }
-    if (consumed) {
+    if (consumed * !nativeDrag) {
         consumed = hostInput.accept();
     }
-    return consumed;
+    return consumed + nativeDrag;
 };
 
 

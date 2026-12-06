@@ -32,11 +32,7 @@ paintDesktopEditor = function(editor) {
     var view = editor.frame;
     if (!editor.closed * !(!pane.body)) {
         var body = pane.body;
-        if (body.wordWrap) {
-            body.wordWrap = false;
-            body._x = 40;
-            body._width = Math.max(1, pane._hitWidth - 44);
-        }
+        var margin = _root.layoutDesktopCodeShelf(editor, pane, body);
         var gutter = pane.lineNumbers;
         if (!gutter) {
             gutter = pane.createTextField("lineNumbers", 3, 5, body._y, 32, body._height);
@@ -47,6 +43,9 @@ paintDesktopEditor = function(editor) {
             var formatted = gutter.setNewTextFormat(style);
             gutter.multiline = true;
             gutter.wordWrap = false;
+        }
+        if (gutter._x - margin - 5) {
+            gutter._x = margin + 5;
         }
         if (Math.abs(gutter.text.length - view[3].length) + !!gutter.text.indexOf(view[3])) {
             gutter.text = view[3];
@@ -72,9 +71,9 @@ paintDesktopEditor = function(editor) {
 };
 
 
-// EN: Schedule the changed pane or scene for independent native painting.
-// RU: Передать изменившуюся панель или сцену независимому растровому потоку.
-presentDesktopEditor = function(pane) {
+// EN: Schedule a changed pane, advancing hit geometry when a window appears, moves or closes.
+// RU: Передать изменившуюся панель и обновить геометрию ввода при появлении, переносе или закрытии окна.
+presentDesktopEditor = function(pane, geometryChanged) {
     if (desktopInputEnabled) {
         var marker = _root.paintDesktopFocusMarker();
         desktopPresentation = desktopPresentation + 1;
@@ -82,11 +81,11 @@ presentDesktopEditor = function(pane) {
             pane = pane._parent;
         }
         var key = pane._dragRasterKey;
-        if (key * !desktopScenePalettesDirty) {
+        if (key * !desktopScenePalettesDirty * !geometryChanged) {
             var changed = hostInput.publishFrame(desktopPresentation, true, key, pane);
         } else {
             desktopScenePalettesDirty = false;
-            var shown = hostInput.publishFrame(desktopPresentation, true);
+            var shown = hostInput.publishFrame(desktopPresentation, !geometryChanged);
         }
     }
 };
@@ -106,9 +105,19 @@ applyDesktopEditorReply = function(editor, reply) {
                 var note = _root.desktopEditorError(editor, reply[2]);
                 reply = reply[3];
             }
+            var old = editor.frame;
+            if (!!editor.codePopup * (Math.abs(old[6] - reply[6]) + Math.abs(old[5][4] - reply[5][4]) +
+                Math.abs(old[5][0] - reply[5][0]))) {
+                var closed = _root.closeDesktopCodeCompletion(editor, false);
+            }
+            if (!!old * !(old[6] - reply[6]) * !(old[5][0] - reply[5][0]) *
+                !(old[2].length - reply[2].length) * !old[2].indexOf(reply[2])) {
+                reply[4] = old[4];
+            }
             editor.frame = reply;
             var updated = _root.paintDesktopEditor(editor);
             var shown = _root.presentDesktopEditor(editor.pane);
+            var analysis = _root.scheduleDesktopEditorAnalysis(editor);
         }
     }
 };

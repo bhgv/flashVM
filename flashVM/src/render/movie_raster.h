@@ -13,6 +13,11 @@ extern "C" {
 typedef struct FVM_MovieRaster FVM_MovieRaster;
 typedef struct FVM_MovieDrag FVM_MovieDrag; /* Frozen layers from one displayed recording. */
 
+#define FVM_DESKTOP_RASTER_WINDOWS (-1)  /* Contains all panes assembled from tiles. */
+#define FVM_DESKTOP_RASTER_FIXED (-2)    /* Begins the fixed layer above movable panes. */
+#define FVM_DESKTOP_RASTER_FLOATING (-3) /* Begins the floating layer above document panes. */
+#define FVM_DESKTOP_RASTER_MAX_KEY 65535 /* Largest positive pane key accepted by the host. */
+
 /* EN: Test whether the recording contains a movable subtree and its table boundary.
  * RU: Проверить наличие подвижного поддерева и границы его слоя. */
 int fvm_movie_raster_can_drag(const FVM_MovieRaster *, unsigned key, double x, double y, double right_inset, int whole_pane);

@@ -5,7 +5,7 @@
 
 // EN: Read the model's visible lines using scalar coordinates for TextField.
 // RU: Прочитать видимые строки модели в символьных координатах TextField.
-projectDesktopEditor = function(model, colorize, sequence) {
+projectDesktopEditor = function(model, sequence) {
     var first = model.top;
     var window = model.text.substr(first, 8193);
     var lines = window.split("\n", model.rows);
@@ -50,6 +50,6 @@ projectDesktopEditor = function(model, colorize, sequence) {
     if (Math.max(0, first - model.caret) + Math.max(0, model.caret - end)) {
         point = 0 - 1;
     }
-    var colors = colorize(first, text);
-    return [sequence, "view", text, gutter.join("\n"), colors, [first, anchor, point, column], model.change, model.line];
+    return [sequence, "view", text, gutter.join("\n"), "", [first, anchor, point, column, model.caret, model.anchor],
+        model.change, model.line];
 };

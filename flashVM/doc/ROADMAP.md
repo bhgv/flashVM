@@ -8,6 +8,23 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.1979 — Native motion for floating MovieClip code windows
+
+The paired renderer has a separate movable band for floating code windows.
+It translates the captured tile during pointer motion and commits its local
+position at release. The other window band can be raised independently.
+Opening a code window publishes its hit geometry with the scene so the first
+title press can capture the displayed tile.
+
+В парном растере выделен подвижный слой плавающих окон кода. При движении
+указателя он сдвигает захваченную плитку, при отпускании фиксирует локальное
+положение. Другие окна поднимаются внутри своего слоя.
+При открытии окна кода геометрия ввода публикуется вместе со сценой, и первое
+нажатие на заголовок захватывает уже показанную плитку.
+
+[Source editor](../../ide/CODE-EDITOR.md) · [Редактор исходников](../../ide/CODE-EDITOR.ru.md) ·
+[SDL drag regression / Проверка переноса через SDL](../../ide/tests/check_movieclip_authoring.py)
+
 ## v0.1937 — Complete nested MovieClip editing
 
 MovieClips use independent layers, keys, labels and source. **Back** restores

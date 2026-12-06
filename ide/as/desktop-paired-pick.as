@@ -19,6 +19,13 @@ function pickDesktopPane() {
     desktopLayerPicked = _root.pickDesktopLayer();
     desktopPointerLayerDepth = 3;
     desktopLayerPicked = _root.pickDesktopLayer();
+    if (!desktopPointerPane) {
+        var code = desktopFront.windows.floatingCode;
+        var depth = code.getChildDepthAtPoint(desktopPointerX, desktopPointerY);
+        if (depth) {
+            desktopPointerPane = code.getInstanceAtDepth(depth);
+        }
+    }
     desktopPointerLayerDepth = 2;
     desktopLayerPicked = _root.pickDesktopLayer();
     desktopPointerLayerDepth = 1;

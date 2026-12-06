@@ -10,7 +10,7 @@
 startDesktopEditorWorker = function(editor, source, anchor, caret) {
     var editorCommand = false;
     var editorResponse = false;
-    var work = asinc function(initial, builders, behavior, presentation) {
+    var work = asinc function(initial, builders, behavior, project) {
         var makeModel = builders[0];
         var scalars = builders[1];
         var coordinates = builders[2];
@@ -19,16 +19,12 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         var makeNavigation = behavior[1];
         var operate = behavior[2];
         var search = behavior[3];
-        var makeColors = presentation[0];
-        var project = presentation[1];
-        var token = presentation[2];
         var model = makeModel(initial[0], initial[1], initial[2]);
         scalars(model);
         coordinates(model);
         history(model);
         var edit = makeKeys(model);
         var navigation = makeNavigation(model);
-        var colors = makeColors(model, initial[3], token);
         var handled = 0;
         model.frozen = "";
         while (true) {
@@ -36,10 +32,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             if (!!next * Math.max(0, next[0] - handled)) {
                 handled = next[0];
                 editorCommand = false;
-                if (!next[1].indexOf("language")) {
-                    colors = makeColors(model, next[2], token);
-                }
-                editorResponse = operate(model, next, edit, navigation, project, colors, search);
+                editorResponse = operate(model, next, edit, navigation, project, search);
             } else {
                 var wake = Async.wait();
             }
@@ -65,12 +58,12 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             var next = _root.sendDesktopEditorJob(editor);
         }
     });
-    editor.task = work([source, anchor, caret, editor.language],
+    editor.task = work([source, anchor, caret],
         [_root.makeDesktopEditorModel, _root.setDesktopEditorScalars, _root.setDesktopEditorCoordinates,
             _root.setDesktopEditorHistory],
         [_root.makeDesktopEditorKeys, _root.makeDesktopEditorNavigation, _root.runDesktopEditorCommand,
             _root.searchDesktopEditor],
-        [_root.makeDesktopEditorColors, _root.projectDesktopEditor, _root.desktopEditorToken]);
+        _root.projectDesktopEditor);
     var watched = editor.task.onDone(function(result) {
         editor.task = false;
         editor.pending = false;

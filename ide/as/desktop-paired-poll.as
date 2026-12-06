@@ -83,6 +83,8 @@ function pollDesktopInput(resizeOnly) {
     }
     if (!(desktopInputKind - 5)) {
         var hold = _root.cancelDesktopClipHold();
+        var heldCode = _root.observeDesktopCodeHold(5, 0, 0, 0, 0);
+        desktopCodeScroll = false;
         desktopClipPointer = false;
         desktopEditorShift = false;
         desktopEditorPointer = false;

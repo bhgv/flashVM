@@ -46,6 +46,9 @@ if(DVM_PAIRED_PLAYER_BIN)
             --as2 "${DVM_AS_VIEW_COMPILER}" --fir "${paired_fir_directory}" --swl "${DVM_SWF_LINKER}"
         DEPENDS ${paired_as_sources} ${paired_tutorials} "${root}/ide/build_paired_view.py"
             "${root}/ide/build_tutorials.py" "${DVM_AS_VIEW_COMPILER}"
+            "${root}/ide/build_editor_catalog.py" "${root}/ide/dis/bridge/idebuiltins.b"
+            "${root}/ide/syntax/limbolex.atg" "${root}/compiler/as1/frontend/as1.atg"
+            "${root}/compiler/as2/frontend/as2.atg" "${root}/compiler/as3/frontend/as3.atg" ${module_headers}
             "${DVM_FIR_COMPILER}" "${DVM_FIR_OPTIMIZER}" "${DVM_SWF_LINKER}" VERBATIM)
     add_custom_target(disvm_desktop_paired_movie ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf")
     add_dependencies(disvm_desktop_paired disvm_desktop_paired_movie)

@@ -8,10 +8,18 @@
 stageDesktopEditor = function(wire) {
     var slot = ("0x" + wire.substr(37, 8)) * 1;
     if (!!desktopOpen * !wire.substr(29, 8).indexOf(desktopTicket) * slot * !Math.max(0, slot - 8)) {
+        var metadata = wire.substr(93);
+        var split = metadata.indexOf("\n");
+        var language = metadata;
+        var path = "";
+        if (split + 1) {
+            language = metadata.substr(0, split);
+            path = metadata.substr(split + 1);
+        }
         desktopStagedEditors[slot] = [("0x" + wire.substr(53, 8)) * 1,
             ("0x" + wire.substr(45, 8)) * 1, ("0x" + wire.substr(61, 8)) * 1,
-            ("0x" + wire.substr(69, 8)) * 1, wire.substr(93),
-            ("0x" + wire.substr(77, 8)) * 1, ("0x" + wire.substr(85, 8)) * 1];
+            ("0x" + wire.substr(69, 8)) * 1, language,
+            ("0x" + wire.substr(77, 8)) * 1, ("0x" + wire.substr(85, 8)) * 1, path];
     }
 };
 
@@ -42,6 +50,9 @@ loadDesktopEditor = function(editor) {
 retireDesktopEditor = function(editor) {
     if (editor) {
         editor.closed = true;
+        var analysis = _root.stopDesktopEditorAnalysis(editor);
+        var symbols = _root.stopDesktopCodeIndex(editor);
+        var completion = _root.closeDesktopCodeCompletion(editor, false);
         if (editor.isVector) {
             var onion = _root.resetDesktopSVGOnion(editor);
             var removedPalette = _root.removeDesktopScenePalette(editor);
@@ -96,15 +107,20 @@ commitDesktopEditors = function() {
                 editor.rows = 0;
                 editor.queue = [];
                 editor.language = info[4];
+                editor.path = info[7];
                 editor.pane = pane;
                 desktopEditors[slot] = editor;
                 var loading = _root.loadDesktopEditor(editor);
             } else {
                 editor.pane = pane;
-                if (editor.language.indexOf(info[4]) + info[4].indexOf(editor.language)) {
+                if (editor.language.indexOf(info[4]) + info[4].indexOf(editor.language) +
+                    editor.path.indexOf(info[7]) + info[7].indexOf(editor.path)) {
                     editor.language = info[4];
+                    editor.path = info[7];
+                    editor.codeRows = false;
+                    var dismissed = _root.closeDesktopCodeCompletion(editor, false);
                     if (editor.task) {
-                        var language = _root.queueDesktopEditorJob(editor, ["language", editor.language], false);
+                        var language = _root.scheduleDesktopEditorAnalysis(editor);
                     }
                 }
                 if (revision * dirty) {
@@ -120,6 +136,9 @@ commitDesktopEditors = function() {
                 pane._desktopEditor = editor;
                 if (editor.frame) {
                     var drawn = _root.paintDesktopEditor(editor);
+                    if (editor.codePopup) {
+                        var popup = _root.paintDesktopCodeCompletion(editor);
+                    }
                     var resized = _root.resizeDesktopEditor(editor);
                     if (!!pane.compileError * !dirty) {
                         var selected = _root.queueDesktopEditorJob(editor, ["select", info[5], info[6]], false);

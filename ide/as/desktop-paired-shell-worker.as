@@ -25,7 +25,10 @@ startDesktopShellWorker = function(terminal, initial, running) {
         history(line);
         var input = reducer(line, keys(line), navigation(line));
         line.transcript = source;
-        line.transcriptDirty = true;
+        line.projectedPast = "";
+        line.prompt = "";
+        line.promptScalars = 0;
+        line.completed = "";
         line.running = live;
         line.recalled = 0;
         line.commands = [];
@@ -56,7 +59,6 @@ startDesktopShellWorker = function(terminal, initial, running) {
                     if (message[4]) {
                         line.transcript = message[2];
                     }
-                    line.transcriptDirty = true;
                     line.running = message[3];
                 }
                 shellReply = project(line, handled);

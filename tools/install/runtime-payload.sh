@@ -67,6 +67,8 @@ install_runtime_payload() {
     copy_file "$ROOT/disVM/runtime/test_filesystem.py" "$destination/examples/filesystem/run.py"
     copy_file "$ROOT/disVM/runtime/FILESYSTEM.md" "$destination/FILESYSTEM.md"
     copy_file "$ROOT/disVM/runtime/FILESYSTEM.ru.md" "$destination/FILESYSTEM.ru.md"
+    copy_file "$ROOT/disVM/runtime/MKDIR.md" "$destination/MKDIR.md"
+    copy_file "$ROOT/disVM/runtime/MKDIR.ru.md" "$destination/MKDIR.ru.md"
     copy_tree "$ROOT/disVM/examples/relative-sequences" "$destination/examples/relative-sequences"
     copy_tree "$ROOT/disVM/examples/hybrid-table" "$destination/examples/hybrid-table"
     copy_tree "$ROOT/disVM/examples/table-guards" "$destination/examples/table-guards"

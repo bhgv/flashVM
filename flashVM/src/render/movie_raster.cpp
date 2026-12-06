@@ -80,7 +80,7 @@ struct Paint
  * RU: Копия диапазона команд и экранного прямоугольника поддерева. */
 struct RasterMark
 {
-    int key;       /* Positive pane ID, -1 for the complete pane range, -2 for its fixed upper range. */
+    int key;       /* Positive pane ID or a negative desktop range marker. */
     size_t first;  /* First paint of the subtree in recording order. */
     size_t end;    /* First paint after the subtree. */
     int x;         /* Integer horizontal origin in stage pixels. */
@@ -120,7 +120,8 @@ struct FVM_MovieRaster
     std::vector<RasterMark> marks; /* Owner-copied ranges, with no heap edges. */
     std::vector<PaneTile *> panes; /* Worker-built tiles in current painter order. */
     DesktopPlanes *desktop; /* Optional fixed layers for reusable local placements. */
-    size_t movable_panes; /* Initial tiles that can be reordered below the fixed upper range. */
+    size_t movable_panes;  /* End of both movable bands, below the fixed upper range. */
+    size_t floating_start; /* First tile in the independently raised floating band. */
     size_t preview_tile; /* One plus the derived tile index for a transient recording. */
     FVM_RasterColor background;
     unsigned width, height;
@@ -164,6 +165,7 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->isolated = false;
         job->desktop = 0;
         job->movable_panes = 0;
+        job->floating_start = 0;
         job->preview_tile = 0;
     }
     return job;

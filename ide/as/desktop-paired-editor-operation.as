@@ -5,7 +5,7 @@
 
 // EN: Return a viewport or a bounded response from an immutable frozen revision.
 // RU: Вернуть вид либо ограниченный ответ по неизменяемой ревизии.
-runDesktopEditorCommand = function(model, next, edit, navigation, project, colors, search) {
+runDesktopEditorCommand = function(model, next, edit, navigation, project, search) {
     var handled = next[0];
     var result = [];
     var action = next[1];
@@ -39,6 +39,13 @@ runDesktopEditorCommand = function(model, next, edit, navigation, project, color
         model.anchor = model.units(model.text, next[2]);
         var selected = model.move(model.units(model.text, next[3]), true);
     }
+    if (!action.indexOf("tagJump") * !(model.change - next[2])) {
+        var moved = model.move(next[3], false);
+    }
+    if (!action.indexOf("complete") * !(model.change - next[2]) *
+        !(model.caret - next[4]) * !(model.anchor - model.caret)) {
+        var inserted = model.replace(next[3], next[4], next[5], false);
+    }
     if (!action.indexOf("freeze")) {
         model.frozen = model.text;
         result = [handled, "frozen", model.frozen.length, model.scalars(model.frozen, 0, model.anchor),
@@ -51,6 +58,22 @@ runDesktopEditorCommand = function(model, next, edit, navigation, project, color
             end = end - model.low(model.frozen.charCodeAt(end));
         }
         result = [handled, "part", model.frozen.substring(next[2], end), end];
+        view = false;
+    }
+    if (!action.indexOf("analysis")) {
+        model.analysisText = model.text;
+        result = [handled, "analysis", model.analysisText.length, model.change];
+        view = false;
+    }
+    if (!action.indexOf("analysisPart")) {
+        var end = Math.min(model.analysisText.length, next[2] + 8192);
+        if (Math.max(0, model.analysisText.length - end)) {
+            end = end - model.low(model.analysisText.charCodeAt(end));
+        }
+        result = [handled, "analysisPart", model.analysisText.substring(next[2], end), end];
+        if (!(end - model.analysisText.length)) {
+            model.analysisText = "";
+        }
         view = false;
     }
     if (!action.indexOf("snapshot")) {
@@ -73,7 +96,7 @@ runDesktopEditorCommand = function(model, next, edit, navigation, project, color
             }
             result = [handled, "copy", copied];
         } else {
-            result = [handled, "notice", "Selection exceeds the local clipboard limit", project(model, colors, handled)];
+            result = [handled, "notice", "Selection exceeds the local clipboard limit", project(model, handled)];
         }
         view = false;
     }
@@ -82,7 +105,7 @@ runDesktopEditorCommand = function(model, next, edit, navigation, project, color
         if (!action.indexOf("search")) {
             status = search(model, next[2], next[3], next[4]);
         }
-        result = project(model, colors, handled);
+        result = project(model, handled);
         if (status) {
             result = [handled, "notice", status, result];
         }

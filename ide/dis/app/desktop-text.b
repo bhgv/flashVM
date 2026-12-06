@@ -187,14 +187,17 @@ textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
         (n >= 3 && (snapshot.path[n-3:] == ".bs" || snapshot.path[n-2:] == ".m"))) {
         language = "limbo";
     }
-    if ((n >= 3 && snapshot.path[n-3:] == ".as") ||
-        (n >= 4 && snapshot.path[n-4:n-1] == ".as" && snapshot.path[n-1] >= '1' && snapshot.path[n-1] <= '3')) {
-        language = "as";
+    if (n >= 3 && snapshot.path[n-3:] == ".as") {
+        language = "as2";
+    }
+    if (n >= 4 && snapshot.path[n-4:n-1] == ".as" &&
+        snapshot.path[n-1] >= '1' && snapshot.path[n-1] <= '3') {
+        language = snapshot.path[n-3:];
     }
     send(codec, output, Idedesktop->SourceView, ticket, slot, snapshot.revision,
         codec->hexword(identity[index]) + codec->hexword(snapshot.saved) +
         codec->hexword(active == slot) + codec->hexword(snapshot.rangefirst) +
-        codec->hexword(snapshot.rangelast) + language);
+        codec->hexword(snapshot.rangelast) + language + "\n" + snapshot.path);
 }
 
 

@@ -22,19 +22,18 @@ size_t drag_tile_index(const FVM_MovieRaster &job, unsigned key)
 }
 
 
-/* EN: Find the unique marked pane and ensure it is inside the table range.
- * RU: Найти единственную панель и проверить её принадлежность диапазону стола. */
+/* EN: Find the unique draggable pane and its band's end for tile or command playback.
+ * RU: Найти перемещаемую панель и конец её слоя в плитках либо командах. */
 const RasterMark *find_drag(const FVM_MovieRaster *job, unsigned key, size_t &end)
 {
-    const RasterMark *pane = 0, *table = 0;
-    if (!job || !key || key > 65535)
+    const RasterMark *pane = 0, *table = 0, *floating = 0;
+    if (!job || !key || key > FVM_DESKTOP_RASTER_MAX_KEY)
     {
         return 0;
     }
     if (job->desktop)
     {
         const size_t i = drag_tile_index(*job, key);
-        end = 0;
         if (i >= job->movable_panes || job->panes[i]->hidden)
         {
             return 0;
@@ -46,23 +45,28 @@ const RasterMark *find_drag(const FVM_MovieRaster *job, unsigned key, size_t &en
                 return 0;
             }
         }
+        end = i < job->floating_start ? job->floating_start : job->movable_panes;
         return &job->panes[i]->mark;
     }
     size_t fixed_first = job->paints.size();
     for (size_t i = 0; i < job->marks.size(); ++i)
     {
         const RasterMark &mark = job->marks[i];
-        if (mark.key == -2 && fixed_first == job->paints.size())
+        if (mark.key == FVM_DESKTOP_RASTER_FIXED && fixed_first == job->paints.size())
         {
             fixed_first = mark.first;
         }
-        if (mark.key == -1)
+        if (mark.key == FVM_DESKTOP_RASTER_WINDOWS)
         {
             if (table)
             {
                 return 0;
             }
             table = &mark;
+        }
+        if (mark.key == FVM_DESKTOP_RASTER_FLOATING && !floating)
+        {
+            floating = &mark;
         }
         if (mark.key == (int)key)
         {
@@ -80,6 +84,10 @@ const RasterMark *find_drag(const FVM_MovieRaster *job, unsigned key, size_t &en
         return 0;
     }
     end = (std::min)(table->end, fixed_first);
+    if (floating && pane->first < floating->first)
+    {
+        end = (std::min)(end, floating->first);
+    }
     return pane;
 }
 
@@ -141,6 +149,7 @@ extern "C" void fvm_movie_drag_place(FVM_MovieRaster *job, unsigned key, double 
     int x, int y, int hidden, FVM_MovieDrag *layers)
 {
     const size_t at = drag_tile_index(*job, key);
+    const size_t end = at < job->floating_start ? job->floating_start : job->movable_panes;
     PaneTile *tile = job->panes[at];
     tile->hidden = hidden != 0;
     tile->mark.left += dx;
@@ -152,11 +161,11 @@ extern "C" void fvm_movie_drag_place(FVM_MovieRaster *job, unsigned key, double 
         layers->x = tile->mark.x;
         layers->y = tile->mark.y;
     }
-    for (size_t i = at + 1; i < job->movable_panes; ++i)
+    for (size_t i = at + 1; i < end; ++i)
     {
         job->panes[i - 1] = job->panes[i];
     }
-    job->panes[job->movable_panes - 1] = tile;
+    job->panes[end - 1] = tile;
 }
 
 
@@ -183,13 +192,13 @@ extern "C" FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *job, unsigne
         if (job->desktop)
         {
             copy_desktop_base(job->desktop->stage.surface, &layers->back.surface);
-            compose_desktop_panes(*job, 0, job->movable_panes, key, &layers->back.surface);
+            compose_desktop_panes(*job, 0, table_end, key, &layers->back.surface);
             layers->contents = &job->panes[drag_tile_index(*job, key)]->plane.surface;
             layers->overlay = &job->desktop->front.surface;
-            if (job->movable_panes < job->panes.size())
+            if (table_end < job->panes.size())
             {
                 layers->front.allocate(job->width, job->height);
-                compose_desktop_panes(*job, job->movable_panes, job->panes.size(), 0, &layers->front.surface);
+                compose_desktop_panes(*job, table_end, job->panes.size(), 0, &layers->front.surface);
                 fvm_raster_over(&layers->front.surface, &job->desktop->front.surface, 0, 0);
                 layers->overlay = &layers->front.surface;
             }

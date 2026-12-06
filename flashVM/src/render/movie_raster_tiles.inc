@@ -203,14 +203,19 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
         }
     }
     size_t table_first = 0, table_end = 0, fixed_first = job->paints.size();
+    size_t floating_first = job->paints.size();
     for (size_t i = 0; i < job->marks.size(); ++i)
     {
         const RasterMark &mark = job->marks[i];
-        if (mark.key == -2 && fixed_first == job->paints.size())
+        if (mark.key == FVM_DESKTOP_RASTER_FIXED && fixed_first == job->paints.size())
         {
             fixed_first = mark.first;
         }
-        if (mark.key == -1)
+        if (mark.key == FVM_DESKTOP_RASTER_FLOATING && floating_first == job->paints.size())
+        {
+            floating_first = mark.first;
+        }
+        if (mark.key == FVM_DESKTOP_RASTER_WINDOWS)
         {
             table_first = mark.first;
             table_end = mark.end;
@@ -239,6 +244,11 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
                 job->panes[job->movable_panes]->mark.end <= fixed_first)
             {
                 ++job->movable_panes;
+            }
+            while (job->floating_start < job->movable_panes &&
+                job->panes[job->floating_start]->mark.first < floating_first)
+            {
+                ++job->floating_start;
             }
         }
         if (job->desktop)

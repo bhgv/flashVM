@@ -25,6 +25,7 @@ openDesktopClipSource = function(editor, slot) {
     var entry = _root.desktopClipEntry(editor, slot);
     if (!!entry[3] * !editor.closed) {
         var draft = editor.clipDrafts[slot];
+        var added = !draft;
         var replacing = false;
         if (!!draft * !!(draft.number - entry[3])) {
             replacing = true;
@@ -55,7 +56,7 @@ openDesktopClipSource = function(editor, slot) {
             var reading = _root.readDesktopClipSource(draft);
         }
         if (!replacing) {
-            var raised = _root.focusDesktopClipWindow(draft);
+            var raised = _root.focusDesktopClipWindow(draft, added);
         }
     }
 };
@@ -113,7 +114,8 @@ syncDesktopClipSources = function(editor) {
             var entry = _root.desktopClipEntry(editor, at);
             if (!!entry[3] * !(entry[3] - draft.number)) {
                 draft.title = entry[1];
-                draft.pane.title.text = draft.title + " · AS2";
+                draft.pane._desktopSourceTitle = draft.title + " · AS2";
+                draft.pane.caption.text = draft.pane._desktopSourceTitle;
                 if (draft.detached) {
                     draft.detached = false;
                     draft.buttonsDrawn = false;
