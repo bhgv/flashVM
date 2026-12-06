@@ -27,7 +27,7 @@ def main():
         views, _, _ = run(runtime, module, font, mode, work, events, source)
         final = list(views.values())[-1]
         text = "\n".join(value[3] for slot, value in final.items() if 1 <= slot <= 8)
-        for required in ("SHARED_DESKTOP_SOURCE", "Vector ", "Debug: source", "Debug: stack", "Debug: data", "No target attached"):
+        for required in ("SHARED_DESKTOP_SOURCE", "Vector ", "Debug: source", "Debug: stack", "Debug: Watch", "No target attached"):
             if required not in text:
                 raise RuntimeError("shared desktop lost actual pane: " + required)
         if "MUST_NOT_EDIT_DEBUG" in text:

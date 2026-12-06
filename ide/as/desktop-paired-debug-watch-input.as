@@ -1,0 +1,80 @@
+// Copyright (c) 2026 bhgv
+// EN: Route Watch tab, branch, link, pin and scroll input.
+// RU: Обрабатывать вкладки, ветви, ссылки, закрепления и прокрутку Watch.
+
+desktopWatchPress = false; // Captured left button until release / левая кнопка до отпускания.
+
+
+// EN: Perform one local tab, branch, link or pin action using the painted row.
+// RU: Обработать вкладку, ветвь, связь или закрепление по показанной строке.
+desktopWatchClick = function(watch, pane, x, y) {
+    var canvas = pane.watch;
+    var tab = canvas.tabs.getChildDepthAtPoint(x, y);
+    if (tab) {
+        watch.mode = tab - 1;
+        watch.top = 0;
+    } else {
+        var depth = canvas.rows.getChildDepthAtPoint(x, y);
+        var row = watch.rows[watch.top + depth - 1];
+        if (depth * !!row) {
+            var point = _root.desktopCodeLocal(canvas, x, y);
+            var field = row[0];
+            var edge = 18 + Math.min(7, row[2]) * 12;
+            if (!!row[1] * Math.max(0, point.x - canvas._hitWidth + 26) * !!field[2]) {
+                watch.pins[row[1]] = !watch.pins[row[1]];
+            } else {
+                if (row[3] * Math.max(0, edge - point.x)) {
+                    watch.open[row[1]] = !watch.open[row[1]];
+                } else {
+                    var target = field[1];
+                    if (row[7]) {
+                        target = row[7];
+                    }
+                    if (_root.desktopWatchIdentity(target) * !target.indexOf("o")) {
+                        watch.focus = target;
+                        if (!(watch.mode - 1)) {
+                            watch.top = 0;
+                        }
+                    }
+                    watch.selected = row[1];
+                }
+            }
+        }
+    }
+};
+
+
+// EN: Handle click and wheel over the graph; let title and borders use normal chrome.
+// RU: Обрабатывать клик и колесо над графом, оставляя заголовок и края рамке окна.
+routeDesktopWatch = function(kind, code, phase, x, y) {
+    var handled = false;
+    var primary = !(kind - 2) * !(code - 1);
+    if (primary * !!desktopWatchPress) {
+        if (!(phase - 3)) {
+            desktopWatchPress = false;
+        }
+        handled = hostInput.accept();
+    } else {
+        var pane = desktopPointerPane;
+        var canvas = pane.watch;
+        var watch = desktopWatch;
+        if (!!canvas * !!watch.ready * !desktopFront.getInstanceAtDepth(7).item57) {
+            var point = _root.desktopCodeLocal(canvas, x, y);
+            var inside = !(Math.max(0, 0 - point.x) + Math.max(0, point.x - canvas._hitWidth) +
+                Math.max(0, 0 - point.y) + Math.max(0, point.y - canvas._hitHeight));
+            if (inside * (primary * !(phase - 2) + !(kind - 3) * !hostInput.get("control"))) {
+                if (primary) {
+                    desktopWatchPress = true;
+                    var clicked = _root.desktopWatchClick(watch, pane, x, y);
+                } else {
+                    var wheel = hostInput.get("wheel");
+                    watch.top = watch.top + 3 - 6 * !!Math.max(0, wheel);
+                }
+                var painted = _root.paintDesktopWatch();
+                var shown = _root.presentDesktopEditor(pane, true);
+                handled = hostInput.accept();
+            }
+        }
+    }
+    return handled;
+};

@@ -15,11 +15,13 @@ Endpoint: adt
     stop: string; # Exact Flash stop number or Dis instruction counter.
     offset: string; # Last inspected action offset.
     function: string; # The current AVM1 function or empty for a root block.
+    observed: string; # Last sampled run state and stop identity.
 };
 
 include "idedebug_flash.b";
 include "idedebug_dis.b";
 include "idedebug_profile.b";
+include "idedebug_transport.b";
 
 
 # EN: Parse a bounded decimal coordinate without allowing command delimiters.
@@ -45,7 +47,7 @@ attach(target: ref Target): ref Endpoint
     if (target == nil) {
         return nil;
     }
-    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil);
+    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil);
     pick route := target {
     Flash =>
         if (len route.state == 0 || !flashattach(route.state)) {
@@ -62,10 +64,12 @@ attach(target: ref Target): ref Endpoint
 
 # EN: Read copied target data, or return the initial disconnected panels.
 # RU: Прочитать копии данных VM либо выдать состояние отключённых панелей.
-inspect(endpoint: ref Endpoint, result: ref Reply)
+inspect(endpoint: ref Endpoint, result: ref Reply, poll: int)
 {
     result.stack = "";
     result.data = "";
+    result.watch = nil;
+    result.changed = 1;
     if (endpoint == nil) {
         result.source = "No target attached.";
         result.stack = "Attach FlashVM or DisVM to view its call stack.";
@@ -75,9 +79,9 @@ inspect(endpoint: ref Endpoint, result: ref Reply)
     result.capabilities = CanPause | CanRun | CanStep | CanBreak;
     pick route := endpoint.target {
     Flash =>
-        flashinspect(endpoint, route.state, result);
+        flashinspect(endpoint, route.state, result, poll);
     Dis =>
-        disinspect(endpoint, route.commands, route.results, result);
+        disinspect(endpoint, route.commands, route.results, result, poll);
     }
 }
 
@@ -109,17 +113,19 @@ serve(epoch: int, requests: chan of Request)
         if (request.reply == nil) {
             continue;
         }
-        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil);
+        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0);
         previous := "";
         if (endpoint != nil) {
             previous = endpoint.stop;
         }
         if (request.epoch != epoch) {
             result.status = Stale;
-        } else if (request.id < 0 || request.operation < Snapshot || request.operation > Profile) {
+        } else if (request.id < 0 || request.operation < Snapshot || request.operation > Transport) {
             result.status = Invalid;
         } else if (request.operation == Profile) {
             profile(endpoint, request.target, result);
+        } else if (request.operation == Transport) {
+            transport(endpoint, request.target, result);
         } else if (request.operation == Attach) {
             if (request.target == nil) {
                 result.status = Unsupported;
@@ -128,17 +134,17 @@ serve(epoch: int, requests: chan of Request)
             }
         } else if (request.operation == Detach || request.operation == Shutdown) {
             endpoint = nil;
-        } else if (request.operation != Snapshot) {
+        } else if (request.operation != Snapshot && request.operation != Poll) {
             result.status = control(endpoint, request);
         }
-        if (request.epoch == epoch && request.operation != Profile) {
-            inspect(endpoint, result);
+        if (request.epoch == epoch && request.operation != Profile && request.operation != Transport) {
+            inspect(endpoint, result, request.operation == Poll);
             if (endpoint != nil && result.status == Ok &&
                 (request.operation == Pause || request.operation == Step || request.operation == Next)) {
                 for (i := 0; i < 20 && (endpoint.stop == nil ||
                     (request.operation != Pause && endpoint.stop == previous)); ++i) {
                     sys->sleep(10);
-                    inspect(endpoint, result);
+                    inspect(endpoint, result, 0);
                     if (result.status != Ok) {
                         break;
                     }

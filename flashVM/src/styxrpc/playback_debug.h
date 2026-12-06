@@ -7,7 +7,7 @@
 #include "flashvm/styxrpc_playback.h"
 
 #define PLAYBACK_DEBUG_FUNCTION_MAX 127U /* Maximum command function-name bytes. */
-#define PLAYBACK_DEBUG_SNAPSHOT_MAX 1536U /* Maximum copied location, stack and local values. */
+#define PLAYBACK_DEBUG_SNAPSHOT_MAX 3328U /* Leaves room for the base sample in the 4096-byte .state. */
 #define PLAYBACK_DEBUG_FRAMES_MAX 4U /* Innermost frames included in .state. */
 #define PLAYBACK_DEBUG_LOCALS_MAX 4U /* Copied raw locals per visible frame. */
 
@@ -39,4 +39,9 @@ FVM_Result fvm_styxrpc_debug_attach(FVM_StyxRpcPlayback *playback);
 /* EN: Append native debugger data to the current .state sample, or zero if absent.
  * RU: Дописать данные отладчика в снимок .state или вернуть ноль при отсутствии. */
 size_t fvm_styxrpc_debug_sample(const PlaybackDebug *debug, char *bytes, size_t capacity);
+
+
+/* EN: Append copied frame roots and owned data edges while the action is stopped.
+ * RU: Дописать копии корней кадра и связей собственных данных при остановке. */
+void fvm_styxrpc_debug_watch(PlaybackDebug *debug, FVM_Context *context, size_t frames);
 #endif

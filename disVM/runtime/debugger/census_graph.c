@@ -6,16 +6,34 @@
 #include "dat.h"
 #include "fns.h"
 #include "interp.h"
+#include "isa.h"
 #include "pool.h"
 #include "heap_pool.h"
 #include "managed_owner.h"
 #include "internal.h"
 #include "census.h"
+#include "frames.h"
 #include <stdint.h>
 #include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 extern Pool *heapmem; /* All observed objects remain held by their original guarded owners. */
+
+
+/* EN: Classify a guarded heap header in the census category order.
+ * RU: Определить категорию защищённого заголовка кучи в порядке census. */
+static unsigned int kind_of(Type *type)
+{
+    return type == &Tarray                               ? 0
+           : type == &Tstring                            ? 1
+           : type == &Tlist                              ? 2
+           : type == &Tchannel                           ? 3
+           : type == &Tmodlink                           ? 4
+           : type && type != H && type->mark == markheap ? 5
+                                                         : 6;
+}
 
 
 /* [GC:] EN/RU: Extend read guards without waiting; contention is an explicit retry result.
@@ -55,7 +73,7 @@ int dvm_debug_census_field(DebugCensus *census, void *cell, int root)
     memcpy(&value, cell, sizeof(value));
     if (!value || value == H)
     {
-        return 1;
+        return !census->edge || census->edge(census, cell, 0, 0);
     }
     census->roots += root != 0;
     slot = (unsigned int)(((uintptr_t)value >> 4) ^ ((uintptr_t)value >> 17)) & 511U;
@@ -63,7 +81,7 @@ int dvm_debug_census_field(DebugCensus *census, void *cell, int root)
     {
         if (census->nodes[census->index[slot] - 1] == value)
         {
-            return 1;
+            return !census->edge || census->edge(census, cell, census->index[slot], kind_of(D2H(value)->t));
         }
         slot = (slot + 1) & 511U;
     }
@@ -79,19 +97,13 @@ int dvm_debug_census_field(DebugCensus *census, void *cell, int root)
         census->flags |= 8;
         return 0;
     }
-    kind = type == &Tarray                               ? 0
-           : type == &Tstring                            ? 1
-           : type == &Tlist                              ? 2
-           : type == &Tchannel                           ? 3
-           : type == &Tmodlink                           ? 4
-           : type && type != H && type->mark == markheap ? 5
-                                                         : 6;
+    kind = kind_of(type);
     census->nodes[census->count] = value;
     census->index[slot] = ++census->count;
     census->bytes += bytes;
     census->kinds[kind]++;
     census->kind_bytes[kind] += bytes;
-    return 1;
+    return !census->edge || census->edge(census, cell, census->count, kind);
 }
 
 
@@ -197,6 +209,10 @@ static int node(DebugCensus *census, void *value)
         {
             return 0;
         }
+        if (census->edge)
+        {
+            return 1; /* The original MP belongs to the module descriptor, not to this object. */
+        }
         return !link->m || link->m == H || dvm_debug_census_field(census, &link->m->origmp, 0);
     }
     if (type == &Tstring || (type && type != H && type->mark == noptrs))
@@ -219,6 +235,7 @@ void dvm_debug_census_graph(DebugCensus *census)
     unsigned int index;
     for (index = 0; index < census->count; index++)
     {
+        census->parent = index + 1;
         if (!node(census, census->nodes[index]))
         {
             if (!census->flags)
@@ -228,4 +245,152 @@ void dvm_debug_census_graph(DebugCensus *census)
             return;
         }
     }
+}
+
+
+typedef struct Watch
+{
+    const unsigned char *frame; /* Borrowed frozen frame base for relative labels. */
+    unsigned int index;         /* Caller-visible frame ordinal. */
+    char *bytes;                /* Output after the JSON header. */
+    size_t used;                /* Complete graph records written so far. */
+    size_t capacity;            /* Excludes room reserved for the closing fields. */
+} Watch;
+
+
+/* EN: Encode one short ASCII label or scalar so record delimiters stay literal.
+ * RU: Закодировать подпись или скаляр ASCII, сохраняя буквальные разделители. */
+static void hex(char *to, const char *from)
+{
+    static const char digits[] = "0123456789abcdef"; /* Hexadecimal character map. */
+    while (*from)
+    {
+        unsigned char byte = (unsigned char)*from++;
+        *to++ = digits[byte >> 4];
+        *to++ = digits[byte & 15];
+    }
+    *to = 0;
+}
+
+
+/* EN: Append a frame root or edge using only an offset and a snapshot-local ID.
+ * RU: Дописать корень или связь со смещением и номером внутри снимка. */
+static int watch_field(DebugCensus *census, const void *cell, unsigned int id, const char *type, const char *value)
+{
+    Watch *watch = census->client;
+    unsigned int parent = census->parent;
+    const void *base = parent ? census->nodes[parent - 1] : watch->frame;
+    char label[32], name[64], summary[64], target[16] = "-";
+    snprintf(label, sizeof(label), "+%llu", (unsigned long long)((uintptr_t)cell - (uintptr_t)base));
+    hex(name, label);
+    hex(summary, value);
+    if (id)
+    {
+        snprintf(target, sizeof(target), "o%u", id);
+    }
+    int count = snprintf(watch->bytes + watch->used, watch->capacity - watch->used,
+        "%s%c%u %s %s %s %s", watch->used ? ";" : "", parent ? 'o' : 'f',
+        parent ? parent : watch->index, target, type, name, summary[0] ? summary : "-");
+    if (count < 0 || (size_t)count >= watch->capacity - watch->used)
+    {
+        census->flags |= 2;
+        return 0;
+    }
+    watch->used += (size_t)count;
+    return 1;
+}
+
+
+/* EN: Render an observed strong edge, including an explicit nil cell.
+ * RU: Записать наблюдаемую сильную ссылку, в том числе явный nil. */
+static int watch_edge(DebugCensus *census, const void *cell, unsigned int id, unsigned int kind)
+{
+    static const char *const types[] = {"array", "string", "list", "channel", "module", "record", "opaque"};
+    return watch_field(census, cell, id, id ? types[kind] : "nil", "");
+}
+
+
+/* [GC:] EN: Read guarded Dis locals. Pointer subwords are never shown as scalars.
+ * RU: Прочитать защищённые локальные поля Dis без выдачи частей указателя как числа. */
+static int watch_roots(DebugCensus *census, const DebugFrame *frame)
+{
+    size_t extent = (size_t)frame->type->size;
+    size_t offset = NREG * IBY2WD;
+    size_t end = offset + 32 * sizeof(WORD);
+    for (; offset + sizeof(WORD) <= extent && offset < end; offset += sizeof(WORD))
+    {
+        size_t slot = offset / sizeof(void *);
+        void *cell = frame->data + offset;
+        if (slot / 8 < (size_t)frame->type->np && (frame->type->map[slot / 8] & (0x80U >> (slot % 8))))
+        {
+            if (offset % sizeof(void *) == 0 &&
+                (extent - offset < sizeof(void *) || !dvm_debug_census_field(census, cell, 1)))
+            {
+                return 0;
+            }
+        }
+        else
+        {
+            UWORD word;
+            char value[24];
+            if (!guard(census, cell, sizeof(word)))
+            {
+                return 0;
+            }
+            memcpy(&word, cell, sizeof(word));
+            snprintf(value, sizeof(value), "0x%llx", (unsigned long long)word);
+            if (!watch_field(census, cell, 0, "word", value))
+            {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+
+/* [GC:] EN: Copy one stopped frame's graph under the same guards as the heap
+ * census. A busy read loses the whole snapshot. Size/opaque limits are explicit.
+ * RU: Скопировать граф кадра под защитой census. При конфликте отбросить снимок
+ * целиком. Ограничения размера и непрозрачных объектов сообщаются явно. */
+void dvm_debug_watch(const DebugFrame *frame, unsigned int index, char *output, size_t capacity)
+{
+    static const char prefix[] = "{\"ok\":true,\"graph\":\""; /* Common row stream inside JSON. */
+    DebugCensus census = {0};
+    if (capacity < sizeof(prefix) + 32)
+    {
+        return;
+    }
+    Watch watch = {frame->data, index, output + sizeof(prefix) - 1, 0, capacity - sizeof(prefix) - 32};
+    census.edge = watch_edge;
+    census.client = &watch;
+    DVM_CellResult result = dvm_managed_ranges_begin(NULL, 0, NULL, 0, &census.access);
+    if (result != DVM_CELL_ACQUIRED)
+    {
+        census.flags = result == DVM_CELL_BUSY ? 4 : 8;
+    }
+    else
+    {
+        memcpy(output, prefix, sizeof(prefix));
+        if (watch_roots(&census, frame))
+        {
+            dvm_debug_census_graph(&census);
+        }
+        else if (!census.flags)
+        {
+            census.flags = 8;
+        }
+        if (!dvm_range_access_end(&census.access))
+        {
+            abort();
+        }
+    }
+    if (census.flags & (4 | 8))
+    {
+        snprintf(output, capacity, "{\"ok\":false,\"error\":\"%s\"}\n", census.flags & 4 ? "busy" : "invalid graph");
+        return;
+    }
+    int partial = census.flags != 0 || (size_t)frame->type->size > NREG * IBY2WD + 32 * sizeof(WORD);
+    snprintf(watch.bytes + watch.used, capacity - (size_t)(watch.bytes - output) - watch.used,
+        "\",\"partial\":%s}\n", partial ? "true" : "false");
 }

@@ -190,6 +190,14 @@ def execute(binary, image, mode, locked, work, control=0, socket_transport=False
                                 root_slot, payload = slot, data
                                 break
                     require(root_slot is not None, "fault array root/payload lost; observations=" + repr(root_observations))
+                    watch = inspect_reply(session, f"watch {fault} 0")
+                    require(watch.get("ok"), f"retained Watch failed: {watch}")
+                    fields = [row.split() for row in watch["graph"].split(";")]
+                    roots = [row for row in fields if row[0] == "f0" and row[2] == "array"]
+                    require(any(bytes.fromhex(row[3]).decode() == f"+{root_slot}" and row[1].startswith("o")
+                                for row in roots), f"Watch lost the retained array slot: {watch}")
+                    require(all(len(row) == 5 and (row[1] == "-" or row[1][1:].isdigit()) for row in fields),
+                            f"Watch exported an invalid reference identity: {watch}")
                     deadline = time.monotonic() + 5
                     while True:
                         census = session.command("census " + str(fault))

@@ -96,6 +96,35 @@ FVM_Result fvm_table_indexed_at(FVM_Context *c, FVM_Object *o, size_t index, uns
 }
 
 
+/* EN: Borrow the numeric entry at index without resolving its live binding.
+ * RU: Заимствовать числовую запись по index без чтения живой привязки. */
+FVM_Result
+fvm_debug_indexed_at(FVM_Context *c, FVM_Object *o, size_t index, unsigned long *key, FVM_Value *out)
+{
+    size_t frames;
+    if (!valid(c, o) || !key || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (fvm_debug_frame_count(c, &frames) != FVM_OK || index >= o->indexed.size())
+    {
+        return FVM_NOT_FOUND;
+    }
+    fvm_detail::map<unsigned long, FVM_Value>::const_iterator entry = o->indexed.begin();
+    while (index--)
+    {
+        ++entry;
+    }
+    *key = entry->first;
+    *out = entry->second;
+    if (fvm_table_index_binding(*out))
+    {
+        fvm_value_undefined(out);
+    }
+    return FVM_OK;
+}
+
+
 /* EN: Count all objects owned by c into out.
  * RU: Выдать в out число объектов контекста c. */
 FVM_Result fvm_debug_object_count(FVM_Context *c, size_t *out)

@@ -38,6 +38,14 @@ FVM_API FVM_Result fvm_debug_frame_count(FVM_Context *, size_t *);
 FVM_API FVM_Result fvm_debug_frame_at(FVM_Context *, size_t, FVM_DebugFrame *);
 
 
+/* EN: Borrow one raw numeric data entry during a live debugger stop. Live
+ * bindings report an undefined value without invoking the binding's getter.
+ * RU: Заимствовать числовую запись при остановке. Для живой привязки вернуть
+ * undefined без вызова её getter. */
+FVM_API FVM_Result fvm_debug_indexed_at(FVM_Context *, FVM_Object *, size_t,
+                                      unsigned long *, FVM_Value *);
+
+
 /* Borrowed location valid only during the synchronous AVM1 breakpoint callback. */
 typedef struct FVM_DebugBreakpoint
 {

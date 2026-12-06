@@ -1,0 +1,123 @@
+# Copyright (c) 2026 bhgv
+# EN: Schedule debugger commands and publish copied Watch snapshots to the paired view.
+# RU: Планировать команды отладчика и публиковать снимки Watch в парное представление.
+
+WatchPanel: con 2; # Debugger pane registry index.
+
+
+# EN: Submit one desktop command, with the exact existing attachment capability.
+# RU: Передать команду стола с выбранным разрешением на подключение.
+requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
+             answers: chan of Idedebug->Reply, action: int)
+{
+    Target: import debugger;
+    target: ref Idedebug->Target;
+    operation := Idedebug->Snapshot;
+    case action {
+    0 =>
+        operation = Idedebug->Poll;
+    Idetools->DebugFlash =>
+        target = ref Target.Flash("/debug-target/.state");
+        operation = Idedebug->Attach;
+    Idetools->DebugDis =>
+        commands := sys->open("/.fd/8", Sys->OWRITE);
+        replies := sys->open("/.fd/9", Sys->OREAD);
+        if (commands == nil || replies == nil) {
+            commands = sys->open("/debug-target/commands", Sys->OWRITE);
+            replies = sys->open("/debug-target/replies", Sys->OREAD);
+        }
+        target = ref Target.Dis(commands, replies, 0);
+        operation = Idedebug->Attach;
+    Idetools->DebugPause =>
+        operation = Idedebug->Pause;
+    Idetools->DebugContinue =>
+        operation = Idedebug->Continue;
+    Idetools->DebugStep =>
+        operation = Idedebug->Step;
+    Idetools->DebugNext =>
+        operation = Idedebug->Next;
+    Idetools->DebugBreak =>
+        operation = Idedebug->Break;
+    Idetools->DebugClear =>
+        operation = Idedebug->Clear;
+    Idetools->DebugDetach =>
+        operation = Idedebug->Detach;
+    }
+    session <-= Idedebug->Request(action, 1, operation, target, nil, answers);
+}
+
+
+# EN: Wait between polls. A disconnected or busy desktop need not take a tick.
+# RU: Выдержать паузу между опросами. Отключённый или занятый стол может не брать такт.
+debugtimer(sys: Sys, tick, stop: chan of int)
+{
+    for (;;) {
+        sys->sleep(250);
+        alt {
+        tick <-= 1 =>
+            continue;
+        <-stop =>
+            return;
+        }
+    }
+}
+
+
+# EN: Update the three pane owners. A status poll updates visible panes only.
+# RU: Обновить владельцев трёх панелей. Опрос меняет только открытые панели.
+debugwindows(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
+             slots: array of int, snapshot: ref Idedebug->Reply, paired: int)
+{
+    titles := array[] of {"Debug: source", "Debug: stack", "Debug: Watch"};
+    bodies := array[] of {snapshot.source, snapshot.stack, snapshot.data};
+    if (paired && snapshot.watch != nil) {
+        bodies[WatchPanel] = "";
+    } else if (snapshot.watch == nil && snapshot.data == "") {
+        bodies[WatchPanel] = "Pause an attached target to inspect its variables.";
+    }
+    for (panel := 0; panel < len titles; ++panel) {
+        slot := slots[panel];
+        if (slot != 0 && windows[slot - 1] != nil) {
+            panecall(windows[slot - 1], panes->SetText, bodies[panel], nil);
+            continue;
+        }
+        if (snapshot.id == 0 || (snapshot.id == Idetools->DebugWatch && panel != WatchPanel)) {
+            continue;
+        }
+        for (index := 0; index < len windows; ++index) {
+            if (windows[index] == nil) {
+                owner := panes->start(panes->Debugger, titles[panel], bodies[panel]);
+                if (owner != nil) {
+                    windows[index] = owner;
+                    slots[panel] = index + 1;
+                }
+                break;
+            }
+        }
+    }
+}
+
+
+# EN: Ship a copied ASCII Watch graph in ordered fragments on the existing view stream.
+# RU: Передать копию графа Watch последовательными частями существующего потока представления.
+debugwatch(codec: Uibridge, output: chan of array of byte, slot, reset: int, watch: ref Idedebug->Watch)
+{
+    flags := slot + 64 * reset;
+    rows := "";
+    if (watch != nil) {
+        flags += 32 + 16 * watch.partial;
+        rows = watch.rows;
+    }
+    offset := 0;
+    for (;;) {
+        end := offset + Uibridge->MaxText;
+        if (end > len rows) {
+            end = len rows;
+        }
+        send(codec, output, Idedesktop->WatchView, flags, offset, len rows, rows[offset:end]);
+        if (end == len rows) {
+            return;
+        }
+        offset = end;
+    }
+}

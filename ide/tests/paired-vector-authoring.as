@@ -176,5 +176,7 @@ onTerminalEvent = function() {
             delay = 0;
         }
     }
-    return delay;
+    // EN: Revisit local worker acknowledgements even if the terminal has no input.
+    // RU: Проверить ответы локальных потоков даже при отсутствии ввода терминала.
+    return delay + (15 - delay) * !!Math.max(0, 0 - delay);
 };

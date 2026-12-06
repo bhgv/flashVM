@@ -28,6 +28,9 @@ typedef struct DebugCensus
     unsigned int kinds[7];       /* Array/string/list/channel/modlink/record/opaque objects. */
     unsigned long kind_bytes[7]; /* Capacity bytes in the corresponding categories. */
     unsigned int flags;          /* 1 complete;2 limit;4 contention;8 invalid;16 opaque GC callback. */
+    unsigned int parent;         /* Watch: current owner identity, zero while visiting the frame. */
+    int (*edge)(struct DebugCensus *, const void *, unsigned int, unsigned int); /* Optional copied edge sink. */
+    void *client;                /* Borrowed edge sink state throughout one query. */
 } DebugCensus;
 
 
@@ -49,4 +52,10 @@ void dvm_debug_census_graph(DebugCensus *census);
 /* [GC:] EN/RU: Compute on demand from frozen published roots; return bounded native JSON.
  * Вычислить по запросу из frozen published roots; вернуть bounded native JSON. */
 void dvm_debug_census(DebugTarget *target, char *output, size_t capacity);
+
+
+/* [GC:] EN: Copy bounded fields reachable from one retained frame into JSON.
+ * RU: Скопировать в JSON поля, достижимые из одного удержанного кадра. */
+struct DebugFrame;
+void dvm_debug_watch(const struct DebugFrame *frame, unsigned int index, char *output, size_t capacity);
 #endif

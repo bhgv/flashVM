@@ -41,41 +41,6 @@ panecall(owner: chan of Idedeskpane->Request, operation: int, text: string,
 }
 
 
-# EN: Send the selected debug palette action on the typed session channel.
-# RU: Отправить действие меню отладки по типизированному каналу сессии.
-debugcall(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request, action: int): Idedebug->Reply
-{
-    Target: import debugger;
-    target: ref Idedebug->Target;
-    operation := Idedebug->Snapshot;
-    case action {
-    Idetools->DebugFlash =>
-        target = ref Target.Flash("/debug-target/.state");
-        operation = Idedebug->Attach;
-    Idetools->DebugDis =>
-        target = ref Target.Dis(sys->open("/.fd/8", Sys->OWRITE), sys->open("/.fd/9", Sys->OREAD), 0);
-        operation = Idedebug->Attach;
-    Idetools->DebugPause =>
-        operation = Idedebug->Pause;
-    Idetools->DebugContinue =>
-        operation = Idedebug->Continue;
-    Idetools->DebugStep =>
-        operation = Idedebug->Step;
-    Idetools->DebugNext =>
-        operation = Idedebug->Next;
-    Idetools->DebugBreak =>
-        operation = Idedebug->Break;
-    Idetools->DebugClear =>
-        operation = Idedebug->Clear;
-    Idetools->DebugDetach =>
-        operation = Idedebug->Detach;
-    }
-    replies := chan of Idedebug->Reply;
-    session <-= Idedebug->Request(1, 1, operation, target, nil, replies);
-    return <-replies;
-}
-
-
 # Compare immutable geometry segments without allocating a contiguous drawing.
 # Arrays are borrowed and never mutated; nil/length differences report change.
 sameparts(left, right: array of string): int
@@ -311,7 +276,20 @@ run(paired: int)
         }
         mdirevision = registered.revision;
     }
-    debugpanes := array[] of {0, 0, 0, 0}; # Stable source/stack/data/profile pane identities.
+    debugpanes := array[] of {0, 0, 0, 0, 0}; # Stable source/stack/Watch/profile/StyxRPC pane identities.
+    debuganswers := chan[1] of Idedebug->Reply; # One outstanding read/control response.
+    debuganswer: ref Idedebug->Reply; # Completed work deferred during a gesture.
+    watchout: ref Idedebug->Watch; # Pane data sent after the matching desktop scene.
+    watchslotout := 0; # Zero unless a Watch message is pending, including an empty stop.
+    watchreset := 0; # Reset expansion and pins when the selected target changes.
+    debugbusy := 0; # An accepted worker operation still owns the endpoint.
+    debugattached := 0; # Enable follow polling only while attached.
+    debugqueued := 0; # Preserve one user command arriving during an observation.
+    debugtick := chan of int; # Timer waits when the application is disconnected.
+    debugclockstop := chan[1] of int; # Retire the helper even if no tick is accepted.
+    quietticks := chan of int; # No sender while periodic observation is disabled.
+    debugorigin: chan of Idedeskpane->Request; # Suppress late focus changes after switching panes.
+    spawn debugtimer(sys, debugtick, debugclockstop);
     profileanswers := chan[1] of Idedebug->Reply; # Holds one result without blocking the debugger.
     profileanswer: ref Idedebug->Reply; # Completed snapshot awaiting a safe scene update.
     profilepending := 0; # One outstanding read per desktop.
@@ -397,10 +375,53 @@ run(paired: int)
             terminaldirty = 0;
             refresh = 1;
         }
+        if (debuganswer != nil && !pointing && !drawing) {
+            debugwindows(panes, windows, debugpanes, debuganswer, paired);
+            watchslot := debugpanes[WatchPanel];
+            if (paired && watchslot != 0 && windows[watchslot - 1] != nil) {
+                watchreset = debuganswer.id == Idetools->DebugDetach || (debuganswer.status == debugger->Ok &&
+                    (debuganswer.id == Idetools->DebugDis || debuganswer.id == Idetools->DebugFlash));
+                watchout = debuganswer.watch;
+                watchslotout = watchslot;
+            }
+            slot := 0;
+            if (debuganswer.id == desk->Debugger || debuganswer.id == Idetools->DebugDis ||
+                debuganswer.id == Idetools->DebugFlash) {
+                slot = debugpanes[0];
+            } else if (debuganswer.id == Idetools->DebugWatch) {
+                slot = watchslot;
+            }
+            if (slot != 0 && active != slot && windows[active - 1] == debugorigin &&
+                modal == 0 && closing == 0) {
+                panecall(windows[active - 1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
+                active = slot;
+                control = 0;
+                shift = 0;
+                request.operation = desk->Select;
+                request.window = active;
+                view = deskcall(layout, request);
+            }
+            if (debuganswer.status != debugger->Ok && debuganswer.id != 0) {
+                panecall(windows[1], panes->SetText, sys->sprint("Debugger command failed (%d).", debuganswer.status), nil);
+            }
+            debuganswer = nil;
+            refresh = 1;
+        }
+        if (!debugbusy && debugqueued != 0) {
+            requestdebug(sys, debugger, session, debuganswers, debugqueued);
+            debugqueued = 0;
+            debugbusy = 1;
+        }
         if (profileanswer != nil && !pointing && !drawing) {
             if (profileorigin != nil) {
-                slot := profilewindow(panes, windows, debugpanes[ProfilePanel], profileanswer.profile);
-                debugpanes[ProfilePanel] = slot;
+                panel := ProfilePanel;
+                title := "Debug: profile";
+                if (profileanswer.id == Idetools->DebugTransport) {
+                    panel = TransportPanel;
+                    title = "Debug: StyxRPC";
+                }
+                slot := profilewindow(panes, windows, debugpanes[panel], title, profileanswer.profile);
+                debugpanes[panel] = slot;
                 if (slot != 0 && windows[active - 1] == profileorigin && active != slot &&
                     modal == 0 && closing == 0) {
                     panecall(windows[active - 1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
@@ -408,7 +429,7 @@ run(paired: int)
                     control = 0;
                     shift = 0;
                 } else if (slot == 0) {
-                    panecall(windows[1], panes->SetText, "Profile needs a free window slot.", nil);
+                    panecall(windows[1], panes->SetText, title + " needs a free window slot.", nil);
                 }
             }
             profileanswer = nil;
@@ -663,6 +684,11 @@ run(paired: int)
                 <-delivered;
             }
         }
+        if (watchslotout != 0) {
+            debugwatch(codec, output, watchslotout, watchreset, watchout);
+            watchslotout = 0;
+            watchout = nil;
+        }
         event: ref Uibridge->Message;
         pointercredit = 0;
         stroke: ref PairedInk;
@@ -678,7 +704,23 @@ run(paired: int)
             if (stroke == nil && !pointing && !drawing && !modal && !closing) {
                 pendingfaults = scriptnotices;
             }
+            pendingticks := quietticks;
+            if (debugattached && !debugbusy && debuganswer == nil) {
+                pendingticks = debugtick;
+            }
             alt {
+            <-pendingticks =>
+                requestdebug(sys, debugger, session, debuganswers, 0);
+                debugbusy = 1;
+            sample := <-debuganswers =>
+                debugbusy = 0;
+                debugattached = sample.attached;
+                if (sample.changed) {
+                    debuganswer = ref sample;
+                }
+                if ((sample.changed || debugqueued != 0) && stroke == nil && !pointing && !drawing) {
+                    viewchanged = 1;
+                }
             job := <-textjobs =>
                 textcommand(job, windows, textids, textloaded);
             raw := <-input =>
@@ -701,7 +743,7 @@ run(paired: int)
                 }
                 # A modifier alone changes input state, not the displayed snapshot.
                 # Модификатор сам по себе меняет состояние ввода, не показанный снимок.
-                if (paired && !viewchanged && profileanswer == nil && !pointing && !drawing &&
+                if (paired && !viewchanged && profileanswer == nil && debuganswer == nil && !pointing && !drawing &&
                     !closing && event.kind == codec->Key && event.flags >= 0 && event.flags <= 1 &&
                     (event.code == 16 || event.code == 17)) {
                     previous := view.ticket;
@@ -993,7 +1035,8 @@ run(paired: int)
                 ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
                  (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
                  (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
-                 (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal))) {
+                 (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal) ||
+                 event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport)) {
                 action = event.second;
                 if (stablefile != 0) {
                     filecommand = stablefile;
@@ -1672,43 +1715,17 @@ run(paired: int)
             } else {
                 panecall(windows[1], panes->SetText, "MDI/SDI applies to source and graphics documents; debugger panels stay independent.", nil);
             }
-        } else if (action == Idetools->DebugProfile) {
+        } else if (action == Idetools->DebugProfile || action == Idetools->DebugTransport) {
             if (!profilepending) {
                 profilepending = 1;
                 profileorigin = windows[active - 1];
-                requestprofile(debugger, session, profileanswers, paired);
+                requestprofile(debugger, session, profileanswers, paired, action);
             }
-        } else if (action == desk->Debugger ||
+        } else if (action == desk->Debugger || action == Idetools->DebugWatch ||
             (action >= Idetools->DebugFlash && action <= Idetools->DebugDetach)) {
-            snapshot := debugcall(sys, debugger, session, action);
-            titles := array[] of {"Debug: source", "Debug: stack", "Debug: data"};
-            bodies := array[] of {snapshot.source, snapshot.stack, snapshot.data};
-            for (panel := 0; panel < len titles; panel++) {
-                if (debugpanes[panel] != 0 && windows[debugpanes[panel] - 1] != nil) {
-                    panecall(windows[debugpanes[panel] - 1], panes->SetText, bodies[panel], nil);
-                    continue;
-                }
-                for (slot := 0; slot < len windows; slot++) {
-                    if (windows[slot] == nil) {
-                        owner := panes->start(panes->Debugger, titles[panel], bodies[panel]);
-                        if (owner != nil) {
-                            windows[slot] = owner;
-                            debugpanes[panel] = slot + 1;
-                        }
-                        break;
-                    }
-                }
-            }
-            if (debugpanes[0] != 0) {
-                panecall(windows[active - 1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
-                active = debugpanes[0];
-                request.operation = desk->Select;
-                request.window = active;
-                view = deskcall(layout, request);
-            }
-            if (snapshot.status != debugger->Ok) {
-                panecall(windows[1], panes->SetText,
-                    sys->sprint("Debugger command failed (%d).", snapshot.status), nil);
+            if (debugqueued == 0) {
+                debugorigin = windows[active - 1];
+                debugqueued = action;
             }
         } else if (action == desk->NewEditor || action == desk->VectorEditor || (action >= Idetools->NewLimbo && action <= Idetools->NewAS3)) {
             created := 0;
@@ -1825,6 +1842,7 @@ run(paired: int)
     if (mdistopped.status != mdi->Ok) {
         raise "fail: MDI registry shutdown";
     }
+    debugclockstop <-= 1;
     debugreply := chan of Idedebug->Reply;
     session <-= Idedebug->Request(1, 1, debugger->Shutdown, nil, nil, debugreply);
     debugstopped := <-debugreply;
@@ -1845,6 +1863,7 @@ include "desktop-ink.b";
 include "desktop-drop.b";
 include "desktop-palette.b";
 include "desktop-profile.b";
+include "desktop-debug.b";
 include "desktop-build.b";
 include "desktop-open.b";
 include "desktop-file-edit.b";

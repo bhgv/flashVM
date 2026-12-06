@@ -39,6 +39,14 @@ the line is zero if no source map is attached. Nonprintable and non-ASCII
 bytes in the displayed labels become `?`. Outside a stop, `debug.state=armed`
 indicates that the loaded context has the debugger attached.
 
+The stopped snapshot includes bounded `debug.watch=` rows in the form
+`parent target type name_hex value_hex`. Roots use `fN` for frame N.
+Objects use `oN` scoped to the snapshot. Repeated IDs identify aliases,
+including self-references. A dash denotes an absent ID or an empty byte
+field. Own data properties are copied without evaluating getters or live
+bindings. `debug.watch.partial=1` indicates that the capture omitted data.
+The [IDE Watch](../../ide/DEBUGGER.md#watch) reads these rows directly.
+
 At an actual breakpoint the timeline's VM call is still on the stack.
 The player services `.state` while holding it and refuses unrelated file
 I/O, upload and restart. Connection loss aborts that execution. This

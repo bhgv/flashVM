@@ -2,7 +2,7 @@
 
 [Русский](DEBUGGER.ru.md) · [MDI/SDI](MDI-SDI.md)
 
-Open **Debug → Panels** for the position, stack and stopped-frame data
+Open **Debug → Panels** for the position, stack and Watch
 windows on the shared desktop. Later commands update the same windows.
 The IDE uses the [typed debugger session](dis/bridge/idedebug.m)
 for commands and copied snapshots.
@@ -12,7 +12,7 @@ for commands and copied snapshots.
 | Menu item | Capability supplied by the host |
 | --- | --- |
 | **Flash** | A Styx mount of a separate player at `/debug-target`. The IDE opens `/debug-target/.state`. |
-| **Dis** | Two connected streams to an external DisVM started with `--debug-fds`. Pass the IDE's ends as `--fd 8 CONTROL --fd 9 REPLIES` before the mounted launch separator. The IDE opens `/.fd/8` for commands and `/.fd/9` for replies and selects the first available PID. |
+| **Dis** | Two connected streams to an external DisVM started with `--debug-fds`. Pass the IDE's ends as `--fd 8 CONTROL --fd 9 REPLIES` before the mounted launch separator. A delegated mount can supply the streams at `/debug-target/commands` and `/debug-target/replies`. The IDE selects the first available PID. |
 
 For an external FlashVM player, select **Flash** and then **Cont.**. Attaching
 for the first time pauses the timeline. **Pause** requests a stop at the next
@@ -21,15 +21,41 @@ action boundary. **Break** sets a breakpoint at the current action, and
 **Detach** releases the IDE session. A stopped target remains available
 for reattachment.
 
-FlashVM reports the AVM1 offset, the source and line when a map is loaded,
-the active engine in each frame and up to four local values per frame.
-DisVM reports the module path, PC and up to twelve data words per frame.
-Managed pointers appear as `ref` or `nil`. Dis source-line mapping and
-expression evaluation in the panels remain separate features.
+The desktop follows stops and resumes in the background. FlashVM reports
+the AVM1 offset, the source and line when a map is loaded and the active
+engine in each frame. DisVM reports the module path and the original Dis PC.
 
 - [FlashVM protocol and command example](../flashVM/doc/STYX_RPC_DEBUG.md)
 - [DisVM supervisor](../disVM/runtime/debugger/)
 - [DisVM live process regression](../disVM/runtime/test_retained_debug.py)
+
+## Watch
+
+Open **Debug → Watch** to bring the independent panel forward. In the paired
+IDE, use **Tree** to expand a stopped frame and follow a reference. A repeated
+object number denotes a shared object. A cycle ends the current branch.
+Select an object, then open **Links** to see its incoming and outgoing edges.
+Click **Pin** on a row to show it in **Pins** at later stops of the same target.
+The runtime clears values on resume. **Partial snapshot** means the target
+reached an inspection limit or encountered an opaque object.
+
+The AVM1 view shows materialized arguments, local variables and own data
+properties. The Dis view shows the innermost retained frame with word and
+byte-offset labels, plus managed reference edges. Both views use copied
+data from the current stop. Source-level declaration and occurrence navigation,
+symbolic Dis locals, arbitrary Watch expressions and AVM2 are outside this view.
+
+[Two-process Watch scenario](tests/check_paired_watch.py)
+
+## StyxRPC
+
+Start both hosts with `STYXRPC_DIAGNOSTICS=1`. Open **Debug → StyxRPC** to
+sample the C SDK transport and the peer's named registry. The report shows
+the attached player or, when using a Dis target, the IDE's own paired link.
+Server turns, pending I/O, maximum dispatch time and queued reply bytes
+come from the server. Named queue occupancy and traffic come from the peer.
+
+[Counter definitions and C/Limbo access](../lib/styxrpc/DIAGNOSTICS.md)
 
 ## Live profile
 

@@ -1,0 +1,104 @@
+# Copyright (c) 2026 bhgv
+"""Verify the paired Watch with a separate DisVM process.
+Проверить окно Watch парной IDE с отдельным процессом DisVM.
+"""
+
+import argparse
+import os
+from pathlib import Path
+import select
+from shutil import copy2, copytree
+import subprocess
+from tempfile import TemporaryDirectory
+
+from check_paired_desktop import build_movie
+from run import stream_pair
+
+
+# EN: Hold a genuine target behind delegated stream descriptors and run the paired IDE.
+# RU: Удержать реальную VM за переданными дескрипторами и запустить парную IDE.
+def check(args, work, mode):
+    work.mkdir()
+    runtime = args.disvm / "disvm"
+    for image in args.disvm.glob("*.dis"):
+        copy2(image, work / image.name)
+    copytree(args.disvm / "fonts", work / "fonts")
+    copy2(work.parent / "desktop-view.swf", work / "desktop-view.swf")
+    copy2(work.parent / "watch-target.dis", work / "watch-target.dis")
+    environment = dict(os.environ, STYXRPC_DIAGNOSTICS="1")
+    environment.setdefault("SDL_VIDEODRIVER", "dummy")
+    commands, command_writer = stream_pair(False)
+    responses, reply_writer = stream_pair(False)
+    with commands, command_writer, responses, reply_writer:
+        target_args = [runtime, "--debug-fds", str(commands.fileno()), str(reply_writer.fileno()),
+                       "--native-spawn", mode, "watch-target.dis"]
+        with subprocess.Popen(target_args, cwd=work, stdout=subprocess.PIPE,
+                              pass_fds=(commands.fileno(), reply_writer.fileno())) as target:
+            commands.close()
+            reply_writer.close()
+            try:
+                available, _, _ = select.select([target.stdout], [], [], 5)
+                if not available or target.stdout.readline() != b"watch ready\n":
+                    raise RuntimeError("DisVM Watch fixture did not publish its roots")
+                paired(args, work, mode, environment, command_writer.fileno(), responses.fileno())
+            finally:
+                if target.poll() is None:
+                    target.kill()
+
+
+# EN: Exchange a real scene and debugger commands while the isolated target waits.
+# RU: Обменяться сценой и командами отладки, пока отдельная VM ждёт.
+def paired(args, work, mode, environment, commands, replies):
+    client, server = stream_pair(False)
+    report = work / "player.log"
+    with client, server, report.open("w", encoding="utf-8") as log:
+        with subprocess.Popen([args.player, "--fd", str(server.fileno()), mode, "--window"],
+                              cwd=work, env=environment, pass_fds=(server.fileno(),),
+                              stdout=log, stderr=subprocess.STDOUT) as player:
+            server.close()
+            try:
+                result = subprocess.run(
+                    [args.disvm / "disvm", "--styx-mount-fd", str(client.fileno()), "--at", "/rpc",
+                     "--assets", work, "--fd", "8", str(commands), "--fd", "9", str(replies),
+                     "--", "--native-spawn", mode, "desktop-paired.dis"],
+                    cwd=work, env=environment, pass_fds=(client.fileno(), commands, replies),
+                    capture_output=True, text=True, timeout=40,
+                )
+                client.close()
+                player.wait(timeout=5)
+                if result.returncode or player.returncode or "acknowledged shutdown" not in result.stdout:
+                    raise RuntimeError(result.stdout + result.stderr)
+            except BaseException as error:
+                raise RuntimeError(report.read_text(encoding="utf-8", errors="replace")) from error
+            finally:
+                if player.poll() is None:
+                    player.kill()
+    marker = "PASS paired Watch drew a Dis cycle, sampled both RPC owners and cleared on resume"
+    if marker not in report.read_text(encoding="utf-8", errors="replace"):
+        raise RuntimeError("paired Watch did not verify the stopped graph and resume")
+    print(f"{marker} ({mode})", flush=True)
+
+
+# EN: Build the observer and the Limbo fixture once, then run each dispatch mode.
+# RU: Собрать наблюдатель и модуль Limbo один раз, затем прогнать оба режима.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("disvm", "player", "as2", "fir", "swl", "limbo"):
+        parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    args = parser.parse_args()
+    here = Path(__file__).resolve().parent
+    with TemporaryDirectory(prefix="paired-watch-") as directory:
+        work = Path(directory)
+        build_movie(work / "desktop-view.swf", args.as2, args.fir, args.swl,
+                    (here / "paired-watch.as",))
+        subprocess.run(
+            [args.limbo, "-I", here.parent.parent / "disVM/upstream/module",
+             "-o", work / "watch-target.dis", here.parent / "dis/tests/watch_target.b"],
+            check=True, timeout=15,
+        )
+        for mode in ("--no-jit", "--jit"):
+            check(args, work / mode[2:], mode)
+
+
+if __name__ == "__main__":
+    main()

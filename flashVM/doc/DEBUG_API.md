@@ -824,6 +824,15 @@ Declaration / декларация: [`flashvm/execution_mode.h`](../include/flas
 **Behavior / поведение.** Arguments/result/receiver follow ordinary function ownership. Null options preserve policy; the existing activation and GC path remains authoritative. See [execution modes](EXECUTION_MODES.md).
 
 
+## fvm_debug_indexed_at
+
+Borrow the indexed data entry at a zero-based ordinal from an object owned
+by the stopped context. Returns its numeric key and raw value. A live
+binding yields `undefined` without executing the getter. An invalid
+context, object or output is rejected. An absent ordinal or inactive
+debugger stop returns `FVM_NOT_FOUND`. Borrowed values expire when the
+callback leaves the stop or mutates the object.
+
 ## fvm_debug_frame_count
 
 Count borrowed activations during a live debugger stop.

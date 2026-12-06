@@ -209,8 +209,11 @@ def native_terminal(args, directory, tests, mode, windowed=False):
 # EN: Verify a real VM stop over .state on the existing paired connection.
 # RU: Проверить реальную остановку VM через .state в существующем соединении.
 def native_debug(args, directory, tests, mode):
-    timed = function((), push(7) + b"\x3e\0", "profileProbe")
-    timed += (push(0, "profileProbe") + b"\x3d\x17") * 2
+    timed = function(("value",), push(7) + b"\x3e\0", "profileProbe")
+    timed += push("node", 0) + b"\x43\x3c"  # EN/RU: Own empty object / собственный пустой объект.
+    timed += push("node") + b"\x1c" + push("self", "node") + b"\x1c\x4f"
+    timed += push("node") + b"\x1c" + push("number", 71) + b"\x4f"
+    timed += (push("node") + b"\x1c" + push(1, "profileProbe") + b"\x3d\x17") * 2
     (directory / "debug.swf").write_bytes(movie(timed + push("debug trace") + b"\x26"))
     image = compile_image(args, directory, tests / "native_debug.b", "native-debug.dis")
     paired_exchange(
@@ -218,7 +221,7 @@ def native_debug(args, directory, tests, mode):
         lambda connection: ["env", "VM_FUNCTION_PROFILE=1", args.flash_host, *connection, mode],
         lambda connection: [args.runtime, *connection, "--at", "/rpc",
                             "--", "--native-spawn", mode, image.name],
-        "PASS native FlashVM debugger",
+        "PASS native FlashVM debugger dispatch=" + ("1" if mode == "--jit" else "0"),
         ("debug trace",),
         tcp=args.tcp,
     )

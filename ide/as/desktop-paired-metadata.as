@@ -54,4 +54,7 @@ function applyDesktopMetadata(kind) {
     if (!kind.indexOf("00010038")) {
         var refused = _root.refuseDesktopWorkspacePath(desktopWire);
     }
+    if (!kind.indexOf("00010039")) {
+        var watch = _root.recvDesktopWatch(desktopWire);
+    }
 }

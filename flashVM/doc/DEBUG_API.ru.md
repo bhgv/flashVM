@@ -825,6 +825,15 @@ Declaration / декларация: [`flashvm/execution_mode.h`](../include/flas
 **Behavior / поведение.** Arguments/result/receiver follow ordinary function ownership. Null options preserve policy; the existing activation and GC path remains authoritative. See [execution modes](EXECUTION_MODES.md).
 
 
+## fvm_debug_indexed_at
+
+Заимствует числовую запись по порядковому номеру от нуля у объекта
+остановленного контекста. Возвращает ключ и исходное значение. Живая
+привязка даёт `undefined` без вызова getter. Неверный контекст, объект
+или выходной параметр отклоняются. За пределами записей или остановки
+возвращается `FVM_NOT_FOUND`. Заимствованное значение действует до выхода
+из колбэка остановки или изменения объекта.
+
 ## fvm_debug_frame_count
 
 Возвращает число заимствованных активаций во время живой остановки.

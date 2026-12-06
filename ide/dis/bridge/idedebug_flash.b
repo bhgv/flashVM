@@ -53,12 +53,13 @@ flashattach(path: string): int
 
 # EN: Reopen the advertised snapshot and render the copied location and values.
 # RU: Открыть снимок заново и показать скопированную позицию и значения.
-flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply)
+flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
 {
     rows := flashrows(path);
     if (rows == nil) {
         endpoint.stop = nil;
         view.status = Refused;
+        view.attached = 0;
         view.capabilities = 0;
         view.source = "FlashVM state is unavailable.";
         return;
@@ -69,8 +70,17 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply)
     endpoint.function = flashfield(rows, "debug.function=");
     status := flashfield(rows, "state=");
     view.source = "FlashVM " + status;
-    if (state != "stopped" || !decimal(endpoint.stop)) {
+    stopped := state == "stopped" && decimal(endpoint.stop);
+    if (!stopped) {
         endpoint.stop = nil;
+    }
+    observed := status + "/" + endpoint.stop;
+    if (poll && endpoint.observed == observed) {
+        view.changed = 0;
+        return;
+    }
+    endpoint.observed = observed;
+    if (!stopped) {
         return;
     }
     source := flashfield(rows, "debug.source=");
@@ -82,14 +92,21 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply)
         function = "<root>";
     }
     view.source += "\n" + function + " @" + endpoint.offset;
+    watch := ref Watch(nil, flashfield(rows, "debug.watch.partial=") == "1");
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         if (len row >= 12 && row[0:12] == "debug.frame.") {
             view.stack += row[12:] + "\n";
         } else if (len row >= 12 && row[0:12] == "debug.local.") {
             view.data += row[12:] + "\n";
+        } else if (len row >= 12 && row[0:12] == "debug.watch=") {
+            if (watch.rows != "") {
+                watch.rows += ";";
+            }
+            watch.rows += row[12:];
         }
     }
+    view.watch = watch;
 }
 
 

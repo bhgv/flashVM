@@ -20,6 +20,7 @@ Idedesktop: module
     FieldValue: con 65590; # View: layout ticket, packed caret/mode/slot, anchor, optional file ticket prefix and initial text. Request: field ticket and final text.
     WorkspaceEdit: con 65591; # Request: chooser ID, operation, path scalars, path+name. Reply: chooser ID, status and diagnostic.
     FileFieldRefused: con 65592; # View: stable file ticket, status and diagnostic.
+    WatchView: con 65593; # View: watch pane and flags, ASCII fragment offset and total.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
     ChromeResize: con 6; # Root key and four hex words: signed left, top, width, height.

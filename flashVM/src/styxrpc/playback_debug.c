@@ -117,6 +117,7 @@ static int capture(PlaybackDebug *debug, FVM_Context *context, const FVM_DebugBr
     {
         capture_locals(debug, context, i);
     }
+    fvm_styxrpc_debug_watch(debug, context, frames);
     return 1;
 }
 
@@ -267,6 +268,7 @@ FVM_Result fvm_styxrpc_debug_attach(FVM_StyxRpcPlayback *playback)
 size_t fvm_styxrpc_debug_sample(const PlaybackDebug *debug, char *bytes, size_t capacity)
 {
     static const char armed[] = "debug.state=armed\n";
+    static const char partial[] = "debug.watch.partial=1\n"; /* Mark a shortened stopped snapshot. */
     size_t length;
     if (!debug->attached)
     {
@@ -277,6 +279,20 @@ size_t fvm_styxrpc_debug_sample(const PlaybackDebug *debug, char *bytes, size_t 
     {
         memcpy(bytes, debug->stopped ? debug->snapshot : armed, length);
         return length;
+    }
+    if (debug->stopped && capacity >= sizeof(partial))
+    {
+        length = capacity - sizeof(partial) + 1;
+        while (length && debug->snapshot[length - 1] != '\n')
+        {
+            --length;
+        }
+        if (length)
+        {
+            memcpy(bytes, debug->snapshot, length);
+            memcpy(bytes + length, partial, sizeof(partial) - 1);
+            return length + sizeof(partial) - 1;
+        }
     }
     return 0;
 }

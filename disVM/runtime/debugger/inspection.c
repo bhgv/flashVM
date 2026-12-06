@@ -227,6 +227,11 @@ void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, s
     {
         locals(&frame, output, capacity);
     }
+    else if (sscanf(command, "watch %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "watch ", 6) &&
+        dvm_debug_frame(target, index, &frame))
+    {
+        dvm_debug_watch(&frame, index, output, capacity);
+    }
     else if (sscanf(command, "backtrace %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "backtrace ", 10) &&
         dvm_debug_frame(target, index, &frame))
     {

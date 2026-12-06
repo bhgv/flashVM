@@ -114,6 +114,54 @@ profiled(text: string): int
 }
 
 
+# EN: Prove one named local, its scalar field and its self-reference share the
+# same real snapshot identity. The frame reports the actual dispatch engine.
+# RU: Проверить именованную переменную, скалярное поле и ссылку на себя под одним
+# номером снимка. Кадр сообщает фактический движок.
+checkwatch(text: string): string
+{
+    (nil, rows) := sys->tokenize(text, "\n");
+    object := "";
+    cycle := "";
+    scalar := "";
+    for (; rows != nil; rows = tl rows) {
+        row := hd rows;
+        if (len row < 12 || row[0:12] != "debug.watch=") {
+            continue;
+        }
+        (count, parts) := sys->tokenize(row[12:], " ");
+        if (count != 5) {
+            raise "bad watch row: " + row;
+        }
+        owner := hd parts;
+        target := hd tl parts;
+        parts = tl tl tl parts;
+        case hd parts {
+        "76616c7565" =>
+            if (owner == "f0") {
+                object = target;
+            }
+        "73656c66" =>
+            if (owner == target) {
+                cycle = owner;
+            }
+        "6e756d626572" =>
+            if (hd tl parts == "3731") {
+                scalar = owner;
+            }
+        }
+    }
+    if (object == "" || object == "-" || cycle != object || scalar != object) {
+        raise "missing copied watch data for the real AVM1 graph: " + text;
+    }
+    (count, frame) := sys->tokenize(field(text, "debug.frame.0="), " ");
+    if (count != 3 || hd tl tl frame != "profileProbe") {
+        raise "missing actual AVM1 watch frame: " + text;
+    }
+    return hd tl frame;
+}
+
+
 # EN: Stop before the first action, prove restricted I/O and stale-command rejection,
 # step to the next action, then resume and verify playback retirement.
 # RU: Остановиться до первого действия, проверить ограничения и устаревшие команды,
@@ -154,7 +202,11 @@ init()
         raise "single step did not reach the next action: " + second;
     }
     command("continue 1", 0);
+    command("break 0 profileProbe", 1);
     command("continue 2", 1);
+    engine := checkwatch(stopped(3));
+    command("clear 0 profileProbe", 1);
+    command("continue 3", 1);
     for (attempt := 0; attempt < 100; ++attempt) {
         current := snapshot();
         if (field(current, "state=") == "running" && int field(current, "ticks=") >= 1) {
@@ -186,8 +238,8 @@ init()
     }
     command("break 0", 1);
     command("start", 1);
-    replacement := stopped(3);
-    if (!profiled(replacement) || field(snapshot(), "debug.stop=") != "3") {
+    replacement := stopped(4);
+    if (!profiled(replacement) || field(snapshot(), "debug.stop=") != "4") {
         raise "profiling changed a stopped activation or discarded process totals";
     }
     command("continue 2", 0);
@@ -198,5 +250,5 @@ init()
     }
     # EN: Retire the paired transport while the replacement movie is stopped.
     # RU: Закрыть транспорт пары пока новый фильм остановлен.
-    sys->print("PASS native FlashVM debugger\n");
+    sys->print("PASS native FlashVM debugger dispatch=%s\n", engine);
 }

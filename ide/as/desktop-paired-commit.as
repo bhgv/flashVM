@@ -36,6 +36,7 @@ function commitDesktopScene() {
     if (desktopInputEnabled) {
         var editors = _root.commitDesktopEditors();
         var terminals = _root.commitDesktopShells();
+        var watch = _root.paintDesktopWatch();
         var drawings = _root.commitDesktopSVG();
         var notes = _root.bindDesktopFloatingNotes(desktopFrontWidth, desktopFrontHeight);
         var resizedWindow = _root.rebindDesktopResizeOutline();

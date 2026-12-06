@@ -19,6 +19,8 @@ Idetools: module
     BuildDiagnostic: con 47; # Select the current source diagnostic.
     BuildLog: con 48; # Reveal the shared build console.
     BuildTerminal: con 49; # Open or reveal the interactive shell window.
+    DebugWatch: con 50; # Open or reveal the debugger's live Watch pane.
+    DebugTransport: con 51; # Open or refresh diagnostics for both StyxRPC owners.
     identity: fn(index: int): int; # Stable MovieClip ID for one toolbar ordinal.
     index: fn(action: int): int; # Toolbar ordinal for a command, zero if palette-only.
     Files, Edit, Search, Undo, Redo, Find, Replace, SaveAs, NewLimbo, NewAS1, NewAS2, NewAS3, Recent: con iota + 20; # App actions; existing1..19 stay unchanged.

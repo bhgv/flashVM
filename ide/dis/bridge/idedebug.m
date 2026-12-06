@@ -6,6 +6,8 @@ Idedebug: module
     PATH: con "idedebug.dis"; # Matched independently scheduled session owner.
     Snapshot, Attach, Pause, Continue, Step, Next, Shutdown: con iota; # Commands, exactly one reply.
     Break, Clear, Detach, Profile: con iota + Shutdown + 1; # Breakpoint, detach or read-only process snapshot.
+    Poll: con Profile + 1; # Yield a new snapshot when the observed state changes.
+    Transport: con Poll + 1; # Read transport and named registry counters through the selected capability.
     Ok, Invalid, Stale, Unsupported, Refused: con iota; # Refused signals a closed or rejected target operation.
     CanPause: con 1; # Cooperative stop.
     CanRun: con 2; # Resume.
@@ -24,6 +26,15 @@ Idedebug: module
             results: ref Sys->FD; # Input from the same debugger.
             pid: int; # Exact resident PID, or zero to select the first resident once.
         }
+    };
+
+
+    # EN: Copied watch rows for an acknowledged stop. The rows contain stop-local object IDs.
+    # RU: Копии строк наблюдения подтверждённой остановки с номерами объектов этой остановки.
+    Watch: adt
+    {
+        rows: string; # Bounded ASCII edge stream. Hex fields preserve value bytes.
+        partial: int; # The target omitted fields or parts of long previews.
     };
 
 
@@ -53,6 +64,8 @@ Idedebug: module
         stack: string; # Read-only target stack panel, unavailable while disconnected.
         data: string; # Read-only locals/module panel; no getter/expression evaluation.
         profile: string; # Read-only process statistics and ranked completed functions.
+        watch: ref Watch; # Exact graph at the observed stop, or nil while running.
+        changed: int; # Zero on a poll that observed the same state.
     };
 
     # Start a disconnected owner for this positive epoch. Shutdown acknowledges

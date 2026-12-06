@@ -52,6 +52,7 @@ pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 | `terminate PID` | Source applies termination and existing native cancellation |
 | `step PID` | One original Dis instruction from a boundary pause only |
 | `backtrace PID INDEX` | One bounded frozen Dis frame, index<128 |
+| `watch PID INDEX` | Copied local words and managed reference edges rooted in one frozen frame |
 | `read PID stack\|mp FRAME OFFSET COUNT` | Up to64 bytes in a typed frame/MP extent |
 | `object PID stack\|mp FRAME SLOT OFFSET COUNT` | Read object reached by a mapped strong-reference slot |
 | `census PID` | On-demand deduplicated graph census from this source's published GC roots |
@@ -61,6 +62,14 @@ Memory reads require `retained:true`, use ordinary shared range guards and
 cannot accept arbitrary native addresses. Register pointer values are diagnostic
 numbers, not address-read capabilities. No getter or guest callback is invoked.
 The inspector has its own GC admission; it never executes another owner's Prog.
+
+`watch` returns JSON with `graph` and `partial` for one retained frame.
+The graph holds semicolon-delimited rows `parent target type name_hex value_hex`.
+`fN` denotes a frame and `oN` an object in that reply. Repeated object IDs
+identify aliases and cycles. A dash denotes an absent ID or empty byte field.
+Names encode offsets such as `+64`. Scalar words use hexadecimal previews.
+A busy guard returns `error:"busy"` so the caller can retry while retained.
+The read uses the same transient guards as census.
 
 A spinning Dis loop stops at the next checked instruction boundary. A blocked
 channel owner publishes its own TLS roots. A source in an audited native wait

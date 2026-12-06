@@ -56,6 +56,9 @@ routeDesktopOfferedPointer = function(kind, code, phase) {
         handled = _root.routeDesktopFloatingNote(kind, code, phase, desktopPointerX, desktopPointerY);
     }
     if (!handled) {
+        handled = _root.routeDesktopWatch(kind, code, phase, desktopPointerX, desktopPointerY);
+    }
+    if (!handled) {
         handled = _root.routeDesktopCodeToolsPointer(kind, code, phase, desktopPointerX, desktopPointerY);
     }
     if (!handled * !desktopEditorInputHeld) {

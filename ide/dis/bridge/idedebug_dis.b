@@ -103,13 +103,14 @@ disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
 
 # EN: Render the checked location and bounded frames from the frozen owner.
 # RU: Показать проверенную позицию и ограниченные кадры остановленного владельца.
-disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Reply)
+disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Reply, poll: int)
 {
     endpoint.stop = nil;
     pid := string endpoint.pid;
     status := disrpc(endpoint, commands, results, "status " + pid);
     if (disfield(status, "ok") != "true") {
         view.status = Refused;
+        view.attached = 0;
         view.capabilities = 0;
         view.source = "DisVM target is unavailable.";
         return;
@@ -117,10 +118,25 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
     endpoint.offset = disfield(status, "pc");
     view.source = "DisVM PID " + pid + " " + disfield(status, "state") + "\n" +
         disfield(status, "path") + "\n" + disfield(status, "module") + " @" + endpoint.offset;
-    if (disfield(status, "retained") != "true") {
+    retained := disfield(status, "retained") == "true";
+    if (retained) {
+        endpoint.stop = disfield(status, "steps");
+    }
+    observed := disfield(status, "state") + "/" + endpoint.stop;
+    if (poll && endpoint.observed == observed) {
+        view.changed = 0;
         return;
     }
-    endpoint.stop = disfield(status, "steps");
+    endpoint.observed = observed;
+    if (!retained) {
+        return;
+    }
+    graph := disrpc(endpoint, commands, results, "watch " + pid + " 0");
+    if (disfield(graph, "ok") == "true") {
+        view.watch = ref Watch(disfield(graph, "graph"), disfield(graph, "partial") == "true");
+    } else {
+        endpoint.observed = nil; # A busy graph is retried while the frame remains frozen.
+    }
     for (frame := 0; frame < 8; ++frame) {
         suffix := pid + " " + string frame;
         row := disrpc(endpoint, commands, results, "backtrace " + suffix);
