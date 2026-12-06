@@ -79,6 +79,10 @@ clickDesktopFileBrowse = function(dialog, hit) {
     if (!(hit - 25)) {
         var chosen = _root.chooseDesktopFile(dialog);
     }
+    if ((!(hit - 29) + !(hit - 30)) * dialog.swf) {
+        dialog.uncompressed = !(hit - 30);
+        var shown = _root.paintDesktopFileDialog();
+    }
     if (Math.max(0, hit - 39)) {
         var index = hit - 40;
         var row = dialog.rows[index];
@@ -118,7 +122,7 @@ routeDesktopFilePointer = function(kind, code, phase, x, y) {
                 !Math.max(0, 0 - slot) * Math.max(0, dialog.rows.length - slot)) {
                 hit = 40 + slot;
             } else {
-                if (Math.max(0, hit - 28) + Math.max(0, 20 - hit)) {
+                if (Math.max(0, hit - 30) + Math.max(0, 20 - hit)) {
                     hit = 0;
                 }
             }

@@ -11,6 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from zlib import compress
 
 from check_paired_desktop import build_movie, paired_exchange
+from check_scene_authoring import decode_cws
 
 ROOT = Path(__file__).resolve().parents[2]  # Installed asset provenance / исходники ресурсов.
 
@@ -88,6 +89,8 @@ def main():
         for artifact in (movie, installed, args.player, args.disvm / "disvm",
                          package / "desktop-ide.dis", package / "idebuiltins.dis"):
             data = artifact.read_bytes()
+            if artifact.suffix == ".swf":
+                data = decode_cws(data)
             if any(value.encode("utf-8") in data for value in (zip_marker, sqlite_marker, *prose)):
                 raise RuntimeError(f"help content found in {artifact.name}")
         history = work / "history.sqlite3"

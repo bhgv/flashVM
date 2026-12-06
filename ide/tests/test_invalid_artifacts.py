@@ -11,5 +11,11 @@ class TestInvalidartifacts(BuildCase):
 
     # Verify declared length mismatch without publishing an invalid build.
     def test_declared_length_mismatch(self):
-        self.configure(bad_length=True)
+        for uncompressed in (True, False):
+            with self.subTest(uncompressed=uncompressed):
+                self.configure(bad_length=True, uncompressed=uncompressed)
+                self.rejected(self.build(), "link")
+
+    def test_truncated_zlib_stream(self):
+        self.configure(truncated_zlib=True)
         self.rejected(self.build(), "link")

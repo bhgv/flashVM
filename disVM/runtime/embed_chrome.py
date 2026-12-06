@@ -2,15 +2,14 @@
 from pathlib import Path
 import struct
 import sys
+from embed_view import canonical_swf
 
 
-# Inputs: explicit FWS linker product, output header, C identifier. Reject malformed
+# Inputs: explicit SWF linker product, output header, C identifier. Reject malformed
 # extents. Output only existing DoAction bytes; this utility emits no VM instruction.
 def main():
     source, output, symbol = sys.argv[1:]
-    data = Path(source).read_bytes()
-    if data[:3] != b"FWS" or len(data) != struct.unpack_from("<I", data, 4)[0]:
-        raise ValueError("expected exact uncompressed SWF")
+    data = canonical_swf(Path(source).read_bytes())
     bits = data[8] >> 3
     at = 8 + (5 + 4 * bits + 7) // 8 + 4
     actions = bytearray()

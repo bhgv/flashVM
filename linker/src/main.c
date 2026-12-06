@@ -121,7 +121,7 @@ static int decimal(const char *text, unsigned maximum, unsigned *value)
 
 /* Resolve output policy before opening inputs. Skip operand slots so a resource
  * name such as --extensions is never interpreted as an authorization flag. */
-static int configure(int argc, char **argv, int archive, SwlOptions *options)
+static int configure(int argc, char **argv, int archive, SwlOptions *options, int *uncompressed)
 {
     int i;
     for (i = 3; i < argc; ++i)
@@ -152,6 +152,10 @@ static int configure(int argc, char **argv, int archive, SwlOptions *options)
         {
             options->allow_flashvm_extensions = 1;
         }
+        else if (!strcmp(argv[i], "--uncompressed"))
+        {
+            *uncompressed = 1;
+        }
         else if (!strcmp(argv[i], "--svg") || !strcmp(argv[i], "--jpeg") || !strcmp(argv[i], "--wav"))
         {
             operands = 2;
@@ -179,17 +183,17 @@ int main(int argc, char **argv)
     SwlOptions options = {550, 400, 12, 0};
     SwlContext *c;
     SwlObject *objects = NULL;
-    int i, archive, ok = 1;
+    int i, archive, ok = 1, uncompressed = 0;
     size_t count = 0;
     char error[256] = "read/allocation failure";
     if (argc == 2 && !strcmp(argv[1], "--version"))
     {
-        puts("swl 0.3.17 (SWO1/SWA1 to SWF8)");
+        puts("swl 0.3.18 (SWO1/SWA1 to SWF8/CWS)");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))
     {
-        puts("usage: swl link OUTPUT.swf [--extensions] INPUT.swo|INPUT.swa ...\n"
+        puts("usage: swl link OUTPUT.swf [--extensions] [--uncompressed] INPUT.swo|INPUT.swa ...\n"
              "       swl archive OUTPUT.swa INPUT.swo ...\n"
              "       swl inspect INPUT.swo|INPUT.swa\n"
              "Stage: --size WIDTH HEIGHT (1..3276 pixels) --fps RATE (1..255)\n"
@@ -198,6 +202,7 @@ int main(int argc, char **argv)
              "Initializers run in input/member order. Duplicate modules fail.\n"
              "Libraries include all members. No implicit paths or lazy resolution.\n"
              "--extensions permits FlashVM channel requirements.\n"
+             "--uncompressed writes FWS. The default is CWS with zlib compression.\n"
              "C embedding: include swl.h, link swl_core; callbacks own output policy.\n"
              "Exit: 0 success, 1 input/link/output failure, 2 usage error.");
         return 0;
@@ -211,7 +216,7 @@ int main(int argc, char **argv)
         return 2;
     }
     archive = !strcmp(argv[1], "archive");
-    if (!configure(argc, argv, archive, &options))
+    if (!configure(argc, argv, archive, &options, &uncompressed))
     {
         fprintf(stderr, "swl: invalid or incomplete stage/resource options\n");
         return 2;
@@ -243,7 +248,7 @@ int main(int argc, char **argv)
             ++i;
             continue;
         }
-        if (!strcmp(argv[i], "--extensions") && !archive)
+        if (!archive && (!strcmp(argv[i], "--extensions") || !strcmp(argv[i], "--uncompressed")))
         {
             continue;
         }
@@ -333,8 +338,15 @@ int main(int argc, char **argv)
     }
     if (ok)
     {
-        ok = archive ? swl_archive(objects, count, publish, argv[2], error, sizeof(error))
-                     : swl_emit(c, publish, argv[2], error, sizeof(error));
+        if (archive)
+        {
+            ok = swl_archive(objects, count, publish, argv[2], error, sizeof(error));
+        }
+        else
+        {
+            ok = uncompressed ? swl_emit_uncompressed(c, publish, argv[2], error, sizeof(error))
+                              : swl_emit(c, publish, argv[2], error, sizeof(error));
+        }
     }
     while (count)
     {

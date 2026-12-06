@@ -510,6 +510,7 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
             ;;
         linker)
             source=linker
+            args+=("-DSWL_ZLIB_ROOT=$ROOT/flashVM/external/zlib")
             ;;
         disvm)
             source=disVM
@@ -543,7 +544,7 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
                     build_project fir fir/v1 "-DCOCOR_ROOT=$COCOR_ROOT" "-DCOCOR_EXECUTABLE=$COCOR_EXECUTABLE" "-DFIR_TABLE_CORE_ROOT=$ROOT/common/table"
                 fi
                 if ! has linker; then
-                    build_project linker linker
+                    build_project linker linker "-DSWL_ZLIB_ROOT=$ROOT/flashVM/external/zlib"
                 fi
                 args+=("-DDVM_FIR_COMPILER=$build_root/fir/fir1"
                     "-DDVM_FIR_OPTIMIZER=$build_root/fir/fir1_opt"

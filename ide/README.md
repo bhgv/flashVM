@@ -58,9 +58,12 @@ The driver emits one JSON object to stdout for a parsed request; exit 0 means pu
 
 Optional `--runner /host/flashvm_runner --expect-trace TEXT` gates publication on successful headless execution and exact stdout. In a shell the expected trace must contain a real newline, for example a quoted multiline string; a literal backslash-n is not converted. `--no-optimise` omits optimization and its second verifier; `--timeout 30` selects a finite positive per-stage limit.
 
+Use `--uncompressed` to request FWS output from SWL. The default is CWS with
+zlib compression. Python callers can set `uncompressed=True` in [`build`](build.py).
+
 ## Transactions and process ownership
 
-The build reads a bounded 64 KiB source snapshot before compilation. A private directory beside the output owns intermediate FIR, optimized FIR, SWO and SWF files. Each child gets this directory as cwd, TMPDIR, TEMP and TMP; invalid ambient temporary paths cannot break compiler staging. Source, verifier, optimizer, verifier, object emitter and linker run serially. No later stage runs after a failure. Signature checks require SWO1 and uncompressed SWF8 with matching declared length; this is basic artifact admission, not full SWF validation.
+The build reads a bounded 64 KiB source snapshot before compilation. A private directory beside the output owns intermediate FIR, optimized FIR, SWO and SWF files. Each child gets this directory as cwd, TMPDIR, TEMP and TMP; invalid ambient temporary paths cannot break compiler staging. Source, verifier, optimizer, verifier, object emitter and linker run serially. No later stage runs after a failure. The driver checks the SWO1 signature and the declared SWF 8 length. For CWS it checks the complete zlib stream and its decoded length. FWS inputs from an older linker use the physical file length.
 
 Only after every requested stage succeeds does os.replace publish the movie on the same filesystem. Existing output survives all prepublication failures, including trace mismatch. Outputs aliasing the source or a tool by path/hard link, and symbolic-link output entries, are rejected. Concurrent builds targeting the same output have last-successful-writer semantics; the backend does not lock them. Atomic replacement is not a power-loss durability guarantee and depends on filesystem semantics. Input may be a symlink; diagnostics identify its resolved path.
 

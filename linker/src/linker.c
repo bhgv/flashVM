@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <zlib.h>
 
 
 int swl_fail(char *error, size_t capacity, const char *message)
@@ -241,11 +242,44 @@ void swl_rect(Buffer *b, unsigned width, unsigned height)
 }
 
 
-int swl_emit(SwlContext *c, SwlWriter writer, void *user, char *e, size_t cap)
+/* EN: Replace the owned FWS buffer with CWS, retaining the header's decoded length.
+ * Leave the original buffer available for cleanup on failure; e/cap receive errors.
+ * RU: Заменить буфер FWS на CWS, сохранив длину после распаковки в заголовке.
+ * При ошибке оставить исходный буфер для освобождения и записать сообщение в e/cap. */
+static int compress_movie(Buffer *movie, size_t header_size, char *e, size_t cap)
+{
+    const uLong body_size = (uLong)(movie->size - header_size);
+    uLongf compressed = compressBound(body_size);
+    size_t capacity = header_size + (size_t)compressed;
+    unsigned char *data = (unsigned char *)malloc(capacity);
+    if (!data)
+    {
+        return swl_fail(e, cap, "out of memory");
+    }
+    if (compress2(data + header_size, &compressed, movie->data + header_size, body_size, Z_DEFAULT_COMPRESSION) != Z_OK)
+    {
+        free(data);
+        return swl_fail(e, cap, "SWF zlib compression failed");
+    }
+    memcpy(data, movie->data, header_size);
+    data[0] = 'C';
+    free(movie->data);
+    movie->data = data;
+    movie->capacity = capacity;
+    movie->size = header_size + (size_t)compressed;
+    return 1;
+}
+
+
+/* EN: Assemble an FWS or CWS from borrowed c and invoke writer(user, ...) once on success.
+ * Write errors to e/cap. Input and context remain available for other emissions.
+ * RU: Собрать FWS или CWS из заимствованного c и один раз вызвать writer(user, ...) при успехе.
+ * Записать ошибки в e/cap. Контекст и входные данные пригодны для следующих вызовов. */
+static int emit_movie(SwlContext *c, SwlWriter writer, void *user, int compress, char *e, size_t cap)
 {
     Buffer b = {0};
     size_t i;
-    int ok;
+    const unsigned char header[8] = {'F', 'W', 'S', 8}; /* Signature, version and length stay outside zlib. */
     if (!c || !writer || (!c->count && !c->asset_count))
     {
         return swl_fail(e, cap, "no objects or invalid output callback");
@@ -257,8 +291,7 @@ int swl_emit(SwlContext *c, SwlWriter writer, void *user, char *e, size_t cap)
             return swl_fail(e, cap, "object requires FlashVM channels; enable extensions explicitly");
         }
     }
-    swl_bytes(&b, "FWS\010", 4);
-    swl_dword(&b, 0);
+    swl_bytes(&b, header, sizeof(header));
     swl_rect(&b, c->options.width, c->options.height);
     swl_word(&b, c->options.frames_per_second << 8);
     swl_word(&b, 1);
@@ -274,11 +307,33 @@ int swl_emit(SwlContext *c, SwlWriter writer, void *user, char *e, size_t cap)
         free(b.data);
         return swl_fail(e, cap, "SWF size/allocation limit exceeded");
     }
+    const uint32_t file_length = (uint32_t)b.size;
     for (i = 0; i < 4; ++i)
     {
-        b.data[4 + i] = (unsigned char)(b.size >> (8 * i));
+        b.data[4 + i] = (unsigned char)(file_length >> (8 * i));
     }
-    ok = writer(user, b.data, b.size);
+    if (compress && !compress_movie(&b, sizeof(header), e, cap))
+    {
+        free(b.data);
+        return 0;
+    }
+    int ok = writer(user, b.data, b.size);
     free(b.data);
     return ok ? 1 : swl_fail(e, cap, "output callback failed");
+}
+
+
+/* EN: Deliver a complete CWS to writer/user using default zlib compression.
+ * RU: Передать готовый CWS в writer/user со стандартным уровнем сжатия zlib. */
+int swl_emit(SwlContext *c, SwlWriter writer, void *user, char *e, size_t cap)
+{
+    return emit_movie(c, writer, user, 1, e, cap);
+}
+
+
+/* EN: Deliver a complete FWS with the same context and error contract as swl_emit.
+ * RU: Передать готовый FWS с теми же правилами контекста и ошибок, что у swl_emit. */
+int swl_emit_uncompressed(SwlContext *c, SwlWriter writer, void *user, char *e, size_t cap)
+{
+    return emit_movie(c, writer, user, 0, e, cap);
 }

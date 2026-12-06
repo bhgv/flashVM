@@ -93,7 +93,7 @@ int main(int argc, char **argv)
             if (output.stage != DVM_COMPILE_OK || !output.artifact_size || !output.debug_size || !output.artifact ||
                 !output.debug || output.message[0] || output.kind || output.offset != -1 ||
                 (target == 2 && memcmp(output.artifact, "FIR", 3)) ||
-                (target == 3 && memcmp(output.artifact, "FWS", 3)))
+                (target == 3 && memcmp(output.artifact, "CWS", 3)))
             {
                 goto failed;
             }

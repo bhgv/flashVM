@@ -146,10 +146,12 @@ def compiler_service_packages(prefix, work, environment):
                 if "PASS desktop owners:" not in output:
                     raise RuntimeError("relocated independent desktop window owners failed")
         client = work / (name + "-compiler-client")
+        bundled_zlib = prefix / "linker/lib/libfvm_zlib.a"
         run(["cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-I", package / "include/native",
              package / "examples/compiler-service/client.c", "-L", package / "lib/compiler",
              "-ldisvm_compiler_engine", "-L", prefix / "fir/lib", "-lfir1_source_api", "-lfir1_ir",
-             "-lfir1_io", "-L", prefix / "linker/lib", "-lswl_core", "-lm", "-o", client], work, environment)
+             "-lfir1_io", "-L", prefix / "linker/lib", "-lswl_core",
+             bundled_zlib if bundled_zlib.is_file() else "-lz", "-lm", "-o", client], work, environment)
         if "PASS compiler service C99:" not in run([client], work, environment):
             raise RuntimeError("relocated compiler library client did not complete")
 
@@ -615,8 +617,8 @@ def fir_dis_packages(prefix, work, environment):
                 raise RuntimeError("relocated checked arithmetic CLI/C99 bytes differ")
         movie = work / "shift.swf"
         run([program(prefix, "linker", "swl"), "link", movie, work / "shift-api.swo"], work, environment)
-        if movie.read_bytes()[:4] != b"FWS\x08":
-            raise RuntimeError("relocated checked arithmetic linker did not produce SWF8")
+        if movie.read_bytes()[:4] != b"CWS\x08":
+            raise RuntimeError("relocated checked arithmetic linker did not produce compressed SWF 8")
         for mode in ("--jit", "--no-jit"):
             output = run([runtime, mode, "--inspect-words", 0, 2, work / "shift-api.dis"], work, environment)
             if "DATA 0 42\nDATA 8 1\n" not in output:
@@ -716,8 +718,8 @@ def check_paired_package(package):
                      "fonts/NotoSansMono-Regular.ttf"):
         if not (package / required).is_file():
             raise RuntimeError("missing paired desktop product: " + required)
-    if not (package / "desktop-view.swf").read_bytes().startswith(b"FWS"):
-        raise RuntimeError("installed paired desktop view is not a linked SWF")
+    if not (package / "desktop-view.swf").read_bytes().startswith(b"CWS\x08"):
+        raise RuntimeError("installed paired desktop view is not a linked compressed SWF 8")
 
 
 # Rebuild the public C99 codec example against relocated headers only. Return

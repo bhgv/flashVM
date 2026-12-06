@@ -42,7 +42,7 @@ class BuildCase(unittest.TestCase):
                 + repr(role)
                 + "\n"
                 + r"""
-import os, struct, sys, time
+import os, struct, sys, time, zlib
 from pathlib import Path
 
 stage = ROLE
@@ -77,11 +77,15 @@ body = b"FIR 1.0\n"
 if stage == "object":
     body = b"SWO1payload"
 if stage == "link":
-    body = b"FWS\x08" + struct.pack("<I", 16) + b"\0" * 8
+    header = struct.pack("<I", 99 if CONFIG.get("bad_length") else 16)
+    if CONFIG.get("uncompressed") or "--uncompressed" in sys.argv[3:]:
+        body = b"FWS\x08" + header + b"\0" * 8
+    else:
+        body = b"CWS\x08" + header + zlib.compress(b"\0" * 8)
+        if CONFIG.get("truncated_zlib"):
+            body = body[:-1]
 if CONFIG.get("malformed") == stage:
     body = b"bad output"
-if CONFIG.get("bad_length") and stage == "link":
-    body = b"FWS\x08" + struct.pack("<I", 99) + b"\0" * 8
 if CONFIG.get("empty") == stage:
     body = b""
 path.write_bytes(body)

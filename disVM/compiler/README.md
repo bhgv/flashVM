@@ -13,6 +13,9 @@ source/backend/options/budget failures, recovery, double disposal and unavailabl
 staging. The service is serialized and blocking; source parsers are Coco/R.
 Artifact/debug budgets are independently 2 MiB and source is at most 64 KiB.
 The supported dependency layout currently uses POSIX static .a archives.
+The standalone build finds the checked-in zlib built by SWL as
+`libfvm_zlib.a` beside `libswl_core.a`. The integrated runtime shares its
+already-built zlib target with the compiler.
 
 Do not save, execute or relabel an output unless stage is DVM_COMPILE_OK. Dispose
 any previous result before reusing its storage; input stays caller-owned.

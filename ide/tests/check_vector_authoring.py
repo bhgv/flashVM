@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
 from check_paired_desktop import build_movie
-from check_scene_authoring import SVG
+from check_scene_authoring import decode_cws, SVG
 from check_scene_timeline import run_grid
 
 
@@ -73,9 +73,8 @@ def verify_svg(path):
 # EN: Check both gradient stops, the stroke color and every emitted frame.
 # RU: Проверить обе точки градиента, цвет обводки и все записанные кадры.
 def verify_swf(path):
-    payload = path.read_bytes()
-    if not payload.startswith(b"FWS\x08") or int.from_bytes(payload[4:8], "little") != len(payload):
-        raise RuntimeError("expected complete uncompressed SWF")
+    packed = path.read_bytes()
+    payload = decode_cws(packed)
     at = 8 + (5 + 4 * (payload[8] >> 3) + 7) // 8 + 4
     frames = 0
     gradient = False
@@ -93,7 +92,7 @@ def verify_swf(path):
         at += size
     if frames != 5 or not gradient or at != len(payload):
         raise RuntimeError("SWF lacks the authored gradient, stroke or frames")
-    return payload
+    return packed
 
 
 # EN: Seed the overlap test with anonymous, named and separate blue fills.

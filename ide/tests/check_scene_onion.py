@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 import zlib
 
 from check_paired_desktop import build_movie
-from check_scene_authoring import SVG
+from check_scene_authoring import decode_cws, SVG
 from check_scene_timeline import run_grid
 
 
@@ -62,7 +62,8 @@ def verify(drawing, source):
         raise RuntimeError("adjacent exposure preview changed the authored scene")
     plain = drawing.with_name("without-onion.swf").read_bytes()
     tinted = drawing.with_name("with-onion.swf").read_bytes()
-    if not plain.startswith(b"FWS\x08") or plain != tinted:
+    decode_cws(plain)
+    if plain != tinted:
         raise RuntimeError("changing the editing view changed the exported SWF")
     return drawing.read_bytes(), plain
 

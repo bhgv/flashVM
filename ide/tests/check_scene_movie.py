@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
 from check_paired_desktop import build_movie, paired_exchange
-from check_scene_authoring import picture, SVG
+from check_scene_authoring import decode_cws, picture, SVG
 
 
 # EN: Verify the editable metadata, SVG cover and the deterministic SWF header.
@@ -33,14 +33,13 @@ def verify(drawing, exported):
         raise RuntimeError("cover lost the combined artwork or its instance ID")
     if group.find(SVG + "path") is None:
         raise RuntimeError("cover lost the group's vector artwork")
-    payload = exported.read_bytes()
-    if not payload.startswith(b"FWS\x08") or int.from_bytes(payload[4:8], "little") != len(payload):
-        raise RuntimeError("invalid uncompressed SWF 8 header")
+    packed = exported.read_bytes()
+    payload = decode_cws(packed)
     rect_bits = payload[8] >> 3
     rate_at = 8 + (5 + 4 * rect_bits + 7) // 8
     if struct.unpack_from("<HH", payload, rate_at) != (12 * 256, 5):
         raise RuntimeError("export lacks five authored frames at 12 FPS")
-    return payload
+    return packed
 
 
 # EN: Use a new workspace for each mode and restart from the saved SVG.

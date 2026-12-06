@@ -64,7 +64,7 @@ def main():
                     raise RuntimeError("exported symbols lost the original document path")
             elif json.loads(symbols)["source"] != text:
                 raise RuntimeError("exported debug lost original Unicode source")
-            if ending == "swf" and not (work / destination).read_bytes().startswith(b"FWS\x08"):
+            if ending == "swf" and not (work / destination).read_bytes().startswith(b"CWS\x08"):
                 raise RuntimeError("AS export was not a SWF 8 container")
         executed = call(
             [

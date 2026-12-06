@@ -17,6 +17,19 @@ SVG = "{http://www.w3.org/2000/svg}"  # Namespace used by the external preview.
 INK = bytes.fromhex("0d92da")        # Distinct exact colour of the imported image.
 
 
+# EN: Decode the expected CWS export to its tag offsets and verify the full extent.
+# RU: Распаковать экспорт CWS и проверить полный размер перед разбором тегов.
+def decode_cws(data):
+    if data[:4] != b"CWS\x08":
+        raise RuntimeError("expected zlib-compressed SWF 8")
+    length = int.from_bytes(data[4:8], "little")
+    stream = zlib.decompressobj()
+    body = stream.decompress(data[8:])
+    if not stream.eof or stream.unused_data or len(body) + 8 != length:
+        raise RuntimeError("invalid zlib stream or uncompressed SWF length")
+    return data[:8] + body
+
+
 # EN: Produce a small real RGB PNG with a losslessly identifiable pixel.
 # RU: Создать небольшой настоящий PNG с однозначным пикселем RGB.
 def picture():

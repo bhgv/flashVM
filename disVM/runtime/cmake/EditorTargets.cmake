@@ -107,7 +107,7 @@ if(DVM_RUNTIME_EDITOR)
       COMMAND "${DVM_SWF_LINKER}" link "${view}/${control}.swf" "${view}/${control}.swo"
       COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/embed_chrome.py" "${view}/${control}.swf" "${header}" "${symbol}"
       DEPENDS "${DVM_AS_VIEW_COMPILER}" "${DVM_FIR_COMPILER}" "${DVM_FIR_OPTIMIZER}" "${DVM_SWF_LINKER}"
-        "${root}/ide/as/chrome/${control}.as" embed_chrome.py VERBATIM)
+        "${root}/ide/as/chrome/${control}.as" embed_chrome.py embed_view.py VERBATIM)
     list(APPEND chrome_headers "${header}")
   endforeach()
   add_custom_target(disvm_chrome_headers DEPENDS ${chrome_headers})

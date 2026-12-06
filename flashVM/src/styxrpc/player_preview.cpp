@@ -19,12 +19,12 @@
 #include <cmath>
 #include <cstring>
 #include <new>
+#include <zlib.h>
 
 extern "C" {
 #include "managed_values.h"
 }
 
-#define PREVIEW_MOVIE_BYTES (4U * 1024U * 1024U) /* Same byte limit as the SVG SWF writer. */
 #define PREVIEW_STAGE_PIXELS (1024U * 1024U)     /* Bound the live surface and copied display frames. */
 #define PREVIEW_INSTRUCTIONS 500000UL           /* Charged work allowed for one guest operation. */
 #define PREVIEW_RGBA_BYTES 4U                   /* Straight red, green, blue and alpha channels. */
@@ -155,7 +155,8 @@ void release(void *state)
 bool decode(const FVM_Value &text, fvm_detail::vector<unsigned char> &out)
 {
     const size_t size = fvm_value_string_size(&text);
-    if (text.type != FVM_VALUE_STRING || size < 16 || size % 2 || size / 2 > PREVIEW_MOVIE_BYTES)
+    const size_t packed_limit = 8 + compressBound(FVM_PAIRED_MOVIE_BYTES - 8);
+    if (text.type != FVM_VALUE_STRING || size < 16 || size % 2 || size / 2 > packed_limit)
     {
         return false;
     }
@@ -185,7 +186,10 @@ bool decode(const FVM_Value &text, fvm_detail::vector<unsigned char> &out)
             out[i / 2] = (unsigned char)(value << 4);
         }
     }
-    return std::memcmp(out.begin(), "FWS", 3) == 0;
+    const uint32_t declared = (uint32_t)out[4] | (uint32_t)out[5] << 8 |
+        (uint32_t)out[6] << 16 | (uint32_t)out[7] << 24;
+    return declared <= FVM_PAIRED_MOVIE_BYTES &&
+        (std::memcmp(out.begin(), "FWS", 3) == 0 || std::memcmp(out.begin(), "CWS", 3) == 0);
 }
 
 

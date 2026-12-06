@@ -1,7 +1,9 @@
-# SWL linker 0.3.17
+# SWL linker 0.3.18
 
 Working independent C99 component. FIR compiles into `.swo`; SWL combines objects
-and `.swa` libraries into SWF8. The compiler no longer creates SWF containers.
+and `.swa` libraries into SWF8. SWL writes CWS with zlib compression by default.
+The first eight bytes carry the signature, version and uncompressed file length.
+The remaining bytes are a single zlib stream. Use `--uncompressed` to write FWS.
 Initializers execute in input/member order. Module names must be unique;
 SSA storage is prefixed by its module. Libraries include all members, without
 implicit search paths or lazy function resolution. FIR cross-module calls and
@@ -10,19 +12,26 @@ function imports/exports are not implemented yet.
 The [NC64 target](nc64/swl_link_nc64.md) links native Dis modules. It builds
 separately with the explicit FIR source SDK.
 
+In-repository SWL builds compile the same
+[zlib source SDK](../flashVM/external/zlib/CMakeLists.txt) as FlashVM.
+A detached build takes the SDK path as `-DSWL_ZLIB_ROOT=/path/to/external/zlib`.
+
 ```sh
-cmake -S linker -B build/linker
+mkdir -p build/linker
+(cd build/linker && cmake ../../linker)
 cmake --build build/linker
-ctest --test-dir build/linker --output-on-failure
+(cd build/linker && ctest --output-on-failure)
 build/fir1/fir1 object input.fir input.swo
 build/linker/swl archive library.swa first.swo second.swo
 build/linker/swl link movie.swf library.swa third.swo
+build/linker/swl link plain.swf --uncompressed library.swa third.swo
 build/linker/swl --help
 ```
 
 API: [include/swl.h](include/swl.h). `swl_create`/`swl_destroy` own a context;
 `swl_add_object`/`swl_add_archive` copy and validate inputs; `swl_emit` calls the
-provided writer after complete assembly. `swl_archive` creates a library.
+provided writer after complete assembly. [`swl_emit_uncompressed`](swl_emit_uncompressed.md)
+provides the same API with FWS output. `swl_archive` creates a library.
 The library prints nothing, opens no paths and never exits the process.
 Failed additions roll back; contexts remain reusable. Distinct contexts are
 independent; do not mutate one context concurrently. FlashVM requirements are

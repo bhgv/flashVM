@@ -86,13 +86,26 @@ static DVM_Provider *image_volume(DVM_VfsHandle *image, int local_code, const ch
  * Дерево держит ссылки на тома. Недоступные дополнительные тома сообщаются по одному. */
 static int map_package_volumes(DVM_View *view, DVM_Provider *package)
 {
-    DVM_VfsHandle table = {0};
-    FVM_Result status = dvm_provider_open(package, ASSET_MOUNTS, "r", &table);
+    FVM_FileInfo info;
+    FVM_Result status = dvm_provider_info(package, "help", &info);
+    if (status == FVM_NOT_FOUND || (status == FVM_OK && !info.directory))
+    {
+        return 1;
+    }
+    if (status != FVM_OK)
+    {
+        return 0;
+    }
+    status = dvm_provider_info(package, ASSET_MOUNTS, &info);
     if (status != FVM_OK)
     {
         return status == FVM_NOT_FOUND;
     }
-    FVM_FileInfo info;
+    DVM_VfsHandle table = {0};
+    if (dvm_provider_open(package, ASSET_MOUNTS, "r", &table) != FVM_OK)
+    {
+        return 0;
+    }
     char *text = NULL;
     if (dvm_vfs_info(&table, &info) == FVM_OK && !info.directory && !info.length.high &&
         info.length.low <= 2U * 1024U * 1024U)

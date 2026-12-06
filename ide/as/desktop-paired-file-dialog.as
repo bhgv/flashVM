@@ -27,9 +27,11 @@ desktopFilePath = function(folder, name) {
 };
 
 
-// EN: Launch one chooser. target is the immutable display label for this request.
-// RU: Открыть диалог. target обозначает неизменного получателя этой операции.
-openDesktopFileDialog = function(title, target, save, initial, done) {
+// EN: Launch a chooser with the target label, initial path and completion callback.
+// The optional swf flag shows the format choices for movie exports.
+// RU: Открыть диалог с именем получателя, начальным путём и обработчиком результата.
+// Флаг swf показывает варианты формата при экспорте фильма.
+openDesktopFileDialog = function(title, target, save, initial, done, swf) {
     desktopFileSerial = desktopFileSerial + 1;
     var dialog = [];
     dialog.id = desktopFileSerial;
@@ -38,6 +40,8 @@ openDesktopFileDialog = function(title, target, save, initial, done) {
     dialog.target = target;
     dialog.save = save;
     dialog.done = done;
+    dialog.swf = !!swf;
+    dialog.uncompressed = false;
     dialog.retryStatus = "";
     dialog.rows = [];
     dialog.offset = 0;
@@ -66,8 +70,8 @@ openDesktopFileDialog = function(title, target, save, initial, done) {
 };
 
 
-// EN: Retire any outstanding directory read, then deliver only the chosen path.
-// RU: Завершить чтение каталога и передать только путь выбранного файла.
+// EN: Retire any outstanding directory read, then deliver the path and SWF format.
+// RU: Завершить чтение каталога и передать выбранный путь и формат SWF.
 finishDesktopFileDialog = function(path) {
     var dialog = desktopFileDialog;
     if (dialog.task) {
@@ -81,7 +85,7 @@ finishDesktopFileDialog = function(path) {
     if (path) {
         desktopFileFolder = dialog.folder;
     }
-    var completed = dialog.done(path);
+    var completed = dialog.done(path, dialog.uncompressed);
     var shown = _root.presentDesktopEditor();
 };
 
@@ -90,11 +94,12 @@ finishDesktopFileDialog = function(path) {
 // RU: Передать выбранный файл операции SVG, которая открыла диалог.
 openDesktopSVGFile = function(editor, title, action, identity, initial, save) {
     var titleField = editor.pane.getInstanceAtDepth(1);
-    var opened = _root.openDesktopFileDialog(title, titleField.text, save, initial, function(path) {
+    var swf = !action.indexOf("export");
+    var opened = _root.openDesktopFileDialog(title, titleField.text, save, initial, function(path, uncompressed) {
         if (!!path * !editor.closed) {
-            var submitted = _root.submitDesktopSceneEntry(editor, action, path, identity);
+            var submitted = _root.submitDesktopSceneEntry(editor, action, path, identity, uncompressed);
         }
-    });
+    }, swf);
     desktopFileDialog.exclusive = save;
 };
 

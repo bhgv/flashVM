@@ -62,8 +62,8 @@ def main():
                 report = json.loads(result.stdout)
                 if not (result.returncode == 0 and report["ok"] and report["published"]):
                     raise AssertionError(report)
-                if not (output.read_bytes()[:4] == b"FWS\x08"):
-                    raise AssertionError("condition check failed: ide/tests/integration.py:64")
+                if output.read_bytes()[:4] != b"CWS\x08":
+                    raise AssertionError("the installed tools must build a compressed SWF 8")
                 checks += 1
             previous = output.read_bytes()
             source.write_text("@@@\n", encoding="utf-8")

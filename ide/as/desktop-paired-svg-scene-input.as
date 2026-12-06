@@ -63,12 +63,12 @@ importDesktopSVGImage = function(editor, path) {
 
 // EN: Finish a copied name/path entry by routing the appropriate action.
 // RU: Завершить ввод имени или пути и направить соответствующую команду.
-submitDesktopSceneEntry = function(editor, action, value, identity) {
+submitDesktopSceneEntry = function(editor, action, value, identity, uncompressed) {
     if (!action.indexOf("import")) {
         var queued = _root.importDesktopSVGImage(editor, value);
     } else {
         if (!action.indexOf("export")) {
-            var exported = _root.exportDesktopSVGMovie(editor, value);
+            var exported = _root.exportDesktopSVGMovie(editor, value, uncompressed);
         } else {
             if (!action.indexOf("frameFile")) {
                 var scripted = _root.loadDesktopSVGFrameSource(editor, identity, value);

@@ -1,7 +1,10 @@
-# Линкер SWL 0.3.17
+# Линкер SWL 0.3.18
 
 Рабочий независимый C99-компонент. FIR компилируется в `.swo`, SWL связывает
-объекты и библиотеки `.swa` в SWF8. Компилятор больше не создаёт SWF.
+объекты и библиотеки `.swa` в SWF8. По умолчанию SWL пишет CWS. Первые
+восемь байтов содержат сигнатуру, версию и длину после распаковки.
+Остальная часть файла представляет собой один поток zlib. Ключ `--uncompressed`
+записывает FWS.
 Инициализаторы выполняются по порядку входов и членов библиотеки. Имена модулей
 должны быть уникальны; их локальные SSA-хранилища имеют префикс модуля.
 Библиотеки включаются целиком: поиска по путям и ленивого разрешения функций нет.
@@ -10,19 +13,27 @@
 [Цель NC64](nc64/swl_link_nc64.ru.md) линкует нативные модули Dis. Она
 собирается отдельно с явно заданным SDK FIR.
 
+В репозитории SWL собирает те же
+[исходники zlib](../flashVM/external/zlib/CMakeLists.txt), что и FlashVM.
+Для вынесенной сборки передайте путь к исходникам в `-DSWL_ZLIB_ROOT=/путь/к/external/zlib`.
+
 ```sh
-cmake -S linker -B build/linker
+mkdir -p build/linker
+(cd build/linker && cmake ../../linker)
 cmake --build build/linker
-ctest --test-dir build/linker --output-on-failure
+(cd build/linker && ctest --output-on-failure)
 build/fir1/fir1 object input.fir input.swo
 build/linker/swl archive library.swa first.swo second.swo
 build/linker/swl link movie.swf library.swa third.swo
+build/linker/swl link plain.swf --uncompressed library.swa third.swo
 build/linker/swl --help
 ```
 
 API: [include/swl.h](include/swl.h). `swl_create`/`swl_destroy` управляют контекстом;
 `swl_add_object`/`swl_add_archive` копируют и проверяют вход, `swl_emit` вызывает
-переданный callback вывода после полной сборки. `swl_archive` создаёт библиотеку.
+переданный callback вывода после полной сборки.
+[`swl_emit_uncompressed`](swl_emit_uncompressed.ru.md) использует тот же API для FWS.
+`swl_archive` создаёт библиотеку.
 Библиотека не печатает сообщения, не открывает пути и не завершает процесс.
 Неудачное добавление откатывается; контекст можно использовать дальше.
 Разные контексты независимы, один контекст нельзя менять одновременно.

@@ -13,7 +13,7 @@ paintDesktopFileDialog = function() {
         var panel = desktopFront.createEmptyMovieClip("fileDialog", 20);
         panel._x = Math.floor((desktopFrontWidth - width) / 2);
         panel._y = Math.floor((desktopFrontHeight - height) / 2);
-        panel.box = [width, height, Math.max(4, Math.floor((height - 149) / 9))];
+        panel.box = [width, height, Math.max(4, Math.floor((height - 149 - 22 * dialog.swf) / 9))];
         var skin = _root.drawDesktopChromeItem(panel, 0, 57, [0, 0, width, height], 4, "", true);
         var paper = panel.createEmptyMovieClip("paper", 1);
         var title = _root.desktopCodeText(panel, "caption", 9, 10, 3, width - 24, 20, 16185078);
@@ -48,7 +48,7 @@ paintDesktopFileDialog = function() {
 paintDesktopFileFooter = function(dialog, panel) {
     var width = panel.box[0];
     var height = panel.box[1];
-    var status = panel.createTextField("notice", 3, 10, height - 62, width - 20, 17);
+    var status = panel.createTextField("notice", 3, 10, height - 62 - 22 * dialog.swf, width - 20, 17);
     status.text = dialog.status;
     if (!dialog.status * !dialog.rows.length) {
         status.text = "Empty folder";
@@ -59,6 +59,13 @@ paintDesktopFileFooter = function(dialog, panel) {
     var action = "Open";
     if (dialog.save + !!dialog.edit) {
         action = "Save";
+        if (dialog.swf * !dialog.edit) {
+            var choiceWidth = (width - 18) / 2;
+            var packed = _root.paintDesktopSVGSceneButton(panel, 29, "CWS (zlib)",
+                [9, height - 69, choiceWidth, 20], !dialog.uncompressed);
+            var plain = _root.paintDesktopSVGSceneButton(panel, 30, "FWS (uncompressed)",
+                [9 + choiceWidth, height - 69, choiceWidth, 20], dialog.uncompressed);
+        }
         var fieldWidth = width - 26;
         var border = _root.paintDesktopSVGRect(panel.paper, 9, height - 46, width - 18, 17, 13431008);
         var name = panel.createTextField("filename", 4, 12, height - 47, fieldWidth, 20);

@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import zlib
 
 SOURCE_LIMIT = 65536
 LOG_LIMIT = 65536
@@ -173,9 +174,39 @@ def _artifact(path, signature=None):
     if path.is_symlink() or not path.is_file() or not path.stat().st_size:
         raise BuildFailure("tool produced no nonempty artifact")
     if signature:
+        signatures = (signature,) if isinstance(signature, bytes) else signature
         with path.open("rb") as stream:
-            if stream.read(len(signature)) != signature:
+            if not stream.read(max(map(len, signatures))).startswith(signatures):
                 raise BuildFailure("tool produced an unexpected artifact signature")
+
+
+# Check the length of one SWF 8 container before publishing the linker product.
+def _swf_artifact(path, uncompressed=False):
+    _artifact(path, b"FWS\x08" if uncompressed else (b"CWS\x08", b"FWS\x08"))
+    with path.open("rb") as stream:
+        header = stream.read(8)
+        if len(header) != 8:
+            raise BuildFailure("truncated SWF header")
+        length = int.from_bytes(header[4:8], "little")
+        if header.startswith(b"FWS"):
+            if length != path.stat().st_size:
+                raise BuildFailure("SWF declared length does not match the artifact")
+        else:
+            if length < 8:
+                raise BuildFailure("invalid declared SWF length")
+            decoder = zlib.decompressobj()
+            decoded = 8
+            try:
+                for block in iter(lambda: stream.read(LOG_LIMIT), b""):
+                    while block:
+                        decoded += len(decoder.decompress(block, min(LOG_LIMIT, length - decoded + 1)))
+                        if decoded > length or decoder.unused_data:
+                            raise BuildFailure("SWF zlib stream exceeds the declared extent")
+                        block = decoder.unconsumed_tail
+            except zlib.error as error:
+                raise BuildFailure("invalid SWF zlib stream") from error
+            if decoded != length or not decoder.eof:
+                raise BuildFailure("SWF declared length does not match the decoded artifact")
 
 
 # Build one source snapshot; publish only after all selected stages succeed.
@@ -192,6 +223,7 @@ def build(
     runner=None,
     expect_trace=None,
     structured_diagnostics=False,
+    uncompressed=False,
 ):
     """Build one source snapshot; publish only after all selected stages succeed.
 
@@ -269,12 +301,11 @@ def build(
             _run(stage, [tools[1], "object", selected, obj], work, timeout, result)
             _artifact(obj, b"SWO1")
             stage = "link"
-            _run(stage, [tools[2], "link", movie, obj], work, timeout, result)
-            _artifact(movie, b"FWS\x08")
-            with movie.open("rb") as stream:
-                header = stream.read(8)
-            if len(header) != 8 or int.from_bytes(header[4:8], "little") != movie.stat().st_size:
-                raise BuildFailure("SWF declared length does not match the artifact")
+            link_command = [tools[2], "link", movie, obj]
+            if uncompressed:
+                link_command.append("--uncompressed")
+            _run(stage, link_command, work, timeout, result)
+            _swf_artifact(movie, uncompressed)
             if runner is not None:
                 stage = "run"
                 record = _run(stage, [runner, movie], work, timeout, result)
@@ -313,6 +344,7 @@ def main(argv=None):
     parser.add_argument("--module", default="main")
     parser.add_argument("--timeout", type=float, default=30)
     parser.add_argument("--no-optimise", dest="optimise", action="store_false")
+    parser.add_argument("--uncompressed", action="store_true", help="Write an FWS movie without zlib compression")
     parser.add_argument("--runner")
     parser.add_argument("--expect-trace")
     parser.add_argument(

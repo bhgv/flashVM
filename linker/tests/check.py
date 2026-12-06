@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import os, struct, subprocess, sys, tempfile
+import zlib
 
 EXE = sys.argv[1]
 checks = 0
@@ -39,9 +40,19 @@ def define_function(body, parameters=()):
     return b"\x9b" + struct.pack("<H", len(header) + len(body)) + header + body
 
 
+def decode_cws(data):
+    if data[:4] != b"CWS\x08":
+        raise AssertionError("default output must be a CWS version 8 movie")
+    stream = zlib.decompressobj()
+    body = stream.decompress(data[8:])
+    if (not stream.eof or stream.unused_data or
+            struct.unpack_from("<I", data, 4)[0] != 8 + len(body)):
+        raise AssertionError("invalid zlib stream or uncompressed SWF length")
+    return data[:8] + body
+
+
 def tags(data):
-    if not (data[:4] == b"FWS\x08" and struct.unpack_from("<I", data, 4)[0] == len(data)):
-        raise AssertionError("condition check failed: linker/tests/check.py:33")
+    data = decode_cws(data)
     n = data[8] >> 3
     pos = 8 + (5 + 4 * n + 7) // 8 + 4
     result = []
@@ -76,6 +87,9 @@ with tempfile.TemporaryDirectory() as tmp:
     ):
         raise AssertionError("condition check failed: linker/tests/check.py:60")
     expected = out.read_bytes()
+    call("link", out, "--uncompressed", a, b)
+    if out.read_bytes() != b"F" + decode_cws(expected)[1:]:
+        raise AssertionError("uncompressed mode must write the same movie body with an FWS header")
     call("archive", lib, a, b)
     call("link", out, lib)
     if not (out.read_bytes() == expected):
@@ -496,7 +510,7 @@ with tempfile.TemporaryDirectory() as tmp:
     a.write_bytes(object("stage", b"\0"))
     for width, height, fps in [(1, 1, 1), (3276, 3276, 255), (640, 480, 30)]:
         call("link", out, a, "--size", width, height, "--fps", fps)
-        data = out.read_bytes()
+        data = decode_cws(out.read_bytes())
         bounds, pos = rect(data, 8)
         if not (bounds == [0, width * 20, 0, height * 20]):
             raise AssertionError("condition check failed: linker/tests/check.py:349")

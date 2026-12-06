@@ -45,9 +45,10 @@ compile_library() {
 
 # Link a real CLI against its owned archive; a failed compiler/linker stops the script.
 link_program() {
-    local output=$1 source=$2 archive=$3
+    local output=$1 source=$2
+    shift 2
     "$cc" -std=c99 -O2 "${user_cppflags[@]}" "${user_cflags[@]}" \
-        "${includes[@]}" "${defines[@]}" "$source" "$archive" \
+        "${includes[@]}" "${defines[@]}" "$source" "$@" \
         "${user_ldflags[@]}" -o "$output"
 }
 
@@ -153,10 +154,12 @@ build_component() {
             fi ;;
         linker)
             source="$ROOT/linker"
+            local zlib="$ROOT/flashVM/external/zlib/upstream"
             mkdir -p "$output"
-            includes=("-I$source/include"); defines=()
-            compile_library "$output/libswl_core.a" "$source/src"/{linker,archive,assets,inspect}.c
-            link_program "$output/swl" "$source/src/main.c" "$output/libswl_core.a" ;;
+            includes=("-I$source/include" "-I$zlib"); defines=()
+            compile_library "$output/libswl_core.a" "$source/src"/{linker,archive,assets,inspect,svg_rect}.c
+            compile_library "$output/libfvm_zlib.a" "$zlib"/{adler32,crc32,deflate,trees,zutil,compress}.c
+            link_program "$output/swl" "$source/src/main.c" "$output/libswl_core.a" "$output/libfvm_zlib.a" ;;
     esac
     built[$component]=yes
     printf 'Native build complete: %s\n' "$component"

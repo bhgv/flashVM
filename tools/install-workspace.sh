@@ -361,6 +361,7 @@ EOF
             mkdir -p "$destination/examples"
             install_program "$base" swl "$destination"
             copy_tree "$ROOT/linker/include" "$destination/include"
+            copy_file "$ROOT/flashVM/external/zlib/upstream/LICENSE" "$destination/LICENSES/zlib.txt"
             copy_tree "$ROOT/examples/firststeps" "$destination/examples/firststeps"
             copy_tree "$ROOT/linker/examples/inspect" "$destination/examples/inspect"
             cat >"$destination/README-FIRSTSTEPS.md" <<'EOF'
@@ -370,7 +371,8 @@ EOF
 
 First create that object using the FIR package instructions. The supplied .as,
 .fir and .swf files are matched examples; the inspect directory contains a C99
-public-API client. This package does not turn arbitrary AS into complete SWF.
+public-API client. SWF 8 output uses zlib compression (CWS) by default. Pass
+--uncompressed to write an FWS file.
 EOF
             ;;
         symbols)

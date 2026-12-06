@@ -278,7 +278,7 @@ int main(int argc, char **argv)
     check(fvm_context_create(runtime, &context) == FVM_OK, "context");
     check(fvm_standard_install(context) == FVM_OK, "standard objects");
     check(fvm_execution_set_mode(context, mode, 0) == FVM_OK, "execution mode");
-    check(fvm_load_memory(context, bytes, size) == FVM_OK, "load an independent FWS");
+    check(fvm_load_memory(context, bytes, size) == FVM_OK, "load an independent SWF");
     free(bytes);
     check(fvm_swf_root(context, &root) == FVM_OK && root != NULL, "import SWF root");
     check(fvm_movieclip_advance(context, root, 2) == FVM_OK, "play the initial frames");

@@ -73,7 +73,13 @@ int swl_place(SwlContext *, const char *name, unsigned x, unsigned y, unsigned d
 int swl_play(SwlContext *, const char *name, char *, size_t);
 
 
+/* Emit one complete SWF 8 with a CWS header and zlib-compressed body. */
 int swl_emit(SwlContext *, SwlWriter, void *, char *, size_t);
+
+
+/* EN: Emit an FWS movie with the same callback and error contract as swl_emit.
+ * RU: Выдать FWS с теми же правилами обратного вызова и ошибок, что у swl_emit. */
+int swl_emit_uncompressed(SwlContext *, SwlWriter, void *, char *, size_t);
 
 
 /* Validated module metadata. No bytecode or context ownership is transferred. */

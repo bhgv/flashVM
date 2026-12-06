@@ -7,7 +7,7 @@
 // standard classes. Return parts or a diagnostic before opening a destination.
 // RU: Собрать фильм из исходника в отдельном контексте с его VFS и классами.
 // Вернуть блоки либо ошибку до открытия файла назначения.
-buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings, bitmap, focus) {
+buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings, bitmap, focus, uncompressed) {
     var makeModel = modelTools[0];
     var makeTimeline = modelTools[1][0];
     var makeTween = modelTools[2];
@@ -65,6 +65,9 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     if (!failure) {
         exportTools[7] = bitmap;
         parts = compile(model, scene, exportTools, actions, focus);
+        if (!!parts * !uncompressed) {
+            parts = files.compressSWF(parts);
+        }
     }
     return [parts, failure];
 };
@@ -87,10 +90,10 @@ desktopSVGMovieTools = function() {
 };
 
 
-// EN: Compile and then create a new workspace file for the completed movie.
-// RU: Собрать фильм и создать для него новый файл в рабочем каталоге.
-asinc function writeDesktopSVGMovie(path, source, build, tools) {
-    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData, 0);
+// EN: Compile and create path using the selected framing. Only the worker opens the new file.
+// RU: Собрать фильм выбранного формата. Новый файл path открывает только поток сборки.
+asinc function writeDesktopSVGMovie(path, source, build, tools, uncompressed) {
+    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData, 0, uncompressed);
     var parts = built[0];
     var size = 0;
     if (parts) {
@@ -99,14 +102,9 @@ asinc function writeDesktopSVGMovie(path, source, build, tools) {
         var valid = true;
         while (valid * Math.max(0, parts.length - at)) {
             var part = parts[at];
-            var offset = 0;
-            while (valid * Math.max(0, part.length - offset)) {
-                var bytes = part.slice(offset, offset + 2048);
-                var count = file.write(bytes);
-                valid = !(count - bytes.length);
-                offset = offset + bytes.length;
-                size = size + bytes.length;
-            }
+            var count = file.write(part);
+            valid = !(count - part.length);
+            size = size + part.length;
             at = at + 1;
         }
         var flushed = file.flush();
@@ -123,14 +121,14 @@ asinc function writeDesktopSVGMovie(path, source, build, tools) {
 
 // EN: Admit one explicit export in document order; retain later edits in the editor.
 // RU: Принять один явный экспорт по порядку правок и сохранить последующие правки.
-exportDesktopSVGMovie = function(editor, path) {
+exportDesktopSVGMovie = function(editor, path, uncompressed) {
     var suffix = path.substr(Math.max(0, path.length - 4));
     if (Math.max(0, path.length - 4) * !suffix.indexOf(".swf") * !editor.sceneExport) {
         editor.sceneExport = true;
         editor.sceneNotice = "Exporting SWF";
         var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot"], function(reply) {
             var task = _root.writeDesktopSVGMovie(path, reply[2], _root.buildDesktopSVGMovie,
-                _root.desktopSVGMovieTools());
+                _root.desktopSVGMovieTools(), !!uncompressed);
             editor.sceneExport = task;
             var watched = task.onDone(function(result) {
                 editor.sceneExport = false;

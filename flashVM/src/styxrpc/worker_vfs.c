@@ -4,14 +4,19 @@
  */
 #include "worker_vfs.h"
 #include "playback_internal.h"
+#include "player_preview.h"
 #include "session_methods.h"
+#include "channel_carrier.h"
 #include "../capi/channel_options.h"
+#include "flashvm/execution.h"
 #include "flashvm/userdata.h"
 #include "flashvm/gc.h"
 #include "flashvm/gc_roots.h"
 #include "../../ports/channel_sync.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <zlib.h>
 
 #include "worker_bytes.inc"
 
@@ -176,6 +181,10 @@ FVM_Result fvm_styxrpc_worker_vfs(FVM_Context *worker, void *state)
     if (status == FVM_OK)
     {
         status = fvm_object_define_method_rooted(worker, value.object, "hexBytes", worker_hex_bytes, NULL, NULL);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_object_define_method_rooted(worker, value.object, "compressSWF", worker_compress_swf, NULL, NULL);
     }
     if (status == FVM_OK)
     {

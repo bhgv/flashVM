@@ -10,7 +10,7 @@ class TestSuccess(BuildCase):
                 result = self.build(optimise=optimise)
                 self.assertTrue(result["ok"], result)
                 self.assertTrue(result["published"])
-                self.assertEqual(self.output.read_bytes()[:4], b"FWS\x08")
+                self.assertEqual(self.output.read_bytes()[:4], b"CWS\x08")
                 self.assertEqual(len(result["sha256"]), 64)
                 self.assertEqual(
                     [s["stage"] for s in result["steps"]],
@@ -19,3 +19,10 @@ class TestSuccess(BuildCase):
                     + ["object", "link"],
                 )
                 self.assertFalse(list(self.root.glob(".ide-build-*")))
+
+    # Verify an explicit FWS request reaches the linker and publishes the selected framing.
+    def test_uncompressed_movie(self):
+        result = self.build(uncompressed=True)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(self.output.read_bytes()[:4], b"FWS\x08")
+        self.assertIn("--uncompressed", result["steps"][-1]["argv"])

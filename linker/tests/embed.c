@@ -37,7 +37,7 @@ static int reject(void *user, const unsigned char *p, size_t n)
 int main(void)
 {
     SwlContext *c = swl_create(NULL);
-    Capture first = {0}, second = {0};
+    Capture first = {0}, second = {0}, plain = {0};
     char e[256];
     unsigned char object[26] = {83, 87, 79, 49, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 97, 0};
     unsigned char archive[47] = {83, 87, 65, 49, 1, 0, 0, 0, 2, 0, 0, 0, 26, 0, 0, 0};
@@ -79,6 +79,10 @@ int main(void)
     {
         return 5;
     }
+    if (swl_emit_uncompressed(c, reject, NULL, e, sizeof(e)))
+    {
+        return 10;
+    }
     if (!swl_emit(c, capture, &first, e, sizeof(e)) || !swl_emit(c, capture, &second, e, sizeof(e)))
     {
         return 6;
@@ -87,8 +91,14 @@ int main(void)
     {
         return 7;
     }
+    if (!swl_emit_uncompressed(c, capture, &plain, e, sizeof(e)) || plain.size < 8 ||
+        memcmp(plain.data, "FWS\010", 4) || memcmp(plain.data + 4, first.data + 4, 4))
+    {
+        return 11;
+    }
     swl_destroy(c);
     free(first.data);
     free(second.data);
+    free(plain.data);
     return 0;
 }

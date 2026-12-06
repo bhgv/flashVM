@@ -6,6 +6,8 @@
 #define FVM_PAIRED_PLAYER_PREVIEW_H
 #include "flashvm/value.h"
 
+#define FVM_PAIRED_MOVIE_BYTES (4U * 1024U * 1024U) /* Uncompressed authoring and preview budget. */
+
 #ifdef __cplusplus
 extern "C" {
 #endif

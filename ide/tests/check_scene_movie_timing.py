@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
 from check_paired_desktop import build_movie
-from check_scene_authoring import SVG
+from check_scene_authoring import decode_cws, SVG
 from check_scene_timeline import SCRIPT, run_grid, stage
 
 JUMP = "S|1|" + b'_root.gotoAndStop(17);\n'.hex()  # First-frame action exercises the extended hold.
@@ -20,9 +20,8 @@ SDL_PALETTE = "PASS SDL observed the initially visible Scene palette"  # Observe
 # EN: Check both the header and the actual number of frames emitted by the writer.
 # RU: Проверить заголовок и фактическое число кадров, записанных в ролик.
 def verify_movie(movie):
-    payload = movie.read_bytes()
-    if not payload.startswith(b"FWS\x08") or int.from_bytes(payload[4:8], "little") != len(payload):
-        raise RuntimeError("expected a complete uncompressed SWF 8")
+    packed = movie.read_bytes()
+    payload = decode_cws(packed)
     rect_bits = payload[8] >> 3
     at = 8 + (5 + 4 * rect_bits + 7) // 8
     if struct.unpack_from("<HH", payload, at) != (6 * 256, 18):
@@ -40,7 +39,7 @@ def verify_movie(movie):
         at += size
     if frames != 18 or at != len(payload):
         raise RuntimeError("the writer failed to emit all held frames")
-    return payload
+    return packed
 
 
 # EN: Verify exact timing, preserved scripts and label and layer edits on the SVG.

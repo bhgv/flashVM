@@ -158,17 +158,20 @@ Older SVG scenes open at 12 FPS with automatic length.
 3. Use **Movie → Test** or **Ctrl+Enter** to run from frame 1 in the Test Movie window.
    Clicking linked artwork jumps to the target frame and pauses there.
    **Exit test** or **Esc** returns to the previous editing frame.
-4. Choose **Movie → Export SWF**, enter an unused path ending in `.swf` in
-   the workspace and press **Enter**. Keep the SVG as the editable project.
+4. Choose **Movie → Export SWF**, browse to the destination folder and enter
+   an unused name ending in `.swf`. The dialog defaults to **CWS (zlib)**.
+   Select **FWS (uncompressed)** to save without compression. Press **Save**
+   to export and keep the SVG as the editable project.
 
 Export takes the current revision, including queued edits. A separate worker
 builds the whole movie before opening the destination in exclusive-create mode.
-It writes a standalone, uncompressed SWF 8 with a 1000×600 stage and the
+It writes a standalone SWF 8 with a 1000×600 stage and the
 [configured playback timing](#set-the-movie-timing).
 Visibility, paint order, named placements, tween poses, labels, stops and button
 releases carry over. Images retain their encoded bytes. The exporter
 approximates cubic contours with subdivided quadratic curves. An I/O error
-after creation can leave a partial new file. Export has a 4 MiB limit. Shape records use the same packed bytes in both dispatch modes.
+after creation can leave a partial new file. The assembled movie is limited to 4 MiB before compression.
+Shape records use the same packed bytes in both dispatch modes.
 
 ## Run a script on a frame
 

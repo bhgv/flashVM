@@ -6,7 +6,7 @@
 // EN: Build the same bytes as export and return a copied primitive to the owner.
 // RU: Собрать байты экспорта и вернуть владельцу копию в виде строки.
 asinc function buildDesktopSVGTest(source, build, tools, focus) {
-    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData, focus);
+    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData, focus, false);
     var parts = built[0];
     var result = "!Could not build the test movie";
     if (built[1]) {
