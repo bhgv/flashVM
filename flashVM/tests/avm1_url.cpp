@@ -14,7 +14,7 @@ static void word(Bytes &b, unsigned value)
     b.push_back((unsigned char)(value >> 8));
 }
 
-static unsigned delivered;
+static unsigned delivered; /* Total calls received by the installed sink. */
 static FVM_Value last_url, last_target;
 static unsigned last_flags;
 static FVM_Object *capture;
@@ -314,6 +314,24 @@ int main()
             exit(EXIT_FAILURE);
         }
     }
+    FVM_Value arguments[3], ignored;
+    fvm_value_string(arguments, "/guide");
+    fvm_value_string(arguments + 1, "_blank");
+    fvm_value_string(arguments + 2, "GET");
+    const unsigned before_get_url = delivered;
+    if (fvm_call(c, "getURL", 3, arguments, &ignored) != FVM_OK || ignored.type != FVM_VALUE_UNDEFINED ||
+        delivered != before_get_url + 1 || last_flags != FVM_AVM1_URL_METHOD_GET ||
+        std::strcmp(last_url.string, "/guide") || std::strcmp(last_target.string, "_blank"))
+    {
+        fprintf(stderr, "getURL did not deliver the counted navigation request\n");
+        return EXIT_FAILURE;
+    }
+    if (fvm_call(c, "getURL", 1, arguments, &ignored) != FVM_OK || last_flags != FVM_AVM1_URL_METHOD_NONE ||
+        fvm_value_string_size(&last_target))
+    {
+        fprintf(stderr, "getURL did not apply its default method and target\n");
+        return EXIT_FAILURE;
+    }
     if (!(fvm_avm1_set_url_rooted(c, url_error, 0, capture) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -359,6 +377,11 @@ int main()
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
+    }
+    if (fvm_call(c, "getURL", 1, arguments, &ignored) != FVM_UNSUPPORTED)
+    {
+        fprintf(stderr, "getURL reported success without a URL provider\n");
+        return EXIT_FAILURE;
     }
     fvm_context_destroy(other);
     fvm_context_destroy(c);

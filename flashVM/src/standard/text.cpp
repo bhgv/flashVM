@@ -1016,9 +1016,10 @@ static FVM_Result ensure_layout(FVM_Context *c, Field *field, FVM_Object *candid
 }
 
 
-/* Compute uniform visual-line viewport geometry without publishing any field state. */
+/* EN: Compute viewport geometry, optionally reporting the row capacity before clipping to text length.
+ * RU: Вычислить геометрию области просмотра и при необходимости вместимость до учёта длины текста. */
 static FVM_Result scroll_geometry(FVM_Context *context, Field *field, FVM_TextFieldScrollInfo &info,
-    FVM_Object *candidate = 0)
+    FVM_Object *candidate = 0, size_t *capacity = 0)
 {
     FVM_Result result = ensure_layout(context, field, candidate);
     if (result != FVM_OK)
@@ -1057,12 +1058,17 @@ static FVM_Result scroll_geometry(FVM_Context *context, Field *field, FVM_TextFi
     double inner_width = field->width > FVM_TEXT_FIELD_GUTTER ? field->width - FVM_TEXT_FIELD_GUTTER : 0;
     double inner_height = field->height > FVM_TEXT_FIELD_GUTTER ? field->height - FVM_TEXT_FIELD_GUTTER : 0;
     double body = metrics.height - (metrics.line_count - 1) * step;
-    size_t visible = 1;
+    size_t room = 1;
     if (inner_height >= body)
     {
-        double fit = 1 + std::floor((inner_height - body) / step);
-        visible = fit >= metrics.line_count ? metrics.line_count : (size_t)fit;
+        const double fit = 1 + std::floor((inner_height - body) / step);
+        room = fit >= FVM_TEXT_FIELD_MAX_SCROLL_LINES ? FVM_TEXT_FIELD_MAX_SCROLL_LINES : (size_t)fit;
     }
+    if (capacity)
+    {
+        *capacity = room;
+    }
+    const size_t visible = room < metrics.line_count ? room : metrics.line_count;
     double overflow = metrics.advance_width + field->current.left_margin + field->current.right_margin +
                       field->current.block_indent - inner_width;
     if (overflow < 0)
@@ -2515,6 +2521,14 @@ unsigned long fvm_text_callback_id(FVM_NativeFunction callback)
     {
         return FVM_TEXT_CALLBACK_REPLACE_SELECTION;
     }
+    if (callback == field_view_line_capacity)
+    {
+        return FVM_TEXT_CALLBACK_VIEW_LINE_CAPACITY;
+    }
+    if (callback == field_caret_x)
+    {
+        return FVM_TEXT_CALLBACK_CARET_X;
+    }
     if (callback == format_constructor)
     {
         return 206;
@@ -2569,6 +2583,14 @@ FVM_NativeFunction fvm_text_callback_from_id(unsigned long id)
     if (id == FVM_TEXT_CALLBACK_REPLACE_SELECTION)
     {
         return fvm_textfield_replace_selection;
+    }
+    if (id == FVM_TEXT_CALLBACK_VIEW_LINE_CAPACITY)
+    {
+        return field_view_line_capacity;
+    }
+    if (id == FVM_TEXT_CALLBACK_CARET_X)
+    {
+        return field_caret_x;
     }
     if (id == 206)
     {
@@ -2919,6 +2941,10 @@ static FVM_Result create_field(FVM_Context *c, const char *font_name, const fvm_
         object->methods["getScalarCount"] = preview;
         preview.callback = field_selection_preview;
         object->methods["setSelectionPreview"] = preview;
+        preview.callback = field_view_line_capacity;
+        object->methods["getViewLineCapacity"] = preview;
+        preview.callback = field_caret_x;
+        object->methods["getCaretX"] = preview;
         const char *scroll_names[] = {"scroll", "hscroll", "maxscroll", "maxhscroll", "bottomScroll"};
         for (size_t i = 0; i < sizeof(scroll_names) / sizeof(scroll_names[0]); ++i)
         {

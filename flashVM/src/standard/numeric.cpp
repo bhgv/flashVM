@@ -950,7 +950,8 @@ const Method global_functions[] = {{"Number", number_call},
                                    {"clearInterval", fvm_builtin_clear_interval},
                                    {"setTimeout", fvm_builtin_set_timeout},
                                    {"clearTimeout", fvm_builtin_clear_timeout},
-                                   {"updateAfterEvent", fvm_builtin_update_after_event}};
+                                   {"updateAfterEvent", fvm_builtin_update_after_event},
+                                   {"getURL", fvm_builtin_get_url}};
 } // namespace
 
 
@@ -1101,6 +1102,10 @@ unsigned long fvm_numeric_callback_id(FVM_NativeFunction callback)
     {
         return FVM_URL_UNESCAPE_CALLBACK;
     }
+    if (callback == fvm_builtin_get_url)
+    {
+        return FVM_URL_GET_CALLBACK;
+    }
     if (callback == global_nan_get)
     {
         return GLOBAL_NAN_GET;
@@ -1190,6 +1195,10 @@ FVM_NativeFunction fvm_numeric_callback_from_id(unsigned long id)
     if (id == FVM_URL_UNESCAPE_CALLBACK)
     {
         return fvm_builtin_unescape;
+    }
+    if (id == FVM_URL_GET_CALLBACK)
+    {
+        return fvm_builtin_get_url;
     }
     if (id == GLOBAL_NAN_GET)
     {
@@ -1321,6 +1330,7 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
                                "setTimeout",
                                "clearTimeout",
                                "updateAfterEvent",
+                               "getURL",
                                "_limbo",
                                "String",
                                "Object",

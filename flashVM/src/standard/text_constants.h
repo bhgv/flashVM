@@ -63,6 +63,8 @@
 #define FVM_TEXT_CALLBACK_SCALAR_COUNT 209UL       /* Stable graph identity for getScalarCount. */
 #define FVM_TEXT_CALLBACK_SELECTION_PREVIEW 210UL  /* Stable graph identity for setSelectionPreview. */
 #define FVM_TEXT_CALLBACK_REPLACE_SELECTION 211UL  /* Stable graph identity for replaceSel. */
+#define FVM_TEXT_CALLBACK_VIEW_LINE_CAPACITY 212UL /* Stable graph identity for getViewLineCapacity. */
+#define FVM_TEXT_CALLBACK_CARET_X 213UL            /* Stable graph identity for getCaretX. */
 #define FVM_TEXT_INPUT_SELECTION_RGB 0x80aaffUL     /* Owner-local input selection background. */
 #define FVM_TEXT_INPUT_CARET_RGB 0x000000UL         /* Owner-local cursor ink. */
 #define FVM_TEXT_STATE_MULTILINE 1UL                /* Legacy low bit of the first field policy byte. */

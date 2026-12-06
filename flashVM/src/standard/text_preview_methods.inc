@@ -56,3 +56,30 @@ static FVM_Result field_selection_preview(FVM_Context *c, FVM_Object *self, unsi
     fvm_value_undefined(out);
     return FVM_OK;
 }
+
+
+/* EN: Report the number of complete uniform visual rows that fit in self, even on an empty page.
+ * RU: Вернуть число целых визуальных строк одинаковой высоты, даже если поле self пусто. */
+static FVM_Result field_view_line_capacity(FVM_Context *c, FVM_Object *self, unsigned count,
+    const FVM_Value *, FVM_Value *out, void *)
+{
+    Field *field = (Field *)self->resource;
+    if (count || self->resource_kind != TEXT_FIELD || !field)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_TextFieldScrollInfo info;
+    size_t capacity = 0;
+    const FVM_Result result = scroll_geometry(c, field, info, 0, &capacity);
+    if (result == FVM_OK)
+    {
+        fvm_value_number(out, (double)capacity);
+    }
+    return result;
+}
+
+
+/* EN: Read the unscrolled caret advance at one Unicode scalar index in the current text.
+ * RU: Узнать горизонтальную позицию каретки без прокрутки по индексу символа Unicode. */
+static FVM_Result field_caret_x(FVM_Context *c, FVM_Object *self, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *);

@@ -46,6 +46,31 @@ static FVM_Result preview_box(FVM_Path *path, double x, double y, double width, 
 }
 
 
+/* EN: Find the shaped insertion edge for the UTF-8 byte in this line.
+ * RU: Найти край вставки после шейпинга для позиции в байтах UTF-8 в этой строке. */
+static FVM_Result caret_advance(const Field *field, const FVM_TextLayoutLine &line, size_t current, double &cursor)
+{
+    cursor = line.x + (line.direction == FVM_TEXT_RTL ? 0 : line.advance);
+    size_t cursor_byte = line.byte_end;
+    for (size_t g = 0; g < line.glyph_count && cursor_byte != current; ++g)
+    {
+        FVM_TextLayoutGlyph glyph;
+        const FVM_Result result = fvm_text_layout_glyph(field->layout, line.glyph_start + g, &glyph);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const size_t cluster = glyph.shaped.cluster;
+        if (cluster >= current && cluster < cursor_byte)
+        {
+            cursor = glyph_start(glyph);
+            cursor_byte = cluster;
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* EN: Add selected glyph advances and the current insertion box for the visible line.
  * RU: Добавить шаги выделенных глифов и прямоугольник каретки на видимой строке. */
 static FVM_Result preview_line(const Field *field, const FVM_TextFieldScrollInfo &view, size_t i, size_t first,
@@ -59,9 +84,7 @@ static FVM_Result preview_line(const Field *field, const FVM_TextFieldScrollInfo
     }
     const double x = view.clip_x + view.offset_x + field_line_shift(field, line);
     const double y = view.clip_y + view.offset_y + i * view.line_height;
-    double cursor = line.x + (line.direction == FVM_TEXT_RTL ? 0 : line.advance);
-    size_t cursor_byte = line.byte_end;
-    for (size_t g = 0; result == FVM_OK && g < line.glyph_count; ++g)
+    for (size_t g = 0; first != last && result == FVM_OK && g < line.glyph_count; ++g)
     {
         FVM_TextLayoutGlyph glyph;
         result = fvm_text_layout_glyph(field->layout, line.glyph_start + g, &glyph);
@@ -70,11 +93,6 @@ static FVM_Result preview_line(const Field *field, const FVM_TextFieldScrollInfo
             return result;
         }
         const size_t cluster = glyph.shaped.cluster;
-        if (cluster >= current && cluster < cursor_byte)
-        {
-            cursor = glyph_start(glyph);
-            cursor_byte = cluster;
-        }
         if (first <= cluster && cluster < last)
         {
             result = preview_box(selection, x + glyph_left(glyph), y, glyph.shaped.x_advance, view.line_height);
@@ -83,7 +101,54 @@ static FVM_Result preview_line(const Field *field, const FVM_TextFieldScrollInfo
     if (result == FVM_OK && current >= line.byte_start &&
         (current < line.byte_next || i + 1 == view.line_count))
     {
-        result = preview_box(caret, x + cursor, y, 1, view.line_height);
+        double cursor = 0;
+        result = caret_advance(field, line, current, cursor);
+        if (result == FVM_OK)
+        {
+            result = preview_box(caret, x + cursor, y, 1, view.line_height);
+        }
+    }
+    return result;
+}
+} // namespace
+
+
+namespace
+{
+
+
+/* EN/RU: See text_preview_methods.inc. / См. text_preview_methods.inc. */
+static FVM_Result field_caret_x(FVM_Context *c, FVM_Object *self, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *)
+{
+    Field *field = (Field *)self->resource;
+    if (count != 1 || self->resource_kind != TEXT_FIELD || !field || args[0].type != FVM_VALUE_NUMBER ||
+        !finite_range(args[0].number, 0, FVM_TEXT_FIELD_MAX_SCALARS) ||
+        args[0].number != std::floor(args[0].number))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    size_t current = 0;
+    if (fvm_utf8_offset(field->text, field->text_size, (size_t)args[0].number, &current) != FVM_UTF8_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_TextFieldScrollInfo view;
+    FVM_Result result = scroll_geometry(c, field, view);
+    for (size_t i = 0; result == FVM_OK && i < view.line_count; ++i)
+    {
+        FVM_TextLayoutLine line;
+        result = fvm_text_layout_line(field->layout, i, &line);
+        if (result == FVM_OK && (current < line.byte_next || i + 1 == view.line_count))
+        {
+            double cursor = 0;
+            result = caret_advance(field, line, current, cursor);
+            if (result == FVM_OK)
+            {
+                fvm_value_number(out, field_line_shift(field, line) + cursor);
+            }
+            return result;
+        }
     }
     return result;
 }

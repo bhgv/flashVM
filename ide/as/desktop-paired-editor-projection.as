@@ -21,15 +21,27 @@ projectDesktopEditor = function(model, sequence) {
     model.visibleRows = Math.max(1, rows);
     var end = first + Math.min(window.length, length);
     var base = first;
-    if (Math.max(0, model.caret - first - 4094) * !(model.lineStart(model.caret) - first)) {
+    if (!(model.line - model.projectionLine)) {
+        first = Math.max(base, model.projectionStart);
+    }
+    if (!(model.lineStart(model.caret) - base)) {
+        if (Math.max(0, first - model.caret)) {
+            first = Math.max(base, model.caret - 3840);
+        }
+        if (Math.max(0, model.caret - first - 4094)) {
+            first = model.caret - 256;
+        }
+    }
+    if (first - base) {
         var newline = model.text.indexOf("\n", first);
         end = model.text.length;
         if (newline + 1) {
             end = newline + 1;
         }
-        first = model.caret - 256;
         first = first + model.low(model.text.charCodeAt(first));
     }
+    model.projectionLine = model.line;
+    model.projectionStart = first;
     end = Math.min(end, first + 4096);
     if (Math.max(0, model.text.length - end)) {
         end = end - model.low(model.text.charCodeAt(end));

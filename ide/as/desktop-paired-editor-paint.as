@@ -18,10 +18,12 @@ desktopEditorError = function(editor, message) {
 resizeDesktopEditor = function(editor) {
     var pane = editor.pane;
     var space = _root.reserveDesktopSourceScrollbars(pane);
-    var rows = Math.max(1, Math.min(128, Math.floor(pane.body._height / 15)));
+    var rows = Math.max(1, Math.min(128, pane.body.getViewLineCapacity()));
     if (!!pane.body * (rows - editor.rows)) {
         editor.rows = rows;
-        var queued = _root.queueDesktopEditorJob(editor, ["rows", rows], false);
+        var frame = editor.frame;
+        var keepCaret = !!editor.focused * !!frame * (frame[5][2] + 1);
+        var queued = _root.queueDesktopEditorJob(editor, ["rows", rows, keepCaret], false);
     }
 };
 

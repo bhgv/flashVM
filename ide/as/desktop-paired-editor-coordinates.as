@@ -61,11 +61,7 @@ setDesktopEditorCoordinates = function(model) {
     // EN: Scroll by viewport rows and keep the last page filled.
     // RU: Прокрутить до строки вида, сохраняя заполнение последней страницы.
     model.scrollTo = function(line) {
-        var visible = model.visibleRows;
-        if (!visible) {
-            visible = model.rows;
-        }
-        var target = Math.max(1, Math.min(line, model.lineCount - visible + 1));
+        var target = Math.max(1, Math.min(line, model.lineCount - model.rows + 1));
         var moved = model.scroll(target - model.line);
     };
     // EN: Convert a one-based source line and a zero-based scalar column.
@@ -88,24 +84,23 @@ setDesktopEditorCoordinates = function(model) {
         return start;
     };
 
+    // EN: Reveal the caret by the smallest whole-line shift the current page needs.
+    // RU: Сдвинуть страницу на минимальное число строк для показа каретки.
     model.reveal = function() {
         var row = model.lineStart(model.caret);
         while (Math.max(0, model.top - row)) {
             var applied = model.scroll(0 - 1);
         }
-        var visible = model.rows;
-        if (model.visibleRows) {
-            visible = Math.min(visible, model.visibleRows);
-        }
         var end = model.top;
-        var i = 1;
-        while (Math.max(0, visible - i) * Math.max(0, row - end)) {
-            end = model.text.indexOf("\n", end) + 1;
-            i = i + 1;
-        }
+        var lines = 1;
         while (Math.max(0, row - end)) {
             end = model.text.indexOf("\n", end) + 1;
+            lines = lines + 1;
+        }
+        while (Math.max(0, lines - model.rows) +
+            Math.max(0, model.caret - model.top - 4095) * Math.max(0, lines - 1)) {
             var applied = model.scroll(1);
+            lines = lines - 1;
         }
     };
 

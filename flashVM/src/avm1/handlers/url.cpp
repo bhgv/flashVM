@@ -1,5 +1,10 @@
-/* FlashVM: url semantics for C callers and generated code. */
+/* Copyright (c) 2026 bhgv
+ * EN: Dispatch URL requests from bytecode, C and the standard getURL function.
+ * RU: Передача запросов URL из байткода, C и стандартной функции getURL. */
 #include "../encoding_constants.h"
+#include "../../standard/url_constants.h"
+#include "../../standard/url_encoding.hpp"
+#include "flashvm/avm1.h"
 #include "support.hpp"
 #include "execution_roots.h"
 
@@ -56,4 +61,53 @@ extern "C" FVM_Result fvm_exec_url(FVM_Context *c, const FVM_Value *url, const F
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* [GC:] EN: Dispatch count arguments on the owner. URL and target use the common AVM1 coercion.
+ * Return the host status with an undefined script result. A missing target uses the current window.
+ * RU: Передать аргументы из потока-владельца штатной службе AVM1. Вернуть статус хоста,
+ * результат скрипта undefined. При отсутствии цели передать обозначение текущего окна. */
+FVM_Result fvm_builtin_get_url(FVM_Context *context, FVM_Object *, unsigned int count,
+    const FVM_Value *args, FVM_Value *out, void *)
+{
+    fvm_value_undefined(out);
+    if (!count || !args)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (context->swf_loaded && context->swf_info.version < FVM_URL_GET_MIN_SWF_VERSION)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    unsigned int flags = FVM_AVM1_URL_METHOD_NONE;
+    if (count > 2 && args[2].type != FVM_VALUE_UNDEFINED && args[2].type != FVM_VALUE_NULL)
+    {
+        FVM_Value method;
+        const FVM_Result result = fvm_avm1_string(context, args[2], &method);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const size_t size = fvm_string_size(method);
+        if (size == 3 && !std::memcmp(method.string, "GET", 3))
+        {
+            flags = FVM_AVM1_URL_METHOD_GET;
+        }
+        else if (size == 4 && !std::memcmp(method.string, "POST", 4))
+        {
+            flags = FVM_AVM1_URL_METHOD_POST;
+        }
+        else if (size)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    FVM_Value target;
+    fvm_value_string(&target, "");
+    if (count > 1 && args[1].type != FVM_VALUE_UNDEFINED && args[1].type != FVM_VALUE_NULL)
+    {
+        target = args[1];
+    }
+    return fvm_exec_url(context, args, &target, flags);
 }
