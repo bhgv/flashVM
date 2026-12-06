@@ -4,6 +4,7 @@
 implement Idedebug;
 include "sys.m";
 include "idedebug.m";
+include "limboscript.m";
 
 sys: Sys; # Immutable system module shared by session owners.
 
@@ -20,6 +21,7 @@ Endpoint: adt
 
 include "idedebug_flash.b";
 include "idedebug_dis.b";
+include "idedebug_symbols.b";
 include "idedebug_profile.b";
 include "idedebug_transport.b";
 

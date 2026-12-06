@@ -29,4 +29,10 @@ Limboscript: module
     # RU: Запросить окно кода для канонического файла в области данных shell.
     # Вернуть один при постановке в очередь, ноль при отсутствии IDE или места.
     edit: fn(path: string): int;
+
+    # EN: Resolve copied Limbo .sbl data for a module name and logical Dis PC.
+    # Returns ASCII: line column path-hex function-hex offset:name-hex,... or nil.
+    # RU: Разрешить копию .sbl по имени модуля и логическому Dis PC.
+    # Результат ASCII: строка, столбец, hex пути и функции, имена смещений либо nil.
+    symbols: fn(data: array of byte, name: string, pc, instructions: int): string;
 };

@@ -4,6 +4,8 @@
 
 desktopWatch = false; // Current graph and user expansion state / текущий граф и развёртка.
 desktopWatchTransfer = false; // Partial view packet / незаконченная посылка интерфейса.
+desktopWatchNavigation = false; // One source request at the observed stop / один переход для текущей остановки.
+desktopWatchNavigationSerial = 0; // Discard superseded source replies / отсечь устаревшие ответы.
 
 
 // EN: Accept only a bounded frame or object identity before using it as a key.
@@ -24,10 +26,13 @@ desktopWatchIdentity = function(text) {
 
 // EN: Decode the target's counted hex preview and keep each value on one visual line.
 // RU: Декодировать фрагмент hex и показывать каждое значение в одну строку.
-desktopWatchText = function(text) {
+desktopWatchText = function(text, limit) {
     var digits = "0123456789abcdef";
     var output = "";
-    if (text.indexOf("-") * !Math.max(0, text.length - 80) * !(text.length % 2)) {
+    if (!limit) {
+        limit = 80;
+    }
+    if (text.indexOf("-") * !Math.max(0, text.length - limit) * !(text.length % 2)) {
         var bytes = [];
         var at = 0;
         var valid = true;
@@ -75,6 +80,13 @@ desktopWatchIndex = function(watch, text) {
             }
             var field = [parent, target, row[2].substr(0, 12), _root.desktopWatchText(row[3]),
                 _root.desktopWatchText(row[4]), row[3]];
+            if (!parent.indexOf("f0") * !(parent.length - 2) * !field[3].indexOf("+")) {
+                var name = watch.locals[field[3].substr(1)];
+                if (name) {
+                    field[3] = name;
+                    field[6] = name;
+                }
+            }
             var kept = watch.parents[parent].push(field);
             if (reference) {
                 if (!watch.incoming[target]) {
@@ -102,7 +114,7 @@ recvDesktopWatch = function(wire) {
         desktopWatchTransfer = [flags, size, ""];
     }
     var transfer = desktopWatchTransfer;
-    if (!!transfer * !!slot * !Math.max(0, slot - 8) * !Math.max(0, size - 4096) *
+    if (!!transfer * !!slot * !Math.max(0, slot - 8) * !Math.max(0, size - 8192) *
         !(transfer[0] - flags) * !(transfer[1] - size) * !(transfer[2].length - offset) *
         !Math.max(0, offset + part.length - size)) {
         transfer[2] = transfer[2] + part;
@@ -121,8 +133,12 @@ recvDesktopWatch = function(wire) {
             watch.partial = !!(flags & 16);
             watch.focus = "";
             watch.selected = "";
+            watch.symbol = "";
+            watch.sourceNote = "";
             watch.mode = watch.mode * !!(watch.mode - 1);
-            var indexed = _root.desktopWatchIndex(watch, transfer[2]);
+            var retired = _root.retireDesktopWatchNavigation();
+            var rows = _root.desktopWatchSource(watch, transfer[2], !!(flags & 128));
+            var indexed = _root.desktopWatchIndex(watch, rows);
             desktopWatchTransfer = false;
             var pane = _root.desktopRootWindow(slot);
             var painted = _root.paintDesktopWatch();

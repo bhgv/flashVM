@@ -107,6 +107,10 @@ debugwatch(codec: Uibridge, output: chan of array of byte, slot, reset: int, wat
     if (watch != nil) {
         flags += 32 + 16 * watch.partial;
         rows = watch.rows;
+        if (watch.symbols != "") {
+            flags += 128;
+            rows = watch.symbols + "\n" + rows;
+        }
     }
     offset := 0;
     for (;;) {

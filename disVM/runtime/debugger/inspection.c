@@ -14,11 +14,54 @@
 #include "migration_source.h"
 #include "frames.h"
 #include "census.h"
+#include "script_symbols.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
 extern Pool *heapmem; /* Source root lifetime is pinned by acknowledged debug gate. */
+
+
+/* [GC:] EN: Publish metadata for this frozen frame, with in-memory script
+ * symbols if available. A caller/idle frame stores a return address.
+ * RU: Скопировать метаданные остановленного кадра и доступные символы скрипта.
+ * Сохранённый кадр вызова или ожидания содержит адрес возврата. */
+static void trace_frame(const DebugTarget *target, const DebugFrame *frame, unsigned index,
+                        char *output, size_t capacity)
+{
+    DVM_DiagnosticLocation location;
+    char namehex[DVM_DIAG_NAME_BYTES * 2 + 1];
+    char pathhex[DVM_DIAG_PATH_BYTES * 2 + 1];
+    char symbols[DVM_SCRIPT_SYMBOL_VIEW] = "";
+    dvm_diagnostic_location_copy(&location, frame->module, frame->pc);
+    int pc = -1;
+    if (location.flags & DVM_LOCATION_VALID)
+    {
+        pc = location.next_pc - (index != 0 || !target->boundary);
+    }
+    dvm_script_symbol_hex(namehex, sizeof(namehex), location.name);
+    if (namehex[0] == '-')
+    {
+        namehex[0] = 0;
+    }
+    dvm_script_symbol_hex(pathhex, sizeof(pathhex),
+        location.flags & DVM_LOCATION_PATH_TRUNCATED ? NULL : location.path);
+    dvm_script_symbols_view(frame->module->m->script_symbols, location.name, pc, location.nprog, symbols);
+    int used = snprintf(output, capacity,
+        "{\"ok\":true,\"frame\":%u,\"pc\":%d,\"instructions\":%d,\"bytes\":%d,\"flags\":%d,"
+        "\"namehex\":\"%s\",\"pathhex\":\"%s\",\"sourcepc\":%d,\"steps\":%lu",
+        index, location.next_pc, location.nprog, frame->type->size, location.flags, namehex, pathhex, pc, target->steps);
+    if (used < 0 || (size_t)used + 3 >= capacity)
+    {
+        snprintf(output, capacity, "{\"ok\":false,\"error\":\"frame output limit\"}\n");
+        return;
+    }
+    if (symbols[0] && (size_t)used + strlen(symbols) + 16 < capacity)
+    {
+        used += snprintf(output + used, capacity - used, ",\"symbols\":\"%s\"", symbols);
+    }
+    memcpy(output + used, "}\n", 3);
+}
 
 
 /* [GC:] EN: Find a rooted stack/MP region and immutable map. The returned base
@@ -230,30 +273,12 @@ void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, s
     else if (sscanf(command, "watch %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "watch ", 6) &&
         dvm_debug_frame(target, index, &frame))
     {
-        dvm_debug_watch(&frame, index, output, capacity);
+        dvm_debug_watch(&frame, index, target->steps, output, capacity);
     }
     else if (sscanf(command, "backtrace %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "backtrace ", 10) &&
         dvm_debug_frame(target, index, &frame))
     {
-        DVM_DiagnosticLocation location;
-        char namehex[DVM_DIAG_NAME_BYTES * 2 + 1];
-        unsigned int byte;
-        dvm_diagnostic_location_copy(&location, frame.module, frame.pc);
-        for (byte = 0; byte < (unsigned int)location.name_bytes; byte++)
-        {
-            snprintf(namehex + 2 * byte, 3, "%02x", (unsigned char)location.name[byte]);
-        }
-        namehex[2 * byte] = 0;
-        snprintf(
-            output,
-            capacity,
-            "{\"ok\":true,\"frame\":%u,\"pc\":%d,\"instructions\":%d,\"bytes\":%d,\"flags\":%d,\"namehex\":\"%s\"}\n",
-            index,
-            location.next_pc,
-            location.nprog,
-            frame.type->size,
-            location.flags,
-            namehex);
+        trace_frame(target, &frame, index, output, capacity);
     }
     else
     {

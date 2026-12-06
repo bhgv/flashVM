@@ -9,22 +9,12 @@
 #include "isa.h"
 #include "kernel.h"
 #include "script.h"
+#include "script_symbols.h"
 #include "runtime_gc.h"
 #include "sblmap.h"
 #include "vfs/guest.h"
 #include "vfs/native_wait.h"
-#include <pthread.h>
 #include <stdio.h>
-
-static pthread_mutex_t symbols_parser = PTHREAD_MUTEX_INITIALIZER; /* Generated parser is serialized. */
-
-
-/* EN/RU: See script.h. / См. script.h. */
-void dvm_script_symbols_free(SblMap *symbols)
-{
-    sblmap_destroy(symbols);
-}
-
 
 /* EN: Report the compiler's location in the caller's workspace. Copy native
  * result data before disposing the job. The shell reads the usual %r.
@@ -78,9 +68,7 @@ Module *dvm_script_load(char *path)
         dvm_compile_limbo(group, plan.path, source, size, 0, &output);
         if (output.stage == DVM_COMPILE_OK)
         {
-            pthread_mutex_lock(&symbols_parser);
-            sblmap_parse(output.debug, output.debug_size, &symbols, symbol_error, sizeof(symbol_error));
-            pthread_mutex_unlock(&symbols_parser);
+            symbols = dvm_script_symbols_parse(output.debug, output.debug_size, symbol_error, sizeof(symbol_error));
         }
     }
     free(source);

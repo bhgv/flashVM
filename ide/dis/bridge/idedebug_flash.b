@@ -92,7 +92,7 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
         function = "<root>";
     }
     view.source += "\n" + function + " @" + endpoint.offset;
-    watch := ref Watch(nil, flashfield(rows, "debug.watch.partial=") == "1");
+    watch := ref Watch(nil, flashfield(rows, "debug.watch.partial=") == "1", nil);
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         if (len row >= 12 && row[0:12] == "debug.frame.") {

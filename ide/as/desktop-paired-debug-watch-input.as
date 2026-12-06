@@ -9,34 +9,41 @@ desktopWatchPress = false; // Captured left button until release / левая к
 // RU: Обработать вкладку, ветвь, связь или закрепление по показанной строке.
 desktopWatchClick = function(watch, pane, x, y) {
     var canvas = pane.watch;
-    var tab = canvas.tabs.getChildDepthAtPoint(x, y);
-    if (tab) {
-        watch.mode = tab - 1;
-        watch.top = 0;
+    var command = canvas.source.getChildDepthAtPoint(x, y);
+    if (command) {
+        var navigation = _root.desktopWatchGo(watch, command);
     } else {
-        var depth = canvas.rows.getChildDepthAtPoint(x, y);
-        var row = watch.rows[watch.top + depth - 1];
-        if (depth * !!row) {
-            var point = _root.desktopCodeLocal(canvas, x, y);
-            var field = row[0];
-            var edge = 18 + Math.min(7, row[2]) * 12;
-            if (!!row[1] * Math.max(0, point.x - canvas._hitWidth + 26) * !!field[2]) {
-                watch.pins[row[1]] = !watch.pins[row[1]];
-            } else {
-                if (row[3] * Math.max(0, edge - point.x)) {
-                    watch.open[row[1]] = !watch.open[row[1]];
+        var tab = canvas.tabs.getChildDepthAtPoint(x, y);
+        if (tab) {
+            watch.mode = tab - 1;
+            watch.top = 0;
+        } else {
+            var depth = canvas.rows.getChildDepthAtPoint(x, y);
+            var row = watch.rows[watch.top + depth - 1];
+            if (depth * !!row) {
+                var point = _root.desktopCodeLocal(canvas, x, y);
+                var field = row[0];
+                var edge = 18 + Math.min(7, row[2]) * 12;
+                if (!!row[1] * Math.max(0, point.x - canvas._hitWidth + 26) * !!field[2]) {
+                    watch.pins[row[1]] = !watch.pins[row[1]];
                 } else {
-                    var target = field[1];
-                    if (row[7]) {
-                        target = row[7];
-                    }
-                    if (_root.desktopWatchIdentity(target) * !target.indexOf("o")) {
-                        watch.focus = target;
-                        if (!(watch.mode - 1)) {
-                            watch.top = 0;
+                    if (row[3] * Math.max(0, edge - point.x)) {
+                        watch.open[row[1]] = !watch.open[row[1]];
+                    } else {
+                        var target = field[1];
+                        if (row[7]) {
+                            target = row[7];
                         }
+                        if (_root.desktopWatchIdentity(target) * !target.indexOf("o")) {
+                            watch.focus = target;
+                            if (!(watch.mode - 1)) {
+                                watch.top = 0;
+                            }
+                        }
+                        watch.selected = row[1];
+                        watch.symbol = field[6];
+                        watch.sourceNote = "";
                     }
-                    watch.selected = row[1];
                 }
             }
         }

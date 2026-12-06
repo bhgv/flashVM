@@ -77,6 +77,13 @@ SblResult sblmap_entry(const SblMap *map, size_t pc, SblEntry *out);
 const char *sblmap_function(const SblMap *map, size_t pc);
 
 
+/* EN: Borrow the declared parameter or local at a frame's byte offset in
+ * the function covering pc. Return NULL for unavailable or ambiguous slots.
+ * RU: Заимствовать имя параметра или локальной переменной по байтовому
+ * смещению в кадре функции с pc. Для неизвестного или неоднозначного поля вернуть NULL. */
+const char *sblmap_local(const SblMap *map, size_t pc, uint32_t offset);
+
+
 /* Find first entry at/after first_pc whose start file/line match exactly.
      * NOT_FOUND and argument errors preserve *pc; no nearest-line or breakpoint policy is implied.
      */

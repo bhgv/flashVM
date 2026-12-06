@@ -43,6 +43,7 @@ CLI output is tabular module/files/pc/prefix metadata, file rows and expanded en
 | [sblmap_prefix_bytes](include/sblmap.h#L66) | Return exact prefix extent; null returns zero. No claim about the tail. |
 | [sblmap_entry](include/sblmap.h#L70) | Copy scalar source/group fields for one logical PC; invalid arguments or SBL_NOT_FOUND preserve caller output. |
 | [sblmap_function](sblmap_function.md) | Borrow the function or method name for a logical PC. |
+| [sblmap_local](sblmap_local.md) | Borrow the parameter or local name at a frame byte offset. |
 | [sblmap_find](include/sblmap.h#L83) | Find the first exact start-file/start-line match at/after first_pc. NOT_FOUND preserves output; no fuzzy/spanning-line selection. |
 
 SBL_OK is success; INVALID is malformed input/arguments, LIMIT an admission bound, NOMEM an allocation failure, UNSUPPORTED a non-2.1 header, NOT_FOUND an absent query result. Invalid argument diagnostics may be empty; status remains authoritative. Scanner fatal paths are converted to API failures. Exhaustive allocation-fault cleanup and LeakSanitizer are not accepted in this series.

@@ -60,6 +60,78 @@ static int line(const char **cursor)
 static int skip_type(const char **cursor, unsigned depth); /* Recursive declaration/type grammar below. */
 
 
+/* EN: Copy an exact name from a borrowed delimited span.
+ * RU: Скопировать имя из заимствованного диапазона между разделителями. */
+static char *copy_name(const char *begin, const char *end)
+{
+    size_t size = (size_t)(end - begin);
+    char *name = malloc(size + 1);
+    if (name)
+    {
+        memcpy(name, begin, size);
+        name[size] = '\0';
+    }
+    return name;
+}
+
+
+/* EN: Decode the names of one frame partition. Keep advancing through the same
+ * type grammar as the skip path. Negative or unnamed locations have no slot.
+ * RU: Прочитать имена одной части кадра, используя прежний разбор типов.
+ * Отрицательные и безымянные позиции не задают поле. */
+static int read_locals(SblFunction *function, const char **cursor, const char *end)
+{
+    uint32_t count;
+    if (!sblmap_number(cursor, &count) || !eol(cursor) ||
+        count > (size_t)(end - *cursor) / 4 ||
+        count > SIZE_MAX / sizeof(SblLocal) - function->local_count)
+    {
+        return 0;
+    }
+    if (count)
+    {
+        size_t total = function->local_count + count;
+        SblLocal *locals = realloc(function->locals, total * sizeof(*locals));
+        if (!locals)
+        {
+            return 0;
+        }
+        function->locals = locals;
+    }
+    for (size_t index = 0; index < count; ++index)
+    {
+        const char *start = *cursor;
+        uint32_t offset;
+        int located = sblmap_number(&start, &offset) && *start == ':';
+        if (!field(cursor, ':'))
+        {
+            return 0;
+        }
+        const char *name = *cursor;
+        if (!field(cursor, ':'))
+        {
+            return 0;
+        }
+        if (located && *cursor != name + 1)
+        {
+            SblLocal *slot = function->locals + function->local_count;
+            slot->name = copy_name(name, *cursor - 1);
+            if (!slot->name)
+            {
+                return 0;
+            }
+            slot->offset = offset;
+            ++function->local_count;
+        }
+        if (!field(cursor, ' ') || !skip_type(cursor, 0) || !eol(cursor))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
 /* EN: Traverse a counted declaration list without allocating types. depth
  * bounds nesting through the borrowed cursor. Return zero on malformed text.
  * RU: Пройти список объявлений с указанным числом элементов, без выделения
@@ -165,6 +237,11 @@ void sblmap_free_functions(SblFunction *functions, size_t count)
     for (size_t i = 0; i < count; ++i)
     {
         free(functions[i].name);
+        for (size_t slot = 0; slot < functions[i].local_count; ++slot)
+        {
+            free(functions[i].locals[slot].name);
+        }
+        free(functions[i].locals);
     }
     free(functions);
 }
@@ -196,6 +273,7 @@ SblFunction *sblmap_read_functions(const char *tail, size_t pcs, size_t *count)
     {
         return NULL;
     }
+    const char *limit = cursor + strlen(cursor);
     size_t i = 0;
     for (; i < functions; ++i)
     {
@@ -215,23 +293,21 @@ SblFunction *sblmap_read_functions(const char *tail, size_t pcs, size_t *count)
         {
             --end;
         }
-        size_t size = (size_t)(end - name);
-        if (!size || !skip_declarations(&cursor, 0) || !skip_declarations(&cursor, 0) || !skip_type(&cursor, 0))
+        if (end == name || !read_locals(table + i, &cursor, limit) ||
+            !read_locals(table + i, &cursor, limit) || !skip_type(&cursor, 0))
         {
             break;
         }
-        table[i].name = malloc(size + 1);
+        table[i].name = copy_name(name, end);
         if (!table[i].name)
         {
             break;
         }
-        memcpy(table[i].name, name, size);
-        table[i].name[size] = '\0';
         table[i].pc = pc;
     }
     if (i != functions)
     {
-        sblmap_free_functions(table, i);
+        sblmap_free_functions(table, functions);
         return NULL;
     }
     *count = functions;
@@ -239,8 +315,9 @@ SblFunction *sblmap_read_functions(const char *tail, size_t pcs, size_t *count)
 }
 
 
-/* EN/RU: See sblmap.h. / См. sblmap.h. */
-const char *sblmap_function(const SblMap *map, size_t pc)
+/* EN: Locate the immutable function with the last entry at or before pc.
+ * RU: Найти неизменяемую функцию с последним входом не позднее pc. */
+static const SblFunction *find_function(const SblMap *map, size_t pc)
 {
     if (!map || pc >= map->count)
     {
@@ -260,5 +337,37 @@ const char *sblmap_function(const SblMap *map, size_t pc)
             last = mid;
         }
     }
-    return first ? map->functions[first - 1].name : NULL;
+    return first ? map->functions + first - 1 : NULL;
+}
+
+
+/* EN/RU: See sblmap.h. / См. sblmap.h. */
+const char *sblmap_function(const SblMap *map, size_t pc)
+{
+    const SblFunction *function = find_function(map, pc);
+    return function ? function->name : NULL;
+}
+
+
+/* EN/RU: See sblmap.h. / См. sblmap.h. */
+const char *sblmap_local(const SblMap *map, size_t pc, uint32_t offset)
+{
+    const SblFunction *function = find_function(map, pc);
+    const char *name = NULL;
+    if (function)
+    {
+        for (size_t index = 0; index < function->local_count; ++index)
+        {
+            const SblLocal *local = function->locals + index;
+            if (local->offset == offset)
+            {
+                if (name)
+                {
+                    return NULL;
+                }
+                name = local->name;
+            }
+        }
+    }
+    return name;
 }

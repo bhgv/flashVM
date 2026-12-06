@@ -40,10 +40,35 @@ The runtime clears values on resume. **Partial snapshot** means the target
 reached an inspection limit or encountered an opaque object.
 
 The AVM1 view shows materialized arguments, local variables and own data
-properties. The Dis view shows the innermost retained frame with word and
-byte-offset labels, plus managed reference edges. Both views use copied
-data from the current stop. Source-level declaration and occurrence navigation,
-symbolic Dis locals, arbitrary Watch expressions and AVM2 are outside this view.
+properties. The Dis view shows the innermost retained frame and its managed
+reference edges. With a matching Limbo symbol map, an unambiguous parameter
+or local name replaces its byte-offset label. Unnamed slots keep the offset.
+Both views use copied data from the current stop.
+
+### Navigate Limbo source
+
+Compile the program with debug information and make the matching
+`.sbl` and authored source available in the IDE's VFS.
+
+```sh
+limbo -g -o example.dis example.b
+```
+
+The IDE looks for `example.sbl` beside the resolved module path, then at
+`/example.sbl` in the IDE workspace for a different target namespace.
+Relative source paths resolve from that map's directory. Keep the executable
+and symbols from the same build. The debugger checks module name and instruction
+count. Scripts launched from `.bs` already hold their symbol map in memory.
+
+- **Source** opens the normal code editor at the line of the stopped frame.
+- **Definition** goes to the declaration of a selected named local.
+- **Next use** goes to the next reference within the declaration's scope and
+  wraps at the end. The lookup skips comments, strings and qualified member
+  names. A shadowed or otherwise ambiguous name yields a message in Watch.
+
+Navigation uses the current editor revision. A result from a superseded
+stop or changed buffer is discarded. An IDE with a separate workspace can
+open a local copy of the exact source used to build the remote module.
 
 [Two-process Watch scenario](tests/check_paired_watch.py)
 

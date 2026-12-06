@@ -353,15 +353,16 @@ static int watch_roots(DebugCensus *census, const DebugFrame *frame)
  * census. A busy read loses the whole snapshot. Size/opaque limits are explicit.
  * RU: Скопировать граф кадра под защитой census. При конфликте отбросить снимок
  * целиком. Ограничения размера и непрозрачных объектов сообщаются явно. */
-void dvm_debug_watch(const DebugFrame *frame, unsigned int index, char *output, size_t capacity)
+void dvm_debug_watch(const DebugFrame *frame, unsigned int index, unsigned long steps, char *output, size_t capacity)
 {
     static const char prefix[] = "{\"ok\":true,\"graph\":\""; /* Common row stream inside JSON. */
+    const size_t trailer = 56; /* Partial flag, decimal instruction counter, delimiters and NUL. */
     DebugCensus census = {0};
-    if (capacity < sizeof(prefix) + 32)
+    if (capacity < sizeof(prefix) + trailer)
     {
         return;
     }
-    Watch watch = {frame->data, index, output + sizeof(prefix) - 1, 0, capacity - sizeof(prefix) - 32};
+    Watch watch = {frame->data, index, output + sizeof(prefix) - 1, 0, capacity - sizeof(prefix) - trailer};
     census.edge = watch_edge;
     census.client = &watch;
     DVM_CellResult result = dvm_managed_ranges_begin(NULL, 0, NULL, 0, &census.access);
@@ -392,5 +393,5 @@ void dvm_debug_watch(const DebugFrame *frame, unsigned int index, char *output, 
     }
     int partial = census.flags != 0 || (size_t)frame->type->size > NREG * IBY2WD + 32 * sizeof(WORD);
     snprintf(watch.bytes + watch.used, capacity - (size_t)(watch.bytes - output) - watch.used,
-        "\",\"partial\":%s}\n", partial ? "true" : "false");
+        "\",\"partial\":%s,\"steps\":%lu}\n", partial ? "true" : "false", steps);
 }

@@ -5,6 +5,9 @@
 watchTestTerminal = _root.onTerminalEvent; // Original terminal credit handler / штатная обработка кредитов.
 watchTestPhase = 0; // Ordered attach, pause, diagnostics and resume / порядок действий.
 watchTestRpc = false; // Both published transport roles appeared / видны оба участника.
+watchTestBuffer = ""; // Copied opened source revision / копия открытого исходника.
+watchTestPrinted = false; // One stopped snapshot in failure output / одна запись об остановке.
+watchTestEditor = 0; // Slot opened by Source / ячейка окна, открытого через Source.
 
 
 // EN: Verify the opened record branch and the selected cycle's adjacency view.
@@ -15,7 +18,7 @@ watchTestCycle = function(watch, pane) {
     var link = false;
     while (Math.max(0, edges.length - at)) {
         var field = edges[at];
-        if (!field[2].indexOf("record")) {
+        if (!field[2].indexOf("record") * !field[6].indexOf("root") * !(field[6].length - 4)) {
             link = field;
         }
         at = at + 1;
@@ -34,9 +37,23 @@ watchTestCycle = function(watch, pane) {
         }
         watch.mode = 1;
         var shown = _root.paintDesktopWatch();
-        valid = cycle * !!watch.rows.length;
+        valid = cycle * !!watch.rows.length * !!watch.path;
     }
     return valid;
+};
+
+
+// EN: Hit one real Watch button in global hit-test coordinates.
+// RU: Нажать настоящую кнопку Watch в глобальных координатах hit-test.
+watchTestButton = function(watch, pane, button) {
+    var canvas = pane.watch;
+    var width = canvas._hitWidth;
+    var x = width * (2 * button - 1) / 6;
+    var point = [];
+    point.x = x;
+    point.y = 30;
+    var mapped = canvas.localToGlobal(point);
+    var clicked = _root.desktopWatchClick(watch, pane, point.x, point.y);
 };
 
 
@@ -62,6 +79,7 @@ onTerminalEvent = function() {
         var step = watchTestPhase;
         var watch = desktopWatch;
         var pane = _root.desktopRootWindow(watch.slot);
+        var editor = desktopEditors[desktopEditorActive];
         if (!step) {
             watchTestPhase = 1;
             var attached = desktopChromeCommands.push([1, 38, ""]);
@@ -71,18 +89,61 @@ onTerminalEvent = function() {
             var paused = desktopChromeCommands.push([1, 39, ""]);
         }
         if (!(step - 2) * !!watch.ready) {
+            if (!watchTestPrinted) {
+                watchTestPrinted = true;
+                var report = trace("Watch snapshot: " + watch.path + " line " + watch.line + " " + watch.functionName +
+                    " root slots " + watch.parents.f0.join("|"));
+            }
             if (_root.watchTestCycle(watch, pane)) {
+                watch.symbol = "root";
+                var labeled = _root.paintDesktopWatch();
                 watchTestPhase = 3;
-                var inspected = desktopChromeCommands.push([1, 51, ""]);
+                var report = trace("Watch source requested");
+                var opened = _root.watchTestButton(watch, pane, 1);
             }
         }
-        if (!(step - 3) * watchTestRpc) {
+        if (!(step - 3) * !!editor.frame * !editor.path.indexOf(watch.path) *
+            !(editor.path.length - watch.path.length) * !desktopWatchNavigation) {
             watchTestPhase = 4;
+            watchTestEditor = editor.slot;
+            var report = trace("Watch opened " + editor.path);
+            var read = _root.queueDesktopEditorJob(editor, ["snapshot", 65536], function(reply) {
+                watchTestBuffer = reply[2];
+            }, false);
+        }
+        var declaration = watchTestBuffer.indexOf("root :=");
+        var use = watchTestBuffer.indexOf("root.child");
+        var caret = editor.frame[5][4];
+        if (!(step - 4) * Math.max(0, caret) * (declaration + 1)) {
+            var line = watchTestBuffer.substr(0, caret).split("\n").length;
+            if (!(line - watch.line)) {
+                watchTestPhase = 5;
+                var report = trace("Watch definition requested");
+                var definition = _root.watchTestButton(watch, pane, 2);
+            }
+        }
+        if (!(step - 5) * !(caret - declaration) * (declaration + 1)) {
+            watchTestPhase = 6;
+            var report = trace("Watch next use requested from " + caret + " to " + use);
+            var occurrence = _root.watchTestButton(watch, pane, 3);
+        }
+        if (!(step - 6) * !(caret - use) * (use + 1)) {
+            watchTestPhase = 7;
+            // EN: Free the source slot before opening the transport pane.
+            // RU: Освободить ячейку исходника перед открытием окна транспорта.
+            var closed = desktopChromeCommands.push([1, 8, ""]);
+        }
+        if (!(step - 7) * !desktopEditors[watchTestEditor]) {
+            watchTestPhase = 8;
+            var inspected = desktopChromeCommands.push([1, 51, ""]);
+        }
+        if (!(step - 8) * watchTestRpc) {
+            watchTestPhase = 9;
             var resumed = desktopChromeCommands.push([1, 40, ""]);
         }
-        if (!(step - 4) * !watch.ready * !!pane * !pane.getInstanceAtDepth(19)) {
-            var logged = trace("PASS paired Watch drew a Dis cycle, sampled both RPC owners and cleared on resume");
-            watchTestPhase = 5;
+        if (!(step - 9) * !watch.ready * !watch.path * !!pane * !pane.getInstanceAtDepth(19)) {
+            var logged = trace("PASS paired Watch displayed named slots, opened source, navigated uses and cleared on resume");
+            watchTestPhase = 10;
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
         }
     }

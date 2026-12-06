@@ -35,6 +35,7 @@ Idedebug: module
     {
         rows: string; # Bounded ASCII edge stream. Hex fields preserve value bytes.
         partial: int; # The target omitted fields or parts of long previews.
+        symbols: string; # Optional ASCII line, column, VFS path, function and named offsets.
     };
 
 

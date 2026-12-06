@@ -7,12 +7,23 @@
 #include "sblmap.h"
 
 
-/* EN: Own one name and the first PC covered by the function.
- * RU: Сохранить имя функции и первый покрываемый PC. */
+/* EN: Own one frame slot name and its declared byte offset.
+ * RU: Хранить имя поля кадра и его объявленное смещение в байтах. */
+typedef struct SblLocal
+{
+    uint32_t offset; /* Frame byte offset used by the compiled function. */
+    char *name;      /* Owned source identifier. */
+} SblLocal;
+
+
+/* EN: Own the function name and declared frame slots.
+ * RU: Хранить имя функции и объявленные поля её кадра. */
 typedef struct SblFunction
 {
-    size_t pc;  /* Inclusive first logical PC. */
-    char *name; /* Owned function or qualified method name. */
+    size_t pc;         /* Inclusive first logical PC. */
+    char *name;        /* Owned function or qualified method name. */
+    SblLocal *locals;  /* Owned parameters and locals in declaration order. */
+    size_t local_count; /* Number of names stored in locals. */
 } SblFunction;
 
 

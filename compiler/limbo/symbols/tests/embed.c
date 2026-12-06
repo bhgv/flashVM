@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Exercise retained symbol maps, function names and exact line lookup.
- * RU: Проверка владения картами символов, имён функций и поиска строк.
+ * EN: Exercise retained symbol maps, frame names and exact line lookup.
+ * RU: Проверка владения картами символов, имён кадра и поиска строк.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,19 +8,22 @@
 #include <string.h>
 
 
-/* EN: Check decoded names and independent source positions, including a
+/* EN: Check decoded functions and frame slots, including a
  * source-map prefix whose framed tail has an invalid function PC.
- * RU: Проверить имена функций и независимые позиции в исходнике, в том
+ * RU: Проверить имена функций и полей кадра, в том
  * числе для карты с неверным PC функции в хвосте. */
 static int names(void)
 {
     static const char prefix[] = "limbo .sbl 2.1\r\nExample\r\n1\r\nmain.b\r\n3\r\n1.2,3 0\r\n4,5 1\r\n6,7 1\r\n";
-    char input[256];
+    char input[384];
     SblMap *map = NULL;
     for (unsigned invalid = 0; invalid <= 1; ++invalid)
     {
-        int size = snprintf(input, sizeof(input), "%s0\r\n2\r\n1:first\r\n0\r\n0\r\nn%u:Box.run\r\n0\r\n0\r\nn0\r\n",
-                            prefix, invalid ? 1U : 2U);
+        int size = snprintf(input, sizeof(input),
+            "%s0\r\n2\r\n1:first\r\n1\r\n64:arg:1.0,5 i\r\n4\r\n"
+            "72:variable:1.0,8 i\r\n80:a:1.0,4 i\r\n80:b:1.0,4 i\r\n-1:hidden:1.0,8 i\r\n"
+            "n%u:Box.run\r\n0\r\n1\r\n64:other:1.0,5 i\r\nn0\r\n",
+            prefix, invalid ? 1U : 2U);
         if (size < 0 || (size_t)size >= sizeof(input) || sblmap_parse(input, (size_t)size, &map, NULL, 0) != SBL_OK)
         {
             return 0;
@@ -28,9 +31,22 @@ static int names(void)
         memset(input, ' ', sizeof(input));
         const char *first = sblmap_function(map, 1);
         const char *second = sblmap_function(map, 2);
+        const char *arg = sblmap_local(map, 1, 64);
+        const char *variable = sblmap_local(map, 1, 72);
+        const char *other = sblmap_local(map, 2, 64);
         int valid = !sblmap_function(map, 0) && !sblmap_function(map, 3) && sblmap_count(map) == 3;
-        valid = valid && (invalid ? !first && !second : first && second && !strcmp(first, "first") &&
-                                                       !strcmp(second, "Box.run"));
+        valid = valid && !sblmap_local(map, 0, 64) && !sblmap_local(map, 1, 80) &&
+            !sblmap_local(map, 1, UINT32_MAX) && !sblmap_local(map, 3, 64);
+        if (invalid)
+        {
+            valid = valid && !first && !second && !arg && !variable && !other;
+        }
+        else
+        {
+            valid = valid && first && second && !strcmp(first, "first") && !strcmp(second, "Box.run") &&
+                arg && !strcmp(arg, "arg") && variable && !strcmp(variable, "variable") &&
+                other && !strcmp(other, "other");
+        }
         sblmap_destroy(map);
         if (!valid)
         {
@@ -138,7 +154,7 @@ int main(void)
     sblmap_destroy(NULL);
     if (!names())
     {
-        fprintf(stderr, "incorrect function names or prefix fallback\n");
+        fprintf(stderr, "incorrect function or local names or prefix fallback\n");
         return EXIT_FAILURE;
     }
     return 0;

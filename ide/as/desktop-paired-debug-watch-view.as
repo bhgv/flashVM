@@ -102,14 +102,14 @@ paintDesktopWatch = function() {
             var buttons = _root.paintDesktopSVGSceneRow(tabs, 0, wide, [1, 2, 3], ["Tree", "Links", "Pins"]);
             var marker = _root.paintDesktopSVGRect(canvas, wide * watch.mode / 3, 19, wide / 3, 2, 2442964);
             var list = canvas.createEmptyMovieClip("rows", 2);
-            list._y = 23;
+            list._y = _root.desktopWatchSourceControls(canvas, watch, wide);
             var rows = [];
             watch.visits = 0;
             if (!(watch.mode - 1) * !!watch.focus) {
                 var links = _root.desktopWatchLinks(watch, rows);
                 if (Math.max(0, height - 122)) {
-                    var graph = _root.desktopWatchGraph(canvas, watch, wide);
-                    list._y = 60;
+                    var graph = _root.desktopWatchGraph(canvas, watch, wide, list._y);
+                    list._y = list._y + 37;
                 }
             } else {
                 var at = 0;
@@ -139,6 +139,9 @@ paintDesktopWatch = function() {
             }
             if (!rows.length) {
                 footer.text = "No values in this view";
+            }
+            if (watch.sourceNote) {
+                footer.text = watch.sourceNote;
             }
         }
         drawn = true;

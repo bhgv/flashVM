@@ -68,6 +68,25 @@ setDesktopEditorCoordinates = function(model) {
         var target = Math.max(1, Math.min(line, model.lineCount - visible + 1));
         var moved = model.scroll(target - model.line);
     };
+    // EN: Convert a one-based source line and a zero-based scalar column.
+    // RU: Преобразовать строку от единицы и столбец Unicode от нуля.
+    model.sourcePoint = function(line, column) {
+        var start = 0;
+        var row = 1;
+        while (Math.max(0, line - row) * !Math.max(0, 0 - start)) {
+            var newline = model.text.indexOf("\n", start);
+            start = newline + !!(newline + 1);
+            row = row + 1;
+        }
+        if (start + 1) {
+            var end = model.text.indexOf("\n", start);
+            if (!(end + 1)) {
+                end = model.text.length;
+            }
+            start = start + model.units(model.text.substring(start, end), column);
+        }
+        return start;
+    };
     model.reveal = function() {
         var row = model.lineStart(model.caret);
         while (Math.max(0, model.top - row)) {

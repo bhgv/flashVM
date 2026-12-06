@@ -25,6 +25,8 @@ def check(args, work, mode):
     copytree(args.disvm / "fonts", work / "fonts")
     copy2(work.parent / "desktop-view.swf", work / "desktop-view.swf")
     copy2(work.parent / "watch-target.dis", work / "watch-target.dis")
+    copy2(work.parent / "watch-target.sbl", work / "watch-target.sbl")
+    copy2(Path(__file__).resolve().parents[1] / "dis/tests/watch_target.b", work / "watch_target.b")
     environment = dict(os.environ, STYXRPC_DIAGNOSTICS="1")
     environment.setdefault("SDL_VIDEODRIVER", "dummy")
     commands, command_writer = stream_pair(False)
@@ -73,7 +75,7 @@ def paired(args, work, mode, environment, commands, replies):
             finally:
                 if player.poll() is None:
                     player.kill()
-    marker = "PASS paired Watch drew a Dis cycle, sampled both RPC owners and cleared on resume"
+    marker = "PASS paired Watch displayed named slots, opened source, navigated uses and cleared on resume"
     if marker not in report.read_text(encoding="utf-8", errors="replace"):
         raise RuntimeError("paired Watch did not verify the stopped graph and resume")
     print(f"{marker} ({mode})", flush=True)
@@ -92,7 +94,7 @@ def main():
         build_movie(work / "desktop-view.swf", args.as2, args.fir, args.swl,
                     (here / "paired-watch.as",))
         subprocess.run(
-            [args.limbo, "-I", here.parent.parent / "disVM/upstream/module",
+            [args.limbo, "-g", "-I", here.parent.parent / "disVM/upstream/module",
              "-o", work / "watch-target.dis", here.parent / "dis/tests/watch_target.b"],
             check=True, timeout=15,
         )

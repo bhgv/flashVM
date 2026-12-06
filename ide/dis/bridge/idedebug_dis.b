@@ -132,8 +132,9 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
         return;
     }
     graph := disrpc(endpoint, commands, results, "watch " + pid + " 0");
-    if (disfield(graph, "ok") == "true") {
-        view.watch = ref Watch(disfield(graph, "graph"), disfield(graph, "partial") == "true");
+    steps := disfield(graph, "steps");
+    if (disfield(graph, "ok") == "true" && (steps == "" || steps == endpoint.stop)) {
+        view.watch = ref Watch(disfield(graph, "graph"), disfield(graph, "partial") == "true", nil);
     } else {
         endpoint.observed = nil; # A busy graph is retried while the frame remains frozen.
     }
@@ -142,6 +143,9 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
         row := disrpc(endpoint, commands, results, "backtrace " + suffix);
         if (disfield(row, "ok") != "true") {
             break;
+        }
+        if (frame == 0 && view.watch != nil && steps != "" && disfield(row, "steps") == steps) {
+            view.watch.symbols = dissymbols(row);
         }
         view.stack += "#" + string frame + " PC=" + disfield(row, "pc") +
             " frame bytes=" + disfield(row, "bytes") + "\n";

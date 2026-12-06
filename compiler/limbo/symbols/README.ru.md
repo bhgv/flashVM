@@ -43,6 +43,7 @@ CLI выводит tabular metadata module/files/pc/prefix, file rows и expande
 | [sblmap_prefix_bytes](include/sblmap.h#L66) | Точная граница prefix; null даёт ноль. Tail не валидируется. |
 | [sblmap_entry](include/sblmap.h#L70) | Копирует scalar source/group поля logical PC; неверные аргументы и NOT_FOUND сохраняют output. |
 | [sblmap_function](sblmap_function.ru.md) | Заимствует имя функции или метода по логическому PC. |
+| [sblmap_local](sblmap_local.ru.md) | Заимствует имя параметра или локальной переменной по байтовому смещению в кадре. |
 | [sblmap_find](include/sblmap.h#L83) | Первое точное совпадение start-file/start-line от first_pc; NOT_FOUND сохраняет output. Fuzzy/spanning-line selection нет. |
 
 SBL_OK — успех; INVALID — неверный input/arguments, LIMIT — admission bound, NOMEM — allocation failure, UNSUPPORTED — header не 2.1, NOT_FOUND — отсутствие query result. При неверных аргументах diagnostic может быть пуст; status авторитетен. Scanner fatal paths преобразуются в API failures. Полная allocation-fault cleanup и LeakSanitizer этой серией не приняты.

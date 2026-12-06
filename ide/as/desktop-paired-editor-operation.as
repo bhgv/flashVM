@@ -45,6 +45,13 @@ runDesktopEditorCommand = function(model, next, edit, navigation, project, searc
     if (!action.indexOf("tagJump") * !(model.change - next[2])) {
         var moved = model.move(next[3], false);
     }
+    if (!action.indexOf("debugLine") * !(model.change - next[2])) {
+        var point = model.sourcePoint(next[3], next[4]);
+        if (point + 1) {
+            model.column = 0 - 1;
+            var moved = model.move(point, false);
+        }
+    }
     if (!action.indexOf("complete") * !(model.change - next[2]) *
         !(model.caret - next[4]) * !(model.anchor - model.caret)) {
         var inserted = model.replace(next[3], next[4], next[5], false);

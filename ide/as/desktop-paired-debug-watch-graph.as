@@ -17,9 +17,9 @@ desktopWatchArrow = function(clip, left, right, y) {
 
 // EN: Paint the active identity and adjacency counts above the detailed edge list.
 // RU: Показать выбранный номер объекта и число связей над подробным списком.
-desktopWatchGraph = function(canvas, watch, width) {
-    var graph = canvas.createEmptyMovieClip("graph", 4);
-    graph._y = 23;
+desktopWatchGraph = function(canvas, watch, width, top) {
+    var graph = canvas.createEmptyMovieClip("graph", 5);
+    graph._y = top;
     var node = Math.floor(width / 3);
     var center = node + 12;
     var box = _root.paintDesktopSVGRect(graph, center, 5, node - 24, 28, 13290196);
