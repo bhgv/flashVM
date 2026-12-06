@@ -21,8 +21,9 @@ The Russian reference repeats the exact parameter/result/ownership details below
 ## Index / Указатель
 
 - [fvm_debug_set_breakpoint](#fvm_debug_set_breakpoint) — Set or remove an exact action-offset breakpoint for a function name.
-- [fvm_debug_set_breakpoint_handler](#fvm_debug_set_breakpoint_handler) — Register the synchronous interpreter breakpoint callback.
-- [fvm_debug_step_action](DEBUG_STEP_ACTION.md) — Request a stop at the next interpreted action.
+- [fvm_debug_set_breakpoint_handler](#fvm_debug_set_breakpoint_handler) — Register the synchronous AVM1 breakpoint callback.
+- [fvm_debug_step_action](#fvm_debug_step_action) — Stop before the next AVM1 action.
+- [fvm_debug_next_action](#fvm_debug_next_action) — Step over a call from a stop.
 - [fvm_debug_set_location](#fvm_debug_set_location) — Set the host source label and line used for subsequent resource diagnostics.
 - [fvm_debug_map_action](#fvm_debug_map_action) — Copy a manual function/action-to-source mapping.
 - [fvm_debug_mutex_snapshot](#fvm_debug_mutex_snapshot) — Copy coherent process-local mutex owner/waiter rows.
@@ -91,7 +92,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 ## fvm_debug_set_breakpoint_handler
 
-Register the synchronous interpreter breakpoint callback.
+Register the synchronous AVM1 breakpoint callback.
 
 Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug.h).
 
@@ -101,7 +102,25 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 **Lifetime / время жизни.** Handler/userdata remain host-owned until replaced or context destruction. The location and its strings are callback-only views.
 
-**Behavior / поведение.** The handler returns OK to continue interpretation, another status to stop this VM call. It may change breakpoints or future execution mode; it must not execute script, collect or destroy the context. Callbacks are recursion-suppressed. A source-aware stop can call [fvm_debug_current_source](../include/flashvm/source_debug.h#L51). Host callbacks that throw C++ exceptions are converted to OOM/ERROR.
+**Behavior / поведение.** The interpreter and JIT invoke this callback at action boundaries. Returning `FVM_OK` resumes execution. Other statuses end the current VM call. The handler may change breakpoints or set the mode for future calls. Script execution, garbage collection and context destruction must wait until the callback returns. Callbacks are recursion-suppressed. A source-aware stop can call [fvm_debug_current_source](../include/flashvm/source_debug.h#L51). Host callbacks that throw C++ exceptions are converted to OOM/ERROR.
+
+
+## fvm_debug_step_action
+
+Request one stop before the next AVM1 action on the context owner. The
+call returns `FVM_OK` when a breakpoint handler is installed and
+`FVM_INVALID_ARGUMENT` if the context or handler is missing or the context
+is being destroyed. Call from the handler or between VM calls. See the
+[`fvm_debug_step_action` reference](DEBUG_STEP_ACTION.md).
+
+
+## fvm_debug_next_action
+
+From an active breakpoint handler, request a stop before the next AVM1
+action in the current frame or its caller. An explicit breakpoint in a
+callee can still stop execution. The call borrows the context and returns
+`FVM_OK` during a stop and `FVM_INVALID_ARGUMENT` otherwise. The
+handler returns `FVM_OK` to resume execution.
 
 
 ## fvm_debug_set_location

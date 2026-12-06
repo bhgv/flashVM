@@ -184,8 +184,8 @@ after creation can leave a partial new file. Export has a 4 MiB limit. Shape rec
    to check the draft and run the changed movie. You can also use
    **Movie → Test** or **Ctrl+Enter** on the page to open the **Test Movie**
    window and click its stage. Move, resize or maximize the playback window
-   using its frame. **Movie → Output** opens the `trace()` log. A frame action
-   runs after its placements are ready.
+   using its frame. The **Output** button and **Movie → Output** both open
+   the `trace()` log. A frame action runs after its placements are ready.
    The test uses an in-memory SWF of the queued revision in a separate
    FlashVM context with its own timeline, object names and globals. The
    editable playhead and artwork stay at the prior revision. Close the test

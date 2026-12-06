@@ -228,6 +228,15 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
         return 0;
     }
     used_bytes = (size_t)length;
+    if (playback->symbols)
+    {
+        length = snprintf(bytes + used_bytes, capacity - used_bytes, "debug.symbols=%s\n",
+            playback->symbol_state > 0 ? "loaded" : playback->symbol_state < 0 ? "rejected" : "pending");
+        if (length >= 0 && (size_t)length < capacity - used_bytes)
+        {
+            used_bytes += (size_t)length;
+        }
+    }
     used_bytes += fvm_styxrpc_debug_sample(&playback->debug, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_transport(playback, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_profile(bytes + used_bytes, capacity - used_bytes);

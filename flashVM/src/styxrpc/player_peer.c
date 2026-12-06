@@ -315,28 +315,39 @@ void fvm_styxrpc_player_peer_close(PlayerPeerChannels *channels)
 
 
 /* EN/RU: See player_peer.h. / См. player_peer.h. */
-int fvm_styxrpc_player_peer_movie(FVM_StyxRpcPlayback *playback, const char *path)
+unsigned char *fvm_styxrpc_player_local_bytes(const char *path, size_t limit, size_t *size)
 {
     FILE *file = fopen(path, "rb");
     unsigned char *bytes = NULL;
     long length;
-    int ok = 0;
+    *size = 0;
     if (!file)
     {
-        return 0;
+        return NULL;
     }
     if (!fseek(file, 0, SEEK_END) && (length = ftell(file)) > 0 &&
-        (unsigned long)length <= playback->spec.upload_limit && !fseek(file, 0, SEEK_SET))
+        (unsigned long)length <= limit && !fseek(file, 0, SEEK_SET))
     {
-        size_t size = (size_t)length;
-        bytes = malloc(size);
-        if (bytes && fread(bytes, 1, size, file) == size && fgetc(file) == EOF && !ferror(file))
+        bytes = malloc((size_t)length);
+        if (bytes && fread(bytes, 1, (size_t)length, file) == (size_t)length && fgetc(file) == EOF && !ferror(file))
         {
-            ok = fvm_styxrpc_playback_start_local(playback, bytes, size);
+            *size = (size_t)length;
+        }
+        else
+        {
+            free(bytes);
             bytes = NULL;
         }
     }
-    free(bytes);
     fclose(file);
-    return ok;
+    return bytes;
+}
+
+
+/* EN/RU: See player_peer.h. / См. player_peer.h. */
+int fvm_styxrpc_player_peer_movie(FVM_StyxRpcPlayback *playback, const char *path)
+{
+    size_t size;
+    unsigned char *bytes = fvm_styxrpc_player_local_bytes(path, playback->spec.upload_limit, &size);
+    return bytes && fvm_styxrpc_playback_start_local(playback, bytes, size);
 }

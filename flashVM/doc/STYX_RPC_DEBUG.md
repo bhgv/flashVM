@@ -61,6 +61,20 @@ breakpoint location, single action stepping, stale IDs, I/O restriction
 and resumed SWF execution on local sockets and TCP.
 [Limbo fixture](../../lib/styxrpc/tests/flashvm/native_debug.b).
 
+## Load source symbols
+
+Start the paired player with `--symbols FILE.swd` alongside its connection
+options. The player reads the local file up to 16 MiB and associates it with
+each uploaded or startup SWF by exact DebugID. An unreadable sidecar prevents
+that session from starting. A mismatched or invalid map leaves the movie
+available for bytecode debugging. The `.state` field `debug.symbols` reports
+`pending`, `loaded` or `rejected`.
+
+At a mapped stop, `debug.source.hex` and `debug.function.hex` preserve the
+whole UTF-8 labels within the bounded snapshot. `debug.line` is one-based.
+The [IDE source commands](../../ide/DEBUGGER.md#navigate-actionscript-source)
+open the corresponding file from its VFS. [SWD formats](SWD_DEBUGGING.md)
+
 ## Live function timings
 
 Launch the player with `VM_FUNCTION_PROFILE=1`. A fresh read-only

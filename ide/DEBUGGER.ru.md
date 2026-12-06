@@ -72,6 +72,15 @@ IDE ищет `example.sbl` рядом с модулем, затем по пут�
 
 [Проверка Watch на отдельных процессах](tests/check_paired_watch.py)
 
+### Переходы по исходнику ActionScript
+
+При запуске отлаживаемого плеера добавьте `--symbols movie.swd` к его
+параметрам соединения. Нужен SWD с DebugID того же SWF. Поместите соответствующий
+`.as`, `.as1` или `.as2` в VFS IDE и подключитесь через **Debug → Flash**.
+IDE проверяет путь из карты, затем одноимённый файл в корне рабочей области.
+Команды **Source**, **Definition** и **Next use** используют этот исходник
+и ближайший кадр AVM1. [Загрузка SWD и поля .state](../flashVM/doc/STYX_RPC_DEBUG.ru.md#загрузка-символов-исходника)
+
 ## StyxRPC
 
 Запустите обе стороны с `STYXRPC_DIAGNOSTICS=1`. **Debug → StyxRPC**

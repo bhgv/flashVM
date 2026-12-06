@@ -22,8 +22,9 @@ Breakpoint-callback дополнительно допускает изменен
 ## Index / Указатель
 
 - [fvm_debug_set_breakpoint](#fvm_debug_set_breakpoint) — Устанавливает или снимает breakpoint по имени функции и смещению AVM1.
-- [fvm_debug_set_breakpoint_handler](#fvm_debug_set_breakpoint_handler) — Регистрирует синхронный callback остановки интерпретатора.
-- [fvm_debug_step_action](DEBUG_STEP_ACTION.ru.md) — Запросить остановку перед следующим действием интерпретатора.
+- [fvm_debug_set_breakpoint_handler](#fvm_debug_set_breakpoint_handler) — Регистрирует синхронный обработчик остановки AVM1.
+- [fvm_debug_step_action](#fvm_debug_step_action) — Останавливает перед следующим действием AVM1.
+- [fvm_debug_next_action](#fvm_debug_next_action) — Делает шаг через вызов из остановки.
 - [fvm_debug_set_location](#fvm_debug_set_location) — Задаёт имя исходника и строку для последующих диагностик ресурсов.
 - [fvm_debug_map_action](#fvm_debug_map_action) — Копирует ручное соответствие функция/AVM1-смещение → исходник/строка.
 - [fvm_debug_mutex_snapshot](#fvm_debug_mutex_snapshot) — Копирует согласованный снимок владельцев/ожидающих мьютексов.
@@ -92,7 +93,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 ## fvm_debug_set_breakpoint_handler
 
-Регистрирует синхронный callback остановки интерпретатора.
+Регистрирует синхронный обработчик остановки AVM1.
 
 Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug.h).
 
@@ -102,7 +103,31 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 **Lifetime / время жизни.** Handler/userdata remain host-owned until replaced or context destruction. The location and its strings are callback-only views.
 
-**Behavior / поведение.** The handler returns OK to continue interpretation, another status to stop this VM call. It may change breakpoints or future execution mode; it must not execute script, collect or destroy the context. Callbacks are recursion-suppressed. A source-aware stop can call [fvm_debug_current_source](../include/flashvm/source_debug.h#L51). Host callbacks that throw C++ exceptions are converted to OOM/ERROR.
+**Поведение.** Интерпретатор и JIT вызывают обработчик на границе действия.
+`FVM_OK` продолжает выполнение. Остальные статусы завершают текущий вызов ВМ.
+В обработчике можно менять точки останова и режим будущих вызовов. Запуск
+скрипта, сборка мусора и уничтожение контекста должны дождаться возврата из
+обработчика. Повторный вход в обработчик подавляется. Текущую позицию можно
+получить через [fvm_debug_current_source](../include/flashvm/source_debug.h#L51).
+Исключения C++ в обработчике превращаются в OOM или ERROR.
+
+
+## fvm_debug_step_action
+
+Запрашивает одну остановку перед следующим действием AVM1 в потоке
+владельца. Возвращает `FVM_OK` при установленном обработчике и
+`FVM_INVALID_ARGUMENT`, если отсутствует обработчик или контекст либо
+контекст уничтожается. Вызов допустим в обработчике и между вызовами ВМ.
+Подробнее в [описании `fvm_debug_step_action`](DEBUG_STEP_ACTION.ru.md).
+
+
+## fvm_debug_next_action
+
+Из обработчика остановки запрашивает остановку перед следующим действием
+AVM1 в текущем или вызывающем кадре. Явная точка останова в вызванной
+функции тоже срабатывает. Функция заимствует контекст. В остановке она
+возвращает `FVM_OK`, в остальных случаях `FVM_INVALID_ARGUMENT`.
+Для продолжения выполнения обработчик возвращает `FVM_OK`.
 
 
 ## fvm_debug_set_location

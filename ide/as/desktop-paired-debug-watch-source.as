@@ -10,6 +10,7 @@ desktopWatchSource = function(watch, rows, hasSource) {
     watch.functionName = "";
     watch.line = 0;
     watch.column = 0;
+    watch.avm1 = false;
     watch.locals = [];
     if (hasSource) {
         var newline = rows.indexOf("\n");
@@ -19,7 +20,8 @@ desktopWatchSource = function(watch, rows, hasSource) {
                 watch.line = parts[0] * 1;
                 watch.column = parts[1] * 1;
                 watch.path = _root.desktopWatchText(parts[2], 512);
-                watch.functionName = _root.desktopWatchText(parts[3], 160);
+                watch.functionName = _root.desktopWatchText(parts[3], 256);
+                watch.avm1 = !parts[4].indexOf("avm1");
                 var names = parts[4].split(",");
                 var at = 0;
                 while (Math.max(0, Math.min(names.length, 32) - at)) {

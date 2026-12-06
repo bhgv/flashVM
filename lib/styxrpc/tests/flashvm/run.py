@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 import selectors
 import socket
+import struct
 import subprocess
 import tempfile
 from movie_assets import function, movie, prepare as prepare_movies, push, terminal_movie
@@ -214,11 +215,18 @@ def native_debug(args, directory, tests, mode):
     timed += push("node") + b"\x1c" + push("self", "node") + b"\x1c\x4f"
     timed += push("node") + b"\x1c" + push("number", 71) + b"\x4f"
     timed += (push("node") + b"\x1c" + push(1, "profileProbe") + b"\x3d\x17") * 2
-    (directory / "debug.swf").write_bytes(movie(timed + push("debug trace") + b"\x26"))
+    identity = bytes(range(1, 17))
+    image = movie(timed + push("debug trace") + b"\x26", debug_id=identity)
+    (directory / "debug.swf").write_bytes(image)
+    source = "Сцена.as2".encode("utf-8")
+    symbols = b"FWD\x08" + struct.pack("<I", 3) + identity
+    symbols += struct.pack("<III", 0, 7, 0) + source + b"\0\ntrace('start');\n\0"
+    symbols += struct.pack("<IIIII", 1, 7, 2, image.index(timed), 0xFFFFFFFF)
+    (directory / "debug.swd").write_bytes(symbols)
     image = compile_image(args, directory, tests / "native_debug.b", "native-debug.dis")
     paired_exchange(
         directory,
-        lambda connection: ["env", "VM_FUNCTION_PROFILE=1", args.flash_host, *connection, mode],
+        lambda connection: ["env", "VM_FUNCTION_PROFILE=1", args.flash_host, *connection, mode, "--symbols", "debug.swd"],
         lambda connection: [args.runtime, *connection, "--at", "/rpc",
                             "--", "--native-spawn", mode, image.name],
         "PASS native FlashVM debugger dispatch=" + ("1" if mode == "--jit" else "0"),

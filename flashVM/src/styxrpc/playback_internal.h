@@ -41,6 +41,9 @@ struct FVM_StyxRpcPlayback
     FVM_Object *root;             /* [GC:] Root clip pinned in the current context. */
     unsigned char *swf;           /* Owned copy used by restart. */
     size_t size;                  /* Length of the retained SWF, in bytes. */
+    const unsigned char *symbols; /* Borrowed local SWD bytes through player shutdown. */
+    size_t symbol_size;           /* Byte extent of symbols. */
+    int symbol_state;             /* Zero without a map, positive on match, negative on refusal. */
     PlaybackState state;         /* State reported to the controller. */
     FVM_Result last;              /* Last timeline or control operation status. */
     PlaybackDebug debug;          /* Stop bookkeeping for the paired owner. */

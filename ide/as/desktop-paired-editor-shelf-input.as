@@ -29,7 +29,7 @@ updateDesktopCodeShelf = function(editor, rebuild) {
 // RU: Раскрыть родителя, вставить имя библиотеки двойным кликом либо перейти к тегу.
 chooseDesktopCodeShelfRow = function(editor, at, x, time) {
     var row = editor.codeRows[at];
-    if (row) {
+    if (!!row * !row[5]) {
         editor.codeSelected = at;
         var edge = 13 + Math.min(3, row[2]) * 8;
         if (row[3] * Math.max(0, edge - x)) {
@@ -130,7 +130,7 @@ routeDesktopCodeShelf = function(editor, kind, code, phase, x, y) {
                         if (primary) {
                             var chosen = _root.chooseDesktopCodeShelfRow(editor, at, point.x, hostInput.get("timeMs"));
                         }
-                        if (editor.codeTab * !!row) {
+                        if (editor.codeTab * !!row * !row[5]) {
                             if (secondary) {
                                 editor.codeSelected = at;
                                 var chosen = _root.updateDesktopCodeShelf(editor, false);

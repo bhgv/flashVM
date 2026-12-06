@@ -330,6 +330,10 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         {
             result = fvm_paired_preview_install(context, object.object);
         }
+        if (result == FVM_OK)
+        {
+            result = fvm_paired_catalog_install(context, object.object);
+        }
 #endif
         if (result == FVM_OK)
         {

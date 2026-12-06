@@ -43,10 +43,11 @@ if(DVM_PAIRED_PLAYER_BIN)
     file(GLOB paired_as_sources CONFIGURE_DEPENDS "${root}/ide/as/desktop-paired-*.as" "${root}/ide/as/chrome/*.as")
     file(GLOB_RECURSE paired_tutorials CONFIGURE_DEPENDS "${root}/ide/tutorials/*.md" "${root}/ide/tutorials/*.svg"
         "${root}/ide/tutorials/catalog.json")
+    file(GLOB_RECURSE paired_reference "${root}/ide/reference/*.md")
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_paired_view.py" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
             --as2 "${DVM_AS_VIEW_COMPILER}" --fir "${paired_fir_directory}" --swl "${DVM_SWF_LINKER}"
-        DEPENDS ${paired_as_sources} ${paired_tutorials} "${root}/ide/build_paired_view.py"
+        DEPENDS ${paired_as_sources} ${paired_tutorials} ${paired_reference} "${root}/ide/build_paired_view.py"
             "${root}/ide/build_tutorials.py" "${DVM_AS_VIEW_COMPILER}"
             "${root}/ide/build_editor_catalog.py" "${root}/ide/dis/bridge/idebuiltins.b"
             "${root}/ide/syntax/limbolex.atg" "${root}/compiler/as1/frontend/as1.atg"

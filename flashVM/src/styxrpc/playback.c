@@ -9,6 +9,7 @@
 #include "../standard/movieclip_constants.h"
 #include "../swf/frame_rate.h"
 #include "flashvm/swf.h"
+#include "flashvm/source_debug.h"
 #include "flashvm/gc.h"
 #include "../gc/background/background.h"
 #include "flashvm/movieclip.h"
@@ -55,11 +56,17 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     FVM_StyxRpcMovies *movies = NULL;
     FVM_StyxRpcPlayerServices *script = NULL;
     FVM_SWFInfo info;
+    int symbol_state = 0;
     FVM_Result status = fvm_context_create(playback->spec.runtime, &context);
     if (status == FVM_OK)
     {
         fvm_gc_background_notify(context, playback->wake_lane ? wake_task_owner : NULL, playback);
         status = fvm_load_memory(context, bytes, size);
+    }
+    if (status == FVM_OK && playback->symbols)
+    {
+        FVM_Result read = fvm_debug_load_swd(context, bytes, size, playback->symbols, playback->symbol_size);
+        symbol_state = read == FVM_OK ? 1 : -1;
     }
     if (status == FVM_OK)
     {
@@ -163,6 +170,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     playback->movies = movies;
     playback->script = script;
     playback->context = context;
+    playback->symbol_state = symbol_state;
     playback->root = root;
     playback->debug.attached = 0;
     playback->period = FVM_SWF_MILLISECONDS_PER_SECOND * FVM_SWF_RATE_SCALE / (info.frame_rate_fixed8 ?

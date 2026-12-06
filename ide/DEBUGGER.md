@@ -72,6 +72,16 @@ open a local copy of the exact source used to build the remote module.
 
 [Two-process Watch scenario](tests/check_paired_watch.py)
 
+### Navigate ActionScript source
+
+Start the debug target with `flashvm_styx_player --symbols movie.swd` in
+addition to its connection options. Use the SWD generated for the SWF's
+DebugID. Expose the corresponding `.as`, `.as1` or `.as2` file in the IDE's
+workspace and attach via **Debug → Flash**. The IDE tries the authored name
+and then the same basename at its workspace root. The Watch **Source**,
+**Definition** and **Next use** commands use this file and the copied
+innermost AVM1 frame. [SWD loading and .state fields](../flashVM/doc/STYX_RPC_DEBUG.md#load-source-symbols)
+
 ## StyxRPC
 
 Start both hosts with `STYXRPC_DIAGNOSTICS=1`. Open **Debug → StyxRPC** to

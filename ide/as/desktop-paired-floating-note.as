@@ -71,16 +71,17 @@ bindDesktopFloatingNote = function(note, width, height) {
         note.pane = pane;
         note.front = desktopFrontDepth;
         var skin = _root.drawDesktopChromeItem(pane, 1, 1, [0, 0, wide, high], 4, "", true);
-        var title = _root.desktopCodeText(pane, "caption", 2, 8, 3, wide - 62, 20, 16777215);
+        var title = _root.desktopCodeText(pane, "caption", 2, 8, 3, wide - 62 - 76 * !!note.preview, 20, 16777215);
         title.text = note.title;
         var details = _root.desktopCodeText(pane, "details", 3, 8, 27, wide - 16, high - 34, 2107702);
         details.multiline = true;
         details.wordWrap = true;
-        details.text = note.text;
+        var contents = _root.setDesktopFloatingContents(note);
         details.scroll = Math.max(1, Math.min(details.maxscroll, top));
         var maximize = _root.paintDesktopSVGSceneButton(pane, 4, "□", [wide - 54, 3, 24, 19], false);
         var close = _root.paintDesktopSVGSceneButton(pane, 5, "×", [wide - 27, 3, 24, 19], false);
         if (note.preview) {
+            var log = _root.paintDesktopSVGSceneButton(pane, 7, "Output", [wide - 130, 3, 73, 19], false);
             var painted = _root.paintDesktopMovieWindow(note);
         }
     }
@@ -113,7 +114,7 @@ updateDesktopFloatingNote = function(note, text) {
     if (!!note * !note.closed) {
         note.text = text;
         var details = note.pane.details;
-        details.text = text;
+        var contents = _root.setDesktopFloatingContents(note);
         if (note.follow) {
             details.scroll = details.maxscroll;
         }
@@ -122,9 +123,22 @@ updateDesktopFloatingNote = function(note, text) {
 };
 
 
+// EN: Use rich text only for authored Markdown reference windows.
+// RU: Включать оформление только для справочных окон из Markdown.
+setDesktopFloatingContents = function(note) {
+    var details = note.pane.details;
+    if (note.markdown) {
+        details.html = true;
+        details.htmlText = _root.desktopMarkdownHTML(note.text);
+    } else {
+        details.text = note.text;
+    }
+};
+
+
 // EN: Open a retained text window, or raise the existing one for this command.
 // RU: Открыть отдельное текстовое окно или поднять уже открытое для этой команды.
-openDesktopFloatingNote = function(note, title, text, x, y, follow, preview) {
+openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, markdown) {
     if (!note + !!note.closed) {
         var index = 0;
         while (!!desktopNotes[index]) {
@@ -139,6 +153,11 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview) {
         note.width = 380;
         note.height = 195;
         note.follow = follow;
+        if (markdown) {
+            note.markdown = true;
+            note.width = 475;
+            note.height = 328;
+        }
         if (preview) {
             note.preview = preview;
             note.width = 574;

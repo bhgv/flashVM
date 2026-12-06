@@ -13,8 +13,11 @@ KINDS = {  # Presentation categories / категории в интерфейс�
     "ObjectName": "object", "Method": "method", "Property": "property",
 }
 MODULES = (  # Headers for the bundled standard interfaces / заголовки штатных интерфейсов.
-    "sys", "math", "draw", "arg", "bufio", "filepat", "readdir", "regex", "sh", "string", "styx", "workdir",
-    "processctl", "vfsnative", "styxupload", "unibus",
+    "arg", "asinctasks", "asincviews", "bigtable", "bufio", "daytime", "debug", "dis", "draw", "env",
+    "filepat", "fircompiler", "limboscript", "loader", "math", "processctl", "readdir", "regex", "scriptcmd",
+    "sh", "srv", "string", "styx", "styxchannel", "styxexec", "styxmodule", "styxnamed", "styxnodes",
+    "styxservers", "styxupload", "styxvalue", "sys", "terminal", "uibridge", "unibus", "vfsctl", "vfsnative",
+    "vfspublish", "workdir",
 )
 AS3_LEGACY = {  # AVM1-only entries replaced by AS3 package declarations / имена AVM1 для замены в AS3.
     "MovieClip", "TextField", "Button", "Key", "Mouse", "Selection", "Stage", "Sound", "System",
@@ -45,6 +48,27 @@ AS3_DECLARATIONS = (  # AS3 language references implemented as editor help data 
     ("Vector.length", "property", "length:uint", "Number of elements in the vector."),
     ("Vector.push", "method", "push(...args):uint", "Append values of the element type and return the new length."),
 )
+AS3_PACKAGES = {  # Standard namespaces used in AS3 editing / стандартные пространства имён AS3 для редактора.
+    "flash.accessibility": "Accessibility AccessibilityImplementation AccessibilityProperties",
+    "flash.display": "AVM1Movie Bitmap BitmapData DisplayObject DisplayObjectContainer Graphics InteractiveObject "
+                     "Loader LoaderInfo MorphShape Shape SimpleButton Sprite Stage",
+    "flash.events": "ActivityEvent AsyncErrorEvent DataEvent ErrorEvent EventDispatcher FocusEvent FullScreenEvent "
+                    "HTTPStatusEvent IOErrorEvent KeyboardEvent MouseEvent NetStatusEvent ProgressEvent "
+                    "SecurityErrorEvent StatusEvent TextEvent TimerEvent",
+    "flash.external": "ExternalInterface",
+    "flash.filters": "BevelFilter BitmapFilter BlurFilter ColorMatrixFilter ConvolutionFilter DisplacementMapFilter "
+                     "DropShadowFilter GlowFilter GradientBevelFilter GradientGlowFilter",
+    "flash.geom": "ColorTransform Matrix Point Rectangle Transform",
+    "flash.media": "Camera ID3Info Microphone Sound SoundChannel SoundLoaderContext SoundMixer SoundTransform Video",
+    "flash.net": "FileFilter FileReference FileReferenceList LocalConnection NetConnection NetStream ObjectEncoding "
+                 "SharedObject Socket URLLoader URLRequest URLRequestHeader URLStream URLVariables XMLSocket",
+    "flash.printing": "PrintJob PrintJobOptions",
+    "flash.system": "ApplicationDomain Capabilities LoaderContext Security SecurityDomain System",
+    "flash.text": "Font StaticText StyleSheet TextField TextFormat TextLineMetrics",
+    "flash.ui": "ContextMenu ContextMenuItem Keyboard Mouse",
+    "flash.utils": "ByteArray Dictionary Endian Proxy Timer",
+    "flash.xml": "XMLDocument XMLNode XMLNodeType",
+}
 
 
 # EN: Read the per-language keywords admitted by the repository's existing frontends.
@@ -89,18 +113,39 @@ def limbo_headers():
             continue
         owner = module[1]
         yield owner, "module", f"{owner}: module", f"Standard Limbo interface declared by {name}.m."
+        depth = 0
+        nested = []
+        pending = ""
         for line in source[module.end():].splitlines():
             code, _, comment = line.partition("#")
+            braces = re.sub(STRING, "", code)
+            while nested and nested[-1][0] > depth:
+                nested.pop()
             match = re.match(r"\s*([\w, ]+)\s*:\s*(fn\b|con\b|adt\b|type\b|[\w\[])(.*)", code)
-            if not match:
-                continue
-            names, form, tail = match.groups()
-            kind = {"fn": "method", "con": "constant", "adt": "type", "type": "type"}.get(form, "property")
-            signature = (form + tail).strip().rstrip(";")
-            for member in names.replace(" ", "").split(","):
-                if member:
+            if match and depth:
+                names, form, tail = match.groups()
+                kind = {"fn": "method", "con": "constant", "adt": "type", "type": "type"}.get(form, "property")
+                signature = (form + tail).strip().rstrip(";{").rstrip()
+                parent = nested[-1][1] if nested else owner
+                for member in names.replace(" ", "").split(","):
                     summary = comment.strip() or f"Declared in {owner} ({name}.m)."
-                    yield f"{owner}.{member}", kind, f"{member}: {signature}", summary
+                    yield f"{parent}.{member}", kind, f"{member}: {signature}", summary
+                    if form == "adt":
+                        pending = f"{parent}.{member}"
+            if pending and "{" in braces:
+                nested.append((depth + 1, pending))
+                pending = ""
+            depth += braces.count("{") - braces.count("}")
+
+
+# EN: Keep the AS3 namespace tree available for editing regardless of the runtime.
+# RU: Давать дерево пространств имён AS3 редактору независимо от режима VM.
+def as3_headers():
+    for package, names in AS3_PACKAGES.items():
+        yield package, "module", package, f"Standard ActionScript 3 package {package}."
+        for name in names.split():
+            qualified = f"{package}.{name}"
+            yield qualified, "class", f"import {qualified};", f"Standard class in {package}."
 
 
 # EN: Emit small AS units, retaining authored docs and keyword/profile distinctions.
@@ -111,14 +156,15 @@ def editor_catalog_sources(work):
     sequence = 0
     for language in ("limbo", "as1", "as2", "as3"):
         reserved = keywords(language)
-        data = dict.fromkeys((word, "keyword", word, f"Reserved word in {language.upper()}.") for word in reserved)
-        data.update(dict.fromkeys(documented(language)))
+        data = {word: (word, "keyword", word, f"Reserved word in {language.upper()}.") for word in reserved}
+        data.update((row[0], row) for row in documented(language))
         if language == "limbo":
-            richer = {row[0] for row in data}
-            data.update(dict.fromkeys(row for row in limbo_headers() if row[0] not in richer))
+            for row in limbo_headers():
+                data.setdefault(row[0], row)
         if language == "as3":
-            data.update(dict.fromkeys(AS3_DECLARATIONS))
-        for row in sorted(data):
+            data.update((row[0], row) for row in as3_headers())
+            data.update((row[0], row) for row in AS3_DECLARATIONS)
+        for row in sorted(data.values()):
             record = "\t".join((language, *(value.replace("\t", " ").replace("\n", " ") for value in row)))
             line = f"desktopCodeCatalogText = desktopCodeCatalogText + {json.dumps(record + chr(10))};"
             if block_bytes + len(line) > 7200:
@@ -134,3 +180,17 @@ def editor_catalog_sources(work):
         path = work / f"editor-catalog-{sequence}.as"
         path.write_text("// Copyright (c) 2026 bhgv\n" + "\n".join(block) + "\n")
         yield path
+
+
+# EN: Compile authored Markdown into primitive strings without a runtime Python dependency.
+# RU: Включить исходники Markdown как строки без зависимости от Python при запуске.
+def editor_help_sources(work):
+    for locale in ("en", "ru"):
+        for page in sorted((ROOT / "ide/reference" / locale).glob("*.md")):
+            title = locale + ":" + page.stem
+            text = page.read_text(encoding="utf-8")
+            segments = [json.dumps(text[at:at+48], ensure_ascii=False) for at in range(0, len(text), 48)]
+            path = work / f"editor-help-{locale}-{page.stem.replace('.', '-')}.as"
+            body = " +\n    ".join(segments)
+            path.write_text(f"desktopCodeHelpDocs[{json.dumps(title)}] = {body};\n", encoding="utf-8")
+            yield path

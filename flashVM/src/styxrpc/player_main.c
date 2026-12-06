@@ -13,6 +13,7 @@
 #include "flashvm/swf.h"
 #include "styxrpc/diagnostics.h"
 #include "../core/instruction_profile.h"
+#include "../core/source_debug_constants.h"
 #include "flashvm/standard_text.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
@@ -191,7 +192,7 @@ static void wake_raster_owner(void *lane)
  * RU: Принять fd, подключить встречный клиентский канал и обслуживать плеер
  * на serve_lane. Подготовить необязательный стартовый SWF у того же владельца. */
 static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned serve_lane,
-    int flash_peer, const char *movie, const volatile sig_atomic_t *stopping)
+    int flash_peer, const char *movie, const char *symbols, const volatile sig_atomic_t *stopping)
 {
     FVM_Config config;
     StyxRpcMessageType exchange_type;
@@ -204,10 +205,19 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     PlayerPrograms programs = {0};
     int status = 1;
     int named = 0;
-    PhyBidir *mux = phybidircreate_lanes(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE),
-        PLAYER_MUX_LIMIT, flash_peer ? PHY_BIDIR_MAX_LANES : PHY_BIDIR_LANES);
+    PhyBidir *mux;
     unsigned client_lane = serve_lane == PLAYER_SERVE_FORWARD ? PLAYER_SERVE_REVERSE : PLAYER_SERVE_FORWARD;
     StyxClient *root = NULL;
+    size_t symbol_size = 0;
+    unsigned char *map = symbols ? fvm_styxrpc_player_local_bytes(symbols, FVM_SWD_MAX_BYTES, &symbol_size) : NULL;
+    if (symbols && !map)
+    {
+        fprintf(stderr, "flashvm_styx_player: cannot read SWD %s\n", symbols);
+        close(fd);
+        return 2;
+    }
+    mux = phybidircreate_lanes(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE),
+        PLAYER_MUX_LIMIT, flash_peer ? PHY_BIDIR_MAX_LANES : PHY_BIDIR_LANES);
     if (mux && !flash_peer)
     {
         root = styxclientmountphy(phybidirchannel(mux, client_lane), styxconfiguredmsize(PLAYER_MSIZE), "flash", "", PLAYER_WAIT_MS,
@@ -230,6 +240,8 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         {
             const char *profile = getenv(STYXRPC_DIAGNOSTICS_ENV);
             RemotePhy *lane = phybidirchannel(mux, serve_lane);
+            playback->symbols = map;
+            playback->symbol_size = symbol_size;
             playback->awaiting_session = flash_peer;
             playback->defer_command_tick = 1;
             server = styxrpc_server_create(lane, &styxrpc_module_slot_tree,
@@ -308,6 +320,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     styxclientshutdown(root);
     styxclientfree(root);
     phybidirfree(mux);
+    free(map);
     return status;
 }
 
@@ -344,6 +357,7 @@ int main(int argc, char **argv)
     FVM_PairedView *view = NULL;
     const char *capture = NULL;
     const char *movie = NULL;
+    const char *symbols = NULL;
     unsigned serve_lane = PLAYER_SERVE_FORWARD;
     int flash_peer = 0;
     int windowed = 0, mode_seen = 0;
@@ -351,7 +365,8 @@ int main(int argc, char **argv)
     if (argc == 2 && !strcmp(argv[1], "--help"))
     {
         puts("usage: flashvm_styx_player (--fd FD | --listen HOST PORT | --connect HOST PORT | --daemon SOCKET)\n"
-             "       [--peer forward|reverse [--movie FILE]] [--jit | --no-jit] [--window] [--capture PATH]");
+             "       [--peer forward|reverse [--movie FILE]] [--symbols FILE.swd]\n"
+             "       [--jit | --no-jit] [--window] [--capture PATH]");
         return 0;
     }
     dial = argc >= 4 && !strcmp(argv[1], "--connect");
@@ -395,6 +410,10 @@ int main(int argc, char **argv)
         {
             movie = argv[++i];
         }
+        else if (!symbols && !strcmp(argv[i], "--symbols") && i + 1 < argc && argv[i + 1][0])
+        {
+            symbols = argv[++i];
+        }
         else
         {
             fputs("flashvm_styx_player: invalid option or missing option argument\n", stderr);
@@ -417,7 +436,7 @@ int main(int argc, char **argv)
         {
             return 1;
         }
-        result = run_daemon(argv[2], mode, windowed, capture);
+        result = run_daemon(argv[2], mode, windowed, capture, symbols);
         fvm_instruction_profile_report();
         fvm_function_profile_report();
         return result;
@@ -456,7 +475,7 @@ int main(int argc, char **argv)
     }
     else
     {
-        result = run(fd, mode, view, serve_lane, flash_peer, movie, NULL);
+        result = run(fd, mode, view, serve_lane, flash_peer, movie, symbols, NULL);
         fvm_instruction_profile_report();
         fvm_function_profile_report();
     }

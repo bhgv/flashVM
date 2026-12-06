@@ -83,25 +83,14 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
                     if (!(hit - 4)) {
                         var toggled = _root.toggleDesktopFloatingNote(note);
                     } else {
-                        var point = _root.desktopCodeLocal(pane, x, y);
-                        if (!Math.max(0, point.y - 24)) {
-                            nativeDrag = _root.startDesktopFloatingDrag(pane, x, y, 54);
-                            if (nativeDrag) {
-                                desktopActiveDrag.note = note;
-                            } else {
-                                desktopNotePointer = [note, point.x, point.y];
-                            }
+                        if (!(hit - 7) * !!note.preview) {
+                            var log = _root.showDesktopSVGTestOutput(note.preview);
                         } else {
-                            if (note.preview.sceneMovie) {
-                                var stage = _root.mapDesktopSVGTestPointer(note.preview, x, y);
-                                if (stage[0]) {
-                                    var captured = _root.pressDesktopSVGMovie(note.preview, stage, kind, code);
-                                }
-                            }
+                            nativeDrag = _root.routeDesktopFloatingNoteBody(note, x, y, kind, code);
                         }
                     }
                 }
-                if (!nativeDrag * !note.closed) {
+                if (!nativeDrag * !note.closed * !!(hit - 7)) {
                     var raised = note.pane.swapDepths(note.pane._parent.getNextHighestDepth());
                     var shown = _root.presentDesktopEditor(false, true);
                 }
@@ -118,4 +107,29 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
         handled = hostInput.accept();
     }
     return handled + nativeDrag;
+};
+
+
+// EN: Start a title drag or send a primary press to the frozen guest stage.
+// RU: Начать перенос за заголовок либо передать нажатие сцене гостя.
+routeDesktopFloatingNoteBody = function(note, x, y, kind, code) {
+    var pane = note.pane;
+    var nativeDrag = false;
+    var point = _root.desktopCodeLocal(pane, x, y);
+    if (!Math.max(0, point.y - 24)) {
+        nativeDrag = _root.startDesktopFloatingDrag(pane, x, y, 54);
+        if (nativeDrag) {
+            desktopActiveDrag.note = note;
+        } else {
+            desktopNotePointer = [note, point.x, point.y];
+        }
+    } else {
+        if (note.preview.sceneMovie) {
+            var stage = _root.mapDesktopSVGTestPointer(note.preview, x, y);
+            if (stage[0]) {
+                var captured = _root.pressDesktopSVGMovie(note.preview, stage, kind, code);
+            }
+        }
+    }
+    return nativeDrag;
 };

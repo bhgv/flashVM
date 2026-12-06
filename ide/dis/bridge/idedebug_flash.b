@@ -93,6 +93,18 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     }
     view.source += "\n" + function + " @" + endpoint.offset;
     watch := ref Watch(nil, flashfield(rows, "debug.watch.partial=") == "1", nil);
+    authored := flashfield(rows, "debug.source.hex=");
+    line := flashfield(rows, "debug.line=");
+    if (authored != "" && decimal(line) && int line > 0) {
+        sourcepath := flashsourcepath(symbolunhex(authored));
+        if (sourcepath != "") {
+            named := flashfield(rows, "debug.function.hex=");
+            if (named == "") {
+                named = "-";
+            }
+            watch.symbols = line + " 0 " + symbolhex(sourcepath) + " " + named + " avm1";
+        }
+    }
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         if (len row >= 12 && row[0:12] == "debug.frame.") {
@@ -107,6 +119,23 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
         }
     }
     view.watch = watch;
+}
+
+
+# EN: Resolve an exact authored SWD name, then the matching file in this workspace.
+# RU: Разрешить точное имя из SWD, затем соответствующий файл в рабочей области.
+flashsourcepath(name: string): string
+{
+    for (index := 0; index < len name; ++index) {
+        if (name[index] == '\\') {
+            name[index] = '/';
+        }
+    }
+    path := symbolsource(name, "/");
+    if (path == "" && symbolbase(name) < len name) {
+        path = symbolsource("/" + name[symbolbase(name):], "/");
+    }
+    return path;
 }
 
 

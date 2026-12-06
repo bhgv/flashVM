@@ -28,6 +28,27 @@ static void copy_label(char *to, size_t capacity, const char *from, size_t size)
 }
 
 
+/* EN: Encode a whole bounded UTF-8 label for the IDE, independent of display text.
+ * RU: Закодировать полную ограниченную подпись UTF-8 для IDE отдельно от отображения. */
+static void hex_label(char *to, size_t capacity, const char *from)
+{
+    static const char digits[] = "0123456789abcdef";
+    size_t i;
+    size_t length = strlen(from);
+    if (length > (capacity - 1) / 2)
+    {
+        length = 0;
+    }
+    for (i = 0; i < length; ++i)
+    {
+        unsigned char byte = (unsigned char)from[i];
+        to[2 * i] = digits[byte >> 4];
+        to[2 * i + 1] = digits[byte & 15];
+    }
+    to[2 * i] = 0;
+}
+
+
 /* EN: Copy one stopped frame's raw local values. No conversion runs guest code.
  * RU: Скопировать исходные локальные значения кадра без вызовов программы. */
 static void capture_locals(PlaybackDebug *debug, FVM_Context *context, size_t frame)
@@ -79,6 +100,7 @@ static void capture_locals(PlaybackDebug *debug, FVM_Context *context, size_t fr
 static int capture(PlaybackDebug *debug, FVM_Context *context, const FVM_DebugBreakpoint *point)
 {
     char function[PLAYBACK_DEBUG_FUNCTION_MAX + 1], source[PLAYBACK_DEBUG_FUNCTION_MAX + 1];
+    char source_hex[513], function_hex[PLAYBACK_DEBUG_FUNCTION_MAX * 2 + 1];
     size_t frames, i;
     int count;
     if (fvm_debug_frame_count(context, &frames) != FVM_OK)
@@ -96,6 +118,21 @@ static int capture(PlaybackDebug *debug, FVM_Context *context, const FVM_DebugBr
         return 0;
     }
     debug->length = (size_t)count;
+    if (point->line && point->source[0])
+    {
+        size_t available = sizeof(debug->snapshot) - debug->length;
+        hex_label(source_hex, sizeof(source_hex), point->source);
+        hex_label(function_hex, sizeof(function_hex), point->function);
+        if (source_hex[0])
+        {
+            count = snprintf(debug->snapshot + debug->length, available,
+                "debug.source.hex=%s\ndebug.function.hex=%s\n", source_hex, function_hex);
+            if (count >= 0 && (size_t)count < available)
+            {
+                debug->length += (size_t)count;
+            }
+        }
+    }
     for (i = 0; i < frames && i < PLAYBACK_DEBUG_FRAMES_MAX; ++i)
     {
         FVM_DebugFrame frame;

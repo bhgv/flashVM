@@ -31,7 +31,9 @@ showDesktopCodeMenu = function(editor, entry, x, y) {
     panel._hitWidth = 110;
     panel._hitHeight = 28;
     var skin = _root.paintDesktopSVGRect(panel, 0, 0, 110, 28, 3103585);
-    var button = _root.paintDesktopSVGSceneButton(panel, 1, "Help", [3, 3, 104, 22], false);
+    var russian = !!hostInput.language * !hostInput.language.indexOf("ru");
+    var caption = ["Help", "Справка"][russian];
+    var button = _root.paintDesktopSVGSceneButton(panel, 1, caption, [3, 3, 104, 22], false);
     editor.codeHelp = [entry, true];
     var shown = _root.presentDesktopEditor(pane);
 };
@@ -46,6 +48,6 @@ showDesktopCodeHelp = function(editor, entry) {
     origin.y = 42;
     var placed = pane.localToGlobal(origin);
     var closed = _root.closeDesktopCodeHelp(editor, false);
-    editor.helpNote = _root.openDesktopFloatingNote(false, entry[5], entry[3] + "\n\n" + entry[4],
-        origin.x, origin.y, false);
+    var page = _root.desktopCodeHelpPage(editor.language, entry);
+    editor.helpNote = _root.openDesktopFloatingNote(false, entry[5], page, origin.x, origin.y, false, false, true);
 };

@@ -86,4 +86,8 @@ void fvm_styxrpc_player_peer_close(PlayerPeerChannels *channels);
 /* EN: Read the given local startup path and stage it on the playback owner.
  * RU: Прочитать локальный стартовый путь и подготовить фильм у владельца. */
 int fvm_styxrpc_player_peer_movie(FVM_StyxRpcPlayback *playback, const char *path);
+
+/* EN: Read a complete nonempty local asset up to limit. The caller frees the result.
+ * RU: Прочитать целый непустой локальный ресурс до limit. Освобождает вызывающий. */
+unsigned char *fvm_styxrpc_player_local_bytes(const char *path, size_t limit, size_t *size);
 #endif

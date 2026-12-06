@@ -180,6 +180,11 @@ init()
         field(first, "profile.enabled=") != "1" || field(first, "profile.sites=") != "0") {
         raise "invalid first stop: " + first;
     }
+    if (field(first, "debug.symbols=") != "loaded" || field(first, "debug.line=") != "2" ||
+        field(first, "debug.source.hex=") != "d0a1d186d0b5d0bdd0b02e617332") {
+        raise "SWD state=" + field(first, "debug.symbols=") + " line=" + field(first, "debug.line=") +
+            " source=" + field(first, "debug.source.hex=");
+    }
     turns := field(first, "rpc.turns=");
     if (turns != "") {
         if (big turns <= big 0 || big field(first, "rpc.dispatch_ns=") <= big 0 ||

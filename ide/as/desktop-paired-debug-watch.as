@@ -87,6 +87,9 @@ desktopWatchIndex = function(watch, text) {
                     field[6] = name;
                 }
             }
+            if (watch.avm1 * !parent.indexOf("f0") * !(parent.length - 2)) {
+                field[6] = field[3];
+            }
             var kept = watch.parents[parent].push(field);
             if (reference) {
                 if (!watch.incoming[target]) {

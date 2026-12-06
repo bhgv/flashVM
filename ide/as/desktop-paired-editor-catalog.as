@@ -13,17 +13,33 @@ desktopCodeBuiltins = function(language) {
         cache = [];
         var records = desktopCodeCatalogText.split("\n");
         var at = 0;
+        var known = [];
         var prefix = language + "\t";
         while (Math.max(0, records.length - at)) {
             var value = records[at];
             if (!value.indexOf(prefix)) {
                 var fields = value.split("\t");
                 var name = fields[1];
+                known["@" + name] = true;
                 var split = name.lastIndexOf(".");
                 var pushed = cache.push([name.substr(split + 1), fields[2], name.substring(0, Math.max(0, split)),
                     fields[3], fields[4], name]);
             }
             at = at + 1;
+        }
+        if (!language.indexOf("as1") + !language.indexOf("as2")) {
+            var installed = hostInput.builtinCatalog.split("\n");
+            var at = 0;
+            while (Math.max(0, installed.length - at)) {
+                var fields = installed[at].split("\t");
+                var name = fields[0];
+                if (!(fields.length - 2) * !known["@" + name]) {
+                    var split = name.lastIndexOf(".");
+                    var pushed = cache.push([name.substr(split + 1), fields[1], name.substring(0, Math.max(0, split)),
+                        "", "", name]);
+                }
+                at = at + 1;
+            }
         }
         desktopCodeCatalogs[language] = cache;
     }

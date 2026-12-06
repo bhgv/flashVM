@@ -59,13 +59,9 @@ layoutDesktopCodeShelf = function(editor, pane, body) {
 // EN: Return visible tree entries with depth and a stable qualified identity.
 // RU: Вернуть видимые записи дерева с глубиной и устойчивым полным именем.
 desktopCodeTreeRows = function(editor) {
-    var library = editor.codeTab;
     var tags = editor.codeTags;
     if (!tags) {
         tags = [];
-    }
-    if (library) {
-        tags = _root.desktopCodeBuiltins(editor.language);
     }
     var branches = [];
     var names = [];
@@ -96,12 +92,12 @@ desktopCodeTreeRows = function(editor) {
         while (visible * !!parent) {
             if (names[parent]) {
                 depth = depth + 1;
-                visible = !library * !editor.codeClosed[parent] + library * !!editor.codeOpened[parent];
+                visible = !editor.codeClosed[parent];
             }
             parent = parent.substring(0, Math.max(0, parent.lastIndexOf(".")));
         }
         if (visible) {
-            var expanded = !library * !editor.codeClosed[full] + library * !!editor.codeOpened[full];
+            var expanded = !editor.codeClosed[full];
             var record = rows.push([entry, full, depth, !!branches[full], expanded]);
         }
         i = i + 1;
@@ -136,7 +132,11 @@ paintDesktopCodeShelf = function(editor) {
         list._y = 23;
         var rows = editor.codeRows;
         if (!rows) {
-            rows = _root.desktopCodeTreeRows(editor);
+            if (editor.codeTab) {
+                rows = _root.desktopCodeLibraryRows(editor);
+            } else {
+                rows = _root.desktopCodeTreeRows(editor);
+            }
             editor.codeRows = rows;
         }
         var count = Math.max(0, Math.floor((height - 24) / 17));
@@ -146,10 +146,28 @@ paintDesktopCodeShelf = function(editor) {
         while (Math.max(0, count - i) * Math.max(0, rows.length - editor.codeTop - i)) {
             var at = editor.codeTop + i;
             var row = rows[at];
-            var drawn = _root.paintDesktopCodeTreeRow(list, row, i, width - 3, editor.codeTab, !(at - editor.codeSelected));
+            if (row[5]) {
+                var drawn = _root.paintDesktopLibraryHeading(list, row, i, width - 3);
+            } else {
+                var drawn = _root.paintDesktopCodeTreeRow(list, row, i, width - 3, editor.codeTab, !(at - editor.codeSelected));
+            }
             i = i + 1;
         }
     }
+};
+
+
+// EN: Use a tinted, noninteractive row to separate related declarations.
+// RU: Отделять связанные объявления цветной строкой без команд.
+paintDesktopLibraryHeading = function(list, row, at, width) {
+    var cell = list.createEmptyMovieClip("row" + at, at + 1);
+    cell._y = at * 17;
+    cell._hitWidth = width;
+    cell._hitHeight = 17;
+    var fill = _root.paintDesktopSVGRect(cell, 0, 0, width, 17, 13883349);
+    var start = 6 + Math.min(3, row[2]) * 8;
+    var label = _root.desktopCodeText(cell, "heading", 1, start, 0, width - start, 17, 2442964);
+    label.text = row[5];
 };
 
 

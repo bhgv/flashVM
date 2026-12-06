@@ -7,15 +7,16 @@
 FVM_Result fvm_debug_step_action(FVM_Context *context);
 ```
 
-Call from the active synchronous breakpoint handler on the context owner.
-`context` is borrowed. A successful call returns [`FVM_OK`](../include/flashvm/flashvm.h#L44) and arms one
-stop before the next interpreted action, including an end action. The
-current handler must return [`FVM_OK`](../include/flashvm/flashvm.h#L44) to continue toward that boundary.
-A handler failure or replacement clears the pending step. Outside the
-handler the call returns [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). It does not advance execution
-or switch the execution engine by itself. The
-[paired player](STYX_RPC_DEBUG.md) switches to interpretation before
-attaching its debugger and uses this request for `.state step`.
+Call on the context owner from a breakpoint handler or between script
+calls. `context` is borrowed. With a breakpoint handler installed,
+the request returns `FVM_OK` and arms one stop before the next AVM1 action.
+From a stop, the handler returns `FVM_OK` to resume execution.
+Replacing the handler clears the pending step. An invalid context or
+a missing handler returns `FVM_INVALID_ARGUMENT`.
+
+The interpreter and JIT both honor this request. The paired player uses it
+for `step` in `.state`. To step over a call from a stop, use
+[`fvm_debug_next_action`](DEBUG_API.md#fvm_debug_next_action).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

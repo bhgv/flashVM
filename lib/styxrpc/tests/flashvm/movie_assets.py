@@ -81,7 +81,7 @@ def tag(kind, payload=b""):
 
 # EN: Encode uncompressed SWF8 with one DoAction block per frame and optional large metadata.
 # RU: Сформировать SWF8 без сжатия с DoAction на кадр и необязательными крупными метаданными.
-def movie(*frames, padding=0, width=0, height=0):
+def movie(*frames, padding=0, width=0, height=0, debug_id=b""):
     if width and height:
         # RECT has four signed coordinates, followed by zero bits to a byte boundary.
         w, h = width * 20, height * 20
@@ -92,6 +92,8 @@ def movie(*frames, padding=0, width=0, height=0):
     else:
         rect = b"\x08\0"
     body = rect + struct.pack("<HH", 24 * 256, len(frames))
+    if debug_id:
+        body += tag(63, debug_id)
     if padding:
         body += tag(69, struct.pack("<I", 0x10)) + tag(77, b"<movie>" + b" " * padding + b"</movie>\0")
     for actions in frames:
