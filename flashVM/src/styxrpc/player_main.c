@@ -128,7 +128,7 @@ static FVM_Result setup(void *state, FVM_Context *context)
 #endif
     if (result == FVM_OK)
     {
-        result = fvm_paired_view_install_input(host->view, context);
+        result = fvm_paired_view_install_input(host->view, context, host->session);
     }
     return result == FVM_OK ? fvm_avm1_set_trace_rooted(context, trace, NULL, NULL) : result;
 }

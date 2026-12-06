@@ -1,0 +1,195 @@
+# item	kind (Idebuiltins.m)	name	signature	summary
+# parameter	name	type	optional	summary
+item	0	var	var	Declare a variable; declaration scope follows the selected AS version.
+item	0	function	function	Declare a function with named parameters and a return value.
+item	0	if	if	Choose a branch from a Boolean condition.
+item	0	else	else	Alternative branch for an if condition.
+item	0	for	for	Loop with initialization, condition and step.
+item	0	while	while	Loop while the condition is true.
+item	0	do	do	Execute a loop body before checking its condition.
+item	0	return	return	Return a value from the current function.
+item	0	break	break	Leave the current loop or switch.
+item	0	continue	continue	Start the next loop iteration.
+item	0	switch	switch	Select a case using the expression value.
+item	0	case	case	Label a switch alternative.
+item	0	default	default	Default switch alternative.
+item	0	new	new	Construct an instance using a constructor.
+item	0	delete	delete	Delete an admitted object property.
+item	0	typeof	typeof	Return the AS type category of a value.
+item	0	instanceof	instanceof	Check the constructor/prototype relationship.
+item	0	try	try	Start an exception-handling block.
+item	0	catch	catch	Handle the thrown value in a catch block.
+item	0	finally	finally	Run cleanup after a try/catch block.
+item	0	throw	throw	Throw a value to the nearest handler.
+item	0	this	this	Current function receiver.
+item	0	class	class	AS2 class declaration; runtime availability depends on the compilation path.
+item	0	extends	extends	Declare class inheritance.
+item	0	implements	implements	Declare an implemented interface.
+item	0	interface	interface	Declare an AS2/AS3 interface.
+item	0	import	import	Import a qualified declaration.
+item	0	private	private	Restrict declaration visibility.
+item	0	public	public	Public declaration visibility.
+item	0	static	static	Class-level member declaration.
+item	0	null	null	Explicit empty object reference.
+item	0	undefined	undefined	Undefined value, distinct from null.
+item	0	true	true	Boolean true value.
+item	0	false	false	Boolean false value.
+item	7	+	+	Numeric addition or string concatenation after AS coercion.
+item	7	-	-	Numeric subtraction or unary negation.
+item	7	*	*	Numeric multiplication.
+item	7	/	/	Numeric division.
+item	7	%	%	Numeric remainder.
+item	7	==	==	Equality with AS coercion.
+item	7	===	===	Strict equality without type coercion.
+item	7	!=	!=	Inequality with AS coercion.
+item	7	!==	!==	Strict inequality.
+item	7	&&	&&	Short-circuit logical AND.
+item	7	||	||	Short-circuit logical OR.
+item	7	!	!	Logical negation.
+item	7	=	=	Assign a value.
+item	7	+=	+=	Add/concatenate and assign.
+item	7	++	++	Increment a numeric reference.
+item	7	--	--	Decrement a numeric reference.
+item	4	Math	Math	Numeric functions and constants.
+item	4	Key	Key	FlashVM host-published keyboard state/listeners.
+item	4	Mouse	Mouse	Host pointer listeners and cursor controls; explicit installation may be required.
+item	4	Stage	Stage	Stage geometry and display policy.
+item	4	Selection	Selection	Keyboard focus/selection facade; supported subset is version-gated.
+item	4	channel	channel	FlashVM channel extension namespace; install extensions explicitly.
+item	4	thread	thread	FlashVM OS-worker extension namespace; install extensions explicitly.
+item	1	Object	Object	Base dynamic object.
+item	1	Array	Array	Indexed collection.
+item	1	String	String	String value/constructor.
+item	1	Number	Number	Numeric value/constructor.
+item	1	Boolean	Boolean	Boolean value/constructor.
+item	1	MovieClip	MovieClip	Timeline/display-list clip.
+item	1	TextField	TextField	Text presentation/editing facade; native host creation and font profile apply.
+item	1	TextFormat	TextFormat	Text styling descriptor; mixed range formatting remains incomplete.
+item	2	trace	trace(value:Object):Void	Write a diagnostic value through the host trace path.
+parameter	value	Object	0	Value converted for diagnostic output.
+item	2	parseInt	parseInt(text:String, radix:Number=0):Number	Parse an integer prefix using the selected radix.
+parameter	text	String	0	Input text.
+parameter	radix	Number	1	Base or zero for admitted automatic detection.
+item	2	parseFloat	parseFloat(text:String):Number	Parse a floating numeric prefix.
+parameter	text	String	0	Input text.
+item	2	isNaN	isNaN(value:Object):Boolean	Test numeric conversion for NaN.
+parameter	value	Object	0	Value converted to Number.
+item	2	setInterval	setInterval(callback:Function, milliseconds:Number, ...args):Number	Schedule a repeating callback; host ticks drive delivery.
+parameter	callback	Function	0	Callable invoked by the timer.
+parameter	milliseconds	Number	0	Requested interval in milliseconds.
+parameter	...args	Object	1	Additional callback arguments.
+item	2	clearInterval	clearInterval(id:Number):Void	Cancel a known repeating timer.
+parameter	id	Number	0	Timer identity returned by setInterval.
+item	5	Math.abs	Math.abs(value:Number):Number	Numeric operation on one Number.
+parameter	value	Number	0	Input numeric value.
+item	5	Math.floor	Math.floor(value:Number):Number	Numeric operation on one Number.
+parameter	value	Number	0	Input numeric value.
+item	5	Math.ceil	Math.ceil(value:Number):Number	Numeric operation on one Number.
+parameter	value	Number	0	Input numeric value.
+item	5	Math.round	Math.round(value:Number):Number	Numeric operation on one Number.
+parameter	value	Number	0	Input numeric value.
+item	5	Math.sqrt	Math.sqrt(value:Number):Number	Numeric operation on one Number.
+parameter	value	Number	0	Input numeric value.
+item	5	Math.sin	Math.sin(value:Number):Number	Numeric operation on one Number.
+parameter	value	Number	0	Input numeric value.
+item	5	Math.cos	Math.cos(value:Number):Number	Numeric operation on one Number.
+parameter	value	Number	0	Input numeric value.
+item	5	Math.tan	Math.tan(value:Number):Number	Numeric operation on one Number.
+parameter	value	Number	0	Input numeric value.
+item	5	Math.min	Math.min(...values:Number):Number	Select the numeric extremum of the arguments.
+parameter	...values	Number	1	Numeric arguments.
+item	5	Math.max	Math.max(...values:Number):Number	Select the numeric extremum of the arguments.
+parameter	...values	Number	1	Numeric arguments.
+item	5	Math.random	Math.random():Number	Return a pseudo-random Number in the runtime range.
+item	6	Math.PI	Math.PI:Number	Read-only mathematical constant.
+item	6	Math.E	Math.E:Number	Read-only mathematical constant.
+item	5	MovieClip.gotoAndPlay	gotoAndPlay(frame:Object):Void	Select a one-based frame number or label; the method controls the native play state.
+parameter	frame	Number|String	0	One-based frame index or frame label.
+item	5	MovieClip.gotoAndStop	gotoAndStop(frame:Object):Void	Select a one-based frame number or label; the method controls the native play state.
+parameter	frame	Number|String	0	One-based frame index or frame label.
+item	5	MovieClip.play	play():Void	Resume timeline playback.
+item	5	MovieClip.stop	stop():Void	Pause timeline playback.
+item	5	MovieClip.endFill	endFill():Void	Complete the active drawing fill.
+item	5	MovieClip.removeMovieClip	removeMovieClip():Void	Remove an admitted native child clip.
+item	5	MovieClip.createEmptyMovieClip	createEmptyMovieClip(name:String, depth:Number):MovieClip	Create an empty child in this clip.
+parameter	name	String	0	Child instance name.
+parameter	depth	Number	0	Child depth in the native display list.
+item	5	MovieClip.attachMovie	attachMovie(symbol:String, name:String, depth:Number, init:Object=null):MovieClip	Instantiate an exported linkage symbol from the clip resource library.
+parameter	symbol	String	0	Exported linkage identifier.
+parameter	name	String	0	New instance name.
+parameter	depth	Number	0	Requested display depth.
+parameter	init	Object	1	Initial own properties, if supplied.
+item	5	MovieClip.moveTo	moveTo(x:Number, y:Number):Void	Use local clip drawing coordinates.
+parameter	x	Number	0	Local X in pixels.
+parameter	y	Number	0	Local Y in pixels.
+item	5	MovieClip.lineTo	lineTo(x:Number, y:Number):Void	Use local clip drawing coordinates.
+parameter	x	Number	0	Local X in pixels.
+parameter	y	Number	0	Local Y in pixels.
+item	5	MovieClip.beginFill	beginFill(color:Number, alpha:Number=100):Void	Begin a solid fill.
+parameter	color	Number	0	24-bit RGB colour.
+parameter	alpha	Number	1	Opacity percentage.
+item	5	MovieClip.lineStyle	lineStyle(width:Number=undefined, color:Number=0, alpha:Number=100):Void	Set the supported stroke style; advanced Flash8 options have separate limits.
+parameter	width	Number	1	Stroke width in pixels; omission disables the stroke.
+parameter	color	Number	1	24-bit RGB colour; default black.
+parameter	alpha	Number	1	Opacity percentage.
+item	5	MovieClip.hitTest	hitTest(target:MovieClip):Boolean	Test admitted clip bounds.
+parameter	target	MovieClip	0	Other same-context clip.
+item	5	MovieClip.hitTest	hitTest(x:Number, y:Number, shape:Boolean=false):Boolean	Test a world-space point using bounds or supported shape geometry.
+parameter	x	Number	0	World X coordinate.
+parameter	y	Number	0	World Y coordinate.
+parameter	shape	Boolean	1	Request supported shape hit testing.
+item	6	MovieClip._x	_x:Number	Local X position.
+item	6	MovieClip._y	_y:Number	Local Y position.
+item	6	MovieClip._visible	_visible:Boolean	Visibility of the clip.
+item	6	MovieClip._alpha	_alpha:Number	Clip opacity percentage.
+item	6	MovieClip._currentframe	_currentframe:Number	One-based current frame.
+item	6	MovieClip._totalframes	_totalframes:Number	Intrinsic total local frame count.
+item	6	TextField.text	text:String	Current plain text.
+item	6	TextField.length	length:Number	Text length according to the TextField facade.
+item	6	TextField.scroll	scroll:Number	Vertical scroll position.
+item	6	TextField.multiline	multiline:Boolean	Multiline layout policy.
+item	5	TextField.setTextFormat	setTextFormat(format:TextFormat):Void	Current FlashVM supports uniform formatting only; begin/end mixed-range overload is not implemented.
+parameter	format	TextFormat	0	Uniform current text style.
+item	5	TextField.replaceText	replaceText(begin:Number, end:Number, text:String):Void	Replace an admitted UTF-16 range; the IDE document owner must remain authoritative.
+parameter	begin	Number	0	First UTF-16 code-unit offset.
+parameter	end	Number	0	Exclusive last UTF-16 offset.
+parameter	text	String	0	Replacement string.
+item	5	Array.push	push(...values:Object):Number	Append values and return the new length.
+parameter	...values	Object	1	Appended values.
+item	5	Array.splice	splice(start:Number, count:Number, ...values:Object):Array	Remove/insert an indexed range.
+parameter	start	Number	0	Start index, including admitted negative indices.
+parameter	count	Number	0	Number removed.
+parameter	...values	Object	1	Inserted values.
+item	5	Array.pop	pop():Object	Indexed collection operation; receiver/length policies follow FlashVM.
+item	5	Array.shift	shift():Object	Indexed collection operation; receiver/length policies follow FlashVM.
+item	5	Array.reverse	reverse():Object	Indexed collection operation; receiver/length policies follow FlashVM.
+item	5	String.substr	substr(start:Number, count:Number):String	Extract a string span.
+parameter	start	Number	0	Starting UTF-16 offset.
+parameter	count	Number	1	Requested code-unit length.
+item	5	Key.isDown	isDown(code:Number):Boolean	Read the owning context keyboard snapshot.
+parameter	code	Number	0	Supported virtual key code.
+item	5	Key.getCode	getCode():Number	Read the latest published key-down code.
+item	5	Key.addListener	addListener(listener:Object):Boolean	Register a same-context input listener.
+parameter	listener	Object	0	Object containing the relevant event callbacks.
+item	5	Mouse.addListener	addListener(listener:Object):Boolean	Register a same-context input listener.
+parameter	listener	Object	0	Object containing the relevant event callbacks.
+item	5	Mouse.hide	hide():Number	Request the supported host cursor visibility state.
+item	5	Mouse.show	show():Number	Request the supported host cursor visibility state.
+item	6	Stage.width	width	Stage width in pixels.
+item	6	Stage.height	height	Stage height in pixels.
+item	6	Stage.scaleMode	scaleMode	Stage scaling policy.
+item	6	Stage.align	align	Stage alignment policy.
+item	5	channel.create	channel.create(capacity:Number=0):Channel	Create a channel; choose bounded queues for UI work.
+parameter	capacity	Number	1	Buffered capacity; runtime extension policy applies.
+item	5	Channel.send	send(value:Object, flags:Number=0):Boolean	Send a value. channel.NOWAIT returns false if the operation is idle.
+parameter	value	Object	0	Supported channel value or graph.
+parameter	flags	Number	1	0 for the port default or channel.NOWAIT.
+item	5	Channel.recv	recv(flags:Number=0):Object	Read a value. channel.NOWAIT returns undefined on idle input.
+parameter	flags	Number	1	0 for the port default or channel.NOWAIT.
+item	5	Channel.waitingSenders	waitingSenders():Number	Observe how many senders currently wait; this snapshot reserves nothing.
+item	5	Channel.waitingRecvs	waitingRecvs():Number	Observe how many receivers currently wait; this snapshot reserves nothing.
+item	5	Channel.close	close():Void	Close the channel and wake waiters; pending buffered values remain drainable.
+item	5	thread.run	thread.run(functionName:String, input:Object, shared:Channel=null):Thread	Run a loaded named task in a FlashVM worker; do not transfer display ownership.
+parameter	functionName	String	0	Registered/loaded worker function name.
+parameter	input	Object	0	Copied task input.
+parameter	shared	Channel	1	Optional shared channel.

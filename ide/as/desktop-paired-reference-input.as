@@ -48,9 +48,9 @@ followDesktopReference = function(note, link) {
             var leaf = target.substr(target.lastIndexOf("/") + 1);
             var name = leaf.split(".md")[0];
             var locale = _root.desktopReferenceLocale(state.language, russian);
-            var article = desktopCodeHelpDocs[locale + name];
+            var article = _root.desktopReferenceArticle(locale, name, russian);
             if (!article) {
-                article = desktopCodeHelpDocs["source:" + leaf];
+                article = _root.desktopHelpText("guides/" + leaf);
                 if (article) {
                     russian = 1 * !!(leaf.indexOf(".ru.md") + 1);
                     var end = article.indexOf("\n");

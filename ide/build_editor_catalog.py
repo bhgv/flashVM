@@ -1,24 +1,17 @@
 # Copyright (c) 2026 bhgv
 """Package IDE declaration/help data. / Подготовить объявления и справку IDE."""
 
-import json
 from pathlib import Path
 import re
-from build_tutorials import action_data
 from editor_reference_data import (
     AVM1_EXTENSION_MEMBERS, AVM1_EXTENSION_ROOTS, AVM1_IMPLEMENTATION_NAMES, AVM1_LEGACY_NAMES,
-    as3_reference, avm1_facts, avm1_guide, edition, limbo_manuals, reference_chunks,
+    as3_reference, avm1_facts, avm1_guide, edition, limbo_manuals,
 )
 from reference_parameters import declaration_parameters, parameter_note
 
 ROOT = Path(__file__).resolve().parents[1]  # Repository holding the language definitions / корень исходников языков.
 STRING = r'"(?:\\.|[^"\\])*"'  # Quoted declaration field / строковое поле объявления.
-ITEM = re.compile(rf'item\(({STRING}),\s*(\w+),\s*({STRING}),\s*({STRING}),')  # Limbo catalogue item / запись справки Limbo.
-PARAMETER = re.compile(rf'parameter\(({STRING}),\s*{STRING},\s*[01],\s*({STRING})\)')  # Authored parameter text.
-KINDS = {  # Presentation categories / категории в интерфейсе.
-    "Keyword": "keyword", "TypeName": "type", "Function": "function", "ModuleName": "module",
-    "ObjectName": "object", "Method": "method", "Property": "property",
-}
+KINDS = ("keyword", "type", "function", "module", "object", "method", "property", "operator")
 MODULES = (  # Headers for the bundled standard interfaces / заголовки штатных интерфейсов.
     "arg", "asinctasks", "asincviews", "bigtable", "bufio", "daytime", "debug", "dis", "draw", "env",
     "filepat", "fircompiler", "limboscript", "loader", "math", "processctl", "readdir", "regex", "scriptcmd",
@@ -91,37 +84,45 @@ def keywords(language):
     return sorted(words)
 
 
-# EN: Read existing public signatures and help summaries, keeping language ownership.
-# RU: Прочитать существующие сигнатуры и справку с учётом их языка.
-def documented_body(language):
-    text = (ROOT / "ide/dis/bridge/idebuiltins.b").read_text()
-    start = "limbo()" if language == "limbo" else "actionscript()"
-    return text.split(start, 1)[1].split("\n}\n", 1)[0]
+# EN: Read the same typed declaration and parameter rows used by the Limbo provider.
+# RU: Читать объявления и параметры из тех же файлов, что и поставщик Limbo.
+def documented_rows(language):
+    name = "limbo" if language == "limbo" else "actionscript"
+    path = ROOT / "ide/reference/providers" / f"{name}.tsv"
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            fields = line.split("\t")
+            if len(fields) != 5:
+                raise ValueError(f"{path}: invalid provider row {line!r}")
+            yield fields
 
 
-# EN: Decode the editor's typed declaration data for the requested language.
-# RU: Декодировать типизированные объявления редактора для выбранного языка.
+# EN: Select declaration rows admitted by the current language profile.
+# RU: Выбирать объявления для текущего профиля языка.
 def documented(language):
-    body = documented_body(language)
-    for name, kind, signature, summary in ITEM.findall(body):
-        name, signature, summary = map(json.loads, (name, signature, summary))
-        if kind not in KINDS or kind == "Keyword":
+    for record, kind, name, signature, summary in documented_rows(language):
+        if record != "item" or kind in {"0", "7"}:
             continue
         if language == "as3" and (name.split(".", 1)[0] in AS3_LEGACY | AVM1_EXTENSION_ROOTS or name.startswith("_")):
             continue
-        yield name, KINDS[kind], signature, summary
+        yield name, KINDS[int(kind)], signature, summary
 
 
-# EN: Reuse authored parameter explanations from the installed declaration provider.
-# RU: Переиспользовать авторские пояснения параметров поставщика объявлений.
+# EN: Keep argument explanations in the owning overload's record.
+# RU: Сохранять пояснения параметров в записи соответствующей перегрузки.
 def documented_parameters(language):
-    body = documented_body(language)
-    declarations = tuple(ITEM.finditer(body))
-    for index, match in enumerate(declarations):
-        end = declarations[index + 1].start() if index + 1 < len(declarations) else len(body)
-        explanations = {json.loads(name): json.loads(text) for name, text in PARAMETER.findall(body[match.end():end])}
-        if explanations:
-            yield json.loads(match[1]), explanations
+    owner = ""
+    explanations = {}
+    for record, first, second, _, summary in documented_rows(language):
+        if record == "item":
+            if explanations:
+                yield owner, explanations
+            owner = second
+            explanations = {}
+        else:
+            explanations[first] = summary
+    if explanations:
+        yield owner, explanations
 
 
 # EN: Resolve stock and DisVM-supplied Limbo interface sources with their module declaration.
@@ -237,30 +238,3 @@ def native_signatures():
             if name == "vfs" or name.startswith("vfs."):
                 alias = "styxRpc" if name == "vfs" else syntax.replace("vfs.", "styxRpc.")
                 yield "styxRpc" + name[3:], kind, alias
-
-
-# EN: Emit bounded catalogue pieces for the AS2 compiler, preserving exact spellings.
-# RU: Записать ограниченные части каталога для компилятора AS2 с точными именами.
-def editor_catalog_sources(work):
-    header = work / "editor-catalog-start.as"
-    root_names = "|" + "|".join(sorted(AVM1_EXTENSION_ROOTS)) + "|"
-    members = "|" + "|".join(sorted(AVM1_EXTENSION_MEMBERS)) + "|"
-    legacy = "|" + "|".join(sorted(AVM1_LEGACY_NAMES | AVM1_IMPLEMENTATION_NAMES)) + "|"
-    header.write_text(
-        'desktopCodeCatalogText = "";\n'
-        f'desktopCodeVersion = "{(ROOT / "flashVM/VERSION.txt").read_text().strip()}";\n'
-        f"desktopCodeExtensionRoots = {action_data(root_names)};\n"
-        f"desktopCodeExtensionMembers = {action_data(members)};\n"
-        f"desktopCodeLegacyNames = {action_data(legacy)};\n", encoding="utf-8",
-    )
-    yield header
-    records = []
-    for language in ("limbo", "as1", "as2", "as3"):
-        for fields in catalog_records(language):
-            records.append("\t".join(value.replace("\t", " ").replace("\n", " ") for value in fields) + "\n")
-    catalogue = "".join(records)
-    for at, text in enumerate(reference_chunks(catalogue)):
-        path = work / f"editor-catalog-{at}.as"
-        chunk = action_data(text)
-        path.write_text(f"desktopCodeCatalogText = desktopCodeCatalogText + {chunk};\n", encoding="utf-8")
-        yield path

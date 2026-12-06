@@ -8,15 +8,16 @@
 #include "mux/bidir.h"
 
 typedef struct FVM_PairedView FVM_PairedView; /* Owned native surface and optional SDL window. */
+struct StyxClient;
 
 /* EN: Verify requested build features and allocate a view, or return NULL.
  * RU: Проверить функции сборки и выделить представление либо вернуть NULL. */
 FVM_PairedView *fvm_paired_view_create(int windowed, const char *capture);
 
 
-/* EN: Install the generic polled window input namespace into an uploaded movie.
- * RU: Установить общий интерфейс опроса оконного ввода в загруженный фильм. */
-FVM_Result fvm_paired_view_install_input(FVM_PairedView *, FVM_Context *);
+/* EN: Install window services and borrow the asset VFS for the movie's lifetime.
+ * RU: Подключить оконные службы и заимствовать VFS ресурсов на время жизни фильма. */
+FVM_Result fvm_paired_view_install_input(FVM_PairedView *, FVM_Context *, struct StyxClient *);
 
 /* EN: Read the owner serial for native input or a newly presented hit tree.
  * RU: Прочитать номер новых событий ввода или показанного дерева попаданий. */

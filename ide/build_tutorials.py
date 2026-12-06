@@ -97,37 +97,14 @@ def lesson(path):
     return lines[0][2:], blocks, image
 
 
-# EN: Keep each UTF-8 literal below the AS2 View token limit, even with escaping.
-# RU: Уложить каждый литерал UTF-8 в лимит лексемы AS2 View с учётом экранирования.
-def action_data(value):
-    if isinstance(value, list):
-        return "[" + ", ".join(action_data(item) for item in value) + "]"
-    if not isinstance(value, str):
-        return str(value)
-    segments = []
-    current = ""
-    for character in value:
-        candidate = current + character
-        if len(json.dumps(candidate, ensure_ascii=False).encode("utf-8")) > 220:
-            segments.append(json.dumps(current, ensure_ascii=False))
-            current = character
-        else:
-            current = candidate
-    segments.append(json.dumps(current, ensure_ascii=False))
-    return segments[0] if len(segments) == 1 else "(" + " + ".join(segments) + ")"
-
-
-# EN: Write per-lesson modules so no SWF action block grows with the whole book.
-# RU: Собирать уроки отдельными модулями, сохраняя ограниченный размер блока SWF.
-def tutorial_sources(work):
+# EN: Validate bilingual lessons and provide enough metadata for the sidebar.
+# RU: Проверить двуязычные уроки и выдать метаданные для списка.
+def tutorial_sections():
     categories = json.loads((TUTORIALS / "catalog.json").read_text(encoding="utf-8"))
-    header = work / "tutorial-index.as"
-    title = []
-    lesson_files = []
     seen = set()
-    for english, russian, entries in categories:
-        title.append([english, russian, len(lesson_files), len(entries)])
-        for key in entries:
+    for english, russian, keys in categories:
+        entries = []
+        for key in keys:
             if key in seen or re.fullmatch(r"[a-z0-9-]+", key) is None:
                 raise ValueError(f"invalid or repeated lesson ID: {key}")
             seen.add(key)
@@ -135,13 +112,5 @@ def tutorial_sources(work):
             ru = lesson(TUTORIALS / f"{key}.ru.md")
             if en[2] != key + ".svg" or en[2] != ru[2]:
                 raise ValueError(f"diagram mismatch in {key}")
-            data = [en[0], ru[0], en[1], ru[1], illustration(TUTORIALS / "images" / en[2])]
-            number = len(lesson_files)
-            module = work / f"tutorial-{key}.as"
-            module.write_text(f"desktopTutorialPages[{number}] = " + action_data(data) + ";\n",
-                              encoding="utf-8")
-            lesson_files.append(module)
-    header.write_text("desktopTutorialPages = [];\ndesktopTutorialCategories = " +
-                      action_data(title) + ";\n", encoding="utf-8")
-    yield header
-    yield from lesson_files
+            entries.append((key, en[0], ru[0]))
+        yield english, russian, entries

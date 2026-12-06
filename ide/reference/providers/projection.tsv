@@ -1,0 +1,6 @@
+# item	kind (Idebuiltins.m)	name	signature	summary
+# parameter	name	type	optional	summary
+item	2	Projection.convert	(reference, completion)	Optional owner conversion library: %s uses %s%s
+parameter	reference	owner reference	0	Opaque receiver; conversion runs at its owner.
+parameter	completion	function	0	Receive copied value or typed conversion failure.
+item	2	Projection.tofloat	Projection.tofloat(reference, completion)	Alias of Projection.toreal: Limbo real / binary64, not binary32.

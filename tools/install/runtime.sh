@@ -214,6 +214,7 @@ install_runtime_package() {
     copy_file "$ROOT/ide/VECTOR-EDITOR.md" "$destination/VECTOR-EDITOR.md"
     copy_file "$ROOT/ide/VECTOR-EDITOR.ru.md" "$destination/VECTOR-EDITOR.ru.md"
     copy_tree "$ROOT/ide/tutorials" "$destination/tutorials"
+    copy_tree "$base/help" "$destination/help"
     for guide in SCENE-AUTHORING SVG-FIND-OBJECT SVG-FINDSHAPE; do
         copy_file "$ROOT/ide/$guide.md" "$destination/$guide.md"
         copy_file "$ROOT/ide/$guide.ru.md" "$destination/$guide.ru.md"

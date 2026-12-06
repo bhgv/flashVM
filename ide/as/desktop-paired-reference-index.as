@@ -3,54 +3,38 @@
 // RU: Индексировать статьи и последние отправленные запросы справки.
 
 
-// EN: Collect one search row per public declaration, with separate name and body keys.
-// RU: Собрать по строке поиска на объявление с отдельными ключами имени и текста.
+// EN: Load the selected profile's search rows once, then add live exports without declarations.
+// RU: Один раз прочитать поисковые записи профиля и добавить экспорты без объявлений.
 desktopReferenceIndex = function(language, ru) {
-    var cache = desktopReferenceIndexes[language + "/" + ru];
+    var locale = _root.desktopReferenceLocale(language, ru);
+    var cache = desktopReferenceIndexes[locale];
     if (!cache) {
         cache = [];
-        var entries = _root.desktopCodeBuiltins(language);
-        var locale = _root.desktopReferenceLocale(language, ru);
+        var names = [];
+        var records = _root.desktopHelpRows("index/" + locale.substr(0, locale.length - 1) + ".tsv");
         var at = 0;
-        while (Math.max(0, entries.length - at)) {
-            var entry = entries[at];
-            if (entry[1].indexOf("keyword")) {
-                var name = entry[5];
-                var article = desktopCodeHelpDocs[locale + name];
-                var detail = desktopReferenceDetails[locale + name];
-                var text = entry[3] + " " + entry[4];
-                if (detail) {
-                    text = text + " " + detail[0] + " " + detail[1];
-                }
-                if (article) {
-                    text = text + " " + article;
-                }
-                text = text.toLowerCase();
-                var added = cache.push([name, name.toLowerCase(), text, entry[6], name + ".md"]);
+        while (Math.max(0, records.length - at)) {
+            var fields = records[at];
+            if (!(fields.length - 4)) {
+                var name = fields[0];
+                var saved = cache.push([name, name.toLowerCase(), fields[3], fields[2] * 1, fields[1]]);
+                names["@" + name] = true;
             }
             at = at + 1;
         }
-        if (!language.indexOf("as1") + !language.indexOf("as2")) {
-            var guides = _root.indexDesktopReferenceGuides(cache, ru);
+        var entries = _root.desktopCodeBuiltins(language);
+        at = 0;
+        while (Math.max(0, entries.length - at)) {
+            var entry = entries[at];
+            var name = entry[5];
+            if (entry[1].indexOf("keyword") * !names["@" + name]) {
+                var added = cache.push([name, name.toLowerCase(), "", entry[6], name + ".md"]);
+            }
+            at = at + 1;
         }
-        desktopReferenceIndexes[language + "/" + ru] = cache;
+        desktopReferenceIndexes[locale] = cache;
     }
     return cache;
-};
-
-
-// EN: Include shared Markdown guides in each language's full-text search.
-// RU: Добавить общие руководства Markdown в полнотекстовый поиск на языке справки.
-indexDesktopReferenceGuides = function(cache, ru) {
-    var lines = desktopReferenceGuides[ru].split("\n");
-    var at = 0;
-    while (Math.max(0, lines.length - at - 1)) {
-        var fields = lines[at].split("\t");
-        var title = fields[0];
-        var article = desktopCodeHelpDocs["source:" + fields[1]];
-        var added = cache.push([title, title.toLowerCase(), article.toLowerCase(), 3, fields[1]]);
-        at = at + 1;
-    }
 };
 
 

@@ -316,6 +316,10 @@ if(UIBRIDGE_SOURCE_ROOT)
   foreach(module ideinput idebridge idecomplete idebuiltins ideviewport idefileops idesearch)
     ide_bridge_module(${module} "${CMAKE_CURRENT_SOURCE_DIR}/bridge/${module}.b")
   endforeach()
+  foreach(provider actionscript limbo projection)
+    configure_file("../reference/providers/${provider}.tsv"
+      "${CMAKE_CURRENT_BINARY_DIR}/help/providers/${provider}.tsv" COPYONLY)
+  endforeach()
 
   if(BUILD_TESTING AND LIMBO_MODULE_DIR)
     foreach(module idebridge_test idecomplete_test idebuiltins_test)

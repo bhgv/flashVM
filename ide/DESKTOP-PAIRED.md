@@ -33,6 +33,19 @@ For deterministic local probes, use `--headless --capture frame.ppm`.
 The `disvm-editor` package builds and installs two separate executables,
 `disvm` and `flashvm_styx_player`.
 
+The IDE reads its Markdown reference, illustrations, tutorials and shortcuts
+from `/ide-assets/help`. The directory also holds the declaration tables
+and search index. After editing a shipped Markdown file, reopen the article
+to see the change. To regenerate the index and other assets from the source
+tree without rebuilding the desktop SWF or Dis modules, run this command.
+
+```sh
+python3 ide/build_desktop_help.py out/disvm-editor/help
+```
+
+Restart the IDE to load an updated index. For a ZIP installation, update the
+`help/` tree and rebuild the asset ZIP before restarting.
+
 The DisVM job of an open editor can move through a second Styx mount while
 the original FlashVM window remains open and accepts input. See [move an open DesktopIDE](../disVM/examples/live-migration/README.md#move-an-open-desktopide).
 

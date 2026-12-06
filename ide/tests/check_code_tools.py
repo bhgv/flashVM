@@ -19,6 +19,7 @@ def build_package(args, package):
     for module in args.disvm.glob("*.dis"):
         copy2(module, package / module.name)
     copytree(ROOT / "ide/assets/fonts", package / "fonts")
+    copytree(args.disvm / "help", package / "help")
     observer = Path(__file__).with_name("paired-code-tools.as")
     library = observer.with_name("paired-code-tools-library.as")
     build_movie(package / "desktop-view.swf", args.as2, args.fir, args.swl, (observer, library))

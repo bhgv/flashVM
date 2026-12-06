@@ -320,8 +320,66 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
 #endif
 
 
+#ifdef FVM_STYXRPC_WINDOW
+/* [GC:] EN: Read plain UTF-8 from the reverse session's read-only help subtree.
+ * RU: Читать обычный UTF-8 из доступного только для чтения дерева справки встречной сессии. */
+static FVM_Result read_help_file(FVM_Context *context, FVM_Object *self, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    char path[256] = "ide-assets/help/";
+    const size_t prefix = sizeof("ide-assets/help/") - 1;
+    const size_t limit = 16U * 1024U * 1024U; /* Per-document allocation, including search indexes. */
+    unsigned char *bytes;
+    size_t i, length, size;
+    FVM_Value text;
+    FVM_Result result;
+    int start = 1;
+    (void)self;
+    fvm_value_undefined(out);
+    if (!state || argc != 1 || args->type != FVM_VALUE_STRING)
+    {
+        return FVM_OK;
+    }
+    length = fvm_value_string_size(args);
+    if (!length || length >= sizeof(path) - prefix)
+    {
+        return FVM_OK;
+    }
+    for (i = 0; i < length; ++i)
+    {
+        char ch = args->string[i];
+        if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
+                (ch >= '0' && ch <= '9') || ch == '_' || ch == '-' ||
+                (!start && (ch == '.' || ch == '/'))))
+        {
+            return FVM_OK;
+        }
+        path[prefix + i] = ch;
+        start = ch == '/';
+    }
+    if (start)
+    {
+        return FVM_OK;
+    }
+    path[prefix + length] = '\0';
+    result = fvm_styxrpc_read_asset(state, path, limit, &bytes, &size);
+    if (result != FVM_OK)
+    {
+        return result == FVM_OUT_OF_MEMORY ? result : FVM_OK;
+    }
+    result = FVM_OK;
+    if (!memchr(bytes, 0, size) && fvm_value_string_bytes(&text, (const char *)bytes, size) == FVM_OK)
+    {
+        result = fvm_value_to_string(context, &text, out);
+    }
+    free(bytes);
+    return result;
+}
+#endif
+
+
 /* [GC:] EN/RU: See player_view.h. / См. player_view.h. */
-FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *context)
+FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *context, struct StyxClient *session)
 {
 #ifdef FVM_STYXRPC_WINDOW
     if (view && view->windowed)
@@ -389,6 +447,10 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         }
         if (result == FVM_OK)
         {
+            result = fvm_object_define_method_rooted(context, object.object, "readHelpFile", read_help_file, session, NULL);
+        }
+        if (result == FVM_OK)
+        {
             result = fvm_help_history_install(context, object.object, &view->help_history);
         }
 #ifdef FVM_STYXRPC_RASTER
@@ -411,6 +473,7 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
 #else
     (void)view;
     (void)context;
+    (void)session;
 #endif
     return FVM_OK;
 }

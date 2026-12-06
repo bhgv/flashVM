@@ -1,10 +1,8 @@
 # Copyright (c) 2026 bhgv
-"""Include Markdown and SVG reference material in the paired movie. / Встроить Markdown и SVG в ролик."""
+"""Prepare the external Markdown reference. / Подготовить внешние статьи Markdown."""
 
-import json
 import re
-from build_tutorials import action_data, illustration
-from editor_reference_data import AVM1_NATIVE_REFERENCES, NATIVE_DOCS, REFERENCE, guide_map, reference_chunks
+from editor_reference_data import AVM1_NATIVE_REFERENCES, NATIVE_DOCS, REFERENCE, guide_map
 
 ROOT = REFERENCE.parents[1]  # Repository holding Markdown sources / корень дерева Markdown.
 GUIDES = frozenset({  # Shared concept and provider pages used by the command reference / общие понятия и контракты.
@@ -54,86 +52,34 @@ def reference_article(page):
     return repository_links(page, article)
 
 
-# EN: Package per-operation explanations and runnable examples independently of provider guides.
-# RU: Встроить пояснения операций и запускаемые примеры отдельно от общих руководств.
-def reference_details(work):
-    rows = (REFERENCE / "math.tsv").read_text(encoding="utf-8").splitlines()
-    statements = []
-    for row in rows:
-        if not row or row.startswith("#"):
-            continue
-        name, english, russian, example = row.split("\t")
-        for language, explanation in (("en", english), ("ru", russian)):
-            heading = "Пример" if language == "ru" else "Example"
-            sample = f"## {heading}\n\n```actionscript\ntrace({example});\n```\n\n"
-            details = action_data([explanation, sample])
-            key = json.dumps(f"avm1:{language}:{name}")
-            statements.append(f"desktopReferenceDetails[{key}] = {details};")
-    for start in range(0, len(statements), 6):
-        module = work / f"editor-help-details-{start}.as"
-        module.write_text("\n".join(statements[start:start + 6]) + "\n", encoding="utf-8")
-        yield module
+# EN: Yield per-operation explanations and runnable examples for fallback articles.
+# RU: Выдать пояснения операций и запускаемые примеры для статей по объявлениям.
+def reference_details():
+    for row in (REFERENCE / "math.tsv").read_text(encoding="utf-8").splitlines():
+        if row and not row.startswith("#"):
+            name, english, russian, example = row.split("\t")
+            for locale, explanation, heading in (("en", english, "Example"), ("ru", russian, "Пример")):
+                sample = f"## {heading}\n\n```actionscript\ntrace({example});\n```\n"
+                yield ("avm1", locale, name), explanation + "\n\n" + sample
 
 
-# EN: Read articles by language profile and locale, allowing the same title in different languages.
-# RU: Читать статьи по профилю и локали, допуская одинаковые имена в разных языках.
+# EN: Keep the same title distinct across language profiles and locales.
+# RU: Различать одинаковые названия статей в разных профилях и локалях.
 def language_articles():
     for profile, directory in (("avm1", REFERENCE), ("limbo", REFERENCE / "limbo"),
                                ("as3", REFERENCE / "as3")):
         for locale in ("en", "ru"):
             for page in sorted((directory / locale).rglob("*.md")):
-                yield f"{profile}:{locale}:{page.stem}", reference_article(page)
+                yield (profile, locale, page.stem), reference_article(page)
 
 
-# EN: Package each language's reference records independently of the desktop's source tools.
-# RU: Встроить справочные записи каждого языка отдельно от средств редактирования.
-def editor_help_sources(work):
-    yield from reference_details(work)
-    articles = dict(language_articles())
-    guide_index = [[], []]
+# EN: Shared guides remain separate Markdown files, with names matching local links.
+# RU: Отдельные файлы руководств Markdown сохраняют имена из местных ссылок.
+def guide_articles():
     for name in sorted(GUIDES):
-        for language, suffix in enumerate((".md", ".ru.md")):
+        for locale, suffix in (("en", ".md"), ("ru", ".ru.md")):
             page = ROOT / "flashVM/doc" / (name + suffix)
             if page.is_file():
                 article = reference_article(page)
-                articles["source:" + page.name] = article
-                title = article.splitlines()[0]
-                if title.startswith("# "):
-                    title = title[2:]
-                guide_index[language].append(title + "\t" + page.name + "\n")
-    sequence = 0
-    statements = []
-    size = 0
-    for key, article in articles.items():
-        for start, section in enumerate(reference_chunks(article, limit=7000)):
-            index = f"desktopCodeHelpDocs[{json.dumps(key)}]"
-            prefix = f"{index} + " if start else ""
-            statement = f"{index} = {prefix}{action_data(section)};\n"
-            length = len(statement.encode("utf-8"))
-            if statements and size + length > 8500:
-                path = work / f"editor-help-{sequence}.as"
-                path.write_text("".join(statements), encoding="utf-8")
-                yield path
-                sequence += 1
-                statements = []
-                size = 0
-            statements.append(statement)
-            size += length
-    if statements:
-        path = work / f"editor-help-{sequence}.as"
-        path.write_text("".join(statements), encoding="utf-8")
-        yield path
-    for language, rows in enumerate(guide_index):
-        records = "".join(rows)
-        for start in range(0, len(records), 2850):
-            module = work / f"editor-help-index-{language}-{start}.as"
-            target = f"desktopReferenceGuides[{language}]"
-            prefix = f"{target} + " if start else ""
-            module.write_text(f"{target} = {prefix}{action_data(records[start:start + 2850])};\n",
-                              encoding="utf-8")
-            yield module
-    for sequence, path in enumerate(sorted((REFERENCE / "images").glob("*.svg"))):
-        module = work / f"editor-help-image-{sequence}.as"
-        module.write_text(f"desktopCodeHelpImages[{json.dumps(path.name)}] = {action_data(illustration(path))};\n",
-                          encoding="utf-8")
-        yield module
+                title = re.sub(r"^# ", "", article.splitlines()[0])
+                yield locale, page.name, title, article

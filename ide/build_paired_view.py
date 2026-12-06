@@ -7,10 +7,6 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from build_tutorials import tutorial_sources
-from build_editor_catalog import editor_catalog_sources
-from build_editor_reference import editor_help_sources
-
 SOURCES = Path(__file__).resolve().with_name("as")  # EN/RU: Application sources / исходники приложения.
 
 
@@ -45,7 +41,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "chrome-configure", "chrome-apply", "chrome-collect", "chrome-viewport-ack", "chrome-viewport",
              "chrome-draw-item", "chrome-skin", "chrome-shelf", "chrome-menu", "chrome-popup", "chrome-table",
              "chrome-window", "chrome-title-at", "chrome-tap", "chrome-root-window", "chrome-maximize",
-             "tutorial-art", "tutorial-layout", "tutorial", "tutorial-input",
+             "help-assets", "tutorial-art", "tutorial-layout", "tutorial", "tutorial-input",
              "chrome-replay-maximize", "chrome-show-maximize", "chrome-input", "chrome-route", "chrome-wheel", "chrome-capture", "chrome-press", "chrome-map",
              "poll", "touch", "text", "source", "diagnostic", "debug-watch", "debug-watch-graph",
              "debug-watch-view", "debug-watch-values", "debug-watch-input", "debug-watch-source", "debug-watch-use", "debug-tasks", "error-strip",
@@ -108,15 +104,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
         work = Path(temporary)
         objects = []
-        help_start = work / "editor-help-start.as"
-        help_start.write_text("desktopCodeHelpDocs = [];\ndesktopCodeHelpImages = [];\n"
-                              "desktopReferenceDetails = [];\n"
-                              'desktopReferenceGuides = ["", ""];\n'
-                              "desktopReferenceIndexes = [];\ndesktopReferenceSearch = false;\n"
-                              "desktopReferenceQueries = false;\n", encoding="utf-8")
-        build_sources = (tuple(chrome_sources(work)) + tuple(tutorial_sources(work)) +
-                         tuple(editor_catalog_sources(work)) + (help_start,) + tuple(editor_help_sources(work)))
-        for index, source in enumerate(build_sources + sources):
+        for index, source in enumerate(tuple(chrome_sources(work)) + sources):
             ir = work / f"{index}.fir"
             optimized = work / f"{index}.opt.fir"
             obj = work / f"{index}.swo"

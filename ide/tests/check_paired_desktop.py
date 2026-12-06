@@ -72,6 +72,8 @@ def check(args, directory, movie, mode):
         copy2(font_root / "fonts/NotoSansMono-Regular.ttf", directory / "fonts")
     if args.shell:
         copytree(args.disvm / "shell", directory / "shell")
+    if args.tutorials:
+        copytree(args.disvm / "help", directory / "help")
     capture = directory / "scene.ppm"
     if args.editor:
         (directory / "paired-local.b").write_text("include \"sys.m\";\nvalue := 1;\n", encoding="utf-8")
@@ -129,7 +131,7 @@ def check(args, directory, movie, mode):
         document = ["--document", "/paired-local.b"] if args.editor else []
         if args.merge or args.curves or args.long_brush:
             document = ["--document", "/paired-drawing.svg"]
-        assets = ["--assets", directory] if args.shell else []
+        assets = ["--assets", directory] if args.shell or args.tutorials else []
         argv = [args.disvm / "disvm", *connection, "--at", "/rpc", *assets, *document, "--",
                 "--native-spawn", mode, "desktop-paired.dis"]
         if args.ink or args.drag or args.chrome or args.editor or args.shell or args.tutorials:

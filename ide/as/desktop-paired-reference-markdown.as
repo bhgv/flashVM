@@ -32,7 +32,7 @@ desktopReferenceLine = function(section, line) {
         var end = line.lastIndexOf(")");
         if (split + 1) {
             var address = line.substring(split + 2, end);
-            section.image = desktopCodeHelpImages[address.substr(address.lastIndexOf("/") + 1)];
+            section.image = _root.desktopHelpFigure("images/", address.substr(address.lastIndexOf("/") + 1));
             if (!section.image) {
                 var alt = _root.desktopReferenceInline(section, line.substring(2, split));
                 var advanced = section.html.push("<br>");

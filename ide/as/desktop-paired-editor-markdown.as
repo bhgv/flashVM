@@ -12,24 +12,29 @@ desktopMarkdownText = function(text) {
 
 // EN: Use a common AS1/AS2 reference while keeping unrelated languages distinct.
 // RU: Использовать общую справку AS1/AS2 и отдельные статьи других языков.
-desktopReferenceLocale = function(language, ru) {
+desktopReferenceProfile = function(language) {
     var profile = "avm1";
     if (!language.indexOf("limbo") + !language.indexOf("as3")) {
         profile = language;
     }
-    return profile + ":" + ["en", "ru"][ru] + ":";
+    return profile;
+};
+
+
+desktopReferenceLocale = function(language, ru) {
+    return _root.desktopReferenceProfile(language) + "/" + ["en", "ru"][ru] + "/";
 };
 
 
 // EN: Reuse the paired session contract for aliases without their own article.
 // RU: Использовать контракт парной сессии для имён без собственной статьи.
 desktopReferenceArticle = function(locale, name, ru) {
-    var page = desktopCodeHelpDocs[locale + name];
+    var page = _root.desktopHelpText("reference/" + locale + name + ".md");
     var owner = name.split(".")[0];
     var aliases = "|os|styxRpc|styxrpc|";
-    if (!page * !locale.indexOf("avm1:") * (aliases.indexOf("|" + owner + "|") + 1)) {
+    if (!page * !locale.indexOf("avm1/") * (aliases.indexOf("|" + owner + "|") + 1)) {
         var target = "vfs" + name.substr(owner.length);
-        var shared = desktopCodeHelpDocs[locale + target];
+        var shared = _root.desktopHelpText("reference/" + locale + target + ".md");
         if (shared) {
             var link = "[" + target + "](" + target + ".md)";
             var label = ["In the paired player this name uses the same session API as ",
@@ -50,10 +55,16 @@ desktopCodeHelpPage = function(language, entry, ru) {
     var page = _root.desktopReferenceArticle(locale, name, ru);
     if (!page) {
         page = "# " + name + "\n\n";
+        if (!desktopCodeVersion) {
+            page = page + _root.desktopHelpUnavailable(ru) + "\n\n";
+        }
         var summary = entry[4];
-        var details = desktopReferenceDetails[locale + name];
+        var details = _root.desktopHelpText("details/" + locale + name + ".md");
+        var example = "";
         if (details) {
-            page = page + details[0] + "\n\n";
+            var split = details.indexOf("\n\n");
+            page = page + details.substr(0, split) + "\n\n";
+            example = details.substr(split + 2);
             summary = "";
         }
         if (!!summary * !ru * !!summary.indexOf("Declared in") * !!summary.indexOf("Standard class in")) {
@@ -67,9 +78,7 @@ desktopCodeHelpPage = function(language, entry, ru) {
         }
         page = page + _root.desktopReferenceParameters(language, entry[7][3], ru);
         page = page + _root.desktopReferenceAvailability(language, entry, ru);
-        if (details) {
-            page = page + details[1];
-        }
+        page = page + example + "\n";
         if (source) {
             page = page + "[" + ["Original API reference", "Исходный справочник API"][ru] + "](" + source + ")\n\n";
         }
@@ -89,7 +98,7 @@ desktopCodeHelpPage = function(language, entry, ru) {
 // RU: Использовать контракт реализации, оставляя ссылку при наличии только английской статьи.
 desktopReferenceProvider = function(provider, ru) {
     var leaf = provider + ["", ".ru"][ru] + ".md";
-    var document = desktopCodeHelpDocs["source:" + leaf];
+    var document = _root.desktopHelpText("guides/" + leaf);
     var section = ["## FlashVM implementation\n\n", "## Реализация FlashVM\n\n"][ru];
     if (!document) {
         leaf = provider + ".md";

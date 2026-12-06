@@ -97,11 +97,13 @@ if (file != nil)
 
 ```sh
 cd out/disvm-editor
-zip -r ../ide-assets.zip desktop-view.swf ./*.dis fonts shell tutorials
+zip -r ../ide-assets.zip desktop-view.swf ./*.dis fonts shell help
 ./run-desktop-ide.sh --assets ../ide-assets.zip --document /путь/к/проекту/main.b
 ```
 
 Параметр `--assets` доступен и в `./8.sh`. Стартовый модуль DisVM и плеер
 запускаются из установки. Выбранный архив монтируется в `/ide-assets`.
-Оттуда IDE берёт SWF, модули и шрифт через штатное соединение Styx.
+Оттуда IDE берёт SWF, модули, шрифты и каталог `help/`. FlashVM
+читает статьи, данные для отрисовки SVG и поисковый индекс через то же
+соединение Styx.
 В `--assets` можно также передать каталог.

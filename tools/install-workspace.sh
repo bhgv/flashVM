@@ -404,6 +404,9 @@ EOF
             copy_file "$ROOT/disVM/module/uibridge.m" "$destination/include/uibridge.m"
             copy_file "$ROOT/ide/EDITOR-CHANNELS.ru.md" "$destination/EDITOR-CHANNELS.ru.md"
             copy_file "$ROOT/ide/WORKSPACE.md" "$destination/WORKSPACE.md"
+            if [[ -d "$base/help/providers" ]]; then
+                copy_tree "$base/help/providers" "$destination/modules/help/providers"
+            fi
             for file in uibridge ideinput idebridge idecomplete idebuiltins ideworkspace idefiles workspace-example navigation history replaceall idevalue ideprojection ideinspect idedocprojection; do
                 if [[ -f "$base/$file.dis" ]]; then
                     copy_file "$base/$file.dis" "$destination/modules/$file.dis"

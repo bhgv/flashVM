@@ -173,16 +173,3 @@ def as3_reference(name, kind):
         anchor = parts[-1] + ("%28%29" if kind == "method" else "")
         return AS3_DICTIONARY + "/".join(parts[:-1]) + ".html#" + anchor
     return ""
-
-
-# EN: Split a generated resource by encoded size without splitting UTF-8 characters.
-# RU: Делить генерируемый ресурс по размеру в байтах без разрезания символов UTF-8.
-def reference_chunks(text, limit=8000):
-    encoded = text.encode("utf-8")
-    start = 0
-    while start < len(encoded):
-        end = min(start + limit, len(encoded))
-        while end < len(encoded) and encoded[end] & 0xC0 == 0x80:
-            end -= 1
-        yield encoded[start:end].decode("utf-8")
-        start = end

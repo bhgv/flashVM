@@ -25,16 +25,18 @@ Idebuiltins: module
 
     # Return fresh initial AS declarations: keywords, operators, system objects and methods.
     # Entries document the selected FlashVM subset; availability still depends on runtime/profile.
+    # Read help/providers from the mounted IDE resources or the standalone package. Return nil when missing.
     actionscript: fn(): array of ref Idecomplete->Item;
 
 
     # Return fresh Limbo language and selected Sys interface declarations.
     # Sys presence describes the module contract, not implementation inside the incomplete host.
+    # Use the same external provider directory as actionscript. Return nil when missing.
     limbo: fn(): array of ref Idecomplete->Item;
 
 
     # Return optional Projection.* library call tips from the loaded Idevalue type catalog.
-    # No arguments. Returns nil if the module is unavailable; never advertises new native AS globals.
+    # No arguments. Returns nil if the module or its external provider file is unavailable.
     projection: fn(): array of ref Idecomplete->Item;
 
 

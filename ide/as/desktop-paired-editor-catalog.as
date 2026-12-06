@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Read the bundled declarations and help for the active language.
-// RU: Читать встроенные объявления и справку для активного языка.
+// EN: Read external declaration metadata for the active language.
+// RU: Читать объявления из файлов справки для активного языка.
 
 
 // EN: Decode the selected profile once. Each row has a name, kind, owner,
@@ -12,6 +12,7 @@ desktopCodeBuiltins = function(language) {
     if (!cache) {
         cache = [];
         cache.names = [];
+        var metadata = _root.loadDesktopCodeMetadata();
         var bundled = _root.readDesktopCodeDeclarations(cache, language);
         if (!language.indexOf("as1") + !language.indexOf("as2")) {
             var installed = _root.readDesktopCodeExports(cache, language);
@@ -25,19 +26,17 @@ desktopCodeBuiltins = function(language) {
 // EN: Copy bundled declarations for one language into the shared vector and name index.
 // RU: Скопировать объявления одного языка в общий список и индекс имён.
 readDesktopCodeDeclarations = function(cache, language) {
-    var records = desktopCodeCatalogText.split("\n");
+    var records = _root.desktopHelpRows("catalog/" + language + ".tsv");
     var names = cache.names;
-    var prefix = language + "\t";
     var at = 0;
     while (Math.max(0, records.length - at)) {
-        var value = records[at];
-        if (!value.indexOf(prefix)) {
-            var fields = value.split("\t");
-            var name = fields[1];
+        var fields = records[at];
+        if (!(fields.length - 9)) {
+            var name = fields[0];
             var split = name.lastIndexOf(".");
-            var source = [fields[6], fields[7], fields[8], fields[9]];
-            var entry = [name.substr(split + 1), fields[2], name.substring(0, Math.max(0, split)),
-                fields[3], fields[4], name, fields[5] * 1, source];
+            var source = [fields[5], fields[6], fields[7], fields[8]];
+            var entry = [name.substr(split + 1), fields[1], name.substring(0, Math.max(0, split)),
+                fields[2], fields[3], name, fields[4] * 1, source];
             var pushed = cache.push(entry);
             names["@" + name] = entry;
         }
@@ -60,7 +59,7 @@ readDesktopCodeExports = function(cache, language) {
             var split = name.lastIndexOf(".");
             var edition = _root.desktopCodeEdition(language, name);
             var entry = [name.substr(split + 1), fields[1], name.substring(0, Math.max(0, split)),
-                "", "", name, edition];
+                "", "", name, edition, ["", "", "", ""]];
             var pushed = cache.push(entry);
             names["@" + name] = entry;
         }

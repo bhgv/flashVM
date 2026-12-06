@@ -98,11 +98,12 @@ From an installed package, put the SWF and its assets at the archive root.
 
 ```sh
 cd out/disvm-editor
-zip -r ../ide-assets.zip desktop-view.swf ./*.dis fonts shell tutorials
+zip -r ../ide-assets.zip desktop-view.swf ./*.dis fonts shell help
 ./run-desktop-ide.sh --assets ../ide-assets.zip --document /path/to/project/main.b
 ```
 
 The launcher accepts `--assets` through `./8.sh` as well. The DisVM bootstrap
 and player start from the installed package. The selected asset file is
-mounted at `/ide-assets` for SWF upload, module imports and font reads
-through the existing Styx connection. `--assets` also accepts a directory.
+mounted at `/ide-assets` for SWF upload, module imports, fonts and the `help/`
+tree. FlashVM reads articles, SVG drawing data and the search index through
+the same Styx connection. `--assets` also accepts a directory.

@@ -1,0 +1,97 @@
+# item	kind (Idebuiltins.m)	name	signature	summary
+# parameter	name	type	optional	summary
+item	0	adt	adt	Limbo language construction; compiler diagnostics define its exact context.
+item	0	alt	alt	Limbo language construction; compiler diagnostics define its exact context.
+item	0	array	array	Limbo language construction; compiler diagnostics define its exact context.
+item	0	big	big	Limbo language construction; compiler diagnostics define its exact context.
+item	0	break	break	Limbo language construction; compiler diagnostics define its exact context.
+item	0	byte	byte	Limbo language construction; compiler diagnostics define its exact context.
+item	0	case	case	Limbo language construction; compiler diagnostics define its exact context.
+item	0	chan	chan	Limbo language construction; compiler diagnostics define its exact context.
+item	0	con	con	Limbo language construction; compiler diagnostics define its exact context.
+item	0	continue	continue	Limbo language construction; compiler diagnostics define its exact context.
+item	0	cyclic	cyclic	Limbo language construction; compiler diagnostics define its exact context.
+item	0	do	do	Limbo language construction; compiler diagnostics define its exact context.
+item	0	else	else	Limbo language construction; compiler diagnostics define its exact context.
+item	0	exit	exit	Limbo language construction; compiler diagnostics define its exact context.
+item	0	fn	fn	Limbo language construction; compiler diagnostics define its exact context.
+item	0	for	for	Limbo language construction; compiler diagnostics define its exact context.
+item	0	hd	hd	Limbo language construction; compiler diagnostics define its exact context.
+item	0	if	if	Limbo language construction; compiler diagnostics define its exact context.
+item	0	implement	implement	Limbo language construction; compiler diagnostics define its exact context.
+item	0	import	import	Limbo language construction; compiler diagnostics define its exact context.
+item	0	include	include	Limbo language construction; compiler diagnostics define its exact context.
+item	0	int	int	Limbo language construction; compiler diagnostics define its exact context.
+item	0	len	len	Limbo language construction; compiler diagnostics define its exact context.
+item	0	list	list	Limbo language construction; compiler diagnostics define its exact context.
+item	0	load	load	Limbo language construction; compiler diagnostics define its exact context.
+item	0	module	module	Limbo language construction; compiler diagnostics define its exact context.
+item	0	nil	nil	Limbo language construction; compiler diagnostics define its exact context.
+item	0	of	of	Limbo language construction; compiler diagnostics define its exact context.
+item	0	or	or	Limbo language construction; compiler diagnostics define its exact context.
+item	0	pick	pick	Limbo language construction; compiler diagnostics define its exact context.
+item	0	real	real	Limbo language construction; compiler diagnostics define its exact context.
+item	0	ref	ref	Limbo language construction; compiler diagnostics define its exact context.
+item	0	return	return	Limbo language construction; compiler diagnostics define its exact context.
+item	0	self	self	Limbo language construction; compiler diagnostics define its exact context.
+item	0	spawn	spawn	Limbo language construction; compiler diagnostics define its exact context.
+item	0	string	string	Limbo language construction; compiler diagnostics define its exact context.
+item	0	tagof	tagof	Limbo language construction; compiler diagnostics define its exact context.
+item	0	tl	tl	Limbo language construction; compiler diagnostics define its exact context.
+item	0	to	to	Limbo language construction; compiler diagnostics define its exact context.
+item	0	type	type	Limbo language construction; compiler diagnostics define its exact context.
+item	0	while	while	Limbo language construction; compiler diagnostics define its exact context.
+item	7	<-=	<-=	Send a value through a typed channel; the process can block until receipt.
+item	7	<-	<-	Receive from a typed channel; the process can block until a sender is ready.
+item	7	:=	:=	Declare and initialize an inferred local.
+item	7	::	::	Construct a list cell.
+item	7	->	->	Access an imported module member.
+item	3	Sys	Sys: module	System module interface; names resolve in the Dis namespace, not an assumed host filesystem.
+item	5	Sys.print	print(format:string, ...args):int	Format diagnostic output through the Sys module.
+parameter	format	string	0	Format string.
+parameter	...args	value	1	Arguments consumed by the format.
+item	5	Sys.open	open(path:string, mode:int):ref FD	Open a resource in the process namespace.
+parameter	path	string	0	Virtual namespace path.
+parameter	mode	int	0	Sys open flags.
+item	5	Sys.create	create(path:string, mode:int, perm:int):ref FD	Create a namespace resource.
+parameter	path	string	0	Virtual namespace path.
+parameter	mode	int	0	Open mode.
+parameter	perm	int	0	Creation permissions.
+item	5	Sys.read	read(fd:ref FD, buffer:array of byte, n:int):int	Read at most n bytes; report the actual count.
+parameter	fd	ref FD	0	Open descriptor.
+parameter	buffer	array of byte	0	Destination storage.
+parameter	n	int	0	Requested byte count.
+item	5	Sys.write	write(fd:ref FD, buffer:array of byte, n:int):int	Write at most n bytes and report the actual count.
+parameter	fd	ref FD	0	Open descriptor.
+parameter	buffer	array of byte	0	Source storage.
+parameter	n	int	0	Requested byte count.
+item	5	Sys.seek	seek(fd:ref FD, offset:big, origin:int):big	Change descriptor position according to origin.
+parameter	fd	ref FD	0	Open descriptor.
+parameter	offset	big	0	Signed offset.
+parameter	origin	int	0	Position origin selector.
+item	5	Sys.bind	bind(source:string, target:string, flags:int):int	Compose the process virtual namespace.
+parameter	source	string	0	Existing namespace path.
+parameter	target	string	0	Mount/bind location.
+parameter	flags	int	0	Ordering/replacement flags.
+item	5	Sys.mount	mount(fd:ref FD, auth:ref FD, target:string, flags:int, spec:string):int	Mount a served namespace; requires a real host Sys implementation.
+parameter	fd	ref FD	0	Connected file-protocol transport.
+parameter	auth	ref FD	0	Authentication descriptor, if required.
+parameter	target	string	0	Namespace mount location.
+parameter	flags	int	0	Mount ordering/replacement flags.
+parameter	spec	string	0	Server-specific tree selection.
+item	5	Sys.dial	dial(address:string, local:string):(int, Connection)	Connect through the namespace network service.
+parameter	address	string	0	Network address.
+parameter	local	string	0	Optional local binding string.
+item	5	Sys.sprint	sprint(format:string, ...args):string	Format an owned string.
+parameter	format	string	0	Format string.
+parameter	...args	value	1	Format arguments.
+item	5	Sys.fprint	fprint(fd:ref FD, format:string, ...args):int	Format to an open descriptor.
+parameter	fd	ref FD	0	Output descriptor.
+parameter	format	string	0	Format string.
+parameter	...args	value	1	Format arguments.
+item	6	Sys.OREAD	OREAD:int	Open for reading.
+item	6	Sys.OWRITE	OWRITE:int	Open for writing.
+item	6	Sys.ORDWR	ORDWR:int	Open for reading and writing.
+item	6	Sys.MREPL	MREPL:int	Replace the target namespace binding.
+item	6	Sys.MBEFORE	MBEFORE:int	Prepend a namespace binding.
+item	6	Sys.MAFTER	MAFTER:int	Append a namespace binding.

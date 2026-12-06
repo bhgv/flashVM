@@ -161,6 +161,8 @@ onTerminalEvent = function() {
         var opened = _root.showDesktopCodeHelp(editor, format);
         var note = editor.helpNote;
         var shown = note.pane.details.text;
+        var source = note.reference.history[0][1].split("\n\n");
+        var marker = trace("REFERENCE external=" + source[source.length - 1]);
         var valid = !(format[6] - 1) * !(extent[6] - 1) * !(mask[6] - 2) *
             !!(shown.indexOf("Параметры") + 1) * !!note.pane.referenceFigure;
         var copied = _root.referenceTestCopy(note);

@@ -11,6 +11,43 @@ desktopTutorialButton = function(view, depth, text, x, y, width, command, argume
 };
 
 
+// EN: Read the active locale's Markdown lesson and replay its separate SVG drawing.
+// RU: Читать урок Markdown на выбранном языке и воспроизводить его отдельный рисунок SVG.
+desktopTutorialSource = function(key, language) {
+    var markdown = _root.desktopHelpText("tutorials/" + key + ["", ".ru"][language] + ".md");
+    var end = markdown.indexOf("\n");
+    var title = _root.desktopHelpUnavailable(language);
+    var blocks = [];
+    var chart = false;
+    if ((end + 1) * !markdown.indexOf("# ")) {
+        title = markdown.substring(2, end);
+        var paragraphs = markdown.substr(end).split("\n\n");
+        var at = 0;
+        while (Math.max(0, paragraphs.length - at)) {
+            var paragraph = paragraphs[at];
+            if (!paragraph.indexOf("![")) {
+                var start = paragraph.indexOf("](images/");
+                var stop = paragraph.indexOf(")", start + 9);
+                if ((start + 1) * (stop + 1)) {
+                    chart = _root.desktopHelpFigure("tutorials/images/", paragraph.substring(start + 9, stop));
+                }
+            } else {
+                if (paragraph.length * !!paragraph.indexOf("[")) {
+                    var clean = paragraph.split("**").join("").split("`").join("");
+                    var added = blocks.push(clean);
+                }
+            }
+            at = at + 1;
+        }
+    }
+    return [title, blocks, chart];
+};
+
+
+desktopTutorialLastLesson = 0 - 1;
+desktopTutorialLessonData = [];
+
+
 // EN: Compose one category page or one selected lesson into the borrowed Help pane.
 // RU: Собрать страницу раздела либо выбранный урок в предоставленном окне справки.
 paintDesktopTutorial = function(pane) {
@@ -29,34 +66,47 @@ paintDesktopTutorial = function(pane) {
     var width = pane._hitWidth;
     var height = pane._hitHeight;
     var plate = _root.paintDesktopSVGRect(view, 2, 26, width - 4, height - 29, 16251647);
+    if (!desktopTutorialCategories) {
+        desktopTutorialCategories = _root.desktopHelpRows("tutorials/sections.tsv");
+        desktopTutorialPages = _root.desktopHelpRows("tutorials/lessons.tsv");
+    }
     var index = desktopTutorialCategory;
     var group = desktopTutorialCategories[index];
     var page = view.createEmptyMovieClip("page", 1);
     page._x = 12;
     page._y = 58;
     var room = Math.max(26, height - 87);
-    var caption = group[language];
     var selected = desktopTutorialLesson;
-    if (selected + 1) {
-        var back = _root.desktopTutorialButton(view, 2, title, 8, 29, 85, "list", 0);
-        desktopTutorialPageCount = _root.paintDesktopTutorialLesson(page, desktopTutorialPages[selected],
-            width - 24, room, desktopTutorialPage, language);
+    if (!group) {
+        var unavailable = _root.desktopTutorialText(page, 1, width - 24, _root.desktopHelpUnavailable(language), 12, 1449801);
+        desktopTutorialPageCount = 1;
     } else {
-        var prev = _root.desktopTutorialButton(view, 3, "<", 8, 29, 24, "section", 0 - 1);
-        var next = _root.desktopTutorialButton(view, 4, ">", width - 150, 29, 24, "section", 1);
-        var label = _root.desktopTutorialText(view, 25, width - 184, caption, 12, 2243697);
-        label._x = 39;
-        label._y = 30;
-        label._height = 23;
-        var rows = Math.max(1, Math.floor(room / 24));
-        desktopTutorialPageCount = Math.ceil(group[3] / rows);
-        var first = rows * desktopTutorialPage;
-        var row = 0;
-        while (Math.max(0, rows - row) * Math.max(0, group[3] - first - row)) {
-            var lesson = group[2] + first + row;
-            var item = _root.desktopTutorialButton(view, 32 + row, desktopTutorialPages[lesson][language],
-                12, 55 + row * 24, width - 24, "lesson", lesson);
-            row = row + 1;
+        if (selected + 1) {
+            var back = _root.desktopTutorialButton(view, 2, title, 8, 29, 85, "list", 0);
+            if (selected - desktopTutorialLastLesson) {
+                var key = desktopTutorialPages[selected][0];
+                desktopTutorialLessonData = [_root.desktopTutorialSource(key, 0), _root.desktopTutorialSource(key, 1)];
+                desktopTutorialLastLesson = selected;
+            }
+            desktopTutorialPageCount = _root.paintDesktopTutorialLesson(page, desktopTutorialLessonData[language],
+                width - 24, room, desktopTutorialPage);
+        } else {
+            var prev = _root.desktopTutorialButton(view, 3, "<", 8, 29, 24, "section", 0 - 1);
+            var next = _root.desktopTutorialButton(view, 4, ">", width - 150, 29, 24, "section", 1);
+            var label = _root.desktopTutorialText(view, 25, width - 184, group[language], 12, 2243697);
+            label._x = 39;
+            label._y = 30;
+            label._height = 23;
+            var rows = Math.max(1, Math.floor(room / 24));
+            desktopTutorialPageCount = Math.ceil(group[3] / rows);
+            var first = rows * desktopTutorialPage;
+            var row = 0;
+            while (Math.max(0, rows - row) * Math.max(0, group[3] - first - row)) {
+                var lesson = group[2] * 1 + first + row;
+                var item = _root.desktopTutorialButton(view, 32 + row, desktopTutorialPages[lesson][1 + language],
+                    12, 55 + row * 24, width - 24, "lesson", lesson);
+                row = row + 1;
+            }
         }
     }
     var en = _root.desktopTutorialButton(view, 6, "EN", width - 116, 29, 32, "language", 0);
@@ -101,6 +151,8 @@ openDesktopHelpMode = function(tutorials) {
             desktopTutorialFocused = true;
             var shown = _root.paintDesktopTutorial(pane);
         } else {
+            desktopTutorialLastLesson = 0 - 1;
+            desktopTutorialLessonData = [];
             desktopTutorialPane = false;
             desktopTutorialFocused = false;
             var removed = pane.tutorial.removeMovieClip();
