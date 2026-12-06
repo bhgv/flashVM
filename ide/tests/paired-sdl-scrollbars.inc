@@ -47,6 +47,7 @@ static ScrollbarRun scroll_previous; /* Thumb before the input under test. */
 static unsigned scroll_art; /* Previous drawing-area pixel signature. */
 static unsigned scroll_art_start; /* SVG drawing-area signature before zoom. */
 static Uint32 scroll_frame[SCROLL_WIDTH * SCROLL_HEIGHT]; /* Borrowed by scan functions until the next present. */
+static SDL_Point scroll_drag_end; /* Target copied before arming the SDL timer. */
 
 
 /* EN: Post two timed primary clicks on the visible title at x,y.
@@ -58,6 +59,34 @@ static void scroll_maximize(int x, int y)
     timed_pointer(start, SDL_MOUSEBUTTONUP, 15, x, y);
     timed_pointer(start, SDL_MOUSEBUTTONDOWN, 130, x, y);
     timed_pointer(start, SDL_MOUSEBUTTONUP, 145, x, y);
+}
+
+
+/* EN: Move the pressed SVG thumb on a later SDL turn and release at its target.
+ * RU: Сдвинуть захваченный бегунок SVG в следующем такте SDL и отпустить в цели. */
+static Uint32 SDLCALL finish_scroll_drag(Uint32 interval, void *target)
+{
+    SDL_Point end = *(SDL_Point *)target;
+    (void)interval;
+    Uint32 now = SDL_GetTicks();
+    timed_pointer(now, SDL_MOUSEMOTION, 0, end.x, end.y);
+    timed_pointer(now, SDL_MOUSEBUTTONUP, 1, end.x, end.y);
+    return 0;
+}
+
+
+/* EN: Let the player admit the thumb press before delivering its displacement.
+ * RU: Дать плееру принять нажатие бегунка до передачи смещения. */
+static void scroll_drag(int from_x, int from_y, int to_x, int to_y)
+{
+    scroll_drag_end.x = to_x;
+    scroll_drag_end.y = to_y;
+    button(SDL_MOUSEBUTTONDOWN, from_x, from_y);
+    if (!SDL_AddTimer(100, finish_scroll_drag, &scroll_drag_end))
+    {
+        fprintf(stderr, "paired SVG scrollbar drag: %s\n", SDL_GetError());
+        exit(2);
+    }
 }
 
 
@@ -254,10 +283,12 @@ static void inspect_maximized_vector(SDL_Renderer *renderer)
     switch (scroll_phase)
     {
         case ScrollVectorReady:
-            if (track.length > 50 && test_title_at(renderer, 200, 78))
+            /* The initial SVG rail sits above the background source editor's track.
+             * Начальная полоса SVG находится выше полосы фонового редактора исходника. */
+            if (track.length > 50 && track.y < 400 && test_title_at(renderer, 200, 78))
             {
                 scroll_phase = ScrollVectorMaximized;
-                scroll_maximize(200, 78);
+                scroll_maximize(200, 84);
             }
             break;
         case ScrollVectorMaximized:
@@ -276,7 +307,7 @@ static void inspect_maximized_vector(SDL_Renderer *renderer)
                 scroll_art = scrollbar_art();
                 scroll_previous = horizontal;
                 scroll_phase = ScrollVectorHorizontal;
-                drag(horizontal.x + horizontal.length / 2, horizontal.y + 2, track.x + 2, horizontal.y + 2);
+                scroll_drag(horizontal.x + horizontal.length / 2, horizontal.y + 2, track.x + 2, horizontal.y + 2);
             }
             break;
         case ScrollVectorHorizontal:
@@ -287,7 +318,7 @@ static void inspect_maximized_vector(SDL_Renderer *renderer)
                 scroll_art = scrollbar_art();
                 scroll_previous = vertical;
                 scroll_phase = ScrollVectorVertical;
-                drag(vertical.x + 2, vertical.y + vertical.length / 2, vertical.x + 2, rail.y + 2);
+                scroll_drag(vertical.x + 2, vertical.y + vertical.length / 2, vertical.x + 2, rail.y + 2);
             }
             break;
         case ScrollVectorVertical:

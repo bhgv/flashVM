@@ -141,5 +141,10 @@ onTerminalEvent = function() {
     } else {
         delay = _root.clipTestDefaultTurn();
     }
+    // EN: Schedule the fixture's next observation when the application has no more queued input.
+    // RU: Запланировать следующую проверку, когда очередь ввода приложения пуста.
+    if (!vectorAuthoringFailure * (!vectorAuthoringExported + !!editor.sceneExport) * Math.max(0, 0 - delay)) {
+        delay = 15;
+    }
     return delay;
 };
