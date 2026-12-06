@@ -105,6 +105,13 @@ FVM_Result
 dvm_resource_open(DVM_ResourcePlan *plan, const char *mode, FVM_PortFile **file, FVM_PortDirectory **directory);
 
 
+/* EN: Create and open a directory from a selected native plan; transfer the cursor.
+ * Borrow the plan through blocking I/O. If opening fails, creation may have succeeded.
+ * RU: Создать и открыть каталог по выбранному native plan; передать курсор.
+ * План заимствован до конца I/O. При сбое открытия каталог мог быть создан. */
+FVM_Result dvm_resource_mkdir(DVM_ResourcePlan *plan, FVM_PortDirectory **directory);
+
+
 /* EN/RU: Remove selected native entry; plan/anchor borrowed through native I/O.
  * No fallback reopening stale display path; no recursive directory deletion.
  * Удалить selected native entry; plan/anchor заимствованы до конца I/O.

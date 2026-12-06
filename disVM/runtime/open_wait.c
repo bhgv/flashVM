@@ -137,7 +137,7 @@ static FVM_Result open_result(const char *path,
     }
     else if (mkdir_mode)
     {
-        status = FVM_UNSUPPORTED;
+        status = selected ? dvm_resource_mkdir(selected, directory) : FVM_UNSUPPORTED;
     }
     else if (selected)
     {

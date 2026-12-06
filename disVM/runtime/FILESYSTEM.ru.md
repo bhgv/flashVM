@@ -1,5 +1,7 @@
 # Файлы и каталоги по платформам — v0.1650
 
+[Команда mkdir](MKDIR.ru.md)
+
 [Монтирование ZIP, TAR, ISO, Git и SQLite](VFS-VOLUMES.ru.md)
 
 `Sys.open(ORDWR)` открывает existing read/write file с единым cursor, без create/truncate/append: [контракт](PROVIDER-EVENT-FILES.md).

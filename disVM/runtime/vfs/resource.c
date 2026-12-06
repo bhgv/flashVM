@@ -106,6 +106,26 @@ dvm_resource_open(DVM_ResourcePlan *plan, const char *mode, FVM_PortFile **file,
 }
 
 
+/* EN/RU: See resource.h. Use the same retained anchor for both native calls.
+ * См. resource.h. Обе нативные операции выполняются от одного удерживаемого anchor. */
+FVM_Result dvm_resource_mkdir(DVM_ResourcePlan *plan, FVM_PortDirectory **directory)
+{
+    *directory = NULL;
+    if (!plan->anchor || plan->provider || plan->mount_root ||
+        (plan->layer_id && !(plan->mount_flags & DVM_NS_CREATE)))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_PortAnchor *anchor = dvm_anchor_port(plan->anchor);
+    FVM_Result status = fvm_port_anchor_mkdir_at(anchor, plan->relative);
+    if (status == FVM_OK)
+    {
+        status = fvm_port_directory_open_at(anchor, plan->relative, directory);
+    }
+    return status;
+}
+
+
 /* EN/RU: See resource.h; production groups always have retained anchors.
  * См. resource.h; production groups всегда имеют retained anchors. */
 FVM_Result dvm_resource_remove(DVM_ResourcePlan *plan)

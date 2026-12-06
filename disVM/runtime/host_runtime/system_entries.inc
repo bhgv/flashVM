@@ -283,7 +283,7 @@ void Sys_create(void *frame)
     }
     else
     {
-        kwerrstr("create requires OWRITE with 0666, optional OEXCL, or OREAD with DMDIR|0777 on a volume");
+        kwerrstr("create requires OWRITE with 0666, optional OEXCL, or OREAD with DMDIR|0777");
     }
     publish_descriptor(call->ret, result, old);
 }

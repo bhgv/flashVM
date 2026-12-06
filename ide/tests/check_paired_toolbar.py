@@ -54,6 +54,8 @@ def main():
 
             paired_exchange(workspace, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown", timeout=40)
+            if not (workspace / "test/nested/deep").is_dir():
+                raise RuntimeError(f"{mode}: shell mkdir did not create directories in the VFS workspace")
             received = (workspace / "received.txt").read_text(encoding="utf-8")
             if received != "проверка\n":
                 raise RuntimeError(f"{mode}: terminal scrolling or foreground cat failed: {received!r}")

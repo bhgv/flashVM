@@ -34,11 +34,13 @@ foreach(library arg bufio readdir string styxupload)
         DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/${library}.dis" "${CMAKE_CURRENT_BINARY_DIR}/${library}.sbl" VERBATIM)
     list(APPEND shell_modules "${shell}/lib/${library}.dis" "${shell}/lib/${library}.sbl")
 endforeach()
-add_custom_command(OUTPUT "${shell}/edit.dis" "${shell}/edit.sbl"
-    COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${shell}/edit.dis"
-        "${root}/disVM/libraries/edit.b"
-    DEPENDS limbo_dis "${root}/disVM/libraries/edit.b" ${module_headers} VERBATIM)
-list(APPEND shell_modules "${shell}/edit.dis" "${shell}/edit.sbl")
+foreach(command edit mkdir)
+    add_custom_command(OUTPUT "${shell}/${command}.dis" "${shell}/${command}.sbl"
+        COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${shell}/${command}.dis"
+            "${root}/disVM/libraries/${command}.b"
+        DEPENDS limbo_dis "${root}/disVM/libraries/${command}.b" ${module_headers} VERBATIM)
+    list(APPEND shell_modules "${shell}/${command}.dis" "${shell}/${command}.sbl")
+endforeach()
 add_custom_command(OUTPUT "${shell}/mount.dis" "${shell}/mount.sbl"
     COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${shell}/mount.dis"
         "${root}/disVM/libraries/mount-volume.b"

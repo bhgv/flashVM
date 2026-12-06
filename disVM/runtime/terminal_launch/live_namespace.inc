@@ -156,21 +156,12 @@ static int live_remove(void *group, const char *relative, const StyxMeta *expect
  * RU: Создать нативный каталог и открыть его от того же выбранного anchor. */
 static FVM_Result live_mkdir(DVM_ResourcePlan *plan, DVM_VfsHandle *output)
 {
-    if (!plan->anchor)
+    FVM_PortDirectory *directory = NULL;
+    FVM_Result status = dvm_resource_mkdir(plan, &directory);
+    if (status == FVM_OK && !dvm_vfs_adopt(output, NULL, directory))
     {
-        return FVM_UNSUPPORTED;
-    }
-    FVM_PortAnchor *anchor = dvm_anchor_port(plan->anchor);
-    FVM_Result status = fvm_port_anchor_mkdir_at(anchor, plan->relative);
-    if (status == FVM_OK)
-    {
-        FVM_PortDirectory *directory = NULL;
-        status = fvm_port_directory_open_at(anchor, plan->relative, &directory);
-        if (status == FVM_OK && !dvm_vfs_adopt(output, NULL, directory))
-        {
-            fvm_port_directory_close(directory);
-            status = FVM_ERROR;
-        }
+        fvm_port_directory_close(directory);
+        status = FVM_ERROR;
     }
     return status;
 }

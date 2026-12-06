@@ -1,5 +1,7 @@
 # Native files and directories — v0.1650
 
+[Shell mkdir](MKDIR.md)
+
 [Mount ZIP, TAR, ISO, Git and SQLite volumes](VFS-VOLUMES.md)
 
 `Sys.open(ORDWR)` now opens existing read/write files with a shared offset, without create/truncate/append: [contract](PROVIDER-EVENT-FILES.md).
