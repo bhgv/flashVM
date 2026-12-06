@@ -8,7 +8,7 @@
 function onEnterFrame() {
     if (!positionedChecked) {
         var length = 2147483647 + 2147483647 + 10;
-        var published = vfs.newnode("/view/file", "rwx", positionedTransfer, length);
+        var published = vfs.newNode("/view/file", "rwx", positionedTransfer, length);
         var path = "/tools/positioned";
         var file = os.open(path, "rw");
         var other = vfs.open(path);

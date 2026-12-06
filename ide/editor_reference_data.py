@@ -24,31 +24,26 @@ LIMBO_EXTENSION_ROOTS = frozenset({  # DisVM additions to Inferno modules / ра
     "Styxupload", "Styxvalue", "Terminal", "Uibridge", "Unibus", "Vfsctl", "Vfsnative", "Vfspublish",
 })
 AVM1_LEGACY_NAMES = frozenset({  # Compatible spellings omitted from browsing / совместимые имена вне списка.
-    "thread.run_suspended", "thread.sleepms", "thread.sleepus", "vfs.newchan", "vfs.newnode", "vfs.publishchan",
-    "vfs.rmnode", "styxRpc.newchan", "styxRpc.newnode", "styxRpc.publishchan", "styxRpc.rmnode",
+    "thread.run_suspended", "thread.sleepms", "thread.sleepus",
 })
 AVM1_IMPLEMENTATION_NAMES = frozenset({"_limbo", "Async._call"})  # Bytecode bridge names / внутренние имена.
 NATIVE_DOCS = {  # Per-command repository reference pages / страницы команд в проекте.
     "acceptIntRef": "STYX_RPC_REFS",
     "attr": "STYX_RPC_OS",
-    "callInt": "STYX_RPC_SESSION_CALL_INT",
+    "call": "STYX_RPC_CALL",
     "cd": "STYX_VFS_CD",
     "chan": "STYX_RPC_NAMED_CHANNEL",
-    "close": "STYX_RPC_SESSION",
     "exec": "STYX_VFS_EXEC",
     "intRefBytes": "STYX_RPC_REFS",
     "intVariable": "STYX_RPC_INT_VARIABLE",
-    "launch": "STYX_RPC_SESSION",
     "liveVariable": "STYX_RPC_LIVE_VARIABLE",
     "loadModule": "STYX_RPC_LOAD_MODULE",
     "mkdir": "STYX_VFS_MKDIR",
-    "newChannel": "STYX_RPC_NEWCHAN",
     "newNode": "STYX_RPC_NEWNODE",
     "open": "STYX_RPC_OS",
     "openMessages": "STYX_RPC_OPEN_MESSAGES",
     "opendir": "STYX_RPC_OS",
     "packSparse": "STYX_RPC_PACK_SPARSE",
-    "publishChannel": "STYX_RPC_PUBLISHCHAN",
     "publishMessages": "STYX_RPC_PUBLISH_MESSAGES",
     "publishObject": "STYX_RPC_PUBLISH_OBJECT",
     "pwd": "STYX_VFS_PWD",

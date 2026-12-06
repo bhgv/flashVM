@@ -11,7 +11,7 @@ function withdrawOriginal(op, buf, size) {
     if (code - 119) {
         buf[0] = 17;
     } else {
-        var removed = os.rmnode("/menu/data");
+        var removed = os.removeNode("/menu/data");
         if (removed) {
             result = 0;
         } else {

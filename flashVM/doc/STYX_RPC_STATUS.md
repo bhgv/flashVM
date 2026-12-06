@@ -1,6 +1,6 @@
 # vfs.status()
 
-[Русский](STYX_RPC_STATUS.ru.md) · [Session](STYX_RPC_DEFAULT.md) · [Implementation](../src/styxrpc/session_launch.c)
+[Русский](STYX_RPC_STATUS.ru.md) · [Session](STYX_RPC_DEFAULT.md) · [Implementation](../src/styxrpc/session_status.c)
 
 Call `vfs.status()` or `os.status()` with no arguments in the paired
 player. Both return a new snapshot with a Boolean `connected` and a
@@ -17,5 +17,4 @@ if (session.connected) {
 }
 ```
 
-Use [`vfs.ready()`](STYX_RPC_CHAN_READY.md) to check for a pending message
-and [`vfs.status(token)`](STYX_RPC_SESSION.md) for a named launch receipt.
+Use [`vfs.ready()`](STYX_RPC_CHAN_READY.md) to check for a pending message.

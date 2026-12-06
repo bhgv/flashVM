@@ -7,7 +7,7 @@ reply = vfs.exec(path[, bytes[, capacity]])
 ```
 
 Метод вызывает колбэк, опубликованный другой программой как исполняемый
-узел через [`vfs.newnode`](STYX_RPC_NEWNODE.ru.md) или SDK C. В парном
+узел через [`vfs.newNode`](STYX_RPC_NEWNODE.ru.md) или SDK C. В парном
 плеере `os.exec` вызывает тот же метод того же объекта. Вызов проходит
 через присоединённую сессию libstyxrpc.
 

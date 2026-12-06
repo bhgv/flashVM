@@ -20,9 +20,9 @@ typedef enum FVM_StyxRpcPathResult
 } FVM_StyxRpcPathResult;
 
 
-/* EN: Add named launch methods to a rooted, unpublished object.
- * RU: Добавить методы запуска к удерживаемому неопубликованному объекту. */
-FVM_Result fvm_styxrpc_launch_members(FVM_Context *context, FVM_Object *object, FVM_StyxRpcSession *binding);
+/* EN: Install the local connection snapshot on the rooted session object.
+ * RU: Зарегистрировать локальный снимок подключения на удерживаемом объекте. */
+FVM_Result fvm_styxrpc_status_member(FVM_Context *context, FVM_Object *object, FVM_StyxRpcSession *binding);
 
 
 /* EN: Resolve one ordinary AS path relative to the binding's cwd.

@@ -8,12 +8,12 @@
 function onEnterFrame() {
     if (!refGatePublished) {
         var release = _root.releaseRefPeer;
-        refGatePublished = vfs.newnode("/ref-release", "x", release);
+        refGatePublished = vfs.newNode("/ref-release", "x", release);
     }
     if (refPublishReady) {
         if (!refReadyPublished) {
             var ready = _root.releaseRefPeer;
-            refReadyPublished = vfs.newnode("/ref-ready", "x", ready);
+            refReadyPublished = vfs.newNode("/ref-ready", "x", ready);
         }
     }
 }

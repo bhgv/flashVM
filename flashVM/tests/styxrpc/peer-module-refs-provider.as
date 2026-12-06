@@ -14,7 +14,7 @@ function onEnterFrame() {
         var variable = variableText.split(",");
         var image = vfs.publishObject("ref-peer.dis", Math, method, variable);
         var start = _root.startModuleRefs;
-        modulePublished = vfs.newnode("/module-ref-start", "w", start);
+        modulePublished = vfs.newNode("/module-ref-start", "w", start);
     }
     if (moduleRefReady) {
         if (!finishedTransfer) {

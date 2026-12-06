@@ -7,7 +7,7 @@ reply = vfs.exec(path[, bytes[, capacity]])
 ```
 
 Call a peer callback published as an executable node through
-[`vfs.newnode`](STYX_RPC_NEWNODE.md) or the C SDK. In the paired player
+[`vfs.newNode`](STYX_RPC_NEWNODE.md) or the C SDK. In the paired player
 `os.exec` invokes the same method on the same object. The invocation
 uses the attached libstyxrpc session.
 

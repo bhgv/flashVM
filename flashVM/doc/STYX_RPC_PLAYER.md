@@ -108,8 +108,8 @@ session when the connection closes. To use an externally supplied transport,
 substitute `--fd FD` for each TCP endpoint.
 
 Each movie can [publish an object](#publishing-and-using-movie-modules) and use
-[`styxrpc.callInt`](STYX_RPC_SESSION_CALL_INT.md) to call a published Int32
-method on the other movie. The two films own separate heaps. The session
+[`vfs.call`](STYX_RPC_CALL.md) to invoke a published function on the other
+movie. The two films own separate heaps. The session
 mount in this mode contains the other FlashVM's playback and published image.
 Font lookup through the Dis VFS belongs to the DisVM launch mode.
 

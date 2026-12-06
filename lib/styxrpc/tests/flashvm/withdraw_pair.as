@@ -8,32 +8,32 @@
 function onEnterFrame() {
     if (!withdrawReady) {
         var changed = os.cd("/tools");
-        var file = vfs.newnode("/menu/data", "rwx", withdrawOriginal, 1);
-        var sibling = vfs.newnode("/menu/keep", "r", withdrawOriginal);
-        var branch = vfs.newnode("/gone/deep/value", "r", withdrawOriginal);
+        var file = vfs.newNode("/menu/data", "rwx", withdrawOriginal, 1);
+        var sibling = vfs.newNode("/menu/keep", "r", withdrawOriginal);
+        var branch = vfs.newNode("/gone/deep/value", "r", withdrawOriginal);
         withdrawReady = true;
     }
     if (withdrawArmed) {
         if (!withdrawDone) {
-            var directory = os.rmnode("/menu");
-            var reserved = vfs.rmnode("/.upload");
-            var traversal = vfs.rmnode("/menu/../menu/data");
+            var directory = os.removeNode("/menu");
+            var reserved = vfs.removeNode("/.upload");
+            var traversal = vfs.removeNode("/menu/../menu/data");
             var count = 0;
             while (160 - count) {
-                var created = vfs.newnode("/scratch/entry", "r", withdrawOriginal);
-                var retired = os.rmnode("scratch/entry");
+                var created = vfs.newNode("/scratch/entry", "r", withdrawOriginal);
+                var retired = os.removeNode("scratch/entry");
                 if (!retired) {
                     invalidWithdrawal = true;
                 }
                 count = count + 1;
             }
-            var removed = os.rmnode("menu/data");
-            var repeated = vfs.rmnode("/menu/data");
-            var pruned = vfs.rmnode("/gone/deep/value");
+            var removed = os.removeNode("menu/data");
+            var repeated = vfs.removeNode("/menu/data");
+            var pruned = vfs.removeNode("/gone/deep/value");
             var observed = directory + "|" + reserved + "|" + traversal + "|" + removed + "|" + repeated + "|" + pruned + "|";
             if (!invalidWithdrawal) {
                 if (!observed.indexOf("false|false|false|true|false|true|")) {
-                    var replacement = vfs.newnode("/menu/data", "rx", withdrawReplacement, 3);
+                    var replacement = vfs.newNode("/menu/data", "rx", withdrawReplacement, 3);
                 }
             }
             withdrawDone = true;

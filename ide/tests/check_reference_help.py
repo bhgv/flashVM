@@ -53,6 +53,24 @@ def write_sqlar(path, members):
                              (name, 0o100444, 0, len(content), packed if len(packed) < len(content) else content))
 
 
+# EN: Check that the generated catalogue and both articles match the actual VFS surface.
+# RU: Проверить соответствие каталога и статей на двух языках фактическому API VFS.
+def verify_vfs_reference(package):
+    help_dir = package / "help"
+    retired = {"vfs.callInt", "vfs.launch", "vfs.close", "vfs.newChannel", "vfs.publishChannel"}
+    with ZipFile(help_dir / "catalog.zip") as catalogue:
+        for language in ("as1", "as2"):
+            rows = catalogue.read(f"catalog/{language}.tsv").decode("utf-8").splitlines()
+            entries = {row.split("\t")[0] for row in rows}
+            if retired & entries or not {"vfs.call", "vfs.intVariable", "vfs.liveVariable", "vfs.loadModule"} <= entries:
+                raise RuntimeError(f"{language}: stale VFS declarations in the help catalogue")
+    with ZipFile(help_dir / "files-network.zip") as articles:
+        for language in ("en", "ru"):
+            article = articles.read(f"reference/avm1/{language}/vfs.call.md")
+            if b"args:Array" not in article or b'"realMagnitude"' not in article:
+                raise RuntimeError(f"{language}: vfs.call reference is missing its parameters or example")
+
+
 # EN: Reopen the same database in another player process and VM execution mode.
 # RU: Повторно открыть ту же базу в другом процессе плеера и режиме VM.
 def main():
@@ -70,6 +88,7 @@ def main():
             copy2(module, package / module.name)
         copytree(assets / "fonts", package / "fonts")
         copytree(assets / "help", package / "help")
+        verify_vfs_reference(package)
         probe = Path(__file__).with_name("paired-reference-help.as")
         probes = (probe.with_name("paired-reference-files.as"), probe)
         movie = build_movie(package / "desktop-view.swf", args.as2, args.fir, args.swl, probes)

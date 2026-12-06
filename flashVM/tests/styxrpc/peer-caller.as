@@ -31,7 +31,9 @@ function onEnterFrame() {
             peerAutoModule = peerImage.load();
             peerImageClosed = peerImage.close();
             peerAutoGraph = peerAutoModule.graphMagnitude(0 - 31 / 2, peerBox);
-            peerOldCall = styxrpc.callInt("mounted/peer.dis", "magnitude", 0 - 8);
+            peerCall = vfs.call("mounted/peer.dis", "magnitude", [0 - 8]);
+            peerTypedCall = vfs.call("mounted/peer.dis", "realMagnitude", [0 - 25 / 2, "signed"]);
+            peerGraphCall = vfs.call("mounted/peer.dis", "graphMagnitude", [0 - 29 / 2, peerBox]);
             peerVar = styxrpc.intVariable("/mounted/peer.dis/.var/count", true);
             peerBefore = peerVar.value;
             peerRefQueue = channel.create("ref", 1);
@@ -62,8 +64,8 @@ function onEnterFrame() {
             peerRead = peerMessages.pump(_root);
             if (peerRecvFrame) {
                 if (peerRecvCredit) {
-                    peerResultText = "[" + peerResult + "," + peerReal + "," + peerGraph + "," + peerAutoGraph + "," + peerOldCall + "," + peerQueued + "," + peerBefore + "," + peerReadBack + "," + peerRemoteAfter + "]";
-                    if (!peerHiddenText.indexOf("1,")) {
+                    peerResultText = "[" + peerResult + "," + peerReal + "," + peerGraph + "," + peerAutoGraph + "," + peerCall + "," + peerQueued + "," + peerBefore + "," + peerReadBack + "," + peerRemoteAfter + "]";
+                    if (!peerHiddenText.indexOf("1,") * !(peerTypedCall - peerReal) * !(peerGraphCall - peerGraph)) {
                         if (!peerResultText.indexOf("[12,12.5,14.5,15.5,8,0,41,77,77]")) {
                             peerClosed = peerMessages.close();
                             peerClosedAgain = peerMessages.close();

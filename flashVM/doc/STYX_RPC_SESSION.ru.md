@@ -10,14 +10,14 @@ FVM_Result fvm_styxrpc_session_bind(FVM_Context *context, FVM_StyxRpcSession *bi
 ```
 
 В потоке владельца контекста передайте обнулённую привязку в постоянной памяти
-хоста и смонтированную сессию. Нулевой `program` разрешает работу с файлами
-и вызовы именованных экспортов. Для именованного запуска укажите описатель с ненулевым PID во
-встречном дереве этой сессии. Необязательный родительский PID и маска скрытия
+хоста и смонтированную сессию. Файловые операции и обычные вызовы допускают
+нулевой `program`. Для контекстного вызова укажите ненулевой PID во встречном
+дереве сессии. Необязательный родительский PID и маска скрытия
 дескрипторов копируются. Хост публикует `.var`, `.fd` и `.vfs` перед
 обслуживанием соединения. Эти колбэки могут использовать данные хоста в
 отдельном потоке диспетчера. Объекты FlashVM остаются в потоке владельца.
 
-При успехе привязка владеет токенами запуска, а `object` получает новый
+При успехе `object` получает новый
 объект AS. Удержите его GC-корнем или сохраните до следующего выделения
 объектов. Привязка однократная и заимствует клиент. Неверный вход даёт
 [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47), остальные ошибки возвращают API выделения и
@@ -25,35 +25,29 @@ FVM_Result fvm_styxrpc_session_bind(FVM_Context *context, FVM_StyxRpcSession *bi
 
 | Вызов AS | Результат и условия |
 | --- | --- |
-| `launch(name, startup)` | Положительный токен при подтверждённой доставке, −1 при отказе до отправки, 0 при неопределённом исходе. Байты строки `startup` передаются с длиной, включая NUL. Предел полного кадра именованного сервиса — 64 байта с контекстом и обрамлением. |
 | [`status()`](STYX_RPC_STATUS.ru.md) | Текущее состояние присоединённой сессии. |
-| `status(token)` | 1 — ожидание, 2 — успешное завершение, 3 — ошибка программы, 0 — неопределённость. Подтверждённый конечный результат хранится до закрытия. |
-| `close(token)` | True после отзыва точного токена и clunk. Для ожидающей задачи запрашивается отмена. |
 | `stat(path)` | `[status, lengthHigh, lengthLow, mode, directory]`. Длина состоит из двух беззнаковых 32-битных частей. Для скрытых служебных путей статус равен 1. При ошибке метаданные равны нулю или false. |
 | `read(path, offset, count)` | `[status, bytes]`. Плотный Array с подтверждённым префиксом до 2048 байтов. EOF даёт успешный короткий результат. |
 | `write(path, offset, bytes)` | `[status, confirmedCount]`. Принимает до 2048 собственных индексных свойств со значениями 0–255. Геттеры могут выполняться до отправки. Успешный результат может означать короткую запись. |
-| [`callInt(module, method, argument)`](STYX_RPC_SESSION_CALL_INT.ru.md) | Проверенный результат `fn(int): int`. |
+| [`call(module, name, args)`](STYX_RPC_CALL.ru.md) | Результат именованной функции с типами из опубликованного интерфейса. |
 | [`loadModule(path, ...methods)`](STYX_RPC_LOAD_MODULE.ru.md) | Проверить и загрузить методы. |
 | [`intVariable(path, writable)`](STYX_RPC_INT_VARIABLE.ru.md) | Открыть прокси живой переменной. |
-| [`newnode(path, permissions, callback)`](STYX_RPC_NEWNODE.ru.md) | Опубликовать файл с колбэком в парном плеере. |
+| [`newNode(path, permissions, callback)`](STYX_RPC_NEWNODE.ru.md) | Опубликовать файл с колбэком в парном плеере. |
 | [`exec(path[, bytes])`](STYX_VFS_EXEC.ru.md) | Вызвать исполняемый узел и вернуть байты ответа. |
 | [`openMessages(root, ...types)`](STYX_RPC_OPEN_MESSAGES.ru.md) | Открыть именованный порт UniBus. |
 
-Одновременно открываются до восьми запусков. Положительные целые токены
-точно представимы в AS и не переиспользуются в пределах привязки.
-Неизвестный либо закрытый токен и неверные параметры дают ошибку аргумента.
-Скрипт не может изменить заданный хостом PID, родителя или политику FD.
+Хост задаёт PID вызывающего, родителя и политику наследования дескрипторов.
 
 Файловые пути разрешаются от [рабочего каталога](STYX_VFS_CD.ru.md) либо
 от корня подключения. Смещения — точные целые от 0 до 2⁵³−1. Статусы файловых
 операций: 0 — подтверждённая передача, 1 — отказ до работающего доступа к
 данным, 2 — подтверждённая ошибка, 3 — неопределённость. Подтверждённый
 префикс сохраняет смысл при последующем сбое. Ошибка выделения в VM после
-операции не разрешает её повтор. Запуск и файловые операции синхронны и
+операции не разрешает её повтор. Вызовы и файловые операции синхронны и
 используют сроки сессии. Используйте поток владельца, который может ждать.
 
 Привязка должна жить, пока доступны её методы. Закройте её до освобождения
-сессии. См. [проверку запуска](../tests/styxrpc/launch.c) и
+сессии. См. [пример вызова модуля](../tests/styxrpc/peer-caller.as) и
 [проверку VFS](../tests/styxrpc/vfs.c).
 
 Для обычных путей и удерживаемых дескрипторов см. [файловые методы vfs и os](STYX_RPC_OS.ru.md).
@@ -70,7 +64,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_styxrpc_session_bind` | function | [include/flashvm/styxrpc_session.h:39](../include/flashvm/styxrpc_session.h#L39) |
-| `FVM_StyxRpcSession` | struct | [include/flashvm/styxrpc_session.h:26](../include/flashvm/styxrpc_session.h#L26) |
+| `fvm_styxrpc_session_bind` | function | [include/flashvm/styxrpc_session.h:30](../include/flashvm/styxrpc_session.h#L30) |
+| `FVM_StyxRpcSession` | struct | [include/flashvm/styxrpc_session.h:18](../include/flashvm/styxrpc_session.h#L18) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 <!-- source-links:end -->

@@ -6,7 +6,7 @@
 
 Use `Styxexec` when a peer exposes one or more executable entries under
 its VFS. FlashVM publishes those entries from ordinary AS functions with
-`vfs.newnode(path, "x", callback)`. The provider can group related
+`vfs.newNode(path, "x", callback)`. The provider can group related
 functions in a directory. A mount such as `/peer` already holds the
 bidirectional session. Calls use that mount and resolve each target from
 its root, independently of either program's working directory.

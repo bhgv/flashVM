@@ -10,9 +10,9 @@ function onEnterFrame() {
         calls = 0;
         var apply = _root.applyNode;
         var refuse = _root.refuseNode;
-        var publishedApply = vfs.newnode("/tools/apply", "x", apply);
-        var publishedFail = vfs.newnode("/tools/fail", "x", refuse);
-        var publishedRead = vfs.newnode("/tools/read", "r", refuse);
+        var publishedApply = vfs.newNode("/tools/apply", "x", apply);
+        var publishedFail = vfs.newNode("/tools/fail", "x", refuse);
+        var publishedRead = vfs.newNode("/tools/read", "r", refuse);
         published = true;
     }
 }

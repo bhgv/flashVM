@@ -13,7 +13,7 @@
 | Среда публикации | Объявление | Обработчик |
 | --- | --- | --- |
 | Limbo | [`nodes->publishat(path, permissions, length)`](styx-nodes-publishat.ru.md) | [`transfer(path, operation, buffer, offset)`](styx-nodes-transfer-at.ru.md) |
-| ActionScript | [`vfs.newnode(path, permissions, callback, length)`](../../flashVM/doc/STYX_RPC_NEWNODE.ru.md) | `callback(operation, buffer, len, offset)` |
+| ActionScript | [`vfs.newNode(path, permissions, callback, length)`](../../flashVM/doc/STYX_RPC_NEWNODE.ru.md) | `callback(operation, buffer, len, offset)` |
 | SDK на C | [`styxrpc_module_slot_new_node_at`](../../lib/styxrpc/reference/module_slot_new_node_at.ru.md) | `transfer(context, access, offset, bytes, size, used)` |
 
 Буфер чтения ограничен числом байтов до конца файла. На конце и за

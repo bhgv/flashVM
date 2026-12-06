@@ -16,6 +16,6 @@ function onEnterFrame() {
         var firstRoot = vfs.publishMessages("color-input", _root, first);
         var secondRoot = os.publishMessages("color-render", _root, second);
         var callback = _root.messageReadyFile;
-        messageReady = vfs.newnode("/tools/message-ready", "r", callback);
+        messageReady = vfs.newNode("/tools/message-ready", "r", callback);
     }
 }

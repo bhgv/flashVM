@@ -15,14 +15,14 @@ function onEnterFrame() {
         var i = 0;
         var padding = "-abcdefghijklmnopabcdefghijklmnopabcdefghijklmnopabcdefghijklmnopabcdefghijklmnopabcdefghijklmnopabcdefghijklmnopabcdefghijklmnopabcdefghijklmnop";
         while (80 - i) {
-            var placed = vfs.newnode("/held/" + i + padding, "x", changeDirectoryPhase);
+            var placed = vfs.newNode("/held/" + i + padding, "x", changeDirectoryPhase);
             i = i + 1;
         }
-        var outside = vfs.newnode("/other/anchor", "x", changeDirectoryPhase);
-        var gone = vfs.newnode("/vanish/old", "x", changeDirectoryPhase);
+        var outside = vfs.newNode("/other/anchor", "x", changeDirectoryPhase);
+        var gone = vfs.newNode("/vanish/old", "x", changeDirectoryPhase);
         if (!before.indexOf("before|")) {
             if (!eof) {
-                var ready = vfs.newnode("/dirSignal", "x", changeDirectoryPhase);
+                var ready = vfs.newNode("/dirSignal", "x", changeDirectoryPhase);
             }
         }
         directoryReady = true;
@@ -45,13 +45,13 @@ function onEnterFrame() {
         if (sawBefore) {
             if (!(directoryPhase - 1)) {
                 if (sawReread) {
-                    var unrelated = vfs.newnode("/other/added", "x", changeDirectoryPhase);
+                    var unrelated = vfs.newNode("/other/added", "x", changeDirectoryPhase);
                 }
             } else {
                 if (!sawReread) {
-                    var removed = vfs.rmnode("/vanish/old");
-                    var reopened = vfs.newnode("/vanish/new", "x", changeDirectoryPhase);
-                    var changed = vfs.newnode("/held/new", "x", changeDirectoryPhase);
+                    var removed = vfs.removeNode("/vanish/old");
+                    var reopened = vfs.newNode("/vanish/new", "x", changeDirectoryPhase);
+                    var changed = vfs.newNode("/held/new", "x", changeDirectoryPhase);
                 }
                 var closed = keptDir.close();
             }

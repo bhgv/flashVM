@@ -11,7 +11,8 @@ function onEnterFrame() {
         disModule = image.load();
         closed = image.close();
         reply = disModule.next(41);
-        if (!(reply - 42)) {
+        direct = vfs.call("mounted/limbo.dis", "next", [41]);
+        if (!(reply - 42) * !(direct - reply)) {
             peerReported = _root.reportPeerResult();
             peerDone = true;
         }

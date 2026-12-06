@@ -13,7 +13,7 @@ The next read or write supplies the absolute position to the handler.
 | Publisher | Declaration | Handler |
 | --- | --- | --- |
 | Limbo | [`nodes->publishat(path, permissions, length)`](styx-nodes-publishat.md) | [`transfer(path, operation, buffer, offset)`](styx-nodes-transfer-at.md) |
-| ActionScript | [`vfs.newnode(path, permissions, callback, length)`](../../flashVM/doc/STYX_RPC_NEWNODE.md) | `callback(operation, buffer, len, offset)` |
+| ActionScript | [`vfs.newNode(path, permissions, callback, length)`](../../flashVM/doc/STYX_RPC_NEWNODE.md) | `callback(operation, buffer, len, offset)` |
 | C SDK | [`styxrpc_module_slot_new_node_at`](../../lib/styxrpc/reference/module_slot_new_node_at.md) | `transfer(context, access, offset, bytes, size, used)` |
 
 Each read gets a buffer limited to the remaining bytes. Reading at or

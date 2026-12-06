@@ -224,50 +224,6 @@ static FVM_Result channel_ready(FVM_Context *context, FVM_Object *self, unsigned
 }
 
 
-/* EN: Accept a counted address spelling without interpreting the pending dial grammar.
- * RU: Проверить строку адреса без разбора ещё не определённой грамматики. */
-static int valid_address(const FVM_Value *value)
-{
-    size_t size = value->type == FVM_VALUE_STRING ? fvm_value_string_size(value) : 0;
-    return size && !memchr(value->string, 0, size);
-}
-
-
-/* EN: Reserve the address-based constructor. Additional connections are pending.
- * RU: Зарезервировать создание по адресу. Дополнительные соединения пока не открываются. */
-static FVM_Result new_channel(FVM_Context *context, FVM_Object *self, unsigned argc,
-    const FVM_Value *args, FVM_Value *out, void *state)
-{
-    (void)context;
-    (void)self;
-    (void)state;
-    if (argc != 1 || !valid_address(args))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    fvm_value_undefined(out);
-    return FVM_OK;
-}
-
-
-/* EN: Reserve publication syntax without making a listener or retaining the callback.
- * RU: Зарезервировать синтаксис публикации без ожидания соединения и удержания колбэка. */
-static FVM_Result publish_channel(FVM_Context *context, FVM_Object *self, unsigned argc,
-    const FVM_Value *args, FVM_Value *out, void *state)
-{
-    (void)context;
-    (void)self;
-    (void)state;
-    if (argc != 2 || !valid_address(args) ||
-        args[1].type != FVM_VALUE_OBJECT || !args[1].object)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    fvm_value_undefined(out);
-    return FVM_OK;
-}
-
-
 /* [GC:] EN/RU: See session_methods.h. / См. session_methods.h. */
 FVM_Result fvm_styxrpc_host_exchange(FVM_Context *context, StyxRpcExchange *exchange)
 {
@@ -295,22 +251,6 @@ FVM_Result fvm_styxrpc_channel_members(FVM_Context *context, FVM_Object *object,
 {
     FVM_Result status = fvm_object_define_method_rooted(context, object, "chan",
         fvm_styxrpc_open_named_channel, binding, NULL);
-    if (status == FVM_OK)
-    {
-        status = fvm_object_define_method_rooted(context, object, "newChannel", new_channel, binding, NULL);
-    }
-    if (status == FVM_OK)
-    {
-        status = fvm_object_define_method_rooted(context, object, "newchan", new_channel, binding, NULL);
-    }
-    if (status == FVM_OK)
-    {
-        status = fvm_object_define_method_rooted(context, object, "publishChannel", publish_channel, binding, NULL);
-    }
-    if (status == FVM_OK)
-    {
-        status = fvm_object_define_method_rooted(context, object, "publishchan", publish_channel, binding, NULL);
-    }
     if (status == FVM_OK)
     {
         status = fvm_styxrpc_record_members(context, object);

@@ -224,8 +224,10 @@ FVM_Result fvm_styxrpc_unload_module(FVM_Context *context, FVM_Object *self, uns
     fvm_value_boolean(out, !module->closed);
     if (!module->closed)
     {
+        FVM_Worker *worker = NULL;
+        fvm_worker_current(context, &worker);
         module->closed = 1;
-        retire(module, 0);
+        retire(module, worker && fvm_styxrpc_worker_stopped(worker));
     }
     return FVM_OK;
 }

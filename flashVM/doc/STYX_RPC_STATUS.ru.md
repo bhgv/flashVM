@@ -1,6 +1,6 @@
 # vfs.status()
 
-[English](STYX_RPC_STATUS.md) · [Сессия](STYX_RPC_DEFAULT.ru.md) · [Реализация](../src/styxrpc/session_launch.c)
+[English](STYX_RPC_STATUS.md) · [Сессия](STYX_RPC_DEFAULT.ru.md) · [Реализация](../src/styxrpc/session_status.c)
 
 В парном плеере вызовите `vfs.status()` или `os.status()` без аргументов.
 Оба вызова возвращают новый снимок с булевым полем `connected` и строкой
@@ -17,5 +17,4 @@ if (session.connected) {
 }
 ```
 
-Для проверки очереди сообщений есть [`vfs.ready()`](STYX_RPC_CHAN_READY.ru.md),
-для квитанции запуска — [`vfs.status(token)`](STYX_RPC_SESSION.ru.md).
+Для проверки очереди сообщений используйте [`vfs.ready()`](STYX_RPC_CHAN_READY.ru.md).

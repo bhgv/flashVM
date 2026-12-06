@@ -196,6 +196,7 @@ FVM_Result fvm_styxrpc_os_install(FVM_StyxRpcMovies *movies)
     if (status == FVM_OK)
     {
         fvm_styxrpc_carrier_bind(context, movies);
+        movies->binding->movies = movies;
     }
     if (status == FVM_OK && movies->argument_bus)
     {

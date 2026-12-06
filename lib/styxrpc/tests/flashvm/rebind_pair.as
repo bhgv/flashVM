@@ -14,7 +14,7 @@ function onEnterFrame() {
         var first = originalFile.read(1);
         var line = first.join(",") + "|";
         if (!line.indexOf("65|")) {
-            var ready = vfs.newnode("/rebind-signal", "x", rebindSignal);
+            var ready = vfs.newNode("/rebind-signal", "x", rebindSignal);
         }
         rebindStarted = true;
     }
@@ -62,7 +62,7 @@ function onEnterFrame() {
         var expectedSize = rebindByte - 64;
         var expected = rebindByte + "|65|" + rebindNames + "|" + expectedSize + "|" + expectedSize + "|0|";
         if (!evidence.indexOf(expected)) {
-            var ack = vfs.newnode("/rebind-acks/done" + rebindPhase, "r", rebindSignal);
+            var ack = vfs.newNode("/rebind-acks/done" + rebindPhase, "r", rebindSignal);
         }
         rebindPhase = 0;
     }

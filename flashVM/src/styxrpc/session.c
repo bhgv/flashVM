@@ -105,7 +105,7 @@ FVM_Result fvm_styxrpc_session_bind(FVM_Context *context, FVM_StyxRpcSession *bi
     }
     if (status == FVM_OK)
     {
-        status = fvm_styxrpc_launch_members(context, created, binding);
+        status = fvm_styxrpc_status_member(context, created, binding);
     }
     if (status == FVM_OK)
     {
@@ -158,15 +158,10 @@ FVM_Result fvm_styxrpc_session_bind(FVM_Context *context, FVM_StyxRpcSession *bi
 /* EN/RU: See flashvm/styxrpc_session.h. / См. flashvm/styxrpc_session.h. */
 void fvm_styxrpc_session_close(FVM_StyxRpcSession *binding)
 {
-    unsigned i;
     if (!binding)
     {
         return;
     }
     binding->client = NULL;
-    for (i = 0; i < FVM_STYXRPC_LAUNCH_SLOTS; ++i)
-    {
-        styxrpc_launch_named_close(&binding->tickets[i].fid);
-        binding->tickets[i].token = 0;
-    }
+    binding->movies = NULL;
 }

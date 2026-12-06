@@ -5,12 +5,10 @@
 `void fvm_styxrpc_session_close(FVM_StyxRpcSession *binding);`
 
 Вызовите в потоке владельца FlashVM между вызовами методов. Функция
-отключает объект AS, закрывает все принадлежащие ему fid и отзывает токены.
-Clunk запрашивает отмену ещё работающих программ. Клиент Styx и встречный
+отключает объект сессии AS. Клиент Styx и встречный
 реестр остаются во владении хоста, который может закрыть их после возврата.
 Храните привязку до последней вызываемой ссылки на связанный объект AS.
-NULL и повторное закрытие допустимы. Повторно зарегистрировать привязку
-нельзя. Вызов может ожидать завершения операций clunk сессии.
+NULL и повторное закрытие допустимы. Привязка регистрируется один раз.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -21,6 +19,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_styxrpc_session_close` | function | [include/flashvm/styxrpc_session.h:45](../include/flashvm/styxrpc_session.h#L45) |
-| `FVM_StyxRpcSession` | struct | [include/flashvm/styxrpc_session.h:26](../include/flashvm/styxrpc_session.h#L26) |
+| `fvm_styxrpc_session_close` | function | [include/flashvm/styxrpc_session.h:36](../include/flashvm/styxrpc_session.h#L36) |
+| `FVM_StyxRpcSession` | struct | [include/flashvm/styxrpc_session.h:18](../include/flashvm/styxrpc_session.h#L18) |
 <!-- source-links:end -->

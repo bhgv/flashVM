@@ -20,7 +20,7 @@
 
 struct FVM_StyxRpcPlayerServices
 {
-    FVM_StyxRpcSession session;    /* Owned script session and open launch tickets. */
+    FVM_StyxRpcSession session;    /* Owned script binding to the caller's Styx session. */
     StyxRpcModuleSlot *slot;       /* Borrowed publication slot of this player's server. */
     FVM_StyxRpcPublishedMessages published; /* Owned script exchange registrations. */
     FVM_StyxRpcObjectImage *image; /* Retained object and compiled module, at most one per movie. */
@@ -323,15 +323,7 @@ FVM_Result fvm_styxrpc_player_services(FVM_Context *context, struct StyxClient *
     }
     if (status == FVM_OK)
     {
-        status = fvm_object_define_method_rooted(context, object.object, "newnode", new_node, services, NULL);
-    }
-    if (status == FVM_OK)
-    {
         status = fvm_object_define_method_rooted(context, object.object, "removeNode", remove_node, services, NULL);
-    }
-    if (status == FVM_OK)
-    {
-        status = fvm_object_define_method_rooted(context, object.object, "rmnode", remove_node, services, NULL);
     }
     if (status == FVM_OK)
     {

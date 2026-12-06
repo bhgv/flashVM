@@ -36,7 +36,7 @@ struct FVM_StyxRpcPlayback
     StyxRpcModuleSlot *slot;      /* Owned published tree while serving. */
     RemotePhy *wake_lane;         /* Borrowed dispatch lane through movie retirement. */
     StyxRpcServer *message_server; /* Borrowed stock server for script exchange roots. */
-    FVM_StyxRpcPlayerServices *script;  /* Owned per-movie AS session and launch tickets. */
+    FVM_StyxRpcPlayerServices *script;  /* Owned per-movie ActionScript services. */
     FVM_StyxRpcMovies *movies;   /* Owned deferred SWF loader for the current paired context. */
     FVM_Object *root;             /* [GC:] Root clip pinned in the current context. */
     unsigned char *swf;           /* Owned copy used by restart. */
