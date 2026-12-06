@@ -5,8 +5,10 @@ import argparse
 from pathlib import Path
 from shutil import copy2, copytree
 import sqlite3
+import tarfile
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
+from zlib import compress
 
 from check_paired_desktop import build_movie, paired_exchange
 
@@ -15,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]  # Installed asset provenance / ис�
 
 # EN: Run one production desktop reading and updating the same history file.
 # RU: Запустить штатную IDE для чтения и обновления одной базы истории.
-def verify(args, package, assets, directory, history, mode, previous, marker):
+def verify(args, package, directory, history, mode, previous, marker):
     directory.mkdir()
     (directory / "sample.as2").write_text("trace(42);\n", encoding="ascii")
 
@@ -28,7 +30,7 @@ def verify(args, package, assets, directory, history, mode, previous, marker):
     # EN: Run the ordinary desktop module against the inherited paired session.
     # RU: Запустить штатный модуль IDE на переданной парной сессии.
     def desktop(connection):
-        return (args.disvm / "disvm", *connection, "--at", "/rpc", "--assets", assets, "--document", "/sample.as2",
+        return (args.disvm / "disvm", *connection, "--at", "/rpc", "--document", "/sample.as2",
                 "--", "--native-spawn", mode, package / "desktop-paired.dis")
 
     paired_exchange(directory, player, desktop, "PASS MovieClip desktop", (
@@ -40,6 +42,17 @@ def verify(args, package, assets, directory, history, mode, previous, marker):
     if queries != [("geturl", "getUrl")]:
         raise RuntimeError(f"{mode}: unexpected search history {queries!r}")
     print(f"PASS {mode}: reference search and SQLite history", flush=True)
+
+
+# EN: Repack the text topic as an alternative read-only filesystem volume.
+# RU: Перепаковать тему текста альтернативным файловым томом для чтения.
+def write_sqlar(path, members):
+    with sqlite3.connect(path) as database:
+        database.execute("CREATE TABLE sqlar(name TEXT PRIMARY KEY,mode INT,mtime INT,sz INT,data BLOB)")
+        for name, content in members.items():
+            packed = compress(content)
+            database.execute("INSERT INTO sqlar VALUES(?,?,?,?,?)",
+                             (name, 0o100444, 0, len(content), packed if len(packed) < len(content) else content))
 
 
 # EN: Reopen the same database in another player process and VM execution mode.
@@ -60,28 +73,43 @@ def main():
         probe = Path(__file__).with_name("paired-reference-help.as")
         probes = (probe.with_name("paired-reference-files.as"), probe)
         movie = build_movie(package / "desktop-view.swf", args.as2, args.fir, args.swl, probes)
-        article = package / "help/reference/avm1/ru/TextFormat.md"
-        original = article.read_text(encoding="utf-8").rstrip()
-        disk_marker = "Из каталога VFS 402"
-        zip_marker = "Из ZIP тома VFS 402"
+        article = "reference/avm1/ru/TextFormat.md"
+        text_zip = package / "help/text.zip"
+        with ZipFile(text_zip) as volume:
+            members = {member: volume.read(member) for member in volume.namelist()}
+        if not {"images/text-format.svg", "images/text-format.svg.draw", article} <= members.keys():
+            raise RuntimeError("text reference and illustrations must share one volume")
+        original = members[article].rstrip()
+        zip_marker = "Из тома ZIP 413"
+        sqlite_marker = "Из тома SQLite 413"
         installed = args.disvm / "desktop-view.swf"
         prose = ("F1 Help; PageUp/Down pages.", "The new window contains a blank Stage",
                  "Run a loaded named task in a FlashVM worker")
         for artifact in (movie, installed, args.player, args.disvm / "disvm",
                          package / "desktop-ide.dis", package / "idebuiltins.dis"):
             data = artifact.read_bytes()
-            if any(value.encode("utf-8") in data for value in (disk_marker, zip_marker, *prose)):
+            if any(value.encode("utf-8") in data for value in (zip_marker, sqlite_marker, *prose)):
                 raise RuntimeError(f"help content found in {artifact.name}")
         history = work / "history.sqlite3"
-        article.write_text(original + "\n\n" + disk_marker, encoding="utf-8")
-        verify(args, package, package, work / "interpreter", history, "--no-jit", "", disk_marker)
-        article.write_text(original + "\n\n" + zip_marker, encoding="utf-8")
-        archive = work / "ide-assets.zip"
-        with ZipFile(archive, "w", ZIP_DEFLATED) as volume:
+        members[article] = original + b"\n\n" + zip_marker.encode()
+        with ZipFile(text_zip, "w", ZIP_DEFLATED) as volume:
+            for name, content in members.items():
+                volume.writestr(name, content)
+        verify(args, package, work / "interpreter", history, "--no-jit", "", zip_marker)
+
+        members[article] = original + b"\n\n" + sqlite_marker.encode()
+        write_sqlar(text_zip.with_suffix(".sqlar"), members)
+        mounts = package / "help/mounts.tsv"
+        mounts.write_text(mounts.read_text().replace("help/text.zip", "help/text.sqlar"), encoding="utf-8")
+        text_zip.unlink()
+        archive_package = work / "archive-package"
+        archive_package.mkdir()
+        copy2(package / "desktop-paired.dis", archive_package / "desktop-paired.dis")
+        with tarfile.open(archive_package / "ide-assets.tar", "w") as volume:
             for path in sorted(package.rglob("*")):
                 if path.is_file():
-                    volume.write(path, path.relative_to(package).as_posix())
-        verify(args, package, archive, work / "jit", history, "--jit", "getUrl", zip_marker)
+                    volume.add(path, path.relative_to(package).as_posix())
+        verify(args, archive_package, work / "jit", history, "--jit", "getUrl", sqlite_marker)
 
 
 if __name__ == "__main__":

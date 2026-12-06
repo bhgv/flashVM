@@ -91,19 +91,36 @@ if (file != nil)
 Драйвер читает как несжатые файлы, так и сжатые zlib. Храните базу SQLar
 неизменной, пока она смонтирована.
 
-## Ресурсы IDE в архиве
+## Ресурсы IDE в архивах
 
-Из каталога установки соберите архив со SWF и ресурсами в корне.
+Установщик помещает тематические ZIP справки в `out/disvm-editor/help/`.
+Штатный лаунчер и парный запуск DisVM находят пакет рядом с
+`desktop-paired.dis` и монтируют его в `/ide-assets`. DisVM также читает
+из пакета `help/mounts.tsv`. В каждой строке через табуляцию указаны
+точка монтирования внутри `/ide-assets` и путь к образу внутри пакета.
+
+```text
+/help	help/catalog.zip
+/help/text	help/text.zip
+```
+
+DisVM определяет по содержимому, какой драйвер открыть для архива или
+образа SQLite для чтения. Например, русская статья о TextFormat доступна
+по пути `/ide-assets/help/text/reference/avm1/ru/TextFormat.md`,
+а её схема — `/ide-assets/help/text/images/text-format.svg`. Тома с
+уроками соответствуют разделам окна Tutorials.
+
+Весь пакет можно собрать в один образ рядом со стартовым модулем.
+DisVM ищет сначала `ide-assets`, затем `ide-assets.zip`, `ide-assets.tar`,
+`ide-assets.tar.gz`, `ide-assets.iso`, `ide-assets.sqlite` и
+`ide-assets.sqlar`. Под именем `ide-assets` может находиться каталог
+или образ поддерживаемого формата.
 
 ```sh
 cd out/disvm-editor
-zip -r ../ide-assets.zip desktop-view.swf ./*.dis fonts shell help
-./run-desktop-ide.sh --assets ../ide-assets.zip --document /путь/к/проекту/main.b
+zip -r ide-assets.zip desktop-view.swf ./*.dis fonts shell help
+./run-desktop-ide.sh --document /путь/к/проекту/main.b
 ```
 
-Параметр `--assets` доступен и в `./8.sh`. Стартовый модуль DisVM и плеер
-запускаются из установки. Выбранный архив монтируется в `/ide-assets`.
-Оттуда IDE берёт SWF, модули, шрифты и каталог `help/`. FlashVM
-читает статьи, данные для отрисовки SVG и поисковый индекс через то же
-соединение Styx.
-В `--assets` можно также передать каталог.
+DisVM открывает тома справки внутри общего образа. Статьи и иллюстрации
+видны через VFS как обычные файлы для чтения.

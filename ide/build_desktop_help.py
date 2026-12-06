@@ -1,11 +1,12 @@
 # Copyright (c) 2026 bhgv
-"""Prepare the paired desktop's external VFS help tree. / Подготовить внешние файлы справки IDE."""
+"""Pack themed DisVM help volumes. / Собрать тематические тома справки DisVM."""
 
 import argparse
 from pathlib import Path
 import re
 from shutil import copy2
 from tempfile import TemporaryDirectory
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build_editor_catalog import catalog_records
 from build_editor_reference import guide_articles, language_articles, reference_details
@@ -17,15 +18,58 @@ from editor_reference_data import (
 PROFILES = {"avm1": "as2", "limbo": "limbo", "as3": "as3"}  # AS1/AS2 share non-keyword declarations.
 
 
+# EN: Keep API topics and implementation guides in the same volume.
+# RU: Хранить темы API и руководства по реализации в одном томе.
+def api_topic(profile, name, guide=False):
+    if profile != "avm1":
+        return profile
+    if guide:
+        if name.startswith(("TEXT_", "STRING_", "INPUT_TEXT", "STANDARD_TEXT", "STANDARD_STRING", "SWF_AUTHORED_TEXT", "SELECTION")):
+            return "text"
+        if name.startswith(("MOVIECLIP_", "CLIP_", "BITMAP", "AVM1_DISPLAY", "AVM1_POINT", "AVM1_MOVIE_LOADER",
+                            "SWF_BUTTON_GRID", "STAGE_QUALITY", "FOCAL_GRADIENT", "GRADIENT_STROKE", "BLUR_FILTER",
+                            "COLOR_MATRIX_FILTER", "CONVOLUTION_FILTER", "ROUND_CURVE", "SCRIPT_STROKE")):
+            return "graphics"
+        if name.startswith(("ASINC", "ASYNC", "AS_CHANNEL_", "MUTEX_CHANNEL_", "TIMERS", "KEYBOARD", "MOUSE")):
+            return "events-workers"
+        if name.startswith(("STYX_", "AVM1_CONNECTION", "AVM1_NET_", "AVM1_SHARED_", "AVM1_XML_", "AVM1_URL",
+                            "AVM1_HOST_", "FILE_CHANNELS", "AS_VARIABLE_")):
+            return "files-network"
+        if name.startswith(("AVM1_CAMERA", "AVM1_MICROPHONE", "AVM1_SOUND", "AVM1_VIDEO")):
+            return "media"
+        return "language"
+    owner = name.split(".", 1)[0]
+    if owner in {"String", "TextField", "TextFormat", "Selection"} or name.startswith("flash.text"):
+        return "text"
+    if owner in {"Button", "Color", "MovieClip", "Stage", "BitmapData"} or name.startswith(
+            ("flash.display", "flash.filters", "flash.geom")):
+        return "graphics"
+    if owner in {"Async", "AsyncTask", "Channel", "Mutex", "Thread", "channel", "mutex", "thread"}:
+        return "events-workers"
+    if owner in {"fs", "os", "vfs", "styxRpc", "styxChannel", "styxTerminal", "getURL"} or name.startswith("flash.external"):
+        return "files-network"
+    return "language"
+
+
+# EN: Write logical UTF-8 resources and record the owning topic of each file.
+# RU: Записать ресурсы UTF-8 и сохранить тему каждого файла.
 def write_tree(root):
-    # EN: Keep filenames compatible with the restricted VFS resource reader.
-    # RU: Сохранять имена, допустимые для чтения ресурсов из VFS.
-    def write(path, content):
-        path = root / path
-        if path.exists():
-            raise ValueError(f"duplicate help file: {path.relative_to(root)}")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+    topics = {}
+    figures = {}
+    image_link = re.compile(r"!\[[^\]]*\]\([^)]*?images/([\w.-]+\.svg)\)")
+
+    def write(path, content, topic="catalog", copies=()):
+        if path in topics or re.fullmatch(r"[\w./-]+", path, re.ASCII) is None:
+            raise ValueError(f"duplicate or invalid help path: {path}")
+        topics[path] = (topic, *copies)
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+
+    def write_article(path, article, topic):
+        write(path, article + "\n", topic)
+        for name in image_link.findall(article):
+            figures.setdefault(name, set()).add(topic)
 
     records = {lang: list(catalog_records(lang)) for lang in ("as1", "as2", "as3", "limbo")}
     for lang, rows in records.items():
@@ -41,14 +85,16 @@ def write_tree(root):
     articles = {}
     details = {}
     for key, article in language_articles():
-        write("reference/" + "/".join(key) + ".md", article + "\n")
+        profile, _, name = key
+        write_article("reference/" + "/".join(key) + ".md", article, api_topic(profile, name))
         articles[key] = article
     for key, detail in reference_details():
-        write("details/" + "/".join(key) + ".md", detail)
+        write("details/" + "/".join(key) + ".md", detail, api_topic(key[0], key[2]))
         details[key] = detail
     guides = {"en": [], "ru": []}
     for locale, name, title, article in guide_articles():
-        write(f"guides/{name}", article + "\n")
+        title_key = name.split(".", 1)[0]
+        write_article(f"guides/{name}", article, api_topic("avm1", title_key, guide=True))
         guides[locale].append((title, name, 3, article.lower()))
 
     # EN: Build search keys once for each profile and locale, retaining original Markdown.
@@ -71,52 +117,97 @@ def write_tree(root):
                 index.extend(guides[locale])
             write(f"index/{profile}/{locale}.tsv", table(index))
 
-    for directory, target in ((REFERENCE / "images", "images"), (TUTORIALS / "images", "tutorials/images")):
-        for svg in sorted(directory.glob("*.svg")):
-            write(f"{target}/{svg.name}", svg.read_text(encoding="utf-8"))
-            width, height, drawing = illustration(svg)
-            write(f"{target}/{svg.name}.draw", f"{width}\t{height}\n{drawing}")
+    for svg in sorted((REFERENCE / "images").glob("*.svg")):
+        owners = sorted(figures.pop(svg.name, {"graphics"}))
+        write_figure(write, svg, "images", owners[0], owners[1:])
+    if figures:
+        raise ValueError(f"missing reference diagrams: {', '.join(figures)}")
 
     sections = []
     lessons = []
     for english, russian, entries in tutorial_sections():
+        topic = "lesson-" + "-".join(re.findall(r"[a-z0-9]+", english.lower()))
         sections.append((english, russian, len(lessons), len(entries)))
         lessons.extend(entries)
         for key, _, _ in entries:
             for suffix in (".md", ".ru.md"):
                 name = key + suffix
-                write(f"tutorials/{name}", (TUTORIALS / name).read_text(encoding="utf-8"))
+                write(f"tutorials/{name}", (TUTORIALS / name).read_text(encoding="utf-8"), topic)
+            write_figure(write, TUTORIALS / "images" / f"{key}.svg", "tutorials/images", topic)
     write("tutorials/sections.tsv", table(sections))
     write("tutorials/lessons.tsv", table(lessons))
+    write("locations.tsv", table((path, owners[0]) for path, owners in sorted(topics.items()) if owners[0] != "catalog"))
+    return topics
+
+
+def write_figure(write, svg, directory, topic, copies=()):
+    write(f"{directory}/{svg.name}", svg.read_text(encoding="utf-8"), topic, copies)
+    width, height, drawing = illustration(svg)
+    write(f"{directory}/{svg.name}.draw", f"{width}\t{height}\n{drawing}", topic, copies)
+
+
+# EN: Write reproducible ZIPs, then describe their guest mount points.
+# RU: Создать воспроизводимые ZIP и описать точки их монтирования у гостя.
+def pack_tree(root, stage):
+    groups = {}
+    for path, owners in sorted(write_tree(root).items()):
+        for topic in owners:
+            groups.setdefault(topic, []).append(path)
+    mounts = []
+    for topic, paths in sorted(groups.items()):
+        filename = topic + ".zip"
+        with ZipFile(stage / filename, "w") as archive:
+            for path in paths:
+                item = ZipInfo(path)
+                item.external_attr = 0o100644 << 16
+                archive.writestr(item, (root / path).read_bytes(), ZIP_DEFLATED, compresslevel=9)
+        target = "/help" if topic == "catalog" else f"/help/{topic}"
+        mounts.append((target, f"help/{filename}"))
+    (stage / "mounts.tsv").write_text(table(mounts), encoding="utf-8")
+    (stage / ".manifest").write_text("".join(f"{path.name}\n" for path in sorted(stage.iterdir())),
+                                     encoding="utf-8")
 
 
 def table(rows):
     return "".join("\t".join(re.sub(r"[\t\r\n]", " ", str(cell)) for cell in row) + "\n" for row in rows)
 
 
+# EN: Replace only generated files recorded by either version of the installer.
+# RU: Заменить только сгенерированные файлы, учтённые любой версией установщика.
+def install(stage, output):
+    output.mkdir(parents=True, exist_ok=True)
+    manifest = output / ".manifest"
+    current = (stage / ".manifest").read_text(encoding="utf-8").splitlines()
+    previous = manifest.read_text(encoding="utf-8").splitlines() if manifest.is_file() else []
+    with TemporaryDirectory(prefix="help-install-", dir=output) as temporary:
+        pending = Path(temporary)
+        for name in (*current, ".manifest"):
+            copy2(stage / name, pending / name)
+        for name in current:
+            (pending / name).replace(output / name)
+        for name in set(previous) - set(current):
+            path = output / name
+            if output in path.resolve().parents and path.is_file():
+                path.unlink()
+        (pending / ".manifest").replace(manifest)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path, help="directory for generated help files")
+    parser.add_argument("output", type=Path, help="directory for compressed help volumes")
+    parser.add_argument("--install", type=Path, help="copy previously generated volumes")
     args = parser.parse_args()
     output = args.output.resolve()
-    output.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="desktop-help-", dir=output.parent) as temporary:
-        stage = Path(temporary)
-        write_tree(stage)
-        manifest = output / ".manifest"
-        current = sorted(path.relative_to(stage) for path in stage.rglob("*") if path.is_file())
-        previous = manifest.read_text(encoding="utf-8").splitlines() if manifest.is_file() else []
-        for path in current:
-            if re.fullmatch(r"[\w./-]+", path.as_posix(), re.ASCII) is None:
-                raise ValueError(f"invalid help path: {path}")
-            target = output / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            copy2(stage / path, target)
-        for name in set(previous) - {path.as_posix() for path in current}:
-            path = output / name
-            if (not Path(name).is_absolute() and ".." not in Path(name).parts and path.is_file()):
-                path.unlink()
-        manifest.write_text("".join(f"{path.as_posix()}\n" for path in current), encoding="utf-8")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if args.install:
+        install(args.install, output)
+    else:
+        with TemporaryDirectory(prefix="desktop-help-", dir=output.parent) as temporary:
+            work = Path(temporary)
+            volumes = work / "volumes"
+            volumes.mkdir()
+            pack_tree(work / "files", volumes)
+            install(volumes, output)
 
 
 if __name__ == "__main__":

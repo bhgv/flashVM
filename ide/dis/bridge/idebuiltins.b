@@ -4,6 +4,7 @@ include "idefileops.m";
 include "idecomplete.m";
 include "idebuiltins.m";
 include "idevalue.m";
+include "vfsnative.m";
 
 
 # Split the five columns of a provider row, retaining empty cells.
@@ -54,6 +55,19 @@ catalog(sys: Sys, name: string): array of ref Idecomplete->Item
     (status, contents) := files->read(sys, "/ide-assets/" + path, Idefileops->MaxBytes);
     if (status != Idefileops->Ok) {
         (status, contents) = files->read(sys, path, Idefileops->MaxBytes);
+    }
+    if (status != Idefileops->Ok) {
+        # A standalone hosted console can use the same installed catalogue volume.
+        # Самостоятельная консоль может подключить тот же том каталога.
+        archive := "help/catalog.zip";
+        (available, nil) := sys->stat(archive);
+        if (available == 0) {
+            vfs := load Vfsnative Vfsnative->PATH;
+            if (vfs != nil) {
+                vfs->mountvolume(archive, "/ide-assets/help", 0);
+                (status, contents) = files->read(sys, "/ide-assets/" + path, Idefileops->MaxBytes);
+            }
+        }
     }
     if (status != Idefileops->Ok) {
         return nil;

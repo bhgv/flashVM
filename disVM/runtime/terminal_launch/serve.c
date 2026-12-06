@@ -316,10 +316,11 @@ int dvm_styx_serve_cli(int argc, char **argv)
     }
     dvm_namespace_release(host);
     DVM_Provider *ram = image && ram_path ? mount_ram_files(handoff.group, ram_path) : NULL;
-    int assets_ready = !assets || (image && dvm_terminal_mount_assets(handoff.group, assets));
+    int assets_ready = image && (assets ? dvm_terminal_mount_assets(handoff.group, assets) :
+        dvm_terminal_mount_companion_assets(handoff.group, program));
     if (image && !assets_ready)
     {
-        fprintf(stderr, "disvm: cannot mount hosted application assets %s\n", assets);
+        fprintf(stderr, "disvm: cannot mount hosted application assets for %s\n", program);
     }
     int configured = image && (!ram_path || ram) && assets_ready;
     PhyBidir *mux = configured ? phybidircreate(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 65536) : NULL;

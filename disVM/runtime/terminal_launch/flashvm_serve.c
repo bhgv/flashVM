@@ -52,7 +52,8 @@ static DVM_Provider *player_view(DVM_Provider *assets, DVM_Provider *named)
     DVM_Provider *nonce = dvm_terminal_entropy(scope, sizeof(scope)) ? dvm_module_adapter(scope, sizeof(scope)) : NULL;
     DVM_View *view = nonce ? dvm_view_create(NULL, NULL, NULL) : NULL;
     unsigned reads = FVM_ACCESS_READ | FVM_ACCESS_EXEC;
-    int mapped = view && (!assets || dvm_view_map(view, "/", assets, ".", reads, DVM_VIEW_TREE)) &&
+    int mapped = view && (!assets || (dvm_view_map(view, "/", assets, ".", reads, DVM_VIEW_TREE) &&
+        dvm_view_map(view, "/ide-assets", assets, ".", reads, DVM_VIEW_TREE))) &&
         dvm_view_map(view, "/" STYXRPC_NAMED_SERVICE, named, ".", FVM_ACCESS_READ | FVM_ACCESS_WRITE, 0) &&
         dvm_view_map(view, "/" STYXRPC_MODULE_REF_SCOPE_FILE, nonce, ".", FVM_ACCESS_READ, 0);
     dvm_provider_release(nonce);

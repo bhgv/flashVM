@@ -408,7 +408,8 @@ int dvm_styx_mount_cli(int argc, char **argv)
         return 2;
     }
     DVM_Namespace *group = mounted_group();
-    if (assets && (!group || !dvm_terminal_mount_assets(group, assets)))
+    if (group && !(assets ? dvm_terminal_mount_assets(group, assets) :
+        dvm_terminal_mount_companion_assets(group, argv[argc - 1])))
     {
         fprintf(stderr, "disvm: cannot mount application assets\n");
         dvm_namespace_release(group);

@@ -213,8 +213,6 @@ install_runtime_package() {
     copy_file "$ROOT/ide/assets/vector-v0.1718.png" "$destination/VECTOR-EDITOR.png"
     copy_file "$ROOT/ide/VECTOR-EDITOR.md" "$destination/VECTOR-EDITOR.md"
     copy_file "$ROOT/ide/VECTOR-EDITOR.ru.md" "$destination/VECTOR-EDITOR.ru.md"
-    copy_tree "$ROOT/ide/tutorials" "$destination/tutorials"
-    copy_tree "$base/help" "$destination/help"
     for guide in SCENE-AUTHORING SVG-FIND-OBJECT SVG-FINDSHAPE; do
         copy_file "$ROOT/ide/$guide.md" "$destination/$guide.md"
         copy_file "$ROOT/ide/$guide.ru.md" "$destination/$guide.ru.md"
@@ -265,6 +263,7 @@ install_runtime_package() {
         local paired_player
         paired_player=$(sed -n 's/^DVM_PAIRED_PLAYER_BIN:FILEPATH=//p' "$base/CMakeCache.txt")
         if [[ -n "$paired_player" ]]; then
+            python3 "$ROOT/ide/build_desktop_help.py" "$destination/help" --install "$base/help-volumes"
             copy_file "$paired_player" "$destination/flashvm_styx_player" 755
             copy_file "$base/desktop-view.swf" "$destination/desktop-view.swf"
             copy_file "$base/desktop-paired.dis" "$destination/desktop-paired.dis"
@@ -282,6 +281,8 @@ install_runtime_package() {
         else
             rm -f -- "$destination/run-desktop-ide.sh" "$destination/flashvm_styx_player" \
                 "$destination/desktop-view.swf"
+            copy_tree "$base/help/providers" "$destination/help/providers"
+            copy_file "$base/help/shortcuts.txt" "$destination/help/shortcuts.txt"
         fi
         copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/DESKTOP.png"
         copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/assets/desktop-v0.1719.png"
@@ -298,6 +299,10 @@ install_runtime_package() {
         copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/LICENSES/Noto-OFL.txt"
         copy_tree "$ROOT/ide/dis/app" "$destination/source/app"
         copy_tree "$ROOT/ide/dis/examples/graphical-editor" "$destination/examples/graphical-editor"
+    fi
+    if [[ "$component" == disvm-runtime ]]; then
+        copy_tree "$base/help/providers" "$destination/help/providers"
+        copy_file "$base/help/shortcuts.txt" "$destination/help/shortcuts.txt"
     fi
     install_runtime_payload
 }

@@ -49,7 +49,7 @@ def verify(args, package, workspace, extension, language, mode):
 
     # EN/RU: Production paired application / штатное приложение пары.
     def desktop(connection):
-        return (args.disvm / "disvm", *connection, "--at", "/rpc", "--assets", package,
+        return (args.disvm / "disvm", *connection, "--at", "/rpc",
                 "--document", f"/code/{document.name}", "--", "--native-spawn", mode,
                 package / "desktop-paired.dis")
 

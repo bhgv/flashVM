@@ -27,24 +27,22 @@ no selected file it uses the current directory. DisVM mounts the installed modul
 and SWF at the read-only `/ide-assets` path. Limbo opens the SWF there and
 uploads it to the player. FlashVM opens the font in the mounted DisVM VFS
 across the same StyxRPC connection. The launcher defaults to `--jit` for both VMs.
-Pass `--no-jit` to select the interpreters. Use `--assets FILE` to mount the
-package assets from a ZIP, TAR, TAR.GZ or ISO image. [Volume options](../disVM/runtime/VFS-VOLUMES.md#ide-assets-in-an-archive)
+Pass `--no-jit` to select the interpreters. DisVM discovers any companion
+asset image beside `desktop-paired.dis` at startup.
+[Companion volumes](../disVM/runtime/VFS-VOLUMES.md#ide-assets-in-archives)
 For deterministic local probes, use `--headless --capture frame.ppm`.
 The `disvm-editor` package builds and installs two separate executables,
 `disvm` and `flashvm_styx_player`.
 
-The IDE reads its Markdown reference, illustrations, tutorials and shortcuts
-from `/ide-assets/help`. The directory also holds the declaration tables
-and search index. After editing a shipped Markdown file, reopen the article
-to see the change. To regenerate the index and other assets from the source
-tree without rebuilding the desktop SWF or Dis modules, run this command.
+On disk, `out/disvm-editor/help/` contains compressed volumes. DisVM mounts
+them under `/ide-assets/help` before the IDE starts. Articles and tutorials
+share a volume with their SVG illustrations. The catalogue volume carries
+the declarations, search index and shortcuts. To regenerate the volumes
+from source and load them on the next IDE start, run this command.
 
 ```sh
 python3 ide/build_desktop_help.py out/disvm-editor/help
 ```
-
-Restart the IDE to load an updated index. For a ZIP installation, update the
-`help/` tree and rebuild the asset ZIP before restarting.
 
 The DisVM job of an open editor can move through a second Styx mount while
 the original FlashVM window remains open and accepts input. See [move an open DesktopIDE](../disVM/examples/live-migration/README.md#move-an-open-desktopide).

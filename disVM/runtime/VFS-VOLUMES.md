@@ -92,18 +92,36 @@ if (file != nil)
 The driver reads both stored and zlib-compressed members. Keep a SQLar
 bundle unchanged while it is mounted.
 
-## IDE assets in an archive
+## IDE assets in archives
 
-From an installed package, put the SWF and its assets at the archive root.
+The installer puts themed help ZIPs in `out/disvm-editor/help/`.
+The standard launcher and the paired DisVM entry discover the package
+beside `desktop-paired.dis` and mount it at `/ide-assets`. DisVM also reads
+`help/mounts.tsv` from that package. Each row has a mount point relative
+to `/ide-assets` and the package-relative image path, separated by a tab.
+
+```text
+/help	help/catalog.zip
+/help/text	help/text.zip
+```
+
+The mount driver detects archives and read-only SQLite images by their contents.
+For example, the Russian TextFormat article is visible at
+`/ide-assets/help/text/reference/avm1/ru/TextFormat.md`. Its diagram is at
+`/ide-assets/help/text/images/text-format.svg`. The tutorial volumes follow
+the sections in the IDE's Tutorials window.
+
+The whole package can also be one companion image. Create the image next to
+the bootstrap. DisVM looks for `ide-assets` first, then `ide-assets.zip`,
+`ide-assets.tar`, `ide-assets.tar.gz`, `ide-assets.iso`,
+`ide-assets.sqlite` and `ide-assets.sqlar`. The entry `ide-assets`
+can be either a directory or a supported image.
 
 ```sh
 cd out/disvm-editor
-zip -r ../ide-assets.zip desktop-view.swf ./*.dis fonts shell help
-./run-desktop-ide.sh --assets ../ide-assets.zip --document /path/to/project/main.b
+zip -r ide-assets.zip desktop-view.swf ./*.dis fonts shell help
+./run-desktop-ide.sh --document /path/to/project/main.b
 ```
 
-The launcher accepts `--assets` through `./8.sh` as well. The DisVM bootstrap
-and player start from the installed package. The selected asset file is
-mounted at `/ide-assets` for SWF upload, module imports, fonts and the `help/`
-tree. FlashVM reads articles, SVG drawing data and the search index through
-the same Styx connection. `--assets` also accepts a directory.
+DisVM opens the inner help volumes inside the outer image. Each visible
+article and illustration is an ordinary read-only VFS file.
