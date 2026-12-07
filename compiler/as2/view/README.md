@@ -28,7 +28,7 @@ Nonempty sequences of explicit-semicolon assignments are supported:
 `global = expression;`. Named receiver methods can also be used as statements,
 as in `_root.gotoAndStop(3);`. Member reads accept both `object.property` and
 `object[key]`. Expressions support
-global reads, nonnegative decimal int32 constants, booleans, double-quoted UTF-8
+global reads, decimal numbers, booleans, double-quoted UTF-8
 strings, and named method calls with zero to eight arguments. The receiver is
 evaluated first, then arguments from left to right. The operators `+ - * /` use ordinary precedence.
 Unary `!` inverts AVM1 truthiness, and parentheses group expressions.
@@ -40,6 +40,9 @@ new value. Prefix `++` and `--` return the updated number. Postfix returns
 the old number. For example, `items[index++] += 2;` advances the index once
 and updates the element at the original index. `trace(expression);` emits
 the AVM1 trace action, which an embedding host can display.
+For fractional frame motion, use `this._rotation += 0.2;`. A decimal point
+or exponent makes the literal an f64 value. Forms include `.2`, `2.` and `2e-1`.
+Whole literals without a point or exponent must fit the nonnegative int32 range.
 Use `new Error("Missing field")`, `new flash.geom.Point(2, 3)` or
 `new constructors[index](value)` to create an instance through FlashVM.
 The compiler reads the constructor once, then evaluates up to eight arguments

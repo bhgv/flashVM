@@ -17,7 +17,9 @@ static int failed_cleanly(const DvmCompileOutput *output)
  * RU: Проверить отдельный байткод кадрового компилятора и чистые отказы. */
 static int frame_actions(void)
 {
-    static const unsigned char valid[] = "_root[\"hero.card\"]._x = 30; _root.stop();";
+    static const unsigned char valid[] = "this._x += 1;\nthis._rotation += 0.2;\n"
+                                         "this._rotation -= .1; this._x *= 2.; this._y += 2e-1;\n"
+                                         "this.gotoAndPlay(1);";
     DvmCompileOutput output;
     int ok;
     dvm_compile(2, DVM_COMPILER_TARGET_ACTIONS, 0, valid, sizeof(valid)-1, &output);

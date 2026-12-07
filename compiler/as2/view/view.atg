@@ -19,8 +19,10 @@ CHARACTERS
 TOKENS
     /* One global or member name; the emitter independently enforces its length. */
     ident = letter {letter | digit}.
-    /* Nonnegative decimal integer; the emitter rejects int32 overflow. */
-    number = digit {digit}.
+    /* EN: Decimal literal without a leading unary sign. A point or exponent selects f64.
+     * RU: Десятичный литерал без унарного знака. Точка или экспонента выбирают f64. */
+    number = (digit {digit} ["." {digit}] | "." digit {digit})
+             [("e" | "E") ["+" | "-"] digit {digit}].
     /* Double-quoted AS string admitted by this lowering profile. */
     string = '"' {stringchar | "\\" escaped} '"'.
 

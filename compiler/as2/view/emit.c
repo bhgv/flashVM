@@ -232,48 +232,9 @@ int emit_root_method_ahead(void)
 }
 
 
-/* Lower a decimal literal after exact int32 range admission, independent of host long. */
-void emit_number(void)
-{
-    unsigned long number = 0;
-    int index;
-    int value;
-    for (index = 0; index < S_Len; index++)
-    {
-        unsigned digit = (unsigned)(S_CurrentCh(S_Pos + index) - '0');
-        if (number > (2147483647UL - digit) / 10)
-        {
-            failed = 1;
-            return;
-        }
-        number = number * 10 + digit;
-    }
-    value = values++;
-    append("    %%v%d: i32 = const.i32 %lu\n", value, number);
-    push(value);
-}
 
-/* EN: Copy validated token quoting into FIR within its literal capacity.
- * RU: Скопировать проверенный строковый токен в пределах размера литерала FIR. */
-void emit_string(void)
-{
-    char literal[258];
-    int index;
-    int value;
-    if (S_Len > 257)
-    {
-        failed = 1;
-        return;
-    }
-    for (index = 0; index < S_Len; index++)
-    {
-        literal[index] = (char)S_CurrentCh(S_Pos + index);
-    }
-    literal[index] = 0;
-    value = values++;
-    append("    %%v%d: string = const.string %s\n", value, literal);
-    push(value);
-}
+#include "emit_literal.inc"
+
 
 /* EN: Capture the method key in the caller's buffer before parsing its argument.
  * RU: Сохранить имя метода в буфере вызывающего кода до разбора аргумента. */
