@@ -68,6 +68,10 @@
         {
             goto cleanup;
         }
+        if (!checked(fvm_desktop_window_sync_stage(window, context), "stage viewport", path))
+        {
+            goto cleanup;
+        }
         if (!checked(fvm_desktop_window_pump_clip_input(window, context, clip, -viewport.x0, -viewport.y0),
                      "input listeners",
                      path))
@@ -301,6 +305,10 @@
         fvm_desktop_playback_consume_step(control);
         /* Deliver timers on the VM thread before rendering callback-driven scene changes. */
         if (!checked(fvm_timers_poll(context, &timer_callbacks), "scheduled callbacks", path))
+        {
+            goto cleanup;
+        }
+        if (!checked(fvm_desktop_window_sync_stage(window, context), "stage layout", path))
         {
             goto cleanup;
         }

@@ -481,6 +481,12 @@ struct FVM_Context
     bool stage_update_pending;        /* Coalesced host presentation request; never a GC edge. */
     bool stage_update_allowed;        /* Dynamic eligibility of supported input/interval callback chains. */
     FVM_StageQuality stage_quality;   /* Context-wide vector rendering policy, default HIGH. */
+    FVM_StageScaleMode stage_scale_mode; /* AVM1 Stage scale preference, default showAll. */
+    unsigned int stage_align;            /* Index of the canonical AVM1 alignment, zero centers. */
+    unsigned int stage_view_width;       /* Last published host viewport width, zero until set. */
+    unsigned int stage_view_height;      /* Last published host viewport height, zero until set. */
+    bool stage_show_menu;                /* Preference for classic context menu items. */
+    bool stage_dispatching_resize;       /* Guard against recursive viewport publication. */
     bool stage_quality_best;          /* Remember BEST across LOW transitions from ToggleQuality. */
     bool avm1_stage_focus_rect;       /* Script-visible context focus outline policy, default true. */
     long avm1_sound_buffer_seconds;   /* Script-visible signed legacy buffer setting in seconds. */

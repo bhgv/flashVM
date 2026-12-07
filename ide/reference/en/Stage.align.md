@@ -14,10 +14,12 @@ align:String
 
 Use T or B for top or bottom, L or R for left or right, or combine axes, for example TL or BR.
 
+Assignments outside the listed values center the frame. The getter returns an empty string for that alignment.
+
 ## Availability
 
 - Classic Flash Player 6–8 in the AVM1 reference range.
-- FlashVM currently leaves the Stage namespace unimplemented. Use this example in a classic player. FlashVM viewport configuration belongs to its embedding host.
+- FlashVM 0.2011 and later. Available in standalone and DisVM-paired FlashVM.
 
 ## Example
 
@@ -29,4 +31,4 @@ trace(Stage.align);
 
 ## See also
 
-[Stage](Stage.md) · [Stage.scaleMode](Stage.scaleMode.md) · [FlashVM implementation guide](../../../flashVM/doc/STAGE_QUALITY.md) · [Classic ActionScript reference](https://open-flash.github.io/mirrors/as2-language-reference/Stage.html#align)
+[Stage](Stage.md) · [Stage.scaleMode](Stage.scaleMode.md) · [FlashVM implementation guide](../../../flashVM/doc/STAGE_VIEWPORT.md) · [Classic ActionScript reference](https://open-flash.github.io/mirrors/as2-language-reference/Stage.html#align)

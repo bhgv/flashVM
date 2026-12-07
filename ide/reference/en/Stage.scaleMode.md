@@ -10,10 +10,12 @@ Choose the viewport scaling rule. showAll keeps the whole frame visible, noBorde
 scaleMode:String
 ```
 
+The default is `showAll`. An unrecognized value leaves the mode unchanged. The new value takes effect for layout immediately, and getters report host dimensions only in `noScale`. A later host resize calls [onResize](Stage.onResize.md) in that mode.
+
 ## Availability
 
 - Classic Flash Player 6–8 in the AVM1 reference range.
-- FlashVM currently leaves the Stage namespace unimplemented. Use this example in a classic player. FlashVM viewport configuration belongs to its embedding host.
+- FlashVM 0.2011 and later. Available in standalone and DisVM-paired FlashVM.
 
 ## Example
 
@@ -25,4 +27,4 @@ trace(Stage.height);
 
 ## See also
 
-[Stage](Stage.md) · [Stage.align](Stage.align.md) · [Stage.width](Stage.width.md) · [Stage.height](Stage.height.md) · [FlashVM implementation guide](../../../flashVM/doc/STAGE_QUALITY.md) · [Classic ActionScript reference](https://open-flash.github.io/mirrors/as2-language-reference/Stage.html#scaleMode)
+[Stage](Stage.md) · [Stage.align](Stage.align.md) · [Stage.width](Stage.width.md) · [Stage.height](Stage.height.md) · [FlashVM implementation guide](../../../flashVM/doc/STAGE_VIEWPORT.md) · [Classic ActionScript reference](https://open-flash.github.io/mirrors/as2-language-reference/Stage.html#scaleMode)

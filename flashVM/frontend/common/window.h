@@ -118,6 +118,20 @@ void fvm_desktop_window_latest_motion(FVM_DesktopWindow *view, FVM_DesktopHostEv
 unsigned long fvm_desktop_window_input_serial(const FVM_DesktopWindow *);
 
 
+/* EN: Publish SDL viewport dimensions to Stage. Use classic layout unless the scene owns input
+ * and presentation. Owner thread; can run resize handlers and repaint the current texture.
+ * RU: Передать размер области SDL в Stage. Применить классическое размещение, если вводом
+ * и показом не управляет сцена. Поток ВМ; возможны вызовы слушателей и повторный показ. */
+FVM_Result fvm_desktop_window_sync_stage(FVM_DesktopWindow *, FVM_Context *);
+
+
+/* EN: Prepare an owned heap raster and an authored transform for desktop presentation.
+ * In noScale, expand the raster to the visible area, up to the renderer's extent limit.
+ * RU: Подготовить принадлежащий плееру растр и преобразование для вывода. В noScale
+ * расширить растр до видимой области в пределах возможностей отрисовщика. */
+int fvm_desktop_window_stage_raster(FVM_DesktopWindow *, FVM_RasterSurface *, FVM_Affine *);
+
+
 /* EN: Follow native window pixels within the movie's min/max extent. A zero minimum restores fixed-stage input.
  * RU: Следовать пикселям окна в пределах фильма. Нулевой минимум возвращает ввод фиксированной сцены. */
 int fvm_desktop_window_follow_size(FVM_DesktopWindow *, unsigned min_width, unsigned min_height,

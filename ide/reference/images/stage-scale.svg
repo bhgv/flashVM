@@ -1,0 +1,12 @@
+<!-- Copyright (c) 2026 bhgv. Stage scaling in a wider viewport. / Масштаб Stage в широкой области. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 106">
+  <title>Scaling a square SWF into a wide viewport / Масштабирование квадратного SWF в широкой области</title>
+  <path d="M 0 0 L 432 0 L 432 106 L 0 106 Z" fill="#eaf3f8"/>
+  <path d="M 8 24 L 100 24 L 100 78 L 8 78 Z M 116 24 L 208 24 L 208 78 L 116 78 Z M 224 24 L 316 24 L 316 78 L 224 78 Z M 332 24 L 424 24 L 424 78 L 332 78 Z" fill="#ccdbe5" stroke="#334655" stroke-width="2"/>
+  <path d="M 27 24 L 81 24 L 81 78 L 27 78 Z M 116 24 L 208 24 L 208 78 L 116 78 Z M 224 24 L 316 24 L 316 78 L 224 78 Z M 361 34 L 395 34 L 395 68 L 361 68 Z" fill="#a5d6e5" stroke="#15728b" stroke-width="1"/>
+  <path d="M 39 36 L 69 36 L 69 66 L 39 66 Z M 137 26 L 187 26 L 187 76 L 137 76 Z M 244 36 L 296 36 L 296 66 L 244 66 Z M 369 42 L 387 42 L 387 60 L 369 60 Z" fill="#247a94"/>
+  <text x="30" y="98" font-size="12" fill="#233545">showAll</text>
+  <text x="134" y="98" font-size="12" fill="#233545">noBorder</text>
+  <text x="242" y="98" font-size="12" fill="#233545">exactFit</text>
+  <text x="352" y="98" font-size="12" fill="#233545">noScale</text>
+</svg>

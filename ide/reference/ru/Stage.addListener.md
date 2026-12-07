@@ -14,10 +14,12 @@ addListener(listener:Object):Void
 
 - `listener` — Объект-получатель в том же контексте. Передайте этот же объект для снятия подписки.
 
+Повторная регистрация того же объекта оставляет одну подписку. Подписка действует до явной отмены или закрытия контекста. Метод [onResize](Stage.onResize.md) вызывается без аргументов.
+
 ## Доступность
 
 - Классический Flash Player 6–8 в диапазоне справочника AVM1.
-- Пространство Stage пока не реализовано во FlashVM. Запускайте пример в классическом плеере. Во FlashVM область сцены задаёт приложение-хост.
+- FlashVM с версии 0.2011. Доступно в самостоятельной FlashVM и в связке с DisVM.
 
 ## Пример
 
@@ -29,4 +31,4 @@ Stage.addListener(entry);
 
 ## См. также
 
-[Stage](Stage.md) · [Stage.removeListener](Stage.removeListener.md) · [Руководство по реализации FlashVM](../../../flashVM/doc/STAGE_QUALITY.md) · [Классический справочник ActionScript](https://open-flash.github.io/mirrors/as2-language-reference/Stage.html#addListener%28%29)
+[Stage](Stage.md) · [Stage.removeListener](Stage.removeListener.md) · [Руководство по реализации FlashVM](../../../flashVM/doc/STAGE_VIEWPORT.ru.md) · [Классический справочник ActionScript](https://open-flash.github.io/mirrors/as2-language-reference/Stage.html#addListener%28%29)

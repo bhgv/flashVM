@@ -17,6 +17,40 @@ typedef enum FVM_StageQuality
 } FVM_StageQuality;
 
 
+/* Classic Stage scaling policy. / Режимы масштабирования классического Stage. */
+typedef enum FVM_StageScaleMode
+{
+    FVM_STAGE_SHOW_ALL = 0, /* Fit the entire authored frame, preserving its aspect ratio. */
+    FVM_STAGE_NO_BORDER,    /* Fill the viewport uniformly, cropping when needed. */
+    FVM_STAGE_EXACT_FIT,    /* Scale each axis independently to fill the viewport. */
+    FVM_STAGE_NO_SCALE      /* Keep authored pixel scale even when the viewport changes. */
+} FVM_StageScaleMode;
+
+typedef struct FVM_StageLayout
+{
+    double x;                 /* Horizontal offset from the viewport's left edge. */
+    double y;                 /* Vertical offset from the viewport's top edge. */
+    double scale_x;           /* Horizontal factor from authored to viewport pixels. */
+    double scale_y;           /* Vertical factor from authored to viewport pixels. */
+    FVM_StageScaleMode scale_mode; /* Current policy for a renderer choosing its raster extent. */
+    int show_menu;            /* Nonzero when the movie requests the default context menu. */
+} FVM_StageLayout;
+
+
+/* EN: Publish positive viewport dimensions in logical pixels on the owner thread. The first
+ * call sets the initial size. A change in noScale synchronously notifies AS listeners.
+ * RU: Задать положительный размер области в логических пикселях в потоке ВМ. Первый вызов
+ * задаёт начальный размер. Изменение в noScale синхронно уведомляет слушателей AS. */
+FVM_API FVM_Result fvm_stage_set_viewport(FVM_Context *, unsigned int width, unsigned int height);
+
+
+/* EN: Compute the desktop layout for positive frame and viewport extents, in logical pixels.
+ * The output owns no data. No script is called and errors leave the output unchanged.
+ * RU: Вычислить размещение по положительным размерам кадра и области в логических пикселях.
+ * Результат не владеет данными. Скрипт не выполняется, при ошибке результат не меняется. */
+FVM_API FVM_Result fvm_stage_get_layout(FVM_Context *, unsigned int frame_width, unsigned int frame_height,
+    unsigned int viewport_width, unsigned int viewport_height, FVM_StageLayout *);
+
 /* Read context-local quality. No allocations, callbacks or ownership transfer. */
 FVM_API FVM_Result fvm_stage_get_quality(FVM_Context *, FVM_StageQuality *);
 

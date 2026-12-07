@@ -14,10 +14,12 @@ addListener(listener:Object):Void
 
 - `listener` — Listener object in the same context. Pass the same object to remove it.
 
+Registering the same object twice leaves one subscription. The listener remains registered until removed or the VM context closes. Its [onResize](Stage.onResize.md) method receives no arguments.
+
 ## Availability
 
 - Classic Flash Player 6–8 in the AVM1 reference range.
-- FlashVM currently leaves the Stage namespace unimplemented. Use this example in a classic player. FlashVM viewport configuration belongs to its embedding host.
+- FlashVM 0.2011 and later. Available in standalone and DisVM-paired FlashVM.
 
 ## Example
 
@@ -29,4 +31,4 @@ Stage.addListener(entry);
 
 ## See also
 
-[Stage](Stage.md) · [Stage.removeListener](Stage.removeListener.md) · [FlashVM implementation guide](../../../flashVM/doc/STAGE_QUALITY.md) · [Classic ActionScript reference](https://open-flash.github.io/mirrors/as2-language-reference/Stage.html#addListener%28%29)
+[Stage](Stage.md) · [Stage.removeListener](Stage.removeListener.md) · [FlashVM implementation guide](../../../flashVM/doc/STAGE_VIEWPORT.md) · [Classic ActionScript reference](https://open-flash.github.io/mirrors/as2-language-reference/Stage.html#addListener%28%29)

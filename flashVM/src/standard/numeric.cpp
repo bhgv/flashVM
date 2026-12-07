@@ -32,6 +32,7 @@
 #include "timers.hpp"
 #include "timer_constants.h"
 #include "stage_update.hpp"
+#include "stage_avm1.hpp"
 #include "stage_update_constants.h"
 #include "flashvm/execution.h"
 #include "flashvm/function.h"
@@ -1339,6 +1340,7 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
                                "Date",
                                "Function",
                                "Sound",
+                               "Stage",
                                "MovieClip",
                                "MovieClipLoader",
                                "XMLSocket",
@@ -1820,6 +1822,23 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
         FVM_Object *object_proto =
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             constructors.find("Object")->second.root->properties.find("prototype")->second.object;
+        FVM_Object *stage = 0;
+        result = fvm_object_create(c, &stage);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_ObjectRootScope stage_root(c, stage);
+        result = fvm_prepare_avm1_stage(c, stage, object_proto);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        fvm_value_undefined(&value);
+        value.type = FVM_VALUE_OBJECT;
+        value.object = stage;
+        globals["Stage"] = value;
+        attributes["Stage"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY | FVM_STAGE_SWF5;
         for (size_t i = 0; i < 2; ++i)
         {
             fvm_detail::map<fvm_detail::string, FVM_Value>::iterator text = globals.find(text_names[i]);

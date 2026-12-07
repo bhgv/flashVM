@@ -225,6 +225,10 @@
         fprintf(stderr, "%s: cannot initialize presentation: %s\n", path, fvm_desktop_window_error());
         goto cleanup;
     }
+    if (!checked(fvm_desktop_window_sync_stage(window, context), "stage viewport", path))
+    {
+        goto cleanup;
+    }
 #ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
     if ((!frames || !frames->offscreen) && (!navigation || !navigation->managed))
     {

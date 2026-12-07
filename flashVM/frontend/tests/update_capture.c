@@ -1,5 +1,6 @@
 /* Protocol-only presenter: actual VM/player/raster code, deterministic clock, no native window. */
 #include "../common/window.h"
+#include "flashvm/stage.h"
 #include "../../ports/monotonic_port.h"
 #include <stdio.h>
 #include <string.h>
@@ -39,6 +40,22 @@ FVM_DesktopWindow *fvm_desktop_window_open(const char *name, unsigned int width,
 FVM_DesktopWindow *fvm_desktop_window_open_offscreen(unsigned int width, unsigned int height)
 {
     return fvm_desktop_window_open("offscreen", width, height);
+}
+
+
+/* EN: Report the fixed dimensions of the capture fixture to Stage.
+ * RU: Передать Stage фиксированный размер окна тестового захвата. */
+FVM_Result fvm_desktop_window_sync_stage(FVM_DesktopWindow *window, FVM_Context *context)
+{
+    return window == &view ? fvm_stage_set_viewport(context, view.width, view.height) : FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN: Keep the mock capture raster at its authored extent.
+ * RU: Сохранять исходные размеры растра тестового захвата. */
+int fvm_desktop_window_stage_raster(FVM_DesktopWindow *window, FVM_RasterSurface *surface, FVM_Affine *viewport)
+{
+    return window == &view && surface && viewport;
 }
 
 

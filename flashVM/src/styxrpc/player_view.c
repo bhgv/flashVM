@@ -292,6 +292,7 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     }
     view->seen_input = input;
     if (fvm_desktop_window_status(view->window) != FVM_OK ||
+        fvm_desktop_window_sync_stage(view->window, context) != FVM_OK ||
         (!direct && fvm_desktop_window_pump_clip_input(view->window, context, root, -viewport->x0, -viewport->y0) != FVM_OK))
     {
         return -1;
@@ -359,6 +360,10 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         }
 #endif
         if (fvm_styxrpc_playback_dispatch(playback, dispatch, state) != FVM_OK)
+        {
+            return -1;
+        }
+        if (fvm_desktop_window_sync_stage(view->window, context) != FVM_OK)
         {
             return -1;
         }

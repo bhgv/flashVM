@@ -21,7 +21,7 @@ removeListener(listener:Object):Boolean
 ## Доступность
 
 - Классический Flash Player 6–8 в диапазоне справочника AVM1.
-- Пространство Stage пока не реализовано во FlashVM. Запускайте пример в классическом плеере. Во FlashVM область сцены задаёт приложение-хост.
+- FlashVM с версии 0.2011. Доступно в самостоятельной FlashVM и в связке с DisVM.
 
 ## Пример
 
@@ -34,4 +34,4 @@ trace(Stage.removeListener(entry));
 
 ## См. также
 
-[Stage](Stage.md) · [Stage.addListener](Stage.addListener.md) · [Руководство по реализации FlashVM](../../../flashVM/doc/STAGE_QUALITY.md) · [Классический справочник ActionScript](https://open-flash.github.io/mirrors/as2-language-reference/Stage.html#removeListener%28%29)
+[Stage](Stage.md) · [Stage.addListener](Stage.addListener.md) · [Руководство по реализации FlashVM](../../../flashVM/doc/STAGE_VIEWPORT.ru.md) · [Классический справочник ActionScript](https://open-flash.github.io/mirrors/as2-language-reference/Stage.html#removeListener%28%29)

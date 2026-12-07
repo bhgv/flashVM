@@ -333,6 +333,7 @@ Stage	class	Stage	5	Stage.html
 Stage.addListener	method	addListener(listener:Object):Void	6	Stage.html#addListener%28%29
 Stage.align	property	align:String	6	Stage.html#align
 Stage.height	property	height:Number	6	Stage.html#height
+Stage.onResize	method	onResize():Void	6	Stage.html#onResize
 Stage.removeListener	method	removeListener(listener:Object):Boolean	6	Stage.html#removeListener%28%29
 Stage.scaleMode	property	scaleMode:String	6	Stage.html#scaleMode
 Stage.showMenu	property	showMenu:Boolean	6	Stage.html#showMenu

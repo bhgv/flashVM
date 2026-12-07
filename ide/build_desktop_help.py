@@ -27,7 +27,7 @@ def api_topic(profile, name, guide=False):
         if name.startswith(("TEXT_", "STRING_", "INPUT_TEXT", "STANDARD_TEXT", "STANDARD_STRING", "SWF_AUTHORED_TEXT", "SELECTION")):
             return "text"
         if name.startswith(("MOVIECLIP_", "CLIP_", "BITMAP", "AVM1_DISPLAY", "AVM1_POINT", "AVM1_MOVIE_LOADER",
-                            "SWF_BUTTON_GRID", "STAGE_QUALITY", "FOCAL_GRADIENT", "GRADIENT_STROKE", "BLUR_FILTER",
+                            "SWF_BUTTON_GRID", "STAGE_QUALITY", "STAGE_VIEWPORT", "FOCAL_GRADIENT", "GRADIENT_STROKE", "BLUR_FILTER",
                             "COLOR_MATRIX_FILTER", "CONVOLUTION_FILTER", "ROUND_CURVE", "SCRIPT_STROKE")):
             return "graphics"
         if name.startswith(("ASINC", "ASYNC", "AS_CHANNEL_", "MUTEX_CHANNEL_", "TIMERS", "KEYBOARD", "MOUSE")):

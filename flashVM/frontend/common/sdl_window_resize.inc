@@ -80,11 +80,12 @@ int fvm_desktop_window_follow_size(FVM_DesktopWindow *view, unsigned min_width, 
 }
 
 
-/* EN/RU: See window.h. / См. window.h. */
-int fvm_desktop_window_canvas(FVM_DesktopWindow *view, unsigned width, unsigned height)
+/* EN: Replace native storage for a positive bounded extent, preserving it on failure.
+ * RU: Заменить текстуру для допустимого положительного размера, сохраняя её при ошибке. */
+static int replace_window_texture(FVM_DesktopWindow *view, unsigned width, unsigned height)
 {
     SDL_Texture *replacement;
-    if (!view || !view->min_width || !width || !height ||
+    if (!width || !height ||
         width > FVM_DESKTOP_MAX_PIXELS || height > FVM_DESKTOP_MAX_PIXELS)
     {
         return 0;
@@ -112,5 +113,67 @@ int fvm_desktop_window_canvas(FVM_DesktopWindow *view, unsigned width, unsigned 
     view->logical_height = height;
     view->texture_invalid = 0;
     view->ready = 0;
+    return 1;
+}
+
+
+
+/* EN/RU: See window.h. / См. window.h. */
+int fvm_desktop_window_canvas(FVM_DesktopWindow *view, unsigned width, unsigned height)
+{
+    return view && view->min_width && replace_window_texture(view, width, height);
+}
+
+
+/* EN/RU: See window.h. / См. window.h. */
+int fvm_desktop_window_stage_raster(FVM_DesktopWindow *view, FVM_RasterSurface *surface, FVM_Affine *viewport)
+{
+    unsigned width, height;
+    int use_viewport;
+    if (!view || !surface || !viewport)
+    {
+        return 0;
+    }
+    if (!view->classic_stage)
+    {
+        return 1;
+    }
+    use_viewport = view->stage_layout.scale_mode == FVM_STAGE_NO_SCALE;
+    width = view->stage_frame_width;
+    height = view->stage_frame_height;
+    if (use_viewport)
+    {
+        width = (unsigned int)view->stage_window_width;
+        height = (unsigned int)view->stage_window_height;
+        if (width > FVM_DESKTOP_MAX_PIXELS)
+        {
+            width = FVM_DESKTOP_MAX_PIXELS;
+        }
+        if (height > FVM_DESKTOP_MAX_PIXELS)
+        {
+            height = FVM_DESKTOP_MAX_PIXELS;
+        }
+    }
+    if (surface->width != width || surface->height != height)
+    {
+        size_t stride = width * FVM_DESKTOP_RGBA_BYTES;
+        unsigned char *pixels = (unsigned char *)malloc(stride * height);
+        if (!pixels || !replace_window_texture(view, width, height))
+        {
+            free(pixels);
+            return 0;
+        }
+        free(surface->pixels);
+        surface->pixels = pixels;
+        surface->width = width;
+        surface->height = height;
+        surface->stride = stride;
+    }
+    view->stage_raster_viewport = use_viewport;
+    if (use_viewport)
+    {
+        viewport->x0 += view->stage_layout.x;
+        viewport->y0 += view->stage_layout.y;
+    }
     return 1;
 }

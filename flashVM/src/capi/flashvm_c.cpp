@@ -296,6 +296,12 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->audio_busy = false;
     context->stage_update_pending = context->stage_update_allowed = false;
     context->stage_quality = FVM_STAGE_QUALITY_HIGH;
+    context->stage_scale_mode = FVM_STAGE_SHOW_ALL;
+    context->stage_align = 0;
+    context->stage_view_width = 0;
+    context->stage_view_height = 0;
+    context->stage_show_menu = true;
+    context->stage_dispatching_resize = false;
     context->stage_quality_best = false;
     context->avm1_stage_focus_rect = true;
     context->avm1_sound_buffer_seconds = FVM_MOVIECLIP_SOUND_BUFFER_DEFAULT;

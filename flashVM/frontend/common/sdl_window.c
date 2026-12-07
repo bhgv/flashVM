@@ -2,6 +2,7 @@
 #define SDL_MAIN_HANDLED /* OS entrypoints are supplied in frontend/{linux,windows,macos}. */
 #include "window.h"
 #include "flashvm/clip_actions.h"
+#include "flashvm/stage.h"
 #include "keyboard_sdl.h"
 #include <SDL.h>
 #include <stdlib.h>
@@ -61,6 +62,13 @@ struct FVM_DesktopWindow
     int file_gesture;               /* One permission within physical click or key dispatch. */
 #endif
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
+    int classic_stage;              /* Stage owns presentation and raw window input in this mode. */
+    FVM_StageLayout stage_layout;   /* Last owner-thread layout, expressed in SDL window units. */
+    unsigned int stage_frame_width; /* Authored width kept when rendering a viewport-sized frame. */
+    unsigned int stage_frame_height; /* Authored height kept when rendering a viewport-sized frame. */
+    int stage_raster_viewport;      /* Texture covers the visible area rather than the authored rectangle. */
+    int stage_window_width;         /* Width corresponding to the cached layout. */
+    int stage_window_height;        /* Height corresponding to the cached layout. */
     int started_text;               /* This window acquired SDL text input and must end it. */
     unsigned int min_width, min_height; /* Native-pixel resize policy; zero selects the fixed stage. */
     unsigned int max_width, max_height; /* Largest emitted window sizes in native-pixel mode. */
@@ -178,7 +186,11 @@ FVM_DesktopWindow *fvm_desktop_window_open_offscreen(unsigned int width, unsigne
 }
 
 
-/* Present the already uploaded image, preserving aspect and clearing letterbox margins. */
+#include "sdl_window_stage.inc"
+
+
+/* EN: Present the uploaded texture in the current viewport, clearing unused pixels.
+ * RU: Показать загруженную текстуру в текущей области и очистить свободное пространство. */
 static int draw_texture(FVM_DesktopWindow *view)
 {
     if (SDL_SetRenderDrawColor(view->renderer, 0, 0, 0, SDL_ALPHA_OPAQUE) != 0)
@@ -189,7 +201,7 @@ static int draw_texture(FVM_DesktopWindow *view)
     {
         return 0;
     }
-    if (SDL_RenderCopy(view->renderer, view->texture, 0, 0) != 0)
+    if ((view->classic_stage ? draw_classic_stage(view) : SDL_RenderCopy(view->renderer, view->texture, 0, 0)) != 0)
     {
         return 0;
     }
@@ -546,7 +558,7 @@ static void touch_input(FVM_DesktopWindow *view, const SDL_TouchFingerEvent *eve
         return;
     }
 #endif
-    if (view->min_width)
+    if (view->min_width || view->classic_stage)
     {
         SDL_GetWindowSize(view->window, &width, &height);
     }
@@ -938,9 +950,15 @@ FVM_Result fvm_desktop_window_pump_clip_input(
     {
         return view->event_error;
     }
-    /* SDL already supplied logical pixels; only restore the authored stage origin. */
-    world_to_event.x0 = -origin_x;
-    world_to_event.y0 = -origin_y;
+    if (view->classic_stage)
+    {
+        world_to_event.xx = view->stage_layout.scale_x;
+        world_to_event.yy = view->stage_layout.scale_y;
+        world_to_event.x0 = view->stage_layout.x;
+        world_to_event.y0 = view->stage_layout.y;
+    }
+    world_to_event.x0 -= origin_x * world_to_event.xx;
+    world_to_event.y0 -= origin_y * world_to_event.yy;
     view->pumping_events = 1;
     remaining = view->event_count;
     epoch = view->event_epoch;
@@ -1171,6 +1189,11 @@ FVM_Result fvm_desktop_window_status(FVM_DesktopWindow *view)
 void fvm_desktop_window_input(FVM_DesktopWindow *view, FVM_DesktopInput *out)
 {
     *out = view->input;
+    if (view->classic_stage)
+    {
+        out->x = (out->x - view->stage_layout.x) / view->stage_layout.scale_x;
+        out->y = (out->y - view->stage_layout.y) / view->stage_layout.scale_y;
+    }
 }
 
 

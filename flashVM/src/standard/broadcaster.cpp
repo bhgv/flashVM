@@ -360,6 +360,25 @@ extern "C" FVM_Result fvm_broadcaster_initialize(FVM_Context *c, FVM_Object *obj
         {
             return status;
         }
+        return fvm_broadcaster_prepare(c, object);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}
+
+
+/* EN: Prepare native members on a rooted object, including during standard-library staging.
+ * RU: Подготовить нативные члены на объекте с корнем, в том числе при установке библиотеки. */
+FVM_Result fvm_broadcaster_prepare(FVM_Context *c, FVM_Object *object)
+{
+    try
+    {
         bool conflict = occupied(c, object, "_listeners");
         for (size_t i = 0; i < sizeof(instance_methods) / sizeof(instance_methods[0]); ++i)
         {
@@ -370,7 +389,7 @@ extern "C" FVM_Result fvm_broadcaster_initialize(FVM_Context *c, FVM_Object *obj
             return FVM_INVALID_ARGUMENT;
         }
         FVM_Object *array = 0, *staged = 0;
-        status = fvm_array_create_like(c, 0, 0, &array, true);
+        FVM_Result status = fvm_array_create_like(c, 0, 0, &array, true);
         if (status != FVM_OK)
         {
             return status;

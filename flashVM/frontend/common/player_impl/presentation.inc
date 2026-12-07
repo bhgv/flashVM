@@ -80,11 +80,12 @@ static int present_stage(FVM_Context *context,
                          const FVM_Affine *viewport,
                          const char *path)
 {
-    if (!clear_stage(context, surface))
+    FVM_Affine visible = *viewport;
+    if (!fvm_desktop_window_stage_raster(window, surface, &visible) || !clear_stage(context, surface))
     {
         return 0;
     }
-    if (!checked(fvm_movieclip_render_view(context, clip, surface, viewport), "raster render", path))
+    if (!checked(fvm_movieclip_render_view(context, clip, surface, &visible), "raster render", path))
     {
         return 0;
     }
