@@ -27,8 +27,9 @@ elsewhere. Pass `./8.sh --out DIR` to select another application installation.
 The launcher uses the selected file's directory as the live workspace. With
 no selected file it uses the current directory. DisVM mounts the installed modules, font
 and SWF at the read-only `/ide-assets` path. Limbo opens the SWF there and
-uploads it to the player. FlashVM opens the font in the mounted DisVM VFS
-across the same StyxRPC connection. The launcher defaults to `--jit` for both VMs.
+uploads it to the player. FlashVM reads the font through the same StyxRPC
+connection. If that read fails, the local launcher supplies the installed file
+beside the application as a fallback. The launcher defaults to `--jit` for both VMs.
 Pass `--no-jit` to select the interpreters. DisVM discovers any companion
 asset image beside `desktop-paired.dis` at startup.
 [Companion volumes](../disVM/runtime/VFS-VOLUMES.md#ide-assets-in-archives)
@@ -345,11 +346,12 @@ The visible editor's caret and selection come from the same completed scene.
 FlashVM maps primary-pointer hits to Unicode scalar positions using that
 field's shaped layout. DisVM validates the scene ticket and owns the edit.
 
-Build the player with `flashVM/cmake/profiles/text-jit.defs` and the SDL2 frontend
-to see the text in a window. Place `ide/assets/fonts/NotoSansMono-Regular.ttf`
-at `fonts/NotoSansMono-Regular.ttf` in the DisVM launch directory. FlashVM reads
-it from the live DisVM VFS over the paired connection at movie setup. The preview
-shows panel geometry when the player has no font support or the file is absent.
+The installed IDE requires a FlashVM profile with `FONTS` and uses
+`fonts/NotoSansMono-Regular.ttf` from the application package. The default profile
+includes font support. The local launcher reports a missing font or a build
+without `FONTS` before the desktop movie starts. When connecting to a running
+player with `--socket`, make the font available through the mounted assets.
+[Default profile](../flashVM/DEFS.txt) · [Player font setup](../flashVM/src/styxrpc/player_font.c#L16)
 
 Run the player with `--window` for keyboard input, committed Unicode text,
 mouse selection and vertical scrolling. Ctrl+wheel sends the existing zoom

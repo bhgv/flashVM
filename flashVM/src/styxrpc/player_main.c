@@ -9,12 +9,11 @@
 #include "session_methods.h"
 #include "player_peer.h"
 #include "msize_config.h"
-#include "movie_load.h"
+#include "player_font.h"
 #include "flashvm/swf.h"
 #include "styxrpc/diagnostics.h"
 #include "../core/instruction_profile.h"
 #include "../core/source_debug_constants.h"
-#include "flashvm/standard_text.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
 #include "drivers/posix/tcp.h"
@@ -37,7 +36,6 @@
 #define PLAYER_MIN_FD 3         /* Standard streams remain available for diagnostics. */
 #define PLAYER_MUX_LIMIT 65536U /* Maximum frame on the bidirectional carrier. */
 #define PLAYER_TCP_DIAL_MS 5000 /* TCP connect budget after name resolution. */
-#define PLAYER_FONT_LIMIT (4U * 1024U * 1024U) /* Maximum TTF bytes read from the attached VFS. */
 
 
 /* EN: Emit the selected native peer profile after the last dispatch turn.
@@ -89,8 +87,8 @@ static FVM_Result trace(FVM_Context *context, FVM_Object *receiver, unsigned arg
 }
 
 
-/* EN: Connect diagnostics in each freshly uploaded movie context.
- * RU: Подключить диагностику в каждом новом контексте фильма. */
+/* EN: Bind the session's terminal, fonts, input and diagnostics to the new context.
+ * RU: Подключить к новому контексту терминал, шрифт, ввод и диагностику сеанса. */
 static FVM_Result setup(void *state, FVM_Context *context)
 {
     PlayerHost *host = state;
@@ -99,33 +97,10 @@ static FVM_Result setup(void *state, FVM_Context *context)
     {
         result = fvm_styxrpc_host_exchange(context, host->exchange);
     }
-#ifdef FVM_HAS_FONTS
     if (result == FVM_OK && !host->flash_peer)
     {
-        unsigned char *bytes;
-        size_t size;
-        result = fvm_styxrpc_read_asset(host->session, "ide-assets/fonts/NotoSansMono-Regular.ttf",
-            PLAYER_FONT_LIMIT, &bytes, &size);
-        if (result == FVM_NOT_FOUND)
-        {
-            result = fvm_styxrpc_read_asset(host->session, "fonts/NotoSansMono-Regular.ttf",
-                PLAYER_FONT_LIMIT, &bytes, &size);
-        }
-        if (result == FVM_OK)
-        {
-            result = fvm_standard_text_register_font(context, "Noto Sans Mono", bytes, size, 0);
-            if (result == FVM_OK)
-            {
-                result = fvm_standard_text_install(context);
-            }
-        }
-        else if (result == FVM_NOT_FOUND)
-        {
-            result = FVM_OK;
-        }
-        free(bytes);
+        result = fvm_styxrpc_player_font(context, host->session);
     }
-#endif
     if (result == FVM_OK)
     {
         result = fvm_paired_view_install_input(host->view, context, host->session);
