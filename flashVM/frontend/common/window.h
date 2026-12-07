@@ -132,6 +132,11 @@ FVM_Result fvm_desktop_window_sync_stage(FVM_DesktopWindow *, FVM_Context *);
 int fvm_desktop_window_stage_raster(FVM_DesktopWindow *, FVM_RasterSurface *, FVM_Affine *);
 
 
+/* EN: Set the borrowed UTF-8 native caption on the SDL owner thread.
+ * RU: Установить системный заголовок UTF-8 в потоке SDL. */
+void fvm_desktop_window_set_title(FVM_DesktopWindow *, const char *);
+
+
 /* EN: Follow native window pixels within the movie's min/max extent. A zero minimum restores fixed-stage input.
  * RU: Следовать пикселям окна в пределах фильма. Нулевой минимум возвращает ввод фиксированной сцены. */
 int fvm_desktop_window_follow_size(FVM_DesktopWindow *, unsigned min_width, unsigned min_height,

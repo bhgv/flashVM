@@ -116,3 +116,13 @@ FVM_Result fvm_desktop_window_sync_stage(FVM_DesktopWindow *view, FVM_Context *c
     }
     return view->event_error;
 }
+
+
+/* EN/RU: See window.h. / См. window.h. */
+void fvm_desktop_window_set_title(FVM_DesktopWindow *view, const char *title)
+{
+    if (view && view->window && title && strcmp(SDL_GetWindowTitle(view->window), title))
+    {
+        SDL_SetWindowTitle(view->window, title);
+    }
+}

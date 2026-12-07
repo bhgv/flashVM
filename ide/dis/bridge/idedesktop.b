@@ -599,7 +599,6 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
     for (mapordinal := 0; mapordinal < len overview; mapordinal++) {
         items[used++] = overview[mapordinal];
     }
-    items[used++] = ref Item(63, 0, 0, 0, 0, width, 48, 2, "FlashVM IDE     |     MovieClip desk     |     F1 Help", -1, -1);
     return items[:used];
 }
 

@@ -140,6 +140,11 @@ static void resize_test_viewport(void)
         fputs("paired SDL fixture: no native window to resize\n", stderr);
         exit(2);
     }
+    if (strcmp(SDL_GetWindowTitle(window), "Dis IDE"))
+    {
+        fputs("paired SDL fixture: expected the Dis IDE window title\n", stderr);
+        exit(2);
+    }
     SDL_SetWindowSize(window, MDI_WIDTH, MDI_HEIGHT);
     SDL_GetWindowSize(window, &width, &height);
     if (width != MDI_WIDTH || height != MDI_HEIGHT)

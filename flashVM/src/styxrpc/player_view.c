@@ -241,6 +241,11 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     unsigned int previous_height = view->surface.height;
     unsigned int bounds[4] = {0, 0, 0, 0};
     unsigned long input;
+    FVM_Value input_object, desktop;
+    const char *title = fvm_get_global(context, "hostInput", &input_object) == FVM_OK &&
+        input_object.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, input_object.object, "desktopIdeWindow", &desktop) == FVM_OK &&
+        desktop.type == FVM_VALUE_BOOLEAN && desktop.boolean ? "Dis IDE" : "FlashVM Styx";
     int follow = resize_policy(context, bounds) != NULL;
     int direct;
     if (!stage_surface(view, context, viewport))
@@ -261,7 +266,7 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     if (!view->window)
     {
         ViewWake *wake = &view->wake;
-        view->window = fvm_desktop_window_open("FlashVM Styx", view->surface.width, view->surface.height);
+        view->window = fvm_desktop_window_open(title, view->surface.width, view->surface.height);
         if (!view->window)
         {
             return -1;
@@ -273,6 +278,7 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         }
         wake->running = 1;
     }
+    fvm_desktop_window_set_title(view->window, title);
     direct = update_input_owner(view, context);
     if (direct < 0 || !fvm_desktop_window_follow_size(view->window, follow ? bounds[0] : 0, follow ? bounds[1] : 0,
             follow ? bounds[2] : 0, follow ? bounds[3] : 0) ||
