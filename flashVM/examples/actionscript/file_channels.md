@@ -11,7 +11,7 @@ FlashVM не компилирует этот текст самостоятель
 
 ## Демонстрируемый ActionScript API
 
-- `channel.create` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).
+- `chan` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).
 - `send` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).
 - `receive` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).
 - `recv` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).

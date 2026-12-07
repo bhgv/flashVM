@@ -27,7 +27,7 @@ port.capacity(limit:Number):Void
 После расширения вторая отправка помещается. Сумма равна `42`.
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 port.send(20);
 port.capacity(2);
 port.send(22);

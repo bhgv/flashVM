@@ -6,7 +6,7 @@
 // EN: Replay the frame, the body, and an extracted child through a native byte queue.
 // RU: Переслать полный кадр, тело и извлечённого потомка через байтовую очередь.
 function replayCarrier(source) {
-    var queue = vfs.localChannel("a[y]", 1);
+    var queue = vfs.chan(1, "a[y]", 1);
     var frame = source.recv(channel.SRECORD);
     var sentFrame = queue.send(frame, channel.NOWAIT);
     var first = queue.recv();

@@ -23,7 +23,7 @@ port.close():Void
 Принятое значение `42` можно прочитать после закрытия канала в памяти.
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 port.send(42);
 port.close();
 trace(port.recv());

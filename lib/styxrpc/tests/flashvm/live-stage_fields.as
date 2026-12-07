@@ -1,8 +1,8 @@
 // Copyright (c) 2026 bhgv
 // EN: Use ordinary properties on a received Dis reference and echo its identity.
 // RU: Обратиться к полям ссылки Dis и вернуть её идентичность обычным каналом.
-function proveNativeFields(proxy) {
-    var ports = proxy.fields();
+function proveNativeFields() {
+    var ports = vfs.call("/stage-library.dis", "fields");
     var data = ports[0];
     var signal = ports[1];
     var box = data.recv();

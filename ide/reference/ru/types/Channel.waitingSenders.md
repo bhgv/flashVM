@@ -23,7 +23,7 @@ port.waitingSenders():Number
 Новая очередь без ожидающих потоков выведет `0`.
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 trace(port.waitingSenders());
 port.close();
 ```

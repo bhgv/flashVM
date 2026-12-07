@@ -75,7 +75,7 @@ combine: fn(box: ref Box, input: chan of int): (ref Box, chan of big);
 
 ```actionscript
 var refFields = ["-9223372036854775808"];
-var input = vfs.localChannel("i", 1);
+var input = vfs.chan(1, "i", 1);
 var sent = input.send(7, channel.NOWAIT);                   // Заполняем буфер для нативного приёма.
 var result = proxy.combine(refFields, input);  // Владелец возвращает ту же ссылку и новую очередь.
 var copyback = refFields[0];                   // "-9223372036854775801"

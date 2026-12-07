@@ -1,11 +1,11 @@
-# vfs.resultChannel
+# vfs.chan
 
 [Русский](STYX_RPC_RESULT_CHANNEL.ru.md) · [Guide](STYX_RPC_RESULT_CHANNELS.md) · [Implementation](../src/styxrpc/channel_result_endpoint.c#L247)
 
 ## Syntax
 
 ```actionscript
-vfs.resultChannel(elementType:String, slots:Number):Object
+vfs.chan(2, elementType:String, slots:Number):Object
 ```
 
 ## Parameters
@@ -24,7 +24,7 @@ Use the mounted FlashVM player or register the [C host constructor](STYX_RPC_RES
 ## Example
 
 ```actionscript
-var owner = vfs.resultChannel("i", 1); // One item in each direction.
+var owner = vfs.chan(2, "i", 1); // One item in each direction.
 owner.send(21, channel.NOWAIT);                     // Save the owner, then return it from fn(): chan of int.
 ```
 

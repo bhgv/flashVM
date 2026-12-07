@@ -7,7 +7,7 @@
 // RU: Привязать ссылку и затем попытаться записать вторую ссылку в занятый слот.
 function onEnterFrame() {
     var counter = 41;
-    var refs = channel.create("ref", 1);
+    var refs = chan("ref", 1);
     var sent = refs.send(ref counter);
     var bindings = []; // Keep the received ref in a writable field.
     bindings.alias = refs.recv();

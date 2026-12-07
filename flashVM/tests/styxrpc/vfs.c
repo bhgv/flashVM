@@ -91,7 +91,7 @@ static int script_channel(FVM_Context *context, const char *path)
         fvm_get_global(context, "channel", &channel) == FVM_OK && channel.type == FVM_VALUE_OBJECT &&
         fvm_value_string_bytes(args, "file", 4) == FVM_OK && fvm_value_string(args + 1, path) == FVM_OK &&
         fvm_value_string(args + 2, "r") == FVM_OK &&
-        fvm_object_call(context, channel.object, "create", 3, args, &file) == FVM_OK && file.type == FVM_VALUE_OBJECT &&
+        fvm_call(context, "chan", 3, args, &file) == FVM_OK && file.type == FVM_VALUE_OBJECT &&
         fvm_object_call(context, file.object, "close", 0, NULL, &ignored) == FVM_OK;
 }
 

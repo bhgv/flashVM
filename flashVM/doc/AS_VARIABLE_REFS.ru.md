@@ -13,7 +13,7 @@
 
 ```actionscript
 var source = [1, 2, 3];
-var ch = channel.create("ref", 1);
+var ch = chan("ref", 1);
 var accepted = ch.send(ref source);
 var view = ch.recv();
 view[2] = 99;
@@ -40,7 +40,7 @@ Array можно расширить записью в новый индекс п
 непосредственных позициях остаются живыми. Для передачи одного слота
 используйте `send(ref rows[index])`.
 
-`channel.create("ref", capacity)` создаёт FIFO одного контекста с ёмкостью
+`chan("ref", capacity)` создаёт FIFO одного контекста с ёмкостью
 от 1 до 65536 сообщений. `send` принимает скаляр или ссылку и возвращает
 `false` при заполнении. `recv()` возвращает первое сообщение или
 `undefined`, пока очередь пуста. `close()` освобождает очередь. Её штатный режим и `channel.NOWAIT` проверяют готовность сразу. Очередь

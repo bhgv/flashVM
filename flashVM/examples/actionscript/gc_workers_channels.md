@@ -14,7 +14,7 @@ FlashVM не компилирует этот текст самостоятель
 - `thread.runSuspended` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `start` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `join` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
-- `channel.create` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
+- `chan` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `send` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `receive` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `gc.collect` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).

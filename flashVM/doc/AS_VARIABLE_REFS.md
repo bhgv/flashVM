@@ -13,7 +13,7 @@ have no storage and are rejected.
 
 ```actionscript
 var source = [1, 2, 3];
-var ch = channel.create("ref", 1);
+var ch = chan("ref", 1);
 var accepted = ch.send(ref source);
 var view = ch.recv();
 view[2] = 99;
@@ -39,7 +39,7 @@ accesses the source slot. A dense Array sent on a
 [named channel](STYX_RPC_NAMED_VECTOR.md) preserves its explicit direct
 reference slots. Use `send(ref rows[index])` to pass a single live slot.
 
-`channel.create("ref", capacity)` creates a same-context FIFO of 1 through
+`chan("ref", capacity)` creates a same-context FIFO of 1 through
 65536 elements. `send` accepts a scalar or reference and returns false when
 the FIFO is full. `recv()` returns the oldest message or undefined while the
 queue is empty. `close()` discards the queue. The FIFO and the aliases keep

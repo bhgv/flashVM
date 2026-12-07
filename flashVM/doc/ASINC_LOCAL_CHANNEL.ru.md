@@ -1,9 +1,9 @@
-# vfs.localChannel(shape, slots, names)
+# vfs.chan(1, shape, slots, names)
 
 [English](ASINC_LOCAL_CHANNEL.md) · [VFS в задачах](ASINC_VFS.ru.md) ·
 [Реализация](../src/styxrpc/channel_local.c)
 
-Вызывайте `vfs.localChannel(shape, slots[, names])` или `os.localChannel(shape, slots[, names])`
+Вызывайте `vfs.chan(1, shape, slots[, names])` или `os.localChannel(shape, slots[, names])`
 из основного контекста или отдельной задачи штатного парного плеера с хостовой шиной аргументов. Метод создаёт локальный
 канал для аргумента скомпилированной функции Limbo. Тип элемента должен
 совпадать со схемой удалённого метода. Для `chan of int` укажите `"i"`,

@@ -7,7 +7,7 @@
 // RU: Проверить обратную запись и удержать канал результата после освобождения прокси модуля.
 function proveMixed(proxy) {
     var box = ["-9223372036854775808"];
-    var input = vfs.localChannel("i", 1);
+    var input = vfs.chan(1, "i", 1);
     var sent = input.send(7, channel.NOWAIT);
     var returned = proxy.combine(box, input);
     var copyback = box[0];

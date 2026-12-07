@@ -23,7 +23,7 @@ FlashVM extension for AS1/AS2. DisVM is optional. C embedders install the worker
 The accepted `42` can be drained after a memory channel closes.
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 port.send(42);
 port.close();
 trace(port.recv());

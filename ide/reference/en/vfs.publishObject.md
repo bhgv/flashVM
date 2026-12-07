@@ -35,4 +35,4 @@ trace(vfs.publishObject("help-sample.dis", receiver, ["update", "apply"])); // t
 
 ## See also
 
-[vfs](vfs.md) · [vfs.loadModule](vfs.loadModule.md) · [vfs.resultChannel](vfs.resultChannel.md) · [vfs.moduleInfo](vfs.moduleInfo.md) · [FlashVM implementation guide](../../../flashVM/doc/STYX_RPC_PUBLISH_OBJECT.md)
+[vfs](vfs.md) · [vfs.loadModule](vfs.loadModule.md) · [vfs.chan](vfs.chan.md) · [vfs.moduleInfo](vfs.moduleInfo.md) · [FlashVM implementation guide](../../../flashVM/doc/STYX_RPC_PUBLISH_OBJECT.md)

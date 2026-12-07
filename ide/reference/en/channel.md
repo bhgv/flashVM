@@ -6,7 +6,7 @@ Create in-process queues, reference queues or serialized file channels. Choose t
 
 ## Result and errors
 
-[create](channel.create.md) chooses the endpoint format. [NOWAIT](channel.NOWAIT.md) asks for a readiness probe, while [COPY](channel.COPY.md), [SRECORD](channel.SRECORD.md) and [SRECORD_DATA](channel.SRECORD_DATA.md) are for the indicated Styx channels.
+[create](chan.md) chooses the endpoint format. [NOWAIT](channel.NOWAIT.md) asks for a readiness probe, while [COPY](channel.COPY.md), [SRECORD](channel.SRECORD.md) and [SRECORD_DATA](channel.SRECORD_DATA.md) are for the indicated Styx channels.
 
 ## Availability
 

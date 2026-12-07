@@ -6,14 +6,14 @@ Use `vfs.call` when you have a module path, the name of a published function
 and its arguments, and want the result of one call.
 
 ```actionscript
-vfs.call(module:String, name:String, args:Array):*
+vfs.call(module:String, name:String[, args:Array]):*
 ```
 
 | Parameter | Meaning |
 | --- | --- |
 | `module` | Path to the module within the session. A leading slash starts at the session root. Relative paths start at [`vfs.pwd()`](STYX_VFS_PWD.md). If the DisVM owner supports loading a visible `.dis` file, the method can open it for the call. |
 | `name` | Exact name of one published function, as declared by its provider. |
-| `args` | Dense array of positional arguments. Use `[]` for a function with no arguments. Pass an array argument as one item. The published signature specifies the argument count and the type of each item. |
+| `args` | Arguments in call order, with a value at each position. Omit the array or pass `[]` for a function with no arguments. Pass an array argument as one item. The published signature specifies the argument count and the type of each item. |
 
 FlashVM discovers the published interface on the chosen module and selects
 the corresponding scalar, managed, graph or channel adapter. It checks the

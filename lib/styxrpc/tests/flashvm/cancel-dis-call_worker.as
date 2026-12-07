@@ -21,7 +21,7 @@ asinc function parkDisCall(mode) {
             var text = remote.parkText("task");
         }
     } else {
-        var queue = vfs.localChannel("i", 1);
+        var queue = vfs.chan(1, "i", 1);
         var sent = queue.send(41, channel.NOWAIT);
         var blank = "";
         var pending = blank.split("");

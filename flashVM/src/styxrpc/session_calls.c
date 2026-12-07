@@ -97,9 +97,9 @@ static FVM_Result call_export(FVM_Context *context, FVM_Object *self, unsigned a
     FVM_Value values[CALL_ARGUMENT_LIMIT], proxy, closed;
     FVM_GCRootScope *roots;
     FVM_Result status;
-    uint64_t count;
+    uint64_t count = 0;
     (void)self;
-    if (argc != 3 || !binding->client || !fvm_styxrpc_resolve_path(binding, args, path) ||
+    if (argc < 2 || argc > 3 || !binding->client || !fvm_styxrpc_resolve_path(binding, args, path) ||
         !path[1] || !fvm_styxrpc_name(args + 1, name, sizeof(name)) || name[0] == '.' || strchr(name, '/'))
     {
         return FVM_INVALID_ARGUMENT;
@@ -111,7 +111,7 @@ static FVM_Result call_export(FVM_Context *context, FVM_Object *self, unsigned a
     }
     fvm_value_undefined(&proxy);
     status = fvm_gc_roots_add(roots, &proxy);
-    if (status == FVM_OK)
+    if (status == FVM_OK && argc == 3 && args[2].type != FVM_VALUE_UNDEFINED)
     {
         status = fvm_styxrpc_fields(context, roots, args + 2, values, CALL_ARGUMENT_LIMIT, &count);
     }

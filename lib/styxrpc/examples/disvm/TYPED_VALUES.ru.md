@@ -40,7 +40,7 @@ PASS Dis application completed
 Фрагмент обмена на стороне AS использует те же сигнатуры, что и запускаемый пример.
 
 ```actionscript
-var queue = vfs.localChannel("a[b]", 1); // Одна ячейка для массива big.
+var queue = vfs.chan(1, "a[b]", 1); // Одна ячейка для массива big.
 var values = "".split("");
 values.push("9223372036854775807", "-9223372036854775808");
 if (queue.send(values, channel.NOWAIT)) {

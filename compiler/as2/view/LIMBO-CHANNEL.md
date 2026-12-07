@@ -6,7 +6,7 @@
 var port = Packet.channel(slots);
 ```
 
-`Packet` is an ADT declared earlier in the AS2 View source unit. `slots` is an integer from 0 to 8. Each slot holds one copied record. Zero selects a rendezvous, which can be used by a scoped native peer during a loan. The View backend calls `vfs.localChannel` in the current FlashVM context using the structural type and an Array of the direct field names.
+`Packet` is an ADT declared earlier in the AS2 View source unit. `slots` is an integer from 0 to 8. Each slot holds one copied record. Zero selects a rendezvous, which can be used by a scoped native peer during a loan. The View backend calls `vfs.chan` in the current FlashVM context using the structural type and an Array of the direct field names.
 
 Returns a new owner-local channel. `send(value, channel.NOWAIT)` accepts a compatible record with own directly stored fields or an exact dense Array in declaration order. `recv(channel.NOWAIT)` creates an Object with the direct field names, or returns `undefined` when idle. Nested tuples in this local factory use Arrays. All fields use the checked element types. An invalid capacity, unsupported type, empty or invalid field map, or allocation failure aborts creation. A value that cannot be encoded fails the send before queue mutation.
 

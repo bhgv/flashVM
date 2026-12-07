@@ -5,7 +5,7 @@ function liveport(seed) {
     liveBox = [seed];
     var value = liveBox;
     if (seed + 25) {
-        liveResult = vfs.resultChannel("r[i]", 1);
+        liveResult = vfs.chan(2, "r[i]", 1);
         var accepted = liveResult.send(liveBox, channel.NOWAIT);
         if (accepted) {
             value = liveResult;

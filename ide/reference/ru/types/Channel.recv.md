@@ -27,7 +27,7 @@ port.recv([flags:Number = 0]):Object
 Выведет `42`, затем `undefined`.
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 port.send(42);
 trace(port.recv());
 trace(port.recv(channel.NOWAIT));

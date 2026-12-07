@@ -27,7 +27,7 @@ FlashVM extension for AS1/AS2. DisVM is optional. C embedders install the worker
 The second send fits after expanding the queue. The result is `42`.
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 port.send(20);
 port.capacity(2);
 port.send(22);

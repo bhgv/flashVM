@@ -23,11 +23,11 @@ function compose(box) {
 
 ## Локальный конец канала результата
 
-Для метода с единственным результатом `c[T]` создайте конец владельца через [`vfs.resultChannel`](STYX_RPC_RESULT_CHANNEL.ru.md). Верните этот объект из метода и сохраните его в коде AS2.
+Для метода с единственным результатом `c[T]` создайте конец владельца через [`vfs.chan`](STYX_RPC_RESULT_CHANNEL.ru.md). Верните этот объект из метода и сохраните его в коде AS2.
 
 ```actionscript
 function buffered(seed) {
-    ownerPort = vfs.resultChannel("s", 1);
+    ownerPort = vfs.chan(2, "s", 1);
     ownerPort.send(seed, channel.NOWAIT);         // До публикации можно заполнить исходящий буфер.
     return ownerPort;                // Право на публикацию переходит результату.
 }

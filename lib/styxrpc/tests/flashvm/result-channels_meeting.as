@@ -6,7 +6,7 @@
 // EN: Retain an unbuffered endpoint without manufacturing a message.
 // RU: Удержать синхронный конец без создания сообщения.
 function meeting(seed) {
-    meetingPort = vfs.resultChannel("i", 0);
+    meetingPort = vfs.chan(2, "i", 0);
     increment = seed;
     sentMeeting = false;
     pendingMeeting = undefined;

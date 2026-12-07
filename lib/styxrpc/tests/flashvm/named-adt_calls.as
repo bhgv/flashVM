@@ -12,7 +12,7 @@ Box: adt {
 // RU: Построить именованный аргумент ref по декларации ADT в AS.
 function proveNamed(proxy) {
     var box = Box("-9223372036854775808");
-    var input = vfs.localChannel("i", 1);
+    var input = vfs.chan(1, "i", 1);
     var sent = input.send(7, channel.NOWAIT);
     var result = proxy.combine(box, input);
     var after = box.value;

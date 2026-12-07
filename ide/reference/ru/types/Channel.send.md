@@ -28,7 +28,7 @@ port.send(value:Object[, flags:Number = 0]):Boolean
 Первая отправка выводит `true`, вторая — `false`.
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 trace(port.send(10, channel.NOWAIT));
 trace(port.send(20, channel.NOWAIT));
 port.close();

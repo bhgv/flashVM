@@ -1,9 +1,9 @@
-# vfs.localChannel(shape, slots, names)
+# vfs.chan(1, shape, slots, names)
 
 [Русский](ASINC_LOCAL_CHANNEL.ru.md) · [VFS in tasks](ASINC_VFS.md) ·
 [Implementation](../src/styxrpc/channel_local.c)
 
-Call `vfs.localChannel(shape, slots[, names])` or `os.localChannel(shape, slots[, names])`
+Call `vfs.chan(1, shape, slots[, names])` or `os.localChannel(shape, slots[, names])`
 on the main context or in a detached task in the stock paired player with a hosted argument bus. It creates a local
 channel for a compiled Limbo parameter. The remote method's schema
 determines the element type. For example, use `"i"` for `chan of int`

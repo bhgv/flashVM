@@ -203,7 +203,9 @@ int main()
     /* Execute actual AVM1 for the public namespace and wrapper methods. */
     str(code, "pipe");
     number(code, 2);
-    call(code, "channel", "create", 1);
+    number(code, 1);
+    str(code, "chan");
+    byte(code, 0x3d);
     byte(code, 0x1d);
     number(code, 7);
     call(code, "pipe", "send", 1);

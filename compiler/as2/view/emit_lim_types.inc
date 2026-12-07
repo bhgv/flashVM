@@ -400,10 +400,13 @@ static void adt_channel(const As2LimboAdt *adt, int capacity)
     type_bytes(&type, adt->layout.bytes, adt->layout.size);
     emit_type_char(&type, ')');
     push(binding_read("vfs"));
+    int mode = values++;
+    append("    %%v%d: i32 = const.i32 1\n", mode);
+    push(mode);
     emit_type_literal(&type);
     push(capacity);
     adt_keys(adt);
-    emit_method_call("localChannel", 3);
+    emit_method_call("chan", 4);
 }
 
 

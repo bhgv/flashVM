@@ -22,7 +22,7 @@ var file = vfs.open("/named-adt-library.dis"); // Открываем образ 
 var proxy = file.load();                    // Удерживаем самостоятельную привязку модуля.
 file.close();                               // Освобождаем исходный файловый дескриптор.
 var box = { value: "-9223372036854775808" }; // Строка точно представляет big.
-var input = vfs.localChannel("i", 1);        // Даём DisVM буфер для одного int.
+var input = vfs.chan(1, "i", 1);        // Даём DisVM буфер для одного int.
 if (input.send(7, channel.NOWAIT)) {
     var reply = proxy.combine(box, input);  // При успехе обновляет box.value.
     var output = reply[1];                  // Полученный chan of big с арендой.

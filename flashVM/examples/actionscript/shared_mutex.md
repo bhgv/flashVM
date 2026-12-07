@@ -16,6 +16,6 @@ FlashVM не компилирует этот текст самостоятель
 - `reset` — [MUTEX_CHECKPOINT.md](../../doc/MUTEX_CHECKPOINT.md).
 - `thread.run` — [MUTEX_CHECKPOINT.md](../../doc/MUTEX_CHECKPOINT.md).
 - `join` — [MUTEX_CHECKPOINT.md](../../doc/MUTEX_CHECKPOINT.md).
-- `channel.create` — [MUTEX_CHECKPOINT.md](../../doc/MUTEX_CHECKPOINT.md).
+- `chan` — [MUTEX_CHECKPOINT.md](../../doc/MUTEX_CHECKPOINT.md).
 
 [Описание в общем каталоге](../README.md#example-actionscript-shared_mutex-as).

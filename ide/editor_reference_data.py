@@ -30,9 +30,7 @@ NATIVE_DOCS = {  # Per-command repository reference pages / страницы к�
     "cd": "STYX_VFS_CD",
     "chan": "STYX_RPC_NAMED_CHANNEL",
     "exec": "STYX_VFS_EXEC",
-    "localChannel": "ASINC_LOCAL_CHANNEL",
     "moduleInfo": "STYX_RPC_VFS_MODULEINFO",
-    "resultChannel": "STYX_RPC_RESULT_CHANNEL",
     "unload": "STYX_RPC_UNLOAD",
     "hexBytes": "ASINC_VFS",
     "compressSWF": "ASINC_VFS",
@@ -78,7 +76,7 @@ AVM1_NATIVE_REFERENCES = {  # Provider guides for namespaces and individually do
     "Mutex": "MUTEX_CHANNEL_DEBUG",
     "Thread": "ACTIONSCRIPT_EXTENSIONS",
     "channel": "AS_CHANNEL_OPTIONS",
-    "channel.create": "ACTIONSCRIPT_EXTENSIONS",
+    "chan": "ACTIONSCRIPT_EXTENSIONS",
     "channel.ref": "AS_VARIABLE_REFS",
     "fs": "STYX_RPC_FILESYSTEM",
     "gc": "ACTIONSCRIPT_EXTENSIONS",
@@ -108,7 +106,7 @@ def edition(language, name):
     root = name.split(".", 1)[0]
     if language == "limbo":
         return "2" if root in LIMBO_EXTENSION_ROOTS else "1"
-    if language in {"as1", "as2"} and (root in AVM1_EXTENSION_ROOTS or name in AVM1_EXTENSION_MEMBERS):
+    if language in {"as1", "as2"} and (name == "chan" or root in AVM1_EXTENSION_ROOTS or name in AVM1_EXTENSION_MEMBERS):
         return "2"
     return "1"
 

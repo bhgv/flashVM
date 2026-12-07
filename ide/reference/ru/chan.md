@@ -1,15 +1,15 @@
-# channel.create
+# chan
 
-[English](../en/channel.create.md)
+[English](../en/chan.md)
 
 Открыть очередь в памяти, файл с сериализованными записями или очередь ссылок внутри одного контекста.
 
 ## Синтаксис
 
 ```actionscript
-channel.create([capacity:Number = 0]):Channel
-channel.create("file", path:String[, mode:String = "rw"]):Channel
-channel.create("ref", capacity:Number):Channel
+chan([capacity:Number = 0]):Channel
+chan("file", path:String[, mode:String = "rw"]):Channel
+chan("ref", capacity:Number):Channel
 ```
 
 ## Параметры
@@ -31,7 +31,7 @@ channel.create("ref", capacity:Number):Channel
 Один слот принимает `42`. Чтение освобождает его перед закрытием.
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 port.send(42, channel.NOWAIT);
 trace(port.recv(channel.NOWAIT));
 port.close();

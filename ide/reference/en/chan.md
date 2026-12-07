@@ -1,15 +1,15 @@
-# channel.create
+# chan
 
-[Русский](../ru/channel.create.md)
+[Русский](../ru/chan.md)
 
 Open a queue in memory, a file with serialized records, or a reference queue local to one context.
 
 ## Syntax
 
 ```actionscript
-channel.create([capacity:Number = 0]):Channel
-channel.create("file", path:String[, mode:String = "rw"]):Channel
-channel.create("ref", capacity:Number):Channel
+chan([capacity:Number = 0]):Channel
+chan("file", path:String[, mode:String = "rw"]):Channel
+chan("ref", capacity:Number):Channel
 ```
 
 ## Parameters
@@ -31,7 +31,7 @@ FlashVM extension for AS1/AS2. DisVM is optional. C embedders install the worker
 One slot accepts `42`. Receive consumes the slot before close.
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 port.send(42, channel.NOWAIT);
 trace(port.recv(channel.NOWAIT));
 port.close();

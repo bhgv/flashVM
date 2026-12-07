@@ -155,12 +155,41 @@ static FVM_Result attr(FVM_Context *context, FVM_Object *self, unsigned argc,
 }
 
 
+/* EN: Dispatch chan to an untyped local queue, a named VFS channel, or a Dis adapter.
+ * Numeric selectors 1 and 2, followed by a schema, are reserved for Dis call adapters.
+ * RU: Направить chan в локальную очередь, именованный канал VFS или адаптер Dis.
+ * Числовые селекторы 1 и 2 со схемой предназначены для адаптеров вызова Dis. */
+static FVM_Result open_channel(FVM_Context *context, FVM_Object *self, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_StyxRpcMovies *movies = state;
+    if (argc > 1 && args[0].type == FVM_VALUE_NUMBER && args[1].type == FVM_VALUE_STRING)
+    {
+        if (args[0].number == 1 && movies->argument_bus)
+        {
+            return fvm_styxrpc_new_local_channel(context, self, argc - 1, args + 1, out, NULL);
+        }
+        if (args[0].number == 2)
+        {
+            return fvm_styxrpc_new_result_endpoint(context, self, argc - 1, args + 1, out, NULL);
+        }
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!argc || args[0].type != FVM_VALUE_STRING)
+    {
+        return fvm_call(context, "chan", argc, args, out);
+    }
+    return movies->named ? fvm_styxrpc_open_peer_channel(context, self, argc, args, out, state) :
+        fvm_styxrpc_open_named_channel(context, self, argc, args, out, movies->binding);
+}
+
+
 /* [GC:] EN/RU: See movie_load.h. / См. movie_load.h. */
 FVM_Result fvm_styxrpc_os_install(FVM_StyxRpcMovies *movies)
 {
-    static const char *const names[] = {"open", "opendir", "attr", "unload", "resultChannel", "moduleInfo"};
+    static const char *const names[] = {"open", "opendir", "attr", "unload", "moduleInfo"};
     static const FVM_NativeFunction methods[] = {open_file, open_directory, attr,
-        fvm_styxrpc_unload_module, fvm_styxrpc_new_result_endpoint, fvm_styxrpc_proxy_info};
+        fvm_styxrpc_unload_module, fvm_styxrpc_proxy_info};
     FVM_Context *context = movies->context;
     FVM_GCRootScope *roots;
     FVM_Value vfs;
@@ -187,21 +216,15 @@ FVM_Result fvm_styxrpc_os_install(FVM_StyxRpcMovies *movies)
     if (status == FVM_OK && movies->named)
     {
         status = fvm_styxrpc_record_members(context, vfs.object);
-        if (status == FVM_OK)
-        {
-            status = fvm_object_define_method_rooted(context, vfs.object, "chan",
-                fvm_styxrpc_open_peer_channel, movies, NULL);
-        }
     }
     if (status == FVM_OK)
     {
         fvm_styxrpc_carrier_bind(context, movies);
         movies->binding->movies = movies;
     }
-    if (status == FVM_OK && movies->argument_bus)
+    if (status == FVM_OK)
     {
-        status = fvm_object_define_method_rooted(context, vfs.object, "localChannel",
-            fvm_styxrpc_new_local_channel, NULL, NULL);
+        status = fvm_object_define_method_rooted(context, vfs.object, "chan", open_channel, movies, NULL);
     }
     if (status == FVM_OK)
     {

@@ -7,13 +7,13 @@ Invoke a peer’s executable callback node and return its byte reply.
 ## Syntax
 
 ```actionscript
-vfs.exec(path:String[, bytes:Array[, capacity:Number]]):Array
+vfs.exec(path:String[, args:Array[, capacity:Number]]):Array
 ```
 
 ## Parameters
 
 - `path` — Ordinary session path to a node published with execute permission. At most 1024 bytes after normalization, excluding the leading slash.
-- `bytes` — Optional dense Array of integers from 0 to 255. Maximum 65,536 bytes. The default is an empty input.
+- `args` — Optional Array of integers from 0 to 255. Every position must have a value. Omit the array or use `[]` for no input. The node receives up to 65,536 bytes.
 - `capacity` — Optional reserved input and reply extent in bytes, from the input length through 65,536. The default is the input length. The runtime zero-pads the request up to this extent.
 
 ## Result and errors
@@ -34,3 +34,5 @@ trace(response.length);
 ```
 
 [vfs.newNode](vfs.newNode.md) · [Provider guide](../../../flashVM/doc/STYX_VFS_EXEC.md) · [Implementation](../../../flashVM/src/styxrpc/session_exec.c)
+
+For an exported module function with typed arguments, see [vfs.call](vfs.call.md).

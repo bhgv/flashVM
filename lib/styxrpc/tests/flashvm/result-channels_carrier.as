@@ -6,7 +6,7 @@
 // EN: Return the prepared mailbox and keep the owner endpoint alive for polling.
 // RU: Вернуть готовую очередь и сохранить конец владельца для опроса.
 function retained(seed) {
-    carrierPort = vfs.resultChannel("a[y]", 1);
+    carrierPort = vfs.chan(2, "a[y]", 1);
     var value = seed;
     var sent = carrierPort.send(ref value, channel.NOWAIT);
     return carrierPort;

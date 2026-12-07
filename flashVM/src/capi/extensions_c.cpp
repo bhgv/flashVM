@@ -1468,7 +1468,6 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
         method(objects[1], "sleepMs", sleepms, 5);
         method(objects[1], "sleepUs", sleepus, 6);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[2], "create", create_channel, 0);
         method(objects[2], "ref", fvm_capture_variable_ref, 0);
         fvm_value_number(&v, FVM_CHANNEL_NOWAIT);
         objects[2]->properties["NOWAIT"] = v;
@@ -1504,6 +1503,11 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         }
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+        FVM_Result registered = fvm_register_function(c, "chan", create_channel, 0);
+        if (registered != FVM_OK)
+        {
+            return registered;
+        }
         c->global->properties.swap(globals);
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
     }

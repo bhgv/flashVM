@@ -58,15 +58,15 @@ def write_sqlar(path, members):
 def verify_vfs_reference(package):
     help_dir = package / "help"
     retired = {"vfs.callInt", "vfs.launch", "vfs.close", "vfs.newChannel", "vfs.publishChannel",
-               "vfs.intVariable", "vfs.liveVariable", "vfs.acceptIntRef", "vfs.intRefBytes"}
+               "vfs.localChannel", "vfs.resultChannel", "channel.create", "vfs.intVariable", "vfs.liveVariable", "vfs.acceptIntRef", "vfs.intRefBytes"}
     with ZipFile(help_dir / "catalog.zip") as catalogue:
         for language in ("as1", "as2"):
             rows = catalogue.read(f"catalog/{language}.tsv").decode("utf-8").splitlines()
             entries = {row.split("\t")[0] for row in rows}
             if (retired & entries or any(entry.partition(".")[0] in {"styxRpc", "styxrpc"} for entry in entries)
-                    or not {"vfs.call", "vfs.chan", "vfs.loadModule", "vfs.localChannel", "vfs.moduleInfo",
+                    or not {"vfs.call", "vfs.chan", "vfs.loadModule", "vfs.moduleInfo",
                             "vfs.openMessages", "vfs.packSparse", "vfs.publishMessages", "vfs.publishObject",
-                            "vfs.resultChannel", "vfs.srecord", "vfs.srecordData", "vfs.unload", "vfs.unpackSparse"} <= entries):
+                            "vfs.srecord", "vfs.srecordData", "vfs.unload", "vfs.unpackSparse"} <= entries):
                 raise RuntimeError(f"{language}: stale VFS declarations in the help catalogue")
     with ZipFile(help_dir / "files-network.zip") as articles:
         for language in ("en", "ru"):

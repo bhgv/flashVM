@@ -28,7 +28,7 @@ function proveWideValues(proxy) {
             same[0] = "-9223372036854775808";
             var alias = box[0] + "|";
             if (!alias.indexOf("-9223372036854775808|")) {
-                var queue = vfs.localChannel("a[b]", 1);
+                var queue = vfs.chan(1, "a[b]", 1);
                 var outgoing = empty.split("");
                 var count = outgoing.push("9223372036854775807", "-9223372036854775808");
                 var sent = queue.send(outgoing, channel.NOWAIT);

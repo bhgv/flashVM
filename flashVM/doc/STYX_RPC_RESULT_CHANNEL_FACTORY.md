@@ -9,7 +9,7 @@
 FVM_Result fvm_styxrpc_result_channel_factory(FVM_Context *context, const char *global);
 ```
 
-Link the hosted `flashvm_styxrpc` target. Call on the FlashVM owner with a live `context` and the NUL-terminated nonempty `global` function name. The caller lends both parameters for registration. On [`FVM_OK`](../include/flashvm/flashvm.h#L44) the named script constructor has the [`vfs.resultChannel` contract](STYX_RPC_RESULT_CHANNEL.md). An invalid context or name gives [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). The registration can also return the underlying VM binding or allocation error. It performs no network I/O.
+Link the hosted `flashvm_styxrpc` target. Call on the FlashVM owner with a live `context` and the NUL-terminated nonempty `global` function name. The caller lends both parameters for registration. On [`FVM_OK`](../include/flashvm/flashvm.h#L44) the named script constructor has the [`vfs.chan` contract](STYX_RPC_RESULT_CHANNEL.md). An invalid context or name gives [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). The registration can also return the underlying VM binding or allocation error. It performs no network I/O.
 
 ```c
 FVM_Result status = fvm_styxrpc_result_channel_factory(context, "newResultChannel");

@@ -6,7 +6,7 @@
 // EN: Send input through a typed queue and return the numeric result from the remote lease.
 // RU: Послать input через типизированную очередь и вернуть число из удалённой аренды.
 asinc function callScoped(input) {
-    var queue = vfs.localChannel("i", 1);
+    var queue = vfs.chan(1, "i", 1);
     var sent = queue.send(input, channel.NOWAIT);
     var reply = vfs.call("/mounted/asinc-scope.dis", "bounce", [queue]);
     var value = reply.recv();

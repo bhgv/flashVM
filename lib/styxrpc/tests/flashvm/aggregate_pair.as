@@ -23,7 +23,7 @@ function onEnterFrame() {
         var moduleFile = vfs.open("/aggregate-library.dis");
         var module = moduleFile.load();
         var closedFile = moduleFile.close();
-        var argument = vfs.localChannel("a[y]", 1);
+        var argument = vfs.chan(1, "a[y]", 1);
         var graph = vfs.newTable();
         graph.title = "roundtrip";
         var carrierSample = "carrier seed";
@@ -36,7 +36,7 @@ function onEnterFrame() {
         var echo = result.recv();
         echo.loop.title = "shared";
         var leased = _root.replayCarrier(result);
-        var probe = vfs.localChannel("a[y]", 1);
+        var probe = vfs.chan(1, "a[y]", 1);
         var probeSent = probe.send([0, 255], channel.SRECORD_DATA);
         var probeFrame = probe.recv(channel.SRECORD);
         var replay = probe.send(probeFrame, channel.SRECORD);
@@ -46,7 +46,7 @@ function onEnterFrame() {
             echo.data[2] + "/" + carrierSample + "/" + leased + "/" + probeFrame.tagId + "/" + probeBody[1];
         var closedArgument = argument.close();
         var closedResult = result.close();
-        var relayInput = vfs.localChannel("a[y]", 1);
+        var relayInput = vfs.chan(1, "a[y]", 1);
         var relayName = "forwarded ticket";
         var relaySent = relayInput.send(ref relayName, channel.NOWAIT);
         var relayed = module.relay(relayInput);

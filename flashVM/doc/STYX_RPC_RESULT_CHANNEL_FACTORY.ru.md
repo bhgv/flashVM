@@ -9,7 +9,7 @@
 FVM_Result fvm_styxrpc_result_channel_factory(FVM_Context *context, const char *global);
 ```
 
-Подключите хостовую цель `flashvm_styxrpc`. Вызовите у владельца FlashVM, передав действительный `context` и непустое имя функции `global` с завершающим нулём. Оба параметра заимствуются для регистрации. При [`FVM_OK`](../include/flashvm/flashvm.h#L44) функция AS получает [контракт `vfs.resultChannel`](STYX_RPC_RESULT_CHANNEL.ru.md). Неверный контекст или имя возвращают [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Возможна ошибка регистрации VM или выделения памяти. Сетевого обмена при регистрации нет.
+Подключите хостовую цель `flashvm_styxrpc`. Вызовите у владельца FlashVM, передав действительный `context` и непустое имя функции `global` с завершающим нулём. Оба параметра заимствуются для регистрации. При [`FVM_OK`](../include/flashvm/flashvm.h#L44) функция AS получает [контракт `vfs.chan`](STYX_RPC_RESULT_CHANNEL.ru.md). Неверный контекст или имя возвращают [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Возможна ошибка регистрации VM или выделения памяти. Сетевого обмена при регистрации нет.
 
 ```c
 FVM_Result status = fvm_styxrpc_result_channel_factory(context, "newResultChannel");

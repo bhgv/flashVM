@@ -23,11 +23,11 @@ Each channel position in a composite result takes a descriptor `[capacity, items
 
 ## Retain the other end of a result channel
 
-For a method whose sole result is `c[T]`, create an owner endpoint with [`vfs.resultChannel`](STYX_RPC_RESULT_CHANNEL.md). Give the endpoint back from the method and retain it in the movie to use later.
+For a method whose sole result is `c[T]`, create an owner endpoint with [`vfs.chan`](STYX_RPC_RESULT_CHANNEL.md). Give the endpoint back from the method and retain it in the movie to use later.
 
 ```actionscript
 function buffered(seed) {
-    ownerPort = vfs.resultChannel("s", 1);
+    ownerPort = vfs.chan(2, "s", 1);
     ownerPort.send(seed, channel.NOWAIT);         // Before publication, this can seed a buffered send lane.
     return ownerPort;                // Transfer the publication to the result.
 }

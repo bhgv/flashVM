@@ -23,7 +23,7 @@ FlashVM extension for AS1/AS2. DisVM is optional. C embedders install the worker
 A new queue with no waiters prints `0`.
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 trace(port.waitingRecvs());
 port.close();
 ```

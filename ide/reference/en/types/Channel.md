@@ -2,7 +2,7 @@
 
 [Русский](../../ru/types/Channel.md)
 
-A queue returned by [channel.create](../channel.create.md). Use a memory queue to send values between contexts in one FlashVM process.
+A queue returned by [chan](../chan.md). Use a memory queue to send values between contexts in one FlashVM process.
 
 ## Result and errors
 

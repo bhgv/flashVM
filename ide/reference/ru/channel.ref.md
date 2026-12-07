@@ -31,11 +31,11 @@ channel.ref(owner:Object, key:Object):Object
 ```actionscript
 var cell = [];
 cell.count = 42;
-var port = channel.create("ref", 1);
+var port = chan("ref", 1);
 port.send(channel.ref(cell, "count"));
 var value = port.recv();
 trace(value);
 port.close();
 ```
 
-[channel.create](channel.create.md) · [Руководство по реализации](../../../flashVM/doc/AS_VARIABLE_REFS.ru.md) · [Реализация](../../../flashVM/src/capi/variable_refs.cpp)
+[chan](chan.md) · [Руководство по реализации](../../../flashVM/doc/AS_VARIABLE_REFS.ru.md) · [Реализация](../../../flashVM/src/capi/variable_refs.cpp)

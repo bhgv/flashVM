@@ -31,11 +31,11 @@ The received reference reads the original value `42`.
 ```actionscript
 var cell = [];
 cell.count = 42;
-var port = channel.create("ref", 1);
+var port = chan("ref", 1);
 port.send(channel.ref(cell, "count"));
 var value = port.recv();
 trace(value);
 port.close();
 ```
 
-[channel.create](channel.create.md) · [Provider guide](../../../flashVM/doc/AS_VARIABLE_REFS.md) · [Implementation](../../../flashVM/src/capi/variable_refs.cpp)
+[chan](chan.md) · [Provider guide](../../../flashVM/doc/AS_VARIABLE_REFS.md) · [Implementation](../../../flashVM/src/capi/variable_refs.cpp)

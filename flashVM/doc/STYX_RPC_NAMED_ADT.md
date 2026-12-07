@@ -22,7 +22,7 @@ var file = vfs.open("/named-adt-library.dis"); // Capture the Dis image.
 var proxy = file.load();                    // Keep an independent module binding.
 file.close();                               // Release the original file handle.
 var box = { value: "-9223372036854775808" }; // A decimal string preserves big exactly.
-var input = vfs.localChannel("i", 1);        // Give DisVM one buffered int.
+var input = vfs.chan(1, "i", 1);        // Give DisVM one buffered int.
 if (input.send(7, channel.NOWAIT)) {
     var reply = proxy.combine(box, input);  // Writes back to box.value on success.
     var output = reply[1];                  // The leased chan of big.

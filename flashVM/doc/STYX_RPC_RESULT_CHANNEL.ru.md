@@ -1,11 +1,11 @@
-# vfs.resultChannel
+# vfs.chan
 
 [English](STYX_RPC_RESULT_CHANNEL.md) · [Руководство](STYX_RPC_RESULT_CHANNELS.ru.md) · [Реализация](../src/styxrpc/channel_result_endpoint.c#L247)
 
 ## Синтаксис
 
 ```actionscript
-vfs.resultChannel(elementType:String, slots:Number):Object
+vfs.chan(2, elementType:String, slots:Number):Object
 ```
 
 ## Параметры
@@ -24,7 +24,7 @@ vfs.resultChannel(elementType:String, slots:Number):Object
 ## Пример
 
 ```actionscript
-var owner = vfs.resultChannel("i", 1); // Один элемент в каждом направлении.
+var owner = vfs.chan(2, "i", 1); // Один элемент в каждом направлении.
 owner.send(21, channel.NOWAIT);                     // Сохраните owner и верните его из fn(): chan of int.
 ```
 

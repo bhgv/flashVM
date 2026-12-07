@@ -14,7 +14,7 @@ AsyncTask.onDone	method	onDone(callback:Function):Void
 AsyncTask.poll	method	poll():Object
 Button.hitTest	method	hitTest(x:Number, y:Number, [shapeFlag:Boolean]):Boolean
 Button.setMask	method	setMask(mask:Object):Void
-Channel	type	channel.create([capacity:Number = 0]):Channel
+Channel	type	chan([capacity:Number = 0]):Channel
 Channel.capacity	method	capacity(limit:Number):Void
 Channel.close	method	close():Void
 Channel.pending	method	pending():Number
@@ -50,7 +50,7 @@ channel.COPY	constant	COPY:Number = 2
 channel.NOWAIT	constant	NOWAIT:Number = 1
 channel.SRECORD	constant	SRECORD:Number = 4
 channel.SRECORD_DATA	constant	SRECORD_DATA:Number = 8
-channel.create	method	channel.create([capacity:Number = 0]):Channel
+chan	function	chan([capacity:Number = 0]):Channel
 channel.ref	method	channel.ref(value:Object) or channel.ref(owner:Object, key:Object)
 flash.display.BitmapData.decodeImage	method	decodeImage(encoded:String):BitmapData
 fs	object	fs
@@ -90,14 +90,13 @@ TextField.getViewLineCapacity	method	getViewLineCapacity():Number
 TextField.setSelectionPreview	method	setSelectionPreview(anchor:Number, caret:Number, fill:Number, ink:Number):Void
 vfs	object	vfs
 vfs.attr	method	vfs.attr(path:String, [root:String]):Object
-vfs.call	method	vfs.call(module:String, name:String, args:Array):*
+vfs.call	method	vfs.call(module:String, name:String, [args:Array]):*
 vfs.cd	method	vfs.cd(path:String):Boolean
 vfs.chan	method	vfs.chan(path:String, [slots:Number = 0], [mode:String = "mixed"]):Object
 vfs.compressSWF	method	vfs.compressSWF(parts:Array):Array
-vfs.exec	method	vfs.exec(path:String, [bytes:Array], [capacity:Number]):Array
+vfs.exec	method	vfs.exec(path:String, [args:Array], [capacity:Number]):Array
 vfs.hexBytes	method	vfs.hexBytes(bytes:Array):String
 vfs.loadModule	method	vfs.loadModule(path:String, firstMethod:Array, [...otherMethods]):Object
-vfs.localChannel	method	vfs.localChannel(shape:String, slots:Number, [names:Array]):Object
 vfs.mkdir	method	vfs.mkdir(path:String):Boolean
 vfs.moduleInfo	method	vfs.moduleInfo(proxy:Object):Object
 vfs.newNode	method	vfs.newNode(path:String, permissions:String, callback:Function, [length:Number]):Boolean
@@ -114,7 +113,6 @@ vfs.read	method	vfs.read(path:String, offset:Number, count:Number):Array
 vfs.ready	method	vfs.ready():Boolean
 vfs.recv	method	vfs.recv([flags:Number])
 vfs.removeNode	method	vfs.removeNode(path:String):Boolean
-vfs.resultChannel	method	vfs.resultChannel(elementType:String, slots:Number):Object
 vfs.rm	method	vfs.rm(path:String):Boolean
 vfs.send	method	vfs.send(value:Object, [flags:Number]):Boolean
 vfs.srecord	method	vfs.srecord(bytes:Array):Object or vfs.srecord(tag:Number, body:Object):Object

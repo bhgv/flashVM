@@ -179,7 +179,7 @@ item	6	Stage.width	width	Stage width in pixels.
 item	6	Stage.height	height	Stage height in pixels.
 item	6	Stage.scaleMode	scaleMode	Stage scaling policy.
 item	6	Stage.align	align	Stage alignment policy.
-item	5	channel.create	channel.create(capacity:Number=0):Channel	Create a channel; choose bounded queues for UI work.
+item	5	chan	chan(capacity:Number=0):Channel	Create a channel; choose bounded queues for UI work.
 parameter	capacity	Number	1	Buffered capacity; runtime extension policy applies.
 item	5	Channel.send	send(value:Object, flags:Number=0):Boolean	Send a value. channel.NOWAIT returns false if the operation is idle.
 parameter	value	Object	0	Supported channel value or graph.

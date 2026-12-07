@@ -2,12 +2,12 @@
 
 [Русский](STYX_RPC_BYTE_CHANNEL.ru.md) · [Implementation](../src/styxrpc/module_ref_carrier.cpp)
 
-Create a channel with `vfs.localChannel("a[y]", slots)` or get one from
+Create a channel with `vfs.chan(1, "a[y]", slots)` or get one from
 a native RPC call. The Limbo signature is `chan of array of byte`.
 In FlashVM call the channel's own `send` and `recv` methods.
 
 ```actionscript
-var request = vfs.localChannel("a[y]", 1);
+var request = vfs.chan(1, "a[y]", 1);
 request.send([ref model.total], channel.NOWAIT);
 var reply = proxy.relay(request);
 var value = reply.recv();

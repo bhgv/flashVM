@@ -64,7 +64,7 @@ static FVM_Result exec_node(FVM_Context *context, FVM_Object *self, unsigned arg
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (argc >= 2)
+    if (argc >= 2 && args[1].type != FVM_VALUE_UNDEFINED)
     {
         status = fvm_styxrpc_alloc_bytes(context, args + 1, STYXRPC_NODE_BUFFER_MAX, &bytes, &size);
         if (status != FVM_OK)

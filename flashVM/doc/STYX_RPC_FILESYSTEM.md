@@ -20,7 +20,7 @@ input.close();
 
 A handle supports `read(count)`, `write(bytes)`, `seek(offset[, origin])` and `close()`. Input and output Arrays hold up to 4096 bytes including zero. EOF returns an empty Array. A successful write returns the number of bytes. Seek origins are the start (0), the current position (1) and the end (2). Append mode has separate cursors and refuses seek. A failed write can leave a confirmed prefix. When the complete write cannot be confirmed, the bridge stops writes on that handle.
 
-`channel.create("file", path, mode)` and [fvm_channel_open_file_in](CHANNEL_OPEN_FILE_IN.md) resolve paths in the same context and retain the file channel protocol. A remote open holds a distinct fid until close. [Unmount](FILESYSTEM_UNMOUNT.md) changes subsequent path lookup. Open files keep their original fids. A path below a selected mount returns errors from that filesystem. Use nonempty components without `.` or `..` beneath the mount.
+`chan("file", path, mode)` and [fvm_channel_open_file_in](CHANNEL_OPEN_FILE_IN.md) resolve paths in the same context and retain the file channel protocol. A remote open holds a distinct fid until close. [Unmount](FILESYSTEM_UNMOUNT.md) changes subsequent path lookup. Open files keep their original fids. A path below a selected mount returns errors from that filesystem. Use nonempty components without `.` or `..` beneath the mount.
 
 ## Service nodes
 

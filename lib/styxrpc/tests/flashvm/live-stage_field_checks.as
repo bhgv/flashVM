@@ -2,7 +2,7 @@
 // EN: Require all three ordinary typed channel field paths in the same paired movie.
 // RU: Проверить три пути полей обычного типизированного канала в одном парном фильме.
 function proveChannelFields(proxy) {
-    var fields = _root.proveNativeFields(proxy);
+    var fields = _root.proveNativeFields();
     var owned = _root.proveOwnedFields(proxy);
     var relay = _root.proveRelayedFields(proxy);
     var tuples = _root.proveTupleArray(proxy);

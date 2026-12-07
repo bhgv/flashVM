@@ -40,7 +40,7 @@ The first line is printed by the Limbo application after it sees `/wide-done`. A
 Here is the send/receive sequence from the AS side, with the same signatures as the runnable example.
 
 ```actionscript
-var queue = vfs.localChannel("a[b]", 1); // One slot holding an array of big.
+var queue = vfs.chan(1, "a[b]", 1); // One slot holding an array of big.
 var values = "".split("");
 values.push("9223372036854775807", "-9223372036854775808");
 if (queue.send(values, channel.NOWAIT)) {

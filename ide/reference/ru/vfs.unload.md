@@ -34,4 +34,4 @@ trace(vfs.unload(proxy)); // false
 
 ## См. также
 
-[vfs](vfs.md) · [vfs.loadModule](vfs.loadModule.md) · [vfs.resultChannel](vfs.resultChannel.md) · [Руководство по реализации FlashVM](../../../flashVM/doc/STYX_RPC_UNLOAD.ru.md)
+[vfs](vfs.md) · [vfs.loadModule](vfs.loadModule.md) · [vfs.chan](vfs.chan.md) · [Руководство по реализации FlashVM](../../../flashVM/doc/STYX_RPC_UNLOAD.ru.md)

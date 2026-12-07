@@ -20,7 +20,7 @@ static int exercise(FVM_Context *context)
     fvm_value_number(&args[1], 1);
     if (fvm_extensions_install(context) != FVM_OK ||
         fvm_get_global(context, "channel", &channel) != FVM_OK ||
-        fvm_object_call(context, channel.object, "create", 2, args, &queue) != FVM_OK ||
+        fvm_call(context, "chan", 2, args, &queue) != FVM_OK ||
         fvm_set_global(context, "queue", &queue) != FVM_OK ||
         fvm_object_create(context, &origin.object) != FVM_OK)
     {

@@ -6,7 +6,7 @@
 
 ## Результат и ошибки
 
-Метод [create](channel.create.md) выбирает вид канала. [NOWAIT](channel.NOWAIT.md) проверяет готовность, а [COPY](channel.COPY.md), [SRECORD](channel.SRECORD.md) и [SRECORD_DATA](channel.SRECORD_DATA.md) предназначены для указанных каналов Styx.
+Метод [create](chan.md) выбирает вид канала. [NOWAIT](channel.NOWAIT.md) проверяет готовность, а [COPY](channel.COPY.md), [SRECORD](channel.SRECORD.md) и [SRECORD_DATA](channel.SRECORD_DATA.md) предназначены для указанных каналов Styx.
 
 ## Доступность
 

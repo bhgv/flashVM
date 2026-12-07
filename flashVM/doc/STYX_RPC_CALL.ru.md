@@ -6,7 +6,7 @@
 Аргументы передаются массивом в порядке объявления функции.
 
 ```actionscript
-vfs.call(module:String, name:String, args:Array):*
+vfs.call(module:String, name:String[, args:Array]):*
 ```
 
 | Параметр | Назначение |

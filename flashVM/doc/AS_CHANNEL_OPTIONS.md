@@ -17,12 +17,12 @@ value as a transmitted `undefined`. Use a record if you need to distinguish them
 
 | Port | Default when the flag is omitted | Readiness support |
 | --- | --- | --- |
-| `channel.create()` and leased typed channels | Wait for space, an element or a rendezvous peer. File channels report EOF when a blocking read cannot return a record. | Yes. A remote readiness request still completes a Styx exchange. |
+| `chan()` and leased typed channels | Wait for space, an element or a rendezvous peer. File channels report EOF when a blocking read cannot return a record. | Yes. A remote readiness request still completes a Styx exchange. |
 | Owner-local typed channels, result endpoints, mailboxes, `styxTerminal` | Check for immediate acceptance or a ready element. | Yes. Typed channels use their element schema. The terminal exchanges counted frame strings. |
 | `vfs.chan(path)` and `os.chan(path)` | Wait for a matched operation. | Passing `channel.NOWAIT` raises an argument error. |
 
 ```actionscript
-var port = channel.create(1);
+var port = chan(1);
 var accepted = port.send(42, channel.NOWAIT); // true, the slot was empty.
 var value = port.recv(channel.NOWAIT);       // 42, consumes the element.
 var empty = port.recv(channel.NOWAIT);       // undefined, channel stays open.

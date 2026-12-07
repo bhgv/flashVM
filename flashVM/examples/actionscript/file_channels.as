@@ -6,7 +6,7 @@
 // Corresponds to <"file", "flashvm-state.bin", "w">.
 // Extended <...> source literals still require an extension-aware compiler.
 /* Объявляем output и сохраняем начальное значение. */
-var output = channel.create("file", "flashvm-state.bin", "w"); // Объявляем output и сохраняем начальное значение.
+var output = chan("file", "flashvm-state.bin", "w"); // Объявляем output и сохраняем начальное значение.
 /* Объявляем state и сохраняем начальное значение. */
 var state = new Object(); // Объявляем state и сохраняем начальное значение.
 /* Сохраняем вычисленное значение: state.self. */
@@ -20,7 +20,7 @@ output.send(state); // Вызываем output.send: записываем зна
 output.close(); // Вызываем output.close: закрываем выходной канал после отправки.
 
 /* Объявляем input и сохраняем начальное значение. */
-var input = channel.create("file", "flashvm-state.bin", "r"); // Объявляем input и сохраняем начальное значение.
+var input = chan("file", "flashvm-state.bin", "r"); // Объявляем input и сохраняем начальное значение.
 /* Объявляем restored и сохраняем начальное значение. */
 var restored = input.recv(); // Объявляем restored и сохраняем начальное значение.
 /* Объявляем finished и сохраняем начальное значение. */
@@ -30,7 +30,7 @@ input.close(); // Вызываем input.close: закрываем входно�
 
 // Default rw preserves the file and appends new messages. Reading starts at zero.
 /* Объявляем append и сохраняем начальное значение. */
-var append = channel.create("file", "flashvm-state.bin"); // Объявляем append и сохраняем начальное значение.
+var append = chan("file", "flashvm-state.bin"); // Объявляем append и сохраняем начальное значение.
 /* Вызываем append.send: дописываем запись в файловый канал.
 * "next record" — передаваемое значение. */
 append.send("next record"); // Вызываем append.send: дописываем запись в файловый канал. "next record" — передаваемое значение.

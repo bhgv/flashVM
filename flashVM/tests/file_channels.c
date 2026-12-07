@@ -207,7 +207,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(src, namespace_value.object, "create", 3, args, &copy) == FVM_OK))
+    if (!(fvm_call(src, "chan", 3, args, &copy) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
