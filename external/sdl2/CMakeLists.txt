@@ -38,7 +38,6 @@ if(CMAKE_VERSION VERSION_LESS 3.13)
             target_link_libraries("${target}" "${visibility}" "${prefix}${directory}")
         endforeach()
     endfunction()
-
 endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

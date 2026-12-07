@@ -12,16 +12,28 @@ function(fvm_select_sdl2_wayland)
     if(NOT PKG_CONFIG_FOUND)
         return()
     endif()
-    pkg_check_modules(FVM_SDL2_WAYLAND QUIET
+    # EN: Share the SDK lookup with CheckWayland in upstream SDL2.
+    # RU: Использовать тот же результат поиска SDK, что и CheckWayland в SDL2.
+    pkg_check_modules(PKG_WAYLAND QUIET
         "wayland-client>=1.18" wayland-egl wayland-cursor egl "xkbcommon>=0.5.0")
-    if(NOT FVM_SDL2_WAYLAND_FOUND)
+    if(NOT PKG_WAYLAND_FOUND)
         return()
     endif()
 
-    # EN: SDL2 declares the newer marshal callbacks using the version in the headers.
-    # RU: SDL2 объявляет новые функции маршалинга по версии из заголовков.
+    # EN: Use SDL2's system include precedence. A regular toolchain -I must
+    # take priority over the pkg-config SDK here as it does when compiling SDL2.
+    # RU: Сохранить приоритет путей SDL2. Обычный -I из инструментов сборки
+    # должен опережать системные заголовки SDK из pkg-config и при проверке.
     include(CheckCSourceCompiles)
-    set(CMAKE_REQUIRED_INCLUDES "${FVM_SDL2_WAYLAND_INCLUDE_DIRS}")
+    set(CMAKE_REQUIRED_INCLUDES "")
+    set(CMAKE_REQUIRED_FLAGS "")
+    if(CMAKE_INCLUDE_SYSTEM_FLAG_C)
+        foreach(directory IN LISTS PKG_WAYLAND_INCLUDE_DIRS)
+            string(APPEND CMAKE_REQUIRED_FLAGS " ${CMAKE_INCLUDE_SYSTEM_FLAG_C}\"${directory}\"")
+        endforeach()
+    else()
+        set(CMAKE_REQUIRED_INCLUDES "${PKG_WAYLAND_INCLUDE_DIRS}")
+    endif()
     set(CMAKE_REQUIRED_QUIET TRUE)
     set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
     unset(FVM_SDL2_WAYLAND_MARSHAL_FLAGS CACHE)
