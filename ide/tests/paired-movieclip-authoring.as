@@ -7,6 +7,7 @@ clipTestWait = 0;       // EN/RU: Wait for draft (1) or apply (2) / ожидан
 clipTestWindow = 0;     // EN/RU: Real draft window identity / ID открытого окна.
 clipTestSource = "this._x = 145;\nthis.proof = this._name;\nthis.left._x = 9;\ntrace(\"clip started\");\n";
 clipTestTurns = 0;      // EN/RU: Guest startup wait / ожидание запуска ролика.
+clipTestLaunched = false; // EN/RU: Separate Test invocation / отдельный запуск проверки.
 
 vectorAuthoringSteps = [
     ["tool", 18],
@@ -77,7 +78,9 @@ vectorAuthoringStep = function(editor, step) {
                 var normal = _root.pressDesktopClipButton(draft, 9);
                 good = good * !(draft.x - previous[0]) * !(draft.y - previous[1]) *
                     !(draft.pane._hitWidth - previous[2]);
-                var applied = _root.pressDesktopClipButton(draft, 2);
+                good = good * !!draft.pane.buttons.getInstanceAtDepth(1) *
+                    !draft.pane.buttons.getInstanceAtDepth(2) * !!draft.pane.buttons.getInstanceAtDepth(3);
+                var applied = _root.pressDesktopClipButton(draft, 1);
                 clipTestWait = 2;
             } else {
                 good = _root.clipTestAssetStep(editor, step, entry, draft);
@@ -148,6 +151,16 @@ onTerminalEvent = function() {
         }
         if (!(clipTestWait - 2)) {
             clipTestTurns = clipTestTurns + 1;
+            if (!draft * !clipTestLaunched) {
+                var accepted = editor.frameActions[0];
+                if (accepted[0].length * accepted[1].length) {
+                    clipTestLaunched = true;
+                    var tested = _root.testDesktopSVGMovie(editor, 1);
+                    var output = _root.showDesktopSVGTestOutput(editor);
+                } else {
+                    var failed = _root.failMovieClipAuthoring(["Accept discarded checked actions"]);
+                }
+            }
             if (!!editor.movieNote.pane * !(editor.movieOutput.indexOf("clip started"))) {
                 var stopped = _root.stopDesktopSVGTest(editor);
                 var dismissed = _root.closeDesktopFloatingNote(editor.movieNote);
@@ -155,7 +168,7 @@ onTerminalEvent = function() {
                 delay = 0;
             } else {
                 if (Math.max(0, clipTestTurns - 600)) {
-                    var failed = _root.failMovieClipAuthoring(["Apply & Test", draft.message, editor.movieOutput]);
+                    var failed = _root.failMovieClipAuthoring(["Accept, then Test", draft.message, editor.movieOutput]);
                 }
             }
         }

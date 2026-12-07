@@ -85,6 +85,9 @@ pressDesktopSVGMovieControl = function(editor, view, code) {
     if (!(code - 62)) {
         var tested = _root.testDesktopSVGMovie(editor);
     }
+    if (!(code - 87)) {
+        var debugging = _root.testDesktopSVGMovie(editor, 0, true);
+    }
     if (!(code - 89)) {
         var output = _root.showDesktopSVGTestOutput(editor);
     }

@@ -99,7 +99,7 @@ def main():
                 raise RuntimeError("Saving and reopening changed a MovieClip or its export")
             subprocess.run((args.movie_check, export, mode, "clips"), check=True, timeout=20)
             outputs.append((saved, export.read_bytes()))
-            print(f"PASS {mode}: MovieClip maximize, Apply & Test trace, library edits and save/reopen")
+            print(f"PASS {mode}: MovieClip maximize, Accept and Test trace, library edits and save/reopen")
         if outputs[0] != outputs[1]:
             raise RuntimeError("Interpreter and JIT authored different MovieClips")
         if native_events:

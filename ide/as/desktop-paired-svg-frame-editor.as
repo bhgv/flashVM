@@ -156,7 +156,8 @@ checkDesktopFrameEdit = function(editor, draft, source, test) {
             draft.check = false;
             var value = result.value;
             if (!result.status * !!value * !value.indexOf("k")) {
-                var committed = _root.commitDesktopFrameEdit(editor, draft, value.substr(1), test);
+                var code = _root.rememberDesktopFrameActions(editor, value);
+                var committed = _root.commitDesktopFrameEdit(editor, draft, code, test);
             } else {
                 var message = "Frame compiler unavailable";
                 if (!result.status * !!value) {

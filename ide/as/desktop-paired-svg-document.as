@@ -101,7 +101,7 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     var tools = makeTools(model, primes[2], camera[0], nodes);
     var gesture = makeGesture(model, primes, camera,
         [selector, nativeGeometry[2], extra[1], nodeGeometry[3], nodeGeometry[0], nodeGeometry[1], pen,
-            [operations[7][4], operations[7][5]]]);
+            [operations[7][4], operations[7][5], operations[9], operations[10]]]);
     var makeMerge = mergeTools[0];
     var merge = makeMerge(model, [bounds, mergeTools[1], mergeTools[2], mergeTools[3]]);
     var ink = makeInk(codec[0], primes[1], nativeGeometry[3], merge);

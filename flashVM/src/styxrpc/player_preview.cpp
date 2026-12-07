@@ -3,6 +3,7 @@
  * RU: Проигрывать копию SWF в отдельной VM и выдавать независимые изображения кадров.
  */
 #include "player_preview.h"
+#include "player_preview_bytes.hpp"
 #include "../standard/bitmap_state.hpp"
 #include "../gc/background/background.h"
 #include "flashvm/avm1.h"
@@ -441,8 +442,16 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
 }
 
 
+/* EN/RU: See player_preview_bytes.hpp. / См. player_preview_bytes.hpp. */
+bool fvm_paired_preview_bytes(const FVM_Value &text, fvm_detail::vector<unsigned char> &bytes)
+{
+    return decode(text, bytes);
+}
+
+
 /* EN/RU: See player_preview.h. / См. player_preview.h. */
 extern "C" FVM_Result fvm_paired_preview_install(FVM_Context *context, FVM_Object *input)
 {
-    return fvm_object_define_method_rooted(context, input, "openMoviePreview", open, 0, 0);
+    FVM_Result result = fvm_object_define_method_rooted(context, input, "openMoviePreview", open, 0, 0);
+    return result == FVM_OK ? fvm_paired_debug_movie_install(context, input) : result;
 }

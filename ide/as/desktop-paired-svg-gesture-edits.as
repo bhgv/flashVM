@@ -3,9 +3,9 @@
 // RU: Преобразовывать выделенные фигуры и узлы по снимку жеста.
 
 
-// EN: Bind the geometry tools to the private model and draft-rectangle constructor.
-// RU: Привязать геометрию к частной модели и конструктору черновой рамки.
-desktopSVGGestureEdits = function(model, figure, geometry) {
+// EN: Bind the geometry tools to the private model.
+// RU: Привязать геометрию к частной модели.
+desktopSVGGestureEdits = function(model, geometry) {
     var transform = geometry[1];
     var project = geometry[2];
     var moveNode = geometry[3];
@@ -37,49 +37,61 @@ desktopSVGGestureEdits = function(model, figure, geometry) {
     };
 
 
-    // EN: Transform every selected object in one transaction on release. During
-    // a drag show the shared transform frame without serializing every path.
-    // RU: Преобразовать всё выделение одной правкой при отпускании. При движении
-    // показывать общую рамку без сериализации всех контуров.
-    var groupDrag = function(edit, point, release) {
-        var indices = edit[7];
-        var box = model.selectionBounds(indices);
-        var from = edit[1];
-        if (!(edit[2] - 1)) {
+    // EN: Keep a group translation within the same page limits used for commit.
+    // RU: Ограничить перенос группы пределами листа, общими с сохранением.
+    var bounded = function(edit, point) {
+        if (!(edit[2] - 1) * Math.max(0, edit[7].length - 1)) {
+            var box = edit[8];
+            var from = edit[1];
             point = [Math.max(from[0] - 4000 - box[0], Math.min(from[0] + 5000 - box[2], point[0])),
                 Math.max(from[1] - 2400 - box[1], Math.min(from[1] + 3000 - box[3], point[1]))];
         }
+        return point;
+    };
+
+
+    // EN: Commit all transformed objects together using the original selected indices.
+    // RU: Сохранить все преобразованные объекты одной правкой по исходным индексам.
+    var groupDrag = function(edit, point) {
+        var indices = edit[7];
+        point = bounded(edit, point);
         var base = edit.slice();
-        if (release) {
-            var list = model.shapes.slice();
-            var at = 0;
-            var valid = true;
-            while (valid * Math.max(0, indices.length - at)) {
-                var index = indices[at];
-                base[0] = model.shapes[index];
-                if (!(edit[2] - 3) * !base[0][11]) {
-                    var original = base[0];
-                    base[0] = original.slice();
-                    base[0][11] = model.rotationCenter(original, model.selectionBounds([index]));
-                }
-                list[index] = transform(base, point, project, []);
-                valid = !!list[index];
-                at = at + 1;
+        var list = model.shapes.slice();
+        var at = 0;
+        var valid = true;
+        while (valid * Math.max(0, indices.length - at)) {
+            var index = indices[at];
+            base[0] = model.shapes[index];
+            if (!(edit[2] - 3) * !base[0][11]) {
+                var original = base[0];
+                base[0] = original.slice();
+                base[0][11] = model.rotationCenter(original, model.selectionBounds([index]));
             }
-            if (valid) {
-                var committed = model.commit(list);
-            } else {
-                model.sceneError = "Keep the whole selection within the page.";
-            }
+            list[index] = transform(base, point, project, []);
+            valid = !!list[index];
+            at = at + 1;
+        }
+        if (valid) {
+            var committed = model.commit(list);
         } else {
-            base[0] = figure(2, [box[0], box[1]], [box[2], box[3]]);
-            base[0][0] = 3198719;
-            base[0][2] = false;
-            model.draft = transform(base, point, project, []);
-            if (model.draft) {
-                model.draft.outline = true;
-            }
+            model.sceneError = "Keep the whole selection within the page.";
         }
     };
-    return [nodeChanges, groupDrag];
+
+
+    // EN: Return only render IDs and an affine matrix while the button is down.
+    // RU: Пока кнопка нажата, вернуть только ID отображения и аффинную матрицу.
+    var preview = function(edit, point) {
+        var indices = edit[7];
+        var ids = [];
+        var at = 0;
+        while (Math.max(0, indices.length - at)) {
+            var added = ids.push(model.shapes[indices[at]][5]);
+            at = at + 1;
+        }
+        var affine = geometry[7][2];
+        return [ids, affine(edit, bounded(edit, point))];
+    };
+
+    return [nodeChanges, groupDrag, preview];
 };

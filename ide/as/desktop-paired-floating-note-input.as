@@ -92,7 +92,11 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
                         if (!!hit * !(hit - 7) * !!note.preview) {
                             var log = _root.showDesktopSVGTestOutput(note.preview);
                         } else {
-                            nativeDrag = _root.routeDesktopFloatingNoteBody(note, x, y, kind, code);
+                            if (!!note.preview.sceneDebug * Math.max(0, hit - 9) * !Math.max(0, hit - 13)) {
+                                var requested = note.preview.sceneMovie.control(hit - 9);
+                            } else {
+                                nativeDrag = _root.routeDesktopFloatingNoteBody(note, x, y, kind, code);
+                            }
                         }
                     }
                 }

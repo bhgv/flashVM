@@ -42,8 +42,8 @@ pressDesktopClipButton = function(draft, button) {
             if (Math.max(0, button - 2) * !draft.committing) {
                 var closed = _root.closeDesktopSVGFrameEditor(draft.editor);
             }
-            if (button * !Math.max(0, button - 2)) {
-                var applied = _root.applyDesktopSVGFrameEditor(draft.editor, !(button - 2));
+            if (!(button - 1)) {
+                var applied = _root.applyDesktopSVGFrameEditor(draft.editor, false);
             }
         } else {
             var handled = _root.pressDesktopLibrarySourceButton(draft, button);
@@ -62,10 +62,13 @@ pressDesktopLibrarySourceButton = function(draft, button) {
         }
         var resolved = _root.chooseDesktopClipClose(draft, choice);
     } else {
-        if (Math.max(0, button - 2)) {
-            var closed = _root.requestDesktopClipClose(draft, false, false);
+        if (Math.max(0, button - 2) * !draft.committing) {
+            var closed = _root.closeDesktopClipWindow(draft);
         } else {
-            var applied = _root.applyDesktopClipSource(draft, !(button - 2));
+            if (!(button - 1) * !draft.applying * !draft.detached) {
+                draft.applyingClose = true;
+                var applied = _root.applyDesktopClipSource(draft, false);
+            }
         }
     }
 };
@@ -156,13 +159,15 @@ handleDesktopLibrarySourceKey = function(draft, kind, code, phase, text, control
             var applied = _root.chooseDesktopClipClose(draft, 6);
         }
     } else {
-        if (command * (!(code - 27) + control * !(code - 87))) {
-            var closed = _root.requestDesktopClipClose(draft, false, false);
+        if (command * (!(code - 27) + control * !(code - 87)) * !draft.committing) {
+            var closed = _root.closeDesktopClipWindow(draft);
         } else {
             if (command * control * (!(code - 13) + !(code - 83))) {
-                var saved = _root.applyDesktopClipSource(draft, !(code - 13));
+                var saved = _root.pressDesktopLibrarySourceButton(draft, 1);
             } else {
-                var typed = _root.handleDesktopEditorKey(draft, kind, code, phase, text, control);
+                if (!draft.applying) {
+                    var typed = _root.handleDesktopEditorKey(draft, kind, code, phase, text, control);
+                }
             }
         }
     }

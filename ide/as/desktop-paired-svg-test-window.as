@@ -34,7 +34,11 @@ paintDesktopMovieWindow = function(note) {
 // EN: Open, raise or clear this editor's exact test window while the build runs.
 // RU: Открыть, поднять либо очистить окно проверки этого редактора на время сборки.
 openDesktopMovieWindow = function(editor, text) {
-    editor.movieWindow = _root.openDesktopFloatingNote(editor.movieWindow, "Test Movie", text,
+    var title = "Test Movie";
+    if (editor.sceneDebug) {
+        title = "Debug Movie";
+    }
+    editor.movieWindow = _root.openDesktopFloatingNote(editor.movieWindow, title, text,
         Math.max(90, (desktopFrontWidth - 574) / 2), 64, false, editor);
     var painted = _root.paintDesktopMovieWindow(editor.movieWindow);
     var shown = _root.presentDesktopEditor(editor.movieWindow.pane);

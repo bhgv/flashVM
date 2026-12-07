@@ -34,14 +34,19 @@ desktopFrameBytes = function(text) {
 };
 
 
-// EN: Submit only authored bytes. The native VFS adapter reserves the fixed
-// execute reply capacity without materializing padding in the AS heap.
-// RU: Передать только байты исходника. Нативный VFS выделяет ёмкость ответа
-// выполнения без создания заполнителя в куче AS.
+// EN: Size the execute buffer to the source and retry with the exact reply size if needed.
+// RU: Подобрать размер буфера по исходнику и при необходимости повторить с точным размером ответа.
 desktopCompileFrame = function(files, strings, source) {
     var high = Math.floor(source.length / 256);
     var input = [1, high, source.length - 256 * high].concat(source);
-    var reply = files.exec("/ide-compile-frame", input, 32768);
+    var capacity = Math.min(32768, 512 + 4 * source.length);
+    var reply = files.exec("/ide-compile-frame", input, capacity);
+    if (!(reply[0] - 2) * !(reply.length - 3)) {
+        var required = reply[1] * 256 + reply[2];
+        if (Math.max(0, required - capacity) * !Math.max(0, required - 32768)) {
+            reply = files.exec("/ide-compile-frame", input, required);
+        }
+    }
     var result = [false, "Frame compiler returned an incomplete result"];
     if (Math.max(0, reply.length - 1) * !reply[0]) {
         result = [reply.slice(1), ""];

@@ -16,6 +16,9 @@ desktopSVGWorkerOperations = function() {
         _root.desktopSVGSnapGeometry, _root.moveDesktopSVGPivot, _root.desktopSVGGestureEdits,
         _root.desktopSVGSnapTargets, _root.desktopSVGRegistration];
     construction[8] = [_root.desktopSVGRotationHandle, _root.desktopSVGObjectPick];
-    return [_root.desktopSVGTools, _root.desktopSVGGesture, _root.desktopSVGBrush, _root.desktopSVGPlan,
+    var tools = [_root.desktopSVGTools, _root.desktopSVGGesture, _root.desktopSVGBrush, _root.desktopSVGPlan,
         _root.desktopSVGCommands, merge, objects, construction];
+    tools[9] = _root.desktopSVGAffine;
+    tools[10] = _root.desktopSVGDrawingDrag;
+    return tools;
 };

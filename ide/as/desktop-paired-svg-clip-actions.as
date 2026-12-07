@@ -5,7 +5,7 @@
 
 // EN: Return [diagnostic, blocks indexed by slot then frame] from the frame compiler.
 // RU: Вернуть [диагностика, блоки по номерам определений и кадров] компилятора.
-desktopSVGClipActions = function(model, scene, compile, decode, files, strings) {
+desktopSVGClipActions = function(model, scene, compile) {
     var actions = [];
     var failure = "";
     var library = scene[1];
@@ -19,7 +19,7 @@ desktopSVGClipActions = function(model, scene, compile, decode, files, strings) 
             var index = 0;
             while (!failure * Math.max(0, frames.length - index)) {
                 var frame = frames[index];
-                var result = compile(files, strings, decode(scope[2][frame]));
+                var result = compile(scope[2][frame]);
                 if (result[0]) {
                     blocks[frame] = result[0];
                 } else {

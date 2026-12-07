@@ -39,10 +39,13 @@ int main(void)
         return 1;
     }
     output[length] = 0;
-    const char *owner = strstr((const char *)output, "as.global_get \"rows\"");
+    const char *binding = strstr((const char *)output, "as.global_get \"_limbo\"");
+    const char *owner = binding ? strstr(binding, "as.global_get \"rows\"") : NULL;
     const char *key = owner ? strstr(owner, ", \"recv\"\n") : NULL;
-    if (!key || !strstr(key, ", \"ref\",") || !strstr(key, "as.member_put ") ||
-        !strstr(key, "as.member_get ") || !strstr(key, "const.string \"count\""))
+    const char *capture = key ? strstr(key, ", \"captureBinding\",") : NULL;
+    const char *send = capture ? strstr(capture, ", \"send\",") : NULL;
+    if (!send || !strstr(send, "as.member_put ") || !strstr(send, "as.member_get ") ||
+        !strstr(send, "const.string \"count\""))
     {
         fprintf(stderr, "computed owner/key order or member bytecode lowering changed\n");
         return 1;

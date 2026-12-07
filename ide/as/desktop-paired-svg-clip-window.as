@@ -100,18 +100,13 @@ paintDesktopClipButtons = function(draft) {
         if (draft.confirmClose) {
             if (draft.detached) {
                 var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
-                    [7, 8], ["Discard", "Keep Editing"]);
+                    [7], ["Cancel"]);
             } else {
                 var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
-                    [6, 7, 8], ["Apply & Close", "Discard", "Keep Editing"]);
+                    [6, 7], ["Accept", "Cancel"]);
             }
         } else {
-            var closeText = "Close";
-            if (draft.frameBound) {
-                closeText = "Cancel";
-            }
-            var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
-                [1, 2, 3], ["Apply", "Apply & Test", closeText]);
+            var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide, [1, 3], ["Accept", "Cancel"]);
         }
         var maximize = _root.paintDesktopSVGSceneButton(buttons, 9, "□", [wide - 54, 3, 24, 19], false);
         var close = _root.paintDesktopSVGSceneButton(buttons, 4, "×", [wide - 27, 3, 24, 19], false);

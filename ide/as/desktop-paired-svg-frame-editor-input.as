@@ -3,10 +3,9 @@
 // RU: Направлять ввод редактора кадра штатному потоку исходника.
 
 
-// EN: Reserve workspace shortcuts while editing a draft. Ctrl+Enter applies
-// and tests; Escape can cancel until the accepted commit is in flight.
+// EN: Ctrl+Enter accepts the draft. Escape cancels before an admitted commit.
 // RU: Удерживать команды рабочего пространства при вводе черновика.
-// Ctrl+Enter применяет и проверяет; Esc доступна до отправки принятой правки.
+// Ctrl+Enter принимает черновик, Esc отменяет до отправки принятой правки.
 handleDesktopFrameEditorKey = function(editor, kind, code, phase, text, control) {
     var draft = editor.frameDraft;
     var command = !(kind - 1) * !!phase;
@@ -14,7 +13,7 @@ handleDesktopFrameEditorKey = function(editor, kind, code, phase, text, control)
         var closed = _root.closeDesktopSVGFrameEditor(editor);
     } else {
         if (command * control * (!(code - 13) + !(code - 83))) {
-            var applied = _root.applyDesktopSVGFrameEditor(editor, !(code - 13));
+            var applied = _root.applyDesktopSVGFrameEditor(editor, false);
         } else {
             if (!draft.applying) {
                 var typed = _root.handleDesktopEditorKey(draft, kind, code, phase, text, control);

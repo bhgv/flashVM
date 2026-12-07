@@ -6,7 +6,7 @@
 // EN: Build the same bytes as export and return a copied primitive to the owner.
 // RU: Собрать байты экспорта и вернуть владельцу копию в виде строки.
 asinc function buildDesktopSVGTest(source, build, tools, focus) {
-    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData, focus, false);
+    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData, focus, true);
     var parts = built[0];
     var result = "!Could not build the test movie";
     if (built[1]) {
@@ -31,6 +31,7 @@ asinc function buildDesktopSVGTest(source, build, tools, focus) {
 stopDesktopSVGTest = function(editor, keepWindow) {
     if (editor.sceneTesting) {
         editor.sceneTesting = false;
+        editor.sceneDebug = false;
         editor.movieTicket = editor.movieTicket + 1;
         if (editor.movieTask) {
             var cancelled = editor.movieTask.cancel();
@@ -141,20 +142,28 @@ advanceDesktopSVGTest = function(editor) {
 };
 
 
-// EN: Freeze prior edits, compile off-owner and start a fresh test on frame one.
-// RU: Зафиксировать предыдущие правки, собрать в фоне и начать с первого кадра.
-testDesktopSVGMovie = function(editor, slot) {
+// EN: Toggle the requested player or switch modes with the same frozen revision.
+// RU: Переключить выбранный плеер или сменить режим на той же зафиксированной ревизии.
+testDesktopSVGMovie = function(editor, slot, debug) {
+    var toggle = editor.sceneTesting * !(!!editor.sceneDebug - !!debug);
     if (editor.sceneTesting) {
         var stopped = _root.stopDesktopSVGTest(editor);
-    } else {
-        if (hostInput.openMoviePreview) {
+    }
+    if (!toggle) {
+        var available = !!hostInput.openMoviePreview;
+        if (debug) {
+            available = !!hostInput.openMovieDebug;
+        }
+        if (available) {
             editor.sceneTesting = true;
+            editor.sceneDebug = !!debug;
+            editor.movieDebugText = "";
             editor.movieFrame = 0;
             editor.sceneTrace = "";
             editor.movieTicket = editor.movieTicket + 1;
             var ticket = editor.movieTicket;
-            editor.sceneNotice = "Building test movie";
-            editor.movieOutput = "Building test movie…";
+            editor.sceneNotice = "Preparing movie";
+            editor.movieOutput = "Preparing movie…";
             var window = _root.openDesktopMovieWindow(editor, editor.movieOutput);
             var ordered = _root.stopDesktopSVGPlayback(editor);
             var focus = editor.frame[9][12];
@@ -163,36 +172,11 @@ testDesktopSVGMovie = function(editor, slot) {
             }
             var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot", focus], function(reply) {
                 if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
-                    editor.sceneMovieRate = reply[3]; // EN/RU: Guest FPS from snapshot / кадров/с снимка.
-                    var task = _root.buildDesktopSVGTest(reply[2], _root.buildDesktopSVGMovie,
-                        _root.desktopSVGMovieTools(), [focus, reply[4]]);
-                    editor.movieTask = task;
-                    var watched = task.onDone(function(result) {
-                        if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
-                            editor.movieTask = false;
-                            if (!result.status * !!result.value) {
-                                var data = result.value;
-                                if (data.indexOf("!")) {
-                                    editor.sceneMovie = hostInput.openMoviePreview(data);
-                                    if (editor.sceneMovie) {
-                                        editor.sceneNotice = "";
-                                        var waiting = _root.updateDesktopSVGTestOutput(editor, "Running. Waiting for trace()…");
-                                        var played = _root.advanceDesktopSVGTest(editor);
-                                    } else {
-                                        var failed = _root.failDesktopSVGTest(editor, "Could not open the test movie");
-                                    }
-                                } else {
-                                    var failed = _root.failDesktopSVGTest(editor, data.substr(1));
-                                }
-                            } else {
-                                var failed = _root.failDesktopSVGTest(editor, "Could not build the test movie");
-                            }
-                        }
-                    });
+                    var launched = _root.prepareDesktopSVGGuest(editor, focus, reply);
                 }
             });
         } else {
-            editor.sceneNotice = "Test requires a graphical player";
+            editor.sceneNotice = "Movie preview requires a graphical player";
         }
     }
 };

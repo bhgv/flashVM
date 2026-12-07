@@ -23,6 +23,20 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var scriptBytes = fileTools[5];
     var makeSceneRead = fileTools[6];
     var compileClips = fileTools[7];
+    var checked = modelTools[9];
+    var cache = modelTools[8];
+
+
+    // EN: Return actions for the encoded source or a diagnostic from the compiler.
+    // RU: Вернуть действия для закодированного исходника или сообщение компилятора.
+    var compileFrame = function(hex) {
+        var ready = checked(cache, hex, scriptBytes);
+        var result = [ready, ""];
+        if (!ready) {
+            result = compileAction(files, strings, scriptBytes(hex));
+        }
+        return result;
+    };
     var model = makeModel();
     var makeClipTimeline = modelTools[7];
     var clipTimeline = makeClipTimeline(model);
@@ -48,7 +62,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var index = 0;
     while (!failure * Math.max(0, frames.length - index)) {
         var frame = frames[index];
-        var result = compileAction(files, strings, scriptBytes(scene[2][frame]));
+        var result = compileFrame(scene[2][frame]);
         if (result[0]) {
             actions[frame] = result[0];
         } else {
@@ -58,7 +72,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     }
     var parts = false;
     if (!failure) {
-        var scripts = compileClips(model, scene, compileAction, scriptBytes, files, strings);
+        var scripts = compileClips(model, scene, compileFrame);
         failure = scripts[0];
         actions.clips = scripts[1];
     }
@@ -75,7 +89,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
 
 // EN: Capture the same compiler factories for the test and export workers.
 // RU: Скопировать одни фабрики компиляции для предпросмотра и экспорта.
-desktopSVGMovieTools = function() {
+desktopSVGMovieTools = function(cache) {
     var model = [_root.desktopSVGModel, [_root.desktopSVGTimeline, _root.desktopSVGShapeTween,
         [_root.desktopSVGShapeResample, _root.desktopSVGPolygons, _root.desktopSVGContourSamples]], _root.desktopSVGTween,
         _root.desktopSVGMovie, _root.desktopSVGSymbols, _root.desktopSWFMovie,
@@ -83,6 +97,8 @@ desktopSVGMovieTools = function() {
             _root.desktopSVGFrameModel, _root.desktopCompileFrame, _root.desktopFrameBytes,
             [_root.desktopSVGSceneRead, _root.desktopSVGSceneRecordRead], _root.desktopSVGClipActions],
         _root.desktopSVGClipTimeline];
+    model[8] = cache;
+    model[9] = _root.desktopCheckedFrameActions;
     var encode = [_root.desktopSWFBits, [_root.desktopSWFShape, _root.desktopSWFShapeEdges], _root.desktopSVGBounds,
         _root.desktopSWFCubic, _root.desktopSWFRecords, _root.desktopSWFAssets, _root.desktopSWFImage, false];
     encode[8] = _root.desktopSWFTimeline;
@@ -130,7 +146,7 @@ exportDesktopSVGMovie = function(editor, path, uncompressed) {
         editor.sceneNotice = "Exporting SWF";
         var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot"], function(reply) {
             var task = _root.writeDesktopSVGMovie(path, reply[2], _root.buildDesktopSVGMovie,
-                _root.desktopSVGMovieTools(), !!uncompressed);
+                _root.desktopSVGMovieTools(editor.frameActions), !!uncompressed);
             editor.sceneExport = task;
             var watched = task.onDone(function(result) {
                 editor.sceneExport = false;

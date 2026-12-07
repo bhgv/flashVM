@@ -17,6 +17,11 @@ extern "C" {
  * RU: Добавить создание предпросмотра в удержанный объект ввода контекста. */
 FVM_Result fvm_paired_preview_install(FVM_Context *context, FVM_Object *input);
 
+
+/* [GC:] EN: Register the debugger's factory on the owner's existing root.
+ * RU: Зарегистрировать конструктор отладки на существующем корне владельца. */
+FVM_Result fvm_paired_debug_movie_install(FVM_Context *context, FVM_Object *input);
+
 #ifdef __cplusplus
 }
 #endif

@@ -16,9 +16,10 @@ desktopSVGObjectPick = function(model, candidate, near, rotationHandle) {
         var mode = 1;
         var center = [0, 0];
         var handle = [0, 0];
+        var box = false;
         model.pivotDraft = false;
         if (indices.length * !control) {
-            var box = model.selectionBounds(indices);
+            box = model.selectionBounds(indices);
             center = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
             var pivot = false;
             var grip = Math.max(1, 6 * unit);
@@ -71,12 +72,16 @@ desktopSVGObjectPick = function(model, candidate, near, rotationHandle) {
                 if (!(member + 1)) {
                     indices = [picked];
                     model.select(indices);
+                    box = false;
                 }
                 if (!(mode - 1)) {
-                    var box = model.selectionBounds(indices);
+                    if (!box) {
+                        box = model.selectionBounds(indices);
+                    }
                     center = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
                 }
                 model.edit = [model.shapes[picked], p, mode, center, handle, 0 - 1, 1, indices];
+                model.edit[8] = box;
             }
         } else {
             if (!control) {

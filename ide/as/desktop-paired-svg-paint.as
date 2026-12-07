@@ -144,6 +144,7 @@ bindDesktopSVG = function(editor, pane) {
     editor.palette = "";
     editor.cameraKey = "";
     editor.guideKey = "";
+    editor.transformIds = []; // EN/RU: Dragged paths in the current clip tree / контуры жеста в текущем дереве.
     editor.hiddenPath = false;
     editor.nodePreview = false;
     editor.projectionDirty = true;

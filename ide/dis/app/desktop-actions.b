@@ -7,6 +7,7 @@ FrameCompileVersion: con 1;                 # First version of the desktop compi
 FrameCompileCapacity: con Fircompiler->MaxFrameActions+1; # Request/reply capacity including result byte.
 FrameSourceLimit: con Fircompiler->MaxFrameSource;         # Source bytes before padding.
 FrameCompileHeader: con 3;                   # Version followed by a big-endian source length.
+FrameCompileResize: con 2;                   # Reply status carrying the required capacity.
 FrameCacheSize: con 16;                      # Successful immutable source/reply pairs per desktop.
 
 FrameCompile: adt
@@ -54,11 +55,12 @@ framecompileerror(line: int, message: string): array of byte
 # успеха следует проверенный AVM1. Файлы проекта и таймлайн не изменяются.
 compileframe(native: Fircompiler, input: array of byte, cache: array of FrameCompile, slot: int): (array of byte, int)
 {
-    if (len input != FrameCompileCapacity || input[0] != byte FrameCompileVersion) {
+    if (len input < FrameCompileHeader || len input > FrameCompileCapacity ||
+        input[0] != byte FrameCompileVersion) {
         return (framecompileerror(0, "Invalid frame compiler request"), slot);
     }
     count := (int input[1] << 8) | int input[2];
-    if (count < 1 || count > FrameSourceLimit) {
+    if (count < 1 || count > FrameSourceLimit || count > len input - FrameCompileHeader) {
         return (framecompileerror(0, "Frame source must contain 1 to 8192 bytes"), slot);
     }
     if (native == nil) {
@@ -120,11 +122,16 @@ serveframecompiler(control: Processctl, ready: chan of int)
         if (request == nil) {
             return;
         }
-        if (len request.bytes != FrameCompileCapacity) {
+        capacity := len request.bytes;
+        if (capacity < FrameCompileHeader || capacity > FrameCompileCapacity) {
             node.refuse(request);
         } else {
             (reply, next) := compileframe(native, request.bytes, cache, slot);
             slot = next;
+            size := len reply;
+            if (size > capacity) {
+                reply = array[] of {byte FrameCompileResize, byte (size >> 8), byte size};
+            }
             node.reply(request, reply);
         }
     }

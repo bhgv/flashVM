@@ -137,6 +137,9 @@ finishDesktopSVGFrame = function(editor) {
 // EN: Consume a checked worker reply and display only the current pane.
 // RU: Принять проверенный ответ потока и обновить только текущую панель.
 applyDesktopSVG = function(editor, response) {
+    if (!response[1].indexOf("objectDrag") * !!editor.paths) {
+        var moving = _root.paintDesktopSVGObjectDrag(editor, response[2]);
+    }
     if (!response[1].indexOf("copy")) {
         desktopSVGClipboard = response[2];
     }
@@ -147,6 +150,7 @@ applyDesktopSVG = function(editor, response) {
         }
     }
     if (!response[1].indexOf("svg")) {
+        var restored = _root.paintDesktopSVGObjectDrag(editor, false);
         var before = editor.frame[9][12];
         editor.frame = response;
         var scope = _root.refreshDesktopSVGScope(editor, before, response[9][12]);

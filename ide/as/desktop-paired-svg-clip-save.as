@@ -65,7 +65,8 @@ checkDesktopClipSource = function(draft, text, test, revision) {
             draft.check = false;
             var value = result.value;
             if (!result.status * !!value * !value.indexOf("k")) {
-                var committed = _root.commitDesktopClipSource(draft, value.substr(1), test, revision);
+                var code = _root.rememberDesktopFrameActions(draft.editor, value);
+                var committed = _root.commitDesktopClipSource(draft, code, test, revision);
             } else {
                 var message = "MovieClip compiler unavailable";
                 if (!result.status * !!value) {

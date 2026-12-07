@@ -91,7 +91,7 @@ pressDesktopSVGScene = function(editor, code) {
     if (code - 22) {
         var stopped = _root.stopDesktopSVGPlayback(editor);
     }
-    if ((code - 62) * (code - 89)) {
+    if ((code - 62) * (code - 87) * (code - 89)) {
         var ended = _root.stopDesktopSVGTest(editor);
     }
     if (Math.max(0, 5 - code)) {

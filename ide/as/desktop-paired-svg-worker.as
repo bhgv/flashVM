@@ -27,6 +27,8 @@ startDesktopSVG = function(editor, source) {
     };
     editor.sequence = 0;
     editor.movieTicket = 0;
+    editor.movieCache = false;
+    editor.frameActions = []; // EN/RU: Last validated code blocks / последние проверенные действия.
     editor.send = function(message) {
         command = message;
     };

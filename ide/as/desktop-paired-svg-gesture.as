@@ -7,9 +7,7 @@
 // RU: Применить отложенную точку текущим инструментом, сохраняя начало жеста.
 desktopSVGGesture = function(model, primitives, camera, geometry) {
     var figure = primitives[0];
-    var insert = primitives[1];
-    var line = primitives[3];
-    var zoomFrame = camera[1];
+    var drawingTools = [figure, primitives[1], primitives[3], camera[1]];
     var pick = geometry[0][0];
     var marquee = geometry[0][1];
     var transform = geometry[1];
@@ -18,9 +16,11 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
     var pivot = geometry[7];
     var movePivot = pivot[0];
     var makeEdits = pivot[1];
-    var edits = makeEdits(model, figure, geometry);
+    var drawingDrag = pivot[3];
+    var edits = makeEdits(model, geometry);
     var nodeChanges = edits[0];
     var groupDrag = edits[1];
+    var previewDrag = edits[2];
 
 
     // EN/RU: Reduce standard point gestures / Обработать штатный жест указателя.
@@ -30,6 +30,7 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
         var tool = model.tool;
         var selecting = !(tool - 6) + !(tool - 7);
         model.movingNode = false;
+        model.transformPreview = false;
         if (!(phase - 1)) {
             model.origin = point;
             if (selecting) {
@@ -55,7 +56,11 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
                 if (!!edit * !(edit[2] - 5)) {
                     movePivot(model, edit, point, release);
                 }
-                if (!!edit * moved * !!(edit[2] - 5)) {
+                var objectEdit = !!edit * !!(edit[2] - 4) * !!(edit[2] - 5);
+                if (objectEdit * moved * !release) {
+                    model.transformPreview = previewDrag(edit, point);
+                }
+                if (!!edit * moved * !!(edit[2] - 5) * (release + !objectEdit)) {
                     var nodeEdit = !(edit[2] - 4);
                     var group = !!Math.max(0, edit[7].length - 1);
                     var changes = [];
@@ -64,7 +69,7 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
                     }
                     var dense = nodeEdit * !!Math.max(0, edit[0][3].length - 48);
                     if (group) {
-                        groupDrag(edit, point, release);
+                        groupDrag(edit, point);
                     }
                     if (!!changes * !group) {
                         if (!release * nodeEdit * (dense + Math.max(0, changes.length - 1))) {
@@ -94,27 +99,7 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
                     }
                 }
             } else {
-                if (!(tool - 8)) {
-                    if (release) {
-                        zoomFrame(start, point);
-                    } else {
-                        model.draft = figure(2, start, point);
-                        model.draft[0] = 3198719;
-                        model.draft[2] = false;
-                    }
-                } else {
-                    if (release) {
-                        if (!(tool - 4)) {
-                            line(start, point);
-                        } else {
-                            if (moved) {
-                                var added = insert(figure(tool, start, point));
-                            }
-                        }
-                    } else {
-                        model.draft = figure(tool, start, point);
-                    }
-                }
+                var drawn = drawingDrag(model, drawingTools, point, [release, moved]);
             }
             if (release) {
                 model.edit = false;

@@ -103,6 +103,9 @@ desktopSVGMovieStatus = function(editor, view) {
         if (editor.sceneMovie) {
             status = "Testing frame " + editor.sceneMovie.frame;
         }
+        if (editor.sceneDebug) {
+            status = "Movie debugger";
+        }
     }
     var marker = ("," + view[9].join(",") + ",").indexOf("," + view[0] + ",") + 1;
     if (marker * !editor.sceneTesting) {
@@ -116,13 +119,18 @@ desktopSVGMovieStatus = function(editor, view) {
 // RU: Разместить исходник, проверку, экспорт и темп по скопированному таймлайну.
 paintDesktopSVGMovie = function(editor, panel, width, view) {
     var test = "Test";
+    var debug = "Debug";
     if (editor.sceneTesting) {
-        test = "Exit test";
+        if (editor.sceneDebug) {
+            debug = "Exit debug";
+        } else {
+            test = "Exit test";
+        }
     }
     var source = _root.paintDesktopSVGSceneRow(panel, 20, width, [67, 64, 66, 65],
         ["Edit AS2", "Load AS2", "Save AS2", "Clear AS2"]);
-    var controls = _root.paintDesktopSVGSceneRow(panel, 40, width, [60, 61, 62, 63],
-        ["Button", "Clear link", test, "Export SWF"]);
+    var controls = _root.paintDesktopSVGSceneRow(panel, 40, width, [60, 61, 62, 87, 63],
+        ["Button", "Clear link", test, debug, "Export SWF"]);
     var timing = view[11];
     var length = "Frames " + view[4] + " (Auto)";
     if (timing[1]) {

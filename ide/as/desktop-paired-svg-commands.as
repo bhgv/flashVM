@@ -37,7 +37,7 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
             if (!!slot * !(shape[7] - slot)) {
                 pivot = model.registration(shape, model.rootScene()[1])[0];
             }
-            result = [sequence, "movie", model.frozen, timing[0], pivot];
+            result = [sequence, "movie", model.frozen, timing[0], pivot, model.change];
         }
         return result;
     };
@@ -133,6 +133,9 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 model.viewHigh = job[8];
             }
             gesture(model.snapGesture(job));
+            if (model.transformPreview) {
+                result = [sequence, "objectDrag", model.transformPreview];
+            }
         }
         if (!op.indexOf("scene")) {
             model.sceneCommand(job);
