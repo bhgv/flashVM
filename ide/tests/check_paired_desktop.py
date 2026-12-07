@@ -185,8 +185,9 @@ def check(args, directory, movie, mode):
                           "PASS Help switched to Russian while Dis was suspended",
                           "PASS Help paged to the lesson steps while Dis was suspended")
     if args.vector:
-        provider_trace = ("PASS Files palette presented before release", "PASS new SVG shows a blank page and its tools",
-                          "PASS SVG toolbar opened Style and numeric geometry after toggling both magnets and setting zero")
+        provider_trace = ("PASS editor title and console text visible before input",
+                          "PASS Files palette presented before release", "PASS new SVG shows a blank page and its tools",
+                          "PASS SVG toolbar opened Style and edited X in place after toggling magnets and setting zero")
     if args.overlays:
         provider_trace = ("PASS dense node handle moved before release",)
     if args.sweep:

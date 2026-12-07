@@ -31,14 +31,40 @@ enum FilesPhase
     FILES_SELECTION_READY, /* The path is selected. */
     FILES_WAIT_STYLE, /* Wait for the visual Style window. */
     FILES_STYLE_READY, /* Style is ready to dismiss. */
-    FILES_WAIT_FIELD, /* Wait for the numeric position window. */
-    FILES_FIELD_READY, /* The numeric position window is visible. */
+    FILES_WAIT_FIELD, /* Wait for the focused X field in the property bar. */
+    FILES_FIELD_READY, /* The field is ready to accept the replacement X. */
+    FILES_WAIT_POSITION, /* Wait for the edited path and inactive field. */
+    FILES_POSITION_READY, /* The X edit has been acknowledged and drawn. */
     FILES_DONE          /* Recorded timing and queued the editing scenario. */
 };
 
 static enum FilesPhase files_phase; /* Progress in this window. */
 static Uint64 files_pressed;        /* Counter when Files enters the SDL queue. */
 static unsigned files_closed_pixel; /* Saved pixel behind the closed palette. */
+
+
+/* EN: Count light or dark text pixels in a fixture region of at most 300 by 54.
+ * RU: Посчитать светлые либо тёмные пиксели текста в области до 300 на 54. */
+static unsigned files_text_ink(SDL_Renderer *renderer, SDL_Rect area, int light)
+{
+    unsigned char rgb[300 * 54 * 3];
+    unsigned count = 0;
+    int i;
+    if (SDL_RenderReadPixels(renderer, &area, SDL_PIXELFORMAT_RGB24, rgb, area.w * 3) != 0)
+    {
+        fprintf(stderr, "paired desktop text capture: %s\n", SDL_GetError());
+        exit(2);
+    }
+    for (i = 0; i < area.w * area.h * 3; i += 3)
+    {
+        if ((light && rgb[i] > 175 && rgb[i + 1] > 175 && rgb[i + 2] > 175) ||
+            (!light && rgb[i] < 170 && rgb[i + 1] < 170 && rgb[i + 2] < 170))
+        {
+            count++;
+        }
+    }
+    return count;
+}
 
 
 /* EN: Borrow the renderer before present. Wait for the visible editor before
@@ -53,6 +79,13 @@ static void inspect_files_menu(SDL_Renderer *renderer)
     }
     if (files_phase == FILES_WAIT_DESKTOP && test_title_at(renderer, 200, 78))
     {
+        SDL_Rect title = {110, 76, 140, 18};
+        SDL_Rect console = {500, 100, 300, 54};
+        if (files_text_ink(renderer, title, 1) < 20 || files_text_ink(renderer, console, 0) < 50)
+        {
+            fputs("paired desktop omitted its startup title or console text\n", stderr);
+            exit(2);
+        }
         files_closed_pixel = ink_pixel(renderer, 750, 70);
         files_phase = FILES_READY;
     }
@@ -65,7 +98,7 @@ static void inspect_files_menu(SDL_Renderer *renderer)
     {
         files_phase = FILES_VECTOR_READY;
     }
-    else if (files_phase == FILES_WAIT_CHOOSER && ink_pixel(renderer, 224, 211) == 0xf6f6f6)
+    else if (files_phase == FILES_WAIT_CHOOSER && ink_pixel(renderer, 240, 230) == 0xf6f6f6)
     {
         files_phase = FILES_CHOOSER_READY;
     }
@@ -95,7 +128,7 @@ static void inspect_files_menu(SDL_Renderer *renderer)
     {
         files_phase = FILES_PICK_READY;
     }
-    else if (files_phase == FILES_WAIT_SELECTION && ink_pixel(renderer, 150, 520) == 0xe9eff9)
+    else if (files_phase == FILES_WAIT_SELECTION && ink_pixel(renderer, 174, 520) == 0x6390d7)
     {
         files_phase = FILES_SELECTION_READY;
     }
@@ -103,9 +136,14 @@ static void inspect_files_menu(SDL_Renderer *renderer)
     {
         files_phase = FILES_STYLE_READY;
     }
-    else if (files_phase == FILES_WAIT_FIELD && ink_pixel(renderer, 599, 259) == 0xc0caf6)
+    else if (files_phase == FILES_WAIT_FIELD && ink_pixel(renderer, 147, 407) == 0x326caa)
     {
         files_phase = FILES_FIELD_READY;
+    }
+    else if (files_phase == FILES_WAIT_POSITION && ink_pixel(renderer, 147, 407) == 0xa4afb5 &&
+             ink_pixel(renderer, 242, 485) == 0xe04444)
+    {
+        files_phase = FILES_POSITION_READY;
     }
 }
 
@@ -118,6 +156,7 @@ static void advance_files_menu(void)
 {
     if (files_phase == FILES_READY)
     {
+        puts("PASS editor title and console text visible before input");
         files_phase = FILES_PRESSED;
         files_pressed = SDL_GetPerformanceCounter();
         button(SDL_MOUSEBUTTONDOWN, 929, 68);
@@ -193,10 +232,15 @@ static void advance_files_menu(void)
     }
     else if (files_phase == FILES_FIELD_READY)
     {
+        files_phase = FILES_WAIT_POSITION;
+        text("-400");
+        key(SDL_KEYDOWN, SDLK_RETURN, KMOD_NONE);
+    }
+    else if (files_phase == FILES_POSITION_READY)
+    {
         SDL_Event event;
         files_phase = FILES_DONE;
-        puts("PASS SVG toolbar opened Style and numeric geometry after toggling both magnets and setting zero");
-        key(SDL_KEYDOWN, SDLK_ESCAPE, KMOD_NONE);
+        puts("PASS SVG toolbar opened Style and edited X in place after toggling magnets and setting zero");
         click(345, 409); /* Restore the fixture's original snapping options. */
         click(367, 409);
         click(106, 482); /* Rectangle icon in the SVG pane's left rail. */

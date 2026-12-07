@@ -23,13 +23,11 @@ function paintDesktopMirrorCard() {
         desktopPaint = _root.paintChromeAtlasMiniature();
     }
     if (desktopShelfTitle) {
-        if (TextField) {
-            desktopMirrorTitle = desktopPane.createTextField("title", 2, 3, 2, desktopW - 6, 16);
-            desktopMirrorFormat = desktopMirrorTitle.getNewTextFormat();
-            desktopMirrorFormat.size = 9;
-            desktopMirrorFormat.color = 16185078;
-            desktopMirrorFormatted = desktopMirrorTitle.setNewTextFormat(desktopMirrorFormat);
-            desktopMirrorTitle.text = desktopWire.substr(125);
-        }
+        desktopMirrorTitle = desktopPane.createTextField("title", 2, 3, 2, desktopW - 6, 16);
+        desktopMirrorFormat = desktopMirrorTitle.getNewTextFormat();
+        desktopMirrorFormat.size = 9;
+        desktopMirrorFormat.color = 16185078;
+        desktopMirrorFormatted = desktopMirrorTitle.setNewTextFormat(desktopMirrorFormat);
+        desktopMirrorTitle.text = desktopWire.substr(125);
     }
 }

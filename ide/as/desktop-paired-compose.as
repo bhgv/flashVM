@@ -87,9 +87,7 @@ function composeDesktopItem(owner, depth, buttonArt) {
         } else {
             desktopLightLabel = !(!desktopWire.substr(100, 1).indexOf("3"));
         }
-        if (TextField) {
-            desktopTextDrawn = _root.drawDesktopText();
-        }
+        desktopTextDrawn = _root.drawDesktopText();
         desktopSourceRegistered = _root.registerDesktopSource();
     }
 }

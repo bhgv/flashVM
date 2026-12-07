@@ -84,10 +84,13 @@ Open **Scene → Layers → Objects** for alignment and Boolean operations. **Un
 operand's ID and style. **Subtract** removes the upper operands from the bottom
 one. The result uses editable line segments sampled from the original curves.
 
-The Objects panel shows **X**, **Y**, **ΔX**, **ΔY**, **W** and **H**. Click a value,
-enter whole page units and press **Enter**. X and Y set the selection's upper-left
-corner relative to the ruler zero. ΔX and ΔY move the selection by a signed
-amount. W and H resize it from its upper-left corner.
+Click **X**, **Y**, **W** or **H** above the rulers to select and edit the
+number in place. Enter a whole number in page units. Press **Enter** to apply,
+or **Tab** or **Shift+Tab** to apply and move to the next or previous field.
+**Esc** or clicking outside discards unsubmitted input. The field stays open
+with an explanation if the change is refused. X and Y set the selection's
+upper-left corner relative to the ruler zero. W and H resize it from that
+corner. The **Objects** panel also offers **ΔX** and **ΔY** for signed shifts.
 
 Drag from the top ruler to create a horizontal guide, or from the left ruler to
 create a vertical guide. **Set zero** or the rulers' shared corner lets you pick a
@@ -103,10 +106,10 @@ The width and two opacity sliders work independently. Click **Apply** to commit
 one edit, or **Cancel** to discard the draft. The style survives SVG and SWF
 export.
 
-Geometry and timing open in a separate property window. Use **−/+** to step
-through values, then **Apply**. The frame-target window can choose the current
-frame or step through frame labels. Names and labels remain editable as text
-in the property window.
+Values opened from the **Objects** panel and movie timing use a separate
+property window. Use **−/+** to step through values, then **Apply**. The
+frame-target window can choose the current frame or step through frame labels.
+Names and labels remain editable as text in the property window.
 
 ## Object IDs
 

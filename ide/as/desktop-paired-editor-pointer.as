@@ -45,6 +45,9 @@ routeDesktopEditorPointer = function(phase, code, x, y) {
 
 // EN/RU: Accept editor input from the native offer / Принять ввод редактора из нативного события.
 routeDesktopOfferedPointer = function(kind, code, phase) {
+    if (!(kind - 2) * !!code * !(phase - 2) * !!desktopSVGPropertyOwner.objectIdEdit.inline) {
+        var blurred = _root.blurDesktopSVGMeasure(desktopSVGPropertyOwner, code, desktopPointerX, desktopPointerY);
+    }
     var handled = _root.routeDesktopFilePointer(kind, code, phase, desktopPointerX, desktopPointerY);
     if (!handled) {
         handled = _root.routeDesktopContentPan(kind, code, phase, desktopPointerX, desktopPointerY);

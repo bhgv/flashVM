@@ -93,8 +93,8 @@ routeDesktopSVGRulerPointer = function(kind, code, phase, x, y) {
             local.y = y;
             var mapped = editor.paper.globalToLocal(local);
             var shape = _root.desktopSVGRulerLayout(editor);
-            var left = !Math.max(0, 0 - 13 - local.x) * !Math.max(0, local.x + 2);
-            var top = !Math.max(0, 0 - 13 - local.y) * !Math.max(0, local.y + 2);
+            var left = !Math.max(0, 0 - editor.rulerWidth - local.x) * !!Math.max(0, 0 - local.x);
+            var top = !Math.max(0, 0 - editor.rulerHeight - local.y) * !!Math.max(0, 0 - local.y);
             var rulers = _root.desktopSVGRulerState(editor);
             if (left * top) {
                 rulers.setOrigin = !rulers.setOrigin;

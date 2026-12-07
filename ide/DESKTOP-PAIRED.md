@@ -462,10 +462,11 @@ the inactive tab's moved preview, and the overview image and viewport outline.
 
 Choose Files → SVG or press Ctrl+Shift+N to create a vector pane with a white
 page. Pick a tool in its left palette, for example Rect, and drag on the page.
-The right palette holds the colors. In Node mode it shows the contour-editing
-commands. Ctrl+O opens an existing SVG and Ctrl+S saves through DisVM.
+The right palette holds the colors. The bar above the rulers holds the editable
+X, Y, W and H fields or the Node tools. Ctrl+O opens an existing SVG and Ctrl+S
+saves through DisVM.
 Ctrl+G places the document in its own graphics MDI group.
-[Pane controls](as/desktop-paired-vector-palette.as)
+[Geometry and pane controls](VECTOR-EDITOR.md#edit-several-objects-and-their-appearance)
 
 Select a figure with **Obj**, then click **ID** or press **Ctrl+I** to give
 it a script name. Save keeps the name in the SVG. The
@@ -496,10 +497,11 @@ inside an MDI parent. Zoomed paths are rasterized into the fixed page
 viewport before presentation. The camera stays out of SVG and document
 history.
 
-Use `--vector` with `--native-events` in the command above. The check first
-waits for the new sheet and palette. It opens a filled SVG with a cubic and
-enough nodes to span multiple fragments, clicks Rect, draws with SDL mouse
-events, saves and compares the SVG and pixels in interpreter and JIT modes.
+Use `--vector` with `--native-events` in the command above. The check reads
+the editor title and console pixels before injecting any input. It opens a
+filled SVG with a cubic across multiple fragments, sets the ruler zero, edits X
+in the property bar and adds a rectangle. It saves and compares the SVG and
+pixels in interpreter and JIT modes.
 `--camera` also exercises wheel zoom,
 rectangle fitting, reset and drawing at the same screen position with two
 different cameras. The native event fixture supplies input only.

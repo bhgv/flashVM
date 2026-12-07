@@ -11,7 +11,7 @@ routeDesktopSVGPropertyPointer = function(kind, code, phase, x, y) {
     if (editor.closed) {
         desktopSVGPropertyOwner = false;
     }
-    if (!!editor.objectIdEdit * !editor.closed) {
+    if (!!editor.objectIdEdit * !editor.objectIdEdit.inline * !editor.closed) {
         var entry = editor.objectIdEdit;
         var panel = desktopFront.getInstanceAtDepth(21);
         if (!!panel * !(kind - 2) * !(code - 1) * !entry.pending) {

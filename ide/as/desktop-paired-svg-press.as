@@ -29,7 +29,8 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
     }
     if (button + point[0] * !desktopSVGWaiting) {
         var focus = _root.focusDesktopSVG(svg);
-        if (button - 33) {
+        var inline = svg.objectIdEdit.inline;
+        if ((button - 33) * !(!!inline * !(button - inline))) {
             var closed = _root.closeDesktopSVGId(svg);
         }
         if (button) {
@@ -37,7 +38,7 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
                 var opened = _root.openDesktopSVGId(svg);
             } else {
                 if (Math.max(0, button - 89)) {
-                    var changed = _root.pressDesktopSVGPropertyBar(svg, button);
+                    var changed = _root.pressDesktopSVGPropertyBar(svg, button, x, y);
                 } else {
                     var tapped = _root.queueDesktopSVGTool(svg, button, 0, 0);
                 }

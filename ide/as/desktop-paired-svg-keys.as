@@ -60,8 +60,13 @@ handleDesktopSVGKey = function(svg, kind, code, phase, text, control) {
                 var raised = _root.openDesktopSVGFrameEditor(svg);
             }
         } else {
-            if (svg.objectIdEdit) {
-                consumed = _root.handleDesktopSVGIdKey(svg, kind, code, phase, text, control);
+            var entry = svg.objectIdEdit;
+            if (entry) {
+                if (entry.inline) {
+                    consumed = _root.handleDesktopSVGMeasureKey(svg, entry, kind, code, phase, text, control);
+                } else {
+                    consumed = _root.handleDesktopSVGIdKey(svg, kind, code, phase, text, control);
+                }
             } else {
                 consumed = _root.handleDesktopSVGCanvasKey(svg, kind, code, phase, text, control);
             }

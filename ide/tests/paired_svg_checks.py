@@ -4,7 +4,7 @@
 
 import xml.etree.ElementTree as ET
 
-RECT_AT_FIT = "M 338 290 L 803 290 L 803 531 L 338 531 Z"  # Canvas at (132, 439), 0.29 px/unit / лист в (132, 439), 0,29 пкс/ед.
+RECT_AT_FIT = "M 338 290 L 803 290 L 803 531 L 338 531 Z"  # Camera reset fixture / сценарий сброса камеры.
 
 
 # EN: Require the renamed contour and the original named primitive in the saved file.
@@ -18,13 +18,14 @@ def verify_object_id(drawing):
                            drawing.read_text(encoding="utf-8"))
 
 
-# EN: Verify source geometry, the added shape and painted SVG pixels.
-# RU: Проверить исходный контур, новую фигуру и пиксели отображённого SVG.
+# EN: Verify the exact X move, the added shape and their rendered pixels.
+# RU: Проверить точный перенос по X, добавленную фигуру и их растр.
 def verify_vector(drawing, capture):
     shapes = list(ET.parse(drawing).getroot())
-    if (len(shapes) != 2 or "C 120 30 220 30 292 80" not in shapes[0].attrib.get("d", "")
-            or shapes[1].attrib.get("d", "").strip() != RECT_AT_FIT):
-        raise RuntimeError("the saved SVG must preserve the cubic and contain the new closed shape: " +
+    rectangle = "M 270 260 L 783 260 L 783 526 L 270 526 Z"
+    if (len(shapes) != 2 or not shapes[0].attrib.get("d", "").startswith("M 136 80 C 196 30 296 30 368 80 ")
+            or shapes[1].attrib.get("d", "").strip() != rectangle):
+        raise RuntimeError("the saved SVG must contain the shifted cubic and new closed shape: " +
                            drawing.read_text(encoding="utf-8"))
     header = b"P6\n960 640\n255\n"
     data = capture.read_bytes()
@@ -34,9 +35,9 @@ def verify_vector(drawing, capture):
         offset = len(header) + (960 * y + x) * 3
         return data[offset:offset + 3]
 
-    original = sum(pixel(x, y) == bytes.fromhex("e04444") for x in range(123, 209) for y in range(468, 538))
+    original = sum(pixel(x, y) == bytes.fromhex("e04444") for x in range(195, 257) for y in range(468, 538))
     # EN/RU: The fitted bottom edge covers two rows / Нижняя граница вписанной фигуры занимает две строки.
-    added = sum(pixel(x, 592) == bytes.fromhex("dde5f6") and pixel(x, 593) == bytes.fromhex("e1e8f7")
+    added = sum(pixel(x, 592) == bytes.fromhex("d4dff3") and pixel(x, 593) == bytes.fromhex("f0f3fb")
                 for x in range(235, 360))
     if original < 1000 or added < 80:
         raise RuntimeError("the raster lost the SVG fill or the added rectangle")

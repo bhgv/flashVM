@@ -32,25 +32,52 @@ desktopSVGRulerLayout = function(editor) {
 };
 
 
-// EN: Paint one ruler using whole-number ticks relative to its custom zero.
-// RU: Нарисовать линейку с целыми отметками относительно заданного нуля.
-paintDesktopSVGRulerAxis = function(clip, axis, extent, scale, start, zero) {
+// EN: Set a ruler caption in a box that fits the full line and its insets.
+// RU: Разместить подпись линейки в поле, вмещающем строку с отступами.
+paintDesktopSVGRulerLabel = function(clip, name, depth, text, box, align) {
+    var label = clip.createTextField(name, depth, box[0], box[1], box[2], 18);
+    var format = label.getNewTextFormat();
+    format.size = 10;
+    format.color = 2437954;
+    format.align = align;
+    var styled = label.setNewTextFormat(format);
+    label.text = text;
+};
+
+
+// EN: Paint ticks along the selected axis of layout, relative to zero, in the given ruler strip.
+// RU: Нарисовать отметки заданной оси проекции относительно нуля в полосе линейки.
+paintDesktopSVGRulerAxis = function(clip, axis, layout, zero, strip) {
     var horizontal = !axis;
-    var step = Math.max(1, Math.ceil(28 / (scale * 10))) * 10;
+    var extent = layout[axis];
+    var scale = layout[2];
+    var start = layout[3 + axis];
+    var spacing = 26 + 24 * horizontal;
+    var step = Math.max(1, Math.ceil(spacing / (scale * 10))) * 10;
     var unit = Math.ceil((start - zero) / step) * step;
     var position = (unit + zero - start) * scale;
     var index = 0;
     while (Math.max(0, extent - position)) {
-        var x = horizontal * position - 11 * axis;
-        var y = axis * position - 11 * horizontal;
+        var pixel = Math.max(0, Math.min(extent - 1, Math.round(position)));
+        var x = horizontal * pixel - 5 * axis;
+        var y = axis * pixel - 5 * horizontal;
         var tick = _root.paintDesktopSVGRect(clip, x, y, 1 + 4 * axis, 1 + 4 * horizontal, 6909803);
-        var caption = clip.createTextField("tick" + axis + "_" + index, 10 + axis * 512 + index,
-            x + 2 * horizontal, y - 1, 27, 11);
-        var format = caption.getNewTextFormat();
-        format.size = 7;
-        format.color = 3224633;
-        var styled = caption.setNewTextFormat(format);
-        caption.text = "" + unit;
+        var text = "" + unit;
+        var name = "tick" + axis + "_" + index;
+        var depth = 10 + axis * 512 + index;
+        if (horizontal) {
+            var width = 6 * text.length + 5;
+            if (!Math.max(0, pixel + 2 + width - extent)) {
+                var drawn = _root.paintDesktopSVGRulerLabel(clip, name, depth, text,
+                    [pixel + 2, 1 - strip, width], "left");
+            }
+        } else {
+            var top = Math.max(0, pixel - 8);
+            if (!Math.max(0, top + 18 - extent)) {
+                var drawn = _root.paintDesktopSVGRulerLabel(clip, name, depth, text,
+                    [1 - strip, top, strip - 7], "right");
+            }
+        }
         index = index + 1;
         unit = unit + step;
         position = (unit + zero - start) * scale;
@@ -79,14 +106,16 @@ paintDesktopSVGRulers = function(editor) {
         if (!editor.sceneTesting) {
             var width = layout[0];
             var height = layout[1];
-            var scale = layout[2];
-            var top = _root.paintDesktopSVGRect(clip, 0, 0 - 13, width, 11, 14213342);
-            var left = _root.paintDesktopSVGRect(clip, 0 - 13, 0, 11, height, 14213342);
-            var corner = _root.paintDesktopSVGRect(clip, 0 - 13, 0 - 13, 11, 11, 12765126 - 3576421 * state.setOrigin);
-            var zero = clip.createTextField("zero", 1, 0 - 13, 0 - 15, 13, 14);
-            zero.text = "0";
-            var ticks = _root.paintDesktopSVGRulerAxis(clip, 0, width, scale, layout[3], state.origin[0]);
-            var ticks = _root.paintDesktopSVGRulerAxis(clip, 1, height, scale, layout[4], state.origin[1]);
+            var stripWidth = editor.rulerWidth;
+            var stripHeight = editor.rulerHeight;
+            var top = _root.paintDesktopSVGRect(clip, 0, 0 - stripHeight, width, stripHeight, 14213342);
+            var left = _root.paintDesktopSVGRect(clip, 0 - stripWidth, 0, stripWidth, height, 14213342);
+            var corner = _root.paintDesktopSVGRect(clip, 0 - stripWidth, 0 - stripHeight,
+                stripWidth, stripHeight, 12765126 - 3576421 * state.setOrigin);
+            var zero = _root.paintDesktopSVGRulerLabel(clip, "zero", 1, "0",
+                [0 - stripWidth, 1 - stripHeight, stripWidth], "center");
+            var horizontal = _root.paintDesktopSVGRulerAxis(clip, 0, layout, state.origin[0], stripHeight);
+            var vertical = _root.paintDesktopSVGRulerAxis(clip, 1, layout, state.origin[1], stripWidth);
             var marks = _root.paintDesktopSVGConstruction(clip, state, layout);
         }
     }

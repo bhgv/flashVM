@@ -26,9 +26,6 @@ handleDesktopEditorKey = function(editor, kind, code, phase, text, control) {
                 var typed = _root.queueDesktopEditorJob(editor, ["key", 0, false, false, text], false);
             }
         } else {
-            if (!(code - 16)) {
-                desktopEditorShift = !!phase;
-            }
             if (phase * (code - 16) * (code - 17)) {
                 var navigation = ",8,9,13,33,34,35,36,37,38,39,40,46,";
                 var edit = navigation.indexOf("," + code + ",") + 1;
@@ -75,6 +72,9 @@ queueDesktopEditorKey = function(code, phase, control, source) {
 
 // EN/RU: Route one admitted key by local focus / Направить принятую клавишу по локальному фокусу.
 dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
+    if (!(kind - 1) * !(code - 16)) {
+        desktopEditorShift = !!phase;
+    }
     var terminal = _root.activeDesktopShell();
     var svg = _root.activeDesktopSVG();
     var consumed = _root.handleDesktopReferenceKey(kind, code, phase, text, control);

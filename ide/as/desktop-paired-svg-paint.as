@@ -112,14 +112,19 @@ resizeDesktopSVGPage = function(editor) {
     var pane = editor.pane;
     var width = pane._hitWidth;
     var height = pane._hitHeight;
-    editor.drawWidth = Math.max(1, width - 2 * editor.gutter - 14);
-    editor.drawHeight = Math.max(1, height - 70);
+    editor.rulerWidth = 40;  // EN/RU: Left ruler in pixels / ширина левой линейки в пикселях.
+    editor.rulerHeight = 20; // EN/RU: Top ruler in pixels / высота верхней линейки в пикселях.
+    // EN: On narrow panes move the four icon buttons below the four value cells.
+    // RU: В узкой панели четыре кнопки располагаются под четырьмя числовыми полями.
+    editor.propertyWrap = !!Math.max(0, 4 * (44 + 22) - (width - 2 * editor.gutter - 6));
+    editor.paper._x = editor.gutter - 11 + editor.rulerWidth;
+    editor.paper._y = 43 + 19 * editor.propertyWrap + editor.rulerHeight;
+    editor.drawWidth = Math.max(1, width - editor.paper._x - editor.gutter - 12);
+    editor.drawHeight = Math.max(1, height - editor.paper._y - 14);
     if (!editor.scale) {
         editor.scale = Math.max(1 / 1000, Math.min(editor.drawWidth / 1000, editor.drawHeight / 600));
     }
     pane._vectorScale = editor.scale;
-    editor.paper._x = (width - 10 - editor.drawWidth) / 2;
-    editor.paper._y = 56;
     var mask = pane.createEmptyMovieClip("drawingMask", 28);
     mask._x = editor.paper._x;
     mask._y = editor.paper._y;

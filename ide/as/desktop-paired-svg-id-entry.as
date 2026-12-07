@@ -3,12 +3,23 @@
 // RU: Редактировать ID выбранного объекта в поле панели у владельца MovieClip.
 
 
-// EN: Draw the desktop-level property window and present it with the whole scene.
-// RU: Нарисовать окно свойств рабочего стола и показать его вместе со всей сценой.
+// EN: Present the editor's draft in its bar cell or desktop property window.
+// RU: Показать черновик редактора в ячейке панели или в окне свойств рабочего стола.
 paintDesktopSVGId = function(editor) {
     if (!!editor.objectIdEdit * !!editor.pane) {
-        var drawn = _root.paintDesktopSVGProperty(editor, editor.objectIdEdit);
-        var shown = _root.presentDesktopEditor();
+        var entry = editor.objectIdEdit;
+        if (entry.inline) {
+            var cell = editor.pane.getInstanceAtDepth(14).getInstanceAtDepth(entry.inline);
+            if (!!cell.measureEnabled * !(editor.frame[5][2] - entry[0])) {
+                var drawn = _root.paintDesktopSVGMeasure(editor, entry.inline, entry);
+                var shown = _root.presentDesktopEditor(editor.pane);
+            } else {
+                var closed = _root.closeDesktopSVGId(editor);
+            }
+        } else {
+            var drawn = _root.paintDesktopSVGProperty(editor, entry);
+            var shown = _root.presentDesktopEditor();
+        }
     }
 };
 
@@ -23,9 +34,15 @@ openDesktopSVGId = function(editor) {
 };
 
 
-// EN: Open the pane text field for an object ID or named scene operation.
-// RU: Открыть поле панели для ID объекта или именованной команды сцены.
-openDesktopSVGField = function(editor, identity, title, value, action, limit) {
+// EN: Open a draft for identity and action with a title, initial value and character limit.
+// An optional inlineField is the geometry command depth in the editor's property bar.
+// RU: Открыть черновик по ID и команде с заголовком, начальным значением и пределом длины.
+// Необязательный inlineField указывает глубину команды геометрии в панели свойств.
+openDesktopSVGField = function(editor, identity, title, value, action, limit, inlineField) {
+    var previous = desktopSVGPropertyOwner;
+    if (previous) {
+        var closed = _root.closeDesktopSVGId(previous);
+    }
     editor.objectIdSerial = editor.objectIdSerial + 1;
     var entry = [identity, editor.objectIdSerial];
     entry.title = title;
@@ -33,22 +50,35 @@ openDesktopSVGField = function(editor, identity, title, value, action, limit) {
     entry.all = !!value;
     entry.action = action;
     entry.limit = limit;
+    entry.inline = inlineField;
+    if (inlineField) {
+        entry.anchor = 0;
+        entry.caret = value.length;
+    }
     editor.objectIdEdit = entry;
     desktopSVGPropertyOwner = editor;
     var painted = _root.paintDesktopSVGId(editor);
 };
 
 
-// EN: Dismiss the transient field, leaving the worker-owned name untouched.
-// RU: Скрыть временное поле, сохранив имя, которым владеет поток документа.
+// EN: Dismiss the editor's draft and restore the last accepted field on screen.
+// RU: Закрыть черновик редактора и восстановить последнее принятое значение на экране.
 closeDesktopSVGId = function(editor) {
-    if (editor.objectIdEdit) {
+    var entry = editor.objectIdEdit;
+    if (entry) {
         editor.objectIdEdit = false;
         desktopSVGPropertyOwner = false;
-        var field = desktopFront.getInstanceAtDepth(21);
-        if (field) {
-            var removed = field.removeMovieClip();
-            var shown = _root.presentDesktopEditor();
+        if (entry.inline) {
+            if (editor.pane) {
+                var drawn = _root.paintDesktopSVGMeasure(editor, entry.inline, false);
+                var shown = _root.presentDesktopEditor(editor.pane);
+            }
+        } else {
+            var field = desktopFront.getInstanceAtDepth(21);
+            if (field) {
+                var removed = field.removeMovieClip();
+                var shown = _root.presentDesktopEditor();
+            }
         }
     }
 };
@@ -100,17 +130,23 @@ sendDesktopSVGId = function(editor, entry, operation) {
     var queued = _root.queueDesktopEditorJob(editor, [operation, entry[0], value], function(result) {
         if (!editor.closed) {
             var current = editor.objectIdEdit;
+            var active = !!current * !(current[1] - entry[1]);
             if (!result[1].indexOf("nameRefused")) {
-                if (!(current[1] - entry[1])) {
+                if (active) {
                     current.pending = false;
                     current.error = result[2];
                     var painted = _root.paintDesktopSVGId(editor);
                 }
             } else {
-                if (!(current[1] - entry[1])) {
+                if (active) {
                     var closed = _root.closeDesktopSVGId(editor);
                 }
                 var applied = _root.applyDesktopSVG(editor, result);
+                // EN: The accepted edit gives the transformed paths new render identities.
+                // RU: После принятой правки преобразованные контуры получают новые ID отображения.
+                if (active * !!entry.nextField) {
+                    var opened = _root.pressDesktopSVGMeasure(editor, entry.nextField);
+                }
             }
         }
     });
