@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Check automatic SDL dependency recovery and header-only extraction without network access."""
+# Copyright (c) 2026 bhgv
+"""Test SDL source cache and scanner recovery offline / Проверить кэш и выбор сканера SDL."""
 
 import hashlib
 import importlib.util
 import io
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -22,6 +25,58 @@ SPEC.loader.exec_module(BOOTSTRAP)
 
 class BootstrapTests(unittest.TestCase):
     """Exercise cache recovery and member selection using locally generated fixtures."""
+
+    # EN: Reject a prerelease scanner that emits marshal flags calls with older SDL2 headers.
+    # RU: Отклонить предварительный сканер с вызовами marshal flags при старых заголовках SDL2.
+    def test_scanner_uses_generated_api_for_prerelease(self):
+        cmake = shutil.which(os.environ.get("CMAKE", "cmake"))
+        if os.name != "posix" or not cmake:
+            self.skipTest("Requires POSIX and CMake")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "wayland-protocols").mkdir()
+            (root / "wayland-protocols/wayland.xml").write_text("<protocol name='wayland'/>\n")
+            (root / "wayland-client-core.h").write_text(
+                "#define WAYLAND_VERSION_MAJOR 1\n#define WAYLAND_VERSION_MINOR 19\n"
+            )
+            scanners = (
+                ("prerelease", "1.19.91", "wl_proxy_marshal_flags(proxy, 0, NULL, 0, 0);"),
+                ("legacy", "1.18.0", "wl_proxy_marshal(proxy, 0);"),
+            )
+            for name, version, call in scanners:
+                scanner = root / name
+                scanner.write_text(
+                    '#!/bin/sh\nif [ "$1" = --version ]; then\n'
+                    f"    printf '%s\\n' 'wayland-scanner {version}' >&2\n"
+                    'elif [ "$1" = client-header ]; then\n'
+                    f'    printf \'%s\\n\' \'{call}\' > "$3"\n'
+                    "else\n    exit 1\nfi\n"
+                )
+                scanner.chmod(0o755)
+            (root / "FindPkgConfig.cmake").write_text(
+                "set(PKG_CONFIG_FOUND TRUE)\n"
+                "macro(pkg_check_modules prefix)\n"
+                '    set(${prefix}_FOUND TRUE)\n'
+                '    set(${prefix}_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}")\n'
+                "endmacro()\n"
+                "macro(pkg_get_variable output)\n"
+                '    set(${output} "${CMAKE_CURRENT_SOURCE_DIR}/legacy")\n'
+                "endmacro()\n"
+            )
+            (root / "CMakeLists.txt").write_text(
+                "cmake_minimum_required(VERSION 3.10)\nproject(WaylandProbe C)\n"
+                'list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}")\n'
+                'set(WAYLAND_SCANNER "${CMAKE_CURRENT_SOURCE_DIR}/prerelease")\n'
+                f'include("{ROOT}/external/sdl2/Wayland.cmake")\n'
+                'fvm_select_sdl2_wayland("${CMAKE_CURRENT_SOURCE_DIR}")\n'
+                'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/selected" "${WAYLAND_SCANNER}")\n'
+            )
+            out = root / "build"
+            result = subprocess.run(
+                [cmake, f"-H{root}", f"-B{out}"], capture_output=True, text=True, timeout=30
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual((out / "selected").read_text(), str(root / "legacy"))
 
     def test_header_only_archive(self):
         """Only regular bounded headers/licenses are copied; unsafe/unrelated members are ignored."""

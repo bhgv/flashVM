@@ -3,11 +3,11 @@
 # RU: Подбирать сканер Wayland для целевых заголовков SDL2 и обновлять сгенерированные исходники.
 
 
-# EN: Select WAYLAND_SCANNER for the bundled SDL2 subdirectory. With no compatible
-# scanner, disable SDL_WAYLAND in the caller's scope and retry on the next configure.
-# RU: Выбрать WAYLAND_SCANNER для встроенной SDL2. Если совместимого сканера нет,
-# отключить SDL_WAYLAND в области вызова и повторить проверку при новой конфигурации.
-function(fvm_select_sdl2_wayland)
+# EN: Select WAYLAND_SCANNER for the bundled SDL2 source tree at sources. With
+# no compatible scanner, disable SDL_WAYLAND in the caller's scope for this configuration.
+# RU: Выбрать WAYLAND_SCANNER для исходников SDL2 из sources. При отсутствии
+# совместимого сканера отключить SDL_WAYLAND в области вызова для этой конфигурации.
+function(fvm_select_sdl2_wayland sources)
     find_package(PkgConfig QUIET)
     if(NOT PKG_CONFIG_FOUND)
         return()
@@ -42,6 +42,9 @@ function(fvm_select_sdl2_wayland)
         #if WAYLAND_VERSION_MAJOR < 1 || (WAYLAND_VERSION_MAJOR == 1 && WAYLAND_VERSION_MINOR < 20)
         #error Wayland headers predate the marshal flags API
         #endif
+        #ifndef WL_MARSHAL_FLAG_DESTROY
+        #error Wayland headers lack the generated request flags
+        #endif
         int main(void) {
             (void)&wl_proxy_marshal_flags;
             (void)&wl_proxy_marshal_array_flags;
@@ -54,6 +57,9 @@ function(fvm_select_sdl2_wayland)
     find_program(fvm_host_wayland_scanner NAMES wayland-scanner NO_CMAKE_FIND_ROOT_PATH)
     set(scanners "${WAYLAND_SCANNER}" "${sdk_scanner}" "${fvm_host_wayland_scanner}")
     list(REMOVE_DUPLICATES scanners)
+    set(sample_xml "${sources}/wayland-protocols/wayland.xml")
+    set(sample_header "${CMAKE_CURRENT_BINARY_DIR}/wayland-scanner-probe.h")
+    set(marshal_call "wl_proxy_marshal(_array)?_flags")
     foreach(scanner IN LISTS scanners)
         if(NOT scanner)
             continue()
@@ -66,19 +72,36 @@ function(fvm_select_sdl2_wayland)
             continue()
         endif()
         set(scanner_version "${CMAKE_MATCH_1}")
-        if(scanner_version VERSION_GREATER_EQUAL "1.20" AND NOT FVM_SDL2_WAYLAND_MARSHAL_FLAGS)
+
+        # EN: Check the real generated API. Wayland 1.19.91 already emits marshal flags calls.
+        # RU: Проверить сгенерированный API. Wayland 1.19.91 уже генерирует вызовы marshal flags.
+        file(REMOVE "${sample_header}")
+        execute_process(COMMAND "${scanner}" client-header "${sample_xml}" "${sample_header}"
+            RESULT_VARIABLE generation_status OUTPUT_QUIET ERROR_QUIET TIMEOUT 15)
+        if(NOT generation_status STREQUAL "0" OR NOT EXISTS "${sample_header}")
+            file(REMOVE "${sample_header}")
             continue()
+        endif()
+        file(STRINGS "${sample_header}" marshal_calls REGEX "${marshal_call}" LIMIT_COUNT 1)
+        file(REMOVE "${sample_header}")
+        if(marshal_calls)
+            if(NOT FVM_SDL2_WAYLAND_MARSHAL_FLAGS)
+                continue()
+            endif()
+            set(scanner_marshal_flags 1)
+        else()
+            set(scanner_marshal_flags 0)
         endif()
 
         # EN: Upstream regeneration depends on XML inputs, so discard protocol output from the previous scanner.
         # RU: SDL2 отслеживает изменения XML, поэтому при смене сканера удаляем его прежний вывод.
         set(scanner_stamp "${CMAKE_CURRENT_BINARY_DIR}/wayland-scanner.txt")
-        set(scanner_id "${scanner}\n${scanner_version}\n")
+        set(scanner_id "${scanner}\n${scanner_version}\n${scanner_marshal_flags}\n")
         set(protocol_dir "${CMAKE_CURRENT_BINARY_DIR}/upstream/wayland-generated-protocols")
         set(client_protocol "${protocol_dir}/wayland-client-protocol.h")
         set(stale_marshal_calls "")
-        if(scanner_version VERSION_LESS "1.20" AND EXISTS "${client_protocol}")
-            file(STRINGS "${client_protocol}" stale_marshal_calls REGEX "wl_proxy_marshal_flags" LIMIT_COUNT 1)
+        if(NOT scanner_marshal_flags AND EXISTS "${client_protocol}")
+            file(STRINGS "${client_protocol}" stale_marshal_calls REGEX "${marshal_call}" LIMIT_COUNT 1)
         endif()
         set(previous_scanner "")
         if(EXISTS "${scanner_stamp}")

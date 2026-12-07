@@ -12,11 +12,11 @@ on repeat builds. `SDL2_DIR` still selects a prepared external SDK.
 ## Wayland
 
 SDL2 needs a `wayland-scanner` that runs on the build host and generates code
-for the target Wayland headers. Scanners from Wayland 1.20 onward require the
-marshal flags API introduced in those headers. The build checks the headers in
-SDL2's include search order and tries `WAYLAND_SCANNER`, the scanner reported
-by `pkg-config`, and the one on the host search path. It regenerates the
-protocol files when the scanner changes.
+for the target Wayland headers. The build checks the generated calls against
+the headers in SDL2's include search order. This also covers prerelease scanners
+such as 1.19.91, which generate marshal flags calls. The build tries
+`WAYLAND_SCANNER`, the scanner reported by `pkg-config`, and the one on the
+host search path. It regenerates the protocol files when the scanner changes.
 If the Wayland SDK is present and no scanner is compatible, this build omits the
 Wayland driver and includes the other detected drivers, such as X11. CMake
 3.10.2 is supported.
@@ -26,11 +26,12 @@ If the SDL2 compiler still rejects marshal flags in a generated protocol,
 After fixing the SDK, set `SDL_WAYLAND=ON` in the same CMake cache to retry Wayland.
 
 SDL2 нужен `wayland-scanner`, который запускается на машине сборки и генерирует
-код для целевых заголовков Wayland. Сканерам начиная с Wayland 1.20 нужен API
-marshal flags, появившийся в этих заголовках. Сборка проверяет заголовки в том
-же порядке поиска, что и компилятор SDL2, и пробует `WAYLAND_SCANNER`, сканер
-из `pkg-config` и сканер из путей машины сборки. При смене сканера файлы
-протоколов генерируются заново. Если Wayland SDK
+код для целевых заголовков Wayland. Сборка проверяет сгенерированные вызовы
+по заголовкам в том же порядке поиска, что и компилятор SDL2. Проверка
+учитывает предварительные выпуски вроде 1.19.91, где уже появляются вызовы
+marshal flags. Сборка пробует `WAYLAND_SCANNER`, сканер из `pkg-config` и
+сканер из путей машины сборки. При смене сканера файлы протоколов генерируются
+заново. Если Wayland SDK
 найден и совместимый сканер отсутствует, в сборку входят другие обнаруженные
 драйверы, например X11. Поддерживается CMake 3.10.2.
 
