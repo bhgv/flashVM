@@ -394,6 +394,8 @@ PRODUCTIONS
     A [ "," B ]
     | "as.member_call_args" (. fir_build_op(O_AS_MEMBER_ARGS); .)
     A "," textlit (. capture(B_LITERAL); .) "," B
+    | "as.construct"                                                    (. fir_build_op(O_AS_CONSTRUCT); .)
+    A [ "," B ]
     | "as.add"                                                          (. fir_build_op(O_ASADD); .)
     A "," B
     | ASNumericBinary A "," B

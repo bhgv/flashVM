@@ -17,8 +17,6 @@ toString():String
 
 ## Пример
 
-В примере используется конструктор классического AS2. Для запуска нужен компилятор, поддерживающий генерацию кода для оператора `new`.
-
 ```actionscript
 var err = new Error("Invalid width");
 trace(err.name + ": " + err.toString());

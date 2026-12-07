@@ -230,6 +230,7 @@ static int actions(const unsigned char *p, size_t n, unsigned function_depth, un
             case 0x4a:
             case 0x4c: /* PushDuplicate preserves a defined function while attaching capture metadata. */
             case 0x52:
+            case 0x53: /* NewMethod emitted by FIR constructor lowering. */
             case 0x17:
             case 0x26:
                 break;

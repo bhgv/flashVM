@@ -207,7 +207,8 @@ typedef enum
     O_AS_BITXOR,        /* AVM1 signed 32-bit bitwise symmetric difference. */
     O_AS_SHL,           /* AVM1 left shift with a masked shift count. */
     O_AS_SHR,           /* AVM1 sign-extending right shift. */
-    O_AS_USHR           /* AVM1 zero-filling right shift yielding a Number. */
+    O_AS_USHR,          /* AVM1 zero-filling right shift yielding a Number. */
+    O_AS_CONSTRUCT      /* Allocate and invoke a captured AVM1 constructor with optional as.args. */
 } FirOp;
 
 

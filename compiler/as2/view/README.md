@@ -40,6 +40,10 @@ new value. Prefix `++` and `--` return the updated number. Postfix returns
 the old number. For example, `items[index++] += 2;` advances the index once
 and updates the element at the original index. `trace(expression);` emits
 the AVM1 trace action, which an embedding host can display.
+Use `new Error("Missing field")`, `new flash.geom.Point(2, 3)` or
+`new constructors[index](value)` to create an instance through FlashVM.
+The compiler reads the constructor once, then evaluates up to eight arguments
+from left to right. Omitting parentheses passes zero arguments.
 `[]` and dense literals such as `[left, right]` create an Array with up to eight
 elements. Use [Limbo types](LIMBO-VALUES.md) for named records and typed channels.
 `ref binding`, `ref object.property` and `ref object[key]` capture a slot for

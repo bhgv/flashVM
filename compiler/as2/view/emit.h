@@ -135,6 +135,9 @@ void emit_string(void);
 void emit_method_name(char key[256]);
 /* Replace the receiver and its optional argument with the observable call result. */
 void emit_method_call(const char *key, int argc);
+/* EN: Construct the captured value using count staged arguments.
+ * RU: Вызвать захваченный конструктор с count подготовленными аргументами. */
+void emit_construct(unsigned count);
 /* Emit a literal boolean constant, then push its SSA identity. */
 void emit_boolean(int value);
 /* EN/RU: Negate AS truthiness / Инвертировать логическое значение AS. */

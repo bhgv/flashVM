@@ -17,6 +17,7 @@
 | `%result: any = as.member_call %owner, "key"[, %arg]` | any, необязательный scalar → any | Вызвать именованный метод захваченного объекта и вернуть результат. |
 | `%args: as.args = as.arg %value[, %previous]` | scalar, необязательный список → список | Дополнить список FIR одним захваченным аргументом. |
 | `%result: any = as.member_call_args %owner, "key", %args` | any, список → any | Вызвать метод с аргументами в порядке исходника. |
+| `%instance: any = as.construct %constructor[, %args]` | any, необязательный список → any | Создать экземпляр через захваченный конструктор. |
 
 Scalar — i32/f64/bool/string/any. Строковые литералы ключей используют
 ограниченный формат UTF-8 FIR. Вычисленные ключи обрабатываются по обычным
@@ -33,10 +34,10 @@ Scalar — i32/f64/bool/string/any. Строковые литералы ключ
 сохраняется и при неиспользуемом результате. Ошибки
 преобразования или свойства остаются ошибками VM, не фиктивным успехом.
 
-Backend AVM1 использует GetVariable, SetVariable, GetMember, SetMember и CallMethod. SSA-значения хранятся
+Backend AVM1 использует GetVariable, SetVariable, GetMember, SetMember, CallMethod и NewMethod. SSA-значения хранятся
 по прежней схеме с префиксом модуля. Это backend инициализаторов, не реентерабельное
 понижение AS-функций: исполнение представлений сериализуется владельцем контекста.
-SWL допускает GetMember, SetMember и CallMethod и сохраняет проверки длин команд и целей
+SWL допускает GetMember, SetMember, CallMethod и NewMethod и сохраняет проверки длин команд и целей
 переходов. SWO остаётся объектом, SWF создаёт только линкер. Контейнеры и опкоды Dis
 не изменяются.
 

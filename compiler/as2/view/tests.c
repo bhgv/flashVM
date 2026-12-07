@@ -11,7 +11,7 @@ int main(void)
     const char *handler = "function onEnterFrame() { if (!(position - 1)) { received = bus.recv(); "
                           "if (received) { sent = bus.send(received); } } else { ready = true; } }";
     const char *bad[] = {"panel.x = 2147483648;",
-                         "panel.x = new Value();",
+                         "panel.x = new Value(1, 2, 3, 4, 5, 6, 7, 8, 9);",
                          "panel.x = bus.send(1, 2, 3, 4, 5, 6, 7, 8, 9);",
                          "panel.x = 3; @",
                          "panel.x = (3;",
@@ -190,6 +190,19 @@ int main(void)
     if (!as2_view_compile(ordinary, strlen(ordinary), output, sizeof(output), &length, &diagnostic))
     {
         fprintf(stderr, "ordinary asinc binding or Point.add rejected\n");
+        return 1;
+    }
+    const char *construction = "var e = new Error(\"message\"); var p = new flash.geom.Point(2, 4); "
+                               "var r = new registry[k](); var x = (new flash.geom.Point()).x;";
+    if (!as2_view_compile(construction, strlen(construction), output, sizeof(output) - 1, &length, &diagnostic))
+    {
+        fprintf(stderr, "AVM1 construction profile rejected\n");
+        return 1;
+    }
+    output[length] = 0;
+    if (!strstr((const char *)output, "as.construct") || !strstr((const char *)output, "as.arg"))
+    {
+        fprintf(stderr, "AVM1 construction lost its opcode or captured arguments\n");
         return 1;
     }
     puts("PASS AS2 display library: methods, literals, failure recovery and atomic output");

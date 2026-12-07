@@ -21,14 +21,9 @@ Error([message:String])
 
 ## Пример
 
-В примере используется конструктор классического AS2. Для запуска нужен компилятор, поддерживающий генерацию кода для оператора `new`.
-
 ```actionscript
-try {
-    throw new Error("Missing configuration");
-} catch (err) {
-    trace(err.message);
-}
+var error = new Error("Missing configuration");
+trace(error.message); // Missing configuration
 ```
 
 ## См. также

@@ -112,6 +112,7 @@ unsigned fir_effects(FirOp op)
     case O_AS_MEMBER_SET:
     case O_AS_MEMBER_CALL:
     case O_AS_MEMBER_ARGS:
+    case O_AS_CONSTRUCT:
     case O_ASADD:
     case O_NUMBER:
     case O_CHANNEL:

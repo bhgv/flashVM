@@ -323,6 +323,37 @@ void emit_method_call(const char *key, int argc)
     push(value);
 }
 
+
+/* EN: Emit construction with a captured constructor and up to eight ordered arguments.
+ * RU: Выдать создание экземпляра с захваченным конструктором и максимум восемью аргументами. */
+void emit_construct(unsigned count)
+{
+    int arguments[8];
+    int list = -1;
+    if (count > sizeof(arguments) / sizeof(arguments[0]))
+    {
+        failed = 1;
+        return;
+    }
+    for (unsigned index = count; index > 0; --index)
+    {
+        arguments[index - 1] = pop();
+    }
+    int constructor = pop();
+    for (unsigned index = 0; index < count; ++index)
+    {
+        list = emit_arg(list, arguments[index]);
+    }
+    int value = values++;
+    append("    %%v%d: any = as.construct %%v%d", value, constructor);
+    if (list >= 0)
+    {
+        append(", %%v%d", list);
+    }
+    append("\n");
+    push(value);
+}
+
 /* Emit a literal bool SSA value; no numeric/target encoding occurs in the frontend. */
 void emit_boolean(int truth)
 {

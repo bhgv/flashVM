@@ -224,10 +224,11 @@ static int emit_actions(Bytes *output, FirModule *m, unsigned depth, char *error
             break;
         case O_AS_MEMBER_CALL:
         case O_AS_MEMBER_ARGS:
+        case O_AS_CONSTRUCT:
         {
             int count = 0;
             int argument = in->b;
-            while (argument >= 0 && in->op == O_AS_MEMBER_ARGS)
+            while (argument >= 0 && in->op != O_AS_MEMBER_CALL)
             {
                 const FirInstruction *node = &m->instructions[m->values[argument].definition];
                 load(&actions, m, node->a);
@@ -241,8 +242,16 @@ static int emit_actions(Bytes *output, FirModule *m, unsigned depth, char *error
             }
             integer(&actions, count);
             load(&actions, m, in->a);
-            text(&actions, in->text);
-            byte(&actions, 0x52);
+            if (in->op == O_AS_CONSTRUCT)
+            {
+                text(&actions, "");
+                byte(&actions, 0x53); /* NewMethod with the constructor itself as receiver. */
+            }
+            else
+            {
+                text(&actions, in->text);
+                byte(&actions, 0x52); /* CallMethod on the captured receiver. */
+            }
             break;
         }
         case O_AS_TO_BOOLEAN:

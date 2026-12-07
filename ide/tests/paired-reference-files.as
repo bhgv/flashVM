@@ -134,9 +134,13 @@ referenceTestGeometry = function(editor) {
     var matches = _root.desktopReferenceMatches("as2", 1, "Matrix.concat", 1);
     _root.followDesktopReference(note, [0, 0, "flash.geom.Matrix.concat.md"]);
     var visit = note.reference.history[note.reference.index];
-    var matrix = flash.geom.Matrix();
+    var matrix = new flash.geom.Matrix();
     matrix.translate(10, 4);
-    var result = matrix.transformPoint(flash.geom.Point(2, 3));
+    var result = matrix.transformPoint(new flash.geom.Point(2, 3));
+    var constructors = [Error];
+    var index = 0;
+    var error = new constructors[index++]("reference");
     return diagram * !(field[6] - 1) * !matches[0][0].indexOf("flash.geom.Matrix.concat") *
-        !!(visit[1].indexOf("применяемое вторым") + 1) * !(result.x - 12) * !(result.y - 7);
+        !!(visit[1].indexOf("применяемое вторым") + 1) * !(result.x - 12) * !(result.y - 7) *
+        !(index - 1) * !error.toString().indexOf("reference");
 };

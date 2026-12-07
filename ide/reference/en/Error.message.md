@@ -17,8 +17,6 @@ message:String
 
 ## Example
 
-This example uses the classic AS2 constructor. Running it takes a compiler that lowers the `new` operator.
-
 ```actionscript
 var err = new Error("Missing configuration");
 trace(err.message);

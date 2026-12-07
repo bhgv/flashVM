@@ -21,14 +21,9 @@ Error([message:String])
 
 ## Example
 
-This example uses the classic AS2 constructor. Running it takes a compiler that lowers the `new` operator.
-
 ```actionscript
-try {
-    throw new Error("Missing configuration");
-} catch (err) {
-    trace(err.message);
-}
+var error = new Error("Missing configuration");
+trace(error.message); // Missing configuration
 ```
 
 ## See also
