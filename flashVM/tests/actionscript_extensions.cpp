@@ -1,4 +1,5 @@
 #include "channel_options_fixture.h"
+#include <string>
 #include <stdio.h>
 #include <stdlib.h>
 #include "flashvm/extensions.h"
@@ -461,6 +462,16 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
+    /* The reply graph must survive several bounded Styx reads. */
+    std::string worker_payload(20000, 'x');
+    worker_payload[8192] = 'y';
+    worker_payload[16384] = 'z';
+    if (fvm_value_string_bytes(&v, worker_payload.data(), worker_payload.size()) != FVM_OK ||
+        fvm_object_set(c, source, "payload", &v) != FVM_OK)
+    {
+        fprintf(stderr, "cannot attach the multi-fragment worker payload\n");
+        exit(EXIT_FAILURE);
+    }
     if (!(fvm_value_string(&args[0], "sender") == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -501,6 +512,12 @@ int main()
     if (!(fvm_object_get(c, result.object, "label", &v) == FVM_OK && std::strcmp(v.string, "snapshot") == 0))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    if (fvm_object_get(c, result.object, "payload", &v) != FVM_OK || v.type != FVM_VALUE_STRING ||
+        fvm_value_string_size(&v) != worker_payload.size() || std::memcmp(v.string, worker_payload.data(), worker_payload.size()))
+    {
+        fprintf(stderr, "worker payload changed in transit\n");
         exit(EXIT_FAILURE);
     }
     if (!(fvm_object_get(c, result.object, "child", &child_value) == FVM_OK))

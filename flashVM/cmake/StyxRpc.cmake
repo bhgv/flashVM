@@ -7,6 +7,10 @@ if(FVM_ENABLE_STYXRPC)
     if(NOT TARGET StyxRpc::launch OR NOT TARGET StyxRpc::serve)
         message(FATAL_ERROR "The FlashVM bridge requires a hosted StyxRpc SDK")
     endif()
+    if(TARGET Styx::codec)
+        target_link_libraries(flashvm PRIVATE Styx::codec)
+        target_compile_definitions(flashvm PRIVATE FVM_WORKER_STYX)
+    endif()
     add_library(flashvm_styxrpc STATIC src/styxrpc/scalar.c src/styxrpc/managed.c src/styxrpc/managed_values.c src/styxrpc/managed_schema.c src/styxrpc/managed_refs.c src/styxrpc/ref_slots.cpp
         src/styxrpc/graph.c src/styxrpc/graph_refs.c src/styxrpc/hybrid.c src/styxrpc/hybrid_handle.cpp
         src/styxrpc/channel_import.c src/styxrpc/channel_methods.c src/styxrpc/channel_values.c src/styxrpc/channel_delegate.c src/styxrpc/channel_handle.cpp

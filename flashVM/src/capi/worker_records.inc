@@ -80,18 +80,45 @@ FVM_Result fvm_worker_record_write(FVM_Context *context, const FVM_Value *value,
 }
 
 
+#ifdef FVM_WORKER_STYX
+#include "worker_styx.inc"
+#endif
+
+
 /* EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
 FVM_Result fvm_worker_record_read(FVM_Context *context, const FVM_WorkerRecord *record, FVM_Value *out)
 {
-    FVM_SUnified view;
-    if (!context || !record || !out ||
-        fvm_sunified_read(record->wire, record->size, record->size, &view) != FVM_S_OK ||
-        view.size != record->size || view.tag != worker_graph_tag)
+    if (!context || !record || !out)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    ResourceScope scope(context, const_cast<Packet *>(&record->capabilities));
-    return fvm_value_deserialize(context, view.body, view.body_size, out);
+    const unsigned char *wire = record->wire;
+#ifdef FVM_WORKER_STYX
+    unsigned char *received = 0;
+    FVM_Result status = receive_worker_styx(*record, &received);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    wire = received;
+#else
+    FVM_Result status;
+#endif
+    FVM_SUnified view;
+    if (fvm_sunified_read(wire, record->size, record->size, &view) != FVM_S_OK ||
+        view.size != record->size || view.tag != worker_graph_tag)
+    {
+        status = FVM_INVALID_ARGUMENT;
+    }
+    else
+    {
+        ResourceScope scope(context, const_cast<Packet *>(&record->capabilities));
+        status = fvm_value_deserialize(context, view.body, view.body_size, out);
+    }
+#ifdef FVM_WORKER_STYX
+    std::free(received);
+#endif
+    return status;
 }
 
 

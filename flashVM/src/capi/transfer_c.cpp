@@ -17,6 +17,9 @@
 #include "flashvm/transfer.h"
 #include "flashvm/worker.h"
 #include "flashvm/sunified.h"
+#ifdef FVM_WORKER_STYX
+#include <styx/codec.h>
+#endif
 #include <climits>
 #include <cstdlib>
 #include <cstring>
