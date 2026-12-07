@@ -46,6 +46,8 @@ rejected or deferred according to the C API. See `GC_COMPLETION.md`.
 | `handle.join()` | Wait, return result; joins implicitly start suspended workers |
 | `handle.ret()` | Undefined while unfinished, otherwise cached result |
 
+`thread.run` and `thread.runSuspended` pass an input snapshot and a result snapshot in separate, unnamed UniBus S-records. The records stay in process and need no session, VFS path, or queue for the call and reply. Their graph payload preserves supported cycles and repeated objects. A live variable `ref` currently cannot travel in these worker records. The optional `sharedChannel` is a separate, explicitly supplied channel.
+
 Use `runSuspended`, `sleepMs` and `sleepUs`. Rebuild SWFs using the older spelling before running them in FlashVM 0.2005.
 
 Worker inputs/results support primitives and ordinary object graphs. Copies

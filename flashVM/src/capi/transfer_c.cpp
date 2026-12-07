@@ -16,6 +16,7 @@
 #include "flashvm/serialization.h"
 #include "flashvm/transfer.h"
 #include "flashvm/worker.h"
+#include "flashvm/sunified.h"
 #include <climits>
 #include <cstdlib>
 #include <cstring>
@@ -234,6 +235,9 @@ struct ResourceScope
     }
 };
 } // namespace
+
+
+#include "worker_records.inc"
 
 
 /* Capture transfer resource. */

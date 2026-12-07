@@ -3,6 +3,7 @@
  */
 
 #include "../core/property_lookup.hpp"
+#include "../core/transfer_resource.hpp"
 #include "../core/runtime.hpp"
 #include "variable_refs.hpp"
 #include "../core/filesystem_internal.h"
@@ -79,7 +80,9 @@ struct ScriptTask
     fvm_detail::string name;
     fvm_detail::vector<FVM_SourceLocation> locations;
     fvm_detail::map<fvm_detail::string, FVM_ScriptFunction> functions;
-    FVM_Channel *shared, *input, *output;
+    FVM_Channel *shared;       /* Optional channel supplied by the script. */
+    FVM_WorkerRecord *input;  /* Published by the caller before the worker starts. */
+    FVM_WorkerRecord *output; /* Published by the worker before it reports completion. */
 
 
     /* Initialize Script Task and its owned state. */
@@ -112,14 +115,8 @@ static void release_worker(void *p)
     {
         fvm_channel_release(t->shared);
     }
-    if (t->input)
-    {
-        fvm_channel_release(t->input);
-    }
-    if (t->output)
-    {
-        fvm_channel_release(t->output);
-    }
+    fvm_worker_record_free(t->input);
+    fvm_worker_record_free(t->output);
     if (t->broker)
     {
         fvm_broker_release(t->broker);
@@ -670,7 +667,7 @@ static FVM_Result worker_op(FVM_Context *c, FVM_Object *s, unsigned int n, FVM_V
         return FVM_OK;
     }
     ScriptTask *task = (ScriptTask *)s->resource;
-    r = fvm_channel_recv_value(c, task->output, &v, 0);
+    r = fvm_worker_record_read(c, task->output, &v);
     if (r != FVM_OK)
     {
         return r;
@@ -679,6 +676,8 @@ static FVM_Result worker_op(FVM_Context *c, FVM_Object *s, unsigned int n, FVM_V
     /* Computation / Вычисление и обновление состояния. */
     s->resource_result = v;
     s->resource_result_valid = true;
+    fvm_worker_record_free(task->output);
+    task->output = 0;
     *out = v;
     return FVM_OK;
 }
@@ -779,7 +778,9 @@ static FVM_Result script_worker(FVM_Context *c, const FVM_Value *in, FVM_Value *
     }
     (void)in;
     FVM_Value argument, result;
-    r = fvm_channel_recv_value(c, t->input, &argument, 0);
+    r = fvm_worker_record_read(c, t->input, &argument);
+    fvm_worker_record_free(t->input);
+    t->input = 0;
     if (r != FVM_OK)
     {
         return r;
@@ -791,7 +792,7 @@ static FVM_Result script_worker(FVM_Context *c, const FVM_Value *in, FVM_Value *
     }
 
     /* Output / Вывод и передача результата. */
-    r = fvm_channel_send_value(c, t->output, &result, 0);
+    r = fvm_worker_record_write(c, &result, &t->output);
     fvm_value_undefined(out);
     return r;
 }
@@ -862,15 +863,7 @@ static FVM_Result run_worker(FVM_Context *c, unsigned int n, const FVM_Value *a,
     {
         argument = a[1];
     }
-    FVM_Result r = fvm_channel_create(&t->input);
-    if (r == FVM_OK)
-    {
-        r = fvm_channel_create(&t->output);
-    }
-    if (r == FVM_OK)
-    {
-        r = fvm_channel_send_value(c, t->input, &argument, 0);
-    }
+    FVM_Result r = fvm_worker_record_write(c, &argument, &t->input);
     if (r != FVM_OK)
     {
         release_worker(t);
