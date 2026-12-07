@@ -44,7 +44,9 @@ desktopSVGObjectPick = function(model, candidate, near, rotationHandle) {
             if (Math.max(0, p[1] - middleY)) {
                 y = box[3];
             }
-            if ((mode - 5) * near(p, x, y, radius)) {
+            // EN: Keep the larger outline hit area from swallowing the interior drag area.
+            // RU: Не захватывать область переноса широким допуском выбора контура.
+            if ((mode - 5) * near(p, x, y, Math.min(radius, grip))) {
                 handle = [box[0] + box[2] - x, box[1] + box[3] - y];
                 picked = model.selected;
                 mode = 2;

@@ -5,8 +5,8 @@
 pivotStockStep = vectorAuthoringStep; // EN/RU: Prior test dispatcher / исходный диспетчер теста.
 vectorAuthoringSteps = [
     ["tool", 18], ["point", 1, 120, 120, 4, false], ["point", 3, 120, 120, 4, false],
-    ["center", "150,130", false], ["point", 1, 128, 125, 4, false],
-    ["point", 2, 144, 145, 4, false], ["matrix", 100, 0, 100, 16, 20]
+    ["center", "150,130", false], ["point", 1, 128, 125, 50, false],
+    ["point", 2, 144, 145, 50, false], ["matrix", 100, 0, 100, 16, 20]
 ];
 vectorAuthoringSteps = vectorAuthoringSteps.concat([
     ["point", 3, 128, 125, 4, false], ["rev", 0], ["point", 1, 200, 160, 4, false],
