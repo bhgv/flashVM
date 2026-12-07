@@ -1,0 +1,120 @@
+# Copyright (c) 2026 bhgv
+# EN: Resolve desktop modal input, file selection and dirty close prompts.
+# RU: Обрабатывать модальный ввод, выбор файлов и запрос закрытия с несохранёнными правками.
+
+
+# EN: Route event to desktop's current dialog. Return one if the dialog handled or held the event.
+# Filesystem and pane requests can block while the dialog owns input.
+# RU: Передать event открытому диалогу desktop. Вернуть единицу, если диалог принял или задержал событие.
+# Файловые запросы и обмен с окном могут ждать, пока диалог владеет вводом.
+handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): int
+{
+    codec := desktop.codec;
+    panes := desktop.panes;
+    desk := desktop.desk;
+    windows := desktop.windows;
+
+    if (desktop.closing != 0) {
+        # Only explicit close/cancel controls may resolve this decision.
+        # No keyboard edit, focus switch or new file may alter its target.
+        if (event.kind == codec->Key && event.flags == 1 && event.code == 27) {
+            desktop.closing = 0;
+            desktop.request.operation = desk->Tool;
+            desktop.request.window = 0;
+            desktop.view = deskcall(desktop.layout, desktop.request);
+            return 1;
+        }
+        left := desktop.width - 424;
+        if (left < 84) {
+            left = 84;
+        }
+        if (event.kind != codec->Request || event.code != desk->PointerEvent ||
+            event.first < left + 8 || event.first >= desktop.width - Idetools->RightWidth - 16 ||
+            !((event.second >= 320 && event.second < 356) ||
+              (event.second >= 364 && event.second < 400))) {
+            return 1;
+        }
+    }
+    if (desktop.modal != 0) {
+        # EN/RU: Validate the complete edit once, on Enter / Проверить всё поле один раз при Enter.
+        if (desktop.paired && event.kind == codec->Request && event.code == desk->FieldValue) {
+            ticket := desktop.view.ticket;
+            choosing := desktop.modal == desk->OpenFile || desktop.modal == desk->SaveFile;
+            if (choosing) {
+                ticket = desktop.fileticket;
+            }
+            if (event.flags != ticket || event.first != 0 || event.second != 0) {
+                return 1;
+            }
+            if (desktop.fields->set(desktop.field, event.text, 0) != desktop.fields->Ok) {
+                if (choosing) {
+                    send(codec, desktop.output, desk->FileFieldRefused, desktop.fileticket, 0, 0,
+                        "Invalid workspace path.");
+                }
+                return 1;
+            }
+            event = ref Uibridge->Message(codec->Key, 0, 13, 1, 0, 0, "");
+        }
+        if (event.kind == codec->Key && event.flags == 1 && event.code == 27) {
+            desktop.modal = 0;
+            desktop.request.operation = desk->Tool;
+            desktop.request.window = 0;
+            desktop.view = deskcall(desktop.layout, desktop.request);
+        } else if (event.kind == codec->Key && event.flags == 1 && event.code == 13) {
+            if (desktop.modal == Idetools->Find || desktop.modal == Idetools->Replace) {
+                if (desktop.modal == Idetools->Replace && !desktop.replacing) {
+                    if (desktop.field.text != "") {
+                        desktop.searchtext = desktop.field.text;
+                        desktop.replacing = 1;
+                        desktop.fields->set(desktop.field, "", 0);
+                    }
+                    return 1;
+                }
+                needle := desktop.field.text;
+                replacement := "";
+                operation := panes->FindText;
+                if (desktop.modal == Idetools->Replace) {
+                    operation = panes->ReplaceText;
+                    needle = desktop.searchtext;
+                    replacement = desktop.field.text;
+                }
+                if (desktop.textloaded[desktop.active - 1] != 0 &&
+                    desktop.textloaded[desktop.active - 1] == desktop.textids[desktop.active - 1]) {
+                    send(codec, desktop.output, desk->SourceSearch, desktop.view.ticket, desktop.active,
+                        operation == panes->ReplaceText, needle + "\n" + replacement);
+                } else {
+                    current := panecall(windows[desktop.active - 1], panes->Snapshot, "", nil);
+                    result := panecall(windows[desktop.active - 1], operation, needle,
+                        ref Uibridge->Message(codec->Request, 0, 0, current.revision, 0, 0, replacement));
+                    panecall(windows[1], panes->SetText, "Search status=" + string result.status, nil);
+                }
+                desktop.modal = 0;
+                desktop.replacing = 0;
+                desktop.request.operation = desk->Tool;
+                desktop.request.window = 0;
+                desktop.view = deskcall(desktop.layout, desktop.request);
+                return 1;
+            }
+            operation := panes->Open;
+            if (desktop.modal == desk->SaveFile) {
+                operation = panes->Save;
+            }
+            result := panecall(windows[desktop.filetarget - 1], operation, desktop.field.text, nil);
+            panecall(windows[1], panes->SetText, "File status=" + string result.status + " " + result.path, nil);
+            if (result.status == Idecore->Ok) {
+                desktop.recentpaths = desktop.recents->remember(desktop.recentpaths, result.path);
+                desktop.modal = 0;
+                desktop.request.operation = desk->Tool;
+                desktop.request.window = 0;
+                desktop.view = deskcall(desktop.layout, desktop.request);
+            } else if (desktop.paired) {
+                send(codec, desktop.output, desk->FileFieldRefused, desktop.fileticket, result.status, 0,
+                    "Could not access this file.");
+            }
+        } else {
+            desktop.fields->apply(desktop.policy, desktop.field, event, desktop.control, desktop.shift);
+        }
+        return 1;
+    }
+    return 0;
+}

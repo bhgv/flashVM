@@ -24,6 +24,12 @@ presentation worker is still a separate implementation, not executed by this hos
 ## Build and launch
 
 Use the regular DisVM and FlashVM packages to launch DesktopIDE.
+The [desktop event loop](desktop.b) starts and stops the session through
+[the lifecycle controller](desktop-lifecycle.b). It passes the latest pane
+snapshots to [presentation](desktop-presentation.b) and routes input to
+[gestures](desktop-gestures.b), [dialogs](desktop-dialog.b) and
+[commands](desktop-commands.b). The [session state](desktop-state.b) belongs
+to the desktop event loop. Pane and layout owners exchange updates over channels.
 
 ```sh
 ./build-workspace.sh --projects desktop-ide --jobs 4

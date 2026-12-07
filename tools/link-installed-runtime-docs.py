@@ -107,6 +107,8 @@ def main():
     pairs[root / "ide/syntax/limbolex.m"] = package / "include/limbo/limbolex.m"
     pairs[root / "ide/syntax/aslex.m"] = package / "include/limbo/aslex.m"
     pairs[root / "ide/dis/app/desktop.b"] = package / "source/desktop.b"
+    for source in (root / "ide/dis/app").glob("desktop-*.b"):
+        pairs[source] = package / "source" / source.name
     pairs[root / "ide/dis/app/desktop.m"] = package / "include/limbo/desktop.m"
     pairs[root / "ide/as/desktop-view.as"] = package / "source/as/desktop-view.as"
     pairs[root / "ide/assets/vector-v0.1697.png"] = package / "VECTOR-EDITOR.png"

@@ -1,3 +1,7 @@
+# Copyright (c) 2026 bhgv
+# EN: Read IDE completion catalogues and make independent call tips for the editor.
+# RU: Читать каталоги автодополнения и создавать отдельные подсказки для редактора.
+
 implement Idebuiltins;
 include "sys.m";
 include "idefileops.m";
@@ -7,7 +11,10 @@ include "idevalue.m";
 include "vfsnative.m";
 
 
-# Split the five columns of a provider row, retaining empty cells.
+# EN: Split a provider line into five fields, preserving empty cells. Return a
+# fresh array or nil for any other field count.
+# RU: Разделить строку каталога на пять полей, сохраняя пустые. Вернуть новый
+# массив или nil, если полей больше или меньше пяти.
 fields(line: string): array of string
 {
     row := array[5] of string;
@@ -30,7 +37,10 @@ fields(line: string): array of string
 }
 
 
-# Restore the original order of the argument rows for the current declaration.
+# EN: Attach the prepended parameters to entry in catalogue order. Allocate
+# the entry's parameter array and retain the existing records. Nil inputs skip the update.
+# RU: Записать parameters в entry в порядке каталога. Создать массив параметров
+# и использовать существующие записи. При nil в любом аргументе пропустить обновление.
 setparameters(entry: ref Idecomplete->Item, parameters: list of ref Idecomplete->Parameter)
 {
     if (entry == nil || parameters == nil) {
@@ -44,7 +54,12 @@ setparameters(entry: ref Idecomplete->Item, parameters: list of ref Idecomplete-
 }
 
 
-# Read a fresh provider snapshot from the mounted assets or a standalone package.
+# EN: Load the provider named name using sys for I/O. Return fresh items, or
+# nil for an unavailable or malformed catalogue. May mount the installed volume
+# in the caller's namespace and block on filesystem operations.
+# RU: Через sys прочитать каталог с именем name. Вернуть новые записи или nil,
+# если каталог недоступен либо повреждён. Может монтировать установленный том
+# в пространстве имён вызывающего процесса и ждать завершения файловых операций.
 catalog(sys: Sys, name: string): array of ref Idecomplete->Item
 {
     files := load Idefileops Idefileops->PATH;
@@ -106,21 +121,32 @@ catalog(sys: Sys, name: string): array of ref Idecomplete->Item
 }
 
 
-# Return independent provider rows for publication into Idecomplete.
+# EN: Read fresh ActionScript declarations for Idecomplete. Return nil when
+# the catalogue cannot be loaded. Reads may block the caller.
+# RU: Прочитать свежие декларации ActionScript для Idecomplete. Вернуть nil,
+# если каталог не загрузился. Чтение может блокировать вызывающий поток.
 actionscript(): array of ref Idecomplete->Item
 {
     return catalog(load Sys Sys->PATH, "actionscript");
 }
 
 
+# EN: Read fresh Limbo and Sys declarations for Idecomplete. Return nil when
+# the catalogue cannot be loaded. Reads may block the caller.
+# RU: Прочитать свежие декларации Limbo и Sys для Idecomplete. Вернуть nil,
+# если каталог не загрузился. Чтение может блокировать вызывающий поток.
 limbo(): array of ref Idecomplete->Item
 {
     return catalog(load Sys Sys->PATH, "limbo");
 }
 
 
-# Produce overload-aware parameter help from an admitted bounded candidate result.
-# candidates/name/argument and copy/result semantics follow idebuiltins.m.
+# EN: Select entries matching the qualified name from borrowed candidates.
+# argument is a zero-based argument index. Return one copied tip per overload,
+# including its selected parameter if present. Reject out-of-range inputs with nil.
+# RU: Выбрать записи с полным именем name из массива candidates. argument
+# задаёт номер аргумента с нуля. Вернуть копию подсказки для каждой перегрузки
+# вместе с выбранным параметром, если он есть. При выходе за пределы вернуть nil.
 help(candidates: array of ref Idecomplete->Item, name: string,
      argument: int): array of ref Calltip
 {
@@ -166,14 +192,17 @@ help(candidates: array of ref Idecomplete->Item, name: string,
 }
 
 
-# Expand the positional fields of the external conversion description.
+# EN: Substitute values for consecutive %s fields in template. Return the
+# resulting text, retaining any unmatched part of the template.
+# RU: Подставить values вместо последовательных полей %s в template.
+# Вернуть итоговый текст с оставшейся частью шаблона.
 description(template: string, values: array of string): string
 {
     parts := "";
     start := 0;
     field := 0;
     for (i := 0; i + 1 < len template && field < len values; i++) {
-        if (template[i:i+2] == "%s") {
+        if (template[i:i + 2] == "%s") {
             parts += template[start:i] + values[field++];
             start = i + 2;
             i++;
@@ -183,13 +212,16 @@ description(template: string, values: array of string): string
 }
 
 
-# Build optional library completion from the actual Limbo value module's reflected types.
-# No arguments; returns independent Items or nil when the optional module is absent.
-# Only metadata is loaded: no receiver getter, conversion or method is evaluated.
+# EN: Build fresh Projection declarations from reflected Idevalue types and
+# catalogue templates. Loading those inputs may block. Return nil if the module
+# or provider data is unavailable or the template shape is invalid.
+# RU: Построить свежие декларации Projection по типам Idevalue и шаблонам
+# каталога. Получение этих данных может блокировать поток. Вернуть nil,
+# если источник недоступен или структура шаблонов неверна.
 projection(): array of ref Idecomplete->Item
 {
     values := load Idevalue Idevalue->PATH;
-    if(values == nil){
+    if (values == nil) {
         return nil;
     }
     sys := load Sys Sys->PATH;
@@ -199,22 +231,22 @@ projection(): array of ref Idecomplete->Item
     }
     template := metadata[0];
     types := values->types();
-    count := 1; # Additional tofloat alias of reflected real, not a second floating type.
-    for(i := 0; i < len types; i++){
-        if(types[i].helper != ""){
+    count := 1; # Reserve the tofloat alias for real / Место для псевдонима tofloat типа real.
+    for (i := 0; i < len types; i++) {
+        if (types[i].helper != "") {
             count++;
         }
     }
     result := array[count] of ref Idecomplete->Item;
     next := 0;
-    for(i = 0; i < len types; i++){
+    for (i = 0; i < len types; i++) {
         t := types[i];
-        if(t.helper == ""){
+        if (t.helper == "") {
             continue;
         }
         name := "Projection." + t.helper;
         bits := "";
-        if(t.bits != 0){
+        if (t.bits != 0) {
             bits = " (" + string t.bits + " bits)";
         }
         details := description(template.documentation, array[] of {t.name, t.base, bits});
@@ -225,7 +257,7 @@ projection(): array of ref Idecomplete->Item
         }
         result[next++] = ref Idecomplete->Item(name, template.kind,
             name + template.signature, details, arguments);
-        if(t.kind == Idevalue->Real){
+        if (t.kind == Idevalue->Real) {
             alias := metadata[1];
             alias.parameters = arguments;
             result[next++] = alias;

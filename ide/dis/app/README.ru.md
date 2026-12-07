@@ -25,6 +25,12 @@ ide.dis — исполняемая Limbo-точка входа. Она загр�
 ## Сборка и запуск
 
 DesktopIDE запускается на штатных пакетах DisVM и FlashVM.
+[Цикл событий](desktop.b) запускает и останавливает сеанс через
+[контроллер жизненного цикла](desktop-lifecycle.b). Он передаёт снимки окон
+[модулю представления](desktop-presentation.b) и направляет ввод в
+[обработчик жестов](desktop-gestures.b), [диалоги](desktop-dialog.b) и
+[команды](desktop-commands.b). [Состояние сеанса](desktop-state.b) принадлежит
+циклу событий. Владельцы окон и раскладки обмениваются обновлениями через каналы.
 
 ```sh
 ./build-workspace.sh --projects desktop-ide --jobs 4

@@ -114,8 +114,8 @@ A pane projects its current revision/profile into the <=200-scalar viewport.
 Completion notifications contain only stable pane identities. The app fetches a
 fresh snapshot and compares revision, viewport origin and body before publishing.
 Hidden panes retain their catalog without painting; reopening uses a fresh view.
-The [app](dis/app/desktop.b) sends `ColorsView` (local UI code65575) through the
-existing typed channel, containing the completed view ticket, pane ID, bounded
+The [desktop notice handler](dis/app/desktop-notices.b) sends `ColorsView`
+(local UI code 65575) through the typed channel with the completed view ticket, pane ID, bounded
 source revision and ASCII palette. Captions replace control/line separators for presentation only; actual paths remain intact.
 The source revision is authoritative at the
 Limbo owner; native admission checks the view ticket, live editor item, scalar

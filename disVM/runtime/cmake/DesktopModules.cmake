@@ -14,15 +14,19 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-ide.dis"
     "${CMAKE_CURRENT_BINARY_DIR}/desktop-ide.sbl"
     COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${CMAKE_CURRENT_BINARY_DIR}/desktop-ide.dis"
         "${root}/ide/dis/app/desktop.b"
-    DEPENDS limbo_dis "${root}/ide/dis/app/desktop.b" "${root}/ide/dis/app/desktop-ink.b"
+    DEPENDS limbo_dis "${root}/ide/dis/app/desktop.b" "${root}/ide/dis/app/desktop.m"
+        "${root}/ide/dis/app/desktop-state.b" "${root}/ide/dis/app/desktop-lifecycle.b"
+        "${root}/ide/dis/app/desktop-channels.b" "${root}/ide/dis/app/desktop-notices.b"
+        "${root}/ide/dis/app/desktop-presentation.b" "${root}/ide/dis/app/desktop-requests.b"
+        "${root}/ide/dis/app/desktop-dialog.b" "${root}/ide/dis/app/desktop-gestures.b"
+        "${root}/ide/dis/app/desktop-commands.b" "${root}/ide/dis/app/desktop-ink.b"
         "${root}/ide/dis/app/desktop-drop.b" "${root}/ide/dis/app/desktop-palette.b"
         "${root}/ide/dis/app/desktop-profile.b" "${root}/ide/dis/app/desktop-debug.b" "${root}/ide/dis/app/desktop-build.b"
         "${root}/ide/dis/app/desktop-open.b"
         "${root}/ide/dis/app/desktop-file-edit.b"
         "${root}/ide/dis/app/desktop-script.b"
         "${root}/ide/dis/app/desktop-text.b"
-        "${root}/ide/dis/app/desktop-actions.b"
-        "${root}/ide/dis/app/desktop.m" ${module_headers} VERBATIM)
+        "${root}/ide/dis/app/desktop-actions.b" ${module_headers} VERBATIM)
 add_custom_target(disvm_desktop_app ALL DEPENDS
     "${CMAKE_CURRENT_BINARY_DIR}/desktop-ide.dis" "${CMAKE_CURRENT_BINARY_DIR}/desktop-ide.sbl")
 add_dependencies(disvm_desktop_app disvm_native_modules)

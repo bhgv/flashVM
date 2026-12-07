@@ -1,0 +1,295 @@
+# Copyright (c) 2026 bhgv
+# EN: Handle input captures, host requests and mirrored desktop controls.
+# RU: Обрабатывать захват ввода, запросы хоста и зеркальное управление рабочим столом.
+
+
+# EN: Validate event flags and finish any desktop capture displaced by the event. Apply a completed stroke when present.
+# Return one if the event was consumed. Pane and layout exchanges may block. Invalid input flags raise.
+# RU: Проверить флаги event и завершить прерванный захват desktop. Применить stroke при готовом штрихе.
+# Вернуть единицу при обработке события. Обмен с окнами может ждать. Неверные флаги вызывают исключение.
+handlecapture(desktop: ref DesktopState, event: ref Uibridge->Message, stroke: ref PairedInk): int
+{
+    codec := desktop.codec;
+    panes := desktop.panes;
+    desk := desktop.desk;
+    windows := desktop.windows;
+
+    if (desktop.paired && event.kind == codec->Request && event.code == desk->InkStroke) {
+        if (stroke != nil && desktop.drawing == 0 && windows[stroke.slot-1] != nil &&
+            desktop.shown[stroke.slot-1].kind == panes->Vector &&
+            desktop.shown[stroke.slot-1].revision == stroke.revision) {
+            desktop.request.operation = desk->TextHit;
+            desktop.request.ticket = event.flags;
+            desktop.request.window = stroke.slot;
+            desktop.request.x = stroke.x;
+            desktop.request.y = stroke.y;
+            admitted := deskcall(desktop.layout, desktop.request);
+            if (admitted.status == desk->Ok) {
+                result := panecall(windows[stroke.slot-1], panes->DrawStroke, string stroke.points,
+                    ref Uibridge->Message(codec->Request, 1, 0, stroke.revision,
+                        (stroke.width == 11) + 2 * (stroke.width == 1), 0, ""));
+                if (result.status == Idecore->Ok) {
+                    if (desktop.pointing != 0) {
+                        panecall(windows[desktop.pointing-1], panes->CancelPointer, "", nil);
+                        desktop.pointing = 0;
+                    }
+                    if (desktop.active != stroke.slot) {
+                        panefocuslost(windows[desktop.active-1], panes, codec);
+                    }
+                    desktop.active = stroke.slot;
+                    desktop.request.operation = desk->Activate;
+                    desktop.view = deskcall(desktop.layout, desktop.request);
+                }
+            }
+        }
+        return 1;
+    }
+    if ((event.kind == codec->Key && (event.flags < 0 || event.flags > 1 || event.code < 1 || event.code > 255)) ||
+        (event.kind == codec->Focus && (event.flags < 0 || event.flags > 1))) {
+        raise "fail: desktop input flags";
+    }
+    if (event.kind == codec->Request && event.code == desk->AnimationClock) {
+        # Only presentation time advances; preserve document/gesture owners.
+        return 1;
+    }
+    if (desktop.paired && event.kind == codec->Request && event.code == desk->PaletteView &&
+        event.flags == 0 && event.first == 0 && event.second == 0 && event.text == "") {
+        # EN/RU: Reissue the complete view after a rejected palette / повторить полный снимок.
+        desktop.refresh = 0;
+        return 1;
+    }
+    if (desktop.pointing != 0 && !(event.kind == codec->Request && event.code == desk->PointerEvent &&
+                          len array of byte event.text == 32)) {
+        panecall(windows[desktop.pointing - 1], panes->CancelPointer, "", nil);
+        desktop.pointing = 0;
+    }
+    if (desktop.drawing != 0 && !(event.kind == codec->Request && event.code == desk->PointerEvent)) {
+        if (event.kind == codec->Key && event.code == 27 && event.flags) {
+            panecall(windows[desktop.drawing - 1], panes->CancelPointer, "", nil);
+        } else {
+            panecall(windows[desktop.drawing - 1], panes->Draw, "",
+                ref Uibridge->Message(codec->Request, 0, 3, desktop.shown[desktop.drawing - 1].revision,
+                    desktop.drawx, desktop.drawy, ""));
+        }
+        desktop.drawing = 0;
+    }
+    return 0;
+}
+
+
+# EN: Handle host and chrome requests from event using desktop state. Update command for actions that follow.
+# Return one when the request was consumed. File and channel operations can block the desktop owner.
+# RU: Обработать запросы хоста и рамок окон из event в состоянии desktop. Заполнить command для последующих действий.
+# Вернуть единицу при обработанном запросе. Файловые операции и каналы могут ждать.
+handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, command: ref DesktopCommand): int
+{
+    codec := desktop.codec;
+    panes := desktop.panes;
+    desk := desktop.desk;
+    windows := desktop.windows;
+    layout := desktop.layout;
+
+    if (desktop.paired && event.kind == codec->Request && event.code == desk->WorkspaceEdit && event.flags > 0) {
+        (problem, oldpath, newpath) := chooseredit(desktop.sys, event.first, event.second, event.text);
+        if (oldpath != "") {
+            for (index := 0; index < len windows; index++) {
+                if (windows[index] != nil &&
+                    (desktop.shown[index].kind == panes->Editor || desktop.shown[index].kind == panes->Vector)) {
+                    (moved, destination) := chooserretarget(desktop.shown[index].path, oldpath, newpath);
+                    if (moved) {
+                        panecall(windows[index], panes->Relocate, destination, nil);
+                    }
+                }
+            }
+            for (index = 0; index < len desktop.recentpaths; index++) {
+                (unused, destination) := chooserretarget(desktop.recentpaths[index], oldpath, newpath);
+                desktop.recentpaths[index] = destination;
+            }
+        }
+        send(codec, desktop.output, desk->WorkspaceEdit, event.flags, problem != "", 0, problem);
+        return 1;
+    }
+    if (event.kind == codec->Request && event.code == desktop.host->Quit) {
+        if (!desktop.dirty || event.flags == 1) {
+            desktop.finished = 1;
+            return 1;
+        }
+        desktop.closing = 0;
+        desktop.request.operation = desk->Tool;
+        desktop.request.window = desk->Quit;
+        desktop.view = deskcall(layout, desktop.request);
+        panecall(windows[1], panes->SetText,
+            "Unsaved editors remain open. Save them, or explicitly execute Quit to discard.", nil);
+        return 1;
+    }
+    if (event.kind == codec->Request && event.code == desk->ResizeEvent && event.flags == desktop.view.ticket) {
+        desktop.request.operation = desk->Resize;
+        desktop.request.x = event.first;
+        desktop.request.y = event.second;
+        desktop.view = deskcall(layout, desktop.request);
+        if (desktop.view.status == desk->Ok) {
+            desktop.width = event.first;
+            desktop.height = event.second;
+        }
+        return 1;
+    }
+    if (event.kind == codec->Key && event.code == 17) {
+        desktop.control = event.flags;
+        if (!desktop.control) {
+            desktop.request.operation = desk->Cancel;
+            desktop.view = deskcall(layout, desktop.request);
+        }
+    }
+    if (event.kind == codec->Key && event.code == 16) {
+        desktop.shift = event.flags;
+    }
+    if (event.kind == codec->Focus && !event.flags) {
+        desktop.control = 0;
+        desktop.shift = 0;
+        desktop.request.operation = desk->Cancel;
+        desktop.view = deskcall(layout, desktop.request);
+    }
+    if (desktop.paired && event.kind == codec->Request && event.code == desk->WindowPlaces) {
+        if (event.first != 0 || event.second != 0 || event.flags != 0 || event.text != "") {
+            (ack, mirrored, stretched) := windowplaces(codec, layout, desktop.view, event, desktop.modal != 0 ||
+                desktop.closing != 0, desktop.dropack);
+            desktop.dropack = ack;
+            desktop.view = mirrored;
+            desktop.dropbase = event.flags * !stretched;
+        }
+        desktop.refresh = 0;
+        if (desktop.view.focus != desktop.active) {
+            panefocuslost(windows[desktop.active-1], panes, codec);
+            desktop.active = desktop.view.focus;
+            desktop.control = 0;
+            desktop.shift = 0;
+        }
+        return 1;
+    }
+    if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
+        event.first == desk->ChromeOpen && !desktop.modal && !desktop.closing && len event.text <= 256) {
+        command.openedworkspace = event.text;
+    }
+    stablefile := 0;
+    stabledebug := 0;
+    namedtask := event.first == desk->ChromeTool && event.second == Idetools->DebugTaskSelect &&
+        event.text != "" && len event.text <= 20;
+    if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
+        event.first == desk->ChromeTool) {
+        if (event.second == desk->SaveFile || event.second == Idetools->SaveAs) {
+            stablefile = shelffiletarget(codec, event.text, windows, desktop.textids);
+        } else if ((event.second == Idetools->DebugBreak || event.second == Idetools->DebugClear) &&
+            len event.text == 24 && len (array of byte event.text) == 24) {
+            stabledebug = shelffiletarget(codec, event.text[:16], windows, desktop.textids);
+            (validline, line) := codec->parseword(array of byte event.text, 16);
+            if (stabledebug != 0 && validline && line > 0) {
+                source := panecall(windows[stabledebug - 1], panes->Snapshot, "", nil);
+                if (source.path != "") {
+                    command.debugpoint = "line " + string line + " " + source.path;
+                }
+            }
+        }
+    }
+    if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
+        (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" || namedtask) &&
+            !desktop.modal && !desktop.closing) {
+        if (event.first == desk->ChromeViewport && len event.text == 8) {
+            (valid, pan) := codec->parseword(array of byte event.text, 0);
+            if (valid && pan >= -4096 && pan <= 4096 && event.second >= 0 && event.second <= 26000) {
+                desktop.request.operation = desk->PlaceViewport;
+                desktop.request.ticket = desktop.view.ticket;
+                desktop.request.x = pan;
+                desktop.request.y = event.second;
+                desktop.view = deskcall(layout, desktop.request);
+                desktop.viewportbase = event.flags;
+                desktop.refresh = 0;
+                return 1;
+            }
+        }
+        if (event.first == desk->ChromeResize && len array of byte event.text == 32) {
+            desktop.view = windowresize(codec, layout, desktop.view, event);
+            if (desktop.view.focus != desktop.active) {
+                panefocuslost(windows[desktop.active-1], panes, codec);
+                desktop.active = desktop.view.focus;
+                desktop.control = 0;
+                desktop.shift = 0;
+            }
+            desktop.refresh = 0;
+            return 1;
+        }
+        if (event.first == desk->ChromeFocus && event.text == "" &&
+            event.second >= 1 && event.second <= len windows && windows[event.second - 1] != nil) {
+            desktop.request.operation = desk->Activate;
+            desktop.request.window = event.second;
+            desktop.view = deskcall(layout, desktop.request);
+            if (desktop.view.status == desk->Ok) {
+                if (desktop.view.focus != desktop.active) {
+                    panefocuslost(windows[desktop.active-1], panes, codec);
+                }
+                desktop.active = desktop.view.focus;
+                desktop.control = 0;
+                desktop.shift = 0;
+                desktop.focusbase = event.flags;
+                desktop.refresh = 0;
+                return 1;
+            }
+        }
+        if ((event.first == desk->ChromeSelect && event.text == "") ||
+            (event.first == desk->ChromeMaximize && (event.text == "0" || event.text == "1"))) {
+            desktop.request.operation = desk->Select;
+            if (event.first == desk->ChromeMaximize) {
+                desktop.request.operation = desk->MaximizeWindow;
+            }
+            desktop.request.ticket = desktop.view.ticket;
+            desktop.request.window = event.second;
+            desktop.request.x = int event.text;
+            desktop.view = deskcall(layout, desktop.request);
+            if (desktop.view.status == desk->Ok && desktop.view.focus != desktop.active) {
+                panefocuslost(windows[desktop.active-1], panes, codec);
+                desktop.active = desktop.view.focus;
+                desktop.control = 0;
+                desktop.shift = 0;
+            }
+            desktop.refresh = 0;
+            return 1;
+        }
+        filetool := event.second == desk->OpenFile || event.second == desk->SaveFile ||
+            event.second == Idetools->SaveAs;
+        shelftarget := int event.text;
+        namedfile := filetool && shelftarget >= 1 && shelftarget <= len windows &&
+            event.text == string shelftarget && windows[shelftarget - 1] != nil;
+        if (event.first == desk->ChromeTool &&
+            (event.text == "" || namedfile || namedtask || stablefile != 0 || command.debugpoint != "") &&
+            ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
+             (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
+             (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
+             (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal) ||
+             event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport || namedtask)) {
+            command.action = event.second;
+            if (namedtask) {
+                command.debugpoint = event.text;
+            }
+            if (stablefile != 0) {
+                command.filecommand = stablefile;
+            } else if (namedfile) {
+                command.filecommand = shelftarget;
+            }
+            if (command.action == desk->ShowAll || command.action == desk->MaxNorm ||
+                command.action == desk->Help) {
+                desktop.request.operation = desk->ChromeAction;
+                desktop.request.window = command.action;
+                desktop.request.ticket = desktop.view.ticket;
+                desktop.view = deskcall(layout, desktop.request);
+                if (desktop.view.focus != desktop.active) {
+                    panefocuslost(windows[desktop.active-1], panes, codec);
+                    desktop.active = desktop.view.focus;
+                    desktop.control = 0;
+                    desktop.shift = 0;
+                }
+                desktop.refresh = 0;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}

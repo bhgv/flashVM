@@ -243,8 +243,8 @@ install_runtime_package() {
     copy_file "$ROOT/ide/DESKTOP-PAIRED.ru.md" "$destination/DESKTOP-PAIRED.ru.md"
     copy_file "$ROOT/ide/CODE-EDITOR.md" "$destination/CODE-EDITOR.md"
     copy_file "$ROOT/ide/CODE-EDITOR.ru.md" "$destination/CODE-EDITOR.ru.md"
-    for file in desktop desktop-ink desktop-drop desktop-palette desktop-profile desktop-build desktop-script; do
-        copy_file "$ROOT/ide/dis/app/$file.b" "$destination/source/$file.b"
+    for file in "$ROOT/ide/dis/app/desktop.b" "$ROOT/ide/dis/app/desktop-"*.b; do
+        copy_file "$file" "$destination/source/${file##*/}"
     done
     copy_file "$ROOT/ide/dis/bridge/ideterminal.b" "$destination/source/ideterminal.b"
     copy_file "$ROOT/compiler/limbo/SCRIPT.md" "$destination/SCRIPT.md"
