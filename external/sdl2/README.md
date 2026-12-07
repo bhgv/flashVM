@@ -21,6 +21,10 @@ If the Wayland SDK is present and no scanner is compatible, this build omits the
 Wayland driver and includes the other detected drivers, such as X11. CMake
 3.10.2 is supported.
 
+If the SDL2 compiler still rejects marshal flags in a generated protocol,
+`build-workspace.sh` retries once with `SDL_WAYLAND=OFF` in that build directory.
+After fixing the SDK, set `SDL_WAYLAND=ON` in the same CMake cache to retry Wayland.
+
 SDL2 нужен `wayland-scanner`, который запускается на машине сборки и генерирует
 код для целевых заголовков Wayland. Сканерам начиная с Wayland 1.20 нужен API
 marshal flags, появившийся в этих заголовках. Сборка проверяет заголовки в том
@@ -29,6 +33,11 @@ marshal flags, появившийся в этих заголовках. Сбор
 протоколов генерируются заново. Если Wayland SDK
 найден и совместимый сканер отсутствует, в сборку входят другие обнаруженные
 драйверы, например X11. Поддерживается CMake 3.10.2.
+
+Если компилятор SDL2 всё же выдаёт ошибку marshal flags в сгенерированном
+протоколе, `build-workspace.sh` один раз повторяет сборку с `SDL_WAYLAND=OFF`
+в том же каталоге. После исправления SDK можно вернуть `SDL_WAYLAND=ON`
+в кэше CMake этого каталога.
 
 # Legacy desktop SDK helper
 

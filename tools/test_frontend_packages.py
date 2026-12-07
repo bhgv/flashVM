@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Verify installed executable identities and default GUI selection, independent of SDK availability."""
+# Copyright (c) 2026 bhgv
+"""Check frontend selection and installed executables / Проверить выбор и установку фронтенда."""
 
 import sys
 import os
@@ -15,8 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]  # Real packaging scripts under test.
 class FrontendTests(unittest.TestCase):
     """Tool doubles inspect selection only; real SDL movie acceptance is a separate test."""
 
-    def probe_builder(self, options, project="vm"):
-        """Run the actual root selector in a private minimal source tree; return argv logs."""
+    # EN: Run project and options with an optional simulated compiler failure. Return process and argv logs.
+    # RU: Вызвать project с options и, при необходимости, имитацией ошибки компилятора. Вернуть процесс и журнал аргументов.
+    def probe_builder(self, options, project="vm", build_failure=""):
         with tempfile.TemporaryDirectory(prefix="GUI selection ") as directory:
             root = Path(directory)
             (root / "flashVM").mkdir()
@@ -26,12 +28,24 @@ class FrontendTests(unittest.TestCase):
             (root / "clutter sdk").mkdir()
             (root / "clutter sdk/clutter3d-source.json").write_text("{}")
             (root / "tools/sdl2").mkdir(parents=True)
+            (root / "tools/workspace").mkdir()
+            (root / "tools/workspace/build-selected.sh").write_bytes(
+                (ROOT / "tools/workspace/build-selected.sh").read_bytes()
+            )
             (root / "build-workspace.sh").write_bytes((ROOT / "build-workspace.sh").read_bytes())
             log = root / "calls"
             cmake = root / "cmake"
             cmake.write_text(
                 '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "cmake version 3.10.2"; exit 0; fi\n'
                 'printf "%s\\n" "$@" >> "$PROBE_LOG"\n'
+                'if [ "$2" = "-DSDL_WAYLAND=OFF" ]; then touch .wayland-disabled; exit 0; fi\n'
+                'if [ "$1" = "--build" ] && [ -n "$PROBE_BUILD_FAILURE" ]; then\n'
+                '    case "$2" in */vm|*/vm-*) ;; *) exit 0 ;; esac\n'
+                '    if [ "$PROBE_BUILD_FAILURE" = "unrelated" ]; then echo "other build error" >&2; exit 9; fi\n'
+                '    if [ -f "$2/.wayland-disabled" ] && [ "$PROBE_BUILD_FAILURE" = "wayland" ]; then exit 0; fi\n'
+                '    echo "wayland-generated-protocols/wayland-client-protocol.h: error: WAYLAND_wl_proxy_marshal_flags" >&2\n'
+                '    exit 9\n'
+                'fi\n'
             )
             cmake.chmod(0o755)
             (root / "tools/sdl2/ensure_sdk.py").write_text(
@@ -57,7 +71,10 @@ class FrontendTests(unittest.TestCase):
                     'select_cocor_sdk() { COCOR_ROOT="$1/sdk"; '
                     'COCOR_EXECUTABLE="$2/cocor/cocor"; need_cocor=1; }\n'
                 )
-            environment = dict(os.environ, CMAKE=str(cmake), PROBE_LOG=str(log), SDL2_DIR="", FVM_CLUTTER3D_SDK="")
+            environment = dict(
+                os.environ, CMAKE=str(cmake), PROBE_LOG=str(log), PROBE_BUILD_FAILURE=build_failure,
+                SDL2_DIR="", FVM_CLUTTER3D_SDK="",
+            )
             result = subprocess.run(
                 [
                     "bash",
@@ -84,6 +101,28 @@ class FrontendTests(unittest.TestCase):
         self.assertIn("-DFVM_BUILD_DESKTOP_FRONTEND=ON", log)
         self.assertIn("-DFVM_ENABLE_SDL_AUDIO=ON", log)
         self.assertIn("-DSDL2_DIR=\n", log)
+
+
+    # EN: Retry the bundled SDL compile once after the generated Wayland error.
+    # RU: Проверить один повтор сборки встроенной SDL после ошибки сгенерированного Wayland.
+    def test_bundled_sdl_retries_wayland_protocol_failure(self):
+        result, log = self.probe_builder([], build_failure="wayland")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        vm_build = f"--build\n{result.args[result.args.index('--build-root') + 1]}/vm\n"
+        self.assertEqual(log.count(vm_build), 2)
+        self.assertEqual(log.count("-DSDL_WAYLAND=OFF\n"), 1)
+
+
+    # EN: Preserve unrelated build failures and a failed Wayland retry.
+    # RU: Передать постороннюю ошибку сборки и ошибку повторной сборки Wayland.
+    def test_wayland_retry_does_not_hide_build_failures(self):
+        for failure, attempts in (("unrelated", 1), ("still-fails", 2)):
+            with self.subTest(failure=failure):
+                result, log = self.probe_builder([], build_failure=failure)
+                self.assertEqual(result.returncode, 9)
+                vm_build = f"--build\n{result.args[result.args.index('--build-root') + 1]}/vm\n"
+                self.assertEqual(log.count(vm_build), attempts)
+                self.assertEqual(log.count("-DSDL_WAYLAND=OFF\n"), attempts - 1)
 
     def test_explicit_console_build_never_bootstraps_sdl(self):
         """Offline/no-player builds retain SDK-independent console behavior."""
