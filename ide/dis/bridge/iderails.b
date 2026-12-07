@@ -22,10 +22,10 @@ clamp(offset, count, spacing, top, height: int): int
 
 
 # Classify a physical pointer without acquiring any document or native handle.
-# The fixed top bar owns y<48. Return zero for desktop and outside coordinates.
+# Return zero for desktop and outside coordinates.
 region(x, y, width: int): int
 {
-    if (y < 48 || x < 0 || x >= width) {
+    if (y < 0 || x < 0 || x >= width) {
         return 0;
     }
     if (x < 80) {

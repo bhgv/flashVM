@@ -9,12 +9,12 @@ FLASH_DICTIONARY = "https://open-flash.github.io/mirrors/as2-language-reference/
 AS3_DICTIONARY = "https://airsdk.dev/reference/actionscript/3.0/"  # AS3 language reference / справочник AS3.
 INFERNO_MAN = "https://github.com/inferno-os/inferno-os/blob/36616fe590c21a8d04981dcce15db66639f7bbd7/man/2/"  # Original man(2) tree.
 AVM1_EXTENSION_ROOTS = frozenset({  # FlashVM namespace objects and handle types / расширения FlashVM.
-    "Async", "AsyncTask", "Channel", "Mutex", "Thread", "channel", "fs", "gc", "metatable", "mutex", "os",
+    "Async", "AsyncTask", "Channel", "Mutex", "Re", "Table", "TableIterator", "Thread", "fs", "gc", "metatable", "mutex", "os",
     "styxTerminal", "thread", "vfs",
 })
 AVM1_EXTENSION_MEMBERS = frozenset({  # Additions to classic class surfaces / дополнения классических классов.
     "Button.hitTest", "Button.setMask", "MovieClip.cubicCurveTo", "MovieClip.getChildDepthAtPoint",
-    "MovieClip._rotate", "MovieClip.getTextScalarAtPoint", "MovieClip.snapshotBitmap", "String.scalarCount", "String.scalarOffset",
+    "MovieClip.getTextScalarAtPoint", "MovieClip.snapshotBitmap", "String.scalarCount", "String.scalarOffset",
     "TextField.getCaretX", "TextField.getScalarCount", "TextField.getViewLineCapacity", "TextField.setSelectionPreview",
     "flash.display.BitmapData.decodeImage",
 })
@@ -74,9 +74,8 @@ AVM1_NATIVE_REFERENCES = {  # Provider guides for namespaces and individually do
     "Channel.send": "AS_CHANNEL_OPTIONS",
     "Mutex": "MUTEX_CHANNEL_DEBUG",
     "Thread": "ACTIONSCRIPT_EXTENSIONS",
-    "channel": "AS_CHANNEL_OPTIONS",
     "Table": "STYX_RPC_NEW_TABLE",
-    "Channel": "ACTIONSCRIPT_EXTENSIONS",
+    "Re": "TEXT_API",
     "fs": "STYX_RPC_FILESYSTEM",
     "gc": "ACTIONSCRIPT_EXTENSIONS",
     "metatable": "FILE_CHANNELS",
@@ -118,7 +117,7 @@ def native_reference(name):
     if root in {"gc", "thread", "metatable", "mutex"}:
         return AVM1_NATIVE_REFERENCES[root]
     return AVM1_NATIVE_REFERENCES.get(name, AVM1_NATIVE_REFERENCES.get(root, "")
-                                      if root in {"Channel", "Mutex", "Thread"} else "")
+                                      if root in {"Channel", "Mutex", "Re", "Table", "Thread"} else "")
 
 
 # EN: Read reusable implementation articles keyed by class or exact member name.

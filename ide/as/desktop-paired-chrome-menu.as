@@ -8,7 +8,7 @@ function showDesktopMenu(open, body, offset) {
     var at = 1;
     var top = rail.item60._y;
     while (Math.max(0, 12 - at)) {
-        var buttonY = 56 + (at - 1) * 32 - offset;
+        var buttonY = 8 + (at - 1) * 32 - offset;
         var buttonClip = rail["localButton" + at];
         var selected = !(at - open) + !(at - 6) * !(!desktopHelpShown);
         var prior = 0 - 1;
@@ -22,7 +22,7 @@ function showDesktopMenu(open, body, offset) {
             rail["localButton" + at] = buttonClip;
         }
         buttonClip._y = buttonY;
-        buttonClip._visible = !(Math.max(48, buttonY) - buttonY) * !(Math.min(top, buttonY + 27) - buttonY - 27);
+        buttonClip._visible = !(Math.max(0, buttonY) - buttonY) * !(Math.min(top, buttonY + 27) - buttonY - 27);
         at = at + 1;
     }
     if (open * body.length) {

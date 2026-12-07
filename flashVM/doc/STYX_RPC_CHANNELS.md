@@ -14,8 +14,8 @@ A typed Limbo function can return channels that remain live after the function r
 | --- | --- |
 | `send(value)` | `true` on a confirmed send. Waits for space or for a receiver. |
 | `recv()` | One confirmed typed value. Waits for an element. |
-| `send(value, channel.NOWAIT)` | `true` on a confirmed send, `false` on a confirmed idle selection. |
-| `recv(channel.NOWAIT)` | One typed value or `undefined` on an idle selection. |
+| `send(value, Channel.NOWAIT)` | `true` on a confirmed send, `false` on a confirmed idle selection. |
+| `recv(Channel.NOWAIT)` | One typed value or `undefined` on an idle selection. |
 | `select(guards)` | One [native selection](STYX_RPC_CHANNEL_SELECT.md) that waits for a send or receive guard on the same bus. |
 | `trySelect(guards)` | One immediate selection. An idle reply gives `undefined`. |
 | `close()` | Disarms this object and its aliases. Repeated close succeeds. Other distinct channels from the same call keep their lease. |

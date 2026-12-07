@@ -112,7 +112,7 @@ resizeDesktopSVGPage = function(editor) {
     var pane = editor.pane;
     var width = pane._hitWidth;
     var height = pane._hitHeight;
-    editor.rulerWidth = 27;  // EN/RU: Left ruler in pixels / ширина левой линейки в пикселях.
+    editor.rulerWidth = 18;  // EN/RU: Left ruler in pixels / ширина левой линейки в пикселях.
     editor.rulerHeight = 13; // EN/RU: Top ruler in pixels / высота верхней линейки в пикселях.
     // EN: On narrow panes move the four icon buttons below the four value cells.
     // RU: В узкой панели четыре кнопки располагаются под четырьмя числовыми полями.

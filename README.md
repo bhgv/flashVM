@@ -53,7 +53,7 @@ Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 
 [v0.1845](flashVM/doc/ROADMAP.md) projects native Limbo `pick` records as live Tables, including in arrays. AS2 View selects the tuple layout from the active tag. [Paired example](lib/styxrpc/tests/flashvm/PICK-RECORD.md)
 
-[v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.md) uses `send()` and `recv()` with the optional `channel.NOWAIT` flag.
+[v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.md) uses `send()` and `recv()` with the optional `Channel.NOWAIT` flag.
 
 [v0.1828](flashVM/doc/ROADMAP.md#v01828--recv-names-for-channel-operations) uses `recv()`, `tryRecv()` and `tryRecvFrame()` for channel input. It updates the AS2 and C APIs, compiler output and paired examples. [Channel guide](flashVM/doc/CHANNEL_RENDEZVOUS.md)
 

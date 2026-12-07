@@ -7,7 +7,7 @@
 // RU: Послать input через типизированную очередь и вернуть число из удалённой аренды.
 asinc function callScoped(input) {
     var queue = vfs.chan(1, "i", 1);
-    var sent = queue.send(input, channel.NOWAIT);
+    var sent = queue.send(input, Channel.NOWAIT);
     var reply = vfs.call("/mounted/asinc-scope.dis", "bounce", [queue]);
     var value = reply.recv();
     var retired = reply.close();

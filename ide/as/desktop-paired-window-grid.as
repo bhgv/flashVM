@@ -11,14 +11,14 @@ function desktopWindowGrid(key, width) {
     if (!(key - 28)) {
         group = 7;
     }
-    var top = 72 + group * 320;
+    var top = 8 + group * 320;
     var wide = Math.max(96, width - 216);
     if (!(Math.min(key, 8) - key)) {
         var columns = 1 + !(Math.max(width, 900) - width);
         var row = Math.floor((key - 1) / columns);
         wide = Math.max(24, Math.floor((width - 216) / columns));
         left = 96 + (key - 1 - row * columns) * (wide + 16);
-        top = 72 + row * 288;
+        top = 8 + row * 288;
     }
     return [left, top, wide];
 }

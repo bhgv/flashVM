@@ -11,8 +11,7 @@
 #define FVM_RESOURCE_GC_NAMESPACE 3
 /* Managed identity for thread namespace. Preserve this numeric ID for existing graph transport. */
 #define FVM_RESOURCE_THREAD_NAMESPACE 4
-/* Managed identity for channel namespace. Preserve this numeric ID for existing graph transport. */
-#define FVM_RESOURCE_CHANNEL_NAMESPACE 5
+/* Resource ID 5 is reserved for previously encoded channel namespaces. */
 /* Managed identity for userdata. Preserve this numeric ID for existing graph transport. */
 #define FVM_RESOURCE_USERDATA 6
 /* Managed identity for mutex. Preserve this numeric ID for existing graph transport. */

@@ -13,7 +13,7 @@ styxTerminal.send(frame:String, [flags:Number]):Boolean
 ## Параметры
 
 - `frame` — Кодированная строка адаптера терминала с префиксом `fvd1:`. Длина от 53 до 1077 байтов UTF-8, включая заголовок 53 байта и до 1024 байтов данных.
-- `flags` — Пропустите или передайте `0` для режима по умолчанию. [channel.NOWAIT](channel.NOWAIT.md) (`1`) также означает одну попытку. В обоих случаях терминал проверяет разрешение на передачу сразу.
+- `flags` — Пропустите или передайте `0` для режима по умолчанию. [Channel.NOWAIT](Channel.NOWAIT.md) (`1`) также означает одну попытку. В обоих случаях терминал проверяет разрешение на передачу сразу.
 
 ## Результат и ошибки
 
@@ -29,7 +29,7 @@ styxTerminal.send(frame:String, [flags:Number]):Boolean
 
 ```actionscript
 if (pendingFrame) {
-    if (styxTerminal.send(pendingFrame, channel.NOWAIT)) {
+    if (styxTerminal.send(pendingFrame, Channel.NOWAIT)) {
         pendingFrame = "";
     }
 }

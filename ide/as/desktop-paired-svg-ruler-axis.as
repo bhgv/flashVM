@@ -9,6 +9,9 @@ paintDesktopSVGRulerLabel = function(clip, name, depth, text, box, align) {
     var label = clip.createTextField(name, depth, box[0], box[1], box[2], 13);
     var format = label.getNewTextFormat();
     format.size = 7;
+    if (Math.max(0, depth - 521)) {
+        format.size = Math.max(4, Math.min(7, Math.floor((box[2] - 4) * 5 / (3 * text.length))));
+    }
     format.color = 2437954;
     format.align = align;
     var styled = label.setNewTextFormat(format);

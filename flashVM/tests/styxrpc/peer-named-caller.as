@@ -26,15 +26,15 @@ function onEnterFrame() {
         var privatePort = new Channel(1);
         var invited = port.send(privatePort.token);
         var shared = [17];
-        var accepted = privatePort.send([42, data, ref shared[0]], channel.NOWAIT);
-        var full = privatePort.send(0, channel.NOWAIT);
+        var accepted = privatePort.send([42, data, ref shared[0]], Channel.NOWAIT);
+        var full = privatePort.send(0, Channel.NOWAIT);
         var pendingBefore = privatePort.pending();
         var readyBefore = privatePort.ready();
         var signal = port.send("queued");
         var confirmation = port.recv();
         var privateReply = privatePort.recv();
         privateReply[1] = 81;
-        var empty = privatePort.recv(channel.NOWAIT);
+        var empty = privatePort.recv(Channel.NOWAIT);
         var pendingAfter = privatePort.pending();
         var closed = privatePort.close();
 

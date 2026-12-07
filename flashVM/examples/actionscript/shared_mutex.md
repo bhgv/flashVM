@@ -8,7 +8,7 @@
 
 ## Демонстрируемый ActionScript API
 
-- `mutex.new` — [MUTEX_CHECKPOINT.md](../../doc/MUTEX_CHECKPOINT.md).
+- `Mutex` — [MUTEX_CHECKPOINT.md](../../doc/MUTEX_CHECKPOINT.md).
 - `set` — [MUTEX_CHECKPOINT.md](../../doc/MUTEX_CHECKPOINT.md).
 - `reset` — [MUTEX_CHECKPOINT.md](../../doc/MUTEX_CHECKPOINT.md).
 - `thread.run` — [MUTEX_CHECKPOINT.md](../../doc/MUTEX_CHECKPOINT.md).

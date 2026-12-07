@@ -1,13 +1,13 @@
-# channel.COPY
+# Channel.COPY
 
-[Русский](../ru/channel.COPY.md)
+[Русский](../ru/Channel.COPY.md)
 
 Ask a named Styx channel to sample supported nested live slots when sending an object graph.
 
 ## Syntax
 
 ```actionscript
-channel.COPY:Number = 2
+Channel.COPY:Number = 2
 ```
 
 ## Result and errors
@@ -26,7 +26,7 @@ With a named port at `/jobs` and a receiver ready to accept the message, the rec
 var port = vfs.chan("/jobs");
 var count = 42;
 var packet = ["sample", [ref count]];
-port.send(packet, channel.COPY);
+port.send(packet, Channel.COPY);
 port.delete();
 ```
 

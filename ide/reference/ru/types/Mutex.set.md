@@ -23,7 +23,7 @@ guard.set():Boolean
 Локальный захват свободного мьютекса выводит `true`.
 
 ```actionscript
-var guard = mutex.new();
+var guard = new Mutex();
 trace(guard.set());
 guard.reset();
 guard.close();

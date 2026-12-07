@@ -12,7 +12,7 @@ clip._rotation:Number
 
 ## Result and errors
 
-The initial angle is 0. Rotation contributes to the local matrix and changes the parent-space bounding rectangle.
+The initial angle is 0. Fractional degrees are supported. The figure’s saved rotation center becomes its registration point in an exported SWF. Rotation contributes to the local matrix and changes the parent-space bounding rectangle.
 
 ## Availability
 

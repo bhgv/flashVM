@@ -8,6 +8,6 @@
 function retained(seed) {
     carrierPort = vfs.chan(2, "a[y]", 1);
     var value = seed;
-    var sent = carrierPort.send(ref value, channel.NOWAIT);
+    var sent = carrierPort.send(ref value, Channel.NOWAIT);
     return carrierPort;
 }

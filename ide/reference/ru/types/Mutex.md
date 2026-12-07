@@ -2,7 +2,13 @@
 
 [English](../../en/types/Mutex.md)
 
-Оболочка блокировки, созданная [mutex.new](../mutex.new.md) или полученная как дескриптор. Текущий контекст может прочитать [state](Mutex.state.md) и [origin](Mutex.origin.md).
+Оболочка блокировки, созданная `new Mutex()` или полученная как дескриптор. Текущий контекст может прочитать [state](Mutex.state.md) и [origin](Mutex.origin.md).
+
+## Синтаксис
+
+```actionscript
+var guard = new Mutex();
+```
 
 ## Результат и ошибки
 

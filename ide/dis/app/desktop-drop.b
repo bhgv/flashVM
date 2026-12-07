@@ -64,7 +64,7 @@ windowresize(codec: Uibridge, layout: chan of Idedesktop->Request,
     (wok, wide) := codec->parseword(data, 16);
     (hok, high) := codec->parseword(data, 24);
     x = signedoffset(x);
-    if (!xok || !yok || !wok || !hok || x < -2048 || x > 4096 || y < 48 || y > 14100 ||
+    if (!xok || !yok || !wok || !hok || x < -2048 || x > 4096 || y < 0 || y > 14100 ||
         wide < Idedesktop->MinWindowWidth || wide > Idedesktop->MaxWindowExtent ||
         high < Idedesktop->MinWindowHeight || high > Idedesktop->MaxWindowExtent) {
         return view;

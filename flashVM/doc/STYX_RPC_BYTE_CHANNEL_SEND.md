@@ -13,16 +13,16 @@ A complete `SRecord` keeps its original bytes, and an `SRecordData` body gets on
 | Flags | Behavior |
 | --- | --- |
 | 0 or omitted | Use the underlying channel's ordinary send. |
-| `channel.NOWAIT` | Probe. False means the frame was left unsent. |
-| `channel.COPY` | Snapshot an ordinary argument, including the current contents of live members. |
-| `channel.NOWAIT + channel.COPY` | Probe with a snapshot. |
-| `channel.SRECORD` | Accept a complete record or an Array containing its wire bytes. |
-| `channel.SRECORD_DATA` | Accept a record body or an Array containing its bytes. |
+| `Channel.NOWAIT` | Probe. False means the frame was left unsent. |
+| `Channel.COPY` | Snapshot an ordinary argument, including the current contents of live members. |
+| `Channel.NOWAIT + Channel.COPY` | Probe with a snapshot. |
+| `Channel.SRECORD` | Accept a complete record or an Array containing its wire bytes. |
+| `Channel.SRECORD_DATA` | Accept a record body or an Array containing its bytes. |
 
 Returns the carrier's Boolean. An explicit root `ref` with `COPY`, a missing publication, invalid flags, a closed channel, or a frame exceeding 8192 bytes raises an error. Serialize calls on the handle. A copied graph is captured before the carrier attempts the send.
 
 ```actionscript
-var sent = port.send(["counter", ref state.total], channel.NOWAIT);
+var sent = port.send(["counter", ref state.total], Channel.NOWAIT);
 ```
 
 [recv](STYX_RPC_BYTE_CHANNEL_RECV.md) · [Limbo decoder](../../disVM/runtime/styx-named-api/unpack.md) · [Running pair](../../lib/styxrpc/tests/flashvm/AGGREGATE.md)

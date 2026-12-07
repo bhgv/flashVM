@@ -7,15 +7,15 @@ vfs.pack(value [, flags])
 ```
 
 Передайте значение, готовый `SRecord` или `SRecordData`. По умолчанию
-и с `channel.SRECORD` результатом будет полный `SRecord`.
-`channel.SRECORD_DATA` выдаёт тело с метаданными. Готовая запись сохраняет
-свои байты. Самостоятельное тело получает тег байтов. `channel.COPY`
+и с `Channel.SRECORD` результатом будет полный `SRecord`.
+`Channel.SRECORD_DATA` выдаёт тело с метаданными. Готовая запись сохраняет
+свои байты. Самостоятельное тело получает тег байтов. `Channel.COPY`
 считывает живые члены обычного графа в снимок. При передаче по ссылке
 представление удерживает аренду живых ячеек. Кадр ограничен 8192 байтами. Неверный флаг или недоступная ссылка вызывает ошибку.
 
 ```actionscript
 var record = vfs.pack("OK");
-var body = vfs.pack("OK", channel.SRECORD_DATA);
+var body = vfs.pack("OK", Channel.SRECORD_DATA);
 port.send(record);
 port.send(body);
 ```

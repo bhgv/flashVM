@@ -13,7 +13,7 @@ port.send(value:Object[, flags:Number = 0]):Boolean
 ## Parameters
 
 - `value` — Any supported value or serializable graph. The in-memory channel copies application objects and preserves supported aliases within the copied object.
-- `flags` — Zero or omission uses the channel’s default. On a memory channel, [NOWAIT](../channel.NOWAIT.md) attempts to send without waiting for space.
+- `flags` — Zero or omission uses the channel’s default. On a memory channel, [NOWAIT](../Channel.NOWAIT.md) attempts to send without waiting for space.
 
 ## Result and errors
 
@@ -29,8 +29,8 @@ The first send prints `true` and the second prints `false`.
 
 ```actionscript
 var port = new Channel(1);
-trace(port.send(10, channel.NOWAIT));
-trace(port.send(20, channel.NOWAIT));
+trace(port.send(10, Channel.NOWAIT));
+trace(port.send(20, Channel.NOWAIT));
 port.close();
 ```
 

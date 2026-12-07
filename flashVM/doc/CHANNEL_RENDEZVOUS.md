@@ -40,7 +40,7 @@ identities or permission to assume the next try operation will succeed.
 queue may have pending data that is not yet deliverable. `waitingSenders()`,
 `waitingRecvs()` and `waitDirections()` expose the new observations on an
 ActionScript channel wrapper; they return numbers without blocking for a peer.
-The existing `ready()`, `pending()`, `send(value, channel.NOWAIT)` and `recv(channel.NOWAIT)` stay available.
+The existing `ready()`, `pending()`, `send(value, Channel.NOWAIT)` and `recv(Channel.NOWAIT)` stay available.
 Script waits retain existing cooperative cancellation and debugger bookkeeping.
 Native rendezvous is configured explicitly by the embedding host; this series
 does not add a script mode-changing operation or remote wire opcode.

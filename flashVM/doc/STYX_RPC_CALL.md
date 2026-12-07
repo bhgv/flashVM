@@ -54,7 +54,7 @@ The mounted `/library/target.dis` publishes `bounce`. Selector 1 prepares an arg
 
 ```actionscript
 var request = vfs.chan(1, "i", 1);
-request.send(41, channel.NOWAIT);
+request.send(41, Channel.NOWAIT);
 var reply = vfs.call("/library/target.dis", "bounce", [request]);
 trace(reply.recv()); // 42
 reply.close();

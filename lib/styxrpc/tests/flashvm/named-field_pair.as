@@ -38,7 +38,7 @@ function onEnterFrame() {
         var relay = relayFile.load();
         var relayFileClosed = relayFile.close();
         var outgoing = vfs.chan(1, "a[y]", 1);
-        var accepted = outgoing.send(ref nativeRecord.total, channel.NOWAIT);
+        var accepted = outgoing.send(ref nativeRecord.total, Channel.NOWAIT);
         var incoming = relay.relay(outgoing);
         var wire = [];
         wire.total = incoming.recv();

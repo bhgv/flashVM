@@ -132,14 +132,14 @@ function makeUiBridge(tx, rx)
         {
             return false; // Caller retains its original request for diagnosis or retry.
         } // Finish invalid-record handling.
-        return tx.send(frame, channel.NOWAIT); // False means not accepted; retain and retry the request.
+        return tx.send(frame, Channel.NOWAIT); // False means not accepted; retain and retry the request.
     }; // Finish the nonblocking send method.
 
 
     // Poll at most one reply/event. Returns undefined when empty or malformed; no UI mutation.
     api.recv = function()
     {
-        return api.decode(rx.recv(channel.NOWAIT)); // The owner decides how to apply the returned record.
+        return api.decode(rx.recv(Channel.NOWAIT)); // The owner decides how to apply the returned record.
     }; // Finish the nonblocking receive method.
     api.byteLength = byteLength; // Expose transport byte counts for bounded application fragments.
     return api; // The caller retains the helper and its channel wrappers.

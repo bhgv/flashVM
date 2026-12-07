@@ -6,12 +6,12 @@
 // RU: Обработчик корневого клипа. За кадр обработать один ответ либо одно представление.
 function onEnterFrame() {
     if (terminalPending) {
-        terminalAccepted = styxTerminal.send(terminalPending, channel.NOWAIT);
+        terminalAccepted = styxTerminal.send(terminalPending, Channel.NOWAIT);
         if (terminalAccepted) {
             terminalPending = "";
         }
     } else {
-        terminalFrame = styxTerminal.recv(channel.NOWAIT);
+        terminalFrame = styxTerminal.recv(Channel.NOWAIT);
         if (terminalFrame) {
             // The 53-character fvd1 header and one prefix character precede the offset.
             // Смещению предшествует 53-символьный заголовок fvd1 и один символ префикса.

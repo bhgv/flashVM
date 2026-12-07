@@ -12,6 +12,7 @@
 #include "flashvm/extensions.h"
 #include "flashvm/execution.h"
 #include "flashvm/mutex.h"
+#include "flashvm/property.h"
 #include "flashvm/capability.h"
 #include "../core/capability_internal.hpp"
 #include "../core/exception_internal.hpp"
@@ -73,8 +74,7 @@ enum
     CHANNEL = FVM_RESOURCE_CHANNEL,
     WORKER = FVM_RESOURCE_WORKER,
     GC_NAMESPACE = FVM_RESOURCE_GC_NAMESPACE,
-    THREAD_NAMESPACE = FVM_RESOURCE_THREAD_NAMESPACE,
-    CHANNEL_NAMESPACE = FVM_RESOURCE_CHANNEL_NAMESPACE
+    THREAD_NAMESPACE = FVM_RESOURCE_THREAD_NAMESPACE
 };
 
 
@@ -1319,8 +1319,9 @@ FVM_Result mutex_touch(FVM_Context *c, FVM_Object *s, unsigned int n, const FVM_
 }
 
 
-/* Create mutex. */
-FVM_Result mutex_new(FVM_Context *c, FVM_Object *, unsigned int n, const FVM_Value *, FVM_Value *out, void *)
+/* EN: Create one unlocked, managed mutex for new Mutex().
+ * RU: Создать незахваченный управляемый мьютекс для new Mutex(). */
+FVM_Result create_mutex(FVM_Context *c, FVM_Object *, unsigned int n, const FVM_Value *, FVM_Value *out, void *)
 {
     if (n)
     {
@@ -1451,152 +1452,89 @@ extern "C" FVM_Result fvm_extensions_wrap_mutex(FVM_Context *c, FVM_Mutex *m, FV
 }
 
 
-/* Compute and return extensions install. */
-/* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+/* [GC:] EN: Publish extension classes and namespaces together in one context.
+ * A second installation accepts only the set owned by this runtime.
+ * RU: Опубликовать классы и пространства расширений вместе в одном контексте.
+ * Повторная установка принимает только ранее установленный набор runtime. */
 extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
-/* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-{ /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
+{
     if (!c || c->destroying)
-    { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
+    {
         return FVM_INVALID_ARGUMENT;
     }
-
-    /* Initialization / Инициализация локального состояния. */
-    /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    const char *names[5] = {"gc", "thread", "channel", "metatable", "mutex"};
-    /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    FVM_Object *objects[5];
-    /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    FVM_Value v;
-    /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    int existing = 0;
-    /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
-    for (int i = 0; i < 5; ++i)
-    /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-    { /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-        if (c->global->properties.find(names[i]) != c->global->properties.end())
-        /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-        { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            v = c->global->properties.find(names[i])->second;
-            /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-            if (v.type != FVM_VALUE_OBJECT ||
-                /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                v.object->resource_kind != (i == 4 ? 9 : (i == 3 ? 7 : GC_NAMESPACE + i)))
-            { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
-                return FVM_INVALID_ARGUMENT;
-            }
-            /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            ++existing;
-            /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-        }
-        /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-    }
-    /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-    if (existing)
-    { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
-        return existing == 5 ? FVM_OK : FVM_INVALID_ARGUMENT;
-    }
-    /* [GC:] Сохраняем корректное состояние сборщика при исключениях. */
+    enum Entry { GC, Thread, Metatable, MutexTools, ChannelClass, MutexClass, Count };
+    const char *names[Count] = {"gc", "thread", "metatable", "mutex", "Channel", "Mutex"};
+    const int kinds[Count] = {GC_NAMESPACE, THREAD_NAMESPACE, 7, 9,
+                              FVM_RESOURCE_PLAIN_OBJECT, FVM_RESOURCE_PLAIN_OBJECT};
+    const FVM_NativeFunction constructors[Count] = {0, 0, 0, 0, create_channel, create_mutex};
+    typedef fvm_detail::map<fvm_detail::string, FVM_Value> Globals;
     try
-    /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-    { /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
-        for (int i = 0; i < 5; ++i)
-        /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-        { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            FVM_Result r = fvm_object_create(c, &objects[i]);
-            /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-            if (r != FVM_OK)
-            { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
-                return r;
+    {
+        unsigned existing = 0;
+        for (unsigned i = 0; i < Count; ++i)
+        {
+            Globals::const_iterator prior = c->global->properties.find(names[i]);
+            if (prior != c->global->properties.end())
+            {
+                const FVM_Value &value = prior->second;
+                if (value.type != FVM_VALUE_OBJECT || !value.object ||
+                    value.object->resource_kind != kinds[i] ||
+                    value.object->constructable.callback != constructors[i])
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                ++existing;
             }
-            /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            objects[i]->resource_kind = i == 4 ? 9 : (i == 3 ? 7 : GC_NAMESPACE + i);
-            /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         }
-        /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
-        method(objects[0], "collect", gc_collect, 0, true);
-        /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
-        method(objects[0], "step", gc_step, 1, true);
-        /* [GC:] Работаем с выбранным режимом планирования сборки. */
-        method(objects[0], "mode", gc_mode, 2, true);
-        /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
-        method(objects[0], "state", gc_state, 3, true);
-        /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
-        method(objects[0], "count", gc_count, 4, true);
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[1], "id", thread_id, 0);
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[1], "run", run, 0);
-        method(objects[1], "runSuspended", run_suspended, 1);
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[1], "join", join, 2);
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[1], "stopRequested", stop_requested, 3);
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[1], "sleep", sleep, 4);
-        method(objects[1], "sleepMs", sleepms, 5);
-        method(objects[1], "sleepUs", sleepus, 6);
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        fvm_value_number(&v, FVM_CHANNEL_NOWAIT);
-        objects[2]->properties["NOWAIT"] = v;
-        fvm_value_number(&v, FVM_CHANNEL_COPY);
-        objects[2]->properties["COPY"] = v;
-        fvm_value_number(&v, FVM_CHANNEL_SRECORD);
-        objects[2]->properties["SRECORD"] = v;
-        fvm_value_number(&v, FVM_CHANNEL_SRECORD_DATA);
-        objects[2]->properties["SRECORD_DATA"] = v;
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[3], "attach", meta_attach, 0);
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[3], "get", meta_get, 0);
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[4], "new", mutex_new, 0);
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[4], "list", mutex_list, 0);
-        /* Build globals transactionally so allocation failures cannot leave partial installation.
-         */
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        fvm_detail::map<fvm_detail::string, FVM_Value> globals = c->global->properties;
-        /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
-        for (int i = 0; i < 5; ++i)
-        /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-        { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            fvm_value_undefined(&v);
-            /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            v.type = FVM_VALUE_OBJECT;
-            /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            v.object = objects[i];
-            /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            globals[names[i]] = v;
-            /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-        }
-        /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        if (fvm_property_find(c, globals, fvm_detail::string("Channel")) != globals.end())
+        if (existing)
         {
-            return FVM_INVALID_ARGUMENT;
+            return existing == Count ? FVM_OK : FVM_INVALID_ARGUMENT;
         }
-        FVM_Object *channel_class = 0;
-        FVM_Result created = fvm_object_create(c, &channel_class);
-        if (created != FVM_OK)
+        Globals globals = c->global->properties;
+        FVM_Object *objects[Count];
+        for (unsigned i = 0; i < Count; ++i)
         {
-            return created;
+            FVM_Result status = fvm_object_create(c, &objects[i]);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+            objects[i]->resource_kind = kinds[i];
+            objects[i]->constructable.callback = constructors[i];
+            FVM_Value value;
+            fvm_value_undefined(&value);
+            value.type = FVM_VALUE_OBJECT;
+            value.object = objects[i];
+            globals[names[i]] = value;
         }
-        channel_class->constructable.callback = create_channel;
-        fvm_value_undefined(&v);
-        v.type = FVM_VALUE_OBJECT;
-        v.object = channel_class;
-        globals["Channel"] = v;
+        method(objects[GC], "collect", gc_collect, 0, true);
+        method(objects[GC], "step", gc_step, 1, true);
+        method(objects[GC], "mode", gc_mode, 2, true);
+        method(objects[GC], "state", gc_state, 3, true);
+        method(objects[GC], "count", gc_count, 4, true);
+        method(objects[Thread], "id", thread_id, 0);
+        method(objects[Thread], "run", run, 0);
+        method(objects[Thread], "runSuspended", run_suspended, 1);
+        method(objects[Thread], "join", join, 2);
+        method(objects[Thread], "stopRequested", stop_requested, 3);
+        method(objects[Thread], "sleep", sleep, 4);
+        method(objects[Thread], "sleepMs", sleepms, 5);
+        method(objects[Thread], "sleepUs", sleepus, 6);
+        method(objects[Metatable], "attach", meta_attach, 0);
+        method(objects[Metatable], "get", meta_get, 0);
+        method(objects[MutexTools], "list", mutex_list, 0);
+        const char *flags[] = {"NOWAIT", "COPY", "SRECORD", "SRECORD_DATA"};
+        const unsigned masks[] = {FVM_CHANNEL_NOWAIT, FVM_CHANNEL_COPY, FVM_CHANNEL_SRECORD, FVM_CHANNEL_SRECORD_DATA};
+        for (size_t i = 0; i < sizeof(flags) / sizeof(*flags); ++i)
+        {
+            fvm_value_number(&objects[ChannelClass]->properties[flags[i]], masks[i]);
+            objects[ChannelClass]->attributes[flags[i]] = FVM_PROPERTY_READ_ONLY | FVM_PROPERTY_DONT_DELETE;
+        }
         c->global->properties.swap(globals);
-        /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
+        return FVM_OK;
     }
-    /* [GC:] Сохраняем корректное состояние сборщика при исключениях. */
-    catch (...)
-    /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-    { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
+    catch (const std::bad_alloc &)
+    {
         return FVM_OUT_OF_MEMORY;
-        /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
     }
-    /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
-    return FVM_OK;
-    /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 }

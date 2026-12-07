@@ -12,7 +12,7 @@ port.recv([flags:Number = 0]):Object
 
 ## Параметры
 
-- `flags` — Ноль или пропуск выбирает обычный режим. [NOWAIT](../channel.NOWAIT.md) проверяет немедленную готовность, если канал её поддерживает.
+- `flags` — Ноль или пропуск выбирает обычный режим. [NOWAIT](../Channel.NOWAIT.md) проверяет немедленную готовность, если канал её поддерживает.
 
 ## Результат и ошибки
 
@@ -30,7 +30,7 @@ port.recv([flags:Number = 0]):Object
 var port = new Channel(1);
 port.send(42);
 trace(port.recv());
-trace(port.recv(channel.NOWAIT));
+trace(port.recv(Channel.NOWAIT));
 port.close();
 ```
 

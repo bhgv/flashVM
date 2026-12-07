@@ -15,9 +15,9 @@
 
 ```actionscript
 var port = newRpcChannel("i", 1);
-port.send(41, channel.NOWAIT);
+port.send(41, Channel.NOWAIT);
 var observed = exchange(port);
-var reply = port.recv(channel.NOWAIT);
+var reply = port.recv(Channel.NOWAIT);
 ```
 
 Функция может принять значение из `port` и отправить ответ в ту же очередь до возврата. Limbo также использует обычный `alt` с выданными каналами. Ссылки на каналы могут находиться в массивах и кортежах. Повторная ссылка получает тот же ключ и ту же очередь. Значение AS `null` обозначает nil-канал.

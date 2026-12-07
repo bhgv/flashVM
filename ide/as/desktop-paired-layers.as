@@ -22,7 +22,7 @@ function setupDesktopLayers() {
     desktopTableLayer._xscale = 100 * desktopScale;
     desktopTableLayer._yscale = 100 * desktopScale;
     desktopTableX = 84 * (1 - desktopScale) + desktopPan;
-    desktopTableY = 48 * (1 - desktopScale) - desktopScroll;
+    desktopTableY = 0 - desktopScroll;
     desktopTableLayer._x = desktopTableX;
     desktopTableLayer._y = desktopTableY;
     desktopStagedGroups = "000000000000000000000000000000000000000000000000000000000000000000000000";

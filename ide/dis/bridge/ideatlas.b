@@ -6,7 +6,7 @@ include "idetools.m";
 # Return strip geometry from admitted IDE dimensions; no state or I/O is held.
 extent(width, height: int): (int, int)
 {
-    return (width - 84 - Idetools->RightWidth, Pages * (height - 48));
+    return (width - 84 - Idetools->RightWidth, Pages * height);
 }
 
 
@@ -35,7 +35,7 @@ bounds(width, height: int): (int, int, int, int)
 # Return a finite physical scroll bound. Small zooms can show the entire strip.
 maximum(height, zoom: int): int
 {
-    value := Pages * (height - 48) * zoom / 100 - (height - 48);
+    value := Pages * height * zoom / 100 - height;
     if (value < 0) {
         value = 0;
     }
@@ -50,7 +50,6 @@ rect(width, height, x, y, wide, high: int): (int, int, int, int)
     (tw, th) := extent(width, height);
     (mx, my, mw, mh) := bounds(width, height);
     x -= 84;
-    y -= 48;
     right := x + wide;
     bottom := y + high;
     if (x < 0) {
@@ -86,8 +85,8 @@ rect(width, height, x, y, wide, high: int): (int, int, int, int)
 viewport(width, height, zoom, pan, scroll: int): (int, int, int, int)
 {
     (wide, unused) := extent(width, height);
-    return rect(width, height, 84 - pan * 100 / zoom, 48 + scroll * 100 / zoom,
-        wide * 100 / zoom, (height - 48) * 100 / zoom);
+    return rect(width, height, 84 - pan * 100 / zoom, scroll * 100 / zoom,
+        wide * 100 / zoom, height * 100 / zoom);
 }
 
 
@@ -107,7 +106,7 @@ center(width, height, zoom, x, y: int): (int, int)
     if (left < 0) {
         left = 0;
     }
-    scroll := ly * zoom / 100 - (height - 48) / 2;
+    scroll := ly * zoom / 100 - height / 2;
     if (scroll > maximum(height, zoom)) {
         scroll = maximum(height, zoom);
     }

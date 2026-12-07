@@ -31,16 +31,16 @@ function onEnterFrame() {
         graph[2] = 19;
         graph["2"] = "named";
         graph.loop = graph;
-        var sent = argument.send(graph, channel.NOWAIT);
+        var sent = argument.send(graph, Channel.NOWAIT);
         var result = module.turn(argument);
         var echo = result.recv();
         echo.loop.title = "shared";
         var leased = _root.replayCarrier(result);
         var probe = vfs.chan(1, "a[y]", 1);
-        var probeSent = probe.send([0, 255], channel.SRECORD_DATA);
-        var probeFrame = probe.recv(channel.SRECORD);
-        var replay = probe.send(probeFrame, channel.SRECORD);
-        var probeBody = probe.recv(channel.SRECORD_DATA);
+        var probeSent = probe.send([0, 255], Channel.SRECORD_DATA);
+        var probeFrame = probe.recv(Channel.SRECORD);
+        var replay = probe.send(probeFrame, Channel.SRECORD);
+        var probeBody = probe.recv(Channel.SRECORD_DATA);
         var probeClosed = probe.close();
         var preserved = echo.title + "/" + echo.data[0] + "/" + echo.data[1] + "/" +
             echo.data[2] + "/" + carrierSample + "/" + leased + "/" + probeFrame.tagId + "/" + probeBody[1];
@@ -48,7 +48,7 @@ function onEnterFrame() {
         var closedResult = result.close();
         var relayInput = vfs.chan(1, "a[y]", 1);
         var relayName = "forwarded ticket";
-        var relaySent = relayInput.send(ref relayName, channel.NOWAIT);
+        var relaySent = relayInput.send(ref relayName, Channel.NOWAIT);
         var relayed = module.relay(relayInput);
         var closedRelayInput = relayInput.close();
         var relayValue = relayed.recv();

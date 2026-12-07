@@ -95,7 +95,7 @@ sampleDesktopWindowResize = function(contact, x, y) {
         top = Math.max(4, Math.min(top, desktopFrontHeight - high - 4));
     } else {
         left = Math.max(0 - 2048, Math.min(desktopFrontWidth - 128, left));
-        top = Math.max(48, top);
+        top = Math.max(0, top);
     }
     contact.moved = Math.abs(dx * (sides[0] + sides[2])) + Math.abs(dy * (sides[1] + sides[3]));
     if (contact.moved) {

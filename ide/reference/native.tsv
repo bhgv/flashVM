@@ -28,10 +28,9 @@ Channel.waitingSenders	method	waitingSenders():Number
 MovieClip.cubicCurveTo	method	cubicCurveTo(control1X:Number, control1Y:Number, control2X:Number, control2Y:Number, anchorX:Number, anchorY:Number):Void
 MovieClip.getChildDepthAtPoint	method	getChildDepthAtPoint(x:Number, y:Number):Number
 MovieClip.getTextScalarAtPoint	method	getTextScalarAtPoint(depth:Number, x:Number, y:Number):Number
-MovieClip._rotate	property	_rotate:Number
 MovieClip.snapshotBitmap	method	snapshotBitmap(width:Number, height:Number, scaleX:Number, scaleY:Number, translateX:Number, translateY:Number, [deferred:Boolean = false]):BitmapData
 MovieClip.toString	method	toString():String
-Mutex	type	Mutex
+Mutex	type	new Mutex():Mutex
 Mutex.close	method	close():Void
 Mutex.origin	property	origin:Object
 Mutex.reset	method	reset():Boolean
@@ -47,11 +46,10 @@ Thread.ret	method	ret():Object
 Thread.start	method	start():Void
 Thread.state	method	state():Number
 Thread.stop	method	stop():Void
-channel	object	channel
-channel.COPY	constant	COPY:Number = 2
-channel.NOWAIT	constant	NOWAIT:Number = 1
-channel.SRECORD	constant	SRECORD:Number = 4
-channel.SRECORD_DATA	constant	SRECORD_DATA:Number = 8
+Channel.COPY	constant	COPY:Number = 2
+Channel.NOWAIT	constant	NOWAIT:Number = 1
+Channel.SRECORD	constant	SRECORD:Number = 4
+Channel.SRECORD_DATA	constant	SRECORD_DATA:Number = 8
 flash.display.BitmapData.decodeImage	method	decodeImage(encoded:String):BitmapData
 fs	object	fs
 fs.list	method	fs.list(path:String) or fs.list(path:String, skip:Number, limit:Number):Array
@@ -68,7 +66,6 @@ metatable.attach	method	metatable.attach(value:Object, table:Object):Object
 metatable.get	method	metatable.get(value:Object):Object
 mutex	object	mutex
 mutex.list	method	mutex.list():Object
-mutex.new	method	mutex.new():Mutex
 styxTerminal	object	styxTerminal
 styxTerminal.bidir	property	bidir:Boolean
 styxTerminal.enableNotifications	method	styxTerminal.enableNotifications():Boolean
@@ -121,3 +118,13 @@ vfs.unload	method	vfs.unload(module:Object):Boolean
 vfs.unpack	method	vfs.unpack(value:Object):Object
 vfs.unpackSparse	method	vfs.unpackSparse(value:Array):Array
 vfs.write	method	vfs.write(path:String, offset:Number, bytes:Array):Array
+Re	class	new Re(pattern:String):Re
+Re.exec	method	exec(text:String):Object
+Re.source	property	source:String
+Re.test	method	test(text:String):Boolean
+Table.isKey	method	isKey(key:Object):Boolean
+Table.iterator	method	iterator():TableIterator
+Table.keys	method	keys():Array
+Table.slice	method	slice([first:Number=0], [end:Number]):Table
+TableIterator	type	TableIterator
+TableIterator.next	method	next():Array

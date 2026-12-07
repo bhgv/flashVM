@@ -1,7 +1,7 @@
 # Общие мутексы, каналы и отладчик (версия разработки v0.5)
 
 Перед AVM1 вызовите [`fvm_extensions_install`](../include/flashvm/extensions.h#L19). Устанавливаются пять пространств
-имён: `gc`, `thread`, `channel`, `metatable`, `mutex`.
+имён: `gc`, `thread`, `metatable`, `mutex`, `Channel`, `Mutex`.
 Примеры: [ActionScript](../examples/actionscript/shared_mutex.as),
 [встраивание на C89](../examples/embedding/shared_mutex/main.c).
 Компилятора исходного ActionScript пока нет: `.as` описывает интерфейс;
@@ -11,7 +11,7 @@
 
 | Поле или метод | Назначение |
 |---|---|
-| `mutex.new()` | Создать незахваченный мутекс |
+| `new Mutex()` | Создать незахваченный мутекс |
 | `mutex.list()` | Таблица существующих оболочек этого интерпретатора: индексы от 0 и `length` |
 | `state` | Только чтение: число 1 при захвате, иначе 0 |
 | `origin` | `"this"` у создателя, иначе числовой ID создавшего интерпретатора/потока |

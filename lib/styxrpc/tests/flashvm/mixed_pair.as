@@ -30,13 +30,13 @@ function onEnterFrame() {
         var ready = vfs.ready();
         if (ready) {
             if (!fullChecked) {
-                currentView = channel.SRECORD;
+                currentView = Channel.SRECORD;
                 var exact = vfs.recv(currentView);
                 current = exact.bytes();
                 fullChecked = true;
             } else {
                 if (!bodyChecked) {
-                    currentView = channel.SRECORD_DATA;
+                    currentView = Channel.SRECORD_DATA;
                     current = vfs.recv(currentView);
                     bodyChecked = true;
                 } else {

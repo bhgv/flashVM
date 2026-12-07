@@ -6,5 +6,5 @@ include "idedocking.m";
 # outside the shelf. No window-edge position, frame clock or UI pointer is used.
 inside(x, y: int): int
 {
-    return x >= 0 && x < 80 && y >= 48;
+    return x >= 0 && x < 80 && y >= 0;
 }

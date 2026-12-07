@@ -23,7 +23,7 @@ guard.touch():Boolean
 Свободный мьютекс возвращает `false`.
 
 ```actionscript
-var guard = mutex.new();
+var guard = new Mutex();
 trace(guard.touch());
 guard.close();
 ```

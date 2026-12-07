@@ -13,7 +13,7 @@ vfs.unpack(value)
 вызывают ошибку.
 
 ```actionscript
-var value = vfs.unpack(port.recv(channel.SRECORD_DATA));
+var value = vfs.unpack(port.recv(Channel.SRECORD_DATA));
 ```
 
 [vfs.pack](STYX_RPC_PACK_VAL.ru.md)

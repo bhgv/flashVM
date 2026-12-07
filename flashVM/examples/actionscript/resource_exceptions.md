@@ -11,7 +11,7 @@ FlashVM не компилирует этот текст самостоятель
 
 ## Демонстрируемый ActionScript API
 
-- `mutex.new` — [NETWORK_FAULT_CONTEXT.md](../../doc/NETWORK_FAULT_CONTEXT.md).
+- `Mutex` — [NETWORK_FAULT_CONTEXT.md](../../doc/NETWORK_FAULT_CONTEXT.md).
 - `set` — [NETWORK_FAULT_CONTEXT.md](../../doc/NETWORK_FAULT_CONTEXT.md).
 - `reset` — [NETWORK_FAULT_CONTEXT.md](../../doc/NETWORK_FAULT_CONTEXT.md).
 - `failure.code` — [NETWORK_FAULT_CONTEXT.md](../../doc/NETWORK_FAULT_CONTEXT.md).

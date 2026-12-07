@@ -13,7 +13,7 @@ styxTerminal.send(frame:String, [flags:Number]):Boolean
 ## Parameters
 
 - `frame` — Encoded string from the terminal adapter. It begins with `fvd1:`. Length in UTF-8 bytes is 53–1077, including the 53-byte header and up to 1024 payload bytes.
-- `flags` — Omit it or use `0` for the default. [channel.NOWAIT](channel.NOWAIT.md) (`1`) also requests a single attempt. The terminal checks credit immediately in both cases.
+- `flags` — Omit it or use `0` for the default. [Channel.NOWAIT](Channel.NOWAIT.md) (`1`) also requests a single attempt. The terminal checks credit immediately in both cases.
 
 ## Result and errors
 
@@ -29,7 +29,7 @@ In the terminal adapter, keep a frame until the owner loop reports send credit a
 
 ```actionscript
 if (pendingFrame) {
-    if (styxTerminal.send(pendingFrame, channel.NOWAIT)) {
+    if (styxTerminal.send(pendingFrame, Channel.NOWAIT)) {
         pendingFrame = "";
     }
 }

@@ -13,7 +13,7 @@ vfs.send(value:Object[, flags:Number = 0]):Boolean
 ## Parameters
 
 - `value` — A supported scalar or a value encodable by the negotiated S-record schema. The complete default-mailbox record limit is 16,384 bytes.
-- `flags` — Use [SRECORD](channel.SRECORD.md) for a complete record or [SRECORD_DATA](channel.SRECORD_DATA.md) for its body. Pass at most one view flag. The mailbox probes capacity immediately.
+- `flags` — Use [SRECORD](Channel.SRECORD.md) for a complete record or [SRECORD_DATA](Channel.SRECORD_DATA.md) for its body. Pass at most one view flag. The mailbox probes capacity immediately.
 
 ## Result and errors
 
@@ -28,7 +28,7 @@ FlashVM extension for AS1/AS2 with an attached Styx session. The paired DesktopI
 With a peer attached to the mailbox, submit a two-byte record body and print whether it was queued.
 
 ```actionscript
-var queued = vfs.send([0, 255], channel.SRECORD_DATA);
+var queued = vfs.send([0, 255], Channel.SRECORD_DATA);
 trace(queued);
 ```
 

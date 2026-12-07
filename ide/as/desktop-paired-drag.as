@@ -23,7 +23,7 @@ function startDesktopDrag(raiseOnMiss) {
             }
             // Shelf bounds have the same canvas coordinates as Idedocking.inside.
             // Границы полки заданы в тех же координатах, что и в Idedocking.inside.
-            started = hostInput.drag(pane._dragRasterKey, desktopPointerX, desktopPointerY, margin, 80, 48);
+            started = hostInput.drag(pane._dragRasterKey, desktopPointerX, desktopPointerY, margin, 80, 0);
             if (started + raiseOnMiss * !(pane._dragRasterKey - (("0x" + desktopPointerId) * 1))) {
                 var raised = _root.raiseDesktopWindow(pane, true);
             }

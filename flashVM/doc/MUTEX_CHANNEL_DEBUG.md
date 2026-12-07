@@ -1,7 +1,7 @@
 # Shared mutexes, channels and debugger (development v0.5)
 
 Install [`fvm_extensions_install`](../include/flashvm/extensions.h#L19) before executing AVM1. The opt-in namespaces
-are `gc`, `thread`, `channel`, `metatable`, and `mutex`. See
+are `gc`, `thread`, `metatable`, `mutex`, `Channel`, and `Mutex`. See
 [ActionScript example](../examples/actionscript/shared_mutex.as) and
 [C89 embedding example](../examples/embedding/shared_mutex/main.c).
 The `.as` example describes the API; FlashVM has no ActionScript source compiler.
@@ -11,7 +11,7 @@ The `.as` example describes the API; FlashVM has no ActionScript source compiler
 
 | Member | Behavior |
 |---|---|
-| `mutex.new()` | New unlocked mutex, with a context-local GC wrapper |
+| `new Mutex()` | New unlocked mutex, with a context-local GC wrapper |
 | `mutex.list()` | Indexed table of this interpreter's existing live wrappers, with `length` |
 | `state` | Read-only accessor: numeric 1 while owned, otherwise 0 |
 | `origin` | `"this"` in its creating interpreter; otherwise its numeric interpreter/thread ID |

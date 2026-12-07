@@ -12,7 +12,7 @@ The descriptor `<"file", path, mode>` corresponds to `new Channel("file", path[,
 
 Each handle has independent read and write positions. Reading starts at byte zero. A successfully sent message is flushed before send returns. Operations on one retained/shared handle are protected by its channel mutex. Independent handles/processes are not protected by that mutex: use a single shared writer handle. This adapter uses stdio/`long` positions; it does not promise files beyond `LONG_MAX` on platforms with 32-bit `long`. Flush is not a crash-atomic transaction or an fsync durability guarantee.
 
-`send()` and `recv()` use typed serialized records. At EOF, nonblocking receive returns [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) (`recv(channel.NOWAIT)` returns undefined); blocking native receive returns [`FVM_ERROR`](../include/flashvm/flashvm.h#L45); the AS wrapper throws `resource.io`
+`send()` and `recv()` use typed serialized records. At EOF, nonblocking receive returns [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) (`recv(Channel.NOWAIT)` returns undefined); blocking native receive returns [`FVM_ERROR`](../include/flashvm/flashvm.h#L45); the AS wrapper throws `resource.io`
 ([`FVM_EXCEPTION`](../include/flashvm/flashvm.h#L50)). It never waits indefinitely for another process to append. Read/write permission errors and operations after close throw resource exceptions
 from AS methods; low-level native calls retain error statuses. See [exceptions](EXCEPTIONS.md). `available` checks for remaining bytes; it does not validate the next record. Queue capacity and pending-message count are unsupported for file channels.
 

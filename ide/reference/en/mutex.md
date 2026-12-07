@@ -6,7 +6,7 @@ Create and inspect local native mutex objects. A mutex is shared by the VM conte
 
 ## Result and errors
 
-Use [new](mutex.new.md) to create a [Mutex](types/Mutex.md) and [list](mutex.list.md) to inspect wrappers in the current context. Use a short critical section between [set](types/Mutex.set.md) and [reset](types/Mutex.reset.md).
+Use [`new Mutex()`](types/Mutex.md) to create a [Mutex](types/Mutex.md) and [list](mutex.list.md) to inspect wrappers in the current context. Use a short critical section between [set](types/Mutex.set.md) and [reset](types/Mutex.reset.md).
 
 ## Availability
 

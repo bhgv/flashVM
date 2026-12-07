@@ -350,7 +350,7 @@ FVM_Result fvm_limbo_new_table(FVM_Context *context, FVM_Object *, unsigned argc
         return FVM_INVALID_ARGUMENT;
     }
     FVM_Object *object;
-    FVM_Result status = fvm_object_create(context, &object);
+    FVM_Result status = fvm_table_new(context, &object);
     if (status == FVM_OK)
     {
         fvm_value_undefined(out);

@@ -6,6 +6,7 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/property_key.hpp"
 #include "flashvm/standard.h"
+#include "table_methods.hpp"
 
 
 /* [GC:] EN: Store one literal entry at its exact key before the new Table escapes.
@@ -90,7 +91,7 @@ static FVM_Result table_literal(FVM_Context *context, FVM_Object *, unsigned arg
     FVM_Object *object = NULL;
     if (status == FVM_OK)
     {
-        status = fvm_object_create(context, &object);
+        status = fvm_table_new(context, &object);
     }
     FVM_ObjectRootScope root(context, object);
     for (unsigned i = 0; status == FVM_OK && i < count; ++i)

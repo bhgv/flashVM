@@ -1,13 +1,13 @@
-# channel.NOWAIT
+# Channel.NOWAIT
 
-[English](../en/channel.NOWAIT.md)
+[English](../en/Channel.NOWAIT.md)
 
 Выполнить одну попытку канальной операции с проверкой готовности.
 
 ## Синтаксис
 
 ```actionscript
-channel.NOWAIT:Number = 1
+Channel.NOWAIT:Number = 1
 ```
 
 ## Контракт
@@ -22,8 +22,8 @@ channel.NOWAIT:Number = 1
 
 ```actionscript
 var slot = new Channel(1);
-trace(slot.send(42, channel.NOWAIT));
-trace(slot.recv(channel.NOWAIT));
+trace(slot.send(42, Channel.NOWAIT));
+trace(slot.recv(Channel.NOWAIT));
 slot.close();
 ```
 

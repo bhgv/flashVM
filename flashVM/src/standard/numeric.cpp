@@ -44,6 +44,8 @@
 #include "flashvm/standard.h"
 #include "flashvm/property.h"
 #include "limbo_values.hpp"
+#include "table_methods.hpp"
+#include "regex_as.hpp"
 #include <cmath>
 #include <limits>
 #include <cstring>
@@ -1071,6 +1073,11 @@ unsigned long fvm_numeric_callback_id(FVM_NativeFunction callback)
     {
         return limbo;
     }
+    const unsigned long table = fvm_table_callback_id(callback);
+    if (table)
+    {
+        return table;
+    }
     if (callback == fvm_builtin_update_after_event)
     {
         return FVM_STAGE_UPDATE_CALLBACK;
@@ -1164,6 +1171,11 @@ FVM_NativeFunction fvm_numeric_callback_from_id(unsigned long id)
     if (limbo)
     {
         return limbo;
+    }
+    FVM_NativeFunction table = fvm_table_callback(id);
+    if (table)
+    {
+        return table;
     }
     if (id == FVM_STAGE_UPDATE_CALLBACK)
     {
@@ -1758,19 +1770,20 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
         {
             return result;
         }
-        FVM_Object *table_class = 0;
-        result = fvm_object_create(c, &table_class);
+        FVM_Value table_value;
+        result = fvm_table_class(c, function_proto, &table_value);
         if (result != FVM_OK)
         {
             return result;
         }
-        table_class->prototype = function_proto;
-        table_class->constructable.callback = fvm_limbo_new_table;
-        FVM_Value table_value;
-        fvm_value_undefined(&table_value);
-        table_value.type = FVM_VALUE_OBJECT;
-        table_value.object = table_class;
         globals["Table"] = table_value;
+        FVM_Value re_value;
+        result = fvm_re_class(c, function_proto, &re_value);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        globals["Re"] = re_value;
         globals["_limbo"] = limbo_namespace;
         attributes["_limbo"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
         /* Function.call/apply retain their actual boxing classes in the graph.

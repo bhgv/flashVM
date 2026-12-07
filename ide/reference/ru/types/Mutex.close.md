@@ -23,7 +23,7 @@ guard.close():Void
 Оба закрытия локального мьютекса проходят успешно.
 
 ```actionscript
-var guard = mutex.new();
+var guard = new Mutex();
 guard.close();
 guard.close();
 ```

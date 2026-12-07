@@ -11,7 +11,7 @@ function showDesktopShelf(offset) {
             var top = card._desktopShelfY - offset;
             card._y = top;
             card._visible = !(!Math.max(0, desktopFrontHeight - top) *
-                Math.max(0, top + card._hitHeight - 72));
+                Math.max(0, top + card._hitHeight - 8));
         }
         slot = slot + 1;
     }

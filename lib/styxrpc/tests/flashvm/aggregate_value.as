@@ -2,7 +2,7 @@
 // EN: Transfer a Table cycle by value through a typed byte-array export.
 // RU: Передать цикл Table по значению через экспорт с массивом байтов.
 function exerciseValueCall(module) {
-    var body = vfs.pack("body", channel.SRECORD_DATA);
+    var body = vfs.pack("body", Channel.SRECORD_DATA);
     var proof = body.length + "/" + body[0] + "/" + vfs.unpack(body);
     var variant = new Table();
     variant.tag = "Title";
@@ -13,7 +13,7 @@ function exerciseValueCall(module) {
     variant.next.tag = "Count";
     variant.next.count = 12;
     variant.next.next = variant;
-    var converted = vfs.unpack(module.transform(vfs.pack(variant, channel.SRECORD).bytes()));
+    var converted = vfs.unpack(module.transform(vfs.pack(variant, Channel.SRECORD).bytes()));
     converted.next.next.label = "local";
     var byValue = converted.tag + "/" + converted.next.tag + "/" + converted.next.count + "/" +
         converted.label + "/" + converted[2] + "/" + converted["2"] + "/" + variant.label;

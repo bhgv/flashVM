@@ -41,8 +41,8 @@ bounds(owner_y, count, notes, width, height: int): (int, int, int, int)
     if (y + high > height - 8) {
         y = height - 8 - high;
     }
-    if (y < 48) {
-        y = 48;
+    if (y < 0) {
+        y = 0;
     }
     return (x, y, wide, high);
 }

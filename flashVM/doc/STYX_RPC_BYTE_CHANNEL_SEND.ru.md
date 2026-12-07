@@ -13,16 +13,16 @@ port.send(value [, flags])
 | Флаги | Поведение |
 | --- | --- |
 | 0 или отсутствует | Обычная отправка исходного канала. |
-| `channel.NOWAIT` | Проба. False означает, что кадр остался неотправленным. |
-| `channel.COPY` | Снимок обычного аргумента, включая текущие значения живых членов. |
-| `channel.NOWAIT + channel.COPY` | Проба со снимком. |
-| `channel.SRECORD` | Принять готовую запись или массив её байтов. |
-| `channel.SRECORD_DATA` | Принять готовое тело или массив его байтов. |
+| `Channel.NOWAIT` | Проба. False означает, что кадр остался неотправленным. |
+| `Channel.COPY` | Снимок обычного аргумента, включая текущие значения живых членов. |
+| `Channel.NOWAIT + Channel.COPY` | Проба со снимком. |
+| `Channel.SRECORD` | Принять готовую запись или массив её байтов. |
+| `Channel.SRECORD_DATA` | Принять готовое тело или массив его байтов. |
 
 Возвращает Boolean исходного канала. Явный корневой `ref` вместе с `COPY`, недоступная публикация, ошибочные флаги, закрытый канал или кадр длиннее 8192 байтов вызывают ошибку. Согласуйте вызовы одного дескриптора. Граф копируется перед попыткой отправки.
 
 ```actionscript
-var sent = port.send(["counter", ref state.total], channel.NOWAIT);
+var sent = port.send(["counter", ref state.total], Channel.NOWAIT);
 ```
 
 [recv](STYX_RPC_BYTE_CHANNEL_RECV.ru.md) · [Декодер Limbo](../../disVM/runtime/styx-named-api/unpack.ru.md) · [Рабочий пример](../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)

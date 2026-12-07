@@ -54,10 +54,7 @@ See the [MovieClip dimensions](../flashVM/doc/MOVIECLIP_NAMED_PROPERTIES.md) and
 
 The exported clip's `_x` and `_y` give the position of its registration point in
 the parent timeline. The IDE's **X** and **Y** fields still give the top-left
-of the drawing bounds relative to the ruler zero. Use
-[`_rotation`](reference/en/MovieClip._rotation.md) for portable SWFs.
-[`_rotate`](reference/en/MovieClip._rotate.md) is the FlashVM spelling for the
-same property.
+of the drawing bounds relative to the ruler zero. [`_rotation`](reference/en/MovieClip._rotation.md) turns the clip around its registration point.
 
 ## Create an instance from AS2
 

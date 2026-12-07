@@ -9,6 +9,6 @@ function cullDesktopTableItem() {
     desktopPaintX = desktopX * desktopScale + desktopTableX;
     desktopPaintY = desktopY * desktopScale + desktopTableY;
     desktopVisibleWidth = Math.min(desktopWidth, desktopPaintX + desktopW * desktopScale) - Math.max(0, desktopPaintX);
-    desktopVisibleHeight = Math.min(desktopHeight, desktopPaintY + desktopH * desktopScale) - Math.max(48, desktopPaintY);
+    desktopVisibleHeight = Math.min(desktopHeight, desktopPaintY + desktopH * desktopScale) - Math.max(0, desktopPaintY);
     desktopItemVisible = Math.max(0, desktopVisibleWidth) * Math.max(0, desktopVisibleHeight);
 }

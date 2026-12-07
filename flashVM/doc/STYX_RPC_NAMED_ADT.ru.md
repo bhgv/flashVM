@@ -23,7 +23,7 @@ var proxy = file.load();                    // Удерживаем самост
 file.close();                               // Освобождаем исходный файловый дескриптор.
 var box = { value: "-9223372036854775808" }; // Строка точно представляет big.
 var input = vfs.chan(1, "i", 1);        // Даём DisVM буфер для одного int.
-if (input.send(7, channel.NOWAIT)) {
+if (input.send(7, Channel.NOWAIT)) {
     var reply = proxy.combine(box, input);  // При успехе обновляет box.value.
     var output = reply[1];                  // Полученный chan of big с арендой.
     trace(box.value);                       // "-9223372036854775801"

@@ -12,7 +12,7 @@ endpoint.active():Boolean
 
 ```actionscript
 if (owner.active()) {
-    last = owner.recv(channel.NOWAIT);
+    last = owner.recv(Channel.NOWAIT);
 }
 ```
 

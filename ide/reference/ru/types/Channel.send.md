@@ -13,7 +13,7 @@ port.send(value:Object[, flags:Number = 0]):Boolean
 ## Параметры
 
 - `value` — Поддерживаемое значение или сериализуемый граф. Канал в памяти копирует объекты приложения, сохраняя поддерживаемые ссылки внутри копии.
-- `flags` — Ноль или пропуск выбирает обычный режим канала. Для канала в памяти [NOWAIT](../channel.NOWAIT.md) пытается отправить без ожидания места.
+- `flags` — Ноль или пропуск выбирает обычный режим канала. Для канала в памяти [NOWAIT](../Channel.NOWAIT.md) пытается отправить без ожидания места.
 
 ## Результат и ошибки
 
@@ -29,8 +29,8 @@ port.send(value:Object[, flags:Number = 0]):Boolean
 
 ```actionscript
 var port = new Channel(1);
-trace(port.send(10, channel.NOWAIT));
-trace(port.send(20, channel.NOWAIT));
+trace(port.send(10, Channel.NOWAIT));
+trace(port.send(20, Channel.NOWAIT));
 port.close();
 ```
 

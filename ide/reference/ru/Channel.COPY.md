@@ -1,13 +1,13 @@
-# channel.COPY
+# Channel.COPY
 
-[English](../en/channel.COPY.md)
+[English](../en/Channel.COPY.md)
 
 При отправке графа объектов через именованный канал Styx прочитать текущие значения поддерживаемых вложенных живых слотов.
 
 ## Синтаксис
 
 ```actionscript
-channel.COPY:Number = 2
+Channel.COPY:Number = 2
 ```
 
 ## Результат и ошибки
@@ -26,7 +26,7 @@ channel.COPY:Number = 2
 var port = vfs.chan("/jobs");
 var count = 42;
 var packet = ["sample", [ref count]];
-port.send(packet, channel.COPY);
+port.send(packet, Channel.COPY);
 port.delete();
 ```
 

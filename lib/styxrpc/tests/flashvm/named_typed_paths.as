@@ -11,7 +11,7 @@ function checkNamedTypedPaths(port) {
     typedEntries[0] = 19; // Write to the original numeric slot.
     typedEntries[1] = "updated"; // Write to the original named field.
     var typedForwarded = port.send([ref typedEntries[0], ref typedEntries[1]]); // Keep both paths alive.
-    var typedCopySent = port.send([typedEntries], channel.COPY); // Copy the current values of both aliases into an independent graph.
+    var typedCopySent = port.send([typedEntries], Channel.COPY); // Copy the current values of both aliases into an independent graph.
     var typedLocal = port.recv(); // Attach the numeric path as a root alias.
     var typedTick = port.recv(); // Limbo updates both selected values.
     typedLocal = 99; // Replace the local alias binding only.

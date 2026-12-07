@@ -49,7 +49,7 @@ shared slots from each side, then read them after closing the channel.
 The provider waits for another value when the test disconnects the caller.
 
 The two movies also join one `new Channel(1)` by token, exchange a string
-with a live reference and check full and empty results with `channel.NOWAIT`.
+with a live reference and check full and empty results with `Channel.NOWAIT`.
 A local worker joins another channel using the same API.
 
 The caller also gives a peer-owned reference and a 16 KiB string to

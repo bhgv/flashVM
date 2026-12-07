@@ -18,7 +18,7 @@ vfs.chan(path:String[, slots:Number = 0[, mode:String = "mixed"]]):Object
 
 - `path` — Абсолютный путь от корня сессии либо относительный к её [рабочему каталогу](vfs.pwd.md). Сервер создаёт привязку по свободному разрешённому имени или подключает к существующему каналу.
 - `slots` — Целое от 0 до 8. Ноль означает передачу при встрече отправителя и получателя. Положительное число задаёт вместимость очереди в целых сообщениях.
-- `mode` — Представление при чтении по умолчанию. `"mixed"` декодирует значение, `"srecord"` выдаёт [полную запись](channel.SRECORD.md), `"bytes"` — её [тело](channel.SRECORD_DATA.md).
+- `mode` — Представление при чтении по умолчанию. `"mixed"` декодирует значение, `"srecord"` выдаёт [полную запись](Channel.SRECORD.md), `"bytes"` — её [тело](Channel.SRECORD_DATA.md).
 
 ## Результат и ошибки
 
@@ -38,4 +38,4 @@ jobs.send("ready");
 jobs.delete();
 ```
 
-[channel.COPY](channel.COPY.md) · [Руководство по реализации](../../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.ru.md) · [Реализация](../../../flashVM/src/styxrpc/session_named_channel.cpp)
+[Channel.COPY](Channel.COPY.md) · [Руководство по реализации](../../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.ru.md) · [Реализация](../../../flashVM/src/styxrpc/session_named_channel.cpp)

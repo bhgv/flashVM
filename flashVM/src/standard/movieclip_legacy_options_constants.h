@@ -10,6 +10,4 @@
 #define FVM_MOVIECLIP_FOCUS_RECT_SET_CALLBACK 1218UL /* Stable named setter / Постоянный ID записи. */
 #define FVM_MOVIECLIP_SOUND_BUFFER_GET_CALLBACK 1219UL /* Stable named getter / Постоянный ID чтения. */
 #define FVM_MOVIECLIP_SOUND_BUFFER_SET_CALLBACK 1220UL /* Stable named setter / Постоянный ID записи. */
-#define FVM_MOVIECLIP_ROTATE_GET_CALLBACK 1221UL /* Rotation alias reader / Чтение псевдонима угла. */
-#define FVM_MOVIECLIP_ROTATE_SET_CALLBACK 1222UL /* Rotation alias writer / Запись псевдонима угла. */
 #endif

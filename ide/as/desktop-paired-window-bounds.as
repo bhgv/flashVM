@@ -11,8 +11,8 @@ function desktopWindowPosition(pane, x, y) {
     var baseX = base[0];
     var baseY = base[1];
     var maxX = Math.min(width - 128, baseX + 2048);
-    var bottom = Math.max(48, 48 + 7 * (desktopFrontHeight - 48) - pane._hitHeight * pane._yscale / 100);
+    var bottom = Math.max(0, 7 * desktopFrontHeight - pane._hitHeight * pane._yscale / 100);
     var maxY = Math.floor(Math.min(bottom, baseY + 2600));
     return [Math.max(baseX - 2048, Math.min(maxX, x)),
-        Math.max(48, Math.min(maxY, Math.max(baseY - 2600, y)))];
+        Math.max(0, Math.min(maxY, Math.max(baseY - 2600, y)))];
 }

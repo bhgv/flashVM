@@ -21,7 +21,7 @@ function checkNamedHybridView(port) {
     var hybridBindings = [ref hybridRoot[port.recv()], ref hybridRoot["2"]];
     hybridBindings[0] = 19; // Write through a locally captured numeric alias.
     var hybridRefs = port.send([ref hybridBindings[0], ref hybridBindings[1], ref hybridSaved[2], ref hybridSaved["2"]]);
-    var hybridAliasCopy = port.send([hybridBindings], channel.COPY); // Sample both aliases by value.
+    var hybridAliasCopy = port.send([hybridBindings], Channel.COPY); // Sample both aliases by value.
     var hybridCopySent = port.send(hybridRoot); // Copy the entire graph, including its cycle.
     var hybridCopy = port.recv(); // Limbo sends the earlier snapshot after updating the live graph.
     var hybridCopyChild = hybridCopy.nested;

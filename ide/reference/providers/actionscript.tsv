@@ -55,7 +55,6 @@ item	4	Key	Key	FlashVM host-published keyboard state/listeners.
 item	4	Mouse	Mouse	Host pointer listeners and cursor controls; explicit installation may be required.
 item	4	Stage	Stage	Stage geometry and display policy.
 item	4	Selection	Selection	Keyboard focus/selection facade; supported subset is version-gated.
-item	4	channel	channel	FlashVM channel extension namespace; install extensions explicitly.
 item	4	thread	thread	FlashVM OS-worker extension namespace; install extensions explicitly.
 item	1	Object	Object	Base dynamic object.
 item	1	Array	Array	Indexed collection.
@@ -180,11 +179,11 @@ item	6	Stage.height	height	Stage height in pixels.
 item	6	Stage.scaleMode	scaleMode	Stage scaling policy.
 item	6	Stage.align	align	Stage alignment policy.
 parameter	capacity	Number	1	Buffered capacity; runtime extension policy applies.
-item	5	Channel.send	send(value:Object, flags:Number=0):Boolean	Send a value. channel.NOWAIT returns false if the operation is idle.
+item	5	Channel.send	send(value:Object, flags:Number=0):Boolean	Send a value. Channel.NOWAIT returns false if the operation is idle.
 parameter	value	Object	0	Supported channel value or graph.
-parameter	flags	Number	1	0 for the port default or channel.NOWAIT.
-item	5	Channel.recv	recv(flags:Number=0):Object	Read a value. channel.NOWAIT returns undefined on idle input.
-parameter	flags	Number	1	0 for the port default or channel.NOWAIT.
+parameter	flags	Number	1	0 for the port default or Channel.NOWAIT.
+item	5	Channel.recv	recv(flags:Number=0):Object	Read a value. Channel.NOWAIT returns undefined on idle input.
+parameter	flags	Number	1	0 for the port default or Channel.NOWAIT.
 item	5	Channel.waitingSenders	waitingSenders():Number	Observe how many senders currently wait; this snapshot reserves nothing.
 item	5	Channel.waitingRecvs	waitingRecvs():Number	Observe how many receivers currently wait; this snapshot reserves nothing.
 item	5	Channel.close	close():Void	Close the channel and wake waiters; pending buffered values remain drainable.

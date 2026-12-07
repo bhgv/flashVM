@@ -18,7 +18,7 @@ In a code window, open **Built-ins** for the selected language or **Extensions**
 | Data and connections | [XML](en/XML.md), [LoadVars](en/LoadVars.md), [SharedObject](en/SharedObject.md), [LocalConnection](en/LocalConnection.md), [FileReference](en/flash.net.FileReference.md) |
 | Host services | [getURL](en/getURL.md), [ExternalInterface.call](en/flash.external.ExternalInterface.call.md), [trace](en/trace.md) |
 | Scheduling and workers | [Async](en/Async.md), [AsyncTask](en/AsyncTask.md), [thread](en/thread.md), [Thread](en/types/Thread.md) |
-| Queues and synchronization | [channel](en/channel.md), [Channel](en/types/Channel.md), [mutex](en/mutex.md), [Mutex](en/types/Mutex.md) |
+| Queues and synchronization | [Channel](en/types/Channel.md), [mutex](en/mutex.md), [Mutex](en/types/Mutex.md) |
 | Heap and metadata | [gc](en/gc.md), [metatable](en/metatable.md) |
 | FlashVM files and paired VFS | [fs](en/fs.md), [vfs](en/vfs.md), [loadModule](en/vfs.loadModule.md), [openMessages](en/vfs.openMessages.md), [pack](en/vfs.pack.md) |
 | Paired terminal | [styxTerminal](en/styxTerminal.md) |

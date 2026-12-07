@@ -23,7 +23,7 @@ guard.reset():Boolean
 Владелец мьютекса выводит `true` при освобождении.
 
 ```actionscript
-var guard = mutex.new();
+var guard = new Mutex();
 guard.set();
 trace(guard.reset());
 guard.close();

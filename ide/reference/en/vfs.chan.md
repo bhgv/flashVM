@@ -18,7 +18,7 @@ Dis adapters use `vfs.chan(1, schema, slots[, fields])` for an outgoing channel 
 
 - `path` — Absolute path from the session root or relative to the session’s [working directory](vfs.pwd.md). The server creates a binding at a free permitted name, or admits you to an existing channel.
 - `slots` — Integer from 0 to 8. Zero waits for a matching sender or receiver. Positive values set the number of complete messages held in FIFO order.
-- `mode` — Default receive view. `"mixed"` decodes values, `"srecord"` returns a complete [S-record](channel.SRECORD.md), and `"bytes"` returns its [body](channel.SRECORD_DATA.md).
+- `mode` — Default receive view. `"mixed"` decodes values, `"srecord"` returns a complete [S-record](Channel.SRECORD.md), and `"bytes"` returns its [body](Channel.SRECORD_DATA.md).
 
 ## Result and errors
 
@@ -38,4 +38,4 @@ jobs.send("ready");
 jobs.delete();
 ```
 
-[channel.COPY](channel.COPY.md) · [Provider guide](../../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.md) · [Implementation](../../../flashVM/src/styxrpc/session_named_channel.cpp)
+[Channel.COPY](Channel.COPY.md) · [Provider guide](../../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.md) · [Implementation](../../../flashVM/src/styxrpc/session_named_channel.cpp)

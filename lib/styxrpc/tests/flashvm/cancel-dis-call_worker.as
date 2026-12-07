@@ -22,7 +22,7 @@ asinc function parkDisCall(mode) {
         }
     } else {
         var queue = vfs.chan(1, "i", 1);
-        var sent = queue.send(41, channel.NOWAIT);
+        var sent = queue.send(41, Channel.NOWAIT);
         var blank = "";
         var pending = blank.split("");
         var fields = pending.push(40);

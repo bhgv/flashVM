@@ -11,18 +11,18 @@ references attached. Shared objects and cycles within the copied graph
 retain their identities. By-value fields can change independently on the
 receiver. Assigning to an attached slot writes through to its issuer.
 
-Pass `channel.COPY` to snapshot all nested slots by value. The optional
+Pass `Channel.COPY` to snapshot all nested slots by value. The optional
 flag is a Number. Use 0 or omit it to keep explicit nested references.
-`channel.COPY` refuses a top-level `ref`. A send waits for admission. The [wire format](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)
+`Channel.COPY` refuses a top-level `ref`. A send waits for admission. The [wire format](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)
 bounds a structured message to 64 live slots and 65,536 bytes.
 
-The named port accepts an existing `SRecord` or `SRecordData` based on the argument type. With `channel.SRECORD` a dense Array can supply the complete record bytes. `channel.SRECORD_DATA` accepts a dense byte Array as a tag 12 body. The two view flags are mutually exclusive.
+The named port accepts an existing `SRecord` or `SRecordData` based on the argument type. With `Channel.SRECORD` a dense Array can supply the complete record bytes. `Channel.SRECORD_DATA` accepts a dense byte Array as a tag 12 body. The two view flags are mutually exclusive.
 
 ```actionscript
 var state = 7;
 var payload = ["label", [ref state]];
 var sent = port.send(payload); // Copy "label" and the arrays. Keep state live.
-var copied = port.send(payload, channel.COPY); // Copy the current state too.
+var copied = port.send(payload, Channel.COPY); // Copy the current state too.
 ```
 
 `port.send(val)` returns `undefined` once a reader accepts the message

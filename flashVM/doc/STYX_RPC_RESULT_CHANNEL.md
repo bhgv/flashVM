@@ -25,7 +25,7 @@ Use the mounted FlashVM player or register the [C host constructor](STYX_RPC_RES
 
 ```actionscript
 var owner = vfs.chan(2, "i", 1); // One item in each direction.
-owner.send(21, channel.NOWAIT);                     // Save the owner, then return it from fn(): chan of int.
+owner.send(21, Channel.NOWAIT);                     // Save the owner, then return it from fn(): chan of int.
 ```
 
 [Send](STYX_RPC_RESULT_SEND.md) · [Receive](STYX_RPC_RESULT_RECV.md) · [Active](STYX_RPC_RESULT_ACTIVE.md) · [Close](STYX_RPC_RESULT_CLOSE.md)

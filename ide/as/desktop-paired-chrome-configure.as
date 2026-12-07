@@ -6,7 +6,7 @@ function configureDesktopChrome(pan, scroll) {
     var shelf = desktopFront.getInstanceAtDepth(3);
     var right = desktopFront.getInstanceAtDepth(4);
     var bottom = right.item60._y;
-    var shelfEnd = 72;
+    var shelfEnd = 8;
     var slot = 1;
     while (Math.max(0, 9 - slot)) {
         var card = shelf["item" + (slot + 19)];
@@ -15,7 +15,7 @@ function configureDesktopChrome(pan, scroll) {
         }
         slot = slot + 1;
     }
-    var rim = shelf.item11.snapshotBitmap(80, 72, 1, 1, 0, 0, true);
+    var rim = shelf.item11.snapshotBitmap(80, 8, 1, 1, 0, 0, true);
     if (rim) {
         var cover = shelf.createEmptyMovieClip("shelfRim", 220);
         var drawn = cover.attachBitmap(rim, 0, "never", true);
@@ -23,11 +23,11 @@ function configureDesktopChrome(pan, scroll) {
     var width = desktopFrontWidth;
     var height = desktopFrontHeight;
     var scale = desktopFrontTableScale;
-    var tableLimit = Math.max(0, Math.floor(7 * (height - 48) * scale) - height + 48);
+    var tableLimit = Math.max(0, Math.floor(7 * height * scale) - height);
     var shelfLimit = Math.max(0, shelfEnd - height);
     desktopChromeWorkers[2].bounds = [width, height, tableLimit, scale, bottom];
     desktopChromeWorkers[3].bounds = [width, height, shelfLimit, scale, bottom];
-    desktopChromeWorkers[4].bounds = [width, height, Math.max(0, 416 - bottom), scale, bottom];
+    desktopChromeWorkers[4].bounds = [width, height, Math.max(0, 368 - bottom), scale, bottom];
     desktopShelfOffset = Math.min(shelfLimit, desktopShelfOffset);
     var cards = _root.showDesktopShelf(desktopShelfOffset);
     var tools = _root.showDesktopMenu(desktopMenuOpen, desktopMenuBody, desktopMenuOffset);

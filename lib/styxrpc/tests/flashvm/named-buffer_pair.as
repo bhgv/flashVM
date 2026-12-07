@@ -26,7 +26,7 @@ function onEnterFrame() {
         var writerClosed = tx.delete(); // The FIFO now holds both frames.
         var ready = sync.send("queued"); // Allow DisVM to start reading the FIFO.
         var queuedByDis = sync.recv(); // Its cell issuer and writer have closed.
-        var inspected = rx.recv(channel.SRECORD);
+        var inspected = rx.recv(Channel.SRECORD);
         var saved = inspected.nested()[0].data();
         inspected = null;
         var label = rx.recv();
@@ -48,8 +48,8 @@ function onEnterFrame() {
         var nestedBytes = childBytes.concat(tailBytes);
         var frame = vfs.srecord(13, nestedBytes);
         var typedSent = recordsTx.send("OK");
-        var bytesSent = recordsTx.send([0, 255], channel.SRECORD_DATA);
-        var recordSent = recordsTx.send(frame.bytes(), channel.SRECORD);
+        var bytesSent = recordsTx.send([0, 255], Channel.SRECORD_DATA);
+        var recordSent = recordsTx.send(frame.bytes(), Channel.SRECORD);
         var extracted = tail.data();
         var extractedSent = recordsTx.send(extracted);
         var wireVector = ["from Flash", ref original];
@@ -60,10 +60,10 @@ function onEnterFrame() {
         wireStructure.loop = wireStructure;
         var structureSent = recordsTx.send(wireStructure);
         var textReply = recordsRx.recv();
-        var byteReply = recordsRx.recv(channel.SRECORD_DATA);
+        var byteReply = recordsRx.recv(Channel.SRECORD_DATA);
         byteReply[0] = 1; // An inspection view retains the original byte.
         byteReply.crcWidth = 0;
-        var echo = recordsRx.recv(channel.SRECORD);
+        var echo = recordsRx.recv(Channel.SRECORD);
         var children = echo.nested();
         var firstChild = children[0];
         var secondChild = children[1];

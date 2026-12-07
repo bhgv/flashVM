@@ -12,7 +12,7 @@ vfs.recv([flags:Number = 0]):Object
 
 ## Parameters
 
-- `flags` — Omit for the decoded value. [SRECORD](channel.SRECORD.md) selects the complete record and [SRECORD_DATA](channel.SRECORD_DATA.md) selects its body. The two view flags are mutually exclusive.
+- `flags` — Omit for the decoded value. [SRECORD](Channel.SRECORD.md) selects the complete record and [SRECORD_DATA](Channel.SRECORD_DATA.md) selects its body. The two view flags are mutually exclusive.
 
 ## Result and errors
 

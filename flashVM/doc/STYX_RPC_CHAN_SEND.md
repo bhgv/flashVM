@@ -6,8 +6,8 @@
 
 Strings, scalars and `null` are sent as values. A negotiated `styxrpc.srecord` schema also accepts copied Object and Array values, `SRecordData` bodies and complete `SRecord` values. The complete record limit is 16,384 bytes. A body gets one envelope. A complete record keeps every byte.
 
-Supply `channel.SRECORD` for a complete record or a dense Array of its bytes. `channel.SRECORD_DATA` accepts a body or a dense byte Array. A body view retains its original tag. A new byte Array uses tag 12. Passing both view flags raises an argument error. `channel.NOWAIT` and `channel.COPY` can combine with one view flag. The queue always copies the message and checks capacity immediately.
+Supply `Channel.SRECORD` for a complete record or a dense Array of its bytes. `Channel.SRECORD_DATA` accepts a body or a dense byte Array. A body view retains its original tag. A new byte Array uses tag 12. Passing both view flags raises an argument error. `Channel.NOWAIT` and `Channel.COPY` can combine with one view flag. The queue always copies the message and checks capacity immediately.
 
 ```actionscript
-var ok = vfs.send([0, 255], channel.SRECORD_DATA);
+var ok = vfs.send([0, 255], Channel.SRECORD_DATA);
 ```

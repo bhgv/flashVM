@@ -30,9 +30,9 @@ Packet: adt {
 
 function sendPackets(proxy) {
     var port = Packet.channel(2);                     // The Limbo export expects chan of Packet.
-    var first = port.send((8, "other word", nil), channel.NOWAIT);   // A positional tuple also fits Packet.
+    var first = port.send((8, "other word", nil), Channel.NOWAIT);   // A positional tuple also fits Packet.
     var packet = Packet(17, "native", nil);             // Assign and read its own named fields.
-    var second = port.send(packet, channel.NOWAIT);                 // Copy the three declared fields.
+    var second = port.send(packet, Channel.NOWAIT);                 // Copy the three declared fields.
     var result = proxy.carry(port);                    // Read the result by name.
     var closed = port.close();                        // The call has returned the loan.
     return result.text;

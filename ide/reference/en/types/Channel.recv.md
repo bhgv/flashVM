@@ -12,7 +12,7 @@ port.recv([flags:Number = 0]):Object
 
 ## Parameters
 
-- `flags` — Zero or omission uses the channel’s default. [NOWAIT](../channel.NOWAIT.md) probes immediate availability where supported.
+- `flags` — Zero or omission uses the channel’s default. [NOWAIT](../Channel.NOWAIT.md) probes immediate availability where supported.
 
 ## Result and errors
 
@@ -30,7 +30,7 @@ Prints `42` followed by `undefined`.
 var port = new Channel(1);
 port.send(42);
 trace(port.recv());
-trace(port.recv(channel.NOWAIT));
+trace(port.recv(Channel.NOWAIT));
 port.close();
 ```
 

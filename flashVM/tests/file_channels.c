@@ -189,7 +189,7 @@ int main(void)
         exit(EXIT_FAILURE);
     }
     /* ActionScript namespace accepts the file descriptor arguments. */
-    if (!(fvm_get_global(src, "channel", &namespace_value) == FVM_OK))
+    if (!(fvm_get_global(src, "Channel", &namespace_value) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

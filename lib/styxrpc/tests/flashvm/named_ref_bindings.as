@@ -24,8 +24,8 @@ function checkRefBindings(port) {
     // В одном контексте запись элемента идёт в исходный Array.
     var local = new Channel(1);
     var source = [1, 2, 3];
-    var localSent = local.send(ref source, channel.NOWAIT);
-    var localView = local.recv(channel.NOWAIT);
+    var localSent = local.send(ref source, Channel.NOWAIT);
+    var localView = local.recv(Channel.NOWAIT);
     localView[2] = 99;
     localView[8] = 77;
     localView = [4, 5, 6];

@@ -2,8 +2,8 @@
 
 function beginDesktopChrome(kind, code, down, x, y, hit) {
     var consumed = false;
-    var left = !Math.max(0, x - 79) * !Math.max(0, 72 - y);
-    var right = !Math.max(0, desktopFrontWidth - 60 - x) * !Math.max(0, 48 - y);
+    var left = !Math.max(0, x - 79) * !Math.max(0, 8 - y);
+    var right = !Math.max(0, desktopFrontWidth - 60 - x) * !Math.max(0, 0 - y);
     var rail = desktopFront.getInstanceAtDepth(4);
     var map = !Math.max(0, rail.item60._y - y);
     if (!(kind - 3)) {

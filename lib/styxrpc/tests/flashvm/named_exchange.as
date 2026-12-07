@@ -111,7 +111,7 @@ function namedExchange() {
     nativeTable.self = nativeTable;
     model[0] = nativeTable;
     model.local = ref nativeTable;
-    var sentSnapshot = port.send(model, channel.COPY);
+    var sentSnapshot = port.send(model, Channel.COPY);
     var receivedSnapshot = port.recv();
     var tableCopy = receivedSnapshot[0];
     var sameTable = receivedSnapshot.local;

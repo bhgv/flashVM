@@ -12,7 +12,7 @@ vfs.recv([flags:Number = 0]):Object
 
 ## Параметры
 
-- `flags` — По умолчанию выдаёт декодированное значение. [SRECORD](channel.SRECORD.md) выбирает полную запись, [SRECORD_DATA](channel.SRECORD_DATA.md) — её тело. Эти флаги несовместимы друг с другом.
+- `flags` — По умолчанию выдаёт декодированное значение. [SRECORD](Channel.SRECORD.md) выбирает полную запись, [SRECORD_DATA](Channel.SRECORD_DATA.md) — её тело. Эти флаги несовместимы друг с другом.
 
 ## Результат и ошибки
 

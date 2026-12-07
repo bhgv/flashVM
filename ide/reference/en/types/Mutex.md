@@ -2,7 +2,13 @@
 
 [Русский](../../ru/types/Mutex.md)
 
-A native lock wrapper returned by [mutex.new](../mutex.new.md) or received as a capability. Inspect its [state](Mutex.state.md) and [origin](Mutex.origin.md) from the current context.
+A native lock wrapper returned by `new Mutex()` or received as a capability. Inspect its [state](Mutex.state.md) and [origin](Mutex.origin.md) from the current context.
+
+## Syntax
+
+```actionscript
+var guard = new Mutex();
+```
 
 ## Result and errors
 

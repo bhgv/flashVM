@@ -18,7 +18,7 @@
 | Данные и соединения | [XML](ru/XML.md), [LoadVars](ru/LoadVars.md), [SharedObject](ru/SharedObject.md), [LocalConnection](ru/LocalConnection.md), [FileReference](ru/flash.net.FileReference.md) |
 | Службы контейнера | [getURL](ru/getURL.md), [ExternalInterface.call](ru/flash.external.ExternalInterface.call.md), [trace](ru/trace.md) |
 | Планирование и потоки | [Async](ru/Async.md), [AsyncTask](ru/AsyncTask.md), [thread](ru/thread.md), [Thread](ru/types/Thread.md) |
-| Очереди и синхронизация | [channel](ru/channel.md), [Channel](ru/types/Channel.md), [mutex](ru/mutex.md), [Mutex](ru/types/Mutex.md) |
+| Очереди и синхронизация | [Channel](ru/types/Channel.md), [mutex](ru/mutex.md), [Mutex](ru/types/Mutex.md) |
 | Куча и метаданные | [gc](ru/gc.md), [metatable](ru/metatable.md) |
 | Файлы FlashVM и парная VFS | [fs](ru/fs.md), [vfs](ru/vfs.md), [loadModule](ru/vfs.loadModule.md), [openMessages](ru/vfs.openMessages.md), [pack](ru/vfs.pack.md) |
 | Парный терминал | [styxTerminal](ru/styxTerminal.md) |

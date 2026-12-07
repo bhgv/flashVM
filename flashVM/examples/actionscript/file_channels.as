@@ -24,7 +24,7 @@ var input = new Channel("file", "flashvm-state.bin", "r"); // Объявляем
 /* Объявляем restored и сохраняем начальное значение. */
 var restored = input.recv(); // Объявляем restored и сохраняем начальное значение.
 /* Объявляем finished и сохраняем начальное значение. */
-var finished = input.recv(channel.NOWAIT); // undefined at EOF; recv() reports an error.
+var finished = input.recv(Channel.NOWAIT); // undefined at EOF; recv() reports an error.
 /* Вызываем input.close: закрываем входной канал. */
 input.close(); // Вызываем input.close: закрываем входной канал.
 

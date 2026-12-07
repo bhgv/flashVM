@@ -13,7 +13,7 @@ vfs.send(value:Object[, flags:Number = 0]):Boolean
 ## Параметры
 
 - `value` — Поддерживаемый скаляр или значение, кодируемое согласованной схемой S-записей. Полная запись основной очереди ограничена 16 384 байтами.
-- `flags` — Используйте [SRECORD](channel.SRECORD.md) для полной записи или [SRECORD_DATA](channel.SRECORD_DATA.md) для тела. Допустим один флаг представления. Очередь сразу проверяет наличие места.
+- `flags` — Используйте [SRECORD](Channel.SRECORD.md) для полной записи или [SRECORD_DATA](Channel.SRECORD_DATA.md) для тела. Допустим один флаг представления. Очередь сразу проверяет наличие места.
 
 ## Результат и ошибки
 
@@ -28,7 +28,7 @@ vfs.send(value:Object[, flags:Number = 0]):Boolean
 При подключённой к очереди другой стороне отправьте двухбайтовое тело записи и выведите факт приёма в очередь.
 
 ```actionscript
-var queued = vfs.send([0, 255], channel.SRECORD_DATA);
+var queued = vfs.send([0, 255], Channel.SRECORD_DATA);
 trace(queued);
 ```
 

@@ -1,6 +1,6 @@
 # Mutex and synchronization-debugger checkpoint — v0.5
 
-This checkpoint implements opt-in `mutex.new/list`, shared native ownership,
+This checkpoint implements opt-in `Mutex/list`, shared native ownership,
 read-only state/origin, acquire/release/touch, script worker IDs, and shared
 mutex/channel capabilities nested inside transported object graphs. It also
 adds coherent mutex wait-for snapshots, cycle detection, AVM1 function/offset

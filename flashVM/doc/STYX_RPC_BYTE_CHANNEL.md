@@ -8,7 +8,7 @@ In FlashVM call the channel's own `send` and `recv` methods.
 
 ```actionscript
 var request = vfs.chan(1, "a[y]", 1);
-request.send([ref model.total], channel.NOWAIT);
+request.send([ref model.total], Channel.NOWAIT);
 var reply = proxy.relay(request);
 var value = reply.recv();
 ```

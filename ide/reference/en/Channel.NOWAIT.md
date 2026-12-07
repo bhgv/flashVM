@@ -1,13 +1,13 @@
-# channel.NOWAIT
+# Channel.NOWAIT
 
-[Русский](../ru/channel.NOWAIT.md)
+[Русский](../ru/Channel.NOWAIT.md)
 
 Request a single readiness attempt for a channel operation.
 
 ## Syntax
 
 ```actionscript
-channel.NOWAIT:Number = 1
+Channel.NOWAIT:Number = 1
 ```
 
 ## Contract
@@ -22,8 +22,8 @@ FlashVM extension · local and paired channels use their respective contracts
 
 ```actionscript
 var slot = new Channel(1);
-trace(slot.send(42, channel.NOWAIT));
-trace(slot.recv(channel.NOWAIT));
+trace(slot.send(42, Channel.NOWAIT));
+trace(slot.recv(Channel.NOWAIT));
 slot.close();
 ```
 

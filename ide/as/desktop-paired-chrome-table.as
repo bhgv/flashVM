@@ -6,13 +6,13 @@ function showDesktopTable(pan, scroll) {
     var table = _root.desktopLayer(desktopFront, 2);
     var scale = desktopFrontTableScale;
     desktopFrontTableX = 84 * (1 - scale) + pan;
-    desktopFrontTableY = 48 * (1 - scale) - scroll;
+    desktopFrontTableY = 0 - scroll;
     table._x = desktopFrontTableX;
     table._y = desktopFrontTableY;
     var rail = desktopFront.getInstanceAtDepth(4);
     var map = rail.item60;
     var width = desktopFrontWidth - 144;
-    var height = desktopFrontHeight - 48;
+    var height = desktopFrontHeight;
     var left = Math.max(0, 0 - pan / scale);
     var right = Math.min(width, (width - pan) / scale);
     var top = scroll / scale;

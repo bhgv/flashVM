@@ -57,7 +57,7 @@
 
 [v0.1845](flashVM/doc/ROADMAP.md) публикует нативные записи Limbo с `pick` как живые Table, в том числе в массивах. AS2 View выбирает раскладку кортежа по активному тегу. [Парный пример](lib/styxrpc/tests/flashvm/PICK-RECORD.ru.md)
 
-[v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.ru.md) объединяет операции каналов в `send()` и `recv()` с флагом `channel.NOWAIT`.
+[v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.ru.md) объединяет операции каналов в `send()` и `recv()` с флагом `Channel.NOWAIT`.
 
 [v0.1828](flashVM/doc/ROADMAP.md#v01828--recv-names-for-channel-operations) именует операции чтения из канала `recv()`, `tryRecv()` и `tryRecvFrame()`. Обновлены API AS2 и C, вывод компилятора и парные примеры. [Справка о каналах](flashVM/doc/CHANNEL_RENDEZVOUS.ru.md)
 

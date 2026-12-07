@@ -12,7 +12,7 @@ styxTerminal.recv([flags:Number = 0]):String
 
 ## Параметры
 
-- `flags` — Опустите флаг, передайте `0` или [NOWAIT](channel.NOWAIT.md). Терминал немедленно проверяет один локальный слот.
+- `flags` — Опустите флаг, передайте `0` или [NOWAIT](Channel.NOWAIT.md). Терминал немедленно проверяет один локальный слот.
 
 ## Результат и ошибки
 
@@ -27,7 +27,7 @@ styxTerminal.recv([flags:Number = 0]):String
 Вызывайте из обработчика события терминала или кадра при подключённом приложении Limbo.
 
 ```actionscript
-var frame = styxTerminal.recv(channel.NOWAIT);
+var frame = styxTerminal.recv(Channel.NOWAIT);
 if (frame) {
     trace(frame);
 }

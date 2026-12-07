@@ -96,8 +96,8 @@ from a record or tag 12 for standalone bytes. An explicit
 `SRecord` is sent as a complete validated record when its bindings match the
 outgoing tag namespace. The channel does not wrap a complete record again.
 
-`recv()` decodes the message by its tag. `channel.SRECORD` returns the
-complete frame. `channel.SRECORD_DATA` returns its body with the
+`recv()` decodes the message by its tag. `Channel.SRECORD` returns the
+complete frame. `Channel.SRECORD_DATA` returns its body with the
 original tag. Limbo offers `recv(RawRecords)` and `recv(ByteRecords)`
 for one call. Unbound tags remain inspectable as complete frames.
 On FlashVM send, the same flags accept a matching view or a dense

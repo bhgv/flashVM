@@ -13,8 +13,8 @@ where zero gives a rendezvous. An invalid shape or slot count fails with
 
 With an ADT shape such as `"(is)"`, pass `["sequence", "text"]` as the optional third argument. The factory copies the dense Array of 1–8 distinct UTF-8 identifiers in declaration order. Each name contains 1–63 bytes. The reserved name `__proto__` and a count different from the number of direct fields fail creation. This channel accepts Objects with own fields or exact dense Arrays. A received value becomes an Object with those field names. AS2 View can supply the shape and names via [`Packet.channel(slots)`](../../compiler/as2/view/LIMBO-CHANNEL.md).
 
-The returned object belongs to the current context. `send(value, channel.NOWAIT)` attempts a
-local enqueue and returns whether it succeeded. `recv(channel.NOWAIT)` consumes
+The returned object belongs to the current context. `send(value, Channel.NOWAIT)` attempts a
+local enqueue and returns whether it succeeded. `recv(Channel.NOWAIT)` consumes
 an element or returns `undefined` for an empty queue. `close()` retires
 the whole queue and can be called repeatedly. While a DisVM call has the
 queue on loan, its operations go through the reverse scope of that call.

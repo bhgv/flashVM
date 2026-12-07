@@ -3,7 +3,7 @@
 ## Installation and dispatch
 
 Call `fvm_extensions_install(context)` before executing AVM1. It installs five
-context-owned global namespace objects: `gc`, `thread`, `channel`, `metatable`, `mutex`. Installation
+context-owned global namespace objects: `gc`, `thread`, `metatable`, `mutex`, `Channel`, `Mutex`. Installation
 is idempotent when all five remain installed; conflicting or partially replaced
 globals return [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47), without overwriting user globals. Ordinary
 contexts remain unchanged until installation. The C89 interface is declared in
@@ -106,16 +106,16 @@ record in chunks up to the negotiated message size.
 | --- | --- |
 | `new Channel(capacity?)` | Create wrapper; default / zero is unbounded |
 | `ch.send(value)` | Wait for space, snapshot objects, return true |
-| `ch.send(value, channel.NOWAIT)` | True on enqueue, false on full open queue |
+| `ch.send(value, Channel.NOWAIT)` | True on enqueue, false on full open queue |
 | `ch.recv()` | Wait for message, copy into receiver VM |
-| `ch.recv(channel.NOWAIT)` | Undefined when empty/open; otherwise message |
+| `ch.recv(Channel.NOWAIT)` | Undefined when empty/open; otherwise message |
 | `ch.ready()` / `ch.pending()` | Readiness / queue-count snapshots |
 | `ch.capacity(n)` | Set capacity; existing messages retained |
 | `ch.close()` | Retire this fid. Other participants may still drain the queue |
 
 Operations on a closed fid return [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Readiness
 cannot guarantee the next receive will complete immediately with multiple
-consumers. Undefined messages and an idle `recv(channel.NOWAIT)` have the same return value;
+consumers. Undefined messages and an idle `recv(Channel.NOWAIT)` have the same return value;
 use an envelope object if that distinction matters.
 
 `fvm_extensions_wrap_channel(context, nativeHandle, &object)` provides an

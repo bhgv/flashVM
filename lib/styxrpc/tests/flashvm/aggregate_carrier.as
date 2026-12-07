@@ -8,7 +8,7 @@
 function closeUnreadQueue() {
     var value = "sample";
     var queue = vfs.chan(1, "a[y]", 1);
-    var sent = queue.send(ref value, channel.NOWAIT);
+    var sent = queue.send(ref value, Channel.NOWAIT);
     var closed = queue.close();
     return sent;
 }

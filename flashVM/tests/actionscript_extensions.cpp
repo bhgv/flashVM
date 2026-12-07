@@ -295,7 +295,7 @@ int main()
     FVM_Value channel_namespace, nowait, invalid_mode, payload;
     fvm_value_number(&payload, 17);
     fvm_value_number(&invalid_mode, FVM_CHANNEL_NOWAIT + 1);
-    if (fvm_get_global(c, "channel", &channel_namespace) != FVM_OK ||
+    if (fvm_get_global(c, "Channel", &channel_namespace) != FVM_OK ||
         channel_namespace.type != FVM_VALUE_OBJECT ||
         fvm_object_get(c, channel_namespace.object, "NOWAIT", &nowait) != FVM_OK ||
         nowait.type != FVM_VALUE_NUMBER || nowait.number != FVM_CHANNEL_NOWAIT ||

@@ -31,7 +31,7 @@ function proveWideValues(proxy) {
                 var queue = vfs.chan(1, "a[b]", 1);
                 var outgoing = empty.split("");
                 var count = outgoing.push("9223372036854775807", "-9223372036854775808");
-                var sent = queue.send(outgoing, channel.NOWAIT);
+                var sent = queue.send(outgoing, Channel.NOWAIT);
                 var reply = proxy.widepipe(queue);
                 var incoming = reply.recv();
                 var closeReply = reply.close();

@@ -9,7 +9,8 @@ Idetools: module
     ButtonWidth: con 44; # Common button width.
     ButtonHeight: con 27; # Common button height.
     ButtonStep: con 32; # Vertical spacing including gaps.
-    ButtonTop: con 56; # First button below the fixed title bar.
+    ButtonTop: con 8; # First button with the same padding as the left shelf.
+    ShelfTop: con 8; # Content inset inside the left shelf.
     ButtonLeft: con 10; # Shelf-local left edge; six pixels remain to its right.
     Windows: con 36; # View/group commands, outside the four recent-path action slots.
     Build: con 3; # Compile a source revision, also owns the build palette.

@@ -61,7 +61,7 @@ geometry(index, width: int): (int, int, int, int)
     if (wide < 24) {
         wide = 24;
     }
-    return (96 + (index % columns) * (wide + 16), 72 + (index / columns) * 288, wide, 252);
+    return (96 + (index % columns) * (wide + 16), Idetools->ShelfTop + (index / columns) * 288, wide, 252);
 }
 
 
@@ -78,7 +78,7 @@ position(index, width, height: int, window: ref Window): (int, int, int, int)
     (x, y, wide, high) := geometry(index, width);
     if (window.root != 0) {
         x = 96;
-        y = 72 + (window.root - 1) * 320;
+        y = Idetools->ShelfTop + (window.root - 1) * 320;
         wide = width - 216;
         if (wide < 96) {
             wide = 96;
@@ -106,13 +106,13 @@ position(index, width, height: int, window: ref Window): (int, int, int, int)
     if (x > width - 128) {
         x = width - 128;
     }
-    if (y < 48) {
-        y = 48;
+    if (y < 0) {
+        y = 0;
     }
     (unusedwidth, tapeheight) := atlas->extent(width, height);
-    limit := 48 + tapeheight - high;
-    if (limit < 48) {
-        limit = 48;
+    limit := tapeheight - high;
+    if (limit < 0) {
+        limit = 0;
     }
     if (y > limit) {
         y = limit;
@@ -129,7 +129,7 @@ project(index, width, height: int, window: ref Window, zoom, pan, scroll: int): 
     if (viewportfixed(window)) {
         return (x, y + scroll, wide, high);
     }
-    return (84 + (x - 84) * zoom / 100 + pan, 48 + (y - 48) * zoom / 100,
+    return (84 + (x - 84) * zoom / 100 + pan, y * zoom / 100,
             wide * zoom / 100, high * zoom / 100);
 }
 
@@ -145,8 +145,8 @@ maximize(window: ref Window, width, height, scroll, zoom: int)
     window.maximized = !window.maximized;
     window.tablemax = 0;
     window.maxwide = width - tools->RightWidth - 92;
-    window.maxhigh = height - 60;
-    window.maxtop = 48;
+    window.maxhigh = height - 12;
+    window.maxtop = 0;
 }
 
 
@@ -215,15 +215,15 @@ restore(window: ref Window, index, width, height, scroll, zoom, pan: int): (int,
     if (right > width - tools->RightWidth - 5) {
         pan -= right - (width - tools->RightWidth - 5);
     }
-    verticalposition := 4800 + (originy - 48) * zoom - scroll * 100;
+    verticalposition := originy * zoom - scroll * 100;
     top := verticalposition / 100;
     if (verticalposition < 0) {
         top = (verticalposition - 99) / 100;
     }
-    if (top < 48) {
-        targettop := 72;
-        if ((high * zoom + 99) / 100 > height - 77) {
-            targettop = 48;
+    if (top < 0) {
+        targettop := Idetools->ShelfTop;
+        if ((high * zoom + 99) / 100 > height - Idetools->ShelfTop - 5) {
+            targettop = 0;
         }
         scroll += top - targettop;
     } else {
@@ -314,7 +314,7 @@ mirrorplaces(windows, containers: array of ref Window, stack: array of int,
         (left, top, wide, high) := geometry(slot, width);
         if (window.root != 0) {
             left = 96;
-            top = 72 + (window.root - 1) * 320;
+            top = Idetools->ShelfTop + (window.root - 1) * 320;
         }
         move(window, place.x - left, place.y - top);
         window.hidden = place.hidden;
@@ -345,7 +345,7 @@ mirrorplaces(windows, containers: array of ref Window, stack: array of int,
 panetarget(windows, containers: array of ref Window, stack: array of int,
     width, height, scroll, drawer, x, y, zoom, pan, rightscroll, mode: int): int
 {
-    if (x < 80 || x >= width - tools->RightWidth || y < 48 || y >= height) {
+    if (x < 80 || x >= width - tools->RightWidth || y < 0 || y >= height) {
         return 0;
     }
     if (tools->palette(drawer)) {
@@ -360,7 +360,7 @@ panetarget(windows, containers: array of ref Window, stack: array of int,
     if (left < 84) {
         left = 84;
     }
-    if (drawer != 0 && !tools->palette(drawer) && x >= left && x < width - tools->RightWidth - 8 && y >= 72 && y < 412) {
+    if (drawer != 0 && !tools->palette(drawer) && x >= left && x < width - tools->RightWidth - 8 && y >= Idetools->ShelfTop && y < Idetools->ShelfTop + 340) {
         return 0;
     }
     for (plane := 4; plane >= 1; plane -= 3) {
@@ -499,7 +499,7 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
     items[used++] = ref Item(11, 2, 0, 0, 0, 80, height, 2, "", -1, -1);
     items[used++] = ref Item(12, 3, 0, 0, 0, tools->RightWidth, height, 2, "", -1, -1);
     sizes := thumbsizes(windows, width, height);
-    cardy := 72 - leftscroll;
+    cardy := Idetools->ShelfTop - leftscroll;
     for (rank := 0; rank < len thumbnails; rank++) {
         index := thumbnails[rank];
         if (sizes[index] != 0) {
@@ -517,7 +517,7 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
         }
         (mapx, maptop, mapwide, maphigh) := atlas->bounds(width, height);
         buttony := tools->ButtonTop + (index - 1) * tools->ButtonStep - rightscroll;
-        if (buttony < 48 || buttony + tools->ButtonHeight > maptop) {
+        if (buttony < 0 || buttony + tools->ButtonHeight > maptop) {
             continue;
         }
         items[used++] = ref Item(tools->identity(index), 3, 0, tools->ButtonLeft,
@@ -555,7 +555,7 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
         if (drawer == tools->Replace) {
             text = "Replace all in file\nEnter the literal search text, then the replacement. Second Enter applies one undoable replacement. Escape cancels.";
         }
-        items[used++] = ref Item(55, 4, 0, x, 72, width - tools->RightWidth - 8 - x, 340, 0, text, -1, -1);
+        items[used++] = ref Item(55, 4, 0, x, Idetools->ShelfTop, width - tools->RightWidth - 8 - x, 340, 0, text, -1, -1);
     } else if (drawer != 0) {
         descriptions := array[] of {"", "Open a UTF-8 source file in the active editor. Unsaved edits are protected.",
             "Save the active editor. Choose a path for an untitled document.",
@@ -574,7 +574,7 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
         if (wide < 24) {
             wide = 24;
         }
-        items[used++] = ref Item(55, 4, 0, x, 72, wide, 340, 0, names[drawer] + "\n" + descriptions[drawer], -1, -1);
+        items[used++] = ref Item(55, 4, 0, x, Idetools->ShelfTop, wide, 340, 0, names[drawer] + "\n" + descriptions[drawer], -1, -1);
         labels := array[] of {"", "Choose file", "Save editor", "Build editor", "New editor", "Not attached", "Read Help", "Discard and close", "Discard this editor", "Copy", "Show all", "Max/Norm"};
         label := labels[drawer];
         if (drawer == Debugger) {
@@ -965,7 +965,7 @@ serve(requests: chan of Request)
                             command := tools->action(ordinal);
                             (mapx, maptop, mapw, maph) := atlas->bounds(width, height);
                             buttony := tools->ButtonTop + (ordinal - 1) * tools->ButtonStep - rightscroll;
-                            if (tools->palette(command) && buttony >= 48 && buttony + tools->ButtonHeight <= maptop) {
+                            if (tools->palette(command) && buttony >= 0 && buttony + tools->ButtonHeight <= maptop) {
                                 (drawer, focus, action) = toolactivate(windows, drawer, focus, command);
                                 changed = 1;
                             }
@@ -997,10 +997,10 @@ serve(requests: chan of Request)
                         dragging = 0;
                         pressed = 0;
                         toolpress = 0;
-                        obscured := inpopup || (drawer != 0 && !tools->palette(drawer) && x >= drawerleft && x < width - tools->RightWidth - 8 && y >= 72 && y < 412);
+                        obscured := inpopup || (drawer != 0 && !tools->palette(drawer) && x >= drawerleft && x < width - tools->RightWidth - 8 && y >= Idetools->ShelfTop && y < Idetools->ShelfTop + 340);
                         target := panetarget(windows, containers, stack, width, height, scroll, drawer,
                             x, y, deskzoom, deskpan, rightscroll, Pointer);
-                        if (phase != 6 && !obscured && target == 0 && x >= 80 && x < width - tools->RightWidth && y >= 48) {
+                        if (phase != 6 && !obscured && target == 0 && x >= 80 && x < width - tools->RightWidth && y >= 0) {
                             if (zoomreference == 0 || scroll != scrollreference * deskzoom / zoomreference ||
                                 deskpan != panreference * deskzoom / zoomreference) {
                                 zoomreference = deskzoom;
@@ -1061,7 +1061,7 @@ serve(requests: chan of Request)
                         raildrag = 0;
                         rail := rails->region(x, y, width);
                         railpan := fingers == 3 ||
-                            (rail == 2 && (x < 6 || x >= 74 || y < 72 || thumbview->at(thumbnails, sizes, y - 72 + leftscroll, 0) < 0)) ||
+                            (rail == 2 && (x < 6 || x >= 74 || y < Idetools->ShelfTop || thumbview->at(thumbnails, sizes, y - Idetools->ShelfTop + leftscroll, 0) < 0)) ||
                             (rail == 3 && (picked == 12 || x < width - tools->RightWidth + tools->ButtonLeft || x >= width - 6 ||
                                 y < tools->ButtonTop || (y - tools->ButtonTop + rightscroll) % tools->ButtonStep >= tools->ButtonHeight));
                         mapdrag = 0;
@@ -1106,7 +1106,7 @@ serve(requests: chan of Request)
                         } else if (drawer != 0 && !tools->palette(drawer) && x >= drawerleft + 8 && x < width - tools->RightWidth - 16 && y >= 320 && y < 356) {
                             action = drawer;
                             drawer = 0;
-                        } else if (drawer != 0 && !tools->palette(drawer) && x >= drawerleft && x < width - tools->RightWidth - 8 && y >= 72 && y < 412) {
+                        } else if (drawer != 0 && !tools->palette(drawer) && x >= drawerleft && x < width - tools->RightWidth - 8 && y >= Idetools->ShelfTop && y < Idetools->ShelfTop + 340) {
                             # The scroll owns this area; never focus or drag the covered window.
                         } else if (x >= width - tools->RightWidth && y >= 56 &&
                                    picked == tools->identity((y - tools->ButtonTop + rightscroll) / tools->ButtonStep + 1)) {
@@ -1115,8 +1115,8 @@ serve(requests: chan of Request)
                                 toolpress = ordinal;
                                 railorigin = rightscroll;
                             }
-                        } else if (x < 80 && y >= 72) {
-                            rank := thumbview->at(thumbnails, sizes, y - 72 + leftscroll, 0);
+                        } else if (x < 80 && y >= Idetools->ShelfTop) {
+                            rank := thumbview->at(thumbnails, sizes, y - Idetools->ShelfTop + leftscroll, 0);
                             slot := -1;
                             if (rank >= 0) {
                                 slot = thumbnails[rank];
@@ -1125,7 +1125,7 @@ serve(requests: chan of Request)
                                 thumbdrag = rank;
                                 pressed = slot + 1;
                             }
-                        } else if (x >= 80 && x < width - tools->RightWidth && y >= 48) {
+                        } else if (x >= 80 && x < width - tools->RightWidth && y >= 0) {
                             tabhit := 0;
                             if (fingers == 1) {
                                 for (child := 0; child < len windows; child++) {
@@ -1207,7 +1207,7 @@ serve(requests: chan of Request)
                             changed = dx != target.dx || dy != target.dy;
                         }
                         if (thumbdrag >= 0) {
-                            rank := thumbview->at(thumbnails, sizes, y - 72 + leftscroll, 1);
+                            rank := thumbview->at(thumbnails, sizes, y - Idetools->ShelfTop + leftscroll, 1);
                             if (rank < 0) {
                                 rank = thumbdrag;
                             }
@@ -1434,7 +1434,7 @@ serve(requests: chan of Request)
                 }
             }
             deskzoom = (width - tools->RightWidth - 92) * 100 / (right - minimumleft);
-            vertical := (height - 60) * 100 / (bottom - 48);
+            vertical := (height - 12) * 100 / bottom;
             if (vertical < deskzoom) {
                 deskzoom = vertical;
             }
@@ -1490,7 +1490,7 @@ serve(requests: chan of Request)
             raisestack(stack, slot);
         }
         maximum := atlas->maximum(height, deskzoom);
-        shelflimit := 72 + thumbview->extent(thumbsizes(windows, width, height)) - height;
+        shelflimit := Idetools->ShelfTop + thumbview->extent(thumbsizes(windows, width, height)) - height;
         if (shelflimit < 0) {
             shelflimit = 0;
         }
@@ -1504,7 +1504,7 @@ serve(requests: chan of Request)
         rightscroll = rails->clamp(rightscroll, tools->Count, tools->ButtonStep, tools->ButtonTop, maptop);
         if (tools->palette(drawer)) {
             ownertop := tools->ButtonTop + (tools->index(drawer) - 1) * tools->ButtonStep - rightscroll;
-            if (ownertop < 48 || ownertop + tools->ButtonHeight > maptop) {
+            if (ownertop < 0 || ownertop + tools->ButtonHeight > maptop) {
                 drawer = 0;
             }
         }

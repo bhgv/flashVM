@@ -23,10 +23,10 @@ FlashVM extension for AS1/AS2. DisVM is optional. C embedders install the worker
 The new mutex is present, so the count is positive.
 
 ```actionscript
-var guard = mutex.new();
+var guard = new Mutex();
 var locks = mutex.list();
 trace(!!locks.length);
 guard.close();
 ```
 
-[mutex.new](mutex.new.md) · [Mutex.origin](types/Mutex.origin.md) · [Provider guide](../../../flashVM/doc/MUTEX_CHANNEL_DEBUG.md) · [Implementation](../../../flashVM/src/capi/extensions_c.cpp)
+[Mutex](types/Mutex.md) · [Mutex.origin](types/Mutex.origin.md) · [Provider guide](../../../flashVM/doc/MUTEX_CHANNEL_DEBUG.md) · [Implementation](../../../flashVM/src/capi/extensions_c.cpp)

@@ -23,7 +23,7 @@ FlashVM extension for AS1/AS2. DisVM is optional. C embedders install the worker
 Both closes of this local mutex succeed.
 
 ```actionscript
-var guard = mutex.new();
+var guard = new Mutex();
 guard.close();
 guard.close();
 ```

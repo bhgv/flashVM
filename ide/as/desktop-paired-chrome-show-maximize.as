@@ -11,7 +11,7 @@ function showDesktopMaximize(pane, key, desired) {
     if (desired) {
         desktopMaximizedWindows[key] = [pane._x, pane._y, pane._xscale, pane._yscale,
             pane._hitWidth, pane._hitHeight];
-        var left = _root.desktopCodeLocal(pane._parent, 84, 48);
+        var left = _root.desktopCodeLocal(pane._parent, 84, 0);
         var right = _root.desktopCodeLocal(pane._parent, desktopFrontWidth - 68, desktopFrontHeight - 12);
         pane._x = left.x;
         pane._y = left.y;

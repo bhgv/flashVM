@@ -30,7 +30,7 @@ asinc function liveRoundtrip(path) {
             if (!replacement) {
                 var retained = held.current(0);
                 var queue = vfs.chan(1, "i", 1);
-                var sent = queue.send(41, channel.NOWAIT);
+                var sent = queue.send(41, Channel.NOWAIT);
                 var reply = held.bounce(queue);
                 var unloaded = os.unload(held);
                 var replacementReleased = os.unload(fresh);

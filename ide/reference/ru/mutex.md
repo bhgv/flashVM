@@ -6,7 +6,7 @@
 
 ## Результат и ошибки
 
-Используйте [new](mutex.new.md) для создания [Mutex](types/Mutex.md), а [list](mutex.list.md) — для просмотра оболочек в текущем контексте. Критическая секция между [set](types/Mutex.set.md) и [reset](types/Mutex.reset.md) должна быть короткой.
+Используйте [`new Mutex()`](types/Mutex.md) для создания [Mutex](types/Mutex.md), а [list](mutex.list.md) — для просмотра оболочек в текущем контексте. Критическая секция между [set](types/Mutex.set.md) и [reset](types/Mutex.reset.md) должна быть короткой.
 
 ## Доступность
 

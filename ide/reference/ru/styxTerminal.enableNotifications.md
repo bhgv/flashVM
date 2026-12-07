@@ -24,7 +24,7 @@ styxTerminal.enableNotifications():Boolean
 
 ```actionscript
 _root.onTerminalEvent = function() {
-    var frame = styxTerminal.recv(channel.NOWAIT);
+    var frame = styxTerminal.recv(Channel.NOWAIT);
     if (frame) {
         trace(frame);
     }

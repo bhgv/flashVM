@@ -37,7 +37,7 @@ function pressDesktopChrome(kind, code, x, y, hit, left, right, map) {
             if (right) {
                 region = 4 + map;
             } else {
-                var inTable = !Math.max(0, 48 - y);
+                var inTable = !Math.max(0, 0 - y);
                 if (inTable * (!(hit - 10) + !hit + mouse * !(code - 2) + !(kind - 8) * !(code - 3))) {
                     region = 2;
                 }

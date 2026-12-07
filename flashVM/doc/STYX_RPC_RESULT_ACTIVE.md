@@ -12,7 +12,7 @@ Takes no arguments. Returns `true` while the endpoint is ready for publication o
 
 ```actionscript
 if (owner.active()) {
-    last = owner.recv(channel.NOWAIT);
+    last = owner.recv(Channel.NOWAIT);
 }
 ```
 

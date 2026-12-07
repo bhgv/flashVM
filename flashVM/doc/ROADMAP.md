@@ -1536,13 +1536,13 @@ observing each original cell independently.
 ## v0.1829 — channel wait flags
 
 AS channel objects use `send(value, flags)` and `recv(flags)`.
-The optional `channel.NOWAIT` flag selects the existing StyxRPC TRY
+The optional `Channel.NOWAIT` flag selects the existing StyxRPC TRY
 operation for a leased channel. Owner-side typed queues and the IDE
 terminal probe readiness on their owner loop. Named channels use their
 blocking rendezvous.
 
 Каналы AS используют `send(value, flags)` и `recv(flags)`. Флаг
-`channel.NOWAIT` выбирает существующую операцию StyxRPC TRY для
+`Channel.NOWAIT` выбирает существующую операцию StyxRPC TRY для
 арендованного канала. Типизированные очереди владельца и терминал IDE
 проверяют готовность в цикле владельца. Именованные каналы используют
 блокирующую встречу.

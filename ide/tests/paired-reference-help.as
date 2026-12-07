@@ -93,15 +93,15 @@ referenceTestExtensions = function() {
 // EN: Run the documented mutex and channel calls with the View compiler's bytecode.
 // RU: Выполнить описанные вызовы мьютекса и канала в байткоде компилятора View.
 referenceTestSynchronization = function() {
-    var guard = mutex.new();
+    var guard = new Mutex();
     var locked = guard.set();
     var state = guard.state;
     var released = guard.reset();
     var closed = guard.close();
     var port = new Channel(1);
-    var sent = port.send(42, channel.NOWAIT);
-    var full = port.send(0, channel.NOWAIT);
-    var message = port.recv(channel.NOWAIT);
+    var sent = port.send(42, Channel.NOWAIT);
+    var full = port.send(0, Channel.NOWAIT);
+    var message = port.recv(Channel.NOWAIT);
     var retired = port.close();
     return locked * state * released * sent * !full * !(message - 42);
 };

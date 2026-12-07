@@ -19,7 +19,7 @@ placeDesktopFloatingPane = function(owner, x, y, width, height) {
 // EN: Return the maximized rectangle for windows in the independent floating layer.
 // RU: Вернуть прямоугольник разворота для независимого плавающего слоя.
 desktopFloatingMaxRect = function(width, height) {
-    return [84, 48, Math.max(100, width - 152), Math.max(80, height - 60)];
+    return [84, 0, Math.max(100, width - 152), Math.max(80, height - 12)];
 };
 
 

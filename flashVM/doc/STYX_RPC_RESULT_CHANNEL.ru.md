@@ -25,7 +25,7 @@ vfs.chan(2, elementType:String, slots:Number):Object
 
 ```actionscript
 var owner = vfs.chan(2, "i", 1); // Один элемент в каждом направлении.
-owner.send(21, channel.NOWAIT);                     // Сохраните owner и верните его из fn(): chan of int.
+owner.send(21, Channel.NOWAIT);                     // Сохраните owner и верните его из fn(): chan of int.
 ```
 
 [Отправка](STYX_RPC_RESULT_SEND.ru.md) · [Приём](STYX_RPC_RESULT_RECV.ru.md) · [Активность](STYX_RPC_RESULT_ACTIVE.ru.md) · [Закрытие](STYX_RPC_RESULT_CLOSE.ru.md)

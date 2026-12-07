@@ -24,7 +24,7 @@ In a single-frame paired movie the owner waits between events and prints each de
 
 ```actionscript
 _root.onTerminalEvent = function() {
-    var frame = styxTerminal.recv(channel.NOWAIT);
+    var frame = styxTerminal.recv(Channel.NOWAIT);
     if (frame) {
         trace(frame);
     }

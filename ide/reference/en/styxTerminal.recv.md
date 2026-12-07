@@ -12,7 +12,7 @@ styxTerminal.recv([flags:Number = 0]):String
 
 ## Parameters
 
-- `flags` — Omit the flag, pass `0`, or pass [NOWAIT](channel.NOWAIT.md). The terminal checks one local slot immediately.
+- `flags` — Omit the flag, pass `0`, or pass [NOWAIT](Channel.NOWAIT.md). The terminal checks one local slot immediately.
 
 ## Result and errors
 
@@ -27,7 +27,7 @@ FlashVM extension for a paired bidirectional terminal. The stock Limbo app suppl
 Call from a terminal event or frame callback while a Limbo peer is attached.
 
 ```actionscript
-var frame = styxTerminal.recv(channel.NOWAIT);
+var frame = styxTerminal.recv(Channel.NOWAIT);
 if (frame) {
     trace(frame);
 }

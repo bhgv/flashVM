@@ -13,7 +13,7 @@ Box: adt {
 function proveNamed(proxy) {
     var box = Box("-9223372036854775808");
     var input = vfs.chan(1, "i", 1);
-    var sent = input.send(7, channel.NOWAIT);
+    var sent = input.send(7, Channel.NOWAIT);
     var result = proxy.combine(box, input);
     var after = box.value;
     var same = result[0];
@@ -26,7 +26,7 @@ function proveNamed(proxy) {
     var empty = "";
     var slots = empty.split("");
     var filled = slots.push("-9223372036854775808");
-    var again = input.send(7, channel.NOWAIT);
+    var again = input.send(7, Channel.NOWAIT);
     var positional = proxy.combine(slots, input);
     var copied = slots[0];
     var sameArray = positional[0];

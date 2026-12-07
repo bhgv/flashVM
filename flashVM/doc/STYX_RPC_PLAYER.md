@@ -127,8 +127,8 @@ Enable `STYXRPC_DIAGNOSTICS=1` to time outgoing calls and
 In a bidirectional launch, the Limbo program registers its
 `chan of array of byte` with `$Unibus.attach(input, output)` and disconnects
 them with `detach()`. The SWF receives `styxTerminal` with `bidir == true`.
-`send(frame, channel.NOWAIT)` queues a single counted fvd1 string and returns true
-on acceptance. A false result permits a later attempt. `recv(channel.NOWAIT)`
+`send(frame, Channel.NOWAIT)` queues a single counted fvd1 string and returns true
+on acceptance. A false result permits a later attempt. `recv(Channel.NOWAIT)`
 returns the next string or undefined. A movie can poll these methods
 from `onEnterFrame`. Each direction has space for one frame. Consumption
 grants credit for the next frame.
@@ -139,7 +139,7 @@ scheduling to the owner loop. The player calls the handler at startup, when
 input or a new raster becomes available, when a terminal message or send
 credit arrives, and after timer or async callback delivery. A negative
 result waits for an event. Return zero when another batch is ready, or a
-delay in milliseconds for scheduled work. `recv(channel.NOWAIT)` returns
+delay in milliseconds for scheduled work. `recv(Channel.NOWAIT)` returns
 wire credit. A notified movie that enables native window input uses traced
 temporary strings. The handler runs with the playback debugger active.
 

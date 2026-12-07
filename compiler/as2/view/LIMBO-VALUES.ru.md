@@ -30,9 +30,9 @@ Packet: adt {
 
 function sendPackets(proxy) {
     var port = Packet.channel(2);                     // Экспорт Limbo ожидает chan of Packet.
-    var first = port.send((8, "other word", nil), channel.NOWAIT);   // Кортеж той же раскладки тоже подходит.
+    var first = port.send((8, "other word", nil), Channel.NOWAIT);   // Кортеж той же раскладки тоже подходит.
     var packet = Packet(17, "native", nil);             // Поля доступны по именам.
-    var second = port.send(packet, channel.NOWAIT);                 // Копируем три объявленных поля.
+    var second = port.send(packet, Channel.NOWAIT);                 // Копируем три объявленных поля.
     var result = proxy.carry(port);                    // Читаем результат по имени поля.
     var closed = port.close();                        // Вызов вернул заимствованную очередь.
     return result.text;

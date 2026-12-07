@@ -7,9 +7,9 @@
 // RU: Обрезать корень по границам стола и преобразовать имеющуюся карточку.
 function placeDesktopAtlasCard(card, pane, map) {
     var width = desktopFrontWidth - 144;
-    var height = 7 * (desktopFrontHeight - 48);
+    var height = 7 * desktopFrontHeight;
     var x = pane._x - 84;
-    var y = pane._y - 48;
+    var y = pane._y;
     var right = Math.min(width, x + pane._hitWidth * pane._xscale / 100);
     var bottom = Math.min(height, y + pane._hitHeight * pane._yscale / 100);
     x = Math.max(0, x);

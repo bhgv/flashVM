@@ -98,7 +98,7 @@ function finishDesktopTableDrop(drop, endX, endY) {
         desktopLastTitleTap = false;
     }
     drop.sample = [endX, endY];
-    drop.shelf = !(Math.min(endX, 79) - endX) * !(Math.max(endY, 48) - endY);
+    drop.shelf = !(Math.min(endX, 79) - endX) * !(Math.max(endY, 0) - endY);
     var placed = _root.placeDesktopDrop(drop.pane, drop);
     drop.x = drop.pane._x;
     drop.y = drop.pane._y;

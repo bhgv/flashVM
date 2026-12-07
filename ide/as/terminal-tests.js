@@ -4,7 +4,7 @@
 const fs = require("fs");
 const vm = require("vm");
 const path = require("path");
-const scope = {channel: {NOWAIT: 1}};
+const scope = {Channel: {NOWAIT: 1}};
 vm.createContext(scope);
 vm.runInContext(fs.readFileSync(process.argv[2], "utf8"), scope);
 vm.runInContext(fs.readFileSync(path.join(__dirname, "terminal-bridge.as"), "utf8"), scope);
@@ -29,7 +29,7 @@ const terminal = {
     // EN/RU: Copy on acceptance, refuse without effects on pressure. / Copy при acceptance, отказ без effects.
     send(frame, flags)
     {
-        check(flags === scope.channel.NOWAIT, "send did not request NOWAIT");
+        check(flags === scope.Channel.NOWAIT, "send did not request NOWAIT");
         if (full)
         {
             return false;
@@ -42,7 +42,7 @@ const terminal = {
     // EN/RU: Deliver one routed frame, never a batch. / Выдать один frame, не batch.
     recv(flags)
     {
-        check(flags === scope.channel.NOWAIT, "recv did not request NOWAIT");
+        check(flags === scope.Channel.NOWAIT, "recv did not request NOWAIT");
         return incoming.shift();
     }
 };

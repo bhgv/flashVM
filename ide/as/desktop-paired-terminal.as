@@ -51,7 +51,7 @@ function onTerminalEvent() {
         } else {
             var prepared = _root.prepareDesktopOutgoing();
             if (desktopOutgoing) {
-                desktopAccepted = styxTerminal.send(desktopOutgoing, channel.NOWAIT);
+                desktopAccepted = styxTerminal.send(desktopOutgoing, Channel.NOWAIT);
                 if (desktopAccepted) {
                     var layout = _root.trackDesktopLayoutRequest();
                     if (!desktopEditorResume.indexOf(desktopOutgoing)) {
@@ -65,7 +65,7 @@ function onTerminalEvent() {
                 } else {
                     // EN: The peer may be publishing before it grants another send credit.
                     // RU: Перед новым кредитом отправки партнёр может публиковать свои данные.
-                    desktopWire = styxTerminal.recv(channel.NOWAIT);
+                    desktopWire = styxTerminal.recv(Channel.NOWAIT);
                     delay = !!desktopWire - 1;
                     if (desktopWire) {
                         desktopApplied = _root.applyDesktopRecord();
@@ -79,7 +79,7 @@ function onTerminalEvent() {
                     budget = 1;
                 }
             } else {
-                desktopWire = styxTerminal.recv(channel.NOWAIT);
+                desktopWire = styxTerminal.recv(Channel.NOWAIT);
                 if (desktopWire) {
                     desktopApplied = _root.applyDesktopRecord();
                     if (desktopItemBatch) {

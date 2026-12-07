@@ -12,7 +12,7 @@ A body view uses its source tag. A carrier ticket is claimed in the
 current pair. An invalid record or a retired ticket raises an error.
 
 ```actionscript
-var value = vfs.unpack(port.recv(channel.SRECORD_DATA));
+var value = vfs.unpack(port.recv(Channel.SRECORD_DATA));
 ```
 
 [vfs.pack](STYX_RPC_PACK_VAL.md)

@@ -34,8 +34,8 @@ function onEnterFrame() {
         }
         var literal = new Channel(1);
         var source = [1, 2, 3];
-        var lent = literal.send(ref source, channel.NOWAIT);
-        var view = literal.recv(channel.NOWAIT);
+        var lent = literal.send(ref source, Channel.NOWAIT);
+        var view = literal.recv(Channel.NOWAIT);
         view[2] = 99;
         view[8] = 77;
         view = [4, 5, 6]; // Drop only the received root binding.

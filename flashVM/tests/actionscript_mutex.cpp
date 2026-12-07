@@ -135,7 +135,9 @@ int main()
         exit(EXIT_FAILURE);
     }
     str(code, "lock");
-    call(code, "mutex", "new", 0);
+    number(code, 0);
+    str(code, "Mutex");
+    byte(code, 0x40); // EN/RU: AVM1 NewObject / создание объекта.
     byte(code, 0x1d);
     call(code, "lock", "set", 0);
     byte(code, 0x17);
@@ -196,7 +198,9 @@ int main()
     byte(body, 0);
     define(defs, "roundtrip", "input", body);
     body.clear();
-    call(body, "mutex", "new", 0);
+    number(body, 0);
+    str(body, "Mutex");
+    byte(body, 0x40); // EN/RU: AVM1 NewObject / создание объекта.
     byte(body, 0x3e);
     byte(body, 0);
     define(defs, "createMutex", 0, body);

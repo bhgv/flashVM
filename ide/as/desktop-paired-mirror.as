@@ -17,7 +17,7 @@ function drawDesktopMirror() {
         desktopMirrorHeight = desktopH - 23;
         desktopMirrorTop = 19;
         if (!desktopLocalChrome) {
-            desktopMirrorVisibleY = Math.max(72, desktopY);
+            desktopMirrorVisibleY = Math.max(8, desktopY);
             desktopMirrorCrop = desktopMirrorVisibleY - desktopY;
             desktopH = Math.min(desktopHeight, desktopY + desktopH) - desktopMirrorVisibleY;
             desktopY = desktopMirrorVisibleY;

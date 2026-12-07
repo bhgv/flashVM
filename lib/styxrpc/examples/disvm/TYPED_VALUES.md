@@ -43,7 +43,7 @@ Here is the send/receive sequence from the AS side, with the same signatures as 
 var queue = vfs.chan(1, "a[b]", 1); // One slot holding an array of big.
 var values = "".split("");
 values.push("9223372036854775807", "-9223372036854775808");
-if (queue.send(values, channel.NOWAIT)) {
+if (queue.send(values, Channel.NOWAIT)) {
     var reply = proxy.widepipe(queue); // Lend the live queue for this call.
     var edited = reply.recv();        // ["9223372036854775806", "-9223372036854775807"]
     reply.close();                   // Release the distinct result lease.

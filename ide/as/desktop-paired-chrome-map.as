@@ -6,7 +6,7 @@ function scrollDesktopMap(x, y, finished) {
     var rail = desktopFront.getInstanceAtDepth(4);
     var map = rail.item60;
     var width = desktopFrontWidth - 144;
-    var height = desktopFrontHeight - 48;
+    var height = desktopFrontHeight;
     var scale = desktopFrontTableScale;
     var lx = (x - rail._x - map._x - 2) * width / (map._hitWidth - 4);
     var ly = (y - map._y - 2) * 7 * height / (map._hitHeight - 4);
