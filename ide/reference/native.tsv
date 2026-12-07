@@ -1,3 +1,4 @@
+Table	class	new Table()
 # FlashVM declarations verified against the native bindings. / Объявления из нативных регистраций FlashVM.
 Array.toLocaleString	method	toLocaleString():String
 Async	object	Async
@@ -14,7 +15,7 @@ AsyncTask.onDone	method	onDone(callback:Function):Void
 AsyncTask.poll	method	poll():Object
 Button.hitTest	method	hitTest(x:Number, y:Number, [shapeFlag:Boolean]):Boolean
 Button.setMask	method	setMask(mask:Object):Void
-Channel	type	chan([capacity:Number = 0]):Channel
+Channel	type	new Channel([capacity:Number = 0]):Channel
 Channel.capacity	method	capacity(limit:Number):Void
 Channel.close	method	close():Void
 Channel.pending	method	pending():Number
@@ -50,8 +51,6 @@ channel.COPY	constant	COPY:Number = 2
 channel.NOWAIT	constant	NOWAIT:Number = 1
 channel.SRECORD	constant	SRECORD:Number = 4
 channel.SRECORD_DATA	constant	SRECORD_DATA:Number = 8
-chan	function	chan([capacity:Number = 0]):Channel
-channel.ref	method	channel.ref(value:Object) or channel.ref(owner:Object, key:Object)
 flash.display.BitmapData.decodeImage	method	decodeImage(encoded:String):BitmapData
 fs	object	fs
 fs.list	method	fs.list(path:String) or fs.list(path:String, skip:Number, limit:Number):Array
@@ -100,7 +99,6 @@ vfs.loadModule	method	vfs.loadModule(path:String, firstMethod:Array, [...otherMe
 vfs.mkdir	method	vfs.mkdir(path:String):Boolean
 vfs.moduleInfo	method	vfs.moduleInfo(proxy:Object):Object
 vfs.newNode	method	vfs.newNode(path:String, permissions:String, callback:Function, [length:Number]):Boolean
-vfs.newTable	method	vfs.newTable():Object
 vfs.open	method	vfs.open(path:String, [mode:String = "r"]):Object
 vfs.openMessages	method	vfs.openMessages(root:String, firstType:Array, [...otherTypes]):Object
 vfs.opendir	method	vfs.opendir(path:String):Object

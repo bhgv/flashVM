@@ -7,6 +7,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/serialization.h"
 #include "flashvm/table.h"
+#include "flashvm/standard.h"
 #include <stdio.h>
 
 
@@ -16,11 +17,13 @@ static int exercise(FVM_Context *context)
 {
     FVM_Value channel, queue, origin, args[2], ref, result;
     fvm_value_undefined(&origin);
+    fvm_value_undefined(&queue);
+    queue.type = FVM_VALUE_OBJECT;
     fvm_value_string(&args[0], "ref");
     fvm_value_number(&args[1], 1);
-    if (fvm_extensions_install(context) != FVM_OK ||
-        fvm_get_global(context, "channel", &channel) != FVM_OK ||
-        fvm_call(context, "chan", 2, args, &queue) != FVM_OK ||
+    if (fvm_standard_install(context) != FVM_OK || fvm_extensions_install(context) != FVM_OK ||
+        fvm_get_global(context, "_limbo", &channel) != FVM_OK ||
+        fvm_construct(context, "Channel", 2, args, &queue.object) != FVM_OK ||
         fvm_set_global(context, "queue", &queue) != FVM_OK ||
         fvm_object_create(context, &origin.object) != FVM_OK)
     {
@@ -34,7 +37,7 @@ static int exercise(FVM_Context *context)
     }
     args[0] = origin;
     fvm_value_string(&args[1], "count");
-    if (fvm_object_call(context, channel.object, "ref", 2, args, &ref) != FVM_OK ||
+    if (fvm_object_call(context, channel.object, "captureBinding", 2, args, &ref) != FVM_OK ||
         fvm_object_call(context, queue.object, "send", 1, &ref, &result) != FVM_OK ||
         result.type != FVM_VALUE_BOOLEAN || !result.boolean || fvm_gc_collect(context, NULL) != FVM_OK ||
         fvm_object_call(context, queue.object, "recv", 0, NULL, &ref) != FVM_OK ||
@@ -70,7 +73,7 @@ static int indexed(FVM_Context *context)
     fvm_value_number(&value, 41);
     if (fvm_set_global(context, "rawtable", &origin) != FVM_OK ||
         fvm_table_set_index(context, origin.object, 7, &value) != FVM_OK ||
-        fvm_get_global(context, "channel", &channel) != FVM_OK)
+        fvm_get_global(context, "_limbo", &channel) != FVM_OK)
     {
         return 0;
     }
@@ -82,12 +85,12 @@ static int indexed(FVM_Context *context)
     }
     args[0] = origin;
     fvm_value_number(&args[1], 8);
-    if (fvm_object_call(context, channel.object, "ref", 2, args, &ref) != FVM_NOT_FOUND)
+    if (fvm_object_call(context, channel.object, "captureBinding", 2, args, &ref) != FVM_NOT_FOUND)
     {
         return 0;
     }
     fvm_value_number(&args[1], 7);
-    if (fvm_object_call(context, channel.object, "ref", 2, args, &ref) != FVM_OK ||
+    if (fvm_object_call(context, channel.object, "captureBinding", 2, args, &ref) != FVM_OK ||
         fvm_table_set_index(context, origin.object, 7, &ref) != FVM_INVALID_ARGUMENT ||
         fvm_table_set_index(context, origin.object, 8, &ref) != FVM_OK ||
         fvm_gc_collect(context, NULL) != FVM_OK ||

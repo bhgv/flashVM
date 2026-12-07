@@ -23,7 +23,7 @@ port.pending():Number
 Выведет `2`, пока никто не прочитал сообщения.
 
 ```actionscript
-var port = chan(2);
+var port = new Channel(2);
 port.send(10);
 port.send(32);
 trace(port.pending());

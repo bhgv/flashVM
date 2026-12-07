@@ -141,6 +141,8 @@ int main(void)
         exit(EXIT_FAILURE);
     }
     fvm_value_boolean(&value, 0);
+    fvm_value_undefined(&copy);
+    copy.type = FVM_VALUE_OBJECT;
     if (!(fvm_construct(src, "Boolean", 1, &value, &boxed) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -207,7 +209,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_call(src, "chan", 3, args, &copy) == FVM_OK))
+    if (!(fvm_construct(src, "Channel", 3, args, &copy.object) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

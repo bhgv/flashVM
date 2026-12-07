@@ -23,7 +23,7 @@ port.ready():Boolean
 С одним участником очередь вернёт `true` до чтения значения.
 
 ```actionscript
-var port = chan(1);
+var port = new Channel(1);
 port.send(42);
 trace(port.ready());
 port.close();

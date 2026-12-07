@@ -204,8 +204,8 @@ int main()
     str(code, "pipe");
     number(code, 2);
     number(code, 1);
-    str(code, "chan");
-    byte(code, 0x3d);
+    str(code, "Channel");
+    byte(code, 0x40);
     byte(code, 0x1d);
     number(code, 7);
     call(code, "pipe", "send", 1);

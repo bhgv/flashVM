@@ -27,7 +27,7 @@ FlashVM extension for AS1/AS2. DisVM is optional. C embedders install the worker
 Prints `42` followed by `undefined`.
 
 ```actionscript
-var port = chan(1);
+var port = new Channel(1);
 port.send(42);
 trace(port.recv());
 trace(port.recv(channel.NOWAIT));

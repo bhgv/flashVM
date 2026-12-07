@@ -177,7 +177,14 @@ static FVM_Result open_channel(FVM_Context *context, FVM_Object *self, unsigned 
     }
     if (!argc || args[0].type != FVM_VALUE_STRING)
     {
-        return fvm_call(context, "chan", argc, args, out);
+        FVM_Result status;
+        fvm_value_undefined(out);
+        status = fvm_construct(context, "Channel", argc, args, &out->object);
+        if (status == FVM_OK)
+        {
+            out->type = FVM_VALUE_OBJECT;
+        }
+        return status;
     }
     return movies->named ? fvm_styxrpc_open_peer_channel(context, self, argc, args, out, state) :
         fvm_styxrpc_open_named_channel(context, self, argc, args, out, movies->binding);

@@ -8,7 +8,7 @@
 function onEnterFrame() {
     if (!importProofDone) {
         var importedCounter = ref issuedCounter;
-        var refs = chan("ref", 2);
+        var refs = new Channel("ref", 2);
         var forwarded = refs.send(ref importedCounter);
         var snapshot = importedCounter;
         var bindings = []; // Keep the received ref in a writable field.

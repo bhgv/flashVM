@@ -1,17 +1,17 @@
-# vfs.newTable
+# Table
 
-[English](STYX_RPC_NEW_TABLE.md) · [Реализация](../src/styxrpc/module_ref_carrier.cpp)
+[English](STYX_RPC_NEW_TABLE.md) · [Реализация](../src/standard/limbo_values.cpp)
 
 ```actionscript
-vfs.newTable()
+new Table()
 ```
 
 Создаёт пустой гибридный Table у владельца воспроизведения. Вызов без аргументов возвращает новый Table. Числовые индексы и строковые поля имеют отдельные пространства ключей. Контекст FlashVM владеет объектом и освобождает его сборщиком. Вызов не обращается к Styx. Неверное число аргументов или ошибка выделения вызывают исключение.
 
-Вызывайте у владельца воспроизведения или смонтированной задачи, предоставившей этот объект vfs.
+Таблицу можно создать в любом контексте со стандартной библиотекой FlashVM.
 
 ```actionscript
-var table = vfs.newTable();
+var table = new Table();
 table[2] = 7;
 table["2"] = "name";
 table.loop = table;

@@ -77,7 +77,7 @@ starting and joins remaining workers even when one reports an error.
 
 | Method | Contract |
 | --- | --- |
-| `chan(capacity?)` | Create wrapper; default / zero is unbounded |
+| `new Channel(capacity?)` | Create wrapper; default / zero is unbounded |
 | `ch.send(value)` | Wait for space, snapshot objects, return true |
 | `ch.send(value, channel.NOWAIT)` | True on enqueue, false on full open queue |
 | `ch.recv()` | Wait for message, copy into receiver VM |
@@ -110,7 +110,7 @@ handles and arbitrary closures remain unsupported. Plain receive leaves graph
 packets in the queue; context-aware receive decodes them transactionally and
 consumes rejected records. TCP/UDP/TLS transports remain future work.
 
-`chan("file", path[, mode])` accepts `r`, `w`, `rw` (default).
+`new Channel("file", path[, mode])` accepts `r`, `w`, `rw` (default).
 File EOF and capacity/count behavior differ from memory queues as documented
 in FILE_CHANNELS.md. `metatable.attach(value, table)` returns a value with metadata;
 `metatable.get(value)` retrieves its table. ABI 2 adds primitive metadata and

@@ -58,7 +58,7 @@ def write_sqlar(path, members):
 def verify_vfs_reference(package):
     help_dir = package / "help"
     retired = {"vfs.callInt", "vfs.launch", "vfs.close", "vfs.newChannel", "vfs.publishChannel",
-               "vfs.localChannel", "vfs.resultChannel", "channel.create", "vfs.intVariable", "vfs.liveVariable", "vfs.acceptIntRef", "vfs.intRefBytes"}
+               "channel.ref", "vfs.newTable", "chan", "vfs.localChannel", "vfs.resultChannel", "channel.create", "vfs.intVariable", "vfs.liveVariable", "vfs.acceptIntRef", "vfs.intRefBytes"}
     with ZipFile(help_dir / "catalog.zip") as catalogue:
         for language in ("as1", "as2"):
             rows = catalogue.read(f"catalog/{language}.tsv").decode("utf-8").splitlines()

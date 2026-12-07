@@ -21,7 +21,7 @@ FlashVM extension · local and paired channels use their respective contracts
 ## Example
 
 ```actionscript
-var slot = chan(1);
+var slot = new Channel(1);
 trace(slot.send(42, channel.NOWAIT));
 trace(slot.recv(channel.NOWAIT));
 slot.close();

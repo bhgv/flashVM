@@ -2,6 +2,7 @@
  * File: src/capi/extensions_c.cpp.
  */
 
+#include "../core/property_lookup.hpp"
 #include "../core/runtime.hpp"
 #include "variable_refs.hpp"
 #include "../core/filesystem_internal.h"
@@ -1468,7 +1469,6 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
         method(objects[1], "sleepMs", sleepms, 5);
         method(objects[1], "sleepUs", sleepus, 6);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        method(objects[2], "ref", fvm_capture_variable_ref, 0);
         fvm_value_number(&v, FVM_CHANNEL_NOWAIT);
         objects[2]->properties["NOWAIT"] = v;
         fvm_value_number(&v, FVM_CHANNEL_COPY);
@@ -1503,11 +1503,21 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         }
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        FVM_Result registered = fvm_register_function(c, "chan", create_channel, 0);
-        if (registered != FVM_OK)
+        if (fvm_property_find(c, globals, fvm_detail::string("Channel")) != globals.end())
         {
-            return registered;
+            return FVM_INVALID_ARGUMENT;
         }
+        FVM_Object *channel_class = 0;
+        FVM_Result created = fvm_object_create(c, &channel_class);
+        if (created != FVM_OK)
+        {
+            return created;
+        }
+        channel_class->constructable.callback = create_channel;
+        fvm_value_undefined(&v);
+        v.type = FVM_VALUE_OBJECT;
+        v.object = channel_class;
+        globals["Channel"] = v;
         c->global->properties.swap(globals);
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
     }

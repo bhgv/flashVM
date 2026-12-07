@@ -87,11 +87,13 @@ static int exercise(FVM_Context *context, FVM_Object *object)
 static int script_channel(FVM_Context *context, const char *path)
 {
     FVM_Value channel, args[3], file, ignored;
+    fvm_value_undefined(&file);
+    file.type = FVM_VALUE_OBJECT;
     return fvm_extensions_install(context) == FVM_OK &&
         fvm_get_global(context, "channel", &channel) == FVM_OK && channel.type == FVM_VALUE_OBJECT &&
         fvm_value_string_bytes(args, "file", 4) == FVM_OK && fvm_value_string(args + 1, path) == FVM_OK &&
         fvm_value_string(args + 2, "r") == FVM_OK &&
-        fvm_call(context, "chan", 3, args, &file) == FVM_OK && file.type == FVM_VALUE_OBJECT &&
+        fvm_construct(context, "Channel", 3, args, &file.object) == FVM_OK && file.type == FVM_VALUE_OBJECT &&
         fvm_object_call(context, file.object, "close", 0, NULL, &ignored) == FVM_OK;
 }
 

@@ -21,7 +21,7 @@ channel.NOWAIT:Number = 1
 ## Пример
 
 ```actionscript
-var slot = chan(1);
+var slot = new Channel(1);
 trace(slot.send(42, channel.NOWAIT));
 trace(slot.recv(channel.NOWAIT));
 slot.close();

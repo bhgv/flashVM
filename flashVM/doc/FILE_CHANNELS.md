@@ -2,7 +2,7 @@
 
 For files on a Styx tree, see the [common mount namespace](STYX_RPC_FILESYSTEM.md).
 
-The descriptor `<"file", path, mode>` corresponds to `chan("file", path[, mode])` in the opt-in ActionScript bridge. The C89 entry point is `fvm_channel_open_file(path, mode, &channel)`. `path` is a nonempty UTF-8 path. `mode` is exactly `r`, `w`, or `rw`; omission/NULL means `rw`. Empty strings, other modes and invalid descriptor argument types are rejected.
+The descriptor `<"file", path, mode>` corresponds to `new Channel("file", path[, mode])` in the opt-in ActionScript bridge. The C89 entry point is `fvm_channel_open_file(path, mode, &channel)`. `path` is a nonempty UTF-8 path. `mode` is exactly `r`, `w`, or `rw`; omission/NULL means `rw`. Empty strings, other modes and invalid descriptor argument types are rejected.
 
 | Mode | Read | Write | Opening behavior |
 | --- | --- | --- | --- |

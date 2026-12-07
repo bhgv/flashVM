@@ -24,7 +24,7 @@ function onEnterFrame() {
         var module = moduleFile.load();
         var closedFile = moduleFile.close();
         var argument = vfs.chan(1, "a[y]", 1);
-        var graph = vfs.newTable();
+        var graph = new Table();
         graph.title = "roundtrip";
         var carrierSample = "carrier seed";
         graph.data = [ref row.total, ref text[1], ref carrierSample];

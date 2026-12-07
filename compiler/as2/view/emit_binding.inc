@@ -203,12 +203,12 @@ void emit_ref_literal_begin(void)
         asinc_binding_error();
         return;
     }
-    push(binding_read("channel"));
+    push(binding_read("_limbo"));
 }
 
 
-/* EN: Push the evaluated channel namespace and source owner before evaluating a key.
- * RU: Поместить на стек пространство каналов и владельца до вычисления ключа. */
+/* EN: Push the internal namespace and source owner before evaluating a key.
+ * RU: Поместить на стек внутреннее пространство и владельца до вычисления ключа. */
 void emit_ref_owner(const char *binding)
 {
     if (detached_method)
@@ -216,7 +216,7 @@ void emit_ref_owner(const char *binding)
         asinc_binding_error();
         return;
     }
-    push(binding_read("channel"));
+    push(binding_read("_limbo"));
     push(binding_read(binding));
 }
 

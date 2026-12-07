@@ -23,7 +23,7 @@ LIMBO_EXTENSION_ROOTS = frozenset({  # DisVM additions to Inferno modules / ра
     "Scriptcmd", "Styxchannel", "StyxexecHandler", "Styxmodule", "Styxnamed", "StyxnodeHandler", "Styxservers",
     "Styxupload", "Styxvalue", "Terminal", "Uibridge", "Unibus", "Vfsctl", "Vfsnative", "Vfspublish",
 })
-AVM1_IMPLEMENTATION_NAMES = frozenset({"_limbo", "Async._call"})  # Bytecode bridge names / внутренние имена.
+AVM1_IMPLEMENTATION_NAMES = frozenset({"_limbo", "_limbo.captureBinding", "Async._call"})  # Bytecode bridge names / внутренние имена.
 NATIVE_DOCS = {  # Per-command repository reference pages / страницы команд в проекте.
     "attr": "STYX_RPC_OS",
     "call": "STYX_RPC_CALL",
@@ -34,7 +34,6 @@ NATIVE_DOCS = {  # Per-command repository reference pages / страницы к�
     "unload": "STYX_RPC_UNLOAD",
     "hexBytes": "ASINC_VFS",
     "compressSWF": "ASINC_VFS",
-    "newTable": "STYX_RPC_NEW_TABLE",
     "pack": "STYX_RPC_PACK_VAL",
     "unpack": "STYX_RPC_UNPACK_VAL",
     "loadModule": "STYX_RPC_LOAD_MODULE",
@@ -76,8 +75,8 @@ AVM1_NATIVE_REFERENCES = {  # Provider guides for namespaces and individually do
     "Mutex": "MUTEX_CHANNEL_DEBUG",
     "Thread": "ACTIONSCRIPT_EXTENSIONS",
     "channel": "AS_CHANNEL_OPTIONS",
-    "chan": "ACTIONSCRIPT_EXTENSIONS",
-    "channel.ref": "AS_VARIABLE_REFS",
+    "Table": "STYX_RPC_NEW_TABLE",
+    "Channel": "ACTIONSCRIPT_EXTENSIONS",
     "fs": "STYX_RPC_FILESYSTEM",
     "gc": "ACTIONSCRIPT_EXTENSIONS",
     "metatable": "FILE_CHANNELS",
@@ -106,7 +105,7 @@ def edition(language, name):
     root = name.split(".", 1)[0]
     if language == "limbo":
         return "2" if root in LIMBO_EXTENSION_ROOTS else "1"
-    if language in {"as1", "as2"} and (name == "chan" or root in AVM1_EXTENSION_ROOTS or name in AVM1_EXTENSION_MEMBERS):
+    if language in {"as1", "as2"} and (name == "Table" or root in AVM1_EXTENSION_ROOTS or name in AVM1_EXTENSION_MEMBERS):
         return "2"
     return "1"
 

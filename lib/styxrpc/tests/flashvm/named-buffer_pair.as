@@ -13,7 +13,7 @@ function onEnterFrame() {
         var sync = vfs.chan("/fifo-sync", 0);
         var original = "untouched";
         var data = [ref original];
-        var graph = vfs.newTable();
+        var graph = new Table();
         graph.items = data;
         graph.alias = data;
         graph.loop = graph;
@@ -54,7 +54,7 @@ function onEnterFrame() {
         var extractedSent = recordsTx.send(extracted);
         var wireVector = ["from Flash", ref original];
         var vectorSent = recordsTx.send(wireVector);
-        var wireStructure = vfs.newTable();
+        var wireStructure = new Table();
         wireStructure.alias = data;
         wireStructure.items = data;
         wireStructure.loop = wireStructure;

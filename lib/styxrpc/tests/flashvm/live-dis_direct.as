@@ -18,7 +18,7 @@ function directDisProof() {
     var incremented = proxy.measure(box);
     var queue = vfs.chan(1, "i", 1);
     var sent = queue.send(41, channel.NOWAIT);
-    var reply = proxy.bounce(queue);
+    var reply = vfs.call("/library/target.dis", "bounce", [queue]);
     var first = vfs.unload(proxy);
     var duplicate = os.unload(proxy);
     var answer = reply.recv();

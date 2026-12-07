@@ -12,6 +12,11 @@
 FVM_Result fvm_limbo_namespace(FVM_Context *context, FVM_Value *out);
 
 
+/* EN: Create an empty Table for a zero-argument constructor call.
+ * RU: Создать пустую таблицу вызовом конструктора без аргументов. */
+FVM_Result fvm_limbo_new_table(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
+
+
 /* EN: Translate known value constructor callbacks to stable graph identifiers.
  * RU: Преобразовать известные конструкторы в стабильные идентификаторы графа. */
 unsigned long fvm_limbo_callback_id(FVM_NativeFunction callback);

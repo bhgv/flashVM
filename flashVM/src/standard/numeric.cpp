@@ -1333,6 +1333,7 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
                                "updateAfterEvent",
                                "getURL",
                                "_limbo",
+                               "Table",
                                "String",
                                "Object",
                                "Array",
@@ -1757,6 +1758,19 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
         {
             return result;
         }
+        FVM_Object *table_class = 0;
+        result = fvm_object_create(c, &table_class);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        table_class->prototype = function_proto;
+        table_class->constructable.callback = fvm_limbo_new_table;
+        FVM_Value table_value;
+        fvm_value_undefined(&table_value);
+        table_value.type = FVM_VALUE_OBJECT;
+        table_value.object = table_class;
+        globals["Table"] = table_value;
         globals["_limbo"] = limbo_namespace;
         attributes["_limbo"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
         /* Function.call/apply retain their actual boxing classes in the graph.

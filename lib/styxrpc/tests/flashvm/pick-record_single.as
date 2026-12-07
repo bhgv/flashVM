@@ -19,7 +19,7 @@ function inspectChoice(original) {
     var first = Choice.toTuple(original);
     var local = Choice.Title(41, "local", [3]);
     var localValues = Choice.toTuple(local);
-    var unknown = vfs.newTable();
+    var unknown = new Table();
     unknown.tag = "caption"; // Unknown spelling yields undefined.
     var missingCase = Choice.toTuple(unknown);
     return deleted + "," + original.tag + "," + first[0] + "," + first[1] + "," + first[2][0] + "," +

@@ -4,12 +4,12 @@
 function exerciseValueCall(module) {
     var body = vfs.pack("body", channel.SRECORD_DATA);
     var proof = body.length + "/" + body[0] + "/" + vfs.unpack(body);
-    var variant = vfs.newTable();
+    var variant = new Table();
     variant.tag = "Title";
     variant.label = "request";
     variant[2] = 19;
     variant["2"] = "intonation";
-    variant.next = vfs.newTable();
+    variant.next = new Table();
     variant.next.tag = "Count";
     variant.next.count = 12;
     variant.next.next = variant;

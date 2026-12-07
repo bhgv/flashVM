@@ -22,7 +22,7 @@ function checkRefBindings(port) {
     var newValue = port.send(inbox);
     // Member writes also work when an Array is shared within this VM.
     // В одном контексте запись элемента идёт в исходный Array.
-    var local = chan("ref", 1);
+    var local = new Channel("ref", 1);
     var source = [1, 2, 3];
     var localSent = local.send(ref source, channel.NOWAIT);
     var localView = local.recv(channel.NOWAIT);

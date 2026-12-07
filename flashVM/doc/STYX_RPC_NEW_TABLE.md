@@ -1,17 +1,17 @@
-# vfs.newTable
+# Table
 
-[Русский](STYX_RPC_NEW_TABLE.ru.md) · [Implementation](../src/styxrpc/module_ref_carrier.cpp)
+[Русский](STYX_RPC_NEW_TABLE.ru.md) · [Implementation](../src/standard/limbo_values.cpp)
 
 ```actionscript
-vfs.newTable()
+new Table()
 ```
 
 Allocates one independent, empty hybrid Table on the playback owner. It accepts no arguments and returns the new Table. Numeric indices and string fields have separate key domains. The FlashVM context owns the object and collects it with other values. The call does no Styx I/O. Invalid arity or allocation failure raises an error.
 
-Call on the owner of the playback or mounted task that provides this vfs object.
+The constructor is available in any context with the FlashVM standard library.
 
 ```actionscript
-var table = vfs.newTable();
+var table = new Table();
 table[2] = 7;
 table["2"] = "name";
 table.loop = table;

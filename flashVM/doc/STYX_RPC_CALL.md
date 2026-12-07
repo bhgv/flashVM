@@ -46,3 +46,35 @@ See the [example provider](../tests/styxrpc/peer-provider.as) and
 Available in FlashVM 0.2003 and later with a Styx RPC session. The provider can be a DisVM module or
 an object published by a connected FlashVM. For an executable file node
 that exchanges bytes, use [`vfs.exec`](STYX_VFS_EXEC.md).
+
+
+## Channel from ActionScript to Limbo and back
+
+The mounted `/library/target.dis` publishes `bounce`. Selector 1 prepares an argument endpoint for the declared `chan of int`. Each channel has one buffered slot.
+
+```actionscript
+var request = vfs.chan(1, "i", 1);
+request.send(41, channel.NOWAIT);
+var reply = vfs.call("/library/target.dis", "bounce", [request]);
+trace(reply.recv()); // 42
+reply.close();
+request.close();
+```
+
+```limbo
+implement Library;
+
+Library: module {
+    bounce: fn(source: chan of int): chan of int;
+};
+
+bounce(source: chan of int): chan of int
+{
+    value := <-source;
+    result := chan[1] of int;
+    result <-= value + 1;
+    return result;
+}
+```
+
+[AS](../../lib/styxrpc/tests/flashvm/live-dis_direct.as) · [Limbo](../../lib/styxrpc/tests/flashvm/live-dis_library.b)

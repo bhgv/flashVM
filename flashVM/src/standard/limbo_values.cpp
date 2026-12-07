@@ -4,6 +4,7 @@
  */
 #include "limbo_values.hpp"
 #include "../core/runtime.hpp"
+#include "../capi/variable_refs.hpp"
 #include "../core/table_access.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/gc_roots.h"
@@ -19,6 +20,7 @@
 #define FVM_LIMBO_ADT_CALLBACK 171UL   /* Stable native identity for the ADT constructor. */
 #define FVM_LIMBO_ERASE_CALLBACK 172UL /* Stable native identity for compiled member deletion. */
 #define FVM_LIMBO_PICK_TUPLE_CALLBACK 173UL /* Stable native identity for inferred variant tuples. */
+#define FVM_LIMBO_BINDING_CALLBACK 178UL /* Stable identity for compiled reference capture. */
 #define FVM_LIMBO_TABLE_CALLBACK 174UL /* Stable native identity for Table literals. */
 
 
@@ -333,8 +335,30 @@ static const LimboMethod methods[] = { /* All utility calls installed together. 
     {"record", FVM_LIMBO_ADT_CALLBACK, record},
     {"erase", FVM_LIMBO_ERASE_CALLBACK, erase},
     {"pickTuple", FVM_LIMBO_PICK_TUPLE_CALLBACK, pick_tuple},
-    {"table", FVM_LIMBO_TABLE_CALLBACK, table_literal}
+    {"table", FVM_LIMBO_TABLE_CALLBACK, table_literal},
+    {"captureBinding", FVM_LIMBO_BINDING_CALLBACK, fvm_capture_variable_ref}
 };
+
+
+/* EN: Construct an empty hybrid Table in the caller's context.
+ * RU: Создать пустую гибридную таблицу в контексте вызывающего. */
+FVM_Result fvm_limbo_new_table(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *,
+    FVM_Value *out, void *)
+{
+    if (argc)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *object;
+    FVM_Result status = fvm_object_create(context, &object);
+    if (status == FVM_OK)
+    {
+        fvm_value_undefined(out);
+        out->object = object;
+        out->type = FVM_VALUE_OBJECT;
+    }
+    return status;
+}
 
 
 /* [GC:] EN/RU: See limbo_values.hpp. / См. limbo_values.hpp. */

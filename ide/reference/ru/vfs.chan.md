@@ -10,7 +10,7 @@
 vfs.chan(path:String[, slots:Number = 0[, mode:String = "mixed"]]):Object
 ```
 
-Для локального канала FlashVM используйте [`chan([slots])`](chan.md) или `vfs.chan([slots])` в парной сессии. Канал принимает значения ActionScript без объявления типа элемента.
+Для локального канала FlashVM используйте [`new Channel([slots])`](types/Channel.md) или `vfs.chan([slots])` в парной сессии. Канал принимает значения ActionScript без объявления типа элемента.
 
 Адаптеры Dis используют `vfs.chan(1, schema, slots[, fields])` для канала, передаваемого аргументом, и `vfs.chan(2, elementType, slots)` для канала результата. Схему в этих случаях задаёт интерфейс Dis.
 

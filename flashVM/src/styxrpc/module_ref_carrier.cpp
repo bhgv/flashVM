@@ -55,27 +55,6 @@ struct EncodedFrame
 };
 
 
-/* [GC:] EN: Make one independent hybrid Table whose named and numeric keys remain distinct.
- * RU: Создать независимый гибридный Table с разными пространствами имён и индексов. */
-FVM_Result new_table(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *,
-    FVM_Value *out, void *)
-{
-    if (argc)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Object *object;
-    FVM_Result status = fvm_object_create(context, &object);
-    if (status == FVM_OK)
-    {
-        fvm_value_undefined(out);
-        out->type = FVM_VALUE_OBJECT;
-        out->object = object;
-    }
-    return status;
-}
-
-
 /* EN: Select the paired registry that issues and holds the carrier's leases.
  * RU: Выбрать реестр пары, выдающий и удерживающий аренды носителя. */
 FVM_NamedRoute carrier_route(FVM_Context *context)
@@ -428,8 +407,8 @@ extern "C" FVM_Result fvm_styxrpc_carrier_unpack(FVM_Context *context, const FVM
 /* [GC:] EN/RU: See session_methods.h. / См. session_methods.h. */
 extern "C" FVM_Result fvm_styxrpc_val_members(FVM_Context *context, FVM_Object *object, FVM_StyxRpcMovies *movies)
 {
-    static const char *const names[] = {"newTable", "pack", "unpack"};
-    static const FVM_NativeFunction methods[] = {new_table, pack_value, unpack_value};
+    static const char *const names[] = {"pack", "unpack"};
+    static const FVM_NativeFunction methods[] = {pack_value, unpack_value};
     FVM_Result status = FVM_OK;
     for (size_t i = 0; status == FVM_OK && i < sizeof methods / sizeof methods[0]; ++i)
     {

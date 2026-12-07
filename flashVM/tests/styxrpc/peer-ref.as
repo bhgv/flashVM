@@ -8,8 +8,8 @@
 function onEnterFrame() {
     if (!refChecked) {
         var counter = 41;
-        var first = chan("ref", 2);
-        var second = chan("ref", 2);
+        var first = new Channel("ref", 2);
+        var second = new Channel("ref", 2);
         var queued = first.send(ref counter);
         var bindings = []; // Keep the received ref in a writable field.
         bindings.alias = first.recv();
@@ -32,7 +32,7 @@ function onEnterFrame() {
         if (!proof.indexOf("[46,46,42,46,17,17|true,true,true,true]")) {
             refValuesMatch = true;
         }
-        var literal = chan("ref", 1);
+        var literal = new Channel("ref", 1);
         var source = [1, 2, 3];
         var lent = literal.send(ref source, channel.NOWAIT);
         var view = literal.recv(channel.NOWAIT);

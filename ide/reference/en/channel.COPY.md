@@ -30,4 +30,4 @@ port.send(packet, channel.COPY);
 port.delete();
 ```
 
-[channel.ref](channel.ref.md) · [vfs.chan](vfs.chan.md) · [Provider guide](../../../flashVM/doc/STYX_RPC_NAMED_SEND.md) · [Implementation](../../../flashVM/src/capi/channel_options.h)
+[ref](../../../flashVM/doc/AS_VARIABLE_REFS.md) · [vfs.chan](vfs.chan.md) · [Provider guide](../../../flashVM/doc/STYX_RPC_NAMED_SEND.md) · [Implementation](../../../flashVM/src/capi/channel_options.h)

@@ -442,13 +442,13 @@ PRODUCTIONS
                 ReferenceKey { (. emit_member_read(); .) ReferenceKey }
                 |                                                       (. emit_ref_named(binding); .)
             )
-                                                                        (. emit_method_call("ref", 2); .)
+                                                                        (. emit_method_call("captureBinding", 2); .)
             |                                                           (. emit_ref_literal_begin(); .)
               (ArrayLiteral
               | number                                                  (. emit_number(); .)
               | string                                                  (. emit_string(); .)
               )
-                                                                        (. emit_method_call("ref", 1); .)
+                                                                        (. emit_method_call("captureBinding", 1); .)
         )
     .
 

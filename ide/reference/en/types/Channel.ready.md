@@ -23,7 +23,7 @@ FlashVM extension for AS1/AS2. DisVM is optional. C embedders install the worker
 With one participant the queue reports `true` before receiving the value.
 
 ```actionscript
-var port = chan(1);
+var port = new Channel(1);
 port.send(42);
 trace(port.ready());
 port.close();

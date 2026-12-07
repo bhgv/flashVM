@@ -10,7 +10,7 @@ Open one participant in a named Styx channel inside the attached VFS. Each parti
 vfs.chan(path:String[, slots:Number = 0[, mode:String = "mixed"]]):Object
 ```
 
-For a local FlashVM channel, use [`chan([slots])`](chan.md) or `vfs.chan([slots])` inside a paired session. Both accept ordinary ActionScript values without a declared element type.
+For a local FlashVM channel, use [`new Channel([slots])`](types/Channel.md) or `vfs.chan([slots])` inside a paired session. Both accept ordinary ActionScript values without a declared element type.
 
 Dis adapters use `vfs.chan(1, schema, slots[, fields])` for an outgoing channel argument and `vfs.chan(2, elementType, slots)` for a result endpoint. These selectors carry the schema required by the Dis interface.
 

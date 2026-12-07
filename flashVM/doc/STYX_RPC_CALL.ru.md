@@ -45,3 +45,35 @@ trace(real);    // 12.5
 при подключённой сессии Styx RPC. Провайдером может быть модуль DisVM или объект, опубликованный
 другой FlashVM. Для исполняемого файла, который принимает и возвращает
 байты, служит [`vfs.exec`](STYX_VFS_EXEC.ru.md).
+
+
+## Канал из ActionScript в Limbo и обратно
+
+Смонтированный модуль `/library/target.dis` публикует функцию `bounce`. Селектор 1 готовит канал для параметра `chan of int`. У каждого канала один слот.
+
+```actionscript
+var request = vfs.chan(1, "i", 1);
+request.send(41, channel.NOWAIT);
+var reply = vfs.call("/library/target.dis", "bounce", [request]);
+trace(reply.recv()); // 42
+reply.close();
+request.close();
+```
+
+```limbo
+implement Library;
+
+Library: module {
+    bounce: fn(source: chan of int): chan of int;
+};
+
+bounce(source: chan of int): chan of int
+{
+    value := <-source;
+    result := chan[1] of int;
+    result <-= value + 1;
+    return result;
+}
+```
+
+[AS](../../lib/styxrpc/tests/flashvm/live-dis_direct.as) · [Limbo](../../lib/styxrpc/tests/flashvm/live-dis_library.b)
