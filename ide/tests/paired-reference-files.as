@@ -119,5 +119,24 @@ referenceTestRasterFilters = function(editor) {
     var kept = applied[0].blurX;
     layer.removeMovieClip();
     return figure * !(ramps[6] - 1) * !(kept - 3) * !!(article.indexOf("до 15") + 1) *
-        !candidates[0][0].indexOf("flash.filters.GradientBevelFilter.colors");
+        !candidates[0][0].indexOf("flash.filters.GradientBevelFilter.colors") * _root.referenceTestGeometry(editor);
+};
+
+
+// EN: Open the mounted matrix article and follow its method link from the index.
+// RU: Открыть статью о матрице из тома и перейти к методу из индекса.
+referenceTestGeometry = function(editor) {
+    var entry = _root.desktopCodeBuiltinEntry("as2", "flash.geom.Matrix");
+    var field = _root.desktopCodeBuiltinEntry("as2", "flash.geom.Matrix.tx");
+    _root.showDesktopCodeHelp(editor, entry);
+    var note = editor.helpNote;
+    var diagram = !!note.pane.referenceFigure;
+    var matches = _root.desktopReferenceMatches("as2", 1, "Matrix.concat", 1);
+    _root.followDesktopReference(note, [0, 0, "flash.geom.Matrix.concat.md"]);
+    var visit = note.reference.history[note.reference.index];
+    var matrix = flash.geom.Matrix();
+    matrix.translate(10, 4);
+    var result = matrix.transformPoint(flash.geom.Point(2, 3));
+    return diagram * !(field[6] - 1) * !matches[0][0].indexOf("flash.geom.Matrix.concat") *
+        !!(visit[1].indexOf("применяемое вторым") + 1) * !(result.x - 12) * !(result.y - 7);
 };

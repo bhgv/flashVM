@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160">
+  <title>Matrix translation from (2, 3) to (12, 7)</title>
+  <path d="M 0 0 L 360 0 L 360 160 L 0 160 Z" fill="#eff5fa"/>
+  <path d="M 24 48 L 336 48 M 24 80 L 336 80 M 24 112 L 336 112 M 72 16 L 72 144 M 120 16 L 120 144 M 168 16 L 168 144 M 216 16 L 216 144 M 264 16 L 264 144 M 312 16 L 312 144" fill="none" stroke="#bccdda"/>
+  <path d="M 24 144 L 24 16 L 336 16" fill="none" stroke="#354d63" stroke-width="2"/>
+  <path d="M 72 64 L 312 64 L 312 128 M 306 118 L 312 128 L 318 118" fill="none" stroke="#316c9a" stroke-width="3"/>
+  <path d="M 72 58 L 78 64 L 72 70 L 66 64 Z" fill="#30465b"/>
+  <path d="M 312 122 L 318 128 L 312 134 L 306 128 Z" fill="#b14b16"/>
+  <text x="49" y="52" font-size="12" fill="#30465b">(2, 3)</text>
+  <text x="271" y="146" font-size="12" fill="#b14b16">(12, 7)</text>
+  <text x="164" y="57" font-size="12" fill="#316c9a">tx = 10</text>
+  <text x="318" y="94" font-size="12" fill="#316c9a">ty = 4</text>
+</svg>

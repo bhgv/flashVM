@@ -1161,16 +1161,16 @@ PRODUCTIONS
                                                                         (. as2_syntax_leave(); .)
   .
 
-  /* EN: Chain member access, indexes and calls. Admit the channel's .delete
-   * and the mutex factory's .new after a dot, where they are property names.
-   * RU: Цепочка полей, индексов и вызовов. После точки допустимы имена
-   * .delete у канала и .new у фабрики мьютексов. */
+  /* EN: Chain member access, indexes and calls. The channel's .delete, mutex
+   * factory's .new and Point's .add are member names in this position.
+   * RU: Цепочка полей, индексов и вызовов. Имена .delete у канала, .new у
+   * фабрики мьютексов и .add у Point допустимы после точки. */
   Postfix =
     Primary
     {
         IF(Sym == PointSym || Sym == LbrackSym || Sym == LparenSym)
         (
-            "." ( Identifier | "delete" | "new" )
+            "." ( Identifier | "add" | "delete" | "new" )
             | Subscript
             | Arguments
         )

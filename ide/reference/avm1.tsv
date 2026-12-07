@@ -599,10 +599,14 @@ flash.geom.ColorTransform.redOffset	property	redOffset:Number	8	flash/geom/Color
 flash.geom.ColorTransform.rgb	property	rgb:Number	8	flash/geom/ColorTransform.html#rgb
 flash.geom.ColorTransform.toString	method	toString():String	8	flash/geom/ColorTransform.html#toString%28%29
 flash.geom.Matrix	class	Matrix([a:Number], [b:Number], [c:Number], [d:Number], [tx:Number], [ty:Number])	8	flash/geom/Matrix.html
+flash.geom.Matrix.a	property	a:Number	8	flash/geom/Matrix.html#a
+flash.geom.Matrix.b	property	b:Number	8	flash/geom/Matrix.html#b
+flash.geom.Matrix.c	property	c:Number	8	flash/geom/Matrix.html#c
 flash.geom.Matrix.clone	method	clone():Matrix	8	flash/geom/Matrix.html#clone%28%29
 flash.geom.Matrix.concat	method	concat(m:Matrix):Void	8	flash/geom/Matrix.html#concat%28%29
 flash.geom.Matrix.createBox	method	createBox(scaleX:Number, scaleY:Number, [rotation:Number], [tx:Number], [ty:Number]):Void	8	flash/geom/Matrix.html#createBox%28%29
 flash.geom.Matrix.createGradientBox	method	createGradientBox(width:Number, height:Number, [rotation:Number], [tx:Number], [ty:Number]):Void	8	flash/geom/Matrix.html#createGradientBox%28%29
+flash.geom.Matrix.d	property	d:Number	8	flash/geom/Matrix.html#d
 flash.geom.Matrix.deltaTransformPoint	method	deltaTransformPoint(pt:Point):Point	8	flash/geom/Matrix.html#deltaTransformPoint%28%29
 flash.geom.Matrix.identity	method	identity():Void	8	flash/geom/Matrix.html#identity%28%29
 flash.geom.Matrix.invert	method	invert():Void	8	flash/geom/Matrix.html#invert%28%29
@@ -611,6 +615,8 @@ flash.geom.Matrix.scale	method	scale(sx:Number, sy:Number):Void	8	flash/geom/Mat
 flash.geom.Matrix.toString	method	toString():String	8	flash/geom/Matrix.html#toString%28%29
 flash.geom.Matrix.transformPoint	method	transformPoint(pt:Point):Point	8	flash/geom/Matrix.html#transformPoint%28%29
 flash.geom.Matrix.translate	method	translate(tx:Number, ty:Number):Void	8	flash/geom/Matrix.html#translate%28%29
+flash.geom.Matrix.tx	property	tx:Number	8	flash/geom/Matrix.html#tx
+flash.geom.Matrix.ty	property	ty:Number	8	flash/geom/Matrix.html#ty
 flash.geom.Point	class	Point(x:Number, y:Number)	8	flash/geom/Point.html
 flash.geom.Point.add	method	add(v:Point):Point	8	flash/geom/Point.html#add%28%29
 flash.geom.Point.clone	method	clone():Point	8	flash/geom/Point.html#clone%28%29
@@ -623,6 +629,8 @@ flash.geom.Point.offset	method	offset(dx:Number, dy:Number):Void	8	flash/geom/Po
 flash.geom.Point.polar	method	polar(len:Number, angle:Number):Point	8	flash/geom/Point.html#polar%28%29
 flash.geom.Point.subtract	method	subtract(v:Point):Point	8	flash/geom/Point.html#subtract%28%29
 flash.geom.Point.toString	method	toString():String	8	flash/geom/Point.html#toString%28%29
+flash.geom.Point.x	property	x:Number	8	flash/geom/Point.html#x
+flash.geom.Point.y	property	y:Number	8	flash/geom/Point.html#y
 flash.geom.Rectangle	class	Rectangle(x:Number, y:Number, width:Number, height:Number)	8	flash/geom/Rectangle.html
 flash.geom.Rectangle.bottom	property	bottom:Number	8	flash/geom/Rectangle.html#bottom
 flash.geom.Rectangle.bottomRight	property	bottomRight:Point	8	flash/geom/Rectangle.html#bottomRight
@@ -631,6 +639,7 @@ flash.geom.Rectangle.contains	method	contains(x:Number, y:Number):Boolean	8	flas
 flash.geom.Rectangle.containsPoint	method	containsPoint(pt:Point):Boolean	8	flash/geom/Rectangle.html#containsPoint%28%29
 flash.geom.Rectangle.containsRectangle	method	containsRectangle(rect:Rectangle):Boolean	8	flash/geom/Rectangle.html#containsRectangle%28%29
 flash.geom.Rectangle.equals	method	equals(toCompare:Object):Boolean	8	flash/geom/Rectangle.html#equals%28%29
+flash.geom.Rectangle.height	property	height:Number	8	flash/geom/Rectangle.html#height
 flash.geom.Rectangle.inflate	method	inflate(dx:Number, dy:Number):Void	8	flash/geom/Rectangle.html#inflate%28%29
 flash.geom.Rectangle.inflatePoint	method	inflatePoint(pt:Point):Void	8	flash/geom/Rectangle.html#inflatePoint%28%29
 flash.geom.Rectangle.intersection	method	intersection(toIntersect:Rectangle):Rectangle	8	flash/geom/Rectangle.html#intersection%28%29
@@ -646,6 +655,9 @@ flash.geom.Rectangle.toString	method	toString():String	8	flash/geom/Rectangle.ht
 flash.geom.Rectangle.top	property	top:Number	8	flash/geom/Rectangle.html#top
 flash.geom.Rectangle.topLeft	property	topLeft:Point	8	flash/geom/Rectangle.html#topLeft
 flash.geom.Rectangle.union	method	union(toUnion:Rectangle):Rectangle	8	flash/geom/Rectangle.html#union%28%29
+flash.geom.Rectangle.width	property	width:Number	8	flash/geom/Rectangle.html#width
+flash.geom.Rectangle.x	property	x:Number	8	flash/geom/Rectangle.html#x
+flash.geom.Rectangle.y	property	y:Number	8	flash/geom/Rectangle.html#y
 flash.geom.Transform	class	Transform(mc:MovieClip)	8	flash/geom/Transform.html
 flash.geom.Transform.colorTransform	property	colorTransform:ColorTransform	8	flash/geom/Transform.html#colorTransform
 flash.geom.Transform.concatenatedColorTransform	property	concatenatedColorTransform:ColorTransform	8	flash/geom/Transform.html#concatenatedColorTransform

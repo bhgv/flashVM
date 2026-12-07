@@ -186,10 +186,10 @@ int main(void)
         fprintf(stderr, "captured block lost executable metadata\n");
         return 1;
     }
-    const char *ordinary = "var asinc = 42;";
+    const char *ordinary = "var asinc = 42; var sum = firstPoint.add(secondPoint);";
     if (!as2_view_compile(ordinary, strlen(ordinary), output, sizeof(output), &length, &diagnostic))
     {
-        fprintf(stderr, "ordinary asinc binding rejected\n");
+        fprintf(stderr, "ordinary asinc binding or Point.add rejected\n");
         return 1;
     }
     puts("PASS AS2 display library: methods, literals, failure recovery and atomic output");
