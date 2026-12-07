@@ -39,13 +39,20 @@ if(CMAKE_VERSION VERSION_LESS 3.13)
         endforeach()
     endfunction()
 
-    # find_program(REQUIRED) is newer than 3.10. Wayland generation is optional
-    # and needs a host scanner even when the target's Wayland library exists.
-    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        find_program(WAYLAND_SCANNER NAMES wayland-scanner)
-        if(NOT WAYLAND_SCANNER)
-            set(SDL_WAYLAND OFF CACHE BOOL "Build the SDL2 Wayland driver" FORCE)
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # EN: Populate the cache before setting an effective value for this build.
+    # RU: Заполнить кэш перед выбором рабочего значения для этой сборки.
+    option(SDL_WAYLAND "Use Wayland video driver" ON)
+    if(SDL_WAYLAND AND (NOT DEFINED SDL_VIDEO OR SDL_VIDEO))
+        # EN: Give a command-line scanner a type before SDL2's find_program runs.
+        # RU: Задать тип сканера из командной строки до вызова find_program в SDL2.
+        if(DEFINED WAYLAND_SCANNER)
+            set(WAYLAND_SCANNER "${WAYLAND_SCANNER}" CACHE FILEPATH "Wayland protocol scanner")
         endif()
+        include(Wayland.cmake)
+        fvm_select_sdl2_wayland()
     endif()
 endif()
 add_subdirectory("${sdl2_sources}" "${CMAKE_CURRENT_BINARY_DIR}/upstream" EXCLUDE_FROM_ALL)

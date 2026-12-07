@@ -23,6 +23,8 @@ input. The console entry accepts the packaged `constant.swf` or your own file.
 Pass `--frontend` to `build-workspace.sh` to choose a host. If the SDL2
 submodule is empty, the first build downloads the pinned SDL2 release into the
 build cache. Other source dependencies follow their documented setup.
+On Linux, the bundled SDL2 build checks the host scanner against the target
+Wayland headers. [Wayland SDK and scanner](../external/sdl2/README.md#wayland)
 
 ```sh
 ./build-workspace.sh --projects vm
