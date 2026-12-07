@@ -12,7 +12,7 @@ setTransform(transformObject:Object):Void
 
 ## Parameters
 
-- `transformObject` — Object with own fields ll for left-to-left, lr for left-to-right, rl for right-to-left and rr for right-to-right routing.
+- `transformObject` — Object with own fields ll for left-to-left, lr for right input to left output, rl for left input to right output and rr for right-to-right routing.
 
 ## Availability
 

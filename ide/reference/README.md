@@ -11,18 +11,22 @@ In a code window, open **Built-ins** for the selected language or **Extensions**
 | Display and timeline | [MovieClip](en/MovieClip.md), [localToGlobal](en/MovieClip.localToGlobal.md), [hitTest](en/MovieClip.hitTest.md), [snapshotBitmap](en/MovieClip.snapshotBitmap.md), [Button.setMask](en/Button.setMask.md) |
 | Raster images and filters | [BitmapData](en/flash.display.BitmapData.md), [copyPixels](en/flash.display.BitmapData.copyPixels.md), [decodeImage](en/flash.display.BitmapData.decodeImage.md), [flash.filters](en/flash.filters.md), [applyFilter](en/flash.display.BitmapData.applyFilter.md) |
 | Collections and strings | [Array](en/Array.md), [sort](en/Array.sort.md), [String](en/String.md), [scalarOffset](en/String.scalarOffset.md) |
+| Numbers, dates and timers | [Math](en/Math.md), [Date](en/Date.md), [Number](en/Number.md), [setInterval](en/setInterval.md) |
 | Text | [TextField](en/TextField.md), [setTextFormat](en/TextField.setTextFormat.md), [onScroller](en/TextField.onScroller.md), [TextFormat](en/TextFormat.md), [getTextExtent](en/TextFormat.getTextExtent.md) |
+| Input and focus | [Key](en/Key.md), [Mouse](en/Mouse.md), [Selection](en/Selection.md), [Button](en/Button.md) |
+| Audio and video | [Sound](en/Sound.md), [Video](en/Video.md), [NetStream](en/NetStream.md), [Camera](en/Camera.md), [Microphone](en/Microphone.md) |
+| Data and connections | [XML](en/XML.md), [LoadVars](en/LoadVars.md), [SharedObject](en/SharedObject.md), [LocalConnection](en/LocalConnection.md), [FileReference](en/flash.net.FileReference.md) |
 | Host services | [getURL](en/getURL.md), [ExternalInterface.call](en/flash.external.ExternalInterface.call.md), [trace](en/trace.md) |
 | Scheduling and workers | [Async](en/Async.md), [AsyncTask](en/AsyncTask.md), [thread](en/thread.md), [Thread](en/types/Thread.md) |
 | Queues and synchronization | [channel](en/channel.md), [Channel](en/types/Channel.md), [mutex](en/mutex.md), [Mutex](en/types/Mutex.md) |
 | Heap and metadata | [gc](en/gc.md), [metatable](en/metatable.md) |
-| FlashVM files | [fs](en/fs.md), [vfs](en/vfs.md) |
+| FlashVM files and paired VFS | [fs](en/fs.md), [vfs](en/vfs.md), [loadModule](en/vfs.loadModule.md), [openMessages](en/vfs.openMessages.md), [pack](en/vfs.pack.md) |
 | Paired terminal | [styxTerminal](en/styxTerminal.md) |
 | Limbo files | [Sys](limbo/en/Sys.md), [open](limbo/en/Sys.open.md), [create](limbo/en/Sys.create.md), [dirread](limbo/en/Sys.dirread.md) |
 | ActionScript 3 | [trace](as3/en/trace.md) |
 
 The catalogue combines [classic Flash signatures and version metadata](avm1.tsv), [registered FlashVM APIs](native.tsv), [bundled Limbo interfaces](../../disVM/module/) and AS3 editing declarations. The article builder brings in existing FlashVM contracts and examples. Classic version metadata and external links use the ActionScript 2 dictionary. The lesson scenarios draw on the Flash 8 textbook.
 
-Each available declaration is searchable. The reference shows declared parameter types and defaults where available, with type links to other entries. [Implementation guide index](guides.tsv) connects the applicable AVM1 class or method to its project contract. [Inferno manual links](limbo-manuals.tsv) supplement the DisVM interfaces. AS3 declarations link to the AS3 language reference.
+Every API declaration in the AS1/AS2 catalogue has its own English and Russian page. The Availability section distinguishes classic player versions, FlashVM support and services that require a host or DisVM. For example, [Stage](en/Stage.md) documents the classic namespace and its FlashVM status. [Implementation guide index](guides.tsv) links to the project contracts. [Inferno manual links](limbo-manuals.tsv) supplement the DisVM interfaces. AS3 declarations link to the AS3 language reference.
 
 [Flash ActionScript dictionary](https://open-flash.github.io/mirrors/as2-language-reference/) · [Learning ActionScript 2.0 in Flash](https://open-flash.github.io/mirrors/learning-as2.pdf) · [Paired IDE](../DESKTOP-PAIRED.md)

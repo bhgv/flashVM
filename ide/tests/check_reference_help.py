@@ -75,6 +75,33 @@ def verify_vfs_reference(package):
                 raise RuntimeError(f"{language}: vfs.call reference is missing its parameters or example")
 
 
+# EN: Require each packaged AS1/AS2 declaration to resolve to a page and search row in both locales.
+# RU: Проверить страницу и строку поиска для каждого объявления AS1/AS2 в обеих локалях.
+def verify_avm1_reference(package):
+    help_dir = package / "help"
+    with ZipFile(help_dir / "catalog.zip") as catalogue:
+        declarations = set()
+        for language in ("as1", "as2"):
+            for row in catalogue.read(f"catalog/{language}.tsv").decode("utf-8").splitlines():
+                name, kind, *_ = row.split("\t")
+                if kind != "keyword":
+                    declarations.add(name)
+        paths = set()
+        for volume in help_dir.glob("*.zip"):
+            with ZipFile(volume) as articles:
+                paths.update(articles.namelist())
+        for language in ("en", "ru"):
+            indexed = {
+                row.split("\t", 1)[0]
+                for row in catalogue.read(f"index/avm1/{language}.tsv").decode("utf-8").splitlines()
+            }
+            missing = sorted(name for name in declarations
+                             if name not in indexed or f"reference/avm1/{language}/{name}.md" not in paths)
+            if missing:
+                raise RuntimeError(f"{language}: undocumented AVM1 declarations {', '.join(missing)}")
+    print(f"PASS bilingual AVM1 articles and search: {len(declarations)} declarations", flush=True)
+
+
 # EN: Reopen the same database in another player process and VM execution mode.
 # RU: Повторно открыть ту же базу в другом процессе плеера и режиме VM.
 def main():
@@ -92,9 +119,11 @@ def main():
             copy2(module, package / module.name)
         copytree(assets / "fonts", package / "fonts")
         copytree(assets / "help", package / "help")
+        verify_avm1_reference(package)
         verify_vfs_reference(package)
         probe = Path(__file__).with_name("paired-reference-help.as")
-        probes = (probe.with_name("paired-reference-files.as"), probe)
+        probes = (probe.with_name("paired-reference-files.as"),
+                  probe.with_name("paired-reference-volumes.as"), probe)
         movie = build_movie(package / "desktop-view.swf", args.as2, args.fir, args.swl, probes)
         article = "reference/avm1/ru/TextFormat.md"
         text_zip = package / "help/text.zip"

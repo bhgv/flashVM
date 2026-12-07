@@ -12,6 +12,8 @@ AsyncTask	type	AsyncTask
 AsyncTask.cancel	method	cancel():Void
 AsyncTask.onDone	method	onDone(callback:Function):Void
 AsyncTask.poll	method	poll():Object
+Button.hitTest	method	hitTest(x:Number, y:Number, [shapeFlag:Boolean]):Boolean
+Button.setMask	method	setMask(mask:Object):Void
 Channel	type	channel.create([capacity:Number = 0]):Channel
 Channel.capacity	method	capacity(limit:Number):Void
 Channel.close	method	close():Void
@@ -106,7 +108,7 @@ vfs.opendir	method	vfs.opendir(path:String):Object
 vfs.pack	method	vfs.pack(value:Object, [flags:Number]):Object
 vfs.packSparse	method	vfs.packSparse(array:Array):Array
 vfs.publishMessages	method	vfs.publishMessages(name:String, receiver:Object, firstType:Array, [...otherTypes]):Object
-vfs.publishObject	method	vfs.publishObject(name:String, receiver:Object, [...descriptors]):Object
+vfs.publishObject	method	vfs.publishObject(name:String, receiver:Object, [info:Object], ...descriptors):Boolean
 vfs.pwd	method	vfs.pwd():String
 vfs.read	method	vfs.read(path:String, offset:Number, count:Number):Array
 vfs.ready	method	vfs.ready():Boolean

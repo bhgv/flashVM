@@ -142,5 +142,5 @@ referenceTestGeometry = function(editor) {
     var error = new constructors[index++]("reference");
     return diagram * !(field[6] - 1) * !matches[0][0].indexOf("flash.geom.Matrix.concat") *
         !!(visit[1].indexOf("применяемое вторым") + 1) * !(result.x - 12) * !(result.y - 7) *
-        !(index - 1) * !error.toString().indexOf("reference");
+        !(index - 1) * !error.toString().indexOf("reference") * _root.referenceTestVolumes(editor);
 };

@@ -92,8 +92,8 @@ Error.message	property	message:String	7	Error.html#message
 Error.name	property	name:String	7	Error.html#name
 Error.toString	method	toString():String	7	Error.html#toString%28%29
 Function	class	Function	6	Function.html
-Function.apply	method	apply(thisObject:Object, [argArray:Array]):Void	6	Function.html#apply%28%29
-Function.call	method	call(thisObject:Object, [parameter1:Object]):Object	6	Function.html#call%28%29
+Function.apply	method	apply(thisObject:Object, [argArray:Array]):Object	6	Function.html#apply%28%29
+Function.call	method	call(thisObject:Object, [...parameters]):Object	6	Function.html#call%28%29
 Key	class	Key	6	Key.html
 Key.BACKSPACE	constant	BACKSPACE:Number	5	Key.html#BACKSPACE
 Key.CAPSLOCK	constant	CAPSLOCK:Number	5	Key.html#CAPSLOCK
@@ -126,6 +126,7 @@ LoadVars.decode	method	decode(queryString:String):Void	7	LoadVars.html#decode%28
 LoadVars.getBytesLoaded	method	getBytesLoaded():Number	6	LoadVars.html#getBytesLoaded%28%29
 LoadVars.getBytesTotal	method	getBytesTotal():Number	6	LoadVars.html#getBytesTotal%28%29
 LoadVars.load	method	load(url:String):Boolean	6	LoadVars.html#load%28%29
+LoadVars.loaded	property	loaded:Boolean	6	LoadVars.html#loaded
 LoadVars.sendAndLoad	method	sendAndLoad(url:String, target:Object, [method:String]):Boolean	6	LoadVars.html#sendAndLoad%28%29
 LoadVars.toString	method	toString():String	6	LoadVars.html#toString%28%29
 LocalConnection	class	LocalConnection()	6	LocalConnection.html
@@ -249,28 +250,33 @@ MovieClip.swapDepths	method	swapDepths(target:Object):Void	5	MovieClip.html#swap
 MovieClip.transform	property	transform:Transform	8	MovieClip.html#transform
 MovieClip.useHandCursor	property	useHandCursor:Boolean	6	MovieClip.html#useHandCursor
 MovieClipLoader	class	MovieClipLoader()	7	MovieClipLoader.html
+MovieClipLoader.addListener	method	addListener(listener:Object):Boolean	7	MovieClipLoader.html#addListener%28%29
 MovieClipLoader.getProgress	method	getProgress(target:Object):Object	7	MovieClipLoader.html#getProgress%28%29
 MovieClipLoader.loadClip	method	loadClip(url:String, target:Object):Boolean	7	MovieClipLoader.html#loadClip%28%29
+MovieClipLoader.removeListener	method	removeListener(listener:Object):Boolean	7	MovieClipLoader.html#removeListener%28%29
 MovieClipLoader.unloadClip	method	unloadClip(target:Object):Boolean	7	MovieClipLoader.html#unloadClip%28%29
 NetConnection	class	NetConnection()	7	NetConnection.html
-NetConnection.call	method	call(remoteMethod:String, resultObject:Object):Void	6	NetConnection.html#call%28%29
+NetConnection.addHeader	method	addHeader(name:String, [mustUnderstand:Boolean], [value:Object]):Void	6	NetConnection.html#addHeader%28%29
+NetConnection.call	method	call(remoteMethod:String, resultObject:Object, [...arguments]):Void	6	NetConnection.html#call%28%29
 NetConnection.close	method	close():Void	6	NetConnection.html#close%28%29
 NetConnection.connect	method	connect(targetURI:String):Boolean	6	NetConnection.html#connect%28%29
 NetConnection.isConnected	property	isConnected:Boolean	6	NetConnection.html#isConnected
 NetConnection.uri	property	uri:String	6	NetConnection.html#uri
 NetStream	class	NetStream(connection:NetConnection)	7	NetStream.html
 NetStream.attachAudio	method	attachAudio(theMicrophone:Microphone):Void	6	NetStream.html#attachAudio%28%29
-NetStream.attachVideo	method	attachVideo(theCamera:Camera, snapshotMilliseconds:Number):Void	6	NetStream.html#attachVideo%28%29
+NetStream.attachVideo	method	attachVideo(theCamera:Camera, [snapshotMilliseconds:Number]):Void	6	NetStream.html#attachVideo%28%29
 NetStream.bufferLength	property	bufferLength:Number	7	NetStream.html#bufferLength
 NetStream.bufferTime	property	bufferTime:Number	7	NetStream.html#bufferTime
 NetStream.bytesLoaded	property	bytesLoaded:Number	7	NetStream.html#bytesLoaded
 NetStream.bytesTotal	property	bytesTotal:Number	7	NetStream.html#bytesTotal
 NetStream.close	method	close():Void	7	NetStream.html#close%28%29
+NetStream.onMetaData	property	onMetaData:Function	7	NetStream.html#onMetaData
+NetStream.onStatus	property	onStatus:Function	7	NetStream.html#onStatus
 NetStream.pause	method	pause([flag:Boolean]):Void	7	NetStream.html#pause%28%29
-NetStream.play	method	play(name:Object, start:Number, len:Number, reset:Object):Void	7	NetStream.html#play%28%29
-NetStream.publish	method	publish(name:Object, type:String):Void	6	NetStream.html#publish%28%29
+NetStream.play	method	play(name:Object, [start:Number], [len:Number], [reset:Object]):Void	7	NetStream.html#play%28%29
+NetStream.publish	method	publish(name:Object, [type:String]):Void	6	NetStream.html#publish%28%29
 NetStream.seek	method	seek(offset:Number):Void	7	NetStream.html#seek%28%29
-NetStream.send	method	send(handlerName:String, [optionalArgs:]):Void	6	NetStream.html#send%28%29
+NetStream.send	method	send(handlerName:String, [...optionalArgs]):Void	6	NetStream.html#send%28%29
 NetStream.setBufferTime	method	setBufferTime(bufferTime:Number):Void	7	NetStream.html#setBufferTime%28%29
 NetStream.time	property	time:Number	7	NetStream.html#time
 Number	class	Number(num:Object)	5	Number.html
@@ -279,7 +285,7 @@ Number.MIN_VALUE	constant	MIN_VALUE:Number	5	Number.html#MIN_VALUE
 Number.NEGATIVE_INFINITY	constant	NEGATIVE_INFINITY:Number	5	Number.html#NEGATIVE_INFINITY
 Number.NaN	constant	NaN:Number	5	Number.html#NaN
 Number.POSITIVE_INFINITY	constant	POSITIVE_INFINITY:Number	5	Number.html#POSITIVE_INFINITY
-Number.toString	method	toString(radix:Number):String	5	Number.html#toString%28%29
+Number.toString	method	toString([radix:Number]):String	5	Number.html#toString%28%29
 Number.valueOf	method	valueOf():Number	5	Number.html#valueOf%28%29
 Object	class	Object()	5	Object.html
 Object.addProperty	method	addProperty(name:String, getter:Function, setter:Function):Boolean	6	Object.html#addProperty%28%29
@@ -302,6 +308,7 @@ Selection.setFocus	method	setFocus(newFocus:Object):Boolean	5	Selection.html#set
 Selection.setSelection	method	setSelection(beginIndex:Number, endIndex:Number):Void	5	Selection.html#setSelection%28%29
 SharedObject	object	SharedObject	6	SharedObject.html
 SharedObject.clear	method	clear():Void	7	SharedObject.html#clear%28%29
+SharedObject.data	property	data:Object	6	SharedObject.html#data
 SharedObject.flush	method	flush([minDiskSpace:Number]):Object	6	SharedObject.html#flush%28%29
 SharedObject.getLocal	method	getLocal(name:String, [localPath:String], [secure:Boolean]):SharedObject	6	SharedObject.html#getLocal%28%29
 SharedObject.getSize	method	getSize():Number	6	SharedObject.html#getSize%28%29
@@ -314,6 +321,8 @@ Sound.getPan	method	getPan():Number	5	Sound.html#getPan%28%29
 Sound.getTransform	method	getTransform():Object	5	Sound.html#getTransform%28%29
 Sound.getVolume	method	getVolume():Number	5	Sound.html#getVolume%28%29
 Sound.loadSound	method	loadSound(url:String, isStreaming:Boolean):Void	6	Sound.html#loadSound%28%29
+Sound.onLoad	property	onLoad:Function	6	Sound.html#onLoad
+Sound.onSoundComplete	property	onSoundComplete:Function	6	Sound.html#onSoundComplete
 Sound.position	property	position:Number	6	Sound.html#position
 Sound.setPan	method	setPan(value:Number):Void	5	Sound.html#setPan%28%29
 Sound.setTransform	method	setTransform(transformObject:Object):Void	5	Sound.html#setTransform%28%29
@@ -345,6 +354,8 @@ String.toString	method	toString():String	5	String.html#toString%28%29
 String.toUpperCase	method	toUpperCase():String	5	String.html#toUpperCase%28%29
 String.valueOf	method	valueOf():String	5	String.html#valueOf%28%29
 System	object	System	6	System.html
+System.security	object	System.security	6	System/security.html
+System.security.loadPolicyFile	method	loadPolicyFile(url:String):Void	7	System/security.html#loadPolicyFile%28%29
 TextField	class	TextField	6	TextField.html
 TextField._alpha	property	_alpha:Number	6	TextField.html#_alpha
 TextField._height	property	_height:Number	6	TextField.html#_height
@@ -420,17 +431,29 @@ Video._xmouse	property	_xmouse:Number	8	Video.html#_xmouse
 Video._ymouse	property	_ymouse:Number	8	Video.html#_ymouse
 Video.attachVideo	method	attachVideo(source:Object):Void	6	Video.html#attachVideo%28%29
 Video.clear	method	clear():Void	6	Video.html#clear%28%29
-XML	class	XML(text:String)	5	XML.html
+Video.deblocking	property	deblocking:Number	6	Video.html#deblocking
+Video.height	property	height:Number	6	Video.html#height
+Video.smoothing	property	smoothing:Boolean	6	Video.html#smoothing
+Video.width	property	width:Number	6	Video.html#width
+XML	class	XML([text:String])	5	XML.html
 XML.addRequestHeader	method	addRequestHeader(header:Object, headerValue:String):Void	6	XML.html#addRequestHeader%28%29
+XML.contentType	property	contentType:String	5	XML.html#contentType
 XML.createElement	method	createElement(name:String):XMLNode	5	XML.html#createElement%28%29
 XML.createTextNode	method	createTextNode(value:String):XMLNode	5	XML.html#createTextNode%28%29
+XML.docTypeDecl	property	docTypeDecl:String	5	XML.html#docTypeDecl
 XML.getBytesLoaded	method	getBytesLoaded():Number	6	XML.html#getBytesLoaded%28%29
 XML.getBytesTotal	method	getBytesTotal():Number	6	XML.html#getBytesTotal%28%29
+XML.idMap	property	idMap:Object	8	XML.html#idMap
+XML.ignoreWhite	property	ignoreWhite:Boolean	5	XML.html#ignoreWhite
 XML.load	method	load(url:String):Boolean	5	XML.html#load%28%29
+XML.loaded	property	loaded:Boolean	5	XML.html#loaded
 XML.parseXML	method	parseXML(value:String):Void	5	XML.html#parseXML%28%29
-XML.sendAndLoad	method	sendAndLoad(url:String, resultXML:XML, [method:String]):Void	5	XML.html#sendAndLoad%28%29
+XML.sendAndLoad	method	sendAndLoad(url:String, resultXML:XML, [method:String]):Boolean	5	XML.html#sendAndLoad%28%29
+XML.status	property	status:Number	5	XML.html#status
+XML.xmlDecl	property	xmlDecl:String	5	XML.html#xmlDecl
 XMLNode	class	XMLNode(type:Number, value:String)	8	XMLNode.html
 XMLNode.appendChild	method	appendChild(newChild:XMLNode):Void	5	XMLNode.html#appendChild%28%29
+XMLNode.attributes	property	attributes:Object	5	XMLNode.html#attributes
 XMLNode.childNodes	property	childNodes:Array	5	XMLNode.html#childNodes
 XMLNode.cloneNode	method	cloneNode(deep:Boolean):XMLNode	5	XMLNode.html#cloneNode%28%29
 XMLNode.firstChild	property	firstChild:XMLNode	5	XMLNode.html#firstChild
@@ -665,6 +688,7 @@ flash.geom.Transform.concatenatedMatrix	property	concatenatedMatrix:Matrix	8	fla
 flash.geom.Transform.matrix	property	matrix:Matrix	8	flash/geom/Transform.html#matrix
 flash.geom.Transform.pixelBounds	property	pixelBounds:Rectangle	8	flash/geom/Transform.html#pixelBounds
 flash.net.FileReference	class	FileReference()	8	flash/net/FileReference.html
+flash.net.FileReference.addListener	method	addListener(listener:Object):Boolean	8	flash/net/FileReference.html#addListener%28%29
 flash.net.FileReference.browse	method	browse([typelist:Array]):Boolean	8	flash/net/FileReference.html#browse%28%29
 flash.net.FileReference.cancel	method	cancel():Void	8	flash/net/FileReference.html#cancel%28%29
 flash.net.FileReference.creationDate	property	creationDate:Date	8	flash/net/FileReference.html#creationDate
@@ -672,20 +696,23 @@ flash.net.FileReference.creator	property	creator:String	8	flash/net/FileReferenc
 flash.net.FileReference.download	method	download(url:String, [defaultFileName:String]):Boolean	8	flash/net/FileReference.html#download%28%29
 flash.net.FileReference.modificationDate	property	modificationDate:Date	8	flash/net/FileReference.html#modificationDate
 flash.net.FileReference.name	property	name:String	8	flash/net/FileReference.html#name
+flash.net.FileReference.removeListener	method	removeListener(listener:Object):Boolean	8	flash/net/FileReference.html#removeListener%28%29
 flash.net.FileReference.size	property	size:Number	8	flash/net/FileReference.html#size
 flash.net.FileReference.type	property	type:String	8	flash/net/FileReference.html#type
-flash.net.FileReference.upload	method	upload(url:String, uploadDataFieldName:String, testUpload:Boolean):Boolean	8	flash/net/FileReference.html#upload%28%29
+flash.net.FileReference.upload	method	upload(url:String, [uploadDataFieldName:String], [testUpload:Boolean]):Boolean	8	flash/net/FileReference.html#upload%28%29
 flash.net.FileReferenceList	class	FileReferenceList()	8	flash/net/FileReferenceList.html
+flash.net.FileReferenceList.addListener	method	addListener(listener:Object):Boolean	8	flash/net/FileReferenceList.html#addListener%28%29
 flash.net.FileReferenceList.browse	method	browse([typelist:Array]):Boolean	8	flash/net/FileReferenceList.html#browse%28%29
 flash.net.FileReferenceList.fileList	property	fileList:Array	8	flash/net/FileReferenceList.html#fileList
+flash.net.FileReferenceList.removeListener	method	removeListener(listener:Object):Boolean	8	flash/net/FileReferenceList.html#removeListener%28%29
 getTimer	function	getTimer() : Number	4	global_functions.html#getTimer%28%29
 getURL	function	getURL(url:String, [window:String, [method:String]]) : Void	2	global_functions.html#getURL%28%29
 isFinite	function	isFinite(expression:Object) : Boolean	5	global_functions.html#isFinite%28%29
 isNaN	function	isNaN(expression:Object) : Boolean	5	global_functions.html#isNaN%28%29
 parseFloat	function	parseFloat(string:String) : Number	5	global_functions.html#parseFloat%28%29
 parseInt	function	parseInt(expression:String, [radix:Number]) : Number	5	global_functions.html#parseInt%28%29
-setInterval	function	setInterval()	6	global_functions.html#setInterval%28%29
-setTimeout	function	setTimeout() : Number	8	global_functions.html#setTimeout%28%29
+setInterval	function	setInterval(callback:Function, delay:Number, [...arguments]):Number	6	global_functions.html#setInterval%28%29
+setTimeout	function	setTimeout(callback:Function, delay:Number, [...arguments]):Number	8	global_functions.html#setTimeout%28%29
 stopAllSounds	function	stopAllSounds() : Void	3	global_functions.html#stopAllSounds%28%29
 trace	function	trace(expression:Object)	4	global_functions.html#trace%28%29
 unescape	function	unescape(string:String) : String	5	global_functions.html#unescape%28%29
