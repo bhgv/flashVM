@@ -7,14 +7,13 @@
 ## Синтаксис
 
 ```actionscript
-thread.run(functionName:String, [input:Object], [sharedChannel:Channel]):Thread
+thread.run(functionName:String, [input:Object]):Thread
 ```
 
 ## Параметры
 
 - `functionName` — Точное имя зарегистрированной функции ActionScript.
-- `input` — Необязательное сериализуемое значение для функции. При пропуске передаётся `undefined`. Поток получает снимок графа с сохранением поддерживаемых ссылок и циклов.
-- `sharedChannel` — Необязательный нативный [Channel](types/Channel.md), доступный потоку как `sharedChannel`. Для работы без общего канала опустите аргумент.
+- `input` — Необязательное значение. По умолчанию `undefined`. Снимок сохраняет циклы, а `ref` продолжает обращаться к общей ячейке. Для дополнительного обмена передайте `port.token` внутри входа.
 
 ## Результат и ошибки
 
@@ -22,7 +21,7 @@ thread.run(functionName:String, [input:Object], [sharedChannel:Channel]):Thread
 
 ## Доступность
 
-Расширение FlashVM для локального контекста с `fvm_extensions_install` без исключительного монтирования в корне. Для парного ролика со смонтированной VFS используйте [Async.run](Async.run.md) или `asinc`.
+Расширение FlashVM. С версии 0.2015 вход и результат идут через отдельные частные очереди UniBus. Для запуска нужна [служба Styx](../../../flashVM/doc/STYX_RPC_LOCAL_CHANNELS.ru.md). Связка с DisVM использует ту же службу.
 
 ## Пример
 

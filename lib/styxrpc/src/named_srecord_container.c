@@ -88,12 +88,12 @@ int styxrpc_named_srecord_pack_container(const void *input, size_t size, unsigne
     const unsigned tag = frame[0] == STYXRPC_NAMED_VECTOR ? STYXRPC_SRECORD_VECTOR : STYXRPC_SRECORD_STRUCTURE;
     const size_t fields = frame[0] == STYXRPC_NAMED_VECTOR ? frame[1] : 1U + 2U * frame[1];
     const size_t bound = size + fields * FVM_SUNIFIED_OVERHEAD;
-    const size_t capacity = bound < STYXRPC_NAMED_MAX ? bound : STYXRPC_NAMED_MAX;
+    const size_t capacity = bound < FVM_SRECORD_BODY_MAX ? bound : FVM_SRECORD_BODY_MAX;
     unsigned char *body = malloc(capacity);
     size_t body_size, wire_size;
     if (!body || !pack_fields(frame, size, body, capacity, &body_size) ||
         fvm_sunified_write(tag, body, body_size, NULL, 0, &wire_size) != FVM_S_OK ||
-        wire_size > STYXRPC_NAMED_MAX)
+        wire_size > STYXRPC_NAMED_RECORD_MAX)
     {
         free(body);
         return 0;
@@ -139,7 +139,7 @@ static int unpack_fields(const FVM_SUnified *outer, unsigned char *frame, size_t
     {
         FVM_SUnified field;
         if (fvm_sunified_read(outer->body + cursor, outer->body_size - cursor,
-            STYXRPC_NAMED_MAX, &field) != FVM_S_OK)
+            FVM_SRECORD_BODY_MAX, &field) != FVM_S_OK)
         {
             return 0;
         }
@@ -172,7 +172,7 @@ int styxrpc_named_srecord_unpack_container(const void *input, size_t size, unsig
     const size_t extra = outer.tag == STYXRPC_SRECORD_VECTOR ? STYXRPC_NAMED_VECTOR_SLOTS * FIELD_LENGTH :
         STYXRPC_NAMED_ATTACHMENTS * (2U * FIELD_LENGTH + SELECTOR_PREFIX);
     const size_t bound = CONTAINER_HEADER + outer.body_size + extra;
-    const size_t capacity = bound < STYXRPC_NAMED_MAX ? bound : STYXRPC_NAMED_MAX;
+    const size_t capacity = bound < STYXRPC_NAMED_TYPED_MAX ? bound : STYXRPC_NAMED_TYPED_MAX;
     unsigned char *frame = malloc(capacity);
     size_t length;
     if (!frame || !unpack_fields(&outer, frame, capacity, &length) || !legacy_valid(frame, length))

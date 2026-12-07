@@ -26,7 +26,7 @@ FVM_Result pack(unsigned long tag, const unsigned char *body, size_t length,
     unsigned char **out, size_t *size)
 {
     size_t count;
-    if (fvm_sunified_write(tag, body, length, NULL, 0, &count) != FVM_S_OK || count > STYXRPC_NAMED_MAX)
+    if (fvm_sunified_write(tag, body, length, NULL, 0, &count) != FVM_S_OK || count > STYXRPC_NAMED_RECORD_MAX)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -79,7 +79,7 @@ FVM_Result read_array(const FVM_Value *value, unsigned char **bytes, size_t *siz
     }
     const FVM_Object &array = *value->object;
     const double length = array.resource_result.number;
-    if (!(length >= 0 && length <= STYXRPC_NAMED_MAX) || length != array.indexed.size())
+    if (!(length >= 0 && length <= STYXRPC_NAMED_RECORD_MAX) || length != array.indexed.size())
     {
         return FVM_INVALID_ARGUMENT;
     }

@@ -79,11 +79,13 @@ struct StyxRpcNamedEndpoint
     NamedCarrierTicket *unpublished;  /* Reserved ticket until its reply completes. */
     unsigned char header[STYXRPC_NAMED_HEADER]; /* Partial request header. */
     size_t staged;                   /* Confirmed bytes in the current request. */
+    size_t staging_capacity;         /* Allocated body bytes for the current request only. */
     size_t delivered;                /* Confirmed bytes in the current reply. */
     unsigned pending;                /* Read/write opcode while in the FIFO. */
     int held_record;                 /* Dedicated record lease until this fid retires. */
     int ready;                       /* Reply available for transfer. */
     int failed;                      /* Terminal protocol error on this endpoint. */
+    int closed;                      /* Enrollment retired by a confirmed explicit leave. */
     uint64_t wait_since;             /* Monotonic start of a pending operation, if measured. */
     void (*wake)(void *);            /* Optional native readiness signal under the registry lock. */
     void *wake_state;                /* Borrowed by wake until the fid owner detaches it. */
@@ -203,24 +205,13 @@ void styxrpc_named_unlisten(StyxRpcNamedEndpoint *endpoint, int cancel)
 }
 
 
-/* EN/RU: See named_channel.h. / См. named_channel.h. */
-void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
+/* EN: Drop an idle endpoint's membership. Retire the last member's queue and name.
+ * RU: Снять участие свободного endpoint. Освободить очередь и имя последнего участника. */
+static void retire_enrollment(StyxRpcNamedEndpoint *endpoint)
 {
-    if (!endpoint)
-    {
-        return;
-    }
     StyxRpcNamedRegistry *registry = endpoint->registry;
     NamedChannel *channel = endpoint->channel;
-    pthread_mutex_lock(&registry->lock);
-    if (endpoint->pending)
-    {
-        abandon_waiter(endpoint);
-    }
-    abandon_ticket(endpoint);
-    styxrpc_cells_release(&registry->cells, endpoint->cell);
-    release_frame(&registry->cells, &endpoint->frame);
-    pthread_mutex_unlock(&registry->lock);
+    endpoint->channel = NULL;
     if (channel)
     {
         pthread_mutex_lock(&registry->names_lock);
@@ -248,6 +239,42 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
         }
         pthread_mutex_unlock(&registry->names_lock);
     }
+}
+
+
+/* EN: Retire an idle private membership without waiting for garbage collection.
+ * The final file write confirms retirement. Further requests on that fid fail.
+ * RU: Снять свободное частное участие сразу. Запись файла подтверждает снятие.
+ * Следующие запросы на этом fid отклоняются. */
+static int leave(StyxRpcNamedEndpoint *endpoint)
+{
+    pthread_mutex_lock(&endpoint->registry->lock);
+    release_frame(&endpoint->registry->cells, &endpoint->frame);
+    endpoint->closed = 1;
+    pthread_mutex_unlock(&endpoint->registry->lock);
+    retire_enrollment(endpoint);
+    return 1;
+}
+
+
+/* EN/RU: See named_channel.h. / См. named_channel.h. */
+void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
+{
+    if (!endpoint)
+    {
+        return;
+    }
+    StyxRpcNamedRegistry *registry = endpoint->registry;
+    pthread_mutex_lock(&registry->lock);
+    if (endpoint->pending)
+    {
+        abandon_waiter(endpoint);
+    }
+    abandon_ticket(endpoint);
+    styxrpc_cells_release(&registry->cells, endpoint->cell);
+    release_frame(&registry->cells, &endpoint->frame);
+    pthread_mutex_unlock(&registry->lock);
+    retire_enrollment(endpoint);
     free(endpoint);
 }
 
@@ -378,7 +405,7 @@ int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const 
 {
     /* Endpoint I/O is serialized by its fid. Only pairing can touch a pending endpoint. */
     pthread_mutex_lock(&endpoint->registry->lock);
-    int idle = !endpoint->pending && !endpoint->ready && !endpoint->failed;
+    int idle = !endpoint->pending && !endpoint->ready && !endpoint->failed && !endpoint->closed;
     pthread_mutex_unlock(&endpoint->registry->lock);
     if (!idle || !data || !size || offset != endpoint->staged)
     {
@@ -404,7 +431,7 @@ int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const 
         }
     }
     size_t filled = endpoint->staged - STYXRPC_NAMED_HEADER;
-    if (size > endpoint->frame.length - filled)
+    if (size > endpoint->frame.length - filled || !reserve_body(endpoint, filled + size))
     {
         endpoint->failed = 1;
         return 0;
@@ -434,6 +461,10 @@ int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const 
         else if (operation == STYXRPC_CHANNEL_STATE || operation == STYXRPC_CHANNEL_CAPACITY)
         {
             accepted = private_control(endpoint, operation);
+        }
+        else if (operation == STYXRPC_CHANNEL_LEAVE)
+        {
+            accepted = leave(endpoint);
         }
         else if (operation >= STYXRPC_CARRIER_RESERVE && operation <= STYXRPC_CARRIER_DROP)
         {

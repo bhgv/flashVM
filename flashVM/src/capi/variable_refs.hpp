@@ -43,6 +43,4 @@ const unsigned long *fvm_variable_ref_index(const FVM_Object *ref);
 extern "C" FVM_Result fvm_capture_variable_ref(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 
 
-/* EN/RU: Make a bounded local FIFO for references and scalars. / Создать локальную очередь ссылок и скаляров. */
-FVM_Result fvm_create_ref_channel(FVM_Context *, const FVM_Value *, FVM_Value *);
 #endif

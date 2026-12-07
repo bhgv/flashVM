@@ -192,6 +192,7 @@ Use [mkdir](reference/vfs_mkdir.md) to create a directory and [remove](reference
 [Local Styx service](reference/named_peer_local.md) mounts its own client on a private socket pair.
 
 [Private channels](reference/private_channel.md) use the same FIFO and admit participants by an opaque token.
+The [ActionScript and Limbo example](tests/flashvm/PRIVATE_CHANNEL.md) exchanges a live reference and a record larger than 64 KiB.
 
 [Named channels and buffered FIFOs](reference/named_channel.md) use an attached session
 and let providers claim and release exact names in the VFS.

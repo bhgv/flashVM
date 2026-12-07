@@ -114,7 +114,6 @@
 /* Private lexical With node: resource_result retains its object, prototype its parent scope. */
 #define FVM_RESOURCE_WITH_SCOPE 38
 #define FVM_RESOURCE_VARIABLE_REF 62 /* Private operand retaining an AS storage owner. */
-#define FVM_RESOURCE_REF_QUEUE 63 /* Same-context reference FIFO. */
 #define FVM_RESOURCE_STYXRPC_INT_REF 64 /* Private issuer identity of an imported Int32 cell. */
 #define FVM_RESOURCE_TABLE_INDEX_BINDING 66 /* Private backing object of a live native numeric entry. */
 #define FVM_RESOURCE_STYXRPC_CELL_VIEW 67 /* Private view of shared container data. */

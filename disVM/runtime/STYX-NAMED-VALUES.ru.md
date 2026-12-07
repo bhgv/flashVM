@@ -1,5 +1,7 @@
 # Типизированные значения Limbo в именованном канале StyxRPC
 
+С версии 0.2015 `Styxnamed.open` принимает жетон частного канала и открывает тот же FIFO, что `new Channel(token)` в ActionScript. [Обмен AS ↔ Limbo](../../lib/styxrpc/tests/flashvm/PRIVATE_CHANNEL.ru.md).
+
 [English](STYX-NAMED-VALUES.md) · [Объявления транспорта](../module/styxnamed.m) · [Объявления значений](../module/styxvalue.m) · [Протокол](../../lib/styxrpc/reference/named_channel.ru.md)
 
 Типизированные каналы байтов используют [Styxnamed.pack](styx-named-api/pack.ru.md) / [Styxnamed.unpack](styx-named-api/unpack.ru.md).

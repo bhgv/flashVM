@@ -121,8 +121,9 @@ Styxnamed: module
 
     RecordPort: adt
     {
-        fd: ref Sys->FD; # Owned named enrollment.
+        fd: ref Sys->FD; # Owned channel enrollment.
         mode: int; # Local default for recv.
+        token: string; # Private channel capability in lowercase hex. Empty for named ports.
 
         # EN: Send one typed value, prepared body or complete checked frame.
         # RU: Отправить типизированное значение, подготовленное тело или полный проверенный кадр.
@@ -137,9 +138,13 @@ Styxnamed: module
         close: fn(port: self ref RecordPort);
     };
 
-    # EN: Open a unified channel with 0..Maxslots slots and a local receive mode.
-    # RU: Открыть единый канал с 0..Maxslots слотами и локальным режимом приёма.
-    openrecord: fn(path: string, slots, mode: int): ref RecordPort;
+    # EN: Open an absolute path, create a private FIFO with an empty target, or
+    # join one by token. Named capacity is 0..Maxslots. Private zero grows on
+    # demand. Join uses the existing capacity. Mode applies to this fid only.
+    # RU: Открыть абсолютный путь, создать частный FIFO при пустом target или
+    # присоединиться по жетону. Для имени ёмкость 0..Maxslots, у частной очереди
+    # ноль допускает рост. При входе ёмкость общая. Режим действует для этого fid.
+    openrecord: fn(target: string, slots, mode: int): ref RecordPort;
 
     # EN: Copy standalone opaque bytes or inspect one exact complete S-record.
     # RU: Скопировать самостоятельные байты или проверить одну полную S-запись.
@@ -348,8 +353,8 @@ Styxnamed: module
     # RU: Прочитать включённую статистику работающего реестра одной строкой UTF-8.
     stats: fn(): string;
 
-    # EN: Join a typed S-record rendezvous at a canonical absolute path.
-    # RU: Открыть типизированный канал встречи S-записей по абсолютному пути.
-    open: fn(path: string): ref RecordPort;
+    # EN: Open target in mixed mode with default capacity. See openrecord.
+    # RU: Открыть target в смешанном режиме с ёмкостью по умолчанию. См. openrecord.
+    open: fn(target: string): ref RecordPort;
 
 };

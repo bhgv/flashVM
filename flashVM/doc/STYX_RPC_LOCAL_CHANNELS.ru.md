@@ -7,13 +7,15 @@
 запускает существующий сервер каналов на частной паре Unix-сокетов. Фильм
 и его потоки используют одну сессию. Настраивать слушатель не требуется.
 
-Для Linux соберите настольный плеер с `FVM_ENABLE_STYXRPC=ON`,
-установленным хостовым SDK StyxRPC и профилем [`OS_PORTS`](../cmake/BuildDefinitions.cmake#L11).
-Для динамической библиотеки плеера архивы SDK должны быть собраны с PIC.
+В нативной сборке Linux64 с профилем [`OS_PORTS`](../cmake/BuildDefinitions.cmake#L11)
+служба включена по умолчанию. CMake собирает C SDK из исходников в `lib/`.
+Установленный хостовый SDK можно выбрать через `CMAKE_PREFIX_PATH`. Для
+динамической библиотеки плеера внешние архивы SDK должны быть собраны с PIC.
+Если в существующем каталоге сборки стоит `FVM_ENABLE_STYXRPC=OFF`,
+перезапустите настройку с `-DFVM_ENABLE_STYXRPC=ON`.
 
 ```sh
-cmake -HflashVM -Bbuild/flash -DFVM_BUILD_DESKTOP_FRONTEND=ON \
-  -DFVM_ENABLE_STYXRPC=ON -DCMAKE_PREFIX_PATH=/path/to/sdk
+cmake -HflashVM -Bbuild/flash -DFVM_BUILD_DESKTOP_FRONTEND=ON
 cmake --build build/flash --target flashvm_player
 ```
 
@@ -58,8 +60,9 @@ python3 ide/tests/check_flash_peers.py --standalone-channels \
   --fir build/fir --swl build/linker/swl
 ```
 
-Ожидайте по строке PASS для интерпретатора и JIT. Текущий профиль канала
-принимает целую S-запись размером до 65 536 байт.
+Ожидайте по строке PASS для интерпретатора и JIT. Вход и результат потока
+проходят через ту же службу. Начиная с 0.2015 предел `L` одной S-записи
+соответствует формату UniBus и составляет 16 МиБ.
 
 [Проверочный фильм](../tests/styxrpc/standalone-channels.as) · [Ожидающий поток](../tests/styxrpc/standalone-channel-wait.as)
 

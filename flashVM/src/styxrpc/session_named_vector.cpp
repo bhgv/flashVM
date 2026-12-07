@@ -138,7 +138,7 @@ FVM_Result fvm_named_encode_message(FVM_Context *context, const FVM_NamedRoute &
     }
 
     Frames encoded;
-    size_t remaining = STYXRPC_NAMED_MAX - STYXRPC_NAMED_VECTOR_HEADER - count * STYXRPC_NAMED_VECTOR_LENGTH;
+    size_t remaining = STYXRPC_NAMED_TYPED_MAX - STYXRPC_NAMED_VECTOR_HEADER - count * STYXRPC_NAMED_VECTOR_LENGTH;
     for (size_t i = 0; i < count; ++i)
     {
         unsigned char *item;
@@ -157,7 +157,7 @@ FVM_Result fvm_named_encode_message(FVM_Context *context, const FVM_NamedRoute &
         }
         remaining -= extent;
     }
-    const size_t capacity = STYXRPC_NAMED_MAX - remaining;
+    const size_t capacity = STYXRPC_NAMED_TYPED_MAX - remaining;
     unsigned char *frame = static_cast<unsigned char *>(malloc(capacity));
     if (!frame)
     {

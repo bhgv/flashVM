@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Hold live UniBus references on the paired Styx session during a worker handoff.
- * RU: Удерживать живые ссылки UniBus на парной сессии Styx при передаче потоку.
+ * EN: Exchange worker inputs and results in a single-record private Styx queue.
+ * RU: Передавать вход и результат потока в частной очереди Styx на одну запись.
  */
 #include "session_srecord.hpp"
 #include "../core/transfer_resource.hpp"
@@ -15,12 +15,39 @@ extern "C"
 
 namespace
 {
-/* [GC:] EN: Encode value and obtain a fresh transit lease from the issuer. The
- * caller owns the returned bytes and lease. Failure leaves all outputs alone.
- * RU: Закодировать value и получить собственную аренду от владельца. Байты и
- * аренда переходят вызывающему. При ошибке выходы не меняются. */
-FVM_Result encode(FVM_Context *context, const FVM_Value *value, unsigned char **wire,
-    size_t *size, void **lease)
+/* EN: Frame the borrowed graph snapshot using the shared UniBus codec.
+ * Return owned wire on success. The snapshot itself stays with its caller.
+ * RU: Обрамить заимствованный снимок графа общим кодеком UniBus.
+ * При успехе выдать собственные байты, снимок остаётся у вызывающего. */
+FVM_Result snapshot_record(const unsigned char *snapshot, size_t length, unsigned char **wire, size_t *size)
+{
+    size_t extent;
+    if (fvm_sunified_write(STYXRPC_NAMED_VALUE, snapshot, length, NULL, 0, &extent) != FVM_S_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned char *bytes = static_cast<unsigned char *>(std::malloc(extent));
+    if (!bytes)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    if (fvm_sunified_write(STYXRPC_NAMED_VALUE, snapshot, length, bytes, extent, &extent) != FVM_S_OK)
+    {
+        std::free(bytes);
+        return FVM_INVALID_ARGUMENT;
+    }
+    *wire = bytes;
+    *size = extent;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Frame the provided snapshot or encode value with session references.
+ * Publish to a one-record private queue. Success transfers its one fid to enrollment.
+ * RU: Обрамить снимок либо закодировать value со ссылками сессии.
+ * Положить запись в частную очередь на одно сообщение и выдать её fid. */
+FVM_Result publish(FVM_Context *context, const FVM_Value *value, const unsigned char *snapshot,
+    size_t length, void **enrollment)
 {
     FVM_NamedRoute route;
     FVM_Result result = fvm_styxrpc_private_route(context, route);
@@ -30,25 +57,49 @@ FVM_Result encode(FVM_Context *context, const FVM_Value *value, unsigned char **
     }
     unsigned char *bytes;
     size_t extent;
-    result = fvm_record_encode(context, route, value, false, &bytes, &extent);
+    result = snapshot ? snapshot_record(snapshot, length, &bytes, &extent) :
+        fvm_record_encode(context, route, value, false, &bytes, &extent);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
-    StyxRpcVfsFile *hold = NULL;
-    const StyxRpcIoOutcome outcome = styxrpc_named_hold_record_until(route.client, bytes, extent, &hold,
-        worker ? fvm_styxrpc_worker_stopped : NULL, worker);
+    StyxRpcNamedStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
+    StyxRpcVfsFile *port = NULL;
+    unsigned char token[STYXRPC_CHANNEL_TOKEN];
+    StyxRpcIoOutcome outcome = styxrpc_channel_private_until(route.client, 1, NULL, token, &port, stop, worker);
+    if (outcome == STYXRPC_IO_OK)
+    {
+        outcome = styxrpc_named_send_until(port, bytes, extent, stop, worker);
+    }
+    std::free(bytes);
     if (outcome != STYXRPC_IO_OK)
     {
-        std::free(bytes);
+        styxrpc_vfs_close(port, 1);
         return fvm_styxrpc_managed_fail(context, outcome == STYXRPC_IO_CANCELLED ?
-            "worker record publication cancelled" : "cannot hold references for the worker");
+            "worker record publication cancelled" : "cannot send the worker record");
     }
-    *wire = bytes;
-    *size = extent;
-    *lease = hold;
+    *enrollment = port;
+    return FVM_OK;
+}
+
+
+/* EN: Take the worker record from its owned fid through Styx Tread. The receiver
+ * owns the bytes and leaves the fid alive until its references are bound.
+ * RU: Получить запись потока со своего fid через Styx Tread. Получатель владеет
+ * байтами и сохраняет fid, пока не закрепит свои ссылки. */
+FVM_Result take(FVM_Context *context, void *enrollment, unsigned char **bytes, size_t *size)
+{
+    FVM_Worker *worker = NULL;
+    fvm_worker_current(context, &worker);
+    const StyxRpcIoOutcome outcome = styxrpc_named_recv_until(static_cast<StyxRpcVfsFile *>(enrollment),
+        bytes, size, worker ? fvm_styxrpc_worker_stopped : NULL, worker);
+    if (outcome != STYXRPC_IO_OK)
+    {
+        return fvm_styxrpc_managed_fail(context, outcome == STYXRPC_IO_CANCELLED ?
+            "worker record read cancelled" : "cannot receive the worker record");
+    }
     return FVM_OK;
 }
 
@@ -95,4 +146,4 @@ void release(void *lease)
 }
 
 extern "C"
-const FVM_WorkerRecordCodec fvm_styxrpc_worker_record_codec = {encode, decode, release};
+const FVM_WorkerRecordCodec fvm_styxrpc_worker_record_codec = {publish, take, decode, release};

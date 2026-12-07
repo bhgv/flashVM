@@ -24,7 +24,7 @@ if(UNIBUS_QUEUES)
     list(APPEND unibus_targets unibus_queues)
     install(FILES order/order.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/unibus)
 endif()
-if(BUILD_TESTING)
+if(BUILD_TESTING AND NOT FVM_STYXRPC_BUNDLED)
     add_subdirectory(examples)
 endif()
 # The implementation stays C; other-language example/consumer targets are exempt.

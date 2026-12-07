@@ -8,7 +8,7 @@ Styxvalue: module
     Tablekind: con 0; # Native table; named and numeric slots are distinct.
     Arraykind: con 28; # Standard Flash Array with a logical length.
     Objectkind: con 30; # Standard Flash Object.
-    Maxframe: con 65536; # Maximum byte count including the tag.
+    Maxframe: con 16r1000000+18; # Receive bound for one tagged value on a UniBus record port.
     Constname: con 16r10000; # Constant string-keyed slot.
     Constindex: con 16r20000; # Constant numeric slot, keyed by its decimal spelling.
     Readonly: con 16r40000; # Constant own slots and shape, recorded with the empty name.

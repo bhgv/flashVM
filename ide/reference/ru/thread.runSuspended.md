@@ -7,14 +7,13 @@
 ## Синтаксис
 
 ```actionscript
-thread.runSuspended(functionName:String[, input:Object[, sharedChannel:Channel]]):Thread
+thread.runSuspended(functionName:String[, input:Object]):Thread
 ```
 
 ## Параметры
 
 - `functionName` — Точное имя зарегистрированной функции ActionScript. Собственная VM получает копии именованных определений.
-- `input` — Необязательное сериализуемое значение для функции. При пропуске передаётся `undefined`. Копирование происходит при этом вызове, до `start()`.
-- `sharedChannel` — Необязательный нативный [Channel](types/Channel.md), доступный потоку как `sharedChannel`. Для работы без общего канала опустите аргумент.
+- `input` — Необязательное значение. По умолчанию `undefined`. Снимок сохраняет циклы, а `ref` продолжает обращаться к общей ячейке. Для дополнительного обмена передайте `port.token` внутри входа.
 
 ## Результат и ошибки
 
@@ -22,7 +21,7 @@ thread.runSuspended(functionName:String[, input:Object[, sharedChannel:Channel]]
 
 ## Доступность
 
-Расширение FlashVM. Имя `runSuspended` в camelCase доступно с 0.1990. Используйте обычный контекст FlashVM с `fvm_extensions_install` без исключительного монтирования в корне.
+Расширение FlashVM. С версии 0.2015 вход и результат идут через отдельные частные очереди UniBus. Для запуска нужна [служба Styx](../../../flashVM/doc/STYX_RPC_LOCAL_CHANNELS.ru.md). Связка с DisVM использует ту же службу.
 
 ## Пример
 

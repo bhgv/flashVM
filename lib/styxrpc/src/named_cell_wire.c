@@ -3,13 +3,15 @@
  * RU: Общая проверка кадров значений с длиной для ячеек.
  */
 #include "styxrpc/named_cell.h"
+#include "named_value_wire.h"
 #include <string.h>
 
 
-/* EN/RU: See named_cell.h. / См. named_cell.h. */
-int styxrpc_cell_scalar(const void *frame, size_t size)
+/* EN: Validate the scalar type byte and body of a counted record field.
+ * RU: Проверить байт типа и тело скалярного поля записи. */
+static int scalar(const void *frame, size_t size)
 {
-    if (!frame || !size || size > STYXRPC_NAMED_MAX)
+    if (!frame || !size || size > STYXRPC_NAMED_RECORD_MAX)
     {
         return 0;
     }
@@ -28,6 +30,13 @@ int styxrpc_cell_scalar(const void *frame, size_t size)
     default:
         return 0;
     }
+}
+
+
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+int styxrpc_cell_scalar(const void *frame, size_t size)
+{
+    return size <= STYXRPC_NAMED_MAX && scalar(frame, size);
 }
 
 
@@ -66,21 +75,29 @@ static uint32_t graph_crc(const unsigned char *bytes, size_t size)
 }
 
 
-/* EN/RU: See named_cell.h. / См. named_cell.h. */
-int styxrpc_cell_value(const void *frame, size_t size)
+/* EN/RU: See named_value_wire.h. / См. named_value_wire.h. */
+int styxrpc_named_field_value(const void *frame, size_t size)
 {
-    if (styxrpc_cell_scalar(frame, size))
+    if (scalar(frame, size))
     {
         return 1;
     }
     const unsigned char *bytes = frame;
-    return bytes && size > CELL_GRAPH_HEADER && size <= STYXRPC_NAMED_MAX &&
+    return bytes && size > CELL_GRAPH_HEADER && size <= STYXRPC_NAMED_RECORD_MAX &&
         bytes[0] == STYXRPC_NAMED_VALUE && !memcmp(bytes + 1, "FVMG\0\0\0", 7) &&
         bytes[CELL_GRAPH_VERSION_OFFSET] >= CELL_GRAPH_MIN_VERSION &&
         bytes[CELL_GRAPH_VERSION_OFFSET] <= CELL_GRAPH_MAX_VERSION &&
         graph_word(bytes + CELL_GRAPH_SIZE_OFFSET) == size - CELL_GRAPH_HEADER &&
         graph_word(bytes + CELL_GRAPH_CRC_OFFSET) == graph_crc(bytes + CELL_GRAPH_HEADER, size - CELL_GRAPH_HEADER);
 }
+
+
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+int styxrpc_cell_value(const void *frame, size_t size)
+{
+    return size <= STYXRPC_NAMED_MAX && styxrpc_named_field_value(frame, size);
+}
+
 
 /* EN/RU: See named_cell.h. / См. named_cell.h. */
 int styxrpc_named_cell_path_read(const void *frame, size_t size,
@@ -285,7 +302,7 @@ static int vector_field(const unsigned char *bytes, size_t size)
 {
     size_t count;
     return bytes && size && (bytes[0] == STYXRPC_NAMED_CELL_REF ?
-        styxrpc_named_cell_path_read(bytes, size, NULL, 0, &count) : styxrpc_cell_value(bytes, size));
+        styxrpc_named_cell_path_read(bytes, size, NULL, 0, &count) : styxrpc_named_field_value(bytes, size));
 }
 
 
@@ -294,7 +311,7 @@ int styxrpc_named_vector_read(const void *frame, size_t size,
     StyxRpcNamedField *fields, size_t capacity, size_t *count)
 {
     const unsigned char *bytes = frame;
-    if (!bytes || size < STYXRPC_NAMED_VECTOR_HEADER || size > STYXRPC_NAMED_MAX ||
+    if (!bytes || size < STYXRPC_NAMED_VECTOR_HEADER || size > STYXRPC_NAMED_TYPED_MAX ||
         bytes[0] != STYXRPC_NAMED_VECTOR || !bytes[1] ||
         bytes[1] > STYXRPC_NAMED_VECTOR_SLOTS || bytes[1] > capacity || !fields || !count)
     {
@@ -340,8 +357,8 @@ int styxrpc_named_vector_write(const StyxRpcNamedField *fields, size_t count,
     }
     for (size_t i = 0; i < count; ++i)
     {
-        if (total > STYXRPC_NAMED_MAX - STYXRPC_NAMED_VECTOR_LENGTH ||
-            fields[i].size > STYXRPC_NAMED_MAX - STYXRPC_NAMED_VECTOR_LENGTH - total ||
+        if (total > STYXRPC_NAMED_TYPED_MAX - STYXRPC_NAMED_VECTOR_LENGTH ||
+            fields[i].size > STYXRPC_NAMED_TYPED_MAX - STYXRPC_NAMED_VECTOR_LENGTH - total ||
             !vector_field(fields[i].bytes, fields[i].size))
         {
             return 0;

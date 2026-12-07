@@ -7,14 +7,13 @@ Prepare a worker with a private input snapshot and hold it before executing the 
 ## Syntax
 
 ```actionscript
-thread.runSuspended(functionName:String[, input:Object[, sharedChannel:Channel]]):Thread
+thread.runSuspended(functionName:String[, input:Object]):Thread
 ```
 
 ## Parameters
 
 - `functionName` — Exact name of an already registered ActionScript function. The private VM receives copied named definitions.
-- `input` — Optional serializable value passed to the function. Omission passes `undefined`. Copying happens at this call, before `start()`.
-- `sharedChannel` — Optional native [Channel](types/Channel.md) published in the worker as `sharedChannel`. Omit this argument for no sharing.
+- `input` — Optional value, defaulting to `undefined`. Graph snapshots preserve cycles. A live `ref` continues to address its shared cell. Include `port.token` in the input for an additional channel.
 
 ## Result and errors
 
@@ -22,7 +21,7 @@ Returns a [Thread](types/Thread.md) in state `0`. [Start](types/Thread.start.md)
 
 ## Availability
 
-FlashVM extension, with camelCase `runSuspended` since 0.1990. Use an ordinary FlashVM context with `fvm_extensions_install` and without an exclusive root mount.
+FlashVM extension. Since 0.2015 input and result use separate private UniBus queues. Launch requires a [Styx service](../../../flashVM/doc/STYX_RPC_LOCAL_CHANNELS.md). A paired DisVM session uses the same service.
 
 ## Example
 

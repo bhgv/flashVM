@@ -62,7 +62,7 @@ def main():
     parser.add_argument("--tcp", action="store_true")
     profiles = parser.add_mutually_exclusive_group()
     for profile in ("mixed", "named", "named-buffer", "typed", "modref", "modref-reverse", "execute", "publish", "nodes",
-                    "positioned", "withdraw", "dirlive", "rebind", "module-channel", "asinc-vfs", "asinc-chan",
+                    "positioned", "withdraw", "dirlive", "rebind", "module-channel", "asinc-vfs", "asinc-chan", "private-channel",
                     "live-dis", "live-values", "live-stage", "named-adt", "named-field", "aggregate", "pick-record",
                     "table-access", "nested-record", "inline-record", "reenter", "result-channels",
                     "cancel-dis-call", "cancel-dis-channel", "cancel-vfs-read", "cancel-vfs-write",
@@ -184,6 +184,7 @@ def main():
             "cancel-ref-port": ("styxmodref",),
             "asinc-vfs": ("styxnodes",),
             "asinc-chan": ("styxvalue", "styxnamed"),
+            "private-channel": ("styxvalue", "styxnamed"),
             "named": ("styxvalue", "styxnamed"),
             "named-buffer": ("styxvalue", "styxnamed"),
             "reenter": (),
@@ -238,6 +239,7 @@ def main():
             "cancel-int-ref": ("cancel-int-ref_worker.as",),
             "asinc-vfs": ("asinc-vfs_worker.as",),
             "asinc-chan": ("asinc-chan_worker.as",),
+            "private-channel": ("private-channel_wait.as",),
         }.get(name, ())
         movie_source = "cancel-dis-setup" if name in ("cancel-channel-setup", "cancel-cell-setup", "cancel-int-ref") else name
         compile_movie(args, directory, tests / (movie_source + "_pair.as"), name,

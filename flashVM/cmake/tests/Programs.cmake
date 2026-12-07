@@ -12,6 +12,9 @@ function(fvm_add_program source)
     if(relative STREQUAL "tests/styxrpc_host.c")
         return() # The bridge host is driven by the separate DisVM integration tests.
     endif()
+    if(relative MATCHES "^tests/actionscript_(extensions|mutex)\\.cpp$" AND NOT FVM_HAS_LOCAL_STYX_CHANNELS)
+        return() # Full script worker scenarios require the native Styx service.
+    endif()
     if(relative STREQUAL "tests/windows_sapi_mask.cpp" AND NOT WIN32)
         return() # This contract requires actual target Windows SDK declarations.
     endif()

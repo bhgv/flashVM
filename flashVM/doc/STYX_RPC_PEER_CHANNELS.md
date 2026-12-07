@@ -70,3 +70,5 @@ can [relay exported Int32 variables of either VM](../../disVM/runtime/STYX-MODUL
 The [runnable Limbo example](../../lib/styxrpc/examples/disvm/REF_PORT_CANCELLATION.md) interrupts a wait on a FlashVM export.
 Applications embedding the C SDK can use the
 [hosted named peer](../../lib/styxrpc/reference/named_peer_host.md).
+
+[Exchange between ActionScript and Limbo over private tokens](../../lib/styxrpc/tests/flashvm/PRIVATE_CHANNEL.md) checks a mixed record and Styx teardown.

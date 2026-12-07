@@ -4,19 +4,17 @@
 
 ## Запуск и особенности
 
-Исходник: [gc_workers_channels.as](gc_workers_channels.as). Требуется внешний компилятор AS1/AS2 → SWF/AVM1.
-FlashVM не компилирует этот текст самостоятельно. Расширения channel/thread/mutex/gc
-требуют явной установки хостом; доступность операций определяется профилем.
-Читайте комментарии к требованиям документа и именам ресурсов в самом исходнике.
+Исходник: [gc_workers_channels.as](gc_workers_channels.as). Требуется плеер со службой Styx и компилятор AS1/AS2 → SWF/AVM1. Владелец передаёт потоку жетон вместе со значением `42`, затем получает `42` из канала и как результат `join()`.
+Этот пример использует сценарий верхнего уровня. Проверка [обычного плеера](../../doc/STYX_RPC_LOCAL_CHANNELS.ru.md#проверка) собирает отдельные обработчики штатным компилятором проекта и проверяет тот же обмен с работающим потоком.
 
 ## Демонстрируемый ActionScript API
 
 - `thread.runSuspended` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `start` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `join` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
-- `chan` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
+- `new Channel` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `send` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
-- `receive` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
+- `recv` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `gc.collect` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 
 [Описание в общем каталоге](../README.md#example-actionscript-gc_workers_channels-as).

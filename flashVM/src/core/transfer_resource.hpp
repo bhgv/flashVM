@@ -20,15 +20,16 @@ FVM_Result fvm_transfer_restore_resource(FVM_Context *, unsigned long, unsigned 
  * RU: Принадлежащая вызову S-запись UniBus и удерживаемые нативные ресурсы. */
 struct FVM_WorkerRecord;
 
-/* EN: Encode and restore a complete S-record for values that need a session.
- * RU: Кодировать и восстановить полную S-запись для значений, которым нужна сессия. */
+/* EN: Exchange a one-shot record on the worker's channel service.
+ * RU: Обменяться одноразовой записью через службу каналов рабочего потока. */
 struct FVM_WorkerRecordCodec
 {
-    FVM_Result (*encode)(FVM_Context *, const FVM_Value *, unsigned char **, size_t *,
-        void **);       /* Return owned bytes and a native lease on success. */
+    FVM_Result (*publish)(FVM_Context *, const FVM_Value *, const unsigned char *, size_t,
+        void **);       /* Frame a borrowed snapshot, or encode the value if absent. Own enrollment on success. */
+    FVM_Result (*take)(FVM_Context *, void *, unsigned char **, size_t *); /* Return a consumed record for free. */
     FVM_Result (*decode)(FVM_Context *, const unsigned char *, size_t,
         FVM_Value *);   /* Borrow bytes and attach the receiver's own references. */
-    void (*release)(void *); /* Retire the transit lease without entering either VM. */
+    void (*release)(void *); /* Retire the enrollment without entering either VM. */
 };
 
 /* EN: Snapshot value into a detached record. Assign out only on success.

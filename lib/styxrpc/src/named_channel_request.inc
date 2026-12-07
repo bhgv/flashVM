@@ -11,11 +11,12 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
     if (endpoint->channel)
     {
         return (operation == STYXRPC_NAMED_READ && !length) ||
-            (operation == STYXRPC_NAMED_WRITE && length && length <= STYXRPC_NAMED_MAX) ||
+            (operation == STYXRPC_NAMED_WRITE && length && length <= STYXRPC_NAMED_RECORD_MAX) ||
             (!endpoint->channel->path[0] &&
                 ((operation == STYXRPC_CHANNEL_TRY_RECV && !length) ||
-                 (operation == STYXRPC_CHANNEL_TRY_SEND && length && length <= STYXRPC_NAMED_MAX) ||
+                 (operation == STYXRPC_CHANNEL_TRY_SEND && length && length <= STYXRPC_NAMED_RECORD_MAX) ||
                  (operation == STYXRPC_CHANNEL_STATE && !length) ||
+                 (operation == STYXRPC_CHANNEL_LEAVE && !length) ||
                  (operation == STYXRPC_CHANNEL_CAPACITY && length == STYXRPC_CHANNEL_COUNT_BYTES)));
     }
     if (endpoint->cell)
@@ -28,7 +29,7 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
     {
         return 0;
     }
-    return ((operation == STYXRPC_NAMED_HOLD_RECORD) && length && length <= STYXRPC_NAMED_MAX) ||
+    return (operation == STYXRPC_NAMED_HOLD_RECORD && length && length <= STYXRPC_NAMED_RECORD_MAX) ||
         (operation == STYXRPC_NAMED_STATS && !length && endpoint->registry->diagnostics_enabled) ||
         (operation == STYXRPC_CARRIER_RESERVE && length && length <= STYXRPC_NAMED_CARRIER_MAX) ||
         ((operation == STYXRPC_CARRIER_TAKE || operation == STYXRPC_CARRIER_DROP) &&
@@ -41,8 +42,8 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
 }
 
 
-/* EN: Decode a complete request header and allocate the exact sized staging buffer.
- * RU: Разобрать полный заголовок и выделить буфер точной длины. */
+/* EN: Decode the size of the next body on an idle fid. Allocate on receipt of data.
+ * RU: Определить длину следующего тела на свободном fid. Выделять память при получении данных. */
 static int begin_body(StyxRpcNamedEndpoint *endpoint)
 {
     const unsigned char *header = endpoint->header;
@@ -54,6 +55,36 @@ static int begin_body(StyxRpcNamedEndpoint *endpoint)
         return 0;
     }
     endpoint->frame.length = length;
-    endpoint->frame.body = length ? malloc(length) : NULL;
-    return !length || endpoint->frame.body != NULL;
+    endpoint->staging_capacity = 0;
+    return 1;
+}
+
+
+/* EN: Grow staging to contain needed received bytes. The announced length is only a ceiling.
+ * Keep the old buffer owned by endpoint if allocation fails.
+ * RU: Расширить буфер для needed полученных байтов. Заявленная длина только ограничивает рост.
+ * При ошибке выделения сохранить старый буфер у endpoint. */
+static int reserve_body(StyxRpcNamedEndpoint *endpoint, size_t needed)
+{
+    if (needed <= endpoint->staging_capacity)
+    {
+        return 1;
+    }
+    size_t capacity = endpoint->staging_capacity * 2U;
+    if (capacity < needed)
+    {
+        capacity = needed;
+    }
+    if (capacity > endpoint->frame.length)
+    {
+        capacity = endpoint->frame.length;
+    }
+    unsigned char *body = realloc(endpoint->frame.body, capacity);
+    if (!body)
+    {
+        return 0;
+    }
+    endpoint->frame.body = body;
+    endpoint->staging_capacity = capacity;
+    return 1;
 }

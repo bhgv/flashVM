@@ -1,10 +1,9 @@
 /* Copyright (c) 2026 bhgv
- * EN: Own same-context references and queue them without serialization.
- * RU: Удерживать ссылки одного контекста и передавать их без сериализации.
+ * EN: Capture local slots and resolve their live reference bindings.
+ * RU: Захватывать локальные слоты и разрешать их живые привязки.
  */
 #include "variable_refs.hpp"
 #include "table_index_binding.hpp"
-#include "channel_options.h"
 #include "../core/runtime.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/property_lookup.hpp"
@@ -19,27 +18,11 @@
 
 namespace
 {
-struct RefQueue
-{
-    unsigned long capacity; /* Maximum queued elements. */
-    unsigned long head;     /* Index of next receive. */
-    unsigned long count;    /* Occupied consecutive ring slots. */
-    bool closed;            /* Prevents sends and receives after close. */
-};
-
-
 /* EN: Free the private index attached to a captured numeric reference.
  * RU: Освободить индекс, принадлежащий захваченной числовой ссылке. */
 void release_index(void *state)
 {
     delete static_cast<unsigned long *>(state);
-}
-
-
-/* EN/RU: Release queue cursor state. / Освободить состояние курсоров. */
-void release_queue(void *state)
-{
-    delete static_cast<RefQueue *>(state);
 }
 
 
@@ -135,76 +118,6 @@ FVM_Result capture(FVM_Context *context, FVM_Object *owner, fvm_detail::string &
 }
 
 
-/* EN: Queue one scalar or reference. False means the FIFO is full.
- * RU: Поставить скаляр или ссылку в очередь. False означает заполнение. */
-FVM_Result send(FVM_Context *c, FVM_Object *self, unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
-{
-    if (!self || self->resource_kind != FVM_RESOURCE_REF_QUEUE || fvm_channel_as_mode(argc, args, 1) < 0 ||
-        (args->type == FVM_VALUE_OBJECT && !fvm_is_variable_ref(args)))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    RefQueue *queue = static_cast<RefQueue *>(self->resource);
-    if (queue->closed)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    const bool admitted = queue->count < queue->capacity;
-    if (admitted)
-    {
-        FVM_Value value = *args;
-        FVM_Result status = fvm_native_result(c, FVM_OK, &value);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        self->indexed[(queue->head + queue->count) % queue->capacity] = value;
-        ++queue->count;
-    }
-    fvm_value_boolean(out, admitted);
-    return FVM_OK;
-}
-
-
-/* EN: Return the oldest value or undefined on an empty queue.
- * RU: Вернуть старейшее значение или undefined из пустой очереди. */
-FVM_Result recv(FVM_Context *, FVM_Object *self, unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
-{
-    if (!self || self->resource_kind != FVM_RESOURCE_REF_QUEUE || fvm_channel_as_mode(argc, args, 0) < 0)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    RefQueue *queue = static_cast<RefQueue *>(self->resource);
-    if (queue->closed)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    fvm_value_undefined(out);
-    if (queue->count)
-    {
-        *out = self->indexed.find(queue->head)->second;
-        self->indexed.erase(queue->head);
-        queue->head = (queue->head + 1) % queue->capacity;
-        --queue->count;
-    }
-    return FVM_OK;
-}
-
-
-/* EN/RU: Close the queue and drop its roots. / Закрыть очередь и освободить корни. */
-FVM_Result close_queue(FVM_Context *, FVM_Object *self, unsigned argc, const FVM_Value *, FVM_Value *out, void *)
-{
-    if (!self || self->resource_kind != FVM_RESOURCE_REF_QUEUE || argc)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    RefQueue *queue = static_cast<RefQueue *>(self->resource);
-    queue->closed = true;
-    self->indexed.clear();
-    queue->count = 0;
-    fvm_value_undefined(out);
-    return FVM_OK;
-}
 } // namespace
 
 
@@ -374,47 +287,4 @@ FVM_Result fvm_capture_variable_ref(FVM_Context *c, FVM_Object *, unsigned argc,
     }
     fvm_property_select_own_name(c, owner, key);
     return bound_ref(owner, key, out) ? FVM_OK : capture(c, owner, key, NULL, out);
-}
-
-
-/* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
-FVM_Result fvm_create_ref_channel(FVM_Context *c, const FVM_Value *capacity, FVM_Value *out)
-{
-    if (capacity->type != FVM_VALUE_NUMBER || !(capacity->number >= 1 && capacity->number <= 65536) ||
-        static_cast<unsigned long>(capacity->number) != capacity->number)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Object *object = NULL;
-    FVM_Result status = fvm_object_create(c, &object);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    FVM_ObjectRootScope keep(c, object);
-    RefQueue *queue = new (std::nothrow) RefQueue;
-    if (!queue)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    queue->capacity = static_cast<unsigned long>(capacity->number);
-    queue->head = queue->count = 0;
-    queue->closed = false;
-    object->resource_kind = FVM_RESOURCE_REF_QUEUE;
-    object->resource = queue;
-    object->release_resource = release_queue;
-    status = fvm_object_define_method_rooted(c, object, "send", send, NULL, NULL);
-    if (status == FVM_OK)
-    {
-        status = fvm_object_define_method_rooted(c, object, "recv", recv, NULL, NULL);
-    }
-    if (status == FVM_OK)
-    {
-        status = fvm_object_define_method_rooted(c, object, "close", close_queue, NULL, NULL);
-    }
-    if (status == FVM_OK)
-    {
-        object_value(out, object);
-    }
-    return status;
 }

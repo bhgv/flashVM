@@ -32,7 +32,7 @@ cmake --build build-desktop --target flashvm_player --parallel
 ./build-desktop/frontend/flashvm_player --no-jit --fps 30 first.swf second.swf
 ```
 
-При сборке с хостовым SDK StyxRPC [частные каналы UniBus](../doc/STYX_RPC_LOCAL_CHANNELS.ru.md) работают в обычном плеере и его рабочих потоках.
+В нативной сборке Linux64 [частные каналы UniBus](../doc/STYX_RPC_LOCAL_CHANNELS.ru.md) работают в обычном плеере и его рабочих потоках. Хостовый SDK StyxRPC можно собрать из исходников проекта.
 
 | Папка | Назначение |
 | --- | --- |
@@ -48,7 +48,7 @@ cmake --build build-desktop --target flashvm_player --parallel
 каждому отводится число тиков, указанное как число кадров SWF. Escape/закрытие
 окна завершает весь список. v0.583 добавляет HostInput snapshots и настоящий
 root PCM/ADPCM event output через опциональный SDL2 audio.
-Плеер с `FONTS` регистрирует системный шрифт для полей TextField из SWF.
+Плеер с [`FONTS`](../cmake/BuildDefinitions.cmake#L15) регистрирует системный шрифт для полей TextField из SWF.
 В `FLASHVM_DEVICE_FONT` можно задать абсолютный путь к файлу шрифта.
 Подтверждённый текст SDL получает редактируемое поле в фокусе.
 [Текст и ввод](../doc/SWF_AUTHORED_TEXT.ru.md)
@@ -64,7 +64,7 @@ v0.596: [Первичное касание и общая очередь клав
 ## Timer wakeups / Пробуждение таймеров (v0.622)
 
 The active loop delivers scheduled callbacks between timeline frames and caps
-SDL waits with fvm_timers_next_delay. Input runs before timer polling; safe GC
+SDL waits with [fvm_timers_next_delay](../include/flashvm/timers.h#L34). Input runs before timer polling; safe GC
 steps also reclaim callback activations between slow frames. Rendering keeps its
 frame cadence. Background/final-frame waits retain their existing suspension.
 
@@ -112,7 +112,7 @@ controls; это не видимый экран или приёмка друго
 
 ## Input дерева клипов v0.626
 
-Основной player передаёт pinned root в fvm_desktop_window_pump_clip_input: namespace/
+Основной player передаёт pinned root в [fvm_desktop_window_pump_clip_input](common/window.h#L195): namespace/
 focus handlers и native state предшествуют каждому global retained scene event.
 Старый wrapper остаётся namespace-only, primary touch mapping сохраняется.
 [Контракты/ошибки/границы](../doc/CLIP_INPUT.ru.md). flashvm_frontend_clip_input
@@ -164,3 +164,17 @@ Escape/Android back остаются зарезервированы для за�
 ## Общий бюджет потоков (v0.767)
 
 [Бюджет подготовленных источников 64 МиБ](../doc/PLAYER_STREAM_BUDGETS.ru.md) включает снимки, таблицу и временный пик ADPCM. Превышение отклоняется до native startup; mute не подготавливает снимков.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FONTS` | DEFS switch | [cmake/BuildDefinitions.cmake:15](../cmake/BuildDefinitions.cmake#L15) |
+| `fvm_desktop_window_pump_clip_input` | function | [frontend/common/window.h:195](common/window.h#L195) |
+| `fvm_timers_next_delay` | function | [include/flashvm/timers.h:34](../include/flashvm/timers.h#L34) |
+<!-- source-links:end -->

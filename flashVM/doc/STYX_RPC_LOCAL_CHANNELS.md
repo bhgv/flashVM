@@ -7,13 +7,15 @@ connected FlashVM or DisVM. It starts the existing Styx channel server on a
 private Unix socket pair at the first channel or live worker record. The
 movie and its workers share that session. There is no listener to configure.
 
-On Linux, build the desktop player with `FVM_ENABLE_STYXRPC=ON`, the installed
-hosted StyxRPC SDK and an [`OS_PORTS`](../cmake/BuildDefinitions.cmake#L11) build profile. If using the shared player
-host, build the SDK archives as position-independent code.
+A native Linux64 [`OS_PORTS`](../cmake/BuildDefinitions.cmake#L11) build enables
+this service by default. CMake builds the C SDK from the sources under `lib/`.
+Set `CMAKE_PREFIX_PATH` to select an installed hosted SDK. An external SDK
+used with the shared player host needs position-independent archives.
+If the existing build directory has `FVM_ENABLE_STYXRPC=OFF`, reconfigure
+it with `-DFVM_ENABLE_STYXRPC=ON`.
 
 ```sh
-cmake -HflashVM -Bbuild/flash -DFVM_BUILD_DESKTOP_FRONTEND=ON \
-  -DFVM_ENABLE_STYXRPC=ON -DCMAKE_PREFIX_PATH=/path/to/sdk
+cmake -HflashVM -Bbuild/flash -DFVM_BUILD_DESKTOP_FRONTEND=ON
 cmake --build build/flash --target flashvm_player
 ```
 
@@ -58,8 +60,9 @@ python3 ide/tests/check_flash_peers.py --standalone-channels \
   --fir build/fir --swl build/linker/swl
 ```
 
-Expect one PASS line for each of the interpreter and JIT runs. The current
-channel profile accepts a complete S-record of up to 65,536 bytes.
+Expect one PASS for each execution mode. Worker input and result run through
+the same service. Since 0.2015 the per-record `L` limit is the UniBus
+format limit of 16 MiB.
 
 [Test movie](../tests/styxrpc/standalone-channels.as) · [Waiting worker](../tests/styxrpc/standalone-channel-wait.as)
 

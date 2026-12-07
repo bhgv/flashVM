@@ -54,3 +54,43 @@ static int private_fifo(StyxClient *sender, StyxClient *receiver)
     styxrpc_vfs_close(writer, 0);
     return ok;
 }
+
+
+/* EN: Send one large frame through the smaller negotiated Styx messages.
+ * Check every received byte and that a poll sees the following record boundary.
+ * RU: Отправить один большой кадр меньшими согласованными сообщениями Styx.
+ * Сравнить все байты и проверить границу следующей записи опросом. */
+static int private_large(StyxClient *sender, StyxClient *receiver)
+{
+    const size_t body_size = FVM_SRECORD_BODY_MAX / 2U;
+    const size_t capacity = body_size + FVM_SUNIFIED_OVERHEAD;
+    unsigned char *body = malloc(body_size), *wire = malloc(capacity);
+    unsigned char token[STYXRPC_CHANNEL_TOKEN], joined[STYXRPC_CHANNEL_TOKEN];
+    StyxRpcVfsFile *writer = NULL, *reader = NULL;
+    unsigned char *received = NULL;
+    size_t extent, received_size;
+    int ok = body && wire;
+    if (ok)
+    {
+        for (size_t i = 0; i < body_size; ++i)
+        {
+            body[i] = (unsigned char)(i ^ (i >> 8));
+        }
+        ok = fvm_sunified_write(STYXRPC_SRECORD_BYTES, body, body_size, wire, capacity, &extent) == FVM_S_OK &&
+            styxrpc_channel_private_until(sender, 1, NULL, token, &writer, NULL, NULL) == STYXRPC_IO_OK &&
+            styxrpc_channel_private_until(receiver, 0, token, joined, &reader, NULL, NULL) == STYXRPC_IO_OK &&
+            styxrpc_named_send(writer, wire, extent) == STYXRPC_IO_OK &&
+            styxrpc_channel_try_recv(reader, &received, &received_size, NULL, NULL) == STYXRPC_IO_OK &&
+            received_size == extent && !memcmp(received, wire, extent);
+    }
+    free(received);
+    received = NULL;
+    ok = ok && styxrpc_channel_try_recv(reader, &received, &received_size, NULL, NULL) == STYXRPC_IO_OK &&
+        !received && !received_size;
+    free(received);
+    free(wire);
+    free(body);
+    styxrpc_vfs_close(reader, 0);
+    styxrpc_vfs_close(writer, 0);
+    return ok;
+}

@@ -73,6 +73,19 @@ static void call(Bytes &b, const char *receiver, const char *name, unsigned int 
 }
 
 
+/* EN: Join the token in input as a fresh worker-local enrollment named port.
+ * RU: Открыть жетон input в собственный fid потока с именем port. */
+static void join_port(Bytes &body)
+{
+    str(body, "port");
+    var(body, "input");
+    number(body, 1);
+    str(body, "Channel");
+    byte(body, 0x40);
+    byte(body, 0x3c);
+}
+
+
 static void define(Bytes &b, const char *name, const char *param, const Bytes &body)
 {
     byte(b, 0x9b);
@@ -103,7 +116,7 @@ int main()
     FVM_Config cfg;
     FVM_Runtime *rt = 0;
     FVM_Context *c = 0;
-    FVM_Value gc, thread, ch, handle, v, args[3];
+    FVM_Value gc, thread, ch, handle, v, token, args[3];
     Bytes defs, body, code;
     unsigned long freed;
     if (!(fvm_config_init(&cfg) == FVM_OK))
@@ -147,13 +160,19 @@ int main()
     byte(body, 0);
     define(defs, "send", 0, body);
     body.clear();
-    var(body, "input");
-    call(body, "sharedChannel", "send", 1);
+    join_port(body);
+    number(body, 42);
+    call(body, "port", "send", 1);
     byte(body, 0x17);
-    var(body, "input");
+    number(body, 42);
     byte(body, 0x3e);
     byte(body, 0);
     define(defs, "sender", "input", body);
+    body.clear();
+    var(body, "input");
+    byte(body, 0x3e);
+    byte(body, 0);
+    define(defs, "echo", "input", body);
     body.clear();
     str(body, "worker string");
     byte(body, 0x3e);
@@ -166,22 +185,24 @@ int main()
     byte(body, 0);
     define(defs, "forever", 0, body);
     body.clear();
-    call(body, "sharedChannel", "recv", 0);
+    join_port(body);
+    call(body, "port", "recv", 0);
     byte(body, 0x3e);
     byte(body, 0);
-    define(defs, "blocked", 0, body);
+    define(defs, "blocked", "input", body);
     body.clear();
+    join_port(body);
     str(body, "child");
     str(body, "forever");
     call(body, "thread", "run", 1);
     byte(body, 0x3c);
     number(body, 1);
-    call(body, "sharedChannel", "send", 1);
+    call(body, "port", "send", 1);
     byte(body, 0x17);
     call(body, "child", "join", 0);
     byte(body, 0x3e);
     byte(body, 0);
-    define(defs, "nestedJoin", 0, body);
+    define(defs, "nestedJoin", "input", body);
     body.clear();
     str(body, "local");
     number(body, 0);
@@ -237,9 +258,16 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    fvm_value_number(&args[1], 42);
+    if (fvm_object_get(c, ch.object, "token", &token) != FVM_OK || token.type != FVM_VALUE_STRING ||
+        fvm_set_global(c, "workerChannelToken", &token) != FVM_OK)
+    {
+        fprintf(stderr, "missing Styx channel token\n");
+        exit(EXIT_FAILURE);
+    }
+    args[1] = token;
     args[2] = ch;
-    if (!(fvm_object_call(c, thread.object, "run", 3, args, &handle) == FVM_OK))
+    if (fvm_object_call(c, thread.object, "run", 3, args, &handle) != FVM_INVALID_ARGUMENT ||
+        fvm_object_call(c, thread.object, "run", 2, args, &handle) != FVM_OK)
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -352,9 +380,8 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    fvm_value_undefined(&args[1]);
-    args[2] = ch;
-    if (!(fvm_object_call(c, thread.object, "run", 3, args, &handle) == FVM_OK))
+    args[1] = token;
+    if (!(fvm_object_call(c, thread.object, "run", 2, args, &handle) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -407,9 +434,8 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    fvm_value_undefined(&args[1]);
-    args[2] = ch;
-    if (!(fvm_object_call(c, thread.object, "run", 3, args, &handle) == FVM_OK))
+    args[1] = token;
+    if (!(fvm_object_call(c, thread.object, "run", 2, args, &handle) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -463,7 +489,7 @@ int main()
         exit(EXIT_FAILURE);
     }
     /* The reply graph must survive several bounded Styx reads. */
-    std::string worker_payload(20000, 'x');
+    std::string worker_payload(256 * 1024, 'x');
     worker_payload[8192] = 'y';
     worker_payload[16384] = 'z';
     if (fvm_value_string_bytes(&v, worker_payload.data(), worker_payload.size()) != FVM_OK ||
@@ -472,14 +498,13 @@ int main()
         fprintf(stderr, "cannot attach the multi-fragment worker payload\n");
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_value_string(&args[0], "sender") == FVM_OK))
+    if (!(fvm_value_string(&args[0], "echo") == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
     args[1] = source_value;
-    args[2] = ch;
-    if (!(fvm_object_call(c, thread.object, "runSuspended", 3, args, &handle) == FVM_OK))
+    if (!(fvm_object_call(c, thread.object, "runSuspended", 2, args, &handle) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -540,17 +565,12 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(c, ch.object, "recv", 0, 0, &v) == FVM_OK && v.type == FVM_VALUE_OBJECT))
-    {
-        fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
-        exit(EXIT_FAILURE);
-    }
     if (!(fvm_gc_unpin(c, handle.object) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_gc_collect(c, &freed) == FVM_OK && freed == 5))
+    if (!(fvm_gc_collect(c, &freed) == FVM_OK && freed == 3))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

@@ -53,10 +53,22 @@ static StyxRpcIoOutcome submit(StyxRpcVfsFile *file, unsigned operation, const v
         bytes = (const unsigned char *)bytes + STYXRPC_CELL_REVISION;
         size -= STYXRPC_CELL_REVISION;
     }
-    status = operation == STYXRPC_CELL_SET || operation == STYXRPC_CELL_COMMIT ?
-        styxrpc_vfs_effect_write(file, offset, bytes, size, &used, stop, state) :
-        styxrpc_vfs_file_write_until(file, offset, bytes, size, &used, stop, state);
-    return status == STYXRPC_IO_OK && used != size ? STYXRPC_IO_FAILED : status;
+    if (operation == STYXRPC_CELL_SET || operation == STYXRPC_CELL_COMMIT)
+    {
+        status = styxrpc_vfs_effect_write(file, offset, bytes, size, &used, stop, state);
+        return status == STYXRPC_IO_OK && used != size ? STYXRPC_IO_FAILED : status;
+    }
+    for (size_t at = 0; at < size; at += used)
+    {
+        size_t chunk = size - at > STYXRPC_VFS_TRANSFER_MAX ? STYXRPC_VFS_TRANSFER_MAX : size - at;
+        status = styxrpc_vfs_file_write_until(file, offset + at, (const unsigned char *)bytes + at,
+            chunk, &used, stop, state);
+        if (status != STYXRPC_IO_OK || used != chunk)
+        {
+            return status == STYXRPC_IO_OK ? STYXRPC_IO_FAILED : status;
+        }
+    }
+    return STYXRPC_IO_OK;
 }
 
 
@@ -250,8 +262,20 @@ static StyxRpcIoOutcome recv(StyxRpcVfsFile *file, unsigned operation, unsigned 
         return STYXRPC_IO_NOT_OPEN;
     }
     StyxRpcIoOutcome status = submit(file, operation, NULL, 0, wait);
-    return status == STYXRPC_IO_OK ? read_frame(file, wait, bytes, size,
-        operation == STYXRPC_CELL_SAMPLE ? STYXRPC_CELL_VERSIONED_MAX : STYXRPC_NAMED_MAX) : status;
+    if (status != STYXRPC_IO_OK)
+    {
+        return status;
+    }
+    size_t maximum = STYXRPC_NAMED_MAX;
+    if (operation == STYXRPC_NAMED_READ)
+    {
+        maximum = STYXRPC_NAMED_RECORD_MAX;
+    }
+    else if (operation == STYXRPC_CELL_SAMPLE)
+    {
+        maximum = STYXRPC_CELL_VERSIONED_MAX;
+    }
+    return read_frame(file, wait, bytes, size, maximum);
 }
 
 
@@ -283,7 +307,7 @@ StyxRpcIoOutcome styxrpc_named_send_until(StyxRpcVfsFile *file, const void *byte
     StyxRpcNamedStop stop, void *state)
 {
     const NamedWait wait = {stop, state, 1};
-    if (!file || !bytes || !size || size > STYXRPC_NAMED_MAX)
+    if (!file || !bytes || !size || size > STYXRPC_NAMED_RECORD_MAX)
     {
         return STYXRPC_IO_NOT_OPEN;
     }
@@ -385,7 +409,7 @@ StyxRpcIoOutcome styxrpc_carrier_drop(StyxClient *session, const unsigned char t
 StyxRpcIoOutcome styxrpc_named_hold_record_until(StyxClient *session, const void *frame, size_t size,
     StyxRpcVfsFile **lease, StyxRpcNamedStop stop, void *state)
 {
-    if (!lease || !frame || !size || size > STYXRPC_NAMED_MAX)
+    if (!lease || !frame || !size || size > STYXRPC_NAMED_RECORD_MAX)
     {
         return STYXRPC_IO_NOT_OPEN;
     }

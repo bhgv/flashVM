@@ -9,7 +9,7 @@
 #include "styxrpc/vfs_client.h"
 
 #define STYXRPC_NAMED_SERVICE ".channels" /* Private service at the attachment root. */
-#define STYXRPC_NAMED_MAX STYXRPC_VFS_TRANSFER_MAX /* Maximum counted value, in bytes. */
+#define STYXRPC_NAMED_MAX 65536U /* Maximum standalone named-cell value, including its type byte. */
 #define STYXRPC_NAMED_READ 2U /* No body. Take the oldest frame or wait for a writer. */
 #define STYXRPC_NAMED_WRITE 3U /* Nonempty encoded value. Enter the queue or meet a reader. */
 #define STYXRPC_NAMED_OPEN_SRECORD 11U /* Slot count (0..8) then path; frames are nested S-records. */

@@ -7,14 +7,13 @@ Start a registered named ActionScript function on a separate OS thread with its 
 ## Syntax
 
 ```actionscript
-thread.run(functionName:String, [input:Object], [sharedChannel:Channel]):Thread
+thread.run(functionName:String, [input:Object]):Thread
 ```
 
 ## Parameters
 
 - `functionName` — Exact name of a registered ActionScript function.
-- `input` — Optional serializable value passed to the function. Omission passes `undefined`. The worker receives a graph snapshot that preserves supported aliases and cycles.
-- `sharedChannel` — An optional native [Channel](types/Channel.md) published in the worker as `sharedChannel`. Omit this argument for no sharing.
+- `input` — Optional value, defaulting to `undefined`. Graph snapshots preserve cycles. A live `ref` continues to address its shared cell. Include `port.token` in the input for an additional channel.
 
 ## Result and errors
 
@@ -22,7 +21,7 @@ Returns an active [Thread](types/Thread.md). The worker has its own heap and rec
 
 ## Availability
 
-FlashVM extension for a local context with `fvm_extensions_install` and without an exclusive root mount. For the paired movie with its mounted VFS use [Async.run](Async.run.md) or `asinc`.
+FlashVM extension. Since 0.2015 input and result use separate private UniBus queues. Launch requires a [Styx service](../../../flashVM/doc/STYX_RPC_LOCAL_CHANNELS.md). A paired DisVM session uses the same service.
 
 ## Example
 

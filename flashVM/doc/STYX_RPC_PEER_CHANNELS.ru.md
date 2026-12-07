@@ -68,3 +68,5 @@
 может [пересылать экспортированные Int32 обеих VM](../../disVM/runtime/STYX-MODULE-REFS.ru.md).
 Проверка отмены ожидания Limbo на экспорте FlashVM описана в [исполняемом примере](../../lib/styxrpc/examples/disvm/REF_PORT_CANCELLATION.ru.md).
 Внешние C-программы могут использовать [хост общей службы](../../lib/styxrpc/reference/named_peer_host.ru.md).
+
+[Обмен AS ↔ Limbo по двум частным жетонам](../../lib/styxrpc/tests/flashvm/PRIVATE_CHANNEL.ru.md) проверяет смешанную запись и закрытие сессии Styx.

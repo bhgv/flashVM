@@ -89,8 +89,7 @@ A vector is tag 14 with 1–64 complete field records in order. A structure is
 tag 15 with one complete FVMG graph record (tag 1) and 1–64 pairs of complete
 path and reference records. A path uses tag 16 and carries typed keys. A
 reference uses tag 8 for a [registry cell](named_cell.md) or tag 9 for an
-[exact module export](module_refs.md). The full outer record fits in 65,536
-bytes. Each child has its own length and checksums.
+[exact module export](module_refs.md). The outer record obeys the UniBus `L` limit of 16 MiB. Each child has its own length and checksums.
 
 Use the counted vector and structure helpers for decoded payloads. The
 unified codec translates those payloads to complete child records when

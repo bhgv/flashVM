@@ -1,5 +1,7 @@
 # Typed Limbo values on a named StyxRPC channel
 
+Since 0.2015 `Styxnamed.open` accepts a private token and joins the same FIFO as ActionScript `new Channel(token)`. [ActionScript and Limbo exchange](../../lib/styxrpc/tests/flashvm/PRIVATE_CHANNEL.md).
+
 [Русский](STYX-NAMED-VALUES.ru.md) · [Transport declarations](../module/styxnamed.m) · [Value declarations](../module/styxvalue.m) · [Wire protocol](../../lib/styxrpc/reference/named_channel.md)
 
 Typed byte carriers use [Styxnamed.pack](styx-named-api/pack.md) / [Styxnamed.unpack](styx-named-api/unpack.md).

@@ -438,7 +438,7 @@ build_project() {
 build_vm_profile() {
     local output=$1 definitions=$2 frontend=$vm_frontend
     local sdl=OFF sdl3_gpu=OFF clutter=OFF framebuffer=OFF
-    local styx_options=(-DFVM_ENABLE_STYXRPC=OFF)
+    local styx_options=(-UFVM_ENABLE_STYXRPC)
     if [[ "$output" == vm && -n "$styx_sdk" ]]; then
         styx_options=(-DFVM_ENABLE_STYXRPC=ON "-DCMAKE_PREFIX_PATH=$styx_sdk")
     fi

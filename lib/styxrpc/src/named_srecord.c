@@ -66,7 +66,7 @@ static int children_ok(const FVM_SUnified *view, unsigned depth)
     {
         FVM_SUnified child;
         if (fvm_sunified_read(view->body + offset, view->body_size - offset,
-            STYXRPC_NAMED_MAX, &child) != FVM_S_OK || !child_ok(view->tag, count, child.tag) ||
+            FVM_SRECORD_BODY_MAX, &child) != FVM_S_OK || !child_ok(view->tag, count, child.tag) ||
             !integer_body_ok(&child))
         {
             return 0;
@@ -90,8 +90,8 @@ static int children_ok(const FVM_SUnified *view, unsigned depth)
 int styxrpc_named_srecord_read(const void *frame, size_t size, FVM_SUnified *view)
 {
     FVM_SUnified next;
-    if (!view || size > STYXRPC_NAMED_MAX ||
-        fvm_sunified_read(frame, size, STYXRPC_NAMED_MAX, &next) != FVM_S_OK ||
+    if (!view || size > STYXRPC_NAMED_RECORD_MAX ||
+        fvm_sunified_read(frame, size, FVM_SRECORD_BODY_MAX, &next) != FVM_S_OK ||
         next.size != size || !next.tag || !integer_body_ok(&next) ||
         (styxrpc_named_srecord_has_children(next.tag) && !children_ok(&next, 1)))
     {

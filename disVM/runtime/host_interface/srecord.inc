@@ -7,7 +7,6 @@
 #include "styxrpc/named_srecord.h"
 #endif
 
-#define NAMED_WIRE_MAX 65536U /* Counted named-port frame quota. */
 #define METADATA_FIELDS 5U    /* UInt32 fields: wire size, L, body size, tag, CRC. */
 #define METADATA_SIZE (METADATA_FIELDS * 4U + 2U) /* Fields followed by CRC width and CRC5. */
 
@@ -32,8 +31,7 @@ void Unibus_srecordpack(void *frame)
     const void *input = length ? call.body->data : NULL;
     size_t size;
     if (call.tag < 0 || (uvlong)call.tag > FVM_SRECORD_U32 ||
-        fvm_sunified_write((unsigned long)call.tag, input, length, NULL, 0, &size) != FVM_S_OK ||
-        size > NAMED_WIRE_MAX)
+        fvm_sunified_write((unsigned long)call.tag, input, length, NULL, 0, &size) != FVM_S_OK)
     {
         error("invalid S-record body");
     }
@@ -57,7 +55,7 @@ void Unibus_srecordinfo(void *frame)
     FVM_SUnified view;
     if (call.wire == H || call.offset < 0 || call.offset >= call.wire->len ||
         fvm_sunified_read(call.wire->data + call.offset, (size_t)(call.wire->len - call.offset),
-            NAMED_WIRE_MAX, &view) != FVM_S_OK || view.size > NAMED_WIRE_MAX)
+            FVM_SRECORD_BODY_MAX, &view) != FVM_S_OK)
     {
         error("invalid S-record");
     }
@@ -135,7 +133,7 @@ void Unibus_srecordclass(void *frame)
 #else
     FVM_SUnified view;
     WORD classification = call.wire != H &&
-        fvm_sunified_read(call.wire->data, (size_t)call.wire->len, NAMED_WIRE_MAX, &view) == FVM_S_OK &&
+        fvm_sunified_read(call.wire->data, (size_t)call.wire->len, FVM_SRECORD_BODY_MAX, &view) == FVM_S_OK &&
         view.size == (size_t)call.wire->len;
 #endif
     memmove(call.ret, &classification, sizeof(classification));

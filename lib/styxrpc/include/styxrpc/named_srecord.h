@@ -7,6 +7,7 @@
 #include "styxrpc/named_channel.h"
 #include "flashvm/sunified.h"
 
+#define STYXRPC_NAMED_RECORD_MAX (FVM_SRECORD_BODY_MAX + FVM_SUNIFIED_OVERHEAD) /* Complete frame bound before parsing L and CRC. */
 #define STYXRPC_SRECORD_BYTES 12U   /* Opaque SRecordData body. */
 #define STYXRPC_SRECORD_SEQUENCE 13U /* Adjacent complete S-records, in order. */
 #define STYXRPC_SRECORD_VECTOR 14U   /* One or more complete typed field records. */
@@ -28,6 +29,7 @@
 #define STYXRPC_CHANNEL_TRY_SEND 20U /* Try to send one frame without joining the wait queue. */
 #define STYXRPC_CHANNEL_STATE 21U   /* Read the queued, sending and receiving counts. */
 #define STYXRPC_CHANNEL_CAPACITY 22U /* Replace a private channel's UInt32 capacity. */
+#define STYXRPC_CHANNEL_LEAVE 23U  /* Retire this enrollment before the client releases its file object. */
 #define STYXRPC_CHANNEL_TOKEN 24U   /* Sixteen bytes of entropy and an issuer-local UInt64. */
 #define STYXRPC_CHANNEL_COUNT_BYTES 4U /* Big-endian extent of one capacity or counter. */
 #define STYXRPC_CHANNEL_STATE_BYTES (3U * STYXRPC_CHANNEL_COUNT_BYTES) /* Three counters in wire order. */

@@ -186,7 +186,7 @@ FVM_Result encode(FVM_Context *context, const FVM_NamedRoute &route, const FVM_V
         return status;
     }
     Bytes snapshot;
-    if (length < STYXRPC_NAMED_MAX)
+    if (length < STYXRPC_NAMED_RECORD_MAX)
     {
         snapshot.size = length + 1;
         snapshot.data = static_cast<unsigned char *>(malloc(snapshot.size));
@@ -199,7 +199,7 @@ FVM_Result encode(FVM_Context *context, const FVM_NamedRoute &route, const FVM_V
     fvm_serialized_free(graph);
     if (!snapshot.data)
     {
-        return length < STYXRPC_NAMED_MAX ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT;
+        return length < STYXRPC_NAMED_RECORD_MAX ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT;
     }
     Bytes paths[STYXRPC_NAMED_ATTACHMENTS];
     Bytes refs[STYXRPC_NAMED_ATTACHMENTS];

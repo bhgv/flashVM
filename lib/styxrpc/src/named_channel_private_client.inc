@@ -74,7 +74,7 @@ StyxRpcIoOutcome styxrpc_channel_try_recv(StyxRpcVfsFile *file, unsigned char **
     {
         status = wait_reply(file, &length, &wait);
     }
-    if (status == STYXRPC_IO_OK && length <= STYXRPC_NAMED_MAX)
+    if (status == STYXRPC_IO_OK && length <= STYXRPC_NAMED_RECORD_MAX)
     {
         status = read_payload(file, &wait, length, bytes);
         if (status == STYXRPC_IO_OK)
@@ -91,7 +91,7 @@ StyxRpcIoOutcome styxrpc_channel_try_recv(StyxRpcVfsFile *file, unsigned char **
 StyxRpcIoOutcome styxrpc_channel_try_send(StyxRpcVfsFile *file, const void *bytes, size_t size,
     int *accepted, StyxRpcNamedStop stop, void *state)
 {
-    if (!file || !bytes || !size || size > STYXRPC_NAMED_MAX || !accepted)
+    if (!file || !bytes || !size || size > STYXRPC_NAMED_RECORD_MAX || !accepted)
     {
         return STYXRPC_IO_NOT_OPEN;
     }

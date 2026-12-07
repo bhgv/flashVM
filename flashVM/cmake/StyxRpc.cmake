@@ -1,17 +1,21 @@
 # Copyright (c) 2026 bhgv
 # EN: Optional hosted VM bridge using an independently installed StyxRpc SDK.
 # RU: Хостовый мост VM с отдельно установленным SDK StyxRpc.
-option(FVM_ENABLE_STYXRPC "Build the hosted libstyxrpc bridge" OFF)
+set(fvm_styxrpc_default OFF)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND FVM_ENABLE_OS_PORTS AND
+        CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64|aarch64|arm64|riscv64|rv64)$")
+    set(fvm_styxrpc_default ON)
+endif()
+option(FVM_ENABLE_STYXRPC "Build the hosted libstyxrpc bridge" ${fvm_styxrpc_default})
 if(FVM_ENABLE_STYXRPC)
-    find_package(StyxRpc CONFIG REQUIRED)
+    find_package(StyxRpc CONFIG QUIET)
+    if(NOT TARGET StyxRpc::launch AND NOT StyxRpc_FOUND AND fvm_styxrpc_default)
+        add_subdirectory(cmake/styx_sdk EXCLUDE_FROM_ALL)
+    endif()
     if(NOT TARGET StyxRpc::launch OR NOT TARGET StyxRpc::serve)
-        message(FATAL_ERROR "The FlashVM bridge requires a hosted StyxRpc SDK")
+        message(FATAL_ERROR "The FlashVM bridge needs a hosted StyxRpc SDK or a supported Linux64 source build")
     endif()
-    if(TARGET Styx::codec)
-        target_link_libraries(flashvm PRIVATE Styx::codec)
-        target_compile_definitions(flashvm PRIVATE FVM_WORKER_STYX)
-    endif()
-    add_library(flashvm_styxrpc STATIC src/styxrpc/scalar.c src/styxrpc/managed.c src/styxrpc/managed_values.c src/styxrpc/managed_schema.c src/styxrpc/managed_refs.c src/styxrpc/ref_slots.cpp
+    target_sources(flashvm PRIVATE src/styxrpc/scalar.c src/styxrpc/managed.c src/styxrpc/managed_values.c src/styxrpc/managed_schema.c src/styxrpc/managed_refs.c src/styxrpc/ref_slots.cpp
         src/styxrpc/graph.c src/styxrpc/graph_refs.c src/styxrpc/hybrid.c src/styxrpc/hybrid_handle.cpp
         src/styxrpc/channel_import.c src/styxrpc/channel_methods.c src/styxrpc/channel_values.c src/styxrpc/channel_delegate.c src/styxrpc/channel_handle.cpp
         src/styxrpc/channel_live_fields.c
@@ -31,9 +35,11 @@ if(FVM_ENABLE_STYXRPC)
         src/styxrpc/os.c src/styxrpc/os_file_data.c src/styxrpc/os_open.c src/styxrpc/worker_vfs.c
         src/styxrpc/worker_record.cpp src/styxrpc/local_channels.cpp
         ports/styxrpc_stats_port.c)
-    target_link_libraries(flashvm_styxrpc PUBLIC flashvm StyxRpc::launch StyxRpc::serve)
+    target_link_libraries(flashvm PUBLIC StyxRpc::launch StyxRpc::serve)
+    add_library(flashvm_styxrpc ALIAS flashvm)
     if(UNIX AND NOT ANDROID AND FVM_ENABLE_OS_PORTS)
-        target_compile_definitions(flashvm_styxrpc PRIVATE FVM_STYXRPC_LOCAL_CHANNELS)
+        set(FVM_HAS_LOCAL_STYX_CHANNELS ON)
+        target_compile_definitions(flashvm PRIVATE FVM_STYXRPC_LOCAL_CHANNELS)
     endif()
     if(UNIX AND NOT ANDROID AND TARGET Styx::bidir)
         add_executable(flashvm_styx_player src/styxrpc/player_main.c src/styxrpc/player_view.c

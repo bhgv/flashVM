@@ -14,10 +14,13 @@ Holdrecord: con 15; # Independent fid for the live cells in a whole record.
 Readstats: con 16; # One detached live registry report.
 Header: con 5; # Request header, bytes.
 Reply: con 4; # Reply length prefix, bytes.
-Maxframe: con 65536; # Maximum payload in one request.
+Maxframe: con 65536; # Standalone cell value and small control reply bound.
+Maxrecord: con Styxvalue->Maxframe; # Complete UniBus frame bound, shared with named_srecord.h.
+IoChunk: con 65536; # Maximum bytes offered to Sys in one file I/O call.
 Token: con 24; # Cell capability byte count.
 Vectorhead: con 2; # Tag and field count.
 Vectorlength: con 4; # Big-endian field extent.
+Maxtyped: con Maxrecord+Vectorhead+Maxvector*(Token+1+2*Vectorlength); # Counted form including restored selectors.
 Intrefbytes: con 8; # Legacy Int32 descriptor byte count.
 
 
@@ -38,7 +41,11 @@ writeall(fd: ref Sys->FD, bytes: array of byte)
 {
     at := 0;
     while (at < len bytes) {
-        n := sys->write(fd, bytes[at:], len bytes-at);
+        count := len bytes-at;
+        if (count > IoChunk) {
+            count = IoChunk;
+        }
+        n := sys->write(fd, bytes[at:at+count], count);
         if (n <= 0) {
             raise sys->sprint("named channel request failed: %r");
         }
@@ -54,6 +61,8 @@ submit(fd: ref Sys->FD, operation: int, body: array of byte)
     limit := Maxframe;
     if (operation == Commitcell) {
         limit += Revision;
+    } else if (operation == Write || operation == Holdrecord) {
+        limit = Maxrecord;
     }
     if (fd == nil || len body > limit || sys->seek(fd, big 0, Sys->SEEKSTART) != big 0) {
         raise "invalid named channel request";
@@ -299,7 +308,7 @@ checkfield(frame: array of byte)
 # RU: Проверить полную раскладку, затем создать значения и живые аренды.
 decodevector(frame: array of byte): ref Message
 {
-    if (len frame < Vectorhead || len frame > Maxframe ||
+    if (len frame < Vectorhead || len frame > Maxtyped ||
         int frame[1] < 1 || int frame[1] > Maxvector) {
         raise "invalid named vector size";
     }
@@ -364,7 +373,7 @@ encodevector(items: array of ref Field): array of byte
             field = item.cell.payload();
         }
         checkfield(field);
-        if (len field > Maxframe-Vectorlength-total) {
+        if (len field > Maxtyped-Vectorlength-total) {
             raise "named vector too large";
         }
         frames[i] = field;
@@ -392,7 +401,7 @@ encodevector(items: array of ref Field): array of byte
 # RU: Декодировать значение с тегом для кодеков записи и ячейки.
 decode_message(frame: array of byte): ref Message
 {
-    if (!len frame || len frame > Maxframe) {
+    if (!len frame || len frame > Maxtyped) {
         raise "invalid named message frame";
     }
     if (int frame[0] == Vector) {

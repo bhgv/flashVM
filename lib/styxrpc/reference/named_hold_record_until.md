@@ -11,7 +11,7 @@ StyxRpcIoOutcome styxrpc_named_hold_record_until(struct StyxClient *session,
 
 Link `StyxRpc::launch`. Use an attached `session` that serves `/.channels`.
 Pass the complete checked S-record in `frame` and its byte count, including
-the header, in `size` (1–65,536). Open the independent lease while the
+the header, in `size`. The UniBus `L` limit is 16 MiB. Open the independent lease while the
 receive fid or another owner still holds the referenced cells. The server
 pins registry cells inside the record and its declared children.
 

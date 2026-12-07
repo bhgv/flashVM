@@ -35,7 +35,7 @@ rejected or deferred according to the C API. See `GC_COMPLETION.md`.
 
 | Method | Contract |
 | --- | --- |
-| `thread.run(name, input?, sharedChannel?)` | Snapshot named functions and input, start private VM |
+| `thread.run(name, input?)` | Snapshot named functions and input, start private VM |
 | `thread.runSuspended(...)` | Same snapshot, wait for start |
 | `thread.join(handle, ...)` | Join all validated unique handles; one gives its result, several give an indexed result table |
 | `thread.stopRequested()` | Cooperative cancellation state in current worker; false in host VM |
@@ -46,21 +46,18 @@ rejected or deferred according to the C API. See `GC_COMPLETION.md`.
 | `handle.join()` | Wait, return result; joins implicitly start suspended workers |
 | `handle.ret()` | Undefined while unfinished, otherwise cached result |
 
-`thread.run` and `thread.runSuspended` pass an input snapshot and a result snapshot in separate, unnamed UniBus S-records. The records stay in process and need no session, VFS path, or queue for the call and reply. Their graph payload preserves supported cycles and repeated objects. The optional `sharedChannel` is a separate, explicitly supplied channel.
+Since 0.2015 `thread.run` and `thread.runSuspended` send input and result as
+separate UniBus S-records through private one-message Styx queues. The worker
+runs in the launching process with its own heap. Graph snapshots preserve
+cycles and repeated objects. A live `ref` retains access to its issuer's cell.
+The receiver attaches its own lease before retiring the transport queue, so a
+reference returned by a worker remains usable after the worker exits.
 
-With the Styx SDK enabled, each frame is read over a private already-open fid using bounded Styx reads. The worker endpoint runs in-process, with no VFS path, and the same record remains the UniBus payload. A build without the SDK reads the detached record directly.
-
-With a Styx session in the [paired](STYX_RPC_PLAYER.md#connect-two-flashvms) or [standalone](STYX_RPC_LOCAL_CHANNELS.md) player, a worker record can carry live `ref` operands inside a graph. The sender obtains a private lease through Styx before publishing the record. The receiver opens its own references on the same session, so references in the result remain usable after the worker exits. The worker runs in its launching process. Reads and writes of the shared cells reach their issuer over Styx. Builds without a Styx service support value snapshots.
-
-Use `runSuspended`, `sleepMs` and `sleepUs`. Rebuild SWFs using the older spelling before running them in FlashVM 0.2005.
-
-Worker inputs/results support primitives and ordinary object graphs. Copies
-preserve cycles and aliasing within each snapshot, with no shared VM objects.
-Mutating input after `runSuspended` leaves the worker's input intact. Named
-function definitions are copied at creation; host globals, arbitrary native
-registrations and closures are not copied. Standard namespaces are installed in
-the worker. An optional shared channel is published as `sharedChannel`; each VM
-owns its own GC wrapper around the same retained native channel handle.
+For additional messages, pass `port.token` in the input value. The worker
+opens its own fid with `new Channel(token)`. Named functions are copied into
+the worker at launch. Host-supported transferable native objects retain their
+local capabilities within the process. Launch requires a
+[Styx channel service](STYX_RPC_LOCAL_CHANNELS.md).
 
 `join`/`ret` cache decoded object results on the worker wrapper, which traces them
 as GC edges. Repeated results keep identity in the receiving VM. Dropping the
@@ -92,9 +89,14 @@ The last close releases the queue and its unread leases. Local and remote
 participants use the same FIFO. Use [vfs.chan](STYX_RPC_NAMED_CHANNEL.md)
 to open by path.
 
-A build or context without a shared Styx service uses the local adapter.
-The older `sharedChannel` argument applies to that adapter. With Styx, pass
-the token as a regular worker argument and open a separate fid.
+FlashVM 0.2015 uses this transport for every anonymous channel. A native
+Linux64 build uses the service from the workspace by default. A build
+without the service reports [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48)
+for anonymous channel construction. `Styxnamed.open` accepts the same token
+in Limbo. [ActionScript and Limbo example](../../lib/styxrpc/tests/flashvm/PRIVATE_CHANNEL.md).
+
+UniBus permits an encoded `L` of up to 16 MiB per S-record. Styx carries the
+record in chunks up to the negotiated message size.
 
 [Two-process check](STYX_RPC_PEER_CHANNELS.md#run-acceptance) · [Protocol and C API](../../lib/styxrpc/reference/private_channel.md)
 
@@ -109,9 +111,9 @@ the token as a regular worker argument and open a separate fid.
 | `ch.recv(channel.NOWAIT)` | Undefined when empty/open; otherwise message |
 | `ch.ready()` / `ch.pending()` | Readiness / queue-count snapshots |
 | `ch.capacity(n)` | Set capacity; existing messages retained |
-| `ch.close()` | Wake waiters; sends fail, queued messages remain drainable |
+| `ch.close()` | Retire this fid. Other participants may still drain the queue |
 
-Empty closed queues and sends to closed queues return [`FVM_ERROR`](../include/flashvm/flashvm.h#L45). Readiness
+Operations on a closed fid return [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Readiness
 cannot guarantee the next receive will complete immediately with multiple
 consumers. Undefined messages and an idle `recv(channel.NOWAIT)` have the same return value;
 use an envelope object if that distinction matters.
@@ -170,9 +172,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_channel_recv_value` | function | [include/flashvm/transfer.h:29](../include/flashvm/transfer.h#L29) |
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../include/flashvm/transfer.h#L24) |
-| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
 | `fvm_extensions_wrap_channel` | function | [include/flashvm/extensions.h:25](../include/flashvm/extensions.h#L25) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

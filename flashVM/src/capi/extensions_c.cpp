@@ -17,6 +17,9 @@
 #include "../core/exception_internal.hpp"
 #include "flashvm/standard.h"
 #include "flashvm/swf.h"
+#ifdef FVM_STYXRPC_LOCAL_CHANNELS
+#include "flashvm/styxrpc_channel.h"
+#endif
 #include "../standard/function_state.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "../standard/primitive_state.hpp"
@@ -86,15 +89,15 @@ struct ScriptTask
     fvm_detail::string name;
     fvm_detail::vector<FVM_SourceLocation> locations;
     fvm_detail::map<fvm_detail::string, FVM_ScriptFunction> functions;
-    FVM_Channel *shared;       /* Optional channel supplied by the script. */
     FVM_WorkerRecord *input;  /* Published by the caller before the worker starts. */
     FVM_WorkerRecord *output; /* Published by the worker before it reports completion. */
+    FVM_Result read_status;   /* Last attempt to consume the worker's one response. */
 
 
     /* Initialize Script Task and its owned state. */
     ScriptTask()
-        : identity(fvm_sync_next_identity()), handle(0), broker(0), standard_library(false), shared(0), input(0),
-          output(0)
+        : identity(fvm_sync_next_identity()), handle(0), broker(0), standard_library(false), input(0),
+          output(0), read_status(FVM_OK)
     {
     }
 };
@@ -116,10 +119,6 @@ static void release_worker(void *p)
         fvm_worker_stop(t->handle);
         fvm_worker_join(t->handle, 0);
         fvm_worker_destroy(t->handle);
-    }
-    if (t->shared)
-    {
-        fvm_channel_release(t->shared);
     }
     fvm_worker_record_free(t->input);
     fvm_worker_record_free(t->output);
@@ -499,24 +498,43 @@ CHANNEL_WRAPPER(ch_wait_recvs, FVM_CHANNEL_OP_WAIT_RECVS)
 CHANNEL_WRAPPER(ch_wait_directions, FVM_CHANNEL_OP_WAIT_DIRECTIONS)
 
 
-/* Create channel. */
+/* EN: Attach the ordinary local Styx service on demand for standalone embedders.
+ * RU: Подключить обычную локальную службу Styx по требованию во встроенных хостах. */
+static FVM_Result prepare_channels(FVM_Context *context)
+{
+#ifdef FVM_STYXRPC_LOCAL_CHANNELS
+    if (!context->styxrpc_movies && !context->async_setup.install)
+    {
+        return fvm_styxrpc_local_channels(context);
+    }
+#else
+    (void)context;
+#endif
+    return FVM_UNSUPPORTED;
+}
+
+
+/* EN: Construct a Styx queue, or open a resource when given an explicit file or network mode.
+ * RU: Создать очередь Styx либо открыть ресурс с явным режимом файла или сети. */
 static FVM_Result
 create_channel(FVM_Context *c, FVM_Object *, unsigned int n, const FVM_Value *a, FVM_Value *out, void *)
 {
 
     /* Initialization / Инициализация локального состояния. */
-    unsigned long capacity = 0;
     FVM_Channel *ch = 0;
     FVM_Object *o = 0;
     FVM_Result r;
-    if (c->channel_constructor && n <= 1)
+    if (n <= 1)
     {
+        if (!c->channel_constructor)
+        {
+            r = prepare_channels(c);
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+        }
         return c->channel_constructor(c, 0, n, a, out, 0);
-    }
-    if (n == 2 && a[0].type == FVM_VALUE_STRING && a[0].string && fvm_value_string_size(a) == 3 &&
-        !std::memcmp(a[0].string, "ref", 3))
-    {
-        return c->channel_constructor ? FVM_INVALID_ARGUMENT : fvm_create_ref_channel(c, a + 1, out);
     }
     if (n >= 1 && a[0].type == FVM_VALUE_STRING && a[0].string &&
         fvm_value_string_size(a) == sizeof("file") - 1 && !std::memcmp(a[0].string, "file", sizeof("file") - 1))
@@ -549,21 +567,11 @@ create_channel(FVM_Context *c, FVM_Object *, unsigned int n, const FVM_Value *a,
     }
     else
     {
-        if (n > 1 || (n && (!integer_arg(a[0], ULONG_MAX, &capacity) || (size_t)capacity != capacity)))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        r = fvm_channel_create(&ch);
+        return FVM_INVALID_ARGUMENT;
     }
     if (r != FVM_OK)
     {
         return r;
-    }
-    int file = 0;
-    fvm_channel_is_file(ch, &file);
-    if (!file)
-    {
-        fvm_channel_set_capacity(ch, (size_t)capacity);
     }
     r = fvm_extensions_wrap_channel(c, ch, &o);
     fvm_channel_release(ch);
@@ -677,7 +685,14 @@ static FVM_Result worker_op(FVM_Context *c, FVM_Object *s, unsigned int n, FVM_V
         return FVM_OK;
     }
     ScriptTask *task = (ScriptTask *)s->resource;
+    if (!task->output)
+    {
+        return task->read_status;
+    }
     r = fvm_worker_record_read(c, task->output, &v);
+    fvm_worker_record_free(task->output);
+    task->output = 0;
+    task->read_status = r;
     if (r != FVM_OK)
     {
         return r;
@@ -686,8 +701,6 @@ static FVM_Result worker_op(FVM_Context *c, FVM_Object *s, unsigned int n, FVM_V
     /* Computation / Вычисление и обновление состояния. */
     s->resource_result = v;
     s->resource_result_valid = true;
-    fvm_worker_record_free(task->output);
-    task->output = 0;
     *out = v;
     return FVM_OK;
 }
@@ -791,24 +804,6 @@ static FVM_Result script_worker(FVM_Context *c, const FVM_Value *in, FVM_Value *
             return r;
         }
     }
-    if (t->shared)
-    {
-        FVM_Object *ch = 0;
-        FVM_Value v;
-        r = fvm_extensions_wrap_channel(c, t->shared, &ch);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
-        fvm_value_undefined(&v);
-        v.type = FVM_VALUE_OBJECT;
-        v.object = ch;
-        r = fvm_set_global(c, "sharedChannel", &v);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
-    }
     (void)in;
     FVM_Value argument, result;
     r = fvm_worker_record_read(c, t->input, &argument);
@@ -884,13 +879,17 @@ static FVM_Result run_worker(FVM_Context *c, unsigned int n, const FVM_Value *a,
     {
         return FVM_UNSUPPORTED;
     }
-    if (n < 1 || n > 3 || a[0].type != FVM_VALUE_STRING)
+    if (n < 1 || n > 2 || a[0].type != FVM_VALUE_STRING)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (n == 3 && (a[2].type != FVM_VALUE_OBJECT || a[2].object->resource_kind != CHANNEL))
+    if (!c->async_setup.record_codec)
     {
-        return FVM_INVALID_ARGUMENT;
+        FVM_Result status = prepare_channels(c);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
     }
     ScriptTask *t = 0;
     try
@@ -931,17 +930,6 @@ static FVM_Result run_worker(FVM_Context *c, unsigned int n, const FVM_Value *a,
         delete t;
         return FVM_OUT_OF_MEMORY;
     }
-    if (n == 3)
-    {
-        t->shared = (FVM_Channel *)a[2].object->resource;
-        FVM_Result r = fvm_channel_retain(t->shared);
-        if (r != FVM_OK)
-        {
-            delete t;
-            return r;
-        }
-    }
-
     /* Initialization / Инициализация локального состояния. */
     FVM_Value in, argument;
     fvm_value_undefined(&in);

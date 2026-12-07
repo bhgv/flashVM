@@ -45,8 +45,7 @@ ID — уникальные в процессе числа 1..4294967295, точ
 В каналах памяти мутексы и каналы передаются как общие дескрипторы, включая
 ссылки внутри циклических таблиц и повторяющиеся ссылки. Посылка удерживает
 нативный ресурс, а не исходный VM-объект. Получатель имеет свою оболочку, но
-состояние мутекса и очередь канала остаются общими. Так работают аргументы и
-результаты скриптовых потоков, а также `sharedChannel`.
+состояние мутекса и очередь канала остаются общими. Аргументы и результат скриптового потока проходят через [очереди Styx](ACTIONSCRIPT_EXTENSIONS.ru.md#потоки-и-handle) с сохранением поддерживаемых локальных дескрипторов.
 
 Дополнительные свойства, прототипы, метатаблицы и заменённые методы оболочки
 ресурса принадлежат её интерпретатору и не копируются при передаче дескриптора.
@@ -71,20 +70,20 @@ C89 API находится в `flashvm/debug.h`. Снимки реестра м�
 функции и файла ограничены 255 байтами. Недостаточный размер массива возвращает
 [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) и необходимое количество строк, без частичного снимка.
 
-- [`fvm_debug_mutex_snapshot`](../include/flashvm/debug.h#L121): ID, создатель, владелец, состояние, ожидающий,
+- [`fvm_debug_mutex_snapshot`](../include/flashvm/debug.h#L129): ID, создатель, владелец, состояние, ожидающий,
   место захвата владельцем и место ожидания. `deadlocked` помечает участников
   доказанного цикла ожидания мутексов. Ожидающий за таким циклом не считается
   участником самого цикла.
-- [`fvm_debug_channel_wait_snapshot`](../include/flashvm/debug.h#L191): блокирующие ожидания скриптовых `send` и
+- [`fvm_debug_channel_wait_snapshot`](../include/flashvm/debug.h#L199): блокирующие ожидания скриптовых `send` и
   `recv`, ID канала и интерпретатора, направление и место в скрипте.
   Дедлоки только на каналах или смешанные циклы каналов/мутексов пока не
   доказываются: неизвестно, кто обязан отправить или принять данные.
-- [`fvm_debug_channel_state`](../include/flashvm/debug.h#L163): согласованные ID, размер и ёмкость очереди,
+- [`fvm_debug_channel_state`](../include/flashvm/debug.h#L171): согласованные ID, размер и ёмкость очереди,
   признаки закрытия и заморозки.
-- [`fvm_debug_channel_freeze`](../include/flashvm/debug.h#L157): запретить извлечение сообщений, включая C API
+- [`fvm_debug_channel_freeze`](../include/flashvm/debug.h#L165): запретить извлечение сообщений, включая C API
   примитивов. Отправка продолжается. Возобновление — явный вызов с нулём.
   Закрытие не отменяет заморозку. Весь интерпретатор не приостанавливается.
-- [`fvm_debug_channel_message`](../include/flashvm/debug.h#L172): посмотреть посылку по индексу без извлечения.
+- [`fvm_debug_channel_message`](../include/flashvm/debug.h#L180): посмотреть посылку по индексу без извлечения.
   Обычные данные — неизменный снимок на момент отправки, восстановленный в
   контекст отладчика. Общие дескрипторы остаются живыми: для фиксации их
   состояния отдельно получите снимки мутексов/каналов.
@@ -95,10 +94,10 @@ C89 API находится в `flashvm/debug.h`. Снимки реестра м�
 отладчика; одновременно обращаться к контексту исполняющегося worker нельзя.
 
 AVM1 фиксирует имя функции и смещение действия в её блоке. Привязку к исходному
-файлу задаёт хост или компилятор через `[fvm_debug_map_action](../include/flashvm/debug.h#L92)(context, function,
+файлу задаёт хост или компилятор через `[fvm_debug_map_action](../include/flashvm/debug.h#L100)(context, function,
 offset, source, line)`: выбирается ближайшая предшествующая запись этой функции.
 Пустое имя означает верхний блок. Карты копируются в скриптовые worker при
-запуске. Для нативных callback есть [`fvm_debug_set_location`](../include/flashvm/debug.h#L86).
+запуске. Для нативных callback есть [`fvm_debug_set_location`](../include/flashvm/debug.h#L94).
 Автоматическое восстановление исходника, интерактивный UI и полный стек вызовов
 пока отсутствуют. У примитивного нативного API каналов нет VM-контекста, поэтому
 скриптовое место ожидания неизвестно. Отладочная заморозка файлов не реализована.
@@ -130,13 +129,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_context_identity` | function | [include/flashvm/mutex.h:18](../include/flashvm/mutex.h#L18) |
-| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:157](../include/flashvm/debug.h#L157) |
-| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:172](../include/flashvm/debug.h#L172) |
-| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:163](../include/flashvm/debug.h#L163) |
-| `fvm_debug_channel_wait_snapshot` | function | [include/flashvm/debug.h:191](../include/flashvm/debug.h#L191) |
-| `fvm_debug_map_action` | function | [include/flashvm/debug.h:92](../include/flashvm/debug.h#L92) |
-| `fvm_debug_mutex_snapshot` | function | [include/flashvm/debug.h:121](../include/flashvm/debug.h#L121) |
-| `fvm_debug_set_location` | function | [include/flashvm/debug.h:86](../include/flashvm/debug.h#L86) |
+| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:165](../include/flashvm/debug.h#L165) |
+| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:180](../include/flashvm/debug.h#L180) |
+| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:171](../include/flashvm/debug.h#L171) |
+| `fvm_debug_channel_wait_snapshot` | function | [include/flashvm/debug.h:199](../include/flashvm/debug.h#L199) |
+| `fvm_debug_map_action` | function | [include/flashvm/debug.h:100](../include/flashvm/debug.h#L100) |
+| `fvm_debug_mutex_snapshot` | function | [include/flashvm/debug.h:129](../include/flashvm/debug.h#L129) |
+| `fvm_debug_set_location` | function | [include/flashvm/debug.h:94](../include/flashvm/debug.h#L94) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
 | `fvm_mutex_set` | function | [include/flashvm/mutex.h:36](../include/flashvm/mutex.h#L36) |

@@ -227,7 +227,7 @@ static void write_chunk(void *state, const void *bytes, size_t size, DVM_IoResul
 static FVM_Result cursor_seek(void *state, long offset, int origin, long *out)
 {
     NamedCursor *cursor = state;
-    if (origin != FVM_FILE_SEEK_START || offset < 0 || offset > STYXRPC_NAMED_MAX + STYXRPC_NAMED_HEADER)
+    if (origin != FVM_FILE_SEEK_START || offset < 0 || offset > STYXRPC_NAMED_RECORD_MAX + STYXRPC_NAMED_HEADER)
     {
         return FVM_INVALID_ARGUMENT;
     }

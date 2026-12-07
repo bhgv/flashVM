@@ -50,7 +50,7 @@ structkeys(frame: array of byte): array of ref Tablekey
 # RU: Декодировать оболочку и привязать каждый живой слот до следующего recv.
 decodestructure(frame: array of byte): ref Message
 {
-    if (len frame <= Structurehead || len frame > Maxframe) {
+    if (len frame <= Structurehead || len frame > Maxtyped) {
         raise "short structured named frame";
     }
     count := int frame[1];
@@ -148,7 +148,7 @@ encodestructure(snapshot: ref Styxvalue->Value, items: array of ref Attachment):
             frame = slot.reference.payload();
         }
         total += 2*Structureword+len path+len frame;
-        if (total > Maxframe) {
+        if (total > Maxtyped) {
             raise "structured message exceeds frame limit";
         }
         paths[i] = path;

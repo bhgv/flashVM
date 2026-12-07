@@ -4,7 +4,7 @@
  */
 #ifndef STYXRPC_NAMED_CELL_H
 #define STYXRPC_NAMED_CELL_H
-#include "styxrpc/named_channel.h"
+#include "styxrpc/named_srecord.h"
 
 #define STYXRPC_CELL_NONCE 16U /* Entropy supplied by the issuing registry. */
 #define STYXRPC_CELL_TOKEN 24U /* Nonce plus a never-reused registry serial. */
@@ -19,6 +19,8 @@
 #define STYXRPC_NAMED_STRUCTURED 11U /* FVMG snapshot with separately retained live slots. */
 #define STYXRPC_NAMED_CARRIER_MAX 8192U /* Maximum typed byte-array element count. */
 #define STYXRPC_NAMED_ATTACHMENTS 64U /* Maximum live slots per structured message. */
+#define STYXRPC_NAMED_TYPED_MAX (STYXRPC_NAMED_RECORD_MAX + STYXRPC_NAMED_VECTOR_HEADER + \
+    STYXRPC_NAMED_ATTACHMENTS * (STYXRPC_CELL_TOKEN + 1U + 2U * STYXRPC_NAMED_VECTOR_LENGTH)) /* Temporary counted container, including restored selectors and lengths. */
 #define STYXRPC_NAMED_CELL_REF 8U /* Cell token with an optional counted member path. */
 #define STYXRPC_CELL_PATH_KEYS 32U /* Maximum path component count. */
 #define STYXRPC_CELL_PATH_INDEX 0U /* Explicit UInt32 index. */

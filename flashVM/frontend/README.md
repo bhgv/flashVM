@@ -32,7 +32,7 @@ cmake --build build-desktop --target flashvm_player --parallel
 ./build-desktop/frontend/flashvm_player --no-jit --fps 30 first.swf second.swf
 ```
 
-With a hosted StyxRPC SDK, [private UniBus channels](../doc/STYX_RPC_LOCAL_CHANNELS.md) also work in the ordinary player and its workers.
+Native Linux64 builds provide [private UniBus channels](../doc/STYX_RPC_LOCAL_CHANNELS.md) in the ordinary player and its workers. The hosted StyxRPC SDK can build directly from the workspace sources.
 
 | Folder | Purpose |
 | --- | --- |
@@ -48,7 +48,7 @@ Single files loop by default. Multiple files run sequentially for each authored
 frame-count worth of ticks. Escape or window close exits the entire playlist.
 The host advances/rasterizes the supported SWF subset. v0.583 adds HostInput
 snapshots and real root PCM/ADPCM event output through optional SDL2 audio.
-With `FONTS`, the player registers a device font for authored TextFields.
+With [`FONTS`](../cmake/BuildDefinitions.cmake#L15), the player registers a device font for authored TextFields.
 `FLASHVM_DEVICE_FONT` can set an absolute path to the font file. Committed SDL
 text goes to the focused native input field. [Authored text and input](../doc/SWF_AUTHORED_TEXT.md)
 [Binary/test guide](../doc/PLAYER_TEST_BUILDS.md), [three SWFs](../examples/player/animation_audio/README.md).
@@ -63,7 +63,7 @@ v0.596: [Primary touch and shared key/pointer queue](../doc/PLAYER_POINTER.md)
 ## Timer wakeups / Пробуждение таймеров (v0.622)
 
 The active loop delivers scheduled callbacks between timeline frames and caps
-SDL waits with fvm_timers_next_delay. Input runs before timer polling; safe GC
+SDL waits with [fvm_timers_next_delay](../include/flashvm/timers.h#L34). Input runs before timer polling; safe GC
 steps also reclaim callback activations between slow frames. Rendering keeps its
 frame cadence. Background/final-frame waits retain their existing suspension.
 
@@ -111,7 +111,7 @@ or foreign-platform acceptance.
 
 ## Retained scene input v0.626
 
-The main player now supplies its pinned root to fvm_desktop_window_pump_clip_input:
+The main player now supplies its pinned root to [fvm_desktop_window_pump_clip_input](common/window.h#L195):
 namespace/focus handlers and native state precede each global retained scene event.
 The namespace-only wrapper remains available to existing hosts. Primary touch keeps
 its existing mapping. [Exact contracts, errors and remaining limits](../doc/CLIP_INPUT.md).
@@ -175,3 +175,17 @@ audio_underruns and optional bounded traces report observations, not DAC behavio
 [EN](../doc/PLAYER_STREAM_RECOVERY.md) / [RU](../doc/PLAYER_STREAM_RECOVERY.ru.md).
 
 Windows x64 explicit Zig/static-SDL build instructions (v0.770): [EN](../doc/CROSS_WINDOWS_ZIG.md) / [RU](../doc/CROSS_WINDOWS_ZIG.ru.md). Build/link evidence remains separate from Windows execution and device acceptance. Кросс-сборка не заменяет запуск на Windows.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FONTS` | DEFS switch | [cmake/BuildDefinitions.cmake:15](../cmake/BuildDefinitions.cmake#L15) |
+| `fvm_desktop_window_pump_clip_input` | function | [frontend/common/window.h:195](common/window.h#L195) |
+| `fvm_timers_next_delay` | function | [include/flashvm/timers.h:34](../include/flashvm/timers.h#L34) |
+<!-- source-links:end -->

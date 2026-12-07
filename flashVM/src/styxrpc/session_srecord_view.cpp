@@ -169,7 +169,7 @@ FVM_Result as_nested(FVM_Context *context, FVM_Object *, unsigned argc, const FV
     size_t count = 0;
     for (size_t at = 0; at < size; at += child.size)
     {
-        if (fvm_sunified_read(record.body + at, size - at, STYXRPC_NAMED_MAX, &child) != FVM_S_OK)
+        if (fvm_sunified_read(record.body + at, size - at, FVM_SRECORD_BODY_MAX, &child) != FVM_S_OK)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -183,7 +183,7 @@ FVM_Result as_nested(FVM_Context *context, FVM_Object *, unsigned argc, const FV
         size_t at = 0;
         for (size_t i = 0; i < count && status == FVM_OK; ++i)
         {
-            if (fvm_sunified_read(record.body + at, size - at, STYXRPC_NAMED_MAX, &child) != FVM_S_OK)
+            if (fvm_sunified_read(record.body + at, size - at, FVM_SRECORD_BODY_MAX, &child) != FVM_S_OK)
             {
                 return FVM_INVALID_ARGUMENT;
             }

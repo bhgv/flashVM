@@ -31,8 +31,9 @@ for space or a frame. Serialize operations on each fid. The optional stop
 callback borrows its state for the call. A rejected request, cancellation or
 disconnect returns a non-success status. Close a failed fid before joining
 again. The caller releases returned frames with `free` and fids with
-`styxrpc_vfs_close`. The current profile shares the named channel's 65,536-byte
-limit per complete S-record.
+`styxrpc_vfs_close`. A record can use the full UniBus `L` limit of 16 MiB.
+Consecutive `Twrite` and `Tread` operations use the negotiated Styx message
+size. Standalone cell values keep their 65,536-byte limit.
 
 ## Wire profile
 
@@ -48,8 +49,11 @@ prefix. Write-only controls are confirmed by the owning Styx write.
 | 20 | Complete S-record | Empty on admission, one zero byte if full |
 | 21 | Empty | Three counts in C API order |
 | 22 | New capacity | Write confirmation |
+| 23 | Empty | Confirmed retirement |
 
-The provider validates admission against its own live registry. A token stops
-working when the last participant leaves. Old providers reject these controls.
+Opcode 23 retires a Limbo enrollment before its file object is collected.
+It is available as of 0.2015. Ordinary `Tclunk` also closes the fid. The
+provider validates admission against its live registry. The token expires
+when the last participant leaves.
 
-[Two real FlashVM processes](../../../flashVM/doc/STYX_RPC_PEER_CHANNELS.md#run-acceptance) · [SDK FIFO and retirement check](../tests/named_peer_private.inc)
+[Two real FlashVM processes](../../../flashVM/doc/STYX_RPC_PEER_CHANNELS.md#run-acceptance) · [SDK FIFO and retirement check](../tests/named_peer_private.inc) · [ActionScript and Limbo example](../tests/flashvm/PRIVATE_CHANNEL.md)

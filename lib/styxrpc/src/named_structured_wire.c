@@ -4,6 +4,7 @@
  */
 #include "styxrpc/named_cell.h"
 #include "styxrpc/module_ref.h"
+#include "named_value_wire.h"
 #include <string.h>
 
 #define STRUCTURED_HEADER 2U /* Tag followed by the attachment count. */
@@ -89,7 +90,7 @@ static int valid_attachment(const StyxRpcNamedAttachment *item)
 static int valid_graph(const StyxRpcNamedField *snapshot)
 {
     return snapshot && snapshot->size && snapshot->bytes && snapshot->bytes[0] == STYXRPC_NAMED_VALUE &&
-        styxrpc_cell_value(snapshot->bytes, snapshot->size);
+        styxrpc_named_field_value(snapshot->bytes, snapshot->size);
 }
 
 
@@ -98,7 +99,7 @@ int styxrpc_named_structured_read(const void *frame, size_t size, StyxRpcNamedFi
     StyxRpcNamedAttachment *attachments, size_t capacity, size_t *count)
 {
     const unsigned char *bytes = frame;
-    if (!bytes || size <= STRUCTURED_HEADER || size > STYXRPC_NAMED_MAX || !snapshot || !attachments || !count ||
+    if (!bytes || size <= STRUCTURED_HEADER || size > STYXRPC_NAMED_TYPED_MAX || !snapshot || !attachments || !count ||
         bytes[0] != STYXRPC_NAMED_STRUCTURED || !bytes[1] || bytes[1] > STYXRPC_NAMED_ATTACHMENTS ||
         bytes[1] > capacity)
     {
@@ -136,8 +137,8 @@ int styxrpc_named_structured_read(const void *frame, size_t size, StyxRpcNamedFi
  * RU: Прибавить размер кодирования проверенной записи без переполнения. */
 static int account(size_t *total, size_t size)
 {
-    if (STYXRPC_NAMED_MAX - *total < STRUCTURED_LENGTH ||
-        size > STYXRPC_NAMED_MAX - *total - STRUCTURED_LENGTH)
+    if (STYXRPC_NAMED_TYPED_MAX - *total < STRUCTURED_LENGTH ||
+        size > STYXRPC_NAMED_TYPED_MAX - *total - STRUCTURED_LENGTH)
     {
         return 0;
     }

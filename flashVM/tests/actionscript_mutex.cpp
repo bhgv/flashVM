@@ -98,7 +98,7 @@ int main()
     FVM_Config cfg;
     FVM_Runtime *rt = 0;
     FVM_Context *c = 0;
-    FVM_Value mutex, thread, lock, worker, result, value, args[3], id;
+    FVM_Value mutex, thread, lock, worker, result, value, args[2], id;
     FVM_Channel *ch = 0;
     FVM_Object *wrapper = 0;
     FVM_DebugChannelWait waits[8];
@@ -201,10 +201,10 @@ int main()
     byte(body, 0);
     define(defs, "createMutex", 0, body);
     body.clear();
-    call(body, "sharedChannel", "recv", 0);
+    call(body, "input", "recv", 0);
     byte(body, 0x3e);
     byte(body, 0);
-    define(defs, "waitForPacket", 0, body);
+    define(defs, "waitForPacket", "input", body);
     byte(defs, 0);
     if (!(fvm_avm1_execute(c, &defs[0], defs.size()) == FVM_OK))
     {
@@ -281,10 +281,9 @@ int main()
     }
     fvm_value_string(&args[0], "waitForPacket");
     fvm_value_undefined(&args[1]);
-    fvm_value_undefined(&args[2]);
-    args[2].type = FVM_VALUE_OBJECT;
-    args[2].object = wrapper;
-    if (!(fvm_object_call(c, thread.object, "run", 3, args, &worker) == FVM_OK))
+    args[1].type = FVM_VALUE_OBJECT;
+    args[1].object = wrapper;
+    if (!(fvm_object_call(c, thread.object, "run", 2, args, &worker) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

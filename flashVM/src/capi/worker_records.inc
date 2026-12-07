@@ -1,35 +1,36 @@
 /* Copyright (c) 2026 bhgv
- * EN: Carry worker arguments and results in detached UniBus records with in-process capability holds.
- * RU: Передавать аргументы и результаты потоков в отдельных S-записях UniBus с удержанием ресурсов процесса.
+ * EN: Carry each local AS worker input or result through one Styx enrollment.
+ * RU: Передавать вход или результат локального потока AS через свой fid Styx.
  */
 
-static const unsigned long worker_graph_tag = 1; /* UniBus FlashVM value tag, matching the Styx adapter. */
+static const unsigned long worker_graph_tag = 1; /* UniBus FlashVM graph snapshot tag. */
 
 
-/* EN: Own one S-record and the native handles referenced by its graph.
- * RU: Владеть одной S-записью и нативными ресурсами её графа. */
+/* EN: Own one pending record enrollment and the context-local native capabilities
+ * permitted by snapshot serialization in this process.
+ * RU: Владеть одним подключением записи и локальными нативными ресурсами,
+ * допустимыми в снимке внутри этого процесса. */
 struct FVM_WorkerRecord
 {
-    Packet capabilities; /* Existing retained native handles, with no queue target. */
-    unsigned char *wire; /* Owned immutable record after publication. */
-    size_t size;         /* Exact extent of wire, including length and checksum. */
-    const FVM_WorkerRecordCodec *codec; /* Session codec for a nonlocal capability record. */
-    void *lease; /* Keeps its references live even after the sender VM exits. */
+    Packet capabilities;               /* Retained handles for pointer-free resource IDs. */
+    const FVM_WorkerRecordCodec *codec; /* Static session exchange callbacks. */
+    void *enrollment;                   /* Owned fid, consumed on record destruction. */
+    bool graph;                         /* Use local graph restore for resource IDs. */
 
-    /* EN: Prepare empty storage. / RU: Подготовить пустое хранилище. */
-    FVM_WorkerRecord() : wire(0), size(0), codec(0), lease(0)
+
+    /* EN: Prepare empty storage for a record using transport.
+     * RU: Подготовить пустое хранилище для записи через transport. */
+    explicit FVM_WorkerRecord(const FVM_WorkerRecordCodec *transport)
+        : codec(transport), enrollment(0), graph(false)
     {
     }
 
-    /* EN: Retire the bytes before releasing native handles.
-     * RU: Освободить байты перед освобождением нативных ресурсов. */
+
+    /* EN: Retire the pending fid before releasing the capability records.
+     * RU: Закрыть fid до освобождения записей удерживаемых ресурсов. */
     ~FVM_WorkerRecord()
     {
-        std::free(wire);
-        if (codec)
-        {
-            codec->release(lease);
-        }
+        codec->release(enrollment);
     }
 };
 
@@ -41,7 +42,12 @@ FVM_Result fvm_worker_record_write(FVM_Context *context, const FVM_Value *value,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_WorkerRecord *record = new (std::nothrow) FVM_WorkerRecord;
+    const FVM_WorkerRecordCodec *codec = context->async_setup.record_codec;
+    if (!codec)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_WorkerRecord *record = new (std::nothrow) FVM_WorkerRecord(codec);
     if (!record)
     {
         return FVM_OUT_OF_MEMORY;
@@ -53,32 +59,13 @@ FVM_Result fvm_worker_record_write(FVM_Context *context, const FVM_Value *value,
         ResourceScope scope(context, &record->capabilities);
         result = fvm_value_serialize(context, value, &graph, &graph_size);
     }
-    if (result == FVM_OK)
+    if (result == FVM_OK || result == FVM_UNSUPPORTED)
     {
-        if (fvm_sunified_write(worker_graph_tag, graph, graph_size, 0, 0, &record->size) != FVM_S_OK)
-        {
-            result = FVM_UNSUPPORTED;
-        }
-        else
-        {
-            record->wire = static_cast<unsigned char *>(std::malloc(record->size));
-            if (!record->wire)
-            {
-                result = FVM_OUT_OF_MEMORY;
-            }
-            else if (fvm_sunified_write(worker_graph_tag, graph, graph_size, record->wire, record->size,
-                &record->size) != FVM_S_OK)
-            {
-                result = FVM_ERROR;
-            }
-        }
+        record->graph = result == FVM_OK;
+        result = codec->publish(context, value, record->graph ? graph : NULL,
+            record->graph ? graph_size : 0, &record->enrollment);
     }
     fvm_serialized_free(graph);
-    if (result == FVM_UNSUPPORTED && context->async_setup.record_codec)
-    {
-        record->codec = context->async_setup.record_codec;
-        result = record->codec->encode(context, value, &record->wire, &record->size, &record->lease);
-    }
     if (result == FVM_OK)
     {
         *out = record;
@@ -91,11 +78,6 @@ FVM_Result fvm_worker_record_write(FVM_Context *context, const FVM_Value *value,
 }
 
 
-#ifdef FVM_WORKER_STYX
-#include "worker_styx.inc"
-#endif
-
-
 /* EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
 FVM_Result fvm_worker_record_read(FVM_Context *context, const FVM_WorkerRecord *record, FVM_Value *out)
 {
@@ -103,25 +85,20 @@ FVM_Result fvm_worker_record_read(FVM_Context *context, const FVM_WorkerRecord *
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const unsigned char *wire = record->wire;
-#ifdef FVM_WORKER_STYX
-    unsigned char *received = 0;
-    FVM_Result status = receive_worker_styx(*record, &received);
+    unsigned char *wire = 0;
+    size_t size = 0;
+    FVM_Result status = record->codec->take(context, record->enrollment, &wire, &size);
     if (status != FVM_OK)
     {
         return status;
     }
-    wire = received;
-#else
-    FVM_Result status;
-#endif
     FVM_SUnified view;
-    if (record->codec)
+    if (!record->graph)
     {
-        status = record->codec->decode(context, wire, record->size, out);
+        status = record->codec->decode(context, wire, size, out);
     }
-    else if (fvm_sunified_read(wire, record->size, record->size, &view) != FVM_S_OK ||
-        view.size != record->size || view.tag != worker_graph_tag)
+    else if (fvm_sunified_read(wire, size, FVM_SRECORD_BODY_MAX, &view) != FVM_S_OK ||
+        view.size != size || view.tag != worker_graph_tag)
     {
         status = FVM_INVALID_ARGUMENT;
     }
@@ -130,9 +107,7 @@ FVM_Result fvm_worker_record_read(FVM_Context *context, const FVM_WorkerRecord *
         ResourceScope scope(context, const_cast<Packet *>(&record->capabilities));
         status = fvm_value_deserialize(context, view.body, view.body_size, out);
     }
-#ifdef FVM_WORKER_STYX
-    std::free(received);
-#endif
+    std::free(wire);
     return status;
 }
 

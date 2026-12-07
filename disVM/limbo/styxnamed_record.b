@@ -188,25 +188,31 @@ SRecordData.nested(data: self ref SRecordData): list of ref SRecord
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-openrecord(path: string, slots, mode: int): ref RecordPort
+openrecord(target: string, slots, mode: int): ref RecordPort
 {
-    if (slots < 0 || slots > Maxslots || mode < MixedRecords || mode > ByteRecords) {
+    if (slots < 0 || mode < MixedRecords || mode > ByteRecords) {
         raise "invalid S-record channel options";
     }
-    name := array of byte path;
+    if (!len target || target[0] != '/') {
+        return privateport(target, slots, mode);
+    }
+    if (slots > Maxslots) {
+        raise "invalid named channel capacity";
+    }
+    name := array of byte target;
     body := array[1+len name] of byte;
     body[0] = byte slots;
     body[1:] = name;
     fd := control();
     submit(fd, Openrecord, body);
-    return ref RecordPort(fd, mode);
+    return ref RecordPort(fd, mode, "");
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-open(path: string): ref RecordPort
+open(target: string): ref RecordPort
 {
-    return openrecord(path, 0, MixedRecords);
+    return openrecord(target, 0, MixedRecords);
 }
 
 
@@ -232,7 +238,7 @@ RecordPort.recv(port: self ref RecordPort, mode: int): ref RecordMessage
         raise "invalid S-record receive mode";
     }
     submit(port.fd, Read, nil);
-    record := srecord(readreply(port.fd, Maxframe, 1));
+    record := srecord(readreply(port.fd, Maxrecord, port.token == ""));
     holdview(record, mode);
     return projectrecord(record, mode, 1);
 }
@@ -313,5 +319,16 @@ projectrecord(record: ref SRecord, mode, standard: int): ref RecordMessage
 # RU: Освободить участие; повторное закрытие безопасно.
 RecordPort.close(port: self ref RecordPort)
 {
+    fd := port.fd;
     port.fd = nil;
+    if (fd != nil && port.token != "") {
+        {
+            submit(fd, Leaveprivate, nil);
+        } exception {
+            "*" =>
+                # The file reference is already dropped, including on disconnect.
+                # Ссылка на файл снята и при разрыве соединения.
+                return;
+        }
+    }
 }

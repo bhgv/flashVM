@@ -4,6 +4,8 @@
 Lengthgetter: con 600; # Stable FlashVM Array length callback id.
 Lengthsetter: con 601; # Stable FlashVM Array resize callback id.
 Lengthflags: con 3; # Non-enumerable, non-deletable Array length.
+Graphstart: con 4096; # Initial output allocation, in bytes.
+Graphitems: con 65536; # Maximum named or indexed item count in one portable object.
 
 GraphWriter: adt
 {
@@ -43,7 +45,7 @@ visit(item: ref Value, graph: ref DataGraph, ids, order: array of int, used: int
 # RU: Проверить уникальность имён без изменения порядка полей.
 checkfields(fields: array of Field)
 {
-    if (len fields > Maxframe) {
+    if (len fields > Graphitems) {
         raise "too many named graph fields";
     }
     used := array[2*len fields+1] of int;
@@ -72,7 +74,7 @@ checkfields(fields: array of Field)
 checkslots(node: ref Node)
 {
     slots := node.slots;
-    if (len slots > Maxframe) {
+    if (len slots > Graphitems) {
         raise "too many named graph slots";
     }
     used := array[2*len slots+1] of int;
@@ -132,11 +134,24 @@ reachable(graph: ref DataGraph): (array of int, array of int, int)
 # RU: Зарезервировать место в пределах размера кадра.
 reserve(w: ref GraphWriter, size: int): int
 {
-    if (size < 0 || size > len w.bytes-w.at) {
+    if (size < 0 || size > Maxframe-1-w.at) {
         raise "named graph is too long";
     }
     at := w.at;
-    w.at += size;
+    needed := at+size;
+    if (needed > len w.bytes) {
+        capacity := 2*len w.bytes;
+        if (capacity < needed) {
+            capacity = needed;
+        }
+        if (capacity > Maxframe-1) {
+            capacity = Maxframe-1;
+        }
+        bytes := array[capacity] of byte;
+        bytes[0:] = w.bytes[:at];
+        w.bytes = bytes;
+    }
+    w.at = needed;
     return at;
 }
 
@@ -145,7 +160,8 @@ reserve(w: ref GraphWriter, size: int): int
 # RU: Записать младший байт value.
 putbyte(w: ref GraphWriter, value: int)
 {
-    w.bytes[reserve(w, 1)] = byte value;
+    at := reserve(w, 1);
+    w.bytes[at] = byte value;
 }
 
 
@@ -164,7 +180,8 @@ patchword(bytes: array of byte, at, value: int)
 # RU: Добавить слово старшим байтом вперёд.
 putword(w: ref GraphWriter, value: int)
 {
-    patchword(w.bytes, reserve(w, 4), value);
+    at := reserve(w, 4);
+    patchword(w.bytes, at, value);
 }
 
 
@@ -286,7 +303,7 @@ putnode(w: ref GraphWriter, node: ref Node, ids: array of int)
 build(graph: ref DataGraph): ref Value
 {
     (ids, order, used) := reachable(graph);
-    w := ref GraphWriter(array[Maxframe-1] of byte, Graphheader);
+    w := ref GraphWriter(array[Graphstart] of byte, Graphheader);
     w.bytes[0:] = array[] of {byte 'F', byte 'V', byte 'M', byte 'G', byte 0, byte 0, byte 0, byte Gbase};
     putvalue(w, graph.root, ids);
     putword(w, used);

@@ -167,7 +167,7 @@ static int pin_record(NamedCells *cells, const FVM_SUnified *view, NamedCellPins
         for (size_t offset = 0; offset < view->body_size; offset += child.size)
         {
             if (fvm_sunified_read(view->body + offset, view->body_size - offset,
-                STYXRPC_NAMED_MAX, &child) != FVM_S_OK || !pin_record(cells, &child, pins))
+                FVM_SRECORD_BODY_MAX, &child) != FVM_S_OK || !pin_record(cells, &child, pins))
             {
                 return 0;
             }

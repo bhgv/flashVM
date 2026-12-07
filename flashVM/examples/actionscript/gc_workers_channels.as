@@ -1,46 +1,24 @@
-/* FlashVM: Embedding/ActionScript tutorial: gc workers channels.
-* File: examples/actionscript/gc_workers_channels.as.
-*/
-
-// Named-function extension; host must call fvm_extensions_install(context).
-// Compile with a tool supporting FlashVM's documented AVM1 subset.
-/* Implement echo for this subsystem. */
+// Copyright (c) 2026 bhgv
+// EN: Hand a worker a private channel token and collect its completed handle.
+// RU: Передать потоку жетон частного канала и собрать завершённый дескриптор.
+// See ACTIONSCRIPT_EXTENSIONS.md. Run this movie in a player with Styx channels.
+// См. ACTIONSCRIPT_EXTENSIONS.ru.md. Запустите фильм в плеере с каналами Styx.
 
 
-/* Объявляем функцию или назначаем обработчик события. */
-function echo(input) // Объявляем функцию или назначаем обработчик события.
-/* Начинаем блок инструкций или описание объекта. */
-{ // Begin the documented branch/scope: Начинаем блок инструкций или описание объекта.
-    /* Вызываем sharedChannel.send: отправляем сообщение через общий канал.
-    * input — передаваемое значение. */
-    sharedChannel.send(input); // Вызываем sharedChannel.send: отправляем сообщение через общий канал. input — передаваемое значение.
-    /* Возвращаем результат вызывающей стороне и завершаем функцию. */
-    return input; // Возвращаем результат вызывающей стороне и завершаем функцию.
-    /* Завершаем текущий блок или описание объекта. */
-} // End the documented branch/scope.
+// EN: Open an independent fid in the worker and return the input after sending it.
+// RU: Открыть собственный fid потока и вернуть вход после отправки.
+function echo(input) {
+    var port = new Channel(input[0]); // Open the granted queue. Открыть переданную очередь.
+    port.send(input[1]);              // Send before retiring this fid. Отправить до снятия fid.
+    port.close();                    // The owner's fid still holds the message. Сообщение держит fid владельца.
+    return input[1];                 // Return the same value independently. Вернуть значение отдельно.
+} // Leave the worker function. Завершить функцию потока.
 
-/* Вызываем chan: создаём канал выбранного вида.
-* 4 — вид канала или настройки. */
-pipe = new Channel(4); // Вызываем chan: создаём канал выбранного вида. 4 — вид канала или настройки.
-/* Вызываем thread.runSuspended: создаём рабочий поток, ожидающий запуска.
-* "echo" — функция рабочего потока.
-* 42 — начальное значение.
-* pipe — аргумент 3 функции. */
-worker = thread.runSuspended("echo", 42, pipe); // Вызываем thread.runSuspended: создаём рабочий поток, ожидающий запуска. "echo" — функция рабочего потока. 42 — начальное значение. pipe — аргумент 3 функции.
-/* Вызываем worker.start: разрешаем выполнение приостановленного потока. */
-worker.start(); // Вызываем worker.start: разрешаем выполнение приостановленного потока.
-/* Вызываем pipe.recv: ожидаем и получаем сообщение канала. */
-message = pipe.recv(); // Вызываем pipe.recv: ожидаем и получаем сообщение канала.
-/* Вызываем worker.join: ожидаем завершения рабочего потока и получаем результат. */
-result = worker.join(); // Вызываем worker.join: ожидаем завершения рабочего потока и получаем результат.
-/* Сохраняем вычисленное значение: worker. */
-worker = null; // Сохраняем вычисленное значение: worker.
-/* Вызываем gc.collect: запускаем сборку недостижимых объектов. */
-collected = gc.collect(); // Вызываем gc.collect: запускаем сборку недостижимых объектов.
-/* Вызываем pipe.close: закрываем канал и пробуждаем ожидающих. */
-pipe.close(); // Вызываем pipe.close: закрываем канал и пробуждаем ожидающих.
-/* Вызываем gc.mode: задаём режим сборки мусора.
-* 100 — режим: автоматический, приостановленный или полный. */
-gc.mode(100); // Вызываем gc.mode: задаём режим сборки мусора. 100 — режим: автоматический, приостановленный или полный.
-/* Вызываем gc.state: читаем текущий режим сборки мусора. */
-mode = gc.state(); // Вызываем gc.state: читаем текущий режим сборки мусора.
+var pipe = new Channel(1);                    // One whole message fits. Помещается одно сообщение.
+var worker = thread.runSuspended("echo", [pipe.token, 42]); // Pass a token and value. Передать жетон и значение.
+worker.start();                               // Permit the worker to open its fid. Разрешить потоку открыть fid.
+var message = pipe.recv();                    // Receive 42. Принять 42.
+var result = worker.join();                   // Join and read the separate result 42. Дождаться отдельного результата 42.
+worker = null;                                // Drop the script reference. Снять ссылку скрипта.
+var collected = gc.collect();                 // Reclaim the handle. Собрать дескриптор.
+pipe.close();                                 // Release the last enrollment. Снять последнее участие.

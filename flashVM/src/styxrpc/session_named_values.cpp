@@ -10,7 +10,7 @@
 #include "flashvm/serialization.h"
 #include "../capi/variable_refs.hpp"
 #include "../core/runtime.hpp"
-#include "styxrpc/named_channel.h"
+#include "styxrpc/named_srecord.h"
 #include <stdlib.h>
 #include <string.h>
 extern "C"
@@ -28,7 +28,7 @@ namespace
 FVM_Result pack(unsigned tag, const unsigned char *payload, size_t size,
     unsigned char **out, size_t *extent)
 {
-    if (size >= STYXRPC_NAMED_MAX)
+    if (size >= STYXRPC_NAMED_RECORD_MAX)
     {
         return FVM_INVALID_ARGUMENT;
     }

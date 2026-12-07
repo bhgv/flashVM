@@ -334,8 +334,9 @@ static int buffered(StyxClient *sender, StyxClient *recipient)
  * RU: Разорвать связь и проверить возврат локального чтения без пары. */
 static int cancellation(StyxClient *local, StyxClient *remote)
 {
-    StyxRpcVfsFile *waiting = styxrpc_named_open(local, "/cancel");
-    if (!waiting)
+    unsigned char token[STYXRPC_CHANNEL_TOKEN];
+    StyxRpcVfsFile *waiting = NULL;
+    if (styxrpc_channel_private_until(local, 1, NULL, token, &waiting, NULL, NULL) != STYXRPC_IO_OK)
     {
         return 0;
     }
@@ -374,7 +375,8 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
         srecord_port(local, remote) && srecord_port(remote, local) &&
         container_port(local, remote) && container_port(remote, local) &&
         carrier_handoff(local, remote) && carrier_handoff(remote, local) &&
-        private_fifo(local, remote) && private_fifo(remote, local) && cancellation(local, remote);
+        private_fifo(local, remote) && private_fifo(remote, local) && private_large(remote, local) &&
+        cancellation(local, remote);
     styxclientshutdown(remote);
     styxclientfree(remote);
     styxrpc_named_peer_destroy(peer);

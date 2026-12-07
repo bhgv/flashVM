@@ -13,9 +13,9 @@ function protectedWorker(input) // Объявляем функцию или на
 { // Begin the documented branch/scope: Начинаем блок инструкций или описание объекта.
     /* Вызываем input.lock.set: захватываем полученный общий мутекс с ожиданием. */
     input.lock.set(); // Вызываем input.lock.set: захватываем полученный общий мутекс с ожиданием.
-    /* Вызываем input.pipe.send: отправляем сообщение через полученный общий канал.
-    * "protected work completed" — передаваемое значение. */
-    input.pipe.send("protected work completed"); // Вызываем input.pipe.send: отправляем сообщение через полученный общий канал. "protected work completed" — передаваемое значение.
+    var port = new Channel(input.token); // Open a separate Styx fid. Открываем собственный fid Styx.
+    port.send("protected work completed"); // Notify the owner. Сообщаем владельцу о выполнении.
+    port.close(); // Retire this enrollment. Снимаем участие потока. "protected work completed" — передаваемое значение.
     /* Вызываем input.lock.reset: освобождаем полученный общий мутекс. */
     input.lock.reset(); // Вызываем input.lock.reset: освобождаем полученный общий мутекс.
     /* Возвращаем результат вызывающей стороне и завершаем функцию. */
@@ -31,14 +31,15 @@ var pipe = new Channel(); // Объявляем pipe и сохраняем на�
 var input = new Object(); // Объявляем input и сохраняем начальное значение.
 /* Сохраняем вычисленное значение: input.lock. */
 input.lock = lock; // Сохраняем вычисленное значение: input.lock.
-/* Сохраняем вычисленное значение: input.pipe. */
-input.pipe = pipe; // Сохраняем вычисленное значение: input.pipe.
+/* Pass the channel capability alongside the local mutex. Передать жетон канала вместе с локальным мьютексом. */
+input.token = pipe.token; // The worker opens its own fid. Поток откроет собственный fid.
 /* Объявляем task и сохраняем начальное значение. */
 var task = thread.run("protectedWorker", input); // Объявляем task и сохраняем начальное значение.
 /* Объявляем message и сохраняем начальное значение. */
 var message = pipe.recv(); // Объявляем message и сохраняем начальное значение.
 /* Объявляем sameLock и сохраняем начальное значение. */
 var sameLock = task.join(); // Объявляем sameLock и сохраняем начальное значение.
+pipe.close(); // Retire the last channel enrollment. Снимаем последнее участие в канале.
 // sameLock identifies the same native mutex as lock, rather than a copied lock.
 // sameLock — тот же нативный мутекс. Поля state и origin доступны только для чтения.
 /* Объявляем held и сохраняем начальное значение. */
