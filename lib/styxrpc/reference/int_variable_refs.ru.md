@@ -24,15 +24,12 @@
 Для операций с отменой используйте [разрешение PID](int_ref_open_until.ru.md),
 [чтение](vfs_int_read_until.ru.md) и [запись](vfs_int_write_until.ru.md).
 
-В FlashVM `styxrpc.acceptIntRef(bytes)` возвращает ссылку, которую можно
-присвоить новому имени. Чтение и запись через имя обращаются к владельцу.
-`styxrpc.intRefBytes(ref alias)` возвращает исходный дескриптор для отправки
-через байтовый канал той же сессии. В Limbo `Styxintref->accept(root, bytes)`
+В Limbo `Styxintref->accept(root, bytes)`
 возвращает `ref Cell` с методами `read()`, `write(value)` и `payload()`.
 Адаптер Limbo сериализует перестановку позиции и операцию над удерживаемым
 fid. `root` должен указывать на подключение владельца.
 
-В парном RPC ссылки передаются обычными [send и recv](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.ru.md).
+SWF принимает выданную ссылку через [парный именованный канал](../../../flashVM/doc/STYX_RPC_PEER_CHANNELS.ru.md).
 
 В Limbo `refs->channel(root, wire)` возвращает порт с методами
 `send(cell)` и `recv()`. Порт принимает только `ref Cell` с тем же именем

@@ -24,7 +24,7 @@ styxrpc.publishObject("sample.dis", receiver, ["update", "apply"],
 публикация дают ошибку. Плеер удерживает объект и вызывает методы в потоке
 владельца. Каждый SWF может опубликовать один образ. При замене SWF
 плеер отзывает его образ. Последующие операции на старых fid дают ошибку.
-См. [loadModule](STYX_RPC_LOAD_MODULE.ru.md) и [intVariable](STYX_RPC_INT_VARIABLE.ru.md).
+См. [loadModule](STYX_RPC_LOAD_MODULE.ru.md) и [Ссылки на живые переменные](STYX_RPC_LIVE_VARIABLES.ru.md).
 
 Фабрики каналов используют тот же [реестр аренд](../../lib/styxrpc/reference/module_channels_init.ru.md),
 что и публикации на C. У SWF может одновременно быть до 16 аренд

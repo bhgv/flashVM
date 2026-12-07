@@ -30,7 +30,6 @@ and registration APIs. On failure the output is preserved.
 | `write(path, offset, bytes)` | `[status, confirmedCount]`. Accepts at most 2048 own indexed byte values in 0–255. Property reads can invoke getters before sending. A successful result can describe a short prefix. |
 | [`call(module, name, args)`](STYX_RPC_CALL.md) | Result of the named function, with types from its published interface. |
 | [`loadModule(path, ...methods)`](STYX_RPC_LOAD_MODULE.md) | Check and load named methods. |
-| [`intVariable(path, writable)`](STYX_RPC_INT_VARIABLE.md) | Open a live Int32 proxy. |
 | [`newNode(path, permissions, callback)`](STYX_RPC_NEWNODE.md) | Publish a callback file on the paired player. |
 | [`exec(path[, bytes])`](STYX_VFS_EXEC.md) | Call an executable node and return its byte reply. |
 | [`openMessages(root, ...types)`](STYX_RPC_OPEN_MESSAGES.md) | Open a named UniBus port. |

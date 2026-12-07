@@ -23,15 +23,11 @@ callbacks. Slot reuse assigns a fresh PID.
 Use [cancellable PID resolution](int_ref_open_until.md), [read](vfs_int_read_until.md)
 and [write](vfs_int_write_until.md) to stop pending access.
 
-FlashVM's `styxrpc.acceptIntRef(bytes)` returns a reference that can bind a new
-name. Reads and writes via that name access the owner.
-`styxrpc.intRefBytes(ref alias)` returns the original bytes for forwarding
-through a byte channel on the same session. Limbo's
-`Styxintref->accept(root, bytes)` returns a `ref Cell` with `read()`,
+In Limbo, `Styxintref->accept(root, bytes)` returns a `ref Cell` with `read()`,
 `write(value)` and `payload()`. Its adapter serializes cursor positioning
 and I/O on the held fid. Pass the issuer's mount as `root`.
 
-A paired RPC byte channel forwards references with its own [send and recv](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md).
+A SWF receives the issued reference over a [paired named channel](../../../flashVM/doc/STYX_RPC_PEER_CHANNELS.md).
 
 In Limbo, `refs->channel(root, wire)` returns a port with `send(cell)` and
 `recv()`. Send requires the same issuer mount name. Receive waits using the

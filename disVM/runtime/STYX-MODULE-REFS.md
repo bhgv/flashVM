@@ -107,8 +107,7 @@ var closed = pipe.delete();
 A same-name replacement has a different Qid. Withdrawal prevents access
 through both held and deferred references. The owner's fd close can
 complete asynchronously. Check that its old entry is gone before reusing
-its name. A FlashVM receiver can also originate a reference by opening a
-remote DisVM export with `vfs.intVariable()` and sending `ref proxy.value`.
+its name. The SWF receives the granted reference through the named channel and can forward it to a peer.
 
 ## Acceptance
 

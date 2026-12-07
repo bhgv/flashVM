@@ -92,8 +92,6 @@ vfs.call	method	vfs.call(module:String, name:String, args:Array):*
 vfs.cd	method	vfs.cd(path:String):Boolean
 vfs.chan	method	vfs.chan(path:String, [slots:Number = 0], [mode:String = "mixed"]):Object
 vfs.exec	method	vfs.exec(path:String, [bytes:Array], [capacity:Number]):Array
-vfs.intVariable	method	vfs.intVariable(path:String, [writable:Boolean = false]):Object
-vfs.liveVariable	method	vfs.liveVariable(path:String, [writable:Boolean = false]):Object
 vfs.loadModule	method	vfs.loadModule(path:String, firstMethod:Array, [...otherMethods]):Object
 vfs.mkdir	method	vfs.mkdir(path:String):Boolean
 vfs.newNode	method	vfs.newNode(path:String, permissions:String, callback:Function, [length:Number]):Boolean

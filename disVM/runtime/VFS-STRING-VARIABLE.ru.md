@@ -30,6 +30,6 @@ label := caps->stringvar("sun");
 r := caps->record(("label", label) :: nil);
 ```
 
-Перед монтированием `r` проверьте результаты конструкторов. Откройте `label` через [живую привязку FlashVM](../../flashVM/doc/STYX_RPC_LIVE_GET.ru.md) или [SDK для C](../../lib/styxrpc/reference/live_read_until.ru.md). Для чтения в Limbo откройте `.val` через `Vfsexport.open` и декодируйте запись с длиной.
+Перед монтированием `r` проверьте результаты конструкторов. Читайте `label` через [SDK для C](../../lib/styxrpc/reference/live_read_until.ru.md). В Limbo откройте `.val` через `Vfsexport.open` и декодируйте запись с длиной. Чтобы дать SWF доступ к нативной строке, передайте [типизированную ссылку](STYX-NATIVE-FIELDS.ru.md) через именованный канал.
 
 [Публикация записи](VFS-VARIABLE-RECORD.ru.md) · [Ячейка big](VFS-BIG-VARIABLE.ru.md) · [Формат живой проекции](../../lib/styxrpc/LIVE_VALUES.ru.md)

@@ -30,10 +30,11 @@ asinc function readFromVfs(path) {
     var outputClosed = output.close();
     var created = vfs.mkdir("/task-temp");
     var removed = os.rm("/task-temp");
+    var unavailable = !vfs.liveVariable * !os.intVariable * !vfs.acceptIntRef * !os.intRefBytes;
     var all = before + "|" + here + "|" + visible + "|" + hidden + "|" + attrs.length + "|" + written + "|";
     var result = 0;
     if (!all.indexOf("/|/tools|1|0|1|1|")) {
-        if (flushed) {
+        if (flushed * unavailable) {
             result = bytes[0];
         }
     }

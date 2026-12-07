@@ -63,21 +63,3 @@ extern "C" int fvm_styxrpc_encode_int_ref(FVM_StyxRpcSession *binding, const FVM
     const WireRef *identity = static_cast<const WireRef *>(owner->resource);
     return identity->issuer == binding->client && styxrpc_int_ref_encode(&identity->reference, bytes, capacity);
 }
-
-
-/* [GC:] EN/RU: See variable_ref_adapter.h. / См. variable_ref_adapter.h. */
-extern "C" FVM_Result fvm_styxrpc_int_ref_bytes(FVM_Context *context, FVM_Object *, unsigned argc,
-    const FVM_Value *args, FVM_Value *out, void *state)
-{
-    unsigned char bytes[STYXRPC_INT_REF_SIZE];
-    if (argc != 1 || !fvm_styxrpc_encode_int_ref(static_cast<FVM_StyxRpcSession *>(state), args, bytes, sizeof(bytes)))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Value values[STYXRPC_INT_REF_SIZE];
-    for (unsigned i = 0; i < STYXRPC_INT_REF_SIZE; ++i)
-    {
-        fvm_value_number(values + i, bytes[i]);
-    }
-    return fvm_exec_literal_array(context, STYXRPC_INT_REF_SIZE, values, out);
-}

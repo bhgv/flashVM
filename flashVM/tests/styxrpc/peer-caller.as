@@ -34,16 +34,6 @@ function onEnterFrame() {
             peerCall = vfs.call("mounted/peer.dis", "magnitude", [0 - 8]);
             peerTypedCall = vfs.call("mounted/peer.dis", "realMagnitude", [0 - 25 / 2, "signed"]);
             peerGraphCall = vfs.call("mounted/peer.dis", "graphMagnitude", [0 - 29 / 2, peerBox]);
-            peerVar = styxrpc.intVariable("/mounted/peer.dis/.var/count", true);
-            peerBefore = peerVar.value;
-            peerRefQueue = channel.create("ref", 1);
-            peerRefSent = peerRefQueue.send(ref peerVar.value);
-            var bindings = []; // Keep the received ref in a writable field.
-            bindings.peerAlias = peerRefQueue.recv();
-            bindings.peerAlias = 77;
-            peerReadBack = bindings.peerAlias;
-            peerObserver = styxrpc.intVariable("/mounted/peer.dis/.var/count", false);
-            peerRemoteAfter = peerObserver.value;
             peerHidden = styxrpc.stat("mounted/peer.dis/.var/count");
             peerHiddenText = peerHidden.join(",");
             peerCreditText = "_inferno.credit";
@@ -52,7 +42,7 @@ function onEnterFrame() {
             peerFrameText = "_inferno.fvd1";
             peerFrame = peerFrameText.split(",");
             peerFrameLength = peerFrame.push(1, 0, "onPeerFrame");
-            peerMessages = styxrpc.openMessages(".unibus", peerCredit, peerFrame);
+            peerMessages = styxrpc.openMessages(null, peerCredit, peerFrame);
             peerEmptyPayloadText = "";
             peerEmptyPayload = peerEmptyPayloadText.split("");
             peerQueued = peerMessages.send("_inferno.credit", 1, peerEmptyPayload);
@@ -64,9 +54,9 @@ function onEnterFrame() {
             peerRead = peerMessages.pump(_root);
             if (peerRecvFrame) {
                 if (peerRecvCredit) {
-                    peerResultText = "[" + peerResult + "," + peerReal + "," + peerGraph + "," + peerAutoGraph + "," + peerCall + "," + peerQueued + "," + peerBefore + "," + peerReadBack + "," + peerRemoteAfter + "]";
+                    peerResultText = "[" + peerResult + "," + peerReal + "," + peerGraph + "," + peerAutoGraph + "," + peerCall + "," + peerQueued + "]";
                     if (!peerHiddenText.indexOf("1,") * !(peerTypedCall - peerReal) * !(peerGraphCall - peerGraph)) {
-                        if (!peerResultText.indexOf("[12,12.5,14.5,15.5,8,0,41,77,77]")) {
+                        if (!peerResultText.indexOf("[12,12.5,14.5,15.5,8,0]")) {
                             peerClosed = peerMessages.close();
                             peerClosedAgain = peerMessages.close();
                             peerReported = _root.reportPeerResult();

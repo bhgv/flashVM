@@ -26,4 +26,4 @@ var result = vfs.call("/mounted/peer.dis", "realMagnitude", [-12.5, "signed"]);
 trace(result); // 12.5
 ```
 
-[`vfs.intVariable`](vfs.intVariable.md) · [`vfs.exec`](vfs.exec.md) · [Full contract](../../../flashVM/doc/STYX_RPC_CALL.md)
+[Live variable references](../../../flashVM/doc/STYX_RPC_LIVE_VARIABLES.md) · [`vfs.exec`](vfs.exec.md) · [Full contract](../../../flashVM/doc/STYX_RPC_CALL.md)

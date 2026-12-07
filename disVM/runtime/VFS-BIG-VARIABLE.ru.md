@@ -29,6 +29,6 @@ caps := load Vfsexport Vfsexport->PATH;
 magnitude := caps->bigvar(big "-9223372036854775808");
 ```
 
-Проверьте `magnitude` перед монтированием или добавлением поля. Клиент C получает `int64_t` через [API живого чтения](../../lib/styxrpc/reference/live_read_until.ru.md). FlashVM получает этот минимум как десятичный текст через [`binding.get()`](../../flashVM/doc/STYX_RPC_LIVE_GET.ru.md). Целые в точном диапазоне декодируются как Number.
+Проверьте `magnitude` перед монтированием или добавлением поля. Клиент C получает `int64_t` через [API живого чтения](../../lib/styxrpc/reference/live_read_until.ru.md). Чтобы дать SWF доступ к ячейке `big`, передайте [типизированную ссылку](STYX-NATIVE-FIELDS.ru.md) через именованный канал.
 
 [Вектор big](VFS-BIG-VECTOR.ru.md) · [Строковая ячейка](VFS-STRING-VARIABLE.ru.md)

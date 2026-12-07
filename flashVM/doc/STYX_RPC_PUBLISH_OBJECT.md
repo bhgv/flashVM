@@ -24,7 +24,7 @@ The call returns true after admitting the image. Invalid descriptors and
 duplicate publication raise an error. The player retains the receiver and
 calls its methods on the owner thread. A movie may publish one image. The
 player withdraws it when the movie is replaced. Old fids fail on subsequent
-access. See [loadModule](STYX_RPC_LOAD_MODULE.md) and [intVariable](STYX_RPC_INT_VARIABLE.md).
+access. See [loadModule](STYX_RPC_LOAD_MODULE.md) and [Live variable references](STYX_RPC_LIVE_VARIABLES.md).
 
 Channel factories use the same [module lease registry](../../lib/styxrpc/reference/module_channels_init.md)
 as C publishers. Up to 16 leased result families can be live per movie.

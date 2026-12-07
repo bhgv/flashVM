@@ -48,13 +48,6 @@ FVM_Result fvm_styxrpc_decode_int_ref(FVM_Context *context, FVM_StyxRpcSession *
     const void *bytes, size_t size, FVM_Value *out);
 
 
-/* [GC:] EN/RU: Decode bytes on the existing issuer session. / Декодировать байты в сессии владельца. */
-FVM_Result fvm_styxrpc_accept_int_ref(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
-
 /* EN/RU: Record immutable wire identity. / Сохранить неизменяемую сетевую идентичность. */
 FVM_Result fvm_styxrpc_remember_int_ref(FVM_Object *, struct StyxClient *, const StyxRpcIntRef *);
-
-
-/* [GC:] EN/RU: Encode a ref on its issuer session. / Закодировать ссылку в её сессии. */
-FVM_Result fvm_styxrpc_int_ref_bytes(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 #endif

@@ -201,22 +201,21 @@ int test_vfs_call(FVM_Context *context, FVM_StyxRpcSession *binding, int fd)
 }
 
 
-/* EN: Wait until the Limbo owner changes the live cell, then update it through the property.
- * RU: Дождаться изменения ячейки владельцем Limbo и обновить её через свойство. */
-static int replace_cell(FVM_Context *context, FVM_Object *scope)
+/* EN: Wait for the Limbo owner to change the value, then update it through the held native fid.
+ * RU: Дождаться изменения значения владельцем Limbo и обновить его через открытый нативный fid. */
+static int replace_cell(StyxRpcVfsFile *cell)
 {
     const struct timespec pause = {0, 10000000};
     for (unsigned attempt = 0; attempt < 300; ++attempt)
     {
-        FVM_Value value;
-        if (fvm_object_get(context, scope, "count", &value) != FVM_OK || value.type != FVM_VALUE_NUMBER)
+        int32_t value;
+        if (styxrpc_vfs_int_read(cell, &value) != STYXRPC_IO_OK)
         {
             return 0;
         }
-        if (value.number == -2)
+        if (value == -2)
         {
-            fvm_value_number(&value, 65539);
-            return fvm_object_set(context, scope, "count", &value) == FVM_OK;
+            return styxrpc_vfs_int_write(cell, 65539) == STYXRPC_IO_OK;
         }
         nanosleep(&pause, NULL);
     }
@@ -256,30 +255,23 @@ static int native_filesystem(FVM_Context *context, StyxClient *client, const cha
 int test_variable_call(FVM_Context *context, int fd, const char *pid)
 {
     StyxClient *client = styxclientmountfd(fd, DEVICE_MSIZE, "flash", "", DEVICE_WAIT_MS, DEVICE_TAGS);
-    FVM_Value owner, value;
+    StyxRpcVfsFile *limit = NULL, *count = NULL;
+    int32_t value;
     char path[96];
     int size = snprintf(path, sizeof(path), "loaded.dis/.prog/%s/.var/limit", pid);
-    fvm_value_undefined(&owner);
     int ok = client && size > 0 && (size_t)size < sizeof(path) && native_filesystem(context, client, pid) &&
-        fvm_object_create(context, &owner.object) == FVM_OK;
+        styxrpc_vfs_int_open(client, path, 0, &limit) == STYXRPC_IO_OK &&
+        styxrpc_vfs_int_read(limit, &value) == STYXRPC_IO_OK && value == 73 &&
+        styxrpc_vfs_int_write(limit, 999) != STYXRPC_IO_OK;
     if (ok)
     {
-        /* Context owns the scope through both accessors and pins their exact fids. */
-        owner.type = FVM_VALUE_OBJECT;
-        ok = fvm_set_global(context, "external", &owner) == FVM_OK &&
-            fvm_styxrpc_int_variable_bind(context, owner.object, "limit", client, path, 0) == FVM_OK &&
-            fvm_object_get(context, owner.object, "limit", &value) == FVM_OK &&
-            value.type == FVM_VALUE_NUMBER && value.number == 73;
-    }
-    if (ok)
-    {
-        fvm_value_number(&value, 999);
         size = snprintf(path, sizeof(path), "loaded.dis/.prog/%s/.var/count", pid);
-        ok = fvm_object_set(context, owner.object, "limit", &value) == FVM_EXCEPTION &&
-            fvm_exception_clear(context) == FVM_OK && size > 0 && (size_t)size < sizeof(path) &&
-            fvm_styxrpc_int_variable_bind(context, owner.object, "count", client, path, 1) == FVM_OK &&
-            replace_cell(context, owner.object);
+        ok = size > 0 && (size_t)size < sizeof(path) &&
+            styxrpc_vfs_int_open(client, path, 1, &count) == STYXRPC_IO_OK &&
+            replace_cell(count);
     }
+    styxrpc_vfs_close(count, 0);
+    styxrpc_vfs_close(limit, 0);
     styxclientshutdown(client);
     styxclientfree(client);
     return ok;

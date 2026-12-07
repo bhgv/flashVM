@@ -3,8 +3,8 @@
 // RU: Проверить весь этап моста в одном фильме из исходника и в одной парной сессии.
 
 
-// EN: Probe transfer and write-back before replacing the provider's VFS publication.
-// RU: Проверить обмен и обратную запись перед заменой публикации VFS провайдера.
+// EN: Verify typed RPC while a native record and module metadata are hidden from VFS scripts.
+// RU: Проверить типизированный RPC, когда нативная запись и метаданные скрыты от сценария.
 function onEnterFrame() {
     if (!started) {
         started = true;
@@ -14,28 +14,15 @@ function onEnterFrame() {
         var sequences = _root.proveSequences(proxy);
         var fields = _root.proveChannelFields(proxy);
         var mixed = _root.proveMixed(proxy);
-        var live = _root.proveLiveVariables();
+        var cell = vfs.stat("/live/.var/counter").join(",");
+        var metadata = os.stat("/stage-library.dis/.module-info").join(",");
+        var directory = os.opendir("/live");
+        var entry = directory.next_file();
+        var closed = directory.close();
+        var hidden = !cell.indexOf("1,") * !metadata.indexOf("1,") * !entry * closed;
         if (!sequences.indexOf("end|9223372036854775806|☀|-9223372036854775807|null|12|☀|moved|false|end|")) {
             if (!mixed.indexOf("-9223372036854775801|9223372036854775807|-9223372036854775801|9223372036854775807|-9223372036854775808|true|")) {
-                if (!live.indexOf("3|3|-17|42|42|start|4|d|9223372036854775807|-9223372036854775808|9223372036854775807|true|")) {
-                    if (fields) {
-                        var mutated = vfs.mkdir("/live-stage-mutated");
-                        staleTask = _root.rejectStale();
-                    }
-                }
-            }
-        }
-    }
-    if (staleTask) {
-        var outcome = staleTask.poll();
-        if (outcome.done) {
-            if (!(outcome.status + 6)) {
-                var current = vfs.liveVariable("/live/.var");
-                var numbers = current.field("numbers");
-                var value = numbers.get(0);
-                var closed = numbers.close();
-                var retired = current.close();
-                if (!(value - 99)) {
+                if (fields * hidden) {
                     var done = vfs.mkdir("/live-stage-done");
                 }
             }

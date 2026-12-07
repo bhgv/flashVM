@@ -111,7 +111,6 @@ def main():
             compile_image(args, directory, wide_library(directory, tests / "live-values_library.b"), "wide.dis")
         if name == "live-stage":
             (directory / "live/.var").mkdir(parents=True)
-            (directory / "live-stage-gate").write_bytes(b"0")
             compile_image(args, directory, tests / "live-stage_library.b", "stage-library.dis")
         if name == "named-adt":
             compile_image(args, directory, tests / "live-stage_library.b", "named-adt-library.dis")
@@ -219,8 +218,8 @@ def main():
                          "live-dis_reuse.as", "live-dis_closed.as", "live-dis_cancel.as"),
             "live-values": ("live-values_calls.as",),
             "reenter": ("reenter_callback.as",),
-            "live-stage": ("live-stage_calls.as", "live-stage_mixed.as", "live-stage_values.as",
-                           "live-stage_stale.as", "live-stage_fields.as", "live-stage_owned.as",
+            "live-stage": ("live-stage_calls.as", "live-stage_mixed.as",
+                           "live-stage_fields.as", "live-stage_owned.as",
                            "live-stage_relay.as", "live-stage_rows.as", "live-stage_churn.as",
                            "live-stage_field_checks.as"),
             "named-adt": ("named-adt_calls.as", "named-adt_graph.as", "named-adt_info.as", "limbo-types_calls.as"),

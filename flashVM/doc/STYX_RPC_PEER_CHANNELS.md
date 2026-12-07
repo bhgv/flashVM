@@ -29,44 +29,15 @@ Reading the reference accesses the cell. Bind the reference to an own field
 to write through it, and use `send(ref bindings.alias)` to forward the same
 cell. [ActionScript variable references](AS_VARIABLE_REFS.md)
 
-## Pass an exported variable
+## Relay an issued variable
 
-On a pair of FlashVMs that support module references, open a published Int32
-such as `/mounted/ref-peer.dis/.var/counter` with `vfs.intVariable(path, true)`.
-The second argument requests write access. Omit it for a read-only view.
-Once the module is published and its owner is serving VFS, the importing
-movie can send the property reference and receive it back.
+Use the [live variable example](STYX_RPC_LIVE_VARIABLES.md) to transfer a shared
+slot between two movies. To forward a received reference, use `port.send(ref state.alias)`.
+The original owner still handles access. A read-only native reference stays
+read-only after forwarding.
 
-```actionscript
-var proxy = vfs.intVariable("/mounted/ref-peer.dis/.var/counter", true);
-var pipe = vfs.chan("/module-ref-work");
-var sent = pipe.send(ref proxy.value);
-var bindings = [];
-bindings.returned = pipe.recv();
-var closed = pipe.delete();
-```
-
-The movie that published the counter joins the same named channel,
-receives the reference, updates its own export through it and sends it back.
-
-```actionscript
-var pipe = vfs.chan("/module-ref-work");
-var bindings = [];
-bindings.alias = pipe.recv();
-bindings.alias = -73;
-var sent = pipe.send(ref bindings.alias);
-var closed = pipe.delete();
-```
-
-After this exchange, `bindings.returned` and `proxy.value` both read `-73`.
-Assigning an exact signed Int32 to `bindings.returned` changes the original export.
-The alias can outlive the channel endpoint. Its rights follow the opening
-that produced it. The owner opens a local alias against its current slot
-on receipt. A remote alias opens and checks its original fid on first access.
-The owner must be available to serve that access. Withdrawing or replacing
-the module invalidates the old references, even if the same name is published
-again. The pair negotiates this feature on its named service stream.
-[C SDK and wire format](../../lib/styxrpc/reference/module_refs.md).
+In a mixed pair, the Limbo or C owner sends a [module reference](../../disVM/runtime/STYX-MODULE-REFS.md)
+over the named channel. The movie receives it through the same `recv()` interface.
 
 ## Run acceptance
 

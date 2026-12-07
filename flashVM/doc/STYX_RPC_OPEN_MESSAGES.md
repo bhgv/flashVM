@@ -8,8 +8,7 @@ To publish a root on the paired FlashVM side, use [publishMessages](STYX_RPC_PUB
 var port = styxrpc.openMessages("events", ["app.sample", 1, 47, "onSample"]);
 ```
 
-Pass one published root name from the session's attach root or `null` for
-`.unibus`. Add one to 32 dense descriptors, each containing a printable ASCII
+Use one published port name or `null` for the default UniBus port. Add one to 32 dense descriptors, each containing a printable ASCII
 name of 1–63 bytes, a nonzero UInt32 version, a UInt32 send tag, and optionally
 the receive method name. Omit the method for send-only registrations. Use
 tag zero for receive-only registrations. Each sending tag is unique within

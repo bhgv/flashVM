@@ -131,7 +131,7 @@ def check_named_diagnostics(log):
 
 # EN: Await the exact result, then require the provider to retire after disconnect.
 # RU: Дождаться точного ответа и завершения провайдера после разрыва связи.
-def exchange(args, directory, caller_swf, provider_swf, mode, reverse, label="checked imports, variable, UniBus"):
+def exchange(args, directory, caller_swf, provider_swf, mode, reverse, label="checked imports, hidden paths and UniBus"):
     caller_lane, provider_lane = ("reverse", "forward") if reverse else ("forward", "reverse")
     caller_options = ("--peer", caller_lane, "--movie", caller_swf, mode)
     provider_options = ("--peer", provider_lane, "--movie", provider_swf, mode)
@@ -342,7 +342,7 @@ def main():
                 exchange(args, directory, named_caller, named_provider, mode, reverse,
                          "blocking named exchange, cyclic graph and live refs")
                 exchange(args, directory, module_refs_caller, module_refs_provider, mode, reverse,
-                         "scoped module variable refs and original-slot updates")
+                         "owner-issued refs and original-slot updates")
             if args.runtime:
                 dis_calls_flash(args, directory, mode)
                 flash_calls_dis(args, directory, dis_caller, mode)

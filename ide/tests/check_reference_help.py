@@ -57,12 +57,13 @@ def write_sqlar(path, members):
 # RU: Проверить соответствие каталога и статей на двух языках фактическому API VFS.
 def verify_vfs_reference(package):
     help_dir = package / "help"
-    retired = {"vfs.callInt", "vfs.launch", "vfs.close", "vfs.newChannel", "vfs.publishChannel"}
+    retired = {"vfs.callInt", "vfs.launch", "vfs.close", "vfs.newChannel", "vfs.publishChannel",
+               "vfs.intVariable", "vfs.liveVariable", "vfs.acceptIntRef", "vfs.intRefBytes"}
     with ZipFile(help_dir / "catalog.zip") as catalogue:
         for language in ("as1", "as2"):
             rows = catalogue.read(f"catalog/{language}.tsv").decode("utf-8").splitlines()
             entries = {row.split("\t")[0] for row in rows}
-            if retired & entries or not {"vfs.call", "vfs.intVariable", "vfs.liveVariable", "vfs.loadModule"} <= entries:
+            if retired & entries or not {"vfs.call", "vfs.chan", "vfs.loadModule"} <= entries:
                 raise RuntimeError(f"{language}: stale VFS declarations in the help catalogue")
     with ZipFile(help_dir / "files-network.zip") as articles:
         for language in ("en", "ru"):

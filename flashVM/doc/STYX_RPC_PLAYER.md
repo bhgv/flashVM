@@ -159,7 +159,7 @@ Movies with a mounted VFS can use the [vfs and os file methods](STYX_RPC_OS.md).
 A movie can expose several typed callbacks and live Int32 properties on a
 single Dis-shaped image. See [publishObject](STYX_RPC_PUBLISH_OBJECT.md).
 Use [loadModule](STYX_RPC_LOAD_MODULE.md) and
-[intVariable](STYX_RPC_INT_VARIABLE.md) on the attached session. For a custom
+[Live variable references](STYX_RPC_LIVE_VARIABLES.md) on the attached session. For a custom
 UniBus exchange, use [openMessages](STYX_RPC_OPEN_MESSAGES.md).
 
 Embedders pass `fvm_styxrpc_playback_slot(playback)` as the tree context for

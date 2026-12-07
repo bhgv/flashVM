@@ -3,11 +3,11 @@
 // RU: Использовать импортированную ссылку из собранного AS.
 
 
-// EN: Run once using the issuer descriptor supplied by the test host.
-// RU: Выполнить один раз с дескриптором владельца, выданным тестовым хостом.
+// EN: Round-trip a live reference issued by the test host.
+// RU: Переслать и принять живую ссылку, выданную тестовым хостом.
 function onEnterFrame() {
     if (!importProofDone) {
-        var importedCounter = vfs.acceptIntRef(wireRef);
+        var importedCounter = ref issuedCounter;
         var refs = channel.create("ref", 2);
         var forwarded = refs.send(ref importedCounter);
         var snapshot = importedCounter;

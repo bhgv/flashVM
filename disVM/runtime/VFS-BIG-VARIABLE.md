@@ -29,6 +29,6 @@ caps := load Vfsexport Vfsexport->PATH;
 magnitude := caps->bigvar(big "-9223372036854775808");
 ```
 
-Check `magnitude` before mounting it or adding it as a field. The C client reads an `int64_t` from [the live read API](../../lib/styxrpc/reference/live_read_until.md). FlashVM reads that minimum as decimal text from [`binding.get()`](../../flashVM/doc/STYX_RPC_LIVE_GET.md). Safe integers decode as AS Number.
+Check `magnitude` before mounting it or adding it as a field. The C client reads an `int64_t` from [the live read API](../../lib/styxrpc/reference/live_read_until.md). To share a native `big` cell with a SWF, send a [typed reference](STYX-NATIVE-FIELDS.md#other-scalar-kinds) over a named channel.
 
 [Big vector](VFS-BIG-VECTOR.md) · [String cell](VFS-STRING-VARIABLE.md)

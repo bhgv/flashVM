@@ -157,7 +157,7 @@ fvd1 и возвращает true, когда кадр поставлен в о�
 Один фильм может выдать несколько типизированных колбэков и живых свойств
 Int32 через образ модуля Dis. См. [publishObject](STYX_RPC_PUBLISH_OBJECT.ru.md).
 Используйте [loadModule](STYX_RPC_LOAD_MODULE.ru.md) и
-[intVariable](STYX_RPC_INT_VARIABLE.ru.md) на подключённой сессии. Для
+[Ссылки на живые переменные](STYX_RPC_LIVE_VARIABLES.ru.md) на подключённой сессии. Для
 пользовательского обмена UniBus есть [openMessages](STYX_RPC_OPEN_MESSAGES.ru.md).
 
 Хост передаёт `fvm_styxrpc_playback_slot(playback)` как контекст

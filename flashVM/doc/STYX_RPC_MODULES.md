@@ -4,7 +4,7 @@
 
 ## Use the DisVM filesystem and load a module
 
-Mount the attached DisVM session at `/` with [the Styx filesystem mount](STYX_RPC_FILESYSTEM_MOUNT.md). Do this in a fresh FlashVM context, before installing `fs`. Both relative and absolute script paths resolve from the DisVM root. A failed remote lookup returns its error. The root stays bound until context teardown. File channels share this namespace. The ordinary view omits `.prog` before applying list pagination and refuses paths containing that component. A host may still bind an explicitly authorized typed variable through [the external variable API](STYX_RPC_INT_VARIABLE_BIND.md).
+Mount the attached DisVM session at `/` with [the Styx filesystem mount](STYX_RPC_FILESYSTEM_MOUNT.md). Do this in a fresh FlashVM context, before installing `fs`. Both relative and absolute script paths resolve from the DisVM root. A failed remote lookup returns its error. The root stays bound until context teardown. File channels share this namespace. The ordinary view omits `.prog` before applying list pagination and refuses paths containing that component. Applications receive live variables over named channels. [Live variable references](STYX_RPC_LIVE_VARIABLES.md)
 
 Describe the intended imports with the compiled signatures and schemas from the Dis module. Use [the native loader](STYX_RPC_MODULE_LOAD.md) to bind an already loaded module object into ActionScript, or [install a script loader](STYX_RPC_MODULE_LOADER_INSTALL.md) with a catalog of known interfaces. For example, with a host catalog declaring `int next(int)` on the configured remote path, the following calls a native Dis function over the attached session.
 

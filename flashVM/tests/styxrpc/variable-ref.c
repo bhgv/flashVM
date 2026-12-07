@@ -3,6 +3,7 @@
  * RU: Проверить сетевой дескриптор Int32 как обычную переменную ActionScript.
  */
 #include "../../src/styxrpc/player_services.h"
+#include "../../src/styxrpc/variable_ref_adapter.h"
 #include "flashvm/execution.h"
 #include "flashvm/extensions.h"
 #include "flashvm/gc.h"
@@ -53,11 +54,12 @@ static void *serve(void *server)
 }
 
 
-/* EN: Pass an array as a script would, then use the two aliases without member access.
- * RU: Передать массив как из сценария, затем использовать две привязки без членов. */
+/* EN: Check both aliases of an owner-issued reference and the public session surface.
+ * RU: Проверить обе привязки выданной владельцем ссылки и открытый API сессии. */
 static int script(FVM_Context *context, StyxClient *client, StyxRpcIntRef *reference, FVM_StyxRpcSession *binding)
 {
-    FVM_Value object, args, values[STYXRPC_INT_REF_SIZE], ref, result;
+    static const char *const retired[] = {"intVariable", "liveVariable", "acceptIntRef", "intRefBytes"};
+    FVM_Value object, ref, result;
     unsigned char bytes[STYXRPC_INT_REF_SIZE];
     if (!styxrpc_int_ref_encode(reference, bytes, sizeof(bytes)) ||
         fvm_styxrpc_session_bind(context, binding, client, NULL, &object) != FVM_OK ||
@@ -65,16 +67,18 @@ static int script(FVM_Context *context, StyxClient *client, StyxRpcIntRef *refer
     {
         return 0;
     }
-    for (size_t i = 0; i < sizeof(bytes); ++i)
+    for (size_t i = 0; i < sizeof(retired) / sizeof(*retired); ++i)
     {
-        fvm_value_number(values + i, bytes[i]);
+        int present;
+        if (fvm_object_has_own(context, object.object, retired[i], &present) != FVM_OK || present)
+        {
+            return 0;
+        }
     }
     int ok = fvm_extensions_install(context) == FVM_OK &&
-        fvm_exec_literal_array(context, sizeof(bytes), values, &args) == FVM_OK &&
-        fvm_set_global(context, "wire", &args) == FVM_OK &&
-        fvm_object_call(context, object.object, "acceptIntRef", 1, &args, &ref) == FVM_OK &&
+        fvm_styxrpc_decode_int_ref(context, binding, bytes, sizeof(bytes), &ref) == FVM_OK &&
         fvm_set_global(context, "first", &ref) == FVM_OK &&
-        fvm_object_call(context, object.object, "acceptIntRef", 1, &args, &ref) == FVM_OK &&
+        fvm_styxrpc_decode_int_ref(context, binding, bytes, sizeof(bytes), &ref) == FVM_OK &&
         fvm_set_global(context, "second", &ref) == FVM_OK &&
         fvm_gc_collect(context, NULL) == FVM_OK &&
         fvm_get_global(context, "first", &result) == FVM_OK &&
@@ -102,22 +106,20 @@ static int compiled_movie(FVM_Runtime *runtime, StyxClient *client, const char *
     FVM_Context *context = NULL;
     FVM_StyxRpcPlayerServices *services = NULL;
     FVM_Object *root = NULL;
-    FVM_Value before, after, bytes_values[STYXRPC_INT_REF_SIZE], wire;
+    FVM_StyxRpcSession issuer = {0};
+    FVM_Value before, after, issued;
     unsigned char descriptor[STYXRPC_INT_REF_SIZE];
     if (!styxrpc_int_ref_encode(reference, descriptor, sizeof(descriptor)))
     {
         return 0;
     }
-    for (size_t i = 0; i < sizeof(descriptor); ++i)
-    {
-        fvm_value_number(bytes_values + i, descriptor[i]);
-    }
+    issuer.client = client;
     int ok = complete && fvm_context_create(runtime, &context) == FVM_OK &&
         fvm_load_memory(context, bytes, size) == FVM_OK &&
         fvm_standard_install(context) == FVM_OK &&
         fvm_styxrpc_player_services(context, client, NULL, &services) == FVM_OK &&
-        fvm_exec_literal_array(context, sizeof(descriptor), bytes_values, &wire) == FVM_OK &&
-        fvm_set_global(context, "wireRef", &wire) == FVM_OK &&
+        fvm_styxrpc_decode_int_ref(context, &issuer, descriptor, sizeof(descriptor), &issued) == FVM_OK &&
+        fvm_set_global(context, "issuedCounter", &issued) == FVM_OK &&
         fvm_movieclip_load_swf(context, bytes, size, "_root", &root) == FVM_OK &&
         fvm_gc_pin(context, root) == FVM_OK &&
         fvm_movieclip_advance(context, root, 2) == FVM_OK &&

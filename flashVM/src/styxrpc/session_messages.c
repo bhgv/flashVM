@@ -8,6 +8,7 @@
 #include "flashvm/execution.h"
 #include "flashvm/userdata.h"
 #include "styxrpc/messages.h"
+#include "styxrpc/vfs_client.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -199,7 +200,8 @@ static FVM_Result open_messages(FVM_Context *context, FVM_Object *self, unsigned
     unsigned i;
     (void)self;
     if (!binding->client || argc < 2 || argc - 1 > STYXRPC_MESSAGE_TYPES_MAX ||
-        (args->type != FVM_VALUE_NULL && !fvm_styxrpc_name(args, root, sizeof(root))))
+        (args->type != FVM_VALUE_NULL && (!fvm_styxrpc_name(args, root, sizeof(root)) ||
+         strchr(root, '/') || styxrpc_vfs_service_name(root, strlen(root)))))
     {
         return FVM_INVALID_ARGUMENT;
     }

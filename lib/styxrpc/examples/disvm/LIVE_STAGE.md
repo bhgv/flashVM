@@ -2,7 +2,7 @@
 
 [Русский](LIVE_STAGE.ru.md) · [SDK examples](../README.md) · [C live APIs](../../LIVE_VALUES.md) · [FlashVM types](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/STYX_RPC_VALUE_TYPES.md)
 
-The example pairs a native Limbo owner and an AS2 application in a SWF. The library provides a by-value list and a sparse-array method, then mutates a ref or a hybrid table in a call with a result channel. A separate mounted record gives AS2 live access to the owner's variables. The independent C example calls the same library and accesses the same VFS projections with its own hosted session.
+The example pairs a native Limbo owner and an AS2 application in a SWF. The library provides a by-value list and a sparse-array method, then mutates a ref or a hybrid table in a call with a result channel. The named channel examples show how to receive live references. The independent C example exercises native VFS projections against DisVM.
 
 ## Build and run
 
@@ -19,11 +19,13 @@ python3 lib/styxrpc/tests/flashvm/mixed_pair.py \
 
 This command compiles the Limbo library and the SWF, opens a paired mount with live load enabled, and starts the owners. The default is a Unix socket and the interpreter. Add `--jit` for native JIT and `--tcp` for loopback TCP. Both options can be combined. Success prints `PASS native live-stage RPC paired VMs` and `PASS Dis application completed`. An incorrect value or missing rendezvous fails the launcher. Temporary images and connections are cleaned up on exit.
 
-## Follow the VFS publication
+## Check access to service nodes
 
-1. The [Limbo owner](../../tests/flashvm/live-stage_pair.b) publishes a record at `/live/.var`. The `numbers` field is an Int32 array whose positions 0 and 2 share one native cell. `details` contains a string cell, a vector and a scalar `big`. `scalar` names the original shared Int32.
-2. The [AS variable exercise](../../tests/flashvm/live-stage_values.as) captures the record and fields. It writes `42` at index 0 and reads `42` from both index 2 and `scalar`. It sets a counted Unicode string and round-trips both signed boundaries across the wide fields. The owner independently reads the same Int32 with `Vfsexport.intget`. [Projection table](../../LIVE_VALUES.md#projection-contract-for-providers)
-3. The [worker](../../tests/flashvm/live-stage_stale.as) captures a writable field before the owner unmounts the record. The owner installs a new record at the same path and signals the worker. When it tries to write through the old field the operation raises a stale exception. The [AS2 handler](../../tests/flashvm/live-stage_pair.as) opens the new generation and reads `99`. The owner confirms the old cell stayed at `42`. Each normal field and root is explicitly closed, and the worker retires its remaining handles when it ends.
+The [Limbo owner](../../tests/flashvm/live-stage_pair.b) mounts a native record at a reserved path. The
+[SWF](../../tests/flashvm/live-stage_pair.as) checks that the directory listing omits it and that
+file metadata requests for the variable and module internals report them as hidden. Typed calls to the
+public module still work. For a live reference from Limbo to SWF, run the
+[bidirectional reference example](INT32_REFERENCES.md).
 
 ## What ActionScript calls
 

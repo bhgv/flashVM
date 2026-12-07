@@ -2074,9 +2074,9 @@ The installed menu 8 path has repeatable text, MDI, and SVG checks for
 application files built with the project tools on CMake 3.10.2.
 [EN](../../ide/DESKTOP-PAIRED.md) · [RU](../../ide/DESKTOP-PAIRED.ru.md).
 
-In v0.1792, the mounted pair also relays references to Int32 variables
-published by Limbo. FlashVM captures the reverse export through the usual
-`vfs.intVariable` and sends its reference over the named channel. DisVM
+Since v0.1792 the mounted pair can relay references to native variables
+published by Limbo. In the current API the owning side supplies the live
+reference and the SWF receives and forwards it over a named channel. DisVM
 checks the exact Qid and path issued by its reverse server before opening
 the local alias. Replacement at the same path invalidates the old aliases.
 [EN](../../disVM/runtime/STYX-MODULE-REFS.md#export-owned-by-disvm) · [RU](../../disVM/runtime/STYX-MODULE-REFS.ru.md#экспорт-владельца-disvm).

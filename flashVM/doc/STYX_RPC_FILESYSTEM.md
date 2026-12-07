@@ -22,12 +22,11 @@ A handle supports `read(count)`, `write(bytes)`, `seek(offset[, origin])` and `c
 
 `channel.create("file", path, mode)` and [fvm_channel_open_file_in](CHANNEL_OPEN_FILE_IN.md) resolve paths in the same context and retain the file channel protocol. A remote open holds a distinct fid until close. [Unmount](FILESYSTEM_UNMOUNT.md) changes subsequent path lookup. Open files keep their original fids. A path below a selected mount returns errors from that filesystem. Use nonempty components without `.` or `..` beneath the mount.
 
-## External variables
+## Service nodes
 
-[Bind a property](STYX_RPC_INT_VARIABLE_BIND.md) on an ActionScript object to the exact native `int` file under `.var`. Once bound, use ordinary expressions such as `trace(external.count)` and `external.count = 65539`. The owner holds the value, and the property reads or replaces it through `libstyxrpc`. Assigning to a read-only binding raises an exception. The garbage collector retains the binding and its fid through the property. [Native cell contract](../../disVM/runtime/VFS-INT-VARIABLE.md)
+Ordinary ActionScript file APIs omit reserved Styx RPC nodes from listing and refuse paths through them. This applies to the attached session, the filesystem mount and file channels. Applications receive [Live variable references](STYX_RPC_LIVE_VARIABLES.md) from their owners. The native host and [debugger](STYX_RPC_DEBUG.md) use the underlying interfaces.
 
-The [file operations test](../tests/styxrpc/vfs.c) connects to a standalone C device. The [variable test](../../disVM/native/terminal/tests/variable/guest.py) runs a native DisVM in interpreter and JIT modes. In each mode FlashVM observes the Limbo update and writes a new value while the read-only neighbor keeps its original value.
-Run the native cross-VM check with the built DisVM runtime, bootstrap Limbo compiler, terminal SDK and FlashVM test host:
+The [native file test](../tests/styxrpc/vfs.c) exercises both views of the same session. The script view hides the service directory. The native client reads its read-only cell and updates a separate writable cell through the held fid.
 
 ```sh
 python3 disVM/native/terminal/tests/variable/guest.py \

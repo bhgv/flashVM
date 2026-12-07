@@ -30,6 +30,6 @@ label := caps->stringvar("sun");
 r := caps->record(("label", label) :: nil);
 ```
 
-Check the constructor results before mounting `r`. Open `label` through the remote [FlashVM live binding](../../flashVM/doc/STYX_RPC_LIVE_GET.md) or the [hosted C SDK](../../lib/styxrpc/reference/live_read_until.md). Read a fresh value from Limbo by opening `.val` with `Vfsexport.open` and decoding the counted record.
+Check the constructor results before mounting `r`. Read `label` through the [hosted C SDK](../../lib/styxrpc/reference/live_read_until.md). From Limbo, open `.val` with `Vfsexport.open` and decode the counted record. To share a native string with a SWF, send a [typed reference](STYX-NATIVE-FIELDS.md#other-scalar-kinds) over a named channel.
 
 [Record publication](VFS-VARIABLE-RECORD.md) · [Big cell](VFS-BIG-VARIABLE.md) · [Live projection format](../../lib/styxrpc/LIVE_VALUES.md)

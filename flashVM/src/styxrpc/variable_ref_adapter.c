@@ -46,21 +46,3 @@ FVM_Result fvm_styxrpc_decode_int_ref(FVM_Context *context, FVM_StyxRpcSession *
     fvm_gc_roots_end(roots);
     return status;
 }
-
-
-/* [ASINC] [GC:] EN/RU: See variable_ref_adapter.h. / См. variable_ref_adapter.h. */
-FVM_Result fvm_styxrpc_accept_int_ref(FVM_Context *context, FVM_Object *self, unsigned argc,
-    const FVM_Value *args, FVM_Value *out, void *state)
-{
-    FVM_StyxRpcSession *binding = state;
-    unsigned char bytes[STYXRPC_INT_REF_SIZE];
-    size_t size;
-    FVM_Result status;
-    (void)self;
-    if (!binding->client || argc != 1)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    status = fvm_styxrpc_bytes(context, args, bytes, sizeof(bytes), &size);
-    return status == FVM_OK ? fvm_styxrpc_decode_int_ref(context, binding, bytes, size, out) : status;
-}
