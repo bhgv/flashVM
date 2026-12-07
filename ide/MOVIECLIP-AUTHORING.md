@@ -6,7 +6,7 @@ A MovieClip definition holds shared artwork, layers, keys, labels and AS2 source
 
 ## Create and edit a definition
 
-Select figures on the current layer with **Obj**, a marquee or Ctrl+click/tap. Right-click or long-tap the selection and use **В MovieClip** to create the definition or **Редактор кода** to create it and open its script. The first instance replaces the selection. Its registration point starts at the top-left corner of the original selection bounds. The library name and linkage ID both start at `MovieClip1`, with subsequent numbers allocated in the document.
+Select figures on the current layer with **Obj**, a marquee or Ctrl+click/tap. Right-click or long-tap the selection and use **В MovieClip** to create the definition or **Редактор кода** to create it and open its script. The first instance replaces the selection. Its rotation center starts at the middle of the original selection bounds, or at the existing center if you converted one figure with a custom center. The library name and linkage ID both start at `MovieClip1`, with subsequent numbers allocated in the document.
 
 | Action | Effect |
 |---|---|
@@ -39,7 +39,7 @@ Once the clip runs, the message appears there. The scene's **Test** uses the
 same output window. Pick **Movie → Output** to reopen the last output after
 closing it. The next test starts a new log.
 
-This script changes the active instance's rotation and, if the definition contains an object named `left`, moves that child by eight pixels within the clip.
+This script rotates the active instance around its registration point. If the definition contains an object named `left`, it moves that child by eight pixels within the clip.
 
 ```actionscript
 this._rotation = 30;
@@ -49,6 +49,13 @@ if (this.left) {
 ```
 
 See the [MovieClip dimensions](../flashVM/doc/MOVIECLIP_NAMED_PROPERTIES.md) and [SWF timeline behavior](../flashVM/doc/SWF_MOVIECLIP_TIMELINE.md) for more instance properties and timeline operations.
+
+The exported clip's `_x` and `_y` give the position of its registration point in
+the parent timeline. The IDE's **X** and **Y** fields still give the top-left
+of the drawing bounds relative to the ruler zero. Use
+[`_rotation`](reference/en/MovieClip._rotation.md) for portable SWFs.
+[`_rotate`](reference/en/MovieClip._rotate.md) is the FlashVM spelling for the
+same property.
 
 ## Create an instance from AS2
 

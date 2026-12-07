@@ -6,7 +6,9 @@
 // EN: Install placement and library helpers on the worker model. Bounds is a
 // copied function for the control-point box of one immutable path.
 // RU: Подключить размещение и библиотеку к модели. Bounds вычисляет рамку контура.
-desktopSVGSymbols = function(model, bounds) {
+desktopSVGSymbols = function(model, bounds, registration) {
+    registration(model, bounds);
+
     // EN: Create one independently transformable reference to a library slot.
     // RU: Создать независимо изменяемый экземпляр записи библиотеки.
     model.instance = function(id, x, y, width, height, name) {
@@ -43,8 +45,9 @@ desktopSVGSymbols = function(model, bounds) {
         var c = (nodes[3][1] - x) / height;
         var d = (nodes[3][2] - y) / height;
         var matrix = [a, b, c, d, x - a * box[0] - c * box[1], y - b * box[0] - d * box[1]];
-        return [source, matrix, bitmap + 2 * group];
+        return [source, matrix, bitmap + 2 * group, box];
     };
+
 
     // EN: Return a free one-based library slot, including permitted reuse after removal.
     // RU: Найти свободный слот библиотеки, включая ранее удалённую запись.

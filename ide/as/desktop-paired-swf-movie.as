@@ -22,9 +22,10 @@ desktopSWFMovie = function(model, scene, tools, actions, focus) {
     var output = scene;
     var blocks = actions;
     var fps = model.movieTiming(scene)[0];
-    if (focus * !!scene[1][focus - 1]) {
-        output = model.assetScene(scene[1][focus - 1], scene[1], fps);
-        blocks = actions.clips[focus];
+    var slot = focus[0];
+    var selected = !!slot * !!scene[1][slot - 1][4];
+    if (selected) {
+        output = model.assetScene(scene[1][slot - 1], scene[1], fps);
     }
     var frames = model.movieExtent(output);
     var body = [];
@@ -49,7 +50,8 @@ desktopSWFMovie = function(model, scene, tools, actions, focus) {
         }
     };
 
-    var dictionary = makeDictionary(model, scene, codec, [shape, tools[6], records, tools[7], actions.clips, writeTimeline], emit);
+    var dictionary = makeDictionary(model, scene, codec,
+        [shape, tools[6], records, tools[7], actions.clips, writeTimeline, tools[9]], emit);
     var place = dictionary[0];
     var failed = dictionary[1];
     var exports = dictionary[2];
@@ -59,7 +61,20 @@ desktopSWFMovie = function(model, scene, tools, actions, focus) {
     var good = function() {
         return allowed * !failed();
     };
-    var written = writeTimeline(model, output, codec, records, blocks, place, emit, good);
+    if (selected) {
+        var show = dictionary[3];
+        var child = show(slot, focus[1]);
+        var put = records[0];
+        var written = emit(26, put(child[0], 1, child[1], "testClip"));
+        var at = 0;
+        while (Math.max(0, frames - at)) {
+            var written = emit(1, []);
+            at = at + 1;
+        }
+        var written = emit(0, []);
+    } else {
+        var written = writeTimeline(model, output, codec, records, blocks, place, emit, good);
+    }
     var result = false;
     if (allowed * !failed()) {
         var signature = [70, 87, 83, 8];

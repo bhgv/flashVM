@@ -30,9 +30,33 @@ paintDesktopSVGGuides = function(clip, guides, scale, tool) {
         paint = clip.lineTo(box[0] + w / 2, box[1] - 12 * weight);
         paint = _root.paintDesktopSVGRect(clip, box[0] + w / 2 - 2 * weight, box[1] - 14 * weight,
             4 * weight, 4 * weight, 16777215);
+        if (guides[5]) {
+            var pivot = _root.paintDesktopSVGPivot(clip, guides[5], scale, guides[6]);
+        }
     } else {
         paint = _root.paintDesktopSVGNodes(clip, guides[1], weight, color);
     }
+};
+
+
+// EN: Draw the center handle in the copied page position, highlighting center-edit mode.
+// RU: Нарисовать ручку центра в полученной точке листа, выделяя режим настройки.
+paintDesktopSVGPivot = function(clip, center, scale, active) {
+    var weight = 1 / Math.max(scale, 1 / 8);
+    var x = center[0];
+    var y = center[1];
+    var ink = 2581959;
+    var fill = 16777215;
+    if (active) {
+        ink = 8277784;
+        fill = 16763757;
+    }
+    var line = clip.lineStyle(weight, ink, 100);
+    var box = _root.paintDesktopSVGRect(clip, x - 3 * weight, y - 3 * weight, 6 * weight, 6 * weight, fill);
+    var line = clip.moveTo(x - 5 * weight, y);
+    line = clip.lineTo(x + 5 * weight, y);
+    line = clip.moveTo(x, y - 5 * weight);
+    line = clip.lineTo(x, y + 5 * weight);
 };
 
 

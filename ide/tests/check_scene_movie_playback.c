@@ -129,7 +129,7 @@ static void scripted_pose(FVM_Context *context, FVM_Object *root, const char *ph
     surface.height = HEIGHT;
     surface.stride = WIDTH * 4;
     check(fvm_movieclip_render(context, root, &surface) == FVM_OK, "render scripted movie");
-    pixel = surface.pixels + (125 * WIDTH + 170 + x) * 4;
+    pixel = surface.pixels + (125 * WIDTH + x) * 4;
     check(pixel[0] == 0xe0 && pixel[1] == 0x44 && pixel[2] == 0x44 && pixel[3] == 0xff,
         "scripted position reached the raster");
     free(surface.pixels);
@@ -143,20 +143,20 @@ static void scripted_movie(FVM_Context *context, FVM_Object *root)
     FVM_Value label, unused;
     frame(context, root, 1, 6);
     scripted_pose(context, root, "first", 30);
-    pointer(context, root, 145, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
-    pointer(context, root, 145, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
-    pointer(context, root, 145, 135, FVM_CLIP_EVENT_MOUSE_UP);
+    pointer(context, root, 30, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 30, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 30, 135, FVM_CLIP_EVENT_MOUSE_UP);
     check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter frame requested by initial click");
     frame(context, root, 4, 6);
     scripted_pose(context, root, "last", 150);
-    pointer(context, root, 170, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
-    pointer(context, root, 170, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
-    pointer(context, root, 170, 135, FVM_CLIP_EVENT_MOUSE_UP);
+    pointer(context, root, 215, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 215, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 215, 135, FVM_CLIP_EVENT_MOUSE_UP);
     check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "ignore a click outside the named clip");
     frame(context, root, 4, 6);
-    pointer(context, root, 265, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
-    pointer(context, root, 265, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
-    pointer(context, root, 265, 135, FVM_CLIP_EVENT_MOUSE_UP);
+    pointer(context, root, 150, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 150, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 150, 135, FVM_CLIP_EVENT_MOUSE_UP);
     check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter frame requested by ActionScript");
     frame(context, root, 1, 6);
     scripted_pose(context, root, "first", 30);

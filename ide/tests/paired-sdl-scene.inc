@@ -113,8 +113,8 @@ static void inspect_scene_drag(SDL_Renderer *renderer)
  * основным щелчком в отдельном окне проверки. */
 static void inspect_scene_movie(SDL_Renderer *renderer)
 {
-    const int first_x = 282; /* Stage x=145 after the fixture's test-window fit. */
-    const int last_x = 349;  /* Stage x=265 at the second scripted pose. */
+    const int first_x = 218; /* Stage x=30 at the first pose's registration point. */
+    const int last_x = 285;  /* Stage x=150 at the second pose's registration point. */
     const int y = 167;       /* Stage y=135 at both poses. */
     if (!scene_visible || movie_step == 2 || !getenv("FVM_PAIRED_TEST_MOVIE_POINTER"))
     {

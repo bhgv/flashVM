@@ -79,6 +79,13 @@ Drag a rectangle from blank space to enclose figures on the current layer.
 Drag the selection or use its shared corner and rotation handles. The gesture
 is one Undo item.
 
+For one selected figure, the round handle marks its rotation center. It starts
+at the middle of the bounding box. Click the handle to highlight it, then drag
+it to the new center. It snaps to the middle and corners of the box. **Snap
+guides** adds guides and the ruler zero axes. **Snap nodes** adds contour nodes
+and other figures' centers. The top rotation handle and exported SWF both use
+the new center. Saving the project preserves it.
+
 Open **Scene → Layers → Objects** for alignment and Boolean operations. **Union**,
 **Subtract** and **Intersect** operate on filled paths and retain the bottom
 operand's ID and style. **Subtract** removes the upper operands from the bottom
@@ -92,12 +99,16 @@ with an explanation if the change is refused. X and Y set the selection's
 upper-left corner relative to the ruler zero. W and H resize it from that
 corner. The **Objects** panel also offers **ΔX** and **ΔY** for signed shifts.
 
-Drag from the top ruler to create a horizontal guide, or from the left ruler to
-create a vertical guide. **Set zero** or the rulers' shared corner lets you pick a
+The rulers sit above and to the left of the canvas. Each numbered interval has
+nine small ticks, with a longer tick halfway across. Drag from the top ruler
+to create a horizontal guide, or from the left ruler to create a vertical guide.
+**Set zero** or the rulers' shared corner lets you pick a
 new zero on the page. **Snap guides** and **Snap nodes** independently enable
 snapping during supported path and selection gestures and when setting the ruler zero.
 **Clear guides** removes
-all guides in the current pane. Ruler settings belong to the open pane.
+all guides in the current pane. Ruler settings belong to the open pane. The
+separate **Test Movie** window can cover the editor until you move it. Opening it
+keeps the editor's viewport, guides, rulers and scrollbars in place.
 
 **Style** opens a visual window for the selected paths. Choose **Fill**,
 **Stroke** or **Gradient** and adjust the RGB sliders. **Gradient** supplies

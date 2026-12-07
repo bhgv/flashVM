@@ -43,6 +43,13 @@ desktopSVGSelectionHints = function(model, bounds) {
             if (!shape[7]) {
                 var style = hints.push(model.styleText(shape));
             }
+            if (!nodeMode * !(model.picked().length - 1)) {
+                hints[5] = model.rotationCenter(shape, box);
+                if (model.pivotDraft) {
+                    hints[5] = model.pivotDraft;
+                }
+                hints[6] = model.pivotMode;
+            }
             if (nodeMode) {
                 shape.guide = hints;
                 shape.guideNode = model.node;

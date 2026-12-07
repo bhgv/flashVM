@@ -69,6 +69,32 @@ scenebase64(text: string): int
 }
 
 
+# EN: Require two canonical half-unit coordinates for an authored rotation center.
+# RU: Проверить две канонические координаты центра вращения в половинах единицы.
+scenepivot(text: string): int
+{
+    r := ref Reader(text, 0, 0);
+    for (axis := 0; axis < 2; axis++) {
+        sign := 1;
+        if (r.at < len text && text[r.at] == '-') {
+            r.at++;
+            sign = -1;
+        }
+        value := sign * boundednumber(r, 10000);
+        if (r.bad || value < -8000+3200*axis || value > 10000-4000*axis) {
+            return 0;
+        }
+        if (axis == 0) {
+            if (r.at >= len text || text[r.at] != ',') {
+                return 0;
+            }
+            r.at++;
+        }
+    }
+    return r.at == len text;
+}
+
+
 # EN: Validate ordinary path style and canonical path data at the given field offset.
 # RU: Проверить обычный стиль и канонические данные контура с данного поля.
 scenepath(words: array of string, first: int, r: ref Reader): array of Node
@@ -92,6 +118,15 @@ scenepath(words: array of string, first: int, r: ref Reader): array of Node
         return nil;
     }
     joins := words[first+3];
+    for (i = 0; i < len joins; i++) {
+        if (joins[i] == ';') {
+            if (!scenepivot(joins[i+1:])) {
+                return nil;
+            }
+            joins = joins[0:i];
+            break;
+        }
+    }
     for (i = 0; i < len joins; i++) {
         if (joins[i] == ':') {
             if (!paintrecord(joins[i+1:])) {

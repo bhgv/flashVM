@@ -53,23 +53,36 @@ desktopSVGSelection = function(model, bounds, anchor, candidate, marquee) {
         var mode = 1;
         var center = [0, 0];
         var handle = [0, 0];
+        model.pivotDraft = false;
         if (indices.length * !control) {
             var box = model.selectionBounds(indices);
             center = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+            if (!(indices.length - 1)) {
+                center = model.rotationCenter(model.shapes[model.selected], box);
+                if (near(p, center[0], center[1], radius * 3 / 7)) {
+                    model.pivotMode = true;
+                    picked = model.selected;
+                    mode = 5;
+                } else {
+                    model.pivotMode = false;
+                }
+            }
+            var middleX = (box[0] + box[2]) / 2;
+            var middleY = (box[1] + box[3]) / 2;
             var x = box[0];
             var y = box[1];
-            if (Math.max(0, p[0] - center[0])) {
+            if (Math.max(0, p[0] - middleX)) {
                 x = box[2];
             }
-            if (Math.max(0, p[1] - center[1])) {
+            if (Math.max(0, p[1] - middleY)) {
                 y = box[3];
             }
-            if (near(p, x, y, radius)) {
+            if ((mode - 5) * near(p, x, y, radius)) {
                 handle = [box[0] + box[2] - x, box[1] + box[3] - y];
                 picked = model.selected;
                 mode = 2;
             }
-            if (near(p, center[0], box[1] - radius * 2, radius)) {
+            if ((mode - 5) * near(p, middleX, box[1] - radius * 6 / 7, radius * 3 / 7)) {
                 picked = model.selected;
                 mode = 3;
             }

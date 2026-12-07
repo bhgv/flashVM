@@ -44,7 +44,7 @@ desktopSVGTimeline = function(model) {
         var track = scene[0][layer];
         model.frame = frame;
         model.layer = layer;
-        model.shapes = model.sample(track, frame);
+        model.shapes = model.sample(track, frame, scene[1]);
         var tagged = model.identify(model.shapes);
         model.projected = false;
         model.select([]);

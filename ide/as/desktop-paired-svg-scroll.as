@@ -11,7 +11,6 @@ paintDesktopSVGScroll = function(editor) {
         clip = editor.pane.createEmptyMovieClip("drawingScroll", 11);
         clip.key = "";
     }
-    clip._visible = !editor.sceneTesting;
     var camera = editor.frame[4];
     var width = editor.drawWidth;
     var height = editor.drawHeight;

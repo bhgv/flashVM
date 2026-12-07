@@ -21,7 +21,7 @@ hoverDesktopSVGToolHint = function(editor, x, y) {
     var button = false;
     var id = 0;
     if (!!editor.pane * !!editor.frame * !editor.closed * !desktopFileDialog * !desktopSVGPropertyOwner *
-        !desktopSVGStyleOwner * !desktopMenuOpen * !editor.sceneTesting) {
+        !desktopSVGStyleOwner * !desktopMenuOpen) {
         var pane = editor.pane;
         var tools = pane.getInstanceAtDepth(12);
         var id = tools.getChildDepthAtPoint(x, y);

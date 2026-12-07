@@ -86,7 +86,7 @@ routeDesktopSVGRulerPointer = function(kind, code, phase, x, y) {
         }
     } else {
         var editor = desktopPointerPane._desktopVector;
-        if (!!editor.frame * !editor.closed * !editor.frameDraft * !editor.sceneTesting * !desktopSVGContact *
+        if (!!editor.frame * !editor.closed * !editor.frameDraft * !desktopSVGContact *
             !(kind - 2) * !(code - 1) * !(phase - 2)) {
             var local = [];
             local.x = x;

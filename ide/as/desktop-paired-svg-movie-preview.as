@@ -161,11 +161,11 @@ testDesktopSVGMovie = function(editor, slot) {
             if (slot) {
                 focus = slot;
             }
-            var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot"], function(reply) {
+            var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot", focus], function(reply) {
                 if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
                     editor.sceneMovieRate = reply[3]; // EN/RU: Guest FPS from snapshot / кадров/с снимка.
                     var task = _root.buildDesktopSVGTest(reply[2], _root.buildDesktopSVGMovie,
-                        _root.desktopSVGMovieTools(), focus);
+                        _root.desktopSVGMovieTools(), [focus, reply[4]]);
                     editor.movieTask = task;
                     var watched = task.onDone(function(result) {
                         if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {

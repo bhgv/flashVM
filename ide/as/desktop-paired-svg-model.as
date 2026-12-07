@@ -26,6 +26,8 @@ desktopSVGModel = function() {
     model.selection = []; // EN/RU: Selected figures in gesture order / фигуры по порядку выбора.
     model.anchors = []; // EN/RU: Selected anchors of the active path / узлы активного пути.
     model.marquee = false; // EN/RU: Original selection during a box drag / выделение до рамки.
+    model.pivotMode = false; // EN/RU: Highlight the active center / выделять редактируемый центр.
+    model.pivotDraft = false; // EN/RU: Uncommitted center during drag / черновик центра при переносе.
     model.change = 0;
     model.identity = 0;
     model.scene = false;
@@ -76,6 +78,8 @@ desktopSVGModel = function() {
     // EN: Adopt copied selection indices and reset the previous node selection.
     // RU: Принять индексы выделенных фигур и сбросить прежнее выделение узлов.
     model.select = function(indices) {
+        model.pivotMode = false;
+        model.pivotDraft = false;
         model.selection = indices;
         model.selected = 0 - 1;
         if (indices.length) {
@@ -85,6 +89,8 @@ desktopSVGModel = function() {
         model.node = 0 - 1;
         model.controlPoint = 1;
     };
+
+
     model.identify = function(shapes) {
         var at = 0;
         while (Math.max(0, shapes.length - at)) {
@@ -111,18 +117,21 @@ desktopSVGModel = function() {
         var at = 0;
         var count = 0;
         var locked = model.locked();
+        var scene = model.scene;
         var valid = !Math.max(0, shapes.length - 32) * !locked;
         if (locked) {
             model.sceneError = "Layer is locked.";
         }
         while (valid * Math.max(0, shapes.length - at)) {
             var shape = shapes[at];
+            if (!scene * !!shape[11]) {
+                scene = model.rootScene();
+            }
             var size = shape[3].length;
             count = count + size;
             valid = size * !Math.max(0, size - 4096) * !Math.max(0, count - 16384);
             at = at + 1;
         }
-        var scene = model.scene;
         if (valid * !!scene) {
             var scope = model.changeExposure(model.sceneValue(), model.layer, model.frame, shapes);
             scene = model.checkedDocument(scope);

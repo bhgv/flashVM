@@ -5,7 +5,7 @@
 
 // EN: Install private guide settings and return bounded snapped page points.
 // RU: Подключить частные настройки и возвращать привязанные точки в пределах листа.
-desktopSVGSnap = function(model) {
+desktopSVGSnap = function(model, bounds, geometry) {
     model.rulerOrigin = [0, 0];
     model.rulerSettings = [false, false, [], []];
 
@@ -28,20 +28,40 @@ desktopSVGSnap = function(model) {
     };
 
 
+    var makeGeometry = geometry[0];
+    var makeTargets = geometry[1];
+    var helpers = makeGeometry();
+    var boxPoints = helpers[0];
+    var considerTargets = makeTargets(model, bounds, helpers);
+
+
     // EN: Evaluate source anchors as a rigid group. Choose the closest guide
     // adjustment on each axis or a whole contour endpoint at a shorter distance.
     // RU: Считать исходные опорные точки жёсткой группой. Выбрать ближайшие
     // направляющие по осям либо целый узел контура на меньшем расстоянии.
     model.snapPoint = function(point, radius, edit) {
         var settings = model.rulerSettings;
+        var centerDrag = !!edit * !(edit[2] - 5);
         var anchors = [point];
         if (!!edit * !(edit[2] - 1) * !!edit[7].length) {
             var box = model.selectionBounds(edit[7]);
             var x = point[0] - edit[1][0];
             var y = point[1] - edit[1][1];
-            anchors = [[box[0] + x, box[1] + y], [box[0] + x, box[3] + y],
-                [box[2] + x, box[1] + y], [box[2] + x, box[3] + y],
-                [(box[0] + box[2]) / 2 + x, (box[1] + box[3]) / 2 + y]];
+            anchors = boxPoints([box[0] + x, box[1] + y, box[2] + x, box[3] + y]);
+            var at = 0;
+            while (Math.max(0, edit[7].length - at)) {
+                var pivot = model.shapes[edit[7][at]][11];
+                if (pivot) {
+                    var added = anchors.push([pivot[0] + x, pivot[1] + y]);
+                }
+                at = at + 1;
+            }
+        }
+        var guidesX = settings[2];
+        var guidesY = settings[3];
+        if (centerDrag) {
+            guidesX = guidesX.concat([model.rulerOrigin[0]]);
+            guidesY = guidesY.concat([model.rulerOrigin[1]]);
         }
         var bestX = radius + 1;
         var bestY = radius + 1;
@@ -50,8 +70,8 @@ desktopSVGSnap = function(model) {
         var at = 0;
         while (settings[0] * Math.max(0, anchors.length - at)) {
             var anchor = anchors[at];
-            var xHit = axis(settings[2], anchor[0], radius);
-            var yHit = axis(settings[3], anchor[1], radius);
+            var xHit = axis(guidesX, anchor[0], radius);
+            var yHit = axis(guidesY, anchor[1], radius);
             if (Math.max(0, bestX - xHit[1])) {
                 bestX = xHit[1];
                 deltaX = xHit[0];
@@ -66,49 +86,11 @@ desktopSVGSnap = function(model) {
         if (Math.max(0, radius + 1 - Math.min(bestX, bestY))) {
             best = deltaX * deltaX + deltaY * deltaY;
         }
-        var shapes = [];
-        var ignored = [];
-        if (settings[1]) {
-            shapes = model.visiblePaths();
-            if (edit) {
-                var picked = model.picked();
-                var at = 0;
-                while (Math.max(0, picked.length - at)) {
-                    var saved = ignored.push(model.shapes[picked[at]][5]);
-                    at = at + 1;
-                }
-            }
-        }
-        var index = 0;
-        while (Math.max(0, shapes.length - index)) {
-            var shape = shapes[index];
-            if (!shape[7] * !(model.selectionIndex(ignored, shape[5]) + 1)) {
-                var nodes = shape[3];
-                var segment = 0;
-                while (Math.max(0, nodes.length - segment)) {
-                    var node = nodes[segment];
-                    if (node[0] - 4) {
-                        var position = 1 + 2 * !(node[0] - 2) + 4 * !(node[0] - 3);
-                        var at = 0;
-                        while (Math.max(0, anchors.length - at)) {
-                            var dx = node[position] - anchors[at][0];
-                            var dy = node[position + 1] - anchors[at][1];
-                            var distance = dx * dx + dy * dy;
-                            if (Math.max(0, best - distance)) {
-                                best = distance;
-                                deltaX = dx;
-                                deltaY = dy;
-                            }
-                            at = at + 1;
-                        }
-                    }
-                    segment = segment + 1;
-                }
-            }
-            index = index + 1;
-        }
-        return [Math.max(0 - 4000, Math.min(5000, Math.round(point[0] + deltaX))),
-            Math.max(0 - 2400, Math.min(3000, Math.round(point[1] + deltaY)))];
+        var nearest = [deltaX, deltaY, best];
+        considerTargets(anchors, edit, centerDrag, nearest);
+        var grid = 1 + centerDrag;
+        return [Math.max(0 - 4000, Math.min(5000, Math.round((point[0] + nearest[0]) * grid) / grid)),
+            Math.max(0 - 2400, Math.min(3000, Math.round((point[1] + nearest[1]) * grid) / grid))];
     };
 
 
@@ -132,10 +114,14 @@ desktopSVGSnap = function(model) {
         var tool = model.tool;
         var phase = job[2];
         var edit = model.edit;
-        var active = model.rulerSettings[0] + model.rulerSettings[1];
+        var active = model.rulerSettings[0] + model.rulerSettings[1] + !!edit * !(edit[2] - 5);
         var selecting = !(tool - 6) + !(tool - 7);
         var moving = !!edit * !!(phase - 1) * !!(edit[2] - 3);
-        if (active * !!(tool - 8) * (!selecting + moving)) {
+        var click = false;
+        if (!!edit * !(edit[2] - 5)) {
+            click = !(Math.abs(job[3] - edit[1][0]) + Math.abs(job[4] - edit[1][1]));
+        }
+        if (active * !click * !!(tool - 8) * (!selecting + moving)) {
             var point = model.snapPoint([job[3], job[4]], Math.max(1, Math.floor(job[5] * 3 / 7)), edit);
             job = job.slice();
             job[3] = point[0];

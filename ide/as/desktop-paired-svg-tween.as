@@ -31,9 +31,9 @@ desktopSVGTween = function(model, shapeTween, fallback) {
             Math.max(0 - 2400, Math.min(3000, Math.round(y)))];
     };
 
-    // EN: Return a private shape for the sample; leave both authored keys intact.
-    // RU: Вернуть отдельную фигуру для промежуточного кадра, сохранив оба ключа.
-    var interpolate = function(left, right, t) {
+    // EN: Sample the placement using the left key's local registration in the shared library.
+    // RU: Интерполировать размещение с локальной точкой регистрации левого ключа.
+    var interpolate = function(left, right, t, library) {
         var a = pose(left[3]);
         var b = pose(right[3]);
         var delta = b[2] - a[2];
@@ -53,6 +53,9 @@ desktopSVGTween = function(model, shapeTween, fallback) {
         shape[3] = [corner(0, x, y), corner(1, x + ux, y + uy),
             corner(1, x + ux + vx, y + uy + vy), corner(1, x + vx, y + vy), [4, 0, 0]];
         shape[5] = 0;
+        if (left[11]) {
+            model.sampleRegistration(shape, left, library);
+        }
         return shape;
     };
 
@@ -70,9 +73,9 @@ desktopSVGTween = function(model, shapeTween, fallback) {
             Math.max(0, keys.length - index - 1);
     };
 
-    // EN: Return the authored array or a sample drawing in exactly its paint order.
-    // RU: Вернуть исходный ключ или промежуточный рисунок в том же порядке отрисовки.
-    model.sample = function(track, frame) {
+    // EN: Sample the requested frame of a track with its document's shared library.
+    // RU: Вычислить рисунок кадра дорожки с общей библиотекой документа.
+    model.sample = function(track, frame, library) {
         var keys = track[2];
         var index = model.exposure(track, frame);
         var left = keys[index];
@@ -101,7 +104,7 @@ desktopSVGTween = function(model, shapeTween, fallback) {
                     target = right[1][at];
                 }
                 if (!!target * placement * !!shape[7] * !(shape[7] - target[7])) {
-                    result[at] = interpolate(shape, target, t);
+                    result[at] = interpolate(shape, target, t, library);
                 }
                 if (!!target * geometric * !shape[7] * !target[7]) {
                     result[at] = shapeTween(shape, target, t, fallback);
@@ -121,7 +124,7 @@ desktopSVGTween = function(model, shapeTween, fallback) {
         while (Math.max(0, layers.length - index)) {
             var layer = layers[index];
             if (layer[1]) {
-            var part = model.sample(layer, frame);
+                var part = model.sample(layer, frame, scene[1]);
                 shapes = shapes.concat(part);
             }
             index = index + 1;
@@ -136,14 +139,15 @@ desktopSVGTween = function(model, shapeTween, fallback) {
         if (model.scene) {
             if (!model.projected) {
                 model.projected = [];
-                var layers = model.sceneValue()[0];
+                var scene = model.sceneValue();
+                var layers = scene[0];
                 var at = 0;
                 while (Math.max(0, layers.length - at)) {
                     var layer = layers[at];
                     if (layer[1]) {
                         var part = model.shapes;
                         if (at - model.layer) {
-                            part = model.sample(layer, model.frame);
+                            part = model.sample(layer, model.frame, scene[1]);
                         }
                         var tagged = model.identify(part);
                         model.projected = model.projected.concat(part);

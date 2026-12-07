@@ -19,7 +19,7 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
     // reply carries copied SVG bytes and the same revision's FPS for the guest.
     // RU: Завершить рисунок и зафиксировать одну ревизию для sequence. Ответ
     // ролика содержит копию SVG и частоту той же ревизии для проигрывателя.
-    var freeze = function(sequence, movie) {
+    var freeze = function(sequence, movie, slot) {
         finish();
         if (model.change - model.frozenChange) {
             if (model.scene) {
@@ -32,7 +32,12 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
         var result = [sequence, "frozen", model.frozen.length, 0, 0, model.change];
         if (movie) {
             var timing = model.movieTiming(model.sceneValue());
-            result = [sequence, "movie", model.frozen, timing[0]];
+            var pivot = false;
+            var shape = model.shapes[model.selected];
+            if (!!slot * !(shape[7] - slot)) {
+                pivot = model.registration(shape, model.rootScene()[1])[0];
+            }
+            result = [sequence, "movie", model.frozen, timing[0], pivot];
         }
         return result;
     };
@@ -81,7 +86,7 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
         }
         var movie = !op.indexOf("movieSnapshot");
         if (!op.indexOf("freeze") + movie) {
-            result = freeze(sequence, movie);
+            result = freeze(sequence, movie, job[2]);
         }
         if (!op.indexOf("onion")) {
             result = onion(sequence, job[2], job[3], job[4]);
@@ -92,6 +97,8 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
             model.marquee = false;
             model.draft = false;
             model.movingNode = false;
+            model.pivotMode = false;
+            model.pivotDraft = false;
             model.cancelPath();
         }
         if (!op.indexOf("ink")) {

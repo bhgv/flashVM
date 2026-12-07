@@ -11,7 +11,8 @@ paintDesktopSVGDraft = function(editor) {
     var paths = editor.paths;
     var zoom = editor.frame[4][0];
     var tool = editor.frame[3][0];
-    var key = tool + "|" + zoom + "|" + guides[2] + "|" + guides[1] + "|" + draft.join("|");
+    var key = tool + "|" + zoom + "|" + guides[2] + "|" + guides[1] + "|" + guides[5] + "|" + guides[6] +
+        "|" + draft.join("|");
     var changed = !!key.indexOf(editor.guideKey) + Math.abs(editor.guideKey.length - key.length);
     if (changed) {
         editor.guideKey = key;
@@ -36,6 +37,9 @@ paintDesktopSVGDraft = function(editor) {
                 var style = _root.beginDesktopSVGPath(clip, [draft[1], draft[2], draft[3], draft[5], draft[6]]);
                 var painted = _root.replayDesktopSVGPath(state, draft[0]);
                 var finished = clip.endFill();
+                if (guides[5]) {
+                    var pivot = _root.paintDesktopSVGPivot(clip, guides[5], editor.scale * zoom / 100, guides[6]);
+                }
             } else {
                 var marks = _root.paintDesktopSVGGuides(clip, guides, editor.scale * zoom / 100, tool);
             }

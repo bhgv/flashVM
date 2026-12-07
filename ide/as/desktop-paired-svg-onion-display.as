@@ -7,11 +7,10 @@ desktopSVGOnionColors = [13781850, 3243726]; // EN/RU: Previous and next RGB / R
 
 // EN: Test whether this editor currently shows drawing aids. Playback and
 // Movie Test suspend the pane-local preference for their duration.
-// RU: Проверить видимость вспомогательных кадров. Проигрывание и проверка
-// ролика приостанавливают настройку этой панели на время показа.
+// RU: Проверить видимость вспомогательных кадров при редактировании таймлайна.
 desktopSVGOnionActive = function(editor) {
     return !!editor.onionEnabled * !editor.closed * !!editor.frame * !!editor.paths *
-        !editor.scenePlaying * !editor.sceneTesting;
+        !editor.scenePlaying;
 };
 
 

@@ -30,7 +30,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var sampler = makeTween(model, modelTools[1][1], modelTools[1][2]);
     var movie = makeMovie(model);
     var frameScripts = makeActions(model);
-    var symbols = makeSymbols(model, exportTools[2]);
+    var symbols = makeSymbols(model, exportTools[2], exportTools[10]);
     var groups = makeGroups(model, exportTools[2]);
     var codec = makeCodec(fileTools[1][1]);
     var fileCodec = makeSceneFile(model, codec, false, makeSceneRead);
@@ -86,6 +86,8 @@ desktopSVGMovieTools = function() {
     var encode = [_root.desktopSWFBits, [_root.desktopSWFShape, _root.desktopSWFShapeEdges], _root.desktopSVGBounds,
         _root.desktopSWFCubic, _root.desktopSWFRecords, _root.desktopSWFAssets, _root.desktopSWFImage, false];
     encode[8] = _root.desktopSWFTimeline;
+    encode[9] = _root.desktopSWFCentering;
+    encode[10] = _root.desktopSVGRegistration;
     return [model, encode];
 };
 

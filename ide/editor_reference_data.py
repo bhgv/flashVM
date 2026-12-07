@@ -14,7 +14,7 @@ AVM1_EXTENSION_ROOTS = frozenset({  # FlashVM namespace objects and handle types
 })
 AVM1_EXTENSION_MEMBERS = frozenset({  # Additions to classic class surfaces / дополнения классических классов.
     "Button.hitTest", "Button.setMask", "MovieClip.cubicCurveTo", "MovieClip.getChildDepthAtPoint",
-    "MovieClip.getTextScalarAtPoint", "MovieClip.snapshotBitmap", "String.scalarCount", "String.scalarOffset",
+    "MovieClip._rotate", "MovieClip.getTextScalarAtPoint", "MovieClip.snapshotBitmap", "String.scalarCount", "String.scalarOffset",
     "TextField.getCaretX", "TextField.getScalarCount", "TextField.getViewLineCapacity", "TextField.setSelectionPreview",
     "flash.display.BitmapData.decodeImage",
 })

@@ -37,10 +37,8 @@ desktopSVGClipModel = function(model, transform, point) {
     };
 
 
-    // EN: Replace exactly the selected paths by one instance. Its registration
-    // origin is the selection's top left. The highest selected depth is kept.
-    // RU: Заменить только выделенные фигуры одним экземпляром. Его точка
-    // регистрации в верхнем левом углу выделения, глубина соответствует верхней фигуре.
+    // EN: Replace the selected paths with one instance, preserving its custom pivot and depth.
+    // RU: Заменить выделенные контуры одним экземпляром, сохранив настроенный центр и глубину.
     model.groupMovieClip = function(scene) {
         var selected = model.picked();
         var library = scene[1];
@@ -60,6 +58,9 @@ desktopSVGClipModel = function(model, transform, point) {
                     name = model.shapes[model.selected][6];
                 }
                 var instance = model.instance(slot, box[0], box[1], width, height, name);
+                if (!(selected.length - 1) * !!model.shapes[model.selected][11]) {
+                    instance[11] = model.shapes[model.selected][11];
+                }
                 var origin = [instance[3][0][1], instance[3][0][2]];
                 var parts = [];
                 var list = [];

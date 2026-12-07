@@ -9,7 +9,8 @@ desktopSVGSceneRecordRead = function(model, decode) {
     // EN: Restore one checked path, including paint and optional library reference.
     // RU: Восстановить проверенный контур с оформлением и ссылкой на библиотеку.
     var path = function(words, offset, name, reference) {
-        var format = words[offset + 3].split(":");
+        var attributes = words[offset + 3].split(";");
+        var format = attributes[0].split(":");
         var joins = format[0];
         if (!joins.indexOf("~")) {
             joins = "";
@@ -19,6 +20,10 @@ desktopSVGSceneRecordRead = function(model, decode) {
         if (format[1]) {
             var paint = format[1].split(",");
             result[9] = [paint[0] * 1, paint[1] * 1, paint[2] * 1, paint[3] * 1];
+        }
+        if (attributes[1]) {
+            var pivot = attributes[1].split(",");
+            result[11] = [pivot[0] / 2, pivot[1] / 2];
         }
         return result;
     };

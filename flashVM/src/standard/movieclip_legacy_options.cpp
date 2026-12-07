@@ -92,6 +92,42 @@ FVM_Result sound_buffer_set(
 }
 
 
+/* EN: Read the clip's angle in degrees through the canonical rotation property.
+ * RU: Прочитать угол клипа в градусах через основное свойство вращения. */
+FVM_Result rotate_get(FVM_Context *c, FVM_Object *clip, unsigned int, const FVM_Value *, FVM_Value *out, void *)
+{
+    if (fvm_movieclip_is_class_prototype(clip))
+    {
+        fvm_value_undefined(out);
+        return FVM_OK;
+    }
+    return fvm_movieclip_get_action_property(c, clip, FVM_AVM1_PROPERTY_ROTATION, out);
+}
+
+
+/* EN: Coerce the borrowed first argument and set the same angle as _rotation.
+ * RU: Преобразовать заимствованный первый аргумент и задать тот же угол, что _rotation. */
+FVM_Result rotate_set(FVM_Context *c, FVM_Object *clip, unsigned int count, const FVM_Value *args, FVM_Value *out, void *)
+{
+    fvm_value_undefined(out);
+    if (!count || args[0].type == FVM_VALUE_NULL || args[0].type == FVM_VALUE_UNDEFINED ||
+        fvm_movieclip_is_class_prototype(clip))
+    {
+        return FVM_OK;
+    }
+    double angle = 0;
+    FVM_Result status = fvm_avm1_number(c, args, &angle);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_Value value;
+    fvm_value_number(&value, angle);
+    return fvm_movieclip_set_action_property(c, clip, FVM_AVM1_PROPERTY_ROTATION, value);
+}
+
+
+/* EN/RU: Map named properties to their stable callbacks / Связь свойств и ID функций. */
 struct OptionAccessor
 {
     const char *name;             /* Script name / Имя скрипта. */
@@ -105,6 +141,7 @@ const OptionAccessor options[] = {
     {"_focusrect", focus_get, focus_set, FVM_MOVIECLIP_FOCUS_RECT_GET_CALLBACK, FVM_MOVIECLIP_FOCUS_RECT_SET_CALLBACK},
     {"_soundbuftime", sound_buffer_get, sound_buffer_set,
      FVM_MOVIECLIP_SOUND_BUFFER_GET_CALLBACK, FVM_MOVIECLIP_SOUND_BUFFER_SET_CALLBACK},
+    {"_rotate", rotate_get, rotate_set, FVM_MOVIECLIP_ROTATE_GET_CALLBACK, FVM_MOVIECLIP_ROTATE_SET_CALLBACK},
 }; /* Canonical names and graph callback IDs / Канонические имена и ID обработчиков. */
 }
 

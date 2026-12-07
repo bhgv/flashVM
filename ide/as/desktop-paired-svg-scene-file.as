@@ -24,6 +24,10 @@ desktopSVGSceneFile = function(model, codec, cover, readers) {
         if (shape[9]) {
             joins = joins + ":" + shape[9].join(",");
         }
+        if (shape[11]) {
+            var pivot = shape[11];
+            joins = joins + ";" + (pivot[0] * 2) + "," + (pivot[1] * 2);
+        }
         return [shape[0], shape[1], !!shape[2] * 1, joins, encode(shape[3])].join("|");
     };
 

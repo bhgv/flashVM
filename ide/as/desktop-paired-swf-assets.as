@@ -15,17 +15,19 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
     var actions = parts[4];
     var writeTimeline = parts[5];
     var spriteTag = records[1];
-    var buttonTag = records[2];
+    var makeCenters = parts[6];
+    var centers = makeCenters();
+    var localized = centers[0];
+    var centerOf = centers[2];
     var scalar = codec[0];
     var next = 0;
     var vectors = [];
     var assets = [];
-    var sprites = [];
-    var buttons = [];
     var failed = false;
     var unit = [1, 0, 0, 1, 0, 0];
     var artwork = false;
     var placement = false;
+
 
     // EN: Keep an immutable raw path once, irrespective of how often it is placed.
     // RU: Записать неизменный исходный контур один раз для всех его размещений.
@@ -44,7 +46,7 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
 
     // EN: Collect the exact frame transitions for one MovieClip in a DefineSprite body.
     // RU: Собрать переходы кадров MovieClip в теле DefineSprite.
-    var clipTag = function(id, slot, asset) {
+    var clipTag = function(id, slot, asset, center) {
         var scope = model.assetScene(asset, scene[1], model.movieTiming(scene)[0]);
         var head = [];
         var encoded = scalar(head, id, 2);
@@ -65,7 +67,10 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
         var good = function() {
             return !failed;
         };
-        var written = writeTimeline(model, scope, codec, records, actions[slot], placement, branch, good);
+        var place = function(shape) {
+            return localized(placement(shape), center);
+        };
+        var written = writeTimeline(model, scope, codec, records, actions[slot], place, branch, good);
         var body = [];
         var at = 0;
         while (!failed * Math.max(0, chunks.length - at)) {
@@ -77,10 +82,14 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
 
     // EN: Emit a definition once. Composition definitions refer to a validated DAG.
     // RU: Записать определение один раз. Составные символы образуют проверенный DAG.
-    var definition = function(slot) {
-        var id = assets[slot];
+    var definition = function(slot, center) {
+        var asset = scene[1][slot - 1];
+        var key = "asset" + slot;
+        if (!!center * !asset[1].indexOf("g")) {
+            key = key + "|" + center.join(",");
+        }
+        var id = assets[key];
         if (!id) {
-            var asset = scene[1][slot - 1];
             if (!asset[1].indexOf("b")) {
                 next = next + 1;
                 var bitmap = next;
@@ -99,7 +108,7 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
                     if (asset[4]) {
                         next = next + 1;
                         id = next;
-                        bytes = clipTag(id, slot, asset);
+                        bytes = clipTag(id, slot, asset, center);
                     } else {
                         var children = [];
                         var at = 0;
@@ -109,7 +118,7 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
                             if (shape[6]) {
                                 child = placement(shape);
                             }
-                            var kept = children.push(child);
+                            var kept = children.push(localized(child, center));
                             at = at + 1;
                         }
                         next = next + 1;
@@ -119,18 +128,18 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
                     if (!failed) {
                         var written = emit(39, bytes);
                     }
-                    sprites[id] = id;
                 } else {
                     id = vector(asset[2]);
                 }
             }
-            assets[slot] = id;
+            assets[key] = id;
         }
         return id;
     };
 
-    // EN: Resolve one scene object to a character and its own placement matrix.
-    // RU: Преобразовать объект сцены в ресурс и его матрицу размещения.
+
+    // EN: Resolve an unregistered component and its placement in the containing scope.
+    // RU: Получить исходный компонент и его матрицу в содержащей области.
     artwork = function(shape) {
         var transform = unit;
         var id = 0;
@@ -143,44 +152,27 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
         return [id, transform];
     };
 
-    // EN: Supply a named clip or a button as the root frame placement.
-    // RU: Подготовить именованный клип или кнопку для корневого кадра.
-    placement = function(shape) {
-        var part = artwork(shape);
-        var id = part[0];
-        if (id * !failed) {
-            if (shape[8]) {
-                var hops = 0;
-                if (shape[10]) {
-                    hops = shape[10];
-                }
-                var key = "button_" + id + "_" + shape[8] + "_" + hops;
-                var button = buttons[key];
-                if (!button) {
-                    next = next + 1;
-                    button = next;
-                    buttons[key] = button;
-                    var written = emit(7, buttonTag(button, id, shape[8], hops));
-                }
-                part[0] = button;
-            } else {
-                var sprite = sprites[id];
-                if (!sprite) {
-                    next = next + 1;
-                    sprite = next;
-                    sprites[id] = sprite;
-                    var written = emit(39, spriteTag(sprite, [[id, unit]]));
-                }
-                part[0] = sprite;
-            }
-        }
-        var name = "";
-        if (shape[6]) {
-            name = shape[6];
-        }
-        var named = part.push(name, part[1].join(","));
-        return part;
+
+    // EN: Reserve a new character ID from this export's dictionary.
+    // RU: Выдать новый ID ресурса из словаря экспорта.
+    var create = function() {
+        next = next + 1;
+        return next;
     };
+    var makePlace = centers[1];
+    placement = makePlace(model, scene[1], records, [artwork, definition], create, emit);
+
+
+    // EN: Borrow the definition for a selected clip and frame it in the test stage.
+    // RU: Взять определение выбранного клипа и вписать его в сцену проверки.
+    var testPlacement = function(slot, center) {
+        var asset = scene[1][slot - 1];
+        var point = centerOf(asset, center);
+        var frame = centers[3];
+        return frame(asset, definition(slot, point), point);
+    };
+
+
     // EN: Emit an ExportAssets linkage table even for clips unused on the stage.
     // RU: Записать ExportAssets, включая клипы без экземпляров на сцене.
     var exports = function() {
@@ -190,7 +182,7 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
         while (!failed * !Math.max(0, slot - scene[1].length)) {
             var asset = scene[1][slot - 1];
             if (asset[4]) {
-                var id = definition(slot);
+                var id = definition(slot, centerOf(asset, false));
                 var written = scalar(bytes, id, 2);
                 var named = writeName(bytes, asset[4][1]);
                 bytes[0] = bytes[0] + 1;
@@ -204,5 +196,5 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
 
     return [placement, function() {
         return failed;
-    }, exports];
+    }, exports, testPlacement];
 };

@@ -22,7 +22,7 @@ beginDesktopContentPan = function(kind, code, x, y) {
             contact.last = contact[6];
         }
     }
-    if (!contact * !!drawing.frame * !drawing.sceneTesting) {
+    if (!contact * !!drawing.frame) {
         var mapped = _root.mapDesktopSVGPointer(drawing, x, y);
         if (mapped[0]) {
             var start = _root.desktopCodeLocal(drawing.pane, x, y);

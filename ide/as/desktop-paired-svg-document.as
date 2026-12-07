@@ -46,7 +46,7 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     makeActions(model);
     makeLabels(model);
     makeLimits(model);
-    makeSymbols(model, bounds);
+    makeSymbols(model, bounds, operations[7][7]);
     makeGroups(model, bounds);
     var cover = makeCover(model, codec[2]);
     model.sceneFile = makeSceneFile(model, codec, cover, makeRead);
@@ -80,7 +80,7 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     makeStyle = operations[7][0];
     makeStyle(model, nativeGeometry[2], extra[1]);
     makeStyle = operations[7][1];
-    makeStyle(model);
+    makeStyle(model, bounds, [operations[7][3], operations[7][6]]);
     model.alignSelection = function(mode) {
         var aligned = align(model, bounds, nativeGeometry[2], extra[1], mode);
     };
@@ -99,7 +99,8 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     var nodes = makeNodes(model, extra[0], [nodeGeometry[0], nodeGeometry[1], nodeGeometry[2], extra[4]]);
     var tools = makeTools(model, primes[2], camera[0], nodes);
     var gesture = makeGesture(model, primes, camera,
-        [selector, nativeGeometry[2], extra[1], nodeGeometry[3], nodeGeometry[0], nodeGeometry[1], pen]);
+        [selector, nativeGeometry[2], extra[1], nodeGeometry[3], nodeGeometry[0], nodeGeometry[1], pen,
+            [operations[7][4], operations[7][5]]]);
     var makeMerge = mergeTools[0];
     var merge = makeMerge(model, [bounds, mergeTools[1], mergeTools[2], mergeTools[3]]);
     var ink = makeInk(codec[0], primes[1], nativeGeometry[3], merge);
