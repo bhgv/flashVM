@@ -129,23 +129,17 @@ static void save(const char *name)
 }
 
 
-/* EN: Resize the actual dummy SDL window and exercise MDI owners on both sides of the change.
- * RU: Изменить размер настоящего окна SDL dummy и проверить MDI до и после перестройки. */
-static void mdi_burst(void)
+/* EN: Set the SDL client size used by the Stage and MDI scenarios.
+ * RU: Задать размер клиентской области SDL для сценариев Stage и MDI. */
+static void resize_test_viewport(void)
 {
     SDL_Window *window = SDL_GetWindowFromID(1);
-    SDL_Event event;
     int width, height;
     if (!window)
     {
         fputs("paired SDL fixture: no native window to resize\n", stderr);
         exit(2);
     }
-    text("Первый");
-    shortcut(SDLK_g);
-    click(520, 520);
-    text("Второй");
-    shortcut(SDLK_g);
     SDL_SetWindowSize(window, MDI_WIDTH, MDI_HEIGHT);
     SDL_GetWindowSize(window, &width, &height);
     if (width != MDI_WIDTH || height != MDI_HEIGHT)
@@ -153,6 +147,20 @@ static void mdi_burst(void)
         fputs("paired SDL fixture: native window size did not change\n", stderr);
         exit(2);
     }
+}
+
+
+/* EN: Exercise MDI owners on both sides of a real window resize.
+ * RU: Проверить окна MDI до и после изменения размера настоящего окна. */
+static void mdi_burst(void)
+{
+    SDL_Event event;
+    text("Первый");
+    shortcut(SDLK_g);
+    click(520, 520);
+    text("Второй");
+    shortcut(SDLK_g);
+    resize_test_viewport();
     click(132, 112);
     click(110, 164);
     text("1-");
@@ -439,6 +447,10 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
         else if (getenv("FVM_PAIRED_TEST_THUMBNAILS"))
         {
             thumbnails_burst();
+        }
+        else if (getenv("FVM_PAIRED_TEST_STAGE_RESIZE"))
+        {
+            resize_test_viewport();
         }
         else if (getenv("FVM_PAIRED_TEST_MDI"))
         {

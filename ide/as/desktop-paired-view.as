@@ -63,6 +63,12 @@ desktopNotifications = styxTerminal.enableNotifications();
 if (hostInput) {
     desktopInputEnabled = hostInput.enable();
     desktopResizeEnabled = hostInput.enableResize(240, 160, 2048, 2048);
+    if (desktopResizeEnabled) {
+        // EN: Report the live SDL client area through the classic Stage API.
+        // RU: Сообщать текущий размер клиентской области SDL через классический Stage.
+        Stage.scaleMode = "noScale";
+        Stage.align = "TL";
+    }
     desktopLocalChrome = !(!hostInput.get("accept"));
     if (desktopLocalChrome) {
         desktopChromeStarted = _root.startDesktopChrome();

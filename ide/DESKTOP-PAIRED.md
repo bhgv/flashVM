@@ -442,6 +442,11 @@ Add `--mdi` to `check_paired_desktop.py` to resize the SDL window from 960 × 64
 edit two documents by switching tabs, detach and rejoin one editor, and verify
 both saved byte sequences plus the final active tab and editor raster.
 
+Use `--stage-resize` in the build-tool invocation to check the Stage API
+independently. The observer checks `Stage.width` and `Stage.height` before
+and after the native resize, waits for the IDE to acknowledge the viewport,
+and compares the resized rasters from the interpreter and JIT.
+
 Use `--thumbnails` with `--native-events` to dock a grouped pair, reopen both
 documents through the shelf, save independent edits, navigate with the overview
 and reorder a card. The final frame checks source ink inside both cards, including

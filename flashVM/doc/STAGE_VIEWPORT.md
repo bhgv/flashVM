@@ -10,7 +10,7 @@
 
 SDL reports the size of the client area in window coordinates. The standalone player places the movie using the Stage scale and alignment settings and uses the inverse transform for pointer events. In `noScale` the standalone player renders the visible area at its original scale, including content beyond the authored frame. Native raster targets are limited to 4096 pixels per axis. SDL does not provide the classic Flash context menu, but Stage preserves the menu preference.
 
-The paired IDE owns its presentation policy. It receives native resize messages from SDL, computes a new desktop layout in DisVM, and acknowledges the raster dimensions with `hostInput.commitViewport`. The FlashVM Stage viewport receives the native dimensions independently. Pane dimensions come from each pane's geometry in the desktop model. This allows panes to resize independently of the size reported by Stage.
+The paired IDE owns its presentation policy. It receives native resize messages from SDL, computes a new desktop layout in DisVM, and acknowledges the raster dimensions with `hostInput.commitViewport`. The IDE sets `Stage.scaleMode` to `noScale` and `Stage.align` to `TL` when native resizing is enabled. Its ActionScript code can read the SDL client size through Stage before the new raster dimensions are acknowledged. Pane dimensions come from each pane's geometry in the desktop model. This allows panes to resize independently of the size reported by Stage.
 
 ## Embedding
 

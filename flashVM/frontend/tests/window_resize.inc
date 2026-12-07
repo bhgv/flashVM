@@ -95,6 +95,22 @@ static int check_classic_stage(FVM_DesktopWindow *view)
             fvm_desktop_window_stage_raster(view, &raster, &viewport) &&
             raster.width == 2 && raster.height == 2 && viewport.x0 == 0 && viewport.y0 == 0;
     }
+    if (passed)
+    {
+        fvm_desktop_window_host_input(view, 1);
+        passed = fvm_desktop_window_follow_size(view, 1, 1, 960, 640) &&
+            fvm_value_string(&mode, "noScale") == FVM_OK &&
+            fvm_object_set(context, stage.object, "scaleMode", &mode) == FVM_OK &&
+            fvm_desktop_window_sync_stage(view, context) == FVM_OK && !view->classic_stage;
+        SDL_SetWindowSize(view->window, 9, 7);
+        passed = passed && fvm_desktop_window_sync_stage(view, context) == FVM_OK &&
+            fvm_object_get(context, stage.object, "width", &width) == FVM_OK &&
+            width.type == FVM_VALUE_NUMBER && width.number == 9 &&
+            fvm_object_get(context, stage.object, "height", &width) == FVM_OK &&
+            width.type == FVM_VALUE_NUMBER && width.number == 7 && !view->classic_stage;
+        fvm_desktop_window_host_input(view, 0);
+        passed = fvm_desktop_window_follow_size(view, 0, 0, 0, 0) && passed;
+    }
     free(raster.pixels);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);

@@ -51,6 +51,8 @@ def seed_vector(path, merge=False, dense=False, named=False):
 def compile_movie(args, directory):
     observer = Path(__file__).resolve().with_name("paired-desktop.as")
     scripts = () if args.native_events else (observer.with_name("paired-palette.as"), observer, observer.with_name("paired-desktop-file.as"))
+    if args.stage_resize:
+        scripts = (observer.with_name("paired-stage-resize.as"),)
     if args.profile:
         scripts = (observer.with_name("paired-profile.as"),)
     if args.object_ids:
@@ -98,6 +100,8 @@ def check(args, directory, movie, mode):
                 environment.append("FVM_PAIRED_TEST_DOCUMENT=1")
             if args.mdi:
                 environment.append("FVM_PAIRED_TEST_MDI=1")
+            if args.stage_resize:
+                environment.append("FVM_PAIRED_TEST_STAGE_RESIZE=1")
             if args.thumbnails:
                 environment.append("FVM_PAIRED_TEST_THUMBNAILS=1")
             if args.overlays:
@@ -159,6 +163,11 @@ def check(args, directory, movie, mode):
         timeout = 110 if args.camera or args.overlays else 65
         expected = {}
     provider_trace = ()
+    if args.stage_resize:
+        expected = {}
+        provider_trace = ("PASS Stage reports the initial IDE client area",
+                          "PASS Stage.onResize observed the 860x620 client area",
+                          "PASS Stage matches the acknowledged IDE viewport")
     if args.profile:
         expected = {}
     if args.editor:
@@ -224,6 +233,13 @@ def check(args, directory, movie, mode):
             raise RuntimeError("installed DesktopIDE did not capture a complete raster")
         print(f"PASS {mode}: installed DesktopIDE rendered and saved the document")
         return None
+    if args.stage_resize:
+        data = capture.read_bytes()
+        header = b"P6\n860 620\n255\n"
+        if not data.startswith(header) or len(data) != len(header) + 860 * 620 * 3:
+            raise RuntimeError(f"{mode}: Stage resize did not produce the full resized desktop raster")
+        print(f"PASS {mode}: Stage follows the native SDL window and the IDE renders the acknowledged size")
+        return data
     if args.drag:
         return verify_local_drag(directory, capture, mode)
     if args.chrome or args.shell:
@@ -471,6 +487,7 @@ def main():
                         help="load the Linux SDL2 event fixture and exercise the production SWF")
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--profile", action="store_true", help="open a live profile in the paired IDE")
+    scenarios.add_argument("--stage-resize", action="store_true", help="check Stage against the acknowledged SDL viewport")
     scenarios.add_argument("--mdi", action="store_true", help="exercise native resize and MDI in the SDL2 fixture")
     scenarios.add_argument("--thumbnails", action="store_true", help="exercise real shelf and overview navigation")
     scenarios.add_argument("--drag", action="store_true", help="translate a frozen window while Dis is suspended")
@@ -494,6 +511,8 @@ def main():
     if args.assets is None:
         args.assets = args.disvm.parent / "desktop-ide" if args.installed else args.disvm
     if args.installed:
+        if args.stage_resize:
+            parser.error("--stage-resize links a Stage observer and needs the build tools")
         if args.object_ids:
             parser.error("--object-ids links a same-context ActionScript observer and needs the build tools")
         if not args.native_events:
@@ -503,7 +522,7 @@ def main():
         args.player = args.disvm.parent / "flashvm/flashvm_styx_player"
     elif not all(tools):
         parser.error("building a test movie requires --player, --as2, --fir and --swl")
-    native_scenario = (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or
+    native_scenario = (args.stage_resize or args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or
                        args.curves or args.long_brush or args.overlays or args.drag or args.chrome or args.editor or
                        args.shell or args.object_ids or args.tutorials)
     if native_scenario and not args.native_events:
