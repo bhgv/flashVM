@@ -85,6 +85,11 @@ FVM_Result fvm_styxrpc_open_named_channel(FVM_Context *, FVM_Object *, unsigned,
     const FVM_Value *, FVM_Value *, void *);
 
 
+/* EN: Use the private channel constructor while the context has a usable shared service.
+ * RU: Использовать конструктор частных каналов при наличии общей службы. */
+void fvm_styxrpc_private_channel_bind(FVM_Context *, int available);
+
+
 /* [ASINC] [GC:] EN: Normalize using the movie's shared cwd and open on the pair's channel service.
  * RU: Нормализовать путь с общим cwd фильма и открыть в службе каналов пары. */
 FVM_Result fvm_styxrpc_open_peer_channel(FVM_Context *, FVM_Object *, unsigned,

@@ -350,6 +350,7 @@ static int cancellation(StyxClient *local, StyxClient *remote)
 
 
 #include "named_peer_carrier.inc"
+#include "named_peer_private.inc"
 #include "named_peer_wait_wire.inc"
 
 /* EN: Use the library's real remote and local service fids on a connected stream.
@@ -372,7 +373,8 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
         buffered(local, remote) && buffered(remote, local) &&
         srecord_port(local, remote) && srecord_port(remote, local) &&
         container_port(local, remote) && container_port(remote, local) &&
-        carrier_handoff(local, remote) && carrier_handoff(remote, local) && cancellation(local, remote);
+        carrier_handoff(local, remote) && carrier_handoff(remote, local) &&
+        private_fifo(local, remote) && private_fifo(remote, local) && cancellation(local, remote);
     styxclientshutdown(remote);
     styxclientfree(remote);
     styxrpc_named_peer_destroy(peer);

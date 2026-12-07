@@ -15,6 +15,13 @@ function onEnterFrame() {
         var self = copy.self;
         self.tag = 12;
         var bytes = copy.data;
+        var privatePort = new Channel(port.recv());
+        var signal = port.recv();
+        var privateValue = privatePort.recv();
+        privateValue[2] = 67;
+        var echoed = privatePort.send([privateValue[2], ref privateValue[2]]);
+        var confirmed = port.send(privateValue[0] + ":" + privateValue[1].length + ":" + privateValue[2]);
+        var closed = privatePort.close();
         var bindings = []; // Keep the received ref in a writable field.
         bindings.alias = port.recv();
         var arrived = bindings.alias;
@@ -28,7 +35,7 @@ function onEnterFrame() {
         var received = port.recv();
         var released = port.delete();
         var finish = vfs.chan("/paired-finish");
-        var proof = bytes.length + "," + right.mark + "," + copy.tag + "," + arrived + "," + counter + "," + observed + "," + received + "," + other;
+        var proof = bytes.length + "," + right.mark + "," + copy.tag + "," + arrived + "," + counter + "," + observed + "," + received + "," + other + "," + privateValue[2];
         var reported = finish.send(proof);
         var pending = finish.recv();
         namedDone = true;

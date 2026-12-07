@@ -47,7 +47,7 @@ def api_topic(profile, name, guide=False):
     if owner in {"Async", "AsyncTask", "Channel", "Key", "Mouse", "Mutex", "Thread", "channel", "mutex", "thread",
                  "clearInterval", "clearTimeout", "setInterval", "setTimeout", "updateAfterEvent"}:
         return "events-workers"
-    if owner in {"fs", "os", "vfs", "styxChannel", "styxTerminal", "getURL", "LoadVars", "LocalConnection",
+    if owner in {"fs", "os", "vfs", "styxTerminal", "getURL", "LoadVars", "LocalConnection",
                  "NetConnection", "SharedObject", "XML", "XMLNode", "XMLSocket"} or name.startswith(
             ("flash.external", "flash.net")):
         return "files-network"

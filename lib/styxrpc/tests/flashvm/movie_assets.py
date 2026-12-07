@@ -63,7 +63,7 @@ def view_module():
     first += push("snapshot", "snapshot", 2) + b"\x42"
     first += push("onKey", "key", 2) + b"\x42"
     first += push("_root") + b"\x1c"
-    return first + push("movie-view.dis", 5, "styxrpc") + b"\x1c" + push("publishObject") + b"\x52\x17"
+    return first + push("movie-view.dis", 5, "vfs") + b"\x1c" + push("publishObject") + b"\x52\x17"
 
 
 # EN: Compile the ordinary global loadMovie call.
@@ -114,9 +114,9 @@ def prepare(directory, native=False, writable=False):
     first += load(".prog/child.swf", "child")
     first += load("http://example.invalid/child.swf", "child")
     if native:
-        first += push(1, 0, "marker.txt", 3, "styxrpc") + b"\x1c" + push("read") + b"\x52"
+        first += push(1, 0, "marker.txt", 3, "vfs") + b"\x1c" + push("read") + b"\x52"
         first += push(0) + b"\x4e" + push("styxrpc-read:") + b"\x4d\x47\x26"
-        first += push(1, "(i)", 2, "styxChannel") + b"\x3d\x44"
+        first += push(0, "Channel") + b"\x40\x44"
         first += push("styx-channel:") + b"\x4d\x47\x26"
         first += load("/movies/chapter/missing.swf", "child")
         first += view_module()

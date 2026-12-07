@@ -56,15 +56,12 @@ must be valid TTF and no larger than 4 MiB. Each movie owns its font copy.
 
 ## ActionScript session
 
-Uploaded movies receive `vfs` and `styxChannel`. The `vfs` object
-uses the mounted DisVM session. For example, `vfs.read("project.txt", 0, 32)`
-returns a status and a byte array. `styxChannel("(i)", 1)` creates a local
-typed queue. Each new movie owns its own session object and replacement
-closes the previous movie’s launch fids.
+Uploaded movies receive their attached session as `vfs`. For example,
+`vfs.read("project.txt", 0, 32)` returns a status and a byte array.
+[`new Channel()`](ACTIONSCRIPT_EXTENSIONS.md#channels) creates an anonymous
+channel. Each movie owns its session object. Replacement closes the old
+movie's launch fids.
 
-From 0.1990 the paired namespace also offers `newNode`, `removeNode`,
-`newChannel` and `publishChannel`. The prior spellings and the `styxrpc`
-global name remain available to existing movies.
 
 ## Start over TCP
 

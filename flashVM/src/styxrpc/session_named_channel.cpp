@@ -3,10 +3,12 @@
  * RU: Представить блокирующий канал StyxRPC объектом ActionScript.
  */
 #include "session_srecord.hpp"
+#include "../core/runtime.hpp"
 #include "../capi/channel_options.h"
 #include "../capi/variable_refs.hpp"
 #include "flashvm/userdata.h"
 #include "flashvm/worker.h"
+#include "flashvm/channel.h"
 #include "styxrpc/named_cell.h"
 #include "styxrpc/named_channel.h"
 #include <stdlib.h>
@@ -27,6 +29,8 @@ struct NamedHandle
     FVM_NamedRoute route;       /* Borrowed path binding and issuer until context destruction. */
     FVM_RecordMode mode;        /* Default receive projection. */
     StyxRpcVfsFile *file;        /* Owned channel enrollment, NULL after delete. */
+    bool private_port;          /* Whether the enrollment came from a token. */
+    unsigned char token[STYXRPC_CHANNEL_TOKEN]; /* Exact capability of a private port. */
 };
 
 
@@ -70,7 +74,9 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
     NamedHandle *handle = static_cast<NamedHandle *>(state);
-    const int flags = fvm_channel_as_flags(argc, args, 1, FVM_CHANNEL_COPY | FVM_CHANNEL_RECORD_MASK);
+    const unsigned modes = FVM_CHANNEL_COPY | FVM_CHANNEL_RECORD_MASK |
+        (handle->private_port ? FVM_CHANNEL_NOWAIT : 0);
+    const int flags = fvm_channel_as_flags(argc, args, 1, modes);
     if (!handle->file || flags < 0)
     {
         return FVM_INVALID_ARGUMENT;
@@ -84,8 +90,11 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     }
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
-    StyxRpcIoOutcome outcome = styxrpc_named_send_until(handle->file, frame, size,
-        worker ? fvm_styxrpc_worker_stopped : NULL, worker);
+    StyxRpcNamedStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
+    int accepted = 1;
+    StyxRpcIoOutcome outcome = flags & FVM_CHANNEL_NOWAIT ?
+        styxrpc_channel_try_send(handle->file, frame, size, &accepted, stop, worker) :
+        styxrpc_named_send_until(handle->file, frame, size, stop, worker);
     free(frame);
     if (outcome != STYXRPC_IO_OK)
     {
@@ -93,7 +102,14 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
         return fvm_styxrpc_managed_fail(context, outcome == STYXRPC_IO_CANCELLED ?
             "named channel send cancelled" : "named channel send failed");
     }
-    fvm_value_undefined(out);
+    if (handle->private_port)
+    {
+        fvm_value_boolean(out, accepted);
+    }
+    else
+    {
+        fvm_value_undefined(out);
+    }
     return FVM_OK;
 }
 
@@ -104,7 +120,8 @@ FVM_Result recv_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
     NamedHandle *handle = static_cast<NamedHandle *>(state);
-    const int flags = fvm_channel_as_flags(argc, args, 0, FVM_CHANNEL_RECORD_MASK);
+    const unsigned modes = FVM_CHANNEL_RECORD_MASK | (handle->private_port ? FVM_CHANNEL_NOWAIT : 0);
+    const int flags = fvm_channel_as_flags(argc, args, 0, modes);
     if (!handle->file || flags < 0)
     {
         return FVM_INVALID_ARGUMENT;
@@ -113,13 +130,20 @@ FVM_Result recv_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     size_t size;
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
-    StyxRpcIoOutcome outcome = styxrpc_named_recv_until(handle->file, &frame, &size,
-        worker ? fvm_styxrpc_worker_stopped : NULL, worker);
+    StyxRpcNamedStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
+    StyxRpcIoOutcome outcome = flags & FVM_CHANNEL_NOWAIT ?
+        styxrpc_channel_try_recv(handle->file, &frame, &size, stop, worker) :
+        styxrpc_named_recv_until(handle->file, &frame, &size, stop, worker);
     if (outcome != STYXRPC_IO_OK)
     {
         close_handle(handle, 0);
         return fvm_styxrpc_managed_fail(context, outcome == STYXRPC_IO_CANCELLED ?
             "named channel recv cancelled" : "named channel recv failed");
+    }
+    if (!size)
+    {
+        fvm_value_undefined(out);
+        return FVM_OK;
     }
     const FVM_RecordMode mode = fvm_record_projection(flags, handle->mode);
     FVM_Result result = fvm_record_decode(context, handle->route, mode, frame, size, out);
@@ -148,6 +172,7 @@ FVM_Result recv_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     return result;
 }
 
+#include "session_private_methods.inc"
 
 /* [GC:] EN: Transfer the opened fid to a rooted wrapper, also retained by extracted methods.
  * RU: Передать открытый fid удерживаемой обёртке, доступной из извлечённых методов. */
@@ -179,6 +204,10 @@ FVM_Result wrap(FVM_Context *context, NamedHandle *handle, FVM_Value *out)
     for (size_t i = 0; i < sizeof(names) / sizeof(*names) && status == FVM_OK; ++i)
     {
         status = fvm_object_define_method_rooted(context, object.object, names[i], calls[i], handle, object.object);
+    }
+    if (status == FVM_OK && handle->private_port)
+    {
+        status = private_methods(context, object.object, handle);
     }
     if (status == FVM_OK)
     {
@@ -247,6 +276,14 @@ FVM_Result open_channel(FVM_Context *context, const FVM_NamedRoute &route, unsig
     }
     return wrap(context, handle, out);
 }
+
+#include "session_private_channel.inc"
+}
+
+/* EN/RU: See session_methods.h. / См. session_methods.h. */
+extern "C" void fvm_styxrpc_private_channel_bind(FVM_Context *context, int available)
+{
+    context->channel_constructor = available ? open_private : NULL;
 }
 
 

@@ -68,7 +68,6 @@ metatable.get	method	metatable.get(value:Object):Object
 mutex	object	mutex
 mutex.list	method	mutex.list():Object
 mutex.new	method	mutex.new():Mutex
-styxChannel	function	styxChannel(signature:String, slots:Number):Object
 styxTerminal	object	styxTerminal
 styxTerminal.bidir	property	bidir:Boolean
 styxTerminal.enableNotifications	method	styxTerminal.enableNotifications():Boolean

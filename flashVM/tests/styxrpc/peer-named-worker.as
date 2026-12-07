@@ -8,6 +8,9 @@
 function editPeerCell(values) {
     var before = values[0];
     values[0] = 98;
+    var port = new Channel(values[2]);
+    var sent = port.send(values[0]);
+    var closed = port.close();
     var local = ["worker"];
     return [ref values[0], ref local[0], before, values[1]];
 }

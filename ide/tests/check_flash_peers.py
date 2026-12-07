@@ -342,7 +342,7 @@ def main():
                          "transparent local refs across delayed peer readiness")
                 exchange(args, directory, caller, provider, mode, reverse)
                 exchange(args, directory, named_caller, named_provider, mode, reverse,
-                         "named exchange, cyclic graph and live worker refs")
+                         "named and private channels, cyclic graph and live worker refs")
                 exchange(args, directory, module_refs_caller, module_refs_provider, mode, reverse,
                          "owner-issued refs and original-slot updates")
             if args.runtime:

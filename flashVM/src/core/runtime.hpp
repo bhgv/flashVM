@@ -380,6 +380,7 @@ struct FVM_Context
         debug_locations;                 /* [GC:] Bytecode-to-source mappings registered by the host. */
     void *transfer_resources;            /* [GC:] Resource identity registry used by graph transfer. */
     FVM_StyxRpcMovies *styxrpc_movies;    /* Borrowed paired state through context teardown. */
+    FVM_NativeFunction channel_constructor; /* Constructor for the admitted UniBus service. */
     FVM_AsyncWorkerSetup async_setup;    /* Borrowed native capabilities for future script tasks. */
     FVM_AsyncTask *async_tasks;           /* Script tasks and released workers awaiting reaping. */
     FVM_AsyncCapture *async_capture;      /* Publication state of this context's worker call. */

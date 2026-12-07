@@ -192,6 +192,33 @@ static StyxRpcIoOutcome wait_reply(StyxRpcVfsFile *file, size_t *size, const Nam
 }
 
 
+/* EN: Read exactly length reply bytes following the header. Transfer ownership of the buffer.
+ * RU: Прочитать ровно length байтов после заголовка. Передать владение буфером. */
+static StyxRpcIoOutcome read_payload(StyxRpcVfsFile *file, const NamedWait *wait, size_t length, unsigned char **bytes)
+{
+    unsigned char *frame = length ? malloc(length) : NULL;
+    if (length && !frame)
+    {
+        return STYXRPC_IO_FAILED;
+    }
+    for (size_t at = 0; at < length;)
+    {
+        size_t chunk = length - at > STYXRPC_VFS_TRANSFER_MAX ? STYXRPC_VFS_TRANSFER_MAX : length - at;
+        size_t used;
+        StyxRpcIoOutcome status = styxrpc_vfs_file_read_until(file, STYXRPC_NAMED_REPLY + at, frame + at, chunk, &used,
+            wait ? wait->stop : NULL, wait ? wait->state : NULL);
+        if (status != STYXRPC_IO_OK || used != chunk)
+        {
+            free(frame);
+            return status == STYXRPC_IO_OK ? STYXRPC_IO_FAILED : status;
+        }
+        at += used;
+    }
+    *bytes = frame;
+    return STYXRPC_IO_OK;
+}
+
+
 /* EN: Read one nonempty, bounded reply body on file. A pending wait allows a channel peer to arrive.
  * On success, give ownership of the buffer in bytes and its length in size to the caller.
  * RU: Прочитать непустое ограниченное тело ответа file. Режим ожидания допускает позднее подключение участника.
@@ -204,27 +231,12 @@ static StyxRpcIoOutcome read_frame(StyxRpcVfsFile *file, const NamedWait *wait, 
     {
         return status == STYXRPC_IO_OK ? STYXRPC_IO_FAILED : status;
     }
-    unsigned char *frame = malloc(length);
-    if (!frame)
+    status = read_payload(file, wait, length, bytes);
+    if (status == STYXRPC_IO_OK)
     {
-        return STYXRPC_IO_FAILED;
+        *size = length;
     }
-    for (size_t at = 0; at < length;)
-    {
-        size_t chunk = length - at > STYXRPC_VFS_TRANSFER_MAX ? STYXRPC_VFS_TRANSFER_MAX : length - at;
-        size_t used;
-        status = styxrpc_vfs_file_read_until(file, STYXRPC_NAMED_REPLY + at, frame + at, chunk, &used,
-            wait ? wait->stop : NULL, wait ? wait->state : NULL);
-        if (status != STYXRPC_IO_OK || used != chunk)
-        {
-            free(frame);
-            return status == STYXRPC_IO_OK ? STYXRPC_IO_FAILED : status;
-        }
-        at += used;
-    }
-    *bytes = frame;
-    *size = length;
-    return STYXRPC_IO_OK;
+    return status;
 }
 
 
@@ -390,3 +402,5 @@ StyxRpcIoOutcome styxrpc_named_diagnostics_fetch(StyxClient *session, unsigned c
     }
     return carrier_command(session, STYXRPC_NAMED_STATS, NULL, 0, bytes, size, NULL, NULL, NULL);
 }
+
+#include "named_channel_private_client.inc"

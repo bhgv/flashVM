@@ -13,7 +13,7 @@ have no storage and are rejected.
 
 ```actionscript
 var source = [1, 2, 3];
-var ch = new Channel("ref", 1);
+var ch = new Channel(1);
 var accepted = ch.send(ref source);
 var view = ch.recv();
 view[2] = 99;
@@ -39,14 +39,11 @@ accesses the source slot. A dense Array sent on a
 [named channel](STYX_RPC_NAMED_VECTOR.md) preserves its explicit direct
 reference slots. Use `send(ref rows[index])` to pass a single live slot.
 
-`new Channel("ref", capacity)` creates a same-context FIFO of 1 through
-65536 elements. `send` accepts a scalar or reference and returns false when
-the FIFO is full. `recv()` returns the oldest message or undefined while the
-queue is empty. `close()` discards the queue. The FIFO and the aliases keep
-their source owners reachable through GC. Its default mode and `channel.NOWAIT` both probe readiness.
-
-The reference FIFO stays within one context. Live Int32 references from
-another process use [wire descriptors](../../lib/styxrpc/reference/int_variable_refs.md).
+In a paired session, `new Channel(capacity)` creates an
+[anonymous UniBus channel](ACTIONSCRIPT_EXTENSIONS.md#channels).
+Send ordinary values and live references in one message, such as
+`ch.send([17, ref counter])`. A peer can open the same channel using
+its delegated `ch.token`. Its independent cell leases survive channel close.
 A read followed by a write uses two operations.
 
 [VFS named channels](STYX_RPC_NAMED_SEND.md) also publish fresh writable

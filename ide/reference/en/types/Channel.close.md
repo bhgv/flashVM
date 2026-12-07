@@ -2,7 +2,7 @@
 
 [Русский](../../ru/types/Channel.close.md)
 
-Close a shared native channel and wake waiting participants.
+Close this channel handle.
 
 ## Syntax
 
@@ -12,7 +12,10 @@ port.close():Void
 
 ## Result and errors
 
-Returns `undefined`. Closing a regular memory channel rejects future sends and leaves accepted messages available to receive. A `"ref"` queue drops its contents on close. A file channel closes its descriptor. Scope other owners’ cleanup around the last sender.
+Returns `undefined`. On a paired Styx session it retires this handle's fid.
+Other participants can drain the FIFO. The last close discards unread frames
+and their holds. References with independent leases remain usable. The local
+adapter without Styx closes the shared native channel.
 
 ## Availability
 
@@ -20,13 +23,15 @@ FlashVM extension for AS1/AS2. DisVM is optional. C embedders install the worker
 
 ## Example
 
-The accepted `42` can be drained after a memory channel closes.
+The second participant on the same session prints `42` after the sender closes.
 
 ```actionscript
 var port = new Channel(1);
+var peer = new Channel(port.token);
 port.send(42);
 port.close();
-trace(port.recv());
+trace(peer.recv());
+peer.close();
 ```
 
 [Channel.send](Channel.send.md) · [Channel.recv](Channel.recv.md) · [Provider guide](../../../../flashVM/doc/ACTIONSCRIPT_EXTENSIONS.md) · [Implementation](../../../../flashVM/src/capi/extensions_c.cpp)

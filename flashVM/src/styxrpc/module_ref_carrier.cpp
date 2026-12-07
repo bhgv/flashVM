@@ -137,6 +137,7 @@ FVM_Result unpack_value(FVM_Context *context, FVM_Object *, unsigned argc, const
 extern "C" void fvm_styxrpc_carrier_bind(FVM_Context *context, FVM_StyxRpcMovies *movies)
 {
     context->styxrpc_movies = movies;
+    fvm_styxrpc_private_channel_bind(context, movies && movies->named);
 }
 
 

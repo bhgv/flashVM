@@ -48,6 +48,10 @@ The movies exchange a graph with repeated references and a cycle, update
 shared slots from each side, then read them after closing the channel.
 The provider waits for another value when the test disconnects the caller.
 
+The two movies also join one `new Channel(1)` by token, exchange a string
+with a live reference and check full and empty results with `channel.NOWAIT`.
+A local worker joins another channel using the same API.
+
 The caller also gives a peer-owned reference and a 16 KiB string to
 [`thread.runSuspended`](ACTIONSCRIPT_EXTENSIONS.md#thread-namespace-and-handles).
 The [worker](../tests/styxrpc/peer-named-worker.as) changes the peer's cell and

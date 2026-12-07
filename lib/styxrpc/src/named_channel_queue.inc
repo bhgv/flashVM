@@ -76,11 +76,60 @@ static void ready(StyxRpcNamedEndpoint *endpoint)
 }
 
 
+/* EN: Report room under the registry lock. Private zero means a growing queue.
+ * RU: Проверить место под замком реестра. Ноль у частного канала допускает рост. */
+static int buffer_room(const NamedChannel *channel)
+{
+    return channel->slots ? channel->count < channel->slots :
+        !channel->path[0] && channel->count < UINT32_MAX;
+}
+
+
+/* EN: Reserve space for the next writer. Preserve the old ring on allocation failure.
+ * RU: Выделить место следующей записи. При отказе сохранить прежнюю очередь. */
+static int buffer_reserve(NamedChannel *channel)
+{
+    if (channel->count < channel->allocated)
+    {
+        return 1;
+    }
+    uint64_t grown = channel->allocated ? 2ULL * channel->allocated : 1;
+    uint32_t limit = channel->slots ? channel->slots : UINT32_MAX;
+    size_t max_frames = SIZE_MAX / sizeof(*channel->queue);
+    if (grown > limit)
+    {
+        grown = limit;
+    }
+    if (grown > max_frames)
+    {
+        grown = max_frames;
+    }
+    if (grown <= channel->count)
+    {
+        return 0;
+    }
+    NamedFrame *queue = calloc((size_t)grown, sizeof(*queue));
+    if (!queue)
+    {
+        return 0;
+    }
+    for (unsigned i = 0; i < channel->count; ++i)
+    {
+        queue[i] = channel->queue[((uint64_t)channel->first + i) % channel->allocated];
+    }
+    free(channel->queue);
+    channel->queue = queue;
+    channel->allocated = (unsigned)grown;
+    channel->first = 0;
+    return 1;
+}
+
+
 /* EN: Admit one writer to the vacant tail slot and release its wait.
  * RU: Поместить запись в свободный слот хвоста и завершить ожидание писателя. */
 static void buffer_write(NamedChannel *channel, StyxRpcNamedEndpoint *writer)
 {
-    unsigned tail = (channel->first + channel->count) % channel->slots;
+    unsigned tail = (unsigned)(((uint64_t)channel->first + channel->count) % channel->allocated);
     diagnostic_transfer(writer, 1, writer->frame.length);
     move_frame(&channel->queue[tail], &writer->frame);
     ++channel->count;
@@ -95,11 +144,11 @@ static void buffer_read(NamedChannel *channel, StyxRpcNamedEndpoint *reader)
 {
     move_frame(&reader->frame, &channel->queue[channel->first]);
     diagnostic_transfer(reader, 0, reader->frame.length);
-    channel->first = (channel->first + 1) % channel->slots;
+    channel->first = (channel->first + 1) % channel->allocated;
     --channel->count;
     ready(reader);
     StyxRpcNamedEndpoint *writer = channel->head;
-    if (writer)
+    if (writer && writer->pending == STYXRPC_NAMED_WRITE && buffer_room(channel))
     {
         unlink_waiter(channel, writer);
         buffer_write(channel, writer);
@@ -191,6 +240,11 @@ static int hold_record(StyxRpcNamedEndpoint *endpoint)
 static int pair_or_wait(StyxRpcNamedEndpoint *endpoint, unsigned operation)
 {
     StyxRpcNamedRegistry *registry = endpoint->registry;
+    const int poll = operation == STYXRPC_CHANNEL_TRY_RECV || operation == STYXRPC_CHANNEL_TRY_SEND;
+    if (poll)
+    {
+        operation = operation == STYXRPC_CHANNEL_TRY_SEND ? STYXRPC_NAMED_WRITE : STYXRPC_NAMED_READ;
+    }
     const int write = operation == STYXRPC_NAMED_WRITE;
     NamedChannel *channel = endpoint->channel;
     FVM_SUnified view;
@@ -225,9 +279,25 @@ static int pair_or_wait(StyxRpcNamedEndpoint *endpoint, unsigned operation)
         ready(writer);
         ready(reader);
     }
-    else if (write && channel->count < channel->slots)
+    else if (write && buffer_room(channel))
     {
+        if (!buffer_reserve(channel))
+        {
+            release_frame(&registry->cells, &endpoint->frame);
+            pthread_mutex_unlock(&registry->lock);
+            return 0;
+        }
         buffer_write(channel, endpoint);
+    }
+    else if (poll)
+    {
+        if (write)
+        {
+            styxrpc_cells_unpin(&registry->cells, &endpoint->frame.pins);
+            endpoint->frame.body[0] = 0;
+            endpoint->frame.length = 1;
+        }
+        ready(endpoint);
     }
     else
     {

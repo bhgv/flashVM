@@ -159,6 +159,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->transfer_resources = 0;
     context->styxrpc_movies = 0;
+    context->channel_constructor = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->async_setup = FVM_AsyncWorkerSetup();
     context->async_setup.mode = context->execution_mode.mode;

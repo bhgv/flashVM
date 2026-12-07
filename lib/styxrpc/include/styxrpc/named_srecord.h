@@ -22,6 +22,15 @@
 #define STYXRPC_CARRIER_TAKE 13U    /* Move a ticket's record and leases to a receiving fid. */
 #define STYXRPC_CARRIER_DROP 14U    /* Idempotently discard one exact unclaimed ticket. */
 #define STYXRPC_NAMED_HOLD_RECORD 15U /* Hold the cells of a complete record on this fid. */
+#define STYXRPC_CHANNEL_NEW 17U     /* Create a private channel with a big-endian UInt32 capacity. */
+#define STYXRPC_CHANNEL_JOIN 18U    /* Join a live private channel by its capability. */
+#define STYXRPC_CHANNEL_TRY_RECV 19U /* Poll this channel for one frame. */
+#define STYXRPC_CHANNEL_TRY_SEND 20U /* Try to send one frame without joining the wait queue. */
+#define STYXRPC_CHANNEL_STATE 21U   /* Read the queued, sending and receiving counts. */
+#define STYXRPC_CHANNEL_CAPACITY 22U /* Replace a private channel's UInt32 capacity. */
+#define STYXRPC_CHANNEL_TOKEN 24U   /* Sixteen bytes of entropy and an issuer-local UInt64. */
+#define STYXRPC_CHANNEL_COUNT_BYTES 4U /* Big-endian extent of one capacity or counter. */
+#define STYXRPC_CHANNEL_STATE_BYTES (3U * STYXRPC_CHANNEL_COUNT_BYTES) /* Three counters in wire order. */
 #define STYXRPC_CARRIER_TICKET 24U  /* Sixteen bytes of entropy and a UInt64 serial. */
 #define STYXRPC_CARRIER_PENDING 128U /* Maximum reserved carrier transfers per issuer. */
 
@@ -36,6 +45,30 @@ extern "C" {
  * ёмкость. При успехе out получает собственный fid. */
 StyxRpcIoOutcome styxrpc_named_open_srecord_until(struct StyxClient *session, const char *path,
     unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state);
+
+/* EN: Create or join a private channel. With join NULL create one with capacity
+ * (zero grows as needed) and issue token. Otherwise join the supplied token and
+ * ignore capacity. On success out owns one fid and token contains the capability.
+ * RU: Создать либо присоединиться к частному каналу. При join == NULL создать
+ * канал с capacity (ноль допускает рост) и выдать token, иначе присоединиться
+ * по join. При успехе out владеет fid, а token содержит право подключения. */
+StyxRpcIoOutcome styxrpc_channel_private_until(struct StyxClient *session, uint32_t capacity,
+    const unsigned char *join, unsigned char token[STYXRPC_CHANNEL_TOKEN], StyxRpcVfsFile **out,
+    StyxRpcNamedStop stop, void *state);
+
+/* EN: Like send or recv, with a confirmed empty/full result. On success an
+ * empty poll returns NULL and zero bytes, and a refused send sets accepted=0.
+ * RU: Как send или recv, с подтверждённым пустым/полным результатом. Пустое
+ * чтение выдаёт NULL и ноль, отказ буфера устанавливает accepted=0. */
+StyxRpcIoOutcome styxrpc_channel_try_recv(StyxRpcVfsFile *file, unsigned char **bytes, size_t *size,
+    StyxRpcNamedStop stop, void *state);
+StyxRpcIoOutcome styxrpc_channel_try_send(StyxRpcVfsFile *file, const void *bytes, size_t size,
+    int *accepted, StyxRpcNamedStop stop, void *state);
+
+/* EN: Read three counts from an idle private fid, or update its capacity.
+ * RU: Прочитать три счётчика со свободного частного fid либо задать ёмкость. */
+StyxRpcIoOutcome styxrpc_channel_private_state(StyxRpcVfsFile *file, uint32_t counts[3]);
+StyxRpcIoOutcome styxrpc_channel_private_capacity(StyxRpcVfsFile *file, uint32_t capacity);
 
 
 /* EN: Return one for a schema whose body consists of complete child records.

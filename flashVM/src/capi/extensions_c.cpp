@@ -508,10 +508,14 @@ create_channel(FVM_Context *c, FVM_Object *, unsigned int n, const FVM_Value *a,
     FVM_Channel *ch = 0;
     FVM_Object *o = 0;
     FVM_Result r;
+    if (c->channel_constructor && n <= 1)
+    {
+        return c->channel_constructor(c, 0, n, a, out, 0);
+    }
     if (n == 2 && a[0].type == FVM_VALUE_STRING && a[0].string && fvm_value_string_size(a) == 3 &&
         !std::memcmp(a[0].string, "ref", 3))
     {
-        return fvm_create_ref_channel(c, a + 1, out);
+        return c->channel_constructor ? FVM_INVALID_ARGUMENT : fvm_create_ref_channel(c, a + 1, out);
     }
     if (n >= 1 && a[0].type == FVM_VALUE_STRING && a[0].string &&
         fvm_value_string_size(a) == sizeof("file") - 1 && !std::memcmp(a[0].string, "file", sizeof("file") - 1))

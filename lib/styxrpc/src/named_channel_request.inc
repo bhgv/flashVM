@@ -11,7 +11,12 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
     if (endpoint->channel)
     {
         return (operation == STYXRPC_NAMED_READ && !length) ||
-            (operation == STYXRPC_NAMED_WRITE && length && length <= STYXRPC_NAMED_MAX);
+            (operation == STYXRPC_NAMED_WRITE && length && length <= STYXRPC_NAMED_MAX) ||
+            (!endpoint->channel->path[0] &&
+                ((operation == STYXRPC_CHANNEL_TRY_RECV && !length) ||
+                 (operation == STYXRPC_CHANNEL_TRY_SEND && length && length <= STYXRPC_NAMED_MAX) ||
+                 (operation == STYXRPC_CHANNEL_STATE && !length) ||
+                 (operation == STYXRPC_CHANNEL_CAPACITY && length == STYXRPC_CHANNEL_COUNT_BYTES)));
     }
     if (endpoint->cell)
     {
@@ -29,6 +34,8 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
         ((operation == STYXRPC_CARRIER_TAKE || operation == STYXRPC_CARRIER_DROP) &&
             length == STYXRPC_CARRIER_TICKET) ||
         (operation == STYXRPC_NAMED_OPEN_SRECORD && length > 1 && length <= STYXRPC_VFS_PATH_MAX) ||
+        (operation == STYXRPC_CHANNEL_NEW && length == STYXRPC_CHANNEL_COUNT_BYTES) ||
+        (operation == STYXRPC_CHANNEL_JOIN && length == STYXRPC_CHANNEL_TOKEN) ||
         (operation == STYXRPC_CELL_NEW && length && length <= STYXRPC_NAMED_MAX) ||
         (operation == STYXRPC_CELL_ATTACH && length == STYXRPC_CELL_TOKEN);
 }

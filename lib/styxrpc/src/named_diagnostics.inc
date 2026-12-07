@@ -68,7 +68,7 @@ int styxrpc_named_diagnostics_read(StyxRpcNamedRegistry *registry, StyxRpcNamedD
     StyxRpcNamedDiagnostics snapshot = registry->diagnostics;
     for (const NamedChannel *channel = registry->names; channel; channel = channel->next)
     {
-        ++snapshot.names;
+        snapshot.names += channel->path[0] != 0;
         snapshot.participants += channel->participants;
         snapshot.queued_frames += channel->count;
         for (const StyxRpcNamedEndpoint *waiter = channel->head; waiter; waiter = waiter->next)

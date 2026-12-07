@@ -29,11 +29,13 @@ typedef struct NamedChannel
     StyxRpcNamedEndpoint *tail;       /* Newest unresolved operation. */
     uint64_t lease;                  /* Exact native name reservation. */
     unsigned participants;           /* Every enrolled endpoint owns one reference. */
-    unsigned slots;                  /* Immutable FIFO capacity. Zero selects rendezvous. */
+    uint32_t slots;                  /* FIFO limit. Zero means rendezvous by name, unbounded by token. */
+    unsigned allocated;              /* Current ring allocation. */
     unsigned first;                  /* Index of oldest queued frame under registry lock. */
     unsigned count;                  /* Queued frames under registry lock. */
     char path[STYXRPC_VFS_PATH_MAX];   /* Absolute NUL-terminated name. */
-    NamedFrame queue[];              /* Ring that owns accepted frames until recv or final close. */
+    unsigned char token[STYXRPC_CHANNEL_TOKEN]; /* Opaque grant; valid when path is empty. */
+    NamedFrame *queue;               /* Ring that owns accepted frames until recv or final close. */
 } NamedChannel;
 
 /* EN: One channel-carried token and the exact frame it owns until redemption.
@@ -55,6 +57,7 @@ struct StyxRpcNamedRegistry
     NamedCarrierTicket *tickets; /* Outstanding carrier handoffs under lock. */
     size_t pending_tickets;       /* Bounded number of held transfers. */
     uint64_t ticket_serial;       /* Never reused during this registry's lifetime. */
+    uint64_t channel_serial;      /* Never reused for a private channel grant. */
     NamedCells cells;      /* Live leases and transfer pins under lock. */
     StyxRpcCellEntropy entropy; /* Issuer callback for unpredictable cell capabilities. */
     void *entropy_state;   /* Borrowed by entropy for the lifetime of the registry. */
@@ -230,15 +233,17 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
             }
             *link = channel->next;
             pthread_mutex_lock(&registry->lock);
-            for (unsigned i = 0; i < channel->slots; ++i)
+            for (unsigned i = 0; i < channel->count; ++i)
             {
-                release_frame(&registry->cells, &channel->queue[i]);
+                size_t index = ((uint64_t)channel->first + i) % channel->allocated;
+                release_frame(&registry->cells, &channel->queue[index]);
             }
             pthread_mutex_unlock(&registry->lock);
-            if (registry->drop)
+            if (registry->drop && channel->lease)
             {
                 registry->drop(registry->state, channel->path, channel->lease);
             }
+            free(channel->queue);
             free(channel);
         }
         pthread_mutex_unlock(&registry->names_lock);
@@ -281,7 +286,7 @@ static int enroll(StyxRpcNamedEndpoint *endpoint)
     }
     if (!channel)
     {
-        channel = calloc(1, sizeof(*channel) + slots * sizeof(channel->queue[0]));
+        channel = calloc(1, sizeof(*channel));
         if (channel)
         {
             channel->lease = registry->claim ? registry->claim(registry->state, path) : 1;
@@ -311,6 +316,7 @@ static int enroll(StyxRpcNamedEndpoint *endpoint)
     return channel != NULL;
 }
 
+#include "named_channel_private.inc"
 
 /* EN: Apply one complete cell command under the registry's operation lock.
  * RU: Выполнить полную команду ячейки под блокировкой операций реестра. */
@@ -420,6 +426,14 @@ int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const 
         if (operation == STYXRPC_NAMED_OPEN_SRECORD)
         {
             accepted = enroll(endpoint);
+        }
+        else if (operation == STYXRPC_CHANNEL_NEW || operation == STYXRPC_CHANNEL_JOIN)
+        {
+            accepted = enroll_private(endpoint, operation);
+        }
+        else if (operation == STYXRPC_CHANNEL_STATE || operation == STYXRPC_CHANNEL_CAPACITY)
+        {
+            accepted = private_control(endpoint, operation);
         }
         else if (operation >= STYXRPC_CARRIER_RESERVE && operation <= STYXRPC_CARRIER_DROP)
         {

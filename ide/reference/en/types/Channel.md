@@ -2,14 +2,18 @@
 
 [Русский](../../ru/types/Channel.md)
 
-A queue returned by [chan](Channel.md). Use a memory queue to send values between contexts in one FlashVM process.
+`new Channel([capacity])` creates an anonymous FIFO. With an attached
+Styx channel service, `send` can carry values and live `ref` operands in
+one UniBus S-record.
 
-## Result and errors
-
-A memory queue retains a graph snapshot per message and delivers through [send](Channel.send.md) and [recv](Channel.recv.md). Use [close](Channel.close.md) when producers have finished. The file adapter and same-context reference queue have their own format and close behavior, described in the factory reference.
+`new Channel(token)` joins the same queue on the current session.
+Delegate `port.token` and wait for the other participant to join before
+closing the original. Capacity counts messages. Omit it or use zero for
+a growing queue. The last close discards unread messages.
 
 ## Availability
 
-FlashVM extension for AS1/AS2. DisVM is optional. C embedders install the worker and channel namespaces with `fvm_extensions_install`.
+FlashVM 0.2013 and later in a paired Styx session. A context without that
+service uses the local adapter installed by `fvm_extensions_install`.
 
 [Channel.pending](Channel.pending.md) · [Channel.ready](Channel.ready.md) · [Channel.waitDirections](Channel.waitDirections.md) · [Provider guide](../../../../flashVM/doc/ACTIONSCRIPT_EXTENSIONS.md) · [Implementation](../../../../flashVM/src/capi/extensions_c.cpp)

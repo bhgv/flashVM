@@ -79,6 +79,25 @@ starting and joins remaining workers even when one reports an error.
 
 ## Channels
 
+Since 0.2013, in a paired player with a shared Styx channel service,
+`new Channel([capacity])` creates an anonymous FIFO of UniBus S-records.
+Omit capacity or pass zero for a growing queue. A positive capacity counts
+whole messages. A single message can combine value snapshots and live
+references. Assign through the received field to write to its shared cell.
+
+Delegate `ch.token` to a participant on the same session, which can open
+its own fid with `new Channel(token)`. Keep the original open through
+admission. The token grants reads and writes. `close()` retires one fid.
+The last close releases the queue and its unread leases. Local and remote
+participants use the same FIFO. Use [vfs.chan](STYX_RPC_NAMED_CHANNEL.md)
+to open by path.
+
+A build or context without a shared Styx service uses the local adapter.
+The older `sharedChannel` argument applies to that adapter. In a paired
+session, pass the token as a regular worker argument and open a separate fid.
+
+[Two-process check](STYX_RPC_PEER_CHANNELS.md#run-acceptance) · [Protocol and C API](../../lib/styxrpc/reference/private_channel.md)
+
 [Channel wait modes](AS_CHANNEL_OPTIONS.md) apply to the operations below.
 
 | Method | Contract |
