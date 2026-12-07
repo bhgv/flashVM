@@ -13,9 +13,11 @@ struct FVM_WorkerRecord
     Packet capabilities; /* Existing retained native handles, with no queue target. */
     unsigned char *wire; /* Owned immutable record after publication. */
     size_t size;         /* Exact extent of wire, including length and checksum. */
+    const FVM_WorkerRecordCodec *codec; /* Session codec for a nonlocal capability record. */
+    void *lease; /* Keeps its references live even after the sender VM exits. */
 
     /* EN: Prepare empty storage. / RU: Подготовить пустое хранилище. */
-    FVM_WorkerRecord() : wire(0), size(0)
+    FVM_WorkerRecord() : wire(0), size(0), codec(0), lease(0)
     {
     }
 
@@ -24,6 +26,10 @@ struct FVM_WorkerRecord
     ~FVM_WorkerRecord()
     {
         std::free(wire);
+        if (codec)
+        {
+            codec->release(lease);
+        }
     }
 };
 
@@ -68,6 +74,11 @@ FVM_Result fvm_worker_record_write(FVM_Context *context, const FVM_Value *value,
         }
     }
     fvm_serialized_free(graph);
+    if (result == FVM_UNSUPPORTED && context->async_setup.record_codec)
+    {
+        record->codec = context->async_setup.record_codec;
+        result = record->codec->encode(context, value, &record->wire, &record->size, &record->lease);
+    }
     if (result == FVM_OK)
     {
         *out = record;
@@ -105,7 +116,11 @@ FVM_Result fvm_worker_record_read(FVM_Context *context, const FVM_WorkerRecord *
     FVM_Result status;
 #endif
     FVM_SUnified view;
-    if (fvm_sunified_read(wire, record->size, record->size, &view) != FVM_S_OK ||
+    if (record->codec)
+    {
+        status = record->codec->decode(context, wire, record->size, out);
+    }
+    else if (fvm_sunified_read(wire, record->size, record->size, &view) != FVM_S_OK ||
         view.size != record->size || view.tag != worker_graph_tag)
     {
         status = FVM_INVALID_ARGUMENT;

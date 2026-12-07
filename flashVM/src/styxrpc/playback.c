@@ -152,6 +152,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
                 setup.notify = playback->wake_lane ? wake_task_owner : NULL;
                 setup.capture = 0;
                 setup.mode = playback->spec.mode;
+                setup.record_codec = playback->named ? &fvm_styxrpc_worker_record_codec : NULL;
                 fvm_async_worker_setup(context, &setup);
             }
         }

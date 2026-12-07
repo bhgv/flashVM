@@ -59,6 +59,8 @@ def compile_role(args, directory, role):
     if role == "caller":
         objects.extend((compile_unit(args, directory, "peer-credit"),
                         compile_unit(args, directory, "peer-frame")))
+    if role == "named-caller":
+        objects.append(compile_unit(args, directory, "peer-named-worker"))
     if role == "ref-provider":
         objects.append(compile_unit(args, directory, "peer-ref-release"))
     if role == "module-refs-provider":
@@ -340,7 +342,7 @@ def main():
                          "transparent local refs across delayed peer readiness")
                 exchange(args, directory, caller, provider, mode, reverse)
                 exchange(args, directory, named_caller, named_provider, mode, reverse,
-                         "blocking named exchange, cyclic graph and live refs")
+                         "named exchange, cyclic graph and live worker refs")
                 exchange(args, directory, module_refs_caller, module_refs_provider, mode, reverse,
                          "owner-issued refs and original-slot updates")
             if args.runtime:

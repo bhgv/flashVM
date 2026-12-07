@@ -32,7 +32,12 @@ function onEnterFrame() {
         var sentCounter = port.send(counter);
         bindings.other = port.recv();
         var initialOther = bindings.other;
-        bindings.other = 99;
+        var task = thread.runSuspended("editPeerCell", [ref bindings.other, data]);
+        var reply = task.join();
+        var fromWorker = bindings.other;
+        reply[0] = 99;
+        var workerText = reply[1];
+        reply[1] = "joined";
         var sentOther = port.send(bindings.other);
         var released = port.delete();
 
@@ -42,7 +47,9 @@ function onEnterFrame() {
         var live = bindings.other;
         var reserved = os.stat("/.channels");
         var transcript = "[" + proof + "|" + changed + "," + initialOther + "," + value + "," + live + "," + reserved[0] + "]";
-        if (!transcript.indexOf("[16384,77,12,41,77,77,99,99|edited,15,77,99,1]")) {
+        var workerProof = fromWorker + "," + workerText + "," + reply[1] + "," + reply[2] + "," + reply[3].length;
+        var fullProof = transcript + workerProof + "]";
+        if (!fullProof.indexOf("[16384,77,12,41,77,77,99,99|edited,15,77,99,1]98,worker,joined,15,16384]")) {
             var reported = _root.reportPeerResult();
             namedDone = true;
         }

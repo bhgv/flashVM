@@ -34,6 +34,10 @@ fvm_function_wrap_entry(FVM_Context *, FVM_Object *, const fvm_detail::string &,
 /* Implement function make script for this subsystem. */
 FVM_Result fvm_function_make_script(FVM_Context *, const FVM_ScriptFunction &, FVM_Object *, FVM_Object **);
 
+/* [GC:] EN: Copy fn's AVM1 body and parameter metadata without retaining its heap.
+ * RU: Скопировать тело AVM1 и описание параметров fn без удержания её кучи. */
+FVM_Result fvm_function_snapshot(FVM_Context *, FVM_Object *, FVM_ScriptFunction &);
+
 
 /* Invoke avm1 script. */
 FVM_Result fvm_avm1_invoke_script(FVM_Context *,

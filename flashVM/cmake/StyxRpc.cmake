@@ -29,6 +29,7 @@ if(FVM_ENABLE_STYXRPC)
         src/styxrpc/playback_debug_tasks.c src/styxrpc/playback_snapshot.c
         src/styxrpc/player_services.c src/styxrpc/movie_load.c src/styxrpc/movie_requests.c
         src/styxrpc/os.c src/styxrpc/os_file_data.c src/styxrpc/os_open.c src/styxrpc/worker_vfs.c
+        src/styxrpc/worker_record.cpp
         ports/styxrpc_stats_port.c)
     target_link_libraries(flashvm_styxrpc PUBLIC flashvm StyxRpc::launch StyxRpc::serve)
     if(UNIX AND NOT ANDROID AND TARGET Styx::bidir)

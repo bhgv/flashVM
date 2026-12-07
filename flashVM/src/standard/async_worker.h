@@ -13,6 +13,8 @@
 extern "C" {
 #endif
 
+struct FVM_WorkerRecordCodec; /* Optional codec for session-backed worker values. */
+
 
 /* EN: Native-only setup copied before the task starts. Never stores AS values.
  * RU: Нативная настройка, копируемая перед запуском. Значений AS не содержит. */
@@ -25,6 +27,7 @@ typedef struct FVM_AsyncWorkerSetup
     FVM_ExecutionMode mode;          /* Owner's copied execution policy at script launch. */
     unsigned int movie_version;      /* Active SWF language profile, or zero for a raw context. */
     int discard_result;              /* Statement launches keep effects and discard the return value. */
+    const struct FVM_WorkerRecordCodec *record_codec; /* Static codec supplied by the session host. */
 } FVM_AsyncWorkerSetup;
 
 

@@ -46,9 +46,11 @@ rejected or deferred according to the C API. See `GC_COMPLETION.md`.
 | `handle.join()` | Wait, return result; joins implicitly start suspended workers |
 | `handle.ret()` | Undefined while unfinished, otherwise cached result |
 
-`thread.run` and `thread.runSuspended` pass an input snapshot and a result snapshot in separate, unnamed UniBus S-records. The records stay in process and need no session, VFS path, or queue for the call and reply. Their graph payload preserves supported cycles and repeated objects. A live variable `ref` currently cannot travel in these worker records. The optional `sharedChannel` is a separate, explicitly supplied channel.
+`thread.run` and `thread.runSuspended` pass an input snapshot and a result snapshot in separate, unnamed UniBus S-records. The records stay in process and need no session, VFS path, or queue for the call and reply. Their graph payload preserves supported cycles and repeated objects. The optional `sharedChannel` is a separate, explicitly supplied channel.
 
 With the Styx SDK enabled, each frame is read over a private already-open fid using bounded Styx reads. The worker endpoint runs in-process, with no VFS path, and the same record remains the UniBus payload. A build without the SDK reads the detached record directly.
+
+When the [paired FlashVM player](STYX_RPC_PLAYER.md#connect-two-flashvms) offers a shared Styx session, a worker record can carry live `ref` operands inside a graph. The sender obtains a private lease through Styx before publishing the record. The receiver opens its own references on the same session, so references in the result remain usable after the worker exits. The worker runs in its launching process. Reads and writes of the shared cells reach their issuer over Styx. A standalone VM without that session supports snapshot values only.
 
 Use `runSuspended`, `sleepMs` and `sleepUs`. Rebuild SWFs using the older spelling before running them in FlashVM 0.2005.
 

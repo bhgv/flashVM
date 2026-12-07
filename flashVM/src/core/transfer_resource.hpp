@@ -20,14 +20,24 @@ FVM_Result fvm_transfer_restore_resource(FVM_Context *, unsigned long, unsigned 
  * RU: Принадлежащая вызову S-запись UniBus и удерживаемые нативные ресурсы. */
 struct FVM_WorkerRecord;
 
+/* EN: Encode and restore a complete S-record for values that need a session.
+ * RU: Кодировать и восстановить полную S-запись для значений, которым нужна сессия. */
+struct FVM_WorkerRecordCodec
+{
+    FVM_Result (*encode)(FVM_Context *, const FVM_Value *, unsigned char **, size_t *,
+        void **);       /* Return owned bytes and a native lease on success. */
+    FVM_Result (*decode)(FVM_Context *, const unsigned char *, size_t,
+        FVM_Value *);   /* Borrow bytes and attach the receiver's own references. */
+    void (*release)(void *); /* Retire the transit lease without entering either VM. */
+};
 
 /* EN: Snapshot value into a detached record. Assign out only on success.
  * RU: Снять снимок value в отдельную запись. Менять out только при успехе. */
 FVM_Result fvm_worker_record_write(FVM_Context *, const FVM_Value *, FVM_WorkerRecord **out);
 
 
-/* EN: Read a complete record into the receiving context, independently of any session.
- * RU: Прочитать полную запись в контексте получателя независимо от сессии. */
+/* EN: Read a complete record in the receiver. A live reference needs its issuing session.
+ * RU: Прочитать полную запись у получателя. Живой ссылке нужна сессия её владельца. */
 FVM_Result fvm_worker_record_read(FVM_Context *, const FVM_WorkerRecord *, FVM_Value *out);
 
 

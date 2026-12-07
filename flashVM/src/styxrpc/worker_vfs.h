@@ -33,4 +33,6 @@ typedef struct FVM_StyxRpcWorkerScopes
  * плеера. Заимствовать постоянные клиенты и занять один синхронизированный контекст вызова. */
 FVM_Result fvm_styxrpc_worker_vfs(FVM_Context *worker, void *state);
 
+extern const struct FVM_WorkerRecordCodec fvm_styxrpc_worker_record_codec; /* Paired session codec. */
+
 #endif

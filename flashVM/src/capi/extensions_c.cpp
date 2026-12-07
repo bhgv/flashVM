@@ -10,11 +10,15 @@
 #include "channel_method_constants.h"
 #include "channel_options.h"
 #include "flashvm/extensions.h"
+#include "flashvm/execution.h"
 #include "flashvm/mutex.h"
 #include "flashvm/capability.h"
 #include "../core/capability_internal.hpp"
 #include "../core/exception_internal.hpp"
 #include "flashvm/standard.h"
+#include "flashvm/swf.h"
+#include "../standard/function_state.hpp"
+#include "../standard/primitive_state.hpp"
 #include "flashvm/gc.h"
 #include "flashvm/avm1.h"
 #include "flashvm/worker.h"
@@ -77,6 +81,7 @@ struct ScriptTask
     FVM_Worker *handle;
     FVM_ResourceBroker *broker;
     bool standard_library;
+    FVM_AsyncWorkerSetup setup; /* Immutable hosted services copied from the caller. */
     fvm_detail::string name;
     fvm_detail::vector<FVM_SourceLocation> locations;
     fvm_detail::map<fvm_detail::string, FVM_ScriptFunction> functions;
@@ -744,6 +749,16 @@ static FVM_Result script_worker(FVM_Context *c, const FVM_Value *in, FVM_Value *
             return r;
         }
     }
+    if (t->setup.movie_version)
+    {
+        FVM_Result status = fvm_primitive_activate_loaded(c);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        c->swf_info.version = t->setup.movie_version;
+        c->swf_loaded = true;
+    }
     try
     {
         c->script_functions = t->functions;
@@ -757,6 +772,19 @@ static FVM_Result script_worker(FVM_Context *c, const FVM_Value *in, FVM_Value *
     if (r != FVM_OK)
     {
         return r;
+    }
+    if (t->setup.install)
+    {
+        fvm_async_worker_setup(c, &t->setup);
+        r = fvm_execution_set_mode(c, t->setup.mode, 0);
+        if (r == FVM_OK)
+        {
+            r = t->setup.install(c, t->setup.state);
+        }
+        if (r != FVM_OK)
+        {
+            return r;
+        }
     }
     if (t->shared)
     {
@@ -798,22 +826,47 @@ static FVM_Result script_worker(FVM_Context *c, const FVM_Value *in, FVM_Value *
 }
 
 
+/* [GC:] EN: Copy name's compiled entry if the frontend installed a function
+ * value instead of an AVM1 named declaration. Borrow the owner's lookup roots.
+ * RU: Скопировать код name, если компилятор установил значение функции вместо
+ * именованной декларации AVM1. Заимствовать корни поиска владельца. */
+static FVM_Result compiled_worker_entry(FVM_Context *context, const char *name, FVM_ScriptFunction &entry)
+{
+    FVM_Value candidate;
+    FVM_Result status = fvm_get_global(context, name, &candidate);
+    FVM_Object *root;
+    if (status == FVM_OK && candidate.type == FVM_VALUE_UNDEFINED && fvm_swf_root(context, &root) == FVM_OK)
+    {
+        status = fvm_object_get(context, root, name, &candidate);
+    }
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (candidate.type != FVM_VALUE_OBJECT || candidate.object->resource_kind != FVM_RESOURCE_SCRIPT_FUNCTION)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (candidate.object->script_body.callback)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    return fvm_function_snapshot(context, candidate.object, entry);
+}
+
+
 /* Run worker. */
 static FVM_Result run_worker(FVM_Context *c, unsigned int n, const FVM_Value *a, FVM_Value *out, bool suspended)
 {
-    /* EN: This legacy spawn creates a new filesystem namespace.
-     * RU: Этот вариант запуска создаёт новое пространство файлов. */
-    if (fvm_filesystem_exclusive(c))
+    /* EN: An exclusive mount requires a host adapter for the worker namespace.
+     * RU: Исключительное подключение требует адаптера пространства имён потока. */
+    if (fvm_filesystem_exclusive(c) && !c->async_setup.install)
     {
         return FVM_UNSUPPORTED;
     }
     if (n < 1 || n > 3 || a[0].type != FVM_VALUE_STRING)
     {
         return FVM_INVALID_ARGUMENT;
-    }
-    if (c->script_functions.find(a[0].string) == c->script_functions.end())
-    {
-        return FVM_NOT_FOUND;
     }
     if (n == 3 && (a[2].type != FVM_VALUE_OBJECT || a[2].object->resource_kind != CHANNEL))
     {
@@ -833,11 +886,24 @@ static FVM_Result run_worker(FVM_Context *c, unsigned int n, const FVM_Value *a,
         delete t;
         return FVM_ERROR;
     }
+    t->setup = c->async_setup;
+    t->setup.movie_version = c->swf_loaded ? c->swf_info.version : 0;
     try
     {
         t->name = a[0].string;
         t->locations = c->debug_locations;
         t->functions = c->script_functions;
+        if (t->functions.find(t->name) == t->functions.end())
+        {
+            FVM_ScriptFunction entry;
+            FVM_Result status = compiled_worker_entry(c, t->name.c_str(), entry);
+            if (status != FVM_OK)
+            {
+                delete t;
+                return status;
+            }
+            t->functions[t->name] = entry;
+        }
     }
     catch (...)
     {

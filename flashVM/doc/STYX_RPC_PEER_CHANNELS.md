@@ -48,6 +48,13 @@ The movies exchange a graph with repeated references and a cycle, update
 shared slots from each side, then read them after closing the channel.
 The provider waits for another value when the test disconnects the caller.
 
+The caller also gives a peer-owned reference and a 16 KiB string to
+[`thread.runSuspended`](ACTIONSCRIPT_EXTENSIONS.md#thread-namespace-and-handles).
+The [worker](../tests/styxrpc/peer-named-worker.as) changes the peer's cell and
+returns two live references. The caller verifies both after `join()`, and the
+provider confirms the final write. Run the same command with and without
+`--tcp` for the TCP loopback and Unix-socket carriers.
+
 The same check builds the [module caller](../tests/styxrpc/peer-module-refs-caller.as),
 [provider](../tests/styxrpc/peer-module-refs-provider.as) and
 [readiness callback](../tests/styxrpc/peer-module-refs-start.as). They relay
