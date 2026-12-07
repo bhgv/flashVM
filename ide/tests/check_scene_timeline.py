@@ -56,9 +56,9 @@ def verify(drawing):
     return drawing.read_bytes()
 
 
-# EN: Mount the supplied SVG in the real UI and await the selected SDL fixture's trace.
-# RU: Открыть переданный SVG в штатном интерфейсе и дождаться сообщений нативного теста.
-def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=()):
+# EN: Mount the supplied SVG and wait for the fixture traces. Capture requests the final SDL raster.
+# RU: Открыть переданный SVG и дождаться сообщений теста. Capture запрашивает итоговый растр SDL.
+def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=(), *, capture=False):
     root.mkdir()
     drawing = root / "drawing.svg"
     drawing.write_text(contents, encoding="ascii")
@@ -77,10 +77,13 @@ def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=())
                 args.disvm / "desktop-paired.dis"]
 
     def player(connection):
-        if not args.native_events:
-            return [args.player, *connection, mode, "--window"]
-        return ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_PALETTE=1",
-                f"{fixture}=1", args.player, *connection, mode, "--window"]
+        command = [args.player, *connection, mode, "--window"]
+        if capture:
+            command += ["--capture", root / "final.ppm"]
+        if args.native_events:
+            command = ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_PALETTE=1",
+                       f"{fixture}=1", *command]
+        return command
 
     paired_exchange(root, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                     provider_trace=traces, timeout=80)

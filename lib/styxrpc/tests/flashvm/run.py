@@ -87,11 +87,19 @@ def exchange(directory, server_command, client_command, expected, provider_trace
         ) as provider:
             server.close()
             try:
-                result = subprocess.run(
+                with subprocess.Popen(
                     client_command(str(client.fileno())), cwd=directory, pass_fds=(client.fileno(),),
-                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout,
-                )
-                client.close()
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                ) as requester:
+                    # EN/RU: Only the child owns the client socket / клиентским сокетом владеет дочерний процесс.
+                    client.close()
+                    try:
+                        output, _ = requester.communicate(timeout=timeout)
+                    except subprocess.TimeoutExpired:
+                        requester.kill()
+                        requester.communicate()
+                        raise
+                    result = subprocess.CompletedProcess(requester.args, requester.returncode, output)
                 verify_exchange(provider, result, expected, provider_trace)
             finally:
                 if provider.poll() is None:

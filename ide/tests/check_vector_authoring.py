@@ -132,7 +132,7 @@ def check_pivot(args, root, observer):
     movie = build_movie(root / "pivot.swf", args.as2, args.fir, args.swl, (observer, pivot), fps=1)
     results = []
     for mode in ("--no-jit", "--jit"):
-        drawing = run_grid(args, root / mode[2:], movie, mode, source, "", ())
+        drawing = run_grid(args, root / mode[2:], movie, mode, source, "", (), capture=True)
         failure = drawing.with_name("failure.txt")
         if failure.exists():
             raise RuntimeError(failure.read_text())
@@ -141,6 +141,10 @@ def check_pivot(args, root, observer):
         expected = "P|marker|0|2382532|0|1|~;300,176|M 138 38 L 138 138 L 78 138 L 78 38 Z "
         if expected not in records:
             raise RuntimeError(f"{mode}: the saved path or its rotation center is wrong")
+        header = b"P6\n960 640\n255\n"
+        with drawing.with_name("final.ppm").open("rb") as raster:
+            if raster.read(len(header)) != header:
+                raise RuntimeError(f"{mode}: missing final desktop raster")
         results.append((drawing.read_bytes(), decode_cws(drawing.with_name("artwork.swf").read_bytes())))
         print(f"PASS {mode}: off-center grab, return without edit, rotation handle and saved SVG")
     if results[0] != results[1]:
