@@ -54,7 +54,6 @@ bindDesktopClipWindow = function(draft, width, height) {
         var style = body.getNewTextFormat();
         style.size = 11;
         style.color = 2107702;
-        style.font = "Noto Sans Mono";
         var styled = body.setNewTextFormat(style);
         body.multiline = true;
         var status = pane.createTextField("status", 4, 6, tall - 47, wide - 12, 25);

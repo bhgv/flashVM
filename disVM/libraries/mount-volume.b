@@ -19,7 +19,7 @@ init(context: ref Draw->Context, arguments: list of string)
 {
     sys := load Sys Sys->PATH;
     args := tl arguments;
-    usage := "fail:usage: mount [-t archive|sqlite|sqlite-ro] FILE TARGET or mount -u TARGET";
+    usage := "fail:usage: mount [-t archive|sqlite|sqlite-ro] SOURCE TARGET or mount -u TARGET";
     kind := 0;
     if (args != nil && hd args == "-u") {
         args = tl args;

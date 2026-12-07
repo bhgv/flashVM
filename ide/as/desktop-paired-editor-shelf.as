@@ -8,7 +8,6 @@
 desktopCodeText = function(pane, name, depth, x, y, width, height, color) {
     var field = pane.createTextField(name, depth, x, y, Math.max(1, width), height);
     var style = field.getNewTextFormat();
-    style.font = "Noto Sans Mono";
     style.size = 11;
     style.color = color;
     var applied = field.setNewTextFormat(style);

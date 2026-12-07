@@ -28,8 +28,16 @@ init()
     sh = load Sh Sh->PATH;
     if (sh == nil)
         raise sys->sprint("fail: load sh: %r");
+    command("mount loose /vol-directory; cat /vol-directory/guide.txt > directory-output");
+    if (sys->open("/vol-directory/guide.txt", Sys->OWRITE) != nil) {
+        raise "fail: writable handle through a read-only directory mount";
+    }
+    command("mount -u /vol-directory");
     command("mount assets.zip /vol-shell; " +
         "cat /vol-shell/sub/guide.txt > archive-output; " +
+        "mount /vol-shell/sub /vol-subdirectory; " +
+        "cat /vol-subdirectory/guide.txt > archive-directory-output; " +
+        "mount -u /vol-subdirectory; " +
         "mount /vol-shell/nested.tar /vol-nested; " +
         "cat /vol-nested/nested.txt > nested-output; " +
         "mount -t sqlite-ro /vol-shell/help.sqlar /vol-embedded; " +

@@ -9,7 +9,6 @@
 #include "session_methods.h"
 #include "player_peer.h"
 #include "msize_config.h"
-#include "player_font.h"
 #include "flashvm/swf.h"
 #include "styxrpc/diagnostics.h"
 #include "../core/instruction_profile.h"
@@ -64,7 +63,6 @@ typedef struct PlayerHost
     StyxRpcTerminal terminal;   /* Live reserved UniBus channel for this playback. */
     struct StyxClient *session; /* Borrowed reverse filesystem mount. */
     FVM_PairedView *view;        /* Borrowed player presentation for all movie generations. */
-    int flash_peer;              /* Peer serves a movie, so no Dis font VFS is expected. */
 } PlayerHost;
 
 
@@ -87,8 +85,8 @@ static FVM_Result trace(FVM_Context *context, FVM_Object *receiver, unsigned arg
 }
 
 
-/* EN: Bind the session's terminal, fonts, input and diagnostics to the new context.
- * RU: Подключить к новому контексту терминал, шрифт, ввод и диагностику сеанса. */
+/* EN: Bind the session's terminal, input and diagnostics to the new context.
+ * RU: Подключить к новому контексту терминал, ввод и диагностику сеанса. */
 static FVM_Result setup(void *state, FVM_Context *context)
 {
     PlayerHost *host = state;
@@ -96,10 +94,6 @@ static FVM_Result setup(void *state, FVM_Context *context)
     if (result == FVM_OK)
     {
         result = fvm_styxrpc_host_exchange(context, host->exchange);
-    }
-    if (result == FVM_OK && !host->flash_peer)
-    {
-        result = fvm_styxrpc_player_font(context, host->session);
     }
     if (result == FVM_OK)
     {
@@ -199,7 +193,6 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
             PLAYER_TAGS);
     }
     host.view = view;
-    host.flash_peer = flash_peer;
     if (mux && (root || flash_peer) && fvm_config_init(&config) == FVM_OK &&
         fvm_runtime_create(&config, &runtime) == FVM_OK)
     {

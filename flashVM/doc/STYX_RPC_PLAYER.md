@@ -49,10 +49,9 @@ on normal shutdown, with or without a window.
 Movies that forward input to another owner can opt in to the
 [window input FIFO](STYX_RPC_HOST_INPUT.md) with `hostInput.enable()`.
 
-The `text-jit.defs` profile adds standard TextField rendering. At movie setup
-the player opens `fonts/NotoSansMono-Regular.ttf` through the same DisVM VFS
-session. An absent file leaves the text library unavailable. A present font
-must be valid TTF and no larger than 4 MiB. Each movie owns its font copy.
+The attached DisVM file namespace is mounted as the movie's filesystem root.
+Applications can prepare their resources before starting the movie.
+[DesktopIDE startup](../../ide/DESKTOP-PAIRED.md)
 
 ## ActionScript session
 

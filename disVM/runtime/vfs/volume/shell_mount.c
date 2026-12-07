@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Mount file-backed volumes using only the calling Dis namespace's capabilities.
- * RU: Монтировать файловые тома через права пространства имён вызывающего Dis.
+ * EN: Mount volumes and directory trees using the calling Dis namespace's capabilities.
+ * RU: Монтировать тома и каталоги через права пространства имён вызывающего Dis.
  */
 #include "lib9.h"
 #include "dat.h"
@@ -14,6 +14,7 @@
 #include "kernel.h"
 #include "vfsnative_decl.h"
 #include "vfs/cancel.h"
+#include "vfs/export.h"
 #include "vfs/guest.h"
 #include "vfs/path_cancel.h"
 #include "vfs/native_wait.h"
@@ -24,7 +25,7 @@ extern char *dvm_runtime_file_path(String *name); /* Validated UTF-8 while the c
 
 enum
 {
-    MountArchive = 0, /* Read-only archive, possibly already inside another mount. */
+    MountReadOnly = 0, /* Read-only directory or archive from the selected namespace. */
     MountSqlite = 1, /* Native database with its own journal and writable content. */
     MountSqliteReadOnly = 2 /* Read-only filesystem database or SQLar. */
 };
@@ -67,6 +68,48 @@ static DVM_Provider *mount_archive(DVM_ResourcePlan *source, const char **error)
         return NULL;
     }
     return dvm_volume_archive_handle(&image, 0, error);
+}
+
+
+/* EN: Select the backend by the source kind. A directory mount pins its selected root
+ * and delegates read and traversal through a new provider, including for a virtual directory.
+ * Return an owned provider or NULL with an error. Reuse the archive backend for files.
+ * RU: Выбрать backend по типу источника. Закрепить выбранный каталог и выдать права
+ * чтения и обхода через новый провайдер, в том числе для виртуального каталога.
+ * Вернуть свой провайдер либо NULL с ошибкой. Для файла использовать драйвер архивов. */
+static DVM_Provider *mount_read_only(DVM_ResourcePlan *source, const char **error)
+{
+    FVM_FileInfo info;
+    *error = "cannot inspect read-only mount source";
+    if (dvm_resource_raw_info(source, &info) != FVM_OK)
+    {
+        return NULL;
+    }
+    if (!info.directory)
+    {
+        return mount_archive(source, error);
+    }
+
+    *error = "cannot capture read-only directory";
+    DVM_Provider *root = NULL;
+    DVM_Provider *provider = source->provider;
+    const char *relative = source->relative;
+    if (!dvm_provider_bindable_at(provider, relative))
+    {
+        root = provider ? dvm_provider_capture(provider, relative) : dvm_export_native(source, 1);
+        provider = root;
+        relative = ".";
+    }
+    DVM_View *view = provider ? dvm_view_create(NULL, NULL, NULL) : NULL;
+    int mapped = view &&
+        dvm_view_map(view, "/", provider, relative, FVM_ACCESS_READ | FVM_ACCESS_EXEC, DVM_VIEW_TREE);
+    dvm_provider_release(root);
+    if (!mapped)
+    {
+        dvm_view_discard(view);
+        return NULL;
+    }
+    return dvm_view_freeze(view);
 }
 
 
@@ -128,7 +171,7 @@ static int mount_selected(DVM_ResourcePlan *source, const DVM_NamespacePlan *tar
         *error = "cannot resolve volume source";
         return -1;
     }
-    DVM_Provider *provider = kind == MountArchive ? mount_archive(source, error) :
+    DVM_Provider *provider = kind == MountReadOnly ? mount_read_only(source, error) :
         mount_database(source, writable, error);
     if (!provider)
     {
@@ -160,7 +203,7 @@ void Vfsnative_mountvolume(void *frame)
     DVM_Namespace *group = dvm_namespace_current_group();
     DVM_ResourcePlan source;
     DVM_NamespacePlan target;
-    if (call.kind >= MountArchive && call.kind <= MountSqliteReadOnly &&
+    if (call.kind >= MountReadOnly && call.kind <= MountSqliteReadOnly &&
         copy_path(call.source, from) && copy_path(call.target, on) && dvm_resource_plan(group, from, 0, &source))
     {
         error = "namespace changed before mount";

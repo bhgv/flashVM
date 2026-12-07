@@ -173,6 +173,9 @@ has() {
 
 if has desktop-ide; then
     [[ $(uname -s) == Linux && $(getconf LONG_BIT) == 64 ]] || fail 'DesktopIDE workspace packaging requires Linux64'
+    if grep -Eq '^[[:space:]]*NO_FONTS[[:space:]]*(#.*)?$' "$ROOT/flashVM/DEFS.txt"; then
+        fail 'DesktopIDE requires FONTS in flashVM/DEFS.txt.'
+    fi
     selected+=(vm disvm-runtime)
 fi
 if has disvm-runtime; then

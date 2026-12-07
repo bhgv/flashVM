@@ -33,6 +33,11 @@ FVM_Result fvm_filesystem_list(FVM_Context *context, const char *path, size_t sk
 int fvm_filesystem_exclusive(FVM_Context *context);
 
 
+/* EN: Report whether path resolves to a mount in context without issuing I/O.
+ * RU: Проверить монтирование пути path в context без ввода-вывода. */
+int fvm_filesystem_mounted(FVM_Context *context, const char *path);
+
+
 /* EN: Drop context-owned mount descriptors after finalizing script objects.
  * RU: Освободить монтирования контекста после финализации объектов сценария. */
 void fvm_filesystem_cleanup(FVM_Context *context);

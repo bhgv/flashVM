@@ -32,12 +32,14 @@ add_custom_target(disvm_desktop_app ALL DEPENDS
 add_dependencies(disvm_desktop_app disvm_native_modules)
 
 if(DVM_TERMINAL_LAUNCH_SDK)
+    configure_file("${root}/ide/assets/fonts/NotoSansMono-Regular.ttf"
+        "${CMAKE_CURRENT_BINARY_DIR}/fonts/default.ttf" COPYONLY)
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.dis"
         "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.sbl"
         COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -I "${root}/ide/dis/app"
             -o "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.dis" "${root}/ide/dis/app/desktop-paired.b"
         DEPENDS limbo_dis "${root}/ide/dis/app/desktop-paired.b" "${root}/ide/dis/app/desktop.m"
-            "${u}/module/sys.m" VERBATIM)
+            "${u}/module/sys.m" "${root}/disVM/module/vfsnative.m" VERBATIM)
     add_custom_target(disvm_desktop_paired ALL DEPENDS
         "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.dis" "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.sbl")
     add_dependencies(disvm_desktop_paired disvm_desktop_app)

@@ -57,10 +57,16 @@ geometry; SWF DefineFont/DefineText/DefineEditText integration is not implemente
 Register TTF/OpenType bytes by name with [fvm_standard_text_register_font](../include/flashvm/standard_text.h#L29). Input
 is copied and validated. A context holds at most 16 named faces / 64 MiB of source
 bytes until destruction. Names are at most 255 bytes; duplicate registration
-rejects replacement. The first registered name is the default. There is no
-system-font lookup/fallback. Size selects a new unhinted FreeType face through
+rejects replacement. The first regular registration sets the default. Size
+selects a new unhinted FreeType face through
 the tested native font API. Registries are context-local and are not implicitly
 copied into ActionScript worker contexts.
+
+On the first TextField creation that needs a default family without one registered,
+FlashVM opens `/fonts/default.ttf` through the context's mounted filesystem.
+The file is validated and registered as `device` in that context. Hosts that
+register a default face before creating fields supply it through the same cache.
+[Default face loader](../src/standard/text_create.inc)
 
 Create a field through [fvm_textfield_create](../include/flashvm/standard_text.h#L49), then publish it with [fvm_set_global](../include/flashvm/value.h#L129)
 or keep it pinned/rooted. It is a GC-owned native resource, not a MovieClip

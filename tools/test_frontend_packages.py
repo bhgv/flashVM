@@ -275,7 +275,7 @@ class FrontendTests(unittest.TestCase):
                     text=True,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
-                package = out / "flashvm" / ("agg-sdl2-jit" if graphical else "agg-headless-jit")
+                package = out / "flashvm" / ("agg-sdl2-jit-no-fonts" if graphical else "agg-headless-jit-no-fonts")
                 actual = subprocess.check_output([str(package / "flashvm")], text=True).strip()
                 console = subprocess.check_output(
                     [str(package / "flashvm-console")], text=True
@@ -285,6 +285,33 @@ class FrontendTests(unittest.TestCase):
                 if graphical:
                     self.assertTrue((out / "flashvm/run-demo.sh").is_file())
                     self.assertTrue((package / "run-demo.sh").is_file())
+
+
+    # EN: Install two otherwise identical SDL/JIT profiles and verify the shared paired player.
+    # RU: Установить два SDL/JIT-профиля с разной поддержкой шрифтов и проверить общий плеер.
+    def test_fontless_profile_keeps_installed_font_player(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name, profile in (("text", "text-jit"), ("graphics", "player-jit")):
+                build = root / "build" / name
+                build.mkdir(parents=True)
+                definitions = ROOT / f"flashVM/cmake/profiles/{profile}.defs"
+                (build / "CMakeCache.txt").write_text(
+                    f"FVM_DEFS_FILE:FILEPATH={definitions}\n"
+                    "FVM_BUILD_DESKTOP_FRONTEND:BOOL=ON\nFVM_ENABLE_STYXRPC:BOOL=ON\n"
+                )
+                for program in ("flashvm_reference_swf", "flashvm_player", "flashvm_styx_player"):
+                    (build / program).write_text(f"#!/bin/sh\nprintf '%s\\n' '{name}'\n")
+                result = subprocess.run(
+                    ["bash", ROOT / "tools/install-workspace.sh", "--projects", "vm",
+                     "--build-root", root / "build", "--vm-build", build, "--out", root / "out"],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+            vm = root / "out/flashvm"
+            self.assertEqual(subprocess.check_output([vm / "flashvm_styx_player"], text=True), "text\n")
+            self.assertEqual(subprocess.check_output(
+                [vm / "agg-sdl2-jit-no-fonts/flashvm_styx_player"], text=True), "graphics\n")
 
 
 if __name__ == "__main__":

@@ -25,11 +25,14 @@ Set `DISVM_EXECUTABLE` and `FLASHVM_STYX_PLAYER` when using VM installations
 elsewhere. Pass `./8.sh --out DIR` to select another application installation.
 
 The launcher uses the selected file's directory as the live workspace. With
-no selected file it uses the current directory. DisVM mounts the installed modules, font
-and SWF at the read-only `/ide-assets` path. Limbo opens the SWF there and
-uploads it to the player. FlashVM reads the font through the same StyxRPC
-connection. If that read fails, the local launcher supplies the installed file
-beside the application as a fallback. The launcher defaults to `--jit` for both VMs.
+no selected file it uses the current directory. DisVM exposes the package at
+the read-only `/ide-assets` path. Before uploading the SWF, the Limbo entry mounts
+`/ide-assets/fonts` at `/fonts` in the namespace shared with FlashVM. The
+installed default is Noto Sans Mono at `/fonts/default.ttf`. When the source
+directory uses the original Noto filename, Limbo binds it at that same path.
+The directory can come from a companion archive. [Limbo startup](dis/app/desktop-paired.b)
+
+The launcher defaults to `--jit` for both VMs.
 Pass `--no-jit` to select the interpreters. DisVM discovers any companion
 asset image beside `desktop-paired.dis` at startup.
 [Companion volumes](../disVM/runtime/VFS-VOLUMES.md#ide-assets-in-archives)
@@ -346,12 +349,11 @@ The visible editor's caret and selection come from the same completed scene.
 FlashVM maps primary-pointer hits to Unicode scalar positions using that
 field's shaped layout. DisVM validates the scene ticket and owns the edit.
 
-The installed IDE requires a FlashVM profile with `FONTS` and uses
-`fonts/NotoSansMono-Regular.ttf` from the application package. The default profile
-includes font support. The local launcher reports a missing font or a build
-without `FONTS` before the desktop movie starts. When connecting to a running
-player with `--socket`, make the font available through the mounted assets.
-[Default profile](../flashVM/DEFS.txt) · [Player font setup](../flashVM/src/styxrpc/player_font.c#L16)
+FlashVM reads `/fonts/default.ttf` through its regular filesystem when it first
+needs a default TextField face. The installed IDE requires the `FONTS` build key.
+When multiple VM profiles are installed, the shared player entry prefers a
+profile with fonts. The Limbo mount and bind run for both local launch and
+`--socket`. [Default profile](../flashVM/DEFS.txt) · [TextField font resolution](../flashVM/doc/STANDARD_TEXT.md#fonts-and-ownership)
 
 Run the player with `--window` for keyboard input, committed Unicode text,
 mouse selection and vertical scrolling. Ctrl+wheel sends the existing zoom

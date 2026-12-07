@@ -81,4 +81,7 @@
 #define FVM_TEXT_ANCHOR_RIGHT 2UL                      /* Preserve right edge while fitting. */
 #define FVM_TEXT_FIELD_MAX_POSITION 1000000.0          /* Signed parent-space translation envelope. */
 #define FVM_TEXT_FIELD_GEOMETRY_TOLERANCE (1.0 / 64.0) /* One native font subpixel on restored automatic dimensions. */
+
+#define FVM_TEXT_VFS_DEFAULT_FONT "/fonts/default.ttf" /* Default device file in the owner's mounted VFS. */
+#define FVM_TEXT_DEVICE_FAMILY "device" /* Family alias for the face selected by the mounted default file. */
 #endif

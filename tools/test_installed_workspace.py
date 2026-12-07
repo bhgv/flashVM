@@ -717,7 +717,7 @@ def check_paired_package(prefix, package):
     launcher = package / "run-desktop-ide.sh"
     if not launcher.is_file():
         raise RuntimeError("DesktopIDE launcher missing after relocation: " + str(launcher))
-    for required in ("desktop-paired.dis", "desktop-ide.dis", "fonts/NotoSansMono-Regular.ttf", "help/mounts.tsv"):
+    for required in ("desktop-paired.dis", "desktop-ide.dis", "fonts/default.ttf", "help/mounts.tsv"):
         if not (package / required).is_file():
             raise RuntimeError("missing paired desktop product: " + required)
     if not (package / "desktop-view.swf").read_bytes().startswith(b"CWS\x08"):

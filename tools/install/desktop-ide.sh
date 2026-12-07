@@ -15,7 +15,9 @@ install_desktop_ide() {
         copy_file "$module" "$destination/$(basename -- "$module")"
     done
     copy_tree "$base/shell" "$destination/shell"
-    copy_tree "$ROOT/ide/assets/fonts" "$destination/fonts"
+    copy_file "$ROOT/ide/assets/fonts/NotoSansMono-Regular.ttf" "$destination/fonts/default.ttf"
+    copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/fonts/OFL.txt"
+    copy_file "$ROOT/ide/assets/fonts/SOURCE.json" "$destination/fonts/SOURCE.json"
     copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/LICENSES/Noto-OFL.txt"
     "${PYTHON:-python3}" "$ROOT/ide/build_desktop_help.py" "$destination/help" --install "$base/help-volumes"
     copy_file "$ROOT/disVM/runtime/run-desktop-ide.sh" "$destination/run-desktop-ide.sh" 755

@@ -97,6 +97,9 @@ def run(runtime, work, mode, options, fail=None):
 def shell_mounts(runtime, compiler, include, root, work):
     shell = work / "shell-test"
     shell.mkdir()
+    loose = shell / "loose"
+    loose.mkdir()
+    (loose / "guide.txt").write_bytes(b"mounted directory")
     shutil.copytree(runtime.parent / "shell", shell / "shell")
     for library in (shell / "shell/lib").glob("*.dis"):
         shutil.copy2(library, shell / library.name)
@@ -117,10 +120,14 @@ def shell_mounts(runtime, compiler, include, root, work):
                                 cwd=shell, capture_output=True, text=True, timeout=30)
         if result.returncode or "PASS shell volume commands" not in result.stdout:
             raise RuntimeError(result.stdout + result.stderr)
-        for name, expected in (("archive-output", b"vector guide"), ("nested-output", b"nested"),
+        for name, expected in (("directory-output", b"mounted directory"),
+                               ("archive-directory-output", b"vector guide"),
+                               ("archive-output", b"vector guide"), ("nested-output", b"nested"),
                                ("sqlite-output", b"persisted\n"), ("embedded-output", b"sqlite inside archive")):
             if (shell / name).read_bytes() != expected:
                 raise RuntimeError(f"invalid shell volume output from {name}")
+        if (shell / "vol-directory").exists() or (shell / "vol-subdirectory").exists():
+            raise RuntimeError("mount created a host directory")
         print(f"PASS shell mounts {mode}")
 
 

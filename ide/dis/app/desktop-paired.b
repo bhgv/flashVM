@@ -5,10 +5,29 @@
 implement PairedDesktop;
 include "sys.m";
 include "desktop.m";
+include "vfsnative.m";
 
 PairedDesktop: module {
     init: fn(); # Runs on the owner that later registers the desktop channels.
 };
+
+
+# EN: Mount the package font directory and bind the chosen default before FlashVM renders.
+# RU: Смонтировать каталог шрифтов пакета и привязать выбранный шрифт до отрисовки FlashVM.
+mountfonts(sys: Sys)
+{
+    vfs := load Vfsnative Vfsnative->PATH;
+    if (vfs == nil) {
+        raise sys->sprint("load VFS mount service: %r");
+    }
+    if (vfs->mountvolume("/ide-assets/fonts", "/fonts", 0) != 0) {
+        raise sys->sprint("mount IDE fonts at /fonts: %r");
+    }
+    font := sys->open("/fonts/default.ttf", Sys->OREAD);
+    if (font == nil && sys->bind("/fonts/NotoSansMono-Regular.ttf", "/fonts/default.ttf", Sys->MREPL) != 0) {
+        raise sys->sprint("bind IDE default font in /fonts: %r");
+    }
+}
 
 
 # EN: Copy a counted SWF in bounded writes. Both descriptors retire on return.
@@ -67,6 +86,7 @@ init()
     if (desktop == nil) {
         raise sys->sprint("load desktop-ide.dis: %r");
     }
+    mountfonts(sys);
     uploadmovie(sys);
     state := sys->open("/rpc/.state", Sys->OWRITE);
     if (state == nil || sys->write(state, array of byte "start", 5) != 5) {

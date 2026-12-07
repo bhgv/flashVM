@@ -120,6 +120,14 @@ int fvm_filesystem_exclusive(FVM_Context *context)
 }
 
 
+/* EN/RU: See filesystem_internal.h. / См. filesystem_internal.h. */
+int fvm_filesystem_mounted(FVM_Context *context, const char *path)
+{
+    const char *relative;
+    return path && *path && find_mount(context, path, &relative);
+}
+
+
 /* EN: Free the context's dispatch entries after all managed handles have been finalized.
  * RU: Освободить записи путей контекста после финализации управляемых дескрипторов. */
 void fvm_filesystem_cleanup(FVM_Context *context)

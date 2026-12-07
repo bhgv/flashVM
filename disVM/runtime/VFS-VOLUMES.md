@@ -44,8 +44,8 @@ mount -u /settings
 mount -t sqlite-ro /guide/help.sqlar /help
 ```
 
-`mount FILE TARGET` or `mount -t archive FILE TARGET` accepts a seekable
-archive file, including an archive opened inside another mount.
+`mount SOURCE TARGET` mounts a directory or a seekable archive for reading.
+A subdirectory or archive file inside another mount can be used as the source.
 `mount -t sqlite` opens or creates a native file in the shell's namespace.
 `mount -t sqlite-ro` also accepts an immutable database image inside a
 mounted filesystem. Close the database before packaging it and switch it

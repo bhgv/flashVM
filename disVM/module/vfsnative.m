@@ -97,8 +97,10 @@ Vfsnative: module
     # Bind в signed slot; return0 success,-1 error, same source/target validation path.
     bind: fn(source, target: string, flags, index: int): int;
 
-    # EN: Mount in the caller's namespace. Kind 0 archive, 1 SQLite, 2 SQLite read-only. Returns 0 or -1 with %r.
-    # RU: Монтировать в пространстве вызывающего. Вид 0 архив, 1 SQLite, 2 SQLite чтение. Результат 0 либо -1 и %r.
+    # EN: Mount in the caller's namespace. Kind 0 read-only directory or archive, 1 SQLite, 2 SQLite read-only.
+    # Returns 0 or -1 with %r. The source is resolved in the same namespace as the target.
+    # RU: Монтировать в пространстве вызывающего. Вид 0 каталог или архив для чтения, 1 SQLite, 2 SQLite для чтения.
+    # Вернуть 0 либо -1 и %r. Источник разрешается в том же пространстве имён, что и точка монтирования.
     mountvolume: fn(source, target: string, kind: int): int;
 
     # EN/RU: Move exact observed ID at revision; inherited child path gets its own stack.
