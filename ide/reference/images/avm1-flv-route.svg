@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 122">
+  <title>FLV playback objects and outputs</title>
+  <path d="M 4 25 L 160 25 L 160 76 L 4 76 Z M 192 25 L 348 25 L 348 76 L 192 76 Z M 380 25 L 536 25 L 536 76 L 380 76 Z" fill="#e1edf6" stroke="#286180"/>
+  <path d="M 160 51 L 190 51 M 182 46 L 190 51 L 182 56 M 348 51 L 378 51 M 370 46 L 378 51 L 370 56" stroke="#286180" fill="none" stroke-width="2"/>
+  <path d="M 4 90 L 160 90 L 160 116 L 4 116 Z M 380 90 L 536 90 L 536 116 L 380 116 Z" fill="#fff1d9" stroke="#286180"/>
+  <path d="M 82 90 L 82 78 M 77 84 L 82 78 L 87 84 M 458 76 L 458 88 M 453 83 L 458 88 L 463 83" stroke="#286180" fill="none" stroke-width="2"/>
+  <text x="20" y="46" font-size="15" fill="#164360">NetConnection</text>
+  <text x="20" y="65" font-size="12" fill="#164360">connect(null)</text>
+  <text x="208" y="46" font-size="15" fill="#164360">NetStream</text>
+  <text x="208" y="65" font-size="12" fill="#164360">play("demo.flv")</text>
+  <text x="396" y="46" font-size="15" fill="#164360">Video</text>
+  <text x="396" y="65" font-size="12" fill="#164360">attachVideo(stream)</text>
+  <text x="20" y="107" font-size="12" fill="#164360">demo.flv</text>
+  <text x="396" y="107" font-size="12" fill="#164360">screen</text>
+</svg>

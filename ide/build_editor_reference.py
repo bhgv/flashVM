@@ -52,17 +52,6 @@ def reference_article(page):
     return repository_links(page, article)
 
 
-# EN: Yield per-operation explanations and runnable examples for fallback articles.
-# RU: Выдать пояснения операций и запускаемые примеры для статей по объявлениям.
-def reference_details():
-    for row in (REFERENCE / "math.tsv").read_text(encoding="utf-8").splitlines():
-        if row and not row.startswith("#"):
-            name, english, russian, example = row.split("\t")
-            for locale, explanation, heading in (("en", english, "Example"), ("ru", russian, "Пример")):
-                sample = f"## {heading}\n\n```actionscript\ntrace({example});\n```\n"
-                yield ("avm1", locale, name), explanation + "\n\n" + sample
-
-
 # EN: Keep the same title distinct across language profiles and locales.
 # RU: Различать одинаковые названия статей в разных профилях и локалях.
 def language_articles():

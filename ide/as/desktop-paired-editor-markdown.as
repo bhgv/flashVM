@@ -59,14 +59,6 @@ desktopCodeHelpPage = function(language, entry, ru) {
             page = page + _root.desktopHelpUnavailable(ru) + "\n\n";
         }
         var summary = entry[4];
-        var details = _root.desktopHelpText("details/" + locale + name + ".md");
-        var example = "";
-        if (details) {
-            var split = details.indexOf("\n\n");
-            page = page + details.substr(0, split) + "\n\n";
-            example = details.substr(split + 2);
-            summary = "";
-        }
         if (!!summary * !ru * !!summary.indexOf("Declared in") * !!summary.indexOf("Standard class in")) {
             page = page + summary + "\n\n";
         }
@@ -78,7 +70,6 @@ desktopCodeHelpPage = function(language, entry, ru) {
         }
         page = page + _root.desktopReferenceParameters(language, entry[7][3], ru);
         page = page + _root.desktopReferenceAvailability(language, entry, ru);
-        page = page + example + "\n";
         if (source) {
             page = page + "[" + ["Original API reference", "Исходный справочник API"][ru] + "](" + source + ")\n\n";
         }

@@ -66,7 +66,7 @@ referenceTestCatalogue = function() {
     var math = _root.desktopCodeHelpPage("as2", method, 1);
     var builtin = _root.desktopCodeBuiltinEntry("limbo", "Sys.open");
     var limbo = _root.desktopCodeHelpPage("limbo", builtin, 1);
-    return !!(math.indexOf("Вертикальная составляющая") + 1) * !!(math.indexOf("Math.atan2(1, -1)") + 1) *
+    return !!(math.indexOf("Вертикальная составляющая") + 1) * !!(math.indexOf("Math.atan2(1, 0 - 1)") + 1) *
         !!(limbo.indexOf("Режим открытия") + 1) * !!(limbo.indexOf("man/2/sys-open") + 1);
 };
 
@@ -85,7 +85,7 @@ referenceTestExtensions = function() {
     var rows = _root.desktopReferenceMatches("as2", 0, "private input snapshot", 1);
     return !!(request.indexOf("id:Number") + 1) * !!(stop.indexOf("task.cancel()") + 1) *
         !!(debug.indexOf("trace(...arguments):void") + 1) * !!(atan.indexOf("Limbo") + 1) *
-        !(atan.indexOf("Math.atan2(1, -1)") + 1) * !rows[0][0].indexOf("thread.runSuspended") *
+        !(atan.indexOf("Math.atan2(1, 0 - 1)") + 1) * !rows[0][0].indexOf("thread.runSuspended") *
         !(worker[6] - 2);
 };
 

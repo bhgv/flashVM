@@ -1,0 +1,31 @@
+# Date.getUTCYear
+
+[Русский](../ru/Date.getUTCYear.md)
+
+Read the legacy year, measured from 1900 in UTC. Use getFullYear or getUTCFullYear for a four-digit year.
+
+## Syntax
+
+```actionscript
+getUTCYear():Number
+```
+
+## Result and behavior
+
+An invalid Date produces NaN.
+
+## Availability
+
+- Classic Flash Player 8 in the AVM1 reference range.
+- Works in the FlashVM standard library in standalone and DisVM-paired playback.
+
+## Example
+
+```actionscript
+var stamp = new Date(Date.UTC(2024, 0, 2, 3, 4, 5, 6));
+trace(stamp.getUTCYear()); // 124
+```
+
+## See also
+
+[Date](Date.md) · [Date.getYear](Date.getYear.md) · [Date.getFullYear](Date.getFullYear.md) · [Date.getUTCFullYear](Date.getUTCFullYear.md) · [Date.UTC](Date.UTC.md) · [Date.getTime](Date.getTime.md) · [FlashVM implementation guide](../../../flashVM/doc/DATE_LEGACY_CALENDAR.md) · [Classic ActionScript reference](https://open-flash.github.io/mirrors/as2-language-reference/Date.html#getUTCYear%28%29)

@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build_editor_catalog import catalog_records
-from build_editor_reference import guide_articles, language_articles, reference_details
+from build_editor_reference import guide_articles, language_articles
 from build_tutorials import TUTORIALS, illustration, tutorial_sections
 from editor_reference_data import (
     AVM1_EXTENSION_MEMBERS, AVM1_EXTENSION_ROOTS, AVM1_IMPLEMENTATION_NAMES, REFERENCE,
@@ -41,13 +41,18 @@ def api_topic(profile, name, guide=False):
     owner = name.split(".", 1)[0]
     if owner in {"String", "TextField", "TextFormat", "Selection"} or name.startswith("flash.text"):
         return "text"
-    if owner in {"Button", "Color", "MovieClip", "Stage", "BitmapData"} or name.startswith(
+    if owner in {"Button", "Color", "MovieClip", "MovieClipLoader", "Stage", "BitmapData"} or name.startswith(
             ("flash.display", "flash.filters", "flash.geom")):
         return "graphics"
-    if owner in {"Async", "AsyncTask", "Channel", "Mutex", "Thread", "channel", "mutex", "thread"}:
+    if owner in {"Async", "AsyncTask", "Channel", "Key", "Mouse", "Mutex", "Thread", "channel", "mutex", "thread",
+                 "clearInterval", "clearTimeout", "setInterval", "setTimeout", "updateAfterEvent"}:
         return "events-workers"
-    if owner in {"fs", "os", "vfs", "styxChannel", "styxTerminal", "getURL"} or name.startswith("flash.external"):
+    if owner in {"fs", "os", "vfs", "styxChannel", "styxTerminal", "getURL", "LoadVars", "LocalConnection",
+                 "NetConnection", "SharedObject", "XML", "XMLNode", "XMLSocket"} or name.startswith(
+            ("flash.external", "flash.net")):
         return "files-network"
+    if owner in {"Camera", "Microphone", "NetStream", "Sound", "Video", "stopAllSounds"}:
+        return "media"
     return "language"
 
 
@@ -83,14 +88,10 @@ def write_tree(root):
     write("shortcuts.txt", (REFERENCE / "shortcuts.txt").read_text(encoding="utf-8"))
 
     articles = {}
-    details = {}
     for key, article in language_articles():
         profile, _, name = key
         write_article("reference/" + "/".join(key) + ".md", article, api_topic(profile, name))
         articles[key] = article
-    for key, detail in reference_details():
-        write("details/" + "/".join(key) + ".md", detail, api_topic(key[0], key[2]))
-        details[key] = detail
     guides = {"en": [], "ru": []}
     for locale, name, title, article in guide_articles():
         title_key = name.split(".", 1)[0]
@@ -111,7 +112,7 @@ def write_tree(root):
                     owner, separator, member = name.partition(".")
                     if owner == "os":
                         article = articles.get((profile, locale, "vfs" + separator + member), "")
-                body = " ".join((signature, summary, details.get(key, ""), article))
+                body = " ".join((signature, summary, article))
                 index.append((name, name + ".md", edition, body.lower()))
             if profile == "avm1":
                 index.extend(guides[locale])
