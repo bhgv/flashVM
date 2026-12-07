@@ -3,10 +3,14 @@
 // RU: Применять привязанный центр вращения одной отменяемой правкой SVG.
 
 
-// EN: Preview a copied point or commit it to the gesture's original selected figure on release.
-// RU: Показать скопированную точку или записать её в исходную фигуру жеста при отпускании.
-moveDesktopSVGPivot = function(model, edit, point, release, moved) {
-    if (moved) {
+// EN: Preview or commit the snapped center in point for the figure captured in edit.
+// Clear the draft and preserve Undo when the center returns to its starting point.
+// RU: Показать или сохранить привязанный центр point для фигуры, захваченной в edit.
+// При возврате центра в исходную точку убрать черновик и сохранить историю Undo.
+moveDesktopSVGPivot = function(model, edit, point, release) {
+    var before = edit[3];
+    model.pivotDraft = false;
+    if (Math.abs(point[0] - before[0]) + Math.abs(point[1] - before[1])) {
         if (release) {
             var changed = edit[0].slice();
             changed[11] = point;

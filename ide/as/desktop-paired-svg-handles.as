@@ -3,6 +3,24 @@
 // RU: Показать скопированный черновик и выделение поверх контуров.
 
 
+// EN: Place the rotation handle for box at the given page units per pixel.
+// Shift it sideways when the selected figure's center would cover it.
+// RU: Разместить ручку поворота рамки box в единицах листа на пиксель.
+// Сдвинуть её вбок, если центр выделенной фигуры перекроет ручку.
+desktopSVGRotationHandle = function(box, center, unit) {
+    var x = (box[0] + box[2]) / 2;
+    var y = box[1] - 12 * unit;
+    if (center) {
+        var dx = center[0] - x;
+        var dy = center[1] - y;
+        if (!Math.max(0, dx * dx + dy * dy - 144 * unit * unit)) {
+            x = x + 16 * unit * (1 - 2 * !!Math.max(0, dx));
+        }
+    }
+    return [x, y];
+};
+
+
 // EN: Render copied bounds or node handles at the current display scale.
 // RU: Нарисовать скопированные границы или узлы в текущем масштабе.
 paintDesktopSVGGuides = function(clip, guides, scale, tool) {
@@ -26,9 +44,10 @@ paintDesktopSVGGuides = function(clip, guides, scale, tool) {
                 4 * weight, 4 * weight, 16777215);
             at = at + 1;
         }
+        var knob = _root.desktopSVGRotationHandle(box, guides[5], weight);
         paint = clip.moveTo(box[0] + w / 2, box[1]);
-        paint = clip.lineTo(box[0] + w / 2, box[1] - 12 * weight);
-        paint = _root.paintDesktopSVGRect(clip, box[0] + w / 2 - 2 * weight, box[1] - 14 * weight,
+        paint = clip.lineTo(knob[0], knob[1]);
+        paint = _root.paintDesktopSVGRect(clip, knob[0] - 2 * weight, knob[1] - 2 * weight,
             4 * weight, 4 * weight, 16777215);
         if (guides[5]) {
             var pivot = _root.paintDesktopSVGPivot(clip, guides[5], scale, guides[6]);

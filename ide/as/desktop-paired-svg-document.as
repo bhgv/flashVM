@@ -93,7 +93,8 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     var makePicker = extra[2];
     var makeMarquee = extra[3];
     var hit = makePicker(model, bounds, [nodeGeometry[4], nodeGeometry[5], nodeGeometry[6]]);
-    var selector = makeSelection(model, bounds, nativeGeometry[1], hit, makeMarquee(model, bounds));
+    var selector = makeSelection(model, bounds, nativeGeometry[1], hit,
+        makeMarquee(model, bounds), operations[7][8]);
     var makePen = extra[5];
     var pen = makePen(model, primes[1]);
     var nodes = makeNodes(model, extra[0], [nodeGeometry[0], nodeGeometry[1], nodeGeometry[2], extra[4]]);

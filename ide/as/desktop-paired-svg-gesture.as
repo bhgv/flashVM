@@ -33,7 +33,7 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
         if (!(phase - 1)) {
             model.origin = point;
             if (selecting) {
-                pick(point, job[5], job[6]);
+                pick(point, job[5], job[6], job[9]);
             }
         }
         if (!!model.origin * (phase - 1)) {
@@ -53,7 +53,7 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
                     }
                 }
                 if (!!edit * !(edit[2] - 5)) {
-                    movePivot(model, edit, point, release, moved);
+                    movePivot(model, edit, point, release);
                 }
                 if (!!edit * moved * !!(edit[2] - 5)) {
                     var nodeEdit = !(edit[2] - 4);

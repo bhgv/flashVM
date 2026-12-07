@@ -114,15 +114,24 @@ desktopSVGSnap = function(model, bounds, geometry) {
         var tool = model.tool;
         var phase = job[2];
         var edit = model.edit;
-        var active = model.rulerSettings[0] + model.rulerSettings[1] + !!edit * !(edit[2] - 5);
+        var active = model.rulerSettings[0] + model.rulerSettings[1];
         var selecting = !(tool - 6) + !(tool - 7);
         var moving = !!edit * !!(phase - 1) * !!(edit[2] - 3);
-        var click = false;
-        if (!!edit * !(edit[2] - 5)) {
-            click = !(Math.abs(job[3] - edit[1][0]) + Math.abs(job[4] - edit[1][1]));
+        var movingCenter = moving * !(edit[2] - 5);
+        var radius = Math.max(1, Math.floor(job[5] * 3 / 7));
+        if (movingCenter) {
+            var x = job[3] - edit[1][0];
+            var y = job[4] - edit[1][1];
+            var center = [edit[3][0] + x, edit[3][1] + y];
+            if (Math.abs(x) + Math.abs(y)) {
+                center = model.snapPoint(center, radius, edit);
+            }
+            job = job.slice();
+            job[3] = center[0];
+            job[4] = center[1];
         }
-        if (active * !click * !!(tool - 8) * (!selecting + moving)) {
-            var point = model.snapPoint([job[3], job[4]], Math.max(1, Math.floor(job[5] * 3 / 7)), edit);
+        if (active * !movingCenter * !!(tool - 8) * (!selecting + moving)) {
+            var point = model.snapPoint([job[3], job[4]], radius, edit);
             job = job.slice();
             job[3] = point[0];
             job[4] = point[1];

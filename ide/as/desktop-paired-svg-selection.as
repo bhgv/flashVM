@@ -5,7 +5,7 @@
 
 // EN: Install combined bounds and return the gesture's press and marquee functions.
 // RU: Подключить общую рамку и вернуть обработчики нажатия и выделения рамкой.
-desktopSVGSelection = function(model, bounds, anchor, candidate, marquee) {
+desktopSVGSelection = function(model, bounds, anchor, candidate, marquee, objectTools) {
     // EN: Pick in object mode so the accepted selection is visible even from a drawing tool.
     // RU: Выбирать в режиме объектов, чтобы выделение было видно и после инструмента рисования.
     model.contextSelection = function(x, y, radius) {
@@ -45,80 +45,8 @@ desktopSVGSelection = function(model, bounds, anchor, candidate, marquee) {
     };
 
 
-    // EN: Start a shared transform, a marquee, or a modifier-click selection.
-    // RU: Начать общее преобразование, выделение рамкой или щелчком с модификатором.
-    var objects = function(p, radius, control) {
-        var indices = model.picked();
-        var picked = 0 - 1;
-        var mode = 1;
-        var center = [0, 0];
-        var handle = [0, 0];
-        model.pivotDraft = false;
-        if (indices.length * !control) {
-            var box = model.selectionBounds(indices);
-            center = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
-            if (!(indices.length - 1)) {
-                center = model.rotationCenter(model.shapes[model.selected], box);
-                if (near(p, center[0], center[1], radius * 3 / 7)) {
-                    model.pivotMode = true;
-                    picked = model.selected;
-                    mode = 5;
-                } else {
-                    model.pivotMode = false;
-                }
-            }
-            var middleX = (box[0] + box[2]) / 2;
-            var middleY = (box[1] + box[3]) / 2;
-            var x = box[0];
-            var y = box[1];
-            if (Math.max(0, p[0] - middleX)) {
-                x = box[2];
-            }
-            if (Math.max(0, p[1] - middleY)) {
-                y = box[3];
-            }
-            if ((mode - 5) * near(p, x, y, radius)) {
-                handle = [box[0] + box[2] - x, box[1] + box[3] - y];
-                picked = model.selected;
-                mode = 2;
-            }
-            if ((mode - 5) * near(p, middleX, box[1] - radius * 6 / 7, radius * 3 / 7)) {
-                picked = model.selected;
-                mode = 3;
-            }
-        }
-        if (!(picked + 1)) {
-            picked = candidate(p, radius);
-        }
-        if (picked + 1) {
-            var member = model.selectionIndex(indices, picked);
-            if (control) {
-                var toggled = indices.slice();
-                if (member + 1) {
-                    var removed = toggled.splice(member, 1);
-                } else {
-                    var added = toggled.push(picked);
-                }
-                model.select(toggled);
-            } else {
-                if (!(member + 1)) {
-                    indices = [picked];
-                    model.select(indices);
-                }
-                if (!(mode - 1)) {
-                    var box = model.selectionBounds(indices);
-                    center = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
-                }
-                model.edit = [model.shapes[picked], p, mode, center, handle, 0 - 1, 1, indices];
-            }
-        } else {
-            if (!control) {
-                indices = [];
-                model.select(indices);
-            }
-            model.marquee = [indices, false];
-        }
-    };
+    var makeObjects = objectTools[1];
+    var objects = makeObjects(model, candidate, near, objectTools[0]);
 
 
     // EN: Start a handle drag or a box selection of anchors on one path.
@@ -174,14 +102,19 @@ desktopSVGSelection = function(model, bounds, anchor, candidate, marquee) {
     };
 
 
-    // EN/RU: Arm the current selection tool / Запустить текущее выделение.
-    var begin = function(p, radius, control) {
+    // EN: Arm the current tool at p with its pick radius, Control state and display scale.
+    // RU: Запустить активный инструмент в точке p с радиусом выбора, состоянием Ctrl и масштабом.
+    var begin = function(p, radius, control, scale) {
         model.edit = false;
         model.marquee = false;
         if (!(model.tool - 7)) {
             nodes(p, radius, control);
         } else {
-            objects(p, radius, control);
+            var unit = Math.min(8, radius / 14);
+            if (scale) {
+                unit = 1 / Math.max(scale, 1 / 8);
+            }
+            objects(p, radius, control, unit);
         }
     };
     return [begin, marquee];

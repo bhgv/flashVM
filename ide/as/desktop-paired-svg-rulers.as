@@ -75,7 +75,7 @@ paintDesktopSVGConstruction = function(clip, state, layout) {
     var scale = layout[2];
     var zeroX = (state.origin[0] - layout[3]) * scale;
     var zeroY = (state.origin[1] - layout[4]) * scale;
-    if (!!(state.origin[0] + state.origin[1]) * !Math.max(0, 0 - zeroX) *
+    if ((Math.abs(state.origin[0]) + Math.abs(state.origin[1])) * !Math.max(0, 0 - zeroX) *
         !Math.max(0, zeroX - width) * !Math.max(0, 0 - zeroY) * !Math.max(0, zeroY - height)) {
         var startX = Math.max(0, zeroX - 4);
         var startY = Math.max(0, zeroY - 4);

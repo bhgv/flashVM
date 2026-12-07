@@ -123,17 +123,45 @@ def verify_overlapping_fills(drawing):
     return drawing.read_bytes()
 
 
+# EN: Move and rotate one figure, then compare the persisted result across both modes.
+# RU: Переместить центр и повернуть фигуру, затем сравнить результат обоих режимов.
+def check_pivot(args, root, observer):
+    source = ('<svg xmlns="http://www.w3.org/2000/svg"><rect id="marker" '
+              'x="100" y="100" width="100" height="60" fill="#245ac4"/></svg>')
+    pivot = observer.with_name("paired-vector-pivot.as")
+    movie = build_movie(root / "pivot.swf", args.as2, args.fir, args.swl, (observer, pivot), fps=1)
+    results = []
+    for mode in ("--no-jit", "--jit"):
+        drawing = run_grid(args, root / mode[2:], movie, mode, source, "", ())
+        failure = drawing.with_name("failure.txt")
+        if failure.exists():
+            raise RuntimeError(failure.read_text())
+        xml = ET.parse(drawing).getroot()
+        records = xml.find(SVG + "metadata").text.splitlines()
+        expected = "P|marker|0|2382532|0|1|~;300,176|M 138 38 L 138 138 L 78 138 L 78 38 Z "
+        if expected not in records:
+            raise RuntimeError(f"{mode}: the saved path or its rotation center is wrong")
+        results.append((drawing.read_bytes(), decode_cws(drawing.with_name("artwork.swf").read_bytes())))
+        print(f"PASS {mode}: off-center grab, return without edit, rotation handle and saved SVG")
+    if results[0] != results[1]:
+        raise RuntimeError("Interpreter and JIT authored different rotation centers")
+
+
 # EN: Run the same save, reopen and export through both native dispatch modes.
 # RU: Прогнать одинаковое сохранение, открытие и экспорт в обоих режимах.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "as2", "fir", "swl"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--pivot", action="store_true", help="run the rotation-center gesture regression only")
     args = parser.parse_args()
     args.native_events = None
     with TemporaryDirectory(prefix="paired-vector-authoring-") as directory:
         root = Path(directory)
         observer = Path(__file__).with_name("paired-vector-authoring.as").resolve()
+        if args.pivot:
+            check_pivot(args, root, observer)
+            return
         style_input = observer.with_name("paired-vector-style-input.as")
         opener = root / "vector-authoring-reopen.as"
         opener.write_text(

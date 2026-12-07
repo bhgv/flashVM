@@ -9,6 +9,7 @@ desktopSVGGestureInput = function(svg, phase, point) {
     var radius = Math.max(2, 14 / point[3]);
     var message = ["point", phase, point[1], point[2], radius, hostInput.get("control"),
         svg.drawWidth / svg.scale, svg.drawHeight / svg.scale];
+    message[8] = point[3];
     var previous = svg.queue[svg.queue.length - 1];
     if (previous) {
         if (!(phase - 2) * !previous[0][0].indexOf("point") * !(previous[0][1] - 2)) {

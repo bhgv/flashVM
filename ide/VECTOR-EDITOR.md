@@ -85,6 +85,9 @@ it to the new center. It snaps to the middle and corners of the box. **Snap
 guides** adds guides and the ruler zero axes. **Snap nodes** adds contour nodes
 and other figures' centers. The top rotation handle and exported SWF both use
 the new center. Saving the project preserves it.
+Dragging from any part of the center handle keeps the initial pointer offset.
+Bringing the handle back before releasing the pointer leaves Undo untouched.
+The rotation handle shifts sideways when it would overlap the center.
 
 Open **Scene → Layers → Objects** for alignment and Boolean operations. **Union**,
 **Subtract** and **Intersect** operate on filled paths and retain the bottom
