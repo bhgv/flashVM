@@ -27,8 +27,7 @@ python3 examples/directory-browser/run.py ./disvm ./limbo-native \
   ./include/limbo ./include/limbo ./examples/directory-browser/main.b . jit
 ```
 
-Repeat with `interpreter`. For the editor SDK use `./disvm-editor` as the first
-argument. Expected final driver output: `PASS directory service and IDE browser
+Repeat with `interpreter`. Expected final driver output: `PASS directory service and IDE browser
 jit`. Each mode executes the Limbo client at quantum 1 and 2048, verifies actual
 native dispatch counters, and then replays terminal IDE commands.
 

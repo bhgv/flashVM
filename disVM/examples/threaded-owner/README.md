@@ -1,3 +1,5 @@
+> Historical build notes. Commands for the retired embedded editor refer to the revision described here. For the current DesktopIDE, build `desktop-ide` and run `8.sh` from the repository root.
+
 # Whole managed application on the dedicated Dis owner
 
 [main.b](main.b) is readable Limbo with four private computation arrays and four

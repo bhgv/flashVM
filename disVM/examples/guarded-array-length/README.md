@@ -7,8 +7,8 @@ owned by its ordinary local reference. Both allocated-empty and nil arrays repor
 From the checkout, set TMPDIR to an existing writable build directory:
 
 ```sh
-LIMBO=build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap
-RUNTIME=build/workspace1735/disvm-editor/disvm
+LIMBO=build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap
+RUNTIME=build/workspace1735/disvm-runtime/disvm
 "$LIMBO" -F -I disVM/upstream/module -o build/array-length.dis disVM/examples/guarded-array-length/main.b
 "$RUNTIME" --gc-worker --no-jit build/array-length.dis
 "$RUNTIME" --gc-worker --guarded-copies --no-jit build/array-length.dis

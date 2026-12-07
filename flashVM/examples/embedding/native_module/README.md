@@ -33,7 +33,7 @@ not schedule work for a later timeline frame.
 From the workspace root / Из корня общего репозитория:
 
 ```sh
-cmake -S disVM/runtime -B build/native-module -DDVM_RUNTIME_EDITOR=ON -DDVM_RUNTIME_TESTS=ON
+cmake -S disVM/runtime -B build/native-module -DDVM_RUNTIME_TESTS=ON
 cmake --build build/native-module --target disvm_flashvm_native_module_example disvm_flashvm_native_module_swf
 ctest --test-dir build/native-module -R '^disvm_flashvm_native_module_example$' --output-on-failure
 ```

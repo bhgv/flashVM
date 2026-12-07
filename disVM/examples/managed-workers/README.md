@@ -1,3 +1,5 @@
+> Historical worker-pool experiment. These commands apply to the release linked below. The current runtime's documented worker example is [resident owners](../resident-owners/README.md).
+
 # Two managed OS executors
 
 [Runtime protocol](../../runtime/THREADING.md#two-managed-os-executors-0520) ·

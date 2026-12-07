@@ -1,3 +1,5 @@
+> Historical build notes. Commands for the retired embedded editor refer to the revision described here. For the current DesktopIDE, build `desktop-ide` and run `8.sh` from the repository root.
+
 # Independent geometry senders and brokers
 
 IDE 0.7.4 / workspace v0.1715 uses one `Idebulk` Limbo process and one native

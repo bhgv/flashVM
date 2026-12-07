@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Copyright (c) 2026 bhgv
-# EN: Check installed console capabilities, including editor-only packages.
-# RU: Проверка консольных возможностей, включая отдельный пакет editor.
+# EN: Check the console applications installed with FlashVM and DisVM.
+# RU: Проверить консольные приложения из пакетов FlashVM и DisVM.
 # Arguments: optional --window followed by player options. Returns first failure.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -31,24 +31,18 @@ for component in disvm disvm-host; do
         checks=$((checks + 1))
     fi
 done
-for component in disvm-runtime disvm-editor; do
-    package="$root/$component"
-    if [ -x "$package/disvm" ]; then
-        sh "$package/run-console.sh"
-        if [ -f "$package/run-ide-console.sh" ]; then
-            sh "$package/run-ide-console.sh"
-        else
-            sh "$package/run-ide.sh"
-        fi
-        if [ -f "$package/run-modules.sh" ]; then
-            sh "$package/run-modules.sh"
-        fi
-        if [ -f "$package/run-resident-owners.sh" ]; then
-            sh "$package/run-resident-owners.sh"
-        fi
-        checks=$((checks + 1))
+package="$root/disvm-runtime"
+if [ -x "$package/disvm" ]; then
+    sh "$package/run-console.sh"
+    sh "$package/run-ide.sh"
+    if [ -f "$package/run-modules.sh" ]; then
+        sh "$package/run-modules.sh"
     fi
-done
+    if [ -f "$package/run-resident-owners.sh" ]; then
+        sh "$package/run-resident-owners.sh"
+    fi
+    checks=$((checks + 1))
+fi
 if [ "$checks" -eq 0 ]; then
     printf '%s\n' 'No runnable VM checks installed; build vm or disvm first.' >&2
     exit 1

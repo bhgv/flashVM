@@ -125,7 +125,6 @@ endif()
 add_test(NAME disvm_system_identity COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_system_identity.py")
 set_tests_properties(disvm_system_identity PROPERTIES TIMEOUT 30 LABELS "host-unit")
 
-include("${CMAKE_CURRENT_LIST_DIR}/EditorAcceptance.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/CompilerTests.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/NativeModuleTests.cmake")

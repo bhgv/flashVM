@@ -150,12 +150,7 @@ case "$clutter_renderer" in glx | gles2) ;; *) fail "Unknown Clutter renderer: $
 [[ -n "$config" && -n "$build_root" ]] || fail 'Empty configuration or build root'
 [[ -n "$projects" && "$projects" != ,* && "$projects" != *, && "$projects" != *,,* ]] || fail 'Invalid project list'
 IFS=, read -r -a selected <<<"$projects"
-for index in "${!selected[@]}"; do
-    project=${selected[$index]}
-    if [[ "$project" == disvm-editor ]]; then
-        project=desktop-ide
-        selected[$index]=$project
-    fi
+for project in "${selected[@]}"; do
     case "$project" in
         vm | compilers | fir | linker | symbols | disvm | disvm-host | disvm-runtime | desktop-ide | ide | as1 | as2 | as3 | limbo | cocor | cocor-limbo | cocor-as | limbo-bootstrap | mk | iyacc) ;;
         *)

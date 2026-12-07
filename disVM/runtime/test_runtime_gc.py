@@ -144,10 +144,6 @@ def execute(
         "instruction limit exceeded" not in output or "PASS Dis application completed" in output
     ):
         raise RuntimeError("managed error did not retire collector:\n" + output[-5000:])
-    if runtime.name == "disvm-editor" and not re.search(
-        r"main_dis_tls=0 worker_bound=1 worker_released=1 result=" + str(expected), output
-    ):
-        raise RuntimeError("UI/Dis/collector owner retirement failed:\n" + output[-5000:])
 
 
 # [GC:] EN: Read CLI runtime/module and optional suite selector; own each child

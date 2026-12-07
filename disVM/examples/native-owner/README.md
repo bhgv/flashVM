@@ -7,7 +7,7 @@ This public C API tutorial consists of separate files:
   failing native operation reacquires the heap before publishing its scalar.
 - [main.c](main.c): standalone bind/register/enter/seal/leave/detach/unbind example.
 
-From the installed disvm-editor or disvm-runtime SDK root on Linux:
+From the installed disvm-runtime SDK root on Linux:
 
 ```sh
 cc -std=c99 -Wall -Wextra -Werror -I include \

@@ -74,11 +74,10 @@ process and does not claim physical thread parallelism.
 task-private writes, both boundaries, event inspection and no-echo. The installed
 SDK ships it as examples/asincviews/main.b and capture-demo.dis.
 
-From the repository, build the editor runtime with its existing explicit options:
+From the repository, build the ordinary runtime and run the ASINC views acceptance tests:
 
 ```sh
-cmake --build build/workspace/disvm-editor --target disvm_native_modules disvm_native_asincviews
-ctest --test-dir build/workspace/disvm-editor -R application_asincviews --output-on-failure
+./build-workspace.sh --projects disvm-runtime --tests
 ```
 
 Installed SDK (run from its root; the shipped compiler produces native-cell Dis):

@@ -8,8 +8,8 @@ aliasing. Guarding must cover both input captures and result publication togethe
 Compile the native-cell image once, then compare startup profiles:
 
 ```sh
-LIMBO=build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap
-RUNTIME=build/workspace1735/disvm-editor/disvm
+LIMBO=build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap
+RUNTIME=build/workspace1735/disvm-runtime/disvm
 "$LIMBO" -F -I tools/limbo-bootstrap/upstream/module \
   -o build/guarded-arithmetic.dis disVM/examples/guarded-arithmetic/main.b
 "$RUNTIME" --gc-worker --no-jit build/guarded-arithmetic.dis

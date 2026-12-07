@@ -1,3 +1,5 @@
+> Исторический контроллер. Текущее приложение описано в [DesktopIDE](../../../DESKTOP-PAIRED.ru.md).
+
 [Explicit binary/debug export — Ctrl+F7 / Ctrl+Shift+F7](../../../ARTIFACT-EXPORT.ru.md)
 
 [F7 Build / F8 diagnostics](../../../BUILD-PANEL.ru.md)
@@ -20,26 +22,12 @@ dirty-защита и масштаб управляются на Limbo. Python/N
 
 ## Сборка и запуск
 
+DesktopIDE запускается на штатных пакетах DisVM и FlashVM.
+
 ```sh
-./build-workspace.sh --projects disvm-editor --jobs 4
-sh out/disvm-editor/run-graphical-editor.sh --new example.b
-sh out/disvm-editor/run-graphical-editor.sh --document existing.b
+./build-workspace.sh --projects desktop-ide --jobs 4
+./8.sh --document existing.b
 ```
-
-Компонент меню — `disvm-editor`, запуск после сборки — **8**. Свободный Noto Sans
-Mono/OFL включён в пакет; размер по умолчанию **11 пикселей**, вопроса о пути к
-шрифту нет. `--font`/`FVM_EDITOR_FONT` остаются необязательной заменой. Шрифт,
-лицензия и происхождение находятся в `fonts/`. Модули и шрифт ищутся рядом с
-входным Dis, пользовательские пути — относительно cwd. Перенос пакета не требует
-исходников, сети или системного поиска шрифтов.
-
-AS-представление компилируется и исполняется FlashVM: [backend AS2](../../../../compiler/as2/view/README.ru.md).
-Прямой CMake: `DVM_RUNTIME_EDITOR=ON`, `DVM_AS_VIEW_COMPILER=/полный/путь/as2_viewc`, `DVM_FIR_COMPILER`,
-`DVM_FIR_OPTIMIZER`, `DVM_SWF_LINKER`, для окна `DVM_EDITOR_SDL=ON` и `SDL2_DIR`.
-Консольный runtime сохраняет сборку без графического SDK. Без SDL графический
-вариант поддерживает воспроизведение и настоящую внеэкранную растеризацию.
-`--jit`/`--no-jit` выбирают реальный режим Dis; `.dis/.sbl` собираются из исходников.
-Подробные команды CMake приведены в английском руководстве.
 
 ## Управление
 

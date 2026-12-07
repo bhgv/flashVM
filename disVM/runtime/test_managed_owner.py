@@ -29,11 +29,10 @@ init() {
 ''')
         subprocess.run([str(compiler), '-I', str(include), '-o', str(image), str(source)],
                        check=True, capture_output=True, text=True)
-        options = ['--font', str(font)] if runtime.name == 'disvm-editor' else []
         env = dict(os.environ, TMPDIR=str(work), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
         for mode in ('--jit', '--no-jit'):
             for locked in (False, True):
-                arguments = [str(runtime), *options, mode, '--gc-worker', '--managed-owner-probe', '--stats']
+                arguments = [str(runtime), mode, '--gc-worker', '--managed-owner-probe', '--stats']
                 if locked:
                     arguments += ['--gc-locked-poll']
                 result = subprocess.run(arguments + [str(image)], capture_output=True, text=True, timeout=45, env=env)
@@ -53,7 +52,7 @@ init() {
                     raise RuntimeError('ticket/root retirement mismatch: ' + text[-6000:])
                 if not re.search(r'NATIVEGC .*joined=1 failed=0', text):
                     raise RuntimeError('collector lifecycle mismatch: ' + text[-6000:])
-        refused = subprocess.run([str(runtime), *options, '--gc-inline', '--managed-owner-probe', str(image)],
+        refused = subprocess.run([str(runtime), '--gc-inline', '--managed-owner-probe', str(image)],
                                  capture_output=True, text=True, timeout=15, env=env)
         if refused.returncode != 2 or 'single-threaded and exclusive execution modes have been removed' not in refused.stderr:
             raise RuntimeError('missing inline refusal: ' + refused.stdout + refused.stderr)

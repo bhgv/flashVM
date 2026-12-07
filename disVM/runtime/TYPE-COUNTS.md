@@ -39,8 +39,8 @@ failures, timeouts and sanitizer reports do not count as successful controls.
 export TMPDIR="${TMPDIR:-$PWD/build/tmp}"
 mkdir -p "$TMPDIR"
 python3 disVM/runtime/test_type_counts.py \
-    build/workspace1735/disvm-editor/disvm \
-    build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap \
+    build/workspace1735/disvm-runtime/disvm \
+    build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap \
     disVM/upstream/module
 ```
 

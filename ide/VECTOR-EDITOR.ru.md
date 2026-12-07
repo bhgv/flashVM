@@ -136,7 +136,7 @@ X и Y задают положение верхнего левого угла в
 Путь с окончанием `.svg` сразу открывается как векторный документ:
 
 ```sh
-sh out/disvm-editor/run-desktop-ide.sh --document /полный/путь/drawing.svg
+sh out/desktop-ide/run-desktop-ide.sh --document /полный/путь/drawing.svg
 ```
 
 Редактор открывает канонический SVG и нормализует поддерживаемый обычный SVG.

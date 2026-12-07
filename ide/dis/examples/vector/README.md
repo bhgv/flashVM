@@ -22,7 +22,7 @@ ownership.
 ## Open the supplied drawing
 
 ```sh
-sh out/disvm-editor/run-desktop-ide.sh --document "$PWD/ide/dis/examples/vector/starter.svg"
+sh out/desktop-ide/run-desktop-ide.sh --document "$PWD/ide/dis/examples/vector/starter.svg"
 ```
 
 In the installed package use its `examples/vector/starter.svg` instead. The `.svg`
@@ -54,7 +54,7 @@ No UI, foreign emu, external SVG library or host Python is needed at runtime.
 Build products include `vector-demo.dis`. From a fresh working directory:
 
 ```sh
-package=/absolute/path/to/out/disvm-editor
+package=/absolute/path/to/out/disvm-runtime
 mkdir vector-example-work
 cd vector-example-work
 "$package/disvm" --no-jit "$package/vector-demo.dis"
@@ -68,7 +68,7 @@ overwrite an existing file; use another fresh working directory for another run.
 To rebuild from the installed source and matched headers:
 
 ```sh
-cd /absolute/path/to/out/disvm-editor
+cd /absolute/path/to/out/disvm-runtime
 ./limbo-native -I include/limbo -o vector-demo-local.dis examples/vector/main.b
 ```
 

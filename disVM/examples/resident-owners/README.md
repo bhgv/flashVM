@@ -11,8 +11,8 @@ inherited standard descriptors remain available.
 Run installed menu **19**, or:
 
 ```sh
-sh out/disvm-editor/run-resident-owners.sh --jit
-sh out/disvm-editor/run-resident-owners.sh --no-jit
+sh out/disvm-runtime/run-resident-owners.sh --jit
+sh out/disvm-runtime/run-resident-owners.sh --no-jit
 ```
 
 The same launcher is included in `disvm-runtime`. Arguments are literal runtime

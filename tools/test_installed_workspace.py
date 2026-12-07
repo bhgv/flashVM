@@ -64,7 +64,7 @@ def run(argv, work, environment, input_text=None, include_stderr=False):
 # run without child tools; this development check separately compares CLI bytes
 # and relinks the public C99 service archive against the shipped dependencies.
 def compiler_service_packages(prefix, work, environment):
-    for name in ("disvm-editor", "disvm-runtime"):
+    for name in ("disvm-runtime",):
         package = prefix / name
         manifest = package / "NATIVE-MODULES.txt"
         if not manifest.is_file() or "Fircompiler=ON" not in manifest.read_text():
@@ -171,7 +171,7 @@ def table_packages(prefix, work, environment):
         if result.strip() != "42":
             raise RuntimeError("relocated table reference result differs")
     # Generated table Dis must execute on the matching relocated VM, including collection at every step.
-    component = "disvm-runtime" if (prefix / "disvm-runtime").is_dir() else "disvm-editor"
+    component = "disvm-runtime"
     runtime = program(prefix, component, "disvm")
     image = work / "tables.dis"
     for selected in (fir, optimized):
@@ -451,7 +451,7 @@ def fir_dis_packages(prefix, work, environment):
     run([executable, source, embedded], work, environment)
     if binary.read_bytes() != embedded.read_bytes():
         raise RuntimeError("relinked installed C99 libraries changed the generated Dis")
-    for name in ("disvm-editor", "disvm-runtime"):
+    for name in ("disvm-runtime",):
         if (prefix / name / "disvm").is_file():
             runtime = program(prefix, name, "disvm")
             break
@@ -629,8 +629,6 @@ def fir_dis_packages(prefix, work, environment):
 # All inputs come from the relocated package; no checkout header/library path is used.
 def broker_packages(prefix, work, environment):
     component = prefix / "disvm-runtime"
-    if not component.is_dir():
-        component = prefix / "disvm-editor"
     # Relocation must preserve the linked user documentation, not only executable products.
     guides = [component / name for name in ("PROJECTIONS.md", "VALUES.md", "VALUES.ru.md", "LIVE-PROJECTIONS.md", "LIVE-PROJECTIONS.ru.md", "WINDOWS-GUTTER.md", "WINDOWS-GUTTER.ru.md")]
     guides += [component / "docs/dis" / guide.name for guide in list(guides) if (component / "docs/dis" / guide.name).is_file()]
@@ -709,17 +707,16 @@ def broker_packages(prefix, work, environment):
 # RU: Проверить команду запуска и состав перенесённого парного пакета.
 def check_paired_package(prefix, package):
     retired = ("disvm-editor", "disvm-editor.exe", "run-desktop-local.sh", "run-graphical-editor.sh", "run-ide.sh")
-    if package.name == "desktop-ide":
-        retired += ("disvm", "flashvm_styx_player", "lib")
-        for executable in ("disvm-runtime/disvm", "flashvm/flashvm_styx_player"):
-            if not (prefix / executable).is_file():
-                raise RuntimeError("shared VM executable missing after relocation: " + executable)
+    retired += ("disvm", "flashvm_styx_player", "lib")
+    for executable in ("disvm-runtime/disvm", "flashvm/flashvm_styx_player"):
+        if not (prefix / executable).is_file():
+            raise RuntimeError("shared VM executable missing after relocation: " + executable)
     for retired in retired:
         if (package / retired).exists():
             raise RuntimeError("embedded editor product still installed: " + retired)
     launcher = package / "run-desktop-ide.sh"
     if not launcher.is_file():
-        return  # Console-only package.
+        raise RuntimeError("DesktopIDE launcher missing after relocation: " + str(launcher))
     for required in ("desktop-paired.dis", "desktop-ide.dis", "fonts/NotoSansMono-Regular.ttf", "help/mounts.tsv"):
         if not (package / required).is_file():
             raise RuntimeError("missing paired desktop product: " + required)
@@ -732,7 +729,7 @@ def check_paired_package(prefix, package):
 # are owned by the acceptance runner's temporary work directory.
 def envelope_packages(prefix, work, environment):
     checked = 0
-    for name in ("disvm-editor", "disvm-runtime", "disvm-host", "disvm"):
+    for name in ("disvm-runtime", "disvm-host", "disvm"):
         package = prefix / name
         if not package.is_dir():
             continue
@@ -821,10 +818,9 @@ def main():
         base = Path(directory)
         prefix = base / "installed products"
         shutil.copytree(args.prefix.resolve(), prefix)
-        for name in ("desktop-ide", "disvm-editor"):
-            paired = prefix / name
-            if paired.is_dir():
-                check_paired_package(prefix, paired)
+        paired = prefix / "desktop-ide"
+        if paired.is_dir():
+            check_paired_package(prefix, paired)
         work = base / "work"
         work.mkdir()
         environment = dict(os.environ, TMPDIR=str(work), TEMP=str(work), TMP=str(work))
@@ -894,7 +890,7 @@ def main():
         )
         if output.strip() != "42":
             raise RuntimeError("installed AS2-to-FIR-to-SWO-to-SWF pipeline failed")
-        if any((prefix / name / "disvm").is_file() for name in ("disvm-editor", "disvm-runtime")):
+        if (prefix / "disvm-runtime/disvm").is_file():
             fir_dis_packages(prefix, work, environment)
             compiler_service_packages(prefix, work, environment)
         run(

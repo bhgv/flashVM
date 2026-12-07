@@ -9,8 +9,8 @@ From the matching installed native SDK, compile and execute:
 
 ```
 ./limbo-native -g -I include/limbo -o gc-worker.dis examples/gc-worker/main.b
-./disvm-editor --gc-worker --jit --stats gc-worker.dis
-./disvm-editor --gc-worker --no-jit --stats gc-worker.dis
+./disvm --gc-worker --jit --stats gc-worker.dis
+./disvm --gc-worker --no-jit --stats gc-worker.dis
 ```
 
 For headless execution set `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy`. The console

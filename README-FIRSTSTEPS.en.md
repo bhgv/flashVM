@@ -9,7 +9,7 @@ Dis editor (5), IDE service demonstration (6), the actual multi-window MovieClip
 IDE (8), the separate older single editor (9), and portable lifecycle/pointer
 examples (10/11), and session clipboard tutorial (12).
 [Workspace gestures](ide/DESKTOP-WORKSPACE.md) cover cached dragging, two/three contacts, header resizing, thumbnails and Help. See [all entry points](ide/ENTRYPOINTS.md), or build and launch
-with `python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop`. `inspect PATH` in the editor
+with `python3 build-menu.py --projects desktop-ide --backend cmake --launch desktop`. `inspect PATH` in the editor
 shows a read-only binary header; AS/Limbo `complete`/`hint` show declarations and
 parameter help. The executable Dis package is currently experimental Linux AMD64
 NC64; it needs no external emu. See the [editor guide](ide/dis/examples/editor-console/README.md)
@@ -39,7 +39,7 @@ installation, cleanup, Git writes or scheduling is performed. Graphical builds c
 
 Default Coco/R is source-built from tools/coco-r-C. The optional C/Limbo generators
 are in tools/coco-r-limbo, including cocor.b/runtime fragments. The native
-`disvm-runtime` and `disvm-editor` selections compile their Limbo modules through
+`disvm-runtime` and `desktop-ide` selections compile their Limbo modules through
 Coco/R, FIR and the linker. The classic `ide` selection uses its matching Limbo
 and emu SDK. [Native compiler](compiler/limbo/OWN_COMPILER.md).
 
@@ -302,7 +302,7 @@ availability is distinguished from executed function coverage in the status guid
 
 ## Graphical Dis/FlashVM editor / Графический редактор
 
-Build component `disvm-editor`, then use launch menu **8**. The controller is
+Build component `desktop-ide`, then use launch menu **8**. The controller is
 Limbo bytecode on our Dis VM; graphics use FlashVM TextField and an optional SDL2
 window. Bundled OFL Noto Sans Mono starts at size 11; no font-location prompt. [English](ide/dis/examples/graphical-editor/README.md) ·
 [Русский](ide/dis/examples/graphical-editor/README.ru.md). This first graphical

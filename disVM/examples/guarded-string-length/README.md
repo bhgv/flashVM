@@ -9,10 +9,10 @@ normalizes a negative Rune count, and rejects INT_MIN before output publication.
 From the repository root, set TMPDIR to an existing writable build directory:
 
 ```sh
-build/install1801/disvm-editor/limbo-native -F -I disVM/upstream/module -o build/string-length.dis disVM/examples/guarded-string-length/main.b
-build/workspace1735/disvm-editor/disvm --gc-worker --no-jit build/string-length.dis
-build/workspace1735/disvm-editor/disvm --gc-worker --guarded-copies --no-jit build/string-length.dis
-build/workspace1735/disvm-editor/disvm --gc-worker --guarded-copies --jit build/string-length.dis
+build/install1801/disvm-runtime/limbo-native -F -I disVM/upstream/module -o build/string-length.dis disVM/examples/guarded-string-length/main.b
+build/workspace1735/disvm-runtime/disvm --gc-worker --no-jit build/string-length.dis
+build/workspace1735/disvm-runtime/disvm --gc-worker --guarded-copies --no-jit build/string-length.dis
+build/workspace1735/disvm-runtime/disvm --gc-worker --guarded-copies --jit build/string-length.dis
 ```
 
 From the installed SDK root, use `./limbo-native -F -I include` with

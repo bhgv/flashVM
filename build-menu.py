@@ -30,12 +30,12 @@ COMPONENTS = (
     ("fir", "FIR: компилятор, проверка и оптимизатор"),
     ("linker", "SWL: линкер SWO/SWA в SWF"),
     ("symbols", "SBL: читатель отладочных символов Limbo"),
-    ("ide", "IDE: библиотечные Limbo-модули и .sbl (окно: disvm-editor)"),
+    ("ide", "IDE: библиотечные Limbo-модули и .sbl (окно: desktop-ide)"),
     ("as1", "Только синтаксический фронтенд AS1"),
     ("as2", "Только синтаксический фронтенд AS2"),
     ("as3", "Только синтаксический фронтенд AS3"),
     ("limbo", "Собственный Coco/R Limbo: синтаксис, .m и внешние заготовки"),
-    ("disvm", "Dis interpreter/JIT core (готовые приложения: disvm-runtime/disvm-editor)"),
+    ("disvm", "Dis interpreter/JIT core (готовые приложения: disvm-runtime и desktop-ide)"),
     ("cocor", "Coco/R C: локальная сборка из tools/coco-r-C"),
     ("cocor-limbo", "Coco/R Limbo: C generator и cocor.dis"),
     ("limbo-bootstrap", "Временный native bootstrap из вашего experiment"),
@@ -43,7 +43,7 @@ COMPONENTS = (
     ("iyacc", "Inferno iyacc: генератор парсера limbo.y"),
     ("disvm-host", "Общие с FlashVM файлы, сеть, каналы и нативные потоки Dis"),
     ("disvm-runtime", "Dis: исполняемая VM и терминальный редактор IDE (Linux AMD64, эксперимент)"),
-    ("disvm-editor", "IDE MovieClip: несколько окон, каретка/выделение, Limbo/Dis + FlashVM/SDL2, сессионный clipboard"),
+    ("desktop-ide", "IDE MovieClip: несколько окон, каретка/выделение, Limbo/Dis + FlashVM/SDL2, сессионный clipboard"),
 )
 
 
@@ -121,7 +121,7 @@ def selection(value):
     names = [name for name, _ in COMPONENTS]
     tokens = value.replace(",", " ").split()
     if tokens in (["all"], ["все"], ["*"]):
-        return names[:6] + ["disvm", "disvm-host", "disvm-runtime", "disvm-editor", "mk", "iyacc"]
+        return names[:6] + ["disvm", "disvm-host", "disvm-runtime", "desktop-ide", "mk", "iyacc"]
     if not tokens:
         raise ValueError("Выберите хотя бы один компонент")
     result = []
@@ -181,7 +181,7 @@ def show_backends():
         print("  {}. {:7s} {}".format(number, name, detail))
     print("CMake: весь workspace. Meson/Make/mk: фронтенды, линкер, mk, iyacc, limbo-bootstrap.")
     print(
-        "Нативные --tests: mk, iyacc, limbo-bootstrap. CMake disvm-editor собирает парную IDE на DisVM и FlashVM."
+        "Нативные --tests: mk, iyacc, limbo-bootstrap. CMake desktop-ide собирает парную IDE на DisVM и FlashVM."
     )
 
 
@@ -338,18 +338,18 @@ def main(argv=None):
     )
     parser.add_argument(
         "--launch",
-        choices=("console", "terminal", "services", "modules", "desktop", "editor",
+        choices=("console", "terminal", "services", "modules", "desktop",
                  "lifecycle", "pointer", "clipboard", "envelope", "pilot", "storage",
                  "syntax", "tokens", "flashvm-native", "resident-owners"),
         help="After a successful build launch an installed application; desktop is the MovieClip IDE",
     )
-    parser.add_argument("--document", help="Literal UTF-8 source path for --launch desktop/editor")
+    parser.add_argument("--document", help="Literal UTF-8 source path for --launch desktop")
     parser.add_argument("--dry-run", action="store_true", help="Print command without executing")
     args = parser.parse_args(argv)
     if args.launch and args.no_install:
         parser.error("--launch requires installation; remove --no-install")
-    if args.document is not None and args.launch not in ("desktop", "editor"):
-        parser.error("--document requires --launch desktop or editor")
+    if args.document is not None and args.launch != "desktop":
+        parser.error("--document requires --launch desktop")
     if args.list_backends:
         show_backends()
         return 0
@@ -380,7 +380,7 @@ def main(argv=None):
                     args.demo = choose_example()
             else:
                 print(
-                    "Компонент ide создаёт библиотечные Dis/.sbl. Для приложений выберите disvm-runtime или disvm-editor; внешний emu им не нужен."
+                    "Компонент ide создаёт библиотечные Dis/.sbl. Для приложений выберите disvm-runtime или desktop-ide; внешний emu им не нужен."
                 )
     else:
         try:

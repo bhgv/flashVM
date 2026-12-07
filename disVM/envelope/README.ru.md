@@ -42,7 +42,7 @@ Limbo, генератор Coco/R, FlashVM, SDL или целая Inferno OS. Д�
 
 ## Установленный SDK
 
-Из каталога пакета `disvm-editor`, `disvm-runtime`, `disvm-host` или `disvm`:
+Из каталога пакета `disvm-runtime`, `disvm-host` или `disvm`:
 
 ```sh
 ./run-dis64-envelope.sh

@@ -11,7 +11,7 @@ Compile and test from the matching installed native-cell SDK root:
 
 ```sh
 ./limbo-native -g -I include/limbo -o native-format.dis examples/gc-native-format/main.b
-python3 source/threading/test_native_format.py ./disvm-editor ./native-format.dis
+python3 source/threading/test_native_format.py ./disvm ./native-format.dis
 ```
 
 The Linux driver restricts only its own pipe to less than the payload size,

@@ -53,7 +53,7 @@ Source clipboard and its one-Undo paste behavior remain available in source mode
 
 ## Build, example and verification
 
-Build/install `disvm-editor` through the workspace scripts. From the installed
+Build/install `disvm-runtime` through the workspace scripts. From the installed
 runtime directory, compile the tutorial using only shipped modules/interfaces:
 
 ```sh

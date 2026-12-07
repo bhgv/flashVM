@@ -132,7 +132,7 @@ IDE должна поставляться в интерпретируемом/JI
 [Graphical editor / Графический редактор](examples/graphical-editor/README.md) ·
 [Русское руководство](examples/graphical-editor/README.ru.md): executable Limbo
 controller, actual Dis channels and FlashVM TextField presentation; build
-`disvm-editor`, launch 8.
+`desktop-ide`, launch 8.
 
 ## Editor series v0.1551–v0.1554 / Серия редактора
 

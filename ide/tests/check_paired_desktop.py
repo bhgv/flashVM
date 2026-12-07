@@ -63,20 +63,22 @@ def compile_movie(args, directory):
 # RU: Запустить исходные контроллеры desktop в отдельном каталоге модулей и документов.
 def check(args, directory, movie, mode):
     directory.mkdir()
-    for module in args.disvm.glob("*.dis"):
+    for module in args.assets.glob("*.dis"):
         copy2(module, directory / module.name)
     copy2(movie, directory / "desktop-view.swf")
     if args.text:
-        font_root = args.disvm if getattr(args, "installed", False) else ROOT / "ide/assets"
+        font_root = args.assets if getattr(args, "installed", False) else ROOT / "ide/assets"
         (directory / "fonts").mkdir()
         copy2(font_root / "fonts/NotoSansMono-Regular.ttf", directory / "fonts")
     if args.shell:
-        copytree(args.disvm / "shell", directory / "shell")
+        copytree(args.assets / "shell", directory / "shell")
     if args.tutorials:
-        copytree(args.disvm / "help", directory / "help")
+        copytree(args.assets / "help", directory / "help")
     capture = directory / "scene.ppm"
     if args.editor:
         (directory / "paired-local.b").write_text("include \"sys.m\";\nvalue := 1;\n", encoding="utf-8")
+    if args.installed_document:
+        (directory / "source Я.b").write_text("seed", encoding="utf-8")
     drawing = directory / "paired-drawing.svg"
     if args.sweep or args.curves or args.long_brush:
         drawing.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600"/>', encoding="utf-8")
@@ -92,6 +94,8 @@ def check(args, directory, movie, mode):
         argv = [args.player, *connection, mode, *options]
         if args.native_events:
             environment = ["env", "LD_PRELOAD=" + os.fspath(args.native_events)]
+            if args.installed_document:
+                environment.append("FVM_PAIRED_TEST_DOCUMENT=1")
             if args.mdi:
                 environment.append("FVM_PAIRED_TEST_MDI=1")
             if args.thumbnails:
@@ -129,6 +133,8 @@ def check(args, directory, movie, mode):
 
     def desktop(connection):
         document = ["--document", "/paired-local.b"] if args.editor else []
+        if args.installed_document:
+            document = ["--document", "/source Я.b"]
         if args.merge or args.curves or args.long_brush:
             document = ["--document", "/paired-drawing.svg"]
         assets = ["--assets", directory] if args.shell else []
@@ -140,6 +146,8 @@ def check(args, directory, movie, mode):
 
     timeout = 40 if args.native_events else 15
     expected = {"paired-output.txt": "Я🙂paired" if args.native_events else "Яpaired"}
+    if args.installed_document:
+        expected = {"source Я.b": "menu-seed"}
     if args.mdi:
         timeout = 65
         expected = {"paired-first.txt": "1-Первый", "paired-second.txt": "2-Второй"}
@@ -209,6 +217,13 @@ def check(args, directory, movie, mode):
         actual = (directory / name).read_bytes()
         if actual != body.encode("utf-8"):
             raise RuntimeError(f"{mode}: {name} did not contain the exact edited UTF-8 text: {actual!r}")
+    if args.installed_document:
+        header = b"P6\n960 640\n255\n"
+        image = capture.read_bytes()
+        if not image.startswith(header) or len(image) != len(header) + 960 * 640 * 3:
+            raise RuntimeError("installed DesktopIDE did not capture a complete raster")
+        print(f"PASS {mode}: installed DesktopIDE rendered and saved the document")
+        return None
     if args.drag:
         return verify_local_drag(directory, capture, mode)
     if args.chrome or args.shell:
@@ -444,7 +459,8 @@ def verify_mdi(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--disvm", type=lambda path: Path(path).resolve(), required=True)
-    parser.add_argument("--installed", action="store_true", help="use the movie, font and player installed in --disvm")
+    parser.add_argument("--installed", action="store_true", help="use the installed application and its sibling VM packages")
+    parser.add_argument("--assets", type=lambda path: Path(path).resolve(), help="DesktopIDE bytecode and resources")
     for name in ("player", "as2", "fir", "swl"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve())
     parser.add_argument("--capture", action="store_true", help="check pixel output with a raster-enabled player")
@@ -475,26 +491,30 @@ def main():
     if args.profile and args.native_events:
         parser.error("--profile uses a scripted menu observer")
     tools = (args.player, args.as2, args.fir, args.swl)
+    if args.assets is None:
+        args.assets = args.disvm.parent / "desktop-ide" if args.installed else args.disvm
     if args.installed:
         if args.object_ids:
             parser.error("--object-ids links a same-context ActionScript observer and needs the build tools")
         if not args.native_events:
             parser.error("--installed requires --native-events to exercise the production SWF")
         if any(tools):
-            parser.error("--installed reads artifacts from --disvm without build tool paths")
-        args.player = args.disvm / "flashvm_styx_player"
+            parser.error("--installed reads the sibling player without build tool paths")
+        args.player = args.disvm.parent / "flashvm/flashvm_styx_player"
     elif not all(tools):
         parser.error("building a test movie requires --player, --as2, --fir and --swl")
-    if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or args.curves or
-            args.long_brush or args.overlays or args.drag or args.chrome or args.editor or args.shell or
-            args.object_ids or args.tutorials) and not args.native_events:
+    native_scenario = (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or
+                       args.curves or args.long_brush or args.overlays or args.drag or args.chrome or args.editor or
+                       args.shell or args.object_ids or args.tutorials)
+    if native_scenario and not args.native_events:
         parser.error("the selected desktop scenario requires --native-events")
+    args.installed_document = args.installed and not native_scenario
     if args.native_events:
         args.text = args.window = True
     args.capture = args.capture or args.text
     with TemporaryDirectory(prefix="paired-desktop-") as temporary:
         directory = Path(temporary)
-        movie = args.disvm / "desktop-view.swf" if args.installed else compile_movie(args, directory)
+        movie = args.assets / "desktop-view.swf" if args.installed else compile_movie(args, directory)
         interpreted = check(args, directory / "interpreter", movie, "--no-jit")
         compiled = check(args, directory / "jit", movie, "--jit")
         if interpreted != compiled:

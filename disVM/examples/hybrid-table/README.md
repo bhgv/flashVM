@@ -3,7 +3,7 @@
 [Русский](README.ru.md) · [Commented program](main.b)
 
 The hosted `$Bigtable` builtin wraps the repository's C99 hybrid scalar core.
-It is available in matching `disvm` and `disvm-editor` builds. This is an explicit
+It is available in the matching `disvm` runtime. This is an explicit
 module API, not yet automatic lowering of `table of big` through FIR.
 
 ```limbo

@@ -158,7 +158,7 @@ The runtime builds Coco/R from explicit `DVM_COCOR_LIMBO_ROOT` (default selected
 its matched native-cell bootstrap. No generator/Python is required to run the
 installed service. The temporary legacy bootstrap is not our primary compiler.
 
-After building/installing disvm-runtime or disvm-editor, final menu **16** or
+After building/installing disvm-runtime, final menu **16** or
 `--launch syntax` runs a real service check; it does not open a coloured GUI:
 
 ```sh

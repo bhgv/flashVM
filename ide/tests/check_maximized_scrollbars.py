@@ -46,8 +46,8 @@ def check(args, directory, scenario, mode):
     # EN: Start the packaged Dis controller with the scenario's workspace as its root.
     # RU: Запустить контроллер Dis из пакета в рабочем каталоге сценария.
     def desktop(connection):
-        return [args.disvm / "disvm", *connection, "--at", "/rpc", "--assets", args.disvm,
-                *document, "--", "--native-spawn", mode, args.disvm / "desktop-paired.dis"]
+        return [args.disvm / "disvm", *connection, "--at", "/rpc", "--assets", args.assets,
+                *document, "--", "--native-spawn", mode, args.assets / "desktop-paired.dis"]
 
     # EN: Inject contacts into the SDL queue of the shared-SDL player.
     # RU: Передать касания в очередь SDL плеера с динамической SDL.
@@ -68,7 +68,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--assets", type=lambda path: Path(path).resolve(), help="DesktopIDE bytecode and resources")
     args = parser.parse_args()
+    if args.assets is None:
+        args.assets = args.disvm.parent / "desktop-ide"
     with TemporaryDirectory(prefix="paired-maximized-scrollbars-") as directory:
         root = Path(directory)
         for scenario in ("shell", "svg"):

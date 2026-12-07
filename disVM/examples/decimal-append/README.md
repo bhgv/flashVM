@@ -10,7 +10,7 @@ scalar while retaining the original string. It contains independent expected
 values and fails before printing PASS if conversion/ownership is incorrect.
 No Python, system Inferno installation or host-side numeric parser is deployed.
 
-Build `disvm-runtime` or `disvm-editor` with the workspace menu or the documented
+Build `disvm-runtime` with the workspace menu or the documented
 native CMake inputs. The source-built temporary Limbo bootstrap emits the matching
 NC64 module; it is build tooling, not a replacement runtime. Our compiler/parser
 work remains the Coco/R Limbo/FIR pipeline. In an installed runtime/editor package:

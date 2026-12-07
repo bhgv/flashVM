@@ -9,8 +9,8 @@ collector exclusion still apply.
 From the checkout, set TMPDIR to an existing writable build directory:
 
 ```sh
-LIMBO=build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap
-RUNTIME=build/workspace1735/disvm-editor/disvm
+LIMBO=build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap
+RUNTIME=build/workspace1735/disvm-runtime/disvm
 "$LIMBO" -F -I disVM/upstream/module -o build/list-length.dis disVM/examples/guarded-list-length/main.b
 "$RUNTIME" --gc-worker --no-jit build/list-length.dis
 "$RUNTIME" --gc-worker --guarded-copies --no-jit build/list-length.dis

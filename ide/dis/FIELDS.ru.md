@@ -53,7 +53,7 @@ Cut удаляет его лишь после успешного native-подт
 
 ## Запуск и проверки
 
-Соберите и установите `disvm-editor` скриптами workspace. Из каталога поставки:
+Соберите и установите `disvm-runtime` скриптами workspace. Из каталога поставки:
 
 ```sh
 ./limbo-native -g -I include/limbo -o field-demo.dis examples/graphical-editor/field-demo.b

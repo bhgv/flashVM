@@ -7,8 +7,8 @@ HEADMP and managed ownership; raw copying is not a substitute for it.
 Compile once, then compare ordinary and explicit guarded execution:
 
 ```sh
-LIMBO=build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap
-RUNTIME=build/workspace1735/disvm-editor/disvm
+LIMBO=build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap
+RUNTIME=build/workspace1735/disvm-runtime/disvm
 "$LIMBO" -F -I tools/limbo-bootstrap/upstream/module \
   -o build/guarded-list-bytes.dis disVM/examples/guarded-list-bytes/main.b
 "$RUNTIME" --gc-worker --no-jit build/guarded-list-bytes.dis

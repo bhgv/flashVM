@@ -423,7 +423,7 @@ use the two stock TCP entry points on loopback.
 
 ```sh
 SDL_VIDEODRIVER=dummy python3 ide/tests/check_paired_desktop.py \
-  --installed --disvm out/disvm-editor --native-events build/paired-sdl-input.so
+  --installed --disvm out/disvm-runtime --native-events build/paired-sdl-input.so
 ```
 
 Run the maximized scrollbar check with the same fixture and a player linked
@@ -434,7 +434,7 @@ move the drawing after zoom and the reset button restores the viewport.
 
 ```sh
 SDL_VIDEODRIVER=dummy python3 ide/tests/check_maximized_scrollbars.py \
-  --disvm out/disvm-editor --player build/flashvm/flashvm_styx_player \
+  --disvm out/disvm-runtime --player build/flashvm/flashvm_styx_player \
   --native-events build/paired-sdl-input.so
 ```
 

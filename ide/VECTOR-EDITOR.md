@@ -135,7 +135,7 @@ MovieClip. Its artwork and AS2 source have separate editors in **Library**.
 A launcher document ending in `.svg` starts as a vector owner automatically:
 
 ```sh
-sh out/disvm-editor/run-desktop-ide.sh --document /absolute/path/to/drawing.svg
+sh out/desktop-ide/run-desktop-ide.sh --document /absolute/path/to/drawing.svg
 ```
 
 The editor opens its own canonical SVG and normalizes supported ordinary SVG.

@@ -24,7 +24,6 @@ from relink_private import relink
 # Проверить байты и очистку; при ошибке/таймауте завершить процесс и отказать.
 def main():
     runtime, module, font = (Path(value).resolve() for value in sys.argv[1:])
-    options = ["--font", str(font)] if runtime.name == "disvm-editor" else []
     with tempfile.TemporaryDirectory(prefix="native file wait ") as directory:
         work = Path(directory)
         binary = relink(

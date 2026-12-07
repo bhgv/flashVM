@@ -1,3 +1,5 @@
+> Historical build notes. Commands for the retired embedded editor refer to the revision described here. For the current DesktopIDE, build `desktop-ide` and run `8.sh` from the repository root.
+
 # `asinc` in the ActionScript toolchain
 
 [Русский](ASINC.ru.md) · [Frame-free API](../flashVM/doc/ASYNC.md) ·

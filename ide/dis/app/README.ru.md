@@ -1,3 +1,5 @@
+> Исторический контроллер. Текущее приложение описано в [DesktopIDE](../../DESKTOP-PAIRED.ru.md).
+
 [Explicit binary/debug export — Ctrl+F7 / Ctrl+Shift+F7](../../ARTIFACT-EXPORT.ru.md)
 
 [F7 Build / F8 diagnostics — v0.1671](../../BUILD-PANEL.md) · [Русский](../../BUILD-PANEL.ru.md)
@@ -20,28 +22,14 @@ ide.dis — исполняемая Limbo-точка входа. Она загр�
 Точка входа не управляет UI напрямую. AS-представление пока отдельная реализация,
 которую этот host не исполняет.
 
-## Сборка и открытие файла
+## Сборка и запуск
 
-Из корня репозитория:
-
-```sh
-./build-workspace.sh --projects fir,disvm-editor --jobs 4
-sh out/disvm-editor/run-ide.sh --jit --new example.b
-sh out/disvm-editor/run-ide.sh --no-jit --document existing.b
-```
-
-Без установки после прямой CMake-сборки:
+DesktopIDE запускается на штатных пакетах DisVM и FlashVM.
 
 ```sh
-build/runtime/disvm-editor --jit --new example.b build/runtime/ide.dis
+./build-workspace.sh --projects desktop-ide --jobs 4
+./8.sh --document existing.b
 ```
-
-Модули, шрифт и лицензия разрешаются рядом с launcher; обычные пути документов
-сохраняют текущий каталог пользователя. Noto Sans Mono по умолчанию 11 пикселей.
-Ctrl+колесо и щипок меняют масштаб через проверяемые события; номера строк можно
-скрывать. Консольный пакет сохраняет прежний run-ide.sh; графический дополнительно
-содержит run-ide-console.sh. Старый run-graphical-editor.sh запускает контроллер
-напрямую и также сохраняется.
 
 ## Что работает и что ещё не готово
 

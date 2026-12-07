@@ -22,7 +22,7 @@ Ctrl+Z/Y отменяют/возвращают целый жест.
 ## Открыть готовый рисунок
 
 ```sh
-sh out/disvm-editor/run-desktop-ide.sh --document "$PWD/ide/dis/examples/vector/starter.svg"
+sh out/desktop-ide/run-desktop-ide.sh --document "$PWD/ide/dis/examples/vector/starter.svg"
 ```
 
 В установленном комплекте используйте `examples/vector/starter.svg`. Окончание
@@ -54,7 +54,7 @@ SVG-библиотека или Python.
 Сборка создаёт `vector-demo.dis`. Запускайте из нового рабочего каталога:
 
 ```sh
-package=/полный/путь/out/disvm-editor
+package=/полный/путь/out/disvm-runtime
 mkdir vector-example-work
 cd vector-example-work
 "$package/disvm" --no-jit "$package/vector-demo.dis"
@@ -68,7 +68,7 @@ cd vector-example-work
 Пересборка из установленного исходника и соответствующих заголовков:
 
 ```sh
-cd /полный/путь/out/disvm-editor
+cd /полный/путь/out/disvm-runtime
 ./limbo-native -I include/limbo -o vector-demo-local.dis examples/vector/main.b
 ```
 

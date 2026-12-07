@@ -61,7 +61,7 @@ The reference runner and C99 reference/compiler clients remain available separat
 ./fir1_source limbo --input examples/dis/main.b answer.fir
 ./fir1 dis answer.fir answer.dis
 # Run with the separately installed NC64 DisVM:
-../disvm-editor/disvm --jit --inspect-words 0 1 answer.dis
+../disvm-runtime/disvm --jit --inspect-words 0 1 answer.dis
 # Expected: DATA 0 2147483647
 
 Read examples/dis/README.md and README.ru.md, plus docs/NC64_LINK.md and docs/DIS_BACKEND.md.
@@ -71,16 +71,16 @@ It supports verified CFG and terminal Limbo decisions, not full module lowering.
 # Terminal decision: values [0,42,0], executed flags [0,1,0].
 ./fir1_source limbo --input examples/dis/decision.b decision.fir
 ./fir1 dis decision.fir decision.dis
-../disvm-editor/disvm --jit --max-instructions 1000 --inspect-words 0 6 decision.dis
+../disvm-runtime/disvm --jit --max-instructions 1000 --inspect-words 0 6 decision.dis
 
 # Numeric AS3 binary64: -11.5, 3.75, -1.25; flags at offsets 24/32/40.
 ./fir1_source as3 --input examples/dis/reals.as reals.fir
 ./fir1 dis reals.fir reals.dis
-../disvm-editor/disvm --jit --inspect-reals 0 3 reals.dis
+../disvm-runtime/disvm --jit --inspect-reals 0 3 reals.dis
 
 # Homogeneous Limbo real: explicit real return type, result 42.5.
 ./fir1_source limbo --input examples/dis/real.b real.fir
 ./fir1 dis real.fir real.dis
-../disvm-editor/disvm --jit --inspect-reals 0 1 real.dis
+../disvm-runtime/disvm --jit --inspect-reals 0 1 real.dis
 EOF
 }

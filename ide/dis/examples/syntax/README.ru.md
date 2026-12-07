@@ -9,8 +9,8 @@ Unicode-снимку Limbo и ActionScript, получает полные кат
 Coco/R-сканеры; самописной подмены или внешнего процесса компилятора нет.
 
 ```sh
-sh out/disvm-editor/run-syntax-check.sh --jit
-sh out/disvm-editor/run-syntax-check.sh --no-jit
+sh out/disvm-runtime/run-syntax-check.sh --jit
+sh out/disvm-runtime/run-syntax-check.sh --no-jit
 ```
 
 Скрипты есть и в `disvm-runtime`. Флаги выбирают настоящий JIT или интерпретатор.

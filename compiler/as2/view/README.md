@@ -104,7 +104,7 @@ build/fir/fir1 object build/editor-view.opt.fir build/editor-view.swo
 build/linker/swl link build/editor-view.swf build/editor-view.swo
 ```
 
-The root `build-workspace.sh --projects disvm-editor` builds/reuses AS2, FIR and
+The root `build-workspace.sh --projects desktop-ide` builds/reuses AS2, FIR and
 SWL first. Direct editor CMake takes explicit `DVM_AS_VIEW_COMPILER`,
 `DVM_FIR_COMPILER`, `DVM_FIR_OPTIMIZER`, `DVM_SWF_LINKER` paths. Its native build
 retains `.fir`, `.opt.fir`, `.swo`, `.swf` under `native/`; only the linked container

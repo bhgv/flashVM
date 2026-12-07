@@ -19,7 +19,7 @@ GC циклов. Описанный ниже остановленный/idle-onl
 Runtime0.40.0 / IDE0.7.16 / серия v0.1732.
 [English](THREADING.md) · [Запускаемый пример](https://github.com/bhgv/flashVM/blob/master/disVM/examples/threaded-owner/README.md).
 
-`disvm-editor` теперь по умолчанию исполняет весь Dis runtime в отдельном
+`disvm` по умолчанию исполняет весь Dis runtime в отдельном
 OS-потоке: загрузчик, interpreter/JIT, процессы Limbo, документы, каналы и GC.
 Главный поток владеет SDL, FlashVM, вводом, сценой и нативной кистью. Растеризация
 остаётся в существующих фоновых потоках. Опция `--threaded-ui` явно выбирает этот

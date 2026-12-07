@@ -200,6 +200,3 @@ if(DVM_RUNTIME_TESTS)
   add_executable(disvm_nc64_tables_test test_native_tables.c)
   add_test(NAME disvm_nc64_table_layout_and_errors COMMAND disvm_nc64_tables_test)
 endif()
-
-# Explicit opt-in: core/console builds still need no fonts, rasterizer or window SDK.
-option(DVM_EDITOR_SDL "Enable the real SDL2 editor window and native events" OFF)

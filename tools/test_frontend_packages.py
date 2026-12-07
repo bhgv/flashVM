@@ -48,7 +48,7 @@ class FrontendTests(unittest.TestCase):
                 'print(Path("clutter sdk").resolve())\n'
             )
             (root / "tools/build-paired-sdk.sh").write_bytes((ROOT / "tools/build-paired-sdk.sh").read_bytes())
-            if project in ("desktop-ide", "disvm-editor"):
+            if project == "desktop-ide":
                 # Dependency selection is exercised with an explicit host SDK stub;
                 # real generator/AVM1 execution has separate compiler/runtime checks.
                 sdk = root / "tools/coco-r-C"
@@ -138,9 +138,13 @@ class FrontendTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform.startswith("linux") and sys.maxsize > 2**32, "DesktopIDE packaging uses Linux64")
     def test_desktop_assets_use_ordinary_vm_builds(self):
-        """Check that the legacy selector and desktop-ide build the same ordinary engines."""
-        for project, options in (("desktop-ide", []), ("disvm-editor", ["--no-player"])):
-            result, log = self.probe_builder(options, project)
+        """Check that DesktopIDE builds the ordinary engines with either frontend setting."""
+        legacy, log = self.probe_builder([], "disvm-editor")
+        self.assertEqual(legacy.returncode, 2, legacy.stderr)
+        self.assertIn("Unknown project: disvm-editor", legacy.stderr)
+        self.assertEqual(log, "")
+        for options in ([], ["--no-player"]):
+            result, log = self.probe_builder(options, "desktop-ide")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn("DVM_RUNTIME_EDITOR", log)
             self.assertNotIn("paired-flashvm", log)

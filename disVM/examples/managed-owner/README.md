@@ -6,7 +6,7 @@ Its native receiver, native-error callback and root/collector orchestration are
 separate functions; managed root/retirement machinery is a separate module:
 [managed_owner.c](https://github.com/bhgv/flashVM/blob/master/disVM/runtime/managed_owner.c).
 
-Build the normal disvm-runtime or disvm-editor workspace product, then run its
+Build the normal disvm-runtime workspace product, then run its
 binary with --gc-worker --managed-owner-probe --stats and an existing ordinary
 native-cell Dis application. The probe executes before the normal application;
 it is an optional diagnostic, not an alternative VM or collector. --gc-inline
@@ -17,8 +17,8 @@ ordinary Limbo application and tests both dispatch/poll selections:
 
 ```sh
 python3 disVM/runtime/test_managed_owner.py \
-    build/workspace1735/disvm-editor/disvm \
-    build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap \
+    build/workspace1735/disvm-runtime/disvm \
+    build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap \
     disVM/upstream/module ide/assets/fonts/NotoSansMono-Regular.ttf
 ```
 
@@ -28,8 +28,8 @@ temporary replacement adapter/object/binary:
 
 ```sh
 python3 disVM/runtime/test_managed_owner_controls.py \
-    build/workspace1735/disvm-editor/disvm \
-    build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap \
+    build/workspace1735/disvm-runtime/disvm \
+    build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap \
     disVM/upstream/module
 ```
 

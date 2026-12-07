@@ -9,8 +9,8 @@ checks `project` rejects a stale revision. The generated Coco/R scanners perform
 recognition; no handwritten lexer or external compiler process substitutes for them.
 
 ```sh
-sh out/disvm-editor/run-syntax-check.sh --jit
-sh out/disvm-editor/run-syntax-check.sh --no-jit
+sh out/disvm-runtime/run-syntax-check.sh --jit
+sh out/disvm-runtime/run-syntax-check.sh --no-jit
 ```
 
 The scripts also exist in `disvm-runtime`. The flags select actual JIT or

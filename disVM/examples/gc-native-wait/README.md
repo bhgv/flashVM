@@ -7,12 +7,12 @@ wide value constructed by shifting a runtime array length is rejected with -1
 when it exceeds the native32 OS period range. This uses the matching NC64 SDK,
 not the restricted shared Dis64 scalar/file-call profile.
 
-From the installed disvm-editor package:
+From the installed disvm-runtime package:
 
 ```
 ./limbo-native -g -I include/limbo -o native-wait.dis examples/gc-native-wait/main.b
-./disvm-editor --gc-worker --jit --stats native-wait.dis
-./disvm-editor --gc-worker --gc-locked-poll --no-jit --stats native-wait.dis
+./disvm --gc-worker --jit --stats native-wait.dis
+./disvm --gc-worker --gc-locked-poll --no-jit --stats native-wait.dis
 ```
 
 For headless execution set SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy.

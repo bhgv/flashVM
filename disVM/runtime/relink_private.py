@@ -90,7 +90,7 @@ def relink(
     remote_managed_source=None,
     proxyhost_call_source=None,
 ):
-    target = "disvm-editor" if runtime.name == "disvm-editor" else "disvm"
+    target = "disvm"
     metadata = runtime.parent / ("CMakeFiles/" + target + ".dir")
     flags = {}
     for line in (metadata / "flags.make").read_text().splitlines():

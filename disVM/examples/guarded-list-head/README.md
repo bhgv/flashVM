@@ -8,8 +8,8 @@ guarded startup use the same compiled native-cell image.
 From a checkout, substitute your matching build-product paths:
 
 ```sh
-LIMBO=build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap
-RUNTIME=build/workspace1735/disvm-editor/disvm
+LIMBO=build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap
+RUNTIME=build/workspace1735/disvm-runtime/disvm
 "$LIMBO" -F -I tools/limbo-bootstrap/upstream/module \
   -o build/guarded-list-head.dis disVM/examples/guarded-list-head/main.b
 "$RUNTIME" --gc-worker --no-jit build/guarded-list-head.dis

@@ -56,7 +56,7 @@ build/editor/disvm --stats --jit --inspect-words 0 1 build/answer.dis
 build/editor/disvm --stats --no-jit --inspect-words 0 1 build/answer.dis
 ```
 
-Build `disvm-editor` or `disvm-runtime` separately through the workspace scripts;
+Build `disvm-runtime` separately through the workspace scripts;
 `build/editor` is just the example runtime build directory. Expected observation:
 `DATA 0 2147483647`. Actual instruction/native counters appear on stderr; native
 is zero in interpreter mode. A JIT fallback is not counted as a native leaf.

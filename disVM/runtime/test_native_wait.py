@@ -33,9 +33,6 @@ def execute(runtime, module, mode, gc_flags, quantum, limited=False):
                 (not limited and int(counters[1]) != 7) or
                 "pending=0" not in output or "joined=1 failed=0" not in output):
             raise RuntimeError("native release/root/GC/join evidence failed:\n"+output[-5000:])
-    if runtime.name == "disvm-editor" and not re.search(
-            r"main_dis_tls=0 worker_bound=1 worker_released=1 result="+str(expected), output):
-        raise RuntimeError("UI/Dis owner retirement failed:\n"+output[-5000:])
     return output
 
 

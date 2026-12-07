@@ -61,8 +61,7 @@ build/native-module/disvm --jit --stats --quantum 1 \
 [NativeModules.cmake](../../runtime/cmake/NativeModules.cmake).
 
 CMake генерирует `native/nativedemo_native.h` из `.m`, компилирует `native.c`
-в хост и собирает согласованные `native-demo.dis/.sbl`. При включённой графической
-цели тот же модуль попадает в `disvm-editor`. При исполнении компилятор, Python и
+в хост и собирает согласованные `native-demo.dis/.sbl`. При исполнении компилятор, Python и
 генерация заголовков не нужны. Если `$Nativedemo` не загружается, проверьте опцию
 и пересоберите хост: копирование одного `.m` или `.dis` не регистрирует C-модуль.
 

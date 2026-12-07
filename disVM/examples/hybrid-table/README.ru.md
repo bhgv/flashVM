@@ -2,7 +2,7 @@
 
 [English](README.md) · [Подробно комментированный код](main.b)
 
-Встроенный модуль `$Bigtable` связывает C99-ядро с `disvm` и `disvm-editor`.
+Встроенный модуль `$Bigtable` связывает C99-ядро со штатным рантаймом `disvm`.
 Сейчас исполняется явный модульный API, а не автоматический перевод `table of big`
 через FIR. Модуль загружается через `load Bigtable Bigtable->PATH`; `create`
 создаёт таблицу, `setindex/settext` записывают, `getindex/gettext` читают.

@@ -10,7 +10,7 @@ From the matching installed native-cell SDK:
 
 ```
 ./limbo-native -g -I include/limbo -o native-write.dis examples/gc-native-write/main.b
-python source/threading/test_native_write.py ./disvm-editor ./native-write.dis
+python source/threading/test_native_write.py ./disvm ./native-write.dis
 ```
 
 The Linux driver creates a private output directory. It sizes only its own stdout

@@ -1,3 +1,5 @@
+> Historical notes on the embedded controller. For the current application and its launch checks, see [DesktopIDE](../DESKTOP-PAIRED.md).
+
 # Responsive window buttons and hideable line numbers
 
 [Русский](WINDOWS-GUTTER.ru.md) · [Graphical editor](examples/graphical-editor/README.md) ·

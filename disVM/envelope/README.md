@@ -42,7 +42,7 @@ For the inspector alone, the upstream source also has a small Makefile.
 
 ## Installed SDK
 
-From the installed `disvm-editor`, `disvm-runtime`, `disvm-host` or `disvm` package:
+From the installed `disvm-runtime`, `disvm-host` or `disvm` package:
 
 ```sh
 ./run-dis64-envelope.sh

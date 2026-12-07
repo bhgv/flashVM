@@ -343,53 +343,14 @@ class MenuTests(unittest.TestCase):
                 run.call_args[0][0], ["/bin/bash", str(prefix / "disvm-runtime/run-editor.sh")]
             )
 
-    def test_menu_launches_graphical_dis_editor_with_literal_paths(self):
-        """A graphical launch keeps font/document paths as literal argv values."""
-        with tempfile.TemporaryDirectory() as temporary:
-            prefix = Path(temporary)
-            (prefix / "disvm-editor").mkdir()
-            (prefix / "run-checks.sh").write_text("#!/bin/sh\nexit 0\n")
-            script = prefix / "disvm-editor/run-graphical-editor.sh"
-            script.write_text("#!/bin/sh\nexit 0\n")
-            args = menu.argparse.Namespace(out=temporary, no_install=False)
-            with contextlib.redirect_stdout(io.StringIO()), patch.dict(
-                menu.os.environ, {"FVM_EDITOR_FONT": "/font with spaces.ttf"}
-            ), patch("builtins.input", side_effect=["9", "source Я.b"]), patch.object(
-                menu.subprocess, "call", return_value=0
-            ) as run:
-                status = menu.show_products(args, "/bin/bash", True)
-            expected = ["/bin/bash", str(script), "--font", "/font with spaces.ttf", "--document", "source Я.b"]
-            if status != 0 or run.call_args[0][0] != expected:
-                self.fail("graphical editor launch lost explicit literal arguments")
-
-    def test_graphical_menu_uses_bundled_font_without_question(self):
-        """The default graphical launch never asks the user to locate a font."""
-        with tempfile.TemporaryDirectory() as temporary:
-            prefix = Path(temporary)
-            (prefix / "disvm-editor").mkdir()
-            (prefix / "run-checks.sh").write_text("#!/bin/sh\nexit 0\n")
-            script = prefix / "disvm-editor/run-graphical-editor.sh"
-            script.write_text("#!/bin/sh\nexit 0\n")
-            args = menu.argparse.Namespace(out=temporary, no_install=False)
-            with contextlib.redirect_stdout(io.StringIO()), patch.dict(
-                menu.os.environ, {"FVM_EDITOR_FONT": ""}
-            ), patch("builtins.input", side_effect=["9", ""]) as ask, patch.object(
-                menu.subprocess, "call", return_value=0
-            ) as run:
-                status = menu.show_products(args, "/bin/bash", True)
-            if status or run.call_args[0][0] != ["/bin/bash", str(script)] or ask.call_count != 2:
-                self.fail("default graphical launch requested a font or lost the bundled-font path")
-
     def test_desktop_is_visible_without_general_checker(self):
         """The real desktop launcher is discoverable even without run-checks.sh."""
         with tempfile.TemporaryDirectory() as temporary:
             prefix = Path(temporary)
-            package = prefix / "disvm-editor"
+            package = prefix / "desktop-ide"
             package.mkdir()
             script = package / "run-desktop-ide.sh"
             script.write_text("#!/bin/sh\nexit 0\n")
-            old = package / "run-ide.sh"
-            old.write_text("#!/bin/sh\nexit 0\n")
             args = menu.argparse.Namespace(out=temporary, no_install=False)
             output = io.StringIO()
             with contextlib.redirect_stdout(output), patch(
@@ -400,18 +361,21 @@ class MenuTests(unittest.TestCase):
                 status = menu.show_products(args, "/bin/bash", True)
             if status or run.call_args[0][0] != ["/bin/bash", str(script)]:
                 self.fail("menu 8 did not launch the actual MovieClip desktop without a checker")
-            if "8 — IDE MovieClip" not in output.getvalue() or "9 — Прежний" not in output.getvalue():
-                self.fail("new desktop and legacy editor were not independently listed")
+            if "8 — IDE MovieClip" not in output.getvalue() or "9 — " in output.getvalue():
+                self.fail("menu must show only the paired desktop")
 
 
     def test_cli_products_show_desktop_and_examples(self):
         """Explicit --projects builds still print all real installed entry paths."""
         with tempfile.TemporaryDirectory() as temporary:
             prefix = Path(temporary)
-            package = prefix / "disvm-editor"
+            package = prefix / "desktop-ide"
             package.mkdir()
-            for name in ("run-desktop-ide.sh", "run-desktop-lifecycle.sh", "run-desktop-pointer.sh"):
-                (package / name).write_text("#!/bin/sh\nexit 0\n")
+            (package / "run-desktop-ide.sh").write_text("#!/bin/sh\nexit 0\n")
+            runtime = prefix / "disvm-runtime"
+            runtime.mkdir()
+            for name in ("run-desktop-lifecycle.sh", "run-desktop-pointer.sh"):
+                (runtime / name).write_text("#!/bin/sh\nexit 0\n")
             args = menu.argparse.Namespace(out=temporary, no_install=False)
             output = io.StringIO()
             with contextlib.redirect_stdout(output), patch(
@@ -429,7 +393,7 @@ class MenuTests(unittest.TestCase):
         """--launch does not ask questions or route to the older editor."""
         with tempfile.TemporaryDirectory() as temporary:
             prefix = Path(temporary)
-            package = prefix / "disvm-editor"
+            package = prefix / "desktop-ide"
             package.mkdir()
             script = package / "run-desktop-ide.sh"
             script.write_text("#!/bin/sh\nexit 0\n")
@@ -457,20 +421,22 @@ class MenuTests(unittest.TestCase):
             prefix = Path(temporary)
             package = prefix / "disvm-editor"
             package.mkdir()
-            (package / "run-ide.sh").write_text("#!/bin/sh\nexit 0\n")
+            (package / "run-desktop-ide.sh").write_text("#!/bin/sh\nexit 0\n")
             args = menu.argparse.Namespace(out=temporary, no_install=False, launch="desktop")
             with contextlib.redirect_stdout(io.StringIO()), patch.object(
                 menu.subprocess, "call"
             ) as run:
                 status = menu.show_products(args, "/bin/bash", False)
-            if status != 2 or run.called:
+            direct = subprocess.run(["sh", str(ROOT / "8.sh"), "--out", temporary],
+                                    capture_output=True, text=True)
+            if status != 2 or run.called or direct.returncode != 1:
                 self.fail("missing desktop silently launched the old IDE")
 
     def test_launch_rejects_disabled_installation_before_build(self):
         """A requested installed application cannot silently vanish under --no-install."""
         with contextlib.redirect_stderr(io.StringIO()), patch.object(menu.subprocess, "call") as run:
             try:
-                menu.main(["--projects", "disvm-editor", "--launch", "desktop", "--no-install"])
+                menu.main(["--projects", "desktop-ide", "--launch", "desktop", "--no-install"])
             except SystemExit as error:
                 if error.code != 2 or run.called:
                     self.fail("invalid launch reached a build or returned the wrong parser status")
@@ -553,7 +519,7 @@ class MenuTests(unittest.TestCase):
     def test_envelope_launch_preserves_tool_status_without_document(self):
         """A codec demo has no editor/font arguments and returns the real status."""
         with tempfile.TemporaryDirectory() as directory:
-            package = Path(directory) / "disvm-editor"
+            package = Path(directory) / "disvm-runtime"
             package.mkdir()
             script = package / "run-dis64-envelope.sh"
             script.write_text('#!/bin/sh\n[ "$#" -eq 0 ] || exit 99\nexit 17\n')
@@ -579,7 +545,7 @@ class MenuTests(unittest.TestCase):
     def test_pilot_launch_preserves_tool_status_without_document(self):
         """A codec demo has no editor/font arguments and returns the real status."""
         with tempfile.TemporaryDirectory() as directory:
-            package = Path(directory) / "disvm-editor"
+            package = Path(directory) / "disvm-runtime"
             package.mkdir()
             script = package / "run-dis64-pilot.sh"
             script.write_text('#!/bin/sh\n[ "$#" -eq 0 ] || exit 99\nexit 17\n')
@@ -628,7 +594,7 @@ class MenuTests(unittest.TestCase):
     def test_storage_launch_preserves_tool_status_without_document(self):
         """A codec demo has no editor/font arguments and returns the real status."""
         with tempfile.TemporaryDirectory() as directory:
-            package = Path(directory) / "disvm-editor"
+            package = Path(directory) / "disvm-runtime"
             package.mkdir()
             script = package / "run-dis64-storage.sh"
             script.write_text('#!/bin/sh\n[ "$#" -eq 0 ] || exit 99\nexit 17\n')
@@ -643,7 +609,7 @@ class MenuTests(unittest.TestCase):
     def test_flashvm_native_module_discovery_and_status(self):
         """Discover the real installed extension runner; no source/font arguments leak in."""
         with tempfile.TemporaryDirectory() as directory:
-            package = Path(directory) / "disvm-editor"
+            package = Path(directory) / "disvm-runtime"
             package.mkdir()
             script = package / "run-flashvm-native-module.sh"
             script.write_text('#!/bin/sh\n[ "$#" -eq 0 ] || exit 99\nexit 17\n')

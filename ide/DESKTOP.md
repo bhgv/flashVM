@@ -16,7 +16,7 @@ Build the graphical workspace package. On Linux64 with SDL2, use the installed
 paired launcher documented in [Paired desktop](DESKTOP-PAIRED.md).
 
 ```sh
-sh out/disvm-editor/run-desktop-ide.sh --document example.b
+sh out/desktop-ide/run-desktop-ide.sh --document example.b
 ```
 
 The paired launcher runs `desktop-paired.dis` on `disvm` and the SWF on
@@ -132,7 +132,7 @@ execution are not inferred from replay or foreign-emitter checks.
 [Glyph caret, Shift-click and selection](DESKTOP-POINTER.md).
 
 Post-build menu **8** launches this desktop; **9** keeps the older single editor.
-CLI: `python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop`.
+CLI: `python3 build-menu.py --projects desktop-ide --backend cmake --launch desktop`.
 [All entry points](ENTRYPOINTS.md).
 
 [Session Copy/Cut/Paste between editors](DESKTOP-CLIPBOARD.md).

@@ -14,7 +14,7 @@ From the installed `limbo-bootstrap` package:
 ```
 
 Set the inspector path to the package you actually installed (`disvm`,
-`disvm-runtime` or `disvm-editor`). Inspection and exact rewrite do not execute
+`disvm-runtime`). Inspection and exact rewrite do not execute
 this file. The report intentionally retains `execution_supported=false`.
 Execution requires a separately configured experimental Inferno scalar console;
 ordinary FlashVM startup is not enabled by this example. See the upstream guide

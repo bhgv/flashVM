@@ -50,9 +50,9 @@ FlashVM executables. No application-specific native executable is required.
 
 ```sh
 python3 lib/styxrpc/tests/flashvm/mixed_pair.py --source disVM \
-  --runtime "$build/disvm-editor/disvm" \
+  --runtime "$build/disvm-runtime/disvm" \
   --player "$build/paired-flashvm/flashvm_styx_player" \
-  --limbo "$build/disvm-editor/bootstrap/limbo-bootstrap" \
+  --limbo "$build/disvm-runtime/bootstrap/limbo-bootstrap" \
   --as2 "$build/as2/view/as2_viewc" --fir "$build/fir/fir1" \
   --fir-opt "$build/fir/fir1_opt" --swl "$build/linker/swl"
 ```

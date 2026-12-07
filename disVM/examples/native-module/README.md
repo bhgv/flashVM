@@ -62,8 +62,7 @@ build/native-module/disvm --jit --stats --quantum 1 \
 CMake generates `native/nativedemo_native.h` from the `.m`, compiles `native.c`
 into the host, and builds matching `native-demo.dis/.sbl`, including when
 `DVM_RUNTIME_TESTS=OFF`. Production targets live in
-[NativeModules.cmake](../../runtime/cmake/NativeModules.cmake). The same optional source
-is included by `disvm-editor` when the graphical target is enabled. No compiler,
+[NativeModules.cmake](../../runtime/cmake/NativeModules.cmake). No compiler,
 Python or header generation occurs in the running example. If `$Nativedemo` cannot
 be loaded, confirm that the runtime was rebuilt with the option enabled; installing
 only a `.m` or `.dis` does not register a C module.

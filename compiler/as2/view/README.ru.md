@@ -105,7 +105,7 @@ build/fir/fir1 object build/editor-view.opt.fir build/editor-view.swo
 build/linker/swl link build/editor-view.swf build/editor-view.swo
 ```
 
-`build-workspace.sh --projects disvm-editor` сначала собирает либо переиспользует
+`build-workspace.sh --projects desktop-ide` сначала собирает либо переиспользует
 AS2, FIR и SWL. Прямой CMake редактора получает явные пути `DVM_AS_VIEW_COMPILER`,
 `DVM_FIR_COMPILER`, `DVM_FIR_OPTIMIZER`, `DVM_SWF_LINKER`. В `native/` остаются
 `.fir`, `.opt.fir`, `.swo`, `.swf`. Инструмент встраивания копирует только готовый

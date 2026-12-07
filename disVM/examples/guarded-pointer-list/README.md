@@ -7,8 +7,8 @@ nil value. The same native-cell image runs with ordinary or guarded startup.
 From the checkout, substitute the paths of your configured matching products:
 
 ```sh
-LIMBO=build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap
-RUNTIME=build/workspace1735/disvm-editor/disvm
+LIMBO=build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap
+RUNTIME=build/workspace1735/disvm-runtime/disvm
 "$LIMBO" -F -I tools/limbo-bootstrap/upstream/module \
   -o build/guarded-pointer-list.dis disVM/examples/guarded-pointer-list/main.b
 "$RUNTIME" --gc-worker --no-jit build/guarded-pointer-list.dis

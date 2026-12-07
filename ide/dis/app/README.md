@@ -1,3 +1,5 @@
+> Historical controller. See [DesktopIDE](../../DESKTOP-PAIRED.md) for the maintained application.
+
 [Explicit binary/debug export — Ctrl+F7 / Ctrl+Shift+F7](../../ARTIFACT-EXPORT.md)
 
 [F7 Build / F8 diagnostics — v0.1671](../../BUILD-PANEL.md) · [Русский](../../BUILD-PANEL.ru.md)
@@ -19,28 +21,14 @@ remain Limbo/Dis. Copied typed channels connect that policy to a separately owne
 FlashVM renderer. The application entry performs no direct UI access. The AS
 presentation worker is still a separate implementation, not executed by this host.
 
-## Build and open a document
+## Build and launch
 
-From the repository root:
-
-```sh
-./build-workspace.sh --projects fir,disvm-editor --jobs 4
-sh out/disvm-editor/run-ide.sh --jit --new example.b
-sh out/disvm-editor/run-ide.sh --no-jit --document existing.b
-```
-
-Direct CMake builds can run the same entry without installation:
+Use the regular DisVM and FlashVM packages to launch DesktopIDE.
 
 ```sh
-build/runtime/disvm-editor --jit --new example.b build/runtime/ide.dis
+./build-workspace.sh --projects desktop-ide --jobs 4
+./8.sh --document existing.b
 ```
-
-The installed graphical package resolves modules, font and license beside its
-launcher, preserving the caller cwd for ordinary document paths. Noto Sans Mono
-starts at 11 pixels. Ctrl+wheel/pinch change scale through checked events; line
-numbers can be hidden. The console-only package retains its existing run-ide.sh;
-the graphical package also ships run-ide-console.sh for that console client.
-The older run-graphical-editor.sh stays available for the standalone controller.
 
 ## Usable and pending parts
 

@@ -117,7 +117,7 @@ positives accept `--positive-only`. Set TMPDIR if /tmp is unavailable.
 Actual source-relink check:
 
 ```sh
-python3 disVM/runtime/test_managed_guards.py   build/workspace/disvm-editor/disvm   build/workspace/disvm-editor/bootstrap/limbo-bootstrap disVM/upstream/module
+python3 disVM/runtime/test_managed_guards.py   build/workspace/disvm-runtime/disvm   build/workspace/disvm-runtime/bootstrap/limbo-bootstrap disVM/upstream/module
 ```
 
 Use the matching paths for your GNU Makefiles build. No production objects are

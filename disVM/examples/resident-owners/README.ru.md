@@ -11,8 +11,8 @@
 Запуск: пункт меню **19** или:
 
 ```sh
-sh out/disvm-editor/run-resident-owners.sh --jit
-sh out/disvm-editor/run-resident-owners.sh --no-jit
+sh out/disvm-runtime/run-resident-owners.sh --jit
+sh out/disvm-runtime/run-resident-owners.sh --no-jit
 ```
 
 Команда также поставляется в `disvm-runtime`. Аргументы передаются как отдельные

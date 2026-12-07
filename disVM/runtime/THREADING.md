@@ -81,7 +81,7 @@ General managed admission remains serialized; pending exchange alone does not en
 Runtime0.40.0 / IDE0.7.16 / workspace v0.1732.
 [Русский](THREADING.ru.md) · [Runnable managed example](https://github.com/bhgv/flashVM/blob/master/disVM/examples/threaded-owner/README.md).
 
-`disvm-editor` now runs the complete Dis interpreter/JIT, loader, document
+`disvm` runs the complete Dis interpreter/JIT, loader, document
 services, channels and collector on a dedicated OS thread. SDL, FlashVM objects,
 input, local graphic gestures and presentation remain on the launching main
 thread. Existing detached raster workers continue independently. This is the
@@ -278,7 +278,7 @@ needed cycle pass. NATIVERC still requires zero pending owners/direct bytes.
 Real interpreter/JIT cyclic-heap gates exercise atomic and locked routes,
 reclamation, saturation, large-block fallback and managed-error joins. For whole
 process timing, from the installed SDK run
-`python source/threading/benchmark_gc_poll.py ./disvm-editor ./threaded-owner.dis`:
+`python source/threading/benchmark_gc_poll.py ./disvm ./threaded-owner.dis`:
 this alternates five runs per route, checks identical application instruction
 counts and reports every sample and medians. Times include process startup and
 GC joins; they are observations, not opcode/UI latency or hardware guarantees.

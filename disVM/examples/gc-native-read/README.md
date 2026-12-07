@@ -11,7 +11,7 @@ Compile/run from the matching installed native-cell SDK:
 
 ```
 ./limbo-native -g -I include/limbo -o native-read.dis examples/gc-native-read/main.b
-python source/threading/test_native_read.py ./disvm-editor ./native-read.dis
+python source/threading/test_native_read.py ./disvm ./native-read.dis
 ```
 
 The driver creates private regular files and a genuine delayed OS pipe. It feeds

@@ -8,8 +8,8 @@ Every result is checked against multiplication/division with bounded counts.
 From a source checkout (set TMPDIR to an existing writable build directory):
 
 ```sh
-LIMBO=build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap
-RUNTIME=build/workspace1735/disvm-editor/disvm
+LIMBO=build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap
+RUNTIME=build/workspace1735/disvm-runtime/disvm
 "$LIMBO" -F -I disVM/upstream/module -o build/guarded-shifts.dis disVM/examples/guarded-shifts/main.b
 "$RUNTIME" --gc-worker --no-jit build/guarded-shifts.dis
 "$RUNTIME" --gc-worker --guarded-copies --no-jit build/guarded-shifts.dis

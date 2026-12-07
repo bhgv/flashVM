@@ -19,11 +19,10 @@ import time
 # потоков; проверяются контрольная сумма и GC. Ошибки вызывают исключение.
 def main():
     runtime, module, font = (Path(value).resolve() for value in sys.argv[1:])
-    options = ['--font', str(font)] if runtime.name == 'disvm-editor' else []
     with tempfile.TemporaryDirectory(prefix='helper RC ownership ') as directory:
         environment = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', TMPDIR=directory)
         for mode in ('--jit', '--no-jit'):
-            process = subprocess.Popen([str(runtime), *options, mode, '--gc-worker',
+            process = subprocess.Popen([str(runtime), mode, '--gc-worker',
                 '--native-spawn', '--stats', str(module)],
                 env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             output = bytearray()

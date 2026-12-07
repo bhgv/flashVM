@@ -17,7 +17,6 @@ from resident_evidence import evidence
 # Parent output must arrive before releasing that barrier, not by timing guesses.
 def main():
     runtime, module, font = (Path(value).resolve() for value in sys.argv[1:])
-    options = ['--font', str(font)] if runtime.name == 'disvm-editor' else []
     with tempfile.TemporaryDirectory(prefix='native metadata wait ') as directory:
         work = Path(directory)
         (work / 'metadata-path-Я.bin').write_bytes(b'12345')
@@ -43,7 +42,7 @@ def main():
                 environment = dict(os.environ, LD_PRELOAD='./metadata-barrier.so',
                     DVM_TEST_METADATA_BARRIER=str(read_fd), SDL_VIDEODRIVER='dummy',
                     SDL_AUDIODRIVER='dummy', TMPDIR=str(work))
-                process = subprocess.Popen([str(runtime), *options, mode, '--gc-worker',
+                process = subprocess.Popen([str(runtime), mode, '--gc-worker',
                     '--native-spawn', '--stats',
                     *(['--gc-locked-poll'] if locked else []), str(module)],
                     env=environment, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,

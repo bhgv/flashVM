@@ -47,7 +47,7 @@ transport/raster time are outside this interval. It is one synthetic measurement
 not a universal speed factor or physical input-latency benchmark. Tests separately
 check repeated Snapshot cache reuse and compare actual UI/persisted geometry.
 
-Rebuild the complete matching `disvm-editor` package: the private Limbo document
+Rebuild the complete matching `desktop-ide` package: the private Limbo document
 layout changed. No shared SWF/Dis64 registry or file-native admission changes.
 
 From the installed runtime package directory, using its matching native-profile

@@ -37,8 +37,8 @@ From the installed FIR directory (adjust executable paths for your platform):
 ./fir1 opt raw.fir opt.fir
 ./fir1 dis raw.fir raw.dis
 ./fir1 dis opt.fir opt.dis
-../disvm-editor/disvm --no-jit --inspect-words 0 2 raw.dis
-../disvm-editor/disvm --jit --inspect-words 0 2 opt.dis
+../disvm-runtime/disvm --no-jit --inspect-words 0 2 raw.dis
+../disvm-runtime/disvm --jit --inspect-words 0 2 opt.dis
 ```
 
 Both return DATA0=42 and the success flag DATA8=1. Every source line is commented;

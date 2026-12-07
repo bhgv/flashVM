@@ -23,7 +23,7 @@ cc -std=c99 -O2 -pthread -IdisVM/include -IflashVM/ports -IdisVM/host \
 
 Expected: `PASS native canonical guard example: payload=7`.
 
-For an installed disvm-editor/disvm-runtime SDK, run from the package root and
+For an installed disvm-runtime SDK, run from the package root and
 use `-Iinclude -Isource/ports -Isource/host`; replace source prefixes `disVM/host/`
 with `source/host/`, `flashVM/ports/` with `source/ports/`, and the example path
 with `examples/native-guard-registry/main.c`. All native source/header dependencies

@@ -117,7 +117,7 @@ Open ограничен 64 КиБ, поле пути — 256 символами.
 [Каретка, Shift-клик и выделение](DESKTOP-POINTER.ru.md).
 
 В конечном build-menu новый стол — пункт **8**, прежний редактор — **9**.
-CLI: `python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop`.
+CLI: `python3 build-menu.py --projects desktop-ide --backend cmake --launch desktop`.
 [Все точки запуска](ENTRYPOINTS.md).
 
 [Сессионный Copy/Cut/Paste между окнами](DESKTOP-CLIPBOARD.ru.md).

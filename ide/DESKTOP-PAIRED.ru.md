@@ -429,7 +429,7 @@ SDL2-адаптер с путём к пакету. Тест проходит в 
 
 ```sh
 SDL_VIDEODRIVER=dummy python3 ide/tests/check_paired_desktop.py \
-  --installed --disvm out/disvm-editor --native-events build/paired-sdl-input.so
+  --installed --disvm out/disvm-runtime --native-events build/paired-sdl-input.so
 ```
 
 Для проверки полос в развёрнутых окнах используйте тот же адаптер и плеер
@@ -440,7 +440,7 @@ SDL_VIDEODRIVER=dummy python3 ide/tests/check_paired_desktop.py \
 
 ```sh
 SDL_VIDEODRIVER=dummy python3 ide/tests/check_maximized_scrollbars.py \
-  --disvm out/disvm-editor --player build/flashvm/flashvm_styx_player \
+  --disvm out/disvm-runtime --player build/flashvm/flashvm_styx_player \
   --native-events build/paired-sdl-input.so
 ```
 

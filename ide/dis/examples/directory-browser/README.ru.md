@@ -27,7 +27,7 @@ python3 examples/directory-browser/run.py ./disvm ./limbo-native \
   ./include/limbo ./include/limbo ./examples/directory-browser/main.b . jit
 ```
 
-Повторите с `interpreter`. В SDK редактора первый аргумент — `./disvm-editor`.
+Повторите с `interpreter`.
 Ожидается `PASS directory service and IDE browser jit`. Каждый режим выполняет
 клиент с quantum 1/2048, проверяет счётчики исполнения и затем консольные команды.
 

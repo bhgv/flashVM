@@ -9,8 +9,8 @@ error precedence with invalid dividend/output cells.
 Compile one native-cell image, then compare startup selections:
 
 ```sh
-LIMBO=build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap
-RUNTIME=build/workspace1735/disvm-editor/disvm
+LIMBO=build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap
+RUNTIME=build/workspace1735/disvm-runtime/disvm
 "$LIMBO" -F -I tools/limbo-bootstrap/upstream/module \
   -o build/guarded-product-division.dis disVM/examples/guarded-product-division/main.b
 "$RUNTIME" --gc-worker --no-jit build/guarded-product-division.dis

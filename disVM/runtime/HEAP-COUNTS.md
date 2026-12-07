@@ -47,8 +47,8 @@ Heap probe marker as well as its Type/root markers.
 export TMPDIR="${TMPDIR:-$PWD/build/tmp}"
 mkdir -p "$TMPDIR"
 python3 disVM/runtime/test_type_counts.py --heap \
-    build/workspace1735/disvm-editor/disvm \
-    build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap \
+    build/workspace1735/disvm-runtime/disvm \
+    build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap \
     disVM/upstream/module
 ```
 

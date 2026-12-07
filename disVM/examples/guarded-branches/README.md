@@ -9,8 +9,8 @@ and aliases independently; this aggregate guest is additional execution evidence
 From the checkout, set TMPDIR to an existing writable build directory:
 
 ```sh
-LIMBO=build/workspace1735/disvm-editor/bootstrap/limbo-bootstrap
-RUNTIME=build/workspace1735/disvm-editor/disvm
+LIMBO=build/workspace1735/disvm-runtime/bootstrap/limbo-bootstrap
+RUNTIME=build/workspace1735/disvm-runtime/disvm
 "$LIMBO" -F -I disVM/upstream/module -o build/guarded-branches.dis disVM/examples/guarded-branches/main.b
 "$RUNTIME" --gc-worker --no-jit build/guarded-branches.dis
 "$RUNTIME" --gc-worker --guarded-copies --no-jit build/guarded-branches.dis

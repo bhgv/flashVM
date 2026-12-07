@@ -79,9 +79,6 @@ def execute_in(runtime, module, mode, flags, quantum, directory, limited=False):
                 (not limited and not int(counters[3])) or
                 "pending=0" not in text or "joined=1 failed=0" not in text):
             raise RuntimeError("native input root/GC/join evidence failed:\n"+text[-5000:])
-    if runtime.name == "disvm-editor" and not re.search(
-            r"main_dis_tls=0 worker_bound=1 worker_released=1 result="+str(expected), text):
-        raise RuntimeError("UI/Dis input retirement failed:\n"+text[-5000:])
 
 
 # Keep generated regular-file inputs private and alive through child/thread joins.

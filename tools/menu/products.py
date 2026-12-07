@@ -2,7 +2,6 @@
 # EN: Discover and launch installed products independently of build configuration.
 # RU: Обнаружение и запуск установленных продуктов независимо от выбора сборки.
 
-import os
 from pathlib import Path
 import shlex
 import subprocess
@@ -14,32 +13,24 @@ ROOT = Path(__file__).resolve().parents[2]  # Checkout root for the default out/
 
 # Discover installed scripts without treating the generic checker as an application
 # dependency. prefix is an explicit path; return stable menu IDs and copied metadata.
-# The fallback launcher belongs only to the separately labelled legacy editor.
 # RU: Обнаружить скрипты в prefix; вернуть стабильные номера и метаданные.
 def product_entries(prefix):
     rows = (
-        ("4", "console", "Программа Dis", (prefix / "disvm-runtime/run-console.sh", prefix / "disvm-editor/run-console.sh"), False),
+        ("4", "console", "Программа Dis", (prefix / "disvm-runtime/run-console.sh",), False),
         (
             "5",
             "terminal",
             "Терминальный редактор Dis",
-            (prefix / "disvm-runtime/run-editor.sh", prefix / "disvm-editor/run-editor.sh"),
+            (prefix / "disvm-runtime/run-editor.sh",),
             False,
         ),
-        ("6", "services", "Сервисы IDE", (prefix / "disvm-runtime/run-ide.sh", prefix / "disvm-editor/run-ide-console.sh"), False),
-        ("7", "modules", "Библиотеки Inferno", (prefix / "disvm-runtime/run-modules.sh", prefix / "disvm-editor/run-modules.sh"), False),
+        ("6", "services", "Сервисы IDE", (prefix / "disvm-runtime/run-ide.sh",), False),
+        ("7", "modules", "Библиотеки Inferno", (prefix / "disvm-runtime/run-modules.sh",), False),
         (
             "8",
             "desktop",
             "IDE MovieClip: парный запуск DisVM + FlashVM, MDI, Draw/SVG, Limbo/AS, F7/F8",
-            (prefix / "desktop-ide/run-desktop-ide.sh", prefix / "disvm-editor/run-desktop-ide.sh"),
-            True,
-        ),
-        (
-            "9",
-            "editor",
-            "Прежний одиночный графический редактор",
-            (prefix / "disvm-editor/run-ide.sh", prefix / "disvm-editor/run-graphical-editor.sh"),
+            (prefix / "desktop-ide/run-desktop-ide.sh",),
             True,
         ),
         (
@@ -48,7 +39,6 @@ def product_entries(prefix):
             "Пример независимых владельцев и закрытия окон",
             (
                 prefix / "disvm-runtime/run-desktop-lifecycle.sh",
-                prefix / "disvm-editor/run-desktop-lifecycle.sh",
             ),
             False,
         ),
@@ -58,42 +48,34 @@ def product_entries(prefix):
             "Пример Unicode-выделения и проверки revision",
             (
                 prefix / "disvm-runtime/run-desktop-pointer.sh",
-                prefix / "disvm-editor/run-desktop-pointer.sh",
             ),
             False,
         ),
     )
     # The clipboard client is part of the same native packages, not a Python UI.
     rows += (("12", "clipboard", "Пример сессионного Copy/Cut/Paste между окнами",
-              (prefix / "disvm-runtime/run-desktop-clipboard.sh",
-               prefix / "disvm-editor/run-desktop-clipboard.sh"), False),)
+              (prefix / "disvm-runtime/run-desktop-clipboard.sh",), False),)
     rows += (("13", "envelope", "Dis64: инспектор контейнера (демо, без исполнения)",
-              (prefix / "disvm-editor/run-dis64-envelope.sh",
-               prefix / "disvm-runtime/run-dis64-envelope.sh",
+              (prefix / "disvm-runtime/run-dis64-envelope.sh",
                prefix / "disvm-host/run-dis64-envelope.sh",
                prefix / "disvm/run-dis64-envelope.sh"), False),)
     rows += (("14", "pilot", "Dis64: проверка metadata/types/code pilot42 (без исполнения)",
-              (prefix / "disvm-editor/run-dis64-pilot.sh",
-               prefix / "disvm-runtime/run-dis64-pilot.sh",
+              (prefix / "disvm-runtime/run-dis64-pilot.sh",
                prefix / "disvm-host/run-dis64-pilot.sh",
                prefix / "disvm/run-dis64-pilot.sh"), False),)
     rows += (("15", "storage", "Dis64: initialized data40/ADDW2 (проверка без исполнения)",
-              (prefix / "disvm-editor/run-dis64-storage.sh",
-               prefix / "disvm-runtime/run-dis64-storage.sh",
+              (prefix / "disvm-runtime/run-dis64-storage.sh",
                prefix / "disvm-host/run-dis64-storage.sh",
                prefix / "disvm/run-dis64-storage.sh"), False),)
     rows += (("16", "syntax", "Coco/R: ленивый анализ Limbo/AS (проверка сервиса, без GUI)",
-              (prefix / "disvm-editor/run-syntax-check.sh",
-               prefix / "disvm-runtime/run-syntax-check.sh"), False),)
+              (prefix / "disvm-runtime/run-syntax-check.sh",), False),)
     rows += (("17", "tokens", "Coco/R: контекст, поиск и лексические кандидаты (пример без GUI)",
-              (prefix / "disvm-editor/run-token-query.sh",
-               prefix / "disvm-runtime/run-token-query.sh"), False),)
+              (prefix / "disvm-runtime/run-token-query.sh",), False),)
     rows += (("18", "flashvm-native", "FlashVM: C-модуль, GC и вызов из AS/SWF (без GUI)",
-              (prefix / "disvm-editor/run-flashvm-native-module.sh",), False),)
+              (prefix / "disvm-runtime/run-flashvm-native-module.sh",), False),)
     rows += ((
         "19", "resident-owners", "DisVM: закреплённые нативные потоки и каналы",
-        (prefix / "disvm-editor/run-resident-owners.sh",
-         prefix / "disvm-runtime/run-resident-owners.sh"), False,
+        (prefix / "disvm-runtime/run-resident-owners.sh",), False,
     ),)
     entries = {}
     for key, name, label, candidates, graphical in rows:
@@ -104,16 +86,13 @@ def product_entries(prefix):
 
 
 # Launch one admitted installed application. entry contains immutable discovery
-# metadata; document/font are literal argv values. interactive controls only the
-# optional source-path question, never a font search. Return the child exit status.
+# metadata. Pass the document as a literal argv value. interactive controls the
+# optional source-path question. Return the child exit status.
 # RU: Запустить entry с args/bash; interactive разрешает вопрос о файле. Вернуть код.
 def launch_product(entry, args, bash, interactive):
     name, label, script, graphical = entry
     command = [bash, str(script)]
     if graphical:
-        font = os.environ.get("FVM_EDITOR_FONT")
-        if font and script.name != "run-desktop-ide.sh":
-            command += ["--font", font]
         document = getattr(args, "document", None)
         if interactive and document is None:
             document = input("Файл UTF-8 (Enter — новый буфер без пути сохранения): ").strip()
@@ -147,14 +126,10 @@ def show_products(args, bash, interactive):
         print(key + " — " + label + ": " + str(script))
     for key, (_, label, program) in vm_entries.items():
         print(key + " — " + label + ": " + str(program))
-    for component in ("desktop-ide", "disvm-runtime", "disvm-editor"):
+    for component in ("desktop-ide", "disvm-runtime"):
         guide = prefix / component / "ENTRYPOINTS.md"
         if guide.is_file():
             print("Запуск и возможности: " + str(guide))
-    if "9" in entries and "8" not in entries:
-        print(
-            "MovieClip-стол отсутствует в этом пакете. Соберите desktop-ide."
-        )
     if requested:
         entry = next((row for row in entries.values() if row[0] == requested), None)
         if entry is None:

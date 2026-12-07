@@ -77,9 +77,6 @@ def execute(runtime, module, mode, flags, quantum, budget=None):
             if (not counters or not int(counters[1]) or counters[1] != counters[2] or
                     not int(counters[3]) or "pending=0" not in text or "joined=1 failed=0" not in text):
                 raise RuntimeError("native format/GC/retirement failed:\n"+text[-5000:])
-        if runtime.name == "disvm-editor" and not re.search(
-                r"main_dis_tls=0 worker_bound=1 worker_released=1 result="+str(expected), text):
-            raise RuntimeError("UI/Dis writer owner retirement failed:\n"+text[-5000:])
         instructions = re.search(r"instructions=(\d+)",text)
         if not instructions:
             raise RuntimeError("missing real instruction counter")

@@ -53,7 +53,7 @@ build/editor/disvm --stats --jit --inspect-words 0 1 build/answer.dis
 build/editor/disvm --stats --no-jit --inspect-words 0 1 build/answer.dis
 ```
 
-Runtime собирается отдельно как `disvm-editor` или `disvm-runtime`; путь
+Runtime собирается отдельно как `disvm-runtime`; путь
 `build/editor` здесь пример. Ожидается `DATA 0 2147483647`. В stderr выводятся
 настоящие счётчики исполнения, у интерпретатора native=0. Отказ guard с
 переходом в интерпретатор не считается выполненным native-листом.

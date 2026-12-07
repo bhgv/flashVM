@@ -113,10 +113,7 @@ services. Select `disvm-runtime` or `all` in `build_menu.py`; post-build menu it
 4/5 launch Dis and IDE console examples. The core archive above remains a separate
 classic SDK. Full GUI, Sys/VFS coverage and parallel shared VM owners remain open.
 
-[Графический редактор v0.1550](../ide/dis/examples/graphical-editor/README.ru.md):
-отдельный исполняемый target `disvm-editor` соединяет Dis-контроллер с TextField
-FlashVM. Описание незавершённого хоста выше относится к отдельному classic SDK,
-а не к этому экспериментальному NC64 runtime.
+[DesktopIDE](../ide/DESKTOP-PAIRED.ru.md) устанавливается как приложение из SWF, Dis и ресурсов. Для запуска используются штатные пакеты DisVM и FlashVM.
 
 ## Обновление experiment v0.1555
 

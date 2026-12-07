@@ -55,10 +55,7 @@ be handled on the FlashVM owner; the new transport does not require a Dis round
 trip for every sample. User files/devices/channels still use VFS; executable
 resources retain the agreed provider-first lookup policy.
 
-The graphical `disvm-editor` continues to supply its local UI binding.
-The paired player supplies the transport capability to the uploaded SWF.
-The complete desktop scene and its remaining host services are tracked
-separately from the verified paired terminal example.
+The paired FlashVM player supplies the transport capability to the uploaded SWF. See [DesktopIDE](DESKTOP-PAIRED.md) for the application package and its launch procedure.
 
 ## Verification / Проверки
 
