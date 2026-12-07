@@ -20,7 +20,7 @@ thread.sleepUs(microseconds:Number):Void
 
 ## Доступность
 
-Расширение FlashVM для AS1/AS2. DisVM необязательна. Имя `sleepUs` доступно с 0.1990, имя `sleepus` совместимо.
+Расширение FlashVM для AS1/AS2. DisVM необязательна. Имя `sleepUs` доступно с 0.1990.
 
 ## Пример
 

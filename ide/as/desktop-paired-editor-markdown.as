@@ -31,7 +31,7 @@ desktopReferenceLocale = function(language, ru) {
 desktopReferenceArticle = function(locale, name, ru) {
     var page = _root.desktopHelpText("reference/" + locale + name + ".md");
     var owner = name.split(".")[0];
-    var aliases = "|os|styxRpc|styxrpc|";
+    var aliases = "|os|";
     if (!page * !locale.indexOf("avm1/") * (aliases.indexOf("|" + owner + "|") + 1)) {
         var target = "vfs" + name.substr(owner.length);
         var shared = _root.desktopHelpText("reference/" + locale + target + ".md");
@@ -127,7 +127,7 @@ desktopReferenceAvailability = function(language, entry, ru) {
         } else {
             if (!(entry[6] - 2)) {
                 text = ["FlashVM " + desktopCodeVersion + " extension.", "Расширение FlashVM " + desktopCodeVersion + "."][ru];
-                var pair = "|os|vfs|styxRpc|styxTerminal|";
+                var pair = "|os|vfs|styxTerminal|";
                 if (pair.indexOf("|" + entry[5].split(".")[0] + "|") + 1) {
                     text = text + [" Requires the service of a mounted Styx session. The paired IDE uses DisVM.",
                         " Требуется служба смонтированной сессии Styx. Парная IDE использует DisVM."][ru];

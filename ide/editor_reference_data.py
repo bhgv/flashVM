@@ -10,7 +10,7 @@ AS3_DICTIONARY = "https://airsdk.dev/reference/actionscript/3.0/"  # AS3 languag
 INFERNO_MAN = "https://github.com/inferno-os/inferno-os/blob/36616fe590c21a8d04981dcce15db66639f7bbd7/man/2/"  # Original man(2) tree.
 AVM1_EXTENSION_ROOTS = frozenset({  # FlashVM namespace objects and handle types / расширения FlashVM.
     "Async", "AsyncTask", "Channel", "Mutex", "Thread", "channel", "fs", "gc", "metatable", "mutex", "os", "styxChannel",
-    "styxRpc", "styxTerminal", "thread", "vfs",
+    "styxTerminal", "thread", "vfs",
 })
 AVM1_EXTENSION_MEMBERS = frozenset({  # Additions to classic class surfaces / дополнения классических классов.
     "Button.hitTest", "Button.setMask", "MovieClip.cubicCurveTo", "MovieClip.getChildDepthAtPoint",
@@ -23,9 +23,6 @@ LIMBO_EXTENSION_ROOTS = frozenset({  # DisVM additions to Inferno modules / ра
     "Scriptcmd", "Styxchannel", "StyxexecHandler", "Styxmodule", "Styxnamed", "StyxnodeHandler", "Styxservers",
     "Styxupload", "Styxvalue", "Terminal", "Uibridge", "Unibus", "Vfsctl", "Vfsnative", "Vfspublish",
 })
-AVM1_LEGACY_NAMES = frozenset({  # Compatible spellings omitted from browsing / совместимые имена вне списка.
-    "thread.run_suspended", "thread.sleepms", "thread.sleepus",
-})
 AVM1_IMPLEMENTATION_NAMES = frozenset({"_limbo", "Async._call"})  # Bytecode bridge names / внутренние имена.
 NATIVE_DOCS = {  # Per-command repository reference pages / страницы команд в проекте.
     "attr": "STYX_RPC_OS",
@@ -33,6 +30,15 @@ NATIVE_DOCS = {  # Per-command repository reference pages / страницы к�
     "cd": "STYX_VFS_CD",
     "chan": "STYX_RPC_NAMED_CHANNEL",
     "exec": "STYX_VFS_EXEC",
+    "localChannel": "ASINC_LOCAL_CHANNEL",
+    "moduleInfo": "STYX_RPC_VFS_MODULEINFO",
+    "resultChannel": "STYX_RPC_RESULT_CHANNEL",
+    "unload": "STYX_RPC_UNLOAD",
+    "hexBytes": "ASINC_VFS",
+    "compressSWF": "ASINC_VFS",
+    "newTable": "STYX_RPC_NEW_TABLE",
+    "pack": "STYX_RPC_PACK_VAL",
+    "unpack": "STYX_RPC_UNPACK_VAL",
     "loadModule": "STYX_RPC_LOAD_MODULE",
     "mkdir": "STYX_VFS_MKDIR",
     "newNode": "STYX_RPC_NEWNODE",
@@ -49,8 +55,8 @@ NATIVE_DOCS = {  # Per-command repository reference pages / страницы к�
     "removeNode": "STYX_RPC_RMNODE",
     "rm": "STYX_VFS_RM",
     "send": "STYX_RPC_CHAN_SEND",
-    "srecord": "STYX_RPC_PACK_SPARSE",
-    "srecordData": "STYX_RPC_UNPACK_SPARSE",
+    "srecord": "UNIBUS_SRECORD",
+    "srecordData": "UNIBUS_SRECORD",
     "stat": "STYX_RPC_SESSION",
     "status": "STYX_RPC_STATUS",
     "unpackSparse": "STYX_RPC_UNPACK_SPARSE",
@@ -62,9 +68,15 @@ AVM1_NATIVE_REFERENCES = {  # Provider guides for namespaces and individually do
     "Async.post": "ASYNC",
     "Async.run": "ASINC_RUN",
     "Async.wait": "ASINC_WAIT",
+    "Channel": "ACTIONSCRIPT_EXTENSIONS",
+    "Channel.waitDirections": "CHANNEL_RENDEZVOUS",
+    "Channel.waitingRecvs": "CHANNEL_RENDEZVOUS",
+    "Channel.waitingSenders": "CHANNEL_RENDEZVOUS",
     "Channel.close": "ACTIONSCRIPT_EXTENSIONS",
     "Channel.recv": "AS_CHANNEL_OPTIONS",
     "Channel.send": "AS_CHANNEL_OPTIONS",
+    "Mutex": "MUTEX_CHANNEL_DEBUG",
+    "Thread": "ACTIONSCRIPT_EXTENSIONS",
     "channel": "AS_CHANNEL_OPTIONS",
     "channel.create": "ACTIONSCRIPT_EXTENSIONS",
     "channel.ref": "AS_VARIABLE_REFS",
@@ -73,7 +85,6 @@ AVM1_NATIVE_REFERENCES = {  # Provider guides for namespaces and individually do
     "metatable": "FILE_CHANNELS",
     "mutex": "MUTEX_CHANNEL_DEBUG",
     "styxChannel": "STYX_RPC_CHANNEL_FACTORY",
-    "styxRpc": "STYX_RPC_DEFAULT",
     "styxTerminal": "STYX_RPC_PLAYER",
     "styxTerminal.bidir": "STYX_RPC_PLAYER",
     "styxTerminal.enableNotifications": "STYX_RPC_PLAYER",
@@ -106,11 +117,12 @@ def edition(language, name):
 # RU: Найти существующую страницу нативного объявления AVM1 без догадок о ссылке.
 def native_reference(name):
     root, _, member = name.partition(".")
-    if member and root in {"styxRpc", "vfs"}:
+    if member and root == "vfs":
         return NATIVE_DOCS.get(member, "")
     if root in {"gc", "thread", "metatable", "mutex"}:
         return AVM1_NATIVE_REFERENCES[root]
-    return AVM1_NATIVE_REFERENCES.get(name, "")
+    return AVM1_NATIVE_REFERENCES.get(name, AVM1_NATIVE_REFERENCES.get(root, "")
+                                      if root in {"Channel", "Mutex", "Thread"} else "")
 
 
 # EN: Read reusable implementation articles keyed by class or exact member name.

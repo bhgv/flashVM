@@ -20,7 +20,7 @@ thread.sleepMs(milliseconds:Number):Void
 
 ## Доступность
 
-Расширение FlashVM. Написание camelCase доступно с 0.1990. Прежнее имя `thread.sleepms` вызывает ту же реализацию. Работает в автономном и парном FlashVM. DisVM необязательна.
+Расширение FlashVM. Написание camelCase доступно с 0.1990. Работает в автономном и парном FlashVM. DisVM необязательна.
 
 ## Пример
 

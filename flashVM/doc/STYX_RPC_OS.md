@@ -89,4 +89,4 @@ independent reverse PIDs and argument buses. See
 
 Acceptance sources are [AS](../tests/styxrpc/os-client.as) and
 [Limbo](../../lib/styxrpc/tests/flashvm/os_check.b). For explicitly selected
-contracts see [styxrpc.loadModule](STYX_RPC_LOAD_MODULE.md).
+contracts see [vfs.loadModule](STYX_RPC_LOAD_MODULE.md).

@@ -12,7 +12,7 @@ vfs.read(path:String, offset:Number, count:Number):Array
 
 ## Parameters
 
-- `path` — Ordinary file path in the session. Relative paths start at [pwd](styxRpc.pwd.md).
+- `path` — Ordinary file path in the session. Relative paths start at [pwd](vfs.pwd.md).
 - `offset` — Exact integer byte position in `0..2⁵³−1`.
 - `count` — Maximum bytes requested, an integer from `0` to `2048`.
 

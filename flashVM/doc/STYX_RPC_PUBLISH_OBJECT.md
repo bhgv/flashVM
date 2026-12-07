@@ -1,10 +1,10 @@
-# styxrpc.publishObject
+# vfs.publishObject
 
 [Русский](STYX_RPC_PUBLISH_OBJECT.ru.md) · [Player](STYX_RPC_PLAYER.md) · [Implementation](../src/styxrpc/player_services.c#L157)
 
 ```actionscript
 receiver.total = 41;
-styxrpc.publishObject("sample.dis", receiver, ["update", "apply"],
+vfs.publishObject("sample.dis", receiver, ["update", "apply"],
     ["total", "total", "var", "rw"]);
 ```
 

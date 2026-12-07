@@ -327,14 +327,6 @@ FVM_Result fvm_styxrpc_player_services(FVM_Context *context, struct StyxClient *
     }
     if (status == FVM_OK)
     {
-        status = fvm_set_global(context, "styxRpc", &object);
-    }
-    if (status == FVM_OK)
-    {
-        status = fvm_set_global(context, "styxrpc", &object);
-    }
-    if (status == FVM_OK)
-    {
         status = fvm_set_global(context, "vfs", &object);
     }
     fvm_gc_roots_end(roots);

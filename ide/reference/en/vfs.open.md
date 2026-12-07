@@ -12,7 +12,7 @@ vfs.open(path:String[, mode:String = "r"]):Object
 
 ## Parameters
 
-- `path` — Absolute path in the attachment or relative to [pwd](styxRpc.pwd.md). Use [opendir](vfs.opendir.md) for a directory.
+- `path` — Absolute path in the attachment or relative to [pwd](vfs.pwd.md). Use [opendir](vfs.opendir.md) for a directory.
 - `mode` — `"r"` reads by default. `"w"` opens an existing file for writes without truncating it. `"rw"` opens for both directions. `"wx"` creates a new file for writing and fails on an occupied name. Creation requires a writable parent and provider support.
 
 ## Result and errors

@@ -22,7 +22,7 @@ Returns a [Thread](types/Thread.md) in state `0`. [Start](types/Thread.start.md)
 
 ## Availability
 
-FlashVM extension, with camelCase `runSuspended` since 0.1990. Existing `run_suspended` is a compatible spelling. Use an ordinary FlashVM context with `fvm_extensions_install` and without an exclusive root mount.
+FlashVM extension, with camelCase `runSuspended` since 0.1990. Use an ordinary FlashVM context with `fvm_extensions_install` and without an exclusive root mount.
 
 ## Example
 

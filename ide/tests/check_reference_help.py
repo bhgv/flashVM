@@ -32,7 +32,7 @@ def verify(args, package, directory, history, mode, previous, marker):
                 "--", "--native-spawn", mode, package / "desktop-paired.dis")
 
     paired_exchange(directory, player, desktop, "PASS MovieClip desktop", (
-        "PASS reference article, copy, search, history and compatibility names", f"REFERENCE history={previous}",
+        "PASS reference article, copy, search, history and canonical names", f"REFERENCE history={previous}",
         f"REFERENCE external={marker}",
     ), timeout=25)
     with sqlite3.connect(history) as db:
@@ -63,7 +63,10 @@ def verify_vfs_reference(package):
         for language in ("as1", "as2"):
             rows = catalogue.read(f"catalog/{language}.tsv").decode("utf-8").splitlines()
             entries = {row.split("\t")[0] for row in rows}
-            if retired & entries or not {"vfs.call", "vfs.chan", "vfs.loadModule"} <= entries:
+            if (retired & entries or any(entry.partition(".")[0] in {"styxRpc", "styxrpc"} for entry in entries)
+                    or not {"vfs.call", "vfs.chan", "vfs.loadModule", "vfs.localChannel", "vfs.moduleInfo",
+                            "vfs.openMessages", "vfs.packSparse", "vfs.publishMessages", "vfs.publishObject",
+                            "vfs.resultChannel", "vfs.srecord", "vfs.srecordData", "vfs.unload", "vfs.unpackSparse"} <= entries):
                 raise RuntimeError(f"{language}: stale VFS declarations in the help catalogue")
     with ZipFile(help_dir / "files-network.zip") as articles:
         for language in ("en", "ru"):

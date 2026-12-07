@@ -4,7 +4,7 @@
 from pathlib import Path
 import re
 from editor_reference_data import (
-    AVM1_EXTENSION_MEMBERS, AVM1_EXTENSION_ROOTS, AVM1_IMPLEMENTATION_NAMES, AVM1_LEGACY_NAMES,
+    AVM1_EXTENSION_MEMBERS, AVM1_EXTENSION_ROOTS, AVM1_IMPLEMENTATION_NAMES,
     as3_reference, avm1_facts, avm1_guide, edition, limbo_manuals,
 )
 from reference_parameters import declaration_parameters, parameter_note
@@ -235,6 +235,3 @@ def native_signatures():
         if row and not row.startswith("#"):
             name, kind, syntax = row.split("\t")
             yield name, kind, syntax
-            if name == "vfs" or name.startswith("vfs."):
-                alias = "styxRpc" if name == "vfs" else syntax.replace("vfs.", "styxRpc.")
-                yield "styxRpc" + name[3:], kind, alias

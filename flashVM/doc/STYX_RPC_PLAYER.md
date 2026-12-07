@@ -56,8 +56,8 @@ must be valid TTF and no larger than 4 MiB. Each movie owns its font copy.
 
 ## ActionScript session
 
-Uploaded movies receive `styxRpc` and `styxChannel`. The `styxRpc` object
-uses the mounted DisVM session. For example, `styxRpc.read("project.txt", 0, 32)`
+Uploaded movies receive `vfs` and `styxChannel`. The `vfs` object
+uses the mounted DisVM session. For example, `vfs.read("project.txt", 0, 32)`
 returns a status and a byte array. `styxChannel("(i)", 1)` creates a local
 typed queue. Each new movie owns its own session object and replacement
 closes the previous movie’s launch fids.

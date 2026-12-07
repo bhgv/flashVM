@@ -63,7 +63,7 @@ static int script(FVM_Context *context, StyxClient *client, StyxRpcIntRef *refer
     unsigned char bytes[STYXRPC_INT_REF_SIZE];
     if (!styxrpc_int_ref_encode(reference, bytes, sizeof(bytes)) ||
         fvm_styxrpc_session_bind(context, binding, client, NULL, &object) != FVM_OK ||
-        fvm_set_global(context, "styxrpc", &object) != FVM_OK)
+        fvm_set_global(context, "vfs", &object) != FVM_OK)
     {
         return 0;
     }

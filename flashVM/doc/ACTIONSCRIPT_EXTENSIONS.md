@@ -46,8 +46,7 @@ rejected or deferred according to the C API. See `GC_COMPLETION.md`.
 | `handle.join()` | Wait, return result; joins implicitly start suspended workers |
 | `handle.ret()` | Undefined while unfinished, otherwise cached result |
 
-FlashVM 0.1990 introduced the camelCase names. Existing SWFs can still use
-`run_suspended`, `sleepms` and `sleepus`.
+Use `runSuspended`, `sleepMs` and `sleepUs`. Rebuild SWFs using the older spelling before running them in FlashVM 0.2005.
 
 Worker inputs/results support primitives and ordinary object graphs. Copies
 preserve cycles and aliasing within each snapshot, with no shared VM objects.

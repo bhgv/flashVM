@@ -1,9 +1,9 @@
-# styxrpc.loadModule
+# vfs.loadModule
 
 [Русский](STYX_RPC_LOAD_MODULE.ru.md) · [Session](STYX_RPC_SESSION.md) · [Implementation](../src/styxrpc/session_modules.c)
 
 ```actionscript
-var peer = styxrpc.loadModule("/mounted/peer.dis", ["magnitude"],
+var peer = vfs.loadModule("/mounted/peer.dis", ["magnitude"],
     ["realMagnitude", "managed", 0xbb977cfa, "(fs)", "(f)"]);
 var value = peer.realMagnitude(-12.5, "sample");
 ```

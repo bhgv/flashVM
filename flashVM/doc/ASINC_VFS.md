@@ -139,6 +139,21 @@ queue to the [Limbo export](../../lib/styxrpc/tests/flashvm/asinc-scope_owner.b)
 then reads and closes the returned Dis channel. The film runs two such
 calls concurrently and verifies both results.
 
+## Export helpers in the worker
+
+The paired player registers these helpers in detached tasks. An IDE export
+task can prepare binary output before opening its destination file.
+
+| Call | Input and result |
+| --- | --- |
+| `vfs.hexBytes(bytes)` | Takes a dense array of byte values from 0 to 255, up to 4 MiB. Returns a lowercase hexadecimal string with two digits per byte. |
+| `vfs.compressSWF(parts)` | Takes consecutive parts of an uncompressed FWS movie with its eight-byte header in the first part. Checks the declared length and returns consecutive CWS parts suitable for file writes. |
+
+Invalid input, a compression error or an allocation failure ends the call
+with an error. For example, `vfs.hexBytes([0, 255])` returns `"00ff"`.
+The [SVG export task](../../ide/as/desktop-paired-svg-export.as) builds
+the FWS parts, compresses them and writes the result. [Implementation](../src/styxrpc/worker_bytes.inc)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -299,7 +299,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(c, thread.object, "run_suspended", 1, args, &handle) == FVM_OK))
+    if (!(fvm_object_call(c, thread.object, "runSuspended", 1, args, &handle) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -362,13 +362,13 @@ int main()
         exit(EXIT_FAILURE);
     } /* Cancellation also exits receive polling. */
     fvm_value_number(&args[0], -1);
-    if (!(fvm_object_call(c, thread.object, "sleepms", 1, args, &v) == FVM_INVALID_ARGUMENT))
+    if (!(fvm_object_call(c, thread.object, "sleepMs", 1, args, &v) == FVM_INVALID_ARGUMENT))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
     fvm_value_number(&args[0], 0);
-    if (!(fvm_object_call(c, thread.object, "sleepus", 1, args, &v) == FVM_OK))
+    if (!(fvm_object_call(c, thread.object, "sleepUs", 1, args, &v) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -466,7 +466,7 @@ int main()
     }
     args[1] = source_value;
     args[2] = ch;
-    if (!(fvm_object_call(c, thread.object, "run_suspended", 3, args, &handle) == FVM_OK))
+    if (!(fvm_object_call(c, thread.object, "runSuspended", 3, args, &handle) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -542,7 +542,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(c, thread.object, "run_suspended", 1, args, &handles[0]) == FVM_OK))
+    if (!(fvm_object_call(c, thread.object, "runSuspended", 1, args, &handles[0]) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -553,7 +553,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(c, thread.object, "run_suspended", 1, args, &handles[1]) == FVM_OK))
+    if (!(fvm_object_call(c, thread.object, "runSuspended", 1, args, &handles[1]) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -655,7 +655,7 @@ int main()
     fvm_value_boolean(&args[1], 0);
     for (unsigned int i = 0; i < 8; ++i)
     {
-        if (!(fvm_object_call(c, thread.object, "run_suspended", 2, args, &boolean_workers[i]) == FVM_OK))
+        if (!(fvm_object_call(c, thread.object, "runSuspended", 2, args, &boolean_workers[i]) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

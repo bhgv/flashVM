@@ -7,7 +7,7 @@
 // RU: Проверить соединение, вызвать точные экспорты и доставить ответ UniBus.
 function onEnterFrame() {
     if (!peerReady) {
-        peerFile = styxrpc.stat("mounted/peer.dis");
+        peerFile = vfs.stat("mounted/peer.dis");
         peerStatus = peerFile.join(",");
         if (!peerStatus.indexOf("0,")) {
             peerIntImportText = "magnitude";
@@ -18,7 +18,7 @@ function onEnterFrame() {
             peerGraphImportText = "graphMagnitude,graph";
             peerGraphImport = peerGraphImportText.split(",");
             peerGraphLength = peerGraphImport.push(663077686, "(fr[r[i]])", "(f)");
-            peerModule = styxrpc.loadModule("/mounted/peer.dis", peerIntImport, peerRealImport, peerGraphImport);
+            peerModule = vfs.loadModule("/mounted/peer.dis", peerIntImport, peerRealImport, peerGraphImport);
             peerResult = peerModule.magnitude(0 - 12);
             peerReal = peerModule.realMagnitude(0 - 25 / 2, "signed");
             peerEmptyText = "";
@@ -34,7 +34,7 @@ function onEnterFrame() {
             peerCall = vfs.call("mounted/peer.dis", "magnitude", [0 - 8]);
             peerTypedCall = vfs.call("mounted/peer.dis", "realMagnitude", [0 - 25 / 2, "signed"]);
             peerGraphCall = vfs.call("mounted/peer.dis", "graphMagnitude", [0 - 29 / 2, peerBox]);
-            peerHidden = styxrpc.stat("mounted/peer.dis/.var/count");
+            peerHidden = vfs.stat("mounted/peer.dis/.var/count");
             peerHiddenText = peerHidden.join(",");
             peerCreditText = "_inferno.credit";
             peerCredit = peerCreditText.split(",");
@@ -42,7 +42,7 @@ function onEnterFrame() {
             peerFrameText = "_inferno.fvd1";
             peerFrame = peerFrameText.split(",");
             peerFrameLength = peerFrame.push(1, 0, "onPeerFrame");
-            peerMessages = styxrpc.openMessages(null, peerCredit, peerFrame);
+            peerMessages = vfs.openMessages(null, peerCredit, peerFrame);
             peerEmptyPayloadText = "";
             peerEmptyPayload = peerEmptyPayloadText.split("");
             peerQueued = peerMessages.send("_inferno.credit", 1, peerEmptyPayload);

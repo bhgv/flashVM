@@ -20,7 +20,7 @@ Returns `undefined` after the requested sleep or fails if the worker is cancelle
 
 ## Availability
 
-FlashVM extension for AS1/AS2. DisVM is optional. Canonical name `sleepUs` from 0.1990, with compatible spelling `sleepus`.
+FlashVM extension for AS1/AS2. DisVM is optional. Canonical name `sleepUs` from 0.1990.
 
 ## Example
 

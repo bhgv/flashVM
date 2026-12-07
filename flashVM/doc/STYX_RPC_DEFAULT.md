@@ -23,3 +23,5 @@ attached session's live VFS.
 
 Use [publishMessages](STYX_RPC_PUBLISH_MESSAGES.md) to register a service-only
 exchange root and typed UniBus callbacks in the movie's local server.
+
+FlashVM 0.2005 uses `vfs` and `os` for script access to the attached session. Rebuild movies that called the older session names.

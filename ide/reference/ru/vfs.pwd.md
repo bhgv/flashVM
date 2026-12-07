@@ -26,4 +26,4 @@ vfs.pwd():String
 trace(vfs.pwd());
 ```
 
-[styxRpc.pwd](styxRpc.pwd.md) · [vfs.open](vfs.open.md) · [Руководство по реализации](../../../flashVM/doc/STYX_VFS_PWD.ru.md) · [Реализация](../../../flashVM/src/styxrpc/session_paths.c)
+[vfs.open](vfs.open.md) · [Руководство по реализации](../../../flashVM/doc/STYX_VFS_PWD.ru.md) · [Реализация](../../../flashVM/src/styxrpc/session_paths.c)

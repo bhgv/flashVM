@@ -12,7 +12,7 @@ from build_editor_catalog import catalog_records
 from build_editor_reference import guide_articles, language_articles, reference_details
 from build_tutorials import TUTORIALS, illustration, tutorial_sections
 from editor_reference_data import (
-    AVM1_EXTENSION_MEMBERS, AVM1_EXTENSION_ROOTS, AVM1_IMPLEMENTATION_NAMES, AVM1_LEGACY_NAMES, REFERENCE,
+    AVM1_EXTENSION_MEMBERS, AVM1_EXTENSION_ROOTS, AVM1_IMPLEMENTATION_NAMES, REFERENCE,
 )
 
 PROFILES = {"avm1": "as2", "limbo": "limbo", "as3": "as3"}  # AS1/AS2 share non-keyword declarations.
@@ -46,7 +46,7 @@ def api_topic(profile, name, guide=False):
         return "graphics"
     if owner in {"Async", "AsyncTask", "Channel", "Mutex", "Thread", "channel", "mutex", "thread"}:
         return "events-workers"
-    if owner in {"fs", "os", "vfs", "styxRpc", "styxChannel", "styxTerminal", "getURL"} or name.startswith("flash.external"):
+    if owner in {"fs", "os", "vfs", "styxChannel", "styxTerminal", "getURL"} or name.startswith("flash.external"):
         return "files-network"
     return "language"
 
@@ -75,7 +75,7 @@ def write_tree(root):
     for lang, rows in records.items():
         write(f"catalog/{lang}.tsv", table(row[1:] for row in rows))
     version = (REFERENCE.parents[1] / "flashVM/VERSION.txt").read_text(encoding="ascii").strip()
-    metadata = (AVM1_EXTENSION_ROOTS, AVM1_EXTENSION_MEMBERS, AVM1_LEGACY_NAMES | AVM1_IMPLEMENTATION_NAMES)
+    metadata = (AVM1_EXTENSION_ROOTS, AVM1_EXTENSION_MEMBERS, AVM1_IMPLEMENTATION_NAMES)
     write("catalog/avm1-meta.txt", "\n".join("|" + "|".join(sorted(values)) + "|" for values in metadata))
     write("version.txt", version + "\n")
     for path in sorted((REFERENCE / "providers").glob("*.tsv")):
@@ -109,7 +109,7 @@ def write_tree(root):
                 article = articles.get(key, "")
                 if not article and profile == "avm1":
                     owner, separator, member = name.partition(".")
-                    if owner in {"os", "styxRpc", "styxrpc"}:
+                    if owner == "os":
                         article = articles.get((profile, locale, "vfs" + separator + member), "")
                 body = " ".join((signature, summary, details.get(key, ""), article))
                 index.append((name, name + ".md", edition, body.lower()))

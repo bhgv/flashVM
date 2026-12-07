@@ -91,19 +91,35 @@ vfs.attr	method	vfs.attr(path:String, [root:String]):Object
 vfs.call	method	vfs.call(module:String, name:String, args:Array):*
 vfs.cd	method	vfs.cd(path:String):Boolean
 vfs.chan	method	vfs.chan(path:String, [slots:Number = 0], [mode:String = "mixed"]):Object
+vfs.compressSWF	method	vfs.compressSWF(parts:Array):Array
 vfs.exec	method	vfs.exec(path:String, [bytes:Array], [capacity:Number]):Array
+vfs.hexBytes	method	vfs.hexBytes(bytes:Array):String
 vfs.loadModule	method	vfs.loadModule(path:String, firstMethod:Array, [...otherMethods]):Object
+vfs.localChannel	method	vfs.localChannel(shape:String, slots:Number, [names:Array]):Object
 vfs.mkdir	method	vfs.mkdir(path:String):Boolean
+vfs.moduleInfo	method	vfs.moduleInfo(proxy:Object):Object
 vfs.newNode	method	vfs.newNode(path:String, permissions:String, callback:Function, [length:Number]):Boolean
+vfs.newTable	method	vfs.newTable():Object
 vfs.open	method	vfs.open(path:String, [mode:String = "r"]):Object
+vfs.openMessages	method	vfs.openMessages(root:String, firstType:Array, [...otherTypes]):Object
 vfs.opendir	method	vfs.opendir(path:String):Object
+vfs.pack	method	vfs.pack(value:Object, [flags:Number]):Object
+vfs.packSparse	method	vfs.packSparse(array:Array):Array
+vfs.publishMessages	method	vfs.publishMessages(name:String, receiver:Object, firstType:Array, [...otherTypes]):Object
+vfs.publishObject	method	vfs.publishObject(name:String, receiver:Object, [...descriptors]):Object
 vfs.pwd	method	vfs.pwd():String
 vfs.read	method	vfs.read(path:String, offset:Number, count:Number):Array
 vfs.ready	method	vfs.ready():Boolean
 vfs.recv	method	vfs.recv([flags:Number])
 vfs.removeNode	method	vfs.removeNode(path:String):Boolean
+vfs.resultChannel	method	vfs.resultChannel(elementType:String, slots:Number):Object
 vfs.rm	method	vfs.rm(path:String):Boolean
 vfs.send	method	vfs.send(value:Object, [flags:Number]):Boolean
+vfs.srecord	method	vfs.srecord(bytes:Array):Object or vfs.srecord(tag:Number, body:Object):Object
+vfs.srecordData	method	vfs.srecordData(bytes:Array):Object
 vfs.stat	method	vfs.stat(path:String):Array
 vfs.status	method	vfs.status():Object
+vfs.unload	method	vfs.unload(module:Object):Boolean
+vfs.unpack	method	vfs.unpack(value:Object):Object
+vfs.unpackSparse	method	vfs.unpackSparse(value:Array):Array
 vfs.write	method	vfs.write(path:String, offset:Number, bytes:Array):Array

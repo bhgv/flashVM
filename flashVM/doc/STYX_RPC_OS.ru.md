@@ -92,4 +92,4 @@ PID. Контекстные вызовы требуют встречного PID
 
 Сценарии приёмки собраны из [AS](../tests/styxrpc/os-client.as) и
 [Limbo](../../lib/styxrpc/tests/flashvm/os_check.b). Для явного выбора
-контрактов см. [styxrpc.loadModule](STYX_RPC_LOAD_MODULE.ru.md).
+контрактов см. [vfs.loadModule](STYX_RPC_LOAD_MODULE.ru.md).

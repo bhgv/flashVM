@@ -122,17 +122,16 @@ def declaration_parameters(signature, language):
 # EN: Reuse scoped parameter descriptions and their translations where behavior is known.
 # RU: Переиспользовать проверенные пояснения и переводы параметров в их контексте.
 def parameter_note(symbol, parameter, authored):
-    canonical = "vfs." + symbol.split(".", 1)[1] if symbol.startswith("styxRpc.") else symbol
-    pair = ARGUMENT_NOTES.get((canonical, parameter))
-    if not pair and canonical.startswith("vfs."):
+    pair = ARGUMENT_NOTES.get((symbol, parameter))
+    if not pair and symbol.startswith("vfs."):
         if parameter == "path":
             pair = ("Path in the mounted VFS. Relative names start at the session's working directory.",
                     "Путь в смонтированной VFS. Относительные имена разрешаются от рабочего каталога сессии.")
         if parameter == "offset":
             pair = ("Absolute byte offset. Use an exact integer from 0 to 2⁵³−1.",
                     "Абсолютное смещение в байтах. Передайте точное целое от 0 до 2⁵³−1.")
-    if not pair and canonical.startswith("Math.") and parameter in {"x", "y", "tangent"}:
-        pair = MATH_ARGUMENTS.get((canonical, parameter))
+    if not pair and symbol.startswith("Math.") and parameter in {"x", "y", "tangent"}:
+        pair = MATH_ARGUMENTS.get((symbol, parameter))
     return (authored, pair[1] if pair else "") if authored else pair or ("", "")
 
 

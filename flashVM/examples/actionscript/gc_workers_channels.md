@@ -11,7 +11,7 @@ FlashVM не компилирует этот текст самостоятель
 
 ## Демонстрируемый ActionScript API
 
-- `thread.run_suspended` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
+- `thread.runSuspended` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `start` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `join` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).
 - `channel.create` — [ACTIONSCRIPT_EXTENSIONS.md](../../doc/ACTIONSCRIPT_EXTENSIONS.md).

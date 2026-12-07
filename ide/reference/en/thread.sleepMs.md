@@ -20,7 +20,7 @@ Returns no value. A negative, nonnumeric or too large argument is rejected. A ca
 
 ## Availability
 
-FlashVM extension. The camelCase name is available from 0.1990 and the previous spelling `thread.sleepms` still calls the same implementation. Works in a local FlashVM and in the paired build. DisVM is optional.
+FlashVM extension. The camelCase name is available from 0.1990. Works in a local FlashVM and in the paired build. DisVM is optional.
 
 ## Example
 

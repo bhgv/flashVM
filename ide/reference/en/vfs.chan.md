@@ -12,7 +12,7 @@ vfs.chan(path:String[, slots:Number = 0[, mode:String = "mixed"]]):Object
 
 ## Parameters
 
-- `path` — Absolute path from the session root or relative to the session’s [working directory](styxRpc.pwd.md). The server creates a binding at a free permitted name, or admits you to an existing channel.
+- `path` — Absolute path from the session root or relative to the session’s [working directory](vfs.pwd.md). The server creates a binding at a free permitted name, or admits you to an existing channel.
 - `slots` — Integer from 0 to 8. Zero waits for a matching sender or receiver. Positive values set the number of complete messages held in FIFO order.
 - `mode` — Default receive view. `"mixed"` decodes values, `"srecord"` returns a complete [S-record](channel.SRECORD.md), and `"bytes"` returns its [body](channel.SRECORD_DATA.md).
 

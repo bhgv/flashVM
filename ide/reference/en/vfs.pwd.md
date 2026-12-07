@@ -26,4 +26,4 @@ A newly attached session prints `/`.
 trace(vfs.pwd());
 ```
 
-[styxRpc.pwd](styxRpc.pwd.md) · [vfs.open](vfs.open.md) · [Provider guide](../../../flashVM/doc/STYX_VFS_PWD.md) · [Implementation](../../../flashVM/src/styxrpc/session_paths.c)
+[vfs.open](vfs.open.md) · [Provider guide](../../../flashVM/doc/STYX_VFS_PWD.md) · [Implementation](../../../flashVM/src/styxrpc/session_paths.c)

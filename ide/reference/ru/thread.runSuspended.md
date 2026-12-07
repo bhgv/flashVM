@@ -22,7 +22,7 @@ thread.runSuspended(functionName:String[, input:Object[, sharedChannel:Channel]]
 
 ## Доступность
 
-Расширение FlashVM. Имя `runSuspended` в camelCase доступно с 0.1990. Старое имя `run_suspended` совместимо. Используйте обычный контекст FlashVM с `fvm_extensions_install` без исключительного монтирования в корне.
+Расширение FlashVM. Имя `runSuspended` в camelCase доступно с 0.1990. Используйте обычный контекст FlashVM с `fvm_extensions_install` без исключительного монтирования в корне.
 
 ## Пример
 

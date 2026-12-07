@@ -16,7 +16,7 @@ In a code window, open **Built-ins** for the selected language or **Extensions**
 | Scheduling and workers | [Async](en/Async.md), [AsyncTask](en/AsyncTask.md), [thread](en/thread.md), [Thread](en/types/Thread.md) |
 | Queues and synchronization | [channel](en/channel.md), [Channel](en/types/Channel.md), [mutex](en/mutex.md), [Mutex](en/types/Mutex.md) |
 | Heap and metadata | [gc](en/gc.md), [metatable](en/metatable.md) |
-| FlashVM files | [fs](en/fs.md), [vfs](en/vfs.md), [styxRpc](en/styxRpc.md) |
+| FlashVM files | [fs](en/fs.md), [vfs](en/vfs.md) |
 | Paired terminal | [styxTerminal](en/styxTerminal.md) |
 | Limbo files | [Sys](limbo/en/Sys.md), [open](limbo/en/Sys.open.md), [create](limbo/en/Sys.create.md), [dirread](limbo/en/Sys.dirread.md) |
 | ActionScript 3 | [trace](as3/en/trace.md) |

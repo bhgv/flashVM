@@ -2,7 +2,7 @@
 
 [Русский](../ru/vfs.cd.md)
 
-Change the current directory of the attached Styx session. The same directory is visible to [styxRpc.cd](styxRpc.cd.md) and `os.cd`.
+Change the current directory of the attached Styx session. The same directory is visible to `os.cd`.
 
 ## Syntax
 

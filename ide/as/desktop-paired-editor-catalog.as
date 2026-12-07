@@ -94,7 +94,7 @@ desktopCodeEdition = function(language, name) {
 desktopCodeLegacySpelling = function(name) {
     var packageName = name.split(".")[0];
     return !!((desktopCodeLegacyNames.indexOf("|" + name + "|") + 1) +
-        !packageName.indexOf("styxrpc") + !packageName.indexOf("_limbo"));
+        !packageName.indexOf("_limbo"));
 };
 
 

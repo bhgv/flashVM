@@ -12,7 +12,7 @@ vfs.mkdir(path:String):Boolean
 
 ## Parameters
 
-- `path` — Unused ordinary name in an existing writable parent directory. Relative names start at [pwd](styxRpc.pwd.md).
+- `path` — Unused ordinary name in an existing writable parent directory. Relative names start at [pwd](vfs.pwd.md).
 
 ## Result and errors
 
