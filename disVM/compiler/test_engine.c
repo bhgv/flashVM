@@ -51,6 +51,13 @@ int main(int argc, char **argv)
     int cycle;
     if (argc == 2 && !strcmp(argv[1], "--temp-failure"))
     {
+#if defined(__linux__) && defined(DVM_TEST_FRAME_ACTIONS)
+        if (!frame_actions())
+        {
+            fputs("FAIL frame compilation depends on the temporary directory\n", stderr);
+            return 1;
+        }
+#endif
         dvm_compile(4, 1, 0, source, sizeof(source) - 1, &output);
         if (output.stage != DVM_COMPILE_RESOURCE || !failed_cleanly(&output))
         {

@@ -101,15 +101,22 @@ void dvm_compile(
         return;
     }
     output->stage = DVM_COMPILE_RESOURCE;
-    input = fir_temporary();
-    fir = fir_temporary();
-    debug = fir_temporary();
-    binary = fir_temporary();
+    fir = frame ? dvm_frame_staging() : fir_temporary();
     module = malloc(sizeof(*module));
-    if (!input || !fir || !debug || !binary || !module || (size && fwrite(source, 1, size, input) != size) ||
-        fseek(input, 0, SEEK_SET))
+    if (!fir || !module)
     {
         goto done;
+    }
+    if (!frame)
+    {
+        input = fir_temporary();
+        debug = fir_temporary();
+        binary = fir_temporary();
+        if (!input || !debug || !binary || (size && fwrite(source, 1, size, input) != size) ||
+            fseek(input, 0, SEEK_SET))
+        {
+            goto done;
+        }
     }
     output->stage = DVM_COMPILE_SOURCE;
     if (frame)
@@ -151,7 +158,7 @@ void dvm_compile(
     if (target != 2)
     {
         output->stage = DVM_COMPILE_RESOURCE;
-        canonical = fir_temporary();
+        canonical = frame ? dvm_frame_staging() : fir_temporary();
         if (!canonical || !fir_print(canonical, module) || fseek(canonical, 0, SEEK_SET))
         {
             goto done;
@@ -181,7 +188,7 @@ void dvm_compile(
     }
     else
     {
-        object = fir_temporary();
+        object = frame ? dvm_frame_staging() : fir_temporary();
         if (!object)
         {
             output->stage = DVM_COMPILE_RESOURCE;

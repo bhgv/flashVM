@@ -69,13 +69,21 @@ service's bytes. Native compilation does not execute or publish these artifacts.
 verified standard AVM1 block for a SWF `DoAction` tag, including ActionEnd.
 The debug array is nil. Source and action limits are `MaxFrameSource`
 (8,192 bytes) and `MaxFrameActions` (32,767 bytes). The caller receives a
-source diagnostic with a one-based line when available. The scene exporter
-uses this target to compile a snapshot of the SVG's saved frame source.
+source diagnostic with a one-based line when available. Scene Test, Debug and
+export send this target the frame source from the current snapshot. The Limbo
+service returns AVM1 bytes over the executable VFS node. On Linux the frame
+compiler stages FIR and SWO in anonymous memory descriptors, independent of
+`TMPDIR`. Other hosts use the platform's temporary streams.
+
+Test builds the timeline and vector tags in a FlashVM worker from the snapshot
+and compiled actions. It hands the finished SWF bytes to the preview FlashVM in
+memory. Only an explicit export opens a destination SWF file.
 
 The named compiler accepts up to 2 MiB for each source and include.
 The bounded profile accepts 64 KiB of source. Each result array is limited to
-2 MiB. The workspace keeps its aggregate 8 MiB budget. An unavailable temporary
-directory produces a resource failure. The export request chooses the output path.
+2 MiB. The workspace keeps its aggregate 8 MiB budget. Builds using temporary
+directories report a resource failure if the directory is unavailable. The export
+request chooses the output path.
 
 | Stage | Meaning |
 | --- | --- |
