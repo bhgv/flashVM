@@ -13,7 +13,7 @@ a growing queue. The last close discards unread messages.
 
 ## Availability
 
-FlashVM 0.2013 and later in a paired Styx session. A context without that
-service uses the local adapter installed by `fvm_extensions_install`.
+FlashVM 0.2013 in paired Styx sessions and 0.2014 in the [standalone player with the Styx SDK](../../../../flashVM/doc/STYX_RPC_LOCAL_CHANNELS.md).
+A context without a Styx service uses the original local adapter.
 
 [Channel.pending](Channel.pending.md) · [Channel.ready](Channel.ready.md) · [Channel.waitDirections](Channel.waitDirections.md) · [Provider guide](../../../../flashVM/doc/ACTIONSCRIPT_EXTENSIONS.md) · [Implementation](../../../../flashVM/src/capi/extensions_c.cpp)

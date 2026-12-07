@@ -192,6 +192,8 @@ DisVM обрабатывает обе отложенные операции че
 Используйте [open](reference/vfs_open.ru.md) для удерживаемого дескриптора с [stat](reference/vfs_file_stat.ru.md), [чтением](reference/vfs_file_read.ru.md), [записью](reference/vfs_file_write.ru.md) и [закрытием](reference/vfs_close.ru.md). [List](reference/vfs_list.ru.md) читает каталог. Внешние переменные int используют [чтение целого значения](reference/vfs_int_read.ru.md) и [запись](reference/vfs_int_write.ru.md). Для исключительного создания файла на запись используйте [create](reference/vfs_create.ru.md).
 Создание каталогов и удаление выполняют [mkdir](reference/vfs_mkdir.ru.md) и [remove](reference/vfs_remove.ru.md).
 
+[Локальная служба Styx](reference/named_peer_local.ru.md) подключает собственный клиент на частной паре сокетов.
+
 [Безымянные каналы](reference/private_channel.ru.md) используют ту же очередь и подключают участников по жетону.
 
 [Именованные каналы и FIFO](reference/named_channel.ru.md) работают через

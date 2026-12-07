@@ -210,6 +210,13 @@
     {
         goto cleanup;
     }
+#ifdef FVM_DESKTOP_STYX_CHANNELS
+    if (!checked(fvm_styxrpc_local_channels(context), "private Styx channels", path) ||
+        !checked(fvm_async_install(context), "async tasks", path))
+    {
+        goto cleanup;
+    }
+#endif
     if (!checked(fvm_stage_set_quality(context, options->quality), "quality", path))
     {
         goto cleanup;

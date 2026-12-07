@@ -7,11 +7,10 @@
 #include "player_preview.h"
 #include "session_methods.h"
 #include "channel_carrier.h"
-#include "../capi/channel_options.h"
+#include "flashvm/extensions.h"
 #include "flashvm/execution.h"
 #include "flashvm/userdata.h"
 #include "flashvm/gc.h"
-#include "flashvm/gc_roots.h"
 #include "../../ports/channel_sync.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,55 +64,6 @@ static void release(void *state)
         fvm_port_registry_unlock();
     }
     free(vfs);
-}
-
-
-/* [GC:] EN: Publish the channel flags in this detached context. The scope roots the
- * namespace through publication. Return the first VM allocation or registration error.
- * RU: Опубликовать флаги канала в отделённом контексте. Временный корень
- * удерживает пространство имён до публикации. Вернуть первую ошибку VM. */
-static FVM_Result install_channel_flags(FVM_Context *worker)
-{
-    FVM_GCRootScope *roots;
-    FVM_Value options, flag;
-    FVM_Result status = fvm_gc_roots_begin(worker, &roots);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    fvm_value_undefined(&options);
-    status = fvm_object_create(worker, &options.object);
-    if (status == FVM_OK)
-    {
-        options.type = FVM_VALUE_OBJECT;
-        status = fvm_gc_roots_add(roots, &options);
-    }
-    if (status == FVM_OK)
-    {
-        fvm_value_number(&flag, FVM_CHANNEL_NOWAIT);
-        status = fvm_object_set(worker, options.object, "NOWAIT", &flag);
-    }
-    if (status == FVM_OK)
-    {
-        fvm_value_number(&flag, FVM_CHANNEL_COPY);
-        status = fvm_object_set(worker, options.object, "COPY", &flag);
-    }
-    if (status == FVM_OK)
-    {
-        fvm_value_number(&flag, FVM_CHANNEL_SRECORD);
-        status = fvm_object_set(worker, options.object, "SRECORD", &flag);
-    }
-    if (status == FVM_OK)
-    {
-        fvm_value_number(&flag, FVM_CHANNEL_SRECORD_DATA);
-        status = fvm_object_set(worker, options.object, "SRECORD_DATA", &flag);
-    }
-    if (status == FVM_OK)
-    {
-        status = fvm_set_global(worker, "channel", &options);
-    }
-    fvm_gc_roots_end(roots);
-    return status;
 }
 
 
@@ -195,11 +145,11 @@ FVM_Result fvm_styxrpc_worker_vfs(FVM_Context *worker, void *state)
     }
     if (status == FVM_OK)
     {
-        status = fvm_styxrpc_os_install(&vfs->files);
+        status = fvm_extensions_install(worker);
     }
     if (status == FVM_OK)
     {
-        status = install_channel_flags(worker);
+        status = fvm_styxrpc_os_install(&vfs->files);
     }
     if (status == FVM_OK)
     {

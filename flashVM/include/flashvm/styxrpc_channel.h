@@ -165,6 +165,12 @@ FVM_API FVM_Result fvm_styxrpc_pid_mailbox_export(FVM_StyxRpcPidMailboxExport *b
  * RU: Зарегистрировать global(elementType, slots) для типизированного двустороннего результата. */
 FVM_API FVM_Result fvm_styxrpc_result_channel_factory(FVM_Context *context, const char *global);
 
+/* [GC:] EN: Enable private Styx channels in a standalone owner and its script
+ * workers. The context owns the service from its first use through teardown.
+ * RU: Включить частные каналы Styx у самостоятельного владельца и его потоков.
+ * Контекст владеет службой с первого обращения до завершения. */
+FVM_API FVM_Result fvm_styxrpc_local_channels(FVM_Context *context);
+
 #ifdef __cplusplus
 }
 #endif

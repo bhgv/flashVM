@@ -114,6 +114,7 @@ static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
     }
     if (result == FVM_OK && setup && setup->install)
     {
+        fvm_async_worker_setup(context, setup);
         result = setup->install(context, setup->state);
     }
     if (result != FVM_OK)

@@ -32,6 +32,8 @@ cmake --build build-desktop --target flashvm_player --parallel
 ./build-desktop/frontend/flashvm_player --no-jit --fps 30 first.swf second.swf
 ```
 
+With a hosted StyxRPC SDK, [private UniBus channels](../doc/STYX_RPC_LOCAL_CHANNELS.md) also work in the ordinary player and its workers.
+
 | Folder | Purpose |
 | --- | --- |
 | [linux](linux/README.md) | Linux main-thread launcher; SDL2 X11/Wayland presentation |

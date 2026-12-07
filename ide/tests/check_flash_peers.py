@@ -75,6 +75,20 @@ def compile_role(args, directory, role):
     return swf
 
 
+# EN: Run the ordinary desktop player with no peer and let teardown cancel a blocked worker.
+# RU: Запустить обычный плеер без партнёра и при завершении отменить ожидающий поток.
+def standalone_channels(args, directory):
+    movie = directory / "standalone-channels.swf"
+    objects = [compile_unit(args, directory, name) for name in
+               ("standalone-channels", "peer-named-worker", "standalone-channel-wait")]
+    subprocess.run((args.swl, "link", movie, *objects), check=True, timeout=20)
+    environment = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+    for mode in ("--no-jit", "--jit"):
+        subprocess.run((args.player, mode, "--frames", "2", "--mute", movie), cwd=directory,
+                       env=environment, check=True, timeout=10)
+        print(f"PASS {mode}, standalone private channel and worker teardown")
+
+
 # EN: Build the same AS provider used by the Limbo-to-Flash executable-node test.
 # RU: Собрать тот же AS-провайдер, который используется в проверке Limbo → FlashVM.
 def compile_exec_provider(args, directory):
@@ -261,6 +275,7 @@ def main():
     only.add_argument("--messages-only", action="store_true", help="run only published UniBus root scenarios")
     only.add_argument("--asinc-only", action="store_true", help="run only the compiled OS-thread task scenarios")
     only.add_argument("--diagnostics-only", action="store_true", help="verify the FlashVM forward registry report")
+    only.add_argument("--standalone-channels", action="store_true", help="check the ordinary player without a peer")
     args = parser.parse_args()
     args.as_compiler = args.as1 or args.as2
     args.as_language = "as1" if args.as1 else "as2"
@@ -271,6 +286,9 @@ def main():
     args.source = ROOT / "disVM"
     with TemporaryDirectory(prefix="flashvm-peer-") as scratch:
         directory = Path(scratch)
+        if args.standalone_channels:
+            standalone_channels(args, directory)
+            return
         if args.diagnostics_only:
             caller = compile_role(args, directory, "diagnostics-caller")
             provider = compile_role(args, directory, "diagnostics-provider")

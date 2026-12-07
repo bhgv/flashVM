@@ -159,6 +159,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->transfer_resources = 0;
     context->styxrpc_movies = 0;
+    context->local_channels = 0;
+    context->release_local_channels = 0;
     context->channel_constructor = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->async_setup = FVM_AsyncWorkerSetup();
@@ -381,6 +383,10 @@ void fvm_context_destroy(FVM_Context *context)
         fvm_release_object_resource(context, context->objects[i]);
     }
     fvm_async_tasks_reap(context, true);
+    if (context->release_local_channels)
+    {
+        context->release_local_channels(context->local_channels);
+    }
     /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
     for (size_t i = 0; i < context->objects.size(); ++i)
     { /* [GC:] Удаляем запись или область корней после завершения работы с ней. */

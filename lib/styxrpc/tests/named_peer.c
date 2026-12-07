@@ -382,6 +382,18 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
 }
 
 
+/* EN: Exercise two fids on the local-only service without a delegated lane.
+ * RU: Проверить два fid локальной службы без выданного внешнего потока. */
+static int check_local(StyxRpcNamedRegistry *registry)
+{
+    StyxRpcNamedPeer *peer = styxrpc_named_peer_local(registry, TEST_MSIZE, TEST_WAIT_MS, TEST_TAGS);
+    StyxClient *client = styxrpc_named_peer_client(peer);
+    int ok = client && private_fifo(client, client);
+    styxrpc_named_peer_destroy(peer);
+    return ok;
+}
+
+
 /* EN: Construct the namespace, run the hosted checks and release in owner order.
  * RU: Создать пространство имён, выполнить проверки и освободить владельцев по порядку. */
 int main(void)
@@ -395,7 +407,8 @@ int main(void)
     StyxRpcModuleSlot *slot = styxrpc_module_slot_create(control);
     StyxRpcNamedRegistry *registry = styxrpc_module_slot_named_registry(slot);
     int ok = styxrpc_named_cells_enable(registry, cell_entropy, NULL) &&
-        styxrpc_named_diagnostics_enable(registry) && wire_wait(registry) && check(slot, registry);
+        styxrpc_named_diagnostics_enable(registry) && wire_wait(registry) &&
+        check_local(registry) && check(slot, registry);
     styxrpc_named_destroy(registry);
     styxrpc_module_slot_destroy(slot);
     styxrpc_control_destroy(control);

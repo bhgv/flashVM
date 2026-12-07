@@ -50,7 +50,7 @@ rejected or deferred according to the C API. See `GC_COMPLETION.md`.
 
 With the Styx SDK enabled, each frame is read over a private already-open fid using bounded Styx reads. The worker endpoint runs in-process, with no VFS path, and the same record remains the UniBus payload. A build without the SDK reads the detached record directly.
 
-When the [paired FlashVM player](STYX_RPC_PLAYER.md#connect-two-flashvms) offers a shared Styx session, a worker record can carry live `ref` operands inside a graph. The sender obtains a private lease through Styx before publishing the record. The receiver opens its own references on the same session, so references in the result remain usable after the worker exits. The worker runs in its launching process. Reads and writes of the shared cells reach their issuer over Styx. A standalone VM without that session supports snapshot values only.
+With a Styx session in the [paired](STYX_RPC_PLAYER.md#connect-two-flashvms) or [standalone](STYX_RPC_LOCAL_CHANNELS.md) player, a worker record can carry live `ref` operands inside a graph. The sender obtains a private lease through Styx before publishing the record. The receiver opens its own references on the same session, so references in the result remain usable after the worker exits. The worker runs in its launching process. Reads and writes of the shared cells reach their issuer over Styx. Builds without a Styx service support value snapshots.
 
 Use `runSuspended`, `sleepMs` and `sleepUs`. Rebuild SWFs using the older spelling before running them in FlashVM 0.2005.
 
@@ -79,8 +79,8 @@ starting and joins remaining workers even when one reports an error.
 
 ## Channels
 
-Since 0.2013, in a paired player with a shared Styx channel service,
-`new Channel([capacity])` creates an anonymous FIFO of UniBus S-records.
+In the paired player since 0.2013 and the [standalone player](STYX_RPC_LOCAL_CHANNELS.md)
+since 0.2014, `new Channel([capacity])` creates an anonymous FIFO of UniBus S-records over Styx.
 Omit capacity or pass zero for a growing queue. A positive capacity counts
 whole messages. A single message can combine value snapshots and live
 references. Assign through the received field to write to its shared cell.
@@ -93,8 +93,8 @@ participants use the same FIFO. Use [vfs.chan](STYX_RPC_NAMED_CHANNEL.md)
 to open by path.
 
 A build or context without a shared Styx service uses the local adapter.
-The older `sharedChannel` argument applies to that adapter. In a paired
-session, pass the token as a regular worker argument and open a separate fid.
+The older `sharedChannel` argument applies to that adapter. With Styx, pass
+the token as a regular worker argument and open a separate fid.
 
 [Two-process check](STYX_RPC_PEER_CHANNELS.md#run-acceptance) · [Protocol and C API](../../lib/styxrpc/reference/private_channel.md)
 

@@ -189,6 +189,8 @@ iteration and namespace mutations.
 Use [open](reference/vfs_open.md) for a persistent descriptor with [stat](reference/vfs_file_stat.md), [read](reference/vfs_file_read.md), [write](reference/vfs_file_write.md) and [close](reference/vfs_close.md). [List](reference/vfs_list.md) reads a mounted directory. Native external int variables use [one-value reads](reference/vfs_int_read.md) and [writes](reference/vfs_int_write.md). Use [create](reference/vfs_create.md) for an exclusive write-only create.
 Use [mkdir](reference/vfs_mkdir.md) to create a directory and [remove](reference/vfs_remove.md) to remove an ordinary entry.
 
+[Local Styx service](reference/named_peer_local.md) mounts its own client on a private socket pair.
+
 [Private channels](reference/private_channel.md) use the same FIFO and admit participants by an opaque token.
 
 [Named channels and buffered FIFOs](reference/named_channel.md) use an attached session

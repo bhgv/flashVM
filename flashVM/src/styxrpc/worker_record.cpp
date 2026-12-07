@@ -4,7 +4,6 @@
  */
 #include "session_srecord.hpp"
 #include "../core/transfer_resource.hpp"
-#include "movie_load.h"
 #include "flashvm/worker.h"
 #include <cstdlib>
 
@@ -23,15 +22,15 @@ namespace
 FVM_Result encode(FVM_Context *context, const FVM_Value *value, unsigned char **wire,
     size_t *size, void **lease)
 {
-    const FVM_StyxRpcMovies *movies = context->styxrpc_movies;
-    if (!movies || !movies->named)
+    FVM_NamedRoute route;
+    FVM_Result result = fvm_styxrpc_private_route(context, route);
+    if (result != FVM_OK)
     {
-        return FVM_UNSUPPORTED;
+        return result;
     }
-    const FVM_NamedRoute route = {movies->binding, movies->named, movies->refs};
     unsigned char *bytes;
     size_t extent;
-    FVM_Result result = fvm_record_encode(context, route, value, false, &bytes, &extent);
+    result = fvm_record_encode(context, route, value, false, &bytes, &extent);
     if (result != FVM_OK)
     {
         return result;
@@ -58,13 +57,13 @@ FVM_Result encode(FVM_Context *context, const FVM_Value *value, unsigned char **
  * RU: Декодировать заимствованную запись, выдав каждой принятой ссылке свою аренду. */
 FVM_Result decode(FVM_Context *context, const unsigned char *wire, size_t size, FVM_Value *out)
 {
-    const FVM_StyxRpcMovies *movies = context->styxrpc_movies;
-    if (!movies || !movies->named)
+    FVM_NamedRoute route;
+    FVM_Result result = fvm_styxrpc_private_route(context, route);
+    if (result != FVM_OK)
     {
-        return FVM_UNSUPPORTED;
+        return result;
     }
-    const FVM_NamedRoute route = {movies->binding, movies->named, movies->refs};
-    FVM_Result result = fvm_record_decode(context, route, FVM_RECORD_MIXED, wire, size, out);
+    result = fvm_record_decode(context, route, FVM_RECORD_MIXED, wire, size, out);
     if (result == FVM_OK)
     {
         /* S-record views may contain descriptors that have not yet been decoded. */

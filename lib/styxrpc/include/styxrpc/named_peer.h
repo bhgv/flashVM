@@ -39,6 +39,16 @@ StyxRpcNamedPeer *styxrpc_named_peer_host_scoped(struct RemotePhy *lane, StyxRpc
     unsigned msize, unsigned timeout, unsigned tags, const void *scope);
 
 
+/* EN: Serve registry on a private local Styx stream. No peer stream or
+ * listener is opened. Borrow registry through peer_destroy. Mount settings
+ * match peer_host. Return NULL if the local service cannot start.
+ * RU: Обслуживать registry на частном локальном потоке Styx без внешнего
+ * потока и слушателя. Заимствовать registry до peer_destroy. Параметры
+ * подключения как у peer_host. Вернуть NULL при отказе запуска. */
+StyxRpcNamedPeer *styxrpc_named_peer_local(StyxRpcNamedRegistry *registry,
+    unsigned msize, unsigned timeout, unsigned tags);
+
+
 /* EN: Copy the host's scope once the remote mount advertises module refs.
  * RU: Скопировать область хоста после объявления поддержки удалённым клиентом. */
 int styxrpc_named_peer_ref_scope(StyxRpcNamedPeer *peer, void *scope);

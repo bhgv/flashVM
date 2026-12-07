@@ -14,6 +14,12 @@ struct FVM_NamedRoute
     const FVM_PeerRefs *refs; /* Optional module-ref routes and connection scope. */
 };
 
+/* EN: Resolve the context's private channel issuer, starting the local service
+ * if necessary. Only publish route on success.
+ * RU: Найти службу частных каналов контекста и запустить её при необходимости.
+ * Выдавать route только при успехе. */
+FVM_Result fvm_styxrpc_private_route(FVM_Context *context, FVM_NamedRoute &route);
+
 
 /* [GC:] EN: Encode value into an owned frame. Release bytes via free.
  * RU: Закодировать value в собственный кадр. Освободить bytes через free. */

@@ -29,9 +29,12 @@ if(FVM_ENABLE_STYXRPC)
         src/styxrpc/playback_debug_tasks.c src/styxrpc/playback_snapshot.c
         src/styxrpc/player_services.c src/styxrpc/movie_load.c src/styxrpc/movie_requests.c
         src/styxrpc/os.c src/styxrpc/os_file_data.c src/styxrpc/os_open.c src/styxrpc/worker_vfs.c
-        src/styxrpc/worker_record.cpp
+        src/styxrpc/worker_record.cpp src/styxrpc/local_channels.cpp
         ports/styxrpc_stats_port.c)
     target_link_libraries(flashvm_styxrpc PUBLIC flashvm StyxRpc::launch StyxRpc::serve)
+    if(UNIX AND NOT ANDROID AND FVM_ENABLE_OS_PORTS)
+        target_compile_definitions(flashvm_styxrpc PRIVATE FVM_STYXRPC_LOCAL_CHANNELS)
+    endif()
     if(UNIX AND NOT ANDROID AND TARGET Styx::bidir)
         add_executable(flashvm_styx_player src/styxrpc/player_main.c src/styxrpc/player_view.c
             src/styxrpc/player_terminal.c src/styxrpc/player_peer.c src/styxrpc/player_loop.c

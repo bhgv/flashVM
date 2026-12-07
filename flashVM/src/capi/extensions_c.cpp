@@ -18,6 +18,7 @@
 #include "flashvm/standard.h"
 #include "flashvm/swf.h"
 #include "../standard/function_state.hpp"
+#include "../standard/movieclip_state.hpp"
 #include "../standard/primitive_state.hpp"
 #include "flashvm/gc.h"
 #include "flashvm/avm1.h"
@@ -838,10 +839,25 @@ static FVM_Result compiled_worker_entry(FVM_Context *context, const char *name, 
 {
     FVM_Value candidate;
     FVM_Result status = fvm_get_global(context, name, &candidate);
-    FVM_Object *root;
-    if (status == FVM_OK && candidate.type == FVM_VALUE_UNDEFINED && fvm_swf_root(context, &root) == FVM_OK)
+    if (status == FVM_OK && candidate.type == FVM_VALUE_UNDEFINED)
     {
-        status = fvm_object_get(context, root, name, &candidate);
+        FVM_Object *root = 0;
+        if (context->avm1_base_clip)
+        {
+            /* EN: Resolve the active display root, including the desktop player's imported movie.
+             * RU: Найти корень активной сцены, включая импортированный фильм плеера. */
+            FVM_Value path;
+            fvm_value_string(&path, "/");
+            status = fvm_movieclip_resolve_path(context, context->avm1_base_clip, path, &root);
+        }
+        else
+        {
+            fvm_swf_root(context, &root);
+        }
+        if (status == FVM_OK && root)
+        {
+            status = fvm_object_get(context, root, name, &candidate);
+        }
     }
     if (status != FVM_OK)
     {
@@ -891,6 +907,7 @@ static FVM_Result run_worker(FVM_Context *c, unsigned int n, const FVM_Value *a,
         return FVM_ERROR;
     }
     t->setup = c->async_setup;
+    t->setup.mode = c->execution_mode.mode;
     t->setup.movie_version = c->swf_loaded ? c->swf_info.version : 0;
     try
     {

@@ -273,11 +273,12 @@ StyxRpcNamedPeer *styxrpc_named_peer_host(RemotePhy *lane, StyxRpcNamedRegistry 
 }
 
 
-/* EN/RU: See named_peer.h. / См. named_peer.h. */
-StyxRpcNamedPeer *styxrpc_named_peer_host_scoped(RemotePhy *lane, StyxRpcNamedRegistry *registry,
+/* EN: Serve a private socket pair and, when supplied, consume and serve lane.
+ * RU: Обслуживать частную пару сокетов и принять во владение lane, если выдан. */
+static StyxRpcNamedPeer *host_peer(RemotePhy *lane, StyxRpcNamedRegistry *registry,
     unsigned msize, unsigned timeout, unsigned tags, const void *scope)
 {
-    StyxRpcNamedPeer *peer = lane && registry ? calloc(1, sizeof(*peer)) : NULL;
+    StyxRpcNamedPeer *peer = registry ? calloc(1, sizeof(*peer)) : NULL;
     if (!peer)
     {
         phyfree(lane);
@@ -297,11 +298,10 @@ StyxRpcNamedPeer *styxrpc_named_peer_host_scoped(RemotePhy *lane, StyxRpcNamedRe
         peer->cancel_fd = fcntl(local[0], F_DUPFD_CLOEXEC, 0);
         peer->local = phyposixfd(local[0], NAMED_PEER_STREAM);
         RemotePhy *caller = phyposixfd(local[1], NAMED_PEER_STREAM);
-        if (peer->cancel_fd >= 0 && peer->local && caller &&
-            !pthread_create(&peer->remote_worker, NULL, remote_serve, peer))
+        if (peer->cancel_fd >= 0 && peer->local && caller)
         {
-            peer->remote_started = 1;
-            if (!pthread_create(&peer->local_worker, NULL, local_serve, peer))
+            peer->remote_started = lane && !pthread_create(&peer->remote_worker, NULL, remote_serve, peer);
+            if ((!lane || peer->remote_started) && !pthread_create(&peer->local_worker, NULL, local_serve, peer))
             {
                 peer->local_started = 1;
                 peer->client = styxclientmountphy(caller, msize, "rpc", "", timeout, tags);
@@ -316,6 +316,22 @@ StyxRpcNamedPeer *styxrpc_named_peer_host_scoped(RemotePhy *lane, StyxRpcNamedRe
         return NULL;
     }
     return peer;
+}
+
+
+/* EN/RU: See named_peer.h. / См. named_peer.h. */
+StyxRpcNamedPeer *styxrpc_named_peer_host_scoped(RemotePhy *lane, StyxRpcNamedRegistry *registry,
+    unsigned msize, unsigned timeout, unsigned tags, const void *scope)
+{
+    return lane ? host_peer(lane, registry, msize, timeout, tags, scope) : NULL;
+}
+
+
+/* EN/RU: See named_peer.h. / См. named_peer.h. */
+StyxRpcNamedPeer *styxrpc_named_peer_local(StyxRpcNamedRegistry *registry,
+    unsigned msize, unsigned timeout, unsigned tags)
+{
+    return host_peer(NULL, registry, msize, timeout, tags, NULL);
 }
 
 

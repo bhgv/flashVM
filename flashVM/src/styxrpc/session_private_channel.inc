@@ -40,8 +40,7 @@ bool decode_token(const FVM_Value &value, unsigned char *token)
 FVM_Result open_private(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *)
 {
-    const FVM_StyxRpcMovies *movies = context->styxrpc_movies;
-    if (!movies || !movies->named || argc > 1)
+    if (argc > 1)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -52,14 +51,18 @@ FVM_Result open_private(FVM_Context *context, FVM_Object *, unsigned argc, const
     {
         return FVM_INVALID_ARGUMENT;
     }
+    FVM_NamedRoute route;
+    FVM_Result bound = fvm_styxrpc_private_route(context, route);
+    if (bound != FVM_OK)
+    {
+        return bound;
+    }
     NamedHandle *handle = static_cast<NamedHandle *>(calloc(1, sizeof(*handle)));
     if (!handle)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    handle->route.vfs = movies->binding;
-    handle->route.client = movies->named;
-    handle->route.refs = movies->refs;
+    handle->route = route;
     handle->mode = FVM_RECORD_MIXED;
     handle->private_port = true;
     FVM_Worker *worker = NULL;

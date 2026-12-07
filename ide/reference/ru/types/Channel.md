@@ -12,7 +12,7 @@
 
 ## Доступность
 
-FlashVM 0.2013 и новее в парной сессии Styx. Контекст без этой службы
-использует локальный адаптер из `fvm_extensions_install`.
+FlashVM 0.2013 в парной сессии и 0.2014 в [самостоятельном плеере со Styx SDK](../../../../flashVM/doc/STYX_RPC_LOCAL_CHANNELS.ru.md).
+Контекст без службы Styx использует прежний локальный адаптер.
 
 [Channel.pending](Channel.pending.md) · [Channel.ready](Channel.ready.md) · [Channel.waitDirections](Channel.waitDirections.md) · [Руководство по реализации](../../../../flashVM/doc/ACTIONSCRIPT_EXTENSIONS.ru.md) · [Реализация](../../../../flashVM/src/capi/extensions_c.cpp)

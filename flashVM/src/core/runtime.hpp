@@ -347,6 +347,7 @@ struct FVM_XmlSocketConnection; /* Owner-side XMLSocket attempt with a pinned sc
 struct FVM_XmlSocketPolicyRegistration; /* Owner-side explicit socket policy endpoint. */
 struct FVM_LocalConnectionState; /* Runtime-scoped LocalConnection mailbox for this owner. */
 struct FVM_StyxRpcMovies; /* Optional paired byte-channel codec state. */
+struct FVM_StyxLocalChannels; /* Optional standalone channel service. */
 struct FVM_RasterCache; /* Native raster data retained by an owner and its recordings. */
 
 struct FVM_Context
@@ -380,6 +381,8 @@ struct FVM_Context
         debug_locations;                 /* [GC:] Bytecode-to-source mappings registered by the host. */
     void *transfer_resources;            /* [GC:] Resource identity registry used by graph transfer. */
     FVM_StyxRpcMovies *styxrpc_movies;    /* Borrowed paired state through context teardown. */
+    FVM_StyxLocalChannels *local_channels; /* Shared private Styx service of this movie and workers. */
+    void (*release_local_channels)(FVM_StyxLocalChannels *); /* Root-owned teardown, after workers join. */
     FVM_NativeFunction channel_constructor; /* Constructor for the admitted UniBus service. */
     FVM_AsyncWorkerSetup async_setup;    /* Borrowed native capabilities for future script tasks. */
     FVM_AsyncTask *async_tasks;           /* Script tasks and released workers awaiting reaping. */
