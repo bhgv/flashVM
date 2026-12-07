@@ -62,6 +62,13 @@ FVM_Result fvm_desktop_window_sync_stage(FVM_DesktopWindow *view, FVM_Context *c
     {
         return result;
     }
+#if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
+    result = sync_stage_caption(view, context);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+#endif
     if (view->direct_input)
     {
         if (view->classic_stage && !view->min_width &&

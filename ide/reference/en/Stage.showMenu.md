@@ -10,7 +10,7 @@ Store the preferred stage menu visibility. The classic player still controls whi
 showMenu:Boolean
 ```
 
-The default is `true`. FlashVM stores the preference for the host. The SDL player has no classic Flash context menu.
+The default is `true`. FlashVM stores the preference for the host. On Windows, right-click the native SDL title bar to open the menu. Setting this property to `false` hides Quality and keeps About FlashVM.
 
 ## Availability
 

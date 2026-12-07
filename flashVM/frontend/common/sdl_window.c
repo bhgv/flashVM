@@ -5,6 +5,9 @@
 #include "flashvm/stage.h"
 #include "keyboard_sdl.h"
 #include <SDL.h>
+#if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
+#include <SDL_syswm.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <float.h>
@@ -62,6 +65,13 @@ struct FVM_DesktopWindow
     int file_gesture;               /* One permission within physical click or key dispatch. */
 #endif
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
+#if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
+    HWND caption_window;          /* Borrowed Win32 handle until the caption hook is detached. */
+    WNDPROC caption_original;      /* SDL's previous window procedure. */
+    FVM_StageQuality caption_quality; /* Last synchronized quality for the menu radio items. */
+    int caption_command;           /* Selected quality command awaiting the VM owner loop. */
+    int caption_show_menu;         /* Whether to include the ordinary playback menu items. */
+#endif
     int classic_stage;              /* Stage owns presentation and raw window input in this mode. */
     FVM_StageLayout stage_layout;   /* Last owner-thread layout, expressed in SDL window units. */
     unsigned int stage_frame_width; /* Authored width kept when rendering a viewport-sized frame. */
@@ -79,6 +89,9 @@ struct FVM_DesktopWindow
 };
 
 #include "sdl_reference.inc"
+#if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
+#include "sdl_window_caption_win32.inc"
+#endif
 
 /* Create a fixed logical stage and an independently resizable OS window. */
 FVM_DesktopWindow *fvm_desktop_window_open(const char *title, unsigned int width, unsigned int height)
@@ -144,6 +157,9 @@ FVM_DesktopWindow *fvm_desktop_window_open(const char *title, unsigned int width
         fvm_desktop_window_close(view);
         return 0;
     }
+#if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
+    attach_stage_caption(view);
+#endif
     if (SDL_SetTextureBlendMode(view->texture, SDL_BLENDMODE_NONE) != 0)
     {
         SDL_Log("FlashVM texture blend mode: %s", SDL_GetError());
@@ -1240,6 +1256,9 @@ void fvm_desktop_window_close(FVM_DesktopWindow *view)
     {
         SDL_DestroyRenderer(view->renderer);
     }
+#if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
+    detach_stage_caption(view);
+#endif
     if (view->window)
     {
         SDL_DestroyWindow(view->window);
