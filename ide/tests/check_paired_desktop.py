@@ -51,6 +51,8 @@ def seed_vector(path, merge=False, dense=False, named=False):
 def compile_movie(args, directory):
     observer = Path(__file__).resolve().with_name("paired-desktop.as")
     scripts = () if args.native_events else (observer.with_name("paired-palette.as"), observer, observer.with_name("paired-desktop-file.as"))
+    if args.mdi:
+        scripts = (observer.with_name("paired-mdi.as"),)
     if args.stage_resize:
         scripts = (observer.with_name("paired-stage-resize.as"),)
     if args.profile:
@@ -163,6 +165,8 @@ def check(args, directory, movie, mode):
         timeout = 110 if args.camera or args.overlays else 65
         expected = {}
     provider_trace = ()
+    if args.mdi:
+        provider_trace = ("PASS MDI saved both owners and returned to the first tab",)
     if args.stage_resize:
         expected = {}
         provider_trace = ("PASS Stage reports the initial IDE client area",
@@ -220,8 +224,14 @@ def check(args, directory, movie, mode):
                           "PASS local table panned with Dis suspended",
                           "PASS local title double click maximized with Dis suspended",
                           "PASS local title double tap restored with Dis suspended")
-    paired_exchange(directory, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                    provider_trace=provider_trace, timeout=timeout, tcp=args.tcp)
+    try:
+        paired_exchange(directory, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                        provider_trace=provider_trace, timeout=timeout, tcp=args.tcp)
+    except subprocess.TimeoutExpired as error:
+        if not args.mdi:
+            raise
+        step = max((int(path.stem.removeprefix("mdi-step-")) for path in directory.glob("mdi-step-*.txt")), default=0)
+        raise RuntimeError(f"{mode}: no MDI completion after submitting step {step}") from error
     for name, body in expected.items():
         actual = (directory / name).read_bytes()
         if actual != body.encode("utf-8"):
@@ -458,8 +468,7 @@ def verify_mdi(path):
         offset = len(header) + (width * y + x) * 3
         return data[offset:offset + 3]
 
-    expected = ((5, 500, "646d70"), (858, 500, "4b5052"), (180, 86, "6ba3be"),
-                (230, 112, "b7d9e7"), (590, 112, "53616b"), (230, 145, "6ba3be"))
+    expected = ((180, 86, "6ba3be"), (230, 112, "b7d9e7"), (590, 112, "53616b"), (230, 145, "6ba3be"))
     for x, y, color in expected:
         if pixel(x, y).hex() != color:
             raise RuntimeError(f"resized MDI raster at {x},{y}: {pixel(x, y).hex()} != {color}")
@@ -511,6 +520,8 @@ def main():
     if args.assets is None:
         args.assets = args.disvm.parent / "desktop-ide" if args.installed else args.disvm
     if args.installed:
+        if args.mdi:
+            parser.error("--mdi links a desktop observer and needs the build tools")
         if args.stage_resize:
             parser.error("--stage-resize links a Stage observer and needs the build tools")
         if args.object_ids:

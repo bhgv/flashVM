@@ -150,32 +150,7 @@ static void resize_test_viewport(void)
 }
 
 
-/* EN: Exercise MDI owners on both sides of a real window resize.
- * RU: Проверить окна MDI до и после изменения размера настоящего окна. */
-static void mdi_burst(void)
-{
-    SDL_Event event;
-    text("Первый");
-    shortcut(SDLK_g);
-    click(520, 520);
-    text("Второй");
-    shortcut(SDLK_g);
-    resize_test_viewport();
-    click(132, 112);
-    click(110, 164);
-    text("1-");
-    save("paired-first.txt");
-    click(450, 112);
-    click(110, 164);
-    text("2-");
-    shortcut(SDLK_d);
-    save("paired-second.txt");
-    shortcut(SDLK_g);
-    click(132, 112);
-    memset(&event, 0, sizeof(event));
-    event.type = SDL_QUIT;
-    post(&event);
-}
+#include "paired-sdl-mdi.inc"
 
 
 /* EN: Dock a real MDI group, reveal both source owners via their live cards and reorder a card.
@@ -415,6 +390,7 @@ void SDLCALL SDL_DestroyWindow(SDL_Window *window)
     destroy_real(window);
     desktop_ready = 0;
     posted = 0;
+    mdi_sequence = 0;
     files_phase = FILES_WAIT_DESKTOP;
 }
 
@@ -435,6 +411,11 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
             exit(2);
         }
     }
+    if (getenv("FVM_PAIRED_TEST_MDI"))
+    {
+        advance_mdi_fixture();
+        return wait_real(event, timeout < 0 || timeout > 20 ? 20 : timeout);
+    }
     if (!posted && desktop_ready && !getenv("FVM_PAIRED_TEST_VECTOR") && !getenv("FVM_PAIRED_TEST_TUTORIALS") &&
         !getenv("FVM_PAIRED_TEST_LOCAL_EDITOR") &&
         (SDL_IsTextInputActive() || getenv("FVM_PAIRED_TEST_SCROLLBARS")))
@@ -451,10 +432,6 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
         else if (getenv("FVM_PAIRED_TEST_STAGE_RESIZE"))
         {
             resize_test_viewport();
-        }
-        else if (getenv("FVM_PAIRED_TEST_MDI"))
-        {
-            mdi_burst();
         }
         else if (getenv("FVM_PAIRED_TEST_OVERLAYS"))
         {

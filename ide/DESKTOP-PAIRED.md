@@ -438,9 +438,11 @@ SDL_VIDEODRIVER=dummy python3 ide/tests/check_maximized_scrollbars.py \
   --native-events build/paired-sdl-input.so
 ```
 
-Add `--mdi` to `check_paired_desktop.py` to resize the SDL window from 960 × 640 to 860 × 620,
+Add `--mdi` to the build-tool invocation of `check_paired_desktop.py` to resize the SDL window from 960 × 640 to 860 × 620,
 edit two documents by switching tabs, detach and rejoin one editor, and verify
-both saved byte sequences plus the final active tab and editor raster.
+both saved byte sequences plus the final active tab and editor raster. The
+observer waits for committed tab focus and a loaded Save dialog before
+queuing each dependent SDL action.
 
 Use `--stage-resize` in the build-tool invocation to check the Stage API
 independently. The observer checks `Stage.width` and `Stage.height` before
