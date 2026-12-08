@@ -73,12 +73,22 @@ void fvm_context_adopt_string(FVM_Context *c, char *data, size_t length)
 }
 
 
-/* [GC:] Forget an explicitly rolled-back buffer before its address can be reused by an allocator.
- */
-void fvm_context_forget_string(FVM_Context *c, const char *data)
-{ /* [GC:] Erasing integer metadata does not allocate or dereference the released payload. */
-    c->string_reads.forget(data);
-    c->string_allocations.erase(reinterpret_cast<size_t>(data));
+/* [GC:] EN: Drop an owned buffer address and its weak metadata before free.
+ * Skip per-address view invalidation after the collector clears the cache.
+ * RU: Перед освобождением убрать адрес и его слабые ссылки. Пропустить
+ * проверку отдельного адреса после сброса всего кэша сборщиком. */
+void fvm_context_forget_string(FVM_Context *c, const char *data, bool read_cache_cleared)
+{
+    if (!read_cache_cleared)
+    {
+        c->string_reads.forget(data);
+    }
+    const size_t address = reinterpret_cast<size_t>(data);
+    c->string_allocations.erase(address);
+    if (!c->crash.blocks.empty())
+    {
+        c->crash.blocks.erase(address);
+    }
 }
 
 

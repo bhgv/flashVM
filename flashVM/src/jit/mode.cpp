@@ -385,7 +385,8 @@ FVM_Result fvm_execution_select_code(FVM_Context *c, const void *source, size_t 
 
 /* Root actions can enter native code without inventing function-local bindings or arguments. */
 FVM_Result fvm_execution_try_root(
-    FVM_Context *c, const void *source, size_t size, FVM_Object *receiver, bool *handled, bool bounded)
+    FVM_Context *c, const void *source, size_t size, FVM_Object *receiver, bool *handled, bool bounded,
+    const FVM_DebugOrigin *origin)
 {
     *handled = false;
     try
@@ -426,6 +427,10 @@ FVM_Result fvm_execution_try_root(
         FVM_ScriptBodyEntry entry;
         entry.callback = fvm_jit_body;
         entry.userdata = code;
+        if (origin)
+        {
+            entry.origin = *origin;
+        }
         FVM_Value ignored;
         status = fvm_exec_native_body(c, entry, frame, &ignored);
         if (status == FVM_EXCEPTION)

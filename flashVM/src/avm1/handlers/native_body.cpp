@@ -16,28 +16,32 @@ FVM_Result fvm_exec_native_body(FVM_Context *c,
                                 const fvm_detail::vector<fvm_detail::string> *pool,
                                 const FVM_Value *this_value)
 {
-    /* Raw pool bytes belong to the activation snapshot, not the managed graph.
-     * Nested native functions/root entries must restore the caller's borrowed view. */
-    struct PoolScope
+    /* Nested native functions and frame entries restore the caller's borrowed data. */
+    struct NativeScope
     {
         FVM_Context *context; /* Owning thread's transient native execution environment. */
-        const fvm_detail::vector<fvm_detail::string> *previous; /* Suspended caller snapshot. */
+        const fvm_detail::vector<fvm_detail::string> *previous_pool; /* Suspended caller constants. */
+        const FVM_DebugOrigin *previous_origin; /* Suspended caller source span. */
 
 
-        /* Publish the current snapshot, including null for a fresh root entry. */
-        PoolScope(FVM_Context *c, const fvm_detail::vector<fvm_detail::string> *value)
-            : context(c), previous(c->execution_mode.native_pool)
+        /* EN: Borrow the entry origin and any constants for this synchronous invocation.
+         * RU: Заимствовать позицию и константы на время синхронного вызова. */
+        NativeScope(FVM_Context *c, const fvm_detail::vector<fvm_detail::string> *pool_value,
+                    const FVM_DebugOrigin &origin)
+            : context(c), previous_pool(c->execution_mode.native_pool), previous_origin(c->execution_mode.native_origin)
         {
-            context->execution_mode.native_pool = value;
+            context->execution_mode.native_pool = pool_value;
+            context->execution_mode.native_origin = origin.image ? &origin : 0;
         }
 
 
-        /* Restore the caller view through success, exception and allocation failure. */
-        ~PoolScope()
+        /* EN: Restore caller metadata on every exit. RU: Восстановить данные вызывающего. */
+        ~NativeScope()
         {
-            context->execution_mode.native_pool = previous;
+            context->execution_mode.native_pool = previous_pool;
+            context->execution_mode.native_origin = previous_origin;
         }
-    } pool_scope(c, pool);
+    } native_scope(c, pool, entry.origin);
 
 
     FVM_ExecutionRoots roots(c, FVM_NATIVE_BODY_ROOT_COUNT);

@@ -16,18 +16,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/styxrpc/tests/
 from movie_assets import movie as swf_movie, push, tag
 
 
-# EN: Build a matched two-line movie and SWD for a deterministic source step.
-# RU: Собрать согласованные двухстрочный ролик и SWD для шага по исходнику.
-def source_pair():
+# EN: Build a matched two-line movie and SWD. A repeated frame has its own file.
+# RU: Собрать двухстрочный ролик и SWD. У повторного кадра отдельный файл.
+def source_pair(repeated=False):
     identity = bytes(range(1, 17))
     first = push(1) + b"\x17"
-    second = push("GUEST") + b"\x26\x07"
-    image = swf_movie(first + second, width=100, height=60, debug_id=identity)
-    offset = image.index(first + second)
+    second = push("GUEST") + (b"\x26" if repeated else b"\x26\x07")
+    frame = first + second
+    frames = (frame, frame) if repeated else (frame,)
+    image = swf_movie(*frames, width=100, height=60, debug_id=identity)
     symbols = b"FWD\x08" + struct.pack("<I", 3) + identity
-    symbols += struct.pack("<III", 0, 1, 0) + b"guest.as\0var n = 1;\ntrace('GUEST');\0"
-    for line, at in ((1, offset), (2, offset + len(first))):
-        symbols += struct.pack("<IIII", 1, 1, line, at)
+    offset = 0
+    for unit, name in enumerate((b"guest.as", b"second.as") if repeated else (b"guest.as",), 1):
+        offset = image.index(frame, offset)
+        symbols += struct.pack("<III", 0, unit, 0) + name + b"\0var n = 1;\ntrace('GUEST');\0"
+        for line, at in ((1, offset), (2, offset + len(first))):
+            symbols += struct.pack("<IIII", 1, unit, line, at)
+        offset += len(frame)
     return image, symbols + struct.pack("<I", 0xFFFFFFFF)
 
 
@@ -187,6 +192,10 @@ def main():
         run_controller(args, root, env, CONTROLLER.replace("SWF_HEX", image.hex())
                        .replace("SWD_HEX", symbols.hex()), "local-movie-debugger")
         fixtures = Path(__file__).resolve().parent
+        image, symbols = source_pair(repeated=True)
+        controller = (fixtures / "local-movie-debug-frame-source.as").read_text(encoding="utf-8")
+        run_controller(args, root, env, controller.replace("SWF_HEX", hex_chunks(image))
+                       .replace("SWD_HEX", hex_chunks(symbols)), "distinct-frame-source")
         tasks = compile_movie(args, root, fixtures / "flash-debug-tasks.as")
         controller = (fixtures / "local-movie-debug-tasks.as").read_text(encoding="utf-8")
         run_controller(args, root, env, controller.replace("TASK_MOVIE_HEX", hex_chunks(tasks.read_bytes())),

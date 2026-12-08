@@ -8,6 +8,19 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.2043 — SWD locations for identical frame actions
+
+The SWF importer preserves the exact offsets of frame actions and initializers.
+The SWD test sets a breakpoint in the second of two identical frames after
+importing the main timeline, then checks the stop and step in both engines.
+
+Загрузчик SWF сохраняет точные смещения действий кадров и инициализаторов.
+Проверка ставит точку во втором из двух одинаковых кадров после загрузки
+основной шкалы и проверяет остановку и шаг в обоих движках.
+
+[SWD guide / Справка по SWD](SWD_DEBUGGING.md) ·
+[Timeline regression / Проверка кадров](../tests/swd_timeline.inc)
+
 ## v0.1986 — AVM1 source breakpoints and stepping
 
 The paired debugger sets and clears breakpoints at SWD lines. Step and
@@ -5110,7 +5123,7 @@ unregistered snapshots, add codecs or certify physical/foreign-OS playback.
 ### v0.557 — native ToggleQuality with shared stage policy
 
 Implemented / реализовано: ToggleQuality lowers through [fvm_jit_toggle_quality](../src/jit/display.cpp#L9)
-to the existing allocation-free [fvm_stage_toggle_quality](../include/flashvm/stage.h#L31) service. It preserves
+to the existing allocation-free [fvm_stage_toggle_quality](../include/flashvm/stage.h#L65) service. It preserves
 stack operands, context isolation and the remembered BEST/reset policy. Normal
 source checkpoints still gate delivery and later failures do not roll back the
 scalar transition. Unknown-record rejection and independent nested fallback
@@ -5772,7 +5785,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_toggle_quality` | function | [src/jit/display.cpp:9](../src/jit/display.cpp#L9) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:31](../include/flashvm/stage.h#L31) |
+| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:65](../include/flashvm/stage.h#L65) |
 | `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:195](../include/flashvm/swf_sound.h#L195) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `FVM_WatchWriteScope` | class | [src/core/watch_write_scope.hpp:9](../src/core/watch_write_scope.hpp#L9) |

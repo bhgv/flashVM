@@ -6,6 +6,7 @@
 #include "../details/vector.hpp"
 #include "../details/hash_table.hpp"
 #include "../details/string.hpp"
+#include "../core/debug_origin.h"
 #include <cstring>
 
 /* Owner callback at a rooted action boundary. Return an error to cancel execution. */
@@ -36,6 +37,7 @@ struct FVM_ExecutionModeState
     size_t cache_key_bytes;                                   /* Total copied key bytes, including terminators. */
     const fvm_detail::vector<fvm_detail::string> *native_pool;
     /* Borrowed prepared constant-pool snapshot during a native body; no GC edges. */
+    const FVM_DebugOrigin *native_origin; /* Borrowed source span of the current native invocation. */
     /* The build profile seeds each context; explicit entry/runtime options still take priority. */
     FVM_ExecutionModeState()
         : breakpoint_handler(0), breakpoint_probe(0), breakpoint_probe_data(0), breakpoint_data(0),
@@ -46,7 +48,8 @@ struct FVM_ExecutionModeState
                                                                                  FVM_EXECUTION_MANUAL
 #endif
                                                                                  ),
-          flags(0), replay_depth(0), logger(0), logger_data(0), cache_bytes(0), cache_key_bytes(0), native_pool(0)
+          flags(0), replay_depth(0), logger(0), logger_data(0), cache_bytes(0), cache_key_bytes(0), native_pool(0),
+          native_origin(0)
     {
         std::memset(&stats, 0, sizeof(stats));
         stats.struct_size = sizeof(stats);

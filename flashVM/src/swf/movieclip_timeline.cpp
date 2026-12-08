@@ -3,6 +3,7 @@
  * RU: Импорт проверенного SWF в контекст или отдельный MovieClip.
  */
 #include "timeline.hpp"
+#include "../core/source_origin.hpp"
 #include "../standard/text_constants.h"
 #include "sound_source.hpp"
 #include "decode.hpp"
@@ -301,8 +302,9 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         {
             return r;
         }
+        const unsigned long debug_image = main_timeline.document.debug_id ? fvm_debug_movie_image(c, bytes) : 0;
         r = build_library(c, bytes, info.version, sprites, exports, shapes, bitmaps, text, videos, morphs, buttons,
-            resolved, clip, &session.remaining);
+            resolved, clip, &session.remaining, debug_image);
         if (r != FVM_OK)
         {
             return r;
@@ -322,7 +324,8 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         for (size_t i = 0; i < main_timeline.initializers.size(); ++i)
         {
             const ActionRange &range = main_timeline.initializers[i];
-            r = store_block(c, initializers, (unsigned long)i, bytes.begin() + range.offset, range.size);
+            const FVM_DebugOrigin origin = {debug_image, range.offset, range.size};
+            r = store_block(c, initializers, (unsigned long)i, bytes.begin() + range.offset, range.size, &origin);
             if (r != FVM_OK)
             {
                 return r;
@@ -330,7 +333,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         }
         FVM_Object *definitions =
             clip->resource_result.object->properties["library"].object->properties["sprites"].object;
-        r = build_frames(c, bytes, main_timeline, definitions, &frames, &session.remaining);
+        r = build_frames(c, bytes, main_timeline, definitions, &frames, &session.remaining, debug_image);
         if (r != FVM_OK)
         {
             return r;

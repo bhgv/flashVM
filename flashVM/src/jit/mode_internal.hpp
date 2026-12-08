@@ -29,8 +29,8 @@ FVM_ExecutionMode fvm_execution_effective_mode(FVM_Context *);
 /* Find/compile an automatic body; null code means safe interpreter fallback. */
 FVM_Result fvm_execution_select_code(FVM_Context *, const void *, size_t, FVM_JitCode **);
 /* Try a validated root/frame body; bounded framing is retained during diagnostic replay. */
-FVM_Result
-fvm_execution_try_root(FVM_Context *, const void *, size_t, FVM_Object *, bool *handled, bool bounded = false);
+FVM_Result fvm_execution_try_root(FVM_Context *context, const void *source, size_t size, FVM_Object *receiver,
+    bool *handled, bool bounded = false, const FVM_DebugOrigin *origin = 0);
 
 
 /* Emit a step event only during diagnostic replay; the ordinary native path remains quiet. */

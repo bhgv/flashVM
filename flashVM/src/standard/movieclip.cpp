@@ -38,6 +38,8 @@
 #include "movieclip_path_constants.h"
 #include "../avm1/display_property_ids.h"
 #include "../avm1/block.hpp"
+#include "../core/source_origin.hpp"
+#include "../swf/retained_bytes.hpp"
 #include "movieclip_button.hpp"
 #include "movieclip_scale_grid.hpp"
 #include "text_edit.hpp"
@@ -3667,31 +3669,7 @@ FVM_Result render(FVM_Context *c,
 }
 
 
-/* Decode one stored action block and execute it with this MovieClip as receiver. */
-FVM_Result execute_frame_block(FVM_Context *c, FVM_Object *o, const FVM_Value &code)
-{
-    if (code.type != FVM_VALUE_STRING)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    fvm_detail::vector<unsigned char> bytes;
-    size_t size = fvm_string_size(code);
-    if (size % 2 || size > 131072)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    for (size_t i = 0; i < size; i += 2)
-    {
-        unsigned int a = code.string[i] >= 'a' ? code.string[i] - 'a' + 10 : code.string[i] - '0';
-        unsigned int b = code.string[i + 1] >= 'a' ? code.string[i + 1] - 'a' + 10 : code.string[i + 1] - '0';
-        if (a > 15 || b > 15)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        bytes.push_back((unsigned char)(a * 16 + b));
-    }
-    return fvm_avm1_execute_block_receiver(c, bytes.begin(), bytes.size(), o);
-}
+#include "movieclip_actions.inc"
 
 
 /* Capture independent frame actions by their zero-based ordinal, never map insertion order.

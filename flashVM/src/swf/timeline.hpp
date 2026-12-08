@@ -133,7 +133,8 @@ FVM_Value managed(FVM_Object *object);
 /* [GC:] EN: Turn one parsed timeline and its borrowed source and dictionary into owned frames.
  * RU: Построить управляемые кадры из шкалы, исходных байтов и словаря. */
 FVM_Result build_frames(FVM_Context *c, const fvm_detail::vector<unsigned char> &bytes,
-    const Timeline &timeline, FVM_Object *definitions, FVM_Object **out, size_t *remaining = 0);
+    const Timeline &timeline, FVM_Object *definitions, FVM_Object **out, size_t *remaining = 0,
+    unsigned long debug_image = 0);
 
 
 /* [GC:] EN: Build and attach resource definitions and linkage to clip using the owning context.
@@ -143,6 +144,6 @@ FVM_Result build_library(FVM_Context *c, const fvm_detail::vector<unsigned char>
     const fvm_detail::vector<FVM_SWFShape> &shapes, const fvm_detail::vector<FVM_SWFBitmap> &bitmaps,
     const FVM_SWFTextResources &text, const FVM_SWFVideos &videos, const FVM_SWFMorphs &morphs,
     const FVM_SWFButtonResources &buttons, const fvm_detail::vector<ImportedSymbol> &imports, FVM_Object *clip,
-    size_t *remaining);
+    size_t *remaining, unsigned long debug_image);
 }
 #endif

@@ -242,7 +242,8 @@ FVM_Result build_frames(FVM_Context *c,
                         const Timeline &timeline,
                         FVM_Object *definitions,
                         FVM_Object **out,
-                        size_t *remaining)
+                        size_t *remaining,
+                        unsigned long debug_image)
 {
     FVM_Object *frames = 0;
     FVM_Result r = fvm_object_create(c, &frames);
@@ -407,7 +408,8 @@ FVM_Result build_frames(FVM_Context *c,
         while (next < timeline.actions.size() && timeline.actions[next].frame == frame)
         {
             const ActionRange &range = timeline.actions[next++];
-            r = store_block(c, blocks, index++, bytes.begin() + range.offset, range.size);
+            const FVM_DebugOrigin origin = {debug_image, range.offset, range.size};
+            r = store_block(c, blocks, index++, bytes.begin() + range.offset, range.size, &origin);
             if (r != FVM_OK)
             {
                 return r;

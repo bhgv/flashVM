@@ -47,7 +47,8 @@ FVM_Result build_library(FVM_Context *c,
                          const FVM_SWFButtonResources &buttons,
                          const fvm_detail::vector<ImportedSymbol> &imports,
                          FVM_Object *clip,
-                         size_t *remaining)
+                         size_t *remaining,
+                         unsigned long debug_image)
 {
     FVM_Object *library = 0, *definitions = 0, *names = 0, *font_names = 0;
     FVM_Result r = fvm_object_create(c, &library);
@@ -230,7 +231,7 @@ FVM_Result build_library(FVM_Context *c,
     for (size_t i = 0; i < sprites.size(); ++i)
     {
         FVM_Object *frames = 0;
-        r = build_frames(c, bytes, sprites[i], definitions, &frames, remaining);
+        r = build_frames(c, bytes, sprites[i], definitions, &frames, remaining, debug_image);
         if (r != FVM_OK)
         {
             return r;

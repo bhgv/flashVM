@@ -8,6 +8,7 @@
 #include "../swf/record_constants.h"
 #include "crash_internal.hpp"
 #include "source_debug_constants.h"
+#include "source_origin.hpp"
 #include "debug_condition.hpp"
 #include <map>
 #include <utility>
@@ -60,8 +61,8 @@ struct FVM_DebugSymbols
 };
 
 
-/* EN: Assign an identity to a newly validated SWF/SWD pair.
- * RU: Назначить идентификатор новой проверенной паре SWF/SWD. */
+/* EN: Assign an identity to canonical SWF bytes used for source mapping.
+ * RU: Назначить идентификатор каноническим байтам SWF для привязки исходника. */
 static unsigned long next_debug_image()
 {
     static unsigned long last = 0; /* Written only under the port registry lock. */
@@ -69,6 +70,55 @@ static unsigned long next_debug_image()
     const unsigned long image = last == ULONG_MAX ? 0 : ++last;
     fvm_port_registry_unlock();
     return image;
+}
+
+
+/* EN: Compare complete canonical images. DebugID alone does not identify a build.
+ * RU: Сравнить полные канонические образы. Одного DebugID для этого мало. */
+static bool same_movie(const fvm_detail::vector<unsigned char> &a, const fvm_detail::vector<unsigned char> &b)
+{
+    return !a.empty() && a.size() == b.size() && !std::memcmp(a.begin(), b.begin(), a.size());
+}
+
+
+/* EN/RU: See source_origin.hpp. / См. source_origin.hpp. */
+void fvm_debug_movie_replaced(FVM_Context *context)
+{
+    const FVM_DebugSymbols *symbols = context->crash.symbols;
+    context->crash.swf_image = symbols && same_movie(symbols->data.swf, context->swf_bytes) ? symbols->data.image : 0;
+}
+
+
+/* EN/RU: See source_origin.hpp. / См. source_origin.hpp. */
+unsigned long fvm_debug_movie_image(FVM_Context *context, const fvm_detail::vector<unsigned char> &bytes)
+{
+    if (&bytes == &context->swf_bytes)
+    {
+        if (!context->crash.swf_image)
+        {
+            context->crash.swf_image = next_debug_image();
+        }
+        return context->crash.swf_image;
+    }
+    const FVM_DebugSymbols *symbols = context->crash.symbols;
+    return symbols && same_movie(symbols->data.swf, bytes) ? symbols->data.image : 0;
+}
+
+
+/* [GC:] EN/RU: See source_origin.hpp. / См. source_origin.hpp. */
+FVM_DebugOrigin fvm_debug_block_origin(const FVM_Context *context, const FVM_Value &code)
+{
+    FVM_DebugOrigin origin = {};
+    if (context->crash.symbols && !context->crash.blocks.empty() && code.type == FVM_VALUE_STRING)
+    {
+        const fvm_detail::map<size_t, FVM_DebugOrigin>::const_iterator found =
+            context->crash.blocks.find(reinterpret_cast<size_t>(code.string));
+        if (found != context->crash.blocks.end())
+        {
+            origin = found->second;
+        }
+    }
+    return origin;
 }
 
 
@@ -228,6 +278,18 @@ FVM_Result find(const FVM_DebugSourceData &s,
 }
 
 
+/* EN: Select the exact action or declaration range carried by this frame.
+ * RU: Выбрать точный диапазон действий или объявления, переданный кадру. */
+const FVM_DebugOrigin *frame_origin(const FVM_CrashActivation &frame)
+{
+    if (frame.block_origin && frame.block_origin->image)
+    {
+        return frame.block_origin;
+    }
+    return frame.function && frame.function->origin.image ? &frame.function->origin : 0;
+}
+
+
 /* EN: Resolve an activation to its original image once. Validate bytes even
  * with a native hint, allowing the interpreter's synthetic trailing End.
  * RU: Однократно найти исходное положение кадра, проверяя байты даже с
@@ -239,18 +301,18 @@ size_t live_origin(const FVM_DebugSourceData &data, const FVM_CrashActivation &f
         return frame.source_origin;
     }
     frame.source_origin = FVM_SWD_ORIGIN_MISSING;
-    if (frame.function)
+    const FVM_DebugOrigin *known = frame_origin(frame);
+    if (known)
     {
-        const FVM_DebugOrigin &known = frame.function->origin;
-        if (known.image && known.image == data.image && known.offset <= data.swf.size() &&
-            known.size <= data.swf.size() - known.offset && known.size <= frame.source_size &&
-            (known.size == frame.source_size ||
-             (frame.source_size - known.size == 1 && frame.source[known.size] == FVM_AVM1_ACTION_END)) &&
-            !std::memcmp(data.swf.begin() + known.offset, frame.source, known.size))
+        if (known->image == data.image && known->offset <= data.swf.size() &&
+            known->size <= data.swf.size() - known->offset && known->size <= frame.source_size &&
+            (known->size == frame.source_size ||
+             (frame.source_size - known->size == 1 && frame.source[known->size] == FVM_AVM1_ACTION_END)) &&
+            !std::memcmp(data.swf.begin() + known->offset, frame.source, known->size))
         {
-            frame.source_origin = known.offset;
-            return known.offset;
+            frame.source_origin = known->offset;
         }
+        return frame.source_origin;
     }
     if (frame.source_size && frame.source_size <= data.swf.size())
     {
@@ -279,13 +341,10 @@ const Line *live_line(const FVM_DebugSourceData &data, const FVM_CrashActivation
     {
         return 0;
     }
-    if (frame->function)
+    const FVM_DebugOrigin *known = frame_origin(*frame);
+    if (known && offset >= known->size)
     {
-        const FVM_DebugOrigin &known = frame->function->origin;
-        if (known.image && known.image == data.image && known.offset == origin && offset >= known.size)
-        {
-            return 0;
-        }
+        return 0;
     }
     return nearest(data, origin, offset);
 }
@@ -343,7 +402,18 @@ fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void 
         }
         parse(*s, swd, swd_size, debug_id(s->swf));
         index_basenames(*s);
-        s->image = next_debug_image();
+        if (same_movie(c->swf_bytes, s->swf))
+        {
+            s->image = fvm_debug_movie_image(c, c->swf_bytes);
+        }
+        else
+        {
+            s->image = fvm_debug_movie_image(c, s->swf);
+            if (!s->image)
+            {
+                s->image = next_debug_image();
+            }
+        }
         const FVM_Result installed = fvm_debug_install_sources(c, s);
         fvm_debug_release_sources(s);
         return installed;

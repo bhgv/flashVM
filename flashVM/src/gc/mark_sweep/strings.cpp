@@ -138,7 +138,7 @@ void FVM_StringGCPlan::sweep(fvm_detail::vector<char *> *retired)
         size_t address = reinterpret_cast<size_t>(entry.data);
         if (i < live_.size() && !live_[i])
         { /* [GC:] Remove the address index before freeing memory that an allocator may reuse. */
-            context_->string_allocations.erase(address);
+            fvm_context_forget_string(context_, entry.data, true);
             if (retired)
             {
                 retired->push_back(entry.data);

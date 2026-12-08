@@ -7,6 +7,7 @@
 
 #include "../multimedia/audio/channel.hpp" /* Stop registered host outputs before releasing the context. */
 #include "../core/runtime.hpp"
+#include "../core/source_origin.hpp"
 #include "../gc/background/workers.hpp"
 #include "../core/filesystem_internal.h"
 #include "../core/call_scope_constants.h"
@@ -441,6 +442,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     }
     fvm_linked_sound_clear(context);
     context->swf_bytes.swap(decoded);
+    fvm_debug_movie_replaced(context);
     context->swf_info = info;
     context->swf_loaded = true;
     context->swf_source_size = length;

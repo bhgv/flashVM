@@ -186,6 +186,7 @@ static void symbols(Bytes &swd, size_t start, bool offsets_first = false)
     swd.number(0xffffffffUL);
 }
 #ifndef FVM_SWD_FIXTURE_ONLY
+#include "swd_timeline.inc"
 
 
 int main(int argc, char **argv)
@@ -199,6 +200,8 @@ int main(int argc, char **argv)
     }
     Bytes swf;
     size_t start = movie(swf);
+    timeline_sources(rt, FVM_EXECUTION_INTERPRETER);
+    timeline_sources(rt, FVM_EXECUTION_JIT);
     for (unsigned engine = 0; engine < 2; ++engine)
     {
         for (unsigned order = 0; order < 2; ++order)

@@ -24,11 +24,13 @@ source paths never trigger file or network access. Inputs/source files are copie
 one explicitly attached bundle is supported per context.
 
 The API exposes complete source contents, a current line view, copied-body lookup
-and materialized register names. Exact bytecode content correlates interpreter,
-JIT and retained crash-source copies with canonical uncompressed SWF positions.
-Identical bodies with conflicting source locations return NOT_FOUND; register
-queries also require a unique body origin. Unknown/ambiguous names and source
-lines remain unavailable rather than being guessed. This is not decompilation.
+and materialized register names. A loaded SWF retains canonical offsets for its
+frame actions and initializers. The interpreter and JIT use these offsets to
+distinguish identical code in different locations, including when SWD is attached
+after the main timeline has been imported. A separate SWF import records these
+offsets when matching symbols are already installed. Graph serialization carries
+the action bytes and drops the native location. A copied-body lookup still
+returns NOT_FOUND when the same bytes map to conflicting locations.
 
 Ordinary reports and breakpoint callbacks resolve source on demand. With
 source breakpoints or a source step active, FlashVM resolves a unique mapped
@@ -64,10 +66,14 @@ and [source breakpoint example](../examples/debugger/source_breakpoints/README.m
 себе не включает остановку. Имена файлов используются как метки: никакие пути
 автоматически не открываются и не загружаются.
 
-Интерпретатор, JIT и postmortem-копии используют одну связь с исходным AVM1-телом.
+Интерпретатор и JIT используют точные смещения действий кадров и
+инициализаторов в загруженном SWF. Они различают одинаковый байткод в разных
+местах, даже когда SWD подключают после импорта основной шкалы. Для отдельно
+импортированного SWF смещения сохраняются, если подходящая карта уже загружена.
+Сериализация графа переносит байты действий без нативной привязки. Если копия
+байткода соответствует нескольким позициям, поиск по ней возвращает NOT_FOUND.
 API выдаёт полный текст файла, текущую строку без CR/LF и известные имена
-существующих регистров. Неоднозначные одинаковые тела не связываются с чужой
-строкой. При активной точке или шаге по строкам VM один раз за активацию
+регистров. При активной точке или шаге по строкам VM один раз за активацию
 сопоставляет тело с картой и затем ищет в ней смещения. Интерпретатор и
 JIT проверяют команды в общих точках останова. В обработчике доступно
 имя файла и строка, в том числе при политике сбоя `NONE`.
@@ -90,6 +96,9 @@ checks line comments, absence of assertions and every public debugger function's
 reference entry and README links. These checks do not certify foreign OS/CPU
 execution or every historic SWD producer.
 
+For conditional source breakpoints, see [fvm_debug_set_source_condition](SWD_CONDITION.md)
+and [описание на русском](SWD_CONDITION.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -101,8 +110,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:24](../include/flashvm/source_debug.h#L24) |
 | `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:57](../include/flashvm/source_debug.h#L57) |
+| `fvm_debug_set_source_condition` | function | [include/flashvm/source_debug.h:68](../include/flashvm/source_debug.h#L68) |
 <!-- source-links:end -->
-
-
-For conditional source breakpoints, see [fvm_debug_set_source_condition](SWD_CONDITION.md)
-and [описание на русском](SWD_CONDITION.ru.md).

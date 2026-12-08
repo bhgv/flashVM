@@ -3,6 +3,7 @@
  * RU: Кодирование и чтение ограниченных двоичных снимков в переносимом графе VM.
  */
 #include "retained_bytes.hpp"
+#include "../core/runtime.hpp"
 #include "../core/string_internal.hpp"
 #include "flashvm/table.h"
 
@@ -27,7 +28,8 @@ namespace fvm_swf
 
 
 /* [GC:] EN/RU: See retained_bytes.hpp. / См. retained_bytes.hpp. */
-FVM_Result store_block(FVM_Context *c, FVM_Object *blocks, unsigned long index, const unsigned char *bytes, size_t size)
+FVM_Result store_block(FVM_Context *c, FVM_Object *blocks, unsigned long index, const unsigned char *bytes, size_t size,
+    const FVM_DebugOrigin *origin)
 {
     if (size > ((size_t)-1 - 1) / 2)
     {
@@ -43,7 +45,16 @@ FVM_Result store_block(FVM_Context *c, FVM_Object *blocks, unsigned long index, 
     hex[size * 2] = 0;
     FVM_Value value;
     fvm_value_string(&value, hex.begin());
-    return fvm_table_set_index(c, blocks, index, &value);
+    const FVM_Result result = fvm_table_set_index(c, blocks, index, &value);
+    if (result == FVM_OK && origin && origin->image && origin->size)
+    {
+        const fvm_detail::map<unsigned long, FVM_Value>::const_iterator stored = blocks->indexed.find(index);
+        if (stored != blocks->indexed.end() && stored->second.type == FVM_VALUE_STRING)
+        {
+            c->crash.blocks[reinterpret_cast<size_t>(stored->second.string)] = *origin;
+        }
+    }
+    return result;
 }
 
 

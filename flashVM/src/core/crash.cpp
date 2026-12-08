@@ -406,7 +406,8 @@ FVM_CrashScope::FVM_CrashScope(FVM_Context *c,
                                unsigned int argc,
                                const FVM_Value *argv,
                                FVM_Object *activation,
-                               bool enabled)
+                               bool enabled,
+                               const FVM_DebugOrigin *block_origin)
     : context_(c),
       linked_(enabled &&
               (c->crash.mode != FVM_CRASH_NONE || c->crash.symbols || c->execution_mode.breakpoint_handler) &&
@@ -429,6 +430,7 @@ FVM_CrashScope::FVM_CrashScope(FVM_Context *c,
     frame_.name = name;
     frame_.source = (const unsigned char *)source;
     frame_.source_size = size;
+    frame_.block_origin = block_origin;
     frame_.source_origin = FVM_SWD_ORIGIN_PENDING;
     frame_.argc = argc;
     frame_.argv = argv;

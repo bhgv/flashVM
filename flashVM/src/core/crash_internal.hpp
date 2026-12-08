@@ -13,6 +13,7 @@ struct FVM_CrashActivation
     const fvm_detail::string *name;     /* Borrowed call label. */
     const unsigned char *source;        /* Borrowed immutable AVM1 source. */
     size_t source_size;                 /* Source body size. */
+    const FVM_DebugOrigin *block_origin; /* Borrowed exact range for a stored root action block. */
     mutable size_t source_origin;       /* SWF byte offset or sentinel, cached by the frame's owner. */
     unsigned int argc;                  /* Supplied arguments, independent of parameter binding mutation. */
     const FVM_Value *argv;              /* [GC:] Existing rooted invocation arguments. */
@@ -53,7 +54,8 @@ class FVM_CrashScope
                    unsigned int = 0,
                    const FVM_Value * = 0,
                    FVM_Object * = 0,
-                   bool = true);
+                   bool = true,
+                   const FVM_DebugOrigin * = 0);
     /* Restore the suspended link on every return/exception path. */
     ~FVM_CrashScope();
 };

@@ -147,7 +147,8 @@ extern "C" FVM_Result fvm_jit_body(FVM_Context *c, const FVM_ScriptFrame *frame,
                                   frame->argc,
                                   frame->argv,
                                   frame->activation,
-                                  !frame->activation || !c->crash.active);
+                                  !frame->activation || !c->crash.active,
+                                  c->execution_mode.native_origin);
         if (c->crash.active && !c->crash.busy && !c->execution_mode.replay_depth)
         {
             FVM_CrashActivation *a = c->crash.active;

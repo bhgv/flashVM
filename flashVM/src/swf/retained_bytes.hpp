@@ -5,16 +5,19 @@
 #ifndef FVM_SWF_RETAINED_BYTES_HPP
 #define FVM_SWF_RETAINED_BYTES_HPP /* Guard managed binary storage. */
 #include "flashvm/value.h"
+#include "../core/debug_origin.h"
 #include "../details/vector.hpp"
 
 namespace fvm_swf
 {
 
 
-/* [GC:] EN: Copy a binary block to an index in the owning context.
- * RU: Скопировать двоичный блок по индексу в контекст владельца. */
+/* [GC:] EN: Copy size bytes into blocks at index. Optionally associate the
+ * stored string with a canonical action range on the context's owner thread.
+ * RU: Скопировать size байтов в blocks по index. В потоке владельца можно
+ * связать сохранённую строку с каноническим диапазоном действий. */
 FVM_Result store_block(FVM_Context *context, FVM_Object *blocks, unsigned long index, const unsigned char *bytes,
-    size_t size);
+    size_t size, const FVM_DebugOrigin *origin = 0);
 
 
 /* [GC:] EN: Decode a retained block while the VM owner protects its string.

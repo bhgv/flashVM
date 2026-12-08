@@ -269,7 +269,8 @@ static FVM_Result execute(FVM_Context *c,
                           unsigned int depth = 0,
                           bool bounded = false,
                           const FVM_Value *implicit_this = 0,
-                          size_t skip_catch = 0);
+                          size_t skip_catch = 0,
+                          const FVM_DebugOrigin *origin = 0);
 /* Execute the current value. */
 
 
@@ -303,12 +304,13 @@ static FVM_Result execute(FVM_Context *c,
                           unsigned int depth,
                           bool bounded,
                           const FVM_Value *implicit_this,
-                          size_t skip_catch)
+                          size_t skip_catch,
+                          const FVM_DebugOrigin *origin)
 {
 
 
     Execution root_state; /* Keep root registers/operands alive until fault inspection returns. */
-    FVM_CrashScope diagnostic(c, 0, data, size, 0, 0, 0, !shared);
+    FVM_CrashScope diagnostic(c, 0, data, size, 0, 0, 0, !shared, origin);
     FVM_Result status = execute_impl(
         c, data, size, returned, locals, self, inherited, shared, base, depth, bounded, implicit_this, &root_state,
         skip_catch);
@@ -2651,7 +2653,8 @@ extern "C" FVM_Result fvm_swf_execute_actions(FVM_Context *c)
         }
         if (code == FVM_SWF_TAG_DO_ACTION)
         {
-            FVM_Result r = fvm_avm1_execute(c, p + pos, len);
+            const FVM_DebugOrigin origin = {c->crash.swf_image, pos, len};
+            FVM_Result r = fvm_avm1_execute_block_receiver(c, p + pos, len, c->global, &origin);
             if (r != FVM_OK)
             {
                 return r;
@@ -2785,8 +2788,9 @@ extern "C" FVM_Result fvm_avm1_execute_receiver(FVM_Context *c, const void *data
 }
 
 
-/* Execute an exact stored frame block independently of the receiving context's load state. */
-FVM_Result fvm_avm1_execute_block_receiver(FVM_Context *c, const void *data, size_t size, FVM_Object *receiver)
+/* EN/RU: See block.hpp. / См. block.hpp. */
+FVM_Result fvm_avm1_execute_block_receiver(FVM_Context *c, const void *data, size_t size, FVM_Object *receiver,
+    const FVM_DebugOrigin *origin)
 {
     if (!c || !receiver || receiver->owner != c)
     {
@@ -2800,7 +2804,7 @@ FVM_Result fvm_avm1_execute_block_receiver(FVM_Context *c, const void *data, siz
         return result;
     }
     bool handled = false;
-    FVM_Result native = fvm_execution_try_root(c, data, size, receiver, &handled, true);
+    FVM_Result native = fvm_execution_try_root(c, data, size, receiver, &handled, true, origin);
     if (handled)
     {
         return native;
@@ -2809,5 +2813,5 @@ FVM_Result fvm_avm1_execute_block_receiver(FVM_Context *c, const void *data, siz
     fvm_value_undefined(&root_this);
     root_this.type = FVM_VALUE_OBJECT;
     root_this.object = receiver;
-    return execute(c, (const unsigned char *)data, size, 0, 0, receiver, 0, 0, 0, 0, true, &root_this);
+    return execute(c, (const unsigned char *)data, size, 0, 0, receiver, 0, 0, 0, 0, true, &root_this, 0, origin);
 }

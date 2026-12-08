@@ -642,7 +642,7 @@ void fvm_context_adopt_string(FVM_Context *, char *, size_t);
 
 
 /* [GC:] Remove a buffer ownership index before explicit rollback frees its allocation. */
-void fvm_context_forget_string(FVM_Context *, const char *);
+void fvm_context_forget_string(FVM_Context *, const char *, bool read_cache_cleared = false);
 
 
 /* [GC:] Preserve successful native string results in context storage before receiver roots unwind.
