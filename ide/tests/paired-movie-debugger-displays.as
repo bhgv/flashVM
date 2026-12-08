@@ -23,7 +23,9 @@ pairedMovieWatchDisplays = function(watch, draft) {
         var target = _root.desktopWatchDisplayTarget(payloadCard, payloadCard[1][0], links);
         var pin = payloadCard[0];
         var original = pin.position;
-        // Put both cards inside the narrow test window before trying a real hit.
+        watch.displayX = 0;
+        watch.displayY = 0;
+        // EN/RU: Keep the connector visible before the hit / оставить стрелку видимой перед кликом.
         pin.position = [original[0], 12];
         aliasCard[0].position = [original[0] + 276, 12];
         var painted = _root.paintDesktopWatchPane(watch, pane, pane.details, []);
@@ -38,6 +40,10 @@ pairedMovieWatchDisplays = function(watch, draft) {
             aliasCard[0].position[0] == original[0] + 276 &&
             !!pane.watch.displayViewport.world.links;
         if (passed) {
+        var navigation = _root.pairedMovieFollowWatchDisplay(watch, pane, pin, aliasCard[0]);
+            if (navigation) {
+                trace("PASS Watch followed a connector, displayed its value tip and fitted all cards");
+            }
             var before = [];
             before.x = 0;
             before.y = 0;

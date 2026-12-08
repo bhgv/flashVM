@@ -80,6 +80,9 @@ desktopWatchRowActions = function(watch, row) {
             var added = labels.push("Decimal", "Hex", "Binary");
         }
     }
+    if (watch.mode == 2 && _root.desktopWatchReferenceDisplay(watch, row)) {
+        var added = labels.push("Follow reference");
+    }
     if (_root.desktopWatchIdentity(field[1]) && watch.parents[field[1]]) {
         var added = labels.push("Show links");
     }
@@ -89,26 +92,33 @@ desktopWatchRowActions = function(watch, row) {
 
 // EN: Apply a command to the selected copied field, never to the live guest.
 // RU: Применить команду к выбранной копии поля без обращения к живой VM.
-applyDesktopWatchRowAction = function(watch, row, action) {
+applyDesktopWatchRowAction = function(watch, row, action, canvas) {
     if (action == "Watch this field" || action == "Remove from Watch") {
         if (row[9]) {
             var at = 0;
             while (at < watch.pinned.length && watch.pinned[at] != row[9]) {
                 at = at + 1;
             }
-            var removed = watch.pinned.splice(at, 1);
+            var removed = _root.removeDesktopWatchPin(watch, at);
         } else {
             var toggled = _root.toggleDesktopWatchPin(watch, row[1]);
         }
     } else {
-        if (action == "Show links") {
-            watch.focus = row[0][1];
-            watch.mode = 1;
-            watch.top = 0;
+        if (action == "Follow reference") {
+            var target = _root.desktopWatchReferenceDisplay(watch, row);
+            if (target) {
+                var followed = _root.followDesktopWatchDisplay(watch, canvas.displayViewport, target);
+            }
         } else {
-            var path = row[1];
-            var scope = watch.paths[path][2];
-            watch.formats[scope + "/" + path] = action;
+            if (action == "Show links") {
+                watch.focus = row[0][1];
+                watch.mode = 1;
+                watch.top = 0;
+            } else {
+                var path = row[1];
+                var scope = watch.paths[path][2];
+                watch.formats[scope + "/" + path] = action;
+            }
         }
     }
 };

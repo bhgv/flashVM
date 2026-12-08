@@ -16,6 +16,7 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
             var held = _root.observeDesktopClipHold(kind, code, phase, desktopPointerX, desktopPointerY);
             var heldCode = _root.observeDesktopCodeHold(kind, code, phase, desktopPointerX, desktopPointerY);
             if (kind == 2 && phase == 2) {
+                var cleared = _root.clearDesktopWatchTip();
                 var unfocused = _root.unfocusDesktopSymbolSearchAt(desktopPointerX, desktopPointerY);
             }
             if (desktopDisplayDrag && _root.continueDesktopWatchDisplay(kind, code, phase, desktopPointerX, desktopPointerY)) {
@@ -31,6 +32,7 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
             if (!handled && kind == 2 && !code && phase == 1) {
                 var picked = _root.pickDesktopPane();
                 var value = _root.hoverDesktopDebugSource(_root.desktopCodePointerEditor(), desktopPointerX, desktopPointerY);
+                var watchTip = _root.hoverDesktopWatch(desktopPointerPane, desktopPointerX, desktopPointerY);
                 var tip = _root.hoverDesktopSVGToolHint(desktopPointerPane._desktopVector, desktopPointerX, desktopPointerY);
                 if (desktopSVGMovieHover || desktopPointerPane._desktopNote.preview.sceneMovie) {
                     var hovered = _root.hoverDesktopSVGMovie(desktopPointerPane._desktopNote.preview,
@@ -40,6 +42,7 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
             }
             if (!handled) {
                 var value = _root.clearDesktopDebugTip();
+                var watchTip = _root.clearDesktopWatchTip();
                 var hint = _root.clearDesktopSVGToolHint();
                 handled = _root.takeDesktopInk(kind, code, phase);
             }

@@ -61,6 +61,14 @@ even for a named document. The paired desktop keeps recently saved paths
 in the workspace across launches. Open still checks unsaved edits. The renderer receives shortened labels, not authority
 to open paths. The session clipboard remains distinct from the operating-system one.
 
+In the debugger, use `+` in Locals or `Watch this field` in the field
+menu. Watch reveals the display on its canvas. Drag a card by its title.
+Click a connector or choose Follow reference in the field menu to reveal
+the referenced card. Hover over a connector to see the expression and its
+destination. Hover over a field to read its value
+in the selected format. The `−`, `+` and Fit controls scale the Watch canvas.
+Arrange lays out the cards again.
+
 ## Presentation execution
 
 AS chrome is compiled with the real Coco/R AS view frontend through FIR, object

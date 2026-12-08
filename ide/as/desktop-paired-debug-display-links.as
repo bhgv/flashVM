@@ -7,6 +7,7 @@
 // RU: Связать каждую видимую ссылку с показанной целью, предпочитая точное выражение.
 paintDesktopWatchDisplayLinks = function(watch, graph) {
     var cards = watch.displayCards;
+    var edges = [];
     var at = 0;
     while (at < cards.length) {
         var card = cards[at];
@@ -17,12 +18,20 @@ paintDesktopWatchDisplayLinks = function(watch, graph) {
             var targets = watch.displayReferences[row[0][1]];
             var target = _root.desktopWatchDisplayTarget(card, row, targets);
             if (target) {
-                var line = _root.paintDesktopWatchDisplayLink(graph, card, target, index);
+                var geometry = _root.desktopWatchDisplayLinkGeometry(card, target, index);
+                var edge = [card, row, target, geometry];
+                var stored = edges.push(edge);
+                var ink = 4426420;
+                if (card[0] == watch.selectedDisplay && row[1] == watch.selected) {
+                    ink = 34836;
+                }
+                var drawn = _root.paintDesktopWatchDisplayLink(graph, geometry, ink);
             }
             index = index + 1;
         }
         at = at + 1;
     }
+    watch.displayEdges = edges;
 };
 
 
@@ -34,7 +43,7 @@ desktopWatchDisplayTarget = function(card, row, targets) {
     var index = 0;
     while (!exact && index < targets.length) {
         var target = targets[index];
-        if (target != card) {
+        if (target != card && target[0] != row[9]) {
             if (!fallback) {
                 fallback = target;
             }
@@ -44,16 +53,16 @@ desktopWatchDisplayTarget = function(card, row, targets) {
         }
         index = index + 1;
     }
-    if (!exact && !fallback && targets.length && row != card[1][0]) {
+    if (!exact && !fallback && card && targets.length && row != card[1][0]) {
         fallback = targets[0];
     }
     return exact || fallback;
 };
 
 
-// EN: Route orthogonal arrows around their card, including a self-reference.
-// RU: Вести прямоугольные стрелки вокруг карточки, включая ссылки на себя.
-paintDesktopWatchDisplayLink = function(graph, from, to, row) {
+// EN: Return the corners of a copied relationship in unscrolled canvas pixels.
+// RU: Вернуть углы маршрута связи в пикселях холста без учёта прокрутки.
+desktopWatchDisplayLinkGeometry = function(from, to, row) {
     var source = from[0].position;
     var destination = to[0].position;
     var left = source[0] + from[2];
@@ -67,7 +76,20 @@ paintDesktopWatchDisplayLink = function(graph, from, to, row) {
         direction = 0 - 1;
         middle = Math.max(left, right) + 10 + row % 4 * 3;
     }
-    var ink = graph.lineStyle(1, 4426420, 100);
+    return [left, start, middle, right, end, direction];
+};
+
+
+// EN: Draw the same path that the pointer handler uses, including its arrowhead.
+// RU: Нарисовать линию, по которой определяется попадание указателя, со стрелкой.
+paintDesktopWatchDisplayLink = function(graph, geometry, color) {
+    var left = geometry[0];
+    var start = geometry[1];
+    var middle = geometry[2];
+    var right = geometry[3];
+    var end = geometry[4];
+    var direction = geometry[5];
+    var ink = graph.lineStyle(1, color, 100);
     var moved = graph.moveTo(left, start);
     var drawn = graph.lineTo(middle, start);
     var drawn = graph.lineTo(middle, end);

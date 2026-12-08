@@ -99,11 +99,8 @@ chooseDesktopDebugSourceMenu = function(menu, hit) {
         if (hit == 1) {
             var run = _root.runDesktopDebugSourceAction(editor, menu[0], menu[1], menu[2]);
         }
-        if (hit == 2 && watch.ready && watch.serial == menu[5] && watch.paths[menu[3]]) {
-            if (!_root.desktopWatchIsPinned(watch, menu[3])) {
-                var pinned = _root.toggleDesktopWatchPin(watch, menu[3]);
-            }
-            watch.mode = 2;
+        if (hit == 2 && watch.ready && watch.serial == menu[5] && watch.paths[menu[3]] &&
+            _root.showDesktopWatchPin(watch, menu[3])) {
             if (watch.localEditor) {
                 var opened = _root.openDesktopMovieWatch(watch.localEditor);
                 var pane = watch.window.pane;

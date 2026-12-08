@@ -63,7 +63,7 @@ chooseDesktopWatchMenu = function(watch, canvas, x, y) {
     var hit = canvas.rowMenu.getChildDepthAtPoint(x, y);
     watch.menu = false;
     if (hit) {
-        var applied = _root.applyDesktopWatchRowAction(watch, menu[0], menu[1][hit - 1]);
+        var applied = _root.applyDesktopWatchRowAction(watch, menu[0], menu[1][hit - 1], canvas);
     }
     return !!hit;
 };

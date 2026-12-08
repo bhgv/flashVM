@@ -1,140 +1,76 @@
 // Copyright (c) 2026 bhgv
-// EN: Sample Watch paths and keep pinned subfields across debugger stops.
-// RU: Снимать значения путей Watch и хранить закреплённые поля между остановками.
-
-
-// EN: Anchor a path to its scope, independent of temporary snapshot object IDs.
-// RU: Связать путь с областью независимо от временных номеров объектов.
-desktopWatchScope = function(watch, path) {
-    var frame = path.split("/")[0];
-    var caption = watch.stack[frame.substr(1) * 1][0][3];
-    var scope = watch.path + ":" + watch.unit + ":" + frame + ":" + caption + ":" + watch.functionName;
-    if (watch.localEditor && path.indexOf("f0/746172676574") == 0 &&
-        (path.length == 15 || path.charAt(15) == "/")) {
-        scope = "target:" + Math.floor(watch.unit / 128);
-    }
-    return scope;
-};
-
-
-// EN: Use the latest comparable sample for this scope, even after stepping through a callee.
-// RU: Использовать последний снимок этой области, в том числе после прохода через вызов.
-desktopPreviousWatchScope = function(watch, scope) {
-    var values = watch.priorScopes[scope];
-    if (!values) {
-        var index = watch.history.length - 1;
-        while (!values && index >= 0) {
-            var sample = watch.history[index];
-            if (sample[1][scope]) {
-                values = sample[0];
-            }
-            index = index - 1;
-        }
-        if (!values) {
-            values = [];
-        }
-        watch.priorScopes[scope] = values;
-    }
-    return values;
-};
-
-
-// EN: Index bounded descendant paths, following aliases and cutting ancestor cycles.
-// RU: Индексировать ограниченное число путей, оставлять псевдонимы и обрывать циклы.
-desktopSampleWatchPaths = function(watch, parent, path, caption, ancestors, level) {
-    var fields = watch.parents[parent];
-    var at = 0;
-    while (at < fields.length && watch.samples < 384) {
-        var field = fields[at];
-        var child = path + "/" + field[5];
-        var label = field[3];
-        if (caption) {
-            label = caption + "." + label;
-        }
-        var scope = _root.desktopWatchScope(watch, child);
-        var key = scope + "/" + child;
-        var signature = field[2] + ":" + field[8];
-        var previous = _root.desktopPreviousWatchScope(watch, scope);
-        var prior = previous[key];
-        watch.paths[child] = [field, label, scope];
-        var indexed = watch.pathOrder.push(child);
-        watch.values[key] = signature;
-        watch.scopes[scope] = true;
-        watch.changed[child] = (!!prior && prior != signature) || (!prior && !!previous[scope + "/" + path]);
-        watch.samples = watch.samples + 1;
-        var id = field[1];
-        if (watch.parents[id] && level < 8 && ancestors.indexOf("|" + id + "|") < 0) {
-            var sampled = _root.desktopSampleWatchPaths(watch, id, child, label, ancestors + id + "|", level + 1);
-        }
-        at = at + 1;
-    }
-};
-
-
-// EN: Compare the new copied stop to the last stop. A running update leaves it intact.
-// RU: Сравнить новую копию с предыдущей остановкой. Продолжение сохраняет копию.
-sampleDesktopWatch = function(watch) {
-    if (!watch.pinned) {
-        watch.pinned = [];
-        watch.formats = [];
-        watch.history = [];
-    }
-    watch.serial = (watch.serial | 0) + 1;
-    watch.priorScopes = [];
-    watch.scopes = [];
-    watch.values = [];
-    watch.paths = [];
-    watch.pathOrder = [];
-    watch.changed = [];
-    watch.samples = 0;
-    var at = 0;
-    while (at < watch.frames.length) {
-        var frame = watch.frames[at];
-        var copied = _root.desktopSampleWatchPaths(watch, frame, frame, "", "|", 0);
-        at = at + 1;
-    }
-    var recorded = watch.history.push([watch.values, watch.scopes]);
-    if (watch.history.length > 8) {
-        var retired = watch.history.shift();
-    }
-    watch.priorScopes = false;
-    watch.sampled = true;
-    watch.menu = false;
-};
+// EN: Keep the selected Watch expressions and their reveal requests.
+// RU: Хранить выбранные выражения Watch и запросы показа их карточек.
 
 
 // EN: Toggle one path in its original scope. A pin is a path, never a VM address.
 // RU: Переключить путь в его области. Закрепление хранит путь, а не адрес VM.
 toggleDesktopWatchPin = function(watch, path) {
-    var current = watch.paths[path];
-    var at = 0;
-    var found = false;
-    while (!found && at < watch.pinned.length) {
-        var pin = watch.pinned[at];
-        if (pin[0] == path && (!current || pin[2] == current[2])) {
-            var removed = watch.pinned.splice(at, 1);
-            found = true;
-        }
-        at = at + 1;
-    }
-    if (!found && current && watch.pinned.length < 32) {
-        var added = watch.pinned.push([path, current[1], current[2]]);
-        watch.mode = 2;
-        watch.top = 0;
+    var index = _root.desktopWatchPinIndex(watch, path);
+    if (index >= 0) {
+        var removed = _root.removeDesktopWatchPin(watch, index);
+    } else {
+        var shown = _root.showDesktopWatchPin(watch, path);
     }
 };
 
 
-// EN: Mark only the exact path and scope as pinned.
-// RU: Проверить закрепление точного пути и области.
-desktopWatchIsPinned = function(watch, path) {
+// EN: Find the exact path and scope. Missing current values can still be unpinned.
+// RU: Найти точный путь и область. Закрепление можно снять и без текущего значения.
+desktopWatchPinIndex = function(watch, path) {
     var current = watch.paths[path];
     var at = 0;
-    var found = false;
-    while (!found && at < watch.pinned.length) {
+    var index = 0 - 1;
+    while (index < 0 && at < watch.pinned.length) {
         var pin = watch.pinned[at];
-        found = pin[0] == path && (!current || pin[2] == current[2]);
+        if (pin[0] == path && (!current || pin[2] == current[2])) {
+            index = at;
+        }
         at = at + 1;
     }
-    return found;
+    return index;
+};
+
+
+// EN: Test whether a matching display already exists for a stopped value.
+// RU: Проверить, есть ли карточка для значения текущей остановки.
+desktopWatchIsPinned = function(watch, path) {
+    return _root.desktopWatchPinIndex(watch, path) >= 0;
+};
+
+
+// EN: Open or reveal an existing pin without toggling it off.
+// RU: Открыть или показать существующую карточку без снятия закрепления.
+showDesktopWatchPin = function(watch, path) {
+    var current = watch.paths[path];
+    var index = _root.desktopWatchPinIndex(watch, path);
+    var pin = watch.pinned[index];
+    if (!pin && current && watch.pinned.length < 32) {
+        pin = [path, current[1], current[2]];
+        var added = watch.pinned.push(pin);
+    }
+    if (pin) {
+        watch.displayReveal = pin;
+        watch.selectedDisplay = pin;
+        watch.selected = path;
+        watch.mode = 2;
+        watch.top = 0;
+    }
+    return !!pin;
+};
+
+
+// EN: Remove exactly one pin and clear any pending reveal of it.
+// RU: Удалить одно закрепление и сбросить отложенный показ его карточки.
+removeDesktopWatchPin = function(watch, index) {
+    var pin = watch.pinned[index];
+    if (pin) {
+        if (watch.displayReveal == pin) {
+            watch.displayReveal = false;
+        }
+        if (watch.selectedDisplay == pin) {
+            watch.selectedDisplay = false;
+        }
+        var removed = watch.pinned.splice(index, 1);
+    }
 };

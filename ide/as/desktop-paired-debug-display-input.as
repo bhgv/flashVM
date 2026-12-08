@@ -15,11 +15,11 @@ desktopWatchDisplayHit = function(canvas, x, y) {
         if (point.x >= 0 && point.x < viewport._hitWidth && point.y >= 0 && point.y < viewport._hitHeight) {
             var cards = viewport.world.cards;
             var depth = cards.getChildDepthAtPoint(x, y);
-            var card = cards.getInstanceAtDepth(depth);
-            var display = card.display;
-            var field = card.fields.getChildDepthAtPoint(x, y);
-            hit = [display, field, point.x, point.y];
-            if (display) {
+            hit = [false, 0, point.x, point.y];
+            if (depth) {
+                var card = cards.getInstanceAtDepth(depth);
+                hit[0] = card.display;
+                hit[1] = card.fields.getChildDepthAtPoint(x, y);
                 hit.local = _root.desktopCodeLocal(card, x, y);
             }
         }
@@ -33,41 +33,52 @@ desktopWatchDisplayHit = function(canvas, x, y) {
 pressDesktopWatchDisplay = function(watch, pane, x, y) {
     var canvas = pane.watch;
     var handled = false;
-    if (canvas.displayBar.getChildDepthAtPoint(x, y)) {
-        var at = 0;
-        while (at < watch.pinned.length) {
-            watch.pinned[at].position = false;
-            at = at + 1;
-        }
-        watch.displayX = 0;
-        watch.displayY = 0;
+    var command = canvas.displayBar.getChildDepthAtPoint(x, y);
+    if (command) {
+        var applied = _root.commandDesktopWatchDisplay(watch, canvas.displayViewport, command);
         handled = true;
     } else {
         var hit = _root.desktopWatchDisplayHit(canvas, x, y);
         if (hit) {
             var card = hit[0];
-            var pin = card[0];
-            watch.selectedDisplay = pin;
-            if (hit[1]) {
-                var selected = _root.selectDesktopWatchDisplayField(watch, card, hit);
+            var link = false;
+            if (!card) {
+                link = _root.desktopWatchDisplayEdgeAt(watch, canvas.displayViewport, x, y);
+            }
+            if (link) {
+                var followed = _root.followDesktopWatchDisplay(watch, canvas.displayViewport, link[2]);
             } else {
-                if (pin && hit.local.y < desktopWatchDisplayTitle &&
-                    hit.local.x >= card[2] - 23 && card[1][0][3]) {
-                    pin.folded = !pin.folded;
-                } else {
-                    if (!pin || hit.local.y < desktopWatchDisplayTitle) {
-                        var origin = pin.position;
-                        if (!pin) {
-                            origin = [watch.displayX || 0, watch.displayY || 0];
-                        }
-                        desktopDisplayDrag = [watch, pane, pin, hit[2], hit[3], origin];
-                    }
-                }
+                var pressed = _root.pressDesktopWatchDisplaySurface(watch, pane, hit);
             }
             handled = true;
         }
     }
     return handled;
+};
+
+
+// EN: Select the hit card or start a drag in an unoccupied part of the canvas.
+// RU: Выбрать карточку или начать перетаскивание в свободной области холста.
+pressDesktopWatchDisplaySurface = function(watch, pane, hit) {
+    var card = hit[0];
+    var pin = card[0];
+    watch.selectedDisplay = pin;
+    if (hit[1]) {
+        var selected = _root.selectDesktopWatchDisplayField(watch, card, hit);
+    } else {
+        var onTitle = pin && hit.local.y < desktopWatchDisplayTitle;
+        if (onTitle && hit.local.x >= card[2] - 23 && card[1][0][3]) {
+            pin.folded = !pin.folded;
+        } else {
+            if (!pin || onTitle) {
+                var origin = pin.position;
+                if (!pin) {
+                    origin = [watch.displayX || 0, watch.displayY || 0];
+                }
+                desktopDisplayDrag = [watch, pane, pin, hit[2], hit[3], origin];
+            }
+        }
+    }
 };
 
 
@@ -86,9 +97,7 @@ selectDesktopWatchDisplayField = function(watch, card, hit) {
         var now = hostInput.get("timeMs");
         watch.displayTap = [pin, path, now];
         if (hit[1] > 1 && previous[0] == pin && previous[1] == path && now - previous[2] <= 350) {
-            if (!_root.desktopWatchIsPinned(watch, path)) {
-                var displayed = _root.toggleDesktopWatchPin(watch, path);
-            }
+            var displayed = _root.showDesktopWatchPin(watch, path);
             watch.displayTap = false;
         }
     }
@@ -114,12 +123,15 @@ continueDesktopWatchDisplay = function(kind, code, phase, x, y) {
         var viewport = drag[1].watch.displayViewport;
         if (viewport && watch.mode == 2) {
             var point = _root.desktopCodeLocal(viewport, x, y);
-            var current = [drag[5][0] + point.x - drag[3], drag[5][1] + point.y - drag[4]];
+            var dx = point.x - drag[3];
+            var dy = point.y - drag[4];
+            var origin = drag[5];
             if (pin) {
-                pin.position = current;
+                var scale = watch.displayScale || 1;
+                pin.position = [origin[0] + dx / scale, origin[1] + dy / scale];
             } else {
-                watch.displayX = current[0];
-                watch.displayY = current[1];
+                watch.displayX = origin[0] + dx;
+                watch.displayY = origin[1] + dy;
             }
             var painted = _root.refreshDesktopWatch(watch);
         }

@@ -27,6 +27,7 @@ CHECKS = ("PASS movie debugger accepted a line from the source pane",
           "PASS movie debugger offered a source tooltip and Watch pins",
           "PASS movie debugger highlighted the changed subfield",
           "PASS Watch displayed aliases, moved one card and shared the desktop camera",
+          "PASS Watch followed a connector, displayed its value tip and fitted all cards",
           "PASS movie debugger navigated to declaration and use",
           "PASS movie debugger followed source tabs and restored backward and forward visits",
           "PASS attached source locations opened VFS files and preserved history",
@@ -67,6 +68,7 @@ def main():
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     tests = Path(__file__).resolve().parent
     sources = tuple(tests / name for name in ("paired-movie-debugger-watch.as", "paired-movie-debugger-displays.as",
+                                             "paired-movie-debugger-links.as",
                                              "paired-movie-debugger-tabs.as", "paired-movie-debugger-edit.as",
                                              "paired-movie-debugger-find.as", "paired-attached-source-edit.as",
                                              "paired-movie-debugger.as"))

@@ -65,7 +65,10 @@ layoutDesktopWatchDisplays = function(watch, wide) {
 // RU: Нарисовать ограниченный холст, отдельные карточки и связи показанных ссылок.
 paintDesktopWatchDisplays = function(watch, canvas, wide, height) {
     var bar = canvas.createEmptyMovieClip("displayBar", 4);
-    var arranged = _root.paintDesktopSVGSceneButton(bar, 1, "Arrange", [2, 23, 72, 19], false);
+    var arranged = _root.paintDesktopSVGSceneButton(bar, 1, "Arrange", [2, 23, 65, 19], false);
+    var shrunk = _root.paintDesktopSVGSceneButton(bar, 2, "−", [68, 23, 23, 19], false);
+    var enlarged = _root.paintDesktopSVGSceneButton(bar, 3, "+", [92, 23, 23, 19], false);
+    var fitted = _root.paintDesktopSVGSceneButton(bar, 4, "Fit", [116, 23, 42, 19], false);
     var viewport = canvas.createEmptyMovieClip("displayViewport", 5);
     viewport._y = 45;
     viewport._hitWidth = wide;
@@ -75,9 +78,15 @@ paintDesktopWatchDisplays = function(watch, canvas, wide, height) {
     var mask = viewport.createEmptyMovieClip("clip", 2);
     var filled = _root.paintDesktopSVGRect(mask, 0, 0, wide, viewport._hitHeight, 0);
     var clipped = world.setMask(mask);
+    var layout = _root.layoutDesktopWatchDisplays(watch, wide);
+    if (watch.displayReveal) {
+        var shown = _root.revealDesktopWatchDisplay(watch, viewport, watch.displayReveal);
+        watch.displayReveal = false;
+    }
+    world._xscale = (watch.displayScale || 1) * 100;
+    world._yscale = world._xscale;
     world._x = watch.displayX || 0;
     world._y = watch.displayY || 0;
-    var layout = _root.layoutDesktopWatchDisplays(watch, wide);
     var links = world.createEmptyMovieClip("links", 1);
     var connected = _root.paintDesktopWatchDisplayLinks(watch, links);
     var cards = world.createEmptyMovieClip("cards", 2);
