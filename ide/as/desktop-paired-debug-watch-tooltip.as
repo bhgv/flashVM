@@ -44,23 +44,15 @@ desktopWatchHoverText = function(watch, canvas, x, y) {
     if (canvas.displayBar) {
         command = canvas.displayBar.getChildDepthAtPoint(x, y);
     }
-    var actions = ["Arrange displays", "Zoom out", "Zoom in", "Fit all displays"];
+    var actions = ["Arrange displays", "Zoom out", "Zoom in", "Fit all displays", "Find value"];
     if (command) {
         label = actions[command - 1];
     }
     var row = _root.desktopWatchHitRow(watch, canvas, x, y);
     var field = row[0];
     if (!label && field[2] && watch.mode != 3 && watch.mode != 4) {
-        var pin = row[9];
-        var scope = watch.paths[row[1]][2];
-        if (pin) {
-            scope = pin[2];
-        }
-        var name = watch.paths[row[1]][1] || field[3];
-        if (pin) {
-            name = pin[1];
-        }
-        label = name + "\n" + _root.desktopWatchValue(field, watch.formats[scope + "/" + row[1]]);
+        var data = _root.desktopWatchRowData(watch, row);
+        label = data[0] + "\n" + _root.desktopWatchRowValue(watch, row);
     } else {
         if (!label && watch.mode == 2 && _root.desktopWatchDisplayHit(canvas, x, y)) {
             var edge = _root.desktopWatchDisplayEdgeAt(watch, canvas.displayViewport, x, y);

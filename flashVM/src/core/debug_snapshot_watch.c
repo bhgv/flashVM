@@ -12,6 +12,7 @@
 #define WATCH_FIELDS 32U /* Maximum fields explored per object or frame. */
 #define WATCH_SCAN 256U /* Maximum entries visited when skipping compiler temporaries. */
 #define WATCH_TEXT 40U /* Preview bytes per name or value. */
+#define WATCH_TRAILER (sizeof("debug.watch.complete=ffff\n") + sizeof("debug.watch.partial=1\n"))
 
 /* Borrow the current action's rooted display target, during a stop only. */
 
@@ -20,6 +21,7 @@ typedef struct Watch
     FVM_DebugSnapshot *debug;            /* Owner-local snapshot writer. */
     FVM_Object *objects[WATCH_OBJECTS]; /* Borrowed within the synchronous stop. */
     unsigned int object_count;      /* Identities are one-based on the wire. */
+    unsigned int complete;          /* Bit id - 1 marks a complete object's member names. */
     int partial;                    /* Some fields or bytes were omitted. */
     int full;                       /* No room for a complete additional record. */
 } Watch;
@@ -91,7 +93,7 @@ static void field(Watch *watch, char parent_kind, unsigned int parent,
     FVM_DebugSnapshot *debug = watch->debug;
     char name_hex[2 * WATCH_TEXT + 1], value_hex[2 * WATCH_TEXT + 1], scalar[WATCH_TEXT + 1];
     char target[16] = "-";
-    size_t capacity = sizeof(debug->snapshot) - debug->length - sizeof("debug.watch.partial=1\n");
+    size_t capacity = sizeof(debug->snapshot) - debug->length - WATCH_TRAILER;
     int count;
     if ((unsigned int)value->type >= sizeof(types) / sizeof(types[0]))
     {
@@ -189,6 +191,7 @@ static void object_fields(Watch *watch, FVM_Context *context, unsigned int id)
     const char *name;
     size_t size, named, indexed, i, captured = 0;
     unsigned long key;
+    int complete = 1;
     if (fvm_table_named_count(context, object, &named) != FVM_OK ||
         fvm_table_indexed_count(context, object, &indexed) != FVM_OK)
     {
@@ -197,13 +200,22 @@ static void object_fields(Watch *watch, FVM_Context *context, unsigned int id)
     }
     for (i = 0; i < named && i < WATCH_SCAN && captured < WATCH_FIELDS && !watch->full; ++i)
     {
-        if (fvm_table_named_at_bytes(context, object, i, &name, &size, &value) == FVM_OK && authored(name, size))
+        if (fvm_table_named_at_bytes(context, object, i, &name, &size, &value) == FVM_OK)
         {
-            field(watch, 'o', id, name, size, &value);
-            ++captured;
+            if (authored(name, size))
+            {
+                complete = complete && size <= WATCH_TEXT;
+                field(watch, 'o', id, name, size, &value);
+                ++captured;
+            }
+        }
+        else
+        {
+            complete = 0;
         }
     }
     watch->partial |= i < named;
+    complete = complete && i == named;
     for (i = 0; i < indexed && i < WATCH_FIELDS && !watch->full; ++i)
     {
         char label[32];
@@ -212,8 +224,16 @@ static void object_fields(Watch *watch, FVM_Context *context, unsigned int id)
             snprintf(label, sizeof(label), "[%lu]", key);
             field(watch, 'o', id, label, strlen(label), &value);
         }
+        else
+        {
+            complete = 0;
+        }
     }
     watch->partial |= i < indexed;
+    if (complete && i == indexed && !watch->full)
+    {
+        watch->complete |= 1U << (id - 1);
+    }
 }
 
 
@@ -226,7 +246,7 @@ void fvm_debug_capture_watch(FVM_DebugSnapshot *debug, FVM_Context *context, siz
     static const char partial[] = "debug.watch.partial=1\n";
     Watch watch;
     unsigned int i;
-    if (sizeof(partial) >= sizeof(debug->snapshot) - debug->length)
+    if (WATCH_TRAILER >= sizeof(debug->snapshot) - debug->length)
     {
         return;
     }
@@ -240,6 +260,15 @@ void fvm_debug_capture_watch(FVM_DebugSnapshot *debug, FVM_Context *context, siz
     for (i = 1; i <= watch.object_count && !watch.full; ++i)
     {
         object_fields(&watch, context, i);
+    }
+    if (watch.complete)
+    {
+        int count = snprintf(debug->snapshot + debug->length, sizeof(debug->snapshot) - debug->length,
+            "debug.watch.complete=%04x\n", watch.complete);
+        if (count > 0 && (size_t)count < WATCH_TRAILER - sizeof(partial))
+        {
+            debug->length += (size_t)count;
+        }
     }
     if (watch.partial)
     {

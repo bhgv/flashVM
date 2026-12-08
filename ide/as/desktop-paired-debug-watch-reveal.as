@@ -51,7 +51,9 @@ followDesktopDebugCaret = function(editor) {
     if (editor.debugSource && frame && editor.focused) {
         var watch = _root.desktopDebugSourceWatch(editor);
         var caret = frame[5][4];
-        if (watch.ready && (editor.watchCaret != caret || editor.watchSerial != watch.serial)) {
+        var moved = editor.watchCaret != caret;
+        var stopped = editor.watchSerial != watch.serial;
+        if (watch.ready && (moved || (stopped && watch.mode == 0))) {
             editor.watchCaret = caret;
             editor.watchSerial = watch.serial;
             var offset = caret - frame[5][0];

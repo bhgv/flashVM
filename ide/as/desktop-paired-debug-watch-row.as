@@ -16,7 +16,7 @@ desktopWatchRow = function(list, row, watch, index, width) {
         background = background - 1051693;
     }
     var fill = _root.paintDesktopSVGRect(cell, 0, 0, width, 18, background);
-    if (watch.changed[row[1]]) {
+    if (watch.changed[row[1]] || row.removed) {
         var changed = _root.paintDesktopSVGRect(cell, 0, 0, 3, 18, 12338948);
     }
     var x = 4 + Math.min(7, row[2]) * 12;
@@ -31,8 +31,7 @@ desktopWatchRow = function(list, row, watch, index, width) {
             marker.text = "-";
         }
     }
-    var scope = watch.paths[row[1]][2];
-    var value = _root.desktopWatchValue(field, watch.formats[scope + "/" + row[1]]);
+    var value = _root.desktopWatchRowValue(watch, row);
     if (row[5]) {
         value = value + "  cycle";
     }
@@ -40,12 +39,12 @@ desktopWatchRow = function(list, row, watch, index, width) {
     var name = _root.desktopCodeText(cell, "name", 3, x + 12, 0, split - x - 12, 17, 2110501);
     name.text = caption;
     var valueColor = 2057612;
-    if (watch.changed[row[1]]) {
+    if (watch.changed[row[1]] || row.removed) {
         valueColor = 9832756;
     }
     var detail = _root.desktopCodeText(cell, "detail", 4, split, 0, width - split - 29, 17, valueColor);
     detail.text = value;
-    if (row[1] && field[2]) {
+    if (row[1] && field[2] && !row.removed) {
         var pin = _root.desktopCodeText(cell, "pin", 5, width - 25, 0, 25, 17, 7292447);
         pin.text = "+";
         if (_root.desktopWatchIsPinned(watch, row[1])) {

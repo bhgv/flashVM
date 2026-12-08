@@ -26,7 +26,7 @@ desktopPreviousWatchScope = function(watch, scope) {
         while (!values && index >= 0) {
             var sample = watch.history[index];
             if (sample[1][scope]) {
-                values = sample[0];
+                values = sample;
             }
             index = index - 1;
         }
@@ -42,28 +42,28 @@ desktopPreviousWatchScope = function(watch, scope) {
 // EN: Index bounded descendant paths, following aliases and cutting ancestor cycles.
 // RU: Индексировать ограниченное число путей, оставлять псевдонимы и обрывать циклы.
 desktopSampleWatchPaths = function(watch, parent, path, caption, ancestors, level) {
+    var examined = _root.sampleDesktopWatchRemoved(watch, parent, path, caption);
     var fields = watch.parents[parent];
     var at = 0;
     while (at < fields.length && watch.samples < 384) {
         var field = fields[at];
         var child = path + "/" + field[5];
-        var label = field[3];
-        if (caption) {
-            label = caption + "." + label;
-        }
+        var label = _root.desktopWatchChildLabel(caption, field[3]);
         var scope = _root.desktopWatchScope(watch, child);
         var key = scope + "/" + child;
         var signature = field[2] + ":" + field[8];
-        var previous = _root.desktopPreviousWatchScope(watch, scope);
+        var priorSample = _root.desktopPreviousWatchScope(watch, scope);
+        var previous = priorSample[0] || [];
         var prior = previous[key];
         watch.paths[child] = [field, label, scope];
         var indexed = watch.pathOrder.push(child);
         watch.values[key] = signature;
         watch.scopes[scope] = true;
-        watch.changed[child] = (!!prior && prior != signature) || (!prior && !!previous[scope + "/" + path]);
+        var knownParent = priorSample[2] && priorSample[2][scope + "/" + path];
+        watch.changed[child] = (!!prior && prior != signature) || (!prior && !!knownParent);
         watch.samples = watch.samples + 1;
         var id = field[1];
-        if (watch.parents[id] && level < 8 && ancestors.indexOf("|" + id + "|") < 0) {
+        if (_root.desktopWatchIdentity(id) && level < 8 && ancestors.indexOf("|" + id + "|") < 0) {
             var sampled = _root.desktopSampleWatchPaths(watch, id, child, label, ancestors + id + "|", level + 1);
         }
         at = at + 1;
@@ -83,6 +83,9 @@ sampleDesktopWatch = function(watch) {
     watch.priorScopes = [];
     watch.scopes = [];
     watch.values = [];
+    watch.groups = [];
+    watch.removed = [];
+    watch.removedChildren = [];
     watch.paths = [];
     watch.pathOrder = [];
     watch.changed = [];
@@ -93,11 +96,23 @@ sampleDesktopWatch = function(watch) {
         var copied = _root.desktopSampleWatchPaths(watch, frame, frame, "", "|", 0);
         at = at + 1;
     }
-    var recorded = watch.history.push([watch.values, watch.scopes]);
+    var recorded = watch.history.push([watch.values, watch.scopes, watch.groups]);
     if (watch.history.length > 8) {
         var retired = watch.history.shift();
     }
     watch.priorScopes = false;
     watch.sampled = true;
     watch.menu = false;
+};
+
+
+// EN: Spell an indexed member as part of its expression so it can also be found by source spelling.
+// RU: Присоединить индекс напрямую, чтобы выражение находилось по записи в исходнике.
+desktopWatchChildLabel = function(caption, name) {
+    var label = name;
+    if (caption) {
+        var segment = _root.desktopWatchMemberLabel(name);
+        label = caption + segment;
+    }
+    return label;
 };

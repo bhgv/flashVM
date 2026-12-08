@@ -60,7 +60,9 @@ copyDesktopMovieWatch = function(editor, snapshot, watch) {
     watch.partial = snapshot.indexOf("debug.watch.partial=1") >= 0;
     watch.avm1 = true;
     watch.focus = "";
-    watch.selected = "";
+    if (watch.mode != 2) {
+        watch.selected = "";
+    }
     watch.symbol = "";
     watch.sceneSymbol = false;
     watch.sourceNote = "";
@@ -75,6 +77,9 @@ copyDesktopMovieWatch = function(editor, snapshot, watch) {
         var row = lines[at];
         if (row.indexOf("debug.watch=") == 0) {
             var added = values.push(row.substr(12));
+        }
+        if (row.indexOf("debug.watch.complete=") == 0) {
+            var added = values.push("!" + row.substr(21));
         }
         if (row.indexOf("debug.frame.") == 0) {
             var frame = row.substr(row.indexOf("=") + 1).split(" ");

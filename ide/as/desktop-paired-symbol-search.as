@@ -18,7 +18,8 @@ desktopSymbolMatches = function(entries, query) {
         if (offset == 0) {
             var added = prefix.push(entry);
         } else {
-            if (offset > 0 && partial.length < 24) {
+            var alternate = entry[2];
+            if (partial.length < 24 && (offset > 0 || (alternate && alternate.toLowerCase().indexOf(needle) >= 0))) {
                 var added = partial.push(entry);
             }
         }
@@ -52,6 +53,7 @@ paintDesktopSymbolSearch = function(search, parent, depth, width, y, height, cap
     clip._hitWidth = width;
     clip._hitHeight = 21;
     search.clip = clip;
+    clip.search = search;
     var label = "+ " + caption;
     if (search.open) {
         label = "− " + caption;
@@ -88,4 +90,28 @@ paintDesktopSymbolSearch = function(search, parent, depth, width, y, height, cap
         }
     }
     return Math.max(0, clip._hitHeight - 21 * !!compact);
+};
+
+
+// EN: Paint one shared magnifier without adding a collapsed search row.
+// RU: Нарисовать общую лупу без отдельной свёрнутой строки поиска.
+paintDesktopSearchIcon = function(search, parent, depth, x, y) {
+    var icon = parent.createEmptyMovieClip("finderIcon", depth);
+    icon._x = x;
+    icon._y = y;
+    icon._hitWidth = 17;
+    icon._hitHeight = 20;
+    var stroke = 3426660;
+    if (search.open) {
+        stroke = 1532599;
+    }
+    var outline = icon.lineStyle(1.5, stroke, 100);
+    var started = icon.moveTo(12, 8);
+    var lens = icon.curveTo(12, 4, 8, 4);
+    var lens = icon.curveTo(4, 4, 4, 8);
+    var lens = icon.curveTo(4, 12, 8, 12);
+    var lens = icon.curveTo(12, 12, 12, 8);
+    var moved = icon.moveTo(11, 11);
+    var handle = icon.lineTo(15, 15);
+    search.icon = icon;
 };

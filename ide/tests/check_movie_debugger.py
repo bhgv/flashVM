@@ -42,10 +42,10 @@ CHECKS = ("PASS movie debugger accepted a line from the source pane",
 
 # EN: Create a valid SVG scene with the same frame script on Stage or in a MovieClip.
 # RU: Собрать сцену SVG с одним сценарием на сцене или внутри MovieClip.
-def scene(nested):
+def scene(nested, script=SCRIPT):
     outline = "M 100 100 L 200 100 L 200 160 L 100 160 Z "
     second = 'trace("FRAME TWO");\nthis.stop();'
-    source = f"S|1|{SCRIPT.encode('utf-8').hex()}\nS|2|{second.encode('utf-8').hex()}\n"
+    source = f"S|1|{script.encode('utf-8').hex()}\nS|2|{second.encode('utf-8').hex()}\n"
     if nested:
         source = ("T|1|Actor|1|Actor|100|60\n" + source + "L|Body|1\nK|1\n"
                   "P|art|0|2382532|0|1|~|M 0 0 L 100 0 L 100 60 L 0 60 Z \nK|2\nE|1\n")

@@ -48,13 +48,10 @@ showDesktopWatchPin = function(watch, path) {
     if (!pin && current && watch.pinned.length < 32) {
         pin = [path, current[1], current[2]];
         var added = watch.pinned.push(pin);
+        watch.pinsVersion = (watch.pinsVersion || 0) + 1;
     }
     if (pin) {
-        watch.displayReveal = pin;
-        watch.selectedDisplay = pin;
-        watch.selected = path;
-        watch.mode = 2;
-        watch.top = 0;
+        var shown = _root.selectDesktopWatchPin(watch, pin);
     }
     return !!pin;
 };
@@ -72,5 +69,17 @@ removeDesktopWatchPin = function(watch, index) {
             watch.selectedDisplay = false;
         }
         var removed = watch.pinned.splice(index, 1);
+        watch.pinsVersion = (watch.pinsVersion || 0) + 1;
     }
+};
+
+
+// EN: Select a particular pin, even if another frame has an expression with the same spelling.
+// RU: Выбрать конкретное закрепление, даже если в другом кадре есть такое же имя.
+selectDesktopWatchPin = function(watch, pin) {
+    watch.displayReveal = pin;
+    watch.selectedDisplay = pin;
+    watch.selected = pin[0];
+    watch.mode = 2;
+    watch.top = 0;
 };

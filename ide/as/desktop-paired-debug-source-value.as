@@ -3,32 +3,34 @@
 // RU: Определять слова исходника и их скопированные значения без вызовов гостя.
 
 
-// EN: Identify a word and its dotted receiver at the editor's visible scalar hit.
-// RU: Определить слово и его владельца через точку в видимых скалярах редактора.
+// EN: Identify the hit identifier or literal member and keep its lexical source offset.
+// RU: Найти идентификатор или литеральный индекс под указателем и сохранить смещение.
 desktopDebugSourceWord = function(editor, scalar) {
     var frame = editor.frame;
     var text = frame[2];
     var at = text.scalarOffset(scalar);
-    var first = at;
-    var end = at;
-    while (first > 0 && _root.desktopCodeName(text.charCodeAt(first - 1), false)) {
-        first = first - 1;
-    }
-    while (end < text.length && _root.desktopCodeName(text.charCodeAt(end), false)) {
-        end = end + 1;
-    }
-    var name = text.substring(first, end);
+    var hit = _root.desktopDebugHitToken(editor, text, at);
+    var tokens = hit[0];
+    var index = hit[1];
+    var token = tokens[index];
     var result = false;
-    var ink = frame[4].charAt(text.scalarCount(0, first));
-    var literal = ink * 1 > 1;
-    if (!literal && name.length && _root.desktopCodeName(name.charCodeAt(0), true)) {
-        var before = first;
-        while (before > 0 && (text.charAt(before - 1) == "." ||
-            _root.desktopCodeName(text.charCodeAt(before - 1), false))) {
-            before = before - 1;
+    if (token) {
+        var tail = index;
+        var name = token[0];
+        var literal = token[1] != 1 && tokens[index - 1][0] == "[" && tokens[index + 1][0] == "]";
+        if (literal) {
+            tail = index + 1;
         }
-        var owner = text.substring(before, Math.max(before, first - 1));
-        result = [name, owner, frame[5][0] + first];
+        var ink = frame[4].charAt(text.scalarCount(0, token[2]));
+        if (literal || (token[1] == 1 && ink * 1 <= 1)) {
+            var path = _root.desktopDebugTokenPath(tokens, tail);
+            if (path || !literal) {
+                var owner = _root.desktopDebugPathOwner(path[1]);
+                var prefix = tokens[index - 1][0];
+                var unknownReceiver = !path && (prefix == "." || prefix == "->");
+                result = [name, owner, frame[5][0] + token[2], path[0] || [], unknownReceiver];
+            }
+        }
     }
     return result;
 };
@@ -54,21 +56,27 @@ desktopDebugOwnField = function(watch, parent, name) {
 // EN: Resolve a qualified word against frame locals first, then the current clip's own fields.
 // RU: Искать составное имя сначала в локальных значениях, затем в собственных полях клипа.
 desktopDebugWordPath = function(watch, word) {
-    var name = word[0];
-    if (word[1]) {
-        name = word[1] + "." + name;
-    }
-    var names = name.split(".");
-    var field = _root.desktopDebugOwnField(watch, "f0", names[0]);
-    var path = "f0";
-    if (!field || names[0] == "this") {
-        var target = _root.desktopDebugOwnField(watch, "f0", "target");
-        field = _root.desktopDebugOwnField(watch, target[1], names[0]);
-        if (field) {
-            path = path + "/" + target[5];
+    var names = word[3];
+    if (word.length < 4) {
+        var name = word[0];
+        if (word[1]) {
+            name = word[1] + "." + name;
         }
-        if (names[0] == "this") {
-            field = target;
+        names = name.split(".");
+    }
+    var path = "f0";
+    var field = false;
+    if (names.length) {
+        field = _root.desktopDebugOwnField(watch, "f0", names[0]);
+        if (!field || names[0] == "this") {
+            var target = _root.desktopDebugOwnField(watch, "f0", "target");
+            field = _root.desktopDebugOwnField(watch, target[1], names[0]);
+            if (field) {
+                path = path + "/" + target[5];
+            }
+            if (names[0] == "this") {
+                field = target;
+            }
         }
     }
     var at = 1;
@@ -102,7 +110,7 @@ desktopDebugWordDeclaration = function(editor, word) {
         var same = tag[0] == word[0];
         var visible = tag[5] <= word[2] && word[2] < tag[6];
         var qualified = owner && _root.desktopCodeMatchesOwner(owner, tag[2]);
-        if (same && (qualified || (visible && !word[1]))) {
+        if (same && (qualified || (visible && !word[1] && !word[4]))) {
             if (tag[5] > scope) {
                 best = tag;
                 scope = tag[5];
@@ -130,7 +138,10 @@ desktopDebugWordHelp = function(editor, word) {
     if (owner) {
         name = owner + "." + name;
     }
-    var entry = _root.desktopCodeBuiltinEntry(editor.language, name);
+    var entry = false;
+    if (!word[4]) {
+        entry = _root.desktopCodeBuiltinEntry(editor.language, name);
+    }
     if (!entry && owner) {
         var type = _root.desktopCodeResolveOwner(owner, editor.codeTags, word[2], editor.language);
         entry = _root.desktopCodeBuiltinEntry(editor.language, type + "." + word[0]);

@@ -159,6 +159,11 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
                 watch.rows += ";";
             }
             watch.rows += row[12:];
+        } else if (len row == 25 && row[:21] == "debug.watch.complete=") {
+            if (watch.rows != "") {
+                watch.rows += ";";
+            }
+            watch.rows += "!" + row[21:];
         }
     }
     view.watch = watch;

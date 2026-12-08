@@ -17,7 +17,8 @@ paintDesktopWatchSearch = function(watch, canvas, width, y, height) {
         var at = 0;
         while (at < watch.pathOrder.length) {
             var path = watch.pathOrder[at];
-            var indexed = search.entries.push([watch.paths[path][1], path]);
+            var info = watch.paths[path];
+            var indexed = search.entries.push([info[1], path, info[0][4]]);
             at = at + 1;
         }
     }

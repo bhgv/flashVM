@@ -34,7 +34,7 @@ Idedebug: module
     # RU: Копии строк наблюдения подтверждённой остановки с номерами объектов этой остановки.
     Watch: adt
     {
-        rows: string; # Bounded ASCII edge stream. Hex fields preserve value bytes.
+        rows: string; # ASCII edges with an optional !hhhh mask. Bit n-1 means Flash object on was fully enumerated.
         partial: int; # The target omitted fields or parts of long previews.
         symbols: string; # Optional ASCII line, column, VFS path, function and named offsets.
     };

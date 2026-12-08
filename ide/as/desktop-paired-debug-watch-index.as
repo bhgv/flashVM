@@ -10,10 +10,15 @@ desktopWatchIndex = function(watch, text) {
     watch.incoming = [];
     watch.frames = [];
     watch.sceneTarget = "";
+    watch.completeMask = 0;
     var rows = text.split(";");
     var at = 0;
-    while (at < rows.length && at < 148) {
-        var row = rows[at].split(" ");
+    while (at < rows.length && at < 149) {
+        var record = rows[at];
+        if (record.charAt(0) == "!" && record.length == 5) {
+            watch.completeMask = ("0x" + record.substr(1)) * 1;
+        }
+        var row = record.split(" ");
         var parent = row[0];
         var target = row[1];
         var reference = _root.desktopWatchIdentity(target);
@@ -54,5 +59,8 @@ desktopWatchIndex = function(watch, text) {
             }
         }
         at = at + 1;
+    }
+    if (at < rows.length) {
+        watch.completeMask = 0;
     }
 };

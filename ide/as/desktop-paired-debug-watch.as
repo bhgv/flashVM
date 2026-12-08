@@ -99,7 +99,9 @@ recvDesktopWatch = function(wire) {
             watch.menu = false;
             if (watch.ready) {
                 watch.focus = "";
-                watch.selected = "";
+                if (watch.mode != 2) {
+                    watch.selected = "";
+                }
                 watch.symbol = "";
                 watch.sourceNote = "";
                 if (watch.mode == 1) {
@@ -133,8 +135,8 @@ desktopWatchChildren = function(watch, rows, key, path, ancestors, level) {
         var field = fields[at];
         var id = field[1];
         var cycle = ancestors.indexOf("|" + id + "|") >= 0;
-        var branch = !!watch.parents[id] && !cycle && level < 8;
         var child = path + "/" + field[5];
+        var branch = (watch.parents[id] || watch.removedChildren[child]) && !cycle && level < 8;
         var open = branch && !!watch.open[child];
         var added = rows.push([field, child, level, branch, open, cycle]);
         if (open) {
@@ -142,4 +144,5 @@ desktopWatchChildren = function(watch, rows, key, path, ancestors, level) {
         }
         at = at + 1;
     }
+    var historical = _root.appendDesktopWatchRemoved(watch, rows, path, level);
 };

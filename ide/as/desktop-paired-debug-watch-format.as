@@ -20,7 +20,7 @@ desktopWatchLatin = function(raw) {
 
 // EN: Return a bounded representation for this copied field, including its type.
 // RU: Вернуть представление скопированного поля вместе с типом.
-desktopWatchValue = function(field, format) {
+desktopWatchValueText = function(field, format) {
     if (!format) {
         format = "";
     }
@@ -57,7 +57,19 @@ desktopWatchValue = function(field, format) {
     if (_root.desktopWatchIdentity(field[1])) {
         value = value + " #" + field[1].substr(1);
     }
-    return kind + "  " + value;
+    return value;
+};
+
+
+// EN: Include the copied type on screen while allowing the clipboard to use the value alone.
+// RU: Указать тип на экране и позволить буферу получить только значение.
+desktopWatchValue = function(field, format) {
+    var value = _root.desktopWatchValueText(field, format);
+    var text = field[2];
+    if (value) {
+        text = text + "  " + value;
+    }
+    return text;
 };
 
 
@@ -67,7 +79,7 @@ desktopWatchRowActions = function(watch, row) {
     var field = row[0];
     var path = row[1];
     var labels = [];
-    if (path && (watch.paths[path] || row[9])) {
+    if (path && ((!row.removed && watch.paths[path]) || row[9])) {
         var pin = "Watch this field";
         if (row[9] || _root.desktopWatchIsPinned(watch, path)) {
             pin = "Remove from Watch";
@@ -79,6 +91,16 @@ desktopWatchRowActions = function(watch, row) {
         if (field[2].indexOf("number") == 0) {
             var added = labels.push("Decimal", "Hex", "Binary");
         }
+    }
+    if (field[2] && field[2] != "Unavailable") {
+        var copy = "Copy value";
+        if (row.removed) {
+            copy = "Copy previous value";
+        }
+        var added = labels.push(copy);
+    }
+    if (path) {
+        var added = labels.push("Copy path");
     }
     if (watch.mode == 2 && _root.desktopWatchReferenceDisplay(watch, row)) {
         var added = labels.push("Follow reference");
@@ -93,31 +115,38 @@ desktopWatchRowActions = function(watch, row) {
 // EN: Apply a command to the selected copied field, never to the live guest.
 // RU: Применить команду к выбранной копии поля без обращения к живой VM.
 applyDesktopWatchRowAction = function(watch, row, action, canvas) {
-    if (action == "Watch this field" || action == "Remove from Watch") {
-        if (row[9]) {
-            var at = 0;
-            while (at < watch.pinned.length && watch.pinned[at] != row[9]) {
-                at = at + 1;
-            }
-            var removed = _root.removeDesktopWatchPin(watch, at);
-        } else {
-            var toggled = _root.toggleDesktopWatchPin(watch, row[1]);
-        }
+    if (action == "Copy value" || action == "Copy previous value" || action == "Copy path") {
+        var copied = _root.copyDesktopWatchRow(watch, row, action == "Copy path");
     } else {
-        if (action == "Follow reference") {
-            var target = _root.desktopWatchReferenceDisplay(watch, row);
-            if (target) {
-                var followed = _root.followDesktopWatchDisplay(watch, canvas.displayViewport, target);
+        if (action == "Watch this field" || action == "Remove from Watch") {
+            if (row[9]) {
+                var at = 0;
+                while (at < watch.pinned.length && watch.pinned[at] != row[9]) {
+                    at = at + 1;
+                }
+                var removed = _root.removeDesktopWatchPin(watch, at);
+            } else {
+                var toggled = _root.toggleDesktopWatchPin(watch, row[1]);
             }
         } else {
-            if (action == "Show links") {
-                watch.focus = row[0][1];
-                watch.mode = 1;
-                watch.top = 0;
+            if (action == "Follow reference") {
+                var target = _root.desktopWatchReferenceDisplay(watch, row);
+                if (target) {
+                    var followed = _root.followDesktopWatchDisplay(watch, canvas.displayViewport, target);
+                }
             } else {
-                var path = row[1];
-                var scope = watch.paths[path][2];
-                watch.formats[scope + "/" + path] = action;
+                if (action == "Show links") {
+                    watch.focus = row[0][1];
+                    watch.mode = 1;
+                    watch.top = 0;
+                } else {
+                    var path = row[1];
+                    var scope = watch.paths[path][2];
+                    if (row[9]) {
+                        scope = row[9][2];
+                    }
+                    watch.formats[scope + "/" + path] = action;
+                }
             }
         }
     }

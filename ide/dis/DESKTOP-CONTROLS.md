@@ -69,6 +69,13 @@ destination. Hover over a field to read its value
 in the selected format. The `−`, `+` and Fit controls scale the Watch canvas.
 Arrange lays out the cards again.
 
+The magnifier in Watch searches copied paths and values. Selecting a
+suggestion opens or reveals its display. Copy path and Copy value use
+the editor's clipboard and retain field punctuation and display format.
+A deleted field and its previous value appear at the next stop if both
+snapshots enumerate the object's fields completely. In the source viewer,
+hover over a name, numeric index or literal string key to inspect it.
+
 ## Presentation execution
 
 AS chrome is compiled with the real Coco/R AS view frontend through FIR, object

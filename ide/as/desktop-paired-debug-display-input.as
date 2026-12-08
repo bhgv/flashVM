@@ -34,7 +34,7 @@ pressDesktopWatchDisplay = function(watch, pane, x, y) {
     var canvas = pane.watch;
     var handled = false;
     var command = canvas.displayBar.getChildDepthAtPoint(x, y);
-    if (command) {
+    if (command >= 1 && command <= 4) {
         var applied = _root.commandDesktopWatchDisplay(watch, canvas.displayViewport, command);
         handled = true;
     } else {

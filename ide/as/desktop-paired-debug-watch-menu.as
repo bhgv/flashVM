@@ -10,12 +10,13 @@ paintDesktopWatchMenu = function(watch, canvas) {
     if (menu) {
         var clip = canvas.createEmptyMovieClip("rowMenu", 7);
         var width = Math.min(148, canvas._hitWidth);
+        var height = Math.max(12, Math.min(22, Math.floor(canvas._hitHeight / menu[1].length)));
         clip._x = Math.max(0, Math.min(canvas._hitWidth - width, menu[2]));
-        clip._y = Math.max(0, Math.min(canvas._hitHeight - 22 * menu[1].length, menu[3]));
+        clip._y = Math.max(0, Math.min(canvas._hitHeight - height * menu[1].length, menu[3]));
         var index = 0;
         while (index < menu[1].length) {
             var button = _root.paintDesktopSVGSceneButton(clip, index + 1, menu[1][index],
-                [0, index * 22, width, 22], false);
+                [0, index * height, width, height], false);
             index = index + 1;
         }
     }

@@ -73,7 +73,7 @@ paintDesktopWatchDisplayField = function(watch, fields, pin, row, index, width) 
     line._y = index * desktopWatchDisplayLine;
     var background = 16777215;
     var color = 2057612;
-    var changed = field[2] != "Unavailable" && watch.changed[row[1]];
+    var changed = row.removed || (field[2] != "Unavailable" && watch.changed[row[1]]);
     if (changed) {
         background = 16771026;
         color = 9832756;
@@ -99,5 +99,5 @@ paintDesktopWatchDisplayField = function(watch, fields, pin, row, index, width) 
         at = divider + 6;
     }
     var value = _root.desktopCodeText(line, "value", 2, at, 0, width - at - 5, 17, color);
-    value.text = _root.desktopWatchValue(field, watch.formats[pin[2] + "/" + row[1]]);
+    value.text = _root.desktopWatchRowValue(watch, row);
 };

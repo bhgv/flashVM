@@ -9,7 +9,7 @@ desktopWatchPress = false; // Captured left button until release / левая к
 // RU: Обработать вкладку, ветвь, связь или закрепление по показанной строке.
 desktopWatchClick = function(watch, pane, x, y) {
     var canvas = pane.watch;
-    var chosen = canvas.symbolFinder && _root.pressDesktopSymbolSearch(watch.search, x, y);
+    var chosen = canvas.symbolFinder && _root.pressDesktopSymbolSearch(canvas.symbolFinder.search, x, y);
     if (!chosen && watch.menu) {
         chosen = _root.chooseDesktopWatchMenu(watch, canvas, x, y);
     }
@@ -33,7 +33,7 @@ desktopWatchClick = function(watch, pane, x, y) {
                     var point = _root.desktopCodeLocal(canvas, x, y);
                     var field = row[0];
                     var edge = 18 + Math.min(7, row[2]) * 12;
-                    if (row[1] && point.x > canvas._hitWidth - 26 && field[2]) {
+                    if (row[1] && point.x > canvas._hitWidth - 26 && field[2] && !row.removed) {
                         var changed = _root.toggleDesktopWatchPin(watch, row[1]);
                     } else {
                         if (row[3] && point.x < edge) {

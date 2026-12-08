@@ -13,12 +13,20 @@ desktopWatchDisplayRows = function(watch, pin) {
     var path = pin[0];
     var entry = watch.paths[path];
     var field = ["", "-", "Unavailable", pin[1], ""];
+    var removed = watch.removed[path];
+    var historical = false;
     if (entry && entry[2] == pin[2]) {
         field = entry[0];
+    } else {
+        if (removed && removed[2] == pin[2]) {
+            field = removed[0];
+            historical = true;
+        }
     }
-    var branch = !!watch.parents[field[1]];
+    var branch = !historical && (watch.parents[field[1]] || watch.removedChildren[path]);
     var rows = [[field, path, 0, branch, branch && !pin.folded, false]];
     rows[0][9] = pin;
+    rows[0].removed = historical;
     if (branch && !pin.folded) {
         watch.visits = 0;
         var children = _root.desktopWatchChildren(watch, rows, field[1], path, "|" + field[1] + "|", 1);
@@ -69,10 +77,11 @@ paintDesktopWatchDisplays = function(watch, canvas, wide, height) {
     var shrunk = _root.paintDesktopSVGSceneButton(bar, 2, "−", [68, 23, 23, 19], false);
     var enlarged = _root.paintDesktopSVGSceneButton(bar, 3, "+", [92, 23, 23, 19], false);
     var fitted = _root.paintDesktopSVGSceneButton(bar, 4, "Fit", [116, 23, 42, 19], false);
+    var searchHeight = _root.paintDesktopWatchDisplaySearch(watch, canvas, bar, wide, height);
     var viewport = canvas.createEmptyMovieClip("displayViewport", 5);
-    viewport._y = 45;
+    viewport._y = 45 + searchHeight;
     viewport._hitWidth = wide;
-    viewport._hitHeight = Math.max(1, height - 64);
+    viewport._hitHeight = Math.max(1, height - 64 - searchHeight);
     var grid = _root.paintDesktopWatchGrid(viewport);
     var world = viewport.createEmptyMovieClip("world", 1);
     var mask = viewport.createEmptyMovieClip("clip", 2);
