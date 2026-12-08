@@ -209,6 +209,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->swf_loaded = false;
     context->swf_source_size = 0;
     context->swf_root = 0;
+    context->debug_clip_sequence = 0;
     context->swf_levels = 0;
     context->swf_library_reader = 0;
     context->swf_library_userdata = 0;

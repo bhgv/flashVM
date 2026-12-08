@@ -14,8 +14,7 @@ mapDesktopSVGTestPointer = function(editor, x, y) {
     if (film) {
         var local = film.globalToLocal(point);
     }
-    var inside = !!film * !(Math.max(0, 0 - point.x) + Math.max(0, point.x - image.width) +
-        Math.max(0, 0 - point.y) + Math.max(0, point.y - image.height));
+    var inside = film && point.x >= 0 && point.x < image.width && point.y >= 0 && point.y < image.height;
     return [inside, point.x, point.y];
 };
 
@@ -43,7 +42,7 @@ pressDesktopSVGMovie = function(editor, point, kind, code) {
 // RU: Направить наведение и передать предыдущей проверке выход указателя.
 hoverDesktopSVGMovie = function(editor, x, y) {
     var match = false;
-    if (editor.sceneMovie) {
+    if (editor.sceneMovie && (!editor.sceneDebug || !editor.sceneMovie.debugStop)) {
         var point = _root.mapDesktopSVGTestPointer(editor, x, y);
         if (point[0]) {
             var sent = _root.sendDesktopSVGTestPointer(editor, 1, point);
@@ -51,7 +50,8 @@ hoverDesktopSVGMovie = function(editor, x, y) {
         }
     }
     var previous = desktopSVGMovieHover;
-    if (!!previous * (!match + !!(previous.slot - match.slot))) {
+    if (previous && (!match || previous.slot != match.slot) &&
+        (!previous.sceneDebug || !previous.sceneMovie.debugStop)) {
         var point = _root.mapDesktopSVGTestPointer(previous, x, y);
         var away = _root.sendDesktopSVGTestPointer(previous, 1, point);
     }

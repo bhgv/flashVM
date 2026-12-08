@@ -62,8 +62,12 @@ def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=(),
     root.mkdir()
     drawing = root / "drawing.svg"
     drawing.write_text(contents, encoding="ascii")
-    for name, text in extra_files:
-        (root / name).write_text(text, encoding="utf-8")
+    for name, contents in extra_files:
+        destination = root / name
+        if isinstance(contents, bytes):
+            destination.write_bytes(contents)
+        else:
+            destination.write_text(contents, encoding="utf-8")
     assets = root / "assets"
     assets.mkdir()
     for module in args.disvm.glob("*.dis"):

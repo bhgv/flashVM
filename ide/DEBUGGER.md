@@ -53,6 +53,31 @@ scopes. Use the attached player for independent `asinc` worker control and
 an existing SWF with an external SWD. AVM2 source debugging is outside
 this implementation.
 
+### Browse live MovieClip instances
+
+The **MovieClip** tree in **Debug Movie** lists live instances under Stage.
+Expand a branch to see its children. Each row shows the instance name, origin,
+current frame, total frames and display depth. The origins distinguish authored
+placements, `attachMovie`, `duplicateMovieClip`, clips created by script and
+external SWFs.
+
+Click a row to outline the instance in the last rendered frame. Double-click
+a row to isolate the clip and its descendants and open the mapped script for its
+current frame. While paused, double-click a painted clip on the preview to enter
+the deepest painted instance at that position. Use **‹** and **›** for clip
+history or **Stage** to restore the full view. Continue and Step still operate on
+the same timeline and call stack. The viewport uses the last rendered pixel
+positions, so an instance without visible paint can appear in the tree before
+it can be outlined.
+
+For `loadMovie` in a Debug Movie guest, the IDE reads the requested SWF through
+the workspace VFS. Relative paths in a loaded movie resolve from that movie's
+directory. The IDE also reads a neighboring file with the same basename and
+a `.swd` extension when present. Its matching sources are added to the same tab
+stack. A loaded SWF without a matching sidecar still appears in the tree. The
+live tree is available in **Debug Movie**. Attaching to a standalone player
+uses its source and stack panels.
+
 ### Source and watched values
 
 At each mapped stop, the IDE opens the source and shows the stopped line.

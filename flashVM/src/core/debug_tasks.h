@@ -42,6 +42,11 @@ void fvm_debug_tasks_cancel(FVM_DebugTasks *);
  * RU: Назначить образ владельца для будущих потоков и выбрать шкалу времени. */
 void fvm_debug_tasks_set_sources(FVM_DebugTasks *, const FVM_Context *);
 
+
+/* EN: Share the updated catalog with future workers without changing the selected task.
+ * RU: Передать каталог будущим потокам, не меняя выбранную задачу. */
+void fvm_debug_tasks_refresh_sources(FVM_DebugTasks *, const FVM_Context *);
+
 /* Register a worker on its own thread and obtain a lifetime-scoped record. */
 FVM_DebugTask *fvm_debug_task_attach(FVM_DebugTasks *, FVM_Context *);
 

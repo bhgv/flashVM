@@ -14,6 +14,8 @@
 #include "stage_update.hpp"
 #include "../render/quality_internal.hpp"
 #include "../render/movie_raster.hpp"
+#include "../render/movie_raster_debug.hpp"
+#include "../core/movie_debug/debug_clip_tree.hpp"
 #include "../render/movie_layer_capture.hpp"
 
 
@@ -1062,6 +1064,7 @@ FVM_Result duplicate_instance(FVM_Context *c, FVM_Object *o, unsigned int n, con
         return r;
     }
     /* [GC:] Frame definitions remain shared, while the duplicate owns its replaceable table. */
+    child->movieclip_duplicate = true;
     child_frames->indexed = frames->indexed;
     fvm_movieclip_sound_copy_binding(frames, child_frames);
     fvm_movieclip_copy_content_record(data, child->resource_result.object);
@@ -3304,7 +3307,7 @@ FVM_Result bitmap_snap(FVM_Object *data, FVM_Affine &world)
 #include "movieclip_scale_grid.inc"
 
 /* Render the current value. */
-FVM_Result render(FVM_Context *c,
+FVM_Result render_clip(FVM_Context *c,
                   FVM_Object *o,
                   FVM_RasterSurface *surface,
                   const ColorAffine &parent_color,
@@ -3666,6 +3669,22 @@ FVM_Result render(FVM_Context *c,
         }
     }
     return effects.finish(surface);
+}
+
+
+/* EN: Render an AVM1 clip in its normal painter order and optionally mark
+ * the completed subtree on the detached debugger recording.
+ * RU: Отрисовать клип в штатном порядке и сохранить диапазон поддерева
+ * при записи независимого кадра отладки. */
+FVM_Result render(FVM_Context *c, FVM_Object *o, FVM_RasterSurface *surface, const ColorAffine &parent_color,
+    unsigned int depth, const FVM_Affine *drawing_base, FVM_RasterSurface *coverage, const FVM_Affine *viewport,
+    FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording, bool inside_grid, bool inside_mask, bool silhouette)
+{
+    const unsigned long id = !silhouette && fvm_movie_raster_captures_clips(recording) ? fvm_debug_clip_id(c, o) : 0;
+    const size_t first = id ? fvm_movie_raster_count(recording) : 0;
+    const FVM_Result result = render_clip(c, o, surface, parent_color, depth, drawing_base, coverage, viewport,
+        sink, sink_data, recording, inside_grid, inside_mask, silhouette);
+    return result == FVM_OK && id ? fvm_movie_raster_clip_span(recording, id, first) : result;
 }
 
 
@@ -6046,9 +6065,12 @@ fvm_movieclip_render_view(FVM_Context *c, FVM_Object *clip, FVM_RasterSurface *s
 
 #include "movieclip_host_layers_entry.inc"
 
-/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
-extern "C" FVM_Result fvm_movie_raster_capture(FVM_Context *c, FVM_Object *clip, const FVM_Affine *view,
-    unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out)
+/* EN: Capture the provided viewport. Debug recording includes the other SWF
+ * levels and copies paint ranges for individual clips.
+ * RU: Записать указанную область. Отладочная запись включает уровни SWF
+ * и сохраняет диапазоны отдельных клипов. */
+static FVM_Result capture_raster(FVM_Context *c, FVM_Object *clip, const FVM_Affine *view,
+    unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out, bool debug)
 {
     if (!c || !clip || clip->owner != c || !view || !out || !width || !height ||
         width > 4096 || height > 4096 || c->destroying || c->gc_collecting || c->gc_releasing)
@@ -6060,16 +6082,26 @@ extern "C" FVM_Result fvm_movie_raster_capture(FVM_Context *c, FVM_Object *clip,
     {
         return FVM_OUT_OF_MEMORY;
     }
-    FVM_Result result;
+    FVM_Result result = FVM_OK;
     try
     {
         FVM_NativeCallGuard guard(c);
-        ColorAffine root_color;
         FVM_RasterSurface extent = {0, width, height, (size_t)width * 4};
-        result = ancestor_color(c, clip, root_color);
-        if (result == FVM_OK)
+        fvm_detail::vector<FVM_Object *> levels;
+        if (debug)
         {
-            result = render(c, clip, &extent, root_color, 0, 0, 0, view, 0, 0, recording);
+            fvm_movie_raster_enable_debug(recording);
+            fvm_movieclip_levels::snapshot(c, clip, levels);
+        }
+        for (size_t i = 0; i <= levels.size() && result == FVM_OK; ++i)
+        {
+            FVM_Object *layer = i ? levels[i - 1] : clip;
+            ColorAffine root_color;
+            result = ancestor_color(c, layer, root_color);
+            if (result == FVM_OK)
+            {
+                result = render(c, layer, &extent, root_color, 0, 0, 0, view, 0, 0, recording);
+            }
         }
     }
     catch (const std::bad_alloc &)
@@ -6083,6 +6115,22 @@ extern "C" FVM_Result fvm_movie_raster_capture(FVM_Context *c, FVM_Object *clip,
     }
     *out = recording;
     return FVM_OK;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" FVM_Result fvm_movie_raster_capture(FVM_Context *c, FVM_Object *clip, const FVM_Affine *view,
+    unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out)
+{
+    return capture_raster(c, clip, view, width, height, background, out, false);
+}
+
+
+/* EN/RU: See movie_raster_debug.hpp. / См. movie_raster_debug.hpp. */
+FVM_Result fvm_movie_raster_capture_debug(FVM_Context *c, FVM_Object *clip, const FVM_Affine *view,
+    unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out)
+{
+    return capture_raster(c, clip, view, width, height, background, out, true);
 }
 
 

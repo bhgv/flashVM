@@ -19,6 +19,7 @@ launchDesktopSVGGuest = function(editor, data) {
     }
     if (guest) {
         editor.sceneMovie = guest;
+        editor.movieClipTree = false;
         if (editor.sceneDebug) {
             editor.movieDebugManifest = data.substr(manifest + 1);
         }

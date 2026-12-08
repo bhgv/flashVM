@@ -11,7 +11,7 @@ desktopDebugWorkspaceJump = false; // Pending workspace editor location / ожи
 openDesktopDebugSourceEditor = function(reader, line) {
     var group = reader.debugGroup;
     var tab = reader.tab;
-    if (group.remote) {
+    if (group.remote || tab.externalMovie) {
         desktopDebugWorkspaceJump = [reader.path, line];
         var sent = desktopChromeCommands.push([7, 0, reader.path]);
     } else {

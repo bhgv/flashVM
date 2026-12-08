@@ -3,6 +3,7 @@
  * RU: Запись и растеризация независимых контуров FlashVM, текста и изображений.
  */
 #include "movie_raster.hpp"
+#include "movie_raster_debug.hpp"
 #include "movie_raster_plane.hpp"
 #include "movie_raster_cache.hpp"
 #include "display_filter_pixels.hpp"
@@ -114,10 +115,21 @@ struct DesktopPlanes
 };
 
 
+/* EN: One copied clip range, independent of the original VM object.
+ * RU: Копия диапазона клипа без ссылки на исходный объект VM. */
+struct ClipPaintSpan
+{
+    unsigned long id; /* Numeric clip identity on the capture owner. */
+    size_t first;     /* First paint in this recording. */
+    size_t end;       /* First paint after the clip's subtree. */
+};
+
 struct FVM_MovieRaster
 {
     std::vector<Paint *> paints;
     std::vector<RasterMark> marks; /* Owner-copied ranges, with no heap edges. */
+    fvm_detail::vector<ClipPaintSpan> clip_spans; /* Paint ranges copied for the debugger only. */
+    bool record_clip_spans; /* Propagate clip capture to nested recording layers. */
     std::vector<PaneTile *> panes; /* Worker-built tiles in current painter order. */
     DesktopPlanes *desktop; /* Optional fixed layers for reusable local placements. */
     size_t movable_panes;  /* End of both movable bands, below the fixed upper range. */
@@ -162,6 +174,7 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->bytes = 0;
         job->budget_used = &job->bytes;
         job->silhouette = false;
+        job->record_clip_spans = false;
         job->isolated = false;
         job->desktop = 0;
         job->movable_panes = 0;
@@ -470,32 +483,9 @@ static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface,
 }
 
 #include "movie_raster_groups.inc"
+#include "movie_raster_debug.inc"
 #include "movie_raster_host_layer.inc"
-/* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
-FVM_Result fvm_movie_raster_composite(const FVM_MovieRaster *job, FVM_RasterSurface *surface)
-{
-    return replay(job, surface, 0, 0, 0);
-}
-
-
-/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
-extern "C" FVM_Result fvm_movie_raster_draw(const FVM_MovieRaster *job, FVM_RasterSurface *surface)
-{
-    if (!job || !surface || !surface->pixels || surface->width != job->width || surface->height != job->height ||
-        surface->stride < (size_t)surface->width * 4)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    try
-    {
-        clear(surface, job->background);
-        return fvm_movie_raster_composite(job, surface);
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
+#include "movie_raster_surface.inc"
 
 #include "movie_raster_tiles.inc"
 #include "movie_raster_drag.inc"

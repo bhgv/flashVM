@@ -5,6 +5,8 @@
 #ifndef FVM_PAIRED_PREVIEW_DEBUG_STATE_HPP
 #define FVM_PAIRED_PREVIEW_DEBUG_STATE_HPP
 #include "player_movie_guest.hpp"
+#include "player_debug_scene.hpp"
+#include "player_debug_assets.hpp"
 #include "../../../ports/channel_sync.h"
 #include "../../../ports/thread_port.h"
 
@@ -71,6 +73,13 @@ struct MovieDebug
     MoviePoint point;                        /* One queued source point and its latest result. */
     MoviePointer input[FVM_DEBUG_MOVIE_INPUT_CAPACITY]; /* FIFO transitions between guest calls. */
     size_t input_count;                     /* Initialized prefix of input. */
+    DebugAssetMailbox assets;               /* Copied VFS requests and responses. */
+    FVM_DebugSceneInput scene_input;         /* One copied selection, focus or paused hit-test request. */
+    fvm_detail::vector<char> scene_info;     /* Latest copied tree, scope and selection rectangle. */
+    unsigned long scene_revision;            /* Changes when the copied tree or view state changes. */
+    unsigned long scene_ack;                 /* Number of the last processed scene request. */
+    unsigned long seen_scene;                /* Last scene revision published by the editor thread. */
+    unsigned long seen_scene_ack;            /* Last scene acknowledgement written to the AS handle. */
     fvm_detail::vector<unsigned char> pixels; /* Latest image pending editor publication. */
     unsigned width;                         /* Surface width in pixels. */
     unsigned height;                        /* Surface height in pixels. */

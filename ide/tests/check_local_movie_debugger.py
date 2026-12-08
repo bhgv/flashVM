@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/styxrpc/tests/flashvm"))
 from movie_assets import movie as swf_movie, push, tag
+from movie_tree_fixture import tree_source_pair
 
 
 # EN: Build a matched two-line movie and SWD. A repeated frame has its own file.
@@ -192,6 +193,11 @@ def main():
         run_controller(args, root, env, CONTROLLER.replace("SWF_HEX", image.hex())
                        .replace("SWD_HEX", symbols.hex()), "local-movie-debugger")
         fixtures = Path(__file__).resolve().parent
+        image, symbols = tree_source_pair()
+        packed = b"CWS" + image[3:8] + zlib.compress(image[8:])
+        tree = (fixtures / "local-movie-debug-tree.as").read_text(encoding="utf-8")
+        run_controller(args, root, env, tree.replace("SWF_HEX", hex_chunks(packed))
+                       .replace("SWD_HEX", hex_chunks(symbols)), "live-movieclip-tree")
         image, symbols = source_pair(repeated=True)
         controller = (fixtures / "local-movie-debug-frame-source.as").read_text(encoding="utf-8")
         run_controller(args, root, env, controller.replace("SWF_HEX", hex_chunks(image))

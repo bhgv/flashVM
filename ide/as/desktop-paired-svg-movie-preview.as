@@ -46,6 +46,7 @@ stopDesktopSVGTest = function(editor, keepWindow) {
             var watch = _root.retireDesktopMovieWatch(editor);
         }
         editor.sceneDebug = false;
+        editor.movieClipTree = false;
         editor.movieRestart = false;
         editor.movieDebugEdits = false;
         editor.movieDebugDirty = false;

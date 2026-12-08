@@ -10,6 +10,15 @@ paintDesktopMovieWindow = function(note) {
     var guest = note.preview.sceneMovie;
     var film = pane.getInstanceAtDepth(6);
     pane.details._visible = !guest.image;
+    var shelf = 0;
+    if (note.preview.sceneDebug) {
+        shelf = _root.desktopMovieClipShelfWidth(pane);
+        var clipTree = _root.desktopMovieClipTree(note.preview);
+        var sidebar = pane.getInstanceAtDepth(32);
+        if (!sidebar || sidebar.treeRevision != clipTree.revision) {
+            var tree = _root.paintDesktopMovieClipTree(note.preview, pane);
+        }
+    }
     if (guest.image) {
         var image = guest.image;
         if (!film) {
@@ -17,15 +26,18 @@ paintDesktopMovieWindow = function(note) {
             var debug = !!note.preview.sceneDebug;
             var top = 26 + 23 * debug;
             var height = pane._hitHeight - 33 - 45 * debug;
-            var zoom = Math.min(Math.max(1, pane._hitWidth - 16) / image.width, Math.max(1, height) / image.height);
+            var zoom = Math.min(Math.max(1, pane._hitWidth - shelf - 16) / image.width, Math.max(1, height) / image.height);
             film._xscale = 100 * zoom;
             film._yscale = 100 * zoom;
-            film._x = (pane._hitWidth - image.width * zoom) / 2;
+            film._x = (pane._hitWidth + shelf - image.width * zoom) / 2;
             film._y = top + (height - image.height * zoom) / 2;
         }
-        if (!film.previewRevision + !!(film.previewRevision - guest.revision)) {
+        if (film.previewRevision != guest.revision) {
             var bitmap = film.attachBitmap(image, 1, "never", true);
             film.previewRevision = guest.revision;
+        }
+        if (note.preview.sceneDebug) {
+            var outline = _root.paintDesktopMovieClipBox(note.preview, film);
         }
     } else {
         if (film) {

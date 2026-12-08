@@ -978,6 +978,8 @@ FVM_Result fvm_object_create(FVM_Context *c, FVM_Object **out)
     o->metatable = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     o->sound_scope = 0;
+    o->debug_clip_id = 0;
+    o->movieclip_duplicate = false;
     o->swf_initializer_next = 0;
     o->swf_initializer_running = false;
     o->finalized = false;

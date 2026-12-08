@@ -83,8 +83,9 @@ void fvm_debug_tasks_cancel(FVM_DebugTasks *tasks)
 }
 
 
-/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
-void fvm_debug_tasks_set_sources(FVM_DebugTasks *tasks, const FVM_Context *owner)
+/* EN: Replace the catalog available to newly created workers, optionally resetting the session.
+ * RU: Заменить каталог для новых потоков, при запросе сбросить состояние сеанса. */
+static void set_sources(FVM_DebugTasks *tasks, const FVM_Context *owner, bool reset)
 {
     if (tasks)
     {
@@ -92,11 +93,28 @@ void fvm_debug_tasks_set_sources(FVM_DebugTasks *tasks, const FVM_Context *owner
         fvm_port_sync_lock(tasks->sync);
         FVM_DebugSourceSet *old = tasks->sources;
         tasks->sources = data;
-        tasks->closing = false;
-        tasks->selected = 0;
+        if (reset)
+        {
+            tasks->closing = false;
+            tasks->selected = 0;
+        }
         fvm_port_sync_unlock(tasks->sync);
         fvm_debug_release_sources(old);
     }
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+void fvm_debug_tasks_set_sources(FVM_DebugTasks *tasks, const FVM_Context *owner)
+{
+    set_sources(tasks, owner, true);
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+void fvm_debug_tasks_refresh_sources(FVM_DebugTasks *tasks, const FVM_Context *owner)
+{
+    set_sources(tasks, owner, false);
 }
 
 

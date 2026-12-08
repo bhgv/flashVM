@@ -21,11 +21,90 @@ struct Session
 {
     MovieDebug &movie;                              /* Borrowed shared mailbox. */
     PairedMovieGuest guest;                        /* Heap and trace restricted to this thread. */
+    FVM_PlayerDebugAssets assets;                  /* Owner-only resource destinations. */
+    FVM_PlayerDebugScene scene;                     /* Detached raster and copied live tree. */
     fvm_detail::vector<unsigned char> previous;    /* Last image supplied to the editor. */
     bool enter_source;                             /* Find a mapped line after startup or return. */
 
-    explicit Session(MovieDebug &state) : movie(state), enter_source(false) {}
+    explicit Session(MovieDebug &state) : movie(state), assets(guest, state), enter_source(false) {}
 };
+
+
+/* EN: Replace copied scene rows and pixels only when the view changes. The
+ * latch is held. Ownership moves from staging vectors without allocation.
+ * RU: Заменить строки дерева и пиксели при изменении вида. Блокировка
+ * удерживается. Владение буферами переносится без выделения памяти. */
+void commit_scene(Session &session, fvm_detail::vector<char> &rows, fvm_detail::vector<unsigned char> &pixels)
+{
+    MovieDebug &movie = session.movie;
+    if (rows.size() != movie.scene_info.size() ||
+        (!rows.empty() && std::memcmp(rows.begin(), movie.scene_info.begin(), rows.size())))
+    {
+        rows.swap(movie.scene_info);
+        ++movie.scene_revision;
+    }
+    if (!pixels.empty())
+    {
+        movie.pixels.swap(pixels);
+        movie.width = session.guest.surface.width;
+        movie.height = session.guest.surface.height;
+    }
+}
+
+
+/* EN: Stage changed pixels without lending the displayed buffer to the guest.
+ * RU: Подготовить изменившиеся пиксели, сохранив у владельца готовый буфер. */
+void changed_pixels(Session &session, fvm_detail::vector<unsigned char> &copy)
+{
+    fvm_detail::vector<unsigned char> &pixels = session.guest.pixels;
+    if (session.previous.size() != pixels.size() ||
+        (!pixels.empty() && std::memcmp(session.previous.begin(), pixels.begin(), pixels.size())))
+    {
+        copy = pixels;
+        session.previous.swap(pixels);
+    }
+}
+
+
+/* EN: Consume one request with the latch released during detached replay.
+ * The paused activation never invokes a renderer or a script.
+ * RU: Принять запрос со снятой блокировкой на время воспроизведения.
+ * На остановке не вызываются ни отрисовка через VM, ни скрипты. */
+void apply_scene(Session &session)
+{
+    MovieDebug &movie = session.movie;
+    if (!movie.scene_input.pending)
+    {
+        return;
+    }
+    const FVM_DebugSceneInput input = movie.scene_input;
+    fvm_port_sync_unlock(movie.sync);
+    fvm_detail::vector<char> rows;
+    fvm_detail::vector<unsigned char> pixels;
+    bool ready = false;
+    try
+    {
+        if (session.scene.apply(session.guest, input) == FVM_OK)
+        {
+            session.scene.encode(rows);
+            if (input.kind != FVM_DEBUG_SCENE_SELECT)
+            {
+                changed_pixels(session, pixels);
+            }
+            ready = true;
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+    }
+    fvm_port_sync_lock(movie.sync);
+    if (ready)
+    {
+        commit_scene(session, rows, pixels);
+    }
+    movie.scene_input.pending = false;
+    ++movie.scene_ack;
+}
 
 
 /* EN: Apply a queued source point with the mailbox locked, on the VM owner only.
@@ -142,16 +221,25 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
         return FVM_ERROR;
     }
     copied.stopped = 1;
+    fvm_detail::vector<char> scene_rows;
+    fvm_detail::vector<unsigned char> scene_pixels;
+    if (session.scene.stopped(session.guest) && session.scene.draw(session.guest) == FVM_OK)
+    {
+        changed_pixels(session, scene_pixels);
+    }
+    session.scene.encode(scene_rows);
     fvm_port_sync_lock(movie.sync);
     movie.sample = copied;
     movie.source_unit = mapped ? source.module_id : 0;
     movie.source_line = mapped ? source.line : 0;
     movie.command = MovieIdle;
     copy_trace(session);
+    commit_scene(session, scene_rows, scene_pixels);
     while (!movie.cancel)
     {
         apply_point(session);
-        if (movie.command != MovieIdle)
+        apply_scene(session);
+        if (movie.cancel || movie.command != MovieIdle)
         {
             break;
         }
@@ -175,24 +263,16 @@ bool publish(Session &session)
     FVM_MovieClipPlaybackInfo playback;
     playback.struct_size = sizeof(playback);
     if (fvm_movieclip_get_playback_info(guest.context, guest.root, &playback) != FVM_OK ||
-        guest.render() != FVM_OK)
+        session.scene.capture(guest) != FVM_OK)
     {
         return false;
     }
     fvm_detail::vector<unsigned char> next;
-    if (session.previous.size() != guest.pixels.size() ||
-        std::memcmp(session.previous.begin(), guest.pixels.begin(), guest.pixels.size()) != 0)
-    {
-        next = guest.pixels;
-        session.previous.swap(guest.pixels);
-    }
+    fvm_detail::vector<char> scene_rows;
+    changed_pixels(session, next);
+    session.scene.encode(scene_rows);
     fvm_port_sync_lock(movie.sync);
-    if (!next.empty())
-    {
-        movie.pixels.swap(next);
-        movie.width = guest.surface.width;
-        movie.height = guest.surface.height;
-    }
+    commit_scene(session, scene_rows, next);
     movie.frame = playback.frame;
     movie.ready = true;
     copy_trace(session);
@@ -208,11 +288,12 @@ bool dispatch(Session &session, bool &handled)
     MovieDebug &movie = session.movie;
     MoviePointer events[FVM_DEBUG_MOVIE_INPUT_CAPACITY];
     fvm_port_sync_lock(movie.sync);
-    const bool cancelled = movie.cancel;
-    if (!cancelled)
+    if (!movie.cancel)
     {
         apply_point(session);
+        apply_scene(session);
     }
+    const bool cancelled = movie.cancel;
     const size_t count = movie.input_count;
     handled = count != 0;
     std::memcpy(events, movie.input, count * sizeof(*events));
@@ -222,9 +303,11 @@ bool dispatch(Session &session, bool &handled)
     {
         return false;
     }
+    handled = session.assets.cycle() || handled;
     for (size_t i = 0; i < count; ++i)
     {
-        if (!session.guest.pointer(events[i].phase, events[i].x, events[i].y))
+        if (!session.guest.pointer(events[i].phase, session.scene.stage_x(events[i].x),
+                session.scene.stage_y(events[i].y)))
         {
             return false;
         }
@@ -240,7 +323,7 @@ void run(Session &session)
     MovieDebug &movie = session.movie;
     const fvm_detail::vector<unsigned char> &symbols = movie.symbols;
     double deadline;
-    if (!session.guest.open(movie.swf, movie.mode))
+    if (!session.guest.open(movie.swf, movie.mode) || session.assets.bind() != FVM_OK)
     {
         return;
     }
@@ -288,7 +371,7 @@ void run(Session &session)
             return;
         }
         fvm_port_sync_lock(movie.sync);
-        const bool wait = movie.cancel || movie.input_count || movie.point.pending ||
+        const bool wait = movie.cancel || movie.input_count || movie.point.pending || movie.scene_input.pending || movie.assets.answered ||
             fvm_port_sync_wait_ms(movie.sync, static_cast<unsigned long>(deadline - now + 1)) != 0;
         fvm_port_sync_unlock(movie.sync);
         if (!wait)

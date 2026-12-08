@@ -9,6 +9,7 @@
 #include "flashvm/userdata.h"
 #include <cstdio>
 #include <cstring>
+#include <climits>
 #include <new>
 
 namespace
@@ -68,6 +69,7 @@ FVM_Result poll(FVM_Context *owner, FVM_Object *handle, unsigned argc, const FVM
     }
     MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
     fvm_detail::vector<unsigned char> pixels;
+    fvm_detail::vector<char> scene_info;
     char trace[FVM_PAIRED_TRACE_BYTES];
     size_t trace_size = 0;
     fvm_port_sync_lock(movie.sync);
@@ -86,6 +88,20 @@ FVM_Result poll(FVM_Context *owner, FVM_Object *handle, unsigned argc, const FVM
     const unsigned width = movie.width;
     const unsigned height = movie.height;
     const unsigned long trace_revision = movie.trace_revision;
+    const unsigned long scene_revision = movie.scene_revision;
+    const unsigned long scene_ack = movie.scene_ack;
+    if (scene_revision != movie.seen_scene)
+    {
+        try
+        {
+            scene_info = movie.scene_info;
+        }
+        catch (const std::bad_alloc &)
+        {
+            fvm_port_sync_unlock(movie.sync);
+            return FVM_OUT_OF_MEMORY;
+        }
+    }
     if (trace_revision != movie.seen_trace)
     {
         trace_size = movie.trace_size;
@@ -97,8 +113,8 @@ FVM_Result poll(FVM_Context *owner, FVM_Object *handle, unsigned argc, const FVM
     }
     fvm_port_sync_unlock(movie.sync);
 
-    FVM_Result result = FVM_OK;
-    if (trace_revision != movie.seen_trace)
+    FVM_Result result = fvm_debug_asset_poll(owner, handle, movie);
+    if (result == FVM_OK && trace_revision != movie.seen_trace)
     {
         result = fvm_paired_movie_text(owner, handle, "output", trace, trace_size);
         if (result == FVM_OK)
@@ -109,6 +125,23 @@ FVM_Result poll(FVM_Context *owner, FVM_Object *handle, unsigned argc, const FVM
     if (result == FVM_OK && !pixels.empty())
     {
         result = fvm_paired_movie_pixels(owner, handle, width, height, pixels);
+    }
+    if (result == FVM_OK && scene_revision != movie.seen_scene)
+    {
+        result = fvm_paired_movie_text(owner, handle, "debugScene", scene_info.begin(), scene_info.size());
+        if (result == FVM_OK)
+        {
+            result = number(owner, handle, "debugSceneRevision", scene_revision);
+            movie.seen_scene = scene_revision;
+        }
+    }
+    if (result == FVM_OK && scene_ack != movie.seen_scene_ack)
+    {
+        result = number(owner, handle, "debugSceneAck", scene_ack);
+        if (result == FVM_OK)
+        {
+            movie.seen_scene_ack = scene_ack;
+        }
     }
     if (result == FVM_OK && ready)
     {
@@ -330,6 +363,9 @@ FVM_Result pointer(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *
 }
 
 
+#include "player_preview_scene_command.inc"
+
+
 /* EN: Close this exact debug guest. The handle can then be collected independently.
  * RU: Закрыть конкретного гостя отладки. Дескриптор затем освобождается отдельно. */
 FVM_Result close(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *, FVM_Value *out, void *borrowed)
@@ -426,7 +462,15 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     }
     if (result == FVM_OK)
     {
+        result = fvm_object_define_method_rooted(owner, handle.object, "scene", scene_command, movie, handle.object);
+    }
+    if (result == FVM_OK)
+    {
         result = fvm_object_define_method_rooted(owner, handle.object, "close", close, movie, handle.object);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_debug_asset_reply_install(owner, handle.object, movie);
     }
     if (result == FVM_OK)
     {

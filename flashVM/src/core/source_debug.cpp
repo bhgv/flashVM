@@ -282,8 +282,8 @@ FVM_DebugOrigin fvm_debug_child_origin(FVM_Context *context, size_t offset, size
 
 
 /* Attach fully parsed, matching source metadata atomically; failed imports retain old symbols. */
-extern "C" FVM_Result
-fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void *swd, size_t swd_size)
+static FVM_Result load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void *swd, size_t swd_size,
+    bool replace)
 {
     if (!c || c->destroying || c->gc_releasing || c->avm1_execution_depth || c->crash.active || c->crash.busy || !swf ||
         !swd || !swd_size || swd_size > FVM_SWD_MAX_BYTES)
@@ -305,9 +305,14 @@ fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void 
         {
             throw result;
         }
+        FVM_DebugSourceData *previous = same_image(c->crash.symbols, s->swf);
+        if (previous && !replace)
+        {
+            delete s;
+            return FVM_OK;
+        }
         parse(*s, swd, swd_size, debug_id(s->swf));
         s->bytes = s->swf.size() + swd_size;
-        FVM_DebugSourceData *previous = same_image(c->crash.symbols, s->swf);
         if (previous)
         {
             s->image = previous->image;
@@ -334,6 +339,21 @@ fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void 
         delete s;
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN/RU: See flashvm/source_debug.h. / См. flashvm/source_debug.h. */
+extern "C" FVM_Result
+fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void *swd, size_t swd_size)
+{
+    return load_swd(c, swf, swf_size, swd, swd_size, true);
+}
+
+
+/* EN/RU: See source_origin.hpp. / См. source_origin.hpp. */
+FVM_Result fvm_debug_add_swd(FVM_Context *c, const void *swf, size_t swf_size, const void *swd, size_t swd_size)
+{
+    return load_swd(c, swf, swf_size, swd, swd_size, false);
 }
 
 

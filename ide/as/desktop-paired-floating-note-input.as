@@ -108,7 +108,11 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
                     var shown = _root.presentDesktopEditor(false, true);
                 }
             }
-            if (!(kind - 3) * !note.preview) {
+            if (kind == 3 && note.preview && note.preview.sceneDebug) {
+                var point = _root.desktopCodeLocal(pane, x, y);
+                var scrolled = _root.routeDesktopMovieClipTree(note, point.x, point.y, hostInput.get("wheel"));
+            }
+            if (kind == 3 && !note.preview) {
                 if (!_root.scrollDesktopMovieWatch(note) * !!desktopReferenceSearch *
                     !(desktopReferenceSearch.id - note.id)) {
                     var wheel = hostInput.get("wheel");
@@ -147,10 +151,17 @@ routeDesktopFloatingNoteBody = function(note, x, y, kind, code) {
         if (note.reference) {
             var opened = _root.pressDesktopReference(note, x, y);
         }
-        if (note.preview.sceneMovie) {
-            var stage = _root.mapDesktopSVGTestPointer(note.preview, x, y);
-            if (stage[0]) {
-                var captured = _root.pressDesktopSVGMovie(note.preview, stage, kind, code);
+        if (note.preview && note.preview.sceneMovie) {
+            var picked = _root.routeDesktopMovieClipTree(note, point.x, point.y, 0);
+            if (!picked) {
+                var stage = _root.mapDesktopSVGTestPointer(note.preview, x, y);
+                if (stage[0]) {
+                    if (note.preview.sceneDebug && note.preview.sceneMovie.debugStop) {
+                        var inspected = _root.pressDesktopPausedMovieClip(note.preview, stage);
+                    } else {
+                        var captured = _root.pressDesktopSVGMovie(note.preview, stage, kind, code);
+                    }
+                }
             }
         }
     }

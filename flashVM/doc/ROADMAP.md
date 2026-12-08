@@ -8,6 +8,21 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.2047 — Live MovieClip tree in Debug Movie
+
+Dis IDE can outline a live MovieClip, isolate its last rendered subtree,
+open the current frame script and return through its clip history. The
+workspace VFS supplies external SWFs and matching SWD sidecars to the
+same guest and source tab stack.
+
+В Dis IDE можно выделить живой MovieClip рамкой, отдельно показать его
+последнее отрисованное поддерево, открыть скрипт кадра и вернуться по
+истории переходов. VFS рабочего пространства передаёт внешние SWF и
+подходящие SWD тому же гостю и в ту же стопку исходников.
+
+[Debugger guide / Справка отладчика](../../ide/DEBUGGER.md) ·
+[Paired regression / Проверка IDE](../../ide/tests/check_movie_tree.py)
+
 ## v0.2046 — Multiple SWD maps in one debugger context
 
 FlashVM keeps maps for different canonical SWFs in one catalog. The regression

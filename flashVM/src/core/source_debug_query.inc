@@ -78,6 +78,38 @@ static FVM_Result read_line(const FVM_DebugSourceData &data, const Line &line, F
 }
 
 
+/* EN/RU: See source_origin.hpp. / См. source_origin.hpp. */
+FVM_Result fvm_debug_block_source(const FVM_Context *context, const FVM_Value &code, FVM_DebugSourcePosition *out)
+{
+    const FVM_DebugSymbols *symbols = context->crash.symbols;
+    const FVM_DebugOrigin origin = fvm_debug_block_origin(context, code);
+    if (!symbols || !origin.image)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const FVM_DebugSourceData *data = bound_image(*symbols, origin.image);
+    if (!data || origin.offset > data->swf.size() || origin.size > data->swf.size() - origin.offset)
+    {
+        return FVM_NOT_FOUND;
+    }
+    size_t low = 0, high = data->lines.size();
+    while (low < high)
+    {
+        const size_t middle = low + (high - low) / 2;
+        if (data->lines[middle].offset < origin.offset)
+        {
+            low = middle + 1;
+        }
+        else
+        {
+            high = middle;
+        }
+    }
+    return low < data->lines.size() && data->lines[low].offset < origin.offset + origin.size ?
+        read_line(*data, data->lines[low], out) : FVM_NOT_FOUND;
+}
+
+
 /* EN: Map an action offset within the supplied body when its byte range maps
  * unambiguously to the context's SWD. On success, out borrows symbol text.
  * RU: Сопоставить смещение в теле, если его байты однозначно определяют

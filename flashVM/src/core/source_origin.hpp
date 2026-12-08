@@ -7,6 +7,7 @@
 #include "debug_origin.h"
 #include "../details/vector.hpp"
 #include "flashvm/value.h"
+#include "flashvm/source_debug.h"
 
 struct FVM_CrashState;
 
@@ -105,5 +106,15 @@ void fvm_debug_destroy_imports(FVM_CrashState &state);
  * RU: Прочитать позицию сохранённой строки байткода в потоке владельца.
  * У новой, обычной или восстановленной из графа строки привязка пуста. */
 FVM_DebugOrigin fvm_debug_block_origin(const FVM_Context *context, const FVM_Value &code);
+
+
+/* EN: Report the first mapped source line in an exact retained action span.
+ * RU: Найти первую строку исходника в точном диапазоне сохранённых действий. */
+FVM_Result fvm_debug_block_source(const FVM_Context *context, const FVM_Value &code, FVM_DebugSourcePosition *out);
+
+
+// EN: Add a companion map without replacing a map already used by the same image.
+// RU: Добавить карту, сохранив установленную ранее для того же образа.
+FVM_Result fvm_debug_add_swd(FVM_Context *, const void *, size_t, const void *, size_t);
 
 #endif

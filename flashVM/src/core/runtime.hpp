@@ -234,6 +234,8 @@ struct FVM_Object
     fvm_detail::map<fvm_detail::string, FVM_NativeEntry>
         metamethods;                    /* [GC:] Native metamethod callbacks keyed by name. */
     unsigned long sound_scope;         /* Native audio identity, independent of copied clip state. */
+    unsigned long debug_clip_id;       /* Owner-local MovieClip identity allocated for a debugger snapshot. */
+    bool movieclip_duplicate;          /* This instance was constructed by duplicateMovieClip. */
     unsigned long swf_initializer_next; /* Context-local next init block; new graph copies start at zero. */
     bool swf_initializer_running;       /* Prevent recursive initialization of the same source library. */
     bool finalized;                     /* [GC:] Whether finalization has already run. */
@@ -460,6 +462,7 @@ struct FVM_Context
     bool swf_loaded;                             /* SWF language profile is active. Only swf_bytes stores a movie. */
     size_t swf_source_size;                      /* Original byte count, including compressed input. */
     FVM_Object *swf_root;                        /* [GC:] Cached root of the current context movie. */
+    unsigned long debug_clip_sequence;           /* Non-recycled MovieClip identities on this context. */
     FVM_Object *swf_levels;                      /* [GC:] Retains the additional numbered stage roots. */
     double swf_frame_fraction;                   /* Fractional frame credit after the last clock advance. */
     bool swf_advancing;                          /* Prevents nested clock advances and reloads from frame callbacks. */

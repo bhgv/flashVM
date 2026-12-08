@@ -62,6 +62,8 @@ advanceDesktopSVGDebug = function(editor) {
             var output = _root.updateDesktopSVGTestOutput(editor, guest.output);
         }
         if (alive) {
+            var loading = _root.pumpDesktopMovieAsset(editor, guest);
+            var mapped = _root.acceptDesktopMovieAssetSources(editor, guest);
             if (editor.movieLeavingStop != guest.debugStop) {
                 editor.movieLeavingStop = 0;
             }
@@ -90,6 +92,7 @@ advanceDesktopSVGDebug = function(editor) {
                     at = at + 1;
                 }
             }
+            var treeChanged = _root.syncDesktopMovieClipTree(editor);
             var snapshot = guest.debugText;
             var old = editor.movieDebugText;
             var changed = selectionChanged || snapshot != old || editor.movieLastStop != guest.debugStop;
@@ -113,13 +116,18 @@ advanceDesktopSVGDebug = function(editor) {
                     }
                 }
             }
-            if (changed || film.previewRevision != guest.revision) {
+            var tree = editor.movieClipTree;
+            if (tree.openScript) {
+                tree.openScript = false;
+                var opened = _root.openDesktopMovieClipScript(editor, tree.byId["clip:" + tree.focus]);
+            }
+            if (changed || treeChanged || film.previewRevision != guest.revision) {
                 editor.movieFrame = guest.frame;
                 var painted = _root.paintDesktopMovieWindow(window);
                 var shown = _root.presentDesktopEditor(window.pane);
             }
             var pending = editor.movieLeavingStop || editor.moviePointPending ||
-                editor.moviePointQueue.length || editor.movieResume;
+                editor.moviePointQueue.length || editor.movieResume || tree.pending;
             var runningTimeline = editor.movieTasks[0][1] != "s";
             if (selected || pending || runningTimeline || editor.movieWorkersActive) {
                 var awake = _root.wakeDesktopSVGDebug(editor);
