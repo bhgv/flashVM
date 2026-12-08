@@ -26,6 +26,7 @@ launchDesktopSVGGuest = function(editor, data) {
         if (restart) {
             var cancelled = clearTimeout(editor.movieTimer);
             editor.movieTimer = false;
+            var asset = _root.cancelDesktopMovieAsset(old);
             var closed = old.close();
             var synced = _root.syncDesktopDebugEdits(editor);
             editor.movieRestart = false;

@@ -60,6 +60,7 @@ stopDesktopSVGTest = function(editor, keepWindow) {
             editor.movieTimer = false;
         }
         if (editor.sceneMovie) {
+            var asset = _root.cancelDesktopMovieAsset(editor.sceneMovie);
             var closed = editor.sceneMovie.close();
             editor.sceneMovie = false;
         }

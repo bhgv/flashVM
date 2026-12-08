@@ -30,9 +30,21 @@ asinc function readDesktopMovieAsset(path, limit) {
 }
 
 
+// EN: Retire any outstanding workspace read before closing or replacing the guest.
+// RU: Отменить ожидающее чтение перед закрытием или заменой гостя.
+cancelDesktopMovieAsset = function(guest) {
+    var task = guest.assetTask;
+    guest.assetTask = false;
+    if (task) {
+        var cancelled = task.cancel();
+    }
+};
+
+
 // EN: Return one copied result to the original guest if that guest still owns the request.
 // RU: Вернуть скопированный ответ гостю, если запрос по-прежнему ему принадлежит.
 finishDesktopMovieAsset = function(editor, guest, ticket, image, symbols) {
+    guest.assetTask = false;
     if (editor.sceneMovie == guest && !editor.closed) {
         var accepted = guest.assetReply(ticket, image, symbols);
         var awake = _root.wakeDesktopSVGDebug(editor);
@@ -48,6 +60,7 @@ pumpDesktopMovieAsset = function(editor, guest) {
         guest.servedAsset = ticket;
         var path = guest.assetPath;
         var load = _root.readDesktopMovieAsset(path, 4259840);
+        guest.assetTask = load;
         var listened = load.onDone(function(reply) {
             if (editor.sceneMovie == guest && !editor.closed) {
                 var image = "";
@@ -57,6 +70,7 @@ pumpDesktopMovieAsset = function(editor, guest) {
                 if (image && path.substr(path.length - 4).toLowerCase() == ".swf") {
                     var pathSWD = path.substr(0, path.length - 4) + ".swd";
                     var symbols = _root.readDesktopMovieAsset(pathSWD, 16777216);
+                    guest.assetTask = symbols;
                     var watched = symbols.onDone(function(map) {
                         var body = "";
                         if (!map.status) {
