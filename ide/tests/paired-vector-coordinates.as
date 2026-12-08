@@ -5,7 +5,7 @@
 vectorControlsStockStep = vectorAuthoringStep; // Existing bounds and queue checks / штатные проверки рамок и очереди.
 vectorAuthoringSteps = [
     ["tool", 18], ["point", 1, 150, 150, 2, false], ["point", 3, 150, 150, 2, false],
-    ["bounds", "100,100,250,200"], ["zero"], ["guide", 0, 500], ["guide", 1, 280]
+    ["bounds", "100,100,250,200"], ["zero"], ["origin", "50,60"], ["guide", 0, 500], ["guide", 1, 280]
 ]; // Ordered synthetic interaction / упорядоченные тестовые действия.
 vectorAuthoringSteps = vectorAuthoringSteps.concat([
     ["number", 90, "80", 9], ["field", 91, false], ["bounds", "130,100,280,200"],
@@ -111,14 +111,16 @@ vectorAuthoringStep = function(editor, step) {
         op = "handled";
     }
     if (!op.indexOf("zero")) {
-        var corner = _root.vectorControlRulerPointer(editor, 2, 0 - 30, 0 - 15);
+        var corner = _root.vectorControlRulerPointer(editor, 2, 0 - editor.rulerWidth / 2, 0 - editor.rulerHeight / 2);
         var pixel = _root.vectorControlPagePoint(editor, 50, 60);
         var zero = _root.vectorControlRulerPointer(editor, 2, pixel[0], pixel[1]);
         desktopSVGRelease = false;
     } else {
         if (!op.indexOf("guide")) {
             var axis = step[1];
-            var start = _root.vectorControlRulerPointer(editor, 2, 20 * axis - 30 * !axis, 20 * !axis - 15 * axis);
+            var start = _root.vectorControlRulerPointer(editor, 2,
+                20 * axis - editor.rulerWidth / 2 * !axis,
+                20 * !axis - editor.rulerHeight / 2 * axis);
             var pixel = _root.vectorControlPagePoint(editor, step[2], step[2]);
             var offset = pixel[axis];
             var finish = _root.vectorControlRulerPointer(editor, 3, offset * !axis + 30 * axis, offset * axis + 30 * !axis);

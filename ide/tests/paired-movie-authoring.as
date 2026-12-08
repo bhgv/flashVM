@@ -15,12 +15,56 @@ function movieTestText(editor, text) {
 }
 
 
+// EN: Filter an open chooser by the exact fixture basename, then choose its row.
+// Save uses the basename field and must wait for the directory to load first.
+// RU: Отфильтровать список по имени файла и выбрать строку. Перед вводом имени
+// для сохранения дождаться загрузки каталога.
+function movieTestFile(name) {
+    var dialog = desktopFileDialog;
+    var ready = !!dialog * (!dialog.save + !dialog.loading);
+    if (ready) {
+        var typed = _root.handleDesktopFileKey(4, 0, 0, name, false);
+        var chosen = _root.handleDesktopFileKey(1, 13, 1, "", false);
+    }
+    return !!ready;
+}
+
+
+// EN: Finish dialog work separately from dispatching edits to the document.
+// RU: Завершить действия файлового диалога отдельно от отправки правок документа.
+function movieTestExportDialog(step) {
+    var dialog = desktopFileDialog;
+    if (dialog.save * !dialog.loading) {
+        if (!(step - 14) + !(step - 19)) {
+            var name = "card.swf";
+            if (!(step - 14) * movieTestReopen) {
+                name = "card-reopened.swf";
+            }
+            var accepted = _root.movieTestFile(name);
+            if (accepted) {
+                movieTestStep = 15;
+                if (!(step - 19)) {
+                    movieTestStep = 20;
+                }
+            }
+        }
+        if (!(step - 20) * !dialog.status.indexOf("Choose an unused filename.")) {
+            var cancelled = _root.handleDesktopFileKey(1, 27, 1, "", false);
+            movieTestStep = 16;
+        }
+    }
+}
+
+
 // EN: Observe only acknowledged revisions and leave real UI event dispatch intact.
 // RU: Наблюдать подтверждённые ревизии, сохраняя штатную обработку событий.
 onTerminalEvent = function() {
     var delay = _root.movieTestTerminal();
     var editor = desktopSVG[1];
-    if (desktopReady * !!editor.frame * !editor.closed * !editor.pending * !editor.queue.length) {
+    if (desktopFileDialog) {
+        var file = _root.movieTestExportDialog(movieTestStep);
+    }
+    if (!desktopFileDialog * desktopReady * !!editor.frame * !editor.closed * !editor.pending * !editor.queue.length) {
         var step = movieTestStep;
         var view = editor.frame[9];
         var card = _root.findSVGObject(1, "card");

@@ -14,7 +14,7 @@ function movieTestArtwork(editor, step, view, card) {
         } else {
             var tab = _root.pressDesktopSVGScene(editor, 3);
             var opened = _root.pressDesktopSVGScene(editor, 53);
-            var imported = _root.movieTestText(editor, "pixels.png");
+            var imported = _root.movieTestFile("pixels.png");
             movieTestStep = 1;
         }
     }

@@ -27,7 +27,7 @@ onTerminalEvent = function() {
     var palette = first.scenePalette;
     if (desktopReady * !desktopOutgoing) {
         if (!step * !desktopDragQueue.length * !!palette * !(first.sceneTab - 2) *
-            !(palette._x - 170) * !(palette._y - 180) * !(first.pane._x - 156) * !(first.pane._y - 106) *
+            !(palette._x - 170) * !(palette._y - 180) * !(first.pane._x - 156) * !(first.pane._y - 42) *
             !!first.frame * !first.frame[6]) {
             if (_root.scenePaletteTestOverlap(first)) {
                 var opened = desktopChromeCommands.push([1, 17, ""]);

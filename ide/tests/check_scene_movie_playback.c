@@ -15,6 +15,8 @@
 #define WIDTH 1000        /* Exported stage width in pixels. */
 #define HEIGHT 600        /* Exported stage height in pixels. */
 #define LIMIT 4194304L    /* Movie export budget in bytes. */
+#define CARD_CENTER_X 210 /* Center of the authored group, spanning x=70..350. */
+#define CARD_CENTER_Y 165 /* Center of the authored group, spanning y=70..260. */
 
 
 /* EN: Report the first failing scene invariant.
@@ -61,8 +63,10 @@ static void frame(FVM_Context *context, FVM_Object *root, unsigned number, unsig
 }
 
 
-/* EN: Render real bitmap and vector pixels and resolve the named group clip.
- * RU: Отрисовать растровые и векторные пиксели и найти именованный клип группы. */
+/* EN: Check the named group's registration point and render its bitmap and
+ * curve at the displacement x/y from the first exposure.
+ * RU: Проверить точку регистрации именованной группы и отрисовать её растр
+ * и кривую со сдвигом x/y относительно первого кадра. */
 static void artwork(FVM_Context *context, FVM_Object *root, unsigned x, unsigned y)
 {
     FVM_Value card;
@@ -72,7 +76,8 @@ static void artwork(FVM_Context *context, FVM_Object *root, unsigned x, unsigned
     check(fvm_object_get(context, root, "card", &card) == FVM_OK && card.type == FVM_VALUE_OBJECT,
         "named card MovieClip");
     check(fvm_movieclip_get_matrix(context, card.object, &matrix) == FVM_OK, "read card matrix");
-    check(matrix.x0 == x && matrix.y0 == y, "interpolated card placement");
+    check(matrix.x0 == CARD_CENTER_X + x && matrix.y0 == CARD_CENTER_Y + y,
+        "interpolated card registration point");
     surface.pixels = (unsigned char *)calloc(WIDTH * HEIGHT, 4);
     check(surface.pixels != NULL, "allocate raster");
     surface.width = WIDTH;

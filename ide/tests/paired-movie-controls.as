@@ -54,9 +54,10 @@ function movieTestPreview(editor, step, view, card) {
     var guest = editor.sceneMovie;
     if (!(step - 11) * !!guest.image * !(guest.frame - 1)) {
         var point = [];
-        point.x = 450 * editor.scale;
-        point.y = 110 * editor.scale;
-        var world = editor.paper.localToGlobal(point);
+        point.x = 450;
+        point.y = 110;
+        var film = editor.movieWindow.pane.getInstanceAtDepth(6);
+        var world = film.localToGlobal(point);
         var down = _root.pressDesktopSVGMovie(editor, [true, 450, 110], 2, 1);
         var up = _root.releaseDesktopSVGMovie(2, 1, 3, false, point.x, point.y);
         movieTestStep = 12;
@@ -71,23 +72,14 @@ function movieTestPreview(editor, step, view, card) {
     }
     if (!(step - 13) * !(editor.base - editor.saved) * !(editor.frame[6] - editor.synced)) {
         var field = _root.pressDesktopSVGScene(editor, 63);
-        var name = "card.swf";
-        if (movieTestReopen) {
-            name = "card-reopened.swf";
-        }
-        var exported = _root.movieTestText(editor, name);
         movieTestStep = 14;
     }
-    if (!(step - 14) * !editor.sceneExport * !editor.sceneNotice.indexOf("SWF saved")) {
+    if (!(step - 15) * !editor.sceneExport * !editor.sceneNotice.indexOf("SWF saved")) {
         if (movieTestReopen) {
             movieTestStep = 16;
         } else {
             var field = _root.pressDesktopSVGScene(editor, 63);
-            var exported = _root.movieTestText(editor, "card.swf");
-            movieTestStep = 15;
+            movieTestStep = 19;
         }
-    }
-    if (!(step - 15) * !editor.sceneExport * !editor.sceneNotice.indexOf("Export failed")) {
-        movieTestStep = 16;
     }
 }

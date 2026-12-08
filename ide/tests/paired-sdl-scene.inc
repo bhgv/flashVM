@@ -3,6 +3,8 @@
  * RU: Нажимать управление сцены и проверять интерактивный ролик на поверхности SDL.
  */
 
+#define SCENE_TOP 48 /* Initial palette top at 960×640. / Верх палитры при 960×640. */
+
 static int scene_visible; /* The palette and its controls have reached the native surface. */
 static unsigned scene_drag_step; /* Number of companion/window input sequences started. */
 static unsigned scene_timeline_step; /* Native ruler and layer-cell input checkpoint. */
@@ -14,9 +16,9 @@ static unsigned movie_step; /* Number of preview click transitions posted and ob
 static void inspect_scene_palette(SDL_Renderer *renderer)
 {
     if (!scene_visible && getenv("FVM_PAIRED_TEST_SCENE_PALETTE") &&
-        ink_pixel(renderer, 860, 87) == 0x6ba3be)
+        ink_pixel(renderer, 860, SCENE_TOP + 10) == 0x6ba3be)
     {
-        const unsigned tab = ink_pixel(renderer, 850, 109);
+        const unsigned tab = ink_pixel(renderer, 855, SCENE_TOP + 37);
         if (tab != 0x252b2e && tab != 0xffca6d)
         {
             return;
@@ -26,12 +28,12 @@ static void inspect_scene_palette(SDL_Renderer *renderer)
         if (getenv("FVM_PAIRED_TEST_SCENE_PALETTE_DRAG"))
         {
             scene_drag_step = 1;
-            drag(750, 85, 444, 193);
+            drag(750, SCENE_TOP + 5, 444, 185);
         }
         if (getenv("FVM_PAIRED_TEST_SCENE_TIMELINE"))
         {
             scene_timeline_step = 1;
-            click(630, 109);
+            click(630, SCENE_TOP + 34);
         }
         if (getenv("FVM_PAIRED_TEST_FRAME_DRAFT"))
         {
@@ -51,18 +53,18 @@ static void inspect_scene_palette(SDL_Renderer *renderer)
  * ниже сетки. Затем открыть штатный редактор кода выбранного кадра. */
 static void inspect_scene_timeline(SDL_Renderer *renderer)
 {
-    if (scene_timeline_step == 1 && ink_pixel(renderer, 660, 114) == 0xffca6d &&
-        ink_pixel(renderer, 682, 135) == 0xb29cf4)
+    if (scene_timeline_step == 1 && ink_pixel(renderer, 660, SCENE_TOP + 39) == 0xffca6d &&
+        ink_pixel(renderer, 682, SCENE_TOP + 63) == 0xb29cf4)
     {
         scene_timeline_step = 2;
-        click(654, 166);
+        click(654, SCENE_TOP + 91);
     }
-    else if (scene_timeline_step == 2 && ink_pixel(renderer, 645, 162) == 0xffca6d &&
-        ink_pixel(renderer, 645, 182) == 0xb7d9e7)
+    else if (scene_timeline_step == 2 && ink_pixel(renderer, 645, SCENE_TOP + 87) == 0xffca6d &&
+        ink_pixel(renderer, 645, SCENE_TOP + 107) == 0xb7d9e7)
     {
         scene_timeline_step = 3;
         puts("PASS SDL selected the layer and frame from one timeline cell");
-        button(SDL_MOUSEBUTTONDOWN, 654, 126);
+        button(SDL_MOUSEBUTTONDOWN, 654, SCENE_TOP + 51);
         for (int x = 678; x <= 770; x += 23)
         {
             SDL_Event event;
@@ -70,12 +72,12 @@ static void inspect_scene_timeline(SDL_Renderer *renderer)
             event.type = SDL_MOUSEMOTION;
             event.motion.state = SDL_BUTTON_LMASK;
             event.motion.x = x;
-            event.motion.y = 126 + (x - 678);
+            event.motion.y = SCENE_TOP + 51 + (x - 678);
             post(&event);
         }
         button(SDL_MOUSEBUTTONUP, 770, 220);
     }
-    else if (scene_timeline_step == 3 && ink_pixel(renderer, 761, 162) == 0xffca6d)
+    else if (scene_timeline_step == 3 && ink_pixel(renderer, 761, SCENE_TOP + 87) == 0xffca6d)
     {
         scene_timeline_step = 4;
         key(SDL_KEYDOWN, SDLK_F9, 0);
@@ -92,7 +94,7 @@ static void inspect_scene_timeline(SDL_Renderer *renderer)
 static void inspect_scene_drag(SDL_Renderer *renderer)
 {
     if (scene_drag_step == 1 && ink_pixel(renderer, 440, 194) == 0x6ba3be &&
-        ink_pixel(renderer, 860, 87) != 0x6ba3be)
+        ink_pixel(renderer, 860, SCENE_TOP + 10) != 0x6ba3be)
     {
         scene_drag_step = 2;
         click(312, 215);
@@ -101,7 +103,7 @@ static void inspect_scene_drag(SDL_Renderer *renderer)
     else if (scene_drag_step == 2 && ink_pixel(renderer, 355, 221) == 0xffca6d)
     {
         scene_drag_step = 3;
-        drag(180, 85, 240, 119);
+        drag(180, 21, 240, 55);
         puts("PASS SDL clicked Timeline above the drawing area");
     }
 }
