@@ -21,7 +21,7 @@ desktopWatchArrow = function(clip, left, right, fromY, toY) {
 // RU: Оформить номер объекта или кадра текущей остановки для подписи узла.
 desktopWatchNodeName = function(id) {
     var label = "Object #" + id.substr(1);
-    if (!id.indexOf("f")) {
+    if (id.indexOf("f") == 0) {
         label = "Frame " + id.substr(1);
     }
     return label;
@@ -34,9 +34,9 @@ desktopWatchNeighbors = function(rows, column) {
     var nodes = [];
     var used = [];
     var at = 0;
-    while (Math.max(0, rows.length - at) * Math.max(0, 3 - nodes.length)) {
+    while (at < rows.length && nodes.length < 3) {
         var id = rows[at][column];
-        if (_root.desktopWatchIdentity(id) * !used[id]) {
+        if (_root.desktopWatchIdentity(id) && !used[id]) {
             used[id] = true;
             var inserted = nodes.push(id);
         }
@@ -51,7 +51,7 @@ desktopWatchNeighbors = function(rows, column) {
 desktopWatchGraphSide = function(graph, watch, nodes, column, x, node) {
     var incoming = !column;
     var at = 0;
-    while (Math.max(0, nodes.length - at)) {
+    while (at < nodes.length) {
         var depth = 1 + column * 4 + at;
         var y = 16 + at * 20;
         var shown = _root.paintDesktopSVGSceneButton(graph.nodes, depth, _root.desktopWatchNodeName(nodes[at]),
@@ -96,9 +96,9 @@ desktopWatchGraph = function(canvas, watch, width, top) {
 clickDesktopWatchGraph = function(watch, canvas, x, y) {
     var depth = canvas.graph.nodes.getChildDepthAtPoint(x, y);
     var id = watch.graphNodes[depth];
-    if (!!depth * !!id) {
+    if (depth && id) {
         watch.focus = id;
         watch.top = 0;
     }
-    return !!depth * !!id;
+    return !!depth && !!id;
 };

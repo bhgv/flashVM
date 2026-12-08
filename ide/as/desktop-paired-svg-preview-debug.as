@@ -11,12 +11,12 @@ controlDesktopMovieDebug = function(editor, command) {
     desktopMovieDebugger = editor;
     if (editor.sceneMovie) {
         var paused = editor.sceneMovie.debugStop;
-        if ((paused * Math.max(0, command - 1)) + (!paused * !(command - 1))) {
+        if ((paused && command > 1) || (!paused && command == 1)) {
             // EN/RU: Select the source form of Step, Next or Finish when mapped.
-            if (editor.sceneMovie.debugLine * Math.max(0, command - 2)) {
+            if (editor.sceneMovie.debugLine && command > 2) {
                 command = command + 3;
             }
-            if (paused * (editor.moviePointQueue.length + !!editor.moviePointPending)) {
+            if (paused && (editor.moviePointQueue.length || editor.moviePointPending)) {
                 editor.movieResume = [command, paused];
             } else {
                 var accepted = editor.sceneMovie.control(command, paused * 1);
@@ -30,7 +30,7 @@ controlDesktopMovieDebug = function(editor, command) {
 // RU: Показывать кадры, вывод и остановки по копиям без исполнения гостя в потоке IDE.
 advanceDesktopSVGDebug = function(editor) {
     var guest = editor.sceneMovie;
-    if (!!guest * !editor.closed) {
+    if (guest && !editor.closed) {
         var alive = guest.tick();
         if (guest.output) {
             var output = _root.updateDesktopSVGTestOutput(editor, guest.output);
@@ -41,10 +41,10 @@ advanceDesktopSVGDebug = function(editor) {
             var film = window.pane.getInstanceAtDepth(6);
             var snapshot = guest.debugText;
             var old = editor.movieDebugText;
-            var changed = !!snapshot.indexOf(old) + Math.abs(old.length - snapshot.length);
+            var changed = snapshot != old;
             if (changed) {
                 editor.movieDebugText = snapshot;
-                if (!!guest.debugStop * !editor.movieWatch) {
+                if (guest.debugStop && !editor.movieWatch) {
                     var opened = _root.openDesktopMovieWatch(editor);
                 }
                 if (editor.movieWatch) {
@@ -52,7 +52,7 @@ advanceDesktopSVGDebug = function(editor) {
                 }
                 var source = _root.openDesktopMovieSource(editor, true);
             }
-            if (changed + !!(film.previewRevision - guest.revision)) {
+            if (changed || film.previewRevision != guest.revision) {
                 editor.movieFrame = guest.frame;
                 var painted = _root.paintDesktopMovieWindow(window);
                 var shown = _root.presentDesktopEditor(window.pane);
@@ -75,14 +75,14 @@ advanceDesktopSVGDebug = function(editor) {
 // EN: Close this movie's Watch and drop its selected-session identity.
 // RU: Закрыть Watch данного ролика и снять выбор его сессии.
 retireDesktopMovieWatch = function(editor) {
-    if (!!desktopMovieDebugger * !(desktopMovieDebugger.movieWindow.id - editor.movieWindow.id)) {
+    if (desktopMovieDebugger && desktopMovieDebugger.movieWindow.id == editor.movieWindow.id) {
         desktopMovieDebugger = false;
     }
     var watch = editor.movieWatch;
     editor.movieWatch = false;
     var retired = _root.hideDesktopDebugTabs(editor.movieSourceGroup, false);
     editor.movieSourceGroup = false;
-    if (!!watch.window * !watch.window.closed) {
+    if (watch.window && !watch.window.closed) {
         var closed = _root.closeDesktopFloatingNote(watch.window);
     }
 };
@@ -95,7 +95,7 @@ paintDesktopSVGDebugButtons = function(pane, width) {
     var ids = [10, 11, 12, 13, 14, 15, 7];
     var cell = (width - 12) / labels.length;
     var at = 0;
-    while (Math.max(0, labels.length - at)) {
+    while (at < labels.length) {
         var shown = _root.paintDesktopSVGSceneButton(pane, ids[at], labels[at],
             [6 + at * cell, 25, cell - 1, 21], false);
         at = at + 1;
@@ -114,7 +114,7 @@ paintDesktopMovieDebugStatus = function(editor, pane) {
     if (!snapshot) {
         status = "Preparing movie";
     }
-    if (!snapshot.indexOf("debug.state=stopped")) {
+    if (snapshot.indexOf("debug.state=stopped") == 0) {
         if (editor.movieWatch.line) {
             status = "Paused · " + editor.movieWatch.path + ":" + editor.movieWatch.line;
         } else {

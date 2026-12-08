@@ -251,10 +251,6 @@ void fir_build_token(int role, const char *text, int line)
 {
     FirModule *m = active->module;
     FirInstruction *in = &active->instruction;
-    static const char *const types[] = {
-        "void",      "i32",         "f64",        "bool",      "string",    "any",       "channel",     "i64",
-        "table.big", "table.slot",  "big.range",  "keys",      "table.key", "bool.slot", "table.range", "string.range",
-        "i64.slot",  "string.cell", "table.cell", "keys.cell", "key.cell",  "i32.slot",  "f64.slot", "as.args"};
     int index;
     if (active->failed)
     {
@@ -329,14 +325,14 @@ void fir_build_token(int role, const char *text, int line)
     }
     if (role == B_TYPE)
     {
-        for (index = T_I32; index <= T_AS_ARGS; ++index)
+        for (index = T_I32; index <= T_AS_SLOT; ++index)
         {
-            if (!strcmp(types[index], text))
+            if (!strcmp(fir_type_spelling((FirType)index), text))
             {
                 break;
             }
         }
-        if (index > T_AS_ARGS || in->result < 0)
+        if (index > T_AS_SLOT || in->result < 0)
         {
             fir_build_error("invalid type", line);
             return;

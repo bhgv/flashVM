@@ -86,7 +86,8 @@ typedef enum
     T_KEY_CELL,     /* [GC:] Private retained snapshot-key cell; owner plus scalar position. */
     T_I32_SLOT,     /* Private mutable signed32 frame cell; no copy or escape. */
     T_F64_SLOT,     /* Private mutable binary64 frame cell; no GC pointer or escape. */
-    T_AS_ARGS       /* Compile-time AVM1 argument list. Never a VM value. */
+    T_AS_ARGS,      /* Compile-time AVM1 argument list. Never a VM value. */
+    T_AS_SLOT       /* Private mutable AVM1 frame cell; no copy or escape. */
 } FirType;
 
 
@@ -208,7 +209,16 @@ typedef enum
     O_AS_SHL,           /* AVM1 left shift with a masked shift count. */
     O_AS_SHR,           /* AVM1 sign-extending right shift. */
     O_AS_USHR,          /* AVM1 zero-filling right shift yielding a Number. */
-    O_AS_CONSTRUCT      /* Allocate and invoke a captured AVM1 constructor with optional as.args. */
+    O_AS_CONSTRUCT,     /* Allocate and invoke a captured AVM1 constructor with optional as.args. */
+    O_AS_LOCAL,         /* Initialize a private dynamic AVM1 cell. */
+    O_AS_STORE,         /* Write an AVM1 scalar to the cell. */
+    O_AS_LOAD,          /* Read the current value without coercion. */
+    O_AS_LT,
+    O_AS_GT,
+    O_AS_LE,
+    O_AS_GE,
+    O_AS_EQ,
+    O_AS_STRICT_EQ
 } FirOp;
 
 

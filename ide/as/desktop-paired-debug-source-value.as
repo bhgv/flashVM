@@ -11,19 +11,19 @@ desktopDebugSourceWord = function(editor, scalar) {
     var at = text.scalarOffset(scalar);
     var first = at;
     var end = at;
-    while (Math.max(0, first) * _root.desktopCodeName(text.charCodeAt(first - 1), false)) {
+    while (first > 0 && _root.desktopCodeName(text.charCodeAt(first - 1), false)) {
         first = first - 1;
     }
-    while (Math.max(0, text.length - end) * _root.desktopCodeName(text.charCodeAt(end), false)) {
+    while (end < text.length && _root.desktopCodeName(text.charCodeAt(end), false)) {
         end = end + 1;
     }
     var name = text.substring(first, end);
     var result = false;
     var ink = frame[4].charAt(text.scalarCount(0, first));
-    var literal = !!Math.max(0, ink * 1 - 1);
-    if (!literal * name.length * _root.desktopCodeName(name.charCodeAt(0), true)) {
+    var literal = ink * 1 > 1;
+    if (!literal && name.length && _root.desktopCodeName(name.charCodeAt(0), true)) {
         var before = first;
-        while (Math.max(0, before) * (!(text.charCodeAt(before - 1) - 46) +
+        while (before > 0 && (text.charAt(before - 1) == "." ||
             _root.desktopCodeName(text.charCodeAt(before - 1), false))) {
             before = before - 1;
         }
@@ -40,9 +40,9 @@ desktopDebugOwnField = function(watch, parent, name) {
     var rows = watch.parents[parent];
     var at = 0;
     var found = false;
-    while (!found * Math.max(0, rows.length - at)) {
+    while (!found && at < rows.length) {
         var row = rows[at];
-        if (!row[3].indexOf(name) * !(row[3].length - name.length)) {
+        if (row[3] == name) {
             found = row;
         }
         at = at + 1;
@@ -61,18 +61,18 @@ desktopDebugWordPath = function(watch, word) {
     var names = name.split(".");
     var field = _root.desktopDebugOwnField(watch, "f0", names[0]);
     var path = "f0";
-    if (!field + !names[0].indexOf("this") * !(names[0].length - 4)) {
+    if (!field || names[0] == "this") {
         var target = _root.desktopDebugOwnField(watch, "f0", "target");
         field = _root.desktopDebugOwnField(watch, target[1], names[0]);
         if (field) {
             path = path + "/" + target[5];
         }
-        if (!names[0].indexOf("this") * !(names[0].length - 4)) {
+        if (names[0] == "this") {
             field = target;
         }
     }
     var at = 1;
-    while (!!field * Math.max(0, names.length - at)) {
+    while (field && at < names.length) {
         path = path + "/" + field[5];
         field = _root.desktopDebugOwnField(watch, field[1], names[at]);
         at = at + 1;
@@ -97,18 +97,20 @@ desktopDebugWordDeclaration = function(editor, word) {
     var scope = 0 - 1;
     var ties = 0;
     var at = 0;
-    while (!(editor.codeTagRevision - editor.frame[6]) * Math.max(0, tags.length - at)) {
+    while (editor.codeTagRevision == editor.frame[6] && at < tags.length) {
         var tag = tags[at];
-        var same = !tag[0].indexOf(word[0]) * !(tag[0].length - word[0].length);
-        var visible = !Math.max(0, tag[5] - word[2]) * Math.max(0, tag[6] - word[2]);
-        var qualified = !!owner * _root.desktopCodeMatchesOwner(owner, tag[2]);
-        if (same * (qualified + visible * !word[1])) {
-            if (Math.max(0, tag[5] - scope)) {
+        var same = tag[0] == word[0];
+        var visible = tag[5] <= word[2] && word[2] < tag[6];
+        var qualified = owner && _root.desktopCodeMatchesOwner(owner, tag[2]);
+        if (same && (qualified || (visible && !word[1]))) {
+            if (tag[5] > scope) {
                 best = tag;
                 scope = tag[5];
                 ties = 0;
             } else {
-                ties = ties + !(scope - tag[5]);
+                if (scope == tag[5]) {
+                    ties = ties + 1;
+                }
             }
         }
         at = at + 1;
@@ -129,7 +131,7 @@ desktopDebugWordHelp = function(editor, word) {
         name = owner + "." + name;
     }
     var entry = _root.desktopCodeBuiltinEntry(editor.language, name);
-    if (!entry * !!owner) {
+    if (!entry && owner) {
         var type = _root.desktopCodeResolveOwner(owner, editor.codeTags, word[2], editor.language);
         entry = _root.desktopCodeBuiltinEntry(editor.language, type + "." + word[0]);
     }

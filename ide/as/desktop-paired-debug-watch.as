@@ -11,11 +11,10 @@ desktopWatchTransfer = false; // Partial view packet / незаконченна�
 desktopWatchIdentity = function(text) {
     var digits = "0123456789";
     var kind = text.substr(0, 1);
-    var valid = (!kind.indexOf("f") + !kind.indexOf("o")) * !!Math.max(0, text.length - 1) *
-        !Math.max(0, text.length - 4);
+    var valid = (kind == "f" || kind == "o") && text.length > 1 && text.length <= 4;
     var at = 1;
-    while (valid * Math.max(0, text.length - at)) {
-        valid = !!(digits.indexOf(text.substr(at, 1)) + 1);
+    while (valid && at < text.length) {
+        valid = digits.indexOf(text.substr(at, 1)) >= 0;
         at = at + 1;
     }
     return valid;
@@ -30,24 +29,24 @@ desktopWatchText = function(text, limit) {
     if (!limit) {
         limit = 80;
     }
-    if (text.indexOf("-") * !Math.max(0, text.length - limit) * !(text.length % 2)) {
+    if (text.indexOf("-") != 0 && text.length <= limit && (text.length & 1) == 0) {
         var bytes = [];
         var at = 0;
         var valid = true;
-        while (valid * Math.max(0, text.length - at)) {
+        while (valid && at < text.length) {
             var hi = digits.indexOf(text.substr(at, 1));
             var lo = digits.indexOf(text.substr(at + 1, 1));
-            valid = !!((hi + 1) * (lo + 1));
+            valid = hi >= 0 && lo >= 0;
             if (valid) {
-                var byte = hi * 16 + lo;
-                var stored = bytes.push(byte * !!Math.max(0, byte - 31) + 32 * !Math.max(0, byte - 31));
+                var byte = (hi << 4) | lo;
+                var stored = bytes.push(Math.max(32, byte));
             }
             at = at + 2;
         }
         if (valid) {
             var decoded = _root.desktopFrameUTF8Text(bytes, String);
             output = decoded.substr(1);
-            if (decoded.indexOf("k")) {
+            if (decoded.indexOf("k") != 0) {
                 output = "0x" + text;
             }
         }
@@ -70,26 +69,29 @@ recvDesktopWatch = function(wire) {
         desktopWatchTransfer = [flags, size, ""];
     }
     var transfer = desktopWatchTransfer;
-    if (!!transfer * !!slot * !Math.max(0, slot - 8) * !Math.max(0, size - 8192) *
-        !(transfer[0] - flags) * !(transfer[1] - size) * !(transfer[2].length - offset) *
-        !Math.max(0, offset + part.length - size)) {
+    if (transfer && slot >= 1 && slot <= 8 && size >= 0 && size <= 8192 &&
+        transfer[0] == flags && transfer[1] == size && transfer[2].length == offset &&
+        offset + part.length <= size) {
         transfer[2] = transfer[2] + part;
-        if (!(transfer[2].length - size)) {
+        if (transfer[2].length == size) {
             var watch = desktopWatch;
-            if (!watch + !!(watch.slot - slot) + !!(flags & 64)) {
-                var tasks = !!watch * !(watch.slot - slot) * !(watch.mode - 3);
+            if (!watch || watch.slot != slot || (flags & 64)) {
+                var mode = 0;
+                if (watch && watch.slot == slot && watch.mode == 3) {
+                    mode = 3;
+                }
                 var retired = _root.hideDesktopDebugTabs(watch.sourceGroup, false);
                 watch = [];
                 watch.slot = slot;
                 watch.open = [];
-                watch.mode = 3 * tasks;
+                watch.mode = mode;
                 watch.top = 0;
                 desktopWatch = watch;
             }
-            if (!!desktopDebugTip * desktopDebugTip.editor.debugGroup.remote) {
+            if (desktopDebugTip && desktopDebugTip.editor.debugGroup.remote) {
                 var tip = _root.clearDesktopDebugTip();
             }
-            if (!!desktopDebugSourceMenu * desktopDebugSourceMenu.editor.debugGroup.remote) {
+            if (desktopDebugSourceMenu && desktopDebugSourceMenu.editor.debugGroup.remote) {
                 var menu = _root.clearDesktopDebugSourceMenu();
             }
             watch.ready = !!(flags & 32);
@@ -100,7 +102,9 @@ recvDesktopWatch = function(wire) {
                 watch.selected = "";
                 watch.symbol = "";
                 watch.sourceNote = "";
-                watch.mode = watch.mode * !!(watch.mode - 1);
+                if (watch.mode == 1) {
+                    watch.mode = 0;
+                }
                 var rows = _root.desktopWatchSource(watch, transfer[2], !!(flags & 128));
                 var indexed = _root.desktopWatchIndex(watch, rows);
                 var sampled = _root.sampleDesktopWatch(watch);
@@ -124,14 +128,14 @@ recvDesktopWatch = function(wire) {
 desktopWatchChildren = function(watch, rows, key, path, ancestors, level) {
     var fields = watch.parents[key];
     var at = 0;
-    while (Math.max(0, fields.length - at) * Math.max(0, 148 - rows.length) * Math.max(0, 296 - watch.visits)) {
+    while (at < fields.length && rows.length < 148 && watch.visits < 296) {
         watch.visits = watch.visits + 1;
         var field = fields[at];
         var id = field[1];
-        var cycle = !!(ancestors.indexOf("|" + id + "|") + 1);
-        var branch = !!watch.parents[id] * !cycle * Math.max(0, 8 - level);
+        var cycle = ancestors.indexOf("|" + id + "|") >= 0;
+        var branch = !!watch.parents[id] && !cycle && level < 8;
         var child = path + "/" + field[5];
-        var open = branch * !!watch.open[child];
+        var open = branch && !!watch.open[child];
         var added = rows.push([field, child, level, branch, open, cycle]);
         if (open) {
             var visited = _root.desktopWatchChildren(watch, rows, id, child, ancestors + id + "|", level + 1);

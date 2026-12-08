@@ -42,16 +42,18 @@ desktopDebugTab = function(group, unit, path, language) {
 desktopDebugTabName = function(group, tab) {
     var at = 0;
     var duplicates = 0;
-    while (Math.max(0, group.tabs.length - at)) {
+    while (at < group.tabs.length) {
         var name = group.tabs[at][3];
-        duplicates = duplicates + !name.indexOf(tab[3]) * !(name.length - tab[3].length);
+        if (name == tab[3]) {
+            duplicates = duplicates + 1;
+        }
         at = at + 1;
     }
     var title = tab[3];
-    if (Math.max(0, duplicates - 1)) {
+    if (duplicates > 1) {
         var path = tab[2];
         var parent = path.lastIndexOf("/");
-        if (Math.max(0, parent)) {
+        if (parent > 0) {
             title = path.substr(path.lastIndexOf("/", parent - 1) + 1);
         }
     }
@@ -66,7 +68,7 @@ saveDesktopDebugVisit = function(group) {
     if (draft) {
         group.geometry = [draft.x, draft.y, draft.width, draft.height, draft.maximized];
         var frame = draft.frame;
-        if (!!frame * !!draft.debugText) {
+        if (frame && draft.debugText) {
             var position = [draft.debugText.scalarCount(0, frame[5][5]),
                 draft.debugText.scalarCount(0, frame[5][4]), frame[7], draft.pane.body.hscroll];
             draft.tab.position = position;
@@ -81,7 +83,7 @@ saveDesktopDebugVisit = function(group) {
 visitDesktopDebugTab = function(group, tab, line, column, focus) {
     var active = group.active;
     var current = group.history[group.cursor];
-    if (!current + !!(current[0][0] - tab[0])) {
+    if (!current || current[0][0] != tab[0]) {
         var saved = _root.saveDesktopDebugVisit(group);
         var cut = group.cursor + 1;
         group.history = group.history.slice(Math.max(0, cut - 127), cut);
@@ -101,7 +103,7 @@ visitDesktopDebugTab = function(group, tab, line, column, focus) {
 // RU: Пройти историю без новой записи и без изменения остановки VM.
 stepDesktopDebugVisit = function(group, direction) {
     var target = group.cursor + direction;
-    if (!Math.max(0, 0 - target) * Math.max(0, group.history.length - target)) {
+    if (target >= 0 && target < group.history.length) {
         var saved = _root.saveDesktopDebugVisit(group);
         group.cursor = target;
         var shown = _root.showDesktopDebugTab(group, group.history[target], 0, 0, true);
@@ -116,7 +118,10 @@ desktopDebugStopTab = function(group, tab, line) {
     group.line = line;
     var draft = group.active;
     if (draft) {
-        draft.executionLine = line * !!tab * !(draft.tab[0] - tab[0]);
+        draft.executionLine = 0;
+        if (tab && draft.tab[0] == tab[0]) {
+            draft.executionLine = line;
+        }
         var marks = _root.paintDesktopBreakpoints(draft);
         var bar = _root.paintDesktopDebugTabs(draft);
         var shown = _root.presentDesktopEditor(draft.pane);

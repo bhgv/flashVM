@@ -7,7 +7,7 @@
 // RU: Открыть разрешённый исходник подключённой цели и показать строку остановки.
 openDesktopAttachedSource = function(watch, focus, preserve) {
     var draft = false;
-    if (!!watch.ready * !!watch.path * !!watch.line) {
+    if (watch.ready && watch.path && watch.line) {
         var group = watch.sourceGroup;
         if (!group) {
             group = _root.makeDesktopDebugTabs(watch, true);
@@ -17,7 +17,7 @@ openDesktopAttachedSource = function(watch, focus, preserve) {
         if (watch.avm1) {
             language = "as2";
             var suffix = watch.path.substr(watch.path.length - 4);
-            if (!suffix.indexOf(".as1")) {
+            if (suffix == ".as1") {
                 language = "as1";
             }
         }
@@ -25,7 +25,7 @@ openDesktopAttachedSource = function(watch, focus, preserve) {
         group.stopped = tab;
         group.line = watch.line;
         var reveal = watch.line;
-        if (!!preserve * !!group.active * !(group.active.tab[0] - tab[0])) {
+        if (preserve && group.active && group.active.tab[0] == tab[0]) {
             reveal = 0;
         }
         draft = _root.visitDesktopDebugTab(group, tab, reveal, watch.column, focus);
@@ -38,10 +38,10 @@ openDesktopAttachedSource = function(watch, focus, preserve) {
 // RU: Не прерывать просмотр при повторной публикации той же позиции.
 followDesktopAttachedSource = function(watch) {
     var group = watch.sourceGroup;
-    if (!!watch.ready * !!watch.path * !!watch.line) {
+    if (watch.ready && watch.path && watch.line) {
         var key = watch.path + ":" + watch.line + ":" + watch.column;
         var previous = watch.sourceLocation;
-        if (!previous + !!previous.indexOf(key) + !!(previous.length - key.length)) {
+        if (previous != key) {
             watch.sourceLocation = key;
             var opened = _root.openDesktopAttachedSource(watch, false);
         }

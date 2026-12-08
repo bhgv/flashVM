@@ -13,14 +13,14 @@ putDesktopMoviePoint = function(editor, unit, line, enabled, toggle) {
     }
     var point = false;
     var at = 0;
-    while (!point * Math.max(0, points.length - at)) {
+    while (!point && at < points.length) {
         var item = points[at];
-        if (!(item[0] - unit) * !(item[1] - line)) {
+        if (item[0] == unit && item[1] == line) {
             point = item;
         }
         at = at + 1;
     }
-    if (!point * Math.max(0, 128 - points.length) * !!unit * !!line) {
+    if (!point && points.length < 128 && unit && line) {
         point = [unit, line, false, false];
         var added = points.push(point);
     }
@@ -30,7 +30,7 @@ putDesktopMoviePoint = function(editor, unit, line, enabled, toggle) {
         }
         point[2] = !!enabled;
         point[3] = false;
-        if (!!editor.sceneDebug * !!editor.moviePointQueue) {
+        if (editor.sceneDebug && editor.moviePointQueue) {
             var queued = editor.moviePointQueue.push([point, !!enabled]);
         }
     }
@@ -47,7 +47,7 @@ startDesktopMoviePoints = function(editor) {
     editor.movieResume = false;
     var points = editor.moviePoints;
     var at = 0;
-    while (Math.max(0, points.length - at)) {
+    while (at < points.length) {
         var point = points[at];
         point[3] = false;
         if (point[2]) {
@@ -69,7 +69,7 @@ showDesktopMoviePoint = function(editor, point, status) {
             message = "Breakpoint set at line " + point[1] + ".";
         }
     }
-    if (!!draft * !(draft.debugUnit - point[0])) {
+    if (draft && draft.debugUnit == point[0]) {
         draft.message = message;
         var painted = _root.paintDesktopBreakpoints(draft);
         var shown = _root.showDesktopClipSource(draft);
@@ -85,12 +85,12 @@ showDesktopMoviePoint = function(editor, point, status) {
 pumpDesktopMoviePoints = function(editor, guest) {
     var active = editor.moviePointPending;
     var ack = guest.debugPointAck;
-    if (!!active * !!(ack - editor.moviePointAck)) {
+    if (active && ack != editor.moviePointAck) {
         editor.moviePointAck = ack;
         editor.moviePointPending = false;
         var point = active[0];
-        if (!(!!active[1] - !!point[2])) {
-            point[3] = active[1] * !guest.debugPointStatus;
+        if (!!active[1] == !!point[2]) {
+            point[3] = active[1] && !guest.debugPointStatus;
             var shown = _root.showDesktopMoviePoint(editor, point, guest.debugPointStatus);
         }
     }
@@ -98,7 +98,7 @@ pumpDesktopMoviePoints = function(editor, guest) {
         var next = editor.moviePointQueue[0];
         if (next) {
             var point = next[0];
-            if (guest.point(point[0], point[1], !!next[1] * 1)) {
+            if (guest.point(point[0], point[1], next[1] * 1)) {
                 editor.moviePointPending = editor.moviePointQueue.shift();
             }
         } else {
@@ -116,7 +116,7 @@ pumpDesktopMoviePoints = function(editor, guest) {
 // RU: Узнать строку курсора штатным потоком исходника перед переключением F9.
 toggleDesktopMovieCaretPoint = function(draft, enabled, toggle) {
     var queued = _root.queueDesktopEditorJob(draft, ["breakPoint"], function(reply) {
-        if (!draft.closed * !!reply[2]) {
+        if (!draft.closed && reply[2]) {
             var changed = _root.putDesktopMoviePoint(draft.editor, draft.debugUnit, reply[2], enabled, toggle);
             var markers = _root.paintDesktopBreakpoints(draft);
             var shown = _root.presentDesktopEditor(draft.pane);
@@ -131,10 +131,14 @@ desktopMoviePointLines = function(draft) {
     var result = [];
     var points = draft.editor.moviePoints;
     var at = 0;
-    while (Math.max(0, points.length - at)) {
+    while (at < points.length) {
         var point = points[at];
-        if (!(point[0] - draft.debugUnit) * !!point[2]) {
-            result["l" + point[1]] = 1 + !!point[3];
+        if (point[0] == draft.debugUnit && point[2]) {
+            var marker = 1;
+            if (point[3]) {
+                marker = 2;
+            }
+            result["l" + point[1]] = marker;
         }
         at = at + 1;
     }

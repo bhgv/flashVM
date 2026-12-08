@@ -27,6 +27,11 @@ outputs and deliberately raw oracle fixtures unchanged.
 - Group code by responsibility under descriptive names. Keep each handwritten
   source file and header at or below 500 lines. Split oversized files by
   responsibility as they are reworked.
+- Use short-circuit logical operators (`&&`, `||`, `!` or the language's
+  equivalents) and direct comparisons for predicates. Use bitwise operators for
+  masks, flags, shifts and bit fields. Keep arithmetic for numeric calculations.
+  Replace arithmetic used as Boolean logic when you encounter it in code you
+  maintain. Fix missing compiler support in the frontend and backend.
 - Give each GC collector its own directory under `gc/`, including its private
   helpers. Put code used by multiple collectors in `gc/common/`.
 

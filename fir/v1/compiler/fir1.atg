@@ -285,6 +285,7 @@ PRODUCTIONS
         | "i32.slot"
         | "f64.slot"
         | "as.args"
+        | "as.slot"
     )
                                                                         (. capture(B_TYPE); .)
   .
@@ -396,9 +397,11 @@ PRODUCTIONS
     A "," textlit (. capture(B_LITERAL); .) "," B
     | "as.construct"                                                    (. fir_build_op(O_AS_CONSTRUCT); .)
     A [ "," B ]
+    | "as.local" (. fir_build_op(O_AS_LOCAL); .) A
+    | "as.load" (. fir_build_op(O_AS_LOAD); .) A
     | "as.add"                                                          (. fir_build_op(O_ASADD); .)
     A "," B
-    | ASNumericBinary A "," B
+    | ASBinary A "," B
     | "as.to_number"                                                    (. fir_build_op(O_NUMBER); .)
     A
     | "as.to_boolean"                                                   (. fir_build_op(O_AS_TO_BOOLEAN); .)
@@ -408,8 +411,8 @@ PRODUCTIONS
     A
   .
 
-  /* AVM1 Number coercion, decimal remainder and 32-bit bit operators. */
-  ASNumericBinary =
+  /* AVM1 Number coercion, bit operators and dynamic comparisons. */
+  ASBinary =
     "as.mod"                                                           (. fir_build_op(O_AS_MOD); .)
     | "as.bitand"                                                       (. fir_build_op(O_AS_BITAND); .)
     | "as.bitor"                                                        (. fir_build_op(O_AS_BITOR); .)
@@ -417,6 +420,12 @@ PRODUCTIONS
     | "as.shl"                                                          (. fir_build_op(O_AS_SHL); .)
     | "as.shr"                                                          (. fir_build_op(O_AS_SHR); .)
     | "as.ushr"                                                         (. fir_build_op(O_AS_USHR); .)
+    | "as.lt" (. fir_build_op(O_AS_LT); .)
+    | "as.gt" (. fir_build_op(O_AS_GT); .)
+    | "as.le" (. fir_build_op(O_AS_LE); .)
+    | "as.ge" (. fir_build_op(O_AS_GE); .)
+    | "as.eq" (. fir_build_op(O_AS_EQ); .)
+    | "as.strict_eq" (. fir_build_op(O_AS_STRICT_EQ); .)
   .
 
   /* Fixed-width arithmetic specifies wrap explicitly, comparisons return bool. */
@@ -463,6 +472,7 @@ PRODUCTIONS
     | "i32.store" (. fir_build_op(O_I32_STORE); .) A "," B
     | "f64.store" (. fir_build_op(O_F64_STORE); .) A "," B
     | "bool.store" (. fir_build_op(O_BOOL_STORE); .) A "," B
+    | "as.store" (. fir_build_op(O_AS_STORE); .) A "," B
     | "table.splice" (. fir_build_op(O_TABLE_SPLICE); .) A "," B
     | "table.store" (. fir_build_op(O_TABLE_STORE); .) A "," B
     | "trace"                                                             (. fir_build_op(O_TRACE); .)

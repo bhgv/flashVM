@@ -8,7 +8,7 @@
 clearDesktopDebugSourceMenu = function() {
     var menu = desktopDebugSourceMenu;
     desktopDebugSourceMenu = false;
-    if (!!menu.clip * !menu.editor.closed) {
+    if (menu.clip && !menu.editor.closed) {
         var removed = menu.clip.removeMovieClip();
         var shown = _root.presentDesktopEditor(menu.editor.pane);
     }
@@ -40,7 +40,7 @@ openDesktopDebugSourceMenu = function(editor, watch, path, word, definition, bui
     clip._x = Math.max(4, Math.min(pane._hitWidth - width - 4, point.x));
     clip._y = Math.max(26, Math.min(pane._hitHeight - 48, point.y));
     var caption = "Go to definition";
-    if (!definition * !!builtin) {
+    if (!definition && builtin) {
         caption = "Help";
     }
     var jump = _root.paintDesktopSVGSceneButton(clip, 1, caption, [0, 0, width, 22], false);
@@ -58,11 +58,11 @@ chooseDesktopDebugSourceMenu = function(menu, hit) {
     var editor = menu.editor;
     var watch = _root.desktopDebugSourceWatch(editor);
     var cleared = _root.clearDesktopDebugSourceMenu();
-    if (!editor.closed * !(editor.frame[6] - menu[6])) {
-        if (!(hit - 1)) {
+    if (!editor.closed && editor.frame && editor.frame[6] == menu[6]) {
+        if (hit == 1) {
             var run = _root.runDesktopDebugSourceAction(editor, menu[0], menu[1], menu[2]);
         }
-        if (!(hit - 2) * !!watch.ready * !(watch.serial - menu[5]) * !!watch.paths[menu[3]]) {
+        if (hit == 2 && watch.ready && watch.serial == menu[5] && watch.paths[menu[3]]) {
             if (!_root.desktopWatchIsPinned(watch, menu[3])) {
                 var pinned = _root.toggleDesktopWatchPin(watch, menu[3]);
             }
@@ -85,28 +85,28 @@ chooseDesktopDebugSourceMenu = function(menu, hit) {
 // RU: Обработать нажатие в исходнике или его открытом контекстном меню.
 routeDesktopDebugSourcePress = function(editor, kind, button, phase, x, y) {
     var handled = false;
-    var down = !(kind - 2) * !(phase - 2);
-    var primary = !(button - 1);
-    var secondary = !(button - 4);
+    var down = kind == 2 && phase == 2;
+    var primary = button == 1;
+    var secondary = button == 4;
     if (down) {
         var menu = desktopDebugSourceMenu;
         var cleared = _root.clearDesktopDebugTip();
         if (menu) {
             var hit = menu.clip.getChildDepthAtPoint(x, y);
-            if (primary * !!hit) {
+            if (primary && hit) {
                 var choice = _root.chooseDesktopDebugSourceMenu(menu, hit);
                 handled = true;
             } else {
                 var closed = _root.clearDesktopDebugSourceMenu();
             }
         }
-        if (!handled * !editor.closed * !!editor.frame) {
+        if (!handled && !editor.closed && editor.frame) {
             var control = hostInput.get("control");
             var source = !!editor.debugSource;
-            if (primary * !control * (source + !!editor.debugUnit)) {
+            if (primary && !control && (source || editor.debugUnit)) {
                 handled = _root.toggleDesktopDebugGutter(editor, x, y);
             }
-            if (!handled * source * (secondary + primary * control)) {
+            if (!handled && source && (secondary || (primary && control))) {
                 handled = _root.pressDesktopDebugWord(editor, secondary, x, y);
             }
         }
@@ -120,7 +120,7 @@ routeDesktopDebugSourcePress = function(editor, kind, button, phase, x, y) {
 pressDesktopDebugWord = function(editor, secondary, x, y) {
     var scalar = editor.pane.getTextScalarAtPoint(2, x, y);
     var handled = false;
-    if (scalar + 1) {
+    if (scalar >= 0) {
         var word = _root.desktopDebugSourceWord(editor, scalar);
         if (word) {
             var focused = _root.focusDesktopCodePane(editor);
@@ -134,7 +134,7 @@ pressDesktopDebugWord = function(editor, secondary, x, y) {
             if (watch.ready) {
                 path = _root.desktopDebugWordPath(watch, word);
             }
-            if (secondary * !!path) {
+            if (secondary && path) {
                 var opened = _root.openDesktopDebugSourceMenu(editor, watch, path, word, definition, builtin, x, y);
             } else {
                 var run = _root.runDesktopDebugSourceAction(editor, word, definition, builtin);

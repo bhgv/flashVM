@@ -10,9 +10,9 @@ asinc function readDesktopMovieDebugSource(manifest, unit, bytes, decode) {
     var rows = manifest.split("\n");
     var text = "";
     var at = 0;
-    while (!text * Math.max(0, rows.length - at)) {
+    while (!text && at < rows.length) {
         var row = rows[at];
-        if (!row.indexOf(key)) {
+        if (row.indexOf(key) == 0) {
             text = decode(bytes(row.substr(key.length)), String);
         }
         at = at + 1;
@@ -26,7 +26,7 @@ asinc function readDesktopMovieDebugSource(manifest, unit, bytes, decode) {
 revealDesktopMovieLine = function(draft, line, column) {
     draft.requestedLine = line;
     draft.requestedColumn = column | 0;
-    if (!!draft.task * !!line) {
+    if (draft.task && line) {
         var queued = _root.queueDesktopEditorJob(draft, ["debugLine", 0, line, draft.requestedColumn], false);
     }
 };
@@ -39,7 +39,7 @@ openDesktopMovieSource = function(editor, follow, preserve) {
     var watch = editor.movieWatch;
     var group = editor.movieSourceGroup;
     var draft = false;
-    if (!!guest.debugUnit * !!guest.debugLine * !!watch.path) {
+    if (guest.debugUnit && guest.debugLine && watch.path) {
         if (!group) {
             group = _root.makeDesktopDebugTabs(editor, false);
             editor.movieSourceGroup = group;
@@ -48,12 +48,12 @@ openDesktopMovieSource = function(editor, follow, preserve) {
         group.stopped = tab;
         group.line = guest.debugLine;
         var reveal = guest.debugLine;
-        if (!!preserve * !!group.active * !(group.active.tab[0] - tab[0])) {
+        if (preserve && group.active && group.active.tab[0] == tab[0]) {
             reveal = 0;
         }
         draft = _root.visitDesktopDebugTab(group, tab, reveal, 0, !follow);
     } else {
-        if (!!group * !!follow) {
+        if (group && follow) {
             var cleared = _root.desktopDebugStopTab(group, false, 0);
         }
     }
@@ -64,7 +64,7 @@ openDesktopMovieSource = function(editor, follow, preserve) {
 // EN: Run lexical navigation for the exact copied stop, even if its file needed loading.
 // RU: Выполнить переход для конкретной остановки, даже если исходник ещё загружается.
 navigateDesktopDebugBinding = function(draft, watch, action) {
-    if (!!draft * Math.max(0, action - 1) * !!watch.symbol) {
+    if (draft && action > 1 && watch.symbol) {
         draft.navigationSerial = (draft.navigationSerial | 0) + 1;
         var owner = watch.functionName;
         var line = watch.line;
@@ -82,8 +82,8 @@ navigateDesktopDebugBinding = function(draft, watch, action) {
 // RU: Принимать ответы, пока запрос принадлежит тому же исходнику и остановке.
 desktopDebugNavigationCurrent = function(draft, request) {
     var watch = _root.desktopDebugSourceWatch(draft);
-    return !draft.closed * !!watch.ready * !(watch.serial - request[3]) *
-        !(draft.navigationSerial - request[4]);
+    return !draft.closed && !!watch.ready && watch.serial == request[3] &&
+        draft.navigationSerial == request[4];
 };
 
 
@@ -91,7 +91,7 @@ desktopDebugNavigationCurrent = function(draft, request) {
 // RU: Искать штатным лексическим индексом в точной неизменяемой ревизии редактора.
 runDesktopMovieNavigation = function(draft) {
     var request = draft.navigation;
-    if (!!request * !!draft.task * _root.desktopDebugNavigationCurrent(draft, request)) {
+    if (request && draft.task && _root.desktopDebugNavigationCurrent(draft, request)) {
         if (draft.navigationTask) {
             var cancelled = draft.navigationTask.cancel();
         }
@@ -104,7 +104,7 @@ runDesktopMovieNavigation = function(draft) {
                     if (_root.desktopDebugNavigationCurrent(draft, request)) {
                         draft.navigationTask = false;
                         draft.navigation = false;
-                        if (!reply.status * Math.max(0, reply.value)) {
+                        if (!reply.status && reply.value > 0) {
                             var jumped = _root.queueDesktopEditorJob(draft, ["tagJump", frame[6], reply.value - 1], false);
                         } else {
                             draft.message = "No unambiguous source position for " + request[1];
@@ -121,13 +121,13 @@ runDesktopMovieNavigation = function(draft) {
 // EN: Loosen navigation and selection only; a paused snapshot can never be edited.
 // RU: Разрешить навигацию и выделение. Изменять снимок остановки нельзя.
 handleDesktopMovieSourceKey = function(draft, kind, code, phase, text, control) {
-    if (!(kind - 1) * !!phase) {
-        if (!(code - 27) + control * !(code - 87)) {
+    if (kind == 1 && phase) {
+        if (code == 27 || (control && code == 87)) {
             var closed = _root.hideDesktopDebugTabs(draft.debugGroup, true);
             var shown = _root.presentDesktopEditor(false, true);
         } else {
-            var direction = Math.max(0, code - 32) * !Math.max(0, code - 40);
-            if (direction + control * (!(code - 65) + !(code - 67))) {
+            var direction = code > 32 && code <= 40;
+            if (direction || (control && (code == 65 || code == 67))) {
                 var moved = _root.handleDesktopEditorKey(draft, kind, code, phase, text, control);
             }
         }

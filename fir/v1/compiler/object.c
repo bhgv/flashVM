@@ -90,22 +90,7 @@ static void real(Bytes *b, double x)
 #include "object_source_mark.inc"
 
 
-/* Push the ordered predicate left >= right using numeric SSA operands.
- * b owns staged bytes; m/operand identities are borrowed verified FIR values.
- * Less2 preserves unordered as undefined; comparing that result with false
- * rejects NaN without relying on the loaded player's numeric NaN equality.
- * No operand expression is reevaluated; buffer failure remains sticky in b. */
-static void ordered_not_less(Bytes *b, const FirModule *m, int left, int right)
-{
-    load(b, m, left);
-    load(b, m, right);
-    byte(b, 0x48);
-    byte(b, 0x96);
-    word(b, 2);
-    byte(b, 5);
-    byte(b, 0);
-    byte(b, 0x49);
-}
+#include "object_compare.inc"
 
 
 /* Push the low unsigned 16-bit half of an i32 value. */
@@ -288,10 +273,13 @@ static int emit_actions(Bytes *output, FirModule *m, unsigned depth, char *error
         case O_I32_STORE:
         case O_F64_STORE:
         case O_BOOL_STORE:
+        case O_AS_STORE:
             store(&actions, m, in->a, in->b);
             break;
         case O_I32_LOAD:
         case O_F64_LOAD:
+        case O_AS_LOCAL:
+        case O_AS_LOAD:
             load(&actions, m, in->a);
             break;
         case O_BOOL_LOCAL:
@@ -315,6 +303,14 @@ static int emit_actions(Bytes *output, FirModule *m, unsigned depth, char *error
             break;
         case O_COPY:
             load(&actions, m, in->a);
+            break;
+        case O_AS_LT:
+        case O_AS_GT:
+        case O_AS_LE:
+        case O_AS_GE:
+        case O_AS_EQ:
+        case O_AS_STRICT_EQ:
+            dynamic_compare(&actions, m, in);
             break;
         case O_F64_LT:
             /* Less2's unordered undefined must become a normalized false bool. */

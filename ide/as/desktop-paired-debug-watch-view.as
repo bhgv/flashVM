@@ -9,13 +9,13 @@ desktopWatchLinks = function(watch, rows) {
     var incoming = watch.incoming[focus];
     var outgoing = watch.parents[focus];
     var at = 0;
-    while (Math.max(0, incoming.length - at)) {
+    while (at < incoming.length) {
         var field = incoming[at];
         var added = rows.push([field, "", 0, false, false, false, field[0] + " > " + focus, field[0]]);
         at = at + 1;
     }
     var at = 0;
-    while (Math.max(0, outgoing.length - at)) {
+    while (at < outgoing.length) {
         var field = outgoing[at];
         var link = focus;
         if (_root.desktopWatchIdentity(field[1])) {
@@ -35,9 +35,11 @@ desktopWatchRow = function(list, row, watch, index, width) {
     cell._y = index * 18;
     cell._hitWidth = width;
     cell._hitHeight = 18;
-    var selected = !!row[1] * !row[1].indexOf(watch.selected) * !(row[1].length - watch.selected.length);
-    var background = 15660527 - selected * 1051693 - (index % 2) * 263172;
-    if (!!watch.changed[row[1]]) {
+    var background = 15660527 - (index % 2) * 263172;
+    if (row[1] && row[1] == watch.selected) {
+        background = background - 1051693;
+    }
+    if (watch.changed[row[1]]) {
         background = 16770440;
     }
     var fill = _root.paintDesktopSVGRect(cell, 0, 0, width, 18, background);
@@ -63,7 +65,7 @@ desktopWatchRow = function(list, row, watch, index, width) {
     name.text = caption;
     var detail = _root.desktopCodeText(cell, "detail", 4, split, 0, width - split - 29, 17, 2057612);
     detail.text = value;
-    if (!!row[1] * !!field[2]) {
+    if (row[1] && field[2]) {
         var pin = _root.desktopCodeText(cell, "pin", 5, width - 25, 0, 25, 17, 7292447);
         pin.text = "+";
         if (_root.desktopWatchIsPinned(watch, row[1])) {
@@ -79,12 +81,12 @@ paintDesktopWatch = function() {
     var watch = desktopWatch;
     var pane = _root.desktopRootWindow(watch.slot);
     var caption = pane.getInstanceAtDepth(1);
-    var matches = !!caption * !caption.text.indexOf("Debug: Watch") * !(caption.text.length - 12);
-    if (!!watch * matches) {
+    var matches = !!caption && caption.text == "Debug: Watch";
+    if (!!watch && matches) {
         var body = pane.getInstanceAtDepth(2);
         var drawn = _root.paintDesktopWatchPane(watch, pane, body, desktopDebugTaskRows);
     }
-    return !!watch * matches;
+    return !!watch && matches;
 };
 
 
@@ -96,12 +98,12 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
         var removed = old.removeMovieClip();
     }
     var workers = !!tasks.length;
-    if (!workers * !(watch.mode - 3)) {
+    if (!workers && watch.mode == 3) {
         watch.mode = 0;
     }
-    var retained = watch.sampled * !!watch.pinned.length * !(watch.mode - 2);
-    body._visible = !(watch.ready + workers + retained);
-    if (watch.ready + workers + retained) {
+    var retained = watch.sampled && watch.pinned.length && watch.mode == 2;
+    body._visible = !(watch.ready || workers || retained);
+    if (watch.ready || workers || retained) {
         var wide = Math.max(1, pane._hitWidth - 12);
         var height = Math.max(1, pane._hitHeight - body._y - 7);
         var canvas = pane.createEmptyMovieClip("watch", 19);
@@ -123,14 +125,17 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
         }
         var buttons = _root.paintDesktopSVGSceneRow(tabs, 0, wide, ids, labels);
         var tabWidth = wide / ids.length;
-        var tab = watch.mode - !(watch.mode - 4) * !workers;
+        var tab = watch.mode;
+        if (tab == 4 && !workers) {
+            tab = 3;
+        }
         var marker = _root.paintDesktopSVGRect(canvas, tabWidth * tab, 19, tabWidth, 2, 2442964);
         var list = canvas.createEmptyMovieClip("rows", 2);
-        var taskTab = !(watch.mode - 3);
-        var stackTab = !(watch.mode - 4);
+        var taskTab = watch.mode == 3;
+        var stackTab = watch.mode == 4;
         var rows = tasks;
         list._y = 23;
-        if (!taskTab + stackTab) {
+        if (!taskTab || stackTab) {
             if (stackTab) {
                 rows = watch.stack;
             } else {
@@ -141,7 +146,7 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
         watch.top = Math.max(0, Math.min(watch.top, rows.length - count));
         watch.rows = rows;
         var at = 0;
-        while (Math.max(0, count - at) * Math.max(0, rows.length - watch.top - at)) {
+        while (at < count && watch.top + at < rows.length) {
             if (taskTab) {
                 var painted = _root.paintDesktopDebugTask(list, rows[watch.top + at], at, wide - 2);
             } else {
@@ -150,17 +155,17 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
             at = at + 1;
         }
         var footer = _root.desktopCodeText(canvas, "footer", 3, 4, height - 19, wide - 8, 18, 4738905);
-        if (watch.partial * !taskTab) {
+        if (watch.partial && !taskTab) {
             footer.text = "Partial snapshot";
         }
         if (!rows.length) {
             footer.text = "Pause the selected target to inspect it";
         }
-        if (!watch.ready * retained) {
+        if (!watch.ready && retained) {
             footer.text = "Running · values from last stop";
         }
         var context = _root.paintDesktopWatchMenu(watch, canvas);
-        if (watch.ready * !!watch.sourceNote * !taskTab) {
+        if (watch.ready && watch.sourceNote && !taskTab) {
             footer.text = watch.sourceNote;
         }
     }

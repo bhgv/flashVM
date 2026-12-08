@@ -15,27 +15,44 @@ var guest = HostInput.openMovieDebug("SWF_HEX", 24, "SWD_HEX", true);
 var stage = 0;
 var first = 0;
 var passed = false;
+// EN: Check operand preservation and side effects before exercising the debugger.
+// RU: Проверить значения операндов и побочные эффекты до запуска отладочных команд.
+function checkViewOperators() {
+    var hits = 0;
+    var skippedAnd = false && ++hits;
+    var skippedOr = "left" || ++hits;
+    var selected = false || true && ++hits;
+    var object = [];
+    var alias = object || ++hits;
+    var missing = 0 / 0;
+    return skippedAnd === false && skippedOr === "left" && selected === 1 &&
+        alias === object && hits === 1 && "2" == 2 && "2" !== 2 && 2 != 3 &&
+        "b" > "a" && 3 >= 3 && 2 < 3 && 2 <= 2 &&
+        !(missing < 2 || missing <= 2 || missing > 2 || missing >= 2) &&
+        ((1 << 4) | 3) == 19 && (19 & 3) == 3;
+}
+var operatorsPassed = checkViewOperators();
 function probeMovieDebug() {
     var running = guest.tick();
     if (running) {
-        if (!stage * !!guest.debugStop) {
+        if (!stage && guest.debugStop) {
             first = guest.debugStop;
-            if (!(guest.debugLine - 1) * !(guest.debugUnit - 1)) {
+            if (guest.debugLine == 1 && guest.debugUnit == 1) {
                 if (guest.control(6, first)) {
                     stage = 1;
                 }
             }
         } else {
-            if (!(stage - 1) * Math.max(0, guest.debugStop - first)) {
-                if (!(guest.debugLine - 2) * !guest.control(2, first)) {
+            if (stage == 1 && guest.debugStop > first) {
+                if (guest.debugLine == 2 && !guest.control(2, first)) {
                     if (guest.control(2, guest.debugStop)) {
                         stage = 2;
                     }
                 }
             }
         }
-        if (!(stage - 2) * !!guest.output * !passed) {
-            if (!guest.output.indexOf("GUEST")) {
+        if (stage == 2 && guest.output && !passed && operatorsPassed) {
+            if (guest.output.indexOf("GUEST") == 0) {
                 passed = true;
                 var closed = guest.close();
                 loadMovieNum("local-debug-passed.swf", 0);
@@ -78,8 +95,8 @@ def main():
             result = subprocess.run((args.player, mode, "--mute", "--frames", "120", "--loads", "2", movie),
                                     check=True, timeout=15, env=env, capture_output=True, text=True)
             if "local-debug-passed.swf: SWF8" not in result.stdout + result.stderr:
-                raise RuntimeError(f"{mode} did not complete local debug commands:\n{result.stdout}{result.stderr}")
-            print(f"PASS local movie debugging {mode}")
+                raise RuntimeError(f"{mode} did not complete AS2 operator or local debugger checks:\n{result.stdout}{result.stderr}")
+            print(f"PASS local movie debugging and AS2 View operators {mode}")
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ paintDesktopWatchMenu = function(watch, canvas) {
         clip._x = Math.max(0, Math.min(canvas._hitWidth - width, menu[2]));
         clip._y = Math.max(0, Math.min(canvas._hitHeight - 22 * menu[1].length, menu[3]));
         var index = 0;
-        while (Math.max(0, menu[1].length - index)) {
+        while (index < menu[1].length) {
             var button = _root.paintDesktopSVGSceneButton(clip, index + 1, menu[1][index],
                 [0, index * 22, width, 22], false);
             index = index + 1;

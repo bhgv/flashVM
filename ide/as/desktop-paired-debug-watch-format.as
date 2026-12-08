@@ -9,8 +9,8 @@ desktopWatchLatin = function(raw) {
     var digits = "0123456789abcdef";
     var result = [];
     var at = 0;
-    while (Math.max(0, raw.length - at - 1)) {
-        var byte = digits.indexOf(raw.charAt(at)) * 16 + digits.indexOf(raw.charAt(at + 1));
+    while (at + 1 < raw.length) {
+        var byte = (digits.indexOf(raw.charAt(at)) << 4) | digits.indexOf(raw.charAt(at + 1));
         var added = result.push(String.fromCharCode(Math.max(32, byte)));
         at = at + 2;
     }
@@ -27,28 +27,28 @@ desktopWatchValue = function(field, format) {
     var kind = field[2];
     var value = field[4];
     var raw = field[8];
-    if (!kind.indexOf("string")) {
+    if (kind.indexOf("string") == 0) {
         value = "\"" + value + "\"";
-        if (!format.indexOf("Hex")) {
+        if (format == "Hex bytes") {
             value = "0x" + raw.split("-").join("");
         }
-        if (!format.indexOf("Latin-1")) {
+        if (format == "Latin-1") {
             value = "\"" + _root.desktopWatchLatin(raw) + "\"";
         }
     }
-    if (!kind.indexOf("number") * !!format.length) {
+    if (kind.indexOf("number") == 0 && format.length) {
         var number = field[4] * 1;
-        if (!(number - Math.floor(number)) * !Math.max(0, Math.abs(number) - 2147483647)) {
+        if (number == Math.floor(number) && Math.abs(number) <= 2147483647) {
             var prefix = "0x";
             var base = 16;
-            if (!format.indexOf("Binary")) {
+            if (format == "Binary") {
                 prefix = "0b";
                 base = 2;
             }
-            if (!format.indexOf("Binary") + !format.indexOf("Hex")) {
+            if (format == "Binary" || format == "Hex") {
                 var magnitude = Math.abs(number);
                 value = prefix + magnitude.toString(base);
-                if (Math.max(0, 0 - number)) {
+                if (number < 0) {
                     value = "-" + value;
                 }
             }
@@ -73,14 +73,14 @@ desktopWatchRowActions = function(watch, row) {
             pin = "Remove from Watch";
         }
         var added = labels.push(pin);
-        if (!field[2].indexOf("string")) {
+        if (field[2].indexOf("string") == 0) {
             var added = labels.push("UTF-8", "Latin-1", "Hex bytes");
         }
-        if (!field[2].indexOf("number")) {
+        if (field[2].indexOf("number") == 0) {
             var added = labels.push("Decimal", "Hex", "Binary");
         }
     }
-    if (_root.desktopWatchIdentity(field[1]) * !!watch.parents[field[1]]) {
+    if (_root.desktopWatchIdentity(field[1]) && watch.parents[field[1]]) {
         var added = labels.push("Show links");
     }
     return labels;
@@ -90,10 +90,10 @@ desktopWatchRowActions = function(watch, row) {
 // EN: Apply a command to the selected copied field, never to the live guest.
 // RU: Применить команду к выбранной копии поля без обращения к живой VM.
 applyDesktopWatchRowAction = function(watch, row, action) {
-    if (!(action.indexOf("Watch this") * action.indexOf("Remove from"))) {
+    if (action == "Watch this field" || action == "Remove from Watch") {
         var toggled = _root.toggleDesktopWatchPin(watch, row[1]);
     } else {
-        if (!action.indexOf("Show links")) {
+        if (action == "Show links") {
             watch.focus = row[0][1];
             watch.mode = 1;
             watch.top = 0;

@@ -104,22 +104,24 @@ static int pop(void)
 #include "emit_entry.inc"
 
 
-/* EN: Consume an expression and return its boolean SSA identity.
- * RU: Снять значение выражения и вернуть идентификатор логического SSA. */
-static int truth(void)
+/* EN: Convert the supplied SSA value to AVM1 truthiness.
+ * RU: Преобразовать переданное значение SSA в логическое значение AVM1. */
+static int truth(int value)
 {
-    int value = pop();
     int converted = values++;
     append("    %%v%d: bool = as.to_boolean %%v%d\n", converted, value);
     return converted;
 }
 
 
+#include "emit_logic.inc"
+
+
 /* EN: Consume an expression and branch on the converted AS boolean.
  * RU: Снять значение выражения и выполнить ветвление по логическому значению AS. */
 int emit_if(void)
 {
-    int converted = truth();
+    int converted = truth(pop());
     int label = labels++;
     append("    if %%v%d, ^then%d, ^else%d\n^then%d:\n", converted, label, label, label);
     return label;
@@ -130,7 +132,7 @@ int emit_if(void)
  * RU: Поместить на стек отрицание логического значения без повторного вычисления. */
 void emit_not(void)
 {
-    int operand = truth();
+    int operand = truth(pop());
     int value = values++;
     append("    %%v%d: bool = bool.not %%v%d\n", value, operand);
     push(value);
@@ -167,7 +169,7 @@ int emit_while(void)
  * RU: Снять условие и войти в тело цикла label при истинном значении. */
 void emit_while_test(int label)
 {
-    int converted = truth();
+    int converted = truth(pop());
     append("    if %%v%d, ^body%d, ^exit%d\n^body%d:\n", converted, label, label, label);
 }
 

@@ -9,8 +9,8 @@ desktopWatchScope = function(watch, path) {
     var frame = path.split("/")[0];
     var caption = watch.stack[frame.substr(1) * 1][0][3];
     var scope = watch.path + ":" + watch.unit + ":" + frame + ":" + caption + ":" + watch.functionName;
-    if (!!watch.localEditor * !path.indexOf("f0/746172676574") *
-        (!(path.length - 15) + !(path.charCodeAt(15) - 47))) {
+    if (watch.localEditor && path.indexOf("f0/746172676574") == 0 &&
+        (path.length == 15 || path.charAt(15) == "/")) {
         scope = "target:" + Math.floor(watch.unit / 128);
     }
     return scope;
@@ -23,7 +23,7 @@ desktopPreviousWatchScope = function(watch, scope) {
     var values = watch.priorScopes[scope];
     if (!values) {
         var index = watch.history.length - 1;
-        while (!values * !Math.max(0, 0 - index)) {
+        while (!values && index >= 0) {
             var sample = watch.history[index];
             if (sample[1][scope]) {
                 values = sample[0];
@@ -44,7 +44,7 @@ desktopPreviousWatchScope = function(watch, scope) {
 desktopSampleWatchPaths = function(watch, parent, path, caption, ancestors, level) {
     var fields = watch.parents[parent];
     var at = 0;
-    while (Math.max(0, fields.length - at) * Math.max(0, 384 - watch.samples)) {
+    while (at < fields.length && watch.samples < 384) {
         var field = fields[at];
         var child = path + "/" + field[5];
         var label = field[3];
@@ -59,11 +59,10 @@ desktopSampleWatchPaths = function(watch, parent, path, caption, ancestors, leve
         watch.paths[child] = [field, label, scope];
         watch.values[key] = signature;
         watch.scopes[scope] = true;
-        watch.changed[child] = !!prior * (!!prior.indexOf(signature) + !!(prior.length - signature.length)) +
-            !prior * !!previous[scope + "/" + path];
+        watch.changed[child] = (!!prior && prior != signature) || (!prior && !!previous[scope + "/" + path]);
         watch.samples = watch.samples + 1;
         var id = field[1];
-        if (!!watch.parents[id] * Math.max(0, 8 - level) * !(ancestors.indexOf("|" + id + "|") + 1)) {
+        if (watch.parents[id] && level < 8 && ancestors.indexOf("|" + id + "|") < 0) {
             var sampled = _root.desktopSampleWatchPaths(watch, id, child, label, ancestors + id + "|", level + 1);
         }
         at = at + 1;
@@ -87,13 +86,13 @@ sampleDesktopWatch = function(watch) {
     watch.changed = [];
     watch.samples = 0;
     var at = 0;
-    while (Math.max(0, watch.frames.length - at)) {
+    while (at < watch.frames.length) {
         var frame = watch.frames[at];
         var copied = _root.desktopSampleWatchPaths(watch, frame, frame, "", "|", 0);
         at = at + 1;
     }
     var recorded = watch.history.push([watch.values, watch.scopes]);
-    if (Math.max(0, watch.history.length - 8)) {
+    if (watch.history.length > 8) {
         var retired = watch.history.shift();
     }
     watch.priorScopes = false;
@@ -108,16 +107,15 @@ toggleDesktopWatchPin = function(watch, path) {
     var current = watch.paths[path];
     var at = 0;
     var found = false;
-    while (!found * Math.max(0, watch.pinned.length - at)) {
+    while (!found && at < watch.pinned.length) {
         var pin = watch.pinned[at];
-        if (!pin[0].indexOf(path) * !(pin[0].length - path.length) *
-            (!current + !pin[2].indexOf(current[2]) * !(pin[2].length - current[2].length))) {
+        if (pin[0] == path && (!current || pin[2] == current[2])) {
             var removed = watch.pinned.splice(at, 1);
             found = true;
         }
         at = at + 1;
     }
-    if (!found * !!current * Math.max(0, 32 - watch.pinned.length)) {
+    if (!found && current && watch.pinned.length < 32) {
         var added = watch.pinned.push([path, current[1], current[2]]);
         watch.mode = 2;
         watch.top = 0;
@@ -131,10 +129,9 @@ desktopWatchIsPinned = function(watch, path) {
     var current = watch.paths[path];
     var at = 0;
     var found = false;
-    while (!found * Math.max(0, watch.pinned.length - at)) {
+    while (!found && at < watch.pinned.length) {
         var pin = watch.pinned[at];
-        found = !pin[0].indexOf(path) * !(pin[0].length - path.length) *
-            (!current + !pin[2].indexOf(current[2]) * !(pin[2].length - current[2].length));
+        found = pin[0] == path && (!current || pin[2] == current[2]);
         at = at + 1;
     }
     return found;
@@ -145,18 +142,18 @@ desktopWatchIsPinned = function(watch, path) {
 // RU: Показать закрепления отдельными корнями, включая раскрываемые вложенные поля.
 desktopPinnedWatchRows = function(watch, rows) {
     var at = 0;
-    while (Math.max(0, watch.pinned.length - at)) {
+    while (at < watch.pinned.length) {
         var pin = watch.pinned[at];
         var path = pin[0];
         var current = watch.paths[path];
         var field = ["", "-", "Unavailable", pin[1], ""];
         var branch = false;
-        if (!!current * !current[2].indexOf(pin[2]) * !(current[2].length - pin[2].length)) {
+        if (current && current[2] == pin[2]) {
             field = current[0].slice();
             field[3] = pin[1];
             branch = !!watch.parents[field[1]];
         }
-        var expanded = branch * !!watch.open[path];
+        var expanded = branch && !!watch.open[path];
         var added = rows.push([field, path, 0, branch, expanded, false]);
         if (expanded) {
             var children = _root.desktopWatchChildren(watch, rows, field[1], path, "|" + field[1] + "|", 1);

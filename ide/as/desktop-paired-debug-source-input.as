@@ -12,13 +12,13 @@ desktopDebugSourceWatch = function(editor) {
     var watch = false;
     if (editor.debugGroup.remote) {
         var attached = editor.debugGroup.owner;
-        if (attached.ready * !attached.path.indexOf(editor.path) * !(attached.path.length - editor.path.length)) {
+        if (attached.ready && attached.path == editor.path) {
             watch = attached;
         }
     } else {
         if (editor.debugSource) {
             watch = editor.editor.movieWatch;
-            if (watch.unit - editor.debugUnit) {
+            if (watch && watch.unit != editor.debugUnit) {
                 watch = false;
             }
         }
@@ -35,7 +35,7 @@ clearDesktopDebugTip = function() {
     if (tip.timer) {
         var cancelled = clearTimeout(tip.timer);
     }
-    if (!!tip.clip * !tip.editor.closed) {
+    if (tip.clip && !tip.editor.closed) {
         var removed = tip.clip.removeMovieClip();
         var shown = _root.presentDesktopEditor(tip.editor.pane);
     }
@@ -47,8 +47,8 @@ clearDesktopDebugTip = function() {
 paintDesktopDebugTip = function(tip) {
     var editor = tip.editor;
     var watch = _root.desktopDebugSourceWatch(editor);
-    if (!editor.closed * !!watch.ready * !!editor.frame *
-        !(tip.stop - watch.serial) * !(tip.base - editor.frame[5][0]) * !(tip.revision - editor.frame[6])) {
+    if (!editor.closed && watch.ready && editor.frame &&
+        tip.stop == watch.serial && tip.base == editor.frame[5][0] && tip.revision == editor.frame[6]) {
         var pane = editor.pane;
         var width = Math.min(290, pane._hitWidth - 8);
         var point = _root.desktopCodeLocal(pane, tip.x, tip.y);
@@ -70,16 +70,16 @@ hoverDesktopDebugSource = function(editor, x, y) {
     var watch = _root.desktopDebugSourceWatch(editor);
     var tip = desktopDebugTip;
     var found = false;
-    if (!!watch.ready * !!editor.frame * !editor.closed * !desktopDebugSourceMenu) {
+    if (watch.ready && editor.frame && !editor.closed && !desktopDebugSourceMenu) {
         var scalar = editor.pane.getTextScalarAtPoint(2, x, y);
-        if (scalar + 1) {
+        if (scalar >= 0) {
             var word = _root.desktopDebugSourceWord(editor, scalar);
             if (word) {
                 var path = _root.desktopDebugWordPath(watch, word);
                 if (path) {
-                    var same = !!tip * !(tip.stop - watch.serial) * !(tip.offset - word[2]) *
-                        !(tip.base - editor.frame[5][0]) * !(tip.revision - editor.frame[6]) *
-                        !(tip.pane._dragRasterKey - editor.pane._dragRasterKey);
+                    var same = tip && tip.stop == watch.serial && tip.offset == word[2] &&
+                        tip.base == editor.frame[5][0] && tip.revision == editor.frame[6] &&
+                        tip.pane._dragRasterKey == editor.pane._dragRasterKey;
                     if (!same) {
                         var cleared = _root.clearDesktopDebugTip();
                         var current = watch.paths[path];
@@ -118,26 +118,29 @@ toggleDesktopDebugGutter = function(editor, x, y) {
     var handled = false;
     var gutter = editor.pane.lineNumbers;
     var point = _root.desktopCodeLocal(editor.pane, x, y);
-    var within = Math.max(0, point.x - gutter._x + 3) * Math.max(0, gutter._x + gutter._width - point.x) *
-        !Math.max(0, gutter._y - point.y) * Math.max(0, gutter._y + gutter.textHeight + 4 - point.y);
+    var within = point.x > gutter._x - 3 && point.x < gutter._x + gutter._width &&
+        point.y >= gutter._y && point.y < gutter._y + gutter.textHeight + 4;
     if (within) {
         var near = editor.pane.getTextScalarAtPoint(3, Math.max(x, x + gutter._x + 1 - point.x), y);
         var rows = gutter.text.split("\n");
         var at = gutter.text.substr(0, near).split("\n").length - 1;
         var line = rows[at] * 1;
-        if ((near + 1) * line) {
+        if (near >= 0 && line > 0) {
             if (editor.debugUnit) {
                 var changed = _root.putDesktopMoviePoint(editor.editor, editor.debugUnit, line, false, true);
                 var markers = _root.paintDesktopBreakpoints(editor);
                 var shown = _root.presentDesktopEditor(editor.pane);
             } else {
-                if (editor.debugGroup.remote * !!editor.debugGroup.owner.avm1) {
+                if (editor.debugGroup.remote && editor.debugGroup.owner.avm1) {
                     var active = _root.desktopBreakpointLines(editor.path);
-                    var command = 43 + !!active["l" + line];
+                    var command = 43;
+                    if (active["l" + line]) {
+                        command = 44;
+                    }
                     var sent = desktopChromeCommands.push([1, command, "line " + line + " " + editor.path]);
                 }
             }
-            handled = !!editor.debugUnit + !!editor.debugGroup.remote * !!editor.debugGroup.owner.avm1;
+            handled = !!editor.debugUnit || (editor.debugGroup.remote && !!editor.debugGroup.owner.avm1);
         }
     }
     return handled;

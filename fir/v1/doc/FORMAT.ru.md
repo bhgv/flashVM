@@ -73,6 +73,11 @@ func @main() -> void {
 | `as.add %a, %b` | scalar,scalar → any | Преобразования/конкатенация AVM1 Add2, SWF8 |
 | `as.to_number %a` | scalar → f64 | AVM1 ToNumber, SWF8 |
 | `as.to_boolean %a` | scalar → bool | Логическое значение AVM1, SWF8 |
+| `as.local %a` | scalar → as.slot | Закрытая ячейка AVM1 с вычисленным начальным значением |
+| `as.store %slot, %a` | as.slot,scalar → void | Заменить значение ячейки |
+| `as.load %slot` | as.slot → any | Прочитать значение без преобразования |
+| `as.lt/gt/le/ge %a, %b` | scalar,scalar → bool | Динамический порядок AVM1, неупорядоченные сравнения дают false |
+| `as.eq/strict_eq %a, %b` | scalar,scalar → bool | Равенство AVM1 с преобразованием и без него |
 | `trace %a` | scalar → void | ActionTrace: преобразование в строку, передача sink хоста |
 | `if %c, ^yes, ^no` | bool → void | Два явных исхода |
 | `jump ^block` | → void | Безусловный переход |

@@ -1,6 +1,6 @@
 /* FIR 1.0 SSA verifier and canonical printer. Parsing lives in the
  * Coco/R grammar compiler/fir1.atg and its semantic builder. */
-#include "fir.h"
+#include "builder.h"
 #include <string.h>
 #include <stdarg.h>
 #include <math.h>
@@ -46,7 +46,17 @@ static int symbol_name(const char *text, char prefix)
 static const char *const types[] = {
     "void",      "i32",         "f64",        "bool",      "string",    "any",       "channel",     "i64",
     "table.big", "table.slot",  "big.range",  "keys",      "table.key", "bool.slot", "table.range", "string.range",
-    "i64.slot",  "string.cell", "table.cell", "keys.cell", "key.cell",  "i32.slot",  "f64.slot", "as.args"};
+    "i64.slot",  "string.cell", "table.cell", "keys.cell", "key.cell",  "i32.slot",  "f64.slot", "as.args", "as.slot"};
+
+
+/* EN: Return the canonical spelling of a checked FIR type.
+ * RU: Вернуть каноническое имя проверенного типа FIR. */
+const char *fir_type_spelling(FirType type)
+{
+    return types[type];
+}
+
+
 static const char *const ops[] = {"const.i32",
                                   "const.f64",
                                   "const.bool",
@@ -163,7 +173,16 @@ static const char *const ops[] = {"const.i32",
                                   "as.shl",
                                   "as.shr",
                                   "as.ushr",
-                                  "as.construct"};
+                                  "as.construct",
+                                  "as.local",
+                                  "as.store",
+                                  "as.load",
+                                  "as.lt",
+                                  "as.gt",
+                                  "as.le",
+                                  "as.ge",
+                                  "as.eq",
+                                  "as.strict_eq"};
 
 
 /* Map a private retained-cell type to its exact source payload type.
@@ -612,7 +631,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         int d = m->values[i].definition;
         if (!symbol_name(m->values[i].name, '%') || d < -1 || d >= m->count ||
-            (unsigned)m->values[i].type > T_AS_ARGS ||
+            (unsigned)m->values[i].type > T_AS_SLOT ||
             (d >= 0 && (m->instructions[d].result != i || m->instructions[d].type != m->values[i].type)))
         {
             return fail(error, cap, "invalid value definition table");
@@ -629,7 +648,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         FirInstruction *in = &m->instructions[i];
         int unary, binary, optional_second;
-        if ((unsigned)in->op > O_AS_CONSTRUCT || (unsigned)in->type > T_AS_ARGS || in->block < 0 ||
+        if ((unsigned)in->op > O_AS_STRICT_EQ || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
             in->block >= m->block_count || in->result < -1 || in->result >= m->value_count || in->a < -1 ||
             in->a >= m->value_count || in->b < -1 || in->b >= m->value_count || in->yes < -1 ||
             in->yes >= m->block_count || in->no < -1 || in->no >= m->block_count || !memchr(in->text, 0, FIR_TEXT))
@@ -678,7 +697,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                 in->op == O_NUMBER || in->op == O_RECV || in->op == O_TRACE || in->op == O_CLOSE || in->op == O_IF ||
                 in->op == O_TABLE_LOAD || in->op == O_TABLE_LEN || in->op == O_TABLE_KEYS || in->op == O_KEYS_LEN ||
                 in->op == O_VALUE_TYPE || in->op == O_TO_BIG || in->op == O_TO_INT || in->op == O_TO_TEXT ||
-                in->op == O_BIG_NEG || in->op == O_BIG_NOT;
+                in->op == O_BIG_NEG || in->op == O_BIG_NOT || in->op == O_AS_LOCAL || in->op == O_AS_LOAD;
         binary = in->op == O_AS_MEMBER_GET || in->op == O_AS_MEMBER_PUT || in->op == O_AS_MEMBER_ARGS || in->op == O_I32_STORE || in->op == O_F64_STORE ||
                  in->op == O_F64_EQ || in->op == O_F64_LT ||
                  in->op == O_F64_LE || in->op == O_BOOL_EQ || in->op == O_I32_AND || in->op == O_I32_OR ||
@@ -691,7 +710,8 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                  in->op == O_BIG_LT || in->op == O_BIG_EQ || in->op == O_KEYS_AT || in->op == O_TABLE_STORE ||
                  in->op == O_BIG_RANGE || in->op == O_TABLE_SLICE || in->op == O_TABLE_RANGE ||
                  in->op == O_TABLE_SPLICE || in->op == O_STRING_RANGE || in->op == O_STRING_SPLICE ||
-                 in->op == O_STRING_CHAR_RANGE || (in->op >= O_AS_MOD && in->op <= O_AS_USHR);
+                 in->op == O_STRING_CHAR_RANGE || (in->op >= O_AS_MOD && in->op <= O_AS_USHR) ||
+                 in->op == O_AS_STORE || (in->op >= O_AS_LT && in->op <= O_AS_STRICT_EQ);
         optional_second = in->op == O_AS_MEMBER_CALL || in->op == O_AS_ARG || in->op == O_AS_CONSTRUCT;
         if ((in->op != O_RETURN && (in->a >= 0) != (unary || binary || optional_second)) ||
             (!optional_second && (in->b >= 0) != binary) ||
@@ -739,7 +759,8 @@ int fir_verify(FirModule *m, char *error, size_t cap)
               (in->op > O_RETURN && in->op != O_TABLE_STORE && in->op != O_BOOL_STORE && in->op != O_I32_STORE &&
                in->op != O_F64_STORE && in->op != O_BIG_STORE && in->op != O_REF_STORE && in->op != O_TABLE_SPLICE &&
                in->op != O_TABLE_LOCK && in->op != O_TABLE_UNLOCK && in->op != O_AS_GLOBAL_SET &&
-               in->op != O_AS_MEMBER_SET && in->op != O_AS_MEMBER_PUT && in->op != O_AS_LOCAL_SET))) != (in->result >= 0))
+               in->op != O_AS_MEMBER_SET && in->op != O_AS_MEMBER_PUT && in->op != O_AS_LOCAL_SET &&
+               in->op != O_AS_STORE))) != (in->result >= 0))
         {
             return fail(error, cap, "line %d: wrong result arity", in->line);
         }
@@ -1156,7 +1177,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             break;
         case O_COPY:
             if (a == T_I32_SLOT || a == T_F64_SLOT || a == T_BOOL_SLOT || a == T_BIG_SLOT || a == T_AS_ARGS ||
-                reference_payload(a) != T_VOID)
+                a == T_AS_SLOT || reference_payload(a) != T_VOID)
             {
                 goto bad_type;
             }
@@ -1270,6 +1291,38 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                 goto bad_type;
             }
             expected = T_ANY;
+            break;
+        case O_AS_LOCAL:
+            if (!a || a > T_ANY)
+            {
+                goto bad_type;
+            }
+            expected = T_AS_SLOT;
+            break;
+        case O_AS_STORE:
+            if (a != T_AS_SLOT || !c || c > T_ANY)
+            {
+                goto bad_type;
+            }
+            break;
+        case O_AS_LOAD:
+            if (a != T_AS_SLOT)
+            {
+                goto bad_type;
+            }
+            expected = T_ANY;
+            break;
+        case O_AS_LT:
+        case O_AS_GT:
+        case O_AS_LE:
+        case O_AS_GE:
+        case O_AS_EQ:
+        case O_AS_STRICT_EQ:
+            if (!a || !c || a > T_ANY || c > T_ANY)
+            {
+                goto bad_type;
+            }
+            expected = T_BOOL;
             break;
         case O_ASADD:
             if (!a || !c || a > T_ANY || c > T_ANY)
@@ -1541,7 +1594,7 @@ int fir_print(FILE *out, const FirModule *m)
         fputs("    ", out);
         if (in->result >= 0)
         {
-            fprintf(out, "%s: %s = ", m->values[in->result].name, types[in->type]);
+            fprintf(out, "%s: %s = ", m->values[in->result].name, fir_type_spelling(in->type));
         }
         fputs(in->op == O_AS_WORKER && in->integer ? (in->integer == 1 ? "as.block" : "as.function") :
             ops[in->op], out);

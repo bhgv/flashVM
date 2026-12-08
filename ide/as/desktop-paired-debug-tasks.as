@@ -15,16 +15,16 @@ recvDesktopDebugTasks = function(text) {
     var rows = [];
     var states = "rps";
     var at = 1;
-    while (Math.max(0, lines.length - at)) {
+    while (at < lines.length) {
         var row = lines[at].split(" ");
-        if (!(row.length - 2) * !!row[0].length *
-            !(row[1].length - 1) * (states.indexOf(row[1]) + 1)) {
+        if (row.length == 2 && row[0].length &&
+            row[1].length == 1 && states.indexOf(row[1]) >= 0) {
             var stored = rows.push(row);
-            found = found + !row[0].indexOf(selected) * !(row[0].length - selected.length);
+            found = found || row[0] == selected;
         }
         at = at + 1;
     }
-    if (!!selected * !found) {
+    if (selected && !found) {
         var retired = rows.push([selected, "g"]);
     }
     desktopDebugTask = selected;
@@ -41,28 +41,31 @@ paintDesktopDebugTask = function(list, row, index, width) {
     var id = row[0];
     var state = row[1];
     var label = "Task " + id;
-    if (!id.indexOf("0") * !(id.length - 1)) {
+    if (id == "0") {
         label = "Timeline";
     }
     var status = "running";
-    if (!state.indexOf("s")) {
+    if (state == "s") {
         status = "stopped";
     }
-    if (!state.indexOf("p")) {
+    if (state == "p") {
         status = "pause pending";
-        if (!id.indexOf("0") * !(id.length - 1)) {
+        if (id == "0") {
             status = "paused";
         }
     }
-    if (!state.indexOf("g")) {
+    if (state == "g") {
         status = "finished";
     }
     var cell = list.createEmptyMovieClip("task" + index, index + 1);
     cell._y = index * 18;
     cell._hitWidth = width;
     cell._hitHeight = 18;
-    var selected = !id.indexOf(desktopDebugTask) * !(id.length - desktopDebugTask.length);
-    var fill = _root.paintDesktopSVGRect(cell, 0, 0, width, 17, 14673141 - 935465 * selected);
+    var background = 14673141;
+    if (id == desktopDebugTask) {
+        background = 13737676;
+    }
+    var fill = _root.paintDesktopSVGRect(cell, 0, 0, width, 17, background);
     var caption = _root.desktopCodeText(cell, "name", 1, 5, 0, width - 10, 17, 2107702);
     caption.text = label + "  " + status;
 };
@@ -71,7 +74,7 @@ paintDesktopDebugTask = function(list, row, index, width) {
 // EN: Submit an exact server ID and wait for confirmation before marking it selected.
 // RU: Передать точный ID сервера и дождаться подтверждения для подсветки выбора.
 clickDesktopDebugTask = function(row) {
-    if (row[1].indexOf("g")) {
+    if (row[1] != "g") {
         var selected = desktopChromeCommands.push([1, 52, row[0]]);
     }
 };

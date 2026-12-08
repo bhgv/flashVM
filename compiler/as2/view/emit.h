@@ -145,6 +145,13 @@ void emit_construct(unsigned count);
 void emit_boolean(int value);
 /* EN/RU: Negate AS truthiness / Инвертировать логическое значение AS. */
 void emit_not(void);
+
+/* EN: Emit short-circuit operand selection and dynamic AVM1 comparisons.
+ * RU: Сформировать выбор операнда с сокращённым вычислением и сравнения AVM1. */
+int emit_logic_begin(int disjunction, int *cell);
+void emit_logic_end(int label, int cell);
+int emit_relation_kind(void);
+void emit_relation(int operation);
 /* Combine the two expression operands: 0 AS addition; 1/2/3 numeric sub/mul/div. */
 void emit_binary(int operation);
 /* EN/RU: Store the RHS or a compound result, retaining its expression value / Записать значение присваивания. */

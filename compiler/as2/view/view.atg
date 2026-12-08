@@ -223,9 +223,18 @@ PRODUCTIONS
      * RU: Вычислить операнды по порядку. Строить список справа налево после последней суммы. */
     Expression =                                                        (. unsigned cons = 0; .)
         IF(emit_target_ahead(0)) AssignedValue
-        | BitOr { "::" BitOr                                            (. ++cons; .) }
+        | LogicalOr { "::" LogicalOr                                            (. ++cons; .) }
                                                                         (. emit_cons(cons); .)
     .
+
+    /* EN: Evaluate OR and AND lazily, preserving the selected operand.
+     * RU: Вычислять ИЛИ и И с сокращением, сохраняя выбранный операнд. */
+    LogicalOr = (. int choice, cell; .)
+        LogicalAnd { "||" (. choice = emit_logic_begin(1, &cell); .)
+        LogicalAnd (. emit_logic_end(choice, cell); .) } .
+    LogicalAnd = (. int choice, cell; .)
+        BitOr { "&&" (. choice = emit_logic_begin(0, &cell); .)
+        BitOr (. emit_logic_end(choice, cell); .) } .
 
     /* EN: Bitwise union is the lowest-precedence supported bit operator.
      * RU: Побитовое ИЛИ имеет самый низкий приоритет из побитовых операций. */
@@ -235,9 +244,17 @@ PRODUCTIONS
      * RU: Побитовое исключающее ИЛИ связывается между ИЛИ и И. */
     BitXor = BitAnd { "^" BitAnd                                        (. emit_binary(AS2_XOR); .) } .
 
-    /* EN: Bitwise AND consumes shift expressions in source order.
-     * RU: Побитовое И вычисляет сдвиги в исходном порядке. */
-    BitAnd = Shift { "&" Shift                                          (. emit_binary(AS2_AND); .) } .
+    /* EN: Bitwise AND binds after equality. / RU: Побитовое И после равенства. */
+    BitAnd = Equality { "&" Equality                                          (. emit_binary(AS2_AND); .) } .
+
+    /* EN: Evaluate comparisons left to right with AVM1 coercion.
+     * RU: Вычислять сравнения слева направо по правилам AVM1. */
+    Equality = (. int op; .)
+        Relation { ("==" | "!=" | "===" | "!==") (. op = emit_relation_kind(); .)
+        Relation (. emit_relation(op); .) } .
+    Relation = (. int op; .)
+        Shift { ("<" | ">" | "<=" | ">=") (. op = emit_relation_kind(); .)
+        Shift (. emit_relation(op); .) } .
 
     /* EN: Apply AVM1 shifts to complete additive operands, left to right.
      * RU: Применить сдвиги AVM1 к полным суммам слева направо. */

@@ -11,19 +11,19 @@ asinc function readDesktopAttachedSource(path, decode) {
     var offset = 0;
     var data = [];
     var result = "";
-    if (!Math.max(0, size - 262144) * !Math.max(0, 0 - size)) {
+    if (size >= 0 && size <= 262144) {
         var reading = true;
-        while (reading * Math.max(0, size - offset)) {
+        while (reading && offset < size) {
             var bytes = file.read(Math.min(2048, size - offset));
             reading = !!bytes.length;
             var at = 0;
-            while (Math.max(0, bytes.length - at)) {
+            while (at < bytes.length) {
                 data[offset + at] = bytes[at];
                 at = at + 1;
             }
             offset = offset + bytes.length;
         }
-        if (!(offset - size)) {
+        if (offset == size) {
             result = decode(data, String);
         }
     }
@@ -46,7 +46,7 @@ hideDesktopDebugTabs = function(group, retainView) {
         if (draft.navigationTask) {
             var canceled = draft.navigationTask.cancel();
         }
-        if (!!desktopClipFocus * !(desktopClipFocus.windowId - draft.windowId)) {
+        if (desktopClipFocus && desktopClipFocus.windowId == draft.windowId) {
             desktopClipFocus = false;
         }
         var retired = _root.retireDesktopEditor(draft);
@@ -101,7 +101,7 @@ loadDesktopDebugTab = function(draft) {
                 draft.check = false;
                 draft.message = "Source unavailable";
                 var text = reply.value;
-                if (!reply.status * !!text * !text.indexOf("k")) {
+                if (!reply.status && text && text.indexOf("k") == 0) {
                     if (!group.remote) {
                         tab.text = text.substr(1);
                         tab.loaded = true;
@@ -120,7 +120,7 @@ loadDesktopDebugTab = function(draft) {
 showDesktopDebugTab = function(group, visit, line, column, focus) {
     var draft = group.active;
     var tab = visit[0];
-    if (!draft + !!(draft.tab[0] - tab[0])) {
+    if (!draft || draft.tab[0] != tab[0]) {
         var focused = !!draft.focused;
         var retired = _root.hideDesktopDebugTabs(group, false);
         var geometry = group.geometry;
@@ -145,7 +145,10 @@ showDesktopDebugTab = function(group, visit, line, column, focus) {
         draft.maximized = geometry[4];
         draft.initialView = visit[1];
         draft.horizontal = visit[1][3] | 0;
-        draft.executionLine = group.line * !!group.stopped * !(group.stopped[0] - tab[0]);
+        draft.executionLine = 0;
+        if (group.stopped && group.stopped[0] == tab[0]) {
+            draft.executionLine = group.line;
+        }
         draft.requestedLine = line;
         draft.requestedColumn = column;
         draft.message = "Reading source";
@@ -155,14 +158,17 @@ showDesktopDebugTab = function(group, visit, line, column, focus) {
         }
         var bound = _root.bindDesktopClipWindow(draft, desktopFrontWidth, desktopFrontHeight);
         var loaded = _root.loadDesktopDebugTab(draft);
-        focus = focus + focused;
+        focus = focus || focused;
     } else {
-        draft.executionLine = group.line * !!group.stopped * !(group.stopped[0] - tab[0]);
+        draft.executionLine = 0;
+        if (group.stopped && group.stopped[0] == tab[0]) {
+            draft.executionLine = group.line;
+        }
         var marks = _root.paintDesktopBreakpoints(draft);
         if (line) {
             var revealed = _root.revealDesktopMovieLine(draft, line, column);
         } else {
-            if (!!visit[1] * !!draft.task) {
+            if (visit[1] && draft.task) {
                 var restored = _root.queueDesktopEditorJob(draft, ["select", visit[1][0], visit[1][1]], false);
                 var scrolled = _root.queueDesktopEditorJob(draft, ["scrollTo", visit[1][2]], false);
                 var horizontal = _root.scrollDesktopSourceHorizontal(draft, visit[1][3]);

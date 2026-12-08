@@ -32,20 +32,21 @@ openDesktopMovieWatch = function(editor) {
 // RU: Разобрать общие строки остановки для локального дерева Watch и стека.
 updateDesktopMovieWatch = function(editor, snapshot) {
     var watch = editor.movieWatch;
-    watch.ready = !snapshot.indexOf("debug.state=stopped");
+    watch.ready = snapshot.indexOf("debug.state=stopped") == 0;
     watch.menu = false;
-    if (!!desktopDebugTip * desktopDebugTip.editor.debugSource * !desktopDebugTip.editor.debugGroup.remote * !(desktopDebugTip.editor.editor.slot - editor.slot)) {
+    if (desktopDebugTip && desktopDebugTip.editor.debugSource && !desktopDebugTip.editor.debugGroup.remote &&
+        desktopDebugTip.editor.editor.slot == editor.slot) {
         var tip = _root.clearDesktopDebugTip();
     }
-    if (!!desktopDebugSourceMenu * desktopDebugSourceMenu.editor.debugSource * !desktopDebugSourceMenu.editor.debugGroup.remote *
-        !(desktopDebugSourceMenu.editor.editor.slot - editor.slot)) {
+    if (desktopDebugSourceMenu && desktopDebugSourceMenu.editor.debugSource && !desktopDebugSourceMenu.editor.debugGroup.remote &&
+        desktopDebugSourceMenu.editor.editor.slot == editor.slot) {
         var menu = _root.clearDesktopDebugSourceMenu();
     }
     if (watch.ready) {
         var copied = _root.copyDesktopMovieWatch(editor, snapshot, watch);
     }
     var window = watch.window;
-    if (!!window * !window.closed) {
+    if (window && !window.closed) {
         var drawn = _root.paintDesktopWatchPane(watch, window.pane, window.pane.details, []);
         var shown = _root.presentDesktopEditor(window.pane, true);
     }
@@ -56,7 +57,7 @@ updateDesktopMovieWatch = function(editor, snapshot) {
 // RU: Заменить граф остановки, сохранив закрепления.
 copyDesktopMovieWatch = function(editor, snapshot, watch) {
     watch.unit = editor.sceneMovie.debugUnit;
-    watch.partial = !!(snapshot.indexOf("debug.watch.partial=1") + 1);
+    watch.partial = snapshot.indexOf("debug.watch.partial=1") >= 0;
     watch.avm1 = true;
     watch.focus = "";
     watch.selected = "";
@@ -70,21 +71,21 @@ copyDesktopMovieWatch = function(editor, snapshot, watch) {
     var values = [];
     var lines = snapshot.split("\n");
     var at = 0;
-    while (watch.ready * Math.max(0, lines.length - at)) {
+    while (watch.ready && at < lines.length) {
         var row = lines[at];
-        if (!row.indexOf("debug.watch=")) {
+        if (row.indexOf("debug.watch=") == 0) {
             var added = values.push(row.substr(12));
         }
-        if (!row.indexOf("debug.frame.")) {
+        if (row.indexOf("debug.frame.") == 0) {
             var frame = row.substr(row.indexOf("=") + 1).split(" ");
             var engine = ["interpreter", "JIT", "native"][frame[1]];
             var caption = frame.slice(2).join(" ");
             var added = watch.stack.push([[false, "-", engine, caption, "action " + frame[0]], "", 0]);
         }
-        if (!row.indexOf("debug.source.hex=")) {
+        if (row.indexOf("debug.source.hex=") == 0) {
             watch.path = _root.desktopWatchText(row.substr(17), 512);
         }
-        if (!row.indexOf("debug.function.hex=")) {
+        if (row.indexOf("debug.function.hex=") == 0) {
             watch.functionName = _root.desktopWatchText(row.substr(19), 256);
         }
         at = at + 1;

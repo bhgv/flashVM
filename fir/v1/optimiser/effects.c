@@ -43,11 +43,14 @@ unsigned fir_effects(FirOp op)
     case O_BIG_STORE:
     case O_BOOL_LOCAL:
     case O_BOOL_STORE:
+    case O_AS_LOCAL:
+    case O_AS_STORE:
         return FIR_WRITES_MEMORY;
     case O_I32_LOAD:
     case O_F64_LOAD:
     case O_BIG_LOAD:
     case O_BOOL_LOAD:
+    case O_AS_LOAD:
         return FIR_READS_MEMORY;
     case O_F64_EQ:
     case O_F64_LT:
@@ -55,6 +58,7 @@ unsigned fir_effects(FirOp op)
     case O_BOOL_NOT:
     case O_AS_TO_BOOLEAN:
     case O_AS_ARG:
+    case O_AS_STRICT_EQ:
     case O_BOOL_EQ:
     case O_I32_AND:
     case O_I32_OR:

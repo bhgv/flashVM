@@ -46,7 +46,7 @@ int fir_object_admit(FirModule *module, char *error, size_t capacity)
              in->op != O_BOOL_LOAD && in->op != O_I32_SHL && in->op != O_I32_SHR && in->op != O_I32_DIV &&
              in->op != O_I32_MOD) ||
             (in->type > T_CHANNEL && in->type != T_BOOL_SLOT && in->type != T_I32_SLOT &&
-             in->type != T_F64_SLOT && in->type != T_AS_ARGS))
+             in->type != T_F64_SLOT && in->type != T_AS_ARGS && in->type != T_AS_SLOT))
         {
             snprintf(error, capacity, "table/big operations require a table-capable backend");
             return 0;

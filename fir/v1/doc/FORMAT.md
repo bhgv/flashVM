@@ -74,6 +74,11 @@ every use; a same-block definition must precede its use. Forward labels are allo
 | `as.add %a, %b` | scalar,scalar → any | SWF8 AVM1 Add2 coercion/concatenation |
 | `as.to_number %a` | scalar → f64 | SWF8 AVM1 ToNumber |
 | `as.to_boolean %a` | scalar → bool | SWF8 AVM1 truthiness |
+| `as.local %a` | scalar → as.slot | Initialize a private AVM1 cell with an evaluated value |
+| `as.store %slot, %a` | as.slot,scalar → void | Replace the cell value |
+| `as.load %slot` | as.slot → any | Read the cell without coercion |
+| `as.lt/gt/le/ge %a, %b` | scalar,scalar → bool | Dynamic AVM1 ordering with unordered predicates false |
+| `as.eq/strict_eq %a, %b` | scalar,scalar → bool | AVM1 equality with and without coercion |
 | `trace %a` | scalar → void | ActionTrace string conversion and delivery to host sink |
 | `if %c, ^yes, ^no` | bool → void | Exactly two explicit destinations |
 | `jump ^block` | → void | Unconditional transfer |

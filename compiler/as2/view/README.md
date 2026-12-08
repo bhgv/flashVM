@@ -31,7 +31,11 @@ as in `_root.gotoAndStop(3);`. Member reads accept both `object.property` and
 global reads, decimal numbers, booleans, double-quoted UTF-8
 strings, and named method calls with zero to eight arguments. The receiver is
 evaluated first, then arguments from left to right. The operators `+ - * /` use ordinary precedence.
-Unary `!` inverts AVM1 truthiness, and parentheses group expressions.
+Unary `!` inverts AVM1 truthiness.
+`&&` and `||` keep the selected operand's value and skip the right operand
+when the left operand determines the result. Comparisons support
+`== != === !== < <= > >=`. Bitwise `& | ^ << >> >>>` use the AVM1
+32-bit integer rules. Parentheses group expressions.
 `+` lowers to dynamic `as.add`; the other arithmetic operators explicitly
 convert operands with `as.to_number` before f64 arithmetic. Values retain AS
 semantics, including strings passed to a property. The LHS owner and computed key are evaluated before the RHS.

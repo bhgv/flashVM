@@ -3,6 +3,9 @@
 #define FIR_BUILDER_H
 #include "fir.h"
 
+/* EN/RU: Canonical spelling of a checked type / Каноническое имя проверенного типа. */
+const char *fir_type_spelling(FirType type);
+
 
 enum
 {

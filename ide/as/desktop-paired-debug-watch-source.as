@@ -7,11 +7,11 @@
 // RU: Узнать строку курсора у активного владельца исходника для установки или снятия точки.
 routeDesktopSourceBreakpoint = function(action) {
     var editor = desktopEditors[desktopEditorActive];
-    var source = !!editor.frame * !!editor.focused * !!editor.path *
-        (!editor.language.indexOf("as1") + !editor.language.indexOf("as2"));
+    var source = editor.frame && editor.focused && editor.path &&
+        (editor.language == "as1" || editor.language == "as2");
     if (source) {
         var queued = _root.queueDesktopEditorJob(editor, ["breakPoint"], function(point) {
-            if (!editor.closed * Math.max(0, point[2])) {
+            if (!editor.closed && point[2] > 0) {
                 var target = _root.desktopEditorWord(editor.slot) + _root.desktopEditorWord(editor.instance);
                 var sent = desktopChromeCommands.push([1, action, target + _root.desktopEditorWord(point[2])]);
             }
@@ -32,19 +32,19 @@ desktopWatchSource = function(watch, rows, hasSource) {
     watch.locals = [];
     if (hasSource) {
         var newline = rows.indexOf("\n");
-        if (newline + 1) {
+        if (newline >= 0) {
             var parts = rows.substr(0, newline).split(" ");
-            if (!(parts.length - 5)) {
+            if (parts.length == 5) {
                 watch.line = parts[0] * 1;
                 watch.column = parts[1] * 1;
                 watch.path = _root.desktopWatchText(parts[2], 512);
                 watch.functionName = _root.desktopWatchText(parts[3], 256);
-                watch.avm1 = !parts[4].indexOf("avm1");
+                watch.avm1 = parts[4].indexOf("avm1") == 0;
                 var names = parts[4].split(",");
                 var at = 0;
-                while (Math.max(0, Math.min(names.length, 32) - at)) {
+                while (at < names.length && at < 32) {
                     var part = names[at].split(":");
-                    if (!(part.length - 2) * Math.max(0, part[0] * 1)) {
+                    if (part.length == 2 && part[0] * 1 > 0) {
                         watch.locals[part[0]] = _root.desktopWatchText(part[1]);
                     }
                     at = at + 1;
@@ -81,9 +81,9 @@ desktopWatchSourceControls = function(canvas, watch, width) {
 desktopWatchGo = function(watch, action) {
     var draft = false;
     if (watch.localEditor) {
-        draft = _root.openDesktopMovieSource(watch.localEditor, false, Math.max(0, action - 1));
+        draft = _root.openDesktopMovieSource(watch.localEditor, false, action > 1);
     } else {
-        draft = _root.openDesktopAttachedSource(watch, true, Math.max(0, action - 1));
+        draft = _root.openDesktopAttachedSource(watch, true, action > 1);
     }
     var navigation = _root.navigateDesktopDebugBinding(draft, watch, action);
 };
