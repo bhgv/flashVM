@@ -53,6 +53,27 @@ scopes. Use the attached player for independent `asinc` worker control and
 an existing SWF with an external SWD. AVM2 source debugging is outside
 this implementation.
 
+### Source and watched values
+
+Open **Source** to see the compiled snapshot with its **Tags** outline.
+Click a line number to toggle a breakpoint. A hollow dot is awaiting the
+VM's acknowledgement and a solid dot is enabled. The arrow shows the
+current stop. **F9** toggles the point at the caret.
+
+Hover over a variable to see its copied value at the current stop. **Ctrl-click**
+opens the nearest declaration or built-in help. Right-click a variable and
+choose **Add to Watch** to keep it visible across steps. A right-click on a
+symbol without a captured value opens its declaration or help directly.
+
+Expand an object or array in **Tree** or **Watch**. Right-click a child row to
+watch that field as a separate entry, change its display format, or open
+**Links** for a reference. Numbers support decimal, hex and binary
+representations. Strings support UTF-8, Latin-1 and hex byte previews. The
+highlight marks the value that changed since the latest comparable stop.
+Object links show incoming and outgoing aliases in the copied graph. While
+the target runs, **Watch** keeps the last sample. Values outside the current
+scope are unavailable. The VM's bounded snapshot can omit some fields or string bytes.
+
 ### Try a breakpoint and linked variables
 
 Paste this into frame 1, accept it, then start Debug. Open **Source** and

@@ -112,8 +112,8 @@ routeDesktopCodeToolsPointer = function(kind, code, phase, x, y) {
     if (desktopCodeScroll) {
         editor = desktopCodeScroll[0];
     }
-    var handled = false;
-    if (!!editor * !editor.closed) {
+    var handled = _root.routeDesktopDebugSourcePress(editor, kind, code, phase, x, y);
+    if (!handled * !!editor * !editor.closed) {
         handled = _root.routeDesktopCodeHelp(editor, kind, code, phase, x, y);
         if (!handled) {
             handled = _root.routeDesktopCodeChoices(editor, kind, code, phase, x, y);

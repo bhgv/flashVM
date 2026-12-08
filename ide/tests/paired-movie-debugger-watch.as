@@ -47,3 +47,95 @@ pairedMovieDebugGraph = function(watch) {
     }
     return ready;
 };
+
+
+// EN: Find a gutter pixel from the actual shaped TextField, then click the visible row.
+// RU: Найти пиксель по фактической раскладке TextField и нажать на показанную строку.
+pairedMovieGutter = function(draft, line) {
+    var gutter = draft.pane.lineNumbers;
+    var point = [];
+    var y = 2;
+    var placed = false;
+    while (!placed * Math.max(0, gutter._height - y)) {
+        point.x = gutter._x + gutter._width - 3;
+        point.y = gutter._y + y;
+        var converted = draft.pane.localToGlobal(point);
+        var at = draft.pane.getTextScalarAtPoint(3, point.x, point.y);
+        var row = gutter.text.substr(0, at).split("\n").length - 1;
+        if (!(gutter.text.split("\n")[row] * 1 - line)) {
+            placed = _root.toggleDesktopDebugGutter(draft, point.x, point.y);
+        }
+        y = y + 3;
+    }
+    return placed;
+};
+
+
+// EN: Find the shaped text hit for an exact UTF-16 position in the visible view.
+// RU: Найти координаты в раскладке для точной позиции UTF-16 видимого текста.
+pairedMovieWordPoint = function(draft, offset) {
+    var body = draft.pane.body;
+    var text = draft.frame[2];
+    var local = offset - draft.frame[5][0];
+    var line = text.substr(0, local).split("\n").length - 1;
+    var point = [];
+    var found = false;
+    var y = 3;
+    while (!found * Math.max(0, body._height - y)) {
+        point.x = body._x + 2;
+        point.y = body._y + y;
+        var moved = draft.pane.localToGlobal(point);
+        var scalar = draft.pane.getTextScalarAtPoint(2, point.x, point.y);
+        var visible = text.scalarOffset(scalar);
+        var row = text.substr(0, visible).split("\n").length - 1;
+        if (!(row - line)) {
+            var x = 3;
+            while (!found * Math.max(0, body._width - x)) {
+                point.x = body._x + x;
+                point.y = body._y + y;
+                var moved = draft.pane.localToGlobal(point);
+                var scalar = draft.pane.getTextScalarAtPoint(2, point.x, point.y);
+                if (!(text.scalarOffset(scalar) - local)) {
+                    found = true;
+                }
+                x = x + 3;
+            }
+        }
+        y = y + 4;
+    }
+    if (!found) {
+        point = false;
+    }
+    return point;
+};
+
+
+// EN: Exercise a value tooltip, the source context menu and a pinned object subfield.
+// RU: Проверить подсказку значения, меню исходника и закрепление вложенного поля.
+pairedMovieWatchControls = function(watch, draft) {
+    var offset = draft.debugText.indexOf("total;") + 2;
+    var point = _root.pairedMovieWordPoint(draft, offset);
+    var passed = false;
+    if (point) {
+        var hovered = _root.hoverDesktopDebugSource(draft, point.x, point.y);
+        var tip = desktopDebugTip;
+        if (hovered * (tip.label.indexOf("7") + 1)) {
+            var drawn = _root.paintDesktopDebugTip(tip);
+            var menu = _root.pressDesktopDebugWord(draft, true, point.x, point.y);
+            var offered = desktopDebugSourceMenu;
+            if (menu * !!offered * !!offered.clip * !!offered[1] *
+                !(offered[1][4] - draft.debugText.indexOf("total ="))) {
+                var chosen = _root.chooseDesktopDebugSourceMenu(offered, 2);
+                var path = _root.desktopDebugWordPath(watch, ["count", "payload", 0]);
+                var found = watch.paths[path];
+                if (!!found * !(found[0][4] * 1 - 6) * _root.desktopWatchIsPinned(watch, offered[3])) {
+                    var pinned = _root.toggleDesktopWatchPin(watch, path);
+                    watch.scopeTestPath = path;
+                    var formatted = _root.desktopWatchValue(found[0], "Hex");
+                    passed = !formatted.indexOf("number  0x6") * _root.desktopWatchIsPinned(watch, path);
+                }
+            }
+        }
+    }
+    return passed;
+};

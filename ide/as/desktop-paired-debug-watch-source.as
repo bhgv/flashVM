@@ -121,6 +121,9 @@ desktopWatchEditorReady = function(editor) {
         request[6] = true;
         started = true;
         if (!(request[1] - 1)) {
+            editor.debugInspect = true;
+            editor.codeRows = false;
+            var tags = _root.paintDesktopCodeShelf(editor);
             desktopWatchNavigation = false;
             var queued = _root.queueDesktopEditorJob(editor, ["debugLine", editor.frame[6], request[4], request[5]], false);
         } else {

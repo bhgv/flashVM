@@ -59,7 +59,7 @@ paintDesktopBreakpoints = function(editor) {
                 }
             }
             if (!!editor.executionLine * !(editor.executionLine - shown[at] * 1)) {
-                dot = "▶";
+                dot = "▶" + dot;
             }
             var choice = out.push(dot);
             at = at + 1;
@@ -67,7 +67,7 @@ paintDesktopBreakpoints = function(editor) {
         var text = out.join("\n");
         if ((text.indexOf("●") + 1) + (text.indexOf("○") + 1) + (text.indexOf("▶") + 1)) {
             if (!marker) {
-                marker = pane.createTextField("breakpointMarks", 16, gutter._x - 3, gutter._y, 12, gutter._height);
+                marker = pane.createTextField("breakpointMarks", 16, gutter._x - 3, gutter._y, 20, gutter._height);
                 var style = gutter.getNewTextFormat();
                 style.color = 12527669;
                 style.align = "left";

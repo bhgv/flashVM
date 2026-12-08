@@ -111,6 +111,10 @@ paintDesktopCodeShelf = function(editor) {
     var pane = editor.pane;
     var body = pane.body;
     var width = editor.codeShelfWidth;
+    var debug = !!editor.debugSource + !!editor.debugInspect;
+    if (debug) {
+        editor.codeTab = 0;
+    }
     if (!!body * !!width * !!editor.language) {
         var height = Math.max(0, Math.min(body._height, pane._hitHeight - body._y - 4));
         var shelf = pane.createEmptyMovieClip("codeShelf", 17);
@@ -120,7 +124,11 @@ paintDesktopCodeShelf = function(editor) {
         shelf._hitHeight = height;
         var background = _root.paintDesktopSVGRect(shelf, 0, 0, width - 2, height, 15395566);
         var tabs = shelf.createEmptyMovieClip("tabs", 1);
-        var tabsShown = _root.paintDesktopCodeTabs(tabs, width, editor.codeTab);
+        if (debug) {
+            var label = _root.paintDesktopSVGSceneButton(tabs, 1, "Tags", [0, 0, width - 2, 20], true);
+        } else {
+            var tabsShown = _root.paintDesktopCodeTabs(tabs, width, editor.codeTab);
+        }
         var list = shelf.createEmptyMovieClip("rows", 2);
         list._y = 23;
         var rows = editor.codeRows;

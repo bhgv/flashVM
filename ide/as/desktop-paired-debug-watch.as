@@ -83,21 +83,30 @@ recvDesktopWatch = function(wire) {
                 watch = [];
                 watch.slot = slot;
                 watch.open = [];
-                watch.pins = [];
                 watch.mode = 3 * tasks;
                 watch.top = 0;
                 desktopWatch = watch;
             }
+            if (!!desktopDebugTip * desktopDebugTip.editor.debugInspect) {
+                var tip = _root.clearDesktopDebugTip();
+            }
+            if (!!desktopDebugSourceMenu * desktopDebugSourceMenu.editor.debugInspect) {
+                var menu = _root.clearDesktopDebugSourceMenu();
+            }
             watch.ready = !!(flags & 32);
             watch.partial = !!(flags & 16);
-            watch.focus = "";
-            watch.selected = "";
-            watch.symbol = "";
-            watch.sourceNote = "";
-            watch.mode = watch.mode * !!(watch.mode - 1);
+            watch.menu = false;
+            if (watch.ready) {
+                watch.focus = "";
+                watch.selected = "";
+                watch.symbol = "";
+                watch.sourceNote = "";
+                watch.mode = watch.mode * !!(watch.mode - 1);
+                var rows = _root.desktopWatchSource(watch, transfer[2], !!(flags & 128));
+                var indexed = _root.desktopWatchIndex(watch, rows);
+                var sampled = _root.sampleDesktopWatch(watch);
+            }
             var retired = _root.retireDesktopWatchNavigation();
-            var rows = _root.desktopWatchSource(watch, transfer[2], !!(flags & 128));
-            var indexed = _root.desktopWatchIndex(watch, rows);
             desktopWatchTransfer = false;
             var pane = _root.desktopRootWindow(slot);
             var painted = _root.paintDesktopWatch();
@@ -124,14 +133,7 @@ desktopWatchChildren = function(watch, rows, key, path, ancestors, level) {
         var branch = !!watch.parents[id] * !cycle * Math.max(0, 8 - level);
         var child = path + "/" + field[5];
         var open = branch * !!watch.open[child];
-        if (!(watch.mode - 2)) {
-            if (watch.pins[child]) {
-                var added = rows.push([field, child, 0, false, false, cycle]);
-            }
-            open = branch;
-        } else {
-            var added = rows.push([field, child, level, branch, open, cycle]);
-        }
+        var added = rows.push([field, child, level, branch, open, cycle]);
         if (open) {
             var visited = _root.desktopWatchChildren(watch, rows, id, child, ancestors + id + "|", level + 1);
         }

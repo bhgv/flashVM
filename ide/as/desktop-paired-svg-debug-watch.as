@@ -1,0 +1,94 @@
+// Copyright (c) 2026 bhgv
+// EN: Sample the local movie's stopped values into its independent Watch window.
+// RU: Снимать значения остановленного ролика в отдельном окне Watch.
+
+
+// EN: Open the Watch belonging to this movie, without taking over an external target.
+// RU: Открыть Watch данного ролика, не перехватывая внешнюю сессию.
+openDesktopMovieWatch = function(editor) {
+    var watch = editor.movieWatch;
+    if (!watch) {
+        watch = [];
+        watch.localEditor = editor;
+        watch.open = [];
+        watch.mode = 0;
+        watch.top = 0;
+        editor.movieWatch = watch;
+    }
+    var text = "Pause the movie to inspect its variables.";
+    watch.window = _root.openDesktopFloatingNote(watch.window, "Movie Watch", text,
+        Math.max(90, desktopFrontWidth - 465), 152, false);
+    if (!watch.window.debugWatch) {
+        watch.window.debugWatch = watch;
+        watch.window.width = 404;
+        watch.window.height = 305;
+        var bound = _root.bindDesktopFloatingNote(watch.window, desktopFrontWidth, desktopFrontHeight);
+    }
+    var shown = _root.presentDesktopEditor(watch.window.pane, true);
+};
+
+
+// EN: Decode the common copied stop rows into the local Watch tree and stack.
+// RU: Разобрать общие строки остановки для локального дерева Watch и стека.
+updateDesktopMovieWatch = function(editor, snapshot) {
+    var watch = editor.movieWatch;
+    watch.ready = !snapshot.indexOf("debug.state=stopped");
+    watch.menu = false;
+    if (!!desktopDebugTip * desktopDebugTip.editor.debugSource * !(desktopDebugTip.editor.editor.slot - editor.slot)) {
+        var tip = _root.clearDesktopDebugTip();
+    }
+    if (!!desktopDebugSourceMenu * desktopDebugSourceMenu.editor.debugSource *
+        !(desktopDebugSourceMenu.editor.editor.slot - editor.slot)) {
+        var menu = _root.clearDesktopDebugSourceMenu();
+    }
+    if (watch.ready) {
+        var copied = _root.copyDesktopMovieWatch(editor, snapshot, watch);
+    }
+    var window = watch.window;
+    if (!!window * !window.closed) {
+        var drawn = _root.paintDesktopWatchPane(watch, window.pane, window.pane.details, []);
+        var shown = _root.presentDesktopEditor(window.pane, true);
+    }
+};
+
+
+// EN: Replace the last stopped graph without changing the saved pins.
+// RU: Заменить граф остановки, сохранив закрепления.
+copyDesktopMovieWatch = function(editor, snapshot, watch) {
+    watch.unit = editor.sceneMovie.debugUnit;
+    watch.partial = !!(snapshot.indexOf("debug.watch.partial=1") + 1);
+    watch.avm1 = true;
+    watch.focus = "";
+    watch.selected = "";
+    watch.symbol = "";
+    watch.sceneSymbol = false;
+    watch.sourceNote = "";
+    watch.path = "";
+    watch.line = editor.sceneMovie.debugLine;
+    watch.functionName = "";
+    watch.stack = [];
+    var values = [];
+    var lines = snapshot.split("\n");
+    var at = 0;
+    while (watch.ready * Math.max(0, lines.length - at)) {
+        var row = lines[at];
+        if (!row.indexOf("debug.watch=")) {
+            var added = values.push(row.substr(12));
+        }
+        if (!row.indexOf("debug.frame.")) {
+            var frame = row.substr(row.indexOf("=") + 1).split(" ");
+            var engine = ["interpreter", "JIT", "native"][frame[1]];
+            var caption = frame.slice(2).join(" ");
+            var added = watch.stack.push([[false, "-", engine, caption, "action " + frame[0]], "", 0]);
+        }
+        if (!row.indexOf("debug.source.hex=")) {
+            watch.path = _root.desktopWatchText(row.substr(17), 512);
+        }
+        if (!row.indexOf("debug.function.hex=")) {
+            watch.functionName = _root.desktopWatchText(row.substr(19), 256);
+        }
+        at = at + 1;
+    }
+    var indexed = _root.desktopWatchIndex(watch, values.join(";"));
+    var sampled = _root.sampleDesktopWatch(watch);
+};

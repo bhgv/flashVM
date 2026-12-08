@@ -18,6 +18,7 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
         }
         if (!handled * !(kind - 2) * !code * !(phase - 1)) {
             var picked = _root.pickDesktopPane();
+            var value = _root.hoverDesktopDebugSource(_root.desktopCodePointerEditor(), desktopPointerX, desktopPointerY);
             var tip = _root.hoverDesktopSVGToolHint(desktopPointerPane._desktopVector, desktopPointerX, desktopPointerY);
             if (!!desktopSVGMovieHover + !!desktopPointerPane._desktopNote.preview.sceneMovie) {
                 var hovered = _root.hoverDesktopSVGMovie(desktopPointerPane._desktopNote.preview,
@@ -26,6 +27,7 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
             handled = hostInput.accept();
         }
         if (!handled) {
+            var value = _root.clearDesktopDebugTip();
             var hint = _root.clearDesktopSVGToolHint();
             handled = _root.takeDesktopInk(kind, code, phase);
         }

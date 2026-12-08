@@ -36,7 +36,11 @@ desktopWatchRow = function(list, row, watch, index, width) {
     cell._hitWidth = width;
     cell._hitHeight = 18;
     var selected = !!row[1] * !row[1].indexOf(watch.selected) * !(row[1].length - watch.selected.length);
-    var fill = _root.paintDesktopSVGRect(cell, 0, 0, width, 18, 15660527 - selected * 1051693 - (index % 2) * 263172);
+    var background = 15660527 - selected * 1051693 - (index % 2) * 263172;
+    if (!!watch.changed[row[1]]) {
+        background = 16770440;
+    }
+    var fill = _root.paintDesktopSVGRect(cell, 0, 0, width, 18, background);
     var x = 4 + Math.min(7, row[2]) * 12;
     var caption = field[3];
     if (row[6]) {
@@ -49,13 +53,8 @@ desktopWatchRow = function(list, row, watch, index, width) {
             marker.text = "-";
         }
     }
-    var value = field[2];
-    if (field[4]) {
-        value = value + "  " + field[4];
-    }
-    if (_root.desktopWatchIdentity(field[1]) * !row[6]) {
-        value = value + "  #" + field[1].substr(1);
-    }
+    var scope = watch.paths[row[1]][2];
+    var value = _root.desktopWatchValue(field, watch.formats[scope + "/" + row[1]]);
     if (row[5]) {
         value = value + "  cycle";
     }
@@ -64,11 +63,11 @@ desktopWatchRow = function(list, row, watch, index, width) {
     name.text = caption;
     var detail = _root.desktopCodeText(cell, "detail", 4, split, 0, width - split - 29, 17, 2057612);
     detail.text = value;
-    if (row[1]) {
+    if (!!row[1] * !!field[2]) {
         var pin = _root.desktopCodeText(cell, "pin", 5, width - 25, 0, 25, 17, 7292447);
-        pin.text = "Pin";
-        if (watch.pins[row[1]]) {
-            pin.text = "*";
+        pin.text = "+";
+        if (_root.desktopWatchIsPinned(watch, row[1])) {
+            pin.text = "×";
         }
     }
 };
@@ -100,8 +99,9 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
     if (!workers * !(watch.mode - 3)) {
         watch.mode = 0;
     }
-    body._visible = !(watch.ready + workers);
-    if (watch.ready + workers) {
+    var retained = watch.sampled * !!watch.pinned.length * !(watch.mode - 2);
+    body._visible = !(watch.ready + workers + retained);
+    if (watch.ready + workers + retained) {
         var wide = Math.max(1, pane._hitWidth - 12);
         var height = Math.max(1, pane._hitHeight - body._y - 7);
         var canvas = pane.createEmptyMovieClip("watch", 19);
@@ -112,7 +112,7 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
         var fill = _root.paintDesktopSVGRect(canvas, 0, 0, wide, height, 15660527);
         var tabs = canvas.createEmptyMovieClip("tabs", 1);
         var ids = [1, 2, 3];
-        var labels = ["Tree", "Links", "Pins"];
+        var labels = ["Tree", "Links", "Watch"];
         if (workers) {
             var choice = ids.push(4);
             var title = labels.push("Tasks");
@@ -156,7 +156,11 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
         if (!rows.length) {
             footer.text = "Pause the selected target to inspect it";
         }
-        if (watch.sourceNote * !taskTab) {
+        if (!watch.ready * retained) {
+            footer.text = "Running · values from last stop";
+        }
+        var context = _root.paintDesktopWatchMenu(watch, canvas);
+        if (watch.ready * !!watch.sourceNote * !taskTab) {
             footer.text = watch.sourceNote;
         }
     }

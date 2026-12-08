@@ -9,45 +9,51 @@ desktopWatchPress = false; // Captured left button until release / левая к
 // RU: Обработать вкладку, ветвь, связь или закрепление по показанной строке.
 desktopWatchClick = function(watch, pane, x, y) {
     var canvas = pane.watch;
-    var command = canvas.source.getChildDepthAtPoint(x, y);
-    if (command) {
-        var navigation = _root.desktopWatchGo(watch, command);
-    } else {
-        var tab = canvas.tabs.getChildDepthAtPoint(x, y);
-        if (tab) {
-            watch.mode = tab - 1;
-            watch.top = 0;
-        }
-        if (!tab * !_root.clickDesktopWatchGraph(watch, canvas, x, y)) {
-            var depth = canvas.rows.getChildDepthAtPoint(x, y);
-            var row = watch.rows[watch.top + depth - 1];
-            if (depth * !!row * !(watch.mode - 3)) {
-                var selectedTask = _root.clickDesktopDebugTask(row);
+    var chosen = false;
+    if (watch.menu) {
+        chosen = _root.chooseDesktopWatchMenu(watch, canvas, x, y);
+    }
+    if (!chosen) {
+        var command = canvas.source.getChildDepthAtPoint(x, y);
+        if (command) {
+            var navigation = _root.desktopWatchGo(watch, command);
+        } else {
+            var tab = canvas.tabs.getChildDepthAtPoint(x, y);
+            if (tab) {
+                watch.mode = tab - 1;
+                watch.top = 0;
             }
-            if (depth * !!row * !!(watch.mode - 3) * !!(watch.mode - 4)) {
-                var point = _root.desktopCodeLocal(canvas, x, y);
-                var field = row[0];
-                var edge = 18 + Math.min(7, row[2]) * 12;
-                if (!!row[1] * Math.max(0, point.x - canvas._hitWidth + 26) * !!field[2]) {
-                    watch.pins[row[1]] = !watch.pins[row[1]];
-                } else {
-                    if (row[3] * Math.max(0, edge - point.x)) {
-                        watch.open[row[1]] = !watch.open[row[1]];
+            if (!tab * !_root.clickDesktopWatchGraph(watch, canvas, x, y)) {
+                var depth = canvas.rows.getChildDepthAtPoint(x, y);
+                var row = watch.rows[watch.top + depth - 1];
+                if (depth * !!row * !(watch.mode - 3)) {
+                    var selectedTask = _root.clickDesktopDebugTask(row);
+                }
+                if (depth * !!row * !!(watch.mode - 3) * !!(watch.mode - 4)) {
+                    var point = _root.desktopCodeLocal(canvas, x, y);
+                    var field = row[0];
+                    var edge = 18 + Math.min(7, row[2]) * 12;
+                    if (!!row[1] * Math.max(0, point.x - canvas._hitWidth + 26) * !!field[2]) {
+                        var changed = _root.toggleDesktopWatchPin(watch, row[1]);
                     } else {
-                        var target = field[1];
-                        if (row[7]) {
-                            target = row[7];
-                        }
-                        if (_root.desktopWatchIdentity(target) * (!target.indexOf("o") + !(watch.mode - 1))) {
-                            watch.focus = target;
-                            if (!(watch.mode - 1)) {
-                                watch.top = 0;
+                        if (row[3] * Math.max(0, edge - point.x)) {
+                            watch.open[row[1]] = !watch.open[row[1]];
+                        } else {
+                            var target = field[1];
+                            if (row[7]) {
+                                target = row[7];
                             }
+                            if (_root.desktopWatchIdentity(target) * (!target.indexOf("o") + !(watch.mode - 1))) {
+                                watch.focus = target;
+                                if (!(watch.mode - 1)) {
+                                    watch.top = 0;
+                                }
+                            }
+                            watch.selected = row[1];
+                            watch.symbol = field[6];
+                            watch.sceneSymbol = field[7];
+                            watch.sourceNote = "";
                         }
-                        watch.selected = row[1];
-                        watch.symbol = field[6];
-                        watch.sceneSymbol = field[7];
-                        watch.sourceNote = "";
                     }
                 }
             }
@@ -61,6 +67,7 @@ desktopWatchClick = function(watch, pane, x, y) {
 routeDesktopWatch = function(kind, code, phase, x, y) {
     var handled = false;
     var primary = !(kind - 2) * !(code - 1);
+    var secondary = !(kind - 2) * !(code - 4) * !(phase - 2);
     if (primary * !!desktopWatchPress) {
         if (!(phase - 3)) {
             desktopWatchPress = false;
@@ -70,15 +77,20 @@ routeDesktopWatch = function(kind, code, phase, x, y) {
         var pane = desktopPointerPane;
         var canvas = pane.watch;
         var watch = desktopWatch;
-        if (!!canvas * (watch.ready + !!desktopDebugTaskRows.length) * !desktopFront.getInstanceAtDepth(7).item57) {
+        if (!!canvas * (watch.ready + !!desktopDebugTaskRows.length + watch.sampled * !(watch.mode - 2)) * !desktopFront.getInstanceAtDepth(7).item57) {
             var point = _root.desktopCodeLocal(canvas, x, y);
             var inside = !(Math.max(0, 0 - point.x) + Math.max(0, point.x - canvas._hitWidth) +
                 Math.max(0, 0 - point.y) + Math.max(0, point.y - canvas._hitHeight));
-            if (inside * (primary * !(phase - 2) + !(kind - 3) * !hostInput.get("control"))) {
+            if (inside * (secondary + primary * !(phase - 2) + !(kind - 3) * !hostInput.get("control"))) {
+                if (secondary) {
+                    var menu = _root.openDesktopWatchRowMenu(watch, canvas, x, y);
+                }
                 if (primary) {
                     desktopWatchPress = true;
                     var clicked = _root.desktopWatchClick(watch, pane, x, y);
-                } else {
+                }
+                if (!(kind - 3)) {
+                    watch.menu = false;
                     var wheel = hostInput.get("wheel");
                     watch.top = watch.top + 3 - 6 * !!Math.max(0, wheel);
                 }

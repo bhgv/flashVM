@@ -33,6 +33,10 @@ resizeDesktopEditor = function(editor) {
 paintDesktopEditor = function(editor) {
     var pane = editor.pane;
     var view = editor.frame;
+    var tip = desktopDebugTip;
+    if (!!tip * !(tip.pane._dragRasterKey - editor.pane._dragRasterKey) * (!!(tip.base - view[5][0]) + !!(tip.revision - view[6]))) {
+        var cleared = _root.clearDesktopDebugTip();
+    }
     if (!editor.closed * !(!pane.body)) {
         var body = pane.body;
         var space = _root.reserveDesktopSourceScrollbars(pane);

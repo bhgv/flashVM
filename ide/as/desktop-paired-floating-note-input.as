@@ -81,6 +81,12 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
     } else {
         if (note) {
             var pane = note.pane;
+            if (!!note.debugWatch * !(kind - 2) * !(code - 4) * !(phase - 2)) {
+                var watch = note.debugWatch;
+                var menu = _root.openDesktopWatchRowMenu(watch, pane.watch, x, y);
+                var drawn = _root.paintDesktopWatchPane(watch, pane, pane.details, []);
+                var shown = _root.presentDesktopEditor(pane);
+            }
             if (pointer * down) {
                 var hit = pane.getChildDepthAtPoint(x, y);
                 if (!!hit * !(hit - 5)) {

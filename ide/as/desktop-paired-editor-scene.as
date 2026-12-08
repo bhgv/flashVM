@@ -50,6 +50,13 @@ loadDesktopEditor = function(editor) {
 retireDesktopEditor = function(editor) {
     if (editor) {
         editor.closed = true;
+        var key = editor.pane._dragRasterKey;
+        if (!!key * !!desktopDebugTip * !(desktopDebugTip.pane._dragRasterKey - key)) {
+            var tip = _root.clearDesktopDebugTip();
+        }
+        if (!!key * !!desktopDebugSourceMenu * !(desktopDebugSourceMenu.editor.pane._dragRasterKey - key)) {
+            var menu = _root.clearDesktopDebugSourceMenu();
+        }
         var analysis = _root.stopDesktopEditorAnalysis(editor);
         var symbols = _root.stopDesktopCodeIndex(editor);
         var completion = _root.closeDesktopCodeCompletion(editor, false);

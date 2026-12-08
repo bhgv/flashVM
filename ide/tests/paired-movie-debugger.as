@@ -24,14 +24,13 @@ pairedMovieDebugStart = function(editor, guest, watch) {
 };
 
 
-// EN: Place the caret on line six and issue the editor's real F9 command.
-// RU: Поставить курсор на шестую строку и вызвать штатную команду F9.
+// EN: Click line six in the rendered debugger gutter.
+// RU: Нажать на шестую строку в видимом поле точек.
 pairedMovieDebugPoint = function(editor, guest, draft) {
     if (!(movieDebugTestPhase - 2) * !!draft.frame * (draft.pane.breakpointMarks.text.indexOf("▶") + 1)) {
-        movieDebugTestPhase = 3;
-        var queued = _root.queueDesktopEditorJob(draft, ["debugLine", draft.frame[6], 6, 1], function(frame) {
-            var sent = _root.handleDesktopMovieDebugKey(editor, 1, 120, 1, false);
-        }, false);
+        if (_root.pairedMovieGutter(draft, 6)) {
+            movieDebugTestPhase = 3;
+        }
     }
     if (!(movieDebugTestPhase - 3) * !!guest.debugPointAck * !guest.debugPointStatus *
         (draft.pane.breakpointMarks.text.indexOf("●") + 1)) {
@@ -54,8 +53,9 @@ pairedMovieDebugNested = function(editor, guest, watch, draft) {
     }
     if (!(movieDebugTestPhase - 5) * !(guest.debugStop - 3) * !(watch.line - 7) *
         !!draft.frame * !(draft.executionLine - 7)) {
-        if (_root.pairedMovieDebugGraph(watch)) {
+        if (_root.pairedMovieDebugGraph(watch) * _root.pairedMovieWatchControls(watch, draft)) {
             trace("PASS movie debugger exposed locals and a navigable alias graph");
+            trace("PASS movie debugger offered a source tooltip and Watch pins");
             var defined = _root.desktopWatchGo(watch, 2);
             movieDebugTestPhase = 6;
         }
@@ -82,8 +82,16 @@ pairedMovieDebugNavigation = function(editor, guest, watch, draft) {
         movieDebugTestPhase = 9;
     }
     if (!(movieDebugTestPhase - 9) * !(guest.debugStop - 5) * !(watch.line - 10)) {
-        var resumed = _root.controlDesktopMovieDebug(editor, 2);
-        movieDebugTestPhase = 10;
+        var stepped = _root.controlDesktopMovieDebug(editor, 4);
+        movieDebugTestPhase = 12;
+    }
+    if (!(movieDebugTestPhase - 12) * !(guest.debugStop - 6) * !(watch.line - 11)) {
+        var path = watch.scopeTestPath;
+        if (!!watch.changed[path] * !(watch.paths[path][0][4] * 1 - 8)) {
+            trace("PASS movie debugger highlighted the changed subfield");
+            var resumed = _root.controlDesktopMovieDebug(editor, 2);
+            movieDebugTestPhase = 10;
+        }
     }
 };
 
@@ -107,7 +115,7 @@ pollPairedMovieDebug = function() {
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
         }
     }
-    if (Math.max(0, 11 - movieDebugTestPhase)) {
+    if (movieDebugTestPhase - 11) {
         if (Math.max(0, 16000 - getTimer() + movieDebugTestStart)) {
             var scheduled = setTimeout(_root.pollPairedMovieDebug, 40);
         } else {
