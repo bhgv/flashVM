@@ -10,10 +10,12 @@ namespace
 {
 
 
-/* [GC:] EN: Store state-independent AVM1 actions in their authored order.
- * RU: Сохранить условные действия AVM1 в исходном порядке. */
+/* [GC:] EN: Copy button's actions to symbol from source, retaining their
+ * positions when debug_image identifies the SWF. Report allocation failures.
+ * RU: Скопировать действия button в symbol из source, сохраняя смещения
+ * при известном debug_image. Передать ошибки выделения памяти вызывающему. */
 FVM_Result build_actions(FVM_Context *context, FVM_Object *symbol, const FVM_SWFButton &button,
-    const fvm_detail::vector<unsigned char> &source)
+    const fvm_detail::vector<unsigned char> &source, unsigned long debug_image)
 {
     FVM_Object *actions = 0;
     FVM_Result result = fvm_object_create(context, &actions);
@@ -28,7 +30,8 @@ FVM_Result build_actions(FVM_Context *context, FVM_Object *symbol, const FVM_SWF
         result = fvm_object_create(context, &entry);
         if (result == FVM_OK)
         {
-            result = fvm_swf::store_block(context, entry, 0, source.begin() + action.offset, action.size);
+            const FVM_DebugOrigin origin = {debug_image, action.offset, action.size};
+            result = fvm_swf::store_block(context, entry, 0, source.begin() + action.offset, action.size, &origin);
         }
         if (result != FVM_OK)
         {
@@ -71,7 +74,7 @@ FVM_Result build_actions(FVM_Context *context, FVM_Object *symbol, const FVM_SWF
 
 /* [GC:] EN/RU: See button.hpp. / См. button.hpp. */
 FVM_Result fvm_swf_build_buttons(FVM_Context *context, FVM_Object *definitions,
-    const fvm_detail::vector<unsigned char> &source, const FVM_SWFButtonResources &resources)
+    const fvm_detail::vector<unsigned char> &source, const FVM_SWFButtonResources &resources, unsigned long debug_image)
 {
     typedef fvm_detail::map<unsigned long, FVM_SWFButton> Buttons;
     for (Buttons::const_iterator item = resources.buttons.begin(); item != resources.buttons.end(); ++item)
@@ -114,7 +117,7 @@ FVM_Result fvm_swf_build_buttons(FVM_Context *context, FVM_Object *definitions,
         FVM_Result result = fvm_swf::build_frames(context, source, states, definitions, &frames);
         if (result == FVM_OK)
         {
-            result = build_actions(context, symbol, button, source);
+            result = build_actions(context, symbol, button, source, debug_image);
         }
         if (result != FVM_OK)
         {

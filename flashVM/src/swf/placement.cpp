@@ -54,9 +54,10 @@ static bool visual_character(const fvm_detail::map<unsigned long, bool> &known, 
 
 
 /* EN/RU: See placement.hpp. / См. placement.hpp. */
-FVM_Result fvm_swf_read_placement(const unsigned char *bytes, size_t size, unsigned int tag, unsigned int version,
+FVM_Result fvm_swf_read_placement(const unsigned char *source, size_t offset, size_t size, unsigned tag, unsigned version,
     const fvm_detail::map<unsigned long, bool> &known, FVM_SWFPlacement &out)
 {
+    const unsigned char *bytes = source + offset;
     FVM_SWFReader reader(bytes, size);
     out.tag = tag;
     if (tag == FVM_SWF_TAG_REMOVE_OBJECT || tag == FVM_SWF_TAG_REMOVE_OBJECT2)
@@ -141,7 +142,7 @@ FVM_Result fvm_swf_read_placement(const unsigned char *bytes, size_t size, unsig
         }
         if (out.flags & FVM_SWF_PLACE_HAS_CLIP_ACTIONS)
         {
-            status = fvm_swf_read_clip_actions(reader, bytes, version, out.events);
+            status = fvm_swf_read_clip_actions(reader, source, offset, version, out.events);
             if (status != FVM_OK)
             {
                 return status;

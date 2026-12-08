@@ -8,6 +8,21 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.2045 — SWD locations for MovieClip and Button events
+
+Imported ClipActions and authored Button actions keep their canonical SWF
+offsets. The regression dispatches different KeyPress selectors to identical
+bytecode and checks a source breakpoint and step in the second handler in
+both engines.
+
+Импортированные ClipActions и действия авторских кнопок сохраняют смещения
+в каноническом SWF. Проверка доставляет разные KeyPress в обработчики с
+одинаковым байткодом и проверяет точку и шаг во втором обработчике в
+интерпретаторе и JIT.
+
+[SWD guide / Справка по SWD](SWD_DEBUGGING.md) ·
+[Input regression / Проверка ввода](../tests/swd_events.inc)
+
 ## v0.2044 — Late SWD attachment to imported timelines
 
 Separate SWFs with retained frame actions can match a later SWD attachment.

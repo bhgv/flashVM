@@ -155,8 +155,9 @@ selection, and attached sessions also update the debugger's stack pane.
 Workers share the matching movie's SWD and source breakpoints. Conditions are
 evaluated against each worker's own locals. When a worker stops while the selected
 task is running, the IDE follows the new stop. FlashVM retains the exact SWF
-offset of imported frame actions and initializers. Source breakpoints and
-stepping distinguish identical bytecode in different frames. You can attach
+offset of imported frame actions, initializers and authored MovieClip and
+Button event handlers. Source breakpoints and stepping distinguish identical
+bytecode in different frames or events. You can attach
 SWD after importing the main timeline or a separate SWF with its own nested
 MovieClips. FlashVM matches the canonical SWF bytes, including when movies
 reuse a DebugID. Functions declared in a mapped block carry their exact

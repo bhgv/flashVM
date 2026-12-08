@@ -25,8 +25,10 @@ one explicitly attached bundle is supported per context.
 
 The API exposes complete source contents, a current line view, copied-body lookup
 and materialized register names. A loaded SWF retains canonical offsets for its
-frame actions and initializers. The interpreter and JIT use these offsets to
-distinguish identical code in different locations. SWD can be attached after
+frame actions, initializers, ClipActions and authored Button actions. For
+KeyPress handlers, the offset starts at the bytecode after the event header
+and key selector. The interpreter and JIT use these offsets to distinguish
+identical code in different locations. SWD can be attached after
 the main timeline or a separate SWF has been imported. For separate imports
 with a DebugID, FlashVM keeps the decoder's canonical bytes and shares that
 image between imports with identical bytes. In traced string mode, collecting
@@ -69,9 +71,11 @@ and [source breakpoint example](../examples/debugger/source_breakpoints/README.m
 себе не включает остановку. Имена файлов используются как метки: никакие пути
 автоматически не открываются и не загружаются.
 
-Интерпретатор и JIT используют точные смещения действий кадров и
-инициализаторов в загруженном SWF. Они различают одинаковый байткод в разных
-местах. SWD можно подключить после импорта основной шкалы или отдельного SWF.
+Интерпретатор и JIT используют точные смещения действий кадров,
+инициализаторов, ClipActions и действий авторских кнопок в загруженном SWF.
+У обработчика KeyPress отсчёт начинается с байткода после заголовка события
+и селектора клавиши. Движки различают одинаковый байткод в разных местах.
+SWD можно подключить после импорта основной шкалы или отдельного SWF.
 При отдельном импорте SWF с DebugID FlashVM удерживает канонические байты
 декодера и использует тот же образ для побайтно одинаковых импортов. В режиме
 трассировки строк сборка последней связанной строки действий освобождает

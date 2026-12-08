@@ -9,24 +9,30 @@
 #include "../details/vector.hpp"
 
 
-/* Own one validated action range independently of the input file's borrowed storage. */
+/* EN: Describe a validated action range in the canonical SWF.
+ * RU: Описать проверенный диапазон действий в каноническом SWF. */
 struct FVM_SWFClipAction
 {
-    unsigned long events;                   /* Nonzero supported source event mask. */
-    unsigned int key;                       /* Raw selector used only when KEY_PRESS is present. */
-    fvm_detail::vector<unsigned char> code; /* Owned, structurally inspected AVM1 bytes. */
+    unsigned long events; /* Nonzero supported source event mask. */
+    unsigned int key;     /* Raw selector used only when KEY_PRESS is present. */
+    size_t offset;        /* Canonical offset of the first AVM1 byte after the selector. */
+    size_t size;          /* Validated byte count, including an explicit End if present. */
 
 
-    /* Initialize selectors before populating decoded bytes. */
-    FVM_SWFClipAction() : events(0), key(0)
+    /* EN: Prepare an empty record before decoding. / RU: Подготовить пустую запись к разбору. */
+    FVM_SWFClipAction() : events(0), key(0), offset(0), size(0)
     {
     }
 };
 
 
-/* Decode the final placement field; sticky reader errors cannot escape the record boundary. */
+/* EN: Decode the final field inside the bounded placement reader. offset is
+ * the placement payload's position in source. Append only validated records.
+ * RU: Прочитать последнее поле через ограниченный reader. offset указывает
+ * положение содержимого PlaceObject в source. Добавить проверенные записи. */
 inline FVM_Result fvm_swf_read_clip_actions(FVM_SWFReader &reader,
-                                            const unsigned char *bytes,
+                                            const unsigned char *source,
+                                            size_t offset,
                                             unsigned int version,
                                             fvm_detail::vector<FVM_SWFClipAction> &out)
 {
@@ -81,21 +87,18 @@ inline FVM_Result fvm_swf_read_clip_actions(FVM_SWFReader &reader,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        size_t at = reader.position();
-        if (!reader.skip((size_t)length))
+        action.offset = offset + reader.position();
+        action.size = (size_t)length;
+        if (!reader.skip(action.size))
         {
             return FVM_INVALID_ARGUMENT;
         }
         FVM_AVM1Info info;
         info.struct_size = sizeof(info);
-        FVM_Result result = fvm_avm1_inspect_block(bytes + at, (size_t)length, &info);
+        const FVM_Result result = fvm_avm1_inspect_block(source + action.offset, action.size, &info);
         if (result != FVM_OK)
         {
             return result;
-        }
-        for (unsigned long i = 0; i < length; ++i)
-        {
-            action.code.push_back(bytes[at + i]);
         }
         total += length;
         seen |= action.events;

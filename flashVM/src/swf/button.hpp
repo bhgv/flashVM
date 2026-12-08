@@ -66,8 +66,10 @@ FVM_Result fvm_swf_button_tag(FVM_SWFButtonResources &resources, fvm_detail::map
     const unsigned char *source, size_t offset, size_t size, unsigned tag, unsigned version);
 
 
-/* [GC:] EN: Build independent button state frames, actions and optional scaling grids.
- * RU: Построить независимые кадры состояний, действия кнопок и сетки масштабирования. */
+/* [GC:] EN: Populate definitions with state frames, actions and grids from
+ * resources. source holds canonical bytes, with optional SWD identity debug_image.
+ * RU: Добавить в definitions кадры состояний, действия и сетки из resources.
+ * source содержит канонические байты с необязательным идентификатором debug_image. */
 FVM_Result fvm_swf_build_buttons(FVM_Context *context, FVM_Object *definitions,
-    const fvm_detail::vector<unsigned char> &source, const FVM_SWFButtonResources &resources);
+    const fvm_detail::vector<unsigned char> &source, const FVM_SWFButtonResources &resources, unsigned long debug_image);
 #endif

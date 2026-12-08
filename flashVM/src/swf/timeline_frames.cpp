@@ -43,9 +43,12 @@ component_record(FVM_Context *c, const char *const *keys, const double *values, 
 }
 
 
-/* [GC:] EN: Copy a control into c and resolve its symbol in definitions before publication.
- * RU: Скопировать команду в c и найти её символ в definitions до публикации. */
-static FVM_Result build_control(FVM_Context *c, const FVM_SWFPlacement &control, FVM_Object *definitions, FVM_Object **out)
+/* [GC:] EN: Build a control in c using definitions and copy events from source
+ * into owned storage. On success, out points to the record in the context.
+ * RU: Построить команду в c по definitions и скопировать действия из source.
+ * При успехе out указывает на запись, принадлежащую контексту. */
+static FVM_Result build_control(FVM_Context *c, const FVM_SWFPlacement &control, FVM_Object *definitions,
+    const fvm_detail::vector<unsigned char> &source, unsigned long debug_image, FVM_Object **out)
 {
     FVM_Object *record = 0;
     FVM_Result r = fvm_object_create(c, &record);
@@ -188,6 +191,7 @@ static FVM_Result build_control(FVM_Context *c, const FVM_SWFPlacement &control,
         record->properties["clip_actions"] = managed(events);
         for (size_t i = 0; i < control.events.size(); ++i)
         {
+            const FVM_SWFClipAction &action = control.events[i];
             FVM_Object *event = 0;
             r = fvm_object_create(c, &event);
             if (r != FVM_OK)
@@ -196,11 +200,12 @@ static FVM_Result build_control(FVM_Context *c, const FVM_SWFPlacement &control,
             }
             events->indexed[(unsigned long)i] = managed(event);
             FVM_Value value;
-            fvm_value_number(&value, control.events[i].events);
+            fvm_value_number(&value, action.events);
             event->properties["events"] = value;
-            fvm_value_number(&value, control.events[i].key);
+            fvm_value_number(&value, action.key);
             event->properties["key"] = value;
-            r = store_block(c, event, 0, control.events[i].code.begin(), control.events[i].code.size());
+            const FVM_DebugOrigin origin = {debug_image, action.offset, action.size};
+            r = store_block(c, event, 0, source.begin() + action.offset, action.size, &origin);
             if (r != FVM_OK)
             {
                 return r;
@@ -380,7 +385,7 @@ FVM_Result build_frames(FVM_Context *c,
         while (next_control < timeline.controls.size() && timeline.controls[next_control].frame == frame)
         {
             FVM_Object *control = 0;
-            r = build_control(c, timeline.controls[next_control++], definitions, &control);
+            r = build_control(c, timeline.controls[next_control++], definitions, bytes, debug_image, &control);
             if (r != FVM_OK)
             {
                 return r;

@@ -29,7 +29,7 @@ struct FVM_SWFPlacement
     FVM_Affine matrix;                          /* Optional pixel-space transform. */
     FVM_SWFColorTransform color;                /* Optional RGBA color transform. */
     fvm_detail::string name;                    /* Copied instance name if present. */
-    fvm_detail::vector<FVM_SWFClipAction> events; /* Copied placement-specific AVM1 actions. */
+    fvm_detail::vector<FVM_SWFClipAction> events; /* Placement-specific AVM1 ranges in the canonical SWF. */
 
 
     /* EN: Start without optional fields and with an identity matrix.
@@ -43,12 +43,10 @@ struct FVM_SWFPlacement
 };
 
 
-/* EN: Borrow one raw tag payload and the visible dictionary of ID -> visual.
- * Tag and version select the wire layout. Fill out on success. Return invalid for malformed fields and unsupported
- * for placement effects outside the renderer. The caller discards out on error.
- * RU: Заимствовать тело тега и словарь ID -> визуальный ресурс. Тег и версия
- * задают раскладку. Заполнить out при успехе. Вернуть invalid для повреждённых полей и unsupported для эффектов
- * вне возможностей отрисовки. При ошибке вызывающий отбрасывает out. */
-FVM_Result fvm_swf_read_placement(const unsigned char *bytes, size_t size, unsigned int tag, unsigned int version,
+/* EN: Read size bytes at offset in the canonical source and check referenced
+ * symbols in known. Tag and version select the format. Discard out on error.
+ * RU: Прочитать size байтов по offset в каноническом source и найти ресурсы
+ * в known. Тег и версия задают формат. При ошибке вызывающий отбрасывает out. */
+FVM_Result fvm_swf_read_placement(const unsigned char *source, size_t offset, size_t size, unsigned tag, unsigned version,
     const fvm_detail::map<unsigned long, bool> &known, FVM_SWFPlacement &out);
 #endif

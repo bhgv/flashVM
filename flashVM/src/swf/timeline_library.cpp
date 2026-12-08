@@ -223,7 +223,7 @@ FVM_Result build_library(FVM_Context *c,
     {
         return r;
     }
-    r = fvm_swf_build_buttons(c, definitions, bytes, buttons);
+    r = fvm_swf_build_buttons(c, definitions, bytes, buttons, debug_image);
     if (r != FVM_OK)
     {
         return r;

@@ -399,7 +399,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                      tag == FVM_SWF_TAG_REMOVE_OBJECT2)
             {
                 FVM_SWFPlacement control;
-                FVM_Result r = fvm_swf_read_placement(p + at, count, tag, version, known, control);
+                FVM_Result r = fvm_swf_read_placement(p, at, count, tag, version, known, control);
                 if (r != FVM_OK)
                 {
                     return r;

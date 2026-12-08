@@ -9,6 +9,7 @@
 #include "stage_update.hpp"
 #include "movieclip_sound.hpp"
 #include "../core/optional_method.hpp"
+#include "../core/source_origin.hpp"
 #include "../swf/button_constants.h"
 #include "../avm1/block.hpp"
 #include "../swf/retained_bytes.hpp"
@@ -156,7 +157,8 @@ FVM_Result deliver(FVM_Context *context, FVM_Object *clip, unsigned event, unsig
         FVM_Result result = fvm_swf::load_block(blocks[i], FVM_SWF_BUTTON_ACTION_BYTES, bytes);
         if (result == FVM_OK)
         {
-            result = fvm_avm1_execute_block_receiver(context, bytes.begin(), bytes.size(), receiver);
+            const FVM_DebugOrigin origin = fvm_debug_block_origin(context, blocks[i]);
+            result = fvm_avm1_execute_block_receiver(context, bytes.begin(), bytes.size(), receiver, &origin);
         }
         if (result != FVM_OK)
         {

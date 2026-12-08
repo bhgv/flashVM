@@ -187,6 +187,7 @@ static void symbols(Bytes &swd, size_t start, bool offsets_first = false)
 }
 #ifndef FVM_SWD_FIXTURE_ONLY
 #include "swd_timeline.inc"
+#include "swd_events.inc"
 
 
 int main(int argc, char **argv)
@@ -206,6 +207,10 @@ int main(int argc, char **argv)
     imported_timeline_sources(rt, FVM_EXECUTION_JIT, false);
     imported_timeline_sources(rt, FVM_EXECUTION_INTERPRETER, true);
     imported_timeline_sources(rt, FVM_EXECUTION_JIT, true);
+    event_sources(rt, FVM_EXECUTION_INTERPRETER, false);
+    event_sources(rt, FVM_EXECUTION_JIT, false);
+    event_sources(rt, FVM_EXECUTION_INTERPRETER, true);
+    event_sources(rt, FVM_EXECUTION_JIT, true);
     for (unsigned engine = 0; engine < 2; ++engine)
     {
         for (unsigned order = 0; order < 2; ++order)
