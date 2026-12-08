@@ -2,6 +2,7 @@
 // EN: Drive the attached debugger tree against a separate FlashVM.
 // RU: Проверить дерево подключённого отладчика на отдельной FlashVM.
 
+attachedTreeStepStop = 0; // Stop token before the last toolbar command.
 attachedTreePhase = 0; // Current expected observation.
 attachedTreeDeadline = getTimer() + 30000; // Total mounted-session deadline in milliseconds.
 
@@ -42,6 +43,21 @@ attachedTreeTap = function(editor, id, twice) {
 };
 
 
+// EN: Resolve a rendered toolbar button to the command receiver through its hit depth.
+// RU: Направить нажатие нарисованной кнопки через глубину попадания.
+attachedTreeToolbar = function(editor, depth) {
+    var note = editor.movieWindow;
+    var button = note.pane.getInstanceAtDepth(depth);
+    var point = [];
+    point.x = 5;
+    point.y = 5;
+    var world = button.localToGlobal(point);
+    var hit = note.pane.getChildDepthAtPoint(point.x, point.y);
+    var handled = _root.handleDesktopMovieNoteCommand(note, hit);
+    return handled && hit == depth;
+};
+
+
 // EN: Verify the frame next to the tree, source tab, history and paused hit test.
 // RU: Проверить кадр рядом с деревом, вкладку исходника, историю и выбор на паузе.
 attachedTreeBrowse = function(editor, tree) {
@@ -49,8 +65,9 @@ attachedTreeBrowse = function(editor, tree) {
     var nested = _root.attachedTreeRow(tree, "nested");
     var parent = _root.attachedTreeRow(tree, "authored");
     if (attachedTreePhase == 2 && nested && parent && guest.image && nested[1] == parent[0] && guest.image.getPixel(15, 15) == 16711680) {
-        var paused = desktopChromeCommands.push([1, 39, ""]);
-        attachedTreePhase = 3;
+        if (_root.attachedTreeToolbar(editor, 10)) {
+            attachedTreePhase = 3;
+        }
     }
     if (attachedTreePhase == 3 && guest.debugStop && nested) {
         var tapped = _root.attachedTreeTap(editor, nested[0], false);
@@ -91,7 +108,24 @@ attachedTreeBrowse = function(editor, tree) {
     if (attachedTreePhase == 9 && tree.focus == nested[0] && guest.debugStop &&
         guest.image.getPixel(50, 30) == 16711680) {
         trace("PASS attached MovieClip picked deepest paint by double-click without resuming");
-        attachedTreePhase = 10;
+        attachedTreeStepStop = guest.debugStop;
+        if (_root.attachedTreeToolbar(editor, 12)) {
+            attachedTreePhase = 10;
+        }
+    }
+    if (attachedTreePhase == 10 && guest.debugStop > attachedTreeStepStop && tree.focus == nested[0]) {
+        attachedTreeStepStop = guest.debugStop;
+        if (_root.attachedTreeToolbar(editor, 13)) {
+            attachedTreePhase = 11;
+        }
+    }
+    if (attachedTreePhase == 11 && guest.debugStop > attachedTreeStepStop && tree.focus == nested[0] &&
+        _root.attachedTreeToolbar(editor, 11)) {
+        attachedTreePhase = 12;
+    }
+    if (attachedTreePhase == 12 && !guest.debugStop && tree.focus == nested[0]) {
+        trace("PASS attached MovieClip toolbar paused, stepped and resumed without losing focus");
+        attachedTreePhase = 13;
     }
 };
 
@@ -117,16 +151,17 @@ pollAttachedMovieTree = function() {
             point.y = 5;
             var world = button.localToGlobal(point);
             var click = _root.desktopWatchClick(watch, pane, point.x, point.y);
-            var continued = desktopChromeCommands.push([1, 40, ""]);
-            attachedTreePhase = 2;
+            if (desktopAttachedMovie && _root.attachedTreeToolbar(desktopAttachedMovie, 11)) {
+                attachedTreePhase = 2;
+            }
         }
     }
     var editor = desktopAttachedMovie;
-    if (attachedTreePhase >= 2 && attachedTreePhase < 10 && editor.movieClipTree) {
+    if (attachedTreePhase >= 2 && attachedTreePhase < 13 && editor.movieClipTree) {
         var checked = _root.attachedTreeBrowse(editor, editor.movieClipTree);
     }
-    if (attachedTreePhase == 10 || getTimer() >= attachedTreeDeadline) {
-        if (attachedTreePhase != 10) {
+    if (attachedTreePhase == 13 || getTimer() >= attachedTreeDeadline) {
+        if (attachedTreePhase != 13) {
             trace("FAIL attached MovieClip phase " + attachedTreePhase + " / " + editor.movieDebugText +
                 " / " + editor.remoteMeta + " / " + editor.sceneMovie.debugScene + " / " +
                 watch.sourceGroup.active.path);

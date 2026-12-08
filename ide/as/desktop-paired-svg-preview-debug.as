@@ -159,11 +159,15 @@ retireDesktopMovieWatch = function(editor) {
 };
 
 
-// EN: Paint controls on a second row so small window headers remain draggable.
-// RU: Нарисовать команды второй строкой, оставив доступным заголовок.
-paintDesktopSVGDebugButtons = function(pane, width) {
+// EN: Paint the commands available to this movie's debugger below its draggable header.
+// RU: Нарисовать доступные команды отладки ролика под перемещаемым заголовком.
+paintDesktopSVGDebugButtons = function(pane, width, remote) {
     var labels = ["Pause", "Continue", "Step in", "Step over", "Step out", "Watch", "Output"];
     var ids = [10, 11, 12, 13, 14, 15, 7];
+    if (remote) {
+        labels = ["Pause", "Continue", "Step in", "Step over"];
+        ids = [10, 11, 12, 13];
+    }
     var cell = (width - 12) / labels.length;
     var at = 0;
     while (at < labels.length) {

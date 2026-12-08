@@ -87,14 +87,10 @@ bindDesktopFloatingNote = function(note, width, height) {
         var maximize = _root.paintDesktopSVGSceneButton(pane, 4, "□", [wide - 54, 3, 24, 19], false);
         var close = _root.paintDesktopSVGSceneButton(pane, 5, "×", [wide - 27, 3, 24, 19], false);
         if (note.preview) {
-            if (note.preview.remoteMovie) {
-                var status = _root.desktopCodeText(pane, "debugStatus", 16, 8, high - 22, wide - 16, 20, 2107702);
+            if (note.preview.sceneDebug) {
+                var controls = _root.paintDesktopSVGDebugButtons(pane, wide, note.preview.remoteMovie);
             } else {
-                if (note.preview.sceneDebug) {
-                    var controls = _root.paintDesktopSVGDebugButtons(pane, wide);
-                } else {
-                    var log = _root.paintDesktopSVGSceneButton(pane, 7, "Output", [wide - 130, 3, 73, 19], false);
-                }
+                var log = _root.paintDesktopSVGSceneButton(pane, 7, "Output", [wide - 130, 3, 73, 19], false);
             }
             var painted = _root.paintDesktopMovieWindow(note);
         }

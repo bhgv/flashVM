@@ -99,17 +99,24 @@ handleDesktopMovieDebugKey = function(svg, kind, code, phase, control) {
 handleDesktopMovieNoteCommand = function(note, hit) {
     var editor = note.preview;
     var handled = false;
-    if (editor && hit == 7) {
-        var log = _root.showDesktopSVGTestOutput(editor);
-        handled = true;
-    }
-    if (editor.sceneDebug && hit > 9 && hit <= 15) {
-        if (hit == 15) {
-            var watch = _root.openDesktopMovieWatch(editor);
-        } else {
-            var requested = _root.controlDesktopMovieDebug(editor, hit - 9);
+    if (editor && editor.remoteMovie) {
+        if (hit >= 10 && hit <= 13) {
+            var sent = _root.controlDesktopAttachedMovie(hit);
+            handled = true;
         }
-        handled = true;
+    } else {
+        if (editor && hit == 7) {
+            var log = _root.showDesktopSVGTestOutput(editor);
+            handled = true;
+        }
+        if (editor && editor.sceneDebug && hit > 9 && hit <= 15) {
+            if (hit == 15) {
+                var watch = _root.openDesktopMovieWatch(editor);
+            } else {
+                var requested = _root.controlDesktopMovieDebug(editor, hit - 9);
+            }
+            handled = true;
+        }
     }
     return handled;
 };

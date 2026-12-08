@@ -17,6 +17,7 @@ MARKERS = (
     "PASS attached MovieClip focused its own frame and opened its SWD source",
     "PASS attached MovieClip traversed its back and forward history",
     "PASS attached MovieClip picked deepest paint by double-click without resuming",
+    "PASS attached MovieClip toolbar paused, stepped and resumed without losing focus",
 )  # EN/RU: Exact reports from the editor / точные сообщения редактора.
 
 
