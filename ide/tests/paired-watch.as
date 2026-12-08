@@ -103,12 +103,10 @@ onTerminalEvent = function() {
         var editor = watch.sourceGroup.active;
         if (!step) {
             watchTestPhase = 1;
+            var tracked = _root.trackDesktopAttachedMovie(38);
             var attached = desktopChromeCommands.push([1, 38, ""]);
         }
-        if (step == 1 && pane) {
-            watchTestPhase = 2;
-            var paused = desktopChromeCommands.push([1, 39, ""]);
-        }
+        var catalog = _root.watchTestBeforePause(step, watch, pane, editor);
         if (step == 2 && watch.ready) {
             if (!watchTestPrinted) {
                 watchTestPrinted = true;

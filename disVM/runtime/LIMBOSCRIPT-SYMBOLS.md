@@ -27,4 +27,4 @@ guest code, and retains no references to the caller's array. It copies bytes
 before entering the serialized source-map parser. Parsing waits in the calling
 resident outside managed execution. The caller owns the returned string.
 
-[Module declaration](../module/limboscript.m) · [C map API](../../compiler/limbo/symbols/README.md)
+[Source catalog](LIMBOSCRIPT-SOURCES.md) · [Frame declarations](LIMBOSCRIPT-SLOTS.md) · [Module declaration](../module/limboscript.m) · [C map API](../../compiler/limbo/symbols/README.md)

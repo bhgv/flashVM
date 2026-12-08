@@ -4,11 +4,13 @@
  */
 #ifndef DVM_DEBUGGER_H
 #define DVM_DEBUGGER_H
+#include <stddef.h>
 
 extern int dvm_debug_enabled; /* Immutable while VM owners exist; no execution-mode change. */
 struct Prog;
 struct REG;
 struct Inst;
+struct Module;
 struct DVM_DiagnosticLocation;
 
 
@@ -37,6 +39,18 @@ void dvm_debug_destroy(void);
 void dvm_debug_reload_configure(int argc, char **argv, int fdarg, int eventarg);
 void dvm_debug_reload_root(int pid);
 int dvm_debug_bind(int pid, int migration_job);
+
+
+/* EN: Request a root stop before its first instruction. Call before VM owners start.
+ * RU: Запросить остановку корня перед первой инструкцией. Вызвать до запуска задач. */
+void dvm_debug_pause_entry(void);
+
+
+/* [GC:] EN: Copy metadata from a caller-owned loaded module. If supplied, move the private
+ * compiled symbol bytes from *symbols into the debugger cache. No module reference is retained.
+ * RU: Скопировать метаданные загруженного модуля вызывающего. При наличии перенести частные
+ * байты символов из *symbols в кэш отладчика. Ссылка на модуль не сохраняется. */
+void dvm_debug_loaded_module(const struct Module *module, unsigned char **symbols, size_t size);
 
 
 /* EN/RU: Withdraw this owner's card before its process storage disappears.

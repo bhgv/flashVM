@@ -7,7 +7,7 @@
 // RU: Показать выделение Unicode в существующем TextField диалога.
 paintDesktopField = function(field) {
     var body = field.pane.body;
-    if (Math.abs(body.text.length - field.text.length) + !!body.text.indexOf(field.text)) {
+    if (body.text != field.text) {
         body.text = field.text;
     }
     var anchor = field.scalars(field.text, 0, field.anchor);
@@ -24,10 +24,10 @@ paintDesktopField = function(field) {
 commitDesktopField = function() {
     var pane = desktopFront.getInstanceAtDepth(7).item57;
     var initial = desktopStagedField;
-    if (!!pane.body * !!initial) {
+    if (pane.body && initial) {
         var field = desktopField;
         var ticket = initial[5];
-        if (!field + !!(field.fileTicket - ticket) + !ticket * !!field.sent) {
+        if (!field || field.fileTicket != ticket || (!ticket && field.sent)) {
             field = _root.makeDesktopEditorModel(initial[0], initial[1], initial[2]);
             field.fileTicket = ticket;
             field.fileProblem = "";
@@ -57,14 +57,14 @@ commitDesktopField = function() {
 // и те же однострочные символы, что и поле Dis.
 replaceDesktopField = function(field, first, last, text) {
     var candidate = field.text.substring(0, first) + text + field.text.substr(last);
-    var valid = !Math.max(0, field.scalars(candidate, 0, candidate.length) - 256);
+    var valid = field.scalars(candidate, 0, candidate.length) <= 256;
     var at = 0;
-    while (valid * Math.max(0, text.length - at)) {
+    while (valid && at < text.length) {
         var code = text.charCodeAt(at);
         var line = ",0,9,10,11,12,13,133,8232,8233,";
-        valid = !(line.indexOf("," + code + ",") + 1) * !field.low(code);
+        valid = line.indexOf("," + code + ",") < 0 && !field.low(code);
         if (field.high(code)) {
-            valid = valid * !!Math.max(0, text.length - at - 1) * field.low(text.charCodeAt(at + 1));
+            valid = valid && at + 1 < text.length && field.low(text.charCodeAt(at + 1));
             at = at + 1;
         }
         at = at + 1;
@@ -87,20 +87,20 @@ handleDesktopFieldKey = function(kind, code, phase, text, control) {
     if (!field.pending) {
         var first = Math.min(field.caret, field.anchor);
         var last = Math.max(field.caret, field.anchor);
-        if (!(kind - 4) * !!text) {
+        if (kind == 4 && text) {
             changed = _root.replaceDesktopField(field, first, last, text);
         } else {
-            if (!(code - 16)) {
+            if (code == 16) {
                 desktopEditorShift = !!phase;
             }
-            if (phase * (!(code - 13) + !(code - 27))) {
+            if (phase && (code == 13 || code == 27)) {
                 field.pending = true;
                 desktopEditorInputHeld = true;
-                desktopFieldOutgoing = [field, !(code - 13)];
+                desktopFieldOutgoing = [field, code == 13];
             } else {
-                if (phase * (!(code - 8) + !(code - 46))) {
-                    if (!(first - last)) {
-                        if (!(code - 8)) {
+                if (phase && (code == 8 || code == 46)) {
+                    if (first == last) {
+                        if (code == 8) {
                             first = field.step(first, 0 - 1);
                         } else {
                             last = field.step(last, 1);
@@ -108,21 +108,21 @@ handleDesktopFieldKey = function(kind, code, phase, text, control) {
                     }
                     changed = _root.replaceDesktopField(field, first, last, "");
                 }
-                if (phase * control * !(code - 65)) {
+                if (phase && control && code == 65) {
                     field.anchor = 0;
                     field.caret = field.text.length;
                     changed = true;
                 }
-                if (phase * control * (!(code - 67) + !(code - 88)) * (last - first)) {
+                if (phase && control && (code == 67 || code == 88) && first < last) {
                     desktopEditorClipboard = field.text.substring(first, last);
-                    if (!(code - 88)) {
+                    if (code == 88) {
                         changed = _root.replaceDesktopField(field, first, last, "");
                     }
                 }
-                if (phase * control * !(code - 86) * !!desktopEditorClipboard) {
+                if (phase && control && code == 86 && desktopEditorClipboard) {
                     changed = _root.replaceDesktopField(field, first, last, desktopEditorClipboard);
                 }
-                if (phase * (!(code - 35) + !(code - 36) + !(code - 37) + !(code - 39))) {
+                if (phase && (code == 35 || code == 36 || code == 37 || code == 39)) {
                     var navigate = field.navigation;
                     navigate(code, control, desktopEditorShift);
                     changed = true;

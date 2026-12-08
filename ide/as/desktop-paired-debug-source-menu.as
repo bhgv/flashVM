@@ -52,7 +52,7 @@ openDesktopDebugSourceMenu = function(editor, watch, path, word, definition, bui
     }
     var edit = _root.paintDesktopSVGSceneButton(clip, 3, "Show in editor", [0, row, width, 22], false);
     var line = _root.desktopDebugHitLine(editor, x, y);
-    if (line && _root.desktopDebugSourceIsFlash(editor)) {
+    if (line && _root.desktopDebugSourceCanBreak(editor)) {
         row = row + 22;
         var toggle = _root.paintDesktopSVGSceneButton(clip, 5, "Toggle breakpoint", [0, row, width, 22], false);
         row = row + 22;

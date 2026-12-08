@@ -21,6 +21,8 @@
 
 extern Pool *heapmem; /* All observed objects remain held by their original guarded owners. */
 
+static int watcharray(DebugCensus *census, const Array *array); /* Optional scalar Watch projection below. */
+
 
 /* EN: Classify a guarded heap header in the census category order.
  * RU: Определить категорию защищённого заголовка кучи в порядке census. */
@@ -181,7 +183,7 @@ static int node(DebugCensus *census, void *value)
         }
         if (!copy.t->np)
         {
-            return 1;
+            return !census->edge || watcharray(census, &copy);
         }
         for (index = 0; index < (size_t)copy.len; index++)
         {
@@ -273,15 +275,13 @@ static void hex(char *to, const char *from)
 }
 
 
-/* EN: Append a frame root or edge using only an offset and a snapshot-local ID.
- * RU: Дописать корень или связь со смещением и номером внутри снимка. */
-static int watch_field(DebugCensus *census, const void *cell, unsigned int id, const char *type, const char *value)
+/* EN: Append a copied Watch label and value, retaining only snapshot-local IDs.
+ * RU: Дописать скопированную подпись и значение Watch с номерами внутри снимка. */
+static int watch_row(DebugCensus *census, const char *label, unsigned int id, const char *type, const char *value)
 {
     Watch *watch = census->client;
     unsigned int parent = census->parent;
-    const void *base = parent ? census->nodes[parent - 1] : watch->frame;
-    char label[32], name[64], summary[64], target[16] = "-";
-    snprintf(label, sizeof(label), "+%llu", (unsigned long long)((uintptr_t)cell - (uintptr_t)base));
+    char name[64], summary[64], target[16] = "-";
     hex(name, label);
     hex(summary, value);
     if (id)
@@ -297,6 +297,63 @@ static int watch_field(DebugCensus *census, const void *cell, unsigned int id, c
         return 0;
     }
     watch->used += (size_t)count;
+    return 1;
+}
+
+
+/* EN: Append one ordinary frame or object slot under its checked relative offset.
+ * RU: Дописать поле кадра или объекта с проверенным относительным смещением. */
+static int watch_field(DebugCensus *census, const void *cell, unsigned int id, const char *type, const char *value)
+{
+    Watch *watch = census->client;
+    unsigned int parent = census->parent;
+    const void *base = parent ? census->nodes[parent - 1] : watch->frame;
+    char label[32];
+    snprintf(label, sizeof(label), "+%llu", (unsigned long long)((uintptr_t)cell - (uintptr_t)base));
+    return watch_row(census, label, id, type, value);
+}
+
+
+/* [GC:] EN: Copy bounded byte/word elements from an already validated owning array.
+ * RU: Скопировать ограниченное число байтов и слов проверенного владеющего массива. */
+static int watcharray(DebugCensus *census, const Array *array)
+{
+    enum { WatchArrayElements = 32 }; /* Per-array initial snapshot budget. */
+    size_t width = (size_t)array->t->size;
+    if (width != sizeof(uchar) && width != sizeof(UWORD))
+    {
+        census->flags |= 16;
+        return 1;
+    }
+    for (size_t index = 0; index < (size_t)array->len && index < WatchArrayElements; ++index)
+    {
+        uchar *element = array->data + index * width;
+        if (!guard(census, element, width))
+        {
+            return 0;
+        }
+        UWORD word;
+        if (width == sizeof(uchar))
+        {
+            word = *element;
+        }
+        else
+        {
+            memcpy(&word, element, sizeof(word));
+        }
+        char label[24];
+        char value[24];
+        snprintf(label, sizeof(label), "[%zu]", index);
+        snprintf(value, sizeof(value), "0x%llx", (unsigned long long)word);
+        if (!watch_row(census, label, 0, width == sizeof(uchar) ? "byte" : "word", value))
+        {
+            return 0;
+        }
+    }
+    if (array->len > WatchArrayElements)
+    {
+        census->flags |= 2;
+    }
     return 1;
 }
 

@@ -15,7 +15,7 @@ disswitch(endpoint: ref Endpoint, pid: int)
         }
     }
     if (selected == nil) {
-        selected = ref DisResident(pid, 0, 0, nil, nil, nil);
+        selected = ref DisResident(pid, 0, 0, nil, nil);
         endpoint.disresidents = selected :: endpoint.disresidents;
     }
     endpoint.disresident = selected;

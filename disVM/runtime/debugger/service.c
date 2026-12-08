@@ -23,6 +23,7 @@ DebugService dvm_debug_service;       /* Native registry, initialized before VM 
 static __thread DebugTarget *current; /* Permanent source owner only; never migrates. */
 
 #include "step_checks.inc"
+#include "check_points.inc"
 
 
 /* EN: Generate 128 random session bits before startup; zero on OS entropy failure.
@@ -139,24 +140,14 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
     current->location = *location;
     current->boundary = 1;
     current->fault = 0;
+    current->guard_error = 0;
     current->error[0] = 0;
     if (step_at(current, registers, location))
     {
         dvm_debug_clear_step(current);
         current->requested = 1;
     }
-    for (unsigned i = 0; i < current->point_count; ++i)
-    {
-        const DebugPoint *point = current->points + i;
-        if ((location->flags & (DVM_LOCATION_VALID | DVM_LOCATION_PATH_TRUNCATED)) == DVM_LOCATION_VALID &&
-            point->pc == location->next_pc && point->pc < location->nprog &&
-            !strcmp(point->path, location->path))
-        {
-            dvm_debug_clear_step(current);
-            current->requested = 1;
-            break;
-        }
-    }
+    apply_points(current, registers, location);
     fvm_port_sync_unlock(current->wake);
 }
 
@@ -196,6 +187,7 @@ void dvm_debug_fault(const char *message)
         snprintf(current->error, sizeof(current->error), "%s", message);
         dvm_jit_fault_copy(&current->native_fault);
         current->fault = 1;
+        current->guard_error = 0;
         dvm_debug_clear_step(current);
         current->requested = 1;
         current->boundary = 0;

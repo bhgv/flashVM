@@ -323,6 +323,8 @@ init()
         require(answer.watch != nil, "pause again before editing");
         answer = send(Idedebug->Break, nil, nil, nil);
         require(answer.status == Idedebug->Ok && answer.watch.symbols != nil, "Dis breakpoint: " + answer.source);
+        answer = send(Idedebug->Break, nil, "if 9 /reload_target.b\tcount >= 0", nil);
+        require(answer.status == Idedebug->Ok, "Dis conditional point before Apply: " + answer.source);
     }
     (status, before) := files->read(sys, path, 8192);
     require(status == Idefileops->Ok, "fixture read");
@@ -342,6 +344,14 @@ init()
         answer.status, answer.reloaded, answer.source, answer.diagnostic));
     if (!flash) {
         displayticks("paused");
+        (nil, points) := sys->tokenize(answer.points, "\n");
+        moved := 0;
+        for (; points != nil; points = tl points) {
+            if (hd points == "L 10 2f72656c6f61645f7461726765742e62 636f756e74203e3d2030") {
+                moved = 1;
+            }
+        }
+        require(moved, "Dis conditional point did not relocate with its authored expression: " + answer.points);
     }
     if (flash) {
         (count, nil) := sys->tokenize(answer.points, "\n");

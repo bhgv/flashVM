@@ -2,35 +2,37 @@
 // EN: Install the local desktop controllers over the committed scene.
 // RU: Подключить локальные контроллеры к показанной сцене.
 
+
+// EN: Apply a committed chrome region and queue its accepted commands for the desktop owner.
+// RU: Применить подтверждённую область рабочего стола и передать её команды владельцу.
 function applyDesktopChromeState(region, state) {
     var changed = false;
     var verb = state[5];
     var value = state[6];
-    if (!(region - 2)) {
+    if (region == 2) {
         desktopCameraPending = Math.max(0, desktopCameraPending - state[4]);
-        if (Math.abs(state[1] - desktopLocalPan) + Math.abs(state[2] - desktopLocalScroll)) {
+        if (state[1] != desktopLocalPan || state[2] != desktopLocalScroll) {
             desktopLocalPan = state[1];
             desktopLocalScroll = state[2];
             var camera = _root.showDesktopTable(state[1], state[2]);
             desktopTableOwned = true;
             changed = true;
         }
-        if (state[7] * desktopTableOwned) {
+        if (state[7] && desktopTableOwned) {
             desktopViewportPending = true;
             var scheduled = _root.scheduleDesktopViewport();
         }
     }
-    if (!(region - 3) * Math.abs(state[2] - desktopShelfOffset)) {
+    if (region == 3 && state[2] != desktopShelfOffset) {
         desktopShelfOffset = state[2];
         var cards = _root.showDesktopShelf(state[2]);
         changed = true;
     }
-    if (!(region - 4)) {
+    if (region == 4) {
         desktopMenuPending = Math.max(0, desktopMenuPending - state[7]);
         var geometry = state[4].join("|");
         var previous = desktopMenuBody.join("|");
-        if (Math.abs(state[2] - desktopMenuOffset) + Math.abs(state[3] - desktopMenuOpen) +
-            Math.abs(geometry.length - previous.length) + !!geometry.indexOf(previous)) {
+        if (state[2] != desktopMenuOffset || state[3] != desktopMenuOpen || geometry != previous) {
             desktopMenuOffset = state[2];
             desktopMenuOpen = state[3];
             desktopMenuBody = state[4];
@@ -38,24 +40,24 @@ function applyDesktopChromeState(region, state) {
             changed = true;
         }
     }
-    if (!(verb - 1) * !(value - 11)) {
+    if (verb == 1 && value == 11) {
         var maxed = _root.toggleDesktopMaximize(desktopLocalActive);
         verb = 0;
     }
-    if (!(verb - 1) * (!(value - 6) + !(value - 50))) {
-        var help = _root.openDesktopHelpMode(!(value - 50));
+    if (verb == 1 && (value == 6 || value == 50)) {
+        var help = _root.openDesktopHelpMode(value == 50);
         verb = 0;
     }
-    if (!(verb - 1) * !(value - 1)) {
+    if (verb == 1 && value == 1) {
         var opened = _root.openDesktopWorkspaceFile();
         verb = 0;
     }
-    if (!(verb - 1)) {
+    if (verb == 1) {
         if (_root.routeDesktopMovieDebugMenu(value)) {
             verb = 0;
         }
     }
-    if (!(verb - 1) * (!(value - 43) + !(value - 44))) {
+    if (verb == 1 && (value == 43 || value == 44)) {
         var source = _root.routeDesktopSourceBreakpoint(value);
         if (source) {
             verb = 0;
@@ -64,12 +66,12 @@ function applyDesktopChromeState(region, state) {
     if (verb) {
         // EN/RU: Reserve queued typing for the new pane or dialog / Сохранить ожидающий ввод для нового окна или диалога.
         var target = "|1|2|27|17|28|29|30|31|25|26|32|33|34|35|49|";
-        if (!(verb - 1) * (target.indexOf("|" + value + "|") + 1)) {
+        if (verb == 1 && target.indexOf("|" + value + "|") >= 0) {
             desktopEditorInputHeld = true;
         }
         var slot = desktopEditorActive + desktopSVGActive;
         var payload = "";
-        if (!(verb - 1) * (!!slot) * (!(value - 2) + !(value - 27))) {
+        if (verb == 1 && slot && (value == 2 || value == 27)) {
             var editor = desktopEditors[slot];
             if (desktopSVG[slot]) {
                 editor = desktopSVG[slot];

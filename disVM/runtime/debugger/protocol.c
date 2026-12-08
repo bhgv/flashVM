@@ -122,7 +122,7 @@ static void status(DebugTarget *target, int registers, char *output, size_t capa
         snprintf(
             output,
             capacity,
-            "{\"ok\":true,\"pid\":%d,\"state\":\"%s\",\"requested\":%s,\"retained\":%s,\"steps\":%lu,\"fault_stop_refused\":%s,\"engine\":\"%s\",\"last_engine\":%d,\"module\":\"%s\",\"path\":\"%s\",\"pc\":%d,\"opcode\":%u,\"error\":\"%s\"}\n",
+            "{\"ok\":true,\"pid\":%d,\"state\":\"%s\",\"requested\":%s,\"retained\":%s,\"steps\":%lu,\"fault_stop_refused\":%s,\"engine\":\"%s\",\"last_engine\":%d,\"module\":\"%s\",\"path\":\"%s\",\"pc\":%d,\"opcode\":%u,\"error\":\"%s\",\"catalog\":%lu,\"guard_error\":%s}\n",
             target->pid,
             target->state == DebugFaulted  ? "faulted"
             : target->state == DebugPaused ? "paused"
@@ -137,7 +137,7 @@ static void status(DebugTarget *target, int registers, char *output, size_t capa
             path,
             target->location.next_pc,
             target->instruction.op,
-            error);
+            error, dvm_debug_catalog_version(), target->guard_error ? "true" : "false");
     }
 }
 
@@ -208,7 +208,7 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
 #endif
         snprintf(output,
                  capacity,
-                 "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d,\"display\":%s,\"events\":%s,\"tasks\":true}\n",
+                 "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d,\"display\":%s,\"events\":%s,\"tasks\":true,\"catalog\":true,\"conditions\":true}\n",
                  dvm_debug_service.session,
                  (long)getpid(), dvm_debug_reload_slot(), display ? "true" : "false",
                  dvm_debug_service.events ? "true" : "false");
@@ -232,6 +232,11 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         return;
     }
     pid = (int)parsed;
+    if (!strcmp(command, "catalog") || !strcmp(command, "catalog-sbl"))
+    {
+        dvm_debug_catalog(pid, line + consumed, !strcmp(command, "catalog-sbl"), output, capacity);
+        return;
+    }
     if (!strcmp(command, "profile"))
     {
         if (!pid && !line[consumed])
@@ -348,6 +353,7 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         else
         {
             target->requested = 0;
+            target->guard_error = 0;
             target->state = DebugRunning;
             terminate = !strcmp(command, "terminate");
             target->terminate |= terminate;
@@ -400,9 +406,9 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
             snprintf(output, capacity, "{\"ok\":false,\"error\":\"expected interpreter or auto\"}\n");
         }
     }
-    else if (!strcmp(command, "break") || !strcmp(command, "clear"))
+    else if (!strcmp(command, "break") || !strcmp(command, "clear") || !strcmp(command, "break-if"))
     {
-        if (set_debug_point(target, line + consumed, !strcmp(command, "break")))
+        if (set_debug_point(target, line + consumed, strcmp(command, "clear") != 0, !strcmp(command, "break-if")))
         {
             snprintf(output, capacity, "{\"ok\":true,\"accepted\":true}\n");
         }

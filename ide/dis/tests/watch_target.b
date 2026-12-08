@@ -34,17 +34,16 @@ init()
 # RU: Удерживать отдельную локальную переменную вызывающего кадра во время ожидания.
 worker(sys: Sys)
 {
-    sentinel := 9731;
+    sentinel := big 9007199254740993;
     for (;;) {
         hold(sys, sentinel);
-        ++sentinel;
     }
 }
 
 
 # EN: Hold a nested Dis frame long enough for a cooperative debugger pause.
 # RU: Удерживать вложенный кадр Dis до кооперативной остановки отладчиком.
-hold(sys: Sys, interval: int)
+hold(sys: Sys, interval: big)
 {
-    sys->sleep(interval % 150 + 150);
+    sys->sleep(int (interval % big 150) + 150);
 }

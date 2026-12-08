@@ -21,7 +21,7 @@ routeDesktopMovieDebugMenu = function(action) {
     var draft = desktopClipFocus;
     var attached = desktopDebugMenuAttached;
     if (action == 43 || action == 44) {
-        if (draft.debugSource && draft.task && _root.desktopDebugSourceIsFlash(draft)) {
+        if (draft.debugSource && draft.task && _root.desktopDebugSourceCanBreak(draft)) {
             var placed = _root.requestDesktopDebugCaretPoint(draft, action, false);
             handled = true;
         }

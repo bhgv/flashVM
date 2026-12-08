@@ -51,3 +51,49 @@ desktopWatchRadix = function(number, base) {
     }
     return prefix + text;
 };
+
+
+// EN: Format copied Dis words and bytes without rounding their 64-bit patterns through AVM1 Number.
+// RU: Форматировать слова и байты Dis без округления 64-битного представления через Number AVM1.
+desktopWatchWordRadix = function(value, format) {
+    var digits = "0123456789abcdef";
+    var at = 2;
+    var bytes = "";
+    var decimal = [0];
+    var valid = value.substr(0, 2) == "0x" && value.length >= 3 && value.length <= 18;
+    while (valid && at < value.length) {
+        var nibble = digits.indexOf(value.charAt(at));
+        valid = nibble >= 0;
+        if (valid && format == "Binary") {
+            var bit = 8;
+            while (bit) {
+                if (bytes || (nibble & bit)) {
+                    var digit = "0";
+                    if (nibble & bit) {
+                        digit = "1";
+                    }
+                    bytes = bytes + digit;
+                }
+                bit = bit >> 1;
+            }
+        }
+        if (valid && format == "Decimal") {
+            var carry = nibble;
+            var place = 0;
+            while (place < decimal.length || carry) {
+                var product = ((decimal[place] || 0) << 4) + carry;
+                decimal[place] = product % 10;
+                carry = Math.floor(product / 10);
+                place = place + 1;
+            }
+        }
+        at = at + 1;
+    }
+    if (valid && format == "Decimal") {
+        value = decimal.reverse().join("");
+    }
+    if (valid && format == "Binary") {
+        value = "0b" + (bytes || "0");
+    }
+    return value;
+};

@@ -84,6 +84,27 @@ const char *sblmap_function(const SblMap *map, size_t pc);
 const char *sblmap_local(const SblMap *map, size_t pc, uint32_t offset);
 
 
+/* EN: Borrow one declared slot view until its source map is destroyed.
+ * RU: Заимствовать описание поля до уничтожения карты исходника. */
+typedef struct SblSlot
+{
+    const char *name; /* Borrowed identifier. */
+    uint32_t offset;  /* Byte offset from the native frame base. */
+    char kind;        /* First .sbl declared type tag. */
+    char element;     /* First element tag when kind is A. */
+} SblSlot;
+
+
+/* EN: Count named declarations for the function covering pc, including reused slots.
+ * RU: Посчитать именованные объявления функции по pc, включая переиспользованные смещения. */
+size_t sblmap_slots(const SblMap *map, size_t pc);
+
+
+/* EN: Copy slot metadata in declaration order. Invalid inputs leave *out untouched.
+ * RU: Скопировать метаданные поля по порядку объявлений. При ошибке *out сохраняется. */
+SblResult sblmap_slot(const SblMap *map, size_t pc, size_t index, SblSlot *out);
+
+
 /* Find first entry at/after first_pc whose start file/line match exactly.
      * NOT_FOUND and argument errors preserve *pc; no nearest-line or breakpoint policy is implied.
      */

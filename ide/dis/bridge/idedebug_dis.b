@@ -102,6 +102,7 @@ disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
     endpoint.displaynative = disfield(hello, "display") == "true";
     endpoint.disevents = disfield(hello, "events") == "true";
     endpoint.distasks = disfield(hello, "tasks") == "true";
+    endpoint.disconditions = disfield(hello, "conditions") == "true";
     if (pid == 0) {
         pid = int disfield(disrpc(endpoint, commands, results, "list 0"), "pid");
     }
@@ -145,19 +146,23 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
         return;
     }
     for (saved := endpoint.disresident.points; saved != nil; saved = tl saved) {
-        (modulepath, pc) := hd saved;
-        if (modulepath != "") {
-            view.points += "D " + string pc + " " + modulepath + "\n";
+        point := hd saved;
+        suffix := "";
+        if (point.condition != nil) {
+            suffix = " " + symbolhex(point.condition);
         }
-    }
-    for (labels := endpoint.disresident.labels; labels != nil; labels = tl labels) {
-        (nil, nil, path, line) := hd labels;
-        view.points += "L " + string line + " " + symbolhex(path) + "\n";
+        view.points += "D " + string point.pc + " " + point.modulepath + suffix + "\n";
+        if (point.source != nil && point.line > 0) {
+            view.points += "L " + string point.line + " " + symbolhex(point.source) + suffix + "\n";
+        }
     }
     endpoint.offset = disfield(status, "pc");
     state := disfield(status, "state");
     view.source = "DisVM PID " + pid + " " + state + "\n" +
         disfield(status, "path") + "\n" + disfield(status, "module") + " @" + endpoint.offset;
+    if (disfield(status, "guard_error") == "true") {
+        view.source += "\nBreakpoint stopped because a condition operand is unavailable at this instruction.";
+    }
     retained := disfield(status, "retained") == "true";
     if (retained) {
         endpoint.stop = disfield(status, "steps");
@@ -168,8 +173,12 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
     if (display != "") {
         view.source += "\n" + display;
     }
+    catalog := discatalog(endpoint, commands, results, disfield(status, "catalog"));
+    if (catalog != nil) {
+        view.catalog = catalog;
+    }
     observed := state + "/" + endpoint.stop + "/" + display + "/" + string view.taskflags;
-    if (poll && endpoint.observed == observed && endpoint.tasks == view.tasks) {
+    if (poll && endpoint.observed == observed && endpoint.tasks == view.tasks && view.catalog == nil) {
         view.changed = 0;
         return;
     }
@@ -188,8 +197,6 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
 {
     pid := string endpoint.pid;
     command: string;
-    modulepath := disfield(endpoint.disframe, "pathhex");
-    explicit := 0;
     case operation {
     SelectTask =>
         return disselect(endpoint, commands, results, point);
@@ -205,39 +212,6 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
         command = "next " + pid;
     Finish =>
         command = "finish " + pid;
-    Break or Clear =>
-        if (point == "") {
-            point = endpoint.offset;
-        }
-        if (len point > 5 && point[:5] == "line ") {
-            (modulepath, point) = dissourcepoint(endpoint, point[5:]);
-            if (point == nil) {
-                return Refused;
-            }
-            explicit = 1;
-        }
-        if (len point > 3 && point[:3] == "pc ") {
-            (fields, words) := sys->tokenize(point[3:], " ");
-            if (fields != 2) {
-                return Invalid;
-            }
-            point = hd words;
-            modulepath = hd tl words;
-            explicit = 1;
-        }
-        if (!decimal(point) || len point > 10) {
-            return Invalid;
-        }
-        if (!explicit && (endpoint.stop == nil || modulepath == "")) {
-            return Refused;
-        }
-        command = "break " + pid + " " + point;
-        if (operation == Clear) {
-            command = "clear " + pid + " " + point;
-        }
-        if (explicit) {
-            command += " " + modulepath;
-        }
     * =>
         return Unsupported;
     }
@@ -252,20 +226,6 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
     }
     if (operation == Step || operation == Next || operation == Finish || operation == Continue) {
         endpoint.displaystep = !endpoint.distasks && operation != Continue;
-    }
-    if (operation == Break || operation == Clear) {
-        stored := endpoint.disresident.points;
-        endpoint.disresident.points = nil;
-        for (; stored != nil; stored = tl stored) {
-            (path, pc) := hd stored;
-            if (pc != int point || path != modulepath) {
-                endpoint.disresident.points = (path, pc) :: endpoint.disresident.points;
-            }
-        }
-        if (operation == Break) {
-            endpoint.disresident.points = (modulepath, int point) :: endpoint.disresident.points;
-        }
-        dismarkpoint(endpoint, modulepath, int point, operation == Break);
     }
     return Ok;
 }

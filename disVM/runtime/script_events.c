@@ -13,6 +13,7 @@
 #include "sys_capture.h"
 #include "script.h"
 #include "script_symbols.h"
+#include <stdio.h>
 #include "shared_bytes.h"
 #include "runqueue.h"
 #include "runtime_gc.h"
@@ -262,51 +263,93 @@ void Limboscript_edit(void *frame)
 }
 
 
+/* EN: Select the copied metadata to render after parsing one symbol map.
+ * RU: Выбрать копируемые метаданные после разбора одной карты символов. */
+typedef enum SymbolProjection
+{
+    SymbolPosition, /* Original source coordinates or inverse line lookup. */
+    SymbolSpan,     /* Instruction range at a source location. */
+    SymbolSources,  /* Copied module name, instruction count and source files. */
+    SymbolSlots     /* Copied typed frame declarations for debugger conditions. */
+} SymbolProjection;
+
+
+/* EN: Render only the selected static source-map projection from native storage.
+ * RU: Скопировать из нативной карты только запрошенную часть статических метаданных. */
+static void render_symbols(const SblMap *map, const char *name, int pc, int instructions,
+                           SymbolProjection projection, char output[DVM_SCRIPT_SYMBOL_VIEW])
+{
+    if (projection == SymbolSources)
+    {
+        const char *module = sblmap_module(map);
+        size_t count = sblmap_count(map);
+        if (module && count && count <= INT32_MAX &&
+            ((!name[0] && instructions == 0) || (!strcmp(module, name) && count == (size_t)instructions)))
+        {
+            char hex[129];
+            dvm_script_symbol_hex(hex, sizeof(hex), module);
+            if (hex[0] != '-')
+            {
+                size_t used = (size_t)snprintf(output, DVM_SCRIPT_SYMBOL_VIEW, "%s %zu;", hex, count);
+                dvm_script_symbol_files(map, output + used, DVM_SCRIPT_SYMBOL_VIEW - used);
+            }
+        }
+    }
+    else if (projection == SymbolSpan)
+    {
+        dvm_script_symbols_span(map, name, pc, instructions, output);
+    }
+    else if (projection == SymbolSlots)
+    {
+        dvm_script_symbol_slots(map, name, pc, instructions, output);
+    }
+    else if (pc < 0)
+    {
+        dvm_script_symbols_line(map, name, -pc, instructions, output);
+    }
+    else
+    {
+        dvm_script_symbols_view(map, name, pc, instructions, output);
+    }
+}
+
+
 /* [GC:] EN: Snapshot inputs before leaving the caller heap. The parser needs
  * neither the target process nor its namespace. Publish only copied text.
  * RU: Скопировать аргументы перед выходом из кучи. Разбору не нужны
  * отлаживаемая задача и её пространство имён. Вернуть копию текста. */
-static void project_symbols(F_Limboscript_symbols *call, int span)
+static void project_symbols(Array *source, String *label, WORD pc, WORD instructions,
+                            String **result, SymbolProjection projection)
 {
-    dvm_sys_owner(&call->name);
-    dvm_sys_owner(&call->data);
-    dvm_sys_owner(call->ret);
-    if ((call->name != H && D2H(call->name)->t != &Tstring) ||
-        (call->data != H && (D2H(call->data)->t != &Tarray || call->data->t == nil ||
-            call->data->t == H || call->data->t->size != 1 || call->data->t->np != 0)))
+    dvm_sys_owner(&label);
+    dvm_sys_owner(&source);
+    dvm_sys_owner(result);
+    if ((label != H && D2H(label)->t != &Tstring) ||
+        (source != H && (D2H(source)->t != &Tarray || source->t == nil ||
+            source->t == H || source->t->size != 1 || source->t->np != 0)))
     {
         error(exType);
     }
     char output[DVM_SCRIPT_SYMBOL_VIEW] = "";
-    if (call->name != H && call->data != H && call->data->len > 0 &&
-        (unsigned)call->data->len <= SYMBOL_FILE_LIMIT && call->instructions > 0 &&
-        call->instructions <= INT32_MAX && call->pc >= (span ? 0 : -INT32_MAX) && call->pc < call->instructions)
+    int files = projection == SymbolSources;
+    if (source != H && source->len > 0 && (unsigned)source->len <= SYMBOL_FILE_LIMIT &&
+        instructions <= INT32_MAX && ((files && instructions >= 0) ||
+        (label != H && instructions > 0 && pc >= (projection == SymbolPosition ? -INT32_MAX : 0) && pc < instructions)))
     {
         char name[64];
-        const char *label = string2c(call->name);
-        size_t size = call->data->len;
-        unsigned char *data = strlen(label) < sizeof(name) ? malloc(size) : NULL;
+        const char *text = label == H ? "" : string2c(label);
+        size_t size = source->len;
+        unsigned char *data = strlen(text) < sizeof(name) ? malloc(size) : NULL;
         if (data)
         {
-            strcpy(name, label);
-            if (!dvm_runtime_bytes_snapshot(call->data->data, data, size))
+            strcpy(name, text);
+            if (!dvm_runtime_bytes_snapshot(source->data, data, size))
             {
                 int released = dvm_runtime_gc_native_try_leave();
                 if (released >= 0)
                 {
                     SblMap *map = dvm_script_symbols_parse(data, size, NULL, 0);
-                    if (span)
-                    {
-                        dvm_script_symbols_span(map, name, call->pc, call->instructions, output);
-                    }
-                    else if (call->pc < 0)
-                    {
-                        dvm_script_symbols_line(map, name, (int)-call->pc, call->instructions, output);
-                    }
-                    else
-                    {
-                        dvm_script_symbols_view(map, name, call->pc, call->instructions, output);
-                    }
+                    render_symbols(map, name, (int)pc, (int)instructions, projection, output);
                     sblmap_destroy(map);
                     dvm_runtime_gc_native_enter(released);
                 }
@@ -314,7 +357,7 @@ static void project_symbols(F_Limboscript_symbols *call, int span)
             free(data);
         }
     }
-    retstr(output[0] ? output : nil, call->ret);
+    retstr(output[0] ? output : nil, result);
 }
 
 
@@ -324,7 +367,7 @@ void Limboscript_symbols(void *frame)
 {
     F_Limboscript_symbols call;
     dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_symbols, ret), sizeof(*call.ret));
-    project_symbols(&call, 0);
+    project_symbols(call.data, call.name, call.pc, call.instructions, call.ret, SymbolPosition);
 }
 
 
@@ -332,9 +375,29 @@ void Limboscript_symbols(void *frame)
  * RU: Передать запрос диапазона с той же сигнатурой Limbo. */
 void Limboscript_span(void *frame)
 {
-    F_Limboscript_symbols call;
-    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_symbols, ret), sizeof(*call.ret));
-    project_symbols(&call, 1);
+    F_Limboscript_span call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_span, ret), sizeof(*call.ret));
+    project_symbols(call.data, call.name, call.pc, call.instructions, call.ret, SymbolSpan);
+}
+
+
+/* EN: Dispatch the bounded source catalog projection without reading a guest module.
+ * RU: Передать запрос ограниченного каталога без чтения модуля гостя. */
+void Limboscript_sources(void *frame)
+{
+    F_Limboscript_sources call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_sources, ret), sizeof(*call.ret));
+    project_symbols(call.data, call.name, 0, call.instructions, call.ret, SymbolSources);
+}
+
+
+/* EN: Project typed frame declarations from the declared .sbl data for one original Dis PC.
+ * RU: Скопировать типизированные объявления кадра из .sbl для одного исходного PC Dis. */
+void Limboscript_slots(void *frame)
+{
+    F_Limboscript_slots call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_slots, ret), sizeof(*call.ret));
+    project_symbols(call.data, call.name, call.pc, call.instructions, call.ret, SymbolSlots);
 }
 
 

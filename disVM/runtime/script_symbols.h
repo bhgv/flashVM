@@ -34,4 +34,20 @@ void dvm_script_symbols_line(const SblMap *map, const char *name, int line, int 
 /* EN: Encode a whole bounded label or mark it absent with a dash.
  * RU: Закодировать подпись целиком или отметить отсутствие дефисом. */
 void dvm_script_symbol_hex(char *output, size_t capacity, const char *value);
+
+
+/* EN: Encode size borrowed bytes into storage of at least size*2+1 bytes.
+ * RU: Закодировать size заимствованных байтов в буфер не менее size*2+1 байтов. */
+void dvm_script_bytes_hex(char *output, const void *value, size_t size);
+
+
+/* EN: Copy complete hex file labels separated by semicolons into a bounded buffer.
+ * RU: Скопировать полные hex-имена файлов через точку с запятой в ограниченный буфер. */
+void dvm_script_symbol_files(const SblMap *map, char *output, size_t capacity);
+
+
+/* EN: Copy all slot declarations or an empty result if the projection is too large.
+ * RU: Скопировать все объявления полей или вернуть пустой ответ при превышении лимита. */
+void dvm_script_symbol_slots(const SblMap *map, const char *name, int pc, int instructions,
+                            char output[DVM_SCRIPT_SYMBOL_VIEW]);
 #endif

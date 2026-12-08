@@ -13,6 +13,7 @@ typedef struct DebugLaunch
     int events;         /* Optional distinct notice socket, or -1. */
     int fdarg;          /* Original index of input, followed by output. */
     int eventarg;       /* Original index of the optional event socket argument. */
+    int at_entry;       /* Request the initial root instruction boundary. */
     const char *path;   /* Borrowed local socket pathname. */
 } DebugLaunch;
 
@@ -58,6 +59,11 @@ static int debug_option(DebugLaunch *debug, int argc, char **argv, int offset)
         debug->path = argv[2];
         return 2;
     }
+    if (!strcmp(argv[1], "--debug-at-entry"))
+    {
+        debug->at_entry = 1;
+        return 1;
+    }
     return 0;
 }
 
@@ -74,6 +80,11 @@ static int debug_launch_valid(const DebugLaunch *debug)
     if (debug->events >= 0 && debug->input < 0)
     {
         fprintf(stderr, "disvm: --debug-events requires --debug-fds\n");
+        return 0;
+    }
+    if (debug->at_entry && !debug->path && debug->input < 0)
+    {
+        fprintf(stderr, "disvm: --debug-at-entry requires a private debugger endpoint\n");
         return 0;
     }
     return 1;
@@ -108,6 +119,10 @@ static int start_debug_launch(const DebugLaunch *debug, int argc, char **argv, i
     {
         fprintf(stderr, "cannot start private debugger socket: %s\n", debug->path);
         return 0;
+    }
+    if (debug->at_entry)
+    {
+        dvm_debug_pause_entry();
     }
     return 1;
 }

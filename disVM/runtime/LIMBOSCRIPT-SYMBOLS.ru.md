@@ -26,4 +26,4 @@ projection := scripts->symbols(data, name, pc, instructions);
 вызовом сериализованного парсера. Разбора ждёт только вызывающая задача
 за пределами управляемого исполнения. Строка результата принадлежит ей.
 
-[Объявление модуля](../module/limboscript.m) · [API карты на C](../../compiler/limbo/symbols/README.ru.md)
+[Каталог исходников](LIMBOSCRIPT-SOURCES.ru.md) · [Объявления полей кадра](LIMBOSCRIPT-SLOTS.ru.md) · [Объявление модуля](../module/limboscript.m) · [API карты на C](../../compiler/limbo/symbols/README.ru.md)

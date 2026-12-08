@@ -317,6 +317,9 @@ add_executable(disvm
     module_counts_probe.c
     heap_snapshot.c
     debugger/service.c
+    debugger/modules.c
+    debugger/condition_apply.c
+    debugger/condition_parse.c
     debugger/transport.c
     debugger/pipe_transport.c
     debugger/namespace.c

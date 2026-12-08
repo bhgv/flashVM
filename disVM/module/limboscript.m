@@ -41,4 +41,14 @@ Limboscript: module
     # EN: Resolve the contiguous range for this PC's source line as "first end" (end exclusive).
     # RU: Разрешить диапазон строки этого PC как «начало конец» без правой границы.
     span: fn(data: array of byte, name: string, pc, instructions: int): string;
+
+    # EN: Give the map's module-hex, extent and hex file list as "name count;file;...", or nil on mismatch.
+    # A nil name and zero instructions discover the metadata of a declared unloaded image.
+    # RU: Вернуть hex-модуля, число инструкций и hex-файлы в виде «имя число;файл;…» либо nil при несовпадении.
+    # Для описанного, но ещё не загруженного модуля передаются nil и ноль.
+    sources: fn(data: array of byte, name: string, instructions: int): string;
+
+    # EN: Give the exact frame declarations at pc as "offset:kind:namehex;..." or nil.
+    # RU: Вернуть объявления полей кадра по pc как «смещение:тип:hex-имени;…» либо nil.
+    slots: fn(data: array of byte, name: string, pc, instructions: int): string;
 };

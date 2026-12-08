@@ -190,7 +190,7 @@ reloaddispc(scripts: Limboscript, data: array of byte, name, anchor, path: strin
     (nil, rows) := sys->tokenize(scripts->symbols(data, name, -line, count), "\n");
     for (; rows != nil; rows = tl rows) {
         (n, fields) := sys->tokenize(hd rows, " ");
-        if (n == 2 && symbolsource(symbolunhex(hd fields), anchor) == path) {
+        if (n == 2 && dissymbolsource(symbolunhex(hd fields), anchor) == path) {
             return int hd tl fields;
         }
     }
@@ -207,6 +207,18 @@ reloadfingerprint(image: array of byte): string
     }
     return string hash;
 }
+
+# EN: Format exact coordinates for reinstalling an ordinary or authored conditional breakpoint.
+# RU: Сформировать точные координаты для восстановления обычной или условной точки.
+reloaddispoint(path: string, pc: int, expression: string): string
+{
+    coordinate := string pc + " " + path;
+    if (expression != nil) {
+        return "if-pc " + coordinate + "\t" + expression;
+    }
+    return "pc " + coordinate;
+}
+
 
 # EN: Compile in the original workspace, reconnect to the new pipe incarnation, and restore points.
 # RU: Собрать в рабочей области, подключиться к новому поколению канала и вернуть точки.
@@ -232,49 +244,32 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
         return sys->sprint("%s:%d %s", path, line, diagnostic);
     }
     scripts := load Limboscript Limboscript->PATH;
-    points, deferred, currentpoints: list of (string, int);
-    frame := endpoint.disframe;
-    currentpath := disfield(frame, "pathhex");
-    for (saved := endpoint.disresident.points; saved != nil; saved = tl saved) {
-        (modulepath, pc) := hd saved;
-        if (modulepath == currentpath) {
-            currentpoints = (modulepath, pc) :: currentpoints;
-        } else {
-            deferred = (modulepath, pc) :: deferred;
-        }
+    points: list of (string, int, string);
+    deferred: list of ref DisPoint;
+    root := endpoint.disrootimage;
+    if (root == nil) {
+        root = disfield(endpoint.disframe, "pathhex");
     }
-    if (currentpoints != nil) {
-        anchor := symbolunhex(currentpath);
-        name := symbolunhex(disfield(frame, "namehex"));
-        count := int disfield(frame, "instructions");
-        if (len anchor < 5 || anchor[len anchor-4:] != ".dis" || scripts == nil || count <= 0) {
-            return "Cannot resolve the existing Dis breakpoints against the original module.";
+    (oldsymbols, oldname, anchor, oldcount) := dispointdata(endpoint, root);
+    for (saved := endpoint.disresident.points; saved != nil; saved = tl saved) {
+        point := hd saved;
+        if (point.modulepath != root) {
+            deferred = point :: deferred;
+            continue;
         }
-        oldpath := anchor[:len anchor-4] + ".sbl";
-        oldsymbols := symbolread(oldpath);
-        if (oldsymbols == nil) {
-            oldpath = "/" + oldpath[symbolbase(oldpath):];
-            oldsymbols = symbolread(oldpath);
+        source := point.source;
+        line := point.line;
+        if (source == nil) {
+            (source, line) = dispointlocation(scripts, oldsymbols, oldname, anchor, point.pc, oldcount);
         }
-        if (oldsymbols == nil) {
-            return "The original Dis .sbl file is needed to relocate breakpoints.";
+        if (source == nil || !line) {
+            return "A Dis breakpoint has no source coordinate in the original root module.";
         }
-        for (; currentpoints != nil; currentpoints = tl currentpoints) {
-            (nil, pc) := hd currentpoints;
-            (n, fields) := sys->tokenize(scripts->symbols(oldsymbols, name, pc, count), " ");
-            if (n != 5) {
-                return "A Dis breakpoint has no source coordinate.";
-            }
-            source := symbolsource(symbolunhex(hd tl tl fields), oldpath);
-            if (source == nil) {
-                return "A Dis breakpoint source is unavailable in this workspace.";
-            }
-            line = reloadline(request.edits, files, source, int hd fields);
-            if (!line) {
-                return "Could not read the edited source for breakpoint relocation.";
-            }
-            points = (source, line) :: points;
+        moved := reloadline(request.edits, files, source, line);
+        if (!moved) {
+            return "Could not read the edited source for breakpoint relocation.";
         }
+        points = (source, moved, point.condition) :: points;
     }
     if (files->writebytes(sys, sidecar, symbols, 0) != Idefileops->Ok ||
         files->writebytes(sys, stage, image, 0) != Idefileops->Ok) {
@@ -286,6 +281,9 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
     }
     result.reloaded = 1;
     endpoint.disframes = nil;
+    endpoint.disimages = nil;
+    endpoint.discatalogrev = nil;
+    endpoint.disrootimage = nil;
     endpoint.disresidents = nil;
     endpoint.disresident = nil;
     endpoint.stop = nil;
@@ -310,19 +308,35 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
     }
     name := symbolunhex(disfield(endpoint.disframe, "namehex"));
     count := int disfield(endpoint.disframe, "instructions");
+    modulepath := disfield(endpoint.disframe, "pathhex");
+    if (endpoint.disrootimage != nil) {
+        modulepath = endpoint.disrootimage;
+        image := disimage(endpoint.disimages, modulepath);
+        if (image != nil) {
+            name = image.name;
+            count = image.instructions;
+        }
+    }
     warning := "";
     for (; points != nil; points = tl points) {
-        (source, moved) := hd points;
+        (source, moved, expression) := hd points;
         pc := reloaddispc(scripts, symbols, name, path, source, count, moved);
-        if (pc < 0 || discontrol(endpoint, route.commands, route.results, Break, string pc) != Ok) {
+        if (pc < 0) {
             warning += "\nNo executable Dis instruction for breakpoint at " + source + ":" + string moved + ".";
+        } else {
+            (pointstatus, reason) := dissetpoint(endpoint, route.commands, route.results, Break,
+                reloaddispoint(modulepath, pc, expression));
+            if (pointstatus != Ok) {
+                warning += "\nCould not restore a breakpoint at " + source + ":" + string moved + ". " + reason;
+            }
         }
     }
     for (; deferred != nil; deferred = tl deferred) {
-        (modulepath, otherpc) := hd deferred;
-        if (discontrol(endpoint, route.commands, route.results, Break,
-            "pc " + string otherpc + " " + modulepath) != Ok) {
-            warning += "\nCould not restore a breakpoint in " + symbolunhex(modulepath) + ".";
+        saved := hd deferred;
+        (pointstatus, reason) := dissetpoint(endpoint, route.commands, route.results, Break,
+            reloaddispoint(saved.modulepath, saved.pc, saved.condition));
+        if (pointstatus != Ok) {
+            warning += "\nCould not restore a breakpoint in " + symbolunhex(saved.modulepath) + ". " + reason;
         }
     }
     if (discontrol(endpoint, route.commands, route.results, request.operation, nil) != Ok) {

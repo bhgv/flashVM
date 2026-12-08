@@ -16,7 +16,7 @@
  * header. Geometry is checked, native corruption is not made safe by this helper.
  * RU: Заимствовать immutable descriptor frame; nil t принадлежит его extent header.
  * Проверяется geometry; helper не делает native corruption безопасным. */
-static Type *frame_type(void *frame)
+Type *dvm_debug_frame_type(const void *frame)
 {
     Type *type;
     uintptr address = (uintptr)frame;
@@ -24,7 +24,7 @@ static Type *frame_type(void *frame)
     {
         return NULL;
     }
-    memcpy(&type, (uchar *)frame + offsetof(Frame, t), sizeof(type));
+    memcpy(&type, (const uchar *)frame + offsetof(Frame, t), sizeof(type));
     if (!type)
     {
         size_t header = offsetof(Stkext, reg.tos.fu);
@@ -45,7 +45,7 @@ static Type *frame_type(void *frame)
 /* [GC:] EN/RU: See frames.h. / См. frames.h. */
 int dvm_debug_nested(const uchar *top, const uchar *caller)
 {
-    for (unsigned depth = 0; depth < 128 && frame_type((void *)top); ++depth)
+    for (unsigned depth = 0; depth < 128 && dvm_debug_frame_type(top); ++depth)
     {
         const uchar *next;
         memcpy(&next, top + offsetof(Frame, fp), sizeof(next));
@@ -78,7 +78,7 @@ int dvm_debug_frame(const DebugTarget *target, unsigned int index, DebugFrame *o
     if (!module->prog || module->prog == H)
     {
         Frame links;
-        if (!frame_type(fp))
+        if (!dvm_debug_frame_type(fp))
         {
             return 0;
         }
@@ -90,7 +90,7 @@ int dvm_debug_frame(const DebugTarget *target, unsigned int index, DebugFrame *o
     for (;;)
     {
         Frame links;
-        Type *type = frame_type(fp);
+        Type *type = dvm_debug_frame_type(fp);
         if (!type || !module || module == H || !module->m || module->m == H)
         {
             return 0;

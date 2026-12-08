@@ -5,6 +5,33 @@
 watchTestWorker = ""; // Background resident selected in Tasks / выбранная фоновая задача.
 
 
+// EN: Enter and save a conditional point from the opened source before requesting a pause.
+// RU: Ввести и сохранить условную точку в открытом исходнике до запроса паузы.
+watchTestBeforePause = function(step, watch, pane, editor) {
+    var expression = "count < 0";
+    if (step == 1 && pane && editor.frame && editor.path == "/watch_target.b" && !watch.ready &&
+        _root.desktopDebugSourceCanBreak(editor)) {
+        var opened = _root.openDesktopDebugCondition(editor, 25);
+        var entered = _root.handleDesktopDebugConditionKey(4, 0, 0, expression, false);
+        var applied = _root.handleDesktopDebugConditionKey(1, 13, 1, "", false);
+        watchTestPhase = 11;
+    }
+    var points = _root.desktopBreakpointLines(editor.path);
+    if (step == 11 && points.if25 == expression && points.l25 == 3) {
+        var saved = _root.encodeDesktopDebugState(watch);
+        if (saved.indexOf("|" + escape(expression) + "\n") >= 0) {
+            trace("PASS paired Dis opened source and saved a conditional point before pausing");
+            var cleared = _root.changeDesktopDebugSourcePoint(editor, 25, 43, true);
+            watchTestPhase = 12;
+        }
+    }
+    if (step == 12 && !points.l25) {
+        watchTestPhase = 2;
+        var paused = desktopChromeCommands.push([1, 39, ""]);
+    }
+};
+
+
 // EN: Hit a rendered task or frame row using the pane's current hit geometry.
 // RU: Нажать нарисованную строку задачи или кадра по текущей геометрии панели.
 watchTestSelect = function(watch, pane, mode, wanted) {
@@ -56,9 +83,16 @@ watchTestResidents = function(step, watch, pane) {
         var at = 0;
         while (at < fields.length && watchTestPhase == 94) {
             if (fields[at][6] == "sentinel") {
-                trace("PASS paired Dis Tasks and Stack selected the worker caller and its locals");
-                watchTestPhase = 95;
-                var resumed = desktopChromeCommands.push([1, 40, ""]);
+                var field = fields[at];
+                var decimal = _root.desktopWatchValueText(field, "Decimal");
+                var hex = _root.desktopWatchValueText(field, "Hex");
+                var binary = _root.desktopWatchValueText(field, "Binary");
+                if (decimal == "9007199254740993" && hex == "0x20000000000001" &&
+                    binary == "0b100000000000000000000000000000000000000000000000000001") {
+                    trace("PASS paired Dis Tasks and Stack selected the worker caller and formatted its 64-bit local");
+                    watchTestPhase = 95;
+                    var resumed = desktopChromeCommands.push([1, 40, ""]);
+                }
             }
             at = at + 1;
         }

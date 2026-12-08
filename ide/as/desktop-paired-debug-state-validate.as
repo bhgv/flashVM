@@ -59,7 +59,7 @@ desktopDebugStatePointRow = function(row, kind, number) {
     if (kind == "dis") {
         limits = number(row[2], 0, 16777215, true);
     }
-    var module = kind == "dis" && !condition && coordinate.length > 0 &&
+    var module = kind == "dis" && coordinate.length > 0 &&
         !!_root.desktopWatchText(coordinate, 512);
     return row.length == 4 && limits && condition.length <= 256 && condition.indexOf("\n") < 0 &&
         ((kind == "movie" && number(row[1], 1, 16777215, true)) ||

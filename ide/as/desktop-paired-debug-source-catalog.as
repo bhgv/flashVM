@@ -40,6 +40,17 @@ registerDesktopMovieSources = function(editor) {
 // RU: Декодировать пути цели и связать их с диапазонами неизменяемых исходников.
 acceptDesktopAttachedCatalog = function(watch, text) {
     var rows = text.split("\n");
+    if (rows[0].indexOf("dis:") == 0) {
+        var accepted = _root.acceptDesktopDisCatalog(watch, rows);
+    } else {
+        var accepted = _root.acceptDesktopSWDCatalog(watch, rows);
+    }
+};
+
+
+// EN: Install embedded source ranges from a Flash SWD index.
+// RU: Установить диапазоны встроенных исходников из таблицы SWD Flash.
+acceptDesktopSWDCatalog = function(watch, rows) {
     var group = watch.sourceGroup;
     if (!group && rows.length > 2) {
         group = _root.makeDesktopDebugTabs(watch, true);

@@ -14,14 +14,25 @@ sys: Sys; # Immutable system module shared by session owners.
 
 # EN: Keep the selected frame and installed breakpoint marks for one native resident.
 # RU: Хранить выбранный кадр и метки установленных точек для одной задачи.
+DisPoint: adt
+{
+    modulepath: string; # Exact loaded or declared module path, in hex.
+    pc: int;            # Original Dis coordinate sent to the native owner.
+    source: string;     # Canonical IDE source path if the map resolved it.
+    line: int;          # Authored line for the marker and relocation.
+    condition: string;  # Authored predicate, recompiled when the image changes.
+};
+
+
+# EN: Keep one resident's selected frame and admitted points.
+# RU: Хранить выбранный кадр и подтверждённые точки одной задачи.
 DisResident: adt
 {
     pid: int; # Native resident in this debugger incarnation.
     frame: int; # Selected stack depth, zero at a new stop.
     depth: int; # Number of checked backtrace entries at stop.
     stop: string; # Copied native stop sequence for this stack.
-    points: list of (string, int); # Explicit Dis PCs and exact module paths.
-    labels: list of (string, int, string, int); # Confirmed PCs mapped to workspace source lines.
+    points: list of ref DisPoint; # Exact PCs and confirmed source coordinates.
 };
 
 Endpoint: adt
@@ -55,6 +66,10 @@ Endpoint: adt
     disgeneration: int; # Local key for frame requests across reloads.
     disresident: ref DisResident; # Selected resident's settings and last inspected stack.
     disresidents: list of ref DisResident; # Other resident settings in this incarnation.
+    disimages: list of ref DisImage; # Loaded and declared file-backed modules for source lookup.
+    discatalogrev: string; # Latest native catalog revision published to the source view.
+    disrootimage: string; # Exact root module path in hex from the launch catalog.
+    disconditions: int; # Native supervisor accepts compiled read-only operand plans.
 };
 
 include "idedebug_flash.b";
@@ -64,6 +79,8 @@ include "idedebug_dis_tasks.b";
 include "idedebug_dis_stack.b";
 include "idedebug_dis_display.b";
 include "idedebug_dis_points.b";
+include "idedebug_dis_catalog.b";
+include "idedebug_dis_condition.b";
 include "idedebug_symbols.b";
 include "idedebug_rebuild.b";
 include "idedebug_flash_project.b";
@@ -95,7 +112,7 @@ attach(target: ref Target, display: string, generation: int): ref Endpoint
         return nil;
     }
     endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, 0, nil, nil, 0, nil, nil, 0,
-        nil, nil, nil, nil, 0, 0, 0, 0, 0, 0, 0, nil, nil);
+        nil, nil, nil, nil, 0, 0, 0, 0, 0, 0, 0, nil, nil, nil, nil, nil, 0);
     endpoint.disgeneration = generation;
     pick route := target {
     Flash =>
@@ -146,7 +163,7 @@ inspect(endpoint: ref Endpoint, result: ref Reply, poll: int)
 
 # EN: Send one control operation and reread its authoritative presentation.
 # RU: Отправить одну команду и перечитать состояние из самой VM.
-control(endpoint: ref Endpoint, request: Request): int
+control(endpoint: ref Endpoint, request: Request, result: ref Reply): int
 {
     if (endpoint == nil) {
         return Unsupported;
@@ -161,10 +178,13 @@ control(endpoint: ref Endpoint, request: Request): int
         }
         return flashcontrol(endpoint, route.state, request.operation, request.point);
     Dis =>
-        if (request.operation == PauseAll ||
-            request.operation == ContinueAll || request.operation == Symbols ||
-            (len request.point >= 3 && request.point[:3] == "if ")) {
+        if (request.operation == PauseAll || request.operation == ContinueAll || request.operation == Symbols) {
             return Unsupported;
+        }
+        if (request.operation == Break || request.operation == Clear) {
+            (status, reason) := dissetpoint(endpoint, route.commands, route.results, request.operation, request.point);
+            result.diagnostic = reason;
+            return status;
         }
         return discontrol(endpoint, route.commands, route.results, request.operation, request.point);
     }
@@ -213,7 +233,7 @@ serve(epoch: int, requests: chan of Request)
             request.operation == Next || request.operation == Finish || request.operation == ContinueAll)) {
             rebuild(endpoint, request, result);
         } else if (request.operation != Snapshot && request.operation != Poll) {
-            result.status = control(endpoint, request);
+            result.status = control(endpoint, request, result);
         }
         if (request.epoch == epoch && request.operation != Profile && request.operation != Transport &&
             request.operation != WatchPage) {

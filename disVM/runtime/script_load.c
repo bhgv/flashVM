@@ -11,6 +11,7 @@
 #include "script.h"
 #include "script_symbols.h"
 #include "runtime_gc.h"
+#include "debugger/debugger.h"
 #include "sblmap.h"
 #include "vfs/guest.h"
 #include "vfs/native_wait.h"
@@ -112,6 +113,7 @@ Module *dvm_script_load(char *path)
         {
             module->script_symbols = symbols;
             symbols = NULL;
+            dvm_debug_loaded_module(module, &output.debug, output.debug_size);
         }
     }
     dvm_script_symbols_free(symbols);

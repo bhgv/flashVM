@@ -13,6 +13,8 @@ typedef struct SblLocal
 {
     uint32_t offset; /* Frame byte offset used by the compiled function. */
     char *name;      /* Owned source identifier. */
+    char kind;       /* Leading .sbl type tag. */
+    char element;    /* Element tag for an array, otherwise zero. */
 } SblLocal;
 
 

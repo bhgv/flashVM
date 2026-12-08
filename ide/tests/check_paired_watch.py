@@ -83,8 +83,10 @@ def paired(args, work, mode, environment, commands, replies, events):
     trace = report.read_text(encoding="utf-8", errors="replace")
     if marker not in trace or "PASS paired Limbo source gutter set and cleared a confirmed point" not in trace:
         raise RuntimeError("paired Watch did not verify the stopped graph and resume")
-    if "PASS paired Dis Tasks and Stack selected the worker caller and its locals" not in trace:
-        raise RuntimeError("paired task or frame selection was not confirmed")
+    if "PASS paired Dis opened source and saved a conditional point before pausing" not in trace:
+        raise RuntimeError("the source catalog or conditional point was not confirmed on attach")
+    if "PASS paired Dis Tasks and Stack selected the worker caller and formatted its 64-bit local" not in trace:
+        raise RuntimeError("paired task, frame or 64-bit Watch formatting was not confirmed")
     print(f"{marker} ({mode})", flush=True)
 
 

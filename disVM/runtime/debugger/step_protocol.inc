@@ -56,6 +56,7 @@ static void admit_step(DebugTarget *target, const char *verb, const char *suffix
         target->step_end = (int)end;
     }
     target->requested = 0;
+    target->guard_error = 0;
     target->migration_requested = 0;
     target->state = DebugRunning;
     fvm_port_sync_signal_all(target->wake);

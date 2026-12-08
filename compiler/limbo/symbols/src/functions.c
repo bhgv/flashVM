@@ -112,18 +112,25 @@ static int read_locals(SblFunction *function, const char **cursor, const char *e
         {
             return 0;
         }
-        if (located && *cursor != name + 1)
+        const char *name_end = *cursor - 1;
+        if (!field(cursor, ' '))
+        {
+            return 0;
+        }
+        if (located && name_end != name)
         {
             SblLocal *slot = function->locals + function->local_count;
-            slot->name = copy_name(name, *cursor - 1);
+            slot->name = copy_name(name, name_end);
             if (!slot->name)
             {
                 return 0;
             }
             slot->offset = offset;
+            slot->kind = **cursor;
+            slot->element = slot->kind == 'A' ? (*cursor)[1] : 0;
             ++function->local_count;
         }
-        if (!field(cursor, ' ') || !skip_type(cursor, 0) || !eol(cursor))
+        if (!skip_type(cursor, 0) || !eol(cursor))
         {
             return 0;
         }
@@ -370,4 +377,30 @@ const char *sblmap_local(const SblMap *map, size_t pc, uint32_t offset)
         }
     }
     return name;
+}
+
+
+/* EN/RU: See sblmap.h. / См. sblmap.h. */
+size_t sblmap_slots(const SblMap *map, size_t pc)
+{
+    const SblFunction *function = find_function(map, pc);
+    return function ? function->local_count : 0;
+}
+
+
+/* EN/RU: See sblmap.h. / См. sblmap.h. */
+SblResult sblmap_slot(const SblMap *map, size_t pc, size_t index, SblSlot *out)
+{
+    if (!map || !out)
+    {
+        return SBL_INVALID;
+    }
+    const SblFunction *function = find_function(map, pc);
+    if (!function || index >= function->local_count)
+    {
+        return SBL_NOT_FOUND;
+    }
+    const SblLocal *local = function->locals + index;
+    *out = (SblSlot){local->name, local->offset, local->kind, local->element};
+    return SBL_OK;
 }

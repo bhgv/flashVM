@@ -320,6 +320,9 @@ in the session is retained, requesting a pause or stepping.
 With a matching Limbo symbol map, an unambiguous parameter
 or local name replaces its byte-offset label. Unnamed slots keep the offset.
 Both views use copied data from the current stop.
+Dis Watch shows up to 32 copied scalar elements per owning word or byte
+array. **Decimal**, **Hex** and **Binary** show the unsigned bits of raw
+words and bytes exactly.
 
 ### Navigate Limbo source
 
@@ -336,13 +339,32 @@ Relative source paths resolve from that map's directory. Keep the executable
 and symbols from the same build. The debugger checks module name and instruction
 count. Scripts launched from `.bs` already hold their symbol map in memory.
 
-The gutter or **F9** sets and clears a breakpoint on a line of a visited Dis
-module with a matching `.sbl` file. The debugger sends the corresponding Dis
-PC to the supervisor and paints the marker after its acknowledgement. **F5**
+Attach with **Debug → Dis** to open the root source as soon as the IDE can
+read it. Subsequent loaded modules add their source tabs to the same group.
+Launch the target with [`--debug-at-entry`](../disVM/runtime/debugger/debug-at-entry.md)
+to set points before the first instruction runs. To include a `.dis` module
+before it loads, put a line in `/.flashvm-dis-modules` in the IDE workspace.
+For `child.dis` use `child.dis<TAB>/child.sbl`, with a literal tab. A relative
+target path starts in the root module's directory. The map path points into
+the IDE's own VFS.
+
+The gutter or **F9** sets and clears a breakpoint on an exact executable line
+identified by the matching map. The marker appears after the VM confirms
+the point. **F5**
 continues, **F10** steps over, **F11** steps in, and **Shift+F11** steps out.
 With source symbols, Step and Next skip forward instructions on the current
 line. **Debug → Dis op** and **Debug → Dis over** step by Dis instruction.
 Step and Next also use instructions if the source map is unavailable.
+
+Right-click a source line and choose **Breakpoint condition…**. Use named
+numeric locals, fixed indices into owning numeric arrays, and `== nil` or
+`!= nil` on references. Join up to eight comparisons with `&&`, `||`, `!` and
+parentheses. For example, `count >= 3 && values != nil && values[1] == 42`
+reads the array element only when the two earlier comparisons succeed.
+The condition runs before the instruction. An unavailable operand at that
+instruction stops with a diagnostic. When a supported Apply rebuild can
+locate the original breakpoint in the new source, the IDE recompiles the
+saved expression against the replacement map.
 
 - **Source** reveals the stopped line in the debugger's source tabs.
 - **Definition** goes to the declaration of a selected named local.

@@ -25,6 +25,7 @@
  * RU: Перезапуск разрешается явно для образа и аргументов, заданных при запуске. */
 static char **reload_argv;
 static int reload_argc, reload_fdarg, reload_eventarg, reload_pid, reload_start;
+static int entry_pause; /* Initial stop requested on this launch before VM owners start. */
 static int reload_slot = -1;
 static char reload_image[PATH_MAX];
 
@@ -65,7 +66,14 @@ int dvm_debug_reload_slot(void)
 
 int dvm_debug_reload_initial_stop(int pid)
 {
-    return reload_start && pid == __atomic_load_n(&reload_pid, __ATOMIC_ACQUIRE);
+    return (reload_start || entry_pause) && pid == __atomic_load_n(&reload_pid, __ATOMIC_ACQUIRE);
+}
+
+
+/* EN/RU: See debugger.h. / См. debugger.h. */
+void dvm_debug_pause_entry(void)
+{
+    entry_pause = 1;
 }
 
 /* EN: Check the fixed inactive file is the current compiler product before replacing the process.

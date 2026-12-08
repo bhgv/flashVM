@@ -14,14 +14,11 @@ symbolunhex(text: string): string
     for (at := 0; at < len data; ++at) {
         value := 0;
         for (digit := 0; digit < 2; ++digit) {
-            ch := text[at * 2 + digit];
-            if (ch >= '0' && ch <= '9') {
-                value = value * 16 + ch - '0';
-            } else if (ch >= 'a' && ch <= 'f') {
-                value = value * 16 + ch - 'a' + 10;
-            } else {
+            nibble := symbolnibble(text[at * 2 + digit]);
+            if (nibble < 0) {
                 return nil;
             }
+            value = (value << 4) | nibble;
         }
         if (value < 32 || value == 127) {
             return nil;
@@ -29,6 +26,20 @@ symbolunhex(text: string): string
         data[at] = byte value;
     }
     return string data;
+}
+
+
+# EN: Convert one wire hex digit or reject it with -1.
+# RU: Преобразовать одну hex-цифру протокола либо вернуть -1.
+symbolnibble(ch: int): int
+{
+    if (ch >= '0' && ch <= '9') {
+        return ch - '0';
+    }
+    if (ch >= 'a' && ch <= 'f') {
+        return ch - 'a' + 10;
+    }
+    return -1;
 }
 
 
@@ -116,20 +127,33 @@ symbolsource(path, anchor: string): string
 }
 
 
+# EN: Resolve an exact compiled script's own source in a separate IDE workspace.
+# RU: Разрешить собственный исходник скомпилированного скрипта в отдельной рабочей области IDE.
+dissymbolsource(path, anchor: string): string
+{
+    local := symbolsource(path, anchor);
+    if (local == nil && path == anchor && len path > 3 && path[len path - 3:] == ".bs") {
+        local = symbolsource("/" + path[symbolbase(path):], "/");
+    }
+    return local;
+}
+
+
 # EN: Keep the names even if the IDE cannot read the source. Remote targets
 # can expose their sibling .sbl and source under the IDE workspace root.
 # RU: Сохранить имена даже без доступа к исходнику. Удалённая VM может
 # предоставить соседний .sbl и исходник в корне рабочей области IDE.
-dissymbols(row: string): string
+dissymbols(endpoint: ref Endpoint, row: string): string
 {
-    anchor := symbolunhex(disfield(row, "pathhex"));
+    pathhex := disfield(row, "pathhex");
+    anchor := symbolunhex(pathhex);
     symbols := disfield(row, "symbols");
     if (symbols == "") {
         pc := disfield(row, "sourcepc");
         if (!decimal(pc) || len pc > 10) {
             return nil;
         }
-        (data, name, mapped, count) := dispointmap(row);
+        (data, name, mapped, count) := dispointdata(endpoint, pathhex);
         if (data == nil) {
             return nil;
         }
@@ -145,7 +169,7 @@ dissymbols(row: string): string
     }
     line := hd parts;
     column := hd tl parts;
-    path := symbolsource(symbolunhex(hd tl tl parts), anchor);
+    path := dissymbolsource(symbolunhex(hd tl tl parts), anchor);
     encoded := "-";
     if (path != "") {
         encoded = symbolhex(path);

@@ -306,6 +306,7 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
             puts("Diagnostic switches never select single-threaded or exclusive execution.");
             puts("--debug PATH starts a private local debugger socket; --debug-fds INPUT OUTPUT uses separate inherited pipes.");
             puts("--debug-events FD adds notifications on a connected stream to --debug-fds.");
+            puts("--debug-at-entry retains the root before it executes its first Dis instruction.");
             puts(
                 "--native-spawn binds one OS thread per guest and forbids all collector exclusion; unsupported legacy work exits 70.");
             puts("--gc-idle-cycles selects concurrent candidate collection during idle periods.");

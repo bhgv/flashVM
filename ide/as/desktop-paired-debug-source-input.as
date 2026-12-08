@@ -104,12 +104,11 @@ hoverDesktopDebugSource = function(editor, x, y) {
 };
 
 
-// EN: Recognize Flash even before its first source stop.
-// RU: Определить цель Flash до первой остановки в исходнике.
-desktopDebugSourceIsFlash = function(editor) {
+// EN: Recognize source tabs owned by the active debugger, even before its first source stop.
+// RU: Узнать вкладки действующего отладчика до первой остановки в исходнике.
+desktopDebugSourceCanBreak = function(editor) {
     var group = editor.debugGroup;
-    return !!editor.debugUnit || (group.remote && group.owner == desktopWatch &&
-        (desktopAttachedFlash || group.owner.avm1));
+    return !!editor.debugUnit || (group.remote && group.owner == desktopWatch && desktopDebugMenuAttached);
 };
 
 
@@ -117,9 +116,7 @@ desktopDebugSourceIsFlash = function(editor) {
 // RU: Изменить точку на строке через владельца отладочной сессии.
 changeDesktopDebugSourcePoint = function(editor, line, action, toggle) {
     var changed = false;
-    var group = editor.debugGroup;
-    var attached = group.remote && group.owner == desktopWatch && desktopDebugMenuAttached;
-    if (line > 0 && !editor.closed && (editor.debugUnit || attached)) {
+    if (line > 0 && !editor.closed && _root.desktopDebugSourceCanBreak(editor)) {
         if (editor.debugUnit) {
             var point = _root.putDesktopMoviePoint(editor.editor, editor.debugUnit, line, action == 43, toggle);
             var markers = _root.paintDesktopBreakpoints(editor);

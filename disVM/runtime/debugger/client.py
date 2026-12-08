@@ -9,7 +9,7 @@ import subprocess
 import time
 
 
-MAX_COMMAND_BYTES = 604  # Leaves room for the session token in the 640-byte native frame.
+MAX_COMMAND_BYTES = 1116  # Leaves room for the session token and newline in the native frame.
 
 
 # EN: Own parent pipe endpoints; child owns explicit copies. Closing a client does

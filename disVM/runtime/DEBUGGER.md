@@ -27,6 +27,8 @@ on hosts that deny sockets. Protect the containing directory and inherited FDs.
 Both native transports use the same protocol; no client package is required.
 With `--debug-fds`, [`--debug-events FD`](debugger/debug-events.md) adds an
 independent notification stream for stops and resident changes.
+Add [`--debug-at-entry`](debugger/debug-at-entry.md) to hold the root at its
+first instruction while the controller opens source and sets breakpoints.
 
 `--gdb` must be the first flag. Only this explicitly selected launcher invokes
 an installed `gdb` through PATH. It requests non-stop mode before loading the
@@ -39,7 +41,7 @@ information. A missing GDB is an explicit launch error, not a runtime dependency
 
 Start with `hello 0`. It returns `session` (32 random hex characters) and host PID.
 Prefix every subsequent line with `@SESSION `; old sessions cannot control a
-replacement VM through a reused endpoint/PID. One line is at most 638 bytes before its newline,
+replacement VM through a reused endpoint/PID. One line is at most 1150 bytes before its newline,
 response at most 4095 bytes. Commands are synchronous transport requests but
 pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 
@@ -48,6 +50,8 @@ pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 | `list AFTERPID` | Next resident with larger PID; iterate the live registry |
 | [`tasks SELECTED`](debugger/tasks.md) | Bounded task roster and counts for the live registry |
 | `status PID` | Copied location/opcode/error and pause acknowledgement |
+| [`catalog INDEX`](debugger/catalog.md) | Copied names, paths and instruction counts of loaded modules |
+| [`catalog-sbl INDEX REVISION OFFSET`](debugger/catalog-sbl.md) | One page of a compiled script's embedded symbols |
 | `registers PID` | VM REG fields; running values are last publication |
 | `operation PID` | Original Dis opcode and encoded operands |
 | `pause PID` | Request a source-owned boundary/native reentry stop |
@@ -59,6 +63,7 @@ pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 | [`finish PID`](debugger/finish.md) | Run to the caller of the retained Dis frame |
 | [`display PID pause\|start`](debugger/display.md) | Control the target's delegated FlashVM clock |
 | `break PID PC [PATHHEX]` | Set a breakpoint at the original Dis PC in the named module |
+| [`break-if PID PC PATHHEX INSTRUCTIONS PLAN`](debugger/break-if.md) | Set a breakpoint with controller-compiled comparison operands |
 | `clear PID PC [PATHHEX]` | Remove the same module and PC pair |
 | `backtrace PID INDEX` | One bounded frozen Dis frame, index<128 |
 | `watch PID INDEX` | Copied local words and managed reference edges rooted in one frozen frame |
@@ -82,7 +87,9 @@ The inspector has its own GC admission; it never executes another owner's Prog.
 The graph holds semicolon-delimited rows `parent target type name_hex value_hex`.
 `fN` denotes a frame and `oN` an object in that reply. Repeated object IDs
 identify aliases and cycles. A dash denotes an absent ID or empty byte field.
-Names encode offsets such as `+64`. Scalar words use hexadecimal previews.
+Names encode offsets such as `+64` and array indices such as `[0]`. Scalar
+words and bytes use hexadecimal previews. The graph includes up to 32 copied
+elements per owning byte or word array, within the reply's total budget.
 A busy guard returns `error:"busy"` so the caller can retry while retained.
 The read uses the same transient guards as census.
 

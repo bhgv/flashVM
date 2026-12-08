@@ -76,9 +76,109 @@ void dvm_script_symbol_hex(char *output, size_t capacity, const char *value)
         memcpy(output, "-", 2);
         return;
     }
+    dvm_script_bytes_hex(output, value, size);
+}
+
+
+/* EN/RU: See script_symbols.h. / См. script_symbols.h. */
+void dvm_script_bytes_hex(char *output, const void *value, size_t size)
+{
+    static const char digits[] = "0123456789abcdef"; /* Hexadecimal wire alphabet. */
+    const unsigned char *bytes = value;
     for (size_t byte = 0; byte < size; ++byte)
     {
-        snprintf(output + 2 * byte, 3, "%02x", (unsigned char)value[byte]);
+        output[2 * byte] = digits[bytes[byte] >> 4];
+        output[2 * byte + 1] = digits[bytes[byte] & 15];
+    }
+    output[2 * size] = 0;
+}
+
+
+/* EN/RU: See script_symbols.h. / См. script_symbols.h. */
+void dvm_script_symbol_files(const SblMap *map, char *output, size_t capacity)
+{
+    size_t used = 0;
+    output[0] = 0;
+    for (size_t file = 0; file < sblmap_files(map); ++file)
+    {
+        char path[513];
+        dvm_script_symbol_hex(path, sizeof(path), sblmap_file(map, file));
+        size_t length = strlen(path);
+        if (path[0] == '-')
+        {
+            continue;
+        }
+        if (length + 2 > capacity - used)
+        {
+            break;
+        }
+        memcpy(output + used, path, length);
+        used += length;
+        output[used++] = ';';
+        output[used] = 0;
+    }
+}
+
+
+/* EN: Translate one scalar declaration to the debugger's numeric operand kind.
+ * RU: Перевести тип скалярного объявления в вид числового операнда отладчика. */
+static char numeric_slot(char tag)
+{
+    switch (tag)
+    {
+        case 'i':
+        case 'B':
+            return 'w';
+        case 'b':
+            return 'b';
+        case 'f':
+            return 'r';
+        default:
+            return 0;
+    }
+}
+
+
+/* EN/RU: See script_symbols.h. / См. script_symbols.h. */
+void dvm_script_symbol_slots(const SblMap *map, const char *name, int pc, int instructions,
+                            char output[DVM_SCRIPT_SYMBOL_VIEW])
+{
+    output[0] = 0;
+    if (!map || !name || strcmp(sblmap_module(map), name) || pc < 0 || pc >= instructions ||
+        sblmap_count(map) != (size_t)instructions)
+    {
+        return;
+    }
+    size_t count = sblmap_slots(map, pc);
+    size_t used = 0;
+    for (size_t index = 0; index < count; ++index)
+    {
+        SblSlot slot;
+        char label[513];
+        if (sblmap_slot(map, pc, index, &slot) != SBL_OK)
+        {
+            output[0] = 0;
+            return;
+        }
+        dvm_script_symbol_hex(label, sizeof(label), slot.name);
+        char code[3] = {numeric_slot(slot.kind), 0, 0};
+        if (slot.kind == 'A' && numeric_slot(slot.element))
+        {
+            code[0] = 'a';
+            code[1] = numeric_slot(slot.element);
+        }
+        else if (!code[0])
+        {
+            code[0] = slot.kind && strchr("ARCLms", slot.kind) ? 'p' : '-';
+        }
+        size_t remaining = DVM_SCRIPT_SYMBOL_VIEW - used;
+        int length = snprintf(output + used, remaining, "%u:%s:%s;", slot.offset, code, label);
+        if (length < 0 || (size_t)length >= remaining || label[0] == '-')
+        {
+            output[0] = 0;
+            return;
+        }
+        used += (size_t)length;
     }
 }
 

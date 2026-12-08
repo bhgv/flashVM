@@ -58,9 +58,9 @@ disstack(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Reply
             break;
         }
         frames[depth] = row;
-        symbols[depth] = dissymbols(row);
-        captions += symbolhex(disframecaption(row, symbols[depth])) + ",";
         disrememberframe(endpoint, row);
+        symbols[depth] = dissymbols(endpoint, row);
+        captions += symbolhex(disframecaption(row, symbols[depth])) + ",";
     }
     resident.depth = depth;
     if (depth == 0) {

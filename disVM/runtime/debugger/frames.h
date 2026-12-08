@@ -17,6 +17,11 @@ typedef struct DebugFrame
 } DebugFrame;
 
 
+/* [GC:] EN: Borrow the descriptor of a live frame under its owner or retained gate.
+ * RU: Заимствовать дескриптор живого кадра под владельцем либо шлюзом остановки. */
+Type *dvm_debug_frame_type(const void *frame);
+
+
 /* [GC:] EN/RU: Find index0..127 from frozen publication; no foreign live REG read.
  * Найти index0..127 из frozen publication; без чтения foreign live REG. */
 int dvm_debug_frame(const DebugTarget *target, unsigned int index, DebugFrame *output);

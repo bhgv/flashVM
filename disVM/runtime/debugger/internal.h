@@ -5,6 +5,7 @@
 #ifndef DVM_DEBUG_INTERNAL_H
 #define DVM_DEBUG_INTERNAL_H
 #include "debugger.h"
+#include "condition.h"
 #include "channel_sync.h"
 #include "diagnostics/location.h"
 #include "jit_fault/signals.h"
@@ -25,13 +26,14 @@ enum
 };
 
 
-#define DVM_DEBUG_COMMAND_BYTES 640 /* Session token and a full hex-encoded module path. */
+#define DVM_DEBUG_COMMAND_BYTES 1152 /* Token, full hex module path and a bounded operand plan. */
 #define DVM_DEBUG_POINTS 16 /* Number of exact module coordinates held by one resident. */
 
 typedef struct DebugPoint
 {
     char path[DVM_DIAG_PATH_BYTES]; /* Exact module path from the command or the resident's publication. */
     int pc; /* Original Dis instruction index, independent of native code addresses. */
+    DebugCondition condition; /* Compiled numeric comparisons, empty for an ordinary point. */
 } DebugPoint;
 
 
@@ -69,6 +71,7 @@ typedef struct DebugTarget
     DebugPoint points[DVM_DEBUG_POINTS]; /* Modified under wake, referenced only at owner checkpoints. */
     int refused;                     /* Original fault could not be parked safely. */
     int fault;                       /* Original throw still precedes exception handler. */
+    int guard_error;                 /* Required condition operand could not be sampled. */
     Prog *process;                   /* Borrowed only while native_ready and wake held. */
     DVM_JitFault native_fault;       /* Copied CPU signal context, never used to resume execution. */
     REG registers;                   /* Diagnostic publication, never resume source. */
@@ -123,6 +126,13 @@ extern DebugService dvm_debug_service; /* Initialized before VM owners; freed af
 /* EN: Wake the subscriber to reread the registry. Never wait for the subscriber.
  * RU: Разбудить подписчика для чтения реестра. Не ждать подписчика. */
 void dvm_debug_notice(void);
+
+
+/* EN: Copy catalog headers or a revision-checked byte page into native reply storage.
+ * RU: Скопировать заголовки каталога или страницу байтов указанной версии в буфер ответа. */
+void dvm_debug_catalog(int index, const char *suffix, int bytes, char *output, size_t capacity);
+unsigned long dvm_debug_catalog_version(void);
+void dvm_debug_catalog_clear(void);
 
 
 /* EN: Clear the admitted step rule on this resident under its wake lock.

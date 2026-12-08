@@ -197,7 +197,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             } else if (len event.text > 3 && event.text[:3] == "pc " &&
                 event.flags == desktop.view.ticket && len event.text <= 540) {
                 command.debugpoint = event.text;
-            } else if (len event.text > 3 && event.text[:3] == "if " &&
+            } else if (((len event.text > 3 && event.text[:3] == "if ") ||
+                (len event.text > 6 && event.text[:6] == "if-pc ")) &&
                 event.second == Idetools->DebugBreak && event.flags == desktop.view.ticket &&
                 len event.text <= 1056) {
                 command.debugpoint = event.text;

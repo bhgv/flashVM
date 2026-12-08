@@ -2,9 +2,12 @@
 // EN: Install the local desktop controllers over the committed scene.
 // RU: Подключить локальные контроллеры к показанной сцене.
 
+
+// EN: Send the next viewport or menu request once the local editor has handled its own tools.
+// RU: Отправить следующий запрос вида или меню после обработки локальных команд редактора.
 function collectDesktopChrome() {
     var pending = false;
-    if (desktopViewportPending * (desktopViewportDue + !!desktopChromeCommands.length)) {
+    if (desktopViewportPending && (desktopViewportDue || desktopChromeCommands.length)) {
         desktopViewportPending = false;
         desktopViewportDue = false;
         desktopViewportFlight = [desktopLocalPan, desktopLocalScroll];
@@ -12,15 +15,15 @@ function collectDesktopChrome() {
         var encoded = _root.encodeDesktopWord();
         pending = [4, desktopLocalScroll, desktopHexWord];
     } else {
-        if (desktopChromeCommands.length * !desktopCameraPending) {
+        if (desktopChromeCommands.length && !desktopCameraPending) {
             pending = desktopChromeCommands.splice(0, 1)[0];
         }
     }
-    if (!!pending * !_root.routeDesktopEditorTool(pending)) {
-        if (!(pending[0] - 3)) {
+    if (pending && !_root.routeDesktopEditorTool(pending)) {
+        if (pending[0] == 3) {
             desktopMaximizeFlight = [pending[1], pending[2] * 1];
         }
-        if (!(pending[0] - 5)) {
+        if (pending[0] == 5) {
             desktopFocusFlight = [desktopFrontTicket, pending[1]];
         }
         desktopWord = pending[0];
@@ -36,7 +39,7 @@ function collectDesktopChrome() {
 // EN: Raise an already visible pane locally and send only its focus identity.
 // RU: Поднять видимое окно локально и передать только ID фокуса.
 function mirrorDesktopLocalFocus(pane, slot) {
-    if (!pane._desktopWindowRoot * pane._parent._desktopWindowRoot) {
+    if (!pane._desktopWindowRoot && pane._parent._desktopWindowRoot) {
         pane = pane._parent;
     }
     desktopLocalActive = pane._desktopWindowRoot;

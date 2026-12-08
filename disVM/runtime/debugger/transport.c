@@ -237,6 +237,7 @@ void dvm_debug_destroy(void)
         close(dvm_debug_service.events);
     }
     remove_socket();
+    dvm_debug_catalog_clear();
     fvm_port_sync_destroy(dvm_debug_service.lock);
     fprintf(
         stderr,

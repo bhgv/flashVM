@@ -105,11 +105,15 @@ restoreDesktopDebugPoints = function(watch, rows) {
         } else {
             var path = unescape(row[1]);
             var command = "line " + row[2] + " " + path;
-            if (_root.desktopDebugStateKind(watch) == "dis") {
+            var dis = _root.desktopDebugStateKind(watch) == "dis";
+            if (dis) {
                 command = "pc " + row[2] + " " + path;
             }
             if (condition) {
                 command = "if " + row[2] + " " + path + "\t" + condition;
+                if (dis) {
+                    command = "if-pc " + row[2] + " " + path + "\t" + condition;
+                }
             }
             var queued = desktopChromeCommands.push([1, 43, command]);
         }

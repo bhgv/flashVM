@@ -122,7 +122,7 @@ recvDesktopBreakpointView = function(wire) {
         desktopBreakpointTransfer = [length, partial, ""];
     }
     var transfer = desktopBreakpointTransfer;
-    if (transfer && length <= 16384 && transfer[0] == length && transfer[1] == partial &&
+    if (transfer && length <= 40960 && transfer[0] == length && transfer[1] == partial &&
         offset == transfer[2].length && offset + part.length <= length) {
         transfer[2] = transfer[2] + part;
         if (transfer[2].length == length) {
@@ -147,15 +147,19 @@ recvDesktopBreakpoints = function(text, partial) {
     while (at < rows.length) {
         var row = rows[at].split(" ");
         var path = _root.desktopWatchText(row[2], 512);
-        if (row.length == 3 && row[0] == "D" && path) {
-            var stored = disPoints.push([row[2], row[1] * 1]);
+        if ((row.length == 3 || row.length == 4) && row[0] == "D" && path) {
+            var stored = disPoints.push([row[2], row[1] * 1, _root.desktopWatchText(row[3], 512)]);
         }
-        if (row.length == 3 && row[0] == "L" && row[1] * 1 > 0 && path) {
+        if ((row.length == 3 || row.length == 4) && row[0] == "L" && row[1] * 1 > 0 && path) {
             var file = _root.desktopBreakpointPath(path);
             if (!paths[file]) {
                 paths[file] = [];
             }
             paths[file]["l" + row[1]] = 2;
+            if (row.length == 4) {
+                paths[file]["l" + row[1]] = 3;
+                paths[file]["if" + row[1]] = _root.desktopWatchText(row[3], 512);
+            }
         }
         if ((row.length == 3 || row.length == 4) && row[0] * 1 > 0 && path) {
             path = _root.desktopBreakpointPath(path);
