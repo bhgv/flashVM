@@ -160,6 +160,7 @@ openDesktopAttachedMovie = function() {
     }
     editor.movieWindow = _root.openDesktopFloatingNote(editor.movieWindow, "Attached Movie", "",
         150, 70, false, editor);
+    var focused = _root.focusDesktopAttachedMovieKeys(editor.movieWindow);
     var awake = _root.wakeDesktopAttachedMovie(editor, 1);
 };
 

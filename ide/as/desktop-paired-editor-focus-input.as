@@ -32,6 +32,9 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
                 consumed = true;
             }
         }
+        if (!consumed && !desktopLibraryRemoval) {
+            consumed = _root.handleDesktopAttachedMovieKey(kind, code, phase, control);
+        }
         if (!consumed && !desktopLibraryRemoval && !terminal) {
             consumed = _root.handleDesktopMovieDebugKey(svg, kind, code, phase, control);
         }

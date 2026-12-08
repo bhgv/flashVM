@@ -45,6 +45,9 @@ routeDesktopEditorPointer = function(phase, code, x, y) {
 
 // EN/RU: Accept editor input from the native offer / Принять ввод редактора из нативного события.
 routeDesktopOfferedPointer = function(kind, code, phase) {
+    if ((kind == 2 && code == 1 && phase == 2) || (kind == 8 && code == 2 && phase == 1)) {
+        var blurred = _root.focusDesktopAttachedMovieKeys(false);
+    }
     if (!(kind - 2) * !!code * !(phase - 2) * !!desktopSVGPropertyOwner.objectIdEdit.inline) {
         var blurred = _root.blurDesktopSVGMeasure(desktopSVGPropertyOwner, code, desktopPointerX, desktopPointerY);
     }

@@ -17,7 +17,7 @@ MARKERS = (
     "PASS attached MovieClip focused its own frame and opened its SWD source",
     "PASS attached MovieClip traversed its back and forward history",
     "PASS attached MovieClip picked deepest paint by double-click without resuming",
-    "PASS attached MovieClip toolbar paused, stepped and resumed without losing focus",
+    "PASS attached MovieClip toolbar paused and focused keys stepped and resumed",
 )  # EN/RU: Exact reports from the editor / точные сообщения редактора.
 
 
@@ -32,8 +32,9 @@ def main():
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="attached-movie-tree-") as directory:
         root = Path(directory)
-        observer = Path(__file__).with_name("paired-attached-movie-tree.as")
-        desktop = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,))
+        tests = Path(__file__).parent
+        observers = (tests / "paired-attached-movie-tree.as", tests / "paired-attached-movie-launch.as")
+        desktop = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, observers)
         subprocess.run([args.limbo, "-I", ROOT / "disVM/upstream/module", "-o", root / "catalog-desktop.dis",
                         ROOT / "ide/dis/tests/attached_catalog_desktop.b"], check=True, timeout=15)
         image, symbols = tree_source_pair()

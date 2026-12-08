@@ -109,69 +109,27 @@ attachedTreeBrowse = function(editor, tree) {
         guest.image.getPixel(50, 30) == 16711680) {
         trace("PASS attached MovieClip picked deepest paint by double-click without resuming");
         attachedTreeStepStop = guest.debugStop;
-        if (_root.attachedTreeToolbar(editor, 12)) {
+        var blurred = _root.focusDesktopAttachedMovieKeys(false);
+        var other = _root.handleDesktopAttachedMovieKey(1, 122, 1, false);
+        var focused = _root.focusDesktopAttachedMovieKeys(editor.movieWindow);
+        var queued = desktopChromeCommands.length;
+        var stepped = _root.dispatchDesktopFocusedKey(1, 122, 1, "", false);
+        if (!other && stepped && desktopChromeCommands.length == queued + 1) {
             attachedTreePhase = 10;
         }
     }
     if (attachedTreePhase == 10 && guest.debugStop > attachedTreeStepStop && tree.focus == nested[0]) {
         attachedTreeStepStop = guest.debugStop;
-        if (_root.attachedTreeToolbar(editor, 13)) {
+        if (_root.dispatchDesktopFocusedKey(1, 121, 1, "", false)) {
             attachedTreePhase = 11;
         }
     }
     if (attachedTreePhase == 11 && guest.debugStop > attachedTreeStepStop && tree.focus == nested[0] &&
-        _root.attachedTreeToolbar(editor, 11)) {
+        _root.dispatchDesktopFocusedKey(1, 116, 1, "", false)) {
         attachedTreePhase = 12;
     }
     if (attachedTreePhase == 12 && !guest.debugStop && tree.focus == nested[0]) {
-        trace("PASS attached MovieClip toolbar paused, stepped and resumed without losing focus");
+        trace("PASS attached MovieClip toolbar paused and focused keys stepped and resumed");
         attachedTreePhase = 13;
     }
 };
-
-
-// EN: Attach through the normal palette and open Clips from its real Watch button.
-// RU: Подключиться штатной палитрой и открыть Clips настоящей кнопкой Watch.
-pollAttachedMovieTree = function() {
-    var watch = desktopWatch;
-    if (desktopReady && attachedTreePhase == 0) {
-        var attach = desktopChromeCommands.push([1, 37, ""]);
-        var panels = desktopChromeCommands.push([1, 50, ""]);
-        attachedTreePhase = 1;
-    }
-    if (attachedTreePhase == 1 && watch.sourceGroup.tabs.length) {
-        var pane = _root.desktopRootWindow(watch.slot);
-        var button = false;
-        if (pane.watch.stateBar) {
-            button = pane.watch.stateBar.getInstanceAtDepth(3);
-        }
-        if (button) {
-            var point = [];
-            point.x = 5;
-            point.y = 5;
-            var world = button.localToGlobal(point);
-            var click = _root.desktopWatchClick(watch, pane, point.x, point.y);
-            if (desktopAttachedMovie && _root.attachedTreeToolbar(desktopAttachedMovie, 11)) {
-                attachedTreePhase = 2;
-            }
-        }
-    }
-    var editor = desktopAttachedMovie;
-    if (attachedTreePhase >= 2 && attachedTreePhase < 13 && editor.movieClipTree) {
-        var checked = _root.attachedTreeBrowse(editor, editor.movieClipTree);
-    }
-    if (attachedTreePhase == 13 || getTimer() >= attachedTreeDeadline) {
-        if (attachedTreePhase != 13) {
-            trace("FAIL attached MovieClip phase " + attachedTreePhase + " / " + editor.movieDebugText +
-                " / " + editor.remoteMeta + " / " + editor.sceneMovie.debugScene + " / " +
-                watch.sourceGroup.active.path);
-        }
-        if (editor.movieWindow) {
-            var closed = _root.closeDesktopFloatingNote(editor.movieWindow);
-        }
-        desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
-    } else {
-        var timer = setTimeout(_root.pollAttachedMovieTree, 50);
-    }
-};
-attachedTreeTimer = setTimeout(_root.pollAttachedMovieTree, 50); // Initial readiness probe.
