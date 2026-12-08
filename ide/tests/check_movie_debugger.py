@@ -22,7 +22,8 @@ payload.count = 8;
 trace("DONE " + after);
 this.gotoAndPlay(2);"""  # EN/RU: Known source lines and aliases / известные строки и ссылки.
 
-CHECKS = ("PASS movie debugger accepted a line from the source pane",
+CHECKS = ("PASS movie debugger listed the second script before it ran",
+          "PASS movie debugger accepted a line from the source pane",
           "PASS movie debugger exposed locals and a navigable alias graph",
           "PASS movie debugger offered a source tooltip and Watch pins",
           "PASS movie debugger highlighted the changed subfield",

@@ -112,7 +112,11 @@ recvDesktopWatch = function(wire) {
                 var sampled = _root.sampleDesktopWatch(watch);
             }
             if (flags & 256) {
-                var refreshed = _root.refreshDesktopAttachedTabs(watch.sourceGroup);
+                if (watch.avm1) {
+                    watch.sourceCatalogReload = true;
+                } else {
+                    var refreshed = _root.refreshDesktopAttachedTabs(watch.sourceGroup);
+                }
             }
             var followed = _root.followDesktopAttachedSource(watch);
             desktopWatchTransfer = false;

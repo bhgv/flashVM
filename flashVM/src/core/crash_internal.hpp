@@ -63,7 +63,7 @@ void fvm_crash_failure(FVM_Context *, FVM_Result);
 
 
 /* Check enabled SWD breakpoints and a pending line step at this rooted action. */
-bool fvm_debug_source_stop(FVM_Context *);
+bool fvm_debug_source_stop(FVM_Context *, const FVM_Value *returned);
 
 
 /* Disarm a line step after any stop or when choosing action stepping. */

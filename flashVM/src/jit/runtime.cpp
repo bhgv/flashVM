@@ -2,6 +2,8 @@
 #include "internal.hpp"
 #include "../core/instruction_profile.h"
 #include "../avm1/operand_stack.hpp"
+#include "../avm1/checkpoint_internal.hpp"
+#include "../avm1/action_codes.h"
 #include "flashvm/movieclip.h"
 #include "../swf/record_constants.h"
 
@@ -10,8 +12,11 @@
 FVM_Result fvm_jit_checkpoint(FVM_JitInvocation *s, unsigned int offset)
 {
     ++s->steps;
-    FVM_Result status = fvm_exec_checkpoint(
-        s->context, 1, s->source_base + offset, (s->steps & FVM_JIT_POLL_MASK) == 1UL ? FVM_EXEC_POLL : 0);
+    const bool returning = offset < s->code->source.size() && s->code->source[offset] == FVM_AVM1_ACTION_RETURN;
+    FVM_Value missing_return;
+    FVM_Result status = fvm_exec_checkpoint_debug(s->context, 1, s->source_base + offset,
+        (s->steps & FVM_JIT_POLL_MASK) == 1UL ? FVM_EXEC_POLL : 0,
+        fvm_avm1_debug_return_operand(returning, s->context->swf_loaded, *s->stack, missing_return));
     if (fvm_instruction_profiling && status == FVM_OK && offset < s->code->source.size())
     {
         fvm_instruction_profile_count(s->code->source[offset], 1);

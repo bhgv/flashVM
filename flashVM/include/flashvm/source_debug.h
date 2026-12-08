@@ -58,6 +58,17 @@ FVM_API FVM_Result fvm_debug_set_source_breakpoint(FVM_Context *, unsigned long 
                                                    unsigned long line, int enabled);
 
 
+#define FVM_DEBUG_CONDITION_MAX 256U /* Maximum counted UTF-8 bytes in one expression. */
+
+
+/* EN: Set a source point restricted by a parsed data condition. An invalid expression
+ * leaves any existing point unchanged. Size zero installs an unconditional point.
+ * RU: Установить точку исходника с условием по данным. Ошибка разбора сохраняет
+ * прежнюю точку. Нулевой размер устанавливает обычную точку. */
+FVM_API FVM_Result fvm_debug_set_source_condition(FVM_Context *, unsigned long module_id,
+    unsigned long line, const char *expression, size_t size);
+
+
 /* At a breakpoint, request the next mapped source line. Pass 1 to step over
  * deeper frames or 0 to step into calls. Explicit breakpoints still stop. */
 FVM_API FVM_Result fvm_debug_step_source(FVM_Context *, int step_over);

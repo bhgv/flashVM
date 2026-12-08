@@ -160,7 +160,8 @@ FVM_Result source_point(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Va
     FVM_Value *out, void *borrowed)
 {
     fvm_value_boolean(out, false);
-    if (argc != 3 || args[0].type != FVM_VALUE_NUMBER || args[1].type != FVM_VALUE_NUMBER ||
+    if ((argc != 3 && argc != 4) || (argc == 4 && args[3].type != FVM_VALUE_STRING) ||
+        args[0].type != FVM_VALUE_NUMBER || args[1].type != FVM_VALUE_NUMBER ||
         args[2].type != FVM_VALUE_NUMBER || !(args[0].number >= 1 && args[0].number <= FVM_SWD_COORDINATE_MAX) ||
         !(args[1].number >= 1 && args[1].number <= FVM_SWD_COORDINATE_MAX) ||
         (args[2].number != 0 && args[2].number != 1))
@@ -181,7 +182,21 @@ FVM_Result source_point(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Va
         movie.point.unit = unit;
         movie.point.line = line;
         movie.point.enabled = args[2].number != 0;
-        movie.point.pending = true;
+        movie.point.condition_size = argc == 4 ? fvm_value_string_size(args + 3) : 0;
+        if (movie.point.condition_size > FVM_DEBUG_CONDITION_MAX)
+        {
+            movie.point.status = FVM_INVALID_ARGUMENT;
+            ++movie.point.ack;
+        }
+        else
+        {
+            if (movie.point.condition_size)
+            {
+                std::memcpy(movie.point.condition, args[3].string, movie.point.condition_size);
+            }
+            movie.point.condition[movie.point.condition_size] = 0;
+            movie.point.pending = true;
+        }
         fvm_port_sync_signal_all(movie.sync);
     }
     fvm_port_sync_unlock(movie.sync);

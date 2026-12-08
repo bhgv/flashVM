@@ -7,7 +7,7 @@
 // RU: Принять ожидающую позицию отладчика после готовности штатного редактора.
 beginDesktopAttachedEdit = function(editor) {
     var jump = desktopDebugWorkspaceJump;
-    if (jump && editor.path == jump[0] && editor.focused && editor.frame) {
+    if (jump && desktopEditors[editor.slot] == editor && editor.path == jump[0] && editor.focused && editor.frame) {
         desktopDebugWorkspaceJump = false;
         if (editor.attachedEdit) {
             var centered = _root.centerDesktopSourceLine(editor, jump[1]);

@@ -19,6 +19,11 @@ pairedMovieDebugStart = function(editor, guest, watch) {
     var draft = editor.movieSource;
     if (!(movieDebugTestPhase - 1) * !(guest.debugStop - 1) * !(watch.line - 1) * !!watch.path *
         !!draft.frame * !!draft.pane.debugTabs) {
+        var group = editor.movieSourceGroup;
+        if (group.tabs.length == 2 && group.tabs[1][3] == "frame-2.as") {
+            var pending = _root.putDesktopMoviePoint(editor, group.tabs[1][1], 1, true, false, "false");
+            trace("PASS movie debugger listed the second script before it ran");
+        }
         trace("PASS movie debugger frame " + watch.path + " " + watch.stack[0][0][2]);
         movieDebugTestPhase = 2;
     }
@@ -28,13 +33,14 @@ pairedMovieDebugStart = function(editor, guest, watch) {
 // EN: Click line six in the rendered debugger gutter.
 // RU: Нажать на шестую строку в видимом поле точек.
 pairedMovieDebugPoint = function(editor, guest, draft) {
-    if (!(movieDebugTestPhase - 2) * !!draft.frame * (draft.pane.breakpointMarks.text.indexOf("▶") + 1)) {
-        if (_root.pairedMovieGutter(draft, 6)) {
-            movieDebugTestPhase = 3;
-        }
+    if (movieDebugTestPhase == 2 && draft.frame && draft.pane.breakpointMarks.text.indexOf("▶") >= 0) {
+        var opened = _root.openDesktopDebugCondition(draft, 6);
+        var typed = _root.handleDesktopDebugConditionKey(4, 0, 0, "value > 5 && value < 7", false);
+        var submitted = _root.handleDesktopDebugConditionKey(1, 13, 1, "", false);
+        movieDebugTestPhase = 3;
     }
-    if (!(movieDebugTestPhase - 3) * !!guest.debugPointAck * !guest.debugPointStatus *
-        (draft.pane.breakpointMarks.text.indexOf("●") + 1)) {
+    if (movieDebugTestPhase == 3 && guest.debugPointAck && !guest.debugPointStatus &&
+        draft.pane.breakpointMarks.text.indexOf("◆") >= 0) {
         trace("PASS movie debugger accepted a line from the source pane");
         var resumed = _root.handleDesktopMovieDebugKey(editor, 1, 116, 1, false);
         movieDebugTestPhase = 4;
@@ -139,7 +145,7 @@ pollPairedMovieDebug = function() {
                 " | desktop " + desktopReady + "/" + !!editor.frame + "/" + !!editor.task +
                 "/" + !!editor.pending + "/" + editor.queue.length +
                 " | Watch " + editor.movieWatch.selected + " finder " + editor.movieWatch.search.query +
-                " | attached " + desktopEditors[desktopEditorActive].attachedEdit.status);
+                _root.pairedMovieWorkspaceStatus());
             var closed = _root.stopDesktopSVGTest(editor);
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
         }

@@ -50,4 +50,28 @@ inline FVM_Result fvm_avm1_require_value(bool allow_missing, fvm_detail::vector<
     stack.push_back(missing);
     return FVM_OK;
 }
+
+
+/* [GC:] EN: Borrow an explicit return operand in either engine without changing
+ * the stack. Loaded AVM1 treats a missing value as undefined.
+ * RU: Заимствовать операнд Return без изменения стека в обоих движках.
+ * Загруженный AVM1 трактует отсутствующее значение как undefined. */
+inline const FVM_Value *fvm_avm1_debug_return_operand(bool returning, bool allow_missing,
+    const fvm_detail::vector<FVM_Value> &stack, FVM_Value &missing)
+{
+    if (!returning)
+    {
+        return 0;
+    }
+    if (!stack.empty())
+    {
+        return &stack.back();
+    }
+    if (!allow_missing)
+    {
+        return 0;
+    }
+    fvm_value_undefined(&missing);
+    return &missing;
+}
 #endif

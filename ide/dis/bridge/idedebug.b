@@ -28,11 +28,13 @@ Endpoint: adt
     tasks: string; # Last sampled native task rows.
     reloadslot: int; # Inactive Dis image slot, or -1 without host authorization.
     disframe: string; # Last retained module and symbol coordinates.
+    sourceepoch: string; # Last source index published for this Flash image.
     dispoints: list of (string, int); # Explicit Dis breakpoints in the root module.
 
 };
 
 include "idedebug_flash.b";
+include "idedebug_sources.b";
 include "idedebug_dis.b";
 include "idedebug_symbols.b";
 include "idedebug_rebuild.b";
@@ -63,7 +65,7 @@ attach(target: ref Target): ref Endpoint
     if (target == nil) {
         return nil;
     }
-    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, nil, nil, 0, nil, nil, 0, nil, nil);
+    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, nil, nil, 0, nil, nil, 0, nil, nil, nil);
     pick route := target {
     Flash =>
         if (len route.state == 0 || !flashattach(route.state)) {
@@ -117,7 +119,8 @@ control(endpoint: ref Endpoint, request: Request): int
     Flash =>
         return flashcontrol(endpoint, route.state, request.operation, request.point);
     Dis =>
-        if (request.operation == SelectTask || (len request.point >= 5 && request.point[:5] == "line ")) {
+        if (request.operation == SelectTask || (len request.point >= 5 && request.point[:5] == "line ") ||
+            (len request.point >= 3 && request.point[:3] == "if ")) {
             return Unsupported;
         }
         return discontrol(endpoint, route.commands, route.results, request.operation, request.point);
@@ -136,7 +139,7 @@ serve(epoch: int, requests: chan of Request)
         if (request.reply == nil) {
             continue;
         }
-        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0, nil, nil, 0, nil);
+        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0, nil, nil, 0, nil, nil);
         previous := "";
         if (endpoint != nil) {
             previous = endpoint.stop;

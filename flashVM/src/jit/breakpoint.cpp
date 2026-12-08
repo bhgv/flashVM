@@ -166,7 +166,7 @@ static bool action_breakpoint(FVM_Context *c)
 
 /* EN: Enter the owner callback before an action with rooted interpreter or native storage.
  * RU: Войти в колбэк владельца перед действием с корнями интерпретатора или JIT. */
-FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c)
+FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c, const FVM_Value *returned)
 {
     FVM_ExecutionModeState &state = c->execution_mode;
     if (!state.breakpoint_handler || state.breakpoint_busy || state.replay_depth)
@@ -183,7 +183,7 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c)
         }
     }
     bool stepping = pause || (state.breakpoint_step && c->script_depth <= state.breakpoint_depth);
-    if (!stepping && !action_breakpoint(c) && !fvm_debug_source_stop(c))
+    if (!stepping && !action_breakpoint(c) && !fvm_debug_source_stop(c, returned))
     {
         return FVM_OK;
     }
@@ -202,6 +202,7 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c)
         location.line = source.line;
     }
     state.breakpoint_busy = true;
+    state.breakpoint_return = returned;
     FVM_Result result;
     try
     {
@@ -215,6 +216,7 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c)
     {
         result = FVM_ERROR;
     }
+    state.breakpoint_return = 0;
     state.breakpoint_busy = false;
     if (result != FVM_OK)
     {

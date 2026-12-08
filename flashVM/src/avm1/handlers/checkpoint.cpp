@@ -1,6 +1,6 @@
 /* FlashVM: shared execution accounting and safe-point polling for interpreter/generated code. */
 #include "../../core/runtime.hpp"
-#include "flashvm/execution.h"
+#include "../checkpoint_internal.hpp"
 #include "../../gc/background/background.h"
 #include "../../core/worker_context.h"
 #include "../../jit/mode_internal.hpp"
@@ -11,8 +11,8 @@
 
 
 /* [GC:] Poll only where the caller has published every live managed value as a root. */
-extern "C" FVM_Result
-fvm_exec_checkpoint(FVM_Context *c, unsigned long units, unsigned long location, unsigned int flags)
+FVM_Result fvm_exec_checkpoint_debug(FVM_Context *c, unsigned long units, unsigned long location,
+    unsigned int flags, const FVM_Value *returned)
 {
     if (!c || c->destroying || !c->avm1_execution_depth || (flags & ~FVM_EXEC_POLL))
     {
@@ -63,10 +63,19 @@ fvm_exec_checkpoint(FVM_Context *c, unsigned long units, unsigned long location,
                 }
             }
         }
-        return fvm_debug_breakpoint_poll(c);
+        return fvm_debug_breakpoint_poll(c, returned);
     }
     catch (const std::bad_alloc &)
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN: Keep the public checkpoint usable by clients with no exposed operand stack.
+ * RU: Сохранить публичную границу для клиентов без стека операндов. */
+extern "C" FVM_Result
+fvm_exec_checkpoint(FVM_Context *c, unsigned long units, unsigned long location, unsigned int flags)
+{
+    return fvm_exec_checkpoint_debug(c, units, location, flags, 0);
 }

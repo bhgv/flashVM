@@ -4,10 +4,15 @@
  */
 #ifndef STYXRPC_CONTROL_INTERNAL_H
 #define STYXRPC_CONTROL_INTERNAL_H
+#include <stddef.h>
+
 enum
 {
-    CONTROL_ROOT = 0, /* Directory holding the two files. */
+    CONTROL_ROOT = 0, /* Root of the owner control files. */
     CONTROL_UPLOAD,   /* Counted write-only upload. */
-    CONTROL_STATE     /* Read snapshot, write commands. */
+    CONTROL_STATE,    /* Read snapshot, write commands. */
+    CONTROL_SOURCES = 4 /* Read-only sources. ID 3 remains the executable service. */
 };
+struct StyxRpcControl;
+size_t styxrpc_control_file_count(const struct StyxRpcControl *);
 #endif

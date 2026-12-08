@@ -21,6 +21,7 @@ struct FVM_ExecutionModeState
     FVM_DebugCheckpointProbe breakpoint_probe;     /* Optional pause/cancel mailbox check. */
     void *breakpoint_probe_data;                    /* Borrowed host mailbox under its own synchronization. */
     void *breakpoint_data;                         /* Borrowed debugger state on the owning VM thread. */
+    const FVM_Value *breakpoint_return; /* Rooted return operand borrowed only inside a debugger callback. */
     bool breakpoint_busy;                          /* Prevent recursive callback dispatch. */
     bool breakpoint_step;                          /* Stop once at the next AVM1 action. */
     unsigned int breakpoint_depth;                  /* Deepest script call allowed for the next stop. */
@@ -38,7 +39,7 @@ struct FVM_ExecutionModeState
     /* The build profile seeds each context; explicit entry/runtime options still take priority. */
     FVM_ExecutionModeState()
         : breakpoint_handler(0), breakpoint_probe(0), breakpoint_probe_data(0), breakpoint_data(0),
-          breakpoint_busy(false), breakpoint_step(false), breakpoint_depth(0), mode(
+          breakpoint_return(0), breakpoint_busy(false), breakpoint_step(false), breakpoint_depth(0), mode(
 #if defined(JIT) && JIT
                                                                                  FVM_EXECUTION_JIT
 #else

@@ -188,6 +188,10 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
                 if (event.flags == desktop.view.ticket) {
                     command.debugpoint = debugtabpoint(event.text);
                 }
+            } else if (len event.text > 3 && event.text[:3] == "if " &&
+                event.second == Idetools->DebugBreak && event.flags == desktop.view.ticket &&
+                len event.text <= 1056) {
+                command.debugpoint = event.text;
             } else if (len event.text == 24 && len (array of byte event.text) == 24) {
                 stabledebug = shelffiletarget(codec, event.text[:16], windows, desktop.textids);
                 (validline, line) := codec->parseword(array of byte event.text, 16);

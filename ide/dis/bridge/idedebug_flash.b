@@ -78,6 +78,14 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     status := flashfield(rows, "state=");
     view.source = "FlashVM " + status;
     view.taskid = flashfield(rows, "debug.target=");
+    image := flashfield(rows, "debug.image=");
+    if ((view.taskid == "" || view.taskid == "0") && decimal(image) &&
+        (endpoint.sourceepoch != image || endpoint.taskid != view.taskid)) {
+        view.catalog = flashcatalog(path, image);
+        if (view.catalog != nil) {
+            endpoint.sourceepoch = image;
+        }
+    }
     if (view.taskid != "" && view.taskid != "0") {
         view.source = "FlashVM task " + view.taskid;
         view.capabilities &= ~CanBreak;
@@ -113,7 +121,7 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     observed := status + "/" + endpoint.stop;
     if (poll && endpoint.observed == observed && endpoint.points == view.points &&
         endpoint.pointpartial == view.pointpartial && endpoint.taskid == view.taskid &&
-        endpoint.tasks == view.tasks) {
+        endpoint.tasks == view.tasks && view.catalog == nil) {
         view.changed = 0;
         return;
     }
@@ -139,7 +147,7 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     view.source += "\n" + function + " @" + endpoint.offset;
     watch := ref Watch(nil, flashfield(rows, "debug.watch.partial=") == "1", nil);
     if (endpoint.sourceline != nil) {
-        sourcepath := flashsourcepath(symbolunhex(authored));
+        sourcepath := flashcatalogpath(symbolunhex(authored));
         if (sourcepath != "") {
             named := flashfield(rows, "debug.function.hex=");
             if (named == "") {
@@ -271,7 +279,19 @@ flashcontrol(endpoint: ref Endpoint, path: string, operation: int, point: string
         if (operation == Clear) {
             verb = "clear";
         }
-        if (len point >= 5 && point[:5] == "line ") {
+        if (len point >= 3 && point[:3] == "if ") {
+            for (separator := 3; separator < len point && point[separator] != '\t'; ++separator) {
+            }
+            if (!endpoint.linecontrol || operation != Break || separator+1 >= len point) {
+                return Invalid;
+            }
+            coordinate := flashsourcepoint("line " + point[3:separator]);
+            expression := point[separator+1:];
+            if (coordinate == "" || len array of byte expression > 256) {
+                return Invalid;
+            }
+            command = "break-line-if " + coordinate + " " + symbolhex(expression);
+        } else if (len point >= 5 && point[:5] == "line ") {
             if (!endpoint.linecontrol) {
                 return Unsupported;
             }

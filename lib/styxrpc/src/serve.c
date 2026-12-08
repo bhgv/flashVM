@@ -55,7 +55,7 @@ struct StyxRpcServer
     int owner_wait;                  /* Include staged callback files in that restricted turn. */
     unsigned owner_depth;            /* Active owner-file callbacks on this native thread. */
     struct TreeFid *deferred;        /* Unrelated clunks whose callbacks must wait for ordinary dispatch. */
-    int control_only;               /* Serve .state while a host activation is stopped. */
+    int control_only;               /* Serve debugger files while a host activation is stopped. */
     StyxRpcPrograms *programs;       /* Exclusive borrowed registry for a program server. */
     ChannelRefGrant *channel_refs; /* Owned grants in the program tree. */
     pthread_mutex_t program_lock;   /* Serializes requests and changes to that registry. */
@@ -254,7 +254,7 @@ static void release_fid(void *state)
 static char *open_node(Qid *qid, int mode)
 {
     StyxRpcNode node;
-    if ((active->control_only && qid->path != CONTROL_STATE) ||
+    if ((active->control_only && qid->path != CONTROL_STATE && qid->path != CONTROL_SOURCES) ||
         (active->program_only && (!qid->path || !wait_route(active, qid->path))))
     {
         return Eperm;

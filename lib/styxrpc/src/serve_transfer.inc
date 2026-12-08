@@ -9,7 +9,7 @@
 static char *read_node(Qid qid, char *bytes, ulong *count, vlong offset)
 {
     TreeFid *fid = styxgetaux(&active->wire);
-    if (!fid || offset < 0 || (active->control_only && qid.path != CONTROL_STATE) ||
+    if (!fid || offset < 0 || (active->control_only && qid.path != CONTROL_STATE && qid.path != CONTROL_SOURCES) ||
         (active->program_only && (!qid.path || !wait_route(active, qid.path))))
     {
         return Ebadarg;

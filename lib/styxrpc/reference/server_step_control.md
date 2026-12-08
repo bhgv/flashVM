@@ -9,7 +9,8 @@ int styxrpc_server_step_control(StyxRpcServer *server);
 Process a cycle on the owner thread of a control tree or module-slot
 server. Call between ordinary steps, for example while an application
 activation awaits a debugger command. Until the function returns, only
-`.state` opens, reads and writes succeed. Name lookup, stat and normal
+`.state` opens, reads and writes succeed. An optional
+[`.debug-sources`](control_set_sources.md) permits opens and reads, with no writes. Name lookup, stat and normal
 fid cleanup remain available. The application must use callbacks and
 cleanup that are safe while the activation is suspended.
 

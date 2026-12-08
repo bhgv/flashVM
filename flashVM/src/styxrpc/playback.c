@@ -173,6 +173,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     playback->script = script;
     playback->context = context;
     playback->symbol_state = symbol_state;
+    ++playback->source_epoch;
     playback->root = root;
     playback->debug.attached = 0;
     playback->period = FVM_SWF_MILLISECONDS_PER_SECOND * FVM_SWF_RATE_SCALE / (info.frame_rate_fixed8 ?
@@ -443,6 +444,7 @@ FVM_Result fvm_styxrpc_playback_create(const FVM_StyxRpcPlaybackSpec *spec, FVM_
         free(playback);
         return FVM_INVALID_ARGUMENT;
     }
+    styxrpc_control_set_sources(playback->control, fvm_styxrpc_playback_sources);
     playback->slot = styxrpc_module_slot_create(playback->control);
     if (!playback->slot)
     {
@@ -507,6 +509,7 @@ void fvm_styxrpc_playback_destroy(FVM_StyxRpcPlayback *playback)
         styxrpc_module_slot_destroy(playback->slot);
         styxrpc_control_destroy(playback->control);
         free(playback->swf);
+        free(playback->reload_bytes);
         free(playback);
     }
 }

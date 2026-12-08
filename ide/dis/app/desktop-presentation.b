@@ -337,6 +337,18 @@ presentdesktop(desktop: ref DesktopState)
         desktop.watchslotout = 0;
         desktop.watchout = nil;
     }
+    if (desktop.debugcatalog != nil) {
+        catalog := desktop.debugcatalog;
+        for (offset := 0; offset < len catalog;) {
+            end := offset + Uibridge->MaxText;
+            if (end > len catalog) {
+                end = len catalog;
+            }
+            send(codec, output, desk->DebugSourceView, 0, offset, len catalog, catalog[offset:end]);
+            offset = end;
+        }
+        desktop.debugcatalog = nil;
+    }
     if (desktop.debugpointdirty) {
         send(codec, output, desk->BreakpointView, desktop.debugpointpartial, 0, 0, desktop.debugpoints);
         desktop.debugpointdirty = 0;

@@ -100,6 +100,23 @@ row even if SWD lists several action offsets. `UNIQUE=1` permits matching a
 basename across VFS roots. Each read is a fresh set. If the rows exceed the
 status budget, `debug.points.partial=1` marks the omitted coordinates.
 
+## Read source files before the first stop
+
+Open `.debug-sources` on a fresh read-only fid. Its first line is the decimal
+image generation also reported by `debug.image` in `.state`. The following
+lines contain `PATHHEX SIZE`. A blank line ends the index. The raw UTF-8
+sources follow in index order and occupy exactly their declared byte counts.
+The first read freezes that fid's snapshot. A paused timeline allows these
+reads.
+
+Write `break-line-if LINE PATHHEX EXPRESSIONHEX` to install a conditional
+point. Each value after the line is a separate lowercase hexadecimal UTF-8
+field. Expressions occupy up to 256 decoded bytes. `break-line` replaces
+a condition with an ordinary point. `clear-line` removes either kind. An
+enabled conditional point adds its expression in hexadecimal as the fourth
+field of its `debug.point` row.
+[Condition syntax and examples](../../ide/DEBUGGER.md#scripts-and-conditional-breakpoints)
+
 ## Select an AS task
 
 When the task selector is available, `debug.target` identifies the selected

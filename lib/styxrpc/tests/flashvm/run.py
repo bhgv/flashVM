@@ -217,7 +217,7 @@ def native_terminal(args, directory, tests, mode, windowed=False):
 
 # EN: Verify a real VM stop over .state on the existing paired connection.
 # RU: Проверить реальную остановку VM через .state в существующем соединении.
-def native_debug(args, directory, tests, mode):
+def prepare_debug_pair(directory, workspace_source=True):
     callee = push(7) + b"\x3e\0"
     definition = function(("value",), callee, "profileProbe")
     setup = push("node", 0) + b"\x43\x3c"  # EN/RU: Own empty object / собственный пустой объект.
@@ -234,6 +234,8 @@ def native_debug(args, directory, tests, mode):
             "profileProbe(node);\nprofileProbe(node);\nprofileProbe(node);\ntrace('debug trace');\n"
             "\nfunction profileProbe(value) {\n  return 7;\n}\n").encode()
     symbols += struct.pack("<III", 0, 7, 0) + source + b"\0" + text + b"\0"
+    second = b"MovieClip-1/frame-2.as"
+    symbols += struct.pack("<III", 0, 8, 0) + second + b"\0trace(42);\0"
     root = image.index(timed)
     # EN: The parent resumes its own source line after the embedded function definition.
     # RU: Родитель возвращается к своей строке после определения встроенной функции.
@@ -244,7 +246,14 @@ def native_debug(args, directory, tests, mode):
     symbols += b"".join(struct.pack("<IIII", 1, 7, line, root + offset) for line, offset in locations)
     symbols += struct.pack("<I", 0xFFFFFFFF)
     (directory / "debug.swd").write_bytes(symbols)
-    (directory / source.decode()).write_bytes(text)
+    if workspace_source:
+        (directory / source.decode()).write_bytes(text)
+
+
+# EN: Run the copied source/condition fixture through a real debugger connection.
+# RU: Выполнить проверку исходников и условий через настоящее подключение.
+def native_debug(args, directory, tests, mode):
+    prepare_debug_pair(directory)
     image = compile_image(args, directory, tests / "native_debug.b", "native-debug.dis")
     paired_exchange(
         directory,

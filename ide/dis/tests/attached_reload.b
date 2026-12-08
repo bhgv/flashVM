@@ -62,7 +62,8 @@ init()
     answer := send(Idedebug->Attach, target, nil, nil);
     require(answer.attached && answer.status == Idedebug->Ok, "attach: " + answer.source);
     if (flash) {
-        answer = send(Idedebug->Break, nil, "line 2 " + path, nil);
+        require(answer.catalog != nil, "attached Flash catalog before Start");
+        answer = send(Idedebug->Break, nil, "if 2 " + path + "\t1 == 1", nil);
         require(answer.status == Idedebug->Ok, answer.source);
         answer = send(Idedebug->Continue, nil, nil, nil);
     } else {
@@ -95,7 +96,9 @@ init()
         answer.status, answer.reloaded, answer.source, answer.diagnostic));
     if (flash) {
         (count, nil) := sys->tokenize(answer.points, "\n");
-        require(count == 1 && len answer.points > 2 && answer.points[:2] == "3 ", "moved Flash point: " + answer.points);
+        (fields, columns) := sys->tokenize(answer.points, " \n");
+        require(count == 1 && fields == 4 && hd columns == "3" && hd tl tl tl columns == "31203d3d2031",
+            "moved Flash condition: " + answer.points);
     }
     require(files->write(sys, path, comment + "continued rebuild\n" + after) == Idefileops->Ok, "write second source");
     edits = ref Idedebug->Edit(path, after) :: nil;

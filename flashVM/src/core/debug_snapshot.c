@@ -63,11 +63,19 @@ typedef struct PointRows
 
 /* EN: Append one whole source point, independent of the current stop.
  * RU: Дописать одну целую точку исходника независимо от текущей остановки. */
-static int point_row(void *state, const char *label, unsigned long line, int basename_unique)
+static int point_row(void *state, const char *label, unsigned long line, int basename_unique, const char *expression)
 {
     PointRows *rows = state;
     char path[FVM_DEBUG_SOURCE_MAX * 2 + 1];
+    char condition[FVM_DEBUG_CONDITION_MAX * 2 + 1];
+    const char *suffix = "";
     int written;
+    condition[0] = 0;
+    if (expression)
+    {
+        hex_label(condition, sizeof(condition), expression);
+        suffix = " ";
+    }
     hex_label(path, sizeof(path), label);
     if (!path[0])
     {
@@ -75,7 +83,7 @@ static int point_row(void *state, const char *label, unsigned long line, int bas
         return 1;
     }
     written = snprintf(rows->bytes + rows->used, rows->capacity - rows->used,
-        "debug.point=%lu %d %s\n", line, basename_unique, path);
+        "debug.point=%lu %d %s%s%s\n", line, basename_unique, path, suffix, condition);
     if (written < 0 || (size_t)written >= rows->capacity - rows->used)
     {
         return 0;

@@ -19,7 +19,12 @@ refreshDesktopAttachedTabs = function(group) {
 refreshDesktopAttachedTab = function(group, epoch, index) {
     var tab = group.tabs[index];
     if (tab && group.reloadEpoch == epoch) {
-        var task = _root.readDesktopAttachedSource(tab[2], _root.desktopFrameUTF8Text);
+        var task = false;
+        if (tab.embedded) {
+            task = _root.readDesktopAttachedSWD(tab.embedded, _root.desktopFrameUTF8Text);
+        } else {
+            task = _root.readDesktopAttachedSource(tab[2], _root.desktopFrameUTF8Text);
+        }
         var watched = task.onDone(function(reply) {
             if (group.reloadEpoch == epoch) {
                 if (!reply.status && reply.value && reply.value.indexOf("k") == 0) {

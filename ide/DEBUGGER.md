@@ -79,6 +79,32 @@ Object links show incoming and outgoing aliases in the copied graph. While
 the target runs, **Watch** keeps the last sample. Values outside the current
 scope are unavailable. The VM's bounded snapshot can omit some fields or string bytes.
 
+### Scripts and conditional breakpoints
+
+Debug adds each script from the compiled scene or the attached SWF's SWD to
+the source tabs. Open any tab before Continue and click an executable line in
+the gutter. Attached tabs can read the original text directly from SWD.
+
+Right-click a source line and choose **Breakpoint condition…**. Enter a
+condition and press **Apply**. A diamond marks the conditional point. Applying
+an empty field changes it to an ordinary point. A rejected condition keeps the
+previous point. Continue evaluates the condition at the line. Step and Pause
+can still stop independently.
+
+Use names, named data properties and array indices, with numbers, strings,
+Booleans, `null` or `undefined`. Use `==`, `!=`, `<`, `<=`, `>`, `>=`,
+and combine tests using `!`, `&&`, `||` and parentheses. Comparisons use
+the existing types. Ordering comparisons require numbers.
+
+- `score >= 10 && (player.health < 5 || items[0].ready == true)`
+- `$return >= 100` on an explicit return line. The debugger checks the actual
+  operand before the function returns and shows `$return` in Watch.
+
+The debugger reads bound data and selected native MovieClip properties such
+as `this._x`. Expression evaluation has no calls, assignments, coercion,
+or user property getters. An unavailable operand can prevent a match.
+Conditions on source points survive **Apply** and rebuild.
+
 ### Try a breakpoint and linked variables
 
 Paste this into frame 1, accept it, then start Debug. Open **Source** and

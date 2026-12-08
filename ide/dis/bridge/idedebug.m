@@ -82,6 +82,7 @@ Idedebug: module
         tasks: string; # Copied ASCII rows of task IDs and lifecycle states.
         reloaded: int; # Replacement admitted. Retain the UI session.
         diagnostic: string; # Build, admission or breakpoint diagnostic.
+        catalog: string; # New SWD source generation and path/offset/size rows.
     };
 
     # Start a disconnected owner for this positive epoch. Shutdown acknowledges

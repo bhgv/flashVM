@@ -160,6 +160,10 @@ static void frame_fields(Watch *watch, FVM_Context *context, unsigned int frame)
         }
     }
     watch->partial |= i == WATCH_SCAN || captured == WATCH_FIELDS;
+    if (!frame && !watch->full && fvm_debug_snapshot_return(context, &value))
+    {
+        field(watch, 'f', frame, "$return", sizeof("$return") - 1, &value);
+    }
     if (!frame && !watch->full && fvm_debug_snapshot_target(context, &value))
     {
         field(watch, 'f', frame, "target", sizeof("target") - 1, &value);

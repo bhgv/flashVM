@@ -1,4 +1,5 @@
 #include "../core/instruction_profile.h"
+#include "checkpoint_internal.hpp"
 #include "flashvm/multimedia.h" /* Route StopSounds through context audio output state. */
 #include "../core/crash_internal.hpp"
 
@@ -549,11 +550,12 @@ static FVM_Result execute_impl(FVM_Context *c,
             const Action &a = actions[pc];
             ++steps;
             /* [GC:] Poll at the established deterministic boundary with all operand roots live. */
+            FVM_Value missing_return;
             FVM_Result checkpoint =
-                fvm_exec_checkpoint(c,
-                                    1,
-                                    (unsigned long)(base + a.offset),
-                                    (steps & FVM_AVM1_POLL_INTERVAL_MASK) == 1UL ? FVM_EXEC_POLL : 0);
+                fvm_exec_checkpoint_debug(c, 1, (unsigned long)(base + a.offset),
+                    (steps & FVM_AVM1_POLL_INTERVAL_MASK) == 1UL ? FVM_EXEC_POLL : 0,
+                    fvm_avm1_debug_return_operand(a.op == FVM_AVM1_ACTION_RETURN, c->swf_loaded,
+                        stack, missing_return));
             if (checkpoint != FVM_OK)
             {
                 return checkpoint;

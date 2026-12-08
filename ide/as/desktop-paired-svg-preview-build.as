@@ -32,6 +32,7 @@ launchDesktopSVGGuest = function(editor, data) {
         }
         editor.sceneNotice = "";
         if (editor.sceneDebug) {
+            var catalog = _root.registerDesktopMovieSources(editor);
             var points = _root.startDesktopMoviePoints(editor);
             var ready = _root.advanceDesktopSVGDebug(editor);
         } else {

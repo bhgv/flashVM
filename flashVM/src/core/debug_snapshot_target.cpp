@@ -30,3 +30,15 @@ int fvm_debug_snapshot_target(FVM_Context *context, FVM_Value *out)
     out->object = clip;
     return 1;
 }
+
+
+/* EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
+int fvm_debug_snapshot_return(FVM_Context *context, FVM_Value *out)
+{
+    if (!context || !out || !context->execution_mode.breakpoint_return)
+    {
+        return 0;
+    }
+    *out = *context->execution_mode.breakpoint_return;
+    return 1;
+}

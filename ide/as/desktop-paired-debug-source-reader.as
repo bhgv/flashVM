@@ -69,6 +69,7 @@ startDesktopDebugTab = function(draft, text) {
     var anchor = Math.min(view[0] | 0, limit);
     var caret = Math.min(view[1] | 0, limit);
     var started = _root.startDesktopEditorWorker(draft, text, anchor, caret);
+    draft.rows = 0;
     var resized = _root.resizeDesktopEditor(draft);
     if (view[2]) {
         var restored = _root.queueDesktopEditorJob(draft, ["scrollTo", view[2]], false);
@@ -90,14 +91,18 @@ loadDesktopDebugTab = function(draft) {
         var group = draft.debugGroup;
         var task = false;
         if (group.remote) {
-            task = _root.readDesktopAttachedSource(tab[2], _root.desktopFrameUTF8Text);
+            if (tab.embedded) {
+                task = _root.readDesktopAttachedSWD(tab.embedded, _root.desktopFrameUTF8Text);
+            } else {
+                task = _root.readDesktopAttachedSource(tab[2], _root.desktopFrameUTF8Text);
+            }
         } else {
             task = _root.readDesktopMovieDebugSource(group.owner.movieDebugManifest, tab[1],
                 _root.desktopFrameBytes, _root.desktopFrameUTF8Text);
         }
         draft.check = task;
         var watched = task.onDone(function(reply) {
-            if (!draft.closed) {
+            if (!draft.closed && draft.check == task) {
                 draft.check = false;
                 draft.message = "Source unavailable";
                 var text = reply.value;

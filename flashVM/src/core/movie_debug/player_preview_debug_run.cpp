@@ -35,7 +35,10 @@ void apply_point(Session &session)
     MoviePoint &point = session.movie.point;
     if (point.pending)
     {
-        point.status = fvm_debug_set_source_breakpoint(session.guest.context, point.unit, point.line, point.enabled);
+        point.status = point.enabled && point.condition_size ?
+            fvm_debug_set_source_condition(session.guest.context, point.unit, point.line, point.condition,
+                point.condition_size) :
+            fvm_debug_set_source_breakpoint(session.guest.context, point.unit, point.line, point.enabled);
         point.pending = false;
         ++point.ack;
     }

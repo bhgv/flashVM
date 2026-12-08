@@ -9,6 +9,7 @@
 #include "../../../ports/thread_port.h"
 
 #include "../debug_snapshot.h"
+#include "flashvm/source_debug.h"
 
 #define FVM_DEBUG_MOVIE_INPUT_CAPACITY 24U /* Pending primary pointer transitions. */
 
@@ -43,6 +44,8 @@ struct MoviePoint
     unsigned long unit; /* Exact source unit in the loaded SWD. */
     unsigned long line; /* One-based executable source line. */
     int enabled;        /* Nonzero to set the point; zero to clear it. */
+    char condition[FVM_DEBUG_CONDITION_MAX + 1]; /* Copied condition or an empty unconditional point. */
+    size_t condition_size; /* Counted bytes preceding the terminator. */
     bool pending;       /* The VM owner has not processed this request. */
     unsigned long ack;  /* Last completed command number. */
     int status;         /* FVM_Result of the last completed command. */

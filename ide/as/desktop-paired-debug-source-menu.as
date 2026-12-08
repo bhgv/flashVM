@@ -51,12 +51,17 @@ openDesktopDebugSourceMenu = function(editor, watch, path, word, definition, bui
         row = row + 22;
     }
     var edit = _root.paintDesktopSVGSceneButton(clip, 3, "Show in editor", [0, row, width, 22], false);
+    var line = _root.desktopDebugHitLine(editor, x, y);
+    if (line && (editor.debugUnit || editor.debugGroup.owner.avm1)) {
+        row = row + 22;
+        var condition = _root.paintDesktopSVGSceneButton(clip, 4, "Breakpoint condition…", [0, row, width, 22], false);
+    }
     clip._x = Math.max(4, Math.min(pane._hitWidth - width - 4, point.x));
     clip._y = Math.max(26, Math.min(pane._hitHeight - row - 26, point.y));
     desktopDebugSourceMenu = [word, definition, builtin, path, watch, watch.serial, editor.frame[6]];
     desktopDebugSourceMenu.editor = editor;
     desktopDebugSourceMenu.clip = clip;
-    desktopDebugSourceMenu.line = _root.desktopDebugHitLine(editor, x, y);
+    desktopDebugSourceMenu.line = line;
     var shown = _root.presentDesktopEditor(pane);
 };
 
@@ -96,6 +101,9 @@ chooseDesktopDebugSourceMenu = function(menu, hit) {
         if (hit == 3 && menu.line) {
             var opened = _root.openDesktopDebugSourceEditor(editor, menu.line);
         }
+        if (hit == 4 && menu.line) {
+            var condition = _root.openDesktopDebugCondition(editor, menu.line);
+        }
         if (hit == 1) {
             var run = _root.runDesktopDebugSourceAction(editor, menu[0], menu[1], menu[2]);
         }
@@ -122,7 +130,10 @@ routeDesktopDebugSourcePress = function(editor, kind, button, phase, x, y) {
     var down = kind == 2 && phase == 2;
     var primary = button == 1;
     var secondary = button == 4;
-    if (down) {
+    if (down && primary) {
+        handled = _root.pressDesktopDebugCondition(editor, x, y);
+    }
+    if (down && !handled) {
         var menu = desktopDebugSourceMenu;
         var cleared = _root.clearDesktopDebugTip();
         if (menu) {

@@ -65,6 +65,9 @@ applydesktopnotices(desktop: ref DesktopState)
             desktop.debugpointpartial = desktop.debuganswer.pointpartial;
             desktop.debugpointdirty = 1;
         }
+        if (desktop.paired && desktop.debuganswer.catalog != nil) {
+            desktop.debugcatalog = desktop.debuganswer.catalog;
+        }
         watchslot := desktop.debugpanes[WatchPanel];
         if (desktop.paired && watchslot != 0 && windows[watchslot - 1] != nil) {
             desktop.watchreset = taskchanged || desktop.debuganswer.id == Idetools->DebugDetach ||

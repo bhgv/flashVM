@@ -175,6 +175,63 @@ sourcestop(stop, line: int, name: string): string
 }
 
 
+# EN: Read both scripts at an actual pause, including an unexecuted MovieClip source.
+# RU: Прочитать оба скрипта на паузе, в том числе ещё не выполнявшийся исходник MovieClip.
+checksources()
+{
+    fd := sys->open("/rpc/.debug-sources", Sys->OREAD);
+    bytes := array[4096] of byte;
+    if (fd == nil) {
+        raise sys->sprint("open source snapshot: %r");
+    }
+    size := sys->readn(fd, bytes, len bytes);
+    if (size <= 0) {
+        raise sys->sprint("read source snapshot (%d): %r", size);
+    }
+    if (sys->open("/rpc/.debug-sources", Sys->OWRITE) != nil) {
+        raise "source snapshot was writable";
+    }
+    (nil, rows) := sys->tokenize(string bytes[:size], "\n");
+    first := "d0a1d186d0b5d0bdd0b02e617332 ";
+    second := "4d6f766965436c69702d312f6672616d652d322e6173 ";
+    if (len rows < 6 || len hd tl rows < len first || len hd tl tl rows < len second ||
+        (hd tl rows)[:len first] != first || (hd tl tl rows)[:len second] != second ||
+        hd rows != field(snapshot(), "debug.image=")) {
+        raise "incomplete source index: " + string bytes[:size];
+    }
+}
+
+# EN: Check true and false grouped conditions with actual data fields and an explicit return.
+# RU: Проверить истинное и ложное условия с полями и фактическим результатом Return.
+checkcondition(engine, filename: string)
+{
+    # EN/RU: $return == 7, and node.number > 70 && (node.self == node || false).
+    returned := " 2472657475726e203d3d2037";
+    members := " 6e6f64652e6e756d626572203e20373020262620286e6f64652e73656c66203d3d206e6f6465207c7c2066616c736529";
+    command("break-line-if 9" + filename + returned, 1);
+    command("break-line-if 9" + filename + " 6e6f64652e6765742829", 0); # node.get() is not a predicate.
+    command("break-line-if 6" + filename + members, 1);
+    if (field(snapshot(), "debug.point=") == "") {
+        raise "conditional source points were not published";
+    }
+    command("continue 9", 1);
+    result := sourcestop(10, 9, "profileProbe");
+    if (int field(result, "debug.offset=") <= 0 || checkwatch(result) != engine) {
+        raise "return condition fired before its operand was computed";
+    }
+    (nil, rows) := sys->tokenize(result, "\n");
+    for (; rows != nil && hd rows != "debug.watch=f0 - number 2472657475726e 37"; rows = tl rows) {
+    }
+    if (rows == nil) {
+        raise "return operand missing from Watch: " + result;
+    }
+    command("clear-line 9" + filename, 1);
+    command("continue 10", 1);
+    sourcestop(11, 6, "");
+    command("clear-line 6" + filename, 1);
+    command("continue 11", 1);
+}
+
 # EN: Stop before the first action, prove restricted I/O and stale-command rejection,
 # step to the next action, then resume and verify playback retirement.
 # RU: Остановиться до первого действия, проверить ограничения и устаревшие команды,
@@ -208,6 +265,7 @@ init()
         }
         sys->print("PASS paired StyxRPC state profile\n");
     }
+    checksources();
     if (sys->open(upload, Sys->OWRITE) != nil) {
         raise "upload remained openable during an AVM1 activation";
     }
@@ -221,6 +279,8 @@ init()
     }
     command("continue 1", 0);
     command("break 0 profileProbe", 1);
+    # EN/RU: node.number < 0 must skip line three / ложное условие пропускает строку три.
+    command("break-line-if 3 d0a1d186d0b5d0bdd0b02e617332 6e6f64652e6e756d626572203c2030", 1);
     command("continue 2", 1);
     engine := checkwatch(stopped(3));
     command("clear 0 profileProbe", 1);
@@ -289,8 +349,7 @@ init()
     command("break-line 9" + filename, 1);
     command("next-line 8", 1);
     sourcestop(9, 9, "profileProbe");
-    command("clear-line 9" + filename, 1);
-    command("continue 9", 1);
+    checkcondition(engine, filename);
 
     loadmovie();
     command("debug", 1);
@@ -308,8 +367,8 @@ init()
     }
     command("break 0", 1);
     command("start", 1);
-    replacement := stopped(10);
-    if (!profiled(replacement) || field(snapshot(), "debug.stop=") != "10") {
+    replacement := stopped(12);
+    if (!profiled(replacement) || field(snapshot(), "debug.stop=") != "12") {
         raise "profiling changed a stopped activation or discarded process totals";
     }
     command("continue 2", 0);

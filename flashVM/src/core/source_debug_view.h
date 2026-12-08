@@ -14,7 +14,7 @@ extern "C" {
  * basename_unique indicates whether the label's last path component is unique
  * in the attached symbol bundle, including modules without breakpoints. */
 typedef int (*FVM_SourcePointVisitor)(void *state, const char *label, unsigned long line,
-                                      int basename_unique);
+                                      int basename_unique, const char *expression);
 
 /* Visit each enabled module/line once, stopping on a zero callback result.
  * Return one if the complete set was visited. No files are opened. */

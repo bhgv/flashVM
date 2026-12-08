@@ -11,6 +11,7 @@ struct StyxRpcControl
 {
     StyxRpcControlSpec spec; /* Copied owner callbacks. */
     int (*extra)(void *, const char *, size_t); /* Optional counted command on the same owner. */
+    int (*sources)(void *, unsigned char **, size_t *); /* Optional immutable source snapshot. */
     int upload_open;        /* An upload fid owns the one staging slot. */
 };
 
@@ -28,7 +29,8 @@ typedef struct ControlFile
 } ControlFile;
 
 static const StyxRpcEntry entries[] = {
-    {CONTROL_ROOT, "/", 0555, 1}, {CONTROL_UPLOAD, ".upload", 0222, 0}, {CONTROL_STATE, ".state", 0666, 0}
+    {CONTROL_ROOT, "/", 0555, 1}, {CONTROL_UPLOAD, ".upload", 0222, 0}, {CONTROL_STATE, ".state", 0666, 0},
+    {CONTROL_SOURCES, ".debug-sources", 0444, 0}
 }; /* Fixed public control nodes. */
 
 
@@ -68,20 +70,42 @@ void styxrpc_control_set_extension(StyxRpcControl *control, int (*command)(void 
 }
 
 
+/* EN/RU: See styxrpc/control.h. / См. styxrpc/control.h. */
+void styxrpc_control_set_sources(StyxRpcControl *control, int (*snapshot)(void *, unsigned char **, size_t *))
+{
+    if (control)
+    {
+        control->sources = snapshot;
+    }
+}
+
+
+/* EN: Return the number of enabled root file entries.
+ * RU: Вернуть число доступных файлов корня. */
+size_t styxrpc_control_file_count(const StyxRpcControl *control)
+{
+    return control->sources ? sizeof(entries) / sizeof(*entries) - 1 : CONTROL_STATE;
+}
+
+
 /* EN: Enumerate immediate control files below the root.
  * RU: Перечислить непосредственные файлы управления под корнем. */
-static const StyxRpcEntry *enumerate(void *unused, uint64_t directory, size_t index)
+static const StyxRpcEntry *enumerate(void *context, uint64_t directory, size_t index)
 {
-    (void)unused;
-    return directory == CONTROL_ROOT && index < CONTROL_STATE ? entries + index + 1 : NULL;
+    return directory == CONTROL_ROOT && index < styxrpc_control_file_count(context) ? entries + index + 1 : NULL;
 }
 
 
 /* EN: Copy stable metadata for a root or file node.
  * RU: Скопировать устойчивые метаданные корня или файла. */
-static int describe(void *unused, uint64_t id, StyxRpcNode *node)
+static int describe(void *context, uint64_t id, StyxRpcNode *node)
 {
-    (void)unused;
+    StyxRpcControl *control = context;
+    if (id == CONTROL_SOURCES && control->sources)
+    {
+        *node = (StyxRpcNode){.entry = entries[CONTROL_STATE + 1], .parent = CONTROL_ROOT};
+        return 1;
+    }
     if (id > CONTROL_STATE)
     {
         return 0;
@@ -96,8 +120,10 @@ static int describe(void *unused, uint64_t id, StyxRpcNode *node)
 static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
 {
     StyxRpcControl *control = context;
-    if (id < CONTROL_UPLOAD || id > CONTROL_STATE || !access || (access & ~(STYXRPC_READ | STYXRPC_WRITE)) ||
-        (id == CONTROL_UPLOAD && (access != STYXRPC_WRITE || control->upload_open)))
+    if (id < CONTROL_UPLOAD || (id > CONTROL_STATE && (id != CONTROL_SOURCES || !control->sources)) ||
+        !access || (access & ~(STYXRPC_READ | STYXRPC_WRITE)) ||
+        (id == CONTROL_UPLOAD && (access != STYXRPC_WRITE || control->upload_open)) ||
+        (id == CONTROL_SOURCES && access != STYXRPC_READ))
     {
         return 0;
     }
@@ -129,9 +155,18 @@ static int read_file(void *cookie, uint64_t offset, void *bytes, size_t capacity
     }
     if (!file->sampled)
     {
-        file->data = malloc(STYXRPC_STATE_LIMIT);
-        if (!file->data || file->control->spec.status(file->control->spec.context,
-                (char *)file->data, STYXRPC_STATE_LIMIT, &file->length) != 1 || file->length > STYXRPC_STATE_LIMIT)
+        int valid;
+        if (file->id == CONTROL_SOURCES)
+        {
+            valid = file->control->sources(file->control->spec.context, &file->data, &file->length) == 1;
+        }
+        else
+        {
+            file->data = malloc(STYXRPC_STATE_LIMIT);
+            valid = file->data && file->control->spec.status(file->control->spec.context,
+                (char *)file->data, STYXRPC_STATE_LIMIT, &file->length) == 1 && file->length <= STYXRPC_STATE_LIMIT;
+        }
+        if (!valid)
         {
             free(file->data);
             file->data = NULL;

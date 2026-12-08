@@ -137,7 +137,8 @@ static size_t source_basename(const char *name, size_t size)
 
 /* EN: Bind an exact path, or a unique basename when author and workspace roots differ.
  * RU: Связать точный путь или единственное имя при разных корнях автора и рабочего стола. */
-static int source_breakpoint(FVM_Context *context, const char *bytes, size_t size, unsigned long line, int enabled)
+static int source_breakpoint(FVM_Context *context, const char *bytes, size_t size, unsigned long line, int enabled,
+    const char *expression, size_t expression_size)
 {
     char path[FVM_DEBUG_SOURCE_MAX];
     size_t i, length, base, modules, exact_count = 0, basename_count = 0;
@@ -188,9 +189,40 @@ static int source_breakpoint(FVM_Context *context, const char *bytes, size_t siz
     if (exact_count == 1 || (!exact_count && basename_count == 1))
     {
         unsigned long module = exact_count ? exact : basename;
-        return fvm_debug_set_source_breakpoint(context, module, line, enabled) == FVM_OK;
+        return (expression ? fvm_debug_set_source_condition(context, module, line, expression,
+            expression_size) : fvm_debug_set_source_breakpoint(context, module, line, enabled)) == FVM_OK;
     }
     return 0;
+}
+
+
+/* EN: Decode the condition separately so authored source labels remain unchanged.
+ * RU: Декодировать условие отдельно от исходного имени скрипта. */
+static int conditional_point(FVM_Context *context, const char *bytes, size_t size, unsigned long line)
+{
+    char expression[FVM_DEBUG_CONDITION_MAX];
+    const char *separator = size > 1 ? memchr(bytes + 1, ' ', size - 1) : NULL;
+    size_t i, length;
+    if (!separator)
+    {
+        return 0;
+    }
+    length = size - (size_t)(separator + 1 - bytes);
+    if (!length || (length & 1U) || length / 2 > sizeof(expression))
+    {
+        return 0;
+    }
+    for (i = 0; i < length; i += 2)
+    {
+        int high = source_digit(separator[i + 1]);
+        int low = source_digit(separator[i + 2]);
+        if (high < 0 || low < 0)
+        {
+            return 0;
+        }
+        expression[i / 2] = (char)(high * 16 + low);
+    }
+    return source_breakpoint(context, bytes, (size_t)(separator - bytes), line, 1, expression, length / 2);
 }
 
 
@@ -198,9 +230,9 @@ static int source_breakpoint(FVM_Context *context, const char *bytes, size_t siz
  * RU: Обработать команду отладчика. Номер для продолжения должен совпасть с активным. */
 static int debug_command(void *data, const char *bytes, size_t size)
 {
-    static const char *const words[] = {"break ", "clear ", "break-line ", "clear-line ",
+    static const char *const words[] = {"break ", "clear ", "break-line ", "clear-line ", "break-line-if ",
         "continue ", "step ", "next ", "step-line ", "next-line "};
-    enum { SET, CLEAR, SET_LINE, CLEAR_LINE, CONTINUE, STEP, NEXT, STEP_LINE, NEXT_LINE };
+    enum { SET, CLEAR, SET_LINE, CLEAR_LINE, SET_IF, CONTINUE, STEP, NEXT, STEP_LINE, NEXT_LINE };
     FVM_StyxRpcPlayback *playback = data;
     PlaybackDebug *debug = &playback->debug;
     size_t verb, prefix, digits;
@@ -298,7 +330,11 @@ static int debug_command(void *data, const char *bytes, size_t size)
     bytes += digits;
     if (verb == SET_LINE || verb == CLEAR_LINE)
     {
-        return source_breakpoint(playback->context, bytes, size, value, verb == SET_LINE);
+        return source_breakpoint(playback->context, bytes, size, value, verb == SET_LINE, NULL, 0);
+    }
+    if (verb == SET_IF)
+    {
+        return conditional_point(playback->context, bytes, size, value);
     }
     if (size)
     {

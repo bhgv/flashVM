@@ -97,18 +97,23 @@ reloadflash(endpoint: ref Endpoint, route: ref Target.Flash, request: Request,
     if (!decimal(generation) || endpoint.taskid != "0" || endpoint.pointpartial) {
         return "Select the Flash timeline with a complete breakpoint snapshot and reload support.";
     }
-    points: list of int;
+    points: list of (int, string);
     (nil, rows) := sys->tokenize(endpoint.points, "\n");
     for (; rows != nil; rows = tl rows) {
         (count, fields) := sys->tokenize(hd rows, " ");
-        if (count != 3 || !decimal(hd fields) || flashsourcepath(symbolunhex(hd tl tl fields)) != path) {
+        if ((count != 3 && count != 4) || !decimal(hd fields) ||
+            flashsourcepath(symbolunhex(hd tl tl fields)) != path) {
             return "A Flash breakpoint has no source coordinate in the selected build entry.";
         }
         line := reloadline(request.edits, files, path, int hd fields);
         if (!line) {
             return "Could not read the edited source for breakpoint relocation.";
         }
-        points = line :: points;
+        expression := "";
+        if (count == 4) {
+            expression = hd tl tl tl fields;
+        }
+        points = (line, expression) :: points;
     }
     (status, actions, nil, diagnostic, nil, line, nil, nil, nil, nil) :=
         tools->compile(Fircompiler->AS2, Fircompiler->DebugActions, 0, data, "1");
@@ -147,9 +152,13 @@ reloadflash(endpoint: ref Endpoint, route: ref Target.Flash, request: Request,
     }
     warning := "";
     for (; points != nil; points = tl points) {
-        line = hd points;
-        if (!flashcommand(route.state, "break-line " + string line + " " + label)) {
-            warning += "\nNo executable Flash action for breakpoint at " + path + ":" + string line + ".";
+        (moved, expression) := hd points;
+        command = "break-line " + string moved + " " + label;
+        if (expression != "") {
+            command = "break-line-if " + string moved + " " + label + " " + expression;
+        }
+        if (!flashcommand(route.state, command)) {
+            warning += "\nNo executable Flash action for breakpoint at " + path + ":" + string moved + ".";
         }
     }
     if (request.operation != Continue && !flashcommand(route.state, "arm-step")) {

@@ -52,7 +52,12 @@ size_t fvm_debug_snapshot_text(const FVM_DebugSnapshot *, char *bytes, size_t ca
  * RU: Заимствовать существующую цель с корнем на остановке в context. */
 int fvm_debug_snapshot_target(FVM_Context *, FVM_Value *out);
 
+/* [GC:] EN: Borrow the rooted explicit return operand during this stop.
+ * RU: Заимствовать удерживаемый результат явного возврата во время остановки. */
+int fvm_debug_snapshot_return(FVM_Context *, FVM_Value *);
+
 #ifdef __cplusplus
 }
 #endif
+
 #endif

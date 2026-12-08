@@ -268,7 +268,7 @@ static const StyxRpcEntry *enumerate(void *context, uint64_t directory, size_t i
         {
             return entry;
         }
-        index -= CONTROL_STATE;
+        index -= styxrpc_control_file_count(slot->control);
         if (slot->module && !index)
         {
             entry = styxrpc_module_tree.files.enumerate(slot->module, 0, 0);

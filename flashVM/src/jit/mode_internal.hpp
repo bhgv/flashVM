@@ -9,7 +9,7 @@ bool fvm_debug_has_breakpoints(FVM_Context *, const fvm_detail::string &);
 
 
 /* Dispatch only from the interpreter, after normal source mapping/checkpoint accounting. */
-FVM_Result fvm_debug_breakpoint_poll(FVM_Context *);
+FVM_Result fvm_debug_breakpoint_poll(FVM_Context *, const FVM_Value *returned);
 
 
 /* EN: Set the owner's optional pause/cancel probe on an already configured debugger.

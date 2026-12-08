@@ -17,8 +17,8 @@ openDesktopAttachedSource = function(watch, focus, preserve) {
         if (watch.avm1) {
             language = "as2";
             var suffix = watch.path.substr(watch.path.length - 4);
-            if (suffix == ".as1") {
-                language = "as1";
+            if (suffix == ".as1" || suffix == ".as3") {
+                language = suffix.substr(1);
             }
         }
         var tab = _root.desktopDebugTab(group, 0, watch.path, language);

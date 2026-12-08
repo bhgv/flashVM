@@ -50,8 +50,9 @@ pairedMovieCheckRebuild = function(editor, guest, draft) {
     var watch = editor.movieWatch;
     if (movieDebugTestPhase == 34 && guest != state[3] && guest.debugStop == 1 &&
         !editor.movieDebugDirty && draft.frame && draft.debugText.indexOf("trace(\"REBUILT\");") == 0) {
+        var markers = _root.desktopMoviePointLines(draft);
         if (watch == state[1] && editor.movieSourceGroup == state[0] && draft == state[2] &&
-            !draft.tab.edit.closed && watch.pinned.length && editor.moviePoints[0][1] == 7) {
+            !draft.tab.edit.closed && watch.pinned.length && markers.l7 == 3) {
             var resumed = _root.controlDesktopMovieDebug(editor, 2);
             movieDebugTestPhase = 35;
         }
@@ -66,4 +67,14 @@ pairedMovieCheckRebuild = function(editor, guest, draft) {
         var resumed = _root.controlDesktopMovieDebug(editor, 2);
         movieDebugTestPhase = 10;
     }
+};
+
+
+// EN: Show the workspace request and editor state when the acceptance poll times out.
+// RU: Показать запрос рабочей области и редактор при таймауте проверки.
+pairedMovieWorkspaceStatus = function() {
+    var editor = desktopEditors[desktopEditorActive];
+    return " | attached " + editor.attachedEdit.status + " | editor " + editor.path +
+        " at " + editor.frame[5][4] + " | jump " + desktopDebugWorkspaceJump +
+        " | chrome " + desktopChromeCommands.length;
 };

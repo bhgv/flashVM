@@ -228,7 +228,7 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
         return 0;
     }
     used_bytes = (size_t)length;
-    length = snprintf(bytes + used_bytes, capacity - used_bytes, "debug.reload=%lu\n", playback->reload_count);
+    length = snprintf(bytes + used_bytes, capacity - used_bytes, "debug.reload=%lu\ndebug.image=%lu\n", playback->reload_count, playback->source_epoch);
     if (length >= 0 && (size_t)length < capacity - used_bytes)
     {
         used_bytes += (size_t)length;

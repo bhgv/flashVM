@@ -5,7 +5,7 @@
 
 // EN: Toggle or explicitly set a line in this document's script, preserving other scopes.
 // RU: Переключить либо явно задать точку строки, сохраняя остальные области документа.
-putDesktopMoviePoint = function(editor, unit, line, enabled, toggle) {
+putDesktopMoviePoint = function(editor, unit, line, enabled, toggle, condition) {
     var points = editor.moviePoints;
     if (!points) {
         points = [];
@@ -21,7 +21,7 @@ putDesktopMoviePoint = function(editor, unit, line, enabled, toggle) {
         at = at + 1;
     }
     if (!point && points.length < 128 && unit && line) {
-        point = [unit, line, false, false];
+        point = [unit, line, false, false, "", false, false];
         var added = points.push(point);
     }
     if (point) {
@@ -31,7 +31,9 @@ putDesktopMoviePoint = function(editor, unit, line, enabled, toggle) {
         point[2] = !!enabled;
         point[3] = false;
         if (editor.sceneDebug && editor.moviePointQueue) {
-            var queued = editor.moviePointQueue.push([point, !!enabled]);
+            var request = [point, !!enabled, condition || ""];
+            point[6] = request;
+            var queued = editor.moviePointQueue.push(request);
             var awake = _root.wakeDesktopSVGDebug(editor);
         }
     }
@@ -52,8 +54,12 @@ startDesktopMoviePoints = function(editor) {
     while (at < points.length) {
         var point = points[at];
         point[3] = false;
+        point[5] = false;
+        point[6] = false;
         if (point[2]) {
-            var queued = editor.moviePointQueue.push([point, true]);
+            var request = [point, true, point[4]];
+            point[6] = request;
+            var queued = editor.moviePointQueue.push(request);
         }
         at = at + 1;
     }
@@ -62,9 +68,12 @@ startDesktopMoviePoints = function(editor) {
 
 // EN: Update the gutter and show a useful diagnosis for a line without executable code.
 // RU: Обновить поле строк и сообщить, если в строке нет исполняемого кода.
-showDesktopMoviePoint = function(editor, point, status) {
+showDesktopMoviePoint = function(editor, point, status, expression) {
     var draft = editor.movieSource;
     var message = "Line " + point[1] + " has no executable ActionScript in this movie.";
+    if (status && expression) {
+        message = "Could not set breakpoint condition at line " + point[1] + ".";
+    }
     if (!status) {
         message = "Breakpoint cleared at line " + point[1] + ".";
         if (point[3]) {
@@ -91,16 +100,23 @@ pumpDesktopMoviePoints = function(editor, guest) {
         editor.moviePointAck = ack;
         editor.moviePointPending = false;
         var point = active[0];
-        if (!!active[1] == !!point[2]) {
-            point[3] = active[1] && !guest.debugPointStatus;
-            var shown = _root.showDesktopMoviePoint(editor, point, guest.debugPointStatus);
+        var status = guest.debugPointStatus;
+        if (!status) {
+            point[5] = active[1];
+            point[4] = active[2];
+        }
+        if (point[6] == active) {
+            point[2] = point[5];
+            point[3] = point[5];
+            point[6] = false;
+            var shown = _root.showDesktopMoviePoint(editor, point, status, active[2]);
         }
     }
     if (!editor.moviePointPending) {
         var next = editor.moviePointQueue[0];
         if (next) {
             var point = next[0];
-            if (guest.point(point[0], point[1], next[1] * 1)) {
+            if (guest.point(point[0], point[1], next[1] * 1, next[2] || "")) {
                 editor.moviePointPending = editor.moviePointQueue.shift();
             }
         } else {
@@ -139,6 +155,9 @@ desktopMoviePointLines = function(draft) {
             var marker = 1;
             if (point[3]) {
                 marker = 2;
+                if (point[4]) {
+                    marker = 3;
+                }
             }
             result["l" + point[1]] = marker;
         }

@@ -102,3 +102,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:24](../include/flashvm/source_debug.h#L24) |
 | `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:57](../include/flashvm/source_debug.h#L57) |
 <!-- source-links:end -->
+
+
+For conditional source breakpoints, see [fvm_debug_set_source_condition](SWD_CONDITION.md)
+and [описание на русском](SWD_CONDITION.ru.md).

@@ -50,10 +50,17 @@ void styxrpc_control_destroy(StyxRpcControl *control);
  * Возвратить 1 при принятии команды. NULL отключает обработчик. */
 void styxrpc_control_set_extension(StyxRpcControl *control, int (*command)(void *, const char *, size_t));
 
-/* EN: Wait for one owner server cycle with only .state file I/O enabled.
+/* EN: Publish optional .debug-sources before the server starts. The owner
+ * transfers a malloc-owned snapshot to a read fid on the first read.
+ * RU: Опубликовать необязательный .debug-sources до запуска сервера. При
+ * первом чтении владелец передаёт fid снимок, выделенный через malloc. */
+void styxrpc_control_set_sources(StyxRpcControl *control, int (*snapshot)(void *, unsigned char **, size_t *));
+
+
+/* EN: Wait for one owner server cycle with only debugger control and source reads enabled.
  * Use between ordinary steps on a control or module-slot tree. Return 0 on
  * disconnect, error or recursive use of the same server. Fid cleanup still runs.
- * RU: Дождаться цикла владельца с файловым вводом-выводом только для .state.
+ * RU: Дождаться цикла владельца с файловым вводом-выводом только для команд и чтения исходников отладчика.
  * Вызов между обычными шагами дерева управления или модуля. При обрыве,
  * ошибке или рекурсии вернуть 0. Очистка fid по-прежнему выполняется. */
 int styxrpc_server_step_control(StyxRpcServer *server);
