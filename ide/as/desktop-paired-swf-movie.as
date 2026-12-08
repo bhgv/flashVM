@@ -12,6 +12,7 @@ desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath) {
     var makeRecords = tools[1];
     var makeDictionary = tools[2];
     var writeTimeline = tools[5];
+    var changes = tools[11];
     var shape = makeShape(encodePath);
     var records = makeRecords();
     var output = scene;
@@ -38,8 +39,9 @@ desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath) {
         }
     };
 
-    var dictionary = makeDictionary(model, scene,
-        [shape, tools[3], records, tools[4], actions.clips, writeTimeline, tools[6]], emit);
+    var dictionaryTools = [shape, tools[3], records, tools[4], actions.clips, writeTimeline, tools[6], tools[10]];
+    dictionaryTools[8] = changes;
+    var dictionary = makeDictionary(model, scene, dictionaryTools, emit);
     var place = dictionary[0];
     var failed = dictionary[1];
     var exports = dictionary[2];
@@ -47,10 +49,10 @@ desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath) {
     var good = function() {
         return allowed * !failed();
     };
+    var put = records[0];
     if (selected) {
         var show = dictionary[3];
         var child = show(slot, focus[1]);
-        var put = records[0];
         var written = emit(put(child[0], 1, child[1], "testClip"));
         var at = 0;
         while (Math.max(0, frames - at)) {
@@ -59,7 +61,12 @@ desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath) {
         }
         var written = emit("E");
     } else {
-        var written = writeTimeline(model, output, records, actions, place, emit, good);
+        // EN: The root timeline records stage coordinates directly.
+        // RU: Корневой таймлайн записывает координаты сцены напрямую.
+        var placeOnStage = function(id, depth, transform, name) {
+            var written = emit(put(id, depth, transform, name));
+        };
+        var written = writeTimeline(model, output, frames, actions, place, [placeOnStage, emit], good, changes);
     }
     var plan = false;
     if (good()) {

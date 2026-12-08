@@ -6,9 +6,15 @@
 // EN: Return logical record builders. Numeric operands are in stage pixels.
 // RU: Вернуть сборщики логических записей. Числовые координаты заданы в пикселях.
 desktopSWFRecords = function() {
-    // EN: Add a character or move a retained depth (ID zero), with optional instance name.
-    // RU: Поместить ресурс или сдвинуть прежний слой (ID ноль), при необходимости задать имя.
-    var place = function(id, depth, transform, name) {
+    // EN: Place a character or move a retained depth (ID zero). The optional name
+    // identifies an instance; the optional center changes the origin of its matrix.
+    // RU: Поместить ресурс или сдвинуть прежний слой (ID ноль). Можно задать
+    // имя экземпляра и точку начала координат для матрицы.
+    var place = function(id, depth, transform, name, center) {
+        if (center) {
+            transform = [transform[0], transform[1], transform[2], transform[3],
+                transform[4] - center[0], transform[5] - center[1]];
+        }
         if (!name) {
             name = "~";
         }

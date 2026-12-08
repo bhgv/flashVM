@@ -222,6 +222,11 @@ revision before creating the destination.
 
 Test, Debug and Export share the same scene linker. The editor resolves the exposures and submits a frozen plan to a Limbo service in the paired namespace. The service uses [SWL](../linker/swl_link_scene.md) to pack and link all tags in memory, then returns the SWF. Test and Debug use FWS. Export writes CWS by default and supports FWS explicitly.
 
+Each build samples a MovieClip timeline once, including when both the
+library linkage and an instance use it. Each variant keeps its own
+registration point and shares the frame actions, labels and transitions.
+Frames that hold the previous artwork still emit their labels and scripts.
+
 ## Editable SVG and object names
 
 Ctrl+S saves a self-contained SVG. Its ordinary SVG contents display frame 1

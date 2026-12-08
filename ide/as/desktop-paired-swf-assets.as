@@ -14,6 +14,9 @@ desktopSWFAssets = function(model, scene, parts, emit) {
     var decoder = parts[3];
     var actions = parts[4];
     var writeTimeline = parts[5];
+    var makeClipPlan = parts[7];
+    var changes = parts[8];
+    var put = records[0];
     var spriteTag = records[1];
     var makeCenters = parts[6];
     var centers = makeCenters();
@@ -22,6 +25,7 @@ desktopSWFAssets = function(model, scene, parts, emit) {
     var next = 0;
     var vectors = [];
     var assets = [];
+    var timelines = [];
     var failed = false;
     var unit = [1, 0, 0, 1, 0, 0];
     var artwork = false;
@@ -43,23 +47,38 @@ desktopSWFAssets = function(model, scene, parts, emit) {
         return id;
     };
 
-    // EN: Plan frame transitions in a local sprite. Definitions encountered
-    // while resolving these placements are emitted in the root dictionary.
-    // RU: Собрать переходы кадров спрайта. Найденные определения
-    // ресурсов попадут в корневой словарь.
+    // EN: Share the clip's frame plan by library slot. When writing its character
+    // ID, rebase placements to this variant's registration point.
+    // RU: Переиспользовать план кадров клипа по номеру в библиотеке. При записи
+    // данного ресурса сместить размещения к точке регистрации этого варианта.
     var clipTag = function(id, slot, asset, center) {
-        var scope = model.assetScene(asset, scene[1], model.movieTiming(scene)[0]);
-        var chunks = ["T " + id + " " + model.movieExtent(scope)];
-        var branch = function(record) {
+        var timeline = timelines[slot];
+        if (!timeline) {
+            var scope = model.assetScene(asset, scene[1], model.movieTiming(scene)[0]);
+            var frames = model.movieExtent(scope);
+
+
+            // EN: Stop sampling when a referenced resource has failed to resolve.
+            // RU: Остановить расчёт при ошибке разрешения вложенного ресурса.
+            var good = function() {
+                return !failed;
+            };
+            var commands = makeClipPlan(model, scope, frames, actions[slot], placement, writeTimeline, good, changes);
+            timeline = [frames, commands];
+            timelines[slot] = timeline;
+        }
+        var chunks = ["T " + id + " " + timeline[0]];
+        var commands = timeline[1];
+        var at = 0;
+        while (!failed * Math.max(0, commands.length - at)) {
+            var command = commands[at];
+            var record = command[0];
+            if (!record) {
+                record = put(command[1], command[2], command[3], command[4], center);
+            }
             var added = chunks.push(record);
-        };
-        var good = function() {
-            return !failed;
-        };
-        var place = function(shape) {
-            return localized(placement(shape), center);
-        };
-        var written = writeTimeline(model, scope, records, actions[slot], place, branch, good);
+            at = at + 1;
+        }
         return chunks.join("\n");
     };
 
