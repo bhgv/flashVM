@@ -15,6 +15,40 @@
 static pthread_mutex_t symbols_parser = PTHREAD_MUTEX_INITIALIZER; /* Shared generated parser. */
 
 
+/* EN: Match an instruction to the same original start line and file.
+ * RU: Сопоставить инструкцию с исходным файлом и начальной строкой. */
+static int same_line(const SblMap *map, int pc, const SblEntry *origin)
+{
+    SblEntry entry;
+    return sblmap_entry(map, pc, &entry) == SBL_OK && entry.start_file == origin->start_file &&
+        entry.start_line == origin->start_line;
+}
+
+
+/* EN/RU: See script_symbols.h. / См. script_symbols.h. */
+void dvm_script_symbols_span(const SblMap *map, const char *name, int pc, int instructions, char output[64])
+{
+    SblEntry origin;
+    output[0] = 0;
+    if (!map || !name || strcmp(sblmap_module(map), name) || pc < 0 || pc >= instructions ||
+        sblmap_count(map) != (size_t)instructions || sblmap_entry(map, pc, &origin) != SBL_OK || !origin.start_line)
+    {
+        return;
+    }
+    int first = pc;
+    int end = pc + 1;
+    while (first > 0 && same_line(map, first - 1, &origin))
+    {
+        --first;
+    }
+    while (end < instructions && same_line(map, end, &origin))
+    {
+        ++end;
+    }
+    snprintf(output, 64, "%d %d", first, end);
+}
+
+
 /* EN/RU: See script_symbols.h. / См. script_symbols.h. */
 SblMap *dvm_script_symbols_parse(const void *data, size_t size, char *error, size_t capacity)
 {

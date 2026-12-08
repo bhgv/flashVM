@@ -16,17 +16,19 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <sys/stat.h>
+#include <sys/socket.h>
+#include <errno.h>
 #include <limits.h>
 
 
 /* EN: Reload is opt-in and bound to the launcher-provided image and argv.
  * RU: Перезапуск разрешается явно для образа и аргументов, заданных при запуске. */
 static char **reload_argv;
-static int reload_argc, reload_fdarg, reload_pid, reload_start;
+static int reload_argc, reload_fdarg, reload_eventarg, reload_pid, reload_start;
 static int reload_slot = -1;
 static char reload_image[PATH_MAX];
 
-void dvm_debug_reload_configure(int argc, char **argv, int fdarg)
+void dvm_debug_reload_configure(int argc, char **argv, int fdarg, int eventarg)
 {
     const char *image = getenv("DVM_DEBUG_RELOAD_IMAGE");
     size_t size = image ? strlen(image) : 0;
@@ -45,6 +47,7 @@ void dvm_debug_reload_configure(int argc, char **argv, int fdarg)
         reload_argv = argv;
         reload_argc = argc;
         reload_fdarg = fdarg;
+        reload_eventarg = eventarg;
         reload_start = getenv("DVM_DEBUG_RELOADED") != NULL;
         unsetenv("DVM_DEBUG_RELOADED");
     }
@@ -113,21 +116,33 @@ static void reload_exec(void)
 {
     int input = fcntl(dvm_debug_service.input, F_DUPFD, 3);
     int output = fcntl(dvm_debug_service.output, F_DUPFD, 3);
-    if (input >= 0 && output >= 0 && setenv("DVM_DEBUG_RELOADED", "1", 1) == 0)
+    int events = reload_eventarg > 0 ? fcntl(dvm_debug_service.events, F_DUPFD, 3) : -1;
+    if (input >= 0 && output >= 0 && (reload_eventarg < 0 || events >= 0) &&
+        setenv("DVM_DEBUG_RELOADED", "1", 1) == 0)
     {
-        char in_string[24], out_string[24];
+        char in_string[24], out_string[24], event_string[24];
         char *previous = reload_argv[reload_argc - 1];
         char *previous_input = reload_argv[reload_fdarg];
         char *previous_output = reload_argv[reload_fdarg + 1];
+        char *previous_events = events >= 0 ? reload_argv[reload_eventarg] : NULL;
         snprintf(in_string, sizeof(in_string), "%d", input);
         snprintf(out_string, sizeof(out_string), "%d", output);
         reload_argv[reload_argc - 1] = reload_image;
         reload_argv[reload_fdarg] = in_string;
         reload_argv[reload_fdarg + 1] = out_string;
+        if (events >= 0)
+        {
+            snprintf(event_string, sizeof(event_string), "%d", events);
+            reload_argv[reload_eventarg] = event_string;
+        }
         execv("/proc/self/exe", reload_argv);
         reload_argv[reload_argc - 1] = previous;
         reload_argv[reload_fdarg] = previous_input;
         reload_argv[reload_fdarg + 1] = previous_output;
+        if (events >= 0)
+        {
+            reload_argv[reload_eventarg] = previous_events;
+        }
         unsetenv("DVM_DEBUG_RELOADED");
     }
     if (input >= 0)
@@ -138,12 +153,16 @@ static void reload_exec(void)
     {
         close(output);
     }
+    if (events >= 0)
+    {
+        close(events);
+    }
 }
 
 
 /* EN/RU: Duplicate caller's private endpoints and start supervisor before VM owners.
  * Дублировать private endpoints caller и запустить supervisor до VM owners. */
-int dvm_debug_start_fds(int input, int output)
+int dvm_debug_start_fds(int input, int output, int events)
 {
     int mode;
     if (input < 3 || output < 3 || input == output || dvm_debug_enabled || !dvm_debug_session_init())
@@ -159,6 +178,24 @@ int dvm_debug_start_fds(int input, int output)
     if (mode < 0 || (mode & O_ACCMODE) == O_RDONLY)
     {
         return 0;
+    }
+    if (events >= 0)
+    {
+        struct sockaddr_storage peer;
+        socklen_t size = sizeof(peer);
+        socklen_t mode_size = sizeof(mode);
+        if (events < 3 || events == input || events == output ||
+            getsockopt(events, SOL_SOCKET, SO_TYPE, &mode, &mode_size) || mode != SOCK_STREAM ||
+            getpeername(events, (struct sockaddr *)&peer, &size))
+        {
+            return 0;
+        }
+        dvm_debug_service.events = fcntl(events, F_DUPFD_CLOEXEC, 3);
+        if (dvm_debug_service.events < 0)
+        {
+            dvm_debug_service.events = 0;
+            return 0;
+        }
     }
     dvm_debug_service.listener = -1;
     dvm_debug_service.input = fcntl(input, F_DUPFD_CLOEXEC, 3);
@@ -179,7 +216,11 @@ int dvm_debug_start_fds(int input, int output)
         }
         if (dvm_debug_service.lock)
         {
-            fvm_port_sync_destroy(dvm_debug_service.lock);
+        fvm_port_sync_destroy(dvm_debug_service.lock);
+        if (dvm_debug_service.events)
+        {
+            close(dvm_debug_service.events);
+        }
         }
         memset(&dvm_debug_service, 0, sizeof(dvm_debug_service));
         return 0;
@@ -187,6 +228,21 @@ int dvm_debug_start_fds(int input, int output)
     dvm_debug_service.started = 1;
     dvm_debug_enabled = 1;
     return 1;
+}
+
+
+/* EN: Each byte asks for a fresh snapshot. A full stream already carries that request.
+ * RU: Один байт запрашивает свежий снимок. В полном сокете такой запрос уже есть. */
+void dvm_debug_notice(void)
+{
+    if (dvm_debug_service.events)
+    {
+        ssize_t sent;
+        do
+        {
+            sent = send(dvm_debug_service.events, "!", 1, MSG_DONTWAIT | MSG_NOSIGNAL);
+        } while (sent < 0 && errno == EINTR);
+    }
 }
 
 

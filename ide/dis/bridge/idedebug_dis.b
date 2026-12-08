@@ -100,6 +100,7 @@ disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
     }
     endpoint.token = session;
     endpoint.displaynative = disfield(hello, "display") == "true";
+    endpoint.disevents = disfield(hello, "events") == "true";
     if (pid == 0) {
         pid = int disfield(disrpc(endpoint, commands, results, "list 0"), "pid");
     }
@@ -238,6 +239,9 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
         }
     * =>
         return Unsupported;
+    }
+    if ((operation == Step || operation == Next) && point != "instruction") {
+        command += disstepinterval(endpoint);
     }
     if (operation == Pause || (endpoint.stop != nil && (operation == Step || operation == Next || operation == Finish))) {
         disdisplayclock(endpoint, DisplayPaused);

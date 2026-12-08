@@ -22,11 +22,15 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
     Idetools->DebugDis =>
         commands := sys->open("/.fd/8", Sys->OWRITE);
         replies := sys->open("/.fd/9", Sys->OREAD);
+        events: ref Sys->FD;
         if (commands == nil || replies == nil) {
             commands = sys->open("/debug-target/commands", Sys->OWRITE);
             replies = sys->open("/debug-target/replies", Sys->OREAD);
+            events = sys->open("/debug-target/events", Sys->OREAD);
+        } else {
+            events = sys->open("/.fd/10", Sys->OREAD);
         }
-        target = ref Target.Dis(commands, replies, 0);
+        target = ref Target.Dis(commands, replies, 0, events);
         display := "/debug-display/.state";
         (available, nil) := sys->stat(display);
         if (available == 0) {
@@ -41,6 +45,12 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         operation = Idedebug->Step;
     Idetools->DebugNext =>
         operation = Idedebug->Next;
+    Idetools->DebugDisOpIn =>
+        operation = Idedebug->Step;
+        point = "instruction";
+    Idetools->DebugDisOpOver =>
+        operation = Idedebug->Next;
+        point = "instruction";
     Idetools->DebugSymbols =>
         operation = Idedebug->Symbols;
     Idetools->DebugWatchPage =>
@@ -104,6 +114,48 @@ debugtimer(sys: Sys, tick, stop: chan of int)
         <-stop =>
             return;
         }
+    }
+}
+
+
+# EN: Forward stream readiness without interpreting it as a stopped snapshot.
+# This child waits on the delegated file or on the desktop, and can be cancelled in both places.
+# RU: Передать готовность потока, не считая её снимком остановки.
+# Дочерняя задача ждёт файл или рабочий стол. Оба ожидания отменяемы.
+debugmonitor(sys: Sys, control: Processctl, fd: ref Sys->FD, changed, ready: chan of int)
+{
+    ready <-= control->pid();
+    bytes := array[256] of byte;
+    for (;;) {
+        count := sys->read(fd, bytes, len bytes);
+        changed <-= count;
+        if (count <= 0) {
+            return;
+        }
+    }
+}
+
+
+# EN: Watch the stream explicitly issued alongside the debugger's descriptor pair.
+# RU: Читать поток, выданный вместе с парой дескрипторов отладчика.
+startdebugmonitor(desktop: ref DesktopState, fd: ref Sys->FD)
+{
+    changed := chan of int;
+    ready := chan of int;
+    spawn debugmonitor(desktop.sys, desktop.scriptcontrol, fd, changed, ready);
+    desktop.debugeventpid = <-ready;
+    desktop.debugevents = changed;
+}
+
+
+# EN: Retire the exact reader before reusing its debugger route.
+# RU: Завершить этот читатель до повторного использования отладочного маршрута.
+stopdebugmonitor(desktop: ref DesktopState)
+{
+    if (desktop.debugeventpid > 0) {
+        desktop.scriptcontrol->killwait(desktop.debugeventpid);
+        desktop.debugeventpid = 0;
+        desktop.debugevents = nil;
     }
 }
 

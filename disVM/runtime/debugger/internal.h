@@ -61,6 +61,10 @@ typedef struct DebugTarget
     int step_after;                  /* Pause on the next original Dis instruction boundary. */
     const uchar *step_over;          /* Compared on the active owner, never read by the debugger. */
     int step_out;                    /* Also skip the frame itself until it returns. */
+    const uchar *step_frame;         /* Origin frame for a bounded PC step. */
+    const Modlink *step_module;       /* Owner-bound identity, compared only inside the origin frame. */
+    int step_pc;                     /* Last forward PC inside the same source interval. */
+    int step_end;                    /* Exclusive interval end, or zero for a raw step. */
     unsigned point_count;           /* Active prefix of the exact breakpoint table. */
     DebugPoint points[DVM_DEBUG_POINTS]; /* Modified under wake, referenced only at owner checkpoints. */
     int refused;                     /* Original fault could not be parked safely. */
@@ -98,6 +102,7 @@ typedef struct DebugService
     pthread_t thread;          /* Independent native-only control transport thread. */
     int input;                 /* Owned pipe input, or -1 for socket transport. */
     int output;                /* Owned pipe output, separate from guest stdout. */
+    int events;                /* Owned change-notice socket, or zero when absent. */
     int listener;              /* Owned local socket; no ordinary guest FD use. */
     int stopping;              /* Atomic stop hint for bounded transport poll. */
     unsigned long made;        /* Native cards allocated, atomic debug-only accounting. */
@@ -113,6 +118,16 @@ typedef struct DebugService
 } DebugService;
 
 extern DebugService dvm_debug_service; /* Initialized before VM owners; freed after join. */
+
+
+/* EN: Wake the subscriber to reread the registry. Never wait for the subscriber.
+ * RU: Разбудить подписчика для чтения реестра. Не ждать подписчика. */
+void dvm_debug_notice(void);
+
+
+/* EN: Clear the admitted step rule on this resident under its wake lock.
+ * RU: Снять правило шага резидента под его блокировкой wake. */
+void dvm_debug_clear_step(DebugTarget *target);
 
 
 /* EN/RU: Serve bounded one-line native commands; no guest callback or arbitrary pointers.

@@ -31,18 +31,21 @@ def check(args, work, mode):
     environment.setdefault("SDL_VIDEODRIVER", "dummy")
     commands, command_writer = stream_pair(False)
     responses, reply_writer = stream_pair(False)
-    with commands, command_writer, responses, reply_writer:
+    events, event_writer = stream_pair(False)
+    with events, event_writer, commands, command_writer, responses, reply_writer:
         target_args = [runtime, "--debug-fds", str(commands.fileno()), str(reply_writer.fileno()),
+                       "--debug-events", str(event_writer.fileno()),
                        "--native-spawn", mode, "watch-target.dis"]
         with subprocess.Popen(target_args, cwd=work, stdout=subprocess.PIPE,
-                              pass_fds=(commands.fileno(), reply_writer.fileno())) as target:
+                              pass_fds=(commands.fileno(), reply_writer.fileno(), event_writer.fileno())) as target:
             commands.close()
             reply_writer.close()
+            event_writer.close()
             try:
                 available, _, _ = select.select([target.stdout], [], [], 5)
                 if not available or target.stdout.readline() != b"watch ready\n":
                     raise RuntimeError("DisVM Watch fixture did not publish its roots")
-                paired(args, work, mode, environment, command_writer.fileno(), responses.fileno())
+                paired(args, work, mode, environment, command_writer.fileno(), responses.fileno(), events.fileno())
             finally:
                 if target.poll() is None:
                     target.kill()
@@ -50,7 +53,7 @@ def check(args, work, mode):
 
 # EN: Exchange a real scene and debugger commands while the isolated target waits.
 # RU: Обменяться сценой и командами отладки, пока отдельная VM ждёт.
-def paired(args, work, mode, environment, commands, replies):
+def paired(args, work, mode, environment, commands, replies, events):
     client, server = stream_pair(False)
     report = work / "player.log"
     with client, server, report.open("w", encoding="utf-8") as log:
@@ -62,8 +65,9 @@ def paired(args, work, mode, environment, commands, replies):
                 result = subprocess.run(
                     [args.disvm / "disvm", "--styx-mount-fd", str(client.fileno()), "--at", "/rpc",
                      "--assets", work, "--fd", "8", str(commands), "--fd", "9", str(replies),
+                     "--fd-wait", "10", str(events),
                      "--", "--native-spawn", mode, "desktop-paired.dis"],
-                    cwd=work, env=environment, pass_fds=(client.fileno(), commands, replies),
+                    cwd=work, env=environment, pass_fds=(client.fileno(), commands, replies, events),
                     capture_output=True, text=True, timeout=40,
                 )
                 client.close()

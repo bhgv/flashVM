@@ -107,9 +107,11 @@ int dvm_program_mount_private(DVM_Namespace *group, DVM_Provider *provider, cons
     const DVM_Origin *origin);
 
 /* EN: Capture standard descriptors and the borrowed table of host FDs by guest number.
- * Entries below 3 leave the corresponding slot unspecified. Returns an owned provider.
+ * Entries below 3 leave the slot unspecified. Bits in wait_reads select cancellable
+ * stream reads. Returns an owned provider and sets success on a complete capture.
  * RU: Захватить стандартные дескрипторы и таблицу хостовых FD по гостевому номеру.
- * Значения меньше 3 пропускают явное назначение. Возвращает свою ссылку. */
-DVM_Provider *dvm_launch_host_fd_view(const int descriptors[DVM_LAUNCH_FD_COUNT], int *success);
+ * Значения меньше 3 пропускают явное назначение. Биты wait_reads выбирают отменяемое
+ * чтение сокетов. Возвращает свою ссылку и выставляет success после полного захвата. */
+DVM_Provider *dvm_launch_host_fd_view(const int descriptors[DVM_LAUNCH_FD_COUNT], uint32_t wait_reads, int *success);
 
 #endif

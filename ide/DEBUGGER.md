@@ -279,11 +279,15 @@ presentation connection at `/rpc` uses its independent clock.
 
 **Pause** parks presentation ticks. **Continue** resumes them when Dis is
 running. **Step**, **Next** and **Step out** leave the display parked while
-the selected Dis frame advances. A breakpoint or fault found during run
-parks the display on the next status poll. The status pane shows the last
-acknowledged display mode. The player continues to serve the application's
-Styx requests while its frame clock is paused.
+the selected Dis frame advances. To observe automatic stops without waiting for the poll timer,
+add `--debug-events FD` to the target VM and grant the receiving end as
+`--fd-wait 10 FD` to the IDE. A breakpoint or fault wakes the IDE for a fresh
+snapshot. The IDE parks the display after it confirms the Dis stop. With
+two descriptors the IDE learns about automatic stops by polling.
+The status pane shows the last acknowledged display mode. The player continues
+to serve the application's Styx requests while its frame clock is paused.
 
+- [Set up the notification stream](../disVM/runtime/debugger/debug-events.md)
 - [FlashVM protocol and command example](../flashVM/doc/STYX_RPC_DEBUG.md)
 - [DisVM supervisor](../disVM/runtime/debugger/)
 - [DisVM live process regression](../disVM/runtime/test_retained_debug.py)
@@ -330,6 +334,9 @@ The gutter or **F9** sets and clears a breakpoint on a line of a visited Dis
 module with a matching `.sbl` file. The debugger sends the corresponding Dis
 PC to the supervisor and paints the marker after its acknowledgement. **F5**
 continues, **F10** steps over, **F11** steps in, and **Shift+F11** steps out.
+With source symbols, Step and Next skip forward instructions on the current
+line. **Debug → Dis op** and **Debug → Dis over** step by Dis instruction.
+Step and Next also use instructions if the source map is unavailable.
 
 - **Source** reveals the stopped line in the debugger's source tabs.
 - **Definition** goes to the declaration of a selected named local.

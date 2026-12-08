@@ -22,6 +22,8 @@ int dvm_debug_enabled;                /* Immutable during VM owner lifetime. */
 DebugService dvm_debug_service;       /* Native registry, initialized before VM startup. */
 static __thread DebugTarget *current; /* Permanent source owner only; never migrates. */
 
+#include "step_checks.inc"
+
 
 /* EN: Generate 128 random session bits before startup; zero on OS entropy failure.
  * RU: Создать 128 random session bits до startup; ноль при отказе OS entropy. */
@@ -84,6 +86,7 @@ int dvm_debug_bind(int pid, int migration_job)
     fvm_port_sync_unlock(dvm_debug_service.lock);
     current = target;
     __atomic_fetch_add(&dvm_debug_service.made, 1, __ATOMIC_RELAXED);
+    dvm_debug_notice();
     return 1;
 }
 
@@ -115,6 +118,7 @@ void dvm_debug_retire(void)
     fvm_port_sync_destroy(target->wake);
     free(target);
     __atomic_fetch_add(&dvm_debug_service.freed, 1, __ATOMIC_RELAXED);
+    dvm_debug_notice();
 }
 
 
@@ -136,14 +140,9 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
     current->boundary = 1;
     current->fault = 0;
     current->error[0] = 0;
-    if (current->step_after &&
-        (!current->step_over ||
-         ((!current->step_out || registers->FP != current->step_over) &&
-          !dvm_debug_nested(registers->FP, current->step_over))))
+    if (step_at(current, registers, location))
     {
-        current->step_after = 0;
-        current->step_over = NULL;
-        current->step_out = 0;
+        dvm_debug_clear_step(current);
         current->requested = 1;
     }
     for (unsigned i = 0; i < current->point_count; ++i)
@@ -153,9 +152,7 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
             point->pc == location->next_pc && point->pc < location->nprog &&
             !strcmp(point->path, location->path))
         {
-            current->step_after = 0;
-            current->step_over = NULL;
-            current->step_out = 0;
+            dvm_debug_clear_step(current);
             current->requested = 1;
             break;
         }
@@ -199,6 +196,7 @@ void dvm_debug_fault(const char *message)
         snprintf(current->error, sizeof(current->error), "%s", message);
         dvm_jit_fault_copy(&current->native_fault);
         current->fault = 1;
+        dvm_debug_clear_step(current);
         current->requested = 1;
         current->boundary = 0;
         fvm_port_sync_unlock(current->wake);
@@ -217,6 +215,7 @@ void dvm_debug_stop_refused(void)
         current->refused = 1;
         current->requested = 0;
         current->migration_requested = 0;
+        dvm_debug_notice();
         fvm_port_sync_unlock(current->wake);
     }
 }
@@ -315,7 +314,12 @@ void dvm_debug_native_publish(Prog *process, const REG *registers)
         current->native_ready = 1;
         if (current->requested)
         {
-            current->state = current->fault ? DebugFaulted : DebugPaused;
+            int state = current->fault ? DebugFaulted : DebugPaused;
+            if (current->state != state)
+            {
+                current->state = state;
+                dvm_debug_notice();
+            }
         }
         fvm_port_sync_unlock(current->wake);
     }
@@ -344,7 +348,11 @@ static int native_gate(Prog *process, int idle, int reconsider)
         }
         current->native_ready = 0;
         current->process = NULL;
-        current->state = DebugRunning;
+        if (current->state != DebugRunning)
+        {
+            current->state = DebugRunning;
+            dvm_debug_notice();
+        }
         fvm_port_sync_unlock(current->wake);
     }
     return retry;

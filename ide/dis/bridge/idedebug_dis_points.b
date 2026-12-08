@@ -48,6 +48,33 @@ dispointmap(frame: string): (array of byte, string, string, int)
 }
 
 
+# EN: Convert copied source coordinates to a forward, stop-scoped Dis instruction interval.
+# RU: Преобразовать копию координат исходника в прямой интервал Dis для этой остановки.
+disstepinterval(endpoint: ref Endpoint): string
+{
+    frame := endpoint.disframe;
+    pc := disfield(frame, "sourcepc");
+    if (endpoint.stop == nil || disfield(frame, "steps") != endpoint.stop || !decimal(pc)) {
+        return nil;
+    }
+    span := disfield(frame, "span");
+    if (span == "") {
+        (data, name, nil, count) := dispointmap(frame);
+        scripts := load Limboscript Limboscript->PATH;
+        if (data == nil || scripts == nil) {
+            return nil;
+        }
+        span = scripts->span(data, name, int pc, count);
+    }
+    (count, bounds) := sys->tokenize(span, " ");
+    if (count != 2 || !decimal(hd bounds) || !decimal(hd tl bounds) ||
+        int pc < int hd bounds || int pc >= int hd tl bounds) {
+        return nil;
+    }
+    return " " + pc + " " + hd tl bounds + " " + endpoint.stop;
+}
+
+
 # EN: Return one exact module and PC for the requested IDE line and canonical source path.
 # RU: Вернуть точный модуль и PC для строки и канонического пути исходника IDE.
 dissourcepoint(endpoint: ref Endpoint, location: string): (string, string)

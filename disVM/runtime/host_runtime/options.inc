@@ -4,6 +4,9 @@
  */
 
 
+#include "debug_options.inc"
+
+
 /* EN: Parse borrowed argc/argv on the launch thread and validate immutable
  * execution/GC settings before creating workers. Return the VM status or a
  * nonzero diagnostic on invalid options/startup; never mutate a running profile.
@@ -19,10 +22,7 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
     int startup_fd = -1; /* Owner-delegated sealed file, consumed at startup. */
     const char *startup_hex = NULL; /* Optional owner-supplied binary arguments. */
     int gc_selected = 0;
-    int debug_input = -1; /* Explicit debugger pipe read end. */
-    int debug_fdarg = -1;
-    int debug_output = -1; /* Explicit debugger pipe write end. */
-    const char *debug_path = NULL; /* Explicit local debugger endpoint, immutable during execution. */
+    DebugLaunch debug = {.input = -1, .events = -1, .eventarg = -1};
 #ifdef DVM_RUNTIME_EDITOR
     int threaded = 1;
     int threading_selected = 0;
@@ -92,6 +92,17 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
             continue;
         }
 #endif
+        int debug_args = debug_option(&debug, argc, argv, (int)(argv - launch_argv));
+        if (debug_args < 0)
+        {
+            return 2;
+        }
+        if (debug_args)
+        {
+            argv += debug_args;
+            argc -= debug_args;
+            continue;
+        }
         if (strcmp(argv[1], "--stats") == 0)
         {
             show_stats = 1;
@@ -99,35 +110,6 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
         else if (strcmp(argv[1], "--migration-source") == 0)
         {
             dvm_migration_source_enabled = 1;
-        }
-        else if (strcmp(argv[1], "--debug-fds") == 0)
-        {
-            size_t input;
-            size_t output;
-            if (debug_path || debug_input >= 0 || argc < 4 || !runtime_extent(argv[2], &input) ||
-                !runtime_extent(argv[3], &output) || input < 3 || output < 3 || input == output)
-            {
-                fprintf(stderr, "--debug-fds requires separate private input/output FDs >=3\n");
-                return 2;
-            }
-            debug_fdarg = (int)(argv - launch_argv) + 2;
-            debug_input = (int)input;
-            debug_output = (int)output;
-            argv += 3;
-            argc -= 3;
-            continue;
-        }
-        else if (strcmp(argv[1], "--debug") == 0)
-        {
-            if (debug_path || debug_input >= 0 || argc < 3)
-            {
-                fprintf(stderr, "--debug requires one new local socket pathname\n");
-                return 2;
-            }
-            debug_path = argv[2];
-            argv += 2;
-            argc -= 2;
-            continue;
         }
         else if (strcmp(argv[1], "--max-instructions") == 0)
         {
@@ -323,6 +305,7 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
 #endif
             puts("Diagnostic switches never select single-threaded or exclusive execution.");
             puts("--debug PATH starts a private local debugger socket; --debug-fds INPUT OUTPUT uses separate inherited pipes.");
+            puts("--debug-events FD adds notifications on a connected stream to --debug-fds.");
             puts(
                 "--native-spawn binds one OS thread per guest and forbids all collector exclusion; unsupported legacy work exits 70.");
             puts("--gc-idle-cycles selects concurrent candidate collection during idle periods.");
@@ -455,9 +438,8 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
     {
         dvm_runqueue_trace_waits();
     }
-    if (dvm_migration_source_enabled && !debug_path && debug_input < 0)
+    if (!debug_launch_valid(&debug))
     {
-        fprintf(stderr, "disvm: --migration-source requires a private debugger endpoint\n");
         return 2;
     }
     dontcompile = !cflag;
@@ -472,23 +454,8 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
         perror("disvm: cannot initialize built-in JIT signal capture");
         return 1;
     }
-    if (debug_input >= 0)
+    if (!start_debug_launch(&debug, launch_argc, launch_argv, !handoff && !launch_listener && startup_fd < 0))
     {
-        if (!handoff && !launch_listener && startup_fd < 0)
-        {
-            dvm_debug_reload_configure(launch_argc, launch_argv, debug_fdarg);
-        }
-        if (!dvm_debug_start_fds(debug_input, debug_output))
-        {
-            fprintf(stderr, "cannot start private debugger pipes\n");
-            return 2;
-        }
-        close(debug_input);
-        close(debug_output);
-    }
-    if (debug_path && !dvm_debug_start(debug_path))
-    {
-        fprintf(stderr, "cannot start private debugger socket: %s\n", debug_path);
         return 2;
     }
     RuntimeEntry entry = {.path = argv[1], .handoff = handoff, .startup_hex = startup_hex,

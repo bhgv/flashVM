@@ -227,6 +227,7 @@ stopdesktop(desktop: ref DesktopState)
     residents := array[] of {desktop.scriptreader, desktop.textpid, desktop.actionsPid,
         desktop.sceneLinkPid, desktop.debugStatePid};
     desktop.debugclockstop <-= 1;
+    stopdebugmonitor(desktop);
     cancelleddebug := desktop.debugbusy || desktop.profilepending;
     if (cancelleddebug) {
         desktop.scriptcontrol->kill(desktop.debugpid);

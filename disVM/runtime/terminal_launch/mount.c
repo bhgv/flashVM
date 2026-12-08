@@ -225,6 +225,7 @@ static MountedLaunch *open_launch_route(StyxClient *client, const char *request,
 
 #include "mount_programs.inc"
 #include "mount_upload.inc"
+#include "mount_descriptors.inc"
 
 
 /* EN: Consume an attached client and configure an exact optional launch route.
@@ -324,35 +325,11 @@ int dvm_styx_mount_cli(int argc, char **argv)
         separator += 2;
     }
     int descriptors[DVM_LAUNCH_FD_COUNT] = {0};
-    int granted = 0;
-    while (argc > separator + 1 && (!strcmp(argv[separator], "--fd3") || !strcmp(argv[separator], "--fd")))
+    uint32_t wait_reads = 0;
+    int granted = parse_descriptors(argc, argv, &separator, descriptors, &wait_reads);
+    if (granted < 0)
     {
-        int legacy = !strcmp(argv[separator], "--fd3");
-        char *end;
-        long number = 3;
-        if (!legacy)
-        {
-            const char *number_text = argv[++separator];
-            number = strtol(number_text, &end, 10);
-            if (!*number_text || *end || number < 3 || number >= DVM_LAUNCH_FD_COUNT || argc <= separator + 1)
-            {
-                fprintf(stderr, "disvm: --fd requires a guest FD 3 through %u and a host FD\n",
-                    DVM_LAUNCH_FD_COUNT - 1);
-                return 2;
-            }
-        }
-        const char *descriptor = argv[separator + 1];
-        long supplied = strtol(descriptor, &end, 10);
-        struct stat metadata;
-        if (!*descriptor || *end || supplied < 3 || supplied > INT_MAX || descriptors[number] ||
-            fstat((int)supplied, &metadata) || (!S_ISREG(metadata.st_mode) && !S_ISSOCK(metadata.st_mode)))
-        {
-            fprintf(stderr, "disvm: --fd/--fd3 requires a unique guest number and a delegated file or connected stream FD >= 3\n");
-            return 2;
-        }
-        descriptors[number] = (int)supplied;
-        granted = 1;
-        separator += 2;
+        return 2;
     }
     LibraryMount libraries[LIBRARY_MOUNT_LIMIT];
     size_t library_count = 0;
@@ -375,7 +352,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
     }
     if (!library_options || (raw && library_count) || argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
-        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--upload LOCAL.dis NAME.dis | --upload-file LOCAL_FILE NAME] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... [--migration-at PATH] [--debug-display] -- [VM OPTIONS] BOOTSTRAP.dis\n");
+        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--upload LOCAL.dis NAME.dis | --upload-file LOCAL_FILE NAME] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD | --fd-wait N FD]... [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... [--migration-at PATH] [--debug-display] -- [VM OPTIONS] BOOTSTRAP.dis\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 0) :
@@ -404,7 +381,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
     }
     if (raw)
     {
-        return run_raw_mount(fd, path, granted ? descriptors : NULL, argc - separator, argv + separator);
+        return run_raw_mount(fd, path, granted ? descriptors : NULL, wait_reads, argc - separator, argv + separator);
     }
     int breaker = dup(fd);
     if (breaker < 0)
@@ -474,7 +451,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
             dvm_debug_display_set(client);
         }
         result = run_mounted(argc - separator, argv + separator, mount, path,
-            granted ? descriptors : NULL, group, client, document, fresh);
+            granted ? descriptors : NULL, wait_reads, group, client, document, fresh);
         dvm_debug_display_set(NULL);
     }
     else

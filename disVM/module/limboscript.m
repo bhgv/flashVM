@@ -37,4 +37,8 @@ Limboscript: module
     # Результат ASCII: строка, столбец, hex пути и функции, имена смещений либо nil.
     # Отрицательный pc ищет строку -pc и возвращает ограниченный список «hex-пути pc».
     symbols: fn(data: array of byte, name: string, pc, instructions: int): string;
+
+    # EN: Resolve the contiguous range for this PC's source line as "first end" (end exclusive).
+    # RU: Разрешить диапазон строки этого PC как «начало конец» без правой границы.
+    span: fn(data: array of byte, name: string, pc, instructions: int): string;
 };

@@ -27,6 +27,7 @@ Idedebug: module
             commands: ref Sys->FD; # Output to the native debugger.
             results: ref Sys->FD; # Input from the same debugger.
             pid: int; # Exact resident PID, or zero to select the first resident once.
+            events: ref Sys->FD; # Optional change stream from the same grant as the command pair.
         }
     };
 
@@ -60,6 +61,7 @@ Idedebug: module
         point: string; # Breakpoint coordinate. "line N PATH" selects a Flash source in the IDE VFS.
                        # Dis Attach can supply a delegated playback .state path. Dis line points use a matching .sbl.
                        # "pc N HEXPATH" selects a Dis module, including a module entered later.
+                       # "instruction" requests a raw Dis Step/Next even if source mapping is available.
                        # SelectTask uses a decimal ID. Empty selects the last observed breakpoint site.
                        # WatchPage uses task, stop, object and raw cursor, separated by spaces.
         edits: list of ref Edit; # Applied source changes, consumed only on Continue or Step.
@@ -89,6 +91,7 @@ Idedebug: module
         reloaded: int; # Replacement admitted. Retain the UI session.
         diagnostic: string; # Build, admission or breakpoint diagnostic.
         catalog: string; # New SWD source generation and path/offset/size rows.
+        events: ref Sys->FD; # Delegated change stream confirmed by the Dis supervisor.
     };
 
     # Start a disconnected owner for this positive epoch. Shutdown acknowledges

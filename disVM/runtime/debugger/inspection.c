@@ -33,6 +33,7 @@ static void trace_frame(const DebugTarget *target, const DebugFrame *frame, unsi
     char namehex[DVM_DIAG_NAME_BYTES * 2 + 1];
     char pathhex[DVM_DIAG_PATH_BYTES * 2 + 1];
     char symbols[DVM_SCRIPT_SYMBOL_VIEW] = "";
+    char span[64];
     dvm_diagnostic_location_copy(&location, frame->module, frame->pc);
     int pc = -1;
     if (location.flags & DVM_LOCATION_VALID)
@@ -47,10 +48,12 @@ static void trace_frame(const DebugTarget *target, const DebugFrame *frame, unsi
     dvm_script_symbol_hex(pathhex, sizeof(pathhex),
         location.flags & DVM_LOCATION_PATH_TRUNCATED ? NULL : location.path);
     dvm_script_symbols_view(frame->module->m->script_symbols, location.name, pc, location.nprog, symbols);
+    dvm_script_symbols_span(frame->module->m->script_symbols, location.name, pc, location.nprog, span);
     int used = snprintf(output, capacity,
         "{\"ok\":true,\"frame\":%u,\"pc\":%d,\"instructions\":%d,\"bytes\":%d,\"flags\":%d,"
-        "\"namehex\":\"%s\",\"pathhex\":\"%s\",\"sourcepc\":%d,\"steps\":%lu",
-        index, location.next_pc, location.nprog, frame->type->size, location.flags, namehex, pathhex, pc, target->steps);
+        "\"namehex\":\"%s\",\"pathhex\":\"%s\",\"sourcepc\":%d,\"steps\":%lu,\"span\":\"%s\"",
+        index, location.next_pc, location.nprog, frame->type->size, location.flags, namehex, pathhex,
+        pc, target->steps, span);
     if (used < 0 || (size_t)used + 3 >= capacity)
     {
         snprintf(output, capacity, "{\"ok\":false,\"error\":\"frame output limit\"}\n");

@@ -114,7 +114,8 @@ applydesktopnotices(desktop: ref DesktopState)
     if (!desktop.debugbusy && desktop.debugqueued != 0) {
         edits: list of ref Idedebug->Edit = nil;
         case desktop.debugqueued {
-        Idetools->DebugContinue or Idetools->DebugStep or Idetools->DebugNext or Idetools->DebugFinish or Idetools->DebugContinueAll =>
+        Idetools->DebugContinue or Idetools->DebugStep or Idetools->DebugNext or Idetools->DebugFinish or
+            Idetools->DebugContinueAll or Idetools->DebugDisOpIn or Idetools->DebugDisOpOver =>
             edits = desktop.debugedits;
         }
         desktop.debugrebuilding = edits != nil;
@@ -189,10 +190,22 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
             pendingfaults = desktop.scriptnotices;
         }
         pendingticks := desktop.quietticks;
+        pendingevents := desktop.quietticks;
         if (desktop.debugattached && !desktop.debugbusy && desktop.debuganswer == nil) {
             pendingticks = desktop.debugtick;
+            if (desktop.debugevents != nil) {
+                pendingevents = desktop.debugevents;
+            }
         }
         alt {
+        changed := <-pendingevents =>
+            if (changed <= 0) {
+                stopdebugmonitor(desktop);
+                desktop.debugstride = 0;
+                desktop.debugskip = 0;
+            }
+            requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil);
+            desktop.debugbusy = 1;
         <-pendingticks =>
             if (desktop.debugskip > 0) {
                 --desktop.debugskip;
@@ -213,8 +226,16 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 desktop.debuganswer = ref sample;
             } else {
                 desktop.debugattached = sample.attached;
+                if (!sample.attached) {
+                    stopdebugmonitor(desktop);
+                } else if (sample.id == Idetools->DebugDis && sample.status == Idedebug->Ok && sample.events != nil) {
+                    startdebugmonitor(desktop, sample.events);
+                }
                 if (sample.changed) {
                     desktop.debugstride = debugpollstride(desktop.sys, sample);
+                    if (desktop.debugevents != nil) {
+                        desktop.debugstride = 3;
+                    }
                     desktop.debugskip = desktop.debugstride;
                     desktop.debuganswer = ref sample;
                 }

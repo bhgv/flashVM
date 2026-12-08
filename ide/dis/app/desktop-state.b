@@ -89,6 +89,8 @@ DesktopState: adt
     debugstride: int;                            # Extra ticks skipped while stopped and idle.
     debugskip: int;                              # Pending skips before the next status read.
     debugtick: chan of int;                       # Debugger polling ticks / Такты опроса отладчика.
+    debugevents: chan of int;                     # Live notice stream, nil for poll-only targets.
+    debugeventpid: int;                           # Owned cancellable reader for the attached target.
     debugclockstop: chan of int;                  # Timer shutdown signal / Сигнал остановки таймера.
     quietticks: chan of int;                      # Idle tick source while detached / Канал без отправителя вне сеанса отладки.
     debugorigin: chan of Idedeskpane->Request;    # Pane focused when the command began / Окно в фокусе при запуске команды.

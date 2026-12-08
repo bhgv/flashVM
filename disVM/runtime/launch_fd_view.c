@@ -26,6 +26,7 @@ typedef struct FdGrant
 {
     int slot; /* Shared launch slot, retained by the owning provider. */
     int socket_stream; /* Transfer without waiting or changing descriptor flags. */
+    int wait_read; /* The launcher allowed this stream to wait for input. */
     int host; /* Owned host duplicate, or -1 for an imported slot. */
     unsigned access; /* Original read/write ceiling. */
 } FdGrant;
@@ -374,7 +375,7 @@ static int prepare(DVM_LaunchFiles *files, unsigned number, FdGrant *grant, int 
 /* EN/RU: See launch_files.h. Publish the directory only after mapping all slots.
  * См. launch_files.h. Опубликовать каталог после отображения всех слотов. */
 static DVM_Provider *fd_view(DVM_LaunchFiles *files, int *success, const int *delegated,
-    int imported_only, DVM_Provider *explicit_fds, uint32_t private_files)
+    int imported_only, DVM_Provider *explicit_fds, uint32_t private_files, uint32_t wait_reads)
 {
     DVM_View *view = NULL;
     *success = 0;
@@ -407,6 +408,13 @@ static DVM_Provider *fd_view(DVM_LaunchFiles *files, int *success, const int *de
         }
         if (present < 0 || (host >= 3 && !present))
         {
+            dvm_view_discard(view);
+            return NULL;
+        }
+        candidate.wait_read = (wait_reads & (UINT32_C(1) << number)) != 0;
+        if (candidate.wait_read && (!candidate.socket_stream || !(candidate.access & FVM_ACCESS_READ)))
+        {
+            close_grant(&candidate);
             dvm_view_discard(view);
             return NULL;
         }
@@ -453,18 +461,18 @@ DVM_Provider *dvm_launch_fd_view(DVM_LaunchFiles *files, int *success)
 DVM_Provider *dvm_launch_fd_view_with_base(DVM_LaunchFiles *files, DVM_Provider *explicit_fds,
     int *success, uint32_t private_files)
 {
-    return fd_view(files, success, NULL, 0, explicit_fds, private_files);
+    return fd_view(files, success, NULL, 0, explicit_fds, private_files, 0);
 }
 
 
 /* EN/RU: See launch_files.h. / См. launch_files.h. */
-DVM_Provider *dvm_launch_host_fd_view(const int descriptors[DVM_LAUNCH_FD_COUNT], int *success)
+DVM_Provider *dvm_launch_host_fd_view(const int descriptors[DVM_LAUNCH_FD_COUNT], uint32_t wait_reads, int *success)
 {
-    return fd_view(NULL, success, descriptors, 0, NULL, 0);
+    return fd_view(NULL, success, descriptors, 0, NULL, 0, wait_reads);
 }
 
 /* EN/RU: See launch_files.h. / См. launch_files.h. */
 DVM_Provider *dvm_launch_imported_fd_view(DVM_LaunchFiles *files, int *success)
 {
-    return fd_view(files, success, NULL, 1, NULL, 0);
+    return fd_view(files, success, NULL, 1, NULL, 0, 0);
 }

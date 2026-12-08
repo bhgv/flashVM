@@ -68,9 +68,22 @@ displayticks(mode: string): int
 }
 
 
+# EN: Wait without a timer. The stream invalidates snapshots, so wait for an acknowledged stop.
+# RU: Ждать без таймера. Поток сообщает об изменении снимка. Повторять до подтверждения остановки.
+awaitdisstop(events: ref Sys->FD, answer: Idedebug->Reply): Idedebug->Reply
+{
+    notices := array[256] of byte;
+    for (i := 0; i < 12 && answer.watch == nil; ++i) {
+        require(sys->read(events, notices, len notices) > 0, "Dis stop notification lost");
+        answer = send(Idedebug->Poll, nil, nil, nil);
+    }
+    return answer;
+}
+
+
 # EN: Check line markers, automatic breakpoint pauses, and ordinary resumed display ticks.
 # RU: Проверить метки строк, паузу по точке останова и возобновление тактов плеера.
-checkdisdisplay()
+checkdisdisplay(events: ref Sys->FD)
 {
     parked := displayticks("paused");
     sys->sleep(110);
@@ -86,25 +99,23 @@ checkdisdisplay()
     }
     require(answer.status == Idedebug->Ok && marked, "Limbo source point was not confirmed: " + answer.points);
     answer = send(Idedebug->Continue, nil, nil, nil);
-    for (i := 0; i < 80 && answer.watch == nil; ++i) {
-        sys->sleep(20);
-        answer = send(Idedebug->Poll, nil, nil, nil);
-    }
+    answer = awaitdisstop(events, answer);
     require(answer.watch != nil, "Limbo source breakpoint was not hit");
     parked = displayticks("paused");
     answer = send(Idedebug->Clear, nil, point, nil);
     require(answer.status == Idedebug->Ok && answer.points == "", "Limbo source point was not cleared");
+    answer = send(Idedebug->Next, nil, "instruction", nil);
+    require(answer.status == Idedebug->Ok && answer.watch != nil &&
+        len answer.watch.symbols >= 2 && answer.watch.symbols[:2] == "8 ", "raw Dis next must stay on line 8");
     answer = send(Idedebug->Next, nil, nil, nil);
-    require(answer.status == Idedebug->Ok && answer.watch != nil, "Limbo step over");
+    require(answer.status == Idedebug->Ok && answer.watch != nil &&
+        len answer.watch.symbols >= 2 && answer.watch.symbols[:2] == "9 ", "Limbo Next must reach line 9");
     require(displayticks("paused") == parked, "display advanced during a Dis step");
     inner := "line 15 /reload_target.b";
     answer = send(Idedebug->Break, nil, inner, nil);
     require(answer.status == Idedebug->Ok, "Dis source breakpoint in callee");
     answer = send(Idedebug->Continue, nil, nil, nil);
-    for (i = 0; i < 80 && answer.watch == nil; ++i) {
-        sys->sleep(20);
-        answer = send(Idedebug->Poll, nil, nil, nil);
-    }
+    answer = awaitdisstop(events, answer);
     require(answer.watch != nil && len answer.watch.symbols >= 3 && answer.watch.symbols[:3] == "15 ",
         "did not stop inside the callee: " + answer.source);
     answer = send(Idedebug->Clear, nil, inner, nil);
@@ -210,10 +221,13 @@ init()
             upload(files, "/debug-display/.upload");
             display = "/debug-display/.state";
         }
-        target = ref Target.Dis(sys->open("/.fd/8", Sys->OWRITE), sys->open("/.fd/9", Sys->OREAD), 0);
+        target = ref Target.Dis(sys->open("/.fd/8", Sys->OWRITE), sys->open("/.fd/9", Sys->OREAD), 0,
+            sys->open("/.fd/10", Sys->OREAD));
     }
     answer := send(Idedebug->Attach, target, display, nil);
     require(answer.attached && answer.status == Idedebug->Ok, "attach: " + answer.source);
+    events := answer.events;
+    require(flash || events != nil, "missing Dis event stream");
     if (linked) {
         checklinkeddisplay(answer);
         return;
@@ -232,7 +246,7 @@ init()
     }
     require(answer.watch != nil, "original stop: " + answer.source);
     if (!flash) {
-        checkdisdisplay();
+        checkdisdisplay(events);
         answer = send(Idedebug->Pause, nil, nil, nil);
         require(answer.watch != nil, "pause again before editing");
         answer = send(Idedebug->Break, nil, nil, nil);

@@ -179,6 +179,7 @@ static void native_registers(const DebugTarget *target, char *output, size_t cap
 
 
 #include "breakpoints.inc"
+#include "step_protocol.inc"
 
 
 /* EN: One local authenticated-by-socket command. Registry pins target, then wake
@@ -206,9 +207,10 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
 #endif
         snprintf(output,
                  capacity,
-                 "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d,\"display\":%s}\n",
+                 "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d,\"display\":%s,\"events\":%s}\n",
                  dvm_debug_service.session,
-                 (long)getpid(), dvm_debug_reload_slot(), display ? "true" : "false");
+                 (long)getpid(), dvm_debug_reload_slot(), display ? "true" : "false",
+                 dvm_debug_service.events ? "true" : "false");
         return;
     }
     if (strlen(line) < 34 || line[0] != '@' || memcmp(line + 1, dvm_debug_service.session, 32) || line[33] != ' ')
@@ -327,6 +329,7 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         sscanf(line, "%23s %d %c", command, &pid, &extra) == 2)
     {
         target->migration_requested = 0;
+        dvm_debug_clear_step(target);
         if (!strcmp(command, "pause"))
         {
             target->requested = 1;
@@ -339,33 +342,17 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         {
             target->requested = 0;
             target->state = DebugRunning;
-            target->step_after = 0;
-            target->step_over = NULL;
-            target->step_out = 0;
             terminate = !strcmp(command, "terminate");
             target->terminate |= terminate;
         }
         fvm_port_sync_signal_all(target->wake);
+        dvm_debug_notice();
         wake = 1;
         snprintf(output, capacity, "{\"ok\":true,\"accepted\":true}\n");
     }
-    else if ((!strcmp(command, "step") || !strcmp(command, "next") || !strcmp(command, "finish")) && !line[consumed])
+    else if (!strcmp(command, "step") || !strcmp(command, "next") || !strcmp(command, "finish"))
     {
-        if (target->native_ready && target->requested && !target->fault && target->boundary)
-        {
-            target->step_after = 1;
-            target->step_over = strcmp(command, "step") ? target->registers.FP : NULL;
-            target->step_out = !strcmp(command, "finish");
-            target->requested = 0;
-            target->migration_requested = 0;
-            target->state = DebugRunning;
-            fvm_port_sync_signal_all(target->wake);
-            snprintf(output, capacity, "{\"ok\":true,\"accepted\":true}\n");
-        }
-        else
-        {
-            snprintf(output, capacity, "{\"ok\":false,\"error\":\"step requires instruction-boundary pause\"}\n");
-        }
+        admit_step(target, command, line + consumed, output, capacity);
     }
     else if (!strcmp(command, "reload"))
     {

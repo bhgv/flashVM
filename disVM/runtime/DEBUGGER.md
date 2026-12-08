@@ -25,6 +25,8 @@ up only its own inode. `--debug-fds` duplicates separate inherited input/output
 FDs>=3. Neither uses guest stdin/stdout. The private-pipe transport is also useful
 on hosts that deny sockets. Protect the containing directory and inherited FDs.
 Both native transports use the same protocol; no client package is required.
+With `--debug-fds`, [`--debug-events FD`](debugger/debug-events.md) adds an
+independent notification stream for stops and resident changes.
 
 `--gdb` must be the first flag. Only this explicitly selected launcher invokes
 an installed `gdb` through PATH. It requests non-stop mode before loading the
@@ -52,6 +54,7 @@ pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 | `terminate PID` | Source applies termination and existing native cancellation |
 | `step PID` | One original Dis instruction from a boundary pause only |
 | `next PID` | Step over a call from a retained Dis boundary |
+| [`step` or `next` with `PC END STEPS`](debugger/step-range.md) | Skip forward PCs in a source interval supplied by the controller |
 | [`finish PID`](debugger/finish.md) | Run to the caller of the retained Dis frame |
 | [`display PID pause\|start`](debugger/display.md) | Control the target's delegated FlashVM clock |
 | `break PID PC [PATHHEX]` | Set a breakpoint at the original Dis PC in the named module |

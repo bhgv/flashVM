@@ -266,44 +266,46 @@ void Limboscript_edit(void *frame)
  * neither the target process nor its namespace. Publish only copied text.
  * RU: Скопировать аргументы перед выходом из кучи. Разбору не нужны
  * отлаживаемая задача и её пространство имён. Вернуть копию текста. */
-void Limboscript_symbols(void *frame)
+static void project_symbols(F_Limboscript_symbols *call, int span)
 {
-    F_Limboscript_symbols call;
-    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_symbols, ret), sizeof(*call.ret));
-    dvm_sys_owner(&call.name);
-    dvm_sys_owner(&call.data);
-    dvm_sys_owner(call.ret);
-    if ((call.name != H && D2H(call.name)->t != &Tstring) ||
-        (call.data != H && (D2H(call.data)->t != &Tarray || call.data->t == nil ||
-            call.data->t == H || call.data->t->size != 1 || call.data->t->np != 0)))
+    dvm_sys_owner(&call->name);
+    dvm_sys_owner(&call->data);
+    dvm_sys_owner(call->ret);
+    if ((call->name != H && D2H(call->name)->t != &Tstring) ||
+        (call->data != H && (D2H(call->data)->t != &Tarray || call->data->t == nil ||
+            call->data->t == H || call->data->t->size != 1 || call->data->t->np != 0)))
     {
         error(exType);
     }
     char output[DVM_SCRIPT_SYMBOL_VIEW] = "";
-    if (call.name != H && call.data != H && call.data->len > 0 &&
-        (unsigned)call.data->len <= SYMBOL_FILE_LIMIT)
+    if (call->name != H && call->data != H && call->data->len > 0 &&
+        (unsigned)call->data->len <= SYMBOL_FILE_LIMIT && call->instructions > 0 &&
+        call->instructions <= INT32_MAX && call->pc >= (span ? 0 : -INT32_MAX) && call->pc < call->instructions)
     {
         char name[64];
-        const char *label = string2c(call.name);
-        size_t size = call.data->len;
-        unsigned char *data = strlen(label) < sizeof(name) && call.pc >= -INT32_MAX &&
-            call.pc < call.instructions ? malloc(size) : NULL;
+        const char *label = string2c(call->name);
+        size_t size = call->data->len;
+        unsigned char *data = strlen(label) < sizeof(name) ? malloc(size) : NULL;
         if (data)
         {
             strcpy(name, label);
-            if (!dvm_runtime_bytes_snapshot(call.data->data, data, size))
+            if (!dvm_runtime_bytes_snapshot(call->data->data, data, size))
             {
                 int released = dvm_runtime_gc_native_try_leave();
                 if (released >= 0)
                 {
                     SblMap *map = dvm_script_symbols_parse(data, size, NULL, 0);
-                    if (call.pc < 0)
+                    if (span)
                     {
-                        dvm_script_symbols_line(map, name, (int)-call.pc, call.instructions, output);
+                        dvm_script_symbols_span(map, name, call->pc, call->instructions, output);
+                    }
+                    else if (call->pc < 0)
+                    {
+                        dvm_script_symbols_line(map, name, (int)-call->pc, call->instructions, output);
                     }
                     else
                     {
-                        dvm_script_symbols_view(map, name, call.pc, call.instructions, output);
+                        dvm_script_symbols_view(map, name, call->pc, call->instructions, output);
                     }
                     sblmap_destroy(map);
                     dvm_runtime_gc_native_enter(released);
@@ -312,7 +314,27 @@ void Limboscript_symbols(void *frame)
             free(data);
         }
     }
-    retstr(output[0] ? output : nil, call.ret);
+    retstr(output[0] ? output : nil, call->ret);
+}
+
+
+/* EN: Dispatch the location or inverse-line projection from the generated Limbo frame.
+ * RU: Передать позицию или поиск по строке из сгенерированного кадра Limbo. */
+void Limboscript_symbols(void *frame)
+{
+    F_Limboscript_symbols call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_symbols, ret), sizeof(*call.ret));
+    project_symbols(&call, 0);
+}
+
+
+/* EN: Dispatch the interval projection using the identical Limbo signature.
+ * RU: Передать запрос диапазона с той же сигнатурой Limbo. */
+void Limboscript_span(void *frame)
+{
+    F_Limboscript_symbols call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_symbols, ret), sizeof(*call.ret));
+    project_symbols(&call, 1);
 }
 
 

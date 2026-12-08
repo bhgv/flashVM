@@ -22,7 +22,7 @@ static DVM_Namespace *mounted_group(void)
 /* EN: Install the mount in group and run the guest. The caller retains group.
  * RU: Установить маунт в group и запустить гостя. Ссылка group остаётся у вызывающего. */
 static int run_mounted(int argc, char **argv, DVM_Provider *mount, const char *path,
-    const int *descriptors, DVM_Namespace *group, StyxClient *client, const char *document, int fresh)
+    const int *descriptors, uint32_t wait_reads, DVM_Namespace *group, StyxClient *client, const char *document, int fresh)
 {
     if (!group || !dvm_namespace_retain(group))
     {
@@ -43,7 +43,7 @@ static int run_mounted(int argc, char **argv, DVM_Provider *mount, const char *p
             }
         }
         int captured;
-        DVM_Provider *fds = dvm_launch_host_fd_view(descriptors, &captured);
+        DVM_Provider *fds = dvm_launch_host_fd_view(descriptors, wait_reads, &captured);
         installed = captured && fds && dvm_namespace_plan(handoff.group, "/.fd", &target) &&
             dvm_namespace_mount_provider(handoff.group, &target, fds, "/launch-descriptors") == 1;
         dvm_provider_release(fds);
@@ -67,7 +67,7 @@ static int run_mounted(int argc, char **argv, DVM_Provider *mount, const char *p
 
 /* EN: Consume the raw carrier and launch in the mounted namespace with no paired binding.
  * RU: Принять односторонний транспорт и запустить программу в маунте без парной привязки. */
-static int run_raw_mount(int fd, const char *path, const int *descriptors, int argc, char **argv)
+static int run_raw_mount(int fd, const char *path, const int *descriptors, uint32_t wait_reads, int argc, char **argv)
 {
     StyxClient *client = styxclientmountphy(
         phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 4096, "caller", "", 5000, 8);
@@ -79,7 +79,7 @@ static int run_raw_mount(int fd, const char *path, const int *descriptors, int a
     }
     DVM_Namespace *group = mounted_group();
     int result = run_mounted(argc, argv, mount, path,
-        descriptors, group, NULL, NULL, 0);
+        descriptors, wait_reads, group, NULL, NULL, 0);
     dvm_namespace_release(group);
     dvm_provider_release(mount);
     return result;

@@ -60,13 +60,16 @@ def verify_dis(args, work, mode):
     (work / ".flashvm-debug-project").write_text("dis /reload_target.b /replacement.dis\n")
     commands, command_writer = stream_pair()
     responses, reply_writer = stream_pair()
-    with commands, command_writer, responses, reply_writer, subprocess.Popen(
+    events, event_writer = stream_pair()
+    with events, event_writer, commands, command_writer, responses, reply_writer, subprocess.Popen(
         [args.runtime / "disvm", "--debug-fds", str(commands.fileno()), str(reply_writer.fileno()),
-         mode, original.name], cwd=work, pass_fds=(commands.fileno(), reply_writer.fileno()),
+         "--debug-events", str(event_writer.fileno()), mode, original.name], cwd=work,
+        pass_fds=(commands.fileno(), reply_writer.fileno(), event_writer.fileno()),
         env=dict(os.environ, DVM_DEBUG_RELOAD_IMAGE=str(work / "replacement.dis")),
     ) as target:
         commands.close()
         reply_writer.close()
+        event_writer.close()
         try:
             client, server = stream_pair()
             display_client, display_server = stream_pair()
@@ -83,10 +86,11 @@ def verify_dis(args, work, mode):
                     result = subprocess.run(
                         [args.runtime / "disvm", "--styx-mount-fd", str(client.fileno()), "--at", "/presentation",
                          "--fd", "8", str(command_writer.fileno()), "--fd", "9", str(responses.fileno()),
+                         "--fd-wait", "10", str(events.fileno()),
                          "--library-bidir-fd", str(display_client.fileno()), "--library-at", "/debug-display",
                          "--", mode, "check.dis"],
                         cwd=work, pass_fds=(client.fileno(), command_writer.fileno(), responses.fileno(),
-                                            display_client.fileno()),
+                                            display_client.fileno(), events.fileno()),
                         capture_output=True, text=True, timeout=20,
                     )
                 finally:
@@ -113,11 +117,11 @@ def verify_linked_dis(args, work, mode):
                    check=True, timeout=15)
     (work / "linked-display").touch()
     with ExitStack() as stack:
-        pairs = [stream_pair() for _ in range(4)]
+        pairs = [stream_pair() for _ in range(5)]
         for pair in pairs:
             for stream in pair:
                 stack.enter_context(stream)
-        (commands, command_writer), (responses, reply_writer), (guest, display), (ide, player) = pairs
+        (commands, command_writer), (responses, reply_writer), (guest, display), (ide, player), (events, event_writer) = pairs
 
         # EN: Retire every child before closing its inherited carriers.
         # RU: Завершить дочерние процессы до закрытия переданных соединений.
@@ -131,8 +135,9 @@ def verify_linked_dis(args, work, mode):
         launch([args.player, "--fd", str(player.fileno()), mode], player)
         target = launch([args.runtime / "disvm", "--styx-mount-fd", str(guest.fileno()), "--at", "/screen",
                          "--debug-display", "--", "--debug-fds", str(commands.fileno()), str(reply_writer.fileno()),
-                         mode, original.name], guest, commands, reply_writer, stdout=subprocess.PIPE)
-        for inherited in (display, player, guest, commands, reply_writer):
+                         "--debug-events", str(event_writer.fileno()), mode, original.name],
+                        guest, commands, reply_writer, event_writer, stdout=subprocess.PIPE)
+        for inherited in (display, player, guest, commands, reply_writer, event_writer):
             inherited.close()
         ready, _, _ = select.select([target.stdout], [], [], 5)
         if not ready or target.stdout.readline() != b"linked display ready\n":
@@ -140,8 +145,9 @@ def verify_linked_dis(args, work, mode):
         result = subprocess.run(
             [args.runtime / "disvm", "--styx-mount-fd", str(ide.fileno()), "--at", "/presentation",
              "--fd", "8", str(command_writer.fileno()), "--fd", "9", str(responses.fileno()),
+             "--fd-wait", "10", str(events.fileno()),
              "--", mode, "check.dis"], cwd=work,
-            pass_fds=(ide.fileno(), command_writer.fileno(), responses.fileno()),
+            pass_fds=(ide.fileno(), command_writer.fileno(), responses.fileno(), events.fileno()),
             capture_output=True, text=True, timeout=20,
         )
         print(result.stdout, end="")

@@ -38,6 +38,7 @@ Endpoint: adt
     displaynative: int; # Supervisor can relay the clock command to its own paired player.
     displaymode: int; # Last acknowledged playback mode, or zero when unknown.
     displaystep: int; # Keep presentation parked during an instruction step.
+    disevents: int; # The supervisor advertises an independent change stream.
 };
 
 include "idedebug_flash.b";
@@ -76,7 +77,7 @@ attach(target: ref Target, display: string): ref Endpoint
         return nil;
     }
     endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, 0, nil, nil, 0, nil, nil, 0,
-        nil, nil, nil, nil, nil, nil, 0, 0, 0);
+        nil, nil, nil, nil, nil, nil, 0, 0, 0, 0);
     pick route := target {
     Flash =>
         if (len route.state == 0 || !flashattach(route.state)) {
@@ -116,6 +117,9 @@ inspect(endpoint: ref Endpoint, result: ref Reply, poll: int)
         flashinspect(endpoint, route.state, result, poll);
     Dis =>
         disinspect(endpoint, route.commands, route.results, result, poll);
+        if (result.attached && endpoint.disevents) {
+            result.events = route.events;
+        }
     }
 }
 
@@ -129,6 +133,9 @@ control(endpoint: ref Endpoint, request: Request): int
     }
     pick route := endpoint.target {
     Flash =>
+        if (request.point == "instruction" && (request.operation == Step || request.operation == Next)) {
+            return Unsupported;
+        }
         if (request.operation == Symbols) {
             return flashsymbols(route.state, request.point);
         }
@@ -155,7 +162,7 @@ serve(epoch: int, requests: chan of Request)
         if (request.reply == nil) {
             continue;
         }
-        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0, nil, nil, 0, nil, nil);
+        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0, nil, nil, 0, nil, nil, nil);
         previous := "";
         if (endpoint != nil) {
             previous = endpoint.stop;

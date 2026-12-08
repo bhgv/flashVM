@@ -376,6 +376,10 @@ rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
     path := hd tl fields;
     pick route := endpoint.target {
     Flash =>
+        if (request.point == "instruction" && (request.operation == Step || request.operation == Next)) {
+            result.status = Unsupported;
+            return;
+        }
         bundle: array of byte;
         if (kind == "flash" && count == 2 && !remaining) {
             path = symbolsource(path, "/");
