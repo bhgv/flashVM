@@ -16,6 +16,8 @@ desktopMovieClipTree = function(editor) {
         tree.history = [0];
         tree.cursor = 0;
         tree.scroll = 0;
+        tree.frameFirst = 0;
+        tree.frameRows = [];
         tree.focus = 0;
         tree.selected = 0;
         tree.ack = 0;
@@ -57,14 +59,26 @@ requestDesktopMovieClip = function(editor, kind, value, y, visit) {
 // EN: Open the focused instance's mapped frame script in the shared source tabs.
 // RU: Открыть скрипт кадра выбранного экземпляра в общих вкладках исходников.
 openDesktopMovieClipScript = function(editor, row) {
-    if (row && row[5] > 0 && row[6] > 0 && row[9]) {
+    if (row) {
+        var opened = _root.openDesktopMovieClipLocation(editor, row[5], row[6], row[9]);
+    }
+};
+
+
+// EN: Open the catalog's exact mapped file for a local or attached clip.
+// RU: Открыть точный файл из каталога локального или подключённого клипа.
+openDesktopMovieClipLocation = function(editor, unit, line, path) {
+    if (editor.remoteMovie && line > 0 && path) {
+        var opened = _root.openDesktopAttachedClipSource(path, line);
+    }
+    if (!editor.remoteMovie && unit > 0 && line > 0 && path) {
         var group = editor.movieSourceGroup;
         if (!group) {
             group = _root.makeDesktopDebugTabs(editor, false);
             editor.movieSourceGroup = group;
         }
-        var tab = _root.desktopDebugTab(group, row[5] * 1, row[9], "as2");
-        var opened = _root.visitDesktopDebugTab(group, tab, row[6] * 1, 0, true);
+        var tab = _root.desktopDebugTab(group, unit * 1, path, "as2");
+        var opened = _root.visitDesktopDebugTab(group, tab, line * 1, 0, true);
     }
 };
 
@@ -87,12 +101,27 @@ syncDesktopMovieClipTree = function(editor) {
         tree.rows = [];
         tree.byId = [];
         tree.children = [];
+        tree.frameRows = [];
+        tree.depthRows = [];
+        tree.framesPartial = false;
         var at = 1;
         while (at < lines.length) {
             var row = lines[at].split("\t");
-            var added = tree.rows.push(row);
-            tree.byId["clip:" + row[0]] = row;
-            tree.children["clip:" + row[1]] = true;
+            if (row[0] == "F") {
+                var added = tree.frameRows.push(row);
+            } else {
+                if (row[0] == "L") {
+                    var added = tree.depthRows.push(row);
+                } else {
+                    if (row[0] == "!") {
+                        tree.framesPartial = true;
+                    } else {
+                        var added = tree.rows.push(row);
+                        tree.byId["clip:" + row[0]] = row;
+                        tree.children["clip:" + row[1]] = true;
+                    }
+                }
+            }
             at = at + 1;
         }
         changed = true;
@@ -111,6 +140,7 @@ syncDesktopMovieClipTree = function(editor) {
                 tree.cursor = tree.history.length - 1;
             }
             tree.scroll = 0;
+            tree.frameFirst = 0;
             tree.openScript = true;
         }
         var queued = tree.next;

@@ -84,7 +84,7 @@ desktopWatchRowActions = function(watch, row) {
             var added = labels.push("Decimal", "Hex", "Binary");
         }
     }
-    if (field[2] && field[2] != "Unavailable") {
+    if (field[2] && field[2] != "Unavailable" && field[2] != "Not captured") {
         var copy = "Copy value";
         if (row.removed) {
             copy = "Copy previous value";

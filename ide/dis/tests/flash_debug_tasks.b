@@ -140,6 +140,24 @@ mappedworkers()
 }
 
 
+# EN: Wait for copied states of all three owners after a collective command.
+# RU: Дождаться копий состояний всех трёх владельцев после общей команды.
+groupstate(state: string)
+{
+    sample := "";
+    for (i := 0; i < 200; ++i) {
+        sample = snapshot();
+        (nil, rows) := sys->tokenize(sample, "\n");
+        if (member("debug.task=0 " + state, rows) && member("debug.task=1 " + state, rows) &&
+            member("debug.task=2 " + state, rows)) {
+            return;
+        }
+        sys->sleep(10);
+    }
+    raise "incomplete group debugger transition: " + sample;
+}
+
+
 # EN: Verify independent stops, token ownership and continued timeline ticks.
 # RU: Проверить независимость остановок, номера и продолжающие идти такты шкалы.
 init()
@@ -198,9 +216,18 @@ init()
     if (field(snapshot(), "debug.target=") != "0") {
         raise "the timeline did not regain selection";
     }
-    # Keep worker 2 stopped when the test client disconnects.
     command("task 2", 1);
     stopped("2", "3");
+    command("pause-all", 1);
+    groupstate("s");
+    if (field(snapshot(), "debug.target=") != "2") {
+        raise "group pause changed the selected worker";
+    }
+    command("continue-all", 1);
+    groupstate("r");
+    # Leave all three owners stopped when the test client disconnects.
+    command("pause-all", 1);
+    groupstate("s");
     sys->print("PASS independent AS task debugging dispatch=%s\n", engine);
 }
 

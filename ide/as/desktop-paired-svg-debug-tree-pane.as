@@ -91,11 +91,28 @@ paintDesktopMovieClipTree = function(editor, pane) {
     var back = _root.paintDesktopSVGSceneButton(shelf, 1, "‹", [0, 0, 21, 19], _root.desktopMovieClipVisit(tree, 0 - 1) >= 0);
     var forward = _root.paintDesktopSVGSceneButton(shelf, 2, "›", [21, 0, 21, 19], _root.desktopMovieClipVisit(tree, 1) >= 0);
     var stage = _root.paintDesktopSVGSceneButton(shelf, 3, "Stage", [43, 0, 46, 19], tree.focus == 0);
-    var title = _root.desktopCodeText(shelf, "title", 4, 90, 0, width - 90, 18, 2107702);
-    title.text = "MovieClip";
-    if (tree.truncated) {
-        title.text = "MovieClip …";
+    var label = "Frames";
+    if (tree.timeline) {
+        label = "Clips";
     }
+    if (tree.truncated && !tree.timeline) {
+        label = "Frames…";
+    }
+    var mode = _root.paintDesktopSVGSceneButton(shelf, 4, label, [89, 0, width - 89, 19], false);
+    if (tree.timeline) {
+        var painted = _root.paintDesktopMovieClipFrames(tree, shelf, width, height);
+    } else {
+        var painted = _root.paintDesktopMovieClipRows(tree, shelf, width, height);
+    }
+    shelf.treeRevision = tree.revision;
+    shelf.hitWidth = width;
+    shelf.hitHeight = height;
+};
+
+
+// EN: Paint the current slice of the hierarchy and retain its hit rows.
+// RU: Нарисовать видимый участок иерархии и сохранить строки для нажатий.
+paintDesktopMovieClipRows = function(tree, shelf, width, height) {
     var rows = [];
     var at = 0;
     while (at < tree.rows.length) {
@@ -117,9 +134,6 @@ paintDesktopMovieClipTree = function(editor, pane) {
         var painted = _root.paintDesktopMovieClipRow(list, tree, tree.visible[at], width, at);
         at = at + 1;
     }
-    shelf.treeRevision = tree.revision;
-    shelf.hitWidth = width;
-    shelf.hitHeight = height;
 };
 
 

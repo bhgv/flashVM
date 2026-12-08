@@ -98,6 +98,13 @@ void fvm_styxrpc_playback_destroy(FVM_StyxRpcPlayback *playback)
         styxrpc_module_slot_destroy(playback->slot);
         styxrpc_control_destroy(playback->control);
         free(playback->swf);
+        {
+            unsigned int i;
+            for (i = 0; i < playback->map_count; ++i)
+            {
+                free(playback->maps[i].pair);
+            }
+        }
         free(playback->reload_bytes);
         free(playback);
     }

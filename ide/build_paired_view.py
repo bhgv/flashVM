@@ -6,8 +6,12 @@ from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+import xml.etree.ElementTree as ET
+
+from build_tutorials import SVG, path_commands
 
 SOURCES = Path(__file__).resolve().with_name("as")  # EN/RU: Application sources / исходники приложения.
+WELCOME_ART = SOURCES.parent / "assets" / "fvm-welcome.svg"  # Original provided monogram / предоставленный вензель.
 
 
 CHROME = ("desktop-background", "rail-left", "rail-right", "window-card", "window-header",
@@ -26,6 +30,46 @@ def chrome_sources(work):
         source = work / f"{name}.as"
         source.write_text(f"function {method}() {{\n{body}\n}}\n", encoding="utf-8")
         yield source
+
+
+# EN: Pack the supplied SVG contours into small AVM1 drawing modules.
+# RU: Упаковать контуры предоставленного SVG в небольшие модули рисования AVM1.
+def welcome_sources(work):
+    root = ET.parse(WELCOME_ART).getroot()
+    x, y, width, height = map(int, root.attrib["viewBox"].split())
+    paths = root.findall(SVG + "path")
+    if x or y or width < 1 or height < 1 or root.get("fill") != "none" or not paths:
+        raise ValueError(f"invalid welcome artwork: {WELCOME_ART}")
+    tint = root.attrib["stroke"].lstrip("#")
+    if len(tint) == 3:
+        tint = "".join(component * 2 for component in tint)
+    ink = int(tint, 16)
+    stroke = float(root.attrib["stroke-width"])
+    names = []
+    for index, path in enumerate(paths):
+        data = path.attrib["d"]
+        if "Q" in data or "C" in data:
+            raise ValueError(f"expected polylines in {WELCOME_ART}")
+        commands = path_commands(data, max(width, height)).split(",")
+        for offset in range(0, len(commands), 180):
+            function = f"paintWelcomeContour{index}_{offset}"
+            names.append(function)
+            block = commands[offset:offset + 180]
+            batches = [",".join(block[at:at + 24]) for at in range(0, len(block), 24)]
+            source = work / f"welcome-art-{index}-{offset}.as"
+            calls = "".join(f'    var drawn = _root.replayDesktopSVGPath(state, "{batch}");\n'
+                            for batch in batches)
+            source.write_text(f"function {function}(state) {{\n{calls}}}\n", encoding="utf-8")
+            yield source
+    source = work / "welcome-art.as"
+    calls = "".join(f"    var drawn = _root.{name}(state);\n" for name in names)
+    source.write_text(f"function drawWelcomeLogo(mark, width, height) {{\n"
+                      f"    var scale = Math.min(width / {width}, height / {height}) * 100;\n"
+                      "    mark._xscale = scale;\n    mark._yscale = scale;\n"
+                      f"    var pen = mark.lineStyle({stroke}, {ink}, 100);\n"
+                      "    var state = [];\n    state.clip = mark;\n"
+                      f"{calls}}}\n", encoding="utf-8")
+    yield source
 
 
 # EN: Lower each AS module independently, link and replace output only after success.
@@ -85,7 +129,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "svg-scene-panel", "svg-scene-tabs", "svg-scene-input", "svg-object-controls", "svg-numeric-controls", "svg-clipboard",
              "svg-export", "svg-clip-actions", "svg-movie-preview", "svg-preview-build", "svg-preview-debug", "svg-debug-input", "svg-debug-watch",
              "svg-debug-source", "svg-debug-points", "tooltip", "symbol-search", "symbol-search-input", "watch-search", "editor-shelf-search", "debug-watch-reveal", "debug-source-input", "debug-condition", "debug-source-edit", "attached-edit", "debug-source-apply", "debug-rebuild", "svg-debug-edit-model", "debug-source-value", "debug-source-path", "debug-source-menu", "debug-source-tabs", "debug-source-bar", "debug-source-catalog", "debug-source-reader", "debug-attached-source", "debug-attached-reload",
-             "svg-test-window", "svg-test-input", "svg-debug-tree", "svg-debug-tree-pane", "svg-debug-tree-input", "attached-movie-io", "attached-movie", "attached-movie-toolbar", "svg-debug-assets", "swf-link", "swf-bounds", "swf-shape",
+             "svg-test-window", "svg-test-input", "svg-debug-tree", "svg-debug-tree-pane", "svg-debug-tree-frames", "svg-debug-tree-input", "attached-movie-io", "attached-movie", "attached-movie-toolbar", "svg-debug-assets", "swf-link", "swf-bounds", "swf-shape",
              "swf-records", "swf-image", "swf-timeline", "swf-centering", "swf-assets", "swf-movie", "swf-tools",
              "svg-brush-arcs", "svg-brush-arc-fit", "svg-brush-arc-check", "svg-brush-edges",
              "svg-brush-contacts", "svg-brush-line-contacts", "svg-brush-circle-contact",
@@ -112,7 +156,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
         work = Path(temporary)
         objects = []
-        for index, source in enumerate(tuple(chrome_sources(work)) + sources):
+        for index, source in enumerate(tuple(chrome_sources(work)) + tuple(welcome_sources(work)) + sources):
             ir = work / f"{index}.fir"
             optimized = work / f"{index}.opt.fir"
             obj = work / f"{index}.swo"

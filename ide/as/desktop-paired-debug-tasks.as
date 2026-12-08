@@ -123,9 +123,6 @@ paintDesktopDebugTask = function(list, row, index, width) {
     }
     if (state == "p") {
         status = "pause pending";
-        if (id == "0") {
-            status = "paused";
-        }
     }
     if (state == "g") {
         status = "finished";
@@ -156,5 +153,32 @@ clickDesktopDebugTask = function(watch, row) {
         } else {
             var selected = desktopChromeCommands.push([1, 52, row[0]]);
         }
+    }
+};
+
+
+// EN: Control the timeline and current workers without changing the stack selection.
+// RU: Управлять шкалой и текущими потоками без смены выбранного стека.
+controlDesktopDebugTasks = function(watch, pause) {
+    var editor = watch.localEditor;
+    if (editor) {
+        if (!pause && editor.movieDebugDirty) {
+            var rebuilt = _root.restartDesktopEditedMovie(editor);
+        } else {
+            var command = 10;
+            if (pause) {
+                command = 9;
+            }
+            if (editor.sceneMovie.control(command)) {
+                editor.movieLeavingStop = editor.sceneMovie.debugStop;
+                var awake = _root.wakeDesktopSVGDebug(editor);
+            }
+        }
+    } else {
+        var action = 56;
+        if (pause) {
+            action = 55;
+        }
+        var sent = desktopChromeCommands.push([1, action, ""]);
     }
 };

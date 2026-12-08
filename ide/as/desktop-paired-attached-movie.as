@@ -66,9 +66,7 @@ acceptDesktopAttachedMovie = function(editor, text) {
     if (tree.openScript) {
         tree.openScript = false;
         var row = tree.byId["clip:" + tree.focus];
-        if (row && row[6] > 0 && row[9]) {
-            var source = _root.openDesktopAttachedClipSource(row);
-        }
+        var source = _root.openDesktopMovieClipScript(editor, row);
     }
     var drawn = _root.paintDesktopMovieWindow(editor.movieWindow);
     var shown = _root.presentDesktopEditor(editor.movieWindow.pane);
@@ -136,7 +134,7 @@ requestDesktopAttachedClip = function(editor, kind, value, y) {
 
 // EN: Use the attached catalog and ordinary source tabs to reveal a selected frame.
 // RU: Открыть кадр по подключённому каталогу в обычных вкладках исходников.
-openDesktopAttachedClipSource = function(row) {
+openDesktopAttachedClipSource = function(path, line) {
     var watch = desktopWatch;
     if (watch) {
         var group = watch.sourceGroup;
@@ -144,12 +142,11 @@ openDesktopAttachedClipSource = function(row) {
             group = _root.makeDesktopDebugTabs(watch, true);
             watch.sourceGroup = group;
         }
-        var path = row[9];
         if (path.indexOf("/") != 0) {
             path = "/" + path;
         }
         var tab = _root.desktopDebugTab(group, 0, path, "as2");
-        var opened = _root.visitDesktopDebugTab(group, tab, row[6] * 1, 0, true);
+        var opened = _root.visitDesktopDebugTab(group, tab, line * 1, 0, true);
     }
 };
 

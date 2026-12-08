@@ -142,6 +142,14 @@ FVM_Result fvm_debug_finish_action(FVM_Context *context)
 }
 
 
+/* EN/RU: See source_debug_view.h. / См. source_debug_view.h. */
+void fvm_debug_cancel_step(FVM_Context *context)
+{
+    context->execution_mode.breakpoint_step = false;
+    fvm_debug_source_step_clear(context);
+}
+
+
 /* EN: Match an explicit body/offset pair without changing the registered set.
  * RU: Сопоставить явную пару имя/смещение без изменения набора точек. */
 static bool action_breakpoint(FVM_Context *c)

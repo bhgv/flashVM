@@ -20,6 +20,7 @@ struct FVM_AttachedScene
 {
     FVM_PlayerDebugScene scene; /* Detached paint and copied topology. */
     PairedMovieView view;       /* Borrowed VM, owned viewport and pixels. */
+    bool dirty;                /* Captured paint waits for a reader. */
     unsigned long revision;    /* Last change to the bitmap. */
     fvm_detail::vector<unsigned char> packed; /* Compressed snapshot for the last requested bitmap. */
     unsigned long packed_revision; /* Bitmap revision copied to packed. */
@@ -109,9 +110,9 @@ extern "C" void fvm_attached_scene_capture(FVM_AttachedScene **slot, FVM_Context
     try
     {
         FVM_AttachedScene *state = ensure(slot, context, root);
-        if (state && state->scene.capture(state->view) == FVM_OK)
+        if (state && state->scene.capture(state->view, true) == FVM_OK)
         {
-            ++state->revision;
+            state->dirty = true;
         }
     }
     catch (const std::bad_alloc &)
@@ -127,9 +128,9 @@ extern "C" void fvm_attached_scene_stop(FVM_AttachedScene **slot, FVM_Context *c
     try
     {
         FVM_AttachedScene *state = ensure(slot, context, root);
-        if (state && state->scene.stopped(state->view) && state->scene.draw(state->view) == FVM_OK)
+        if (state && state->scene.stopped(state->view))
         {
-            ++state->revision;
+            state->dirty = true;
         }
     }
     catch (const std::bad_alloc &)
@@ -180,6 +181,7 @@ extern "C" int fvm_attached_scene_command(FVM_AttachedScene *state, const char *
         }
         if (input.kind != FVM_DEBUG_SCENE_SELECT)
         {
+            state->dirty = false;
             ++state->revision;
         }
         ++state->ack;
@@ -201,6 +203,15 @@ extern "C" int fvm_attached_scene_snapshot(FVM_AttachedScene *state, unsigned lo
         fvm_detail::vector<char> rows;
         if (state)
         {
+            if (state->dirty)
+            {
+                if (state->scene.draw(state->view) != FVM_OK)
+                {
+                    return 0;
+                }
+                state->dirty = false;
+                ++state->revision;
+            }
             state->scene.encode(rows);
         }
         const bool painted = state && state->revision && !state->view.pixels.empty();

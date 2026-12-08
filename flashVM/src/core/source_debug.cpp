@@ -306,12 +306,12 @@ static FVM_Result load_swd(FVM_Context *c, const void *swf, size_t swf_size, con
             throw result;
         }
         FVM_DebugSourceData *previous = same_image(c->crash.symbols, s->swf);
+        parse(*s, swd, swd_size, debug_id(s->swf));
         if (previous && !replace)
         {
             delete s;
             return FVM_OK;
         }
-        parse(*s, swd, swd_size, debug_id(s->swf));
         s->bytes = s->swf.size() + swd_size;
         if (previous)
         {
@@ -350,8 +350,8 @@ fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void 
 }
 
 
-/* EN/RU: See source_origin.hpp. / См. source_origin.hpp. */
-FVM_Result fvm_debug_add_swd(FVM_Context *c, const void *swf, size_t swf_size, const void *swd, size_t swd_size)
+/* EN/RU: See source_debug_view.h. / См. source_debug_view.h. */
+extern "C" FVM_Result fvm_debug_add_swd(FVM_Context *c, const void *swf, size_t swf_size, const void *swd, size_t swd_size)
 {
     return load_swd(c, swf, swf_size, swd, swd_size, false);
 }

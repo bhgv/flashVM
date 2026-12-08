@@ -15,6 +15,7 @@ from movie_tree_fixture import tree_source_pair
 MARKERS = (
     "PASS attached MovieClip tree outlined the nested clip",
     "PASS attached MovieClip focused its own frame and opened its SWD source",
+    "PASS attached MovieClip opened a later frame without moving its playhead",
     "PASS attached MovieClip traversed its back and forward history",
     "PASS attached MovieClip picked deepest paint by double-click without resuming",
     "PASS attached MovieClip toolbar paused and focused source keys stepped and resumed",
@@ -38,7 +39,7 @@ def main():
         desktop = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, observers)
         subprocess.run([args.limbo, "-I", ROOT / "disVM/upstream/module", "-o", root / "catalog-desktop.dis",
                         ROOT / "ide/dis/tests/attached_catalog_desktop.b"], check=True, timeout=15)
-        image, symbols = tree_source_pair()
+        image, symbols = tree_source_pair(timeline=True)
         for engine in ("--no-jit", "--jit"):
             work = root / engine[2:]
             assets = work / "assets"

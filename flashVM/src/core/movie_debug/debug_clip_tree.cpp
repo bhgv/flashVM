@@ -9,9 +9,9 @@
 #include "../../standard/movieclip_storage.hpp"
 #include "../../standard/movieclip_levels.hpp"
 #include "flashvm/movieclip.h"
+#include <algorithm>
 #include <climits>
 #include <cstdio>
-#include <cstdlib>
 
 namespace
 {
@@ -81,12 +81,139 @@ void source(FVM_Context *context, FVM_Object *data, FVM_DebugClipRow &row)
 }
 
 
-/* EN: Sort native slots in painter order. / RU: Отсортировать индекс сцены по глубине. */
-int compare_depth(const void *left, const void *right)
+/* EN: Copy marked source from a retained action, or a label-only row.
+ * RU: Скопировать исходник сохранённого действия либо строку только с меткой. */
+void script(const FVM_Context *context, const FVM_Value *code, unsigned long frame,
+    const fvm_detail::string &label, fvm_detail::vector<FVM_DebugClipScript> &out)
 {
-    const unsigned long a = *static_cast<const unsigned long *>(left);
-    const unsigned long b = *static_cast<const unsigned long *>(right);
-    return a < b ? -1 : a > b ? 1 : 0;
+    FVM_DebugClipScript row;
+    row.frame = frame;
+    row.unit = 0;
+    row.line = 0;
+    row.label = label;
+    FVM_DebugSourcePosition position;
+    if (code && fvm_debug_block_source(context, *code, &position) == FVM_OK)
+    {
+        row.unit = position.module_id;
+        row.line = position.line;
+        row.path = fvm_detail::string(position.source, position.source_size);
+    }
+    else if (code || label.empty())
+    {
+        return;
+    }
+    out.push_back(row);
+}
+
+
+/* EN: Read mapped frames, labels and placement event handlers without executing them.
+ * RU: Прочитать размеченные кадры, метки и обработчики размещения без их выполнения. */
+bool scripts(const FVM_Context *context, FVM_Object *data, fvm_detail::vector<FVM_DebugClipScript> &out)
+{
+    const size_t limit = 256;
+    FVM_Object *events = 0;
+    if (private_object(data, "clip_actions", events) == FVM_OK)
+    {
+        for (Slots::const_iterator i = events->indexed.begin(); i != events->indexed.end() && out.size() < limit; ++i)
+        {
+            if (i->second.type != FVM_VALUE_OBJECT)
+            {
+                continue;
+            }
+            FVM_Object *record = i->second.object;
+            FVM_Value mask;
+            const Slots::const_iterator code = record->indexed.find(0);
+            if (code != record->indexed.end() && field(record, "events", mask) == FVM_OK &&
+                mask.type == FVM_VALUE_NUMBER && mask.number >= 1 && mask.number <= 16777215)
+            {
+                char name[40];
+                std::sprintf(name, "Clip event 0x%lx", (unsigned long)mask.number);
+                script(context, &code->second, 0, fvm_detail::string(name), out);
+            }
+        }
+    }
+    FVM_Object *frames = 0;
+    if (private_object(data, "frames", frames) != FVM_OK)
+    {
+        return out.size() == limit;
+    }
+    /* Indexed slots use hash order. Sort frame IDs before applying the output budget. */
+    fvm_detail::vector<unsigned long> order;
+    for (Slots::const_iterator i = frames->indexed.begin(); i != frames->indexed.end(); ++i)
+    {
+        if (i->second.type == FVM_VALUE_OBJECT)
+        {
+            order.push_back(i->first);
+        }
+    }
+    if (order.size() > 1)
+    {
+        std::sort(order.begin(), order.end());
+    }
+    for (size_t i = 0; i < order.size(); ++i)
+    {
+        if (out.size() == limit || i == 1024)
+        {
+            return true;
+        }
+        FVM_Object *record = frames->indexed.find(order[i])->second.object;
+        FVM_Value name;
+        fvm_detail::string label;
+        if (field(record, "label", name) == FVM_OK && name.type == FVM_VALUE_STRING)
+        {
+            label = fvm_detail::string(name.string, fvm_string_size(name));
+        }
+        const size_t before = out.size();
+        FVM_Object *segments = 0;
+        if (private_object(record, "segments", segments) == FVM_OK)
+        {
+            for (unsigned long at = 0; at < segments->indexed.size(); ++at)
+            {
+                if (out.size() == limit)
+                {
+                    return true;
+                }
+                const Slots::const_iterator code = segments->indexed.find(at);
+                if (code != segments->indexed.end())
+                {
+                    script(context, &code->second, order[i], label, out);
+                }
+            }
+        }
+        if (before == out.size())
+        {
+            script(context, 0, order[i], label, out);
+        }
+    }
+    return out.size() == limit;
+}
+
+
+/* EN: Read raw occupied depths, including artwork excluded from the MovieClip tree.
+ * RU: Прочитать занятые глубины, включая графику, которую дерево клипов пропускает. */
+void display_depths(FVM_Object *children, const fvm_detail::vector<unsigned long> &order,
+    fvm_detail::vector<FVM_DebugClipDepth> &out)
+{
+    for (size_t i = 0; i < order.size() && out.size() < 128; ++i)
+    {
+        FVM_Object *child = children->indexed.find(order[i])->second.object;
+        FVM_Object *data = 0;
+        FVM_Value depth;
+        if (fvm_movieclip_storage::state(child, data) != FVM_OK ||
+            field(data, "depth", depth) != FVM_OK || depth.type != FVM_VALUE_NUMBER ||
+            depth.number < FVM_MOVIECLIP_MIN_PUBLIC_DEPTH || depth.number > FVM_MOVIECLIP_MAX_PUBLIC_DEPTH)
+        {
+            continue;
+        }
+        FVM_DebugClipDepth entry;
+        entry.depth = (long)depth.number;
+        FVM_Value name;
+        if (field(child, "_name", name) == FVM_OK && name.type == FVM_VALUE_STRING)
+        {
+            entry.name = fvm_detail::string(name.string, fvm_string_size(name));
+        }
+        out.push_back(entry);
+    }
 }
 
 
@@ -127,7 +254,7 @@ unsigned long fvm_debug_clip_id(FVM_Context *context, FVM_Object *clip)
 
 
 /* [GC:] EN/RU: See debug_clip_tree.hpp. / См. debug_clip_tree.hpp. */
-void FVM_DebugClipTree::capture(FVM_Context *context, FVM_Object *clip, unsigned long parent, unsigned int level)
+void FVM_DebugClipTree::capture_row(FVM_Context *context, FVM_Object *clip, unsigned long parent, unsigned int level)
 {
     if (rows_.size() == clip_limit || level > FVM_MOVIECLIP_RENDER_MAX_DEPTH)
     {
@@ -167,6 +294,10 @@ void FVM_DebugClipTree::capture(FVM_Context *context, FVM_Object *clip, unsigned
         row.depth = (long)value.number;
     }
     source(context, data, row);
+    if (include_scripts_ && (id == scope_ || (!scope_ && !parent)))
+    {
+        scripts_truncated_ = scripts(context, data, scripts_);
+    }
     by_id_[id] = rows_.size();
     rows_.push_back(row);
     FVM_Object *children = 0;
@@ -177,35 +308,47 @@ void FVM_DebugClipTree::capture(FVM_Context *context, FVM_Object *clip, unsigned
     fvm_detail::vector<unsigned long> order;
     for (Slots::const_iterator i = children->indexed.begin(); i != children->indexed.end(); ++i)
     {
-        if (i->second.type == FVM_VALUE_OBJECT && fvm_debug_clip_id(context, i->second.object))
+        if (i->second.type == FVM_VALUE_OBJECT)
         {
             order.push_back(i->first);
         }
     }
     if (order.size() > 1)
     {
-        std::qsort(order.begin(), order.size(), sizeof(unsigned long), compare_depth);
+        std::sort(order.begin(), order.end());
+    }
+    if (include_scripts_ && (id == scope_ || (!scope_ && !parent)))
+    {
+        display_depths(children, order, depths_);
     }
     for (size_t i = 0; i < order.size() && !truncated_; ++i)
     {
-        capture(context, children->indexed.find(order[i])->second.object, id, level + 1);
+        capture_row(context, children->indexed.find(order[i])->second.object, id, level + 1);
     }
 }
 
 
 /* [GC:] EN/RU: See debug_clip_tree.hpp. / См. debug_clip_tree.hpp. */
-void FVM_DebugClipTree::capture(FVM_Context *context, FVM_Object *root)
+void FVM_DebugClipTree::capture(FVM_Context *context, FVM_Object *root, unsigned long scope, bool include_scripts)
 {
+    include_scripts_ = include_scripts || scope_ != scope;
+    scope_ = scope;
+    if (include_scripts_)
+    {
+        scripts_.clear();
+        depths_.clear();
+        scripts_truncated_ = false;
+    }
     rows_.clear();
     by_id_.clear();
     truncated_ = false;
     FVM_NativeCallGuard guard(context);
-    capture(context, root, 0, 0);
+    capture_row(context, root, 0, 0);
     fvm_detail::vector<FVM_Object *> levels;
     fvm_movieclip_levels::snapshot(context, root, levels);
     for (size_t i = 0; i < levels.size() && !truncated_; ++i)
     {
-        capture(context, levels[i], root->debug_clip_id, 1);
+        capture_row(context, levels[i], root->debug_clip_id, 1);
     }
 }
 
@@ -228,6 +371,35 @@ void FVM_DebugClipTree::encode(fvm_detail::vector<char> &bytes) const
         append_label(bytes, row.name);
         bytes.push_back('\t');
         append_label(bytes, row.path);
+    }
+    for (size_t i = 0; i < scripts_.size(); ++i)
+    {
+        const FVM_DebugClipScript &row = scripts_[i];
+        char prefix[112];
+        const int length = std::sprintf(prefix, "\nF\t%lu\t%lu\t%lu\t", row.frame, row.unit, row.line);
+        for (int j = 0; j < length; ++j)
+        {
+            bytes.push_back(prefix[j]);
+        }
+        append_label(bytes, row.label);
+        bytes.push_back('\t');
+        append_label(bytes, row.path);
+    }
+    for (size_t i = 0; i < depths_.size(); ++i)
+    {
+        const FVM_DebugClipDepth &row = depths_[i];
+        char prefix[40];
+        const int length = std::sprintf(prefix, "\nL\t%ld\t", row.depth);
+        for (int j = 0; j < length; ++j)
+        {
+            bytes.push_back(prefix[j]);
+        }
+        append_label(bytes, row.name);
+    }
+    if (scripts_truncated_)
+    {
+        bytes.push_back('\n');
+        bytes.push_back('!');
     }
 }
 

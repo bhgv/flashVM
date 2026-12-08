@@ -112,7 +112,7 @@ FVM_Result FVM_PlayerDebugScene::draw(PairedMovieView &guest)
 
 
 /* [GC:] EN/RU: See player_debug_scene.hpp. / См. player_debug_scene.hpp. */
-FVM_Result FVM_PlayerDebugScene::capture(PairedMovieView &guest)
+FVM_Result FVM_PlayerDebugScene::capture(PairedMovieView &guest, bool deferred)
 {
     const FVM_RasterColor white = {255, 255, 255, 255};
     background_ = white;
@@ -130,19 +130,24 @@ FVM_Result FVM_PlayerDebugScene::capture(PairedMovieView &guest)
     }
     fvm_movie_raster_destroy(raster_);
     raster_ = next;
-    stopped(guest);
-    return raster_ ? draw(guest) : guest.render();
+    stopped(guest, false);
+    if (raster_)
+    {
+        return deferred ? FVM_OK : draw(guest);
+    }
+    return guest.render();
 }
 
 
 /* [GC:] EN/RU: See player_debug_scene.hpp. / См. player_debug_scene.hpp. */
-bool FVM_PlayerDebugScene::stopped(PairedMovieView &guest)
+bool FVM_PlayerDebugScene::stopped(PairedMovieView &guest, bool include_scripts)
 {
-    tree_.capture(guest.context, guest.root);
+    tree_.capture(guest.context, guest.root, focus_, include_scripts);
     const bool lost_focus = focus_ && !tree_.contains(focus_);
     if (lost_focus)
     {
         focus_ = 0;
+        tree_.capture(guest.context, guest.root, focus_, include_scripts);
     }
     if (!tree_.contains(selected_))
     {
@@ -173,6 +178,7 @@ FVM_Result FVM_PlayerDebugScene::apply(PairedMovieView &guest, const FVM_DebugSc
         return FVM_OK;
     }
     focus_ = id;
+    stopped(guest);
     return draw(guest);
 }
 

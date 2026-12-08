@@ -295,7 +295,22 @@ FVM_Result control(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *
         const bool resumable = command == MovieContinue || command == MovieStep ||
             command == MovieNext || command == MovieFinish || command == MovieSourceStep ||
             command == MovieSourceNext || command == MovieSourceFinish;
-        if ((command == MoviePause || resumable) && token >= 0 && token <= 2147483647.0)
+        if (command == MoviePauseAll || command == MovieContinueAll)
+        {
+            const bool pause = command == MoviePauseAll;
+            fvm_debug_tasks_group(movie.tasks, pause);
+            if (pause && !movie.sample.stopped && movie.command == MovieIdle)
+            {
+                movie.command = MoviePause;
+            }
+            else if (!pause)
+            {
+                movie.command = movie.sample.stopped ? MovieContinue : MovieIdle;
+            }
+            fvm_port_sync_signal_all(movie.sync);
+            accepted = true;
+        }
+        else if ((command == MoviePause || resumable) && token >= 0 && token <= 2147483647.0)
         {
             static const FVM_DebugTaskCommand commands[] = {FVM_DEBUG_TASK_IDLE, FVM_DEBUG_TASK_PAUSE,
                 FVM_DEBUG_TASK_RESUME, FVM_DEBUG_TASK_STEP, FVM_DEBUG_TASK_NEXT, FVM_DEBUG_TASK_FINISH,

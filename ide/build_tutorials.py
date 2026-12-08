@@ -16,7 +16,7 @@ PATH_VERB = {"M": (0, 2), "L": (1, 2), "Q": (2, 4), "C": (3, 6), "Z": (4, 0)}
 
 # EN: Decode the subset used by the bundled diagrams into existing MovieClip replay commands.
 # RU: Преобразовать подмножество схем в существующие команды MovieClip.
-def path_commands(data):
+def path_commands(data, limit=1024):
     words = PATH_WORD.findall(data)
     if PATH_WORD.sub("", data).strip(" ,\t\n"):
         raise ValueError(f"unsupported SVG path {data!r}")
@@ -28,7 +28,7 @@ def path_commands(data):
         if len(args) != count:
             raise ValueError(f"incomplete SVG path {data!r}")
         values = [float(part) for part in args]
-        if any(abs(value) > 1024 for value in values):
+        if any(abs(value) > limit for value in values):
             raise ValueError(f"out-of-range diagram path {data!r}")
         if count > 2:
             args = args[-2:] + args[:-2]

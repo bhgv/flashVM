@@ -99,12 +99,69 @@ movieheader(): list of string
     return header;
 }
 
+# EN: Stage the actual loaded movie and verify that the accepted map survives restart.
+# RU: Передать уже загруженный ролик и проверить сохранение карты при перезапуске.
+lateattach()
+{
+    command("debug");
+    command("start");
+    for (i := 0; i < 300 && field(read(state), "movies_loaded=") != "1"; ++i) {
+        sys->sleep(10);
+    }
+    if (field(read(state), "movies_loaded=") != "1") {
+        raise "the child movie was not loaded before adding symbols";
+    }
+    command("pause");
+    generation := field(read(state), "debug.image=");
+    swf := readbytes("/assets/loaded.swf");
+    swd := readbytes("/assets/loaded.swd");
+    command("symbols-begin " + generation + " " + string (len swf + len swd));
+    command("symbols-bytes " + generation + " 0 " + hex(swf));
+    command("symbols-bytes " + generation + " " + string len swf + " " + hex(swd));
+    command("symbols-commit " + generation + " " + string len swf);
+    if (field(read(state), "debug.image=") == generation) {
+        raise "adding late symbols did not update the catalog generation";
+    }
+    upload();
+    command("debug");
+}
+
+
+# EN: Read one fixture's exact bytes. / RU: Прочитать точные байты одного файла.
+readbytes(path: string): array of byte
+{
+    file := sys->open(path, Sys->OREAD);
+    bytes := array[640] of byte;
+    if (file == nil || (count := sys->readn(file, bytes, len bytes)) <= 0 || count == len bytes) {
+        raise "invalid pair bytes";
+    }
+    return bytes[:count];
+}
+
+
+# EN: Encode one upload fragment. / RU: Закодировать фрагмент загрузки.
+hex(bytes: array of byte): string
+{
+    digits := "0123456789abcdef";
+    text := "";
+    for (i := 0; i < len bytes; ++i) {
+        n := int bytes[i];
+        text[len text] = digits[n >> 4];
+        text[len text] = digits[n & 15];
+    }
+    return text;
+}
+
+
 # EN: Set independent points from one catalog and step in both movies.
 # RU: Поставить независимые точки из одного каталога и шагнуть в обоих SWF.
 init()
 {
     sys = load Sys Sys->PATH;
     upload();
+    if (sys->open("/attach-late", Sys->OREAD) != nil) {
+        lateattach();
+    }
     (count, rows) := sys->tokenize(read("/rpc/.debug-sources"), "\n");
     if (count < 5) {
         raise "missing attached files";

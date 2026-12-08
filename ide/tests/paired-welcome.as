@@ -16,6 +16,10 @@ pollPairedWelcome = function() {
             var commands = desktopFront.welcome.commands;
             var welcome = desktopFront.welcome;
             if (!welcomeTestDismissed && commands.getInstanceAtDepth(13)) {
+                if (welcome.monogram._width > welcome.monogram._height && welcome.monogram._height > 0 &&
+                    welcome.signature.text == "bhgv") {
+                    trace("PASS welcome draws the supplied vector mark and signature");
+                }
                 var close = commands.getInstanceAtDepth(14);
                 var spot = [];
                 spot.x = 9;

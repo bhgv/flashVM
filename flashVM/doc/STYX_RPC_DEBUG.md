@@ -28,6 +28,15 @@ optional newline. Write errors indicate that the command was rejected.
 | `finish-line <stop>` | Step out to the caller's mapped source. |
 | `next-line <stop>` | Resume to the next mapped source line in this frame or a caller. An explicit breakpoint can still stop inside a call. |
 | `interrupt` | Request a stop at the next action while the timeline is running. |
+| `pause-all` | Request the next checkpoint of the timeline and each currently registered AS worker. |
+| `continue-all` | Resume the timeline and workers, cancelling queued pauses. |
+
+Use `symbols-begin <catalog> <total-bytes>` to stage a matching SWF followed
+by its SWD. Send contiguous byte fragments with
+`symbols-bytes <catalog> <offset> <hex>`, then
+`symbols-commit <catalog> <swf-bytes>`. The catalog is the current
+`debug.image` value. Commit runs between owner VM calls and adds the source
+map by exact SWF content. The map is reused when the target is restarted.
 
 For a fresh movie with actions in its first frame, send `debug`, `break 0`
 and `start`. Open a fresh read fid for each snapshot. Wait for

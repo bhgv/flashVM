@@ -30,6 +30,14 @@ FVM_Result fvm_debug_install_sources(FVM_Context *, FVM_DebugSourceSet *);
  * RU: Запросить остановку в вызывающем кадре либо вернуть NOT_FOUND на верхнем уровне. */
 FVM_Result fvm_debug_finish_action(FVM_Context *);
 
+/* EN: Cancel any armed action or source step on the context owner.
+ * RU: Отменить ожидающий шаг действия или исходника у владельца контекста. */
+void fvm_debug_cancel_step(FVM_Context *);
+
+/* EN: Attach a companion map without replacing the current map of the same SWF.
+ * RU: Подключить карту без замены действующей карты того же SWF. */
+FVM_Result fvm_debug_add_swd(FVM_Context *, const void *, size_t, const void *, size_t);
+
 /* A borrowed label is valid for this visit. A zero return ends the visit.
  * basename_unique indicates whether the label's last path component is unique
  * in the attached catalog, including modules without breakpoints. */

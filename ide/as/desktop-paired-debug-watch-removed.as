@@ -66,3 +66,21 @@ appendDesktopWatchRemoved = function(watch, rows, path, level) {
         at = at + 1;
     }
 };
+
+// EN: Distinguish an uncopied member from an absent value using the nearest sampled ancestor.
+// RU: Отличить неполученное поле от отсутствующего по ближайшему снятому предку.
+desktopWatchFieldOmitted = function(watch, path, scope) {
+    var at = path.lastIndexOf("/");
+    var parent = false;
+    while (at > 0 && !parent) {
+        var prefix = path.substr(0, at);
+        parent = watch.paths[prefix];
+        at = prefix.lastIndexOf("/");
+    }
+    var omitted = false;
+    if (parent && parent[2] == scope && parent[0][2] == "object" && watch.partial) {
+        var id = parent[0][1].substr(1) * 1;
+        omitted = id <= 0 || !(watch.completeMask & (1 << (id - 1)));
+    }
+    return omitted;
+};

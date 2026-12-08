@@ -100,3 +100,19 @@ chooseDesktopDebugState = function(watch, saving) {
         desktopFileDialog.exclusive = saving;
     }
 };
+
+
+// EN: Choose the movie and its symbols in the workspace, then submit their exact paths.
+// RU: Выбрать ролик и символы в рабочей области и отправить точные пути.
+chooseDesktopAttachedSymbols = function(watch) {
+    var movie = _root.openDesktopFileDialog("Choose the matching SWF", "", false, "", function(swf) {
+        if (swf && watch == desktopWatch) {
+            var map = _root.openDesktopFileDialog("Choose the SWD", "", false, "", function(swd) {
+                if (swd && watch == desktopWatch && swf.indexOf(String.fromCharCode(9)) < 0 &&
+                    swd.indexOf(String.fromCharCode(9)) < 0) {
+                    var sent = desktopChromeCommands.push([1, 57, swf + String.fromCharCode(9) + swd]);
+                }
+            });
+        }
+    });
+};

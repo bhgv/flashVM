@@ -254,6 +254,10 @@ flashcontrol(endpoint: ref Endpoint, path: string, operation: int, point: string
             return Invalid;
         }
         command = "task " + point;
+    PauseAll =>
+        command = "pause-all";
+    ContinueAll =>
+        command = "continue-all";
     Pause =>
         command = "interrupt";
         if (endpoint.taskid != nil) {

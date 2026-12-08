@@ -40,6 +40,7 @@ include "idedebug_sources.b";
 include "idedebug_dis.b";
 include "idedebug_symbols.b";
 include "idedebug_rebuild.b";
+include "idedebug_flash_project.b";
 include "idedebug_profile.b";
 include "idedebug_transport.b";
 
@@ -119,9 +120,13 @@ control(endpoint: ref Endpoint, request: Request): int
     }
     pick route := endpoint.target {
     Flash =>
+        if (request.operation == Symbols) {
+            return flashsymbols(route.state, request.point);
+        }
         return flashcontrol(endpoint, route.state, request.operation, request.point);
     Dis =>
-        if (request.operation == SelectTask || request.operation == Finish || (len request.point >= 5 && request.point[:5] == "line ") ||
+        if (request.operation == SelectTask || request.operation == Finish || request.operation == PauseAll ||
+            request.operation == ContinueAll || request.operation == Symbols || (len request.point >= 5 && request.point[:5] == "line ") ||
             (len request.point >= 3 && request.point[:3] == "if ")) {
             return Unsupported;
         }
@@ -148,7 +153,7 @@ serve(epoch: int, requests: chan of Request)
         }
         if (request.epoch != epoch) {
             result.status = Stale;
-        } else if (request.id < 0 || request.operation < Snapshot || request.operation > Finish) {
+        } else if (request.id < 0 || request.operation < Snapshot || request.operation > Symbols) {
             result.status = Invalid;
         } else if (request.operation == Profile) {
             profile(endpoint, request.target, result);
@@ -163,13 +168,16 @@ serve(epoch: int, requests: chan of Request)
         } else if (request.operation == Detach || request.operation == Shutdown) {
             endpoint = nil;
         } else if (request.edits != nil && (request.operation == Continue || request.operation == Step ||
-            request.operation == Next || request.operation == Finish)) {
+            request.operation == Next || request.operation == Finish || request.operation == ContinueAll)) {
             rebuild(endpoint, request, result);
         } else if (request.operation != Snapshot && request.operation != Poll) {
             result.status = control(endpoint, request);
         }
         if (request.epoch == epoch && request.operation != Profile && request.operation != Transport) {
             inspect(endpoint, result, request.operation == Poll);
+            if (request.operation == Symbols && result.status != Ok) {
+                result.diagnostic = "Select matching SWF and SWD files while the timeline is between stops.";
+            }
             if (request.operation == Break || request.operation == Clear) {
                 if (result.status == Ok) {
                     if (request.operation == Break) {

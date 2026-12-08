@@ -12,6 +12,11 @@ paintDesktopWatchViewport = function(watch, canvas, wide, height, tasks) {
     var stackTab = watch.mode == 4;
     var rows = tasks;
     list._y = 23;
+    if (taskTab) {
+        var controls = canvas.createEmptyMovieClip("taskControls", 17);
+        var buttons = _root.paintDesktopSVGSceneRow(controls, 23, wide, [1, 2], ["Pause all", "Continue all"]);
+        list._y = 45;
+    }
     if (!taskTab || stackTab) {
         if (stackTab) {
             rows = [];

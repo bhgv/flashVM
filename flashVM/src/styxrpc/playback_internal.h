@@ -12,6 +12,15 @@
 #include "phy.h"
 #include "../../ports/styxrpc_stats_port.h"
 
+typedef struct PlaybackSymbols
+{
+    unsigned char *pair; /* Owned SWF and SWD bytes in order. */
+    size_t size;         /* Total length. */
+    size_t swf;          /* Length before the SWD. */
+} PlaybackSymbols;
+
+#define FVM_PLAYBACK_SYMBOL_PAIRS 8U /* Additional pairs kept across movie restart. */
+
 typedef enum PlaybackState
 {
     PLAYBACK_EMPTY,   /* No upload has passed validation. */
@@ -47,6 +56,10 @@ struct FVM_StyxRpcPlayback
     size_t reload_length;        /* Expected combined number of bytes. */
     size_t reload_used;          /* Confirmed contiguous prefix. */
     size_t reload_swf;           /* SWF extent once the complete bundle is committed. */
+    int symbol_upload;           /* Shared staging area currently holds a late source pair. */
+    PlaybackSymbols maps[FVM_PLAYBACK_SYMBOL_PAIRS]; /* Late companions to reattach on restart. */
+    unsigned int map_count;       /* Populated prefix of maps. */
+    unsigned long scene_epoch;   /* Identity of the movie context, independent of symbol changes. */
     unsigned long reload_stop;   /* Exact retained stop of the upload owner. */
     unsigned long source_epoch; /* Generation of the exact source snapshot for the current image. */
     unsigned long reload_count;  /* Successful replacements on this control connection. */
@@ -78,7 +91,7 @@ void fvm_styxrpc_playback_retire_movie(FVM_StyxRpcPlayback *playback);
 
 /* EN: Stage or validate a rebuild command on the current stopped owner.
  * RU: Подготовить или проверить пересборку на текущей остановке владельца. */
-int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *, const char *, size_t);
+int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *, const char *, size_t, int symbols);
 
 
 /* EN: Transfer one immutable malloc-owned source snapshot to the control fid.

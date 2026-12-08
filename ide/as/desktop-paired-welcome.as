@@ -28,7 +28,7 @@ paintDesktopWelcome = function() {
             }
             at = at + 1;
         }
-        var head = 49;
+        var head = 77;
         var footer = 0;
         if (saved.length) {
             footer = 19 + saved.length * 19;
@@ -73,14 +73,12 @@ paintDesktopWelcome = function() {
 // EN: Place the signature beside the monogram in the compact welcome window.
 // RU: Разместить подпись рядом с вензелем в компактном приветственном окне.
 paintDesktopWelcomeBrand = function(screen, left, top, wide) {
-    var markWidth = Math.floor(wide / 2);
-    var mark = _root.desktopCodeText(screen, "monogram", 2, left, top, markWidth, 27, 15787697);
-    var format = mark.getNewTextFormat();
-    format.size = 20;
-    format.align = "center";
-    var styled = mark.setNewTextFormat(format);
-    mark.text = "ƑVM";
-    var signature = _root.desktopCodeText(screen, "signature", 3, left + markWidth, top + 5, wide - markWidth, 19, 14345931);
+    var markWidth = Math.min(179, Math.floor(wide * 0.62));
+    var mark = screen.createEmptyMovieClip("monogram", 2);
+    mark._x = left + Math.floor((wide - markWidth - 44) / 2);
+    mark._y = top;
+    var painted = _root.drawWelcomeLogo(mark, markWidth, 56);
+    var signature = _root.desktopCodeText(screen, "signature", 3, mark._x + markWidth + 4, top + 21, 44, 19, 14345931);
     var format = signature.getNewTextFormat();
     format.align = "left";
     var styled = signature.setNewTextFormat(format);

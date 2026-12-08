@@ -59,7 +59,8 @@ if(DVM_DESKTOP_BYTECODE)
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_paired_view.py" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
             --as2 "${DVM_AS_VIEW_COMPILER}" --fir "${paired_fir_directory}" --swl "${DVM_SWF_LINKER}"
-        DEPENDS ${paired_as_sources} "${root}/ide/build_paired_view.py" "${DVM_AS_VIEW_COMPILER}"
+        DEPENDS ${paired_as_sources} "${root}/ide/build_paired_view.py" "${root}/ide/build_tutorials.py"
+            "${root}/ide/assets/fvm-welcome.svg" "${DVM_AS_VIEW_COMPILER}"
             "${DVM_FIR_COMPILER}" "${DVM_FIR_OPTIMIZER}" "${DVM_SWF_LINKER}" VERBATIM)
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/help-volumes/.manifest"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_desktop_help.py" "${CMAKE_CURRENT_BINARY_DIR}/help-volumes"

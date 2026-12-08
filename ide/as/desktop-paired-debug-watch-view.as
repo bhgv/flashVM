@@ -77,7 +77,7 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
         var movieTree = !watch.localEditor && (desktopAttachedFlash || watch.avm1);
         var controls = Math.min(104, Math.floor(wide / 3));
         if (movieTree) {
-            controls = Math.min(153, Math.floor(wide / 2));
+            controls = Math.min(204, Math.floor(wide / 2));
         }
         var buttons = _root.paintDesktopSVGSceneRow(tabs, 0, wide - controls, ids, labels);
         var state = canvas.createEmptyMovieClip("stateBar", 13);
@@ -85,8 +85,8 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
         var stateIds = [1, 2];
         var stateLabels = ["Save", "Restore"];
         if (movieTree) {
-            var id = stateIds.push(3);
-            var caption = stateLabels.push("Clips");
+            var id = stateIds.push(3, 4);
+            var caption = stateLabels.push("Clips", "SWD");
         }
         var stateButtons = _root.paintDesktopSVGSceneRow(state, 0, controls, stateIds, stateLabels);
         var tabWidth = (wide - controls) / ids.length;

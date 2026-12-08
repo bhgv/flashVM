@@ -60,6 +60,15 @@ paintDesktopWatchDisplay = function(watch, cards, display, index) {
         var painted = _root.paintDesktopWatchDisplayField(watch, fields, pin, rows[at], at, display[2] - 4);
         at = at + 1;
     }
+    if (display[4] > desktopWatchDisplayPage) {
+        var pager = card.createEmptyMovieClip("pager", 4);
+        var y = desktopWatchDisplayTitle + rows.length * desktopWatchDisplayLine;
+        var left = _root.paintDesktopSVGSceneButton(pager, 1, "‹", [2, y, 22, 17], false);
+        var right = _root.paintDesktopSVGSceneButton(pager, 2, "›", [display[2] - 25, y, 22, 17], false);
+        var label = _root.desktopCodeText(pager, "range", 3, 26, y, display[2] - 52, 16, 2107702);
+        var first = pin.fieldPage * desktopWatchDisplayPage + 1;
+        label.text = first + "–" + (first + rows.length - 2) + " / " + display[4];
+    }
 };
 
 

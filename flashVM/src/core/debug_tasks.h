@@ -65,6 +65,10 @@ int fvm_debug_task_command(FVM_DebugTasks *, FVM_DebugTaskCommand, unsigned long
                                   const unsigned long *expected);
 
 
+/* EN: Pause all running workers or resume all stopped workers under one latch.
+ * RU: Запросить паузу у всех работающих или продолжить остановленные задачи. */
+void fvm_debug_tasks_group(FVM_DebugTasks *, int pause);
+
 /* EN: One copied row. Its task ID is stable until the target is closed.
  * RU: Копия одной строки. ID задачи неизменен до закрытия цели. */
 typedef struct FVM_DebugTaskRow

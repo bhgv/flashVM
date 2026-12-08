@@ -9,6 +9,7 @@
 #include "../standard/movieclip_constants.h"
 #include "../swf/frame_rate.h"
 #include "flashvm/swf.h"
+#include "../core/source_debug_view.h"
 #include "flashvm/source_debug.h"
 #include "flashvm/gc.h"
 #include "../gc/background/background.h"
@@ -56,6 +57,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     FVM_StyxRpcMovies *movies = NULL;
     FVM_StyxRpcPlayerServices *script = NULL;
     FVM_SWFInfo info;
+    unsigned int i;
     int symbol_state = 0;
     FVM_Result status = fvm_context_create(playback->spec.runtime, &context);
     if (status == FVM_OK)
@@ -104,6 +106,19 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     if (status == FVM_OK && playback->spec.setup)
     {
         status = playback->spec.setup(playback->spec.host, context);
+    }
+    if (status == FVM_OK)
+    {
+        for (i = 0; i < playback->map_count; ++i)
+        {
+            const PlaybackSymbols *pair = &playback->maps[i];
+            FVM_Result added = fvm_debug_add_swd(context, pair->pair, pair->swf,
+                pair->pair + pair->swf, pair->size - pair->swf);
+            if (added == FVM_OK)
+            {
+                symbol_state = 1;
+            }
+        }
     }
     if (status == FVM_OK && symbol_state <= 0)
     {
@@ -184,9 +199,12 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     playback->context = context;
     playback->symbol_state = symbol_state;
     ++playback->source_epoch;
+    ++playback->scene_epoch;
     playback->root = root;
     playback->debug.attached = 0;
+    playback->debug.resume = 0;
     playback->debug.enter_source = 0;
+    playback->debug.pause_pending = 0;
     playback->period = FVM_SWF_MILLISECONDS_PER_SECOND * FVM_SWF_RATE_SCALE / (info.frame_rate_fixed8 ?
         info.frame_rate_fixed8 : FVM_SWF_FALLBACK_RATE_FIXED8);
     playback->ticks = 0;

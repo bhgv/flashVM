@@ -100,11 +100,43 @@ init()
         require(count == 1 && fields == 4 && hd columns == "3" && hd tl tl tl columns == "31203d3d2031",
             "moved Flash condition: " + answer.points);
     }
+    if (flash && sys->open("/project.swlp", Sys->OREAD) != nil) {
+        (status, data) := files->readbytes(sys, "/rpc/.debug-sources", 32768);
+        catalog := string data;
+        (nil, names) := sys->tokenize(catalog, " \n");
+        found := 0;
+        for (; names != nil; names = tl names) {
+            if (hd names == "2f636c69702e6173" || hd names == "2f6f746865722e6173") {
+                ++found;
+            }
+        }
+        require(status == Idefileops->Ok && found == 2, "nested scene source catalog");
+        answer = send(Idedebug->Break, nil, "line 1 /other.as", nil);
+        require(answer.status == Idedebug->Ok, "break in second clip frame");
+        (clipstatus, clipbefore) := files->read(sys, "/other.as", 8192);
+        require(clipstatus == Idefileops->Ok &&
+            files->write(sys, "/other.as", "// edit the second clip frame\n" + clipbefore) == Idefileops->Ok,
+            "apply nested source change");
+        edits = ref Idedebug->Edit("/other.as", clipbefore) :: nil;
+    } else {
+        edits = nil;
+    }
     require(files->write(sys, path, comment + "continued rebuild\n" + after) == Idefileops->Ok, "write second source");
-    edits = ref Idedebug->Edit(path, after) :: nil;
+    edits = ref Idedebug->Edit(path, after) :: edits;
     answer = send(Idedebug->Continue, nil, nil, edits);
     require(answer.status == Idedebug->Ok && answer.reloaded && answer.diagnostic == nil,
         "reload Continue: " + answer.source);
+    if (flash && sys->open("/project.swlp", Sys->OREAD) != nil) {
+        (nil, points) := sys->tokenize(answer.points, "\n");
+        relocated := 0;
+        for (; points != nil; points = tl points) {
+            (nil, tokens) := sys->tokenize(hd points, " ");
+            if (hd tokens == "2" && hd tl tl tokens == "2f6f746865722e6173") {
+                relocated = 1;
+            }
+        }
+        require(relocated, "second clip frame breakpoint did not move with its source");
+    }
     sawpoint := 0;
     for (i = 0; i < 100; ++i) {
         answer = send(Idedebug->Snapshot, nil, nil, nil);

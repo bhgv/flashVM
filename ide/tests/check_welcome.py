@@ -25,7 +25,8 @@ def main():
         root = Path(directory)
         observer = Path(__file__).with_name("paired-welcome.as")
         movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=1)
-        traces = ("PASS welcome fits both one-third bounds and closes without opening a file",
+        traces = ("PASS welcome draws the supplied vector mark and signature",
+                  "PASS welcome fits both one-third bounds and closes without opening a file",
                   "PASS welcome offered the fifth saved file without startup panes",
                   "PASS welcome opened only the selected source")
         run_grid(args, root / "cold", movie, "--no-jit", "", "", traces,

@@ -8,7 +8,7 @@ Idedebug: module
     Break, Clear, Detach, Profile: con iota + Shutdown + 1; # Breakpoint, detach or read-only process snapshot.
     Poll: con Profile + 1; # Yield a new snapshot when the observed state changes.
     Transport: con Poll + 1; # Read transport and named registry counters through the selected capability.
-    SelectTask, Finish: con iota + Transport + 1; # Select a Flash task or leave its current call.
+    SelectTask, Finish, PauseAll, ContinueAll, Symbols: con iota + Transport + 1; # Flash task, execution and symbol controls.
     Ok, Invalid, Stale, Unsupported, Refused: con iota; # Refused signals a closed or rejected target operation.
     CanPause: con 1; # Cooperative stop.
     CanRun: con 2; # Resume.

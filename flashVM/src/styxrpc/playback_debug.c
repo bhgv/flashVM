@@ -23,6 +23,7 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
     {
         return FVM_OK;
     }
+    debug->pause_pending = 0;
     if (debug->enter_source)
     {
         debug->enter_source = 0;
@@ -258,9 +259,21 @@ static int debug_command(void *data, const char *bytes, size_t size)
     {
         return 0;
     }
+    if (size == sizeof("pause-all") - 1 && !memcmp(bytes, "pause-all", size))
+    {
+        return fvm_styxrpc_debug_group(playback, 1);
+    }
+    if (size == sizeof("continue-all") - 1 && !memcmp(bytes, "continue-all", size))
+    {
+        return fvm_styxrpc_debug_group(playback, 0);
+    }
     if (size > sizeof("reload-") - 1 && !memcmp(bytes, "reload-", sizeof("reload-") - 1))
     {
-        return fvm_styxrpc_reload_command(playback, bytes, size);
+        return fvm_styxrpc_reload_command(playback, bytes, size, 0);
+    }
+    if (size > sizeof("symbols-") - 1 && !memcmp(bytes, "symbols-", sizeof("symbols-") - 1))
+    {
+        return fvm_styxrpc_reload_command(playback, bytes, size, 1);
     }
     if (size == sizeof("arm-step") - 1 && !memcmp(bytes, "arm-step", size))
     {
@@ -285,8 +298,9 @@ static int debug_command(void *data, const char *bytes, size_t size)
         {
             return assigned;
         }
-        return !debug->sample.stopped && playback->state == PLAYBACK_RUNNING &&
+        debug->pause_pending = !debug->sample.stopped && playback->state == PLAYBACK_RUNNING &&
             fvm_debug_step_action(playback->context) == FVM_OK;
+        return debug->pause_pending;
     }
     if (size >= sizeof("task ") && !memcmp(bytes, "task ", sizeof("task ") - 1))
     {
@@ -395,7 +409,7 @@ static int movie_command(void *data, const char *bytes, size_t size)
         return 0;
     }
     digits = decimal(bytes + prefix, size - prefix, &value);
-    if (!digits || value != playback->source_epoch || prefix + digits >= size || bytes[prefix + digits] != ' ')
+    if (!digits || value != playback->scene_epoch || prefix + digits >= size || bytes[prefix + digits] != ' ')
     {
         return 0;
     }
@@ -413,7 +427,7 @@ static int movie_snapshot(void *data, unsigned char **out, size_t *length)
 {
     FVM_StyxRpcPlayback *playback = data;
     const PlaybackDebug *debug = &playback->debug;
-    return fvm_attached_scene_snapshot(debug->scene, playback->source_epoch,
+    return fvm_attached_scene_snapshot(debug->scene, playback->scene_epoch,
         debug->sample.stopped ? debug->sample.stop : 0, out, length);
 }
 

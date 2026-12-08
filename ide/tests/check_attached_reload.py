@@ -92,7 +92,16 @@ def main():
                 (work / "initial.swf").write_bytes(combined[:split])
                 (work / "initial.swd").write_bytes(combined[split:])
                 (work / "frame-1.as").write_text(FLASH)
-                (work / ".flashvm-debug-project").write_text("flash /frame-1.as\n")
+                recipe = "flash /frame-1.as"
+                if tcp:
+                    recipe = "flash-scene /project.swlp /scripts.txt"
+                    (work / "project.swlp").write_text(
+                        "SWLP1 24 2 T 4 2 A @129 F L other A @130 F E "
+                        "P 4 1 1 0 0 1 0 0 authored A @1 F L second F E\n")
+                    (work / "scripts.txt").write_text("1 frame-1.as\n129 clip.as\n130 other.as\n")
+                    (work / "clip.as").write_text("this._x = 5;\n")
+                    (work / "other.as").write_text("this._x = 15;\n")
+                (work / ".flashvm-debug-project").write_text(recipe + "\n")
                 paired_exchange(work,
                                 lambda connection: [args.player, *connection, mode, "--symbols", "initial.swd"],
                                 lambda connection: [args.runtime / "disvm", *connection, "--at", "/rpc", "--",

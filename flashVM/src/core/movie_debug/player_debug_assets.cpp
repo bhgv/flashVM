@@ -8,7 +8,7 @@
 #include "flashvm/avm1_movie_loader.h"
 #include "flashvm/execution.h"
 #include "flashvm/gc.h"
-#include "flashvm/source_debug.h"
+#include "../source_debug_view.h"
 #include <cstdio>
 #include <cstring>
 

@@ -23,6 +23,9 @@ Idetools: module
     DebugWatch: con 50; # Open or reveal the debugger's live Watch pane.
     DebugTransport: con 51; # Open or refresh diagnostics for both StyxRPC owners.
     DebugTaskSelect: con 52; # Select a task from the paired Watch task list.
+    DebugSymbols: con 57; # Attach an additional pair of selected SWF/SWD files.
+    DebugPauseAll: con 55; # Pause the Flash timeline and current workers.
+    DebugContinueAll: con 56; # Resume the Flash timeline and current workers.
     DebugFinish: con 54; # Leave the current call from Attached Movie.
     identity: fn(index: int): int; # Stable MovieClip ID for one toolbar ordinal.
     index: fn(action: int): int; # Toolbar ordinal for a command, zero if palette-only.

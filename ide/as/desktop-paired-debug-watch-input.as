@@ -14,11 +14,22 @@ desktopWatchClick = function(watch, pane, x, y) {
     if (chosen) {
         if (state == 3) {
             var opened = _root.openDesktopAttachedMovie();
-        } else {
+        }
+        if (state == 4) {
+            var picked = _root.chooseDesktopAttachedSymbols(watch);
+        }
+        if (state == 1 || state == 2) {
             var requested = _root.chooseDesktopDebugState(watch, state == 1);
         }
     } else {
         chosen = canvas.symbolFinder && _root.pressDesktopSymbolSearch(canvas.symbolFinder.search, x, y);
+    }
+    if (!chosen && watch.mode == 3 && canvas.taskControls) {
+        var group = canvas.taskControls.getChildDepthAtPoint(x, y);
+        if (group == 1 || group == 2) {
+            var sent = _root.controlDesktopDebugTasks(watch, group == 1);
+            chosen = true;
+        }
     }
     if (!chosen && watch.menu) {
         chosen = _root.chooseDesktopWatchMenu(watch, canvas, x, y);

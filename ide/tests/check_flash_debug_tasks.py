@@ -43,6 +43,12 @@ def main():
         ):
             fixture = "flash-debug-duplicate-tasks.as" if duplicate else "flash-debug-tasks.as"
             source = Path(__file__).with_name(fixture)
+            if not mapped:
+                # The collective test needs continuing AVM1 checkpoints on the timeline.
+                # Групповой тест требует повторяющихся контрольных точек шкалы.
+                active = work / "running-timeline.as"
+                active.write_text(source.read_text() + "\n_root.onEnterFrame = function() { var beat = 0; };\n")
+                source = active
             compile_task_fixture(args, work, source)
             symbols = []
             if mapped:

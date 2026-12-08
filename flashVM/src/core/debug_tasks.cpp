@@ -35,6 +35,7 @@ struct FVM_DebugTask
     unsigned long unit;          /* Mapped unit of the currently held activation. */
     unsigned long line;          /* Mapped line of the currently held activation. */
     unsigned long id;            /* Stable identity shown in the selector. */
+    bool pausing;               /* This worker observed a queued pause at its checkpoint. */
     bool enter_source;          /* This worker seeks a line after returning. */
     unsigned int slot;           /* Registry position reserved until detach. */
     FVM_DebugTaskCommand command; /* One outstanding pause/resume command. */
@@ -159,6 +160,13 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     copied.stopped = 1;
     mapped = point->line && fvm_debug_current_source(context, &source) == FVM_OK;
     fvm_port_sync_lock(tasks->sync);
+    if (task->pausing && task->command != FVM_DEBUG_TASK_PAUSE && !tasks->closing)
+    {
+        task->pausing = false;
+        fvm_port_sync_unlock(tasks->sync);
+        return FVM_OK;
+    }
+    task->pausing = false;
     task->command = FVM_DEBUG_TASK_IDLE;
     task->unit = mapped ? source.module_id : 0;
     task->line = mapped ? source.line : 0;
@@ -220,7 +228,12 @@ static FVM_Result task_checkpoint(FVM_Context *context, void *state)
         pause = task->command == FVM_DEBUG_TASK_PAUSE;
         fvm_port_sync_unlock(tasks->sync);
     }
-    return closing ? FVM_ERROR : pause ? fvm_debug_step_action(context) : FVM_OK;
+    if (closing)
+    {
+        return FVM_ERROR;
+    }
+    task->pausing = pause != 0;
+    return pause ? fvm_debug_step_action(context) : FVM_OK;
 }
 
 
@@ -350,6 +363,39 @@ int fvm_debug_task_command(FVM_DebugTasks *tasks, FVM_DebugTaskCommand command, 
         accepted = 0;
     }
     return accepted;
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+void fvm_debug_tasks_group(FVM_DebugTasks *tasks, int pause)
+{
+    if (!tasks)
+    {
+        return;
+    }
+    fvm_port_sync_lock(tasks->sync);
+    for (unsigned int i = 0; i < FVM_ASYNC_MAX_TASKS && !tasks->closing; ++i)
+    {
+        FVM_DebugTask *task = tasks->workers[i];
+        if (!task)
+        {
+            continue;
+        }
+        if (pause && !task->stop && task->command == FVM_DEBUG_TASK_IDLE)
+        {
+            task->command = FVM_DEBUG_TASK_PAUSE;
+        }
+        else if (!pause && task->stop)
+        {
+            task->command = FVM_DEBUG_TASK_RESUME;
+        }
+        else if (!pause && task->command == FVM_DEBUG_TASK_PAUSE)
+        {
+            task->command = FVM_DEBUG_TASK_IDLE;
+        }
+    }
+    fvm_port_sync_signal_all(tasks->sync);
+    fvm_port_sync_unlock(tasks->sync);
 }
 
 

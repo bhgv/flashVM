@@ -88,24 +88,43 @@ reloadhex(data: array of byte): string
     return result;
 }
 
-# EN: Upload to the retained timeline, then install remapped source points before start.
-# RU: Загрузить в остановленную шкалу и установить перенесённые точки перед запуском.
+# EN: Build a single AS2 entry using the existing one-frame build recipe.
+# RU: Собрать один файл AS2 по существующему однокадровому рецепту.
+singleflash(tools: Fircompiler, path: string, data: array of byte): (array of byte, string)
+{
+    (status, actions, nil, diagnostic, nil, line, nil, nil, nil, nil) :=
+        tools->compile(Fircompiler->AS2, Fircompiler->DebugActions, 0, data, "1");
+    if (status != Fircompiler->Ok) {
+        return (nil, sys->sprint("%s:%d %s", path, line, diagnostic));
+    }
+    label := symbolhex(path);
+    plan := "1 " + reloadhex(data) + " " + label + "\n\nSWLP1 24 1 A " + reloadhex(actions) + " F E";
+    return tools->scene(array of byte plan, Fircompiler->SceneDebug);
+}
+
+# EN: Upload the checked pair to the retained timeline and restore its source points.
+# RU: Загрузить проверенную пару в удержанную шкалу и вернуть точки исходников.
 reloadflash(endpoint: ref Endpoint, route: ref Target.Flash, request: Request,
-    result: ref Reply, tools: Fircompiler, files: Idefileops, path: string, data: array of byte): string
+    result: ref Reply, files: Idefileops, bundle: array of byte): string
 {
     generation := flashfield(flashrows(route.state), "debug.reload=");
     if (!decimal(generation) || endpoint.taskid != "0" || endpoint.pointpartial) {
         return "Select the Flash timeline with a complete breakpoint snapshot and reload support.";
     }
-    points: list of (int, string);
+    points: list of (string, int, string);
     (nil, rows) := sys->tokenize(endpoint.points, "\n");
     for (; rows != nil; rows = tl rows) {
         (count, fields) := sys->tokenize(hd rows, " ");
-        if ((count != 3 && count != 4) || !decimal(hd fields) ||
-            flashsourcepath(symbolunhex(hd tl tl fields)) != path) {
+        if ((count != 3 && count != 4) || !decimal(hd fields)) {
             return "A Flash breakpoint has no source coordinate in the selected build entry.";
         }
-        line := reloadline(request.edits, files, path, int hd fields);
+        label := symbolunhex(hd tl tl fields);
+        name := flashsourcepath(label);
+        workspace := symbolsource(name, "/");
+        line := reloadline(request.edits, files, workspace, int hd fields);
+        if (workspace != nil) {
+            label = workspace;
+        }
         if (!line) {
             return "Could not read the edited source for breakpoint relocation.";
         }
@@ -113,18 +132,7 @@ reloadflash(endpoint: ref Endpoint, route: ref Target.Flash, request: Request,
         if (count == 4) {
             expression = hd tl tl tl fields;
         }
-        points = (line, expression) :: points;
-    }
-    (status, actions, nil, diagnostic, nil, line, nil, nil, nil, nil) :=
-        tools->compile(Fircompiler->AS2, Fircompiler->DebugActions, 0, data, "1");
-    if (status != Fircompiler->Ok) {
-        return sys->sprint("%s:%d %s", path, line, diagnostic);
-    }
-    label := symbolhex(path);
-    plan := "1 " + reloadhex(data) + " " + label + "\n\nSWLP1 24 1 A " + reloadhex(actions) + " F E";
-    (bundle, linkerror) := tools->scene(array of byte plan, Fircompiler->SceneDebug);
-    if (bundle == nil) {
-        return "Flash linker: " + linkerror;
+        points = (symbolhex(label), line, expression) :: points;
     }
     command := endpoint.stop;
     if (!flashcommand(route.state, "reload-begin " + command + " " + string len bundle)) {
@@ -152,16 +160,16 @@ reloadflash(endpoint: ref Endpoint, route: ref Target.Flash, request: Request,
     }
     warning := "";
     for (; points != nil; points = tl points) {
-        (moved, expression) := hd points;
+        (label, moved, expression) := hd points;
         command = "break-line " + string moved + " " + label;
         if (expression != "") {
             command = "break-line-if " + string moved + " " + label + " " + expression;
         }
         if (!flashcommand(route.state, command)) {
-            warning += "\nNo executable Flash action for breakpoint at " + path + ":" + string moved + ".";
+            warning += "\nNo executable Flash action for breakpoint at " + symbolunhex(label) + ":" + string moved + ".";
         }
     }
-    if (request.operation != Continue && !flashcommand(route.state, "arm-step")) {
+    if (request.operation != Continue && request.operation != ContinueAll && !flashcommand(route.state, "arm-step")) {
         return "The rebuilt Flash movie is ready. Could not arm its entry stop." + warning;
     }
     if (!flashcommand(route.state, "start")) {
@@ -341,31 +349,46 @@ rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
     }
     (count, fields) := sys->tokenize(string recipe, " \t\r\n");
     if (count < 2 || count > 3) {
-        result.diagnostic = "Use flash /entry.as2 or dis /entry.b /replacement.dis in /.flashvm-debug-project.";
+        result.diagnostic = "Use flash, flash-scene or dis in /.flashvm-debug-project.";
         return;
     }
     kind := hd fields;
-    path := symbolsource(hd tl fields, "/");
-    (status, data) := files->readbytes(sys, path, Fircompiler->MaxWorkspaceSource);
-    if (status != Idefileops->Ok) {
-        result.diagnostic = "Could not read the configured build entry.";
-        return;
-    }
+    path := hd tl fields;
     pick route := endpoint.target {
     Flash =>
+        bundle: array of byte;
         if (kind == "flash" && count == 2) {
+            path = symbolsource(path, "/");
+            (status, data) := files->readbytes(sys, path, Fircompiler->MaxFrameSource);
+            if (status != Idefileops->Ok) {
+                result.diagnostic = "Could not read the configured Flash entry.";
+                return;
+            }
             for (edits := request.edits; edits != nil; edits = tl edits) {
                 if ((hd edits).path != path) {
                     result.diagnostic = "The built-in Flash build accepts one AS2 source entry.";
                     return;
                 }
             }
-            result.diagnostic = reloadflash(endpoint, route, request, result, tools, files, path, data);
+            (bundle, result.diagnostic) = singleflash(tools, path, data);
+        } else if (kind == "flash-scene" && count == 3) {
+            (bundle, result.diagnostic) = buildflashscene(tools, files, path, hd tl tl fields, request.edits);
         } else {
-            result.diagnostic = "Configure flash /entry.as2 for the attached timeline.";
+            result.diagnostic = "Configure flash /entry.as2 or flash-scene /scene.swlp /scripts.txt.";
+        }
+        if (bundle != nil) {
+            result.diagnostic = reloadflash(endpoint, route, request, result, files, bundle);
+        } else if (result.diagnostic == nil) {
+            result.diagnostic = "The Flash build produced no image.";
         }
     Dis =>
         if (kind == "dis" && count == 3) {
+            path = symbolsource(path, "/");
+            (status, data) := files->readbytes(sys, path, Fircompiler->MaxWorkspaceSource);
+            if (status != Idefileops->Ok) {
+                result.diagnostic = "Could not read the configured Dis entry.";
+                return;
+            }
             result.diagnostic = reloaddis(endpoint, route, request, result, tools, files, path, hd tl tl fields, data);
         } else {
             result.diagnostic = "Configure dis /entry.b /replacement.dis for the attached DisVM.";

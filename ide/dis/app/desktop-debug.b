@@ -36,6 +36,12 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         operation = Idedebug->Step;
     Idetools->DebugNext =>
         operation = Idedebug->Next;
+    Idetools->DebugSymbols =>
+        operation = Idedebug->Symbols;
+    Idetools->DebugPauseAll =>
+        operation = Idedebug->PauseAll;
+    Idetools->DebugContinueAll =>
+        operation = Idedebug->ContinueAll;
     Idetools->DebugFinish =>
         operation = Idedebug->Finish;
     Idetools->DebugBreak =>
@@ -92,6 +98,23 @@ debugtimer(sys: Sys, tick, stop: chan of int)
             return;
         }
     }
+}
+
+
+# EN: Read idle stopped targets at one second, and running or pending ones at 250 ms.
+# RU: Опросить бездействующую остановку раз в секунду, активную цель раз в 250 мс.
+debugpollstride(sys: Sys, sample: Idedebug->Reply): int
+{
+    if (!sample.attached || sample.watch == nil) {
+        return 0;
+    }
+    (nil, fields) := sys->tokenize(sample.tasks, " \n");
+    for (; fields != nil; fields = tl fields) {
+        if (hd fields == "r" || hd fields == "p") {
+            return 0;
+        }
+    }
+    return 3;
 }
 
 

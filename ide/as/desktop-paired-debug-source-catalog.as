@@ -47,6 +47,13 @@ acceptDesktopAttachedCatalog = function(watch, text) {
     }
     if (group) {
         watch.avm1 = true;
+        var changed = group.catalogEpoch && group.catalogEpoch != rows[0];
+        group.catalogEpoch = rows[0];
+        var old = 0;
+        while (old < group.tabs.length) {
+            group.tabs[old].embedded = false;
+            old = old + 1;
+        }
         var index = 1;
         while (index < rows.length) {
             var fields = rows[index].split(" ");
@@ -62,7 +69,7 @@ acceptDesktopAttachedCatalog = function(watch, text) {
             }
             index = index + 1;
         }
-        if (watch.sourceCatalogReload) {
+        if (watch.sourceCatalogReload || changed) {
             watch.sourceCatalogReload = false;
             var refreshed = _root.refreshDesktopAttachedTabs(group);
         }

@@ -22,7 +22,7 @@ def patch(receiver, rgb, x, y):
 
 # EN: Return SWF8 and a matching source map for the placed sprite's current frame.
 # RU: Вернуть SWF8 и карту исходника для текущего кадра авторского клипа.
-def tree_source_pair():
+def tree_source_pair(timeline=False):
     identity = bytes(range(33, 49))
     authored = method("this", "createEmptyMovieClip", "nested", 1)
     authored += patch("this.nested", 0xff0000, 10, 10)
@@ -35,7 +35,11 @@ def tree_source_pair():
     setup += push("_root") + b"\x1c" + push("onEnterFrame")
     setup += function((), push(1) + b"\x17\0") + b"\x4f\x07"
     base = movie(setup, width=100, height=60, debug_id=identity)
-    sprite = tag(39, struct.pack("<HH", 1, 1) + tag(12, authored + b"\0") + tag(1) + tag(0))
+    frames = tag(12, authored + b"\0") + tag(1)
+    alternate = push("other clip frame") + b"\x26\x07"
+    if timeline:
+        frames += tag(43, b"other\0") + tag(12, alternate + b"\0") + tag(1)
+    sprite = tag(39, struct.pack("<HH", 1, 1 + int(timeline)) + frames + tag(0))
     library = tag(39, struct.pack("<HH", 2, 1) + tag(1) + tag(0))
     exports = tag(56, struct.pack("<HH", 1, 2) + b"libraryItem\0")
     place = tag(26, b"\x26" + struct.pack("<HH", 1, 1) + b"\0authored\0")
@@ -46,5 +50,9 @@ def tree_source_pair():
     mapping += struct.pack("<III", 0, 1, 0) + b"authored.as\0this.createEmptyMovieClip('nested', 1);\0"
     mapping += struct.pack("<IIII", 1, 1, 1, image.index(authored))
     mapping += struct.pack("<III", 0, 2, 0) + b"stage.as\0_root.createEmptyMovieClip('sibling', 99);\0"
-    mapping += struct.pack("<IIIII", 1, 2, 1, image.index(setup), 0xffffffff)
+    mapping += struct.pack("<IIII", 1, 2, 1, image.index(setup))
+    if timeline:
+        mapping += struct.pack("<III", 0, 3, 0) + b"alternate.as\0trace('other clip frame');\0"
+        mapping += struct.pack("<IIII", 1, 3, 1, image.index(alternate))
+    mapping += struct.pack("<I", 0xffffffff)
     return image, mapping

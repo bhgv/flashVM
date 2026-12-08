@@ -3,6 +3,37 @@
 // RU: Проверить несколько карточек Watch на остановленном ролике.
 
 
+// EN: Page the retained fields and distinguish an omitted path in a partial copy.
+// RU: Листать полученные поля и отличать пропуск в неполном снимке.
+pairedMovieWatchPages = function() {
+    var watch = [];
+    var path = "f0/6e";
+    var scope = "fixture";
+    var pin = [path, "node", scope];
+    watch.pinned = [pin];
+    watch.paths = [];
+    watch.paths[path] = [["f0", "o1", "object", "node", "", "6e"], "node", scope];
+    watch.parents = [];
+    watch.parents.o1 = [];
+    watch.partial = true;
+    var at = 0;
+    while (at < 17) {
+        var row = watch.parents.o1.push(["o1", "-", "number", "field" + at, "" + at, "k" + at]);
+        at = at + 1;
+    }
+    var laid = _root.layoutDesktopWatchDisplays(watch, 400);
+    var first = watch.displayCards[0];
+    pin.fieldPage = 1;
+    var laid = _root.layoutDesktopWatchDisplays(watch, 400);
+    var second = watch.displayCards[0];
+    var missing = _root.desktopWatchDisplayRows(watch, [path + "/6d", "node.missing", scope]);
+    if (first[1].length == 11 && second[1].length == 8 && second[1][1][0][3] == "field10" &&
+        first[0].position == second[0].position && missing[0][0][2] == "Not captured") {
+        trace("PASS Watch pages its copied fields and identifies an incomplete value");
+    }
+};
+
+
 // EN: Open aliases and an independent field, then move one card by its title.
 // RU: Открыть псевдонимы и отдельное поле, затем перенести карточку за заголовок.
 pairedMovieWatchDisplays = function(watch, draft) {
@@ -42,7 +73,8 @@ pairedMovieWatchDisplays = function(watch, draft) {
             aliasCard[0].position[0] == start + payloadCard[2] + gap &&
             !!pane.watch.displayViewport.world.links;
         if (passed) {
-        var navigation = _root.pairedMovieFollowWatchDisplay(watch, pane, pin, aliasCard[0]);
+            var paged = _root.pairedMovieWatchPages();
+            var navigation = _root.pairedMovieFollowWatchDisplay(watch, pane, pin, aliasCard[0]);
             if (navigation) {
                 trace("PASS Watch followed a connector, displayed its value tip and fitted all cards");
             }

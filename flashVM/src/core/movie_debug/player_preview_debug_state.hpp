@@ -25,7 +25,9 @@ enum MovieCommand
     MovieFinish = 5,       /* Stop in a caller. */
     MovieSourceStep = 6,   /* Enter calls and seek the next source line. */
     MovieSourceNext = 7,   /* Seek the next source line at the current depth or above. */
-    MovieSourceFinish = 8  /* Stop in a caller and seek a source line there. */
+    MovieSourceFinish = 8, /* Stop in a caller and seek a source line there. */
+    MoviePauseAll = 9,     /* Request a pause on each current owner. */
+    MovieContinueAll = 10  /* Resume all owners, cancelling pending pauses. */
 };
 
 

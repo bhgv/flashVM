@@ -45,6 +45,13 @@ pressDesktopMovieClipNavigation = function(editor, tree, x) {
     } else {
         if (x < 89) {
             var stage = _root.requestDesktopMovieClip(editor, 1, 0, 0, 0 - 1);
+        } else {
+            tree.timeline = !tree.timeline;
+            if (tree.timeline) {
+                var requested = _root.requestDesktopMovieClip(editor, 1, tree.focus, 0, 0 - 1);
+            }
+            var drawn = _root.paintDesktopMovieClipTree(editor, editor.movieWindow.pane);
+            var shown = _root.presentDesktopEditor(editor.movieWindow.pane);
         }
     }
 };
@@ -63,16 +70,35 @@ routeDesktopMovieClipTree = function(note, x, y, wheel) {
         if (inside) {
             var tree = editor.movieClipTree;
             if (wheel) {
-                tree.scroll = Math.max(0, Math.min(tree.scrollMax, tree.scroll - wheel));
+                if (tree.timeline) {
+                    tree.frameFirst = Math.max(0, Math.min(tree.frameMax, tree.frameFirst - wheel));
+                } else {
+                    tree.scroll = Math.max(0, Math.min(tree.scrollMax, tree.scroll - wheel));
+                }
                 var drawn = _root.paintDesktopMovieClipTree(editor, note.pane);
                 var shown = _root.presentDesktopEditor(note.pane);
             } else {
                 if (y < 20) {
                     var visited = _root.pressDesktopMovieClipNavigation(editor, tree, x);
                 } else {
-                    var entry = tree.visible[Math.floor((y - 21) / 32)];
-                    if (entry) {
-                        var chosen = _root.pressDesktopMovieClipRow(note, tree, entry, x);
+                    if (tree.timeline) {
+                        if (y >= 21 && y < 41 && x >= shelf.hitWidth - 54) {
+                            tree.showDepths = !tree.showDepths;
+                            tree.frameFirst = 0;
+                            var drawn = _root.paintDesktopMovieClipTree(editor, note.pane);
+                            var shown = _root.presentDesktopEditor(note.pane);
+                        }
+                        if (y >= 41 && !tree.showDepths) {
+                            var row = tree.frameVisible[Math.floor((y - 41) / 21)];
+                            if (row) {
+                                var opened = _root.openDesktopMovieClipLocation(editor, row[2], row[3], row[5]);
+                            }
+                        }
+                    } else {
+                        var entry = tree.visible[Math.floor((y - 21) / 32)];
+                        if (entry) {
+                            var chosen = _root.pressDesktopMovieClipRow(note, tree, entry, x);
+                        }
                     }
                 }
             }

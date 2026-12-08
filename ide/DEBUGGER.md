@@ -91,6 +91,12 @@ live tree at the current stop. The attached preview checks for changes once
 per second while paused and refreshes after a debugger reply or a clip
 selection. It limits the longest bitmap side to 512 pixels.
 
+In the clip shelf, **Frames** lists the viewed clip's labeled frames, mapped
+scripts and authored placement handlers. Select a row to open its source
+without advancing the playhead. **Depths** shows occupied SWF display depths
+at the sampled frame, including placed artwork. Plain SWF export can omit
+the authoring tool's layer names.
+
 ### Source and watched values
 
 At each mapped stop, the IDE opens the source and shows the stopped line.
@@ -118,6 +124,11 @@ highlight marks the value that changed since the latest comparable stop.
 Object links show incoming and outgoing aliases in the copied graph. While
 the target runs, **Watch** keeps the last sample. Values outside the current
 scope are unavailable. The VM's bounded snapshot can omit some fields or string bytes.
+
+A Watch card with more than ten copied child rows has paging controls.
+**Not captured** distinguishes a pinned field missing from an incomplete
+copy from a field that is currently unavailable. A missing field is marked
+as removed only when comparable snapshots both enumerate its parent.
 
 ### Scripts and conditional breakpoints
 
@@ -207,6 +218,10 @@ offsets.
 See the [local regression](tests/check_local_movie_debugger.py) and the
 [attached task regression](tests/check_flash_debug_tasks.py).
 
+Use **Pause all** and **Continue all** in **Tasks** to control the timeline
+and currently registered AS workers together. The task selection stays in
+place. A pending pause reaches its owner at the next VM checkpoint.
+
 ## Source maps for loaded movies
 
 Start the attached player with `--symbols main.swd` for the main movie and
@@ -216,6 +231,12 @@ still opens its assets through its ordinary `loadMovie` paths. FlashVM matches
 the exact SWF bytes, and the IDE lists all sources in the same session.
 If source paths collide, use the separate catalog entry under `/.swd/`.
 [Paired regression](tests/check_multiple_swd.py).
+
+Use **SWD** in Watch to add a matching SWF and SWD from the IDE workspace.
+The attached timeline installs the map between VM calls. If it is held at a
+breakpoint, continue it before installing a map. New workers and later movie
+restarts receive the catalog. The pair is matched by canonical SWF bytes,
+including when names collide.
 
 ## Attach to a target
 
@@ -339,8 +360,17 @@ workspace. These are the supported recipes.
 
 | Target | Recipe | Runtime setup |
 | --- | --- | --- |
+| FlashVM scene | `flash-scene /project.swlp /scripts.txt` | Use a full SWLP1 plan plus a source-unit list in the IDE workspace. |
 | FlashVM timeline | `flash /main.as2` | Select the timeline in a paired player with rebuild support. The built-in AS2 build links a single-frame movie and its SWD. |
 | DisVM root | `dis /main.b /replacement.dis` | Attach through the private `--debug-fds` pair. Set `DVM_DEBUG_RELOAD_IMAGE` on the target launch to the host absolute path of the same workspace output. |
+
+For `flash-scene`, list one `unit path` per line in `scripts.txt`. A script
+path can be absolute in the workspace or relative to the list. Use
+`A @unit` for its action operand in the plan. The IDE recompiles those
+AS2 sources and passes all other SWLP1 records, including the root and sprite
+timelines, artwork, exports and embedded resources, to the scene linker.
+External SWFs still load through the target's resource namespace and keep
+their registered companion maps.
 
 Continue builds and starts the new image with its relocated breakpoints. Step
 and Next begin the new execution and stop at entry. Compilation errors leave
@@ -351,8 +381,7 @@ no longer have executable instructions.
 The Dis recipe uses the named Limbo compiler and resolves includes in the
 workspace. Keep the original `.sbl` accessible to the IDE to relocate root
 module breakpoints. Reserve the configured `replacement.dis`, its alternating
-`replacement.next.dis` and their `.sbl` files for the debugger. Flash workers,
-multi-asset SWFs, and Dis socket attachments still use the ordinary run controls.
+`replacement.next.dis` and their `.sbl` files for the debugger. Flash workers and Dis socket attachments use the ordinary run controls.
 
 ## Debug asinc tasks
 

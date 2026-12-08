@@ -4,6 +4,7 @@
 
 desktopWatchDisplayTitle = 23;
 desktopWatchDisplayLine = 18;
+desktopWatchDisplayPage = 10; // Copied child rows visible inside one movable card.
 
 
 // EN: Resolve one saved expression in its original scope and expand its copied children.
@@ -20,6 +21,10 @@ desktopWatchDisplayRows = function(watch, pin) {
         if (removed && removed[2] == pin[2]) {
             field = removed[0];
             historical = true;
+        } else {
+            if (_root.desktopWatchFieldOmitted(watch, path, pin[2])) {
+                field[2] = "Not captured";
+            }
         }
     }
     var branch = !historical && (watch.parents[field[1]] || watch.removedChildren[path]);
@@ -71,7 +76,19 @@ layoutDesktopWatchDisplays = function(watch, wide) {
         pin.displayWidth = _root.desktopWatchCardWidth(watch, pin, rows, wide);
         columnWidth = Math.max(columnWidth, pin.displayWidth);
         var height = desktopWatchDisplayTitle + rows.length * desktopWatchDisplayLine + 5;
-        var card = [pin, rows, pin.displayWidth, height];
+        var count = rows.length - 1;
+        if (count > desktopWatchDisplayPage) {
+            var limit = Math.floor((count - 1) / desktopWatchDisplayPage);
+            pin.fieldPage = Math.max(0, Math.min(pin.fieldPage | 0, limit));
+            var first = 1 + pin.fieldPage * desktopWatchDisplayPage;
+            rows = [rows[0]].concat(rows.slice(first, first + desktopWatchDisplayPage));
+            height = desktopWatchDisplayTitle + (rows.length + 1) * desktopWatchDisplayLine + 5;
+        } else {
+            if (count) {
+                pin.fieldPage = 0;
+            }
+        }
+        var card = [pin, rows, pin.displayWidth, height, count];
         var added = cards.push(card);
         var identity = rows[0][0][1];
         if (_root.desktopWatchIdentity(identity)) {

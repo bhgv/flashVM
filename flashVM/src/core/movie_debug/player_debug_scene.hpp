@@ -63,13 +63,15 @@ class FVM_PlayerDebugScene
     FVM_PlayerDebugScene();
     ~FVM_PlayerDebugScene();
 
-    /* [GC:] EN: Capture a sync-safe frame and the live scene.
-     * RU: Записать готовый кадр и живую сцену между вызовами. */
-    FVM_Result capture(PairedMovieView &guest);
+    /* [GC:] EN: Capture a sync-safe frame and the live scene. If deferred,
+     * retain raster commands for a later draw by the same owner.
+     * RU: Записать готовый кадр и живую сцену. Если отложено, сохранить
+     * команды растра для последующего рисования тем же владельцем. */
+    FVM_Result capture(PairedMovieView &guest, bool deferred = false);
 
     /* [GC:] EN: Refresh the raw tree. Return true when the frozen viewport needs restoring.
      * RU: Обновить нативное дерево. Вернуть true, если нужно восстановить вид сцены. */
-    bool stopped(PairedMovieView &guest);
+    bool stopped(PairedMovieView &guest, bool include_scripts = true);
 
     /* EN: Relocate the focused clip and draw the selected raster.
      * RU: Сместить клип в центр и отрисовать выбранный растр. */

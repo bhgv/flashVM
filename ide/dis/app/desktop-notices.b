@@ -105,7 +105,7 @@ applydesktopnotices(desktop: ref DesktopState)
     if (!desktop.debugbusy && desktop.debugqueued != 0) {
         edits: list of ref Idedebug->Edit = nil;
         case desktop.debugqueued {
-        Idetools->DebugContinue or Idetools->DebugStep or Idetools->DebugNext or Idetools->DebugFinish =>
+        Idetools->DebugContinue or Idetools->DebugStep or Idetools->DebugNext or Idetools->DebugFinish or Idetools->DebugContinueAll =>
             edits = desktop.debugedits;
         }
         desktop.debugrebuilding = edits != nil;
@@ -185,6 +185,11 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
         }
         alt {
         <-pendingticks =>
+            if (desktop.debugskip > 0) {
+                --desktop.debugskip;
+                continue;
+            }
+            desktop.debugskip = desktop.debugstride;
             requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil);
             desktop.debugbusy = 1;
         sample := <-desktop.debuganswers =>
@@ -196,6 +201,8 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
             }
             desktop.debugattached = sample.attached;
             if (sample.changed) {
+                desktop.debugstride = debugpollstride(desktop.sys, sample);
+                desktop.debugskip = desktop.debugstride;
                 desktop.debuganswer = ref sample;
             }
             if ((sample.changed || desktop.debugqueued != 0) && stroke == nil && !desktop.pointing &&

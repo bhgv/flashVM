@@ -3,7 +3,7 @@
  * RU: Подготовить согласованные SWF и SWD, удерживая прежнюю остановку.
  */
 #include "playback_internal.h"
-#include "flashvm/source_debug.h"
+#include "../core/source_debug_view.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -89,17 +89,59 @@ static int validate(FVM_StyxRpcPlayback *playback)
 }
 
 
-/* EN/RU: See playback_internal.h. / См. playback_internal.h. */
-int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *playback, const char *at, size_t left)
+/* EN: Attach one counted pair between VM calls and keep it for later restarts.
+ * RU: Подключить пару между вызовами VM и сохранить её для перезапуска. */
+static int symbols_commit(FVM_StyxRpcPlayback *playback, size_t swf)
 {
-    unsigned long stop;
-    static const char *const verbs[] = {"reload-begin ", "reload-bytes ", "reload-commit "};
-    size_t verb;
-    if (playback->reload_swf || !playback->debug.sample.stopped || playback->debug.resume ||
-        fvm_debug_task_command(playback->debug_tasks, FVM_DEBUG_TASK_IDLE, 0, NULL) >= 0)
+    const size_t size = playback->reload_length;
+    unsigned char *bytes = playback->reload_bytes;
+    unsigned int i;
+    PlaybackSymbols *pair;
+    if (playback->debug.ticking || swf < 8 || swf >= size)
     {
         return 0;
     }
+    for (i = 0; i < playback->map_count; ++i)
+    {
+        pair = &playback->maps[i];
+        if (pair->size == size && pair->swf == swf && !memcmp(pair->pair, bytes, size))
+        {
+            free(bytes);
+            playback->reload_bytes = NULL;
+            return 1;
+        }
+    }
+    if (playback->map_count == FVM_PLAYBACK_SYMBOL_PAIRS ||
+        fvm_debug_add_swd(playback->context, bytes, swf, bytes + swf, size - swf) != FVM_OK)
+    {
+        return 0;
+    }
+    pair = &playback->maps[playback->map_count++];
+    pair->pair = bytes;
+    pair->swf = swf;
+    pair->size = size;
+    playback->reload_bytes = NULL;
+    playback->symbol_state = 1;
+    ++playback->source_epoch;
+    fvm_debug_tasks_refresh_sources(playback->debug_tasks, playback->context);
+    return 1;
+}
+
+
+/* EN/RU: See playback_internal.h. / См. playback_internal.h. */
+int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *playback, const char *at, size_t left, int symbols)
+{
+    unsigned long stop;
+    static const char *const verbs[] = {"begin ", "bytes ", "commit "};
+    size_t verb, group = symbols ? sizeof("symbols-") - 1 : sizeof("reload-") - 1;
+    if (playback->reload_swf || !playback->context || left <= group ||
+        (!symbols && (!playback->debug.sample.stopped || playback->debug.resume ||
+        fvm_debug_task_command(playback->debug_tasks, FVM_DEBUG_TASK_IDLE, 0, NULL) >= 0)))
+    {
+        return 0;
+    }
+    at += group;
+    left -= group;
     for (verb = 0; verb < sizeof(verbs) / sizeof(*verbs); ++verb)
     {
         size_t prefix = strlen(verbs[verb]);
@@ -111,7 +153,7 @@ int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *playback, const char *at, si
         }
     }
     if (verb >= sizeof(verbs) / sizeof(*verbs) || !number(&at, &left, &stop) ||
-        stop != playback->debug.sample.stop)
+        stop != (symbols ? playback->source_epoch : playback->debug.sample.stop))
     {
         return 0;
     }
@@ -133,9 +175,10 @@ int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *playback, const char *at, si
         playback->reload_length = (size_t)length;
         playback->reload_used = 0;
         playback->reload_stop = stop;
+        playback->symbol_upload = symbols;
         return 1;
     }
-    if (!playback->reload_bytes || playback->reload_stop != stop)
+    if (!playback->reload_bytes || playback->reload_stop != stop || playback->symbol_upload != symbols)
     {
         return 0;
     }
@@ -160,6 +203,12 @@ int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *playback, const char *at, si
         }
         playback->reload_used += left / 2;
         return 1;
+    }
+    if (symbols)
+    {
+        unsigned long swf;
+        return playback->reload_used == playback->reload_length &&
+            number(&at, &left, &swf) && !left && symbols_commit(playback, (size_t)swf);
     }
     if (left || playback->reload_used != playback->reload_length || !validate(playback))
     {

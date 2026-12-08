@@ -177,6 +177,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
     }
     stablefile := 0;
     stabledebug := 0;
+    namedsymbols := event.first == desk->ChromeTool && event.second == Idetools->DebugSymbols &&
+        len event.text > 0 && len event.text <= 513;
     namedtask := event.first == desk->ChromeTool && event.second == Idetools->DebugTaskSelect &&
         event.text != "" && len event.text <= 20;
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
@@ -184,10 +186,10 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         if (event.second == desk->SaveFile || event.second == Idetools->SaveAs) {
             stablefile = shelffiletarget(codec, event.text, windows, desktop.textids);
         } else if (event.second == Idetools->DebugBreak || event.second == Idetools->DebugClear) {
-            if (len event.text > 5 && event.text[:5] == "line ") {
-                if (event.flags == desktop.view.ticket) {
-                    command.debugpoint = debugtabpoint(event.text);
-                }
+            if (desktop.debugattached && len event.text > 5 && event.text[:5] == "line ") {
+                # EN: The source coordinate survives layout updates while a step is being acknowledged.
+                # RU: Координата исходника сохраняется при смене раскладки во время подтверждения шага.
+                command.debugpoint = debugtabpoint(event.text);
             } else if (len event.text > 3 && event.text[:3] == "pc " &&
                 event.flags == desktop.view.ticket && len event.text <= 540) {
                 command.debugpoint = event.text;
@@ -276,15 +278,16 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         namedfile := filetool && shelftarget >= 1 && shelftarget <= len windows &&
             event.text == string shelftarget && windows[shelftarget - 1] != nil;
         if (event.first == desk->ChromeTool &&
-            (event.text == "" || namedfile || namedtask || stablefile != 0 || command.debugpoint != "") &&
+            (event.text == "" || namedfile || namedtask || namedsymbols || stablefile != 0 || command.debugpoint != "") &&
             ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
              (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
              (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
              (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal) ||
              event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport ||
-             event.second == Idetools->DebugFinish || namedtask)) {
+             event.second == Idetools->DebugFinish || event.second == Idetools->DebugPauseAll ||
+             event.second == Idetools->DebugContinueAll || namedtask || namedsymbols)) {
             command.action = event.second;
-            if (namedtask) {
+            if (namedtask || namedsymbols) {
                 command.debugpoint = event.text;
             }
             if (stablefile != 0) {

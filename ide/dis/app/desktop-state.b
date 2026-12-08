@@ -86,6 +86,8 @@ DesktopState: adt
     debugpending: array of DeferredDebug;        # FIFO beyond the admitted command / очередь после принятой команды.
     debughead: int;                               # Next waiting slot / следующая ячейка.
     debugcount: int;                              # Pending slot count / число ожидающих команд.
+    debugstride: int;                            # Extra ticks skipped while stopped and idle.
+    debugskip: int;                              # Pending skips before the next status read.
     debugtick: chan of int;                       # Debugger polling ticks / Такты опроса отладчика.
     debugclockstop: chan of int;                  # Timer shutdown signal / Сигнал остановки таймера.
     quietticks: chan of int;                      # Idle tick source while detached / Канал без отправителя вне сеанса отладки.

@@ -83,8 +83,8 @@ attachedTreeBrowse = function(editor, tree) {
         active.path.indexOf("authored.as") >= 0 && active.debugText.indexOf("createEmptyMovieClip") >= 0 &&
         guest.image.getPixel(70, 15) == 16777215) {
         trace("PASS attached MovieClip focused its own frame and opened its SWD source");
-        var back = _root.pressDesktopMovieClipNavigation(editor, tree, 10);
-        attachedTreePhase = 6;
+        var frames = _root.pressDesktopMovieClipNavigation(editor, tree, 100);
+        attachedTreePhase = 21;
     }
     if (attachedTreePhase == 6 && tree.focus == 0 && !tree.pending) {
         var forward = _root.pressDesktopMovieClipNavigation(editor, tree, 32);

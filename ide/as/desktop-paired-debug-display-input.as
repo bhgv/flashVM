@@ -20,6 +20,7 @@ desktopWatchDisplayHit = function(canvas, x, y) {
                 var card = cards.getInstanceAtDepth(depth);
                 hit[0] = card.display;
                 hit[1] = card.fields.getChildDepthAtPoint(x, y);
+                hit.page = card.pager.getChildDepthAtPoint(x, y);
                 hit.local = _root.desktopCodeLocal(card, x, y);
             }
         }
@@ -67,6 +68,12 @@ pressDesktopWatchDisplaySurface = function(watch, pane, hit) {
         var selected = _root.selectDesktopWatchDisplayField(watch, card, hit);
     } else {
         var onTitle = pin && hit.local.y < desktopWatchDisplayTitle;
+        if (hit.page == 1) {
+            pin.fieldPage = Math.max(0, pin.fieldPage - 1);
+        }
+        if (hit.page == 2) {
+            pin.fieldPage = Math.min(Math.floor((card[4] - 1) / desktopWatchDisplayPage), pin.fieldPage + 1);
+        }
         if (onTitle && hit.local.x >= card[2] - 23 && card[1][0][3]) {
             pin.folded = !pin.folded;
         } else {

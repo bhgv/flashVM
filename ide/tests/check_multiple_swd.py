@@ -46,13 +46,18 @@ def main():
         image = compile_image(SimpleNamespace(limbo=args.limbo, source=ROOT / "disVM"),
                               work, ROOT / "ide/dis/tests/flash_multiple_swd.b", "check.dis")
         for mode, engine, tcp in (("--no-jit", 0, False), ("--jit", 1, True)):
+            companion = ["--symbols-for", "assets/loaded.swf", "assets/loaded.swd"]
+            traces = ("main-source", "child-source")
+            if tcp:
+                (work / "attach-late").touch()
+                companion = []
+                traces = ("main-source", "main-source", "child-source")
             paired_exchange(
                 work,
-                lambda connection: [args.player, *connection, mode, "--symbols", "main.swd",
-                                    "--symbols-for", "assets/loaded.swf", "assets/loaded.swd"],
+                lambda connection: [args.player, *connection, mode, "--symbols", "main.swd", *companion],
                 lambda connection: [args.runtime, *connection, "--at", "/rpc", "--",
                                     "--native-spawn", mode, image.name],
-                f"PASS main and loaded SWD dispatch={engine}", ("main-source", "child-source"), tcp=tcp,
+                f"PASS main and loaded SWD dispatch={engine}", traces, tcp=tcp,
             )
 
 
