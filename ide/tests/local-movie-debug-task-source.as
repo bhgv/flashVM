@@ -13,7 +13,7 @@ var stop = 0;
 // RU: Поставить точку в ролике до запуска обоих потоков.
 function startWithCondition() {
     if (phase == 0 && guest.debugStop &&
-        guest.point(1, 9, 1, "workerLabel == 'worker-a' && count >= 4")) {
+        guest.point(TASK_UNIT, 9, 1, "workerLabel == 'worker-a' && count >= 4")) {
         phase = 1;
     }
     if (phase == 1 && guest.debugPointAck && guest.debugPointStatus == 0 &&
@@ -50,7 +50,7 @@ function probeWorkerSource() {
     if (alive) {
         var started = startWithCondition();
         var chosen = selectConditionStop(tasks);
-        if (phase == 3 && tasks[0] == selected && guest.debugStop && guest.debugUnit == 1 &&
+        if (phase == 3 && tasks[0] == selected && guest.debugStop && guest.debugUnit == TASK_UNIT &&
             guest.debugLine == 9 && guest.debugText.indexOf("776f726b65722d61") >= 0) {
             stop = guest.debugStop;
             if (guest.control(6, stop)) {

@@ -2,6 +2,7 @@
 #ifndef FVM_CRASH_INTERNAL_HPP
 #define FVM_CRASH_INTERNAL_HPP /* Internal diagnostic frame guard. */
 #include "runtime.hpp"
+#include "flashvm/source_debug.h"
 
 
 /* [GC:] Views borrow values already retained by the ordinary invocation roots.
@@ -12,7 +13,7 @@ struct FVM_CrashActivation
     const fvm_detail::string *name;     /* Borrowed call label. */
     const unsigned char *source;        /* Borrowed immutable AVM1 source. */
     size_t source_size;                 /* Source body size. */
-    size_t source_origin;               /* Lazily resolved SWF byte offset or a source-origin sentinel. */
+    mutable size_t source_origin;       /* SWF byte offset or sentinel, cached by the frame's owner. */
     unsigned int argc;                  /* Supplied arguments, independent of parameter binding mutation. */
     const FVM_Value *argv;              /* [GC:] Existing rooted invocation arguments. */
     FVM_Object *activation;             /* [GC:] Existing rooted local activation, if available. */
@@ -65,6 +66,20 @@ void fvm_crash_failure(FVM_Context *, FVM_Result);
 /* Check enabled SWD breakpoints and a pending line step at this rooted action. */
 bool fvm_debug_source_stop(FVM_Context *, const FVM_Value *returned);
 
+
+/* EN: Use the context's active frame and the child body's relative byte offset
+ * and length to resolve its declaration. Return an empty hint if unresolved.
+ * RU: Найти объявление по активному кадру контекста, смещению и длине тела
+ * вложенной функции в байтах. Вернуть пустую привязку, если позиция неизвестна. */
+FVM_DebugOrigin fvm_debug_child_origin(FVM_Context *context, size_t offset, size_t size);
+
+
+/* EN: On the owning thread, map the retained frame's action offset using the
+ * context's SWD. On success, out borrows text from the installed symbols.
+ * RU: В потоке-владельце сопоставить смещение действия указанного кадра по
+ * карте SWD контекста. При успехе out заимствует текст из загруженных символов. */
+FVM_Result fvm_debug_frame_source(const FVM_Context *context, const FVM_CrashActivation *frame,
+                                  unsigned long offset, FVM_DebugSourcePosition *out);
 
 /* Disarm a line step after any stop or when choosing action stepping. */
 void fvm_debug_source_step_clear(FVM_Context *);

@@ -909,6 +909,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return prepared;
                 }
+                fn.origin = fvm_debug_child_origin(c, base + record.body, record.size);
                 FVM_Object *object = 0;
                 FVM_Result r =
                     fvm_function_make_script(c, fn, c->lexical_scopes.empty() ? 0 : c->lexical_scopes.back(), &object);

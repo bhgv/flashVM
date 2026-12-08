@@ -20,11 +20,18 @@
 #define FVM_WORKER_BYTE_LETTERS 2 /* UTF-8 letters per serialized byte. */
 
 
-/* [GC:] EN: Restore ordered positional inputs from the rooted graph array.
- * RU: Восстановить позиционные аргументы из удерживаемого массива графа. */
+/* EN: Invoke the deserialized worker entry with its rooted arguments. Setup
+ * optionally supplies the declaration span and captured state for this worker.
+ * RU: Вызвать восстановленную функцию потока с удерживаемыми аргументами.
+ * Необязательный setup передаёт позицию объявления и состояние замыкания. */
 static FVM_Result invoke_entry(FVM_Context *context, FVM_Object *function, unsigned count,
-                               const FVM_Value *args, FVM_Value *output, FVM_AsyncCapture *capture)
+                               const FVM_Value *args, FVM_Value *output, const FVM_AsyncWorkerSetup *setup)
 {
+    FVM_AsyncCapture *capture = setup ? setup->capture : 0;
+    if (setup)
+    {
+        function->script_body.origin = setup->entry_origin;
+    }
     FVM_Result status = fvm_async_capture_enter(context, function, capture);
     if (status == FVM_OK)
     {
@@ -42,7 +49,7 @@ static FVM_Result invoke_entry(FVM_Context *context, FVM_Object *function, unsig
 /* [GC:] EN: Restore ordered positional inputs from the rooted graph array.
  * RU: Восстановить позиционные аргументы из удерживаемого массива графа. */
 static FVM_Result invoke_arguments(FVM_Context *context, FVM_Object *packet, FVM_Value *output,
-                                   FVM_AsyncCapture *capture)
+                                   const FVM_AsyncWorkerSetup *setup)
 {
     FVM_Value length;
     FVM_Result status = fvm_object_get(context, packet, "length", &length);
@@ -74,7 +81,7 @@ static FVM_Result invoke_arguments(FVM_Context *context, FVM_Object *packet, FVM
     {
         return FVM_UNSUPPORTED;
     }
-    return invoke_entry(context, values[0].object, count - 1, values + 1, output, capture);
+    return invoke_entry(context, values[0].object, count - 1, values + 1, output, setup);
 }
 
 
@@ -145,14 +152,14 @@ static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
     }
     if (function.object->resource_kind == FVM_RESOURCE_SCRIPT_FUNCTION)
     {
-        result = invoke_entry(context, function.object, 0, 0, output, setup ? setup->capture : 0);
+        result = invoke_entry(context, function.object, 0, 0, output, setup);
     }
     else
     {
         result = fvm_gc_pin(context, function.object);
         if (result == FVM_OK)
         {
-            result = invoke_arguments(context, function.object, output, setup ? setup->capture : 0);
+            result = invoke_arguments(context, function.object, output, setup);
             fvm_gc_unpin(context, function.object);
         }
     }
@@ -243,6 +250,10 @@ extern "C" FVM_Result fvm_worker_run_prepared(FVM_Context *owner, const FVM_Conf
         result = fvm_value_string_bytes(&input, encoded, FVM_WORKER_BYTE_LETTERS * size);
         if (result == FVM_OK)
         {
+            if (setup)
+            {
+                setup->entry_origin = function->script_body.origin;
+            }
             result = fvm_worker_run(config, invoke_snapshot, &input, setup, out);
         }
     }

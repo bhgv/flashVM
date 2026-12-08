@@ -202,11 +202,12 @@ struct FVM_ScriptBodyEntry
 {
     FVM_ScriptBody callback; /* Host-owned code entry, null selects the interpreter. */
     void *userdata;          /* Host-owned opaque state. */
+    FVM_DebugOrigin origin;   /* Native debug hint, excluded from portable graph records. */
     FVM_Object *capture;     /* [GC:] Same-context object traced with the function. */
 
 
     /* Initialize fresh/deserialized objects without process-local code attachments. */
-    FVM_ScriptBodyEntry() : callback(0), userdata(0), capture(0)
+    FVM_ScriptBodyEntry() : callback(0), userdata(0), origin(), capture(0)
     {
     }
 };
@@ -280,6 +281,7 @@ struct FVM_ScriptFunction
     fvm_detail::vector<unsigned char> body;               /* Bytecode storage or view for this record. */
     fvm_detail::vector<fvm_detail::string> parameters;    /* Formal parameter names in declaration order. */
     fvm_detail::vector<unsigned int> parameter_registers; /* Register per parameter; zero selects a named binding. */
+    FVM_DebugOrigin origin;                              /* Proven SWF declaration span, or empty. */
     bool defined_by_action; /* EN: Loaded DefineFunction origin. RU: Создана действием DefineFunction. */
     bool function2;                                       /* Whether this function has private Function2 registers. */
     unsigned int register_count;                          /* Number of allocated Function2 registers. */
@@ -287,7 +289,7 @@ struct FVM_ScriptFunction
 
 
     /* Initialize legacy function metadata without Function2 flags or registers. */
-    FVM_ScriptFunction() : defined_by_action(false), function2(false), register_count(0), flags(0)
+    FVM_ScriptFunction() : origin(), defined_by_action(false), function2(false), register_count(0), flags(0)
     {
     }
 };

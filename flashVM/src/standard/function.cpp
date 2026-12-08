@@ -920,6 +920,7 @@ fvm_function_make_script(FVM_Context *c, const FVM_ScriptFunction &body, FVM_Obj
         data->properties["function2"] = v;
     }
     fn->resource_kind = SCRIPT_FUNCTION;
+    fn->script_body.origin = body.origin;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fn->resource_result_valid = true;
     fvm_value_undefined(&v);

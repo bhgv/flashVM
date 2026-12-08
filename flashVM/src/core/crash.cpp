@@ -239,7 +239,7 @@ void location(FVM_Context *c, const FVM_CrashActivation &a, SavedFrame &out)
     if (!found && !a.external && c->crash.symbols)
     {
         FVM_DebugSourcePosition position;
-        if (fvm_debug_source_position(c, a.source, a.source_size, out.offset, &position) == FVM_OK)
+        if (fvm_debug_frame_source(c, &a, out.offset, &position) == FVM_OK)
         {
             out.source = fvm_detail::string(position.source, position.source_size);
             out.line = position.line;

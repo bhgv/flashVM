@@ -429,6 +429,7 @@ static FVM_Result detach_entry(FVM_Context *context, FVM_Object *function, const
     }
     if (status == FVM_OK)
     {
+        detached->script_body.origin = function->script_body.origin;
         *entry = roots.values[0];
         *binding = roots.values[1];
     }

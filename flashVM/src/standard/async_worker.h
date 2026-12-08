@@ -6,6 +6,7 @@
 #define FVM_STANDARD_ASYNC_WORKER_H
 #include "flashvm/worker.h"
 #include "flashvm/execution_mode.h"
+#include "../core/debug_origin.h"
 
 #define FVM_ASYNC_MAX_TASKS 32U /* Concurrent OS workers per context, including resident pane workers. */
 
@@ -27,6 +28,7 @@ typedef struct FVM_AsyncWorkerSetup
     FVM_ExecutionMode mode;          /* Owner's copied execution policy at script launch. */
     unsigned int movie_version;      /* Active SWF language profile, or zero for a raw context. */
     int discard_result;              /* Statement launches keep effects and discard the return value. */
+    FVM_DebugOrigin entry_origin;   /* Native provenance of this launch, outside serialized AS values. */
     const struct FVM_WorkerRecordCodec *record_codec; /* Static codec supplied by the session host. */
 } FVM_AsyncWorkerSetup;
 

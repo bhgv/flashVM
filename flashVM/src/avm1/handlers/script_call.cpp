@@ -494,6 +494,10 @@ FVM_Result fvm_avm1_call_script(FVM_Context *c,
     try
     {
         snapshot = fn;
+        if (callee)
+        {
+            snapshot.origin = callee->script_body.origin;
+        }
     }
     catch (...)
     {

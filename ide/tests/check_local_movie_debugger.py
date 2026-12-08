@@ -31,23 +31,47 @@ def source_pair():
     return image, symbols + struct.pack("<I", 0xFFFFFFFF)
 
 
-# EN: Map real compiler output at two loop action boundaries and the local declaration.
-# RU: Сопоставить результат компилятора с двумя границами действий цикла и объявлением.
-def task_source_pair(movie, source):
+# EN: Wrap a linked movie with a fixed test DebugID and return canonical SWF bytes.
+# RU: Добавить тестовый DebugID и получить канонические байты связанного SWF.
+def debug_image(movie, identity):
     content = movie.read_bytes()
     if content.startswith(b"CWS"):
         content = b"FWS" + content[3:8] + zlib.decompress(content[8:])
-    identity = bytes(range(17, 33))
     tags = 12 + (5 + 4 * (content[8] >> 3) + 7) // 8
     content = content[:tags] + tag(63, identity) + content[tags:]
-    content = content[:4] + struct.pack("<I", len(content)) + content[8:]
-    declaration = content.index(push("workerLabel"))
-    loop = content.index(b"\x96\x02\x00\x05\x01", declaration)
-    increment = content.index(push("count") + b"\x1c", loop)
+    return content[:4] + struct.pack("<I", len(content)) + content[8:]
+
+
+# EN: Map real compiler output at two loop action boundaries and the local declaration.
+# RU: Сопоставить результат компилятора с двумя границами действий цикла и объявлением.
+def task_source_pair(movie, source, duplicate=False):
+    identity = bytes(range(17, 33))
+    content = debug_image(movie, identity)
     symbols = b"FWD\x08" + struct.pack("<I", 3) + identity
-    symbols += struct.pack("<III", 0, 1, 0) + b"tasks.as\0" + source.read_bytes() + b"\0"
-    for line, at in ((6, declaration), (8, loop), (9, increment)):
-        symbols += struct.pack("<IIII", 1, 1, line, at)
+    declarations = []
+    code = push("workerLabel") + b"\x96"
+    at = content.index(code)
+    while at >= 0:
+        declarations.append(at)
+        at = content.find(code, at + len(code))
+    if len(declarations) != (2 if duplicate else 1):
+        raise RuntimeError("Unexpected compiled worker declarations")
+    sections = []
+    for unit, declaration in enumerate(declarations, 1):
+        name = b"tasks.as" if unit == 1 else b"other.as"
+        text = source.read_bytes()
+        if duplicate:
+            text = b"\n" * 5 + b"var workerLabel = label;\nvar count = 0;\nwhile (true) {\ncount = count + 1;\n}\n"
+        loop = content.index(b"\x96\x02\x00\x05\x01", declaration)
+        increment = content.index(push("count") + b"\x1c", loop)
+        returned = content.index(push("workerLabel") + b"\x1c", increment)
+        end = content.index(b"\x3e", returned) + 1
+        sections.append(content[declaration:end])
+        symbols += struct.pack("<III", 0, unit, 0) + name + b"\0" + text + b"\0"
+        for line, at in ((6, declaration), (8, loop), (9, increment)):
+            symbols += struct.pack("<IIII", 1, unit, line, at)
+    if duplicate and sections[0] != sections[1]:
+        raise RuntimeError("Compiler produced distinguishable AVM1 bodies")
     return content, symbols + struct.pack("<I", 0xFFFFFFFF)
 
 
@@ -167,10 +191,17 @@ def main():
         controller = (fixtures / "local-movie-debug-tasks.as").read_text(encoding="utf-8")
         run_controller(args, root, env, controller.replace("TASK_MOVIE_HEX", hex_chunks(tasks.read_bytes())),
                        "independent-local-debugger-tasks")
-        movie, swd = task_source_pair(tasks, fixtures / "flash-debug-tasks.as")
         mapped = (fixtures / "local-movie-debug-task-source.as").read_text(encoding="utf-8")
-        run_controller(args, root, env, mapped.replace("TASK_MOVIE_HEX", hex_chunks(b"CWS" + movie[3:8] + zlib.compress(movie[8:])))
-                       .replace("TASK_SWD_HEX", hex_chunks(swd)), "local-worker-source-debugger")
+        for duplicate in (False, True):
+            path = fixtures / ("flash-debug-duplicate-tasks.as" if duplicate else "flash-debug-tasks.as")
+            guest = compile_movie(args, root, path) if duplicate else tasks
+            movie, swd = task_source_pair(guest, path, duplicate)
+            packed = b"CWS" + movie[3:8] + zlib.compress(movie[8:])
+            controller = (mapped.replace("TASK_MOVIE_HEX", hex_chunks(packed))
+                          .replace("TASK_SWD_HEX", hex_chunks(swd))
+                          .replace("TASK_UNIT", "2" if duplicate else "1"))
+            name = "distinct-worker-source" if duplicate else "local-worker-source-debugger"
+            run_controller(args, root, env, controller, name)
 
 
 if __name__ == "__main__":

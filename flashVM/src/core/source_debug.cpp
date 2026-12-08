@@ -4,6 +4,7 @@
  */
 #include "flashvm/source_debug.h"
 #include "../swf/decode.hpp"
+#include "../avm1/action_codes.h"
 #include "../swf/record_constants.h"
 #include "crash_internal.hpp"
 #include "source_debug_constants.h"
@@ -12,6 +13,7 @@
 #include <utility>
 #include "source_debug_view.h"
 #include "../../ports/channel_sync.h"
+#include <climits>
 #include <cstdlib>
 #include <cstring>
 #include <limits>
@@ -33,9 +35,10 @@ struct FVM_DebugSourceData
     typedef std::map<Coordinate, FVM_DebugCondition> Points; /* Active points, empty trees are unconditional. */
     Points points;                                      /* Protected by points_lock. */
     FVM_PortSync *points_lock;                          /* Does not guard any VM memory. */
+    unsigned long image;                               /* Non-recycled identity within this runtime process. */
     size_t owners;                                     /* Protected by the port registry lock. */
 
-    FVM_DebugSourceData() : points_lock(fvm_port_sync_create()), owners(1) {}
+    FVM_DebugSourceData() : points_lock(fvm_port_sync_create()), image(0), owners(1) {}
     ~FVM_DebugSourceData()
     {
         if (points_lock)
@@ -55,6 +58,18 @@ struct FVM_DebugSymbols
 
     explicit FVM_DebugSymbols(FVM_DebugSourceData &source) : data(source) {}
 };
+
+
+/* EN: Assign an identity to a newly validated SWF/SWD pair.
+ * RU: Назначить идентификатор новой проверенной паре SWF/SWD. */
+static unsigned long next_debug_image()
+{
+    static unsigned long last = 0; /* Written only under the port registry lock. */
+    fvm_port_registry_lock();
+    const unsigned long image = last == ULONG_MAX ? 0 : ++last;
+    fvm_port_registry_unlock();
+    return image;
+}
 
 
 /* EN: Retain native parsed data from the timeline or task registry.
@@ -213,35 +228,90 @@ FVM_Result find(const FVM_DebugSourceData &s,
 }
 
 
-/* Resolve a live immutable body once per activation. The last byte identifies
- * every possible origin with at least one source record within that body. */
-const Line *live_line(const FVM_DebugSourceData &s, FVM_CrashActivation *frame, unsigned long offset)
+/* EN: Resolve an activation to its original image once. Validate bytes even
+ * with a native hint, allowing the interpreter's synthetic trailing End.
+ * RU: Однократно найти исходное положение кадра, проверяя байты даже с
+ * нативной подсказкой. Допускается добавленная интерпретатором команда End. */
+size_t live_origin(const FVM_DebugSourceData &data, const FVM_CrashActivation &frame)
+{
+    if (frame.source_origin != FVM_SWD_ORIGIN_PENDING)
+    {
+        return frame.source_origin;
+    }
+    frame.source_origin = FVM_SWD_ORIGIN_MISSING;
+    if (frame.function)
+    {
+        const FVM_DebugOrigin &known = frame.function->origin;
+        if (known.image && known.image == data.image && known.offset <= data.swf.size() &&
+            known.size <= data.swf.size() - known.offset && known.size <= frame.source_size &&
+            (known.size == frame.source_size ||
+             (frame.source_size - known.size == 1 && frame.source[known.size] == FVM_AVM1_ACTION_END)) &&
+            !std::memcmp(data.swf.begin() + known.offset, frame.source, known.size))
+        {
+            frame.source_origin = known.offset;
+            return known.offset;
+        }
+    }
+    if (frame.source_size && frame.source_size <= data.swf.size())
+    {
+        const Line *last;
+        size_t start;
+        const unsigned long end = static_cast<unsigned long>(frame.source_size - 1);
+        if (find(data, frame.source, frame.source_size, end, last, start, true) == FVM_OK)
+        {
+            frame.source_origin = start;
+        }
+    }
+    return frame.source_origin;
+}
+
+
+/* EN: Resolve only locations within the activation's bytecode body.
+ * RU: Сопоставлять только координаты в пределах байткода этого кадра. */
+const Line *live_line(const FVM_DebugSourceData &data, const FVM_CrashActivation *frame, unsigned long offset)
 {
     if (!frame || frame->external || offset >= frame->source_size)
     {
         return 0;
     }
-    if (frame->source_origin == FVM_SWD_ORIGIN_PENDING)
-    {
-        frame->source_origin = FVM_SWD_ORIGIN_MISSING;
-        if (frame->source_size <= s.swf.size())
-        {
-            const Line *last;
-            size_t start;
-            unsigned long end = static_cast<unsigned long>(frame->source_size - 1);
-            if (find(s, frame->source, frame->source_size, end, last, start, true) == FVM_OK)
-            {
-                frame->source_origin = start;
-            }
-        }
-    }
-    if (frame->source_origin == FVM_SWD_ORIGIN_MISSING)
+    const size_t origin = live_origin(data, *frame);
+    if (origin == FVM_SWD_ORIGIN_MISSING)
     {
         return 0;
     }
-    return nearest(s, frame->source_origin, offset);
+    if (frame->function)
+    {
+        const FVM_DebugOrigin &known = frame->function->origin;
+        if (known.image && known.image == data.image && known.offset == origin && offset >= known.size)
+        {
+            return 0;
+        }
+    }
+    return nearest(data, origin, offset);
 }
 } // namespace
+
+
+/* EN/RU: See crash_internal.hpp. / См. crash_internal.hpp. */
+FVM_DebugOrigin fvm_debug_child_origin(FVM_Context *context, size_t offset, size_t size)
+{
+    FVM_DebugOrigin result = {};
+    FVM_CrashActivation *frame = context->crash.active;
+    if (context->crash.symbols && frame && !frame->external && offset <= frame->source_size &&
+        size && size <= frame->source_size - offset)
+    {
+        const FVM_DebugSourceData &data = context->crash.symbols->data;
+        const size_t origin = live_origin(data, *frame);
+        if (origin != FVM_SWD_ORIGIN_MISSING && origin <= data.swf.size() &&
+            offset <= data.swf.size() - origin && size <= data.swf.size() - origin - offset)
+        {
+            result.image = data.image;
+            result.offset = origin + offset;
+            result.size = size;
+        }
+    }
+    return result;
+}
 
 
 #include "source_debug_points.inc"
@@ -273,6 +343,7 @@ fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void 
         }
         parse(*s, swd, swd_size, debug_id(s->swf));
         index_basenames(*s);
+        s->image = next_debug_image();
         const FVM_Result installed = fvm_debug_install_sources(c, s);
         fvm_debug_release_sources(s);
         return installed;
@@ -303,161 +374,4 @@ extern "C" FVM_Result fvm_debug_clear_symbols(FVM_Context *c)
 }
 
 
-/* Expose embedded module count without loading external source paths. */
-extern "C" FVM_Result fvm_debug_source_count(FVM_Context *c, size_t *count)
-{
-    if (!c || !count)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *count = c->crash.symbols ? c->crash.symbols->data.modules.size() : 0;
-    return FVM_OK;
-}
-
-
-/* Return one immutable SWD source file. */
-extern "C" FVM_Result fvm_debug_source_at(FVM_Context *c,
-                                          size_t index,
-                                          unsigned long *id,
-                                          const char **name,
-                                          size_t *name_size,
-                                          const char **text,
-                                          size_t *text_size)
-{
-    if (!c || !id || !name || !name_size || !text || !text_size)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (!c->crash.symbols || index >= c->crash.symbols->data.modules.size())
-    {
-        return FVM_NOT_FOUND;
-    }
-    const Module &m = c->crash.symbols->data.modules[index];
-    *id = m.id;
-    *name = m.name.data();
-    *name_size = m.name.size();
-    *text = m.text.data();
-    *text_size = m.text.size();
-    return FVM_OK;
-}
-
-
-/* Resolve a copied body only when its DebugID-associated mapping is unambiguous. */
-extern "C" FVM_Result fvm_debug_source_position(
-    FVM_Context *c, const void *body, size_t size, unsigned long offset, FVM_DebugSourcePosition *out)
-{
-    if (!c || !out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (!c->crash.symbols)
-    {
-        return FVM_NOT_FOUND;
-    }
-    const FVM_DebugSourceData &s = c->crash.symbols->data;
-    const Line *line;
-    size_t start = 0;
-    FVM_Result result = find(s, body, size, offset, line, start);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    const Module *m = module(s, line->module);
-    FVM_DebugSourcePosition p;
-    p.module_id = m->id;
-    p.source = m->name.data();
-    p.source_size = m->name.size();
-    p.line = line->line;
-    if (!line_text(*m, line->line, p.line_text, p.line_size))
-    {
-        return FVM_NOT_FOUND;
-    }
-    *out = p;
-    return FVM_OK;
-}
-
-
-/* Current source lookup is a cold debugger operation, not an instruction-time scan. */
-extern "C" FVM_Result fvm_debug_current_source(FVM_Context *c, FVM_DebugSourcePosition *out)
-{
-    if (!c || !out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (!c->crash.symbols || !c->crash.active || c->crash.active->external)
-    {
-        return FVM_NOT_FOUND;
-    }
-    const FVM_DebugSourceData &data = c->crash.symbols->data;
-    const Line *line = live_line(data, c->crash.active, c->debug_offset);
-    if (!line)
-    {
-        return FVM_NOT_FOUND;
-    }
-    const Module *source = module(data, line->module);
-    FVM_DebugSourcePosition position;
-    position.module_id = source->id;
-    position.source = source->name.data();
-    position.source_size = source->name.size();
-    position.line = line->line;
-    if (!line_text(*source, line->line, position.line_text, position.line_size))
-    {
-        return FVM_NOT_FOUND;
-    }
-    *out = position;
-    return FVM_OK;
-}
-
-
-/* Recover a declared register name only within the matched body's source region. */
-extern "C" FVM_Result fvm_debug_register_name(FVM_Context *c,
-                                              const void *body,
-                                              size_t size,
-                                              unsigned long offset,
-                                              unsigned int reg,
-                                              const char **name,
-                                              size_t *name_size)
-{
-    if (!c || !name || !name_size)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (!c->crash.symbols)
-    {
-        return FVM_NOT_FOUND;
-    }
-    const FVM_DebugSourceData &s = c->crash.symbols->data;
-    const Line *line;
-    size_t start = 0;
-    FVM_Result result = find(s, body, size, offset, line, start, true);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    const Register *best = 0;
-    bool ambiguous = false;
-    for (size_t i = 0; i < s.registers.size(); ++i)
-    {
-        const Register &r = s.registers[i];
-        if (r.slot != reg || r.offset < start || r.offset > start + offset)
-        {
-            continue;
-        }
-        if (!best || r.offset > best->offset)
-        {
-            best = &r;
-            ambiguous = false;
-        }
-        else if (r.offset == best->offset && r.name != best->name)
-        {
-            ambiguous = true;
-        }
-    }
-    if (!best || ambiguous)
-    {
-        return FVM_NOT_FOUND;
-    }
-    *name = best->name.data();
-    *name_size = best->name.size();
-    return FVM_OK;
-}
+#include "source_debug_query.inc"

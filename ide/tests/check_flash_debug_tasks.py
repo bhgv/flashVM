@@ -14,33 +14,45 @@ from run import compile_image, paired_exchange
 from check_local_movie_debugger import task_source_pair
 
 
+# EN: Compile a real AVM1 closure fixture and preserve the input's source layout.
+# RU: Скомпилировать настоящее замыкание AVM1 и сохранить раскладку исходника.
+def compile_task_fixture(args, work, source):
+    ir = work / "tasks.fir"
+    optimized = work / "tasks.opt.fir"
+    obj = work / "tasks.swo"
+    for command in ((args.as2, source, ir), (args.fir / "fir1_opt", ir, optimized),
+                    (args.fir / "fir1", "object", optimized, obj),
+                    (args.swl, "link", work / "tasks.swf", obj)):
+        subprocess.run(command, check=True, timeout=20)
+
+
 def main():
-    """Compile the real asinc fixture and check both engines on live sessions."""
+    """Compile real asinc fixtures and check both engines on live sessions."""
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime", "player", "as2", "fir", "swl", "limbo"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     args = parser.parse_args()
     with TemporaryDirectory(prefix="flash-debug-tasks-") as directory:
         work = Path(directory)
-        ir = work / "tasks.fir"
-        optimized = work / "tasks.opt.fir"
-        obj = work / "tasks.swo"
-        subprocess.run((args.as2, Path(__file__).resolve().with_name("flash-debug-tasks.as"), ir),
-                       check=True, timeout=20)
-        subprocess.run((args.fir / "fir1_opt", ir, optimized), check=True, timeout=20)
-        subprocess.run((args.fir / "fir1", "object", optimized, obj), check=True, timeout=20)
-        subprocess.run((args.swl, "link", work / "tasks.swf", obj), check=True, timeout=20)
         image = compile_image(SimpleNamespace(limbo=args.limbo, source=ROOT / "disVM"),
                               work, ROOT / "ide/dis/tests/flash_debug_tasks.b", "check.dis")
-        for mapped in (False, True):
+        for name, mapped, duplicate in (
+            ("independent AS task debugging", False, False),
+            ("mapped AS task breakpoint", True, False),
+            ("exact source for identical AS task bodies", True, True),
+        ):
+            fixture = "flash-debug-duplicate-tasks.as" if duplicate else "flash-debug-tasks.as"
+            source = Path(__file__).with_name(fixture)
+            compile_task_fixture(args, work, source)
             symbols = []
             if mapped:
-                movie, swd = task_source_pair(work / "tasks.swf", Path(__file__).with_name("flash-debug-tasks.as"))
+                movie, swd = task_source_pair(work / "tasks.swf", source, duplicate)
                 (work / "tasks.swf").write_bytes(movie)
                 (work / "tasks.swd").write_bytes(swd)
                 symbols = ["--symbols", "tasks.swd"]
+            if duplicate:
+                (work / "distinct-module").touch()
             for mode, engine, tcp in (("--no-jit", "0", False), ("--jit", "1", True)):
-                name = "mapped AS task breakpoint" if mapped else "independent AS task debugging"
                 paired_exchange(
                     work,
                     lambda connection: [args.player, *connection, mode, *symbols],

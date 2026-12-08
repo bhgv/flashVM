@@ -1,4 +1,5 @@
 /* FlashVM: native reference bridges preserve interpreter scope selection and rooted operands. */
+#include "../core/crash_internal.hpp"
 #include "internal.hpp"
 #include "function_constants.h"
 #include "../avm1/function_definition.hpp"
@@ -231,6 +232,7 @@ FVM_Result fvm_jit_define_function(FVM_JitInvocation *s, unsigned int index)
     }
 
 
+    fn.origin = fvm_debug_child_origin(c, c->debug_offset + record.body, record.size);
     FVM_ExecutionRoots roots(c, FVM_JIT_FUNCTION_ROOT_COUNT);
     FVM_Object *object = 0;
     status = fvm_function_make_script(c, fn, scope(c), &object);

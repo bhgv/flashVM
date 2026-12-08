@@ -154,8 +154,11 @@ locals and stack. **Locals** and **Stack** in the local preview follow task
 selection, and attached sessions also update the debugger's stack pane.
 Workers share the matching movie's SWD and source breakpoints. Conditions are
 evaluated against each worker's own locals. When a worker stops while the selected
-task is running, the IDE follows the new stop. Unmapped or ambiguous bodies show
-AVM1 action offsets.
+task is running, the IDE follows the new stop. If FlashVM can identify the
+enclosing action block, it carries the exact SWD declaration location to the
+worker. This lets source breakpoints and stepping distinguish functions in
+different files even when their compiled bodies are identical. When a source
+location cannot be established, the debugger shows AVM1 action offsets.
 See the [local regression](tests/check_local_movie_debugger.py) and the
 [attached task regression](tests/check_flash_debug_tasks.py).
 

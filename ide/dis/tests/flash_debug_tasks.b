@@ -100,7 +100,15 @@ mappedworkers()
 {
     # EN: Match only worker-a when its loop has already executed at least four times.
     # RU: Останавливать только worker-a, когда цикл выполнился хотя бы четыре раза.
-    command("break-line-if 9 7461736b732e6173 776f726b65724c6162656c203d3d2027776f726b65722d612720262620636f756e74203e3d2034", 1);
+    pathhex := "7461736b732e6173";
+    title := "mapped AS task breakpoint";
+    (exists, nil) := sys->stat("distinct-module");
+    if (exists == 0) {
+        pathhex = "6f746865722e6173";
+        title = "exact source for identical AS task bodies";
+    }
+    command("break-line-if 9 " + pathhex +
+        " 776f726b65724c6162656c203d3d2027776f726b65722d612720262620636f756e74203e3d2034", 1);
     selected := "";
     for (attempt := 0; attempt < 150 && selected == ""; ++attempt) {
         (nil, rows) := sys->tokenize(snapshot(), "\n");
@@ -117,17 +125,18 @@ mappedworkers()
     }
     command("task " + selected, 1);
     first := stopped(selected, "1");
-    if (field(first, "debug.line=") != "9" || workerlabel(first) != "worker-a") {
+    if (field(first, "debug.line=") != "9" || field(first, "debug.source.hex=") != pathhex ||
+        workerlabel(first) != "worker-a") {
         raise "incorrect conditional worker stop: " + first;
     }
-    command("clear-line 9 7461736b732e6173", 1);
+    command("clear-line 9 " + pathhex, 1);
     command("step-line 1", 1);
     stepped := stopped(selected, "2");
-    if (field(stepped, "debug.line=") != "8") {
+    if (field(stepped, "debug.line=") != "8" || field(stepped, "debug.source.hex=") != pathhex) {
         raise "worker source step did not advance to the loop test: " + stepped;
     }
     (nil, frame) := sys->tokenize(field(stepped, "debug.frame.0="), " ");
-    sys->print("PASS mapped AS task breakpoint dispatch=%s\n", hd tl frame);
+    sys->print("PASS %s dispatch=%s\n", title, hd tl frame);
 }
 
 
