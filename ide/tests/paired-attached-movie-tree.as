@@ -124,9 +124,13 @@ attachedTreeBrowse = function(editor, tree) {
             attachedTreePhase = 11;
         }
     }
-    if (attachedTreePhase == 11 && guest.debugStop > attachedTreeStepStop && tree.focus == nested[0] &&
-        _root.dispatchDesktopFocusedKey(1, 116, 1, "", false)) {
-        attachedTreePhase = 12;
+    if (attachedTreePhase == 11 && guest.debugStop > attachedTreeStepStop && tree.focus == nested[0]) {
+        var heldShift = _root.dispatchDesktopFocusedKey(1, 16, 1, "", false);
+        var finished = _root.dispatchDesktopFocusedKey(1, 122, 1, "", false);
+        var releasedShift = _root.dispatchDesktopFocusedKey(1, 16, 0, "", false);
+        if (finished) {
+            attachedTreePhase = 12;
+        }
     }
     if (attachedTreePhase == 12 && !guest.debugStop && tree.focus == nested[0]) {
         trace("PASS attached MovieClip toolbar paused and focused keys stepped and resumed");

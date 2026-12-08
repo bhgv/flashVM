@@ -186,6 +186,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     ++playback->source_epoch;
     playback->root = root;
     playback->debug.attached = 0;
+    playback->debug.enter_source = 0;
     playback->period = FVM_SWF_MILLISECONDS_PER_SECOND * FVM_SWF_RATE_SCALE / (info.frame_rate_fixed8 ?
         info.frame_rate_fixed8 : FVM_SWF_FALLBACK_RATE_FIXED8);
     playback->ticks = 0;

@@ -23,6 +23,14 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
     {
         return FVM_OK;
     }
+    if (debug->enter_source)
+    {
+        debug->enter_source = 0;
+        if (!point->line && fvm_debug_step_source(context, 0) == FVM_OK)
+        {
+            return FVM_OK;
+        }
+    }
     if (playback->debug_tasks)
     {
         debug->sample.stop = fvm_debug_stop_id(playback->debug_tasks);
@@ -238,8 +246,8 @@ static int conditional_point(FVM_Context *context, const char *bytes, size_t siz
 static int debug_command(void *data, const char *bytes, size_t size)
 {
     static const char *const words[] = {"break ", "clear ", "break-line ", "clear-line ", "break-line-if ",
-        "continue ", "step ", "next ", "step-line ", "next-line "};
-    enum { SET, CLEAR, SET_LINE, CLEAR_LINE, SET_IF, CONTINUE, STEP, NEXT, STEP_LINE, NEXT_LINE };
+        "continue ", "step ", "next ", "step-line ", "next-line ", "finish ", "finish-line "};
+    enum { SET, CLEAR, SET_LINE, CLEAR_LINE, SET_IF, CONTINUE, STEP, NEXT, STEP_LINE, NEXT_LINE, FINISH, FINISH_LINE };
     FVM_StyxRpcPlayback *playback = data;
     PlaybackDebug *debug = &playback->debug;
     size_t verb, prefix, digits;
@@ -308,7 +316,8 @@ static int debug_command(void *data, const char *bytes, size_t size)
     if (verb >= CONTINUE)
     {
         static const FVM_DebugTaskCommand controls[] = {FVM_DEBUG_TASK_RESUME, FVM_DEBUG_TASK_STEP,
-            FVM_DEBUG_TASK_NEXT, FVM_DEBUG_TASK_SOURCE_STEP, FVM_DEBUG_TASK_SOURCE_NEXT};
+            FVM_DEBUG_TASK_NEXT, FVM_DEBUG_TASK_SOURCE_STEP, FVM_DEBUG_TASK_SOURCE_NEXT,
+            FVM_DEBUG_TASK_FINISH, FVM_DEBUG_TASK_SOURCE_FINISH};
         if (digits != size)
         {
             return 0;
@@ -325,6 +334,15 @@ static int debug_command(void *data, const char *bytes, size_t size)
              fvm_debug_step_source(playback->context, verb == NEXT_LINE) != FVM_OK))
         {
             return 0;
+        }
+        if (verb == FINISH || verb == FINISH_LINE)
+        {
+            FVM_Result result = fvm_debug_finish_action(playback->context);
+            if (result != FVM_OK && result != FVM_NOT_FOUND)
+            {
+                return 0;
+            }
+            debug->enter_source = result == FVM_OK && verb == FINISH_LINE;
         }
         debug->resume = 1;
         return 1;

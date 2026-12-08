@@ -21,6 +21,7 @@ Endpoint: adt
     function: string; # The current AVM1 function or empty for a root block.
     sourceline: string; # Observed mapped Flash stop line, or nil.
     sourcelabel: string; # Authored SWD filename in UTF-8 hex at that stop.
+    finishcontrol: int; # The Flash player accepts commands to leave a call.
     linecontrol: int; # The paired Flash player advertises source commands.
     observed: string; # Last sampled run state and stop identity.
     points: string; # Last complete counted source-point section received from .state.
@@ -66,7 +67,7 @@ attach(target: ref Target): ref Endpoint
     if (target == nil) {
         return nil;
     }
-    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, nil, nil, 0, nil, nil, 0, nil, nil, nil);
+    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, 0, nil, nil, 0, nil, nil, 0, nil, nil, nil);
     pick route := target {
     Flash =>
         if (len route.state == 0 || !flashattach(route.state)) {
@@ -120,7 +121,7 @@ control(endpoint: ref Endpoint, request: Request): int
     Flash =>
         return flashcontrol(endpoint, route.state, request.operation, request.point);
     Dis =>
-        if (request.operation == SelectTask || (len request.point >= 5 && request.point[:5] == "line ") ||
+        if (request.operation == SelectTask || request.operation == Finish || (len request.point >= 5 && request.point[:5] == "line ") ||
             (len request.point >= 3 && request.point[:3] == "if ")) {
             return Unsupported;
         }
@@ -147,7 +148,7 @@ serve(epoch: int, requests: chan of Request)
         }
         if (request.epoch != epoch) {
             result.status = Stale;
-        } else if (request.id < 0 || request.operation < Snapshot || request.operation > SelectTask) {
+        } else if (request.id < 0 || request.operation < Snapshot || request.operation > Finish) {
             result.status = Invalid;
         } else if (request.operation == Profile) {
             profile(endpoint, request.target, result);
@@ -162,7 +163,7 @@ serve(epoch: int, requests: chan of Request)
         } else if (request.operation == Detach || request.operation == Shutdown) {
             endpoint = nil;
         } else if (request.edits != nil && (request.operation == Continue || request.operation == Step ||
-            request.operation == Next)) {
+            request.operation == Next || request.operation == Finish)) {
             rebuild(endpoint, request, result);
         } else if (request.operation != Snapshot && request.operation != Poll) {
             result.status = control(endpoint, request);
@@ -183,7 +184,8 @@ serve(epoch: int, requests: chan of Request)
                 }
             }
             if (endpoint != nil && result.status == Ok &&
-                (request.operation == Pause || request.operation == Step || request.operation == Next)) {
+                (request.operation == Pause || request.operation == Step || request.operation == Next ||
+                 request.operation == Finish)) {
                 for (i := 0; i < 20 && (endpoint.stop == nil ||
                     (request.operation != Pause && !result.reloaded && endpoint.stop == previous)); ++i) {
                     sys->sleep(10);

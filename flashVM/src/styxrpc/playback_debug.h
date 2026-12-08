@@ -15,6 +15,7 @@ typedef struct PlaybackDebug
     int scene_supported;     /* The control SDK can serve copied scene snapshots. */
     int attached;            /* Current context has an installed callback. */
     int ticking;             /* Timeline owner can stop without recursive dispatch. */
+    int enter_source;        /* Seek the caller source after leaving a call. */
     int resume;              /* Controller accepted continue or step for this stop. */
     FVM_DebugSnapshot sample; /* Latest owner-copied snapshot and stop token. */
 } PlaybackDebug;

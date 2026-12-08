@@ -6,7 +6,7 @@
 #include "../../../ports/monotonic_port.h"
 #include "../../gc/background/background.h"
 #include "../../jit/mode_internal.hpp"
-#include "flashvm/source_debug.h"
+#include "../source_debug_view.h"
 #include <cstring>
 
 #include <new>

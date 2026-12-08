@@ -36,6 +36,8 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         operation = Idedebug->Step;
     Idetools->DebugNext =>
         operation = Idedebug->Next;
+    Idetools->DebugFinish =>
+        operation = Idedebug->Finish;
     Idetools->DebugBreak =>
         operation = Idedebug->Break;
     Idetools->DebugClear =>

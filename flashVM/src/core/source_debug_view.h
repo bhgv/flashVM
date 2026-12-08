@@ -26,6 +26,10 @@ void fvm_debug_release_sources(FVM_DebugSourceSet *);
  * Каждый контекст получает независимое состояние шага по исходнику. */
 FVM_Result fvm_debug_install_sources(FVM_Context *, FVM_DebugSourceSet *);
 
+/* EN: Arm a stop in a caller, or return NOT_FOUND when the current frame has no caller.
+ * RU: Запросить остановку в вызывающем кадре либо вернуть NOT_FOUND на верхнем уровне. */
+FVM_Result fvm_debug_finish_action(FVM_Context *);
+
 /* A borrowed label is valid for this visit. A zero return ends the visit.
  * basename_unique indicates whether the label's last path component is unique
  * in the attached catalog, including modules without breakpoints. */

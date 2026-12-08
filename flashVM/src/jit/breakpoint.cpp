@@ -4,7 +4,7 @@
  */
 #include "mode_internal.hpp"
 #include "../core/crash_internal.hpp"
-#include "flashvm/source_debug.h"
+#include "../core/source_debug_view.h"
 #include <limits>
 
 
@@ -124,7 +124,7 @@ extern "C" FVM_Result fvm_debug_next_action(FVM_Context *context)
 }
 
 
-/* EN/RU: See mode_internal.hpp. / См. mode_internal.hpp. */
+/* EN/RU: See source_debug_view.h. / См. source_debug_view.h. */
 FVM_Result fvm_debug_finish_action(FVM_Context *context)
 {
     if (!context || context->destroying || !context->execution_mode.breakpoint_busy)

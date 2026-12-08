@@ -24,6 +24,8 @@ optional newline. Write errors indicate that the command was rejected.
 | `step <stop>` | Resume and stop before the next action, including one in a callee. |
 | `next <stop>` | Resume and stop in the current frame or its caller. A callee's breakpoint can still stop first. |
 | `step-line <stop>` | Resume to the next mapped source line or frame. |
+| `finish <stop>` | Resume until the current call returns. If there is no caller, continue. |
+| `finish-line <stop>` | Step out to the caller's mapped source. |
 | `next-line <stop>` | Resume to the next mapped source line in this frame or a caller. An explicit breakpoint can still stop inside a call. |
 | `interrupt` | Request a stop at the next action while the timeline is running. |
 

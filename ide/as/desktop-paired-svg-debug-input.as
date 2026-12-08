@@ -100,7 +100,7 @@ handleDesktopMovieNoteCommand = function(note, hit) {
     var editor = note.preview;
     var handled = false;
     if (editor && editor.remoteMovie) {
-        if (hit >= 10 && hit <= 13) {
+        if (hit >= 10 && hit <= 14) {
             var sent = _root.controlDesktopAttachedMovie(hit);
             handled = true;
         }

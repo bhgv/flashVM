@@ -292,7 +292,7 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
                 command.action);
         }
     } else if (command.action == desk->Debugger || command.action == Idetools->DebugWatch ||
-        command.action == Idetools->DebugTaskSelect ||
+        command.action == Idetools->DebugTaskSelect || command.action == Idetools->DebugFinish ||
         (command.action >= Idetools->DebugFlash && command.action <= Idetools->DebugDetach)) {
         if (desktop.debugqueued == 0) {
             desktop.debugqueuedorigin = windows[desktop.active - 1];

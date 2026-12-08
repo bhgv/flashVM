@@ -281,7 +281,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
              (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
              (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
              (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal) ||
-             event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport || namedtask)) {
+             event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport ||
+             event.second == Idetools->DebugFinish || namedtask)) {
             command.action = event.second;
             if (namedtask) {
                 command.debugpoint = event.text;

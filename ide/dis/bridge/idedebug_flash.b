@@ -60,6 +60,7 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     if (rows == nil) {
         endpoint.stop = nil;
         endpoint.linecontrol = 0;
+        endpoint.finishcontrol = 0;
         endpoint.sourceline = nil;
         endpoint.sourcelabel = nil;
         endpoint.taskid = nil;
@@ -75,6 +76,7 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     endpoint.offset = flashfield(rows, "debug.offset=");
     endpoint.function = flashfield(rows, "debug.function=");
     endpoint.linecontrol = flashfield(rows, "debug.line.control=") == "1";
+    endpoint.finishcontrol = flashfield(rows, "debug.finish.control=") == "1";
     status := flashfield(rows, "state=");
     view.source = "FlashVM " + status;
     view.taskid = flashfield(rows, "debug.target=");
@@ -264,13 +266,18 @@ flashcontrol(endpoint: ref Endpoint, path: string, operation: int, point: string
         } else if (endpoint.taskid != nil && endpoint.taskid != "0") {
             return Refused;
         }
-    Step or Next =>
+    Step or Next or Finish =>
+        if (operation == Finish && !endpoint.finishcontrol) {
+            return Unsupported;
+        }
         if (endpoint.stop == nil) {
             return Refused;
         }
         verb := "step";
         if (operation == Next) {
             verb = "next";
+        } else if (operation == Finish) {
+            verb = "finish";
         }
         if (endpoint.linecontrol && endpoint.sourceline != nil) {
             verb += "-line";

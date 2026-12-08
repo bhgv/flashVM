@@ -340,7 +340,8 @@ init()
     if (checkwatch(sourcestop(6, 9, "profileProbe")) != engine) {
         raise "source stepping changed the engine of profileProbe";
     }
-    command("step-line 6", 1);
+    command("finish-line 5", 0);
+    command("finish-line 6", 1);
     sourcestop(7, 4, "");
     command("next-line 7", 1);
     sourcestop(8, 5, "");

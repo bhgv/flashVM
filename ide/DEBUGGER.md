@@ -84,8 +84,9 @@ For a separate FlashVM, select **Debug → Flash**, open **Debug → Watch**,
 and select **Clips**. **Attached Movie** shows the target's copied stage with
 the same selection, double-click and history controls. A focused clip's source
 opens in the attached debugger's existing tabs. The preview toolbar has **Pause**, **Continue**,
-**Step in** and **Step over**. With **Attached Movie** focused, **F5** continues,
-**F10** steps over and **F11** steps in. On pause, browsing uses the latest completed frame and the
+**Step in**, **Step over** and **Step out**. With **Attached Movie** focused, **F5** continues,
+**F10** steps over, **F11** steps in and **Shift+F11** steps out. Step out resumes execution
+when there is no caller. On pause, browsing uses the latest completed frame and the
 live tree at the current stop. The attached preview limits the longest bitmap
 side to 512 pixels.
 

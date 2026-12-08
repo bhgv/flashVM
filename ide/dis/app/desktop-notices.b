@@ -105,7 +105,7 @@ applydesktopnotices(desktop: ref DesktopState)
     if (!desktop.debugbusy && desktop.debugqueued != 0) {
         edits: list of ref Idedebug->Edit = nil;
         case desktop.debugqueued {
-        Idetools->DebugContinue or Idetools->DebugStep or Idetools->DebugNext =>
+        Idetools->DebugContinue or Idetools->DebugStep or Idetools->DebugNext or Idetools->DebugFinish =>
             edits = desktop.debugedits;
         }
         desktop.debugrebuilding = edits != nil;
