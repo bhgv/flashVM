@@ -30,6 +30,8 @@ CHECKS = ("PASS movie debugger accepted a line from the source pane",
           "PASS movie debugger followed source tabs and restored backward and forward visits",
           "PASS attached source locations opened VFS files and preserved history",
           "PASS attached source opened in the ordinary language editor at the selected line",
+          "PASS attached Apply saved the accepted text and Cancel kept the ordinary editor open",
+          "PASS attached Apply refused to replace a file changed on disk",
           "PASS source caret revealed Watch values and live suggestions selected a nested field",
           "PASS source editor shelf resized",
           "PASS editable source rebuilt the movie with retained Watch, tabs and shifted breakpoints",
@@ -65,7 +67,7 @@ def main():
     tests = Path(__file__).resolve().parent
     sources = tuple(tests / name for name in ("paired-movie-debugger-watch.as",
                                              "paired-movie-debugger-tabs.as", "paired-movie-debugger-edit.as",
-                                             "paired-movie-debugger-find.as",
+                                             "paired-movie-debugger-find.as", "paired-attached-source-edit.as",
                                              "paired-movie-debugger.as"))
     with TemporaryDirectory(prefix="paired-movie-debugger-") as directory:
         root = Path(directory)
@@ -76,8 +78,11 @@ def main():
                 traces = (*CHECKS, f"PASS movie debugger frame {scope}/frame-1.as {engine}")
                 files = (("attached-one.as", "var one = 1;\ntrace(one);\n" + "\n" * 36),
                          ("attached-two.b", "implement Test;\ninit() {}\n"))
-                run_grid(args, root / f"{scope}-{engine}", movie, mode, scene(nested), "", traces,
-                         extra_files=files, capture=True)
+                run = root / f"{scope}-{engine}"
+                run_grid(args, run, movie, mode, scene(nested), "", traces, extra_files=files, capture=True)
+                expected = "Implement Test;\n// Applied from debugger\ninit() {}\n"
+                if (run / "attached-two.b").read_text(encoding="utf-8") != expected:
+                    raise RuntimeError("attached source Apply failed to persist the exact accepted text")
                 print(f"PASS {scope} in {engine}", flush=True)
 
 

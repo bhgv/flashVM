@@ -33,7 +33,11 @@ collectDesktopEditorSnapshot = function(job) {
                 } else {
                     desktopEditorBarrier = false;
                     desktopEditorInputHeld = false;
-                    var failed = _root.desktopEditorError(editor, "Source sync failed. Local changes were kept.");
+                    if (job.batch.failed) {
+                        var failed = job.batch.failed();
+                    } else {
+                        var failed = _root.desktopEditorError(editor, "Source sync failed. Local changes were kept.");
+                    }
                 }
             });
     }
@@ -50,7 +54,7 @@ continueDesktopEditorSync = function(batch) {
         job.batch = batch;
         job.parts = [];
         job.offset = 0;
-        var queued = _root.queueDesktopEditorJob(editor, ["freeze"], function(result) {
+        var queued = _root.queueDesktopEditorJob(editor, [batch.freeze || "freeze"], function(result) {
             job.header = result;
             job.selection = !(result[5] - editor.synced);
             if (editor.isVector * job.selection) {
@@ -60,8 +64,12 @@ continueDesktopEditorSync = function(batch) {
             }
         });
     } else {
-        desktopEditorResume = batch.wire;
-        desktopEditorBarrier = false;
+        if (batch.done) {
+            var done = batch.done();
+        } else {
+            desktopEditorResume = batch.wire;
+            desktopEditorBarrier = false;
+        }
     }
 };
 

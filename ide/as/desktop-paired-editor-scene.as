@@ -143,11 +143,7 @@ commitDesktopEditors = function() {
             if (pane) {
                 pane._desktopEditor = editor;
                 if (editor.frame) {
-                    var jump = desktopDebugWorkspaceJump;
-                    if (jump && editor.path == jump[0] && editor.focused) {
-                        desktopDebugWorkspaceJump = false;
-                        var moved = _root.centerDesktopSourceLine(editor, jump[1]);
-                    }
+                    var attached = _root.beginDesktopAttachedEdit(editor);
                     var drawn = _root.paintDesktopEditor(editor);
                     if (editor.codePopup) {
                         var popup = _root.paintDesktopCodeCompletion(editor);

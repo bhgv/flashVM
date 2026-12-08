@@ -216,8 +216,11 @@ Step builds a fresh debug movie, remaps line breakpoints and keeps the source
 tabs and Watch pins. A build error leaves the previous stop available.
 
 For an attached VM, **Show in editor** opens the resolved workspace file in
-its usual language editor. Save it using the editor's normal file command.
-The attached VM's own build and launch procedure supplies the new executable.
+its usual language editor. **Apply** saves the exact editor revision if the
+file still matches the editor's last saved copy. **Cancel** restores the
+buffer and selection from the start of the edit or the last successful Apply.
+Either action leaves the ordinary editor available. The attached VM's build
+and launch procedure supplies the new executable and matching symbols.
 
 ## Debug asinc tasks
 

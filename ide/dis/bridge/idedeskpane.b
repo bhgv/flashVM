@@ -112,6 +112,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
         policy->observe(state, current);
         builds = panel->start(core, document, workspace, compiler);
     }
+    savedsource := text; # Last acknowledged disk image for a guarded source save.
     diagnostic := "";
     annotation: ref Annotation; # Owned absolute selection and compiler message.
     annotationrevision := 0; # Exact annotated document revision.
@@ -152,6 +153,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
         }
         transfer := "";
         failure: ref Failure;
+        saveerror := "";
         status := core->Invalid;
         stop := 0;
         if (request.id >= 0) {
@@ -376,21 +378,44 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                                 current = call(document, core->Open, current.revision, source);
                                 if (current.status == core->Ok) {
                                     path = request.text;
+                                    savedsource = current.text;
                                     policy->observe(state, current);
                                 }
                             }
                             status = current.status;
                         }
                     }
-                } else if (request.operation == Save) {
+                } else if (request.operation == Save || request.operation == SaveRevision) {
                     destination := request.text;
                     if (destination == "") {
                         destination = path;
                     }
-                    if (files->write(sys, destination, current.text) == files->Ok) {
-                        path = destination;
-                        current = call(document, core->MarkSaved, current.revision, "");
-                        status = current.status;
+                    permitted := request.operation == Save;
+                    if (request.operation == SaveRevision) {
+                        status = core->Conflict;
+                        saveerror = "Editor revision changed. Edits kept.";
+                        if (request.event != nil && request.event.flags == current.revision &&
+                            destination == path && path != "") {
+                            (readstatus, disk) := files->read(sys, path, files->MaxBytes);
+                            saveerror = "Cannot verify the workspace file. Edits kept.";
+                            if (readstatus == files->Ok) {
+                                saveerror = "File changed on disk. Edits kept.";
+                                permitted = disk == savedsource;
+                            }
+                        }
+                    }
+                    if (permitted) {
+                        if (files->write(sys, destination, current.text) == files->Ok) {
+                            path = destination;
+                            current = call(document, core->MarkSaved, current.revision, "");
+                            status = current.status;
+                            if (status == core->Ok) {
+                                savedsource = current.text;
+                            }
+                        } else if (request.operation == SaveRevision) {
+                            status = core->Invalid;
+                            saveerror = "Could not write the workspace file. Edits kept.";
+                        }
                     }
                 } else if (request.operation == MarkDiagnostic) {
                     if (request.event == nil) {
@@ -525,6 +550,9 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
         response := Reply(request.id, status, kind, path, body, current.revision,
                           current.saved, first, caret, anchor, rangefirst, rangelast, transfer, line, diagnostic,
                           "", nil, 0, colors, failure, projectdiagnostic(annotation, first, len body));
+        if (request.operation == SaveRevision && status != core->Ok) {
+            response.diagnostic = saveerror;
+        }
         if (request.operation == FetchSource || request.operation == SyncSource) {
             response.anchor = state.anchor;
             response.caret = state.caret;

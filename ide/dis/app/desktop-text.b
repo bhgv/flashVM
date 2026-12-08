@@ -10,7 +10,7 @@ PairedText: adt
     anchor: int;     # Absolute scalar selection anchor.
     caret: int;      # Absolute scalar insertion point.
     source: string;  # Full copied text for an update.
-    apply: int;      # Fetch, replace, select or supply one committed shell line (0..3).
+    apply: int;      # Fetch, replace, select, submit shell input or save the named revision.
     reply: chan of Idedeskpane->Reply; # One reply releases the desktop owner.
 };
 
@@ -18,6 +18,7 @@ textnamed: Styxnamed; # Immutable named-channel provider for this desktop.
 RecordPort, RecordMessage: import textnamed;
 TextPart: con 2048;    # Unicode scalars per named-channel source fragment.
 TextParts: con 1024;   # Allows splitting at UTF-16 boundaries on the AS side.
+SourceFetch, SourceReplace, SourceSelect, SourceSubmit, SourceSave: con iota; # Wire operations after decoding.
 
 
 # EN: Receive one immutable string value on the borrowed blocking port.
@@ -45,7 +46,8 @@ textsend(port: ref RecordPort, text: string)
 # RU: Прочитать фиксированный заголовок и все части. Выдать только полный исходник.
 textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedText
 {
-    if (len header != 49 || (header[0] != 's' && header[0] != 'r' && header[0] != 'p' && header[0] != 'e')) {
+    if (len header != 49 || (header[0] != 's' && header[0] != 'r' &&
+        header[0] != 'p' && header[0] != 'e' && header[0] != 'a')) {
         return nil;
     }
     words := array[6] of int;
@@ -75,8 +77,19 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     if (!accepted || (header[0] != 's' && header[0] != 'e' && count != 0)) {
         return nil;
     }
+    operation := SourceFetch;
+    case header[0] {
+    's' =>
+        operation = SourceReplace;
+    'p' =>
+        operation = SourceSelect;
+    'e' =>
+        operation = SourceSubmit;
+    'a' =>
+        operation = SourceSave;
+    }
     return ref PairedText(words[0], words[1], words[2], words[3], words[4], source,
-        (header[0] == 's') + 2*(header[0] == 'p') + 3*(header[0] == 'e'), chan[1] of Idedeskpane->Reply);
+        operation, chan[1] of Idedeskpane->Reply);
 }
 
 
@@ -100,7 +113,11 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
         commands <-= job;
         result := <-job.reply;
         if (result.status != Idecore->Ok) {
-            textsend(port, "!");
+            detail := "";
+            if (job.apply == SourceSave) {
+                detail = result.diagnostic;
+            }
+            textsend(port, "!" + detail);
             continue;
         }
         parts := (len result.transfer + TextPart - 1) / TextPart;
@@ -145,12 +162,15 @@ textcommand(job: ref PairedText, windows: array of chan of Idedeskpane->Request,
     result: Idedeskpane->Reply;
     result.status = Idecore->Conflict;
     if (slot >= 0 && slot < len windows && identity[slot] == job.instance && windows[slot] != nil) {
-        if (job.apply == 3 && loaded[slot] == job.instance) {
+        if (job.apply == SourceSave && loaded[slot] == job.instance) {
+            event := ref Uibridge->Message(Uibridge->Request, 0, 0, job.revision, 0, 0, "");
+            result = panecall(windows[slot], Idedeskpane->SaveRevision, "", event);
+        } else if (job.apply == SourceSubmit && loaded[slot] == job.instance) {
             result = panecall(windows[slot], Idedeskpane->SubmitLine, job.source, nil);
-        } else if (job.apply) {
+        } else if (job.apply == SourceReplace || job.apply == SourceSelect) {
             event := ref Uibridge->Message(Uibridge->Request, 0, job.apply, job.revision, job.anchor, job.caret, "");
             result = panecall(windows[slot], Idedeskpane->SyncSource, job.source, event);
-        } else {
+        } else if (job.apply == SourceFetch) {
             result = panecall(windows[slot], Idedeskpane->FetchSource, "", nil);
             if (result.status == Idecore->Ok) {
                 loaded[slot] = job.instance;

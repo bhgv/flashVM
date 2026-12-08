@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2033**. [Русская версия](README.ru.md).
+Development version **0.2034**. [Русская версия](README.ru.md).
 
 [Build with SDL, Clutter3D or framebuffer](docs/VM-FRONTENDS.md)
 

@@ -124,6 +124,7 @@ pollPairedMovieDebug = function() {
         }
     }
     var attached = _root.pairedAttachedSourceTabs();
+    var edited = _root.pairedAttachedSourceEdit();
     if (movieDebugTestPhase - 11) {
         if (Math.max(0, 25000 - getTimer() + movieDebugTestStart)) {
             var scheduled = setTimeout(_root.pollPairedMovieDebug, 40);
@@ -134,7 +135,8 @@ pollPairedMovieDebug = function() {
                 " | " + editor.sceneMovie.output + " | edit " + editor.debugEditTest[2].tab.edit.message +
                 " | desktop " + desktopReady + "/" + !!editor.frame + "/" + !!editor.task +
                 "/" + !!editor.pending + "/" + editor.queue.length +
-                " | Watch " + editor.movieWatch.selected + " finder " + editor.movieWatch.search.query);
+                " | Watch " + editor.movieWatch.selected + " finder " + editor.movieWatch.search.query +
+                " | attached " + desktopEditors[desktopEditorActive].attachedEdit.status);
             var closed = _root.stopDesktopSVGTest(editor);
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
         }

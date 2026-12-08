@@ -112,7 +112,10 @@ routeDesktopCodeToolsPointer = function(kind, code, phase, x, y) {
     if (desktopCodeScroll) {
         editor = desktopCodeScroll[0];
     }
-    var handled = _root.routeDesktopShelfResize(editor, kind, code, phase, x, y);
+    var handled = _root.pressDesktopAttachedEdit(editor, kind, code, phase, x, y);
+    if (!handled) {
+        handled = _root.routeDesktopShelfResize(editor, kind, code, phase, x, y);
+    }
     if (!handled) {
         handled = _root.routeDesktopDebugSourcePress(editor, kind, code, phase, x, y);
     }

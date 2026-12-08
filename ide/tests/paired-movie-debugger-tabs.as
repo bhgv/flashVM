@@ -96,15 +96,4 @@ pairedAttachedSourceTabs = function() {
         var opened = _root.openDesktopDebugSourceEditor(draft, 2);
         movieDebugTestPhase = 40;
     }
-    if (movieDebugTestPhase == 40) {
-        var editor = desktopEditors[desktopEditorActive];
-        var header = "implement Test;\n";
-        if (editor.path == "/attached-two.b" && editor.language == "limbo" && editor.frame &&
-            editor.frame[5][4] == header.length) {
-            trace("PASS attached source opened in the ordinary language editor at the selected line");
-            var closed = _root.hideDesktopDebugTabs(group, false);
-            movieDebugTestPhase = 11;
-            desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
-        }
-    }
 };

@@ -18,6 +18,7 @@ desktopEditorError = function(editor, message) {
 resizeDesktopEditor = function(editor) {
     var pane = editor.pane;
     var space = _root.reserveDesktopSourceScrollbars(pane);
+    var attached = _root.layoutDesktopAttachedEdit(editor);
     var rows = Math.max(1, Math.min(128, pane.body.getViewLineCapacity()));
     if (!!pane.body * (rows - editor.rows)) {
         editor.rows = rows;
@@ -40,6 +41,7 @@ paintDesktopEditor = function(editor) {
     if (!editor.closed * !(!pane.body)) {
         var body = pane.body;
         var space = _root.reserveDesktopSourceScrollbars(pane);
+        var attached = _root.layoutDesktopAttachedEdit(editor);
         var margin = _root.layoutDesktopCodeShelf(editor, pane, body);
         var gutter = pane.lineNumbers;
         if (!gutter) {
@@ -51,6 +53,9 @@ paintDesktopEditor = function(editor) {
             var formatted = gutter.setNewTextFormat(style);
             gutter.multiline = true;
             gutter.wordWrap = false;
+        }
+        if (gutter._height != body._height) {
+            gutter._height = body._height;
         }
         if (gutter._x - margin - 5) {
             gutter._x = margin + 5;
@@ -77,6 +82,7 @@ paintDesktopEditor = function(editor) {
         }
         var labels = _root.paintDesktopEditorLabel(editor, pane, body, view);
         var bars = _root.paintDesktopSourceScrollbars(editor);
+        var footer = _root.paintDesktopAttachedEdit(editor);
     }
 };
 
@@ -125,11 +131,7 @@ applyDesktopEditorReply = function(editor, reply) {
                 reply[4] = old[4];
             }
             editor.frame = reply;
-            var jump = desktopDebugWorkspaceJump;
-            if (jump && editor.path == jump[0] && editor.focused) {
-                desktopDebugWorkspaceJump = false;
-                var moved = _root.centerDesktopSourceLine(editor, jump[1]);
-            }
+            var attached = _root.beginDesktopAttachedEdit(editor);
             var updated = _root.paintDesktopEditor(editor);
             var shown = _root.presentDesktopEditor(editor.pane);
             var watched = _root.followDesktopDebugCaret(editor);
