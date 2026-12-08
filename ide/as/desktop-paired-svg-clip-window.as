@@ -114,6 +114,10 @@ focusDesktopClipWindow = function(draft, geometryChanged) {
     }
     desktopClipFocus = draft;
     if (draft) {
+        var cleared = _root.focusDesktopAttachedMovieKeys(false);
+        if (draft.debugSource) {
+            desktopDebugMenuAttached = draft.debugGroup.remote;
+        }
         desktopTutorialFocused = false;
         draft.focused = true;
         var pane = draft.pane;

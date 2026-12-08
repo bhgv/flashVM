@@ -120,6 +120,7 @@ recvDesktopWatch = function(wire) {
                 }
             }
             var followed = _root.followDesktopAttachedSource(watch);
+            var refreshed = _root.refreshDesktopAttachedMovie(desktopAttachedMovie);
             desktopWatchTransfer = false;
             var pane = _root.desktopRootWindow(slot);
             var painted = _root.paintDesktopWatch();

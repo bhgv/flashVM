@@ -44,5 +44,7 @@ def tree_source_pair():
     image = image[:4] + struct.pack("<I", len(image)) + image[8:]
     mapping = b"FWD\x08" + struct.pack("<I", 3) + identity
     mapping += struct.pack("<III", 0, 1, 0) + b"authored.as\0this.createEmptyMovieClip('nested', 1);\0"
-    mapping += struct.pack("<IIIII", 1, 1, 1, image.index(authored), 0xffffffff)
+    mapping += struct.pack("<IIII", 1, 1, 1, image.index(authored))
+    mapping += struct.pack("<III", 0, 2, 0) + b"stage.as\0_root.createEmptyMovieClip('sibling', 99);\0"
+    mapping += struct.pack("<IIIII", 1, 2, 1, image.index(setup), 0xffffffff)
     return image, mapping

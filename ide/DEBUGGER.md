@@ -84,11 +84,12 @@ For a separate FlashVM, select **Debug → Flash**, open **Debug → Watch**,
 and select **Clips**. **Attached Movie** shows the target's copied stage with
 the same selection, double-click and history controls. A focused clip's source
 opens in the attached debugger's existing tabs. The preview toolbar has **Pause**, **Continue**,
-**Step in**, **Step over** and **Step out**. With **Attached Movie** focused, **F5** continues,
-**F10** steps over, **F11** steps in and **Shift+F11** steps out. Step out resumes execution
-when there is no caller. On pause, browsing uses the latest completed frame and the
-live tree at the current stop. The attached preview limits the longest bitmap
-side to 512 pixels.
+**Step in**, **Step over**, **Step out** and **Watch**. From the preview or a Flash source tab,
+**F5** continues, **F10** steps over, **F11** steps in and **Shift+F11** steps out.
+Step out resumes execution when there is no caller. On pause, browsing uses the latest completed frame and the
+live tree at the current stop. The attached preview checks for changes once
+per second while paused and refreshes after a debugger reply or a clip
+selection. It limits the longest bitmap side to 512 pixels.
 
 ### Source and watched values
 
@@ -100,7 +101,9 @@ button in Watch returns to the stopped location.
 
 The source reader keeps the **Tags** outline. Click a line number to toggle a breakpoint. A hollow dot is awaiting the
 VM's acknowledgement and a solid dot is enabled. The arrow shows the
-current stop. **F9** toggles the point at the caret.
+current stop. **Ctrl+Page Up** and **Ctrl+Page Down** switch between source tabs.
+In Flash source, **F9** toggles the point at the caret. You can also click the
+gutter or choose **Toggle breakpoint** from the line's context menu.
 
 Hover over a variable to see its copied value at the current stop. **Ctrl-click**
 opens the nearest declaration or built-in help. Right-click a variable and

@@ -9,6 +9,7 @@ desktopMovieDebugger = false;  // Selected local movie session / выбранн�
 // RU: Использовать показанный номер остановки. Устаревшая команда ничего не меняет.
 controlDesktopMovieDebug = function(editor, command) {
     desktopMovieDebugger = editor;
+    desktopDebugMenuAttached = false;
     if (editor.movieDebugDirty && command > 1) {
         var restarted = _root.restartDesktopEditedMovie(editor);
     } else {
@@ -165,8 +166,8 @@ paintDesktopSVGDebugButtons = function(pane, width, remote) {
     var labels = ["Pause", "Continue", "Step in", "Step over", "Step out", "Watch", "Output"];
     var ids = [10, 11, 12, 13, 14, 15, 7];
     if (remote) {
-        labels = ["Pause", "Continue", "Step in", "Step over", "Step out"];
-        ids = [10, 11, 12, 13, 14];
+        labels = ["Pause", "Continue", "Step in", "Step over", "Step out", "Watch"];
+        ids = [10, 11, 12, 13, 14, 15];
     }
     var cell = (width - 12) / labels.length;
     var at = 0;

@@ -104,36 +104,57 @@ hoverDesktopDebugSource = function(editor, x, y) {
 };
 
 
-// EN: Toggle the exact visible gutter row in the movie or attached Flash target.
-// RU: Переключить показанную строку в ролике либо подключённой Flash VM.
+// EN: Recognize Flash even before its first source stop.
+// RU: Определить цель Flash до первой остановки в исходнике.
+desktopDebugSourceIsFlash = function(editor) {
+    var group = editor.debugGroup;
+    return !!editor.debugUnit || (group.remote && group.owner == desktopWatch &&
+        (desktopAttachedFlash || group.owner.avm1));
+};
+
+
+// EN: Update the exact source line using the owning session's breakpoint path.
+// RU: Изменить точку на строке через владельца отладочной сессии.
+changeDesktopDebugSourcePoint = function(editor, line, action, toggle) {
+    var changed = false;
+    if (line > 0 && !editor.closed && _root.desktopDebugSourceIsFlash(editor)) {
+        if (editor.debugUnit) {
+            var point = _root.putDesktopMoviePoint(editor.editor, editor.debugUnit, line, action == 43, toggle);
+            var markers = _root.paintDesktopBreakpoints(editor);
+            var shown = _root.presentDesktopEditor(editor.pane);
+        } else {
+            if (toggle) {
+                var active = _root.desktopBreakpointLines(editor.path);
+                action = 43;
+                if (active["l" + line]) {
+                    action = 44;
+                }
+            }
+            var sent = desktopChromeCommands.push([1, action, "line " + line + " " + editor.path]);
+        }
+        changed = true;
+    }
+    return changed;
+};
+
+
+// EN: Obtain the caret line from the editor that still owns the tab.
+// RU: Получить строку курсора из редактора, которому ещё принадлежит вкладка.
+requestDesktopDebugCaretPoint = function(editor, action, toggle) {
+    var queued = _root.queueDesktopEditorJob(editor, ["breakPoint"], function(point) {
+        if (editor.debugGroup.active == editor) {
+            var changed = _root.changeDesktopDebugSourcePoint(editor, point[2], action, toggle);
+        }
+    }, false);
+};
+
+
+// EN: Toggle the breakpoint at the exact visible gutter row.
+// RU: Переключить точку останова на видимой строке поля точек.
 toggleDesktopDebugGutter = function(editor, x, y) {
-    var handled = false;
     var gutter = editor.pane.lineNumbers;
     var point = _root.desktopCodeLocal(editor.pane, x, y);
     var within = point.x > gutter._x - 3 && point.x < gutter._x + gutter._width &&
         point.y >= gutter._y && point.y < gutter._y + gutter.textHeight + 4;
-    if (within) {
-        var near = editor.pane.getTextScalarAtPoint(3, Math.max(x, x + gutter._x + 1 - point.x), y);
-        var rows = gutter.text.split("\n");
-        var at = gutter.text.substr(0, near).split("\n").length - 1;
-        var line = rows[at] * 1;
-        if (near >= 0 && line > 0) {
-            if (editor.debugUnit) {
-                var changed = _root.putDesktopMoviePoint(editor.editor, editor.debugUnit, line, false, true);
-                var markers = _root.paintDesktopBreakpoints(editor);
-                var shown = _root.presentDesktopEditor(editor.pane);
-            } else {
-                if (editor.debugGroup.remote && editor.debugGroup.owner.avm1) {
-                    var active = _root.desktopBreakpointLines(editor.path);
-                    var command = 43;
-                    if (active["l" + line]) {
-                        command = 44;
-                    }
-                    var sent = desktopChromeCommands.push([1, command, "line " + line + " " + editor.path]);
-                }
-            }
-            handled = !!editor.debugUnit || (editor.debugGroup.remote && !!editor.debugGroup.owner.avm1);
-        }
-    }
-    return handled;
+    return within && _root.changeDesktopDebugSourcePoint(editor, _root.desktopDebugHitLine(editor, x, y), 43, true);
 };

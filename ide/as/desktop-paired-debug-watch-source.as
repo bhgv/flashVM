@@ -28,7 +28,6 @@ desktopWatchSource = function(watch, rows, hasSource) {
     watch.functionName = "";
     watch.line = 0;
     watch.column = 0;
-    watch.avm1 = false;
     watch.locals = [];
     if (hasSource) {
         var newline = rows.indexOf("\n");

@@ -52,7 +52,9 @@ openDesktopDebugSourceMenu = function(editor, watch, path, word, definition, bui
     }
     var edit = _root.paintDesktopSVGSceneButton(clip, 3, "Show in editor", [0, row, width, 22], false);
     var line = _root.desktopDebugHitLine(editor, x, y);
-    if (line && (editor.debugUnit || editor.debugGroup.owner.avm1)) {
+    if (line && _root.desktopDebugSourceIsFlash(editor)) {
+        row = row + 22;
+        var toggle = _root.paintDesktopSVGSceneButton(clip, 5, "Toggle breakpoint", [0, row, width, 22], false);
         row = row + 22;
         var condition = _root.paintDesktopSVGSceneButton(clip, 4, "Breakpoint condition…", [0, row, width, 22], false);
     }
@@ -66,31 +68,6 @@ openDesktopDebugSourceMenu = function(editor, watch, path, word, definition, bui
 };
 
 
-// EN: Resolve the selected visible row even if the click is past the source text.
-// RU: Найти выбранную видимую строку, даже если нажатие правее текста.
-desktopDebugHitLine = function(editor, x, y) {
-    var pane = editor.pane;
-    var gutter = pane.lineNumbers;
-    var point = _root.desktopCodeLocal(pane, x, y);
-    point.x = gutter._x + gutter._width - 3;
-    var mapped = pane.localToGlobal(point);
-    var near = pane.getTextScalarAtPoint(3, point.x, point.y);
-    var line = 0;
-    if (near >= 0) {
-        var rows = gutter.text.split("\n");
-        var at = gutter.text.substr(0, near).split("\n").length - 1;
-        line = rows[at] * 1;
-    } else {
-        var scalar = pane.getTextScalarAtPoint(2, x, y);
-        if (scalar >= 0) {
-            var text = editor.frame[2];
-            line = (editor.frame[7] | 0) + text.substr(0, text.scalarOffset(scalar)).split("\n").length - 1;
-        }
-    }
-    return line;
-};
-
-
 // EN: Choose a command using only the stop and revision from which it was opened.
 // RU: Выбрать команду для остановки и ревизии, где было открыто меню.
 chooseDesktopDebugSourceMenu = function(menu, hit) {
@@ -100,6 +77,9 @@ chooseDesktopDebugSourceMenu = function(menu, hit) {
     if (!editor.closed && editor.frame && editor.frame[6] == menu[6]) {
         if (hit == 3 && menu.line) {
             var opened = _root.openDesktopDebugSourceEditor(editor, menu.line);
+        }
+        if (hit == 5 && menu.line) {
+            var changed = _root.changeDesktopDebugSourcePoint(editor, menu.line, 43, true);
         }
         if (hit == 4 && menu.line) {
             var condition = _root.openDesktopDebugCondition(editor, menu.line);

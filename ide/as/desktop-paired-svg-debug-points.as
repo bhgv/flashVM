@@ -130,19 +130,6 @@ pumpDesktopMoviePoints = function(editor, guest) {
 };
 
 
-// EN: Use the normal source worker to find the caret's source line before toggling F9.
-// RU: Узнать строку курсора штатным потоком исходника перед переключением F9.
-toggleDesktopMovieCaretPoint = function(draft, enabled, toggle) {
-    var queued = _root.queueDesktopEditorJob(draft, ["breakPoint"], function(reply) {
-        if (!draft.closed && reply[2]) {
-            var changed = _root.putDesktopMoviePoint(draft.editor, draft.debugUnit, reply[2], enabled, toggle);
-            var markers = _root.paintDesktopBreakpoints(draft);
-            var shown = _root.presentDesktopEditor(draft.pane);
-        }
-    }, false);
-};
-
-
 // EN: Materialize just this scope's enabled, pending and current-line markers.
 // RU: Подготовить включённые, ожидающие и текущую строки только данной области.
 desktopMoviePointLines = function(draft) {

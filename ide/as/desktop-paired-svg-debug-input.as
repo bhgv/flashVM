@@ -18,26 +18,30 @@ routeDesktopMovieDebugMenu = function(action) {
         }
         handled = true;
     }
+    var draft = desktopClipFocus;
+    var attached = desktopDebugMenuAttached;
     if (action == 43 || action == 44) {
-        var draft = desktopClipFocus;
-        if (draft.debugUnit && draft.frame) {
-            var placed = _root.toggleDesktopMovieCaretPoint(draft, action == 43, false);
+        if (draft.debugSource && draft.task && _root.desktopDebugSourceIsFlash(draft)) {
+            var placed = _root.requestDesktopDebugCaretPoint(draft, action, false);
             handled = true;
-        } else {
-            if (editor.sceneMovie.debugUnit && editor.sceneMovie.debugLine) {
-                var placed = _root.putDesktopMoviePoint(editor, editor.sceneMovie.debugUnit,
-                    editor.sceneMovie.debugLine, action == 43, false);
-                handled = true;
-            }
+        }
+        if (!handled && !attached && editor.sceneMovie.debugUnit && editor.sceneMovie.debugLine) {
+            var placed = _root.putDesktopMoviePoint(editor, editor.sceneMovie.debugUnit,
+                editor.sceneMovie.debugLine, action == 43, false);
+            handled = true;
         }
     }
-    if (editor && editor.sceneDebug) {
+    if (editor && editor.sceneDebug && !attached) {
         if (action == 5) {
             var opened = _root.openDesktopMovieWatch(editor);
             handled = true;
         }
         if (action > 38 && action <= 42) {
             var sent = _root.controlDesktopMovieDebug(editor, action - 38);
+            handled = true;
+        }
+        if (action == 54) {
+            var sent = _root.controlDesktopMovieDebug(editor, 5);
             handled = true;
         }
         if (action == 45) {
@@ -56,11 +60,6 @@ routeDesktopMovieDebugMenu = function(action) {
 handleDesktopMovieDebugKey = function(svg, kind, code, phase, control) {
     var handled = false;
     if (kind == 1 && phase && !desktopField && !desktopFileDialog && !desktopClipMenu) {
-        var draft = desktopClipFocus;
-        if (code == 120 && draft.debugUnit && draft.frame) {
-            var point = _root.toggleDesktopMovieCaretPoint(draft, false, true);
-            handled = true;
-        }
         var editor = desktopMovieDebugger;
         if (!handled && editor && editor.sceneDebug && !control) {
             var command = 0;
@@ -100,7 +99,7 @@ handleDesktopMovieNoteCommand = function(note, hit) {
     var editor = note.preview;
     var handled = false;
     if (editor && editor.remoteMovie) {
-        if (hit >= 10 && hit <= 14) {
+        if (hit >= 10 && hit <= 15) {
             var sent = _root.controlDesktopAttachedMovie(hit);
             handled = true;
         }

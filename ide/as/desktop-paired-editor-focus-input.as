@@ -35,7 +35,8 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
         if (!consumed && !desktopLibraryRemoval) {
             consumed = _root.handleDesktopAttachedMovieKey(kind, code, phase, control);
         }
-        if (!consumed && !desktopLibraryRemoval && !terminal) {
+        if (!consumed && !desktopLibraryRemoval && !terminal && !desktopClipFocus.debugSource &&
+            !desktopAttachedMovieKeyNote) {
             consumed = _root.handleDesktopMovieDebugKey(svg, kind, code, phase, control);
         }
         if (!consumed && !desktopLibraryRemoval) {

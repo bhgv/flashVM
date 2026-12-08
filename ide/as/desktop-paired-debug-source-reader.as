@@ -125,6 +125,12 @@ loadDesktopDebugTab = function(draft) {
 showDesktopDebugTab = function(group, visit, line, column, focus) {
     var draft = group.active;
     var tab = visit[0];
+    if (tab[0] < group.first) {
+        group.first = tab[0];
+    }
+    if (tab[0] >= group.first + Math.max(1, group.tabPage | 0)) {
+        group.first = tab[0] - Math.max(1, group.tabPage | 0) + 1;
+    }
     if (!draft || draft.tab[0] != tab[0]) {
         var focused = !!draft.focused;
         var retired = _root.hideDesktopDebugTabs(group, false);

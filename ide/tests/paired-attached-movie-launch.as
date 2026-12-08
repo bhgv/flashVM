@@ -36,11 +36,16 @@ pollAttachedMovieTree = function() {
     if (attachedTreePhase >= 2 && attachedTreePhase < 13 && editor.movieClipTree) {
         var checked = _root.attachedTreeBrowse(editor, editor.movieClipTree);
     }
-    if (attachedTreePhase == 13 || getTimer() >= attachedTreeDeadline) {
-        if (attachedTreePhase != 13) {
+    if (attachedTreePhase >= 13 && attachedTreePhase < 18) {
+        var checked = _root.attachedTreeSourceKeys(watch.sourceGroup);
+    }
+    if (attachedTreePhase == 18 || getTimer() >= attachedTreeDeadline) {
+        if (attachedTreePhase != 18) {
             trace("FAIL attached MovieClip phase " + attachedTreePhase + " / " + editor.movieDebugText +
                 " / " + editor.remoteMeta + " / " + editor.sceneMovie.debugScene + " / " +
-                watch.sourceGroup.active.path);
+                watch.sourceGroup.active.path + " / stop " + attachedTreeStepStop +
+                " / source focus " + desktopClipFocus.path + " / " + !!watch.sourceGroup.active.frame +
+                " / controls " + desktopChromeCommands.length);
         }
         if (editor.movieWindow) {
             var closed = _root.closeDesktopFloatingNote(editor.movieWindow);
@@ -50,4 +55,41 @@ pollAttachedMovieTree = function() {
         var timer = setTimeout(_root.pollAttachedMovieTree, 50);
     }
 };
+// EN: Toggle a confirmed source point twice and change files with the reader focused.
+// RU: Дважды переключить подтверждённую точку и сменить файлы при фокусе в исходнике.
+attachedTreeSourceKeys = function(group) {
+    var active = group.active;
+    if (attachedTreePhase == 13) {
+        var tab = group.names["source:/authored.as"];
+        if (tab) {
+            var opened = _root.visitDesktopDebugTab(group, tab, 1, 0, true);
+            attachedTreePhase = 14;
+        }
+    }
+    if (attachedTreePhase == 14 && active.frame && active.path == "/authored.as" && active == desktopClipFocus) {
+        if (_root.dispatchDesktopFocusedKey(1, 120, 1, "", false)) {
+            attachedTreePhase = 15;
+        }
+    }
+    var points = _root.desktopBreakpointLines("/authored.as");
+    if (attachedTreePhase == 15 && points.l1 && _root.dispatchDesktopFocusedKey(1, 120, 1, "", false)) {
+        attachedTreePhase = 16;
+    }
+    if (attachedTreePhase == 16 && !points.l1) {
+        var code = 34;
+        if (active.tab[0] > 0) {
+            code = 33;
+        }
+        var switched = _root.dispatchDesktopFocusedKey(1, code, 1, "", true);
+        if (switched && group.active.path == "/stage.as" && group.active == desktopClipFocus) {
+            attachedTreePhase = 17;
+        }
+    }
+    if (attachedTreePhase == 17 && active.frame && active.debugText.indexOf("sibling") >= 0) {
+        trace("PASS attached source shortcuts toggled an acknowledged breakpoint and switched tabs");
+        attachedTreePhase = 18;
+    }
+};
+
+
 attachedTreeTimer = setTimeout(_root.pollAttachedMovieTree, 50); // Initial readiness probe.

@@ -69,3 +69,20 @@ asinc function sendDesktopAttachedMovie(bytes) {
     var closed = file.close();
     return written == bytes.length;
 }
+
+
+// EN: Pull the next preview forward without interrupting an active read.
+// RU: Ускорить следующий снимок, не прерывая текущего чтения.
+refreshDesktopAttachedMovie = function(editor) {
+    if (editor && !editor.closed) {
+        if (editor.reading) {
+            editor.sceneRefresh = true;
+        } else {
+            if (editor.movieTimer) {
+                var timer = clearTimeout(editor.movieTimer);
+                editor.movieTimer = false;
+            }
+            var queued = _root.wakeDesktopAttachedMovie(editor, 1);
+        }
+    }
+};

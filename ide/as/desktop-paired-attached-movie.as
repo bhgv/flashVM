@@ -12,6 +12,7 @@ desktopAttachedFlash = false; // Flash selected by the normal debug palette.
 trackDesktopAttachedMovie = function(action) {
     if (action == 37 || action == 38 || action == 45) {
         desktopAttachedFlash = action == 37;
+        desktopDebugMenuAttached = action == 37 || action == 38;
         if (desktopAttachedMovie && desktopAttachedMovie.movieWindow) {
             var closed = _root.closeDesktopFloatingNote(desktopAttachedMovie.movieWindow);
         }
@@ -82,17 +83,25 @@ tickDesktopAttachedMovie = function(editor) {
     var subscribed = task.onDone(function(reply) {
         if (!editor.closed) {
             editor.reading = false;
+            var delay = 350;
             if (!reply.status && reply.value) {
                 if (reply.value != "=") {
                     var accepted = _root.acceptDesktopAttachedMovie(editor, reply.value);
                 }
-                var queued = _root.wakeDesktopAttachedMovie(editor, 350);
+                if (editor.sceneMovie.debugStop) {
+                    delay = 1000;
+                }
             } else {
                 editor.movieDebugText = "Attached movie unavailable";
                 var drawn = _root.paintDesktopMovieWindow(editor.movieWindow);
                 var shown = _root.presentDesktopEditor(editor.movieWindow.pane);
-                var retry = _root.wakeDesktopAttachedMovie(editor, 1000);
+                delay = 1000;
             }
+            if (editor.sceneRefresh) {
+                editor.sceneRefresh = false;
+                delay = 1;
+            }
+            var queued = _root.wakeDesktopAttachedMovie(editor, delay);
         }
     });
 };
@@ -118,7 +127,7 @@ requestDesktopAttachedClip = function(editor, kind, value, y) {
                 editor.movieClipTree.pending = false;
                 editor.movieClipTree.next = false;
             }
-            var retry = _root.wakeDesktopAttachedMovie(editor, 1);
+            var refreshed = _root.refreshDesktopAttachedMovie(editor);
         }
     });
     return true;

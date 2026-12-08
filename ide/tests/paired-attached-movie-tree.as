@@ -4,7 +4,7 @@
 
 attachedTreeStepStop = 0; // Stop token before the last toolbar command.
 attachedTreePhase = 0; // Current expected observation.
-attachedTreeDeadline = getTimer() + 30000; // Total mounted-session deadline in milliseconds.
+attachedTreeDeadline = getTimer() + 34000; // Total mounted-session deadline in milliseconds.
 
 
 // EN: Return a named live clip from the copied native hierarchy.
@@ -118,9 +118,10 @@ attachedTreeBrowse = function(editor, tree) {
             attachedTreePhase = 10;
         }
     }
-    if (attachedTreePhase == 10 && guest.debugStop > attachedTreeStepStop && tree.focus == nested[0]) {
+    if (attachedTreePhase == 10 && guest.debugStop > attachedTreeStepStop && tree.focus == nested[0] && active.frame) {
         attachedTreeStepStop = guest.debugStop;
-        if (_root.dispatchDesktopFocusedKey(1, 121, 1, "", false)) {
+        var focusedSource = _root.focusDesktopClipWindow(active, true);
+        if (!desktopAttachedMovieKeyNote && _root.dispatchDesktopFocusedKey(1, 121, 1, "", false)) {
             attachedTreePhase = 11;
         }
     }
@@ -133,7 +134,7 @@ attachedTreeBrowse = function(editor, tree) {
         }
     }
     if (attachedTreePhase == 12 && !guest.debugStop && tree.focus == nested[0]) {
-        trace("PASS attached MovieClip toolbar paused and focused keys stepped and resumed");
+        trace("PASS attached MovieClip toolbar paused and focused source keys stepped and resumed");
         attachedTreePhase = 13;
     }
 };

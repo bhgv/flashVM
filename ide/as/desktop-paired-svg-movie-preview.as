@@ -178,6 +178,7 @@ testDesktopSVGMovie = function(editor, slot, debug) {
             editor.sceneDebug = !!debug;
             if (debug) {
                 desktopMovieDebugger = editor;
+                desktopDebugMenuAttached = false;
             }
             editor.movieDebugText = "";
             editor.movieFrame = 0;

@@ -83,3 +83,28 @@ pressDesktopDebugTab = function(draft, button) {
         }
     }
 };
+
+
+// EN: Resolve the selected visible row even if the click is past the source text.
+// RU: Найти выбранную видимую строку, даже если нажатие правее текста.
+desktopDebugHitLine = function(editor, x, y) {
+    var pane = editor.pane;
+    var gutter = pane.lineNumbers;
+    var point = _root.desktopCodeLocal(pane, x, y);
+    point.x = gutter._x + gutter._width - 3;
+    var mapped = pane.localToGlobal(point);
+    var near = pane.getTextScalarAtPoint(3, point.x, point.y);
+    var line = 0;
+    if (near >= 0) {
+        var rows = gutter.text.split("\n");
+        var at = gutter.text.substr(0, near).split("\n").length - 1;
+        line = rows[at] * 1;
+    } else {
+        var scalar = pane.getTextScalarAtPoint(2, x, y);
+        if (scalar >= 0) {
+            var text = editor.frame[2];
+            line = (editor.frame[7] | 0) + text.substr(0, text.scalarOffset(scalar)).split("\n").length - 1;
+        }
+    }
+    return line;
+};

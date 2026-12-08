@@ -118,16 +118,56 @@ runDesktopMovieNavigation = function(draft) {
 };
 
 
+// EN: Switch source tabs in file order or drive the session that owns this reader.
+// RU: Переключить вкладки по порядку либо управлять сессией открытого исходника.
+handleDesktopDebugSourceShortcut = function(draft, code, control) {
+    var group = draft.debugGroup;
+    var handled = false;
+    if (control && !desktopEditorShift && (code == 33 || code == 34)) {
+        var index = draft.tab[0] + 1;
+        if (code == 33) {
+            index = draft.tab[0] - 1;
+        }
+        if (index >= 0 && index < group.tabs.length) {
+            var shown = _root.visitDesktopDebugTab(group, group.tabs[index], 0, 0, true);
+        }
+        handled = true;
+    }
+    if (!control && !desktopDebugSourceMenu) {
+        var flash = _root.desktopDebugSourceIsFlash(draft);
+        if (code == 120 && !desktopEditorShift && flash && draft.task) {
+            var toggled = _root.requestDesktopDebugCaretPoint(draft, 43, true);
+            handled = true;
+        }
+        if (!group.remote && code == 116 && desktopEditorShift) {
+            var stopped = _root.stopDesktopSVGTest(group.owner);
+            handled = true;
+        }
+        var hit = _root.desktopDebugPlaybackKey(code, flash);
+        if (!handled && hit && group.active == draft && (!group.remote || group.owner == desktopWatch)) {
+            if (group.remote) {
+                var sent = _root.controlDesktopAttachedMovie(hit);
+            } else {
+                var sent = _root.controlDesktopMovieDebug(group.owner, hit - 9);
+            }
+            handled = true;
+        }
+    }
+    return handled;
+};
+
+
 // EN: Loosen navigation and selection only; a paused snapshot can never be edited.
 // RU: Разрешить навигацию и выделение. Изменять снимок остановки нельзя.
 handleDesktopMovieSourceKey = function(draft, kind, code, phase, text, control) {
     if (kind == 1 && phase) {
-        if (code == 27 || (control && code == 87)) {
+        var shortcut = _root.handleDesktopDebugSourceShortcut(draft, code, control);
+        if (!shortcut && (code == 27 || (control && code == 87))) {
             var closed = _root.hideDesktopDebugTabs(draft.debugGroup, true);
             var shown = _root.presentDesktopEditor(false, true);
         } else {
             var direction = code > 32 && code <= 40;
-            if (direction || (control && (code == 65 || code == 67))) {
+            if (!shortcut && (direction || (control && (code == 65 || code == 67)))) {
                 var moved = _root.handleDesktopEditorKey(draft, kind, code, phase, text, control);
             }
         }
