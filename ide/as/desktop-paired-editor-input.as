@@ -70,45 +70,6 @@ queueDesktopEditorKey = function(code, phase, control, source) {
 };
 
 
-// EN/RU: Route one admitted key by local focus / Направить принятую клавишу по локальному фокусу.
-dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
-    if (!(kind - 1) * !(code - 16)) {
-        desktopEditorShift = !!phase;
-    }
-    var terminal = _root.activeDesktopShell();
-    var svg = _root.activeDesktopSVG();
-    var consumed = desktopWelcome || (!desktopFileDialog && !desktopMenuOpen &&
-        (_root.handleDesktopDebugConditionKey(kind, code, phase, text, control) ||
-        _root.handleDesktopSymbolSearchKey(kind, code, phase, text, control)));
-    if (!consumed) {
-        consumed = _root.handleDesktopReferenceKey(kind, code, phase, text, control);
-    }
-    if (!consumed * !!desktopFileDialog) {
-        consumed = _root.handleDesktopFileKey(kind, code, phase, text, control);
-    }
-    if (!consumed * !desktopFileDialog) {
-        if (desktopLibraryRemoval) {
-            consumed = _root.handleDesktopLibraryRemovalKey(kind, code, phase);
-        } else {
-            if (!(kind - 1) * !(code - 79) * !!phase * control * !desktopField * !desktopClipMenu) {
-                var opened = _root.openDesktopWorkspaceFile();
-                consumed = true;
-            }
-        }
-        if (!consumed * !desktopLibraryRemoval * !terminal) {
-            consumed = _root.handleDesktopMovieDebugKey(svg, kind, code, phase, control);
-        }
-        if (!consumed * !desktopLibraryRemoval) {
-            consumed = _root.dispatchDesktopCodeToolKey(terminal, svg, kind, code, phase, control);
-            if (!consumed) {
-                consumed = _root.dispatchDesktopEditorFocus(terminal, svg, kind, code, phase, text, control);
-            }
-        }
-    }
-    return consumed;
-};
-
-
 // EN: Let the focused code pane claim navigation before close or workspace shortcuts.
 // RU: Дать активному окну кода принять навигацию до закрытия и команд стола.
 dispatchDesktopCodeToolKey = function(terminal, svg, kind, code, phase, control) {

@@ -9,7 +9,13 @@ desktopWatchPress = false; // Captured left button until release / левая к
 // RU: Обработать вкладку, ветвь, связь или закрепление по показанной строке.
 desktopWatchClick = function(watch, pane, x, y) {
     var canvas = pane.watch;
-    var chosen = canvas.symbolFinder && _root.pressDesktopSymbolSearch(canvas.symbolFinder.search, x, y);
+    var state = canvas.stateBar.getChildDepthAtPoint(x, y);
+    var chosen = !!state;
+    if (chosen) {
+        var requested = _root.chooseDesktopDebugState(watch, state == 1);
+    } else {
+        chosen = canvas.symbolFinder && _root.pressDesktopSymbolSearch(canvas.symbolFinder.search, x, y);
+    }
     if (!chosen && watch.menu) {
         chosen = _root.chooseDesktopWatchMenu(watch, canvas, x, y);
     }
@@ -27,7 +33,7 @@ desktopWatchClick = function(watch, pane, x, y) {
                 var depth = canvas.rows.getChildDepthAtPoint(x, y);
                 var row = watch.rows[watch.top + depth - 1];
                 if (depth && row && watch.mode == 3) {
-                    var selectedTask = _root.clickDesktopDebugTask(row);
+                    var selectedTask = _root.clickDesktopDebugTask(watch, row);
                 }
                 if (depth && row && watch.mode != 3 && watch.mode != 4) {
                     var point = _root.desktopCodeLocal(canvas, x, y);
@@ -77,7 +83,7 @@ routeDesktopWatch = function(kind, code, phase, x, y) {
         var pane = desktopPointerPane;
         var canvas = pane.watch;
         var watch = desktopWatch;
-        if (canvas && (watch.ready || desktopDebugTaskRows.length || (watch.sampled && watch.mode == 2)) &&
+        if (canvas && watch &&
             !desktopFront.getInstanceAtDepth(7).item57) {
             var point = _root.desktopCodeLocal(canvas, x, y);
             var inside = point.x >= 0 && point.x <= canvas._hitWidth &&

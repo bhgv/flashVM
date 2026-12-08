@@ -104,3 +104,4 @@ include "desktop-script.b";
 include "desktop-text.b";
 include "desktop-actions.b";
 include "desktop-scene-link.b";
+include "desktop-debug-state.b";

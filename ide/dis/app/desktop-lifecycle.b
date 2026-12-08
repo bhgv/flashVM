@@ -129,6 +129,9 @@ startdesktop(paired: int): ref DesktopState
     desktop.debugbusy = 0; # An accepted worker operation still owns the endpoint.
     desktop.debugattached = 0; # Enable follow polling only while attached.
     desktop.debugqueued = 0; # Preserve one user command arriving during an observation.
+    desktop.debugpending = array[256] of DeferredDebug;
+    desktop.debughead = 0;
+    desktop.debugcount = 0;
     desktop.debugqueuedpoint = ""; # Source path and caret line captured for that command.
     desktop.debugtick = chan of int; # Timer waits when the application is disconnected.
     desktop.debugclockstop = chan[1] of int; # Retire the helper even if no tick is accepted.
@@ -197,6 +200,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.textpid = 0;
     desktop.actionsPid = 0;
     desktop.sceneLinkPid = 0;
+    desktop.debugStatePid = 0;
     desktop.textowners = array[desktop.desk->MaxWindows] of chan of Idedeskpane->Request;
     desktop.textids = array[desktop.desk->MaxWindows] of { * => 0 };
     desktop.textloaded = array[desktop.desk->MaxWindows] of { * => 0 };
@@ -205,6 +209,7 @@ startdesktop(paired: int): ref DesktopState
         (desktop.textjobs, desktop.textpid) = starttext(desktop.codec, desktop.scriptcontrol);
         desktop.actionsPid = startframecompiler(desktop.scriptcontrol);
         desktop.sceneLinkPid = startscenelinker(desktop.scriptcontrol);
+        desktop.debugStatePid = startdebugstate(desktop.scriptcontrol);
     }
     return desktop;
 }
@@ -216,19 +221,15 @@ startdesktop(paired: int): ref DesktopState
 # Вызывается циклом событий и может ждать. Ошибочные ответы вызывают исключение.
 stopdesktop(desktop: ref DesktopState)
 {
-    if (desktop.scriptreader != 0) {
-        desktop.scriptcontrol->killwait(desktop.scriptreader);
+    residents := array[] of {desktop.scriptreader, desktop.textpid, desktop.actionsPid,
+        desktop.sceneLinkPid, desktop.debugStatePid};
+    desktop.debugclockstop <-= 1;
+    for (index := 0; index < len residents; ++index) {
+        if (residents[index] != 0) {
+            desktop.scriptcontrol->kill(residents[index]);
+        }
     }
-    if (desktop.textpid != 0) {
-        desktop.scriptcontrol->killwait(desktop.textpid);
-    }
-    if (desktop.actionsPid != 0) {
-        desktop.scriptcontrol->killwait(desktop.actionsPid);
-    }
-    if (desktop.sceneLinkPid != 0) {
-        desktop.scriptcontrol->killwait(desktop.sceneLinkPid);
-    }
-    for (index := 0; index < len desktop.windows; index++) {
+    for (index = 0; index < len desktop.windows; index++) {
         if (desktop.windows[index] != nil) {
             stopped := panecall(desktop.windows[index], desktop.panes->Shutdown, "", nil);
             if (stopped.status != Idecore->Ok) {
@@ -246,7 +247,11 @@ stopdesktop(desktop: ref DesktopState)
     if (mdistopped.status != desktop.mdi->Ok) {
         raise "fail: MDI registry shutdown";
     }
-    desktop.debugclockstop <-= 1;
+    for (index = 0; index < len residents; ++index) {
+        if (residents[index] != 0) {
+            desktop.scriptcontrol->killwait(residents[index]);
+        }
+    }
     debugreply := chan of Idedebug->Reply;
     desktop.session <-= Idedebug->Request(1, 1, desktop.debugger->Shutdown, nil, nil, nil, debugreply);
     debugstopped := <-debugreply;

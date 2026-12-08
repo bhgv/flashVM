@@ -121,6 +121,12 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
         view.source = "DisVM target is unavailable.";
         return;
     }
+    for (saved := endpoint.dispoints; saved != nil; saved = tl saved) {
+        (modulepath, pc) := hd saved;
+        if (modulepath != "") {
+            view.points += "D " + string pc + " " + modulepath + "\n";
+        }
+    }
     endpoint.offset = disfield(status, "pc");
     view.source = "DisVM PID " + pid + " " + disfield(status, "state") + "\n" +
         disfield(status, "path") + "\n" + disfield(status, "module") + " @" + endpoint.offset;
@@ -184,6 +190,13 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
     Break or Clear =>
         if (point == "") {
             point = endpoint.offset;
+        }
+        if (len point > 3 && point[:3] == "pc ") {
+            (fields, words) := sys->tokenize(point[3:], " ");
+            if (fields != 2 || hd tl words != disfield(endpoint.disframe, "pathhex")) {
+                return Refused;
+            }
+            point = hd words;
         }
         if (!decimal(point) || len point > 10) {
             return Invalid;

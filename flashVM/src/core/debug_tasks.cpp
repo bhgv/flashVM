@@ -1,0 +1,345 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Select AS worker contexts and exchange copied stops with the playback owner.
+ * RU: Выбирать рабочие контексты AS и передавать владельцу копии остановок.
+ */
+#include "debug_tasks.h"
+#include "worker_context.h"
+#include "../jit/mode_internal.hpp"
+#include "flashvm/source_debug.h"
+#include "../../ports/channel_sync.h"
+#include <limits.h>
+#include <string.h>
+#include <stdlib.h>
+
+#define FVM_DEBUG_TASK_CANCEL_WAIT_MS 50UL /* Check cancellation even while the owner is joining. */
+
+/* All listed workers share one latch for registration, selection and copied stops. */
+struct FVM_DebugTasks
+{
+    FVM_PortSync *sync;                     /* Held only for native control data. */
+    FVM_DebugTask *workers[FVM_ASYNC_MAX_TASKS]; /* Owned registrations, removed by the workers. */
+    unsigned long last_id;                  /* Never recycle IDs during a session. */
+    unsigned long last_stop;                /* Unique across timeline and worker stops. */
+    bool closing;                           /* Stop every wait on retirement. */
+    unsigned long selected;                 /* Zero for timeline, even a retired selection keeps its ID. */
+};
+
+/* No VM or activation pointers cross from the worker into the playback owner. */
+struct FVM_DebugTask
+{
+    FVM_DebugTasks *tasks;        /* Borrowed through worker teardown. */
+    FVM_Worker *worker;          /* Borrowed on the worker thread for cancellation only. */
+    FVM_DebugSnapshot *stop;         /* Stack-owned copied snapshot, published under the latch. */
+    unsigned long unit;          /* Mapped unit of the currently held activation. */
+    unsigned long line;          /* Mapped line of the currently held activation. */
+    unsigned long id;            /* Stable identity shown in the selector. */
+    unsigned int slot;           /* Registry position reserved until detach. */
+    FVM_DebugTaskCommand command; /* One outstanding pause/resume command. */
+};
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+FVM_DebugTasks *fvm_debug_tasks_create(void)
+{
+    FVM_DebugTasks *tasks = static_cast<FVM_DebugTasks *>(calloc(1, sizeof(*tasks)));
+    if (tasks)
+    {
+        tasks->sync = fvm_port_sync_create();
+        if (!tasks->sync)
+        {
+            free(tasks);
+            tasks = NULL;
+        }
+    }
+    return tasks;
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+void fvm_debug_tasks_destroy(FVM_DebugTasks *tasks)
+{
+    if (tasks)
+    {
+        fvm_port_sync_destroy(tasks->sync);
+        free(tasks);
+    }
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+void fvm_debug_tasks_cancel(FVM_DebugTasks *tasks)
+{
+    if (tasks)
+    {
+        fvm_port_sync_lock(tasks->sync);
+        tasks->closing = true;
+        fvm_port_sync_signal_all(tasks->sync);
+        fvm_port_sync_unlock(tasks->sync);
+    }
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+void fvm_debug_tasks_reset(FVM_DebugTasks *tasks)
+{
+    if (tasks)
+    {
+        fvm_port_sync_lock(tasks->sync);
+        tasks->selected = 0;
+        fvm_port_sync_unlock(tasks->sync);
+    }
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+unsigned long fvm_debug_stop_id(FVM_DebugTasks *tasks)
+{
+    unsigned long id = 0;
+    fvm_port_sync_lock(tasks->sync);
+    if (tasks->last_stop < ULONG_MAX)
+    {
+        id = ++tasks->last_stop;
+    }
+    fvm_port_sync_unlock(tasks->sync);
+    return id;
+}
+
+
+/* EN: Stop only this worker. The playback owner can still dispatch other FIDs.
+ * RU: Остановить только этот поток. Владелец продолжит обслуживать остальные fid. */
+static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, void *state)
+{
+    FVM_DebugTask *task = static_cast<FVM_DebugTask *>(state);
+    FVM_DebugTasks *tasks = task->tasks;
+    FVM_DebugSnapshot copied = {};
+    FVM_DebugTaskCommand command;
+    FVM_DebugSourcePosition source;
+    int mapped;
+    int cancelled = 0;
+    copied.stop = fvm_debug_stop_id(tasks);
+    if (!copied.stop || !fvm_debug_capture_snapshot(&copied, context, point))
+    {
+        return FVM_ERROR;
+    }
+    copied.stopped = 1;
+    mapped = point->line && fvm_debug_current_source(context, &source) == FVM_OK;
+    fvm_port_sync_lock(tasks->sync);
+    task->command = FVM_DEBUG_TASK_IDLE;
+    task->unit = mapped ? source.module_id : 0;
+    task->line = mapped ? source.line : 0;
+    task->stop = &copied;
+    while (!tasks->closing && task->command == FVM_DEBUG_TASK_IDLE)
+    {
+        if (fvm_worker_stop_requested(task->worker, &cancelled) != FVM_OK || cancelled ||
+            !fvm_port_sync_wait_ms(tasks->sync, FVM_DEBUG_TASK_CANCEL_WAIT_MS))
+        {
+            break;
+        }
+    }
+    command = tasks->closing ? FVM_DEBUG_TASK_IDLE : task->command;
+    task->command = FVM_DEBUG_TASK_IDLE;
+    task->stop = NULL;
+    fvm_port_sync_unlock(tasks->sync);
+    if (command == FVM_DEBUG_TASK_IDLE ||
+        fvm_worker_stop_requested(task->worker, &cancelled) != FVM_OK || cancelled)
+    {
+        return FVM_ERROR;
+    }
+    if (command == FVM_DEBUG_TASK_STEP)
+    {
+        return fvm_debug_step_action(context);
+    }
+    if (command == FVM_DEBUG_TASK_NEXT)
+    {
+        return fvm_debug_next_action(context);
+    }
+    if (command == FVM_DEBUG_TASK_FINISH)
+    {
+        FVM_Result result = fvm_debug_finish_action(context);
+        return result == FVM_NOT_FOUND ? FVM_OK : result;
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Deliver a pause only at this worker's normal rooted checkpoint.
+ * RU: Доставлять паузу в штатной контрольной точке самого потока. */
+static FVM_Result task_checkpoint(FVM_Context *context, void *state)
+{
+    FVM_DebugTask *task = static_cast<FVM_DebugTask *>(state);
+    FVM_DebugTasks *tasks = task->tasks;
+    int pause = 0;
+    int closing = 0;
+    if (fvm_port_sync_try_lock(tasks->sync))
+    {
+        closing = tasks->closing;
+        pause = task->command == FVM_DEBUG_TASK_PAUSE;
+        fvm_port_sync_unlock(tasks->sync);
+    }
+    return closing ? FVM_ERROR : pause ? fvm_debug_step_action(context) : FVM_OK;
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+FVM_DebugTask *fvm_debug_task_attach(FVM_DebugTasks *tasks, FVM_Context *context)
+{
+    FVM_DebugTask *task;
+    FVM_Worker *worker;
+    unsigned int slot;
+    if (!tasks || fvm_worker_current(context, &worker) != FVM_OK)
+    {
+        return NULL;
+    }
+    task = static_cast<FVM_DebugTask *>(calloc(1, sizeof(*task)));
+    if (!task)
+    {
+        return NULL;
+    }
+    task->tasks = tasks;
+    task->worker = worker;
+    fvm_port_sync_lock(tasks->sync);
+    for (slot = 0; slot < FVM_ASYNC_MAX_TASKS; ++slot)
+    {
+        if (!tasks->workers[slot])
+        {
+            break;
+        }
+    }
+    if (!tasks->closing && slot < FVM_ASYNC_MAX_TASKS && tasks->last_id < ULONG_MAX &&
+        fvm_debug_set_breakpoint_handler(context, task_breakpoint, task) == FVM_OK)
+    {
+        task->id = ++tasks->last_id;
+        task->slot = slot;
+        fvm_worker_set_checkpoint(worker, task_checkpoint, task);
+        tasks->workers[slot] = task;
+    }
+    fvm_port_sync_unlock(tasks->sync);
+    if (!task->id)
+    {
+        free(task);
+        task = NULL;
+    }
+    return task;
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+void fvm_debug_task_detach(FVM_DebugTask *task)
+{
+    FVM_DebugTasks *tasks;
+    if (task)
+    {
+        tasks = task->tasks;
+        fvm_worker_set_checkpoint(task->worker, NULL, NULL);
+        fvm_port_sync_lock(tasks->sync);
+        tasks->workers[task->slot] = NULL;
+        fvm_port_sync_unlock(tasks->sync);
+        free(task);
+    }
+}
+
+
+/* Borrow a record only while the registry latch is held. */
+static FVM_DebugTask *find_task(const FVM_DebugTasks *tasks, unsigned long id)
+{
+    unsigned int i;
+    for (i = 0; i < FVM_ASYNC_MAX_TASKS; ++i)
+    {
+        FVM_DebugTask *task = tasks->workers[i];
+        if (task && task->id == id)
+        {
+            return task;
+        }
+    }
+    return NULL;
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+int fvm_debug_task_select(FVM_DebugTasks *tasks, unsigned long id)
+{
+    int accepted = 0;
+    if (tasks)
+    {
+        fvm_port_sync_lock(tasks->sync);
+        if (!id || find_task(tasks, id))
+        {
+            tasks->selected = id;
+            accepted = 1;
+        }
+        fvm_port_sync_unlock(tasks->sync);
+    }
+    return accepted;
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+int fvm_debug_task_command(FVM_DebugTasks *tasks, FVM_DebugTaskCommand command, unsigned long stop,
+                                  const unsigned long *expected)
+{
+    int accepted = -1;
+    if (tasks)
+    {
+        fvm_port_sync_lock(tasks->sync);
+        if (expected && *expected != tasks->selected)
+        {
+            accepted = 0;
+        }
+        else if (tasks->selected)
+        {
+            FVM_DebugTask *task = find_task(tasks, tasks->selected);
+            accepted = 0;
+            if (task && task->command == FVM_DEBUG_TASK_IDLE &&
+                ((command == FVM_DEBUG_TASK_PAUSE && !task->stop) ||
+                 (command > FVM_DEBUG_TASK_PAUSE && task->stop && task->stop->stop == stop)))
+            {
+                task->command = command;
+                fvm_port_sync_signal_all(tasks->sync);
+                accepted = 1;
+            }
+        }
+        fvm_port_sync_unlock(tasks->sync);
+    }
+    else if (expected && *expected)
+    {
+        accepted = 0;
+    }
+    return accepted;
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+void fvm_debug_tasks_read(FVM_DebugTasks *tasks, FVM_DebugTaskView *view)
+{
+    const FVM_DebugTask *selected;
+    unsigned int i;
+    memset(view, 0, sizeof(*view));
+    if (!tasks)
+    {
+        return;
+    }
+    fvm_port_sync_lock(tasks->sync);
+    view->selected = tasks->selected;
+    for (i = 0; i < FVM_ASYNC_MAX_TASKS; ++i)
+    {
+        const FVM_DebugTask *task = tasks->workers[i];
+        if (task)
+        {
+            FVM_DebugTaskRow *row = &view->rows[view->count++];
+            row->id = task->id;
+            row->state = task->stop ? 's' : task->command == FVM_DEBUG_TASK_PAUSE ? 'p' : 'r';
+        }
+    }
+    selected = tasks->selected ? find_task(tasks, tasks->selected) : NULL;
+    if (selected)
+    {
+        view->live = 1;
+        if (selected->stop)
+        {
+            view->stop = *selected->stop;
+            view->unit = selected->unit;
+            view->line = selected->line;
+        }
+    }
+    fvm_port_sync_unlock(tasks->sync);
+}

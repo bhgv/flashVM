@@ -4,6 +4,7 @@
 
 welcomeTestStart = getTimer();
 welcomeTestPicked = false;
+welcomeTestDismissed = false;
 
 
 // EN: Hit the painted fifth shortcut, then require exactly one normal editor.
@@ -13,6 +14,30 @@ pollPairedWelcome = function() {
     if (desktopReady && desktopFront) {
         if (!welcomeTestPicked && desktopWelcome && desktopFront.welcome) {
             var commands = desktopFront.welcome.commands;
+            var welcome = desktopFront.welcome;
+            if (!welcomeTestDismissed && commands.getInstanceAtDepth(13)) {
+                var close = commands.getInstanceAtDepth(14);
+                var spot = [];
+                spot.x = 9;
+                spot.y = 8;
+                var screen = close.localToGlobal(spot);
+                var bounded = welcome._width <= desktopFrontWidth / 3 + 0.1 &&
+                    welcome._height <= desktopFrontHeight / 3 + 0.1;
+                var depth = commands.getChildDepthAtPoint(spot.x, spot.y);
+                var dismissed = _root.routeDesktopWelcome(2, 1, 2, spot.x, spot.y);
+                if (bounded && !desktopWelcome && desktopChromeCommands.length == 0 && !desktopFront.welcome) {
+                    welcomeTestDismissed = true;
+                    trace("PASS welcome fits both one-third bounds and closes without opening a file");
+                }
+                if (!welcomeTestDismissed) {
+                    trace("FAIL welcome bounds " + welcome._width + " by " + welcome._height + " from " +
+                        desktopFrontWidth + " by " + desktopFrontHeight + " close hit " + depth + " active " + desktopWelcome +
+                        " origin " + spot.x + "," + spot.y);
+                }
+                desktopWelcome = true;
+                var redrawn = _root.paintDesktopWelcome();
+                commands = desktopFront.welcome.commands;
+            }
             var recent = commands.getInstanceAtDepth(13);
             if (recent && !_root.desktopRootWindow(1) && !_root.desktopRootWindow(2) &&
                 !_root.desktopRootWindow(3) && !_root.desktopRootWindow(4)) {

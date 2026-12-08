@@ -70,7 +70,7 @@ applydesktopnotices(desktop: ref DesktopState)
         }
         watchslot := desktop.debugpanes[WatchPanel];
         if (desktop.paired && watchslot != 0 && windows[watchslot - 1] != nil) {
-            desktop.watchreset = taskchanged || desktop.debuganswer.id == Idetools->DebugDetach ||
+            desktop.watchreset = desktop.debuganswer.id == Idetools->DebugDetach ||
                 (desktop.debuganswer.status == desktop.debugger->Ok &&
                 (desktop.debuganswer.id == Idetools->DebugDis || desktop.debuganswer.id == Idetools->DebugFlash));
             desktop.watchreloaded |= desktop.debuganswer.reloaded;
@@ -109,10 +109,21 @@ applydesktopnotices(desktop: ref DesktopState)
             edits = desktop.debugedits;
         }
         desktop.debugrebuilding = edits != nil;
+        desktop.debugorigin = desktop.debugqueuedorigin;
         requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, desktop.debugqueued,
             desktop.debugqueuedpoint, edits);
         desktop.debugqueued = 0;
         desktop.debugqueuedpoint = "";
+        desktop.debugqueuedorigin = nil;
+        if (desktop.debugcount != 0) {
+            queued := desktop.debugpending[desktop.debughead];
+            desktop.debugpending[desktop.debughead] = DeferredDebug(0, "", nil);
+            desktop.debughead = (desktop.debughead + 1) % len desktop.debugpending;
+            desktop.debugcount--;
+            desktop.debugqueued = queued.action;
+            desktop.debugqueuedpoint = queued.point;
+            desktop.debugqueuedorigin = queued.origin;
+        }
         desktop.debugbusy = 1;
     }
     if (desktop.profileanswer != nil && !desktop.pointing && !desktop.drawing) {

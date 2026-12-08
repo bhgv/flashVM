@@ -121,7 +121,7 @@ clickDesktopMovieWatch = function(note, x, y) {
     var watch = note.debugWatch;
     if (watch && note.pane.watch) {
         var clicked = _root.desktopWatchClick(watch, note.pane, x, y);
-        var drawn = _root.paintDesktopWatchPane(watch, note.pane, note.pane.details, []);
+        var drawn = _root.paintDesktopWatchPane(watch, note.pane, note.pane.details, watch.tasks);
     }
 };
 
@@ -133,7 +133,7 @@ scrollDesktopMovieWatch = function(note) {
     if (watch) {
         var wheel = hostInput.get("wheel");
         var scrolled = _root.scrollDesktopWatchRows(watch, wheel);
-        var drawn = _root.paintDesktopWatchPane(watch, note.pane, note.pane.details, []);
+        var drawn = _root.paintDesktopWatchPane(watch, note.pane, note.pane.details, watch.tasks);
     }
     return !!watch;
 };

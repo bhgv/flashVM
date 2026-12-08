@@ -53,9 +53,8 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
     if (!workers && watch.mode == 3) {
         watch.mode = 0;
     }
-    var retained = watch.sampled && watch.pinned.length && watch.mode == 2;
-    body._visible = !(watch.ready || workers || retained);
-    if (watch.ready || workers || retained) {
+    body._visible = false;
+    if (watch) {
         var wide = Math.max(1, pane._hitWidth - 12);
         var height = Math.max(1, pane._hitHeight - body._y - 7);
         var canvas = pane.createEmptyMovieClip("watch", 19);
@@ -75,8 +74,12 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
             var choice = ids.push(5);
             var title = labels.push("Stack");
         }
-        var buttons = _root.paintDesktopSVGSceneRow(tabs, 0, wide, ids, labels);
-        var tabWidth = wide / ids.length;
+        var controls = Math.min(104, Math.floor(wide / 3));
+        var buttons = _root.paintDesktopSVGSceneRow(tabs, 0, wide - controls, ids, labels);
+        var state = canvas.createEmptyMovieClip("stateBar", 13);
+        state._x = wide - controls;
+        var stateButtons = _root.paintDesktopSVGSceneRow(state, 0, controls, [1, 2], ["Save", "Restore"]);
+        var tabWidth = (wide - controls) / ids.length;
         var tab = watch.mode;
         if (tab == 4 && !workers) {
             tab = 3;

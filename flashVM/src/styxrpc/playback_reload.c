@@ -96,7 +96,7 @@ int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *playback, const char *at, si
     static const char *const verbs[] = {"reload-begin ", "reload-bytes ", "reload-commit "};
     size_t verb;
     if (playback->reload_swf || !playback->debug.sample.stopped || playback->debug.resume ||
-        fvm_styxrpc_debug_task_command(playback->debug_tasks, PLAYBACK_TASK_IDLE, 0, NULL) >= 0)
+        fvm_debug_task_command(playback->debug_tasks, FVM_DEBUG_TASK_IDLE, 0, NULL) >= 0)
     {
         return 0;
     }

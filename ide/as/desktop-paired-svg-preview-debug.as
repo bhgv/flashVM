@@ -68,11 +68,28 @@ advanceDesktopSVGDebug = function(editor) {
             var points = _root.pumpDesktopMoviePoints(editor, guest);
             var window = editor.movieWindow;
             var film = window.pane.getInstanceAtDepth(6);
+            var tasksChanged = editor.movieTasksText != guest.debugTasks;
+            var selectionChanged = false;
+            if (tasksChanged) {
+                var tasks = _root.desktopDebugTaskList(guest.debugTasks);
+                selectionChanged = editor.movieTask != tasks[0];
+                editor.movieTasksText = guest.debugTasks;
+                editor.movieTask = tasks[0];
+                editor.movieTasks = tasks[1];
+                editor.movieWorkersActive = false;
+                var at = 1;
+                while (at < editor.movieTasks.length) {
+                    var state = editor.movieTasks[at][1];
+                    editor.movieWorkersActive = editor.movieWorkersActive || state == "r" || state == "p";
+                    at = at + 1;
+                }
+            }
             var snapshot = guest.debugText;
             var old = editor.movieDebugText;
-            var changed = snapshot != old;
+            var changed = selectionChanged || snapshot != old || editor.movieLastStop != guest.debugStop;
             if (changed) {
                 editor.movieDebugText = snapshot;
+                editor.movieLastStop = guest.debugStop;
                 if (guest.debugStop && !editor.movieWatch) {
                     var opened = _root.openDesktopMovieWatch(editor);
                 }
@@ -80,14 +97,25 @@ advanceDesktopSVGDebug = function(editor) {
                     var watch = _root.updateDesktopMovieWatch(editor, snapshot);
                 }
                 var source = _root.openDesktopMovieSource(editor, true);
+            } else {
+                if (tasksChanged && editor.movieWatch) {
+                    var watch = editor.movieWatch;
+                    watch.tasks = editor.movieTasks;
+                    if (watch.window && !watch.window.closed) {
+                        var drawn = _root.paintDesktopWatchPane(watch, watch.window.pane, watch.window.pane.details, watch.tasks);
+                        var shown = _root.presentDesktopEditor(watch.window.pane, true);
+                    }
+                }
             }
             if (changed || film.previewRevision != guest.revision) {
                 editor.movieFrame = guest.frame;
                 var painted = _root.paintDesktopMovieWindow(window);
                 var shown = _root.presentDesktopEditor(window.pane);
             }
-            if (!guest.debugStop || editor.movieLeavingStop || editor.moviePointPending ||
-                editor.moviePointQueue.length || editor.movieResume) {
+            var pending = editor.movieLeavingStop || editor.moviePointPending ||
+                editor.moviePointQueue.length || editor.movieResume;
+            var runningTimeline = editor.movieTasks[0][1] != "s";
+            if (pending || runningTimeline || editor.movieWorkersActive) {
                 var awake = _root.wakeDesktopSVGDebug(editor);
             }
         } else {

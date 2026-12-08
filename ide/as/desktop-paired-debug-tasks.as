@@ -6,9 +6,9 @@ desktopDebugTask = "";
 desktopDebugTaskRows = [];
 
 
-// EN: Replace the list from one acknowledged debugger endpoint snapshot.
-// RU: Заменить список одним подтверждённым снимком отладчика.
-recvDesktopDebugTasks = function(text) {
+// EN: Decode the shared task list and mark a retired selection.
+// RU: Декодировать общий список задач и отметить завершившийся выбранный поток.
+desktopDebugTaskList = function(text) {
     var lines = text.split("\n");
     var selected = lines[0];
     var found = false;
@@ -27,8 +27,49 @@ recvDesktopDebugTasks = function(text) {
     if (selected && !found) {
         var retired = rows.push([selected, "g"]);
     }
-    desktopDebugTask = selected;
-    desktopDebugTaskRows = rows;
+    return [selected, rows];
+};
+
+
+// EN: Switch observation history when changing threads, keeping pins as expressions.
+// RU: При смене потока переключить историю наблюдения, сохранив выражения Watch.
+selectDesktopWatchSample = function(watch, selected, rows) {
+    if (watch.taskId != selected) {
+        var histories = [];
+        var at = 0;
+        while (at < rows.length) {
+            var id = rows[at][0];
+            histories["t" + id] = watch.histories["t" + id];
+            at = at + 1;
+        }
+        histories["t" + watch.taskId] = watch.history;
+        watch.histories = histories;
+        watch.history = histories["t" + selected] || [];
+        watch.taskId = selected;
+        watch.sampled = false;
+        watch.paths = [];
+        watch.pathOrder = [];
+        watch.parents = [];
+        watch.incoming = [];
+        watch.changed = [];
+        watch.stack = [];
+        watch.frames = [];
+        watch.ready = false;
+        watch.top = 0;
+        watch.menu = false;
+    }
+};
+
+
+// EN: Publish the acknowledged target before applying its Watch snapshot.
+// RU: Показать выбранный поток перед приёмом его снимка Watch.
+recvDesktopDebugTasks = function(text) {
+    var tasks = _root.desktopDebugTaskList(text);
+    desktopDebugTask = tasks[0];
+    desktopDebugTaskRows = tasks[1];
+    if (desktopWatch) {
+        var selected = _root.selectDesktopWatchSample(desktopWatch, tasks[0], tasks[1]);
+    }
     if (_root.paintDesktopWatch()) {
         var presented = _root.presentDesktopEditor(_root.desktopRootWindow(desktopWatch.slot), true);
     }
@@ -62,7 +103,7 @@ paintDesktopDebugTask = function(list, row, index, width) {
     cell._hitWidth = width;
     cell._hitHeight = 18;
     var background = 14673141;
-    if (id == desktopDebugTask) {
+    if (id == list.selectedTask) {
         background = 13737676;
     }
     var fill = _root.paintDesktopSVGRect(cell, 0, 0, width, 17, background);
@@ -73,8 +114,15 @@ paintDesktopDebugTask = function(list, row, index, width) {
 
 // EN: Submit an exact server ID and wait for confirmation before marking it selected.
 // RU: Передать точный ID сервера и дождаться подтверждения для подсветки выбора.
-clickDesktopDebugTask = function(row) {
+clickDesktopDebugTask = function(watch, row) {
     if (row[1] != "g") {
-        var selected = desktopChromeCommands.push([1, 52, row[0]]);
+        var editor = watch.localEditor;
+        if (editor) {
+            if (editor.sceneMovie.selectTask(row[0] * 1)) {
+                var awake = _root.wakeDesktopSVGDebug(editor);
+            }
+        } else {
+            var selected = desktopChromeCommands.push([1, 52, row[0]]);
+        }
     }
 };

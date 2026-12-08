@@ -32,6 +32,14 @@ Next and Finish use 3–5 for AVM1 actions and 6–8 for source lines. A busy
 mailbox or stale stop returns false. Call `close()` to wake and join the
 guest, including when it is stopped. Handle collection also closes it.
 
+For a movie using `asinc`, `debugTasks` starts with the selected task ID
+and lists one `ID state` row per live task. Task 0 is the timeline. States
+are `r` (running), `p` (pause requested) and `s` (stopped).
+`selectTask(id)` selects a live worker or the timeline. Read it on the next
+`tick()` before sending commands. Stop IDs are unique across the guest, and
+switching tasks changes the copied stack and locals. An unmapped worker uses
+action stepping. Closing the guest wakes all its stopped workers before joining.
+
 The preview factory `openMoviePreview(movieHex)` returns a regular playback
 handle with `tick()` and `close()`. Both factories require a raster backend.
 See [native guest entry points](../src/core/movie_debug/player_preview_debug.cpp)

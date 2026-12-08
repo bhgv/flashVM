@@ -272,9 +272,7 @@ flashcontrol(endpoint: ref Endpoint, path: string, operation: int, point: string
         }
         command = verb + " " + endpoint.stop;
     Break or Clear =>
-        if (endpoint.taskid != nil && endpoint.taskid != "0") {
-            return Unsupported;
-        }
+        worker := endpoint.taskid != nil && endpoint.taskid != "0";
         verb := "break";
         if (operation == Clear) {
             verb = "clear";
@@ -300,6 +298,8 @@ flashcontrol(endpoint: ref Endpoint, path: string, operation: int, point: string
                 return Invalid;
             }
             command = verb + "-line " + point;
+        } else if (worker) {
+            return Unsupported;
         } else if (point == "" && endpoint.linecontrol && endpoint.sourceline != nil) {
             command = verb + "-line " + endpoint.sourceline + " " + endpoint.sourcelabel;
         } else {

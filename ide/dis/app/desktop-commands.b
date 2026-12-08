@@ -295,9 +295,13 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         command.action == Idetools->DebugTaskSelect ||
         (command.action >= Idetools->DebugFlash && command.action <= Idetools->DebugDetach)) {
         if (desktop.debugqueued == 0) {
-            desktop.debugorigin = windows[desktop.active - 1];
+            desktop.debugqueuedorigin = windows[desktop.active - 1];
             desktop.debugqueued = command.action;
             desktop.debugqueuedpoint = command.debugpoint;
+        } else if (desktop.debugcount < len desktop.debugpending) {
+            tail := (desktop.debughead + desktop.debugcount) % len desktop.debugpending;
+            desktop.debugpending[tail] = DeferredDebug(command.action, command.debugpoint, windows[desktop.active - 1]);
+            desktop.debugcount++;
         }
     } else if (command.action == desk->NewEditor || command.action == desk->VectorEditor ||
         (command.action >= Idetools->NewLimbo && command.action <= Idetools->NewAS3)) {

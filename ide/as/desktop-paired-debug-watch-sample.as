@@ -77,6 +77,8 @@ sampleDesktopWatch = function(watch) {
     if (!watch.pinned) {
         watch.pinned = [];
         watch.formats = [];
+    }
+    if (!watch.history) {
         watch.history = [];
     }
     watch.serial = (watch.serial | 0) + 1;

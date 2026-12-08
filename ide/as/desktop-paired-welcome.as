@@ -16,8 +16,8 @@ paintDesktopWelcome = function() {
         var screen = desktopFront.createEmptyMovieClip("welcome", 28);
         var width = desktopFrontWidth;
         var height = desktopFrontHeight;
-        var wide = Math.min(484, width - 18);
-        var left = Math.round((width - wide) / 2);
+        var wide = Math.max(306, Math.min(484, Math.floor(width / 3)));
+        var left = 5;
         var labels = desktopRecentLabels.split("\n");
         var saved = [];
         var at = 0;
@@ -28,41 +28,41 @@ paintDesktopWelcome = function() {
             }
             at = at + 1;
         }
-        var head = 66;
-        if (height < 300) {
-            head = 29;
-        }
+        var head = 49;
         var footer = 0;
         if (saved.length) {
-            footer = 20;
+            footer = 19 + saved.length * 19;
         }
-        var rows = 3 + saved.length;
-        var step = Math.min(31, Math.max(12, Math.floor((height - head - footer - 4) / rows)));
-        var top = Math.max(2, Math.floor((height - head - footer - rows * step) / 2));
-        var shade = _root.paintDesktopSVGRect(screen, 0, 0, width, height, 1647409);
-        var brand = _root.paintDesktopWelcomeBrand(screen, left, top, wide, head);
+        var tall = head + 3 * 22 + footer + 4;
+        var scale = Math.min(1, Math.min(width / (3 * wide), height / (3 * tall)));
+        screen._x = Math.floor((width - wide * scale) / 2);
+        screen._y = Math.floor((height - tall * scale) / 2);
+        screen._xscale = scale * 100;
+        screen._yscale = scale * 100;
+        var border = _root.paintDesktopSVGRect(screen, 0, 0, wide, tall, 5399174);
+        var fill = _root.paintDesktopSVGRect(screen, 1, 1, wide - 2, tall - 2, 1647409);
+        var title = _root.paintDesktopSVGRect(screen, 1, 1, wide - 2, 19, 3688546);
+        var brand = _root.paintDesktopWelcomeBrand(screen, left, 20, wide - 2 * left);
         var list = screen.createEmptyMovieClip("commands", 4);
+        var close = _root.paintDesktopWelcomeButton(list, 14, "×", [wide - 21, 1, 20, 19], true);
         var titles = ["Create AS1", "Create AS2", "Create AS3", "Create Limbo", "Create Graphics", "Open", "Help", "Tutorials"];
-        if (wide < 288) {
-            titles = ["AS1", "AS2", "AS3", "Limbo", "Graphics", "Open", "Help", "Tutorials"];
-        }
-        var column = Math.floor(wide / 3);
+        var column = Math.floor((wide - 2 * left) / 3);
         var at = 0;
         while (at < titles.length) {
             var x = left + (at % 3) * column;
-            var y = top + head + Math.floor(at / 3) * step;
+            var y = head + Math.floor(at / 3) * 22;
             var button = _root.paintDesktopWelcomeButton(list, at + 1, titles[at],
-                [x, y, column - 4, step - 3], true);
+                [x, y, column - 3, 19], true);
             at = at + 1;
         }
         if (saved.length) {
-            var y = top + head + 2 + 3 * step;
-            var heading = _root.desktopCodeText(screen, "saved", 5, left, y, wide, 17, 14345931);
+            var y = head + 3 * 22;
+            var heading = _root.desktopCodeText(screen, "saved", 5, left, y, wide - 2 * left, 17, 14345931);
             heading.text = "Recently saved";
             var at = 0;
             while (at < saved.length) {
                 var button = _root.paintDesktopWelcomeButton(list, 8 + saved[at][0], saved[at][1],
-                    [left, y + 18 + at * step, wide - 4, step - 3], false);
+                    [left, y + 18 + at * 19, wide - 2 * left, 17], false);
                 at = at + 1;
             }
         }
@@ -70,32 +70,19 @@ paintDesktopWelcome = function() {
 };
 
 
-// EN: Stack the signature under the mark unless the opening window is short.
-// RU: Ставить подпись под вензелем, а в низком окне располагать рядом.
-paintDesktopWelcomeBrand = function(screen, left, top, wide, height) {
-    var markWidth = wide;
-    var markSize = 37;
-    var signatureLeft = left;
-    var signatureTop = top + 44;
-    var signatureWidth = wide;
-    var signatureAlign = "center";
-    if (height < 60) {
-        markWidth = Math.floor(wide / 2);
-        markSize = 20;
-        signatureLeft = left + markWidth;
-        signatureTop = top + 4;
-        signatureWidth = wide - markWidth;
-        signatureAlign = "left";
-    }
-    var mark = _root.desktopCodeText(screen, "monogram", 2, left, top, markWidth, 44, 15787697);
+// EN: Place the signature beside the monogram in the compact welcome window.
+// RU: Разместить подпись рядом с вензелем в компактном приветственном окне.
+paintDesktopWelcomeBrand = function(screen, left, top, wide) {
+    var markWidth = Math.floor(wide / 2);
+    var mark = _root.desktopCodeText(screen, "monogram", 2, left, top, markWidth, 27, 15787697);
     var format = mark.getNewTextFormat();
-    format.size = markSize;
+    format.size = 20;
     format.align = "center";
     var styled = mark.setNewTextFormat(format);
     mark.text = "ƑVM";
-    var signature = _root.desktopCodeText(screen, "signature", 3, signatureLeft, signatureTop, signatureWidth, 20, 14345931);
+    var signature = _root.desktopCodeText(screen, "signature", 3, left + markWidth, top + 5, wide - markWidth, 19, 14345931);
     var format = signature.getNewTextFormat();
-    format.align = signatureAlign;
+    format.align = "left";
     var styled = signature.setNewTextFormat(format);
     signature.text = "bhgv";
 };
@@ -117,8 +104,9 @@ paintDesktopWelcomeButton = function(list, id, label, box, launch) {
     }
     var filled = _root.paintDesktopSVGRect(button, 0, 0, box[2], box[3], border);
     var filled = _root.paintDesktopSVGRect(button, 1, 1, box[2] - 2, box[3] - 2, background);
-    var text = _root.desktopCodeText(button, "label", 1, 6, Math.max(0, Math.floor((box[3] - 17) / 2)),
-        box[2] - 12, 17, 15989241);
+    var pad = Math.min(6, Math.floor(box[2] / 8));
+    var text = _root.desktopCodeText(button, "label", 1, pad, Math.max(0, Math.floor((box[3] - 17) / 2)),
+        box[2] - 2 * pad, 17, 15989241);
     var format = text.getNewTextFormat();
     if (box[3] < 15) {
         format.size = 9;
@@ -156,15 +144,26 @@ routeDesktopWelcome = function(kind, code, phase, x, y) {
                 desktopTutorialMode = hit == 8;
                 var queued = desktopChromeCommands.push([2, 3, ""]);
             } else {
-                if (hit > 8) {
+                if (hit > 8 && hit < 14) {
                     var queued = desktopChromeCommands.push([8, hit - 8, ""]);
                 } else {
-                    var actions = [29, 30, 31, 28, 17];
-                    var queued = desktopChromeCommands.push([1, actions[hit - 1], ""]);
+                    if (hit <= 5) {
+                        var actions = [29, 30, 31, 28, 17];
+                        var queued = desktopChromeCommands.push([1, actions[hit - 1], ""]);
+                    }
                 }
             }
         }
         var presented = _root.presentDesktopEditor(false, true);
     }
     return hostInput.accept();
+};
+
+
+// EN: Close the welcome window without opening a document when Escape is pressed.
+// RU: Закрыть приветственное окно по Escape без открытия документа.
+dismissDesktopWelcome = function() {
+    desktopWelcome = false;
+    var drawn = _root.paintDesktopWelcome();
+    var shown = _root.presentDesktopEditor(false, true);
 };

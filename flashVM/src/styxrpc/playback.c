@@ -168,7 +168,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     }
 
     dispose_movie(playback->context, playback->movies, playback->script);
-    fvm_styxrpc_debug_tasks_reset(playback->debug_tasks);
+    fvm_debug_tasks_reset(playback->debug_tasks);
     playback->movies = movies;
     playback->script = script;
     playback->context = context;
@@ -505,7 +505,7 @@ void fvm_styxrpc_playback_destroy(FVM_StyxRpcPlayback *playback)
     if (playback)
     {
         fvm_styxrpc_playback_retire_movie(playback);
-        fvm_styxrpc_debug_tasks_destroy(playback->debug_tasks);
+        fvm_debug_tasks_destroy(playback->debug_tasks);
         styxrpc_module_slot_destroy(playback->slot);
         styxrpc_control_destroy(playback->control);
         free(playback->swf);

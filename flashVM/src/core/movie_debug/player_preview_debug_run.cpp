@@ -8,7 +8,7 @@
 #include "../../jit/mode_internal.hpp"
 #include "flashvm/source_debug.h"
 #include <cstring>
-#include <limits>
+
 #include <new>
 
 namespace
@@ -136,12 +136,8 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     FVM_DebugSourcePosition source;
     const bool mapped = point->line && fvm_debug_current_source(context, &source) == FVM_OK;
     FVM_DebugSnapshot copied = {};
-    if (movie.sample.stop == std::numeric_limits<unsigned long>::max())
-    {
-        return FVM_UNSUPPORTED;
-    }
-    copied.stop = movie.sample.stop + 1;
-    if (!fvm_debug_capture_snapshot(&copied, context, point))
+    copied.stop = fvm_debug_stop_id(movie.tasks);
+    if (!copied.stop || !fvm_debug_capture_snapshot(&copied, context, point))
     {
         return FVM_ERROR;
     }
@@ -256,6 +252,11 @@ void run(Session &session)
         fvm_port_sync_unlock(movie.sync);
         return;
     }
+    FVM_AsyncWorkerSetup workers = {};
+    workers.mode = movie.mode;
+    workers.install = fvm_paired_debug_worker;
+    workers.state = movie.tasks;
+    fvm_async_worker_setup(session.guest.context, &workers);
     session.enter_source = movie.start_at_source;
     if (!publish(session) ||
         fvm_debug_set_breakpoint_handler(session.guest.context, breakpoint, &session) != FVM_OK ||

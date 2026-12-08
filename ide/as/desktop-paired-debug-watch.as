@@ -88,6 +88,7 @@ recvDesktopWatch = function(wire) {
                 watch.top = 0;
                 desktopWatch = watch;
             }
+            var selected = _root.selectDesktopWatchSample(watch, desktopDebugTask, desktopDebugTaskRows);
             if (desktopDebugTip && desktopDebugTip.editor.debugGroup.remote) {
                 var tip = _root.clearDesktopDebugTip();
             }

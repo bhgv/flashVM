@@ -331,6 +331,10 @@ presentdesktop(desktop: ref DesktopState)
             <-desktop.delivered;
         }
     }
+    if (desktop.debugtaskdirty) {
+        send(codec, output, desk->DebugTaskView, 0, 0, 0, desktop.debugtaskid + "\n" + desktop.debugtasks);
+        desktop.debugtaskdirty = 0;
+    }
     if (desktop.watchslotout != 0) {
         debugwatch(codec, output, desktop.watchslotout, desktop.watchreset, desktop.watchreloaded, desktop.watchout);
         desktop.watchreloaded = 0;
@@ -353,8 +357,5 @@ presentdesktop(desktop: ref DesktopState)
         send(codec, output, desk->BreakpointView, desktop.debugpointpartial, 0, 0, desktop.debugpoints);
         desktop.debugpointdirty = 0;
     }
-    if (desktop.debugtaskdirty) {
-        send(codec, output, desk->DebugTaskView, 0, 0, 0, desktop.debugtaskid + "\n" + desktop.debugtasks);
-        desktop.debugtaskdirty = 0;
-    }
+
 }

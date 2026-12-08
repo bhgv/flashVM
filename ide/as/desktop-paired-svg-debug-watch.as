@@ -13,6 +13,8 @@ openDesktopMovieWatch = function(editor) {
         watch.open = [];
         watch.mode = 0;
         watch.top = 0;
+        watch.tasks = editor.movieTasks || [];
+        watch.taskId = editor.movieTask;
         editor.movieWatch = watch;
     }
     var text = "Pause the movie to inspect its variables.";
@@ -32,6 +34,8 @@ openDesktopMovieWatch = function(editor) {
 // RU: Разобрать общие строки остановки для локального дерева Watch и стека.
 updateDesktopMovieWatch = function(editor, snapshot) {
     var watch = editor.movieWatch;
+    watch.tasks = editor.movieTasks;
+    var selected = _root.selectDesktopWatchSample(watch, editor.movieTask, watch.tasks);
     watch.ready = snapshot.indexOf("debug.state=stopped") == 0;
     watch.menu = false;
     if (desktopDebugTip && desktopDebugTip.editor.debugSource && !desktopDebugTip.editor.debugGroup.remote &&
@@ -47,7 +51,7 @@ updateDesktopMovieWatch = function(editor, snapshot) {
     }
     var window = watch.window;
     if (window && !window.closed) {
-        var drawn = _root.paintDesktopWatchPane(watch, window.pane, window.pane.details, []);
+        var drawn = _root.paintDesktopWatchPane(watch, window.pane, window.pane.details, watch.tasks);
         var shown = _root.presentDesktopEditor(window.pane, true);
     }
 };

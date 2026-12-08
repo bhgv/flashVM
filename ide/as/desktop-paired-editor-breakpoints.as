@@ -4,6 +4,9 @@
 
 desktopBreakpointPaths = [];
 desktopBreakpointNames = [];
+desktopDisBreakpointRows = []; // Confirmed exact module paths and PCs / модули Dis и PC.
+desktopBreakpointPartial = false; // The remote snapshot omitted points / удалённый снимок неполон.
+desktopBreakpointRows = []; // Confirmed exact source coordinates / подтверждённые координаты.
 
 
 // EN: Share the player's case-sensitive slash convention, including VFS root paths.
@@ -106,14 +109,19 @@ paintDesktopBreakpoints = function(editor) {
 
 // EN: Replace the complete copied set only after the owner publishes it.
 // RU: Заменить весь скопированный набор только после публикации владельцем.
-recvDesktopBreakpoints = function(text) {
+recvDesktopBreakpoints = function(text, partial) {
     var paths = [];
     var aliases = [];
+    var coordinates = [];
+    var disPoints = [];
     var rows = text.split("\n");
     var at = 0;
     while (at < rows.length) {
         var row = rows[at].split(" ");
         var path = _root.desktopWatchText(row[2], 512);
+        if (row.length == 3 && row[0] == "D" && path) {
+            var stored = disPoints.push([row[2], row[1] * 1]);
+        }
         if ((row.length == 3 || row.length == 4) && row[0] * 1 > 0 && path) {
             path = _root.desktopBreakpointPath(path);
             var lines = paths[path];
@@ -126,6 +134,7 @@ recvDesktopBreakpoints = function(text) {
                 lines["l" + row[0]] = 3;
                 lines["if" + row[0]] = _root.desktopWatchText(row[3], 512);
             }
+            var stored = coordinates.push([path, row[0] * 1, lines["if" + row[0]] || ""]);
             if (row[1] * 1 == 1) {
                 var parts = path.split("/");
                 aliases["/" + parts[parts.length - 1]] = lines;
@@ -135,9 +144,12 @@ recvDesktopBreakpoints = function(text) {
     }
     desktopBreakpointPaths = paths;
     desktopBreakpointNames = aliases;
+    desktopBreakpointRows = coordinates;
+    desktopDisBreakpointRows = disPoints;
+    desktopBreakpointPartial = !!partial;
     var changed = false;
     var slot = 1;
-    while (Math.max(0, desktopEditors.length - slot)) {
+    while (slot < desktopEditors.length) {
         var editor = desktopEditors[slot];
         if (editor) {
             changed = changed + _root.paintDesktopBreakpoints(editor);

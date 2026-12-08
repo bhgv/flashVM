@@ -5,6 +5,15 @@
 
 # EN: The desktop event loop owns this state. Workers receive channels and snapshots.
 # RU: Состоянием владеет цикл событий рабочего стола. Рабочим потокам передаются каналы и снимки.
+# EN: One copied command waiting behind a pending debugger request.
+# RU: Копия одной команды, ожидающей завершения запроса отладки.
+DeferredDebug: adt
+{
+    action: int; # Exact palette/browser action / команда панели или исходника.
+    point: string; # Exact optional coordinate / необязательная координата.
+    origin: chan of Idedeskpane->Request; # Pane that owned focus / исходное окно.
+};
+
 DesktopState: adt
 {
     paired: int;                             # Paired geometry and text mode / Парный режим геометрии и текста.
@@ -72,6 +81,10 @@ DesktopState: adt
     debugattached: int;                           # Follow polling enabled / Разрешён автоматический опрос отладчика.
     debugqueued: int;                             # Pending debugger command or zero / Отложенная команда отладки или ноль.
     debugqueuedpoint: string;                     # Captured path and line for the command / Путь и строка для отложенной команды.
+    debugqueuedorigin: chan of Idedeskpane->Request; # Pane awaiting admission / окно ожидающей команды.
+    debugpending: array of DeferredDebug;        # FIFO beyond the admitted command / очередь после принятой команды.
+    debughead: int;                               # Next waiting slot / следующая ячейка.
+    debugcount: int;                              # Pending slot count / число ожидающих команд.
     debugtick: chan of int;                       # Debugger polling ticks / Такты опроса отладчика.
     debugclockstop: chan of int;                  # Timer shutdown signal / Сигнал остановки таймера.
     quietticks: chan of int;                      # Idle tick source while detached / Канал без отправителя вне сеанса отладки.
@@ -118,6 +131,7 @@ DesktopState: adt
     textjobs: chan of ref PairedText;                   # Text actor mailbox / Очередь сообщений текстового процесса.
     textpid: int;                                       # Text actor PID / PID текстового процесса.
     actionsPid: int;                                    # Frame compiler actor PID / PID процесса компиляции кадров.
+    debugStatePid: int;                        # State file owner / Владелец файла состояния.
     sceneLinkPid: int; # Session resident for in-memory scene linking.
     textowners: array of chan of Idedeskpane->Request;  # Open paired text owners by slot / Владельцы парного текста по номерам окон.
     textids: array of int;                              # Paired text identity by slot / Идентификаторы парного текста по номерам окон.

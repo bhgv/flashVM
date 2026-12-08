@@ -24,7 +24,7 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
     }
     if (playback->debug_tasks)
     {
-        debug->sample.stop = fvm_styxrpc_debug_stop_id(playback->debug_tasks);
+        debug->sample.stop = fvm_debug_stop_id(playback->debug_tasks);
     }
     else if (debug->sample.stop < ULONG_MAX)
     {
@@ -265,7 +265,7 @@ static int debug_command(void *data, const char *bytes, size_t size)
             }
             expected = &value;
         }
-        assigned = fvm_styxrpc_debug_task_command(playback->debug_tasks, PLAYBACK_TASK_PAUSE, 0, expected);
+        assigned = fvm_debug_task_command(playback->debug_tasks, FVM_DEBUG_TASK_PAUSE, 0, expected);
         if (assigned >= 0)
         {
             return assigned;
@@ -277,7 +277,7 @@ static int debug_command(void *data, const char *bytes, size_t size)
     {
         prefix = sizeof("task ") - 1;
         return decimal(bytes + prefix, size - prefix, &value) == size - prefix &&
-            fvm_styxrpc_debug_task_select(playback->debug_tasks, value);
+            fvm_debug_task_select(playback->debug_tasks, value);
     }
     for (verb = 0; verb < sizeof(words) / sizeof(*words); ++verb)
     {
@@ -300,13 +300,13 @@ static int debug_command(void *data, const char *bytes, size_t size)
     }
     if (verb >= CONTINUE)
     {
-        static const PlaybackTaskCommand controls[] = {PLAYBACK_TASK_RESUME, PLAYBACK_TASK_STEP,
-            PLAYBACK_TASK_NEXT, PLAYBACK_TASK_IDLE, PLAYBACK_TASK_IDLE};
+        static const FVM_DebugTaskCommand controls[] = {FVM_DEBUG_TASK_RESUME, FVM_DEBUG_TASK_STEP,
+            FVM_DEBUG_TASK_NEXT, FVM_DEBUG_TASK_IDLE, FVM_DEBUG_TASK_IDLE};
         if (digits != size)
         {
             return 0;
         }
-        assigned = fvm_styxrpc_debug_task_command(playback->debug_tasks, controls[verb - CONTINUE], value, NULL);
+        assigned = fvm_debug_task_command(playback->debug_tasks, controls[verb - CONTINUE], value, NULL);
         if (assigned >= 0)
         {
             return assigned;
@@ -322,10 +322,6 @@ static int debug_command(void *data, const char *bytes, size_t size)
         debug->resume = 1;
         return 1;
     }
-    if (fvm_styxrpc_debug_task_command(playback->debug_tasks, PLAYBACK_TASK_IDLE, 0, NULL) >= 0)
-    {
-        return 0;
-    }
     size -= digits;
     bytes += digits;
     if (verb == SET_LINE || verb == CLEAR_LINE)
@@ -335,6 +331,10 @@ static int debug_command(void *data, const char *bytes, size_t size)
     if (verb == SET_IF)
     {
         return conditional_point(playback->context, bytes, size, value);
+    }
+    if (fvm_debug_task_command(playback->debug_tasks, FVM_DEBUG_TASK_IDLE, 0, NULL) >= 0)
+    {
+        return 0;
     }
     if (size)
     {
@@ -359,7 +359,7 @@ void fvm_styxrpc_debug_init(FVM_StyxRpcPlayback *playback, StyxRpcServer *server
     {
         if (!playback->debug_tasks)
         {
-            playback->debug_tasks = fvm_styxrpc_debug_tasks_create();
+            playback->debug_tasks = fvm_debug_tasks_create();
         }
         styxrpc_control_set_extension(playback->control, debug_command);
     }

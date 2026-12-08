@@ -7,19 +7,26 @@
 // RU: Выбрать источник данных и нарисовать видимые строки.
 paintDesktopWatchViewport = function(watch, canvas, wide, height, tasks) {
     var list = canvas.createEmptyMovieClip("rows", 2);
+    list.selectedTask = watch.taskId || desktopDebugTask;
     var taskTab = watch.mode == 3;
     var stackTab = watch.mode == 4;
     var rows = tasks;
     list._y = 23;
     if (!taskTab || stackTab) {
         if (stackTab) {
-            rows = watch.stack;
+            rows = [];
+            if (watch.ready) {
+                rows = watch.stack;
+            }
         } else {
             if (watch.mode == 2) {
                 var displays = _root.paintDesktopWatchDisplays(watch, canvas, wide, height);
                 rows = [];
             } else {
-                rows = _root.desktopWatchValueRows(canvas, list, watch, wide, height);
+                rows = [];
+                if (watch.ready) {
+                    rows = _root.desktopWatchValueRows(canvas, list, watch, wide, height);
+                }
             }
         }
     }
@@ -49,5 +56,8 @@ paintDesktopWatchViewport = function(watch, canvas, wide, height, tasks) {
     var context = _root.paintDesktopWatchMenu(watch, canvas);
     if (watch.ready && watch.sourceNote && !taskTab) {
         footer.text = watch.sourceNote;
+    }
+    if (watch.stateNote) {
+        footer.text = watch.stateNote;
     }
 };

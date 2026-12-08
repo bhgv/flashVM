@@ -8,7 +8,7 @@
 #include "../../../ports/channel_sync.h"
 #include "../../../ports/thread_port.h"
 
-#include "../debug_snapshot.h"
+#include "../debug_tasks.h"
 #include "flashvm/source_debug.h"
 
 #define FVM_DEBUG_MOVIE_INPUT_CAPACITY 24U /* Pending primary pointer transitions. */
@@ -57,6 +57,7 @@ struct MoviePoint
 struct MovieDebug
 {
     FVM_PortSync *sync;                     /* Latch for mutable fields shared by both threads. */
+    FVM_DebugTasks *tasks;                  /* Shared native worker stop registry. */
     FVM_PortThread *thread;                 /* Owned by the editor; joined once before destruction. */
     fvm_detail::vector<unsigned char> swf;  /* Owned by the debug thread once it starts. */
     fvm_detail::vector<unsigned char> symbols; /* Copied linker-produced SWD, possibly empty. */
@@ -78,6 +79,7 @@ struct MovieDebug
     size_t trace_size;                       /* Valid prefix of trace. */
     unsigned long trace_revision;           /* Changes with guest trace output. */
     unsigned long seen_trace;               /* Last published output revision, editor thread only. */
+    unsigned long seen_task;                /* Last selected task, editor thread only. */
     unsigned long seen_stop;                /* Last published stop token, editor thread only. */
     bool seen_stopped;                      /* Last published paused state, editor thread only. */
     bool ready;                             /* Guest startup and first action admission succeeded. */
@@ -90,5 +92,9 @@ struct MovieDebug
 /* EN: Create, run and destroy a normal guest on the thread that owns it.
  * RU: Создать, исполнить и освободить штатную VM в потоке её владельца. */
 void fvm_paired_run_debug_movie(void *);
+
+/* EN: Attach an owner-local stop handler and register its teardown.
+ * RU: Установить обработчик остановки и зарегистрировать очистку владельца. */
+FVM_Result fvm_paired_debug_worker(FVM_Context *, void *);
 
 #endif

@@ -1,0 +1,87 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Native rendezvous for debugging independent AVM1 task owners.
+ * RU: Нативный обмен при отладке независимых владельцев задач AVM1.
+ */
+#ifndef FVM_CORE_DEBUG_TASKS_H
+#define FVM_CORE_DEBUG_TASKS_H
+#include "debug_snapshot.h"
+#include "../standard/async_worker.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct FVM_DebugTasks FVM_DebugTasks; /* Optional owner/worker debugger rendezvous. */
+typedef struct FVM_DebugTask FVM_DebugTask;   /* One lifetime-scoped AS worker registration. */
+
+/* Commands from the playback owner to the selected worker's safe point. */
+typedef enum FVM_DebugTaskCommand
+{
+    FVM_DEBUG_TASK_IDLE,   /* No pending control. */
+    FVM_DEBUG_TASK_PAUSE,  /* Break at the next owner checkpoint. */
+    FVM_DEBUG_TASK_RESUME, /* Continue the current validated stop. */
+    FVM_DEBUG_TASK_STEP,   /* Resume to the next AVM1 action. */
+    FVM_DEBUG_TASK_NEXT,   /* Resume to an action at or above the current call depth. */
+    FVM_DEBUG_TASK_FINISH /* Resume to the caller of the stopped action. */
+} FVM_DebugTaskCommand;
+
+/* Create the optional registry before publishing an attached debugger. */
+FVM_DebugTasks *fvm_debug_tasks_create(void);
+
+/* Retire it after every registered worker has left its context. */
+void fvm_debug_tasks_destroy(FVM_DebugTasks *);
+
+/* EN: Wake every held worker before retiring a local target. The owner still joins them.
+ * RU: Разбудить все остановленные потоки локальной цели. Затем владелец ждёт их выхода. */
+void fvm_debug_tasks_cancel(FVM_DebugTasks *);
+
+/* Return selection to the timeline after replacing the current movie. */
+void fvm_debug_tasks_reset(FVM_DebugTasks *);
+
+/* Register a worker on its own thread and obtain a lifetime-scoped record. */
+FVM_DebugTask *fvm_debug_task_attach(FVM_DebugTasks *, FVM_Context *);
+
+/* Remove the record from the worker before its context is destroyed. */
+void fvm_debug_task_detach(FVM_DebugTask *);
+
+/* Issue a session-wide stop token, including stops in the timeline. */
+unsigned long fvm_debug_stop_id(FVM_DebugTasks *);
+
+/* Select a live worker ID or zero for the timeline. */
+int fvm_debug_task_select(FVM_DebugTasks *, unsigned long id);
+
+/* Queue control on the selected worker. Return -1 for the timeline.
+ * If expected is supplied, reject a selection change before doing either. */
+int fvm_debug_task_command(FVM_DebugTasks *, FVM_DebugTaskCommand, unsigned long stop,
+                                  const unsigned long *expected);
+
+
+/* EN: One copied row. Its task ID is stable until the target is closed.
+ * RU: Копия одной строки. ID задачи неизменен до закрытия цели. */
+typedef struct FVM_DebugTaskRow
+{
+    unsigned long id;  /* Session task identifier. */
+    char state;        /* r running, p pause pending, s stopped. */
+} FVM_DebugTaskRow;
+
+/* EN: Copy list and selected stop under one latch. A retired worker keeps its ID.
+ * All outputs belong to the caller. No VM references escape the owner thread.
+ * RU: Скопировать список и остановку под одним замком. ID завершённой задачи
+ * сохраняется. Результаты принадлежат вызывающему; ссылки VM не передаются. */
+typedef struct FVM_DebugTaskView
+{
+    unsigned long selected; /* Zero denotes the timeline, sampled by its owner. */
+    unsigned int count;    /* Initialized prefix of rows. */
+    int live;              /* The selected worker remains registered. */
+    unsigned long unit;    /* Source unit of the worker stop, when mapped. */
+    unsigned long line;    /* Source line of the worker stop, when mapped. */
+    FVM_DebugSnapshot stop; /* Selected stopped worker, or empty. */
+    FVM_DebugTaskRow rows[FVM_ASYNC_MAX_TASKS]; /* Registered worker states. */
+} FVM_DebugTaskView;
+
+void fvm_debug_tasks_read(FVM_DebugTasks *, FVM_DebugTaskView *);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

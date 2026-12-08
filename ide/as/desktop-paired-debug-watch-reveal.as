@@ -33,7 +33,7 @@ refreshDesktopWatch = function(watch) {
     if (watch.localEditor) {
         var pane = watch.window.pane;
         if (pane && !watch.window.closed) {
-            var painted = _root.paintDesktopWatchPane(watch, pane, pane.details, []);
+            var painted = _root.paintDesktopWatchPane(watch, pane, pane.details, watch.tasks);
             var shown = _root.presentDesktopEditor(pane);
         }
     } else {
