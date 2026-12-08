@@ -142,9 +142,9 @@ The file contains debugger configuration. Values and stacks come from live stops
 
 Open the same movie or attach the same target, then select **Restore** in
 **Watch**. The IDE opens the saved tab at its saved position and submits the
-saved breakpoints to the target. For DisVM, the selected module must match the
-recorded breakpoint module. If a target reports a truncated breakpoint list,
-the IDE reports that before saving. See the [state regression](tests/check_debug_state.py).
+saved breakpoints to the target. DisVM keeps each PC with its exact module
+path, including modules the resident will enter later. If the target reports a
+truncated breakpoint list, the IDE reports that before saving. See the [state regression](tests/check_debug_state.py).
 
 ## Threads in a FlashVM movie
 
@@ -152,7 +152,10 @@ Select **Tasks** in **Watch** and pick **Timeline** or an `asinc` worker.
 Pause, Continue and Step address the selected task. Each stop has its own token,
 locals and stack. **Locals** and **Stack** in the local preview follow task
 selection, and attached sessions also update the debugger's stack pane.
-Detached closures show AVM1 action offsets when they have no source mapping.
+Workers share the matching movie's SWD and source breakpoints. Conditions are
+evaluated against each worker's own locals. When a worker stops while the selected
+task is running, the IDE follows the new stop. Unmapped or ambiguous bodies show
+AVM1 action offsets.
 See the [local regression](tests/check_local_movie_debugger.py) and the
 [attached task regression](tests/check_flash_debug_tasks.py).
 

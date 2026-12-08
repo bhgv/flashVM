@@ -61,10 +61,42 @@ selectDesktopWatchSample = function(watch, selected, rows) {
 };
 
 
+// EN: Follow a newly stopped worker only while the selected task is running.
+// RU: Перейти к новой остановке потока, если выбранный поток ещё исполняется.
+desktopDebugNewStop = function(before, selected, rows) {
+    var stopped = [];
+    var at = 0;
+    while (at < before.length) {
+        var row = before[at];
+        stopped["t" + row[0]] = row[1] == "s";
+        at = at + 1;
+    }
+    var follow = false;
+    var busy = false;
+    var at = 0;
+    while (at < rows.length) {
+        var row = rows[at];
+        if (row[0] == selected) {
+            busy = row[1] == "s" || row[1] == "p";
+        } else {
+            if (!follow && row[1] == "s" && row[0] != "0" && !stopped["t" + row[0]]) {
+                follow = row;
+            }
+        }
+        at = at + 1;
+    }
+    return !busy && follow;
+};
+
+
 // EN: Publish the acknowledged target before applying its Watch snapshot.
 // RU: Показать выбранный поток перед приёмом его снимка Watch.
 recvDesktopDebugTasks = function(text) {
     var tasks = _root.desktopDebugTaskList(text);
+    var follow = _root.desktopDebugNewStop(desktopDebugTaskRows, tasks[0], tasks[1]);
+    if (follow && tasks[0] == desktopDebugTask) {
+        var focused = _root.clickDesktopDebugTask(desktopWatch, follow);
+    }
     desktopDebugTask = tasks[0];
     desktopDebugTaskRows = tasks[1];
     if (desktopWatch) {

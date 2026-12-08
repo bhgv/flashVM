@@ -9,10 +9,11 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
+import zlib
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/styxrpc/tests/flashvm"))
-from movie_assets import movie as swf_movie, push
+from movie_assets import movie as swf_movie, push, tag
 
 
 # EN: Build a matched two-line movie and SWD for a deterministic source step.
@@ -28,6 +29,33 @@ def source_pair():
     for line, at in ((1, offset), (2, offset + len(first))):
         symbols += struct.pack("<IIII", 1, 1, line, at)
     return image, symbols + struct.pack("<I", 0xFFFFFFFF)
+
+
+# EN: Map real compiler output at two loop action boundaries and the local declaration.
+# RU: Сопоставить результат компилятора с двумя границами действий цикла и объявлением.
+def task_source_pair(movie, source):
+    content = movie.read_bytes()
+    if content.startswith(b"CWS"):
+        content = b"FWS" + content[3:8] + zlib.decompress(content[8:])
+    identity = bytes(range(17, 33))
+    tags = 12 + (5 + 4 * (content[8] >> 3) + 7) // 8
+    content = content[:tags] + tag(63, identity) + content[tags:]
+    content = content[:4] + struct.pack("<I", len(content)) + content[8:]
+    declaration = content.index(push("workerLabel"))
+    loop = content.index(b"\x96\x02\x00\x05\x01", declaration)
+    increment = content.index(push("count") + b"\x1c", loop)
+    symbols = b"FWD\x08" + struct.pack("<I", 3) + identity
+    symbols += struct.pack("<III", 0, 1, 0) + b"tasks.as\0" + source.read_bytes() + b"\0"
+    for line, at in ((6, declaration), (8, loop), (9, increment)):
+        symbols += struct.pack("<IIII", 1, 1, line, at)
+    return content, symbols + struct.pack("<I", 0xFFFFFFFF)
+
+
+# EN: Supply a bounded number of short AVM1 string literals for linked bytecode.
+# RU: Передать байткод набором коротких строковых литералов AVM1.
+def hex_chunks(data):
+    text = data.hex()
+    return ", ".join(f'"{text[index:index + 192]}"' for index in range(0, len(text), 192))
 
 
 # EN/RU: Stop token, source stepping and trace evidence / номер остановки, шаг и вывод.
@@ -137,10 +165,12 @@ def main():
         fixtures = Path(__file__).resolve().parent
         tasks = compile_movie(args, root, fixtures / "flash-debug-tasks.as")
         controller = (fixtures / "local-movie-debug-tasks.as").read_text(encoding="utf-8")
-        data = tasks.read_bytes().hex()
-        chunks = ", ".join(f'"{data[index:index + 192]}"' for index in range(0, len(data), 192))
-        run_controller(args, root, env, controller.replace("TASK_MOVIE_HEX", chunks),
+        run_controller(args, root, env, controller.replace("TASK_MOVIE_HEX", hex_chunks(tasks.read_bytes())),
                        "independent-local-debugger-tasks")
+        movie, swd = task_source_pair(tasks, fixtures / "flash-debug-tasks.as")
+        mapped = (fixtures / "local-movie-debug-task-source.as").read_text(encoding="utf-8")
+        run_controller(args, root, env, mapped.replace("TASK_MOVIE_HEX", hex_chunks(b"CWS" + movie[3:8] + zlib.compress(movie[8:])))
+                       .replace("TASK_SWD_HEX", hex_chunks(swd)), "local-worker-source-debugger")
 
 
 if __name__ == "__main__":

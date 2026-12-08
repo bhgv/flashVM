@@ -37,8 +37,10 @@ and lists one `ID state` row per live task. Task 0 is the timeline. States
 are `r` (running), `p` (pause requested) and `s` (stopped).
 `selectTask(id)` selects a live worker or the timeline. Read it on the next
 `tick()` before sending commands. Stop IDs are unique across the guest, and
-switching tasks changes the copied stack and locals. An unmapped worker uses
-action stepping. Closing the guest wakes all its stopped workers before joining.
+switching tasks changes the copied stack and locals. Workers share the movie's
+SWD and conditional source points. Each worker evaluates conditions against its
+own activation and keeps its own source step. An unmapped worker uses action
+stepping. Closing the guest wakes all of its stopped workers before joining.
 
 The preview factory `openMoviePreview(movieHex)` returns a regular playback
 handle with `tick()` and `close()`. Both factories require a raster backend.

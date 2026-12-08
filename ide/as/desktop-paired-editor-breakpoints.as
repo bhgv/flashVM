@@ -6,6 +6,7 @@ desktopBreakpointPaths = [];
 desktopBreakpointNames = [];
 desktopDisBreakpointRows = []; // Confirmed exact module paths and PCs / модули Dis и PC.
 desktopBreakpointPartial = false; // The remote snapshot omitted points / удалённый снимок неполон.
+desktopBreakpointTransfer = false; // Incomplete incoming point list / незавершённый список.
 desktopBreakpointRows = []; // Confirmed exact source coordinates / подтверждённые координаты.
 
 
@@ -104,6 +105,33 @@ paintDesktopBreakpoints = function(editor) {
         }
     }
     return changed;
+};
+
+
+// EN: Assemble ASCII breakpoint rows before replacing the visible point set.
+// RU: Собрать строки точек ASCII до замены показанного набора.
+recvDesktopBreakpointView = function(wire) {
+    var partial = ("0x" + wire.substr(29, 8)) * 1;
+    var offset = ("0x" + wire.substr(37, 8)) * 1;
+    var length = ("0x" + wire.substr(45, 8)) * 1;
+    var part = wire.substr(53);
+    if (!length && !offset) {
+        length = part.length;
+    }
+    if (!offset) {
+        desktopBreakpointTransfer = [length, partial, ""];
+    }
+    var transfer = desktopBreakpointTransfer;
+    if (transfer && length <= 16384 && transfer[0] == length && transfer[1] == partial &&
+        offset == transfer[2].length && offset + part.length <= length) {
+        transfer[2] = transfer[2] + part;
+        if (transfer[2].length == length) {
+            var received = _root.recvDesktopBreakpoints(transfer[2], partial);
+            desktopBreakpointTransfer = false;
+        }
+    } else {
+        desktopBreakpointTransfer = false;
+    }
 };
 
 

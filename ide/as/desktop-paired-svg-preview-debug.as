@@ -73,6 +73,12 @@ advanceDesktopSVGDebug = function(editor) {
             if (tasksChanged) {
                 var tasks = _root.desktopDebugTaskList(guest.debugTasks);
                 selectionChanged = editor.movieTask != tasks[0];
+                if (!selectionChanged) {
+                    var follow = _root.desktopDebugNewStop(editor.movieTasks, tasks[0], tasks[1]);
+                    if (follow) {
+                        var selected = guest.selectTask(follow[0] * 1);
+                    }
+                }
                 editor.movieTasksText = guest.debugTasks;
                 editor.movieTask = tasks[0];
                 editor.movieTasks = tasks[1];
@@ -115,7 +121,7 @@ advanceDesktopSVGDebug = function(editor) {
             var pending = editor.movieLeavingStop || editor.moviePointPending ||
                 editor.moviePointQueue.length || editor.movieResume;
             var runningTimeline = editor.movieTasks[0][1] != "s";
-            if (pending || runningTimeline || editor.movieWorkersActive) {
+            if (selected || pending || runningTimeline || editor.movieWorkersActive) {
                 var awake = _root.wakeDesktopSVGDebug(editor);
             }
         } else {

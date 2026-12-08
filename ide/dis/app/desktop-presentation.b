@@ -354,7 +354,18 @@ presentdesktop(desktop: ref DesktopState)
         desktop.debugcatalog = nil;
     }
     if (desktop.debugpointdirty) {
-        send(codec, output, desk->BreakpointView, desktop.debugpointpartial, 0, 0, desktop.debugpoints);
+        points := desktop.debugpoints;
+        if (len points == 0) {
+            send(codec, output, desk->BreakpointView, desktop.debugpointpartial, 0, 0, "");
+        }
+        for (offset := 0; offset < len points;) {
+            end := offset + Uibridge->MaxText;
+            if (end > len points) {
+                end = len points;
+            }
+            send(codec, output, desk->BreakpointView, desktop.debugpointpartial, offset, len points, points[offset:end]);
+            offset = end;
+        }
         desktop.debugpointdirty = 0;
     }
 

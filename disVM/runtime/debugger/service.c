@@ -146,7 +146,9 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
     for (unsigned i = 0; i < current->point_count; ++i)
     {
         const DebugPoint *point = current->points + i;
-        if (point->pc == location->next_pc && !strcmp(point->path, location->path))
+        if ((location->flags & (DVM_LOCATION_VALID | DVM_LOCATION_PATH_TRUNCATED)) == DVM_LOCATION_VALID &&
+            point->pc == location->next_pc && point->pc < location->nprog &&
+            !strcmp(point->path, location->path))
         {
             current->step_after = 0;
             current->step_over = NULL;

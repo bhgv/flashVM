@@ -4,6 +4,7 @@
  */
 #include "debug_tasks.h"
 #include "worker_context.h"
+#include "source_debug_view.h"
 #include "../jit/mode_internal.hpp"
 #include "flashvm/source_debug.h"
 #include "../../ports/channel_sync.h"
@@ -16,6 +17,7 @@
 /* All listed workers share one latch for registration, selection and copied stops. */
 struct FVM_DebugTasks
 {
+    FVM_DebugSourceData *sources;           /* Shared SWD owned until the movie changes. */
     FVM_PortSync *sync;                     /* Held only for native control data. */
     FVM_DebugTask *workers[FVM_ASYNC_MAX_TASKS]; /* Owned registrations, removed by the workers. */
     unsigned long last_id;                  /* Never recycle IDs during a session. */
@@ -33,6 +35,7 @@ struct FVM_DebugTask
     unsigned long unit;          /* Mapped unit of the currently held activation. */
     unsigned long line;          /* Mapped line of the currently held activation. */
     unsigned long id;            /* Stable identity shown in the selector. */
+    bool enter_source;          /* This worker seeks a line after returning. */
     unsigned int slot;           /* Registry position reserved until detach. */
     FVM_DebugTaskCommand command; /* One outstanding pause/resume command. */
 };
@@ -60,6 +63,7 @@ void fvm_debug_tasks_destroy(FVM_DebugTasks *tasks)
 {
     if (tasks)
     {
+        fvm_debug_release_sources(tasks->sources);
         fvm_port_sync_destroy(tasks->sync);
         free(tasks);
     }
@@ -80,13 +84,18 @@ void fvm_debug_tasks_cancel(FVM_DebugTasks *tasks)
 
 
 /* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
-void fvm_debug_tasks_reset(FVM_DebugTasks *tasks)
+void fvm_debug_tasks_set_sources(FVM_DebugTasks *tasks, const FVM_Context *owner)
 {
     if (tasks)
     {
+        FVM_DebugSourceData *data = fvm_debug_retain_sources(owner);
         fvm_port_sync_lock(tasks->sync);
+        FVM_DebugSourceData *old = tasks->sources;
+        tasks->sources = data;
+        tasks->closing = false;
         tasks->selected = 0;
         fvm_port_sync_unlock(tasks->sync);
+        fvm_debug_release_sources(old);
     }
 }
 
@@ -116,6 +125,14 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     FVM_DebugSourcePosition source;
     int mapped;
     int cancelled = 0;
+    if (task->enter_source)
+    {
+        task->enter_source = false;
+        if (!point->line && fvm_debug_step_source(context, 0) == FVM_OK)
+        {
+            return FVM_OK;
+        }
+    }
     copied.stop = fvm_debug_stop_id(tasks);
     if (!copied.stop || !fvm_debug_capture_snapshot(&copied, context, point))
     {
@@ -145,6 +162,14 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     {
         return FVM_ERROR;
     }
+    if (command == FVM_DEBUG_TASK_SOURCE_STEP || command == FVM_DEBUG_TASK_SOURCE_NEXT)
+    {
+        if (mapped && fvm_debug_step_source(context, command == FVM_DEBUG_TASK_SOURCE_NEXT) == FVM_OK)
+        {
+            return FVM_OK;
+        }
+        command = command == FVM_DEBUG_TASK_SOURCE_STEP ? FVM_DEBUG_TASK_STEP : FVM_DEBUG_TASK_NEXT;
+    }
     if (command == FVM_DEBUG_TASK_STEP)
     {
         return fvm_debug_step_action(context);
@@ -153,9 +178,10 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     {
         return fvm_debug_next_action(context);
     }
-    if (command == FVM_DEBUG_TASK_FINISH)
+    if (command == FVM_DEBUG_TASK_FINISH || command == FVM_DEBUG_TASK_SOURCE_FINISH)
     {
         FVM_Result result = fvm_debug_finish_action(context);
+        task->enter_source = result == FVM_OK && command == FVM_DEBUG_TASK_SOURCE_FINISH;
         return result == FVM_NOT_FOUND ? FVM_OK : result;
     }
     return FVM_OK;
@@ -206,6 +232,7 @@ FVM_DebugTask *fvm_debug_task_attach(FVM_DebugTasks *tasks, FVM_Context *context
         }
     }
     if (!tasks->closing && slot < FVM_ASYNC_MAX_TASKS && tasks->last_id < ULONG_MAX &&
+        fvm_debug_install_sources(context, tasks->sources) == FVM_OK &&
         fvm_debug_set_breakpoint_handler(context, task_breakpoint, task) == FVM_OK)
     {
         task->id = ++tasks->last_id;

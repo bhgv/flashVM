@@ -7,6 +7,7 @@ include "idedebug.m";
 include "limboscript.m";
 include "fircompiler.m";
 include "idefileops.m";
+include "processctl.m";
 
 sys: Sys; # Immutable system module shared by session owners.
 
@@ -29,7 +30,7 @@ Endpoint: adt
     reloadslot: int; # Inactive Dis image slot, or -1 without host authorization.
     disframe: string; # Last retained module and symbol coordinates.
     sourceepoch: string; # Last source index published for this Flash image.
-    dispoints: list of (string, int); # Explicit Dis breakpoints in the root module.
+    dispoints: list of (string, int); # Explicit Dis breakpoint PCs and exact module paths.
 
 };
 
@@ -218,4 +219,32 @@ start(epoch: int): chan of Request
     requests := chan[1] of Request; # Allow the desktop to enqueue a read and keep processing input.
     spawn serve(epoch, requests);
     return requests;
+}
+
+
+# EN: Publish the owner PID before waiting for requests so the desktop can cancel I/O on exit.
+# RU: Опубликовать PID владельца до ожидания запросов, чтобы IDE могла отменить ввод-вывод.
+trackeddebug(epoch: int, requests: chan of Request, control: Processctl, ready: chan of int)
+{
+    ready <-= control->pid();
+    serve(epoch, requests);
+}
+
+
+# EN: Start a session with an owner identity scoped to the calling Dis resident.
+# RU: Запустить сеанс с PID владельца, доступным вызывающему резиденту Dis.
+starttracked(epoch: int): (chan of Request, int)
+{
+    if (epoch <= 0) {
+        return (nil, 0);
+    }
+    sys = load Sys Sys->PATH;
+    control := load Processctl Processctl->PATH;
+    if (sys == nil || control == nil) {
+        return (nil, 0);
+    }
+    requests := chan[1] of Request;
+    ready := chan of int;
+    spawn trackeddebug(epoch, requests, control, ready);
+    return (requests, <-ready);
 }

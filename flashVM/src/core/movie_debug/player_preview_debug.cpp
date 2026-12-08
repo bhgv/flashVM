@@ -265,7 +265,7 @@ FVM_Result control(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *
         {
             static const FVM_DebugTaskCommand commands[] = {FVM_DEBUG_TASK_IDLE, FVM_DEBUG_TASK_PAUSE,
                 FVM_DEBUG_TASK_RESUME, FVM_DEBUG_TASK_STEP, FVM_DEBUG_TASK_NEXT, FVM_DEBUG_TASK_FINISH,
-                FVM_DEBUG_TASK_STEP, FVM_DEBUG_TASK_NEXT, FVM_DEBUG_TASK_FINISH};
+                FVM_DEBUG_TASK_SOURCE_STEP, FVM_DEBUG_TASK_SOURCE_NEXT, FVM_DEBUG_TASK_SOURCE_FINISH};
             const unsigned long stop = static_cast<unsigned long>(token);
             const int worker = stop == token ? fvm_debug_task_command(movie.tasks, commands[static_cast<int>(command)], stop, 0) : 0;
             accepted = worker > 0;

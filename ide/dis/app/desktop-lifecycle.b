@@ -91,7 +91,10 @@ startdesktop(paired: int): ref DesktopState
     if (desktop.debugger == nil) {
         raise "fail: debugger session module";
     }
-    desktop.session = desktop.debugger->start(1);
+    (desktop.session, desktop.debugpid) = desktop.debugger->starttracked(1);
+    if (desktop.session == nil || desktop.debugpid <= 0) {
+        raise "fail: debugger session owner";
+    }
     desktop.mdi = load Idemdi Idemdi->PATH;
     if (desktop.mdi == nil) {
         raise "fail: MDI registry module";
@@ -224,6 +227,10 @@ stopdesktop(desktop: ref DesktopState)
     residents := array[] of {desktop.scriptreader, desktop.textpid, desktop.actionsPid,
         desktop.sceneLinkPid, desktop.debugStatePid};
     desktop.debugclockstop <-= 1;
+    cancelleddebug := desktop.debugbusy || desktop.profilepending;
+    if (cancelleddebug) {
+        desktop.scriptcontrol->kill(desktop.debugpid);
+    }
     for (index := 0; index < len residents; ++index) {
         if (residents[index] != 0) {
             desktop.scriptcontrol->kill(residents[index]);
@@ -252,11 +259,15 @@ stopdesktop(desktop: ref DesktopState)
             desktop.scriptcontrol->killwait(residents[index]);
         }
     }
-    debugreply := chan of Idedebug->Reply;
-    desktop.session <-= Idedebug->Request(1, 1, desktop.debugger->Shutdown, nil, nil, nil, debugreply);
-    debugstopped := <-debugreply;
-    if (debugstopped.status != desktop.debugger->Ok) {
-        raise "fail: debugger session shutdown";
+    if (cancelleddebug) {
+        desktop.scriptcontrol->killwait(desktop.debugpid);
+    } else {
+        debugreply := chan of Idedebug->Reply;
+        desktop.session <-= Idedebug->Request(1, 1, desktop.debugger->Shutdown, nil, nil, nil, debugreply);
+        debugstopped := <-debugreply;
+        if (debugstopped.status != desktop.debugger->Ok) {
+            raise "fail: debugger session shutdown";
+        }
     }
     for (index = 0; index < len desktop.senders; index++) {
         if (desktop.senders[index] != nil) {

@@ -92,10 +92,11 @@ int dvm_debug_start(const char *path)
  * Poll deadlines ограничивают read/write; storage — private native данные. */
 static void client_command(int client)
 {
-    char input[256];
+    char input[DVM_DEBUG_COMMAND_BYTES];
     char output[4096];
     size_t used = 0;
     size_t sent = 0;
+    int complete = 0;
     unsigned int attempts;
     for (attempts = 0; attempts < 4 && used + 1 < sizeof(input); attempts++)
     {
@@ -112,14 +113,16 @@ static void client_command(int client)
         }
         used += (size_t)bytes;
         input[used] = 0;
-        if (strchr(input, '\n'))
+        char *newline = strchr(input, '\n');
+        if (newline)
         {
-            *strchr(input, '\n') = 0;
+            *newline = 0;
+            complete = 1;
             dvm_debug_command(input, output, sizeof(output));
             break;
         }
     }
-    if (attempts == 4 || !used || used + 1 == sizeof(input))
+    if (!complete)
     {
         return;
     }

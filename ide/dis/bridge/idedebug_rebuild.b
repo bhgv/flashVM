@@ -220,10 +220,19 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
         return sys->sprint("%s:%d %s", path, line, diagnostic);
     }
     scripts := load Limboscript Limboscript->PATH;
-    points: list of (string, int);
-    if (endpoint.dispoints != nil) {
-        frame := endpoint.disframe;
-        anchor := symbolunhex(disfield(frame, "pathhex"));
+    points, deferred, currentpoints: list of (string, int);
+    frame := endpoint.disframe;
+    currentpath := disfield(frame, "pathhex");
+    for (saved := endpoint.dispoints; saved != nil; saved = tl saved) {
+        (modulepath, pc) := hd saved;
+        if (modulepath == currentpath) {
+            currentpoints = (modulepath, pc) :: currentpoints;
+        } else {
+            deferred = (modulepath, pc) :: deferred;
+        }
+    }
+    if (currentpoints != nil) {
+        anchor := symbolunhex(currentpath);
         name := symbolunhex(disfield(frame, "namehex"));
         count := int disfield(frame, "instructions");
         if (len anchor < 5 || anchor[len anchor-4:] != ".dis" || scripts == nil || count <= 0) {
@@ -238,11 +247,8 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
         if (oldsymbols == nil) {
             return "The original Dis .sbl file is needed to relocate breakpoints.";
         }
-        for (saved := endpoint.dispoints; saved != nil; saved = tl saved) {
-            (modulepath, pc) := hd saved;
-            if (modulepath != disfield(frame, "pathhex")) {
-                return "A Dis breakpoint belongs to a different module.";
-            }
+        for (; currentpoints != nil; currentpoints = tl currentpoints) {
+            (nil, pc) := hd currentpoints;
             (n, fields) := sys->tokenize(scripts->symbols(oldsymbols, name, pc, count), " ");
             if (n != 5) {
                 return "A Dis breakpoint has no source coordinate.";
@@ -301,6 +307,13 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
         pc := reloaddispc(scripts, symbols, name, path, source, count, moved);
         if (pc < 0 || discontrol(endpoint, route.commands, route.results, Break, string pc) != Ok) {
             warning += "\nNo executable Dis instruction for breakpoint at " + source + ":" + string moved + ".";
+        }
+    }
+    for (; deferred != nil; deferred = tl deferred) {
+        (modulepath, otherpc) := hd deferred;
+        if (discontrol(endpoint, route.commands, route.results, Break,
+            "pc " + string otherpc + " " + modulepath) != Ok) {
+            warning += "\nCould not restore a breakpoint in " + symbolunhex(modulepath) + ".";
         }
     }
     if (discontrol(endpoint, route.commands, route.results, request.operation, nil) != Ok) {

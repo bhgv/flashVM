@@ -178,6 +178,8 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
 {
     pid := string endpoint.pid;
     command: string;
+    modulepath := disfield(endpoint.disframe, "pathhex");
+    explicit := 0;
     case operation {
     Pause =>
         command = "pause " + pid;
@@ -193,17 +195,25 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
         }
         if (len point > 3 && point[:3] == "pc ") {
             (fields, words) := sys->tokenize(point[3:], " ");
-            if (fields != 2 || hd tl words != disfield(endpoint.disframe, "pathhex")) {
-                return Refused;
+            if (fields != 2) {
+                return Invalid;
             }
             point = hd words;
+            modulepath = hd tl words;
+            explicit = 1;
         }
         if (!decimal(point) || len point > 10) {
             return Invalid;
         }
+        if (!explicit && (endpoint.stop == nil || modulepath == "")) {
+            return Refused;
+        }
         command = "break " + pid + " " + point;
         if (operation == Clear) {
             command = "clear " + pid + " " + point;
+        }
+        if (explicit) {
+            command += " " + modulepath;
         }
     * =>
         return Unsupported;
@@ -216,12 +226,12 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
         endpoint.dispoints = nil;
         for (; stored != nil; stored = tl stored) {
             (path, pc) := hd stored;
-            if (pc != int point || path != disfield(endpoint.disframe, "pathhex")) {
+            if (pc != int point || path != modulepath) {
                 endpoint.dispoints = (path, pc) :: endpoint.dispoints;
             }
         }
         if (operation == Break) {
-            endpoint.dispoints = (disfield(endpoint.disframe, "pathhex"), int point) :: endpoint.dispoints;
+            endpoint.dispoints = (modulepath, int point) :: endpoint.dispoints;
         }
     }
     return Ok;

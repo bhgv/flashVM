@@ -301,7 +301,7 @@ static int debug_command(void *data, const char *bytes, size_t size)
     if (verb >= CONTINUE)
     {
         static const FVM_DebugTaskCommand controls[] = {FVM_DEBUG_TASK_RESUME, FVM_DEBUG_TASK_STEP,
-            FVM_DEBUG_TASK_NEXT, FVM_DEBUG_TASK_IDLE, FVM_DEBUG_TASK_IDLE};
+            FVM_DEBUG_TASK_NEXT, FVM_DEBUG_TASK_SOURCE_STEP, FVM_DEBUG_TASK_SOURCE_NEXT};
         if (digits != size)
         {
             return 0;

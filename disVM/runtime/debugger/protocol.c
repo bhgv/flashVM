@@ -177,38 +177,7 @@ static void native_registers(const DebugTarget *target, char *output, size_t cap
 }
 
 
-/* EN: Change a breakpoint in the selected resident's currently published module.
- * RU: Изменить точку в опубликованном модуле выбранного резидента. */
-static int point(DebugTarget *target, int pc, int enabled)
-{
-    const DVM_DiagnosticLocation *location = &target->location;
-    if (pc < 0 || pc >= location->nprog || !location->path[0])
-    {
-        return 0;
-    }
-    for (unsigned i = 0; i < target->point_count; ++i)
-    {
-        if (target->points[i].pc == pc && !strcmp(target->points[i].path, location->path))
-        {
-            if (!enabled)
-            {
-                target->points[i] = target->points[--target->point_count];
-            }
-            return 1;
-        }
-    }
-    if (enabled)
-    {
-        if (target->point_count == DVM_DEBUG_POINTS)
-        {
-            return 0;
-        }
-        DebugPoint *entry = target->points + target->point_count++;
-        entry->pc = pc;
-        memcpy(entry->path, location->path, sizeof(entry->path));
-    }
-    return 1;
-}
+#include "breakpoints.inc"
 
 
 /* EN: One local authenticated-by-socket command. Registry pins target, then wake
@@ -419,9 +388,7 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
     }
     else if (!strcmp(command, "break") || !strcmp(command, "clear"))
     {
-        long pc = strtol(line + consumed, &end, 10);
-        if (end != line + consumed && !*end && pc >= 0 && pc <= INT_MAX &&
-            point(target, (int)pc, !strcmp(command, "break")))
+        if (set_debug_point(target, line + consumed, !strcmp(command, "break")))
         {
             snprintf(output, capacity, "{\"ok\":true,\"accepted\":true}\n");
         }

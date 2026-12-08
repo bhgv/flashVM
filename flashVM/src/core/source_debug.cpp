@@ -1,4 +1,7 @@
-/* FlashVM: independent bounded SWD reader, DebugID matching and source inspection. */
+/* Copyright (c) 2026 bhgv
+ * EN: Parse matched SWD data and share native source maps across debugger owners.
+ * RU: Разбирать согласованные SWD и разделять нативные карты исходников между потоками.
+ */
 #include "flashvm/source_debug.h"
 #include "../swf/decode.hpp"
 #include "../swf/record_constants.h"
@@ -8,6 +11,7 @@
 #include <map>
 #include <utility>
 #include "source_debug_view.h"
+#include "../../ports/channel_sync.h"
 #include <cstdlib>
 #include <cstring>
 #include <limits>
@@ -16,29 +20,109 @@
 #include "source_debug_records.inc"
 
 
-/* One owned symbol bundle; replacement is atomic and never retains caller buffers. */
-struct FVM_DebugSymbols
+/* EN: Immutable parsed map and synchronized conditions shared by one movie.
+ * RU: Неизменяемая разобранная карта и синхронизированные условия одного ролика. */
+struct FVM_DebugSourceData
 {
     fvm_detail::vector<unsigned char> swf;               /* Canonical decompressed document bytes. */
     fvm_detail::map<unsigned long, size_t> module_index; /* Module IDs resolve without quadratic scans. */
     fvm_detail::vector<Module> modules;                  /* Embedded source files. */
-    fvm_detail::vector<Line> lines;                      /* Offset-sorted line records. */
+    fvm_detail::vector<Line> lines;                      /* Offset-sorted immutable line records. */
     fvm_detail::vector<Register> registers;              /* Materialized register names and code positions. */
     typedef std::pair<unsigned long, unsigned long> Coordinate; /* Module ID and one-based source line. */
-    std::map<Coordinate, FVM_DebugCondition> conditions; /* One condition shared by all mapped actions. */
-    size_t breakpoints;                                 /* Enabled line records, including repeated positions. */
-    LineStep step;                                      /* One source step owned by this bundle. */
+    typedef std::map<Coordinate, FVM_DebugCondition> Points; /* Active points, empty trees are unconditional. */
+    Points points;                                      /* Protected by points_lock. */
+    FVM_PortSync *points_lock;                          /* Does not guard any VM memory. */
+    size_t owners;                                     /* Protected by the port registry lock. */
 
-    FVM_DebugSymbols() : breakpoints(0)
+    FVM_DebugSourceData() : points_lock(fvm_port_sync_create()), owners(1) {}
+    ~FVM_DebugSourceData()
     {
+        if (points_lock)
+        {
+            fvm_port_sync_destroy(points_lock);
+        }
     }
 };
 
 
-/* Release copied symbols without touching managed objects. */
-void fvm_debug_symbols_destroy(FVM_DebugSymbols *p)
+/* EN: Keep only step policy local to each context and its activation chain.
+ * RU: Хранить режим шага отдельно у каждого контекста и его кадров. */
+struct FVM_DebugSymbols
 {
-    delete p;
+    FVM_DebugSourceData &data; /* One owned reference. */
+    LineStep step;             /* Never shared with another owner. */
+
+    explicit FVM_DebugSymbols(FVM_DebugSourceData &source) : data(source) {}
+};
+
+
+/* EN: Retain native parsed data from the timeline or task registry.
+ * RU: Удержать нативные данные шкалы либо записи реестра потоков. */
+static void retain_source(FVM_DebugSourceData *data)
+{
+    fvm_port_registry_lock();
+    ++data->owners;
+    fvm_port_registry_unlock();
+}
+
+
+/* EN/RU: See source_debug_view.h. / См. source_debug_view.h. */
+extern "C" FVM_DebugSourceData *fvm_debug_retain_sources(const FVM_Context *context)
+{
+    FVM_DebugSourceData *data = context && context->crash.symbols ? &context->crash.symbols->data : 0;
+    if (data)
+    {
+        retain_source(data);
+    }
+    return data;
+}
+
+
+/* EN/RU: See source_debug_view.h. / См. source_debug_view.h. */
+extern "C" void fvm_debug_release_sources(FVM_DebugSourceData *data)
+{
+    if (data)
+    {
+        fvm_port_registry_lock();
+        const bool last = --data->owners == 0;
+        fvm_port_registry_unlock();
+        if (last)
+        {
+            delete data;
+        }
+    }
+}
+
+
+/* EN: Release one owner's policy and its native source reference.
+ * RU: Освободить режим шага владельца и его ссылку на нативные исходники. */
+void fvm_debug_symbols_destroy(FVM_DebugSymbols *symbols)
+{
+    if (symbols)
+    {
+        fvm_debug_release_sources(&symbols->data);
+        delete symbols;
+    }
+}
+
+
+/* EN/RU: See source_debug_view.h. / См. source_debug_view.h. */
+extern "C" FVM_Result fvm_debug_install_sources(FVM_Context *context, FVM_DebugSourceData *data)
+{
+    if (!data)
+    {
+        return FVM_OK;
+    }
+    FVM_DebugSymbols *symbols = new (std::nothrow) FVM_DebugSymbols(*data);
+    if (!symbols)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    retain_source(data);
+    fvm_debug_symbols_destroy(context->crash.symbols);
+    context->crash.symbols = symbols;
+    return FVM_OK;
 }
 
 namespace
@@ -49,7 +133,7 @@ namespace
 
 
 /* Find the nearest line at/before an absolute action offset within this body span. */
-const Line *nearest(const FVM_DebugSymbols &s, size_t start, unsigned long offset)
+const Line *nearest(const FVM_DebugSourceData &s, size_t start, unsigned long offset)
 {
     size_t low = 0, high = s.lines.size(), absolute = start + (size_t)offset;
     while (low < high)
@@ -74,7 +158,7 @@ const Line *nearest(const FVM_DebugSymbols &s, size_t start, unsigned long offse
 
 /* A cold bounded content lookup supports owned/copy-transported AVM1 bodies without name
  * collisions. */
-FVM_Result find(FVM_DebugSymbols &s,
+FVM_Result find(const FVM_DebugSourceData &s,
                 const void *raw,
                 size_t size,
                 unsigned long offset,
@@ -131,7 +215,7 @@ FVM_Result find(FVM_DebugSymbols &s,
 
 /* Resolve a live immutable body once per activation. The last byte identifies
  * every possible origin with at least one source record within that body. */
-const Line *live_line(FVM_DebugSymbols &s, FVM_CrashActivation *frame, unsigned long offset)
+const Line *live_line(const FVM_DebugSourceData &s, FVM_CrashActivation *frame, unsigned long offset)
 {
     if (!frame || frame->external || offset >= frame->source_size)
     {
@@ -172,10 +256,14 @@ fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void 
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_DebugSymbols *s = 0;
+    FVM_DebugSourceData *s = 0;
     try
     {
-        s = new FVM_DebugSymbols;
+        s = new FVM_DebugSourceData;
+        if (!s->points_lock)
+        {
+            throw FVM_OUT_OF_MEMORY;
+        }
         FVM_SWFInfo info;
         info.struct_size = sizeof(info);
         FVM_Result result = fvm_swf_decode(swf, swf_size, FVM_SWF_DEFAULT_LIMIT, s->swf, &info);
@@ -185,9 +273,9 @@ fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void 
         }
         parse(*s, swd, swd_size, debug_id(s->swf));
         index_basenames(*s);
-        delete c->crash.symbols;
-        c->crash.symbols = s;
-        return FVM_OK;
+        const FVM_Result installed = fvm_debug_install_sources(c, s);
+        fvm_debug_release_sources(s);
+        return installed;
     }
     catch (FVM_Result result)
     {
@@ -209,7 +297,7 @@ extern "C" FVM_Result fvm_debug_clear_symbols(FVM_Context *c)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    delete c->crash.symbols;
+    fvm_debug_symbols_destroy(c->crash.symbols);
     c->crash.symbols = 0;
     return FVM_OK;
 }
@@ -222,7 +310,7 @@ extern "C" FVM_Result fvm_debug_source_count(FVM_Context *c, size_t *count)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    *count = c->crash.symbols ? c->crash.symbols->modules.size() : 0;
+    *count = c->crash.symbols ? c->crash.symbols->data.modules.size() : 0;
     return FVM_OK;
 }
 
@@ -240,11 +328,11 @@ extern "C" FVM_Result fvm_debug_source_at(FVM_Context *c,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!c->crash.symbols || index >= c->crash.symbols->modules.size())
+    if (!c->crash.symbols || index >= c->crash.symbols->data.modules.size())
     {
         return FVM_NOT_FOUND;
     }
-    const Module &m = c->crash.symbols->modules[index];
+    const Module &m = c->crash.symbols->data.modules[index];
     *id = m.id;
     *name = m.name.data();
     *name_size = m.name.size();
@@ -266,7 +354,7 @@ extern "C" FVM_Result fvm_debug_source_position(
     {
         return FVM_NOT_FOUND;
     }
-    FVM_DebugSymbols &s = *c->crash.symbols;
+    const FVM_DebugSourceData &s = c->crash.symbols->data;
     const Line *line;
     size_t start = 0;
     FVM_Result result = find(s, body, size, offset, line, start);
@@ -296,11 +384,28 @@ extern "C" FVM_Result fvm_debug_current_source(FVM_Context *c, FVM_DebugSourcePo
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!c->crash.active || c->crash.active->external)
+    if (!c->crash.symbols || !c->crash.active || c->crash.active->external)
     {
         return FVM_NOT_FOUND;
     }
-    return fvm_debug_source_position(c, c->crash.active->source, c->crash.active->source_size, c->debug_offset, out);
+    const FVM_DebugSourceData &data = c->crash.symbols->data;
+    const Line *line = live_line(data, c->crash.active, c->debug_offset);
+    if (!line)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const Module *source = module(data, line->module);
+    FVM_DebugSourcePosition position;
+    position.module_id = source->id;
+    position.source = source->name.data();
+    position.source_size = source->name.size();
+    position.line = line->line;
+    if (!line_text(*source, line->line, position.line_text, position.line_size))
+    {
+        return FVM_NOT_FOUND;
+    }
+    *out = position;
+    return FVM_OK;
 }
 
 
@@ -321,7 +426,7 @@ extern "C" FVM_Result fvm_debug_register_name(FVM_Context *c,
     {
         return FVM_NOT_FOUND;
     }
-    FVM_DebugSymbols &s = *c->crash.symbols;
+    const FVM_DebugSourceData &s = c->crash.symbols->data;
     const Line *line;
     size_t start = 0;
     FVM_Result result = find(s, body, size, offset, line, start, true);

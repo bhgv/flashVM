@@ -3,94 +3,70 @@
  * RU: Применять точки и шаг по исходнику на границах AVM1 с удерживаемыми корнями.
  */
 
-/* Update all action starts for one source line. This also handles duplicate SWD records. */
-static FVM_Result mark_breakpoint(FVM_Context *c, unsigned long module_id, unsigned long line, int enabled)
+/* EN: Hold the native point table without retaining values from any VM.
+ * RU: Удержать нативную таблицу точек без ссылок на значения VM. */
+class SourcePointLock
 {
-    if (!c || c->destroying || c->gc_releasing || c->crash.busy || !line || (enabled != 0 && enabled != 1))
+    FVM_PortSync *lock_; /* Borrowed from a retained source image. */
+    SourcePointLock(const SourcePointLock &);
+    SourcePointLock &operator=(const SourcePointLock &);
+
+public:
+    explicit SourcePointLock(FVM_PortSync *lock) : lock_(lock) { fvm_port_sync_lock(lock_); }
+    ~SourcePointLock() { fvm_port_sync_unlock(lock_); }
+};
+
+
+/* EN: Change a mapped point and publish its complete parsed condition atomically.
+ * RU: Изменить точку на карте и целиком опубликовать разобранное условие. */
+static FVM_Result put_source_point(FVM_Context *context, unsigned long unit, unsigned long line,
+                                    int enabled, const char *expression, size_t size)
+{
+    if (!context || context->destroying || context->gc_releasing || context->crash.busy ||
+        !line || (enabled != 0 && enabled != 1))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_DebugSymbols *symbols = c->crash.symbols;
+    FVM_DebugSymbols *symbols = context->crash.symbols;
     if (!symbols)
     {
         return FVM_NOT_FOUND;
     }
-    bool found = false;
-    for (size_t i = 0; i < symbols->lines.size(); ++i)
+    FVM_DebugSourceData &data = symbols->data;
+    size_t index = 0;
+    while (index < data.lines.size() &&
+           (data.lines[index].module != unit || data.lines[index].line != line))
     {
-        Line &point = symbols->lines[i];
-        if (point.module == module_id && point.line == line)
-        {
-            point.breakpoint_first = enabled && !found;
-            found = true;
-            if (point.breakpoint != (enabled != 0))
-            {
-                point.breakpoint = enabled != 0;
-                if (enabled)
-                {
-                    ++symbols->breakpoints;
-                }
-                else
-                {
-                    --symbols->breakpoints;
-                }
-            }
-        }
+        ++index;
     }
-    return found ? FVM_OK : FVM_NOT_FOUND;
-}
-
-
-
-/* EN/RU: See flashvm/source_debug.h. / См. flashvm/source_debug.h. */
-extern "C" FVM_Result fvm_debug_set_source_breakpoint(FVM_Context *c, unsigned long module_id,
-    unsigned long line, int enabled)
-{
-    const FVM_Result status = mark_breakpoint(c, module_id, line, enabled);
-    if (status == FVM_OK)
-    {
-        c->crash.symbols->conditions.erase(FVM_DebugSymbols::Coordinate(module_id, line));
-    }
-    return status;
-}
-
-
-/* EN/RU: See flashvm/source_debug.h. / См. flashvm/source_debug.h. */
-extern "C" FVM_Result fvm_debug_set_source_condition(FVM_Context *c, unsigned long module_id,
-    unsigned long line, const char *expression, size_t size)
-{
-    if (!size)
-    {
-        return fvm_debug_set_source_breakpoint(c, module_id, line, 1);
-    }
-    if (!c || c->destroying || c->gc_releasing || c->crash.busy || !line)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_DebugSymbols *symbols = c->crash.symbols;
-    if (!symbols)
+    if (index == data.lines.size())
     {
         return FVM_NOT_FOUND;
     }
     FVM_DebugCondition condition;
-    const FVM_Result parsed = fvm_debug_compile_condition(expression, size, condition);
-    if (parsed != FVM_OK)
+    if (size)
     {
-        return parsed;
+        const FVM_Result parsed = fvm_debug_compile_condition(expression, size, condition);
+        if (parsed != FVM_OK)
+        {
+            return parsed;
+        }
     }
-    const FVM_DebugSymbols::Coordinate coordinate(module_id, line);
+    const FVM_DebugSourceData::Coordinate coordinate(unit, line);
+    SourcePointLock lock(data.points_lock);
     try
     {
-        FVM_DebugCondition &stored = symbols->conditions[coordinate];
-        const FVM_Result status = mark_breakpoint(c, module_id, line, 1);
-        if (status != FVM_OK)
+        if (enabled)
         {
-            symbols->conditions.erase(coordinate);
-            return status;
+            FVM_DebugCondition &stored = data.points[coordinate];
+            stored.nodes.swap(condition.nodes);
+            stored.text.swap(condition.text);
+            stored.at_return = condition.at_return;
         }
-        stored.nodes.swap(condition.nodes);
-        stored.text.swap(condition.text);
-        stored.at_return = condition.at_return;
+        else
+        {
+            data.points.erase(coordinate);
+        }
         return FVM_OK;
     }
     catch (const std::bad_alloc &)
@@ -100,25 +76,37 @@ extern "C" FVM_Result fvm_debug_set_source_condition(FVM_Context *c, unsigned lo
 }
 
 
-/* Copy one row per enabled source point, regardless of the number of action offsets. */
-extern "C" int fvm_debug_visit_source_points(const FVM_Context *c, FVM_SourcePointVisitor visit, void *state)
+/* EN/RU: See flashvm/source_debug.h. / См. flashvm/source_debug.h. */
+extern "C" FVM_Result fvm_debug_set_source_breakpoint(FVM_Context *context, unsigned long unit,
+                                                     unsigned long line, int enabled)
 {
-    const FVM_DebugSymbols *symbols = c->crash.symbols;
-    if (symbols && symbols->breakpoints)
+    return put_source_point(context, unit, line, enabled, 0, 0);
+}
+
+
+/* EN/RU: See flashvm/source_debug.h. / См. flashvm/source_debug.h. */
+extern "C" FVM_Result fvm_debug_set_source_condition(FVM_Context *context, unsigned long unit,
+    unsigned long line, const char *expression, size_t size)
+{
+    return put_source_point(context, unit, line, 1, expression, size);
+}
+
+
+/* EN/RU: See source_debug_view.h. / См. source_debug_view.h. */
+extern "C" int fvm_debug_visit_source_points(const FVM_Context *context, FVM_SourcePointVisitor visit, void *state)
+{
+    if (context->crash.symbols)
     {
-        for (size_t i = 0; i < symbols->lines.size(); ++i)
+        const FVM_DebugSourceData &data = context->crash.symbols->data;
+        SourcePointLock lock(data.points_lock);
+        for (FVM_DebugSourceData::Points::const_iterator point = data.points.begin();
+             point != data.points.end(); ++point)
         {
-            const Line &line = symbols->lines[i];
-            if (line.breakpoint_first)
+            const Module *source = module(data, point->first.first);
+            const char *expression = point->second.nodes.empty() ? 0 : point->second.text.c_str();
+            if (!visit(state, source->name.c_str(), point->first.second, source->basename_unique, expression))
             {
-                const Module *source = module(*symbols, line.module);
-                const std::map<FVM_DebugSymbols::Coordinate, FVM_DebugCondition>::const_iterator condition =
-                    symbols->conditions.find(FVM_DebugSymbols::Coordinate(line.module, line.line));
-                const char *expression = condition == symbols->conditions.end() ? 0 : condition->second.text.c_str();
-                if (!visit(state, source->name.c_str(), line.line, source->basename_unique, expression))
-                {
-                    return 0;
-                }
+                return 0;
             }
         }
     }
@@ -134,11 +122,11 @@ extern "C" FVM_Result fvm_debug_step_source(FVM_Context *c, int step_over)
         return FVM_INVALID_ARGUMENT;
     }
     FVM_DebugSymbols *symbols = c->crash.symbols;
-    if (!symbols || symbols->lines.empty())
+    if (!symbols || symbols->data.lines.empty())
     {
         return FVM_NOT_FOUND;
     }
-    const Line *line = live_line(*symbols, c->crash.active, c->debug_offset);
+    const Line *line = live_line(symbols->data, c->crash.active, c->debug_offset);
     LineStep &step = symbols->step;
     step.frame = line ? c->crash.active : 0;
     step.module = line ? line->module : 0;
@@ -160,12 +148,14 @@ bool fvm_debug_source_stop(FVM_Context *c, const FVM_Value *returned)
     }
     const LineStep &step = symbols->step;
     bool may_step = step.armed && c->script_depth <= step.depth;
-    if (!symbols->breakpoints && !may_step)
+    const FVM_DebugSourceData &data = symbols->data;
+    SourcePointLock lock(data.points_lock);
+    if (data.points.empty() && !may_step)
     {
         return false;
     }
     FVM_CrashActivation *frame = c->crash.active;
-    const Line *line = live_line(*symbols, frame, c->debug_offset);
+    const Line *line = live_line(data, frame, c->debug_offset);
     if (!line)
     {
         return false;
@@ -174,19 +164,19 @@ bool fvm_debug_source_stop(FVM_Context *c, const FVM_Value *returned)
     {
         return true;
     }
-    if (!line->breakpoint)
+    const FVM_DebugSourceData::Points::const_iterator point =
+        data.points.find(FVM_DebugSourceData::Coordinate(line->module, line->line));
+    if (point == data.points.end())
     {
         return false;
     }
     const bool exact = line->offset == frame->source_origin + c->debug_offset;
-    const std::map<FVM_DebugSymbols::Coordinate, FVM_DebugCondition>::const_iterator condition =
-        symbols->conditions.find(FVM_DebugSymbols::Coordinate(line->module, line->line));
-    if (condition == symbols->conditions.end())
+    const FVM_DebugCondition &condition = point->second;
+    if (condition.nodes.empty())
     {
         return exact;
     }
-    return (exact || (returned && condition->second.at_return)) &&
-        fvm_debug_condition_matches(c, condition->second, returned);
+    return (exact || (returned && condition.at_return)) && fvm_debug_condition_matches(c, condition, returned);
 }
 
 

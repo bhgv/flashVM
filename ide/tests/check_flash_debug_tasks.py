@@ -11,6 +11,7 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "lib/styxrpc/tests/flashvm"))
 from run import compile_image, paired_exchange
+from check_local_movie_debugger import task_source_pair
 
 
 def main():
@@ -31,16 +32,24 @@ def main():
         subprocess.run((args.swl, "link", work / "tasks.swf", obj), check=True, timeout=20)
         image = compile_image(SimpleNamespace(limbo=args.limbo, source=ROOT / "disVM"),
                               work, ROOT / "ide/dis/tests/flash_debug_tasks.b", "check.dis")
-        for mode, engine, tcp in (("--no-jit", "0", False), ("--jit", "1", True)):
-            paired_exchange(
-                work,
-                lambda connection: [args.player, *connection, mode],
-                lambda connection: [args.runtime, *connection, "--at", "/rpc", "--",
-                                    "--native-spawn", mode, image.name],
-                f"PASS independent AS task debugging dispatch={engine}",
-                ("asinc target ready",),
-                tcp=tcp,
-            )
+        for mapped in (False, True):
+            symbols = []
+            if mapped:
+                movie, swd = task_source_pair(work / "tasks.swf", Path(__file__).with_name("flash-debug-tasks.as"))
+                (work / "tasks.swf").write_bytes(movie)
+                (work / "tasks.swd").write_bytes(swd)
+                symbols = ["--symbols", "tasks.swd"]
+            for mode, engine, tcp in (("--no-jit", "0", False), ("--jit", "1", True)):
+                name = "mapped AS task breakpoint" if mapped else "independent AS task debugging"
+                paired_exchange(
+                    work,
+                    lambda connection: [args.player, *connection, mode, *symbols],
+                    lambda connection: [args.runtime, *connection, "--at", "/rpc", "--",
+                                        "--native-spawn", mode, image.name],
+                    f"PASS {name} dispatch={engine}",
+                    ("asinc target ready",),
+                    tcp=tcp,
+                )
 
 
 if __name__ == "__main__":

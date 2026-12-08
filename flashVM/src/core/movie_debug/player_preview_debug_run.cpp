@@ -252,6 +252,7 @@ void run(Session &session)
         fvm_port_sync_unlock(movie.sync);
         return;
     }
+    fvm_debug_tasks_set_sources(movie.tasks, session.guest.context);
     FVM_AsyncWorkerSetup workers = {};
     workers.mode = movie.mode;
     workers.install = fvm_paired_debug_worker;

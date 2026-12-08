@@ -25,11 +25,12 @@ enum
 };
 
 
+#define DVM_DEBUG_COMMAND_BYTES 640 /* Session token and a full hex-encoded module path. */
 #define DVM_DEBUG_POINTS 16 /* Number of exact module coordinates held by one resident. */
 
 typedef struct DebugPoint
 {
-    char path[DVM_DIAG_PATH_BYTES]; /* Module path copied from this resident's last publication. */
+    char path[DVM_DIAG_PATH_BYTES]; /* Exact module path from the command or the resident's publication. */
     int pc; /* Original Dis instruction index, independent of native code addresses. */
 } DebugPoint;
 

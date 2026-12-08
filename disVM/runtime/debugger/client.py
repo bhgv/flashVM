@@ -9,6 +9,9 @@ import subprocess
 import time
 
 
+MAX_COMMAND_BYTES = 604  # Leaves room for the session token in the 640-byte native frame.
+
+
 # EN: Own parent pipe endpoints; child owns explicit copies. Closing a client does
 # not resume/terminate the VM; callers explicitly finish or kill their child.
 # RU: Владеть parent pipe endpoints; child владеет explicit copies. Close client
@@ -47,8 +50,8 @@ class PipeDebugger:
     # неизвестный outcome; запросить status перед следующим изменением control.
     def command(self, text, timeout=5):
         encoded = text.encode("utf-8")
-        if not encoded or len(encoded) > 218 or b"\n" in encoded or b"\x00" in encoded:
-            raise ValueError("one debug command must be 1..218 bytes without newline/NUL")
+        if not encoded or len(encoded) > MAX_COMMAND_BYTES or b"\n" in encoded or b"\x00" in encoded:
+            raise ValueError(f"one debug command must be 1..{MAX_COMMAND_BYTES} bytes without newline/NUL")
         if self.session:
             encoded = b"@" + self.session.encode("ascii") + b" " + encoded
         os.write(self.input, encoded + b"\n")
@@ -103,8 +106,8 @@ class SocketDebugger:
         import socket
 
         encoded = text.encode("utf-8")
-        if not encoded or len(encoded) > 218 or b"\n" in encoded or b"\x00" in encoded:
-            raise ValueError("one debug command must be 1..218 bytes without newline/NUL")
+        if not encoded or len(encoded) > MAX_COMMAND_BYTES or b"\n" in encoded or b"\x00" in encoded:
+            raise ValueError(f"one debug command must be 1..{MAX_COMMAND_BYTES} bytes without newline/NUL")
         if self.session:
             encoded = b"@" + self.session.encode("ascii") + b" " + encoded
         data = b""

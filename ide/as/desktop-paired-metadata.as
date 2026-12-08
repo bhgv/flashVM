@@ -60,8 +60,8 @@ function applyDesktopMetadata(kind) {
     if (!kind.indexOf("00010039")) {
         var watch = _root.recvDesktopWatch(desktopWire);
     }
-    if (!kind.indexOf("0001003a")) {
-        var points = _root.recvDesktopBreakpoints(desktopWire.substr(53), ("0x" + desktopWire.substr(29, 8)) * 1);
+    if (kind == "0001003a") {
+        var points = _root.recvDesktopBreakpointView(desktopWire);
     }
     if (kind == "0001003c") {
         var sources = _root.recvDesktopDebugCatalog(desktopWire);

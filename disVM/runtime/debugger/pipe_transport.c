@@ -224,13 +224,13 @@ static void reply(const char *output)
 }
 
 
-/* EN: Frame native commands, bounded256 input/4096 output bytes. EOF preserves
+/* EN: Frame native commands within the shared input bound and a 4096-byte reply. EOF preserves
  * retained targets and waits without spinning; runtime shutdown releases gates.
- * RU: Разделять native commands, максимум256 input/4096 output bytes. EOF сохраняет
+ * RU: Разделять команды по общей границе ввода и ответам до 4096 байт. EOF сохраняет
  * retained targets и ждёт без spinning; runtime shutdown освобождает gates. */
 void dvm_debug_pipe_loop(void)
 {
-    char command[256];
+    char command[DVM_DEBUG_COMMAND_BYTES];
     char output[4096];
     size_t used = 0;
     int discard = 0;

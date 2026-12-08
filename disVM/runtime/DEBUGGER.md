@@ -37,8 +37,8 @@ information. A missing GDB is an explicit launch error, not a runtime dependency
 
 Start with `hello 0`. It returns `session` (32 random hex characters) and host PID.
 Prefix every subsequent line with `@SESSION `; old sessions cannot control a
-replacement VM through a reused endpoint/PID. One line is at most255 bytes,
-response at most4095 bytes. Commands are synchronous transport requests but
+replacement VM through a reused endpoint/PID. One line is at most 638 bytes before its newline,
+response at most 4095 bytes. Commands are synchronous transport requests but
 pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 
 | Command | Result or effect |
@@ -51,12 +51,20 @@ pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 | `continue PID` | Release retained source continuation; original handler runs |
 | `terminate PID` | Source applies termination and existing native cancellation |
 | `step PID` | One original Dis instruction from a boundary pause only |
+| `break PID PC [PATHHEX]` | Set a breakpoint at the original Dis PC in the named module |
+| `clear PID PC [PATHHEX]` | Remove the same module and PC pair |
 | `backtrace PID INDEX` | One bounded frozen Dis frame, index<128 |
 | `watch PID INDEX` | Copied local words and managed reference edges rooted in one frozen frame |
 | `read PID stack\|mp FRAME OFFSET COUNT` | Up to64 bytes in a typed frame/MP extent |
 | `object PID stack\|mp FRAME SLOT OFFSET COUNT` | Read object reached by a mapped strong-reference slot |
 | `census PID` | On-demand deduplicated graph census from this source's published GC roots |
 | `profile 0` | Process measurements and up to six ranked completed function timings |
+
+Without `PATHHEX`, break and clear use the resident's currently published
+module. The extended form uses the exact lowercase hex path reported by
+`backtrace`. It can register a point before the resident enters that module.
+The owner checks both the exact path and the live instruction count before
+stopping. Each resident holds up to 16 points. See the [two-module test](test_debug_module_points.py).
 
 Memory reads require `retained:true`, use ordinary shared range guards and
 cannot accept arbitrary native addresses. Register pointer values are diagnostic

@@ -55,6 +55,7 @@ Idedebug: module
         operation: int; # Command above.
         target: ref Target; # Attach capability or read-only Flash fallback for Profile.
         point: string; # Breakpoint coordinate. "line N PATH" selects a Flash source in the IDE VFS.
+                       # "pc N HEXPATH" selects a Dis module, including a module entered later.
                        # SelectTask uses a decimal ID. Empty selects the last observed breakpoint site.
         edits: list of ref Edit; # Applied source changes, consumed only on Continue or Step.
         reply: chan of Reply; # Required acknowledgement; nil requests ignored.
@@ -88,4 +89,6 @@ Idedebug: module
     # Start a disconnected owner for this positive epoch. Shutdown acknowledges
     # then retires it. A non-nil target is acquired only through Attach.
     start: fn(epoch: int): chan of Request;
+    # Return the direct child PID for cancellation and retirement on desktop exit.
+    starttracked: fn(epoch: int): (chan of Request, int);
 };

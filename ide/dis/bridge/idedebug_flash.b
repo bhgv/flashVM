@@ -88,7 +88,6 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     }
     if (view.taskid != "" && view.taskid != "0") {
         view.source = "FlashVM task " + view.taskid;
-        view.capabilities &= ~CanBreak;
         if (state == "gone") {
             view.source += " finished.";
             view.capabilities = 0;
@@ -105,6 +104,9 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
     if (stopped && authored != "" && decimal(line) && big line > big 0) {
         endpoint.sourceline = line;
         endpoint.sourcelabel = authored;
+    }
+    if (view.taskid != "" && view.taskid != "0" && endpoint.sourceline == nil) {
+        view.capabilities &= ~CanBreak;
     }
     for (fields := rows; fields != nil; fields = tl fields) {
         row := hd fields;
@@ -298,10 +300,10 @@ flashcontrol(endpoint: ref Endpoint, path: string, operation: int, point: string
                 return Invalid;
             }
             command = verb + "-line " + point;
-        } else if (worker) {
-            return Unsupported;
         } else if (point == "" && endpoint.linecontrol && endpoint.sourceline != nil) {
             command = verb + "-line " + endpoint.sourceline + " " + endpoint.sourcelabel;
+        } else if (worker) {
+            return Unsupported;
         } else {
             if (point == "") {
                 point = endpoint.offset;

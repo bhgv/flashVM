@@ -22,7 +22,10 @@ typedef enum FVM_DebugTaskCommand
     FVM_DEBUG_TASK_RESUME, /* Continue the current validated stop. */
     FVM_DEBUG_TASK_STEP,   /* Resume to the next AVM1 action. */
     FVM_DEBUG_TASK_NEXT,   /* Resume to an action at or above the current call depth. */
-    FVM_DEBUG_TASK_FINISH /* Resume to the caller of the stopped action. */
+    FVM_DEBUG_TASK_FINISH, /* Resume to the caller of the stopped action. */
+    FVM_DEBUG_TASK_SOURCE_STEP,   /* Seek another mapped line, entering calls. */
+    FVM_DEBUG_TASK_SOURCE_NEXT,   /* Seek another mapped line at current depth or above. */
+    FVM_DEBUG_TASK_SOURCE_FINISH  /* Finish and seek a mapped line in the caller. */
 } FVM_DebugTaskCommand;
 
 /* Create the optional registry before publishing an attached debugger. */
@@ -35,8 +38,9 @@ void fvm_debug_tasks_destroy(FVM_DebugTasks *);
  * RU: Разбудить все остановленные потоки локальной цели. Затем владелец ждёт их выхода. */
 void fvm_debug_tasks_cancel(FVM_DebugTasks *);
 
-/* Return selection to the timeline after replacing the current movie. */
-void fvm_debug_tasks_reset(FVM_DebugTasks *);
+/* EN: Set the owner-local image for future workers and select the timeline.
+ * RU: Назначить образ владельца для будущих потоков и выбрать шкалу времени. */
+void fvm_debug_tasks_set_sources(FVM_DebugTasks *, const FVM_Context *);
 
 /* Register a worker on its own thread and obtain a lifetime-scoped record. */
 FVM_DebugTask *fvm_debug_task_attach(FVM_DebugTasks *, FVM_Context *);

@@ -53,7 +53,7 @@ const unsigned char *debug_id(const fvm_detail::vector<unsigned char> &swf)
 
 
 /* Resolve a declared module without silently accepting dangling line references. */
-const Module *module(const FVM_DebugSymbols &s, unsigned long id)
+const Module *module(const FVM_DebugSourceData &s, unsigned long id)
 {
     fvm_detail::map<unsigned long, size_t>::const_iterator found = s.module_index.find(id);
     return found == s.module_index.end() ? 0 : &s.modules[found->second];
@@ -101,7 +101,7 @@ bool line_text(const Module &m, unsigned long line, const char *&out, size_t &si
 
 
 /* Parse independently of record order, then validate all associations before publishing. */
-void parse(FVM_DebugSymbols &s, const void *raw, size_t size, const unsigned char *expected)
+void parse(FVM_DebugSourceData &s, const void *raw, size_t size, const unsigned char *expected)
 {
 
 
@@ -175,8 +175,6 @@ void parse(FVM_DebugSymbols &s, const void *raw, size_t size, const unsigned cha
             l.module = in.number(FVM_SWD_U32_BYTES);
             l.line = in.number(FVM_SWD_U32_BYTES);
             l.offset = in.number(FVM_SWD_U32_BYTES);
-            l.breakpoint = false;
-            l.breakpoint_first = false;
             if (l.offset >= s.swf.size() || !l.line)
             {
                 throw FVM_INVALID_ARGUMENT;
@@ -239,7 +237,7 @@ void parse(FVM_DebugSymbols &s, const void *raw, size_t size, const unsigned cha
 
 /* EN: Index last path components once for safe namespace-relative presentation.
  * RU: Единожды вычислить уникальность имён для показа в другом пространстве имён. */
-void index_basenames(FVM_DebugSymbols &symbols)
+void index_basenames(FVM_DebugSourceData &symbols)
 {
     typedef fvm_detail::map<fvm_detail::string, size_t> Counts;
     Counts counts;

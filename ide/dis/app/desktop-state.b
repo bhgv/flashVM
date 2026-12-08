@@ -69,6 +69,7 @@ DesktopState: adt
     output: chan of array of byte;            # Presentation messages / Сообщения представлению.
 
     debugger: Idedebug;                           # Debugger session service / Служба сеанса отладки.
+    debugpid: int;                              # Dis debugger session owner PID / PID владельца отладки.
     session: chan of Idedebug->Request;           # Debugger session owner / Владелец сеанса отладки.
     debugpanes: array of int;                     # Debug panel slots by kind / Номера панелей отладки по видам.
     debuganswers: chan of Idedebug->Reply;        # Worker read or command replies / Ответы рабочих потоков отладки.

@@ -94,6 +94,43 @@ upload()
 }
 
 
+# EN: Set a conditional point on live workers and take a mapped line step.
+# RU: Поставить условную точку на исполняющихся потоках и шагнуть по исходнику.
+mappedworkers()
+{
+    # EN: Match only worker-a when its loop has already executed at least four times.
+    # RU: Останавливать только worker-a, когда цикл выполнился хотя бы четыре раза.
+    command("break-line-if 9 7461736b732e6173 776f726b65724c6162656c203d3d2027776f726b65722d612720262620636f756e74203e3d2034", 1);
+    selected := "";
+    for (attempt := 0; attempt < 150 && selected == ""; ++attempt) {
+        (nil, rows) := sys->tokenize(snapshot(), "\n");
+        if (member("debug.task=1 s", rows) && member("debug.task=2 r", rows)) {
+            selected = "1";
+        } else if (member("debug.task=2 s", rows) && member("debug.task=1 r", rows)) {
+            selected = "2";
+        } else {
+            sys->sleep(10);
+        }
+    }
+    if (selected == "") {
+        raise "no independent conditional worker stop: " + snapshot();
+    }
+    command("task " + selected, 1);
+    first := stopped(selected, "1");
+    if (field(first, "debug.line=") != "9" || workerlabel(first) != "worker-a") {
+        raise "incorrect conditional worker stop: " + first;
+    }
+    command("clear-line 9 7461736b732e6173", 1);
+    command("step-line 1", 1);
+    stepped := stopped(selected, "2");
+    if (field(stepped, "debug.line=") != "8") {
+        raise "worker source step did not advance to the loop test: " + stepped;
+    }
+    (nil, frame) := sys->tokenize(field(stepped, "debug.frame.0="), " ");
+    sys->print("PASS mapped AS task breakpoint dispatch=%s\n", hd tl frame);
+}
+
+
 # EN: Verify independent stops, token ownership and continued timeline ticks.
 # RU: Проверить независимость остановок, номера и продолжающие идти такты шкалы.
 init()
@@ -113,6 +150,10 @@ init()
     }
     if (at == 150) {
         raise "workers did not register: " + sample;
+    }
+    if (field(sample, "debug.symbols=") == "loaded") {
+        mappedworkers();
+        return;
     }
     command("task 99", 0);
     command("task 1", 1);

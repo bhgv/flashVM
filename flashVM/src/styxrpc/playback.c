@@ -167,8 +167,9 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
         return status;
     }
 
+    fvm_debug_tasks_cancel(playback->debug_tasks);
     dispose_movie(playback->context, playback->movies, playback->script);
-    fvm_debug_tasks_reset(playback->debug_tasks);
+    fvm_debug_tasks_set_sources(playback->debug_tasks, context);
     playback->movies = movies;
     playback->script = script;
     playback->context = context;
@@ -490,6 +491,7 @@ void fvm_styxrpc_playback_retire_movie(FVM_StyxRpcPlayback *playback)
     if (playback && playback->context)
     {
         fvm_styxrpc_player_activate(playback->slot, NULL);
+        fvm_debug_tasks_cancel(playback->debug_tasks);
         dispose_movie(playback->context, playback->movies, playback->script);
         playback->context = NULL;
         playback->root = NULL;

@@ -25,8 +25,6 @@ struct Module
 struct Line
 {
     unsigned long module, line, offset; /* Module ID, one-based line and absolute SWF offset. */
-    bool breakpoint;                   /* Stop before this mapped action when enabled. */
-    bool breakpoint_first;             /* First enabled record for this module and line. */
 };
 
 
