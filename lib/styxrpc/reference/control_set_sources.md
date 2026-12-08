@@ -21,3 +21,5 @@ their byte offsets into it. Closing the fid releases the allocation. Pass a
 NULL callback before starting the server to omit the file. The application
 defines the format and must keep the callback safe during
 [control-only dispatch](server_step_control.md).
+
+[Movie snapshots](control_set_movie.md)

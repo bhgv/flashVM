@@ -11,6 +11,7 @@ extern "C" {
 #endif
 
 #define STYXRPC_UPLOAD_PREFIX 4U /* Unsigned big-endian payload length in the write stream. */
+#define STYXRPC_CONTROL_MOVIE_SNAPSHOT 1 /* SDK provides the optional .debug-movie callback. */
 #define STYXRPC_STATE_LIMIT 4096U /* Maximum bytes in an immutable per-fid status snapshot. */
 
 typedef enum StyxRpcControlCommand
@@ -55,6 +56,12 @@ void styxrpc_control_set_extension(StyxRpcControl *control, int (*command)(void 
  * RU: Опубликовать необязательный .debug-sources до запуска сервера. При
  * первом чтении владелец передаёт fid снимок, выделенный через malloc. */
 void styxrpc_control_set_sources(StyxRpcControl *control, int (*snapshot)(void *, unsigned char **, size_t *));
+
+
+/* EN: Publish optional .debug-movie for snapshots and exact owner-side view commands.
+ * RU: Опубликовать необязательный .debug-movie для снимков и команд вида владельца. */
+void styxrpc_control_set_movie(StyxRpcControl *control, int (*snapshot)(void *, unsigned char **, size_t *),
+    int (*command)(void *, const char *, size_t));
 
 
 /* EN: Wait for one owner server cycle with only debugger control and source reads enabled.

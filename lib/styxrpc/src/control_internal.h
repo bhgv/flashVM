@@ -11,7 +11,8 @@ enum
     CONTROL_ROOT = 0, /* Root of the owner control files. */
     CONTROL_UPLOAD,   /* Counted write-only upload. */
     CONTROL_STATE,    /* Read snapshot, write commands. */
-    CONTROL_SOURCES = 4 /* Read-only sources. ID 3 remains the executable service. */
+    CONTROL_SOURCES = 4, /* Read-only sources. ID 3 remains the executable service. */
+    CONTROL_MOVIE = 5    /* MovieClip snapshot and view control. */
 };
 struct StyxRpcControl;
 size_t styxrpc_control_file_count(const struct StyxRpcControl *);

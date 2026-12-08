@@ -34,14 +34,20 @@ requestDesktopMovieClip = function(editor, kind, value, y, visit) {
     if (tree.pending) {
         tree.next = [kind, value, y, visit];
     } else {
-        if (kind == 2) {
-            accepted = guest.scene(kind, value, y);
+        if (editor.remoteMovie) {
+            accepted = _root.requestDesktopAttachedClip(editor, kind, value, y);
         } else {
-            accepted = guest.scene(kind, value);
+            if (kind == 2) {
+                accepted = guest.scene(kind, value, y);
+            } else {
+                accepted = guest.scene(kind, value);
+            }
         }
         if (accepted) {
             tree.pending = [kind, value, visit];
-            var scheduled = _root.wakeDesktopSVGDebug(editor);
+            if (!editor.remoteMovie) {
+                var scheduled = _root.wakeDesktopSVGDebug(editor);
+            }
         }
     }
     return accepted;

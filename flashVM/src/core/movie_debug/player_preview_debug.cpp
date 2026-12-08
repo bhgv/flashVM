@@ -11,6 +11,7 @@
 #include <cstring>
 #include <climits>
 #include <new>
+#include <zlib.h>
 
 namespace
 {
@@ -364,7 +365,7 @@ FVM_Result pointer(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *
 
 
 #include "player_preview_scene_command.inc"
-
+#include "attached_scene_image.inc"
 
 /* EN: Close this exact debug guest. The handle can then be collected independently.
  * RU: Закрыть конкретного гостя отладки. Дескриптор затем освобождается отдельно. */
@@ -493,5 +494,7 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
 /* EN/RU: See player_preview.h. / См. player_preview.h. */
 FVM_Result fvm_paired_debug_movie_install(FVM_Context *context, FVM_Object *input)
 {
-    return fvm_object_define_method_rooted(context, input, "openMovieDebug", open, 0, 0);
+    const FVM_Result result = fvm_object_define_method_rooted(context, input, "openMovieDebug", open, 0, 0);
+    return result == FVM_OK ?
+        fvm_object_define_method_rooted(context, input, "setMovieSceneImage", scene_image, 0, 0) : result;
 }

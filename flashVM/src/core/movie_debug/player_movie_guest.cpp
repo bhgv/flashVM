@@ -73,10 +73,17 @@ FVM_Result collect_trace(FVM_Context *, FVM_Object *, unsigned count, const FVM_
 
 /* EN: Leave an empty holder safe to close after partial startup.
  * RU: Оставить пустой объект, безопасный для закрытия после частичного запуска. */
-PairedMovieGuest::PairedMovieGuest() : runtime(0), context(0), root(0), trace_size(0), trace_revision(0)
+PairedMovieView::PairedMovieView() : context(0), root(0)
 {
     std::memset(&surface, 0, sizeof(surface));
     std::memset(&viewport, 0, sizeof(viewport));
+}
+
+
+/* EN: Start an empty guest with a borrowed view and no runtime.
+ * RU: Подготовить пустого гостя без собственной VM. */
+PairedMovieGuest::PairedMovieGuest() : runtime(0), trace_size(0), trace_revision(0)
+{
 }
 
 
@@ -220,7 +227,7 @@ bool PairedMovieGuest::pointer(FVM_MouseEventType phase, double x, double y)
 
 
 /* EN/RU: See player_movie_guest.hpp. / См. player_movie_guest.hpp. */
-FVM_Result PairedMovieGuest::render()
+FVM_Result PairedMovieView::render()
 {
     FVM_RasterColor background = {255, 255, 255, 255};
     FVM_Result result = fvm_stage_get_background(context, &background);

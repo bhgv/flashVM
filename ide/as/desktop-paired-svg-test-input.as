@@ -42,7 +42,7 @@ pressDesktopSVGMovie = function(editor, point, kind, code) {
 // RU: Направить наведение и передать предыдущей проверке выход указателя.
 hoverDesktopSVGMovie = function(editor, x, y) {
     var match = false;
-    if (editor.sceneMovie && (!editor.sceneDebug || !editor.sceneMovie.debugStop)) {
+    if (editor.sceneMovie && !editor.remoteMovie && (!editor.sceneDebug || !editor.sceneMovie.debugStop)) {
         var point = _root.mapDesktopSVGTestPointer(editor, x, y);
         if (point[0]) {
             var sent = _root.sendDesktopSVGTestPointer(editor, 1, point);

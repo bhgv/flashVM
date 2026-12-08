@@ -22,7 +22,7 @@ FVM_PlayerDebugScene::~FVM_PlayerDebugScene()
 
 
 /* EN/RU: See player_debug_scene.hpp. / См. player_debug_scene.hpp. */
-FVM_DebugSceneBox FVM_PlayerDebugScene::measure(const PairedMovieGuest &guest, unsigned long id)
+FVM_DebugSceneBox FVM_PlayerDebugScene::measure(const PairedMovieView &guest, unsigned long id)
 {
     FVM_DebugSceneBox box = {};
     if (!raster_ || !id)
@@ -73,7 +73,7 @@ FVM_DebugSceneBox FVM_PlayerDebugScene::measure(const PairedMovieGuest &guest, u
 
 
 /* EN/RU: See player_debug_scene.hpp. / См. player_debug_scene.hpp. */
-FVM_Result FVM_PlayerDebugScene::draw(PairedMovieGuest &guest)
+FVM_Result FVM_PlayerDebugScene::draw(PairedMovieView &guest)
 {
     dx_ = 0;
     dy_ = 0;
@@ -112,7 +112,7 @@ FVM_Result FVM_PlayerDebugScene::draw(PairedMovieGuest &guest)
 
 
 /* [GC:] EN/RU: See player_debug_scene.hpp. / См. player_debug_scene.hpp. */
-FVM_Result FVM_PlayerDebugScene::capture(PairedMovieGuest &guest)
+FVM_Result FVM_PlayerDebugScene::capture(PairedMovieView &guest)
 {
     const FVM_RasterColor white = {255, 255, 255, 255};
     background_ = white;
@@ -136,7 +136,7 @@ FVM_Result FVM_PlayerDebugScene::capture(PairedMovieGuest &guest)
 
 
 /* [GC:] EN/RU: See player_debug_scene.hpp. / См. player_debug_scene.hpp. */
-bool FVM_PlayerDebugScene::stopped(PairedMovieGuest &guest)
+bool FVM_PlayerDebugScene::stopped(PairedMovieView &guest)
 {
     tree_.capture(guest.context, guest.root);
     const bool lost_focus = focus_ && !tree_.contains(focus_);
@@ -155,7 +155,7 @@ bool FVM_PlayerDebugScene::stopped(PairedMovieGuest &guest)
 
 
 /* EN/RU: See player_debug_scene.hpp. / См. player_debug_scene.hpp. */
-FVM_Result FVM_PlayerDebugScene::apply(PairedMovieGuest &guest, const FVM_DebugSceneInput &input)
+FVM_Result FVM_PlayerDebugScene::apply(PairedMovieView &guest, const FVM_DebugSceneInput &input)
 {
     unsigned long id = input.id;
     if (input.kind == FVM_DEBUG_SCENE_PICK)

@@ -79,6 +79,26 @@ stopped(token, path, line: string): string
     raise "missing expected source stop: " + sample;
 }
 
+# EN: Read a detached movie header while the timeline is stopped.
+# RU: Прочитать заголовок снимка ролика на остановке шкалы.
+movieheader(): list of string
+{
+    file := sys->open("/rpc/.debug-movie", Sys->OREAD);
+    bytes := array[120] of byte;
+    if (file == nil || (count := sys->read(file, bytes, len bytes)) <= 0) {
+        raise sys->sprint("read stopped movie: %r");
+    }
+    end := 0;
+    while (end < count && bytes[end] != byte '\n') {
+        end++;
+    }
+    (size, header) := sys->tokenize(string bytes[:end], " ");
+    if (size != 8) {
+        raise "invalid movie header";
+    }
+    return header;
+}
+
 # EN: Set independent points from one catalog and step in both movies.
 # RU: Поставить независимые точки из одного каталога и шагнуть в обоих SWF.
 init()
@@ -102,6 +122,19 @@ init()
     command("break-line 1 " + childfile);
     command("start");
     stopped("1", mainfile, "1");
+    header := movieheader();
+    if (hd tl header != "1") {
+        raise "movie snapshot lost the stop token";
+    }
+    view := sys->open("/rpc/.debug-movie", Sys->OWRITE);
+    bytes := array of byte ("scene " + hd header + " 1 1 0");
+    if (view == nil || sys->write(view, bytes, len bytes) != len bytes) {
+        raise "movie view command failed";
+    }
+    changed := movieheader();
+    if (hd tl tl changed != "1" || hd tl changed != "1") {
+        raise "movie view command moved the stop or lost its acknowledgement";
+    }
     command("step-line 1");
     stopped("2", mainfile, "2");
     command("continue 2");

@@ -6,10 +6,13 @@
 #define FVM_STYXRPC_PLAYBACK_DEBUG_H
 #include "flashvm/styxrpc_playback.h"
 #include "../core/debug_tasks.h"
+#include "../core/movie_debug/attached_scene.h"
 
 typedef struct PlaybackDebug
 {
     StyxRpcServer *server;   /* Borrowed paired server; owner steps it at a stop. */
+    FVM_AttachedScene *scene; /* Owned copied scene, reset at image replacement. */
+    int scene_supported;     /* The control SDK can serve copied scene snapshots. */
     int attached;            /* Current context has an installed callback. */
     int ticking;             /* Timeline owner can stop without recursive dispatch. */
     int resume;              /* Controller accepted continue or step for this stop. */

@@ -12,16 +12,30 @@
 #define FVM_PAIRED_TRACE_BYTES 2048U /* Counted UTF-8 output retained by one movie. */
 
 
+/* EN: Render a borrowed VM root into an owned bitmap on its owner thread.
+ * RU: Рисовать заимствованный корень VM в собственный растр потока-владельца. */
+struct PairedMovieView
+{
+    FVM_Context *context;                     /* Borrowed rendering context. */
+    FVM_Object *root;                         /* Borrowed module root. */
+    FVM_RasterSurface surface;                /* Raster dimensions and temporary pixel pointer. */
+    FVM_Affine viewport;                      /* Stage origin and scale in pixels. */
+    fvm_detail::vector<unsigned char> pixels; /* Owned straight RGBA. */
+
+    /* EN: Prepare an empty borrowed view. / RU: Подготовить пустой заимствованный вид. */
+    PairedMovieView();
+
+    /* EN: Render between VM calls. May invoke getters.
+     * RU: Отрисовать между вызовами VM. Возможны вызовы getter. */
+    FVM_Result render();
+};
+
+
 /* [GC:] EN: Own the guest heap, display and trace. No managed reference leaves this owner.
  * RU: Владеть кучей гостя, изображением и журналом. Ссылки не покидают этого владельца. */
-struct PairedMovieGuest
+struct PairedMovieGuest : PairedMovieView
 {
-    FVM_Runtime *runtime;                     /* Owned guest runtime. */
-    FVM_Context *context;                     /* Owned guest context, zero after close. */
-    FVM_Object *root;                          /* Borrowed timeline root of context. */
-    FVM_RasterSurface surface;                 /* Raster dimensions and temporary pixel pointer. */
-    FVM_Affine viewport;                       /* Stage-origin translation in pixels. */
-    fvm_detail::vector<unsigned char> pixels;  /* Owned, most recent render in straight RGBA. */
+    FVM_Runtime *runtime;                      /* Owned guest runtime. */
     char trace[FVM_PAIRED_TRACE_BYTES];        /* Counted guest output. */
     size_t trace_size;                         /* Valid output bytes. */
     unsigned long trace_revision;              /* Changes only when Trace appends text. */
@@ -44,10 +58,6 @@ struct PairedMovieGuest
     /* EN: Dispatch one already validated transition in surface coordinates.
      * RU: Передать проверенное событие указателя в координатах поверхности. */
     bool pointer(FVM_MouseEventType phase, double x, double y);
-
-    /* EN: Render into pixels between guest calls. May invoke rendering callbacks.
-     * RU: Отрисовать в pixels между вызовами. Возможны вызовы отрисовки. */
-    FVM_Result render();
 
 private:
     PairedMovieGuest(const PairedMovieGuest &);              /* Unique native ownership. */

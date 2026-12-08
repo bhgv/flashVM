@@ -12,7 +12,11 @@ desktopWatchClick = function(watch, pane, x, y) {
     var state = canvas.stateBar.getChildDepthAtPoint(x, y);
     var chosen = !!state;
     if (chosen) {
-        var requested = _root.chooseDesktopDebugState(watch, state == 1);
+        if (state == 3) {
+            var opened = _root.openDesktopAttachedMovie();
+        } else {
+            var requested = _root.chooseDesktopDebugState(watch, state == 1);
+        }
     } else {
         chosen = canvas.symbolFinder && _root.pressDesktopSymbolSearch(canvas.symbolFinder.search, x, y);
     }

@@ -78,6 +78,9 @@ function applyDesktopChromeState(region, state) {
                 payload = _root.desktopEditorWord(slot) + _root.desktopEditorWord(editor.instance);
             }
         }
+        if (verb == 1) {
+            var debugger = _root.trackDesktopAttachedMovie(value);
+        }
         var queued = desktopChromeCommands.push([verb, value, payload]);
     }
     if (changed) {

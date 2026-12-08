@@ -39,6 +39,10 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
     {
         return FVM_ERROR;
     }
+    if (debug->scene_supported)
+    {
+        fvm_attached_scene_stop(&debug->scene, context, playback->root);
+    }
     debug->resume = 0;
     debug->sample.stopped = 1;
     while (!debug->resume && styxrpc_server_step_control(debug->server))
@@ -354,6 +358,51 @@ static int debug_command(void *data, const char *bytes, size_t size)
 }
 
 
+#ifdef STYXRPC_CONTROL_MOVIE_SNAPSHOT
+/* EN: Match the handed-off image and stop before accepting an exact viewport command.
+ * RU: Сверить образ и остановку перед приёмом точной команды просмотра. */
+static int movie_command(void *data, const char *bytes, size_t size)
+{
+    FVM_StyxRpcPlayback *playback = data;
+    const PlaybackDebug *debug = &playback->debug;
+    unsigned long value;
+    size_t prefix, digits;
+    if (size && bytes[size - 1] == '\n')
+    {
+        --size;
+    }
+    prefix = sizeof("scene ") - 1;
+    if (!debug->attached || size <= prefix || memcmp(bytes, "scene ", prefix))
+    {
+        return 0;
+    }
+    digits = decimal(bytes + prefix, size - prefix, &value);
+    if (!digits || value != playback->source_epoch || prefix + digits >= size || bytes[prefix + digits] != ' ')
+    {
+        return 0;
+    }
+    prefix += digits + 1;
+    digits = decimal(bytes + prefix, size - prefix, &value);
+    return digits && value == (debug->sample.stopped ? debug->sample.stop : 0) &&
+        prefix + digits < size && bytes[prefix + digits] == ' ' && fvm_attached_scene_command(debug->scene,
+            bytes + prefix + digits + 1, size - prefix - digits - 1, debug->sample.stopped);
+}
+
+
+/* EN: Expose one counted detached movie and the exact timeline stop.
+ * RU: Передать снимок ролика с длиной и точным номером остановки шкалы. */
+static int movie_snapshot(void *data, unsigned char **out, size_t *length)
+{
+    FVM_StyxRpcPlayback *playback = data;
+    const PlaybackDebug *debug = &playback->debug;
+    return fvm_attached_scene_snapshot(debug->scene, playback->source_epoch,
+        debug->sample.stopped ? debug->sample.stop : 0, out, length);
+}
+
+
+#endif
+
+
 /* EN/RU: See playback_debug.h. / См. playback_debug.h. */
 void fvm_styxrpc_debug_init(FVM_StyxRpcPlayback *playback, StyxRpcServer *server)
 {
@@ -365,6 +414,10 @@ void fvm_styxrpc_debug_init(FVM_StyxRpcPlayback *playback, StyxRpcServer *server
             playback->debug_tasks = fvm_debug_tasks_create();
         }
         styxrpc_control_set_extension(playback->control, debug_command);
+#ifdef STYXRPC_CONTROL_MOVIE_SNAPSHOT
+        styxrpc_control_set_movie(playback->control, movie_snapshot, movie_command);
+        playback->debug.scene_supported = 1;
+#endif
     }
 }
 

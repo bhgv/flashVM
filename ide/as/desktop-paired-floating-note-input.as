@@ -51,7 +51,11 @@ closeDesktopFloatingNote = function(note) {
     if (note.preview) {
         var editor = note.preview;
         note.preview = false;
-        var stopped = _root.stopDesktopSVGTest(editor);
+        if (editor.remoteMovie) {
+            var closed = _root.closeDesktopAttachedMovie(editor);
+        } else {
+            var stopped = _root.stopDesktopSVGTest(editor);
+        }
     }
     var shown = _root.presentDesktopEditor(false, true);
 };
@@ -159,7 +163,9 @@ routeDesktopFloatingNoteBody = function(note, x, y, kind, code) {
                     if (note.preview.sceneDebug && note.preview.sceneMovie.debugStop) {
                         var inspected = _root.pressDesktopPausedMovieClip(note.preview, stage);
                     } else {
-                        var captured = _root.pressDesktopSVGMovie(note.preview, stage, kind, code);
+                        if (!note.preview.remoteMovie) {
+                            var captured = _root.pressDesktopSVGMovie(note.preview, stage, kind, code);
+                        }
                     }
                 }
             }

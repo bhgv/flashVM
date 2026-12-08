@@ -53,7 +53,7 @@ class FVM_PlayerDebugScene
 
     /* EN: Measure visible pixels in one isolated clip.
      * RU: Измерить видимые пиксели отдельного клипа. */
-    FVM_DebugSceneBox measure(const PairedMovieGuest &guest, unsigned long id);
+    FVM_DebugSceneBox measure(const PairedMovieView &guest, unsigned long id);
 
     FVM_PlayerDebugScene(const FVM_PlayerDebugScene &);
     FVM_PlayerDebugScene &operator=(const FVM_PlayerDebugScene &);
@@ -65,19 +65,19 @@ class FVM_PlayerDebugScene
 
     /* [GC:] EN: Capture a sync-safe frame and the live scene.
      * RU: Записать готовый кадр и живую сцену между вызовами. */
-    FVM_Result capture(PairedMovieGuest &guest);
+    FVM_Result capture(PairedMovieView &guest);
 
     /* [GC:] EN: Refresh the raw tree. Return true when the frozen viewport needs restoring.
      * RU: Обновить нативное дерево. Вернуть true, если нужно восстановить вид сцены. */
-    bool stopped(PairedMovieGuest &guest);
+    bool stopped(PairedMovieView &guest);
 
     /* EN: Relocate the focused clip and draw the selected raster.
      * RU: Сместить клип в центр и отрисовать выбранный растр. */
-    FVM_Result draw(PairedMovieGuest &guest);
+    FVM_Result draw(PairedMovieView &guest);
 
     /* EN: Apply a validated editor request using only the frozen raster.
      * RU: Применить команду редактора только по зафиксированному растру. */
-    FVM_Result apply(PairedMovieGuest &guest, const FVM_DebugSceneInput &input);
+    FVM_Result apply(PairedMovieView &guest, const FVM_DebugSceneInput &input);
 
     /* EN: Translate an input pixel to the original stage raster.
      * RU: Перевести пиксель указателя в координаты исходной сцены. */

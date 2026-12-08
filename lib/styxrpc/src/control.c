@@ -12,6 +12,8 @@ struct StyxRpcControl
     StyxRpcControlSpec spec; /* Copied owner callbacks. */
     int (*extra)(void *, const char *, size_t); /* Optional counted command on the same owner. */
     int (*sources)(void *, unsigned char **, size_t *); /* Optional immutable source snapshot. */
+    int (*movie)(void *, unsigned char **, size_t *); /* Optional immutable movie snapshot. */
+    int (*movie_command)(void *, const char *, size_t); /* View commands only. */
     int upload_open;        /* An upload fid owns the one staging slot. */
 };
 
@@ -30,7 +32,7 @@ typedef struct ControlFile
 
 static const StyxRpcEntry entries[] = {
     {CONTROL_ROOT, "/", 0555, 1}, {CONTROL_UPLOAD, ".upload", 0222, 0}, {CONTROL_STATE, ".state", 0666, 0},
-    {CONTROL_SOURCES, ".debug-sources", 0444, 0}
+    {CONTROL_SOURCES, ".debug-sources", 0444, 0}, {CONTROL_MOVIE, ".debug-movie", 0666, 0}
 }; /* Fixed public control nodes. */
 
 
@@ -80,11 +82,23 @@ void styxrpc_control_set_sources(StyxRpcControl *control, int (*snapshot)(void *
 }
 
 
+/* EN/RU: See styxrpc/control.h. / См. styxrpc/control.h. */
+void styxrpc_control_set_movie(StyxRpcControl *control, int (*snapshot)(void *, unsigned char **, size_t *),
+    int (*command)(void *, const char *, size_t))
+{
+    if (control)
+    {
+        control->movie = snapshot;
+        control->movie_command = command;
+    }
+}
+
+
 /* EN: Return the number of enabled root file entries.
  * RU: Вернуть число доступных файлов корня. */
 size_t styxrpc_control_file_count(const StyxRpcControl *control)
 {
-    return control->sources ? sizeof(entries) / sizeof(*entries) - 1 : CONTROL_STATE;
+    return (size_t)CONTROL_STATE + (control->sources != NULL ? 1U : 0U) + (control->movie != NULL ? 1U : 0U);
 }
 
 
@@ -92,7 +106,16 @@ size_t styxrpc_control_file_count(const StyxRpcControl *control)
  * RU: Перечислить непосредственные файлы управления под корнем. */
 static const StyxRpcEntry *enumerate(void *context, uint64_t directory, size_t index)
 {
-    return directory == CONTROL_ROOT && index < styxrpc_control_file_count(context) ? entries + index + 1 : NULL;
+    StyxRpcControl *control = context;
+    if (directory != CONTROL_ROOT || index >= styxrpc_control_file_count(control))
+    {
+        return NULL;
+    }
+    if (index >= CONTROL_STATE && !control->sources)
+    {
+        ++index;
+    }
+    return entries + index + 1;
 }
 
 
@@ -104,6 +127,15 @@ static int describe(void *context, uint64_t id, StyxRpcNode *node)
     if (id == CONTROL_SOURCES && control->sources)
     {
         *node = (StyxRpcNode){.entry = entries[CONTROL_STATE + 1], .parent = CONTROL_ROOT};
+        return 1;
+    }
+    if (id == CONTROL_MOVIE && control->movie)
+    {
+        *node = (StyxRpcNode){.entry = entries[CONTROL_STATE + 2], .parent = CONTROL_ROOT};
+        if (!control->movie_command)
+        {
+            node->entry.mode = 0444;
+        }
         return 1;
     }
     if (id > CONTROL_STATE)
@@ -120,10 +152,11 @@ static int describe(void *context, uint64_t id, StyxRpcNode *node)
 static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
 {
     StyxRpcControl *control = context;
-    if (id < CONTROL_UPLOAD || (id > CONTROL_STATE && (id != CONTROL_SOURCES || !control->sources)) ||
+    if (id < CONTROL_UPLOAD || (id > CONTROL_STATE && (id != CONTROL_SOURCES || !control->sources) && (id != CONTROL_MOVIE || !control->movie)) ||
         !access || (access & ~(STYXRPC_READ | STYXRPC_WRITE)) ||
         (id == CONTROL_UPLOAD && (access != STYXRPC_WRITE || control->upload_open)) ||
-        (id == CONTROL_SOURCES && access != STYXRPC_READ))
+        (id == CONTROL_SOURCES && access != STYXRPC_READ) ||
+        (id == CONTROL_MOVIE && (access & STYXRPC_WRITE) && !control->movie_command))
     {
         return 0;
     }
@@ -159,6 +192,10 @@ static int read_file(void *cookie, uint64_t offset, void *bytes, size_t capacity
         if (file->id == CONTROL_SOURCES)
         {
             valid = file->control->sources(file->control->spec.context, &file->data, &file->length) == 1;
+        }
+        else if (file->id == CONTROL_MOVIE)
+        {
+            valid = file->control->movie(file->control->spec.context, &file->data, &file->length) == 1;
         }
         else
         {
@@ -270,7 +307,15 @@ static int write_file(void *cookie, uint64_t offset, const void *bytes, size_t s
     else
     {
         file->finished = 1;
-        ok = command(file->control, bytes, size);
+        if (file->id == CONTROL_MOVIE)
+        {
+            ok = file->control->movie_command &&
+                file->control->movie_command(file->control->spec.context, bytes, size) == 1;
+        }
+        else
+        {
+            ok = command(file->control, bytes, size);
+        }
     }
     if (!ok)
     {

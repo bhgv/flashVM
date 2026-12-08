@@ -21,7 +21,7 @@ MARKERS = (
 )
 
 
-def run(args, work, mode):
+def run(args, work, mode, markers=MARKERS):
     """Mount the independent target at the debugger's normal capability path."""
     client, view = stream_pair()
     debug, target = stream_pair()
@@ -49,9 +49,9 @@ def run(args, work, mode):
                     if process.poll() is None:
                         process.kill()
     report = (work / "desktop.log").read_text()
-    if result.returncode or player.returncode or guest.returncode or any(marker not in report for marker in MARKERS):
+    if result.returncode or player.returncode or guest.returncode or any(marker not in report for marker in markers):
         raise RuntimeError(result.stdout + result.stderr + report)
-    print(f"PASS attached source catalog and conditions {mode}", flush=True)
+    print(f"PASS attached debugger {mode}", flush=True)
 
 
 def main():

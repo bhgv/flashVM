@@ -32,6 +32,11 @@ static char *read_directory(Qid qid, TreeFid *fid, char *bytes, ulong *count, ui
         {
             break;
         }
+        if (status == STYXRPC_OK && active->control_only && !debugger_file(entry.id))
+        {
+            ++index;
+            continue;
+        }
         StyxRpcNode child;
         if (status != STYXRPC_OK || !entry.id || !lookup(active, entry.id, &child) || child.parent != qid.path)
         {

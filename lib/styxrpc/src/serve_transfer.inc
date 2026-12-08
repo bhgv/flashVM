@@ -9,7 +9,7 @@
 static char *read_node(Qid qid, char *bytes, ulong *count, vlong offset)
 {
     TreeFid *fid = styxgetaux(&active->wire);
-    if (!fid || offset < 0 || (active->control_only && qid.path != CONTROL_STATE && qid.path != CONTROL_SOURCES) ||
+    if (!fid || offset < 0 || (active->control_only && !debugger_file(qid.path) && qid.path != CONTROL_ROOT) ||
         (active->program_only && (!qid.path || !wait_route(active, qid.path))))
     {
         return Ebadarg;
@@ -52,7 +52,7 @@ static char *write_node(Qid qid, char *bytes, ulong *count, vlong offset)
     TreeFid *fid = styxgetaux(&active->wire);
     size_t size;
     if (!fid || offset < 0 || (qid.type & QTDIR) ||
-        (active->control_only && qid.path != CONTROL_STATE) ||
+        (active->control_only && qid.path != CONTROL_STATE && qid.path != CONTROL_MOVIE) ||
         !wait_route(active, qid.path) || !(fid->file.access & STYXRPC_WRITE))
     {
         return Ebadarg;

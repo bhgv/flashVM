@@ -249,12 +249,20 @@ static void release_fid(void *state)
 }
 
 
+/* EN: Admit only known debugger files and their root during a stopped turn.
+ * RU: Допускать только файлы отладчика и их корень на остановке. */
+static int debugger_file(uint64_t id)
+{
+    return id == CONTROL_STATE || id == CONTROL_SOURCES || id == CONTROL_MOVIE;
+}
+
+
 /* EN: Enforce peer mode and attach a fresh file cookie or directory cursor.
  * RU: Проверить права клиента и закрепить новое состояние файла или каталог. */
 static char *open_node(Qid *qid, int mode)
 {
     StyxRpcNode node;
-    if ((active->control_only && qid->path != CONTROL_STATE && qid->path != CONTROL_SOURCES) ||
+    if ((active->control_only && !debugger_file(qid->path) && (qid->path != CONTROL_ROOT || mode != OREAD)) ||
         (active->program_only && (!qid->path || !wait_route(active, qid->path))))
     {
         return Eperm;
@@ -461,7 +469,6 @@ int styxrpc_server_step(StyxRpcServer *server)
 }
 
 #include "serve_control.inc"
-
 /* EN/RU: See serve.h. / См. serve.h. */
 void styxrpc_server_destroy(StyxRpcServer *server)
 {

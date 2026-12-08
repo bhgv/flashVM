@@ -85,7 +85,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "svg-scene-panel", "svg-scene-tabs", "svg-scene-input", "svg-object-controls", "svg-numeric-controls", "svg-clipboard",
              "svg-export", "svg-clip-actions", "svg-movie-preview", "svg-preview-build", "svg-preview-debug", "svg-debug-input", "svg-debug-watch",
              "svg-debug-source", "svg-debug-points", "tooltip", "symbol-search", "symbol-search-input", "watch-search", "editor-shelf-search", "debug-watch-reveal", "debug-source-input", "debug-condition", "debug-source-edit", "attached-edit", "debug-source-apply", "debug-rebuild", "svg-debug-edit-model", "debug-source-value", "debug-source-path", "debug-source-menu", "debug-source-tabs", "debug-source-bar", "debug-source-catalog", "debug-source-reader", "debug-attached-source", "debug-attached-reload",
-             "svg-test-window", "svg-test-input", "svg-debug-tree", "svg-debug-tree-pane", "svg-debug-tree-input", "svg-debug-assets", "swf-link", "swf-bounds", "swf-shape",
+             "svg-test-window", "svg-test-input", "svg-debug-tree", "svg-debug-tree-pane", "svg-debug-tree-input", "attached-movie-io", "attached-movie", "svg-debug-assets", "swf-link", "swf-bounds", "swf-shape",
              "swf-records", "swf-image", "swf-timeline", "swf-centering", "swf-assets", "swf-movie", "swf-tools",
              "svg-brush-arcs", "svg-brush-arc-fit", "svg-brush-arc-check", "svg-brush-edges",
              "svg-brush-contacts", "svg-brush-line-contacts", "svg-brush-circle-contact",

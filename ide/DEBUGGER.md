@@ -75,11 +75,18 @@ the workspace VFS. Relative paths in a loaded movie resolve from that movie's
 directory. The IDE also reads a neighboring file with the same basename and
 a `.swd` extension when present. Its matching sources are added to the same tab
 stack. A loaded SWF without a matching sidecar still appears in the tree. The
-live tree is available in **Debug Movie**. MovieClipLoader delivers start,
+local tree is available in **Debug Movie**. MovieClipLoader delivers start,
 progress, completion and initialization through the usual listeners. A missing
 SWF delivers `onLoadError`. `unloadClip` clears the target at the next turn of
-the guest's resource queue. Attaching to a standalone player
-uses its source and stack panels.
+the guest's resource queue.
+
+For a separate FlashVM, select **Debug → Flash**, open **Debug → Watch**,
+and select **Clips**. **Attached Movie** shows the target's copied stage with
+the same selection, double-click and history controls. A focused clip's source
+opens in the attached debugger's existing tabs. Use the Debug palette to pause,
+step or continue. On pause, browsing uses the latest completed frame and the
+live tree at the current stop. The attached preview limits the longest bitmap
+side to 512 pixels.
 
 ### Source and watched values
 
