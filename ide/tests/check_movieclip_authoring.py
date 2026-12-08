@@ -18,7 +18,7 @@ ARTWORK = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
   <rect x="595" y="108" width="85" height="65" fill="#189052"/>
 </svg>
 """  # Two grouped shapes and a disposable third / две общие фигуры и отдельная третья.
-SOURCE = 'this._x = 145;\nthis.proof = this._name;\nthis.left._x = 9;\ntrace("clip started");\n'
+SOURCE = 'this._x = 145;\nthis.proof = this._name;\nthis.left._x = 9;\ntrace("clip started: Привет");\n'
 
 
 # EN: Verify the native-format definition and both placed instance names.

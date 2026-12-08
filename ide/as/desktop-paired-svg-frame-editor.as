@@ -149,7 +149,7 @@ commitDesktopFrameEdit = function(editor, draft, code, test) {
 // ответы не изменяют принятый скрипт.
 checkDesktopFrameEdit = function(editor, draft, source, test) {
     var task = _root.checkDesktopFrameText(source, _root.desktopFrameTextBytes,
-        _root.desktopCompileFrame, _root.desktopFrameHex);
+        _root.desktopCompileFrame);
     draft.check = task;
     var watched = task.onDone(function(result) {
         if (!editor.closed * !draft.closed) {

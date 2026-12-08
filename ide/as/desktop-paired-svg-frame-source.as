@@ -3,22 +3,6 @@
 // RU: Копировать исходник кадра в UTF-8 и вызывать компилятор Dis из рабочих потоков.
 
 
-// EN: Encode bytes for the ASCII SVG metadata, preserving the original UTF-8.
-// RU: Закодировать байты для метаданных SVG, сохранив исходный UTF-8.
-desktopFrameHex = function(bytes) {
-    var alphabet = "0123456789abcdef";
-    var text = [];
-    var at = 0;
-    while (Math.max(0, bytes.length - at)) {
-        var value = bytes[at];
-        var high = Math.floor(value / 16);
-        var added = text.push(alphabet.charAt(high) + alphabet.charAt(value - 16 * high));
-        at = at + 1;
-    }
-    return text.join("");
-};
-
-
 // EN: Restore bytes from the canonical hex already checked by the file owner.
 // RU: Восстановить байты из hex, уже проверенного владельцем файла.
 desktopFrameBytes = function(text) {
@@ -34,12 +18,21 @@ desktopFrameBytes = function(text) {
 };
 
 
-// EN: Size the execute buffer to the source and retry with the exact reply size if needed.
-// RU: Подобрать размер буфера по исходнику и при необходимости повторить с точным размером ответа.
-desktopCompileFrame = function(files, strings, source) {
-    var high = Math.floor(source.length / 256);
-    var input = [1, high, source.length - 256 * high].concat(source);
-    var capacity = Math.min(32768, 512 + 4 * source.length);
+// EN: Submit file bytes or the frozen scene's canonical hex. Return checked
+// AVM1 bytes or a compiler diagnostic, retrying only for reply capacity.
+// RU: Передать байты файла или hex снимка сцены. Вернуть проверенный AVM1
+// или диагностику компилятора, повторяя запрос при нехватке буфера ответа.
+desktopCompileFrame = function(files, strings, source, encoded) {
+    var count = source.length;
+    var input = false;
+    if (encoded) {
+        count = count / 2;
+        input = "H" + source + "\n";
+    } else {
+        var high = Math.floor(count / 256);
+        input = [1, high, count - 256 * high].concat(source);
+    }
+    var capacity = Math.min(32768, 512 + 4 * count);
     var reply = files.exec("/ide-compile-frame", input, capacity);
     if (!(reply[0] - 2) * !(reply.length - 3)) {
         var required = reply[1] * 256 + reply[2];
@@ -70,7 +63,7 @@ desktopCompileFrame = function(files, strings, source) {
 
 // EN: Read and validate one file before returning a scalar source or diagnostic.
 // RU: Прочитать и проверить один файл, вернуть исходник или сообщение строкой.
-asinc function readDesktopSVGFrameSource(path, compile, encode) {
+asinc function readDesktopSVGFrameSource(path, compile) {
     var file = vfs.open(path);
     var length = file.len();
     var source = [];
@@ -86,7 +79,7 @@ asinc function readDesktopSVGFrameSource(path, compile, encode) {
         var compiled = compile(vfs, String, source);
         result = "!" + compiled[1];
         if (compiled[0]) {
-            result = "k" + encode(source);
+            result = "k" + vfs.hexBytes(source);
         }
     }
     return result;

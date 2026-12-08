@@ -7,7 +7,7 @@
 // record at a time; model and scene are borrowed, frozen worker-side values.
 // RU: Создать таблицу ресурсов экспорта. Запись получает одну логическую
 // команду, а модель и сцена заимствуются из неизменного снимка.
-desktopSWFAssets = function(model, scene, parts, emit, hex) {
+desktopSWFAssets = function(model, scene, parts, emit) {
     var shapeTag = parts[0];
     var imageTag = parts[1];
     var records = parts[2];
@@ -59,7 +59,7 @@ desktopSWFAssets = function(model, scene, parts, emit, hex) {
         var place = function(shape) {
             return localized(placement(shape), center);
         };
-        var written = writeTimeline(model, scope, records, actions[slot], place, branch, good, hex);
+        var written = writeTimeline(model, scope, records, actions[slot], place, branch, good);
         return chunks.join("\n");
     };
 

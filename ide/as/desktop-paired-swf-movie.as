@@ -7,7 +7,7 @@
 // takes place here. Focus is a clip slot and registration or zero for the root.
 // RU: Вернуть логический план сцены для линкера Dis. focus содержит номер
 // клипа и точку регистрации либо ноль для корневой сцены.
-desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath, hex) {
+desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath) {
     var makeShape = tools[0];
     var makeRecords = tools[1];
     var makeDictionary = tools[2];
@@ -39,7 +39,7 @@ desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath, hex)
     };
 
     var dictionary = makeDictionary(model, scene,
-        [shape, tools[3], records, tools[4], actions.clips, writeTimeline, tools[6]], emit, hex);
+        [shape, tools[3], records, tools[4], actions.clips, writeTimeline, tools[6]], emit);
     var place = dictionary[0];
     var failed = dictionary[1];
     var exports = dictionary[2];
@@ -59,7 +59,7 @@ desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath, hex)
         }
         var written = emit("E");
     } else {
-        var written = writeTimeline(model, output, records, actions, place, emit, good, hex);
+        var written = writeTimeline(model, output, records, actions, place, emit, good);
     }
     var plan = false;
     if (good()) {

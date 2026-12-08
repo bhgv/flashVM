@@ -213,9 +213,12 @@ The frame compiler accepts the portable [AS2 View](../compiler/as2/view/README.m
 profile, including property assignments and timeline calls. It supports
 one source file of up to 8 KiB per frame and up to 32,767 compiled action
 bytes per file. A frame can contain a script with no new artwork. Apply, test
-and export reuse successful action blocks for identical source bytes during
-the desktop session. Export validates its complete revision before creating
-the destination.
+and export reuse successful AVM1 blocks for identical source bytes during
+the desktop session. For an uncached frame from a frozen SVG, the Limbo
+compiler service decodes the saved hex to the exact UTF-8 bytes before
+compilation. The build reuses checked blocks across scene and MovieClip
+frames and passes their hex directly to SWL. Export validates its complete
+revision before creating the destination.
 
 Test, Debug and Export share the same scene linker. The editor resolves the exposures and submits a frozen plan to a Limbo service in the paired namespace. The service uses [SWL](../linker/swl_link_scene.md) to pack and link all tags in memory, then returns the SWF. Test and Debug use FWS. Export writes CWS by default and supports FWS explicitly.
 

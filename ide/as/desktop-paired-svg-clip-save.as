@@ -58,7 +58,7 @@ commitDesktopClipSource = function(draft, source, test, revision) {
 // RU: Проверить снимок текста через существующий отдельный поток компилятора AS2.
 checkDesktopClipSource = function(draft, text, test, revision) {
     var task = _root.checkDesktopFrameText(text, _root.desktopFrameTextBytes,
-        _root.desktopCompileFrame, _root.desktopFrameHex);
+        _root.desktopCompileFrame);
     draft.check = task;
     var watched = task.onDone(function(result) {
         if (!draft.closed * !draft.editor.closed) {

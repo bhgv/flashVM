@@ -20,20 +20,29 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var makeSceneFile = fileTools[2];
     var makeActions = fileTools[3];
     var compileAction = fileTools[4];
-    var scriptBytes = fileTools[5];
-    var makeSceneRead = fileTools[6];
-    var compileClips = fileTools[7];
+    var makeSceneRead = fileTools[5];
+    var compileClips = fileTools[6];
     var checked = modelTools[9];
-    var cache = modelTools[8];
+    var cache = modelTools[8].slice();
 
 
-    // EN: Return actions for the encoded source or a diagnostic from the compiler.
-    // RU: Вернуть действия для закодированного исходника или сообщение компилятора.
+    // EN: Keep the output in the linker's hex representation and reuse exact
+    // sources across root and MovieClip frames of this build.
+    // RU: Хранить результат в hex для линкера и переиспользовать точные
+    // исходники между кадрами сцены и MovieClip данной сборки.
     var compileFrame = function(hex) {
-        var ready = checked(cache, hex, scriptBytes);
+        var ready = checked(cache, hex);
         var result = [ready, ""];
         if (!ready) {
-            result = compileAction(files, strings, scriptBytes(hex));
+            result = compileAction(files, strings, hex, true);
+            if (result[0]) {
+                var block = files.hexBytes(result[0]);
+                var stored = cache.unshift([hex, block]);
+                if (Math.max(0, cache.length - 16)) {
+                    var removed = cache.pop();
+                }
+                result[0] = block;
+            }
         }
         return result;
     };
@@ -92,7 +101,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     if (!failure) {
         exportTools[4] = bitmap;
         var path = codec[3];
-        var plan = compile(model, scene, exportTools, actions, focus, path, files.hexBytes);
+        var plan = compile(model, scene, exportTools, actions, focus, path);
         if (plan) {
             var link = exportTools[7];
             var linked = link(files, strings, exportTools[8], exportTools[9], plan, !uncompressed * 1);
@@ -113,7 +122,7 @@ desktopSVGMovieTools = function(cache) {
         [_root.desktopSVGShapeResample, _root.desktopSVGPolygons, _root.desktopSVGContourSamples]], _root.desktopSVGTween,
         _root.desktopSVGMovie, _root.desktopSVGSymbols, _root.desktopSWFMovie,
         [_root.desktopSVGGroups, [_root.desktopSVGCodec, _root.desktopSVGCodecPaint], _root.desktopSVGSceneFile,
-            _root.desktopSVGFrameModel, _root.desktopCompileFrame, _root.desktopFrameBytes,
+            _root.desktopSVGFrameModel, _root.desktopCompileFrame,
             [_root.desktopSVGSceneRead, _root.desktopSVGSceneRecordRead], _root.desktopSVGClipActions],
         _root.desktopSVGClipTimeline];
     model[8] = cache;

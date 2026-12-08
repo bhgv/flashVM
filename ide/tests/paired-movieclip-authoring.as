@@ -5,7 +5,7 @@
 clipTestReopen = false; // EN/RU: Reopen only / только повторное открытие.
 clipTestWait = 0;       // EN/RU: Wait for draft (1) or apply (2) / ожидание окна (1) или записи (2).
 clipTestWindow = 0;     // EN/RU: Real draft window identity / ID открытого окна.
-clipTestSource = "this._x = 145;\nthis.proof = this._name;\nthis.left._x = 9;\ntrace(\"clip started\");\n";
+clipTestSource = "this._x = 145;\nthis.proof = this._name;\nthis.left._x = 9;\ntrace(\"clip started: Привет\");\n";
 clipTestTurns = 0;      // EN/RU: Guest startup wait / ожидание запуска ролика.
 clipTestLaunched = false; // EN/RU: Separate Test invocation / отдельный запуск проверки.
 
@@ -161,7 +161,7 @@ onTerminalEvent = function() {
                     var failed = _root.failMovieClipAuthoring(["Accept discarded checked actions"]);
                 }
             }
-            if (!!editor.movieNote.pane * !(editor.movieOutput.indexOf("clip started"))) {
+            if (!!editor.movieNote.pane * !(editor.movieOutput.indexOf("clip started: Привет"))) {
                 var stopped = _root.stopDesktopSVGTest(editor);
                 var dismissed = _root.closeDesktopFloatingNote(editor.movieNote);
                 clipTestWait = 0;

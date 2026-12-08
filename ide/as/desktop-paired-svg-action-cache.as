@@ -24,15 +24,15 @@ rememberDesktopFrameActions = function(editor, reply) {
 };
 
 
-// EN: Look up a compiled block by exact hex source bytes, then decode its actions.
-// RU: Найти готовые действия по точным байтам исходника в hex и декодировать их.
-desktopCheckedFrameActions = function(cache, source, decode) {
+// EN: Look up hex AVM1 by exact source bytes for the SWL action record.
+// RU: Найти AVM1 в hex по точным байтам исходника для записи действий SWL.
+desktopCheckedFrameActions = function(cache, source) {
     var at = 0;
     var found = false;
     while (!found * Math.max(0, cache.length - at)) {
         var known = cache[at];
         if (!(source.length - known[0].length) * !source.indexOf(known[0])) {
-            found = decode(known[1]);
+            found = known[1];
         }
         at = at + 1;
     }

@@ -104,7 +104,7 @@ asinc function readDesktopFrameText(hex, bytesOf, decode) {
 // source and checked actions in hex, or an error. Empty text removes the action.
 // RU: Передать точный текст компилятору импорта. Вернуть снимок hex или
 // проверенные действия в hex или ошибку. Пустой текст удаляет действие кадра.
-asinc function checkDesktopFrameText(text, bytesOf, compile, encode) {
+asinc function checkDesktopFrameText(text, bytesOf, compile) {
     var result = "k";
     if (text.length) {
         var source = bytesOf(text);
@@ -115,7 +115,7 @@ asinc function checkDesktopFrameText(text, bytesOf, compile, encode) {
                 var compiled = compile(vfs, String, source);
                 result = "!" + compiled[1];
                 if (compiled[0]) {
-                    result = "k" + encode(source) + "|" + vfs.hexBytes(compiled[0]);
+                    result = "k" + vfs.hexBytes(source) + "|" + vfs.hexBytes(compiled[0]);
                 }
             }
         }
