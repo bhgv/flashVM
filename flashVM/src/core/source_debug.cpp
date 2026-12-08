@@ -14,7 +14,6 @@
 #include <utility>
 #include "source_debug_view.h"
 #include "../../ports/channel_sync.h"
-#include <climits>
 #include <cstdlib>
 #include <cstring>
 #include <limits>
@@ -55,53 +54,41 @@ struct FVM_DebugSourceData
 struct FVM_DebugSymbols
 {
     FVM_DebugSourceData &data; /* One owned reference. */
+    unsigned long imported_image; /* Matching import identity on this owner, or zero. */
     LineStep step;             /* Never shared with another owner. */
 
-    explicit FVM_DebugSymbols(FVM_DebugSourceData &source) : data(source) {}
+    FVM_DebugSymbols(FVM_DebugSourceData &source, unsigned long imported) : data(source), imported_image(imported) {}
 };
-
-
-/* EN: Assign an identity to canonical SWF bytes used for source mapping.
- * RU: Назначить идентификатор каноническим байтам SWF для привязки исходника. */
-static unsigned long next_debug_image()
-{
-    static unsigned long last = 0; /* Written only under the port registry lock. */
-    fvm_port_registry_lock();
-    const unsigned long image = last == ULONG_MAX ? 0 : ++last;
-    fvm_port_registry_unlock();
-    return image;
-}
-
-
-/* EN: Compare complete canonical images. DebugID alone does not identify a build.
- * RU: Сравнить полные канонические образы. Одного DebugID для этого мало. */
-static bool same_movie(const fvm_detail::vector<unsigned char> &a, const fvm_detail::vector<unsigned char> &b)
-{
-    return !a.empty() && a.size() == b.size() && !std::memcmp(a.begin(), b.begin(), a.size());
-}
 
 
 /* EN/RU: See source_origin.hpp. / См. source_origin.hpp. */
 void fvm_debug_movie_replaced(FVM_Context *context)
 {
     const FVM_DebugSymbols *symbols = context->crash.symbols;
-    context->crash.swf_image = symbols && same_movie(symbols->data.swf, context->swf_bytes) ? symbols->data.image : 0;
+    context->crash.swf_image = symbols && fvm_debug_same_movie(symbols->data.swf, context->swf_bytes) ?
+        symbols->data.image : 0;
 }
 
 
 /* EN/RU: See source_origin.hpp. / См. source_origin.hpp. */
-unsigned long fvm_debug_movie_image(FVM_Context *context, const fvm_detail::vector<unsigned char> &bytes)
+unsigned long fvm_debug_loaded_image(FVM_Context *context)
 {
-    if (&bytes == &context->swf_bytes)
+    if (!context->crash.swf_image)
     {
-        if (!context->crash.swf_image)
-        {
-            context->crash.swf_image = next_debug_image();
-        }
-        return context->crash.swf_image;
+        context->crash.swf_image = fvm_debug_next_image();
     }
-    const FVM_DebugSymbols *symbols = context->crash.symbols;
-    return symbols && same_movie(symbols->data.swf, bytes) ? symbols->data.image : 0;
+    return context->crash.swf_image;
+}
+
+
+/* EN/RU: See source_origin.hpp. / См. source_origin.hpp. */
+void fvm_debug_match_import(FVM_Context *context, unsigned long image, const fvm_detail::vector<unsigned char> &bytes)
+{
+    FVM_DebugSymbols *symbols = context->crash.symbols;
+    if (symbols && symbols->imported_image != image && fvm_debug_same_movie(symbols->data.swf, bytes))
+    {
+        symbols->imported_image = image;
+    }
 }
 
 
@@ -116,6 +103,11 @@ FVM_DebugOrigin fvm_debug_block_origin(const FVM_Context *context, const FVM_Val
         if (found != context->crash.blocks.end())
         {
             origin = found->second;
+            const FVM_DebugSymbols &symbols = *context->crash.symbols;
+            if (origin.image == symbols.imported_image)
+            {
+                origin.image = symbols.data.image;
+            }
         }
     }
     return origin;
@@ -179,7 +171,8 @@ extern "C" FVM_Result fvm_debug_install_sources(FVM_Context *context, FVM_DebugS
     {
         return FVM_OK;
     }
-    FVM_DebugSymbols *symbols = new (std::nothrow) FVM_DebugSymbols(*data);
+    const unsigned long imported = fvm_debug_find_import(context, data->swf);
+    FVM_DebugSymbols *symbols = new (std::nothrow) FVM_DebugSymbols(*data, imported);
     if (!symbols)
     {
         return FVM_OUT_OF_MEMORY;
@@ -402,17 +395,15 @@ fvm_debug_load_swd(FVM_Context *c, const void *swf, size_t swf_size, const void 
         }
         parse(*s, swd, swd_size, debug_id(s->swf));
         index_basenames(*s);
-        if (same_movie(c->swf_bytes, s->swf))
+        if (fvm_debug_same_movie(c->swf_bytes, s->swf))
         {
-            s->image = fvm_debug_movie_image(c, c->swf_bytes);
+            s->image = fvm_debug_loaded_image(c);
         }
         else
         {
-            s->image = fvm_debug_movie_image(c, s->swf);
-            if (!s->image)
-            {
-                s->image = next_debug_image();
-            }
+            const FVM_DebugSymbols *previous = c->crash.symbols;
+            s->image = previous && fvm_debug_same_movie(previous->data.swf, s->swf) ?
+                previous->data.image : fvm_debug_next_image();
         }
         const FVM_Result installed = fvm_debug_install_sources(c, s);
         fvm_debug_release_sources(s);

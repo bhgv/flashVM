@@ -202,6 +202,10 @@ int main(int argc, char **argv)
     size_t start = movie(swf);
     timeline_sources(rt, FVM_EXECUTION_INTERPRETER);
     timeline_sources(rt, FVM_EXECUTION_JIT);
+    imported_timeline_sources(rt, FVM_EXECUTION_INTERPRETER, false);
+    imported_timeline_sources(rt, FVM_EXECUTION_JIT, false);
+    imported_timeline_sources(rt, FVM_EXECUTION_INTERPRETER, true);
+    imported_timeline_sources(rt, FVM_EXECUTION_JIT, true);
     for (unsigned engine = 0; engine < 2; ++engine)
     {
         for (unsigned order = 0; order < 2; ++order)

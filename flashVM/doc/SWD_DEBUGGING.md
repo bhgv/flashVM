@@ -26,11 +26,14 @@ one explicitly attached bundle is supported per context.
 The API exposes complete source contents, a current line view, copied-body lookup
 and materialized register names. A loaded SWF retains canonical offsets for its
 frame actions and initializers. The interpreter and JIT use these offsets to
-distinguish identical code in different locations, including when SWD is attached
-after the main timeline has been imported. A separate SWF import records these
-offsets when matching symbols are already installed. Graph serialization carries
-the action bytes and drops the native location. A copied-body lookup still
-returns NOT_FOUND when the same bytes map to conflicting locations.
+distinguish identical code in different locations. SWD can be attached after
+the main timeline or a separate SWF has been imported. For separate imports
+with a DebugID, FlashVM keeps the decoder's canonical bytes and shares that
+image between imports with identical bytes. In traced string mode, collecting
+the last associated action string releases the image. Arena mode releases
+remaining images with the context. Graph serialization carries the action bytes
+and drops the native location. A copied-body lookup still returns NOT_FOUND
+when the same bytes map to conflicting locations.
 
 Ordinary reports and breakpoint callbacks resolve source on demand. With
 source breakpoints or a source step active, FlashVM resolves a unique mapped
@@ -68,8 +71,11 @@ and [source breakpoint example](../examples/debugger/source_breakpoints/README.m
 
 Интерпретатор и JIT используют точные смещения действий кадров и
 инициализаторов в загруженном SWF. Они различают одинаковый байткод в разных
-местах, даже когда SWD подключают после импорта основной шкалы. Для отдельно
-импортированного SWF смещения сохраняются, если подходящая карта уже загружена.
+местах. SWD можно подключить после импорта основной шкалы или отдельного SWF.
+При отдельном импорте SWF с DebugID FlashVM удерживает канонические байты
+декодера и использует тот же образ для побайтно одинаковых импортов. В режиме
+трассировки строк сборка последней связанной строки действий освобождает
+образ. В режиме арены оставшиеся образы освобождаются вместе с контекстом.
 Сериализация графа переносит байты действий без нативной привязки. Если копия
 байткода соответствует нескольким позициям, поиск по ней возвращает NOT_FOUND.
 API выдаёт полный текст файла, текущую строку без CR/LF и известные имена

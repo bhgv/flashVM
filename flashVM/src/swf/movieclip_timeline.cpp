@@ -220,20 +220,19 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
                 return r;
             }
         }
-        const fvm_detail::vector<unsigned char> &bytes = input ? decoded : c->swf_bytes;
-        if (bytes.size() != info.declared_length)
+        const fvm_detail::vector<unsigned char> &parsed = input ? decoded : c->swf_bytes;
+        if (parsed.size() != info.declared_length)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (bytes.size() > session.remaining)
+        if (parsed.size() > session.remaining)
         {
             return FVM_OUT_OF_MEMORY;
         }
-        session.remaining -= bytes.size();
+        session.remaining -= parsed.size();
         if (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS)
         { /* [GC:] Inspection borrows canonical bytes without publishing managed state. */
-            if (!c->swf_loaded || bytes.size() != c->swf_bytes.size() ||
-                std::memcmp(bytes.begin(), c->swf_bytes.begin(), bytes.size()))
+            if (!c->swf_loaded || !fvm_debug_same_movie(parsed, c->swf_bytes))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -250,19 +249,19 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         fvm_detail::vector<Export> exports;
         fvm_detail::vector<FVM_SWFShape> shapes;
         fvm_detail::vector<FVM_SWFBitmap> bitmaps;
-        size_t start = 8 + (5 + 4 * (bytes[8] >> 3) + 7) / 8 + 4;
+        size_t start = 8 + (5 + 4 * (parsed[8] >> 3) + 7) / 8 + 4;
         fvm_detail::map<unsigned long, bool> known;
         FVM_SWFTextResources text;
         FVM_SWFVideos videos;
         FVM_SWFMorphs morphs;
         FVM_SWFButtonResources buttons;
         {
-            const FVM_SWFSoundSource source = {&bytes, &info};
+            const FVM_SWFSoundSource source = {&parsed, &info};
             FVM_SWFSoundSourceScope sound(c, detached_audio ? &source : 0);
             r = inspect_timeline(c,
-                                 bytes,
+                                 parsed,
                                  start,
-                                 bytes.size(),
+                                 parsed.size(),
                                  info.version,
                                  main_timeline,
                                  &sprites,
@@ -302,7 +301,9 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         {
             return r;
         }
-        const unsigned long debug_image = main_timeline.document.debug_id ? fvm_debug_movie_image(c, bytes) : 0;
+        const FVM_DebugMovie debug(c, input ? &decoded : 0, main_timeline.document.debug_id != 0);
+        const fvm_detail::vector<unsigned char> &bytes = debug.bytes();
+        const unsigned long debug_image = debug.image();
         r = build_library(c, bytes, info.version, sprites, exports, shapes, bitmaps, text, videos, morphs, buttons,
             resolved, clip, &session.remaining, debug_image);
         if (r != FVM_OK)

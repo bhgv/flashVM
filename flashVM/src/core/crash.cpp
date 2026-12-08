@@ -1,6 +1,7 @@
 /* FlashVM: best-effort raw fault snapshots, ZIP32 storage and live debugger queries. */
 #include "crash_constants.h"
 #include "crash_internal.hpp"
+#include "source_origin.hpp"
 #include "source_debug_constants.h"
 #include "flashvm/jit.h"
 #include "flashvm/source_debug.h"
@@ -395,6 +396,7 @@ FVM_CrashState::~FVM_CrashState()
 {
     delete report;
     fvm_debug_symbols_destroy(symbols);
+    fvm_debug_destroy_imports(*this);
 }
 
 

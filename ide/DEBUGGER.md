@@ -156,9 +156,11 @@ Workers share the matching movie's SWD and source breakpoints. Conditions are
 evaluated against each worker's own locals. When a worker stops while the selected
 task is running, the IDE follows the new stop. FlashVM retains the exact SWF
 offset of imported frame actions and initializers. Source breakpoints and
-stepping distinguish identical bytecode in different frames, including when
-you attach SWD after the main timeline is already loaded. Functions declared
-in a mapped block carry their exact declaration location into the worker.
+stepping distinguish identical bytecode in different frames. You can attach
+SWD after importing the main timeline or a separate SWF with its own nested
+MovieClips. FlashVM matches the canonical SWF bytes, including when movies
+reuse a DebugID. Functions declared in a mapped block carry their exact
+declaration location into the worker.
 When a source location cannot be established, the debugger shows AVM1 action
 offsets.
 See the [local regression](tests/check_local_movie_debugger.py) and the

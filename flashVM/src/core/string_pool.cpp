@@ -2,6 +2,7 @@
 #include "runtime.hpp"
 #include "flashvm/gc.h"
 #include "string_internal.hpp"
+#include "source_origin.hpp"
 #include <cstring>
 #include <new>
 #include <climits>
@@ -87,7 +88,7 @@ void fvm_context_forget_string(FVM_Context *c, const char *data, bool read_cache
     c->string_allocations.erase(address);
     if (!c->crash.blocks.empty())
     {
-        c->crash.blocks.erase(address);
+        fvm_debug_forget_block(c, address);
     }
 }
 

@@ -4,6 +4,7 @@
  */
 #include "retained_bytes.hpp"
 #include "../core/runtime.hpp"
+#include "../core/source_origin.hpp"
 #include "../core/string_internal.hpp"
 #include "flashvm/table.h"
 
@@ -51,7 +52,7 @@ FVM_Result store_block(FVM_Context *c, FVM_Object *blocks, unsigned long index, 
         const fvm_detail::map<unsigned long, FVM_Value>::const_iterator stored = blocks->indexed.find(index);
         if (stored != blocks->indexed.end() && stored->second.type == FVM_VALUE_STRING)
         {
-            c->crash.blocks[reinterpret_cast<size_t>(stored->second.string)] = *origin;
+            fvm_debug_remember_block(c, stored->second.string, *origin);
         }
     }
     return result;

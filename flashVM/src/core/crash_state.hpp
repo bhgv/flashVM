@@ -10,6 +10,7 @@
 struct FVM_CrashActivation;
 struct FVM_CrashReport;
 struct FVM_DebugSymbols;
+struct FVM_DebugImportedImage;
 
 
 /* Release symbol bytes through their defining implementation. */
@@ -24,6 +25,7 @@ struct FVM_CrashState
     FVM_DebugSymbols *symbols;     /* Owned optional SWF/SWD source bundle. */
     unsigned long swf_image;       /* Identity of the context's current canonical SWF bytes. */
     fvm_detail::map<size_t, FVM_DebugOrigin> blocks; /* [GC:] Weak retained action string addresses. */
+    fvm_detail::map<unsigned long, FVM_DebugImportedImage *> imports; /* Owned canonical images used by retained actions. */
     FVM_CrashMode mode;            /* Configured failure policy. */
     fvm_detail::string path;       /* Optional copied output path. */
     FVM_CrashHandler handler;      /* Borrowed synchronous debugger callback. */

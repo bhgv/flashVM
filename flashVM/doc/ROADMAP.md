@@ -8,6 +8,21 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.2044 — Late SWD attachment to imported timelines
+
+Separate SWFs with retained frame actions can match a later SWD attachment.
+The regression imports two builds with the same DebugID, checks a breakpoint
+and step in the matching root and sprite timelines, and checks reclamation
+of images after collecting their action strings.
+
+Действия кадров отдельно импортированного SWF сохраняют привязку для
+позднего подключения SWD. Проверка импортирует два файла с одним DebugID,
+проверяет точку и шаг на шкалах корня и спрайта подходящего фильма и
+проверяет освобождение образов после сборки строк действий.
+
+[SWD guide / Справка по SWD](SWD_DEBUGGING.md) ·
+[Timeline regression / Проверка кадров](../tests/swd_timeline.inc)
+
 ## v0.2043 — SWD locations for identical frame actions
 
 The SWF importer preserves the exact offsets of frame actions and initializers.
