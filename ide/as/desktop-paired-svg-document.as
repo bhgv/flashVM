@@ -62,8 +62,10 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     var assetFrames = clips[4];
     clipTimeline(model);
     model.assetFrames = assetFrames;
-    var libraryRemove = clips[5];
-    libraryRemove(model);
+    var installClipTool = clips[5];
+    installClipTool(model);
+    installClipTool = clips[6];
+    installClipTool(model);
     model.assetOrder = function(library, root) {
         return order(library, root, assetFrames);
     };

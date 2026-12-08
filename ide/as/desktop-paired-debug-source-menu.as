@@ -30,25 +30,59 @@ runDesktopDebugSourceAction = function(editor, word, definition, builtin) {
 };
 
 
-// EN: Place a two-command menu beside a copied source variable.
-// RU: Поставить меню двух команд рядом со скопированной переменной исходника.
+// EN: Put source navigation, Watch and the editor on a single line context menu.
+// RU: Объединить переход, Watch и редактор в контекстном меню строки.
 openDesktopDebugSourceMenu = function(editor, watch, path, word, definition, builtin, x, y) {
     var pane = editor.pane;
     var point = _root.desktopCodeLocal(pane, x, y);
     var clip = pane.createEmptyMovieClip("debugSourceMenu", 26);
-    var width = Math.min(154, pane._hitWidth - 8);
-    clip._x = Math.max(4, Math.min(pane._hitWidth - width - 4, point.x));
-    clip._y = Math.max(26, Math.min(pane._hitHeight - 48, point.y));
-    var caption = "Go to definition";
-    if (!definition && builtin) {
-        caption = "Help";
+    var width = Math.min(174, pane._hitWidth - 8);
+    var row = 0;
+    if (word && (definition || builtin)) {
+        var caption = "Go to definition";
+        if (!definition) {
+            caption = "Help";
+        }
+        var jump = _root.paintDesktopSVGSceneButton(clip, 1, caption, [0, row, width, 22], false);
+        row = row + 22;
     }
-    var jump = _root.paintDesktopSVGSceneButton(clip, 1, caption, [0, 0, width, 22], false);
-    var watchButton = _root.paintDesktopSVGSceneButton(clip, 2, "Add to Watch", [0, 22, width, 22], false);
+    if (path) {
+        var pin = _root.paintDesktopSVGSceneButton(clip, 2, "Add to Watch", [0, row, width, 22], false);
+        row = row + 22;
+    }
+    var edit = _root.paintDesktopSVGSceneButton(clip, 3, "Show in editor", [0, row, width, 22], false);
+    clip._x = Math.max(4, Math.min(pane._hitWidth - width - 4, point.x));
+    clip._y = Math.max(26, Math.min(pane._hitHeight - row - 26, point.y));
     desktopDebugSourceMenu = [word, definition, builtin, path, watch, watch.serial, editor.frame[6]];
     desktopDebugSourceMenu.editor = editor;
     desktopDebugSourceMenu.clip = clip;
+    desktopDebugSourceMenu.line = _root.desktopDebugHitLine(editor, x, y);
     var shown = _root.presentDesktopEditor(pane);
+};
+
+
+// EN: Resolve the selected visible row even if the click is past the source text.
+// RU: Найти выбранную видимую строку, даже если нажатие правее текста.
+desktopDebugHitLine = function(editor, x, y) {
+    var pane = editor.pane;
+    var gutter = pane.lineNumbers;
+    var point = _root.desktopCodeLocal(pane, x, y);
+    point.x = gutter._x + gutter._width - 3;
+    var mapped = pane.localToGlobal(point);
+    var near = pane.getTextScalarAtPoint(3, point.x, point.y);
+    var line = 0;
+    if (near >= 0) {
+        var rows = gutter.text.split("\n");
+        var at = gutter.text.substr(0, near).split("\n").length - 1;
+        line = rows[at] * 1;
+    } else {
+        var scalar = pane.getTextScalarAtPoint(2, x, y);
+        if (scalar >= 0) {
+            var text = editor.frame[2];
+            line = (editor.frame[7] | 0) + text.substr(0, text.scalarOffset(scalar)).split("\n").length - 1;
+        }
+    }
+    return line;
 };
 
 
@@ -59,6 +93,9 @@ chooseDesktopDebugSourceMenu = function(menu, hit) {
     var watch = _root.desktopDebugSourceWatch(editor);
     var cleared = _root.clearDesktopDebugSourceMenu();
     if (!editor.closed && editor.frame && editor.frame[6] == menu[6]) {
+        if (hit == 3 && menu.line) {
+            var opened = _root.openDesktopDebugSourceEditor(editor, menu.line);
+        }
         if (hit == 1) {
             var run = _root.runDesktopDebugSourceAction(editor, menu[0], menu[1], menu[2]);
         }
@@ -119,26 +156,32 @@ routeDesktopDebugSourcePress = function(editor, kind, button, phase, x, y) {
 // RU: Определить слово исходника и перейти по нему либо предложить его для Watch.
 pressDesktopDebugWord = function(editor, secondary, x, y) {
     var scalar = editor.pane.getTextScalarAtPoint(2, x, y);
+    var word = false;
+    var definition = false;
+    var builtin = false;
+    var path = "";
     var handled = false;
+    var watch = _root.desktopDebugSourceWatch(editor);
     if (scalar >= 0) {
-        var word = _root.desktopDebugSourceWord(editor, scalar);
+        word = _root.desktopDebugSourceWord(editor, scalar);
         if (word) {
-            var focused = _root.focusDesktopCodePane(editor);
-            var definition = _root.desktopDebugWordDeclaration(editor, word);
-            var builtin = false;
+            definition = _root.desktopDebugWordDeclaration(editor, word);
             if (!definition) {
                 builtin = _root.desktopDebugWordHelp(editor, word);
             }
-            var watch = _root.desktopDebugSourceWatch(editor);
-            var path = "";
             if (watch.ready) {
                 path = _root.desktopDebugWordPath(watch, word);
             }
-            if (secondary && path) {
-                var opened = _root.openDesktopDebugSourceMenu(editor, watch, path, word, definition, builtin, x, y);
-            } else {
-                var run = _root.runDesktopDebugSourceAction(editor, word, definition, builtin);
-            }
+        }
+    }
+    if (secondary && (word || _root.desktopDebugHitLine(editor, x, y))) {
+        var focused = _root.focusDesktopCodePane(editor);
+        var opened = _root.openDesktopDebugSourceMenu(editor, watch, path, word, definition, builtin, x, y);
+        handled = true;
+    } else {
+        if (word && !secondary) {
+            var focused = _root.focusDesktopCodePane(editor);
+            var run = _root.runDesktopDebugSourceAction(editor, word, definition, builtin);
             handled = true;
         }
     }

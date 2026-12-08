@@ -21,6 +21,9 @@ layoutDesktopCodeShelf = function(editor, pane, body) {
     var width = 0;
     if (editor.language) {
         width = Math.min(166, Math.max(70, Math.floor(pane._hitWidth * 3 / 10)));
+        if (editor.codeShelfPreferred) {
+            width = Math.max(65, Math.min(editor.codeShelfPreferred, pane._hitWidth - 114));
+        }
     }
     var x = 40 + width;
     var wide = Math.max(1, pane._hitWidth - x - 16);
@@ -130,7 +133,9 @@ paintDesktopCodeShelf = function(editor) {
             var tabsShown = _root.paintDesktopCodeTabs(tabs, width, editor.codeTab);
         }
         var list = shelf.createEmptyMovieClip("rows", 2);
-        list._y = 23;
+        var search = _root.paintDesktopShelfSearch(editor, shelf, width, height);
+        var splitter = _root.paintDesktopSVGRect(shelf, width - 4, 0, 3, height, 10265752);
+        list._y = 23 + search;
         var rows = editor.codeRows;
         if (!rows) {
             if (editor.codeTab) {
@@ -140,7 +145,7 @@ paintDesktopCodeShelf = function(editor) {
             }
             editor.codeRows = rows;
         }
-        var count = Math.max(0, Math.floor((height - 24) / 17));
+        var count = Math.max(0, Math.floor((height - list._y - 1) / 17));
         editor.codePage = Math.max(1, count);
         editor.codeTop = Math.max(0, Math.min(editor.codeTop, rows.length - count));
         var i = 0;
@@ -154,51 +159,5 @@ paintDesktopCodeShelf = function(editor) {
             }
             i = i + 1;
         }
-    }
-};
-
-
-// EN: Use a tinted, noninteractive row to separate related declarations.
-// RU: Отделять связанные объявления цветной строкой без команд.
-paintDesktopLibraryHeading = function(list, row, at, width) {
-    var cell = list.createEmptyMovieClip("row" + at, at + 1);
-    cell._y = at * 17;
-    cell._hitWidth = width;
-    cell._hitHeight = 17;
-    var fill = _root.paintDesktopSVGRect(cell, 0, 0, width, 17, 13883349);
-    var start = 6 + Math.min(3, row[2]) * 8;
-    var label = _root.desktopCodeText(cell, "heading", 1, start, 0, width - start, 17, 2442964);
-    label.text = row[5];
-};
-
-
-// EN: Show the tree relationship, name, category color and authored line number.
-// RU: Показать положение в дереве, имя, цвет категории и номер строки исходника.
-paintDesktopCodeTreeRow = function(list, row, at, width, library, selected) {
-    var cell = list.createEmptyMovieClip("row" + at, at + 1);
-    cell._y = at * 17;
-    cell._hitWidth = width;
-    cell._hitHeight = 17;
-    var fill = _root.paintDesktopSVGRect(cell, 0, 0, width, 17, 15395566 - selected * 1051693);
-    var depth = Math.min(3, row[2]);
-    var start = 2 + depth * 8;
-    if (row[3]) {
-        var arrow = _root.desktopCodeText(cell, "arrow", 1, start, 0, 12, 17, 4738905);
-        arrow.text = "+";
-        if (row[4]) {
-            arrow.text = "−";
-        }
-    }
-    var lineWidth = 31 * !library;
-    var label = _root.desktopCodeText(cell, "label", 2, start + 11, 0,
-        width - start - 11 - lineWidth, 17, _root.desktopCodeKindColor(row[0][1]));
-    var spelling = row[0][0];
-    if (library * !row[2] * !!row[0][2]) {
-        spelling = row[0][5];
-    }
-    label.text = spelling;
-    if (!library) {
-        var line = _root.desktopCodeText(cell, "line", 3, width - lineWidth, 0, lineWidth, 17, 6579326);
-        line.text = row[0][3].toString();
     }
 };

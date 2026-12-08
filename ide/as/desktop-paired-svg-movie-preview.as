@@ -46,6 +46,9 @@ stopDesktopSVGTest = function(editor, keepWindow) {
             var watch = _root.retireDesktopMovieWatch(editor);
         }
         editor.sceneDebug = false;
+        editor.movieRestart = false;
+        editor.movieDebugEdits = false;
+        editor.movieDebugDirty = false;
         editor.movieTicket = editor.movieTicket + 1;
         if (editor.movieTask) {
             var cancelled = editor.movieTask.cancel();
@@ -186,6 +189,9 @@ testDesktopSVGMovie = function(editor, slot, debug) {
             var focus = editor.frame[9][12];
             if (slot) {
                 focus = slot;
+            }
+            if (debug) {
+                editor.movieDebugFocus = focus;
             }
             var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot", focus], function(reply) {
                 if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {

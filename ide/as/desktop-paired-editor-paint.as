@@ -125,8 +125,14 @@ applyDesktopEditorReply = function(editor, reply) {
                 reply[4] = old[4];
             }
             editor.frame = reply;
+            var jump = desktopDebugWorkspaceJump;
+            if (jump && editor.path == jump[0] && editor.focused) {
+                desktopDebugWorkspaceJump = false;
+                var moved = _root.centerDesktopSourceLine(editor, jump[1]);
+            }
             var updated = _root.paintDesktopEditor(editor);
             var shown = _root.presentDesktopEditor(editor.pane);
+            var watched = _root.followDesktopDebugCaret(editor);
             var analysis = _root.scheduleDesktopEditorAnalysis(editor);
         }
     }

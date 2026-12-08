@@ -65,6 +65,7 @@ retireDesktopEditor = function(editor) {
             var removedPalette = _root.removeDesktopScenePalette(editor);
             var closedDraft = _root.closeDesktopSVGFrameEditor(editor);
             var closedClips = _root.retireDesktopClipWindows(editor);
+            var closedEdits = _root.retireDesktopDebugEdits(editor);
             var stoppedPreview = _root.stopDesktopSVGPlayback(editor);
             var stoppedTest = _root.stopDesktopSVGTest(editor);
             if (editor.sceneImport) {
@@ -142,6 +143,11 @@ commitDesktopEditors = function() {
             if (pane) {
                 pane._desktopEditor = editor;
                 if (editor.frame) {
+                    var jump = desktopDebugWorkspaceJump;
+                    if (jump && editor.path == jump[0] && editor.focused) {
+                        desktopDebugWorkspaceJump = false;
+                        var moved = _root.centerDesktopSourceLine(editor, jump[1]);
+                    }
                     var drawn = _root.paintDesktopEditor(editor);
                     if (editor.codePopup) {
                         var popup = _root.paintDesktopCodeCompletion(editor);

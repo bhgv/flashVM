@@ -67,6 +67,7 @@ saveDesktopDebugVisit = function(group) {
     var draft = group.active;
     if (draft) {
         group.geometry = [draft.x, draft.y, draft.width, draft.height, draft.maximized];
+        group.shelfWidth = draft.codeShelfPreferred;
         var frame = draft.frame;
         if (frame && draft.debugText) {
             var position = [draft.debugText.scalarCount(0, frame[5][5]),

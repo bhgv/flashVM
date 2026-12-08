@@ -20,6 +20,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         var operate = behavior[2];
         var search = behavior[3];
         var caretLine = behavior[4];
+        var sourceNavigation = behavior[5];
         var model = makeModel(initial[0], initial[1], initial[2]);
         scalars(model);
         coordinates(model);
@@ -36,7 +37,11 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
                 if (!next[1].indexOf("breakPoint")) {
                     editorResponse = [handled, "breakPoint", caretLine(model)];
                 } else {
-                    editorResponse = operate(model, next, edit, navigation, project, search);
+                    if (next[1] == "centerLine" || next[1] == "syncDebugSource") {
+                        editorResponse = sourceNavigation(model, next, project);
+                    } else {
+                        editorResponse = operate(model, next, edit, navigation, project, search);
+                    }
                 }
             } else {
                 var wake = Async.wait();
@@ -67,7 +72,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         [_root.makeDesktopEditorModel, _root.setDesktopEditorScalars, _root.setDesktopEditorCoordinates,
             _root.setDesktopEditorHistory],
         [_root.makeDesktopEditorKeys, _root.makeDesktopEditorNavigation, _root.runDesktopEditorCommand,
-            _root.searchDesktopEditor, _root.desktopEditorCaretLine],
+            _root.searchDesktopEditor, _root.desktopEditorCaretLine, _root.navigateDesktopDebugEditor],
         _root.projectDesktopEditor);
     var watched = editor.task.onDone(function(result) {
         editor.task = false;

@@ -71,7 +71,7 @@ bindDesktopClipWindow = function(draft, width, height) {
         }
     }
     pane._desktopSourceTitle = draft.title;
-    if (!draft.debugSource) {
+    if (!draft.debugSource && !draft.debugEdit) {
         pane._desktopSourceTitle = draft.title + " · AS2";
     }
     pane.caption.text = pane._desktopSourceTitle;
@@ -91,37 +91,6 @@ toggleDesktopClipWindow = function(draft) {
     draft.maximized = !draft.maximized;
     var bound = _root.bindDesktopClipWindow(draft, desktopFrontWidth, desktopFrontHeight);
     var focused = _root.focusDesktopClipWindow(draft, true);
-};
-
-
-// EN: Paint actions for either normal editing or an explicit close decision.
-// RU: Нарисовать команды редактирования либо явного решения о закрытии.
-paintDesktopClipButtons = function(draft) {
-    var pane = draft.pane;
-    if (!!pane * (!draft.buttonsDrawn + !!(draft.buttonsConfirm - !!draft.confirmClose))) {
-        var wide = pane._hitWidth;
-        var tall = pane._hitHeight;
-        var buttons = pane.createEmptyMovieClip("buttons", 5);
-        if (draft.debugSource) {
-            var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide, [3], ["Close"]);
-        } else {
-            if (draft.confirmClose) {
-                if (draft.detached) {
-                    var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
-                        [7], ["Cancel"]);
-                } else {
-                    var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
-                        [6, 7], ["Accept", "Cancel"]);
-                }
-            } else {
-                var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide, [1, 3], ["Accept", "Cancel"]);
-            }
-        }
-        var maximize = _root.paintDesktopSVGSceneButton(buttons, 9, "□", [wide - 54, 3, 24, 19], false);
-        var close = _root.paintDesktopSVGSceneButton(buttons, 4, "×", [wide - 27, 3, 24, 19], false);
-        draft.buttonsDrawn = true;
-        draft.buttonsConfirm = !!draft.confirmClose;
-    }
 };
 
 
@@ -182,13 +151,18 @@ closeDesktopClipWindow = function(draft) {
         if (!!desktopClipFocus * !(desktopClipFocus.windowId - draft.windowId)) {
             desktopClipFocus = false;
         }
+        if (draft.debugEdit) {
+            draft.tab.edit = false;
+        }
         if (draft.debugSource) {
             draft.editor.movieSource = false;
         } else {
             if (draft.frameBound) {
                 draft.editor.frameDraft = false;
             } else {
-                draft.editor.clipDrafts[draft.slot] = false;
+                if (!draft.debugEdit) {
+                    draft.editor.clipDrafts[draft.slot] = false;
+                }
             }
         }
         var removed = draft.pane.removeMovieClip();

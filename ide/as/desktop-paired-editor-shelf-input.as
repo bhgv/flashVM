@@ -115,29 +115,32 @@ routeDesktopCodeShelf = function(editor, kind, code, phase, x, y) {
             }
             if (primary + secondary) {
                 var focused = _root.focusDesktopCodePane(editor);
-                var tab = shelf.tabs.getChildDepthAtPoint(x, y);
-                if (tab * primary) {
-                    editor.codeTab = tab - 1;
-                    editor.codeSelected = 0 - 1;
-                    editor.codeTop = 0;
-                    editor.codeTap = false;
-                    var rebuilt = _root.updateDesktopCodeShelf(editor, true);
-                } else {
-                    var depth = shelf.rows.getChildDepthAtPoint(x, y);
-                    if (depth) {
-                        var at = editor.codeTop + depth - 1;
-                        var row = editor.codeRows[at];
-                        if (primary) {
-                            var chosen = _root.chooseDesktopCodeShelfRow(editor, at, point.x, hostInput.get("timeMs"));
-                        }
-                        if (editor.codeTab * !!row * !row[5]) {
-                            if (secondary) {
-                                editor.codeSelected = at;
-                                var chosen = _root.updateDesktopCodeShelf(editor, false);
-                                var menu = _root.showDesktopCodeMenu(editor, row[0], x, y);
+                var search = primary && _root.pressDesktopSymbolSearch(editor.codeFinder, x, y);
+                if (!search) {
+                    var tab = shelf.tabs.getChildDepthAtPoint(x, y);
+                    if (tab * primary) {
+                        editor.codeTab = tab - 1;
+                        editor.codeSelected = 0 - 1;
+                        editor.codeTop = 0;
+                        editor.codeTap = false;
+                        var rebuilt = _root.updateDesktopCodeShelf(editor, true);
+                    } else {
+                        var depth = shelf.rows.getChildDepthAtPoint(x, y);
+                        if (depth) {
+                            var at = editor.codeTop + depth - 1;
+                            var row = editor.codeRows[at];
+                            if (primary) {
+                                var chosen = _root.chooseDesktopCodeShelfRow(editor, at, point.x, hostInput.get("timeMs"));
                             }
-                            if (primary * hostInput.get("fromTouch")) {
-                                var held = _root.holdDesktopCodeShelfRow(editor, row[0], x, y);
+                            if (editor.codeTab * !!row * !row[5]) {
+                                if (secondary) {
+                                    editor.codeSelected = at;
+                                    var chosen = _root.updateDesktopCodeShelf(editor, false);
+                                    var menu = _root.showDesktopCodeMenu(editor, row[0], x, y);
+                                }
+                                if (primary * hostInput.get("fromTouch")) {
+                                    var held = _root.holdDesktopCodeShelfRow(editor, row[0], x, y);
+                                }
                             }
                         }
                     }

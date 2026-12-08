@@ -69,8 +69,11 @@ pairedMovieDebugNested = function(editor, guest, watch, draft) {
 pairedMovieDebugNavigation = function(editor, guest, watch, draft) {
     if (!(movieDebugTestPhase - 6) * !draft.navigation *
         !(draft.frame[5][4] - draft.debugText.indexOf("total ="))) {
-        var used = _root.desktopWatchGo(watch, 3);
-        movieDebugTestPhase = 7;
+        if (_root.pairedMovieWatchFinder(watch, draft)) {
+            trace("PASS source caret revealed Watch values and live suggestions selected a nested field");
+            var used = _root.desktopWatchGo(watch, 3);
+            movieDebugTestPhase = 7;
+        }
     }
     if (!(movieDebugTestPhase - 7) * !draft.navigation *
         !(draft.frame[5][4] - draft.debugText.indexOf("total;"))) {
@@ -111,6 +114,8 @@ pollPairedMovieDebug = function() {
         var entered = _root.pairedMovieDebugNested(editor, guest, watch, draft);
         var navigated = _root.pairedMovieDebugNavigation(editor, guest, watch, draft);
         var tabs = _root.pairedMovieDebugTabs(editor, guest, draft);
+        var edit = _root.pairedMovieEditSource(editor, guest, draft);
+        var rebuilt = _root.pairedMovieCheckRebuild(editor, guest, draft);
         if (!(movieDebugTestPhase - 10) * (guest.output.indexOf("DONE 7") + 1) * (guest.output.indexOf("FRAME TWO") + 1)) {
             trace("PASS movie debugger returned to the caller and resumed");
             movieDebugTestPhase = 17;
@@ -120,13 +125,16 @@ pollPairedMovieDebug = function() {
     }
     var attached = _root.pairedAttachedSourceTabs();
     if (movieDebugTestPhase - 11) {
-        if (Math.max(0, 16000 - getTimer() + movieDebugTestStart)) {
+        if (Math.max(0, 25000 - getTimer() + movieDebugTestStart)) {
             var scheduled = setTimeout(_root.pollPairedMovieDebug, 40);
         } else {
             trace("FAIL movie debugger phase " + movieDebugTestPhase + " | " + editor.sceneNotice +
                 " | stop " + editor.sceneMovie.debugStop + " | unit " + editor.sceneMovie.debugUnit +
                 " | line " + editor.sceneMovie.debugLine + " | point " + editor.sceneMovie.debugPointStatus +
-                " | " + editor.sceneMovie.output);
+                " | " + editor.sceneMovie.output + " | edit " + editor.debugEditTest[2].tab.edit.message +
+                " | desktop " + desktopReady + "/" + !!editor.frame + "/" + !!editor.task +
+                "/" + !!editor.pending + "/" + editor.queue.length +
+                " | Watch " + editor.movieWatch.selected + " finder " + editor.movieWatch.search.query);
             var closed = _root.stopDesktopSVGTest(editor);
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
         }

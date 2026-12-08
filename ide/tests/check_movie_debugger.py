@@ -29,6 +29,10 @@ CHECKS = ("PASS movie debugger accepted a line from the source pane",
           "PASS movie debugger navigated to declaration and use",
           "PASS movie debugger followed source tabs and restored backward and forward visits",
           "PASS attached source locations opened VFS files and preserved history",
+          "PASS attached source opened in the ordinary language editor at the selected line",
+          "PASS source caret revealed Watch values and live suggestions selected a nested field",
+          "PASS source editor shelf resized",
+          "PASS editable source rebuilt the movie with retained Watch, tabs and shifted breakpoints",
           "PASS movie debugger returned to the caller and resumed")  # EN/RU: Provider evidence / вывод плеера.
 
 
@@ -60,7 +64,9 @@ def main():
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     tests = Path(__file__).resolve().parent
     sources = tuple(tests / name for name in ("paired-movie-debugger-watch.as",
-                                             "paired-movie-debugger-tabs.as", "paired-movie-debugger.as"))
+                                             "paired-movie-debugger-tabs.as", "paired-movie-debugger-edit.as",
+                                             "paired-movie-debugger-find.as",
+                                             "paired-movie-debugger.as"))
     with TemporaryDirectory(prefix="paired-movie-debugger-") as directory:
         root = Path(directory)
         movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, sources, fps=1)

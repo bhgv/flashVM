@@ -198,6 +198,27 @@ At a mapped stop, **Step** moves to the next source line or enters a call.
 stop the target. At an unmapped stop the same buttons step by AVM1 action.
 **Source** in Watch takes you to the current stop.
 
+## Inspect and edit a stopped source
+
+Hover over a variable or a property to see its copied value. Place the caret
+on its name to expand the ancestors, scroll the Watch tree to the field and
+select the row. Changed values keep their own color even when selected.
+**Find value** in Watch suggests qualified field names from the current stop.
+Click a suggestion or select it with the arrow keys and press Enter. **Find
+symbol** in the source shelf uses the same controls. Drag the shelf's right
+edge to change its width.
+
+Right-click a source line and choose **Show in editor**. For a scene authored
+in the IDE, the editable AS2 window centers that line. **Apply** checks the
+source and commits it to the correct Stage or MovieClip frame as one Undo
+item. **Cancel** discards the draft's remaining edits. The next Continue or
+Step builds a fresh debug movie, remaps line breakpoints and keeps the source
+tabs and Watch pins. A build error leaves the previous stop available.
+
+For an attached VM, **Show in editor** opens the resolved workspace file in
+its usual language editor. Save it using the editor's normal file command.
+The attached VM's own build and launch procedure supplies the new executable.
+
 ## Debug asinc tasks
 
 Attach to the paired FlashVM player and start the movie. **Debug → Watch**

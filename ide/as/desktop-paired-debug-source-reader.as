@@ -141,6 +141,7 @@ showDesktopDebugTab = function(group, visit, line, column, focus) {
         draft.x = geometry[0];
         draft.y = geometry[1];
         draft.width = geometry[2];
+        draft.codeShelfPreferred = group.shelfWidth;
         draft.height = geometry[3];
         draft.maximized = geometry[4];
         draft.initialView = visit[1];

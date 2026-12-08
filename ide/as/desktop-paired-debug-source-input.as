@@ -50,15 +50,7 @@ paintDesktopDebugTip = function(tip) {
     if (!editor.closed && watch.ready && editor.frame &&
         tip.stop == watch.serial && tip.base == editor.frame[5][0] && tip.revision == editor.frame[6]) {
         var pane = editor.pane;
-        var width = Math.min(290, pane._hitWidth - 8);
-        var point = _root.desktopCodeLocal(pane, tip.x, tip.y);
-        var clip = pane.createEmptyMovieClip("debugValueTip", 27);
-        clip._x = Math.max(4, Math.min(pane._hitWidth - width - 4, point.x + 14));
-        clip._y = Math.max(26, Math.min(pane._hitHeight - 24, point.y + 17));
-        var fill = _root.paintDesktopSVGRect(clip, 0, 0, width, 21, 16773827);
-        var label = _root.desktopCodeText(clip, "value", 1, 4, 2, width - 8, 17, 2110501);
-        label.text = tip.label;
-        tip.clip = clip;
+        tip.clip = _root.paintDesktopTooltip(pane, "debugValueTip", 27, tip.label, tip.x, tip.y);
         var shown = _root.presentDesktopEditor(pane);
     }
 };

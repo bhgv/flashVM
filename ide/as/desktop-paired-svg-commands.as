@@ -50,6 +50,15 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
         var sequence = job[0];
         var result = false;
         model.sceneError = "";
+        if (op == "readDebugSource" || op == "putDebugSource") {
+            if (op == "putDebugSource") {
+                var completed = finish();
+            }
+            var edited = model.editDebugSource(job);
+            if (edited) {
+                result = edited;
+            }
+        }
         if (!op.indexOf("clip") + !op.indexOf("putFrameSource") + !op.indexOf("readFrameSource")) {
             result = model.sourceAndClipCommand(job, view, finish);
         }

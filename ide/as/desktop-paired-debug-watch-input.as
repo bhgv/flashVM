@@ -9,8 +9,8 @@ desktopWatchPress = false; // Captured left button until release / левая к
 // RU: Обработать вкладку, ветвь, связь или закрепление по показанной строке.
 desktopWatchClick = function(watch, pane, x, y) {
     var canvas = pane.watch;
-    var chosen = false;
-    if (watch.menu) {
+    var chosen = canvas.symbolFinder && _root.pressDesktopSymbolSearch(watch.search, x, y);
+    if (!chosen && watch.menu) {
         chosen = _root.chooseDesktopWatchMenu(watch, canvas, x, y);
     }
     if (!chosen) {

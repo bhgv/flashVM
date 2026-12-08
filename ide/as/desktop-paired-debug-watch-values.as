@@ -3,6 +3,9 @@
 // RU: Собрать обычные строки Watch остановленной цели.
 desktopWatchValueRows = function(canvas, list, watch, wide, height) {
     list._y = _root.desktopWatchSourceControls(canvas, watch, wide);
+    if (watch.ready && watch.mode != 1) {
+        list._y = list._y + _root.paintDesktopWatchSearch(watch, canvas, wide, list._y, height - list._y - 50);
+    }
     var rows = [];
     watch.visits = 0;
     if (watch.mode == 2) {

@@ -57,6 +57,7 @@ desktopSampleWatchPaths = function(watch, parent, path, caption, ancestors, leve
         var previous = _root.desktopPreviousWatchScope(watch, scope);
         var prior = previous[key];
         watch.paths[child] = [field, label, scope];
+        var indexed = watch.pathOrder.push(child);
         watch.values[key] = signature;
         watch.scopes[scope] = true;
         watch.changed[child] = (!!prior && prior != signature) || (!prior && !!previous[scope + "/" + path]);
@@ -83,6 +84,7 @@ sampleDesktopWatch = function(watch) {
     watch.scopes = [];
     watch.values = [];
     watch.paths = [];
+    watch.pathOrder = [];
     watch.changed = [];
     watch.samples = 0;
     var at = 0;

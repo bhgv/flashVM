@@ -6,16 +6,30 @@
 // EN: Open the matching native guest with the accepted bytes and frame rate.
 // RU: Открыть подходящего гостя с принятыми байтами и частотой кадров.
 launchDesktopSVGGuest = function(editor, data) {
+    var old = editor.sceneMovie;
+    var restart = editor.movieRestart;
+    var guest = false;
     if (editor.sceneDebug) {
         var split = data.indexOf("\n");
         var manifest = data.indexOf("\n", split + 1);
-        editor.movieDebugManifest = data.substr(manifest + 1);
-        editor.sceneMovie = hostInput.openMovieDebug(data.substring(0, split), editor.sceneMovieRate,
+        guest = hostInput.openMovieDebug(data.substring(0, split), editor.sceneMovieRate,
             data.substring(split + 1, manifest), !!(manifest - split - 1));
     } else {
-        editor.sceneMovie = hostInput.openMoviePreview(data);
+        guest = hostInput.openMoviePreview(data);
     }
-    if (editor.sceneMovie) {
+    if (guest) {
+        editor.sceneMovie = guest;
+        if (editor.sceneDebug) {
+            editor.movieDebugManifest = data.substr(manifest + 1);
+        }
+        if (restart) {
+            var cancelled = clearTimeout(editor.movieTimer);
+            editor.movieTimer = false;
+            var closed = old.close();
+            var synced = _root.syncDesktopDebugEdits(editor);
+            editor.movieRestart = false;
+            editor.movieDebugText = "";
+        }
         editor.sceneNotice = "";
         if (editor.sceneDebug) {
             var points = _root.startDesktopMoviePoints(editor);
@@ -25,7 +39,7 @@ launchDesktopSVGGuest = function(editor, data) {
             var played = _root.advanceDesktopSVGTest(editor);
         }
     } else {
-        var failed = _root.failDesktopSVGTest(editor, "Could not open the movie");
+        var failed = _root.failDesktopMovieBuild(editor, "Could not open the movie");
     }
 };
 
@@ -47,14 +61,18 @@ prepareDesktopSVGGuest = function(editor, focus, reply) {
             if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
                 editor.movieTask = false;
                 var data = result.value;
-                if (!!result.status + !data) {
-                    var failed = _root.failDesktopSVGTest(editor, "Could not build the movie");
+                if (editor.movieRestart && editor.movieRestart[0] != editor.movieDebugEditEpoch) {
+                    var changed = _root.failDesktopMovieBuild(editor, "Source changed again. Continue to rebuild.");
                 } else {
-                    if (!data.indexOf("!")) {
-                        var failed = _root.failDesktopSVGTest(editor, data.substr(1));
+                    if (!!result.status + !data) {
+                        var failed = _root.failDesktopMovieBuild(editor, "Could not build the movie");
                     } else {
-                        editor.movieCache = [key, data];
-                        var ready = _root.launchDesktopSVGGuest(editor, data);
+                        if (!data.indexOf("!")) {
+                            var failed = _root.failDesktopMovieBuild(editor, data.substr(1));
+                        } else {
+                            editor.movieCache = [key, data];
+                            var ready = _root.launchDesktopSVGGuest(editor, data);
+                        }
                     }
                 }
             }

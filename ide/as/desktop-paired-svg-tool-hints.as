@@ -42,21 +42,7 @@ hoverDesktopSVGToolHint = function(editor, x, y) {
     if (changed) {
         var cleared = _root.clearDesktopSVGToolHint();
         if (button.svgLabel) {
-            var point = [];
-            point.x = x;
-            point.y = y;
-            var mapped = pane.globalToLocal(point);
-            var tip = pane.createEmptyMovieClip("toolHint", 23);
-            var width = Math.min(163, 13 + 6 * button.svgLabel.length);
-            tip._x = Math.max(0, Math.min(pane._hitWidth - width, point.x + 10));
-            tip._y = Math.max(0, Math.min(pane._hitHeight - 21, point.y + 13));
-            var background = _root.paintDesktopSVGRect(tip, 0, 0, width, 18, 2437954);
-            var caption = tip.createTextField("name", 1, 4, 0, width - 6, 18);
-            var format = caption.getNewTextFormat();
-            format.size = 10;
-            format.color = 16777215;
-            var applied = caption.setNewTextFormat(format);
-            caption.text = button.svgLabel;
+            var tip = _root.paintDesktopTooltip(pane, "toolHint", 23, button.svgLabel, x, y);
             desktopSVGToolHint = [editor, id, tip];
             var shown = _root.presentDesktopEditor(pane);
         }

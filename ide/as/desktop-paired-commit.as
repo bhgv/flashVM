@@ -39,6 +39,7 @@ function commitDesktopScene() {
         var watch = _root.paintDesktopWatch();
         var drawings = _root.commitDesktopSVG();
         var attachedSource = _root.bindDesktopAttachedSource(desktopFrontWidth, desktopFrontHeight);
+        var editableSources = _root.bindDesktopDebugEdits(desktopFrontWidth, desktopFrontHeight);
         var notes = _root.bindDesktopFloatingNotes(desktopFrontWidth, desktopFrontHeight);
         var resizedWindow = _root.rebindDesktopResizeOutline();
         var field = _root.commitDesktopField();

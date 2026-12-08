@@ -15,5 +15,6 @@ function previewDesktopViewport(width, height) {
     right._x = width - 60;
     var palettes = _root.resizeDesktopScenePalettes(width, height);
     var attachedSource = _root.bindDesktopAttachedSource(width, height);
+    var editableSources = _root.bindDesktopDebugEdits(width, height);
     var notes = _root.bindDesktopFloatingNotes(width, height);
 }

@@ -40,22 +40,31 @@ pressDesktopClipWindow = function(draft, x, y) {
 // EN: Route a copied button hit to editing or to the pending close decision.
 // RU: Направить нажатие в редактор или к текущему решению о закрытии.
 pressDesktopClipButton = function(draft, button) {
-    if (!(button - 9)) {
-        var toggled = _root.toggleDesktopClipWindow(draft);
+    if (draft.debugEdit && button != 9) {
+        if (button == 1) {
+            var applied = _root.applyDesktopDebugEdit(draft);
+        }
+        if (button == 3 || button == 4) {
+            var closed = _root.closeDesktopDebugEdit(draft);
+        }
     } else {
-        if (draft.debugSource) {
-            var retired = _root.hideDesktopDebugTabs(draft.debugGroup, true);
-            var shown = _root.presentDesktopEditor(false, true);
+        if (!(button - 9)) {
+            var toggled = _root.toggleDesktopClipWindow(draft);
         } else {
-            if (draft.frameBound) {
-                if (Math.max(0, button - 2) * !draft.committing) {
-                    var closed = _root.closeDesktopSVGFrameEditor(draft.editor);
-                }
-                if (!(button - 1)) {
-                    var applied = _root.applyDesktopSVGFrameEditor(draft.editor, false);
-                }
+            if (draft.debugSource) {
+                var retired = _root.hideDesktopDebugTabs(draft.debugGroup, true);
+                var shown = _root.presentDesktopEditor(false, true);
             } else {
-                var handled = _root.pressDesktopLibrarySourceButton(draft, button);
+                if (draft.frameBound) {
+                    if (Math.max(0, button - 2) * !draft.committing) {
+                        var closed = _root.closeDesktopSVGFrameEditor(draft.editor);
+                    }
+                    if (!(button - 1)) {
+                        var applied = _root.applyDesktopSVGFrameEditor(draft.editor, false);
+                    }
+                } else {
+                    var handled = _root.pressDesktopLibrarySourceButton(draft, button);
+                }
             }
         }
     }
@@ -148,13 +157,26 @@ routeDesktopClipWindowPointer = function(kind, code, phase, x, y) {
 // EN: Route code keys to the focused source, including its local Apply action.
 // RU: Направить клавиши в активный исходник, включая локальное применение кода.
 handleDesktopClipWindowKey = function(draft, kind, code, phase, text, control) {
-    if (draft.debugSource) {
-        var handled = _root.handleDesktopMovieSourceKey(draft, kind, code, phase, text, control);
-    } else {
-        if (draft.frameBound) {
-            var handled = _root.handleDesktopFrameEditorKey(draft.editor, kind, code, phase, text, control);
+    if (draft.debugEdit) {
+        var handled = true;
+        if (kind == 1 && phase && code == 27) {
+            var closed = _root.closeDesktopDebugEdit(draft);
         } else {
-            var handled = _root.handleDesktopLibrarySourceKey(draft, kind, code, phase, text, control);
+            if (kind == 1 && phase && control && (code == 13 || code == 83)) {
+                var applied = _root.applyDesktopDebugEdit(draft);
+            } else {
+                handled = _root.handleDesktopEditorKey(draft, kind, code, phase, text, control);
+            }
+        }
+    } else {
+        if (draft.debugSource) {
+            var handled = _root.handleDesktopMovieSourceKey(draft, kind, code, phase, text, control);
+        } else {
+            if (draft.frameBound) {
+                var handled = _root.handleDesktopFrameEditorKey(draft.editor, kind, code, phase, text, control);
+            } else {
+                var handled = _root.handleDesktopLibrarySourceKey(draft, kind, code, phase, text, control);
+            }
         }
     }
     return handled;

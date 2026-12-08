@@ -9,17 +9,21 @@ desktopMovieDebugger = false;  // Selected local movie session / выбранн�
 // RU: Использовать показанный номер остановки. Устаревшая команда ничего не меняет.
 controlDesktopMovieDebug = function(editor, command) {
     desktopMovieDebugger = editor;
-    if (editor.sceneMovie) {
-        var paused = editor.sceneMovie.debugStop;
-        if ((paused && command > 1) || (!paused && command == 1)) {
-            // EN/RU: Select the source form of Step, Next or Finish when mapped.
-            if (editor.sceneMovie.debugLine && command > 2) {
-                command = command + 3;
-            }
-            if (paused && (editor.moviePointQueue.length || editor.moviePointPending)) {
-                editor.movieResume = [command, paused];
-            } else {
-                var accepted = editor.sceneMovie.control(command, paused * 1);
+    if (editor.movieDebugDirty && command > 1) {
+        var restarted = _root.restartDesktopEditedMovie(editor);
+    } else {
+        if (editor.sceneMovie) {
+            var paused = editor.sceneMovie.debugStop;
+            if ((paused && command > 1) || (!paused && command == 1)) {
+                // EN/RU: Select the source form of Step, Next or Finish when mapped.
+                if (editor.sceneMovie.debugLine && command > 2) {
+                    command = command + 3;
+                }
+                if (paused && (editor.moviePointQueue.length || editor.moviePointPending)) {
+                    editor.movieResume = [command, paused];
+                } else {
+                    var accepted = editor.sceneMovie.control(command, paused * 1);
+                }
             }
         }
     }

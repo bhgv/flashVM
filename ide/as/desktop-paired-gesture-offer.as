@@ -12,8 +12,14 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
         desktopPointerY = hostInput.get("y");
         var held = _root.observeDesktopClipHold(kind, code, phase, desktopPointerX, desktopPointerY);
         var heldCode = _root.observeDesktopCodeHold(kind, code, phase, desktopPointerX, desktopPointerY);
+        if (kind == 2 && phase == 2) {
+            var unfocused = _root.unfocusDesktopSymbolSearchAt(desktopPointerX, desktopPointerY);
+        }
+        if (desktopShelfResize && _root.routeDesktopShelfResize(false, kind, code, phase, desktopPointerX, desktopPointerY)) {
+            handled = hostInput.accept();
+        }
         var down = !(kind - 2) * !(phase - 2) + !(kind - 8) * !(phase - 1);
-        if (_root.releaseDesktopSVGMovie(kind, code, phase, down, desktopPointerX, desktopPointerY)) {
+        if (!handled && _root.releaseDesktopSVGMovie(kind, code, phase, down, desktopPointerX, desktopPointerY)) {
             handled = hostInput.accept();
         }
         if (!handled * !(kind - 2) * !code * !(phase - 1)) {
