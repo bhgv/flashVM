@@ -38,7 +38,7 @@ Idedebug: module
         rows: string; # ASCII edges with an optional !hhhh mask. Bit n-1 means Flash object on was fully enumerated.
         partial: int; # The target omitted fields or parts of long previews.
         symbols: string; # Optional ASCII line, column, VFS path, function and named offsets.
-        stop: string; # Exact Flash stop with paging support, nil for other snapshots.
+        stop: string; # Exact observed stop used to preserve same-stop Watch history.
         page: string; # Query echo, cursor and copied rows for an explicit WatchPage reply.
     };
 
@@ -58,6 +58,7 @@ Idedebug: module
         operation: int; # Command above.
         target: ref Target; # Attach capability or read-only Flash fallback for Profile.
         point: string; # Breakpoint coordinate. "line N PATH" selects a Flash source in the IDE VFS.
+                       # Dis Attach can supply a delegated playback .state path. Dis line points use a matching .sbl.
                        # "pc N HEXPATH" selects a Dis module, including a module entered later.
                        # SelectTask uses a decimal ID. Empty selects the last observed breakpoint site.
                        # WatchPage uses task, stop, object and raw cursor, separated by spaces.

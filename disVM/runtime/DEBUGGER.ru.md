@@ -46,6 +46,9 @@ VM запрашивается non-stop; фактическая поддержк�
 | `continue PID` | Освободить исходное продолжение, выполнить обычный handler |
 | `terminate PID` | Завершение самим владельцем и штатная отмена native wait |
 | `step PID` | Одна Dis-инструкция только после остановки перед инструкцией |
+| `next PID` | Шаг через вызов из удерживаемой границы Dis |
+| [`finish PID`](debugger/finish.ru.md) | Выполнение до вызывающего кадра Dis |
+| [`display PID pause\|start`](debugger/display.ru.md) | Управление выданным тактированием FlashVM |
 | `break PID PC [PATHHEX]` | Установить точку на исходном PC Dis в указанном модуле |
 | `clear PID PC [PATHHEX]` | Удалить ту же пару модуля и PC |
 | `backtrace PID INDEX` | Один кадр сохранённого Dis-стека, index<128 |

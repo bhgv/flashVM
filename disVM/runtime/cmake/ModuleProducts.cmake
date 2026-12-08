@@ -65,6 +65,7 @@ list(APPEND module_headers "${root}/disVM/limbo/scalarowner_loaded.b"
 list(APPEND module_headers "${root}/disVM/limbo/scalarowner_pool.b")
 list(APPEND module_headers "${root}/ide/dis/bridge/idedebug_flash.b"
   "${root}/ide/dis/bridge/idedebug_dis.b" "${root}/ide/dis/bridge/idedebug_profile.b"
+  "${root}/ide/dis/bridge/idedebug_dis_display.b" "${root}/ide/dis/bridge/idedebug_dis_points.b"
   "${root}/ide/dis/bridge/idedebug_transport.b"
   "${root}/ide/dis/bridge/idedebug_rebuild.b"
   "${root}/ide/dis/bridge/idedebug_flash_project.b"

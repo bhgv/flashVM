@@ -27,6 +27,11 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
             replies = sys->open("/debug-target/replies", Sys->OREAD);
         }
         target = ref Target.Dis(commands, replies, 0);
+        display := "/debug-display/.state";
+        (available, nil) := sys->stat(display);
+        if (available == 0) {
+            point = display;
+        }
         operation = Idedebug->Attach;
     Idetools->DebugPause =>
         operation = Idedebug->Pause;

@@ -7,7 +7,6 @@ watchTestPhase = 0; // Ordered attach, pause, diagnostics and resume / поря�
 watchTestRpc = false; // Both published transport roles appeared / видны оба участника.
 watchTestBuffer = ""; // Copied opened source revision / копия открытого исходника.
 watchTestPrinted = false; // One stopped snapshot in failure output / одна запись об остановке.
-watchTestEditor = 0; // Slot opened by Source / ячейка окна, открытого через Source.
 
 
 // EN: Verify the opened record branch and the selected cycle's adjacency view.
@@ -71,6 +70,28 @@ function onDesktopRecord() {
 }
 
 
+// EN: Toggle a Limbo breakpoint via its actual source tab and wait for both marker replies.
+// RU: Переключить точку Limbo через вкладку исходника и дождаться обеих меток.
+watchTestGutter = function(step, watch, caret, use) {
+    if (step == 6 && caret == use && use >= 0) {
+        var tab = watch.sourceGroup.active;
+        if (tab && tab.task && _root.changeDesktopDebugSourcePoint(tab, 24, 43, true)) {
+            watchTestPhase = 61;
+        }
+    }
+    var points = _root.desktopBreakpointLines(watch.path);
+    if (step == 61 && points.l24) {
+        var cleared = _root.changeDesktopDebugSourcePoint(watch.sourceGroup.active, 24, 43, true);
+        watchTestPhase = 62;
+    }
+    if (step == 62 && !points.l24) {
+        trace("PASS paired Limbo source gutter set and cleared a confirmed point");
+        watchTestPhase = 7;
+        var closed = _root.hideDesktopDebugTabs(watch.sourceGroup, true);
+    }
+};
+
+
 // EN: Send the same toolbar actions as the paired menu, using committed tickets.
 // RU: Передать действия парного меню с билетами опубликованной сцены.
 onTerminalEvent = function() {
@@ -79,7 +100,7 @@ onTerminalEvent = function() {
         var step = watchTestPhase;
         var watch = desktopWatch;
         var pane = _root.desktopRootWindow(watch.slot);
-        var editor = desktopEditors[desktopEditorActive];
+        var editor = watch.sourceGroup.active;
         if (!step) {
             watchTestPhase = 1;
             var attached = desktopChromeCommands.push([1, 38, ""]);
@@ -102,10 +123,8 @@ onTerminalEvent = function() {
                 var opened = _root.watchTestButton(watch, pane, 1);
             }
         }
-        if (!(step - 3) * !!editor.frame * !editor.path.indexOf(watch.path) *
-            !(editor.path.length - watch.path.length) * !desktopWatchNavigation) {
+        if (step == 3 && editor.frame && editor.path == watch.path && !desktopWatchNavigation) {
             watchTestPhase = 4;
-            watchTestEditor = editor.slot;
             var report = trace("Watch opened " + editor.path);
             var read = _root.queueDesktopEditorJob(editor, ["snapshot", 65536], function(reply) {
                 watchTestBuffer = reply[2];
@@ -127,13 +146,8 @@ onTerminalEvent = function() {
             var report = trace("Watch next use requested from " + caret + " to " + use);
             var occurrence = _root.watchTestButton(watch, pane, 3);
         }
-        if (!(step - 6) * !(caret - use) * (use + 1)) {
-            watchTestPhase = 7;
-            // EN: Free the source slot before opening the transport pane.
-            // RU: Освободить ячейку исходника перед открытием окна транспорта.
-            var closed = desktopChromeCommands.push([1, 8, ""]);
-        }
-        if (!(step - 7) * !desktopEditors[watchTestEditor]) {
+        var gutter = _root.watchTestGutter(step, watch, caret, use);
+        if (step == 7 && !watch.sourceGroup.active) {
             watchTestPhase = 8;
             var inspected = desktopChromeCommands.push([1, 51, ""]);
         }
@@ -141,7 +155,7 @@ onTerminalEvent = function() {
             watchTestPhase = 9;
             var resumed = desktopChromeCommands.push([1, 40, ""]);
         }
-        if (!(step - 9) * !watch.ready * !watch.path * !!pane * !pane.getInstanceAtDepth(19)) {
+        if (step == 9 && !watch.ready && !watch.sourceGroup.stopped && pane) {
             var logged = trace("PASS paired Watch displayed named slots, opened source, navigated uses and cleared on resume");
             watchTestPhase = 10;
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";

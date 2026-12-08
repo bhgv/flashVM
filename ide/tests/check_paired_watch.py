@@ -76,7 +76,8 @@ def paired(args, work, mode, environment, commands, replies):
                 if player.poll() is None:
                     player.kill()
     marker = "PASS paired Watch displayed named slots, opened source, navigated uses and cleared on resume"
-    if marker not in report.read_text(encoding="utf-8", errors="replace"):
+    trace = report.read_text(encoding="utf-8", errors="replace")
+    if marker not in trace or "PASS paired Limbo source gutter set and cleared a confirmed point" not in trace:
         raise RuntimeError("paired Watch did not verify the stopped graph and resume")
     print(f"{marker} ({mode})", flush=True)
 

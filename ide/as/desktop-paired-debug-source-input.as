@@ -117,7 +117,9 @@ desktopDebugSourceIsFlash = function(editor) {
 // RU: Изменить точку на строке через владельца отладочной сессии.
 changeDesktopDebugSourcePoint = function(editor, line, action, toggle) {
     var changed = false;
-    if (line > 0 && !editor.closed && _root.desktopDebugSourceIsFlash(editor)) {
+    var group = editor.debugGroup;
+    var attached = group.remote && group.owner == desktopWatch && desktopDebugMenuAttached;
+    if (line > 0 && !editor.closed && (editor.debugUnit || attached)) {
         if (editor.debugUnit) {
             var point = _root.putDesktopMoviePoint(editor.editor, editor.debugUnit, line, action == 43, toggle);
             var markers = _root.paintDesktopBreakpoints(editor);

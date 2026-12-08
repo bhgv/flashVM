@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Paint acknowledged FlashVM source breakpoints next to the line numbers.
-// RU: Показать подтверждённые точки FlashVM рядом с номерами строк.
+// EN: Paint acknowledged source breakpoints next to the line numbers.
+// RU: Показать подтверждённые точки рядом с номерами строк.
 
 desktopBreakpointPaths = [];
 desktopBreakpointNames = [];
@@ -150,6 +150,13 @@ recvDesktopBreakpoints = function(text, partial) {
         if (row.length == 3 && row[0] == "D" && path) {
             var stored = disPoints.push([row[2], row[1] * 1]);
         }
+        if (row.length == 3 && row[0] == "L" && row[1] * 1 > 0 && path) {
+            var file = _root.desktopBreakpointPath(path);
+            if (!paths[file]) {
+                paths[file] = [];
+            }
+            paths[file]["l" + row[1]] = 2;
+        }
         if ((row.length == 3 || row.length == 4) && row[0] * 1 > 0 && path) {
             path = _root.desktopBreakpointPath(path);
             var lines = paths[path];
@@ -180,12 +187,14 @@ recvDesktopBreakpoints = function(text, partial) {
     while (slot < desktopEditors.length) {
         var editor = desktopEditors[slot];
         if (editor) {
-            changed = changed + _root.paintDesktopBreakpoints(editor);
+            var painted = _root.paintDesktopBreakpoints(editor);
+            changed = changed || painted;
         }
         slot = slot + 1;
     }
     if (desktopWatch.sourceGroup.active) {
-        changed = changed + _root.paintDesktopBreakpoints(desktopWatch.sourceGroup.active);
+        var painted = _root.paintDesktopBreakpoints(desktopWatch.sourceGroup.active);
+        changed = changed || painted;
     }
     if (changed) {
         var presented = _root.presentDesktopEditor();

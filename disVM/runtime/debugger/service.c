@@ -137,10 +137,13 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
     current->fault = 0;
     current->error[0] = 0;
     if (current->step_after &&
-        (!current->step_over || !dvm_debug_nested(registers->FP, current->step_over)))
+        (!current->step_over ||
+         ((!current->step_out || registers->FP != current->step_over) &&
+          !dvm_debug_nested(registers->FP, current->step_over))))
     {
         current->step_after = 0;
         current->step_over = NULL;
+        current->step_out = 0;
         current->requested = 1;
     }
     for (unsigned i = 0; i < current->point_count; ++i)
@@ -152,6 +155,7 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
         {
             current->step_after = 0;
             current->step_over = NULL;
+            current->step_out = 0;
             current->requested = 1;
             break;
         }

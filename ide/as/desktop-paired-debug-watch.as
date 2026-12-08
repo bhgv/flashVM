@@ -121,6 +121,9 @@ acceptDesktopWatchGraph = function(watch, slot, flags, text) {
     }
     watch.ready = !!(flags & 32);
     watch.menu = false;
+    if (flags & 256) {
+        watch.stopToken = "";
+    }
     var same = _root.beginDesktopWatchPages(watch, stop);
     if (watch.ready) {
         watch.focus = "";

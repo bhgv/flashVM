@@ -2,8 +2,10 @@
 """Exercise attached debugger rebuilds against two real external runtimes."""
 
 import argparse
+from contextlib import ExitStack
 import os
 from pathlib import Path
+import select
 from shutil import copy2
 import subprocess
 import sys
@@ -22,8 +24,30 @@ init()
     sys := load Sys Sys->PATH;
     for (count := 0;; ++count) {
         sys->sleep(20);
+        count = increment(sys, count);
     }
 }
+
+increment(sys: Sys, value: int): int
+{
+    sys->sleep(1);
+    return value + 1;
+}
+'''
+
+DISPLAY_BOOT = '''
+    image := sys->open("/initial.swf", Sys->OREAD);
+    output := sys->open("/screen/.upload", Sys->OWRITE);
+    data := array[8196] of byte;
+    size := sys->readn(image, data[4:], len data - 4);
+    data[0] = byte (size >> 24);
+    data[1] = byte (size >> 16);
+    data[2] = byte (size >> 8);
+    data[3] = byte size;
+    if (size <= 0 || output == nil || sys->write(output, data, size + 4) != size + 4) {
+        raise "fail: linked display upload";
+    }
+    sys->print("linked display ready\\n");
 '''
 
 
@@ -45,26 +69,84 @@ def verify_dis(args, work, mode):
         reply_writer.close()
         try:
             client, server = stream_pair()
-            with client, server, subprocess.Popen([args.player, "--fd", str(server.fileno()), mode],
-                                                   cwd=work, pass_fds=(server.fileno(),)) as provider:
+            display_client, display_server = stream_pair()
+            with client, server, display_client, display_server, subprocess.Popen(
+                [args.player, "--fd", str(server.fileno()), mode],
+                cwd=work, pass_fds=(server.fileno(),),
+            ) as provider, subprocess.Popen(
+                [args.player, "--fd", str(display_server.fileno()), mode],
+                cwd=work, pass_fds=(display_server.fileno(),),
+            ) as display:
                 server.close()
+                display_server.close()
                 try:
                     result = subprocess.run(
                         [args.runtime / "disvm", "--styx-mount-fd", str(client.fileno()), "--at", "/presentation",
                          "--fd", "8", str(command_writer.fileno()), "--fd", "9", str(responses.fileno()),
+                         "--library-bidir-fd", str(display_client.fileno()), "--library-at", "/debug-display",
                          "--", mode, "check.dis"],
-                        cwd=work, pass_fds=(client.fileno(), command_writer.fileno(), responses.fileno()),
+                        cwd=work, pass_fds=(client.fileno(), command_writer.fileno(), responses.fileno(),
+                                            display_client.fileno()),
                         capture_output=True, text=True, timeout=20,
                     )
                 finally:
                     client.close()
+                    display_client.close()
                     if provider.poll() is None:
                         provider.kill()
+                    if display.poll() is None:
+                        display.kill()
             print(result.stdout, end="")
             if result.returncode or "PASS attached DisVM" not in result.stdout:
                 raise RuntimeError(result.stdout + result.stderr)
         finally:
             target.kill()
+
+
+# EN: Run a Dis application that owns its own paired FlashVM, then attach through debugger pipes.
+# RU: Запустить Dis с собственным FlashVM и подключиться через отладочные дескрипторы.
+def verify_linked_dis(args, work, mode):
+    source = work / "reload_target.b"
+    source.write_text(DIS.replace("    for (count", DISPLAY_BOOT + "    for (count", 1))
+    original = work / "original.dis"
+    subprocess.run([args.limbo, "-g", "-I", ROOT / "disVM/upstream/module", "-o", original, source],
+                   check=True, timeout=15)
+    (work / "linked-display").touch()
+    with ExitStack() as stack:
+        pairs = [stream_pair() for _ in range(4)]
+        for pair in pairs:
+            for stream in pair:
+                stack.enter_context(stream)
+        (commands, command_writer), (responses, reply_writer), (guest, display), (ide, player) = pairs
+
+        # EN: Retire every child before closing its inherited carriers.
+        # RU: Завершить дочерние процессы до закрытия переданных соединений.
+        def launch(argv, *streams, **options):
+            process = stack.enter_context(subprocess.Popen(
+                argv, cwd=work, pass_fds=tuple(stream.fileno() for stream in streams), **options))
+            stack.callback(lambda: process.kill() if process.poll() is None else None)
+            return process
+
+        launch([args.player, "--fd", str(display.fileno()), mode], display)
+        launch([args.player, "--fd", str(player.fileno()), mode], player)
+        target = launch([args.runtime / "disvm", "--styx-mount-fd", str(guest.fileno()), "--at", "/screen",
+                         "--debug-display", "--", "--debug-fds", str(commands.fileno()), str(reply_writer.fileno()),
+                         mode, original.name], guest, commands, reply_writer, stdout=subprocess.PIPE)
+        for inherited in (display, player, guest, commands, reply_writer):
+            inherited.close()
+        ready, _, _ = select.select([target.stdout], [], [], 5)
+        if not ready or target.stdout.readline() != b"linked display ready\n":
+            raise RuntimeError("The Dis target did not upload its own display")
+        result = subprocess.run(
+            [args.runtime / "disvm", "--styx-mount-fd", str(ide.fileno()), "--at", "/presentation",
+             "--fd", "8", str(command_writer.fileno()), "--fd", "9", str(responses.fileno()),
+             "--", mode, "check.dis"], cwd=work,
+            pass_fds=(ide.fileno(), command_writer.fileno(), responses.fileno()),
+            capture_output=True, text=True, timeout=20,
+        )
+        print(result.stdout, end="")
+        if result.returncode or "PASS Dis controlled its own paired SWF display" not in result.stdout:
+            raise RuntimeError(result.stdout + result.stderr)
 
 
 def main():
@@ -81,15 +163,18 @@ def main():
         combined = (root / "initial.pair").read_bytes()
         split = int.from_bytes(combined[4:8], "little")
         for mode, tcp in (("--no-jit", False), ("--jit", True)):
-            for kind in ("flash", "flash-project", "dis"):
+            for kind in ("flash", "flash-project", "dis", "dis-linked"):
                 work = root / (kind + mode)
                 work.mkdir()
                 for name in ("check.dis", "idedebug.dis", "idefileops.dis"):
                     copy2((root if name == "check.dis" else args.runtime) / name, work / name)
+                (work / "initial.swf").write_bytes(combined[:split])
                 if kind == "dis":
                     verify_dis(args, work, mode)
                     continue
-                (work / "initial.swf").write_bytes(combined[:split])
+                if kind == "dis-linked":
+                    verify_linked_dis(args, work, mode)
+                    continue
                 (work / "initial.swd").write_bytes(combined[split:])
                 (work / "frame-1.as").write_text(FLASH)
                 recipe = "flash /frame-1.as"

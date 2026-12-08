@@ -34,7 +34,8 @@ desktopWatchMembersComplete = function(watch, id) {
 // EN: Offer paging only for a live, copied object with additional readable slots.
 // RU: Предложить страницы только для живого объекта с непрочитанными полями.
 canReadDesktopWatchPage = function(watch, id) {
-    return watch.ready && watch.stopToken && !watch.pagePending && watch.pageRows < 512 &&
+    var supported = watch.localEditor || desktopAttachedFlash || watch.avm1;
+    return supported && watch.ready && watch.stopToken && !watch.pagePending && watch.pageRows < 512 &&
         id.charAt(0) == "o" && !watch.pageDone[id] && !_root.desktopWatchMembersComplete(watch, id);
 };
 

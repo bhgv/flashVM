@@ -60,6 +60,7 @@ typedef struct DebugTarget
     int last_engine;                 /* Committed engine of the previous opcode, under wake. */
     int step_after;                  /* Pause on the next original Dis instruction boundary. */
     const uchar *step_over;          /* Compared on the active owner, never read by the debugger. */
+    int step_out;                    /* Also skip the frame itself until it returns. */
     unsigned point_count;           /* Active prefix of the exact breakpoint table. */
     DebugPoint points[DVM_DEBUG_POINTS]; /* Modified under wake, referenced only at owner checkpoints. */
     int refused;                     /* Original fault could not be parked safely. */

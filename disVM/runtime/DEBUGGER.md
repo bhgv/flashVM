@@ -51,6 +51,9 @@ pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 | `continue PID` | Release retained source continuation; original handler runs |
 | `terminate PID` | Source applies termination and existing native cancellation |
 | `step PID` | One original Dis instruction from a boundary pause only |
+| `next PID` | Step over a call from a retained Dis boundary |
+| [`finish PID`](debugger/finish.md) | Run to the caller of the retained Dis frame |
+| [`display PID pause\|start`](debugger/display.md) | Control the target's delegated FlashVM clock |
 | `break PID PC [PATHHEX]` | Set a breakpoint at the original Dis PC in the named module |
 | `clear PID PC [PATHHEX]` | Remove the same module and PC pair |
 | `backtrace PID INDEX` | One bounded frozen Dis frame, index<128 |

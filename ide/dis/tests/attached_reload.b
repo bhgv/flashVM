@@ -26,7 +26,7 @@ require(accepted: int, diagnostic: string)
     }
 }
 
-upload(files: Idefileops)
+upload(files: Idefileops, path: string)
 {
     (status, image) := files->readbytes(sys, "/initial.swf", 8192);
     require(status == Idefileops->Ok, "initial Flash fixture");
@@ -36,8 +36,115 @@ upload(files: Idefileops)
     data[2] = byte (len image >> 8);
     data[3] = byte len image;
     data[4:] = image;
-    fd := sys->open("/rpc/.upload", Sys->OWRITE);
+    fd := sys->open(path, Sys->OWRITE);
     require(fd != nil && sys->write(fd, data, len data) == len data, "initial Flash upload");
+}
+
+
+# EN: Read ordinary player ticks, checking the presentation clock and unattached debugger.
+# RU: Прочитать такты плеера, проверив режим отображения и отсутствие отладки Flash.
+displayticks(mode: string): int
+{
+    fd := sys->open("/debug-display/.state", Sys->OREAD);
+    bytes := array[8192] of byte;
+    require(fd != nil, "missing display state");
+    size := sys->readn(fd, bytes, len bytes);
+    require(size > 0, "empty display state");
+    (nil, rows) := sys->tokenize(string bytes[:size], "\n");
+    state := "";
+    ticks := -1;
+    for (; rows != nil; rows = tl rows) {
+        row := hd rows;
+        if (len row > 6 && row[:6] == "state=") {
+            state = row[6:];
+        }
+        if (len row > 6 && row[:6] == "ticks=") {
+            ticks = int row[6:];
+        }
+        require(len row < 12 || row[:12] != "debug.state=", "Flash debugger was attached to the display");
+    }
+    require(state == mode && ticks >= 0, "display expected " + mode + ", got " + state);
+    return ticks;
+}
+
+
+# EN: Check line markers, automatic breakpoint pauses, and ordinary resumed display ticks.
+# RU: Проверить метки строк, паузу по точке останова и возобновление тактов плеера.
+checkdisdisplay()
+{
+    parked := displayticks("paused");
+    sys->sleep(110);
+    require(displayticks("paused") == parked, "display advanced during Dis pause");
+    point := "line 8 /reload_target.b";
+    answer := send(Idedebug->Break, nil, point, nil);
+    (nil, rows) := sys->tokenize(answer.points, "\n");
+    marked := 0;
+    for (; rows != nil; rows = tl rows) {
+        if (hd rows == "L 8 2f72656c6f61645f7461726765742e62") {
+            marked = 1;
+        }
+    }
+    require(answer.status == Idedebug->Ok && marked, "Limbo source point was not confirmed: " + answer.points);
+    answer = send(Idedebug->Continue, nil, nil, nil);
+    for (i := 0; i < 80 && answer.watch == nil; ++i) {
+        sys->sleep(20);
+        answer = send(Idedebug->Poll, nil, nil, nil);
+    }
+    require(answer.watch != nil, "Limbo source breakpoint was not hit");
+    parked = displayticks("paused");
+    answer = send(Idedebug->Clear, nil, point, nil);
+    require(answer.status == Idedebug->Ok && answer.points == "", "Limbo source point was not cleared");
+    answer = send(Idedebug->Next, nil, nil, nil);
+    require(answer.status == Idedebug->Ok && answer.watch != nil, "Limbo step over");
+    require(displayticks("paused") == parked, "display advanced during a Dis step");
+    inner := "line 15 /reload_target.b";
+    answer = send(Idedebug->Break, nil, inner, nil);
+    require(answer.status == Idedebug->Ok, "Dis source breakpoint in callee");
+    answer = send(Idedebug->Continue, nil, nil, nil);
+    for (i = 0; i < 80 && answer.watch == nil; ++i) {
+        sys->sleep(20);
+        answer = send(Idedebug->Poll, nil, nil, nil);
+    }
+    require(answer.watch != nil && len answer.watch.symbols >= 3 && answer.watch.symbols[:3] == "15 ",
+        "did not stop inside the callee: " + answer.source);
+    answer = send(Idedebug->Clear, nil, inner, nil);
+    require(answer.status == Idedebug->Ok, "clear Dis source breakpoint in callee");
+    parked = displayticks("paused");
+    answer = send(Idedebug->Finish, nil, nil, nil);
+    require(answer.status == Idedebug->Ok && answer.watch != nil &&
+        len answer.watch.symbols >= 3 && answer.watch.symbols[:3] != "15 ", "Limbo step out: " + answer.source);
+    require(displayticks("paused") == parked, "display advanced during Dis step out");
+    answer = send(Idedebug->Continue, nil, nil, nil);
+    require(answer.status == Idedebug->Ok, "resume Dis target");
+    sys->sleep(115);
+    require(displayticks("running") > parked, "display did not advance after Continue");
+    sys->print("PASS Dis source breakpoint, single-step and synchronized SWF display\n");
+}
+
+
+# EN: Verify clock acknowledgements through the target's own paired player.
+# RU: Проверить подтверждения тактирования через собственный плеер цели.
+checklinkeddisplay(answer: Idedebug->Reply)
+{
+    for (phase := 0; phase < 3; ++phase) {
+        expected := "Display: running";
+        if (phase == 1) {
+            expected = "Display: paused";
+        }
+        (nil, rows) := sys->tokenize(answer.source, "\n");
+        found := 0;
+        for (; rows != nil; rows = tl rows) {
+            found = found || hd rows == expected;
+        }
+        require(answer.status == Idedebug->Ok && found, "linked display: " + answer.source);
+        if (phase == 0) {
+            answer = send(Idedebug->Pause, nil, nil, nil);
+        } else if (phase == 1) {
+            answer = send(Idedebug->Continue, nil, nil, nil);
+        }
+    }
+    send(Idedebug->Shutdown, nil, nil, nil);
+    sys->print("PASS Dis controlled its own paired SWF display\n");
 }
 
 
@@ -90,17 +197,27 @@ init()
     owner = debug->start(1);
     replies = chan of Idedebug->Reply;
     flash := sys->open("/rpc/.state", Sys->OREAD) != nil;
+    linked := sys->open("/linked-display", Sys->OREAD) != nil;
     target: ref Target;
+    display := "";
     path := "/reload_target.b";
     if (flash) {
-        upload(files);
+        upload(files, "/rpc/.upload");
         target = ref Target.Flash("/rpc/.state");
         path = "/frame-1.as";
     } else {
+        if (!linked) {
+            upload(files, "/debug-display/.upload");
+            display = "/debug-display/.state";
+        }
         target = ref Target.Dis(sys->open("/.fd/8", Sys->OWRITE), sys->open("/.fd/9", Sys->OREAD), 0);
     }
-    answer := send(Idedebug->Attach, target, nil, nil);
+    answer := send(Idedebug->Attach, target, display, nil);
     require(answer.attached && answer.status == Idedebug->Ok, "attach: " + answer.source);
+    if (linked) {
+        checklinkeddisplay(answer);
+        return;
+    }
     if (flash) {
         require(answer.catalog != nil, "attached Flash catalog before Start");
         answer = send(Idedebug->Break, nil, "if 2 " + path + "\t1 == 1", nil);
@@ -115,6 +232,9 @@ init()
     }
     require(answer.watch != nil, "original stop: " + answer.source);
     if (!flash) {
+        checkdisdisplay();
+        answer = send(Idedebug->Pause, nil, nil, nil);
+        require(answer.watch != nil, "pause again before editing");
         answer = send(Idedebug->Break, nil, nil, nil);
         require(answer.status == Idedebug->Ok && answer.watch.symbols != nil, "Dis breakpoint: " + answer.source);
     }
@@ -134,6 +254,9 @@ init()
     require(answer.status == Idedebug->Ok && answer.reloaded && answer.watch != nil &&
         answer.watch.symbols != nil && answer.diagnostic == nil, sys->sprint("reload Step status=%d reloaded=%d source=%s diagnostic=%s",
         answer.status, answer.reloaded, answer.source, answer.diagnostic));
+    if (!flash) {
+        displayticks("paused");
+    }
     if (flash) {
         (count, nil) := sys->tokenize(answer.points, "\n");
         (fields, columns) := sys->tokenize(answer.points, " \n");

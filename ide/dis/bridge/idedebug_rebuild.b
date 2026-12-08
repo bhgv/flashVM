@@ -286,6 +286,8 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
     }
     result.reloaded = 1;
     endpoint.dispoints = nil;
+    endpoint.disframes = nil;
+    endpoint.dislabels = nil;
     endpoint.observed = nil;
     endpoint.token = nil;
     for (i := 0; i < 100; ++i) {

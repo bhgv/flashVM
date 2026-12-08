@@ -99,6 +99,7 @@ disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
         }
     }
     endpoint.token = session;
+    endpoint.displaynative = disfield(hello, "display") == "true";
     if (pid == 0) {
         pid = int disfield(disrpc(endpoint, commands, results, "list 0"), "pid");
     }
@@ -115,6 +116,7 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
     pid := string endpoint.pid;
     status := disrpc(endpoint, commands, results, "status " + pid);
     if (disfield(status, "ok") != "true") {
+        disdisplayclock(endpoint, DisplayPaused);
         view.status = Refused;
         view.attached = 0;
         view.capabilities = 0;
@@ -127,14 +129,23 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
             view.points += "D " + string pc + " " + modulepath + "\n";
         }
     }
+    for (labels := endpoint.dislabels; labels != nil; labels = tl labels) {
+        (nil, nil, path, line) := hd labels;
+        view.points += "L " + string line + " " + symbolhex(path) + "\n";
+    }
     endpoint.offset = disfield(status, "pc");
-    view.source = "DisVM PID " + pid + " " + disfield(status, "state") + "\n" +
+    state := disfield(status, "state");
+    view.source = "DisVM PID " + pid + " " + state + "\n" +
         disfield(status, "path") + "\n" + disfield(status, "module") + " @" + endpoint.offset;
     retained := disfield(status, "retained") == "true";
     if (retained) {
         endpoint.stop = disfield(status, "steps");
     }
-    observed := disfield(status, "state") + "/" + endpoint.stop;
+    display := disdisplayfollow(endpoint, state, disfield(status, "requested") == "true", retained);
+    if (display != "") {
+        view.source += "\n" + display;
+    }
+    observed := state + "/" + endpoint.stop + "/" + display;
     if (poll && endpoint.observed == observed) {
         view.changed = 0;
         return;
@@ -146,7 +157,7 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
     graph := disrpc(endpoint, commands, results, "watch " + pid + " 0");
     steps := disfield(graph, "steps");
     if (disfield(graph, "ok") == "true" && (steps == "" || steps == endpoint.stop)) {
-        view.watch = ref Watch(disfield(graph, "graph"), disfield(graph, "partial") == "true", nil, nil, nil);
+        view.watch = ref Watch(disfield(graph, "graph"), disfield(graph, "partial") == "true", nil, steps, nil);
     } else {
         endpoint.observed = nil; # A busy graph is retried while the frame remains frozen.
     }
@@ -159,6 +170,7 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
         if (frame == 0) {
             endpoint.disframe = row;
         }
+        disrememberframe(endpoint, row);
         if (frame == 0 && view.watch != nil && steps != "" && disfield(row, "steps") == steps) {
             view.watch.symbols = dissymbols(row);
         }
@@ -189,9 +201,18 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
         command = "step " + pid;
     Next =>
         command = "next " + pid;
+    Finish =>
+        command = "finish " + pid;
     Break or Clear =>
         if (point == "") {
             point = endpoint.offset;
+        }
+        if (len point > 5 && point[:5] == "line ") {
+            (modulepath, point) = dissourcepoint(endpoint, point[5:]);
+            if (point == nil) {
+                return Refused;
+            }
+            explicit = 1;
         }
         if (len point > 3 && point[:3] == "pc ") {
             (fields, words) := sys->tokenize(point[3:], " ");
@@ -218,8 +239,14 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
     * =>
         return Unsupported;
     }
+    if (operation == Pause || (endpoint.stop != nil && (operation == Step || operation == Next || operation == Finish))) {
+        disdisplayclock(endpoint, DisplayPaused);
+    }
     if (disfield(disrpc(endpoint, commands, results, command), "ok") != "true") {
         return Refused;
+    }
+    if (operation == Step || operation == Next || operation == Finish || operation == Continue) {
+        endpoint.displaystep = operation != Continue;
     }
     if (operation == Break || operation == Clear) {
         stored := endpoint.dispoints;
@@ -233,6 +260,7 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
         if (operation == Break) {
             endpoint.dispoints = (modulepath, int point) :: endpoint.dispoints;
         }
+        dismarkpoint(endpoint, modulepath, int point, operation == Break);
     }
     return Ok;
 }

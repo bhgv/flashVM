@@ -10,6 +10,7 @@
 #include "serve_libraries.h"
 #include "launch_send.h"
 #include "mount.h"
+#include "debug_display.h"
 #include "paired_ui.h"
 #include "migration/mounted.h"
 #include "mount_assets.h"
@@ -367,9 +368,14 @@ int dvm_styx_mount_cli(int argc, char **argv)
         }
         separator += 2;
     }
+    int debug_display = !raw && argc > separator && !strcmp(argv[separator], "--debug-display");
+    if (debug_display)
+    {
+        ++separator;
+    }
     if (!library_options || (raw && library_count) || argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
-        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--upload LOCAL.dis NAME.dis | --upload-file LOCAL_FILE NAME] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... [--migration-at PATH] -- [VM OPTIONS] BOOTSTRAP.dis\n");
+        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--upload LOCAL.dis NAME.dis | --upload-file LOCAL_FILE NAME] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... [(--library-fd|--library-bidir-fd) FD [--library-at PATH]]... [--migration-at PATH] [--debug-display] -- [VM OPTIONS] BOOTSTRAP.dis\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 0) :
@@ -463,8 +469,13 @@ int dvm_styx_mount_cli(int argc, char **argv)
     {
         dvm_migration_mount_begin(migration < opened ? dependencies[migration].client : client,
             migration < opened ? libraries[migration].path : path);
+        if (debug_display)
+        {
+            dvm_debug_display_set(client);
+        }
         result = run_mounted(argc - separator, argv + separator, mount, path,
             granted ? descriptors : NULL, group, client, document, fresh);
+        dvm_debug_display_set(NULL);
     }
     else
     {

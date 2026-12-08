@@ -125,28 +125,18 @@ dissymbols(row: string): string
     anchor := symbolunhex(disfield(row, "pathhex"));
     symbols := disfield(row, "symbols");
     if (symbols == "") {
-        name := symbolunhex(disfield(row, "namehex"));
         pc := disfield(row, "sourcepc");
-        count := disfield(row, "instructions");
-        if (name == "" || !decimal(pc) || len pc > 10 || !decimal(count) || len count > 10 ||
-            len anchor < 5 || anchor[len anchor-4:] != ".dis" || (int disfield(row, "flags") & 6) != 0) {
+        if (!decimal(pc) || len pc > 10) {
             return nil;
         }
-        anchor = anchor[:len anchor-4] + ".sbl";
-        data := symbolread(anchor);
-        if (data == nil) {
-            workspace := "/" + anchor[symbolbase(anchor):];
-            if (workspace != anchor) {
-                data = symbolread(workspace);
-                anchor = workspace;
-            }
-        }
+        (data, name, mapped, count) := dispointmap(row);
         if (data == nil) {
             return nil;
         }
+        anchor = mapped;
         scripts := load Limboscript Limboscript->PATH;
         if (scripts != nil) {
-            symbols = scripts->symbols(data, name, int pc, int count);
+            symbols = scripts->symbols(data, name, int pc, count);
         }
     }
     (count, parts) := sys->tokenize(symbols, " ");

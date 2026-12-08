@@ -12,6 +12,7 @@
 #include "migration_source.h"
 #ifdef DVM_TERMINAL_LAUNCH
 #include "migration/mounted.h"
+#include "terminal_launch/debug_display.h"
 #include "terminal_launch/paired_ui.h"
 #endif
 #include <stdio.h>
@@ -199,11 +200,15 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
     snprintf(output, capacity, "{\"ok\":false,\"error\":\"invalid command\"}\n");
     if (!strcmp(line, "hello 0"))
     {
+        int display = 0;
+#ifdef DVM_TERMINAL_LAUNCH
+        display = dvm_debug_display_ready();
+#endif
         snprintf(output,
                  capacity,
-                 "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d}\n",
+                 "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d,\"display\":%s}\n",
                  dvm_debug_service.session,
-                 (long)getpid(), dvm_debug_reload_slot());
+                 (long)getpid(), dvm_debug_reload_slot(), display ? "true" : "false");
         return;
     }
     if (strlen(line) < 34 || line[0] != '@' || memcmp(line + 1, dvm_debug_service.session, 32) || line[33] != ' ')
@@ -297,10 +302,21 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         fvm_port_sync_unlock(dvm_debug_service.lock);
         return;
     }
+#ifdef DVM_TERMINAL_LAUNCH
+    if (!strcmp(command, "display"))
+    {
+        const char *mode = line + consumed;
+        int running = !strcmp(mode, " start");
+        fvm_port_sync_unlock(dvm_debug_service.lock);
+        int ok = (running || !strcmp(mode, " pause")) && dvm_debug_display_clock(running);
+        snprintf(output, capacity, "{\"ok\":%s}\n", ok ? "true" : "false");
+        return;
+    }
+#endif
     fvm_port_sync_lock(target->wake);
     if (target->migration_sealed &&
         (!strcmp(command, "continue") || !strcmp(command, "step") ||
-         !strcmp(command, "next") || !strcmp(command, "terminate") || !strcmp(command, "pause")))
+         !strcmp(command, "next") || !strcmp(command, "finish") || !strcmp(command, "terminate") || !strcmp(command, "pause")))
     {
         snprintf(output, capacity, "{\"ok\":false,\"error\":\"source launch decision is pending\"}\n");
         fvm_port_sync_unlock(target->wake);
@@ -323,6 +339,9 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         {
             target->requested = 0;
             target->state = DebugRunning;
+            target->step_after = 0;
+            target->step_over = NULL;
+            target->step_out = 0;
             terminate = !strcmp(command, "terminate");
             target->terminate |= terminate;
         }
@@ -330,12 +349,13 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         wake = 1;
         snprintf(output, capacity, "{\"ok\":true,\"accepted\":true}\n");
     }
-    else if ((!strcmp(command, "step") || !strcmp(command, "next")) && !line[consumed])
+    else if ((!strcmp(command, "step") || !strcmp(command, "next") || !strcmp(command, "finish")) && !line[consumed])
     {
         if (target->native_ready && target->requested && !target->fault && target->boundary)
         {
             target->step_after = 1;
-            target->step_over = !strcmp(command, "next") ? target->registers.FP : NULL;
+            target->step_over = strcmp(command, "step") ? target->registers.FP : NULL;
+            target->step_out = !strcmp(command, "finish");
             target->requested = 0;
             target->migration_requested = 0;
             target->state = DebugRunning;

@@ -32,12 +32,19 @@ Endpoint: adt
     disframe: string; # Last retained module and symbol coordinates.
     sourceepoch: string; # Last source index published for this Flash image.
     dispoints: list of (string, int); # Explicit Dis breakpoint PCs and exact module paths.
-
+    disframes: list of string; # Last retained frame coordinates per visited module.
+    dislabels: list of (string, int, string, int); # Confirmed PCs mapped to workspace source lines.
+    display: string; # Optional delegated FlashVM playback file for a Dis session.
+    displaynative: int; # Supervisor can relay the clock command to its own paired player.
+    displaymode: int; # Last acknowledged playback mode, or zero when unknown.
+    displaystep: int; # Keep presentation parked during an instruction step.
 };
 
 include "idedebug_flash.b";
 include "idedebug_sources.b";
 include "idedebug_dis.b";
+include "idedebug_dis_display.b";
+include "idedebug_dis_points.b";
 include "idedebug_symbols.b";
 include "idedebug_rebuild.b";
 include "idedebug_flash_project.b";
@@ -63,12 +70,13 @@ decimal(text: string): int
 
 # EN: Connect and authenticate once before making the candidate visible.
 # RU: Подключить и проверить новый маршрут до публикации состояния.
-attach(target: ref Target): ref Endpoint
+attach(target: ref Target, display: string): ref Endpoint
 {
     if (target == nil) {
         return nil;
     }
-    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, 0, nil, nil, 0, nil, nil, 0, nil, nil, nil);
+    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, 0, nil, nil, 0, nil, nil, 0,
+        nil, nil, nil, nil, nil, nil, 0, 0, 0);
     pick route := target {
     Flash =>
         if (len route.state == 0 || !flashattach(route.state)) {
@@ -78,6 +86,7 @@ attach(target: ref Target): ref Endpoint
         if (!disattach(endpoint, route.commands, route.results, route.pid)) {
             return nil;
         }
+        endpoint.display = disdisplaypath(display);
     }
     return endpoint;
 }
@@ -125,8 +134,8 @@ control(endpoint: ref Endpoint, request: Request): int
         }
         return flashcontrol(endpoint, route.state, request.operation, request.point);
     Dis =>
-        if (request.operation == SelectTask || request.operation == Finish || request.operation == PauseAll ||
-            request.operation == ContinueAll || request.operation == Symbols || (len request.point >= 5 && request.point[:5] == "line ") ||
+        if (request.operation == SelectTask || request.operation == PauseAll ||
+            request.operation == ContinueAll || request.operation == Symbols ||
             (len request.point >= 3 && request.point[:3] == "if ")) {
             return Unsupported;
         }
@@ -164,7 +173,7 @@ serve(epoch: int, requests: chan of Request)
         } else if (request.operation == Attach) {
             if (request.target == nil) {
                 result.status = Unsupported;
-            } else if (endpoint != nil || (endpoint = attach(request.target)) == nil) {
+            } else if (endpoint != nil || (endpoint = attach(request.target, request.point)) == nil) {
                 result.status = Refused;
             }
         } else if (request.operation == Detach || request.operation == Shutdown) {

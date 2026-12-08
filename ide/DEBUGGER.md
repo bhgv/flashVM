@@ -257,6 +257,33 @@ The desktop follows stops and resumes in the background. FlashVM reports
 the AVM1 offset, the source and line when a map is loaded and the active
 engine in each frame. DisVM reports the module path and the original Dis PC.
 
+### Display for a Limbo or Dis target
+
+Start the target's presentation in an ordinary FlashVM window. Enable the
+display clock capability on the **target** DisVM when it mounts that player.
+With debugger descriptors supplied by the launcher, the commands are:
+
+```sh
+flashvm_styx_player --listen 127.0.0.1 7475 --window
+disvm --styx-mount-tcp 127.0.0.1 7475 --at /screen --debug-display -- \
+  --debug-fds CONTROL REPLIES --jit example.dis
+```
+
+The target supplies the output movie to `/screen/.upload` using the ordinary
+player protocol. Attach via **Debug → Dis**. The Dis session relays clock
+commands to its paired player. For a directly delegated player, mount its
+control service in the IDE at `/debug-display`, for example with
+`--library-bidir-fd FD --library-at /debug-display` on the IDE launcher.
+The IDE uses `/debug-display/.state` for that route. The desktop's own
+presentation connection at `/rpc` uses its independent clock.
+
+**Pause** parks presentation ticks. **Continue** resumes them when Dis is
+running. **Step**, **Next** and **Step out** leave the display parked while
+the selected Dis frame advances. A breakpoint or fault found during run
+parks the display on the next status poll. The status pane shows the last
+acknowledged display mode. The player continues to serve the application's
+Styx requests while its frame clock is paused.
+
 - [FlashVM protocol and command example](../flashVM/doc/STYX_RPC_DEBUG.md)
 - [DisVM supervisor](../disVM/runtime/debugger/)
 - [DisVM live process regression](../disVM/runtime/test_retained_debug.py)
@@ -299,7 +326,12 @@ Relative source paths resolve from that map's directory. Keep the executable
 and symbols from the same build. The debugger checks module name and instruction
 count. Scripts launched from `.bs` already hold their symbol map in memory.
 
-- **Source** opens the normal code editor at the line of the stopped frame.
+The gutter or **F9** sets and clears a breakpoint on a line of a visited Dis
+module with a matching `.sbl` file. The debugger sends the corresponding Dis
+PC to the supervisor and paints the marker after its acknowledgement. **F5**
+continues, **F10** steps over, **F11** steps in, and **Shift+F11** steps out.
+
+- **Source** reveals the stopped line in the debugger's source tabs.
 - **Definition** goes to the declaration of a selected named local.
 - **Next use** goes to the next reference within the declaration's scope and
   wraps at the end. The lookup skips comments, strings and qualified member

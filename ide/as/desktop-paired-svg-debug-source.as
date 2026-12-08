@@ -135,7 +135,8 @@ handleDesktopDebugSourceShortcut = function(draft, code, control) {
     }
     if (!control && !desktopDebugSourceMenu) {
         var flash = _root.desktopDebugSourceIsFlash(draft);
-        if (code == 120 && !desktopEditorShift && flash && draft.task) {
+        var attached = group.remote && group.owner == desktopWatch && desktopDebugMenuAttached;
+        if (code == 120 && !desktopEditorShift && (flash || attached) && draft.task) {
             var toggled = _root.requestDesktopDebugCaretPoint(draft, 43, true);
             handled = true;
         }
@@ -143,7 +144,7 @@ handleDesktopDebugSourceShortcut = function(draft, code, control) {
             var stopped = _root.stopDesktopSVGTest(group.owner);
             handled = true;
         }
-        var hit = _root.desktopDebugPlaybackKey(code, flash);
+        var hit = _root.desktopDebugPlaybackKey(code, flash || attached);
         if (!handled && hit && group.active == draft && (!group.remote || group.owner == desktopWatch)) {
             if (group.remote) {
                 var sent = _root.controlDesktopAttachedMovie(hit);
