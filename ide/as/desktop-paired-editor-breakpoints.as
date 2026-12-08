@@ -45,7 +45,7 @@ paintDesktopBreakpoints = function(editor) {
         lines = _root.desktopMoviePointLines(editor);
     }
     var changed = false;
-    if (!!lines * !!gutter * !editor.closed) {
+    if ((!!lines + !!editor.executionLine) * !!gutter * !editor.closed) {
         var shown = gutter.text.split("\n");
         var out = [];
         var at = 0;
@@ -136,6 +136,9 @@ recvDesktopBreakpoints = function(text) {
             changed = changed + _root.paintDesktopBreakpoints(editor);
         }
         slot = slot + 1;
+    }
+    if (desktopWatch.sourceGroup.active) {
+        changed = changed + _root.paintDesktopBreakpoints(desktopWatch.sourceGroup.active);
     }
     if (changed) {
         var presented = _root.presentDesktopEditor();

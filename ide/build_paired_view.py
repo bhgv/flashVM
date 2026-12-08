@@ -83,7 +83,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "svg-scene-window", "svg-scene-window-layout", "svg-scene-window-input",
              "svg-scene-panel", "svg-scene-tabs", "svg-scene-input", "svg-object-controls", "svg-numeric-controls", "svg-clipboard",
              "svg-export", "svg-clip-actions", "svg-movie-preview", "svg-preview-build", "svg-preview-debug", "svg-debug-input", "svg-debug-watch",
-             "svg-debug-source", "svg-debug-points", "debug-source-input", "debug-source-value", "debug-source-menu",
+             "svg-debug-source", "svg-debug-points", "debug-source-input", "debug-source-value", "debug-source-menu", "debug-source-tabs", "debug-source-bar", "debug-source-reader", "debug-attached-source",
              "svg-test-window", "svg-test-input", "swf-link", "swf-bounds", "swf-shape",
              "swf-records", "swf-image", "swf-timeline", "swf-centering", "swf-assets", "swf-movie", "swf-tools",
              "svg-brush-arcs", "svg-brush-arc-fit", "svg-brush-arc-check", "svg-brush-edges",

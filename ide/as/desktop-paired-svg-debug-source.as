@@ -21,88 +21,49 @@ asinc function readDesktopMovieDebugSource(manifest, unit, bytes, decode) {
 }
 
 
-// EN: Set the execution arrow and reveal the stopped line without editing the buffer.
-// RU: Поставить стрелку выполнения и показать строку остановки без правки буфера.
-revealDesktopMovieLine = function(draft, line) {
-    draft.executionLine = line;
-    if (draft.task) {
-        var queued = _root.queueDesktopEditorJob(draft, ["view"], function(frame) {
-            if (!draft.closed * !!draft.executionLine) {
-                var jumped = _root.queueDesktopEditorJob(draft,
-                    ["debugLine", frame[6], draft.executionLine, 1], false);
-            }
-        }, false);
+// EN: Reveal a source coordinate without changing the execution marker.
+// RU: Показать координату, сохраняя отдельную метку исполнения.
+revealDesktopMovieLine = function(draft, line, column) {
+    draft.requestedLine = line;
+    draft.requestedColumn = column | 0;
+    if (!!draft.task * !!line) {
+        var queued = _root.queueDesktopEditorJob(draft, ["debugLine", 0, line, draft.requestedColumn], false);
     }
 };
 
 
-// EN: Open the compiled script for this stop. Retire a superseded decoding task.
-// RU: Открыть собранный скрипт данной остановки. Отменить устаревшее чтение.
-openDesktopMovieSource = function(editor, follow) {
+// EN: Automatically follow a mapped movie stop, retaining files in its tab stack.
+// RU: Автоматически открыть исходник остановки ролика и сохранить остальные вкладки.
+openDesktopMovieSource = function(editor, follow, preserve) {
     var guest = editor.sceneMovie;
-    var unit = guest.debugUnit;
-    var draft = editor.movieSource;
-    if (!!unit * !!guest.debugLine) {
-        if (!!draft * !!(draft.debugUnit - unit)) {
-            var retired = _root.closeDesktopClipWindow(draft);
-            draft = false;
+    var watch = editor.movieWatch;
+    var group = editor.movieSourceGroup;
+    var draft = false;
+    if (!!guest.debugUnit * !!guest.debugLine * !!watch.path) {
+        if (!group) {
+            group = _root.makeDesktopDebugTabs(editor, false);
+            editor.movieSourceGroup = group;
         }
-        if (!draft) {
-            draft = [];
-            desktopClipWindowSerial = desktopClipWindowSerial + 1;
-            draft.windowId = desktopClipWindowSerial;
-            draft.editor = editor;
-            draft.slot = 63;
-            draft.number = unit;
-            draft.debugSource = true;
-            draft.debugUnit = unit;
-            draft.language = "as2";
-            draft.queue = [];
-            draft.title = editor.movieWatch.path;
-            draft.x = 94;
-            draft.y = 56;
-            draft.message = "Reading compiled source";
-            editor.movieSource = draft;
-            var bound = _root.bindDesktopClipWindow(draft, desktopFrontWidth, desktopFrontHeight);
-            var task = _root.readDesktopMovieDebugSource(editor.movieDebugManifest, unit,
-                _root.desktopFrameBytes, _root.desktopFrameUTF8Text);
-            draft.check = task;
-            var watched = task.onDone(function(reply) {
-                if (!draft.closed * !!editor.sceneDebug) {
-                    draft.check = false;
-                    var text = reply.value;
-                    draft.message = "Source unavailable";
-                    if (!reply.status * !!text * !text.indexOf("k")) {
-                        draft.message = "";
-                        draft.debugText = text.substr(1);
-                        var started = _root.startDesktopEditorWorker(draft, draft.debugText, 0, 0);
-                        var resized = _root.resizeDesktopEditor(draft);
-                        var line = _root.revealDesktopMovieLine(draft, draft.executionLine);
-                        var navigation = _root.runDesktopMovieNavigation(draft);
-                    }
-                    var shown = _root.showDesktopClipSource(draft);
-                }
-            });
+        var tab = _root.desktopDebugTab(group, guest.debugUnit, watch.path, "as2");
+        group.stopped = tab;
+        group.line = guest.debugLine;
+        var reveal = guest.debugLine;
+        if (!!preserve * !!group.active * !(group.active.tab[0] - tab[0])) {
+            reveal = 0;
         }
-        if (follow + !draft.executionLine) {
-            var revealed = _root.revealDesktopMovieLine(draft, guest.debugLine);
-        }
-        if (!follow) {
-            var raised = _root.focusDesktopClipWindow(draft, true);
+        draft = _root.visitDesktopDebugTab(group, tab, reveal, 0, !follow);
+    } else {
+        if (!!group * !!follow) {
+            var cleared = _root.desktopDebugStopTab(group, false, 0);
         }
     }
     return draft;
 };
 
 
-// EN: Follow a source request from Watch using the ordinary lexical index and the exact stop.
-// RU: Выполнить переход из Watch штатным индексом для точной остановки.
-navigateDesktopMovieSource = function(watch, action) {
-    var editor = watch.localEditor;
-    var draft = _root.openDesktopMovieSource(editor, false);
-    if (!!draft * !(action - 1)) {
-        var revealed = _root.revealDesktopMovieLine(draft, watch.line);
-    }
+// EN: Run lexical navigation for the exact copied stop, even if its file needed loading.
+// RU: Выполнить переход для конкретной остановки, даже если исходник ещё загружается.
+navigateDesktopDebugBinding = function(draft, watch, action) {
     if (!!draft * Math.max(0, action - 1) * !!watch.symbol) {
         draft.navigationSerial = (draft.navigationSerial | 0) + 1;
         var owner = watch.functionName;
@@ -111,29 +72,36 @@ navigateDesktopMovieSource = function(watch, action) {
             owner = "";
             line = 0;
         }
-        draft.navigation = [action, watch.symbol, owner, editor.sceneMovie.debugStop, draft.navigationSerial, line];
+        draft.navigation = [action, watch.symbol, owner, watch.serial, draft.navigationSerial, line];
         var started = _root.runDesktopMovieNavigation(draft);
     }
 };
 
 
-// EN: Search in the read-only editor revision and discard replies after a newer action or resume.
-// RU: Искать в текущей неизменяемой ревизии и отбрасывать ответ после нового перехода или продолжения.
+// EN: Accept callbacks only while the same reader and stop still own the request.
+// RU: Принимать ответы, пока запрос принадлежит тому же исходнику и остановке.
+desktopDebugNavigationCurrent = function(draft, request) {
+    var watch = _root.desktopDebugSourceWatch(draft);
+    return !draft.closed * !!watch.ready * !(watch.serial - request[3]) *
+        !(draft.navigationSerial - request[4]);
+};
+
+
+// EN: Search using the existing lexical index and the exact immutable editor revision.
+// RU: Искать штатным лексическим индексом в точной неизменяемой ревизии редактора.
 runDesktopMovieNavigation = function(draft) {
     var request = draft.navigation;
-    if (!!request * !!draft.task) {
+    if (!!request * !!draft.task * _root.desktopDebugNavigationCurrent(draft, request)) {
         if (draft.navigationTask) {
             var cancelled = draft.navigationTask.cancel();
         }
         var snapshot = _root.queueDesktopEditorJob(draft, ["view"], function(frame) {
-            if (!draft.closed * !(draft.editor.sceneMovie.debugStop - request[3]) *
-                !(draft.navigationSerial - request[4])) {
+            if (_root.desktopDebugNavigationCurrent(draft, request)) {
                 var task = _root.findDesktopWatchUse(draft.debugText, draft.language,
                     _root.desktopCodeFrontend(), request[1], request[2], request[0], frame[5][4], request[5]);
                 draft.navigationTask = task;
                 var watched = task.onDone(function(reply) {
-                    if (!draft.closed * !(draft.editor.sceneMovie.debugStop - request[3]) *
-                        !(draft.navigationSerial - request[4])) {
+                    if (_root.desktopDebugNavigationCurrent(draft, request)) {
                         draft.navigationTask = false;
                         draft.navigation = false;
                         if (!reply.status * Math.max(0, reply.value)) {
@@ -155,7 +123,8 @@ runDesktopMovieNavigation = function(draft) {
 handleDesktopMovieSourceKey = function(draft, kind, code, phase, text, control) {
     if (!(kind - 1) * !!phase) {
         if (!(code - 27) + control * !(code - 87)) {
-            var closed = _root.closeDesktopClipWindow(draft);
+            var closed = _root.hideDesktopDebugTabs(draft.debugGroup, true);
+            var shown = _root.presentDesktopEditor(false, true);
         } else {
             var direction = Math.max(0, code - 32) * !Math.max(0, code - 40);
             if (direction + control * (!(code - 65) + !(code - 67))) {

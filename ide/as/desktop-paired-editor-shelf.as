@@ -111,7 +111,7 @@ paintDesktopCodeShelf = function(editor) {
     var pane = editor.pane;
     var body = pane.body;
     var width = editor.codeShelfWidth;
-    var debug = !!editor.debugSource + !!editor.debugInspect;
+    var debug = !!editor.debugSource;
     if (debug) {
         editor.codeTab = 0;
     }

@@ -20,13 +20,15 @@ function bump(value) {
 var after = bump(alias.count);
 payload.count = 8;
 trace("DONE " + after);
-this.stop();"""  # EN/RU: Known source lines and aliases / известные строки и ссылки.
+this.gotoAndPlay(2);"""  # EN/RU: Known source lines and aliases / известные строки и ссылки.
 
 CHECKS = ("PASS movie debugger accepted a line from the source pane",
           "PASS movie debugger exposed locals and a navigable alias graph",
           "PASS movie debugger offered a source tooltip and Watch pins",
           "PASS movie debugger highlighted the changed subfield",
           "PASS movie debugger navigated to declaration and use",
+          "PASS movie debugger followed source tabs and restored backward and forward visits",
+          "PASS attached source locations opened VFS files and preserved history",
           "PASS movie debugger returned to the caller and resumed")  # EN/RU: Provider evidence / вывод плеера.
 
 
@@ -34,13 +36,15 @@ CHECKS = ("PASS movie debugger accepted a line from the source pane",
 # RU: Собрать сцену SVG с одним сценарием на сцене или внутри MovieClip.
 def scene(nested):
     outline = "M 100 100 L 200 100 L 200 160 L 100 160 Z "
-    source = f"S|1|{SCRIPT.encode('utf-8').hex()}\n"
+    second = 'trace("FRAME TWO");\nthis.stop();'
+    source = f"S|1|{SCRIPT.encode('utf-8').hex()}\nS|2|{second.encode('utf-8').hex()}\n"
     if nested:
         source = ("T|1|Actor|1|Actor|100|60\n" + source + "L|Body|1\nK|1\n"
-                  "P|art|0|2382532|0|1|~|M 0 0 L 100 0 L 100 60 L 0 60 Z \nE|1\n")
+                  "P|art|0|2382532|0|1|~|M 0 0 L 100 0 L 100 60 L 0 60 Z \nK|2\nE|1\n")
+    root_key = "" if nested else "K|2\n"
     return ('<svg xmlns="http://www.w3.org/2000/svg">\n  <metadata id="flashvm-scene-v1">\n'
             + source + "L|Layer_1|1\nK|1\n"
-            + f"P|marker|{int(nested)}|2382532|0|1|~|{outline}\n"
+            + f"P|marker|{int(nested)}|2382532|0|1|~|{outline}\n{root_key}"
             + f'</metadata>\n<path id="marker" fill="#245ac4" d="{outline.rstrip()}"/></svg>')
 
 
@@ -55,7 +59,8 @@ def main():
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     tests = Path(__file__).resolve().parent
-    sources = (tests / "paired-movie-debugger-watch.as", tests / "paired-movie-debugger.as")
+    sources = tuple(tests / name for name in ("paired-movie-debugger-watch.as",
+                                             "paired-movie-debugger-tabs.as", "paired-movie-debugger.as"))
     with TemporaryDirectory(prefix="paired-movie-debugger-") as directory:
         root = Path(directory)
         movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, sources, fps=1)
@@ -63,7 +68,10 @@ def main():
             for nested in (False, True):
                 scope = "MovieClip-1" if nested else "Stage"
                 traces = (*CHECKS, f"PASS movie debugger frame {scope}/frame-1.as {engine}")
-                run_grid(args, root / f"{scope}-{engine}", movie, mode, scene(nested), "", traces, capture=True)
+                files = (("attached-one.as", "var one = 1;\ntrace(one);\n" + "\n" * 36),
+                         ("attached-two.b", "implement Test;\ninit() {}\n"))
+                run_grid(args, root / f"{scope}-{engine}", movie, mode, scene(nested), "", traces,
+                         extra_files=files, capture=True)
                 print(f"PASS {scope} in {engine}", flush=True)
 
 

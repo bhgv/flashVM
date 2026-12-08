@@ -49,6 +49,34 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
 }
 
 
+# EN: Admit a positive line and resolved VFS path from the read-only source tab.
+# The attached debugger still resolves the path against its own source map.
+# RU: Принять положительную строку и разрешённый путь VFS из вкладки исходника.
+# Подключённый отладчик сопоставляет путь со своей картой исходников.
+debugtabpoint(text: string): string
+{
+    end := 5;
+    while (end < len text && text[end] >= '0' && text[end] <= '9') {
+        end++;
+    }
+    if (end == 5 || end + 2 >= len text || text[end] != ' ' || text[end + 1] != '/') {
+        return nil;
+    }
+    number := text[5:end];
+    line := int number;
+    path := text[end+1:];
+    if (line <= 0 || number != string line || len (array of byte path) > 256) {
+        return nil;
+    }
+    for (at := 0; at < len path; ++at) {
+        if (path[at] < ' ') {
+            return nil;
+        }
+    }
+    return text;
+}
+
+
 # EN: Wait between polls. A disconnected or busy desktop need not take a tick.
 # RU: Выдержать паузу между опросами. Отключённый или занятый стол может не брать такт.
 debugtimer(sys: Sys, tick, stop: chan of int)

@@ -55,8 +55,13 @@ this implementation.
 
 ### Source and watched values
 
-Open **Source** to see the compiled snapshot with its **Tags** outline.
-Click a line number to toggle a breakpoint. A hollow dot is awaiting the
+At each mapped stop, the IDE opens the source and shows the stopped line.
+Visited files stay in named tabs. Use **←** and **→** to go back and forward
+through visits, restoring the caret and scroll position. The execution arrow
+belongs to the current stop even while another tab is open. The **Source**
+button in Watch returns to the stopped location.
+
+The source reader keeps the **Tags** outline. Click a line number to toggle a breakpoint. A hollow dot is awaiting the
 VM's acknowledgement and a solid dot is enabled. The arrow shows the
 current stop. **F9** toggles the point at the caret.
 

@@ -128,7 +128,6 @@ applyDesktopEditorReply = function(editor, reply) {
             var updated = _root.paintDesktopEditor(editor);
             var shown = _root.presentDesktopEditor(editor.pane);
             var analysis = _root.scheduleDesktopEditorAnalysis(editor);
-            var navigation = _root.desktopWatchEditorReady(editor);
         }
     }
 };

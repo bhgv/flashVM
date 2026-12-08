@@ -102,7 +102,7 @@ routeDesktopDebugSourcePress = function(editor, kind, button, phase, x, y) {
         }
         if (!handled * !editor.closed * !!editor.frame) {
             var control = hostInput.get("control");
-            var source = !!editor.debugSource + !!editor.debugInspect;
+            var source = !!editor.debugSource;
             if (primary * !control * (source + !!editor.debugUnit)) {
                 handled = _root.toggleDesktopDebugGutter(editor, x, y);
             }

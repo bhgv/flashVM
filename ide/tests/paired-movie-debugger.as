@@ -16,9 +16,10 @@ pairedMovieDebugStart = function(editor, guest, watch) {
             var launched = _root.pressDesktopSVGScene(editor, 87);
         }
     }
-    if (!(movieDebugTestPhase - 1) * !(guest.debugStop - 1) * !(watch.line - 1) * !!watch.path) {
+    var draft = editor.movieSource;
+    if (!(movieDebugTestPhase - 1) * !(guest.debugStop - 1) * !(watch.line - 1) * !!watch.path *
+        !!draft.frame * !!draft.pane.debugTabs) {
         trace("PASS movie debugger frame " + watch.path + " " + watch.stack[0][0][2]);
-        var opened = _root.desktopWatchGo(watch, 1);
         movieDebugTestPhase = 2;
     }
 };
@@ -89,8 +90,9 @@ pairedMovieDebugNavigation = function(editor, guest, watch, draft) {
         var path = watch.scopeTestPath;
         if (!!watch.changed[path] * !(watch.paths[path][0][4] * 1 - 8)) {
             trace("PASS movie debugger highlighted the changed subfield");
+            var point = _root.putDesktopMoviePoint(editor, guest.debugUnit + 1, 1, true, false);
             var resumed = _root.controlDesktopMovieDebug(editor, 2);
-            movieDebugTestPhase = 10;
+            movieDebugTestPhase = 13;
         }
     }
 };
@@ -108,18 +110,23 @@ pollPairedMovieDebug = function() {
         var placed = _root.pairedMovieDebugPoint(editor, guest, draft);
         var entered = _root.pairedMovieDebugNested(editor, guest, watch, draft);
         var navigated = _root.pairedMovieDebugNavigation(editor, guest, watch, draft);
-        if (!(movieDebugTestPhase - 10) * (guest.output.indexOf("DONE 7") + 1)) {
+        var tabs = _root.pairedMovieDebugTabs(editor, guest, draft);
+        if (!(movieDebugTestPhase - 10) * (guest.output.indexOf("DONE 7") + 1) * (guest.output.indexOf("FRAME TWO") + 1)) {
             trace("PASS movie debugger returned to the caller and resumed");
-            movieDebugTestPhase = 11;
+            movieDebugTestPhase = 17;
             var closed = _root.stopDesktopSVGTest(editor);
-            desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
+            var first = _root.sendPairedAttachedLocation(0, true);
         }
     }
+    var attached = _root.pairedAttachedSourceTabs();
     if (movieDebugTestPhase - 11) {
         if (Math.max(0, 16000 - getTimer() + movieDebugTestStart)) {
             var scheduled = setTimeout(_root.pollPairedMovieDebug, 40);
         } else {
-            trace("FAIL movie debugger phase " + movieDebugTestPhase + " | " + editor.sceneNotice);
+            trace("FAIL movie debugger phase " + movieDebugTestPhase + " | " + editor.sceneNotice +
+                " | stop " + editor.sceneMovie.debugStop + " | unit " + editor.sceneMovie.debugUnit +
+                " | line " + editor.sceneMovie.debugLine + " | point " + editor.sceneMovie.debugPointStatus +
+                " | " + editor.sceneMovie.output);
             var closed = _root.stopDesktopSVGTest(editor);
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
         }

@@ -150,7 +150,6 @@ commitDesktopEditors = function() {
                     if (!!pane.compileError * !dirty) {
                         var selected = _root.queueDesktopEditorJob(editor, ["select", info[5], info[6]], false);
                     }
-                    var navigation = _root.desktopWatchEditorReady(editor);
                 }
             }
         } else {

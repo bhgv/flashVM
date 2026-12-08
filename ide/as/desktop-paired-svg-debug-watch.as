@@ -34,10 +34,10 @@ updateDesktopMovieWatch = function(editor, snapshot) {
     var watch = editor.movieWatch;
     watch.ready = !snapshot.indexOf("debug.state=stopped");
     watch.menu = false;
-    if (!!desktopDebugTip * desktopDebugTip.editor.debugSource * !(desktopDebugTip.editor.editor.slot - editor.slot)) {
+    if (!!desktopDebugTip * desktopDebugTip.editor.debugSource * !desktopDebugTip.editor.debugGroup.remote * !(desktopDebugTip.editor.editor.slot - editor.slot)) {
         var tip = _root.clearDesktopDebugTip();
     }
-    if (!!desktopDebugSourceMenu * desktopDebugSourceMenu.editor.debugSource *
+    if (!!desktopDebugSourceMenu * desktopDebugSourceMenu.editor.debugSource * !desktopDebugSourceMenu.editor.debugGroup.remote *
         !(desktopDebugSourceMenu.editor.editor.slot - editor.slot)) {
         var menu = _root.clearDesktopDebugSourceMenu();
     }

@@ -50,7 +50,8 @@ bindDesktopClipWindow = function(draft, width, height) {
         format.size = 11;
         format.color = 16185078;
         var styled = title.setNewTextFormat(format);
-        var body = pane.createTextField("body", 2, 40, 26, wide - 44, tall - 75);
+        var inset = 25 * !!draft.debugGroup;
+        var body = pane.createTextField("body", 2, 40, 26 + inset, wide - 44, tall - 75 - inset);
         var style = body.getNewTextFormat();
         style.size = 11;
         style.color = 2107702;
@@ -61,6 +62,7 @@ bindDesktopClipWindow = function(draft, width, height) {
         status.wordWrap = true;
         draft.buttonsDrawn = false;
         var controls = _root.paintDesktopClipButtons(draft);
+        var tabs = _root.paintDesktopDebugTabs(draft);
         if (draft.task) {
             var resized = _root.resizeDesktopEditor(draft);
         }
@@ -68,7 +70,10 @@ bindDesktopClipWindow = function(draft, width, height) {
             var painted = _root.paintDesktopEditor(draft);
         }
     }
-    pane._desktopSourceTitle = draft.title + " · AS2";
+    pane._desktopSourceTitle = draft.title;
+    if (!draft.debugSource) {
+        pane._desktopSourceTitle = draft.title + " · AS2";
+    }
     pane.caption.text = pane._desktopSourceTitle;
     pane.status.text = draft.message;
     if (extent) {

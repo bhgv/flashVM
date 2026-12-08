@@ -50,17 +50,7 @@ advanceDesktopSVGDebug = function(editor) {
                 if (editor.movieWatch) {
                     var watch = _root.updateDesktopMovieWatch(editor, snapshot);
                 }
-                if (editor.movieSource) {
-                    if (guest.debugLine) {
-                        var followed = _root.openDesktopMovieSource(editor, true);
-                    } else {
-                        editor.movieSource.executionLine = 0;
-                        var drawn = _root.paintDesktopBreakpoints(editor.movieSource);
-                        if (drawn) {
-                            var shown = _root.presentDesktopEditor(editor.movieSource.pane);
-                        }
-                    }
-                }
+                var source = _root.openDesktopMovieSource(editor, true);
             }
             if (changed + !!(film.previewRevision - guest.revision)) {
                 editor.movieFrame = guest.frame;
@@ -90,7 +80,8 @@ retireDesktopMovieWatch = function(editor) {
     }
     var watch = editor.movieWatch;
     editor.movieWatch = false;
-    var retired = _root.closeDesktopClipWindow(editor.movieSource);
+    var retired = _root.hideDesktopDebugTabs(editor.movieSourceGroup, false);
+    editor.movieSourceGroup = false;
     if (!!watch.window * !watch.window.closed) {
         var closed = _root.closeDesktopFloatingNote(watch.window);
     }

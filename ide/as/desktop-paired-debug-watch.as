@@ -4,8 +4,6 @@
 
 desktopWatch = false; // Current graph and user expansion state / текущий граф и развёртка.
 desktopWatchTransfer = false; // Partial view packet / незаконченная посылка интерфейса.
-desktopWatchNavigation = false; // One source request at the observed stop / один переход для текущей остановки.
-desktopWatchNavigationSerial = 0; // Discard superseded source replies / отсечь устаревшие ответы.
 
 
 // EN: Accept only a bounded frame or object identity before using it as a key.
@@ -80,6 +78,7 @@ recvDesktopWatch = function(wire) {
             var watch = desktopWatch;
             if (!watch + !!(watch.slot - slot) + !!(flags & 64)) {
                 var tasks = !!watch * !(watch.slot - slot) * !(watch.mode - 3);
+                var retired = _root.hideDesktopDebugTabs(watch.sourceGroup, false);
                 watch = [];
                 watch.slot = slot;
                 watch.open = [];
@@ -87,10 +86,10 @@ recvDesktopWatch = function(wire) {
                 watch.top = 0;
                 desktopWatch = watch;
             }
-            if (!!desktopDebugTip * desktopDebugTip.editor.debugInspect) {
+            if (!!desktopDebugTip * desktopDebugTip.editor.debugGroup.remote) {
                 var tip = _root.clearDesktopDebugTip();
             }
-            if (!!desktopDebugSourceMenu * desktopDebugSourceMenu.editor.debugInspect) {
+            if (!!desktopDebugSourceMenu * desktopDebugSourceMenu.editor.debugGroup.remote) {
                 var menu = _root.clearDesktopDebugSourceMenu();
             }
             watch.ready = !!(flags & 32);
@@ -106,7 +105,7 @@ recvDesktopWatch = function(wire) {
                 var indexed = _root.desktopWatchIndex(watch, rows);
                 var sampled = _root.sampleDesktopWatch(watch);
             }
-            var retired = _root.retireDesktopWatchNavigation();
+            var followed = _root.followDesktopAttachedSource(watch);
             desktopWatchTransfer = false;
             var pane = _root.desktopRootWindow(slot);
             var painted = _root.paintDesktopWatch();

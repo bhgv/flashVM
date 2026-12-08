@@ -7,26 +7,31 @@
 // RU: Начать перенос за заголовок, выделение кода или команду этого окна.
 pressDesktopClipWindow = function(draft, x, y) {
     var pane = draft.pane;
+    var tab = pane.debugTabs.getChildDepthAtPoint(x, y);
     var button = pane.buttons.getChildDepthAtPoint(x, y);
-    var drag = !button * !Math.max(0, y - pane._y - 24);
+    var drag = !tab * !button * !Math.max(0, y - pane._y - 24);
     var started = false;
     if (drag) {
         started = _root.startDesktopFloatingDrag(pane, x, y, 52);
     }
-    if (started) {
-        desktopActiveDrag.clipCode = draft;
+    if (tab) {
+        var selected = _root.pressDesktopDebugTab(draft, tab);
     } else {
-        var focused = _root.focusDesktopClipWindow(draft);
-        var captured = [draft, drag, x - pane._x, y - pane._y];
-        captured.start = [x, y];
-        if (button) {
-            var handled = _root.pressDesktopClipButton(draft, button);
+        if (started) {
+            desktopActiveDrag.clipCode = draft;
         } else {
-            if (!drag * !!draft.frame * !draft.closeRequest) {
-                captured[4] = _root.placeDesktopFrameCaret(draft, x, y, desktopEditorShift);
+            var focused = _root.focusDesktopClipWindow(draft);
+            var captured = [draft, drag, x - pane._x, y - pane._y];
+            captured.start = [x, y];
+            if (button) {
+                var handled = _root.pressDesktopClipButton(draft, button);
+            } else {
+                if (!drag * !!draft.frame * !draft.closeRequest) {
+                    captured[4] = _root.placeDesktopFrameCaret(draft, x, y, desktopEditorShift);
+                }
             }
+            desktopClipPointer = captured;
         }
-        desktopClipPointer = captured;
     }
     return started;
 };
@@ -39,7 +44,8 @@ pressDesktopClipButton = function(draft, button) {
         var toggled = _root.toggleDesktopClipWindow(draft);
     } else {
         if (draft.debugSource) {
-            var retired = _root.closeDesktopClipWindow(draft);
+            var retired = _root.hideDesktopDebugTabs(draft.debugGroup, true);
+            var shown = _root.presentDesktopEditor(false, true);
         } else {
             if (draft.frameBound) {
                 if (Math.max(0, button - 2) * !draft.committing) {

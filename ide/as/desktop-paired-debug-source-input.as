@@ -10,17 +10,16 @@ desktopDebugSourceMenu = false; // Menu anchored to one editor and one copied st
 // RU: Найти выбранную остановку для активного окна исходника отладчика.
 desktopDebugSourceWatch = function(editor) {
     var watch = false;
-    if (editor.debugSource) {
-        watch = editor.editor.movieWatch;
-        if (watch.unit - editor.debugUnit) {
-            watch = false;
+    if (editor.debugGroup.remote) {
+        var attached = editor.debugGroup.owner;
+        if (attached.ready * !attached.path.indexOf(editor.path) * !(attached.path.length - editor.path.length)) {
+            watch = attached;
         }
     } else {
-        if (!!editor.debugInspect * !!editor.path * !!desktopWatch.ready) {
-            var path = _root.desktopBreakpointPath(editor.path);
-            var expected = _root.desktopBreakpointPath(desktopWatch.path);
-            if (!path.indexOf(expected) * !(path.length - expected.length)) {
-                watch = desktopWatch;
+        if (editor.debugSource) {
+            watch = editor.editor.movieWatch;
+            if (watch.unit - editor.debugUnit) {
+                watch = false;
             }
         }
     }
@@ -132,14 +131,13 @@ toggleDesktopDebugGutter = function(editor, x, y) {
                 var markers = _root.paintDesktopBreakpoints(editor);
                 var shown = _root.presentDesktopEditor(editor.pane);
             } else {
-                if (desktopWatch.avm1) {
+                if (editor.debugGroup.remote * !!editor.debugGroup.owner.avm1) {
                     var active = _root.desktopBreakpointLines(editor.path);
                     var command = 43 + !!active["l" + line];
-                    var target = _root.desktopEditorWord(editor.slot) + _root.desktopEditorWord(editor.instance);
-                    var sent = desktopChromeCommands.push([1, command, target + _root.desktopEditorWord(line)]);
+                    var sent = desktopChromeCommands.push([1, command, "line " + line + " " + editor.path]);
                 }
             }
-            handled = !!editor.debugUnit + !!desktopWatch.avm1;
+            handled = !!editor.debugUnit + !!editor.debugGroup.remote * !!editor.debugGroup.owner.avm1;
         }
     }
     return handled;

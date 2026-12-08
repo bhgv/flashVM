@@ -178,14 +178,19 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         event.first == desk->ChromeTool) {
         if (event.second == desk->SaveFile || event.second == Idetools->SaveAs) {
             stablefile = shelffiletarget(codec, event.text, windows, desktop.textids);
-        } else if ((event.second == Idetools->DebugBreak || event.second == Idetools->DebugClear) &&
-            len event.text == 24 && len (array of byte event.text) == 24) {
-            stabledebug = shelffiletarget(codec, event.text[:16], windows, desktop.textids);
-            (validline, line) := codec->parseword(array of byte event.text, 16);
-            if (stabledebug != 0 && validline && line > 0) {
-                source := panecall(windows[stabledebug - 1], panes->Snapshot, "", nil);
-                if (source.path != "") {
-                    command.debugpoint = "line " + string line + " " + source.path;
+        } else if (event.second == Idetools->DebugBreak || event.second == Idetools->DebugClear) {
+            if (len event.text > 5 && event.text[:5] == "line ") {
+                if (event.flags == desktop.view.ticket) {
+                    command.debugpoint = debugtabpoint(event.text);
+                }
+            } else if (len event.text == 24 && len (array of byte event.text) == 24) {
+                stabledebug = shelffiletarget(codec, event.text[:16], windows, desktop.textids);
+                (validline, line) := codec->parseword(array of byte event.text, 16);
+                if (stabledebug != 0 && validline && line > 0) {
+                    source := panecall(windows[stabledebug - 1], panes->Snapshot, "", nil);
+                    if (source.path != "") {
+                        command.debugpoint = "line " + string line + " " + source.path;
+                    }
                 }
             }
         }
