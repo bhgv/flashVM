@@ -53,7 +53,14 @@ The [IDE Watch](../../ide/DEBUGGER.md#watch) reads these rows directly.
 
 At an actual breakpoint the timeline's VM call is still on the stack.
 The player services `.state` while holding it and refuses unrelated file
-I/O, upload and restart. Connection loss aborts that execution. This
+I/O, ordinary upload and restart. An attached timeline can stage an FWS/SWD
+pair through `reload-begin STOP SIZE`, consecutive
+`reload-bytes STOP OFFSET HEX` writes, and `reload-commit STOP`. All commands
+require the current stop. The FWS length separates the images and the DebugID
+must match. The owner unwinds the old activation before replacing the image
+and incrementing `debug.reload`. Use `debug` to attach to the replacement.
+Restore source points before `start`. Send `arm-step` after `debug` to stop at
+entry on the next start. Connection loss aborts that execution. This
 interface stops timed timeline execution. It does not stop a callback
 already running inside an ordinary Styx request. Upload and restart outside
 a stop replace the context and its breakpoints. Stop IDs do not repeat on

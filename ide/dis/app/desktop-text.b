@@ -166,10 +166,24 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
     result.status = Idecore->Conflict;
     if (slot >= 0 && slot < len windows && identity[slot] == job.instance && windows[slot] != nil) {
         if (job.apply == SourceSave && loaded[slot] == job.instance) {
-            event := ref Uibridge->Message(Uibridge->Request, 0, 0, job.revision, 0, 0, "");
-            result = panecall(windows[slot], Idedeskpane->SaveRevision, "", event);
-            if (result.status == Idecore->Ok) {
-                remembersaved(desktop, result.path);
+            if (desktop.debugrebuilding) {
+                result.diagnostic = "Wait for the current rebuild before applying another edit.";
+            } else {
+                path := panecall(windows[slot], Idedeskpane->FetchSource, "", nil).path;
+                (readstatus, before) := desktop.files->read(desktop.sys, path, Idefileops->MaxBytes);
+                event := ref Uibridge->Message(Uibridge->Request, 0, 0, job.revision, 0, 0, "");
+                result = panecall(windows[slot], Idedeskpane->SaveRevision, "", event);
+                if (result.status == Idecore->Ok) {
+                    remembersaved(desktop, result.path);
+                    if (desktop.debugattached && readstatus == Idefileops->Ok) {
+                        edits := desktop.debugedits;
+                        for (; edits != nil && (hd edits).path != result.path; edits = tl edits) {
+                        }
+                        if (edits == nil) {
+                            desktop.debugedits = ref Idedebug->Edit(result.path, before) :: desktop.debugedits;
+                        }
+                    }
+                }
             }
         } else if (job.apply == SourceSubmit && loaded[slot] == job.instance) {
             result = panecall(windows[slot], Idedeskpane->SubmitLine, job.source, nil);

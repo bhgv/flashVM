@@ -14,8 +14,8 @@ SCRIPT = """var rows = new Array();
 rows[0] = new Object();
 rows[0].value = 7;
 rows[0]["a.b"] = "clock label";
-rows[0].old = 41;
-trace(rows[0].value);
+rows[0].old = 41; rows[0].fraction = 429.5;
+trace(rows[0].fraction);
 delete rows[0].old;
 rows[0].value = 8;
 trace(rows[0]["a.b"]);
@@ -23,6 +23,8 @@ this.stop();"""
 
 CHECKS = ("PASS Watch resolved indexed source hits and rejected computed receivers",
           "PASS Watch searched by value and copied it from the card menu",
+          "PASS stopped movie stopped polling the guest mailbox",
+          "PASS Watch fitted and switched fractional decimal, hex and binary",
           "PASS Watch showed a deleted field and kept the changed sibling visible",
           "PASS Watch retired the deleted row after the following stop")
 

@@ -286,7 +286,7 @@ void Limboscript_symbols(void *frame)
         char name[64];
         const char *label = string2c(call.name);
         size_t size = call.data->len;
-        unsigned char *data = strlen(label) < sizeof(name) && call.pc >= 0 &&
+        unsigned char *data = strlen(label) < sizeof(name) && call.pc >= -INT32_MAX &&
             call.pc < call.instructions ? malloc(size) : NULL;
         if (data)
         {
@@ -297,7 +297,14 @@ void Limboscript_symbols(void *frame)
                 if (released >= 0)
                 {
                     SblMap *map = dvm_script_symbols_parse(data, size, NULL, 0);
-                    dvm_script_symbols_view(map, name, call.pc, call.instructions, output);
+                    if (call.pc < 0)
+                    {
+                        dvm_script_symbols_line(map, name, (int)-call.pc, call.instructions, output);
+                    }
+                    else
+                    {
+                        dvm_script_symbols_view(map, name, call.pc, call.instructions, output);
+                    }
                     sblmap_destroy(map);
                     dvm_runtime_gc_native_enter(released);
                 }

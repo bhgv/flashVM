@@ -2,7 +2,6 @@
 // EN: Keep persistent display positions and project one stopped snapshot onto the data canvas.
 // RU: Хранить позиции карточек и раскладывать на холсте один снимок остановки.
 
-desktopWatchDisplayWidth = 246;
 desktopWatchDisplayTitle = 23;
 desktopWatchDisplayLine = 18;
 
@@ -35,25 +34,44 @@ desktopWatchDisplayRows = function(watch, pin) {
 };
 
 
+// EN: Fit the title and visible field columns using the editor's monospace font.
+// RU: Подогнать ширину под заголовок и видимые колонки моноширинного текста.
+desktopWatchCardWidth = function(watch, pin, rows, available) {
+    var width = Math.max(92, pin[1].length * 7 + 31);
+    var at = 0;
+    while (at < rows.length) {
+        var row = rows[at];
+        var value = _root.desktopWatchRowValue(watch, row);
+        if (at) {
+            var label = row[0][3].length * 7 + Math.min(row[2], 5) * 8 + 9;
+            if (row[3]) {
+                label = label + 14;
+            }
+            width = Math.max(width, Math.ceil(label / 0.44) + 4,
+                Math.ceil((value.length * 7 + 15) / 0.56) + 4);
+        } else {
+            width = Math.max(width, value.length * 7 + 18);
+        }
+        at = at + 1;
+    }
+    return Math.min(width, Math.max(92, available - 24), 460);
+};
+
+
 // EN: Allocate positions for new displays and index every current object card.
 // RU: Выделить позиции новым карточкам и индексировать карточки объектов.
 layoutDesktopWatchDisplays = function(watch, wide) {
-    var columns = Math.max(1, Math.floor(wide / (desktopWatchDisplayWidth + 26)));
-    var bottoms = [];
     var cards = [];
     var references = [];
+    var columnWidth = 0;
     var at = 0;
     while (at < watch.pinned.length) {
         var pin = watch.pinned[at];
         var rows = _root.desktopWatchDisplayRows(watch, pin);
+        pin.displayWidth = _root.desktopWatchCardWidth(watch, pin, rows, wide);
+        columnWidth = Math.max(columnWidth, pin.displayWidth);
         var height = desktopWatchDisplayTitle + rows.length * desktopWatchDisplayLine + 5;
-        var column = at % columns;
-        var top = bottoms[column] || 12;
-        if (!pin.position) {
-            pin.position = [12 + column * (desktopWatchDisplayWidth + 26), top];
-        }
-        bottoms[column] = Math.max(top, pin.position[1] + height + 22);
-        var card = [pin, rows, desktopWatchDisplayWidth, height];
+        var card = [pin, rows, pin.displayWidth, height];
         var added = cards.push(card);
         var identity = rows[0][0][1];
         if (_root.desktopWatchIdentity(identity)) {
@@ -62,6 +80,20 @@ layoutDesktopWatchDisplays = function(watch, wide) {
             }
             var alias = references[identity].push(card);
         }
+        at = at + 1;
+    }
+    var columns = Math.max(1, Math.floor(wide / (columnWidth + 26)));
+    var bottoms = [];
+    var at = 0;
+    while (at < cards.length) {
+        var card = cards[at];
+        var pin = card[0];
+        var column = at % columns;
+        var top = bottoms[column] || 12;
+        if (!pin.position) {
+            pin.position = [12 + column * (columnWidth + 26), top];
+        }
+        bottoms[column] = Math.max(top, pin.position[1] + card[3] + 22);
         at = at + 1;
     }
     watch.displayCards = cards;

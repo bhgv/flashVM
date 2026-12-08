@@ -117,6 +117,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.debugpanes = array[] of {0, 0, 0, 0, 0}; # Stable source/stack/Watch/profile/StyxRPC pane identities.
     desktop.debuganswers = chan[1] of Idedebug->Reply; # One outstanding read/control response.
     desktop.watchslotout = 0; # Zero unless a Watch message is pending, including an empty stop.
+    desktop.watchreloaded = 0;
     desktop.watchreset = 0; # Reset expansion and pins when the selected target changes.
     desktop.debugpoints = ""; # Last confirmed source-point snapshot sent to the paired view.
     desktop.debugpointpartial = 0;
@@ -124,6 +125,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.debugtaskid = ""; # Last viewed task, used to invalidate copied frame identities.
     desktop.debugtasks = ""; # Last copied task rows from the session.
     desktop.debugtaskdirty = 0;
+    desktop.debugrebuilding = 0;
     desktop.debugbusy = 0; # An accepted worker operation still owns the endpoint.
     desktop.debugattached = 0; # Enable follow polling only while attached.
     desktop.debugqueued = 0; # Preserve one user command arriving during an observation.
@@ -246,7 +248,7 @@ stopdesktop(desktop: ref DesktopState)
     }
     desktop.debugclockstop <-= 1;
     debugreply := chan of Idedebug->Reply;
-    desktop.session <-= Idedebug->Request(1, 1, desktop.debugger->Shutdown, nil, nil, debugreply);
+    desktop.session <-= Idedebug->Request(1, 1, desktop.debugger->Shutdown, nil, nil, nil, debugreply);
     debugstopped := <-debugreply;
     if (debugstopped.status != desktop.debugger->Ok) {
         raise "fail: debugger session shutdown";

@@ -104,3 +104,24 @@ checkPairedWatchPartial = function() {
     var sampled = _root.sampleDesktopWatch(probe);
     return unknown && !probe.removed["f0/76/6f6c64"];
 };
+
+
+// EN: Toggle numeric formats on the same captured field and measure its rendered card.
+// RU: Переключить форматы одного поля снимка и измерить его карточку.
+checkPairedWatchRadix = function(watch, draft) {
+    var path = _root.pairedWatchSourcePath(watch, draft, "rows[0].fraction", 10);
+    var pin = [path, "fraction", watch.paths[path][2]];
+    var rows = _root.desktopWatchDisplayRows(watch, pin);
+    var row = rows[0];
+    var decimal = _root.desktopWatchRowValue(watch, row);
+    var width = _root.desktopWatchCardWidth(watch, pin, rows, 480);
+    var changed = _root.applyDesktopWatchRowAction(watch, row, "Hex", false);
+    var hex = _root.desktopWatchRowValue(watch, row);
+    var changed = _root.applyDesktopWatchRowAction(watch, row, "Binary", false);
+    var binary = _root.desktopWatchRowValue(watch, row);
+    var binaryWidth = _root.desktopWatchCardWidth(watch, pin, rows, 480);
+    var changed = _root.applyDesktopWatchRowAction(watch, row, "Decimal", false);
+    return decimal == "number  429.5" && width < 130 && hex == "number  0x1ad.8" &&
+        binary == "number  0b110101101.1" && binaryWidth > width &&
+        _root.desktopWatchRowValue(watch, row) == decimal;
+};

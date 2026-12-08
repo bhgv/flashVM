@@ -102,11 +102,11 @@ loadDesktopDebugTab = function(draft) {
                 draft.message = "Source unavailable";
                 var text = reply.value;
                 if (!reply.status && text && text.indexOf("k") == 0) {
+                    tab.text = text.substr(1);
                     if (!group.remote) {
-                        tab.text = text.substr(1);
                         tab.loaded = true;
                     }
-                    var started = _root.startDesktopDebugTab(draft, text.substr(1));
+                    var started = _root.startDesktopDebugTab(draft, tab.text);
                 }
                 var shown = _root.showDesktopClipSource(draft);
             }

@@ -135,24 +135,48 @@ static int nibble(char value)
 static int script(Map *map, unsigned unit, const char *text, const char *end)
 {
     Unit *source = &map->units[unit];
-    if (source->named || text == end || (end - text) % 2 || ++map->records >= SWD_RECORD_MAX)
+    const char *path = memchr(text, ' ', (size_t)(end - text));
+    const char *limit = path ? path : end;
+    char name[257];
+    const unsigned frame = unit % SWD_UNIT_STRIDE;
+    const unsigned clip = unit / SWD_UNIT_STRIDE;
+    int size;
+    if (source->named || text == limit || ((limit - text) & 1) ||
+        ++map->records >= SWD_RECORD_MAX || !frame)
     {
         return 0;
     }
-    char name[64];
-    const unsigned frame = unit % SWD_UNIT_STRIDE;
-    const unsigned clip = unit / SWD_UNIT_STRIDE;
-    const int size = clip ? snprintf(name, sizeof(name), "MovieClip-%u/frame-%u.as", clip, frame) :
-                           snprintf(name, sizeof(name), "Stage/frame-%u.as", frame);
-    if (size <= 0 || (size_t)size >= sizeof(name) || !frame)
+    if (path)
     {
-        return 0;
+        ++path;
+        if (path == end || ((end - path) & 1) || (size_t)(end - path) / 2 >= sizeof(name))
+        {
+            return 0;
+        }
+        size = 0;
+        while (path < end)
+        {
+            const int hi = nibble(*path++);
+            const int lo = nibble(*path++);
+            const int byte = hi * 16 + lo;
+            if (hi < 0 || lo < 0 || byte < 32 || byte == 127)
+            {
+                return 0;
+            }
+            name[size++] = (char)byte;
+        }
+        name[size] = 0;
+    }
+    else
+    {
+        size = clip ? snprintf(name, sizeof(name), "MovieClip-%u/frame-%u.as", clip, frame) :
+                      snprintf(name, sizeof(name), "Stage/frame-%u.as", frame);
     }
     swl_dword(map->symbols, SWD_SCRIPT);
     swl_dword(map->symbols, unit);
     swl_dword(map->symbols, 0);
     swl_bytes(map->symbols, name, (size_t)size + 1);
-    while (text < end)
+    while (text < limit)
     {
         const int hi = nibble(*text++);
         const int lo = nibble(*text++);

@@ -55,6 +55,12 @@ pollPairedWatchInspection = function() {
             if (_root.checkPairedWatchFinder(watch, watch.window.pane)) {
                 trace("PASS Watch searched by value and copied it from the card menu");
             }
+            if (!editor.movieTimer) {
+                trace("PASS stopped movie stopped polling the guest mailbox");
+            }
+            if (_root.checkPairedWatchRadix(watch, draft)) {
+                trace("PASS Watch fitted and switched fractional decimal, hex and binary");
+            }
             var pinned = _root.showDesktopWatchPin(watch, watch.testRemoved);
             var placed = _root.putDesktopMoviePoint(editor, guest.debugUnit, 9, true, false);
             watchInspectionPhase = 4;

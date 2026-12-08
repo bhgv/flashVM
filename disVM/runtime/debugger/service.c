@@ -77,6 +77,7 @@ int dvm_debug_bind(int pid, int migration_job)
     target->pid = pid;
     target->migration_job = migration_job;
     target->last_engine = -1;
+    target->requested = dvm_debug_reload_initial_stop(pid);
     fvm_port_sync_lock(dvm_debug_service.lock);
     target->next = dvm_debug_service.targets;
     dvm_debug_service.targets = target;

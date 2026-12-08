@@ -219,8 +219,29 @@ For an attached VM, **Show in editor** opens the resolved workspace file in
 its usual language editor. **Apply** saves the exact editor revision if the
 file still matches the editor's last saved copy. **Cancel** restores the
 buffer and selection from the start of the edit or the last successful Apply.
-Either action leaves the ordinary editor available. The attached VM's build
-and launch procedure supplies the new executable and matching symbols.
+Either action leaves the ordinary editor available.
+
+### Rebuild an attached target
+
+Put one line naming the build entry in `/.flashvm-debug-project` in the IDE's
+workspace. These are the supported recipes.
+
+| Target | Recipe | Runtime setup |
+| --- | --- | --- |
+| FlashVM timeline | `flash /main.as2` | Select the timeline in a paired player with rebuild support. The built-in AS2 build links a single-frame movie and its SWD. |
+| DisVM root | `dis /main.b /replacement.dis` | Attach through the private `--debug-fds` pair. Set `DVM_DEBUG_RELOAD_IMAGE` on the target launch to the host absolute path of the same workspace output. |
+
+Continue builds and starts the new image with its relocated breakpoints. Step
+and Next begin the new execution and stop at entry. Compilation errors leave
+the original stop available. The debugger refreshes the source tabs in place
+and keeps their history and Watch displays. It reports breakpoints whose lines
+no longer have executable instructions.
+
+The Dis recipe uses the named Limbo compiler and resolves includes in the
+workspace. Keep the original `.sbl` accessible to the IDE to relocate root
+module breakpoints. Reserve the configured `replacement.dis`, its alternating
+`replacement.next.dis` and their `.sbl` files for the debugger. Flash workers,
+multi-asset SWFs, and Dis socket attachments still use the ordinary run controls.
 
 ## Debug asinc tasks
 

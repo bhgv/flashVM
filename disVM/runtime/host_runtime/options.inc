@@ -13,11 +13,14 @@
 static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *handoff, int launch_listener,
                                    DVM_VolumeOptions *volumes)
 {
+    int launch_argc = argc;
+    char **launch_argv = argv;
     struct sigaction pipe_action = {0};
     int startup_fd = -1; /* Owner-delegated sealed file, consumed at startup. */
     const char *startup_hex = NULL; /* Optional owner-supplied binary arguments. */
     int gc_selected = 0;
     int debug_input = -1; /* Explicit debugger pipe read end. */
+    int debug_fdarg = -1;
     int debug_output = -1; /* Explicit debugger pipe write end. */
     const char *debug_path = NULL; /* Explicit local debugger endpoint, immutable during execution. */
 #ifdef DVM_RUNTIME_EDITOR
@@ -107,6 +110,7 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
                 fprintf(stderr, "--debug-fds requires separate private input/output FDs >=3\n");
                 return 2;
             }
+            debug_fdarg = (int)(argv - launch_argv) + 2;
             debug_input = (int)input;
             debug_output = (int)output;
             argv += 3;
@@ -470,6 +474,10 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
     }
     if (debug_input >= 0)
     {
+        if (!handoff && !launch_listener && startup_fd < 0)
+        {
+            dvm_debug_reload_configure(launch_argc, launch_argv, debug_fdarg);
+        }
         if (!dvm_debug_start_fds(debug_input, debug_output))
         {
             fprintf(stderr, "cannot start private debugger pipes\n");

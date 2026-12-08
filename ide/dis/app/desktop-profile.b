@@ -22,7 +22,7 @@ requestprofile(debugger: Idedebug, session: chan of Idedebug->Request,
     if (action == Idetools->DebugTransport) {
         operation = Idedebug->Transport;
     }
-    session <-= Idedebug->Request(action, 1, operation, target, nil, answers);
+    session <-= Idedebug->Request(action, 1, operation, target, nil, nil, answers);
 }
 
 

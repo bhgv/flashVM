@@ -232,9 +232,9 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
     {
         snprintf(output,
                  capacity,
-                 "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld}\n",
+                 "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d}\n",
                  dvm_debug_service.session,
-                 (long)getpid());
+                 (long)getpid(), dvm_debug_reload_slot());
         return;
     }
     if (strlen(line) < 34 || line[0] != '@' || memcmp(line + 1, dvm_debug_service.session, 32) || line[33] != ' ')
@@ -376,6 +376,24 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         else
         {
             snprintf(output, capacity, "{\"ok\":false,\"error\":\"step requires instruction-boundary pause\"}\n");
+        }
+    }
+    else if (!strcmp(command, "reload"))
+    {
+        const char *value = line + consumed;
+        if (value[0] == ' ' && isdigit((unsigned char)value[1]))
+        {
+            errno = 0;
+            unsigned long steps = strtoul(value + 1, &end, 10);
+            if (!errno && *end == ' ' && isdigit((unsigned char)end[1]))
+            {
+                unsigned long fingerprint = strtoul(end + 1, &end, 10);
+                if (!errno && !*end && fingerprint <= UINT32_MAX &&
+                    dvm_debug_reload_admit(target, steps, (uint32_t)fingerprint))
+                {
+                    output[0] = 0; /* The fresh pipe supervisor acknowledges the exec. */
+                }
+            }
         }
     }
     else if (!strcmp(command, "engine"))

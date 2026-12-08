@@ -19,6 +19,11 @@ SblMap *dvm_script_symbols_parse(const void *data, size_t size, char *error, siz
 void dvm_script_symbols_view(const SblMap *map, const char *name, int pc, int instructions,
                              char output[DVM_SCRIPT_SYMBOL_VIEW]);
 
+/* EN: Return one first executable PC per file at the requested line.
+ * RU: Вернуть первый исполняемый PC каждого файла на указанной строке. */
+void dvm_script_symbols_line(const SblMap *map, const char *name, int line, int instructions,
+                             char output[DVM_SCRIPT_SYMBOL_VIEW]);
+
 /* EN: Encode a whole bounded label or mark it absent with a dash.
  * RU: Закодировать подпись целиком или отметить отсутствие дефисом. */
 void dvm_script_symbol_hex(char *output, size_t capacity, const char *value);

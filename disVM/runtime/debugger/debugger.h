@@ -34,6 +34,8 @@ void dvm_debug_destroy(void);
 
 /* EN: Bind the permanent owner to its PID and independent launch root. Return zero on allocation failure.
  * RU: Привязать владельца к PID и корню независимого запуска. При отказе выделения вернуть ноль. */
+void dvm_debug_reload_configure(int argc, char **argv, int fdarg);
+void dvm_debug_reload_root(int pid);
 int dvm_debug_bind(int pid, int migration_job);
 
 

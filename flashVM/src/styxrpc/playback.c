@@ -200,6 +200,35 @@ static int adopt_movie(FVM_StyxRpcPlayback *playback, unsigned char *bytes, size
 }
 
 
+/* EN: Replace the image after the stopped owner has unwound its VM call.
+ * RU: Заменить образ после выхода остановленного владельца из вызова VM. */
+static FVM_Result apply_reload(FVM_StyxRpcPlayback *playback, FVM_Result result)
+{
+    if (playback->reload_swf)
+    {
+        unsigned char *bundle = playback->reload_bytes;
+        size_t swf = playback->reload_swf;
+        const unsigned char *symbols = playback->symbols;
+        size_t symbol_size = playback->symbol_size;
+        playback->reload_bytes = NULL;
+        playback->reload_swf = 0;
+        playback->symbols = bundle + swf;
+        playback->symbol_size = playback->reload_length - swf;
+        if (adopt_movie(playback, bundle, swf))
+        {
+            ++playback->reload_count;
+        }
+        else
+        {
+            playback->symbols = symbols;
+            playback->symbol_size = symbol_size;
+        }
+        return playback->last;
+    }
+    return result;
+}
+
+
 /* [ASINC] EN: Copy the borrowed completed upload on the playback owner.
  * RU: Скопировать заимствованную завершённую загрузку у владельца плеера. */
 static int upload(void *data, const void *bytes, size_t size)
@@ -287,6 +316,7 @@ FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int
             ++playback->ticks;
         }
     }
+    playback->last = apply_reload(playback, playback->last);
     if (playback->last != FVM_OK)
     {
         playback->state = PLAYBACK_FAILED;
@@ -382,7 +412,7 @@ FVM_Result fvm_styxrpc_playback_dispatch(FVM_StyxRpcPlayback *playback, FVM_Play
     playback->debug.ticking = 1;
     result = dispatch(playback->context, playback->root, state);
     playback->debug.ticking = 0;
-    return result;
+    return apply_reload(playback, result);
 }
 
 

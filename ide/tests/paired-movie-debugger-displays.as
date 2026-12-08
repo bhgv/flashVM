@@ -22,12 +22,14 @@ pairedMovieWatchDisplays = function(watch, draft) {
         var links = watch.displayReferences[identity];
         var target = _root.desktopWatchDisplayTarget(payloadCard, payloadCard[1][0], links);
         var pin = payloadCard[0];
-        var original = pin.position;
         watch.displayX = 0;
         watch.displayY = 0;
         // EN/RU: Keep the connector visible before the hit / оставить стрелку видимой перед кликом.
-        pin.position = [original[0], 12];
-        aliasCard[0].position = [original[0] + 276, 12];
+        var gap = 48;
+        var wide = pane.watch.displayViewport._hitWidth;
+        var start = wide - payloadCard[2] - gap - 4;
+        pin.position = [start, 12];
+        aliasCard[0].position = [start + payloadCard[2] + gap, 12];
         var painted = _root.paintDesktopWatchPane(watch, pane, pane.details, []);
         var point = [];
         point.x = pin.position[0] + 20;
@@ -36,8 +38,8 @@ pairedMovieWatchDisplays = function(watch, draft) {
         var clicked = _root.pressDesktopWatchDisplay(watch, pane, point.x, point.y);
         var moved = _root.continueDesktopWatchDisplay(2, 1, 3, point.x + 19, point.y + 13);
         passed = cards.length >= 3 && target == aliasCard && clicked && moved &&
-            pin.position[0] == original[0] + 19 && pin.position[1] == 25 &&
-            aliasCard[0].position[0] == original[0] + 276 &&
+            pin.position[0] == start + 19 && pin.position[1] == 25 &&
+            aliasCard[0].position[0] == start + payloadCard[2] + gap &&
             !!pane.watch.displayViewport.world.links;
         if (passed) {
         var navigation = _root.pairedMovieFollowWatchDisplay(watch, pane, pin, aliasCard[0]);

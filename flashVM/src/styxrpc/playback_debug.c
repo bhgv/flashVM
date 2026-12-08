@@ -44,7 +44,7 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
     {
     }
     debug->sample.stopped = 0;
-    return debug->resume ? FVM_OK : FVM_ERROR;
+    return debug->resume > 0 ? FVM_OK : FVM_ERROR;
 }
 
 
@@ -210,6 +210,15 @@ static int debug_command(void *data, const char *bytes, size_t size)
     if (!debug->attached)
     {
         return 0;
+    }
+    if (size > sizeof("reload-") - 1 && !memcmp(bytes, "reload-", sizeof("reload-") - 1))
+    {
+        return fvm_styxrpc_reload_command(playback, bytes, size);
+    }
+    if (size == sizeof("arm-step") - 1 && !memcmp(bytes, "arm-step", size))
+    {
+        return !debug->sample.stopped && playback->state == PLAYBACK_DEBUG &&
+            fvm_debug_step_action(playback->context) == FVM_OK;
     }
     if ((size == sizeof("interrupt") - 1 && !memcmp(bytes, "interrupt", size)) ||
         (size >= sizeof("interrupt-task ") && !memcmp(bytes, "interrupt-task ", sizeof("interrupt-task ") - 1)))

@@ -8,7 +8,7 @@ WatchPanel: con 2; # Debugger pane registry index.
 # EN: Submit one desktop command, with the exact existing attachment capability.
 # RU: Передать команду стола с выбранным разрешением на подключение.
 requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
-             answers: chan of Idedebug->Reply, action: int, point: string)
+             answers: chan of Idedebug->Reply, action: int, point: string, edits: list of ref Idedebug->Edit)
 {
     Target: import debugger;
     target: ref Idedebug->Target;
@@ -45,7 +45,7 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
     Idetools->DebugTaskSelect =>
         operation = Idedebug->SelectTask;
     }
-    session <-= Idedebug->Request(action, 1, operation, target, point, answers);
+    session <-= Idedebug->Request(action, 1, operation, target, point, edits, answers);
 }
 
 
@@ -130,9 +130,9 @@ debugwindows(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
 
 # EN: Ship a copied ASCII Watch graph in ordered fragments on the existing view stream.
 # RU: Передать копию графа Watch последовательными частями существующего потока представления.
-debugwatch(codec: Uibridge, output: chan of array of byte, slot, reset: int, watch: ref Idedebug->Watch)
+debugwatch(codec: Uibridge, output: chan of array of byte, slot, reset, reloaded: int, watch: ref Idedebug->Watch)
 {
-    flags := slot + 64 * reset;
+    flags := slot | (reset << 6) | (reloaded << 8);
     rows := "";
     if (watch != nil) {
         flags += 32 + 16 * watch.partial;

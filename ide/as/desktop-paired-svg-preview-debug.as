@@ -22,10 +22,32 @@ controlDesktopMovieDebug = function(editor, command) {
                 if (paused && (editor.moviePointQueue.length || editor.moviePointPending)) {
                     editor.movieResume = [command, paused];
                 } else {
-                    var accepted = editor.sceneMovie.control(command, paused * 1);
+                    var accepted = _root.sendDesktopMovieDebug(editor, editor.sceneMovie, command, paused * 1);
                 }
             }
         }
+    }
+};
+
+
+// EN: Keep polling across an acknowledged resume until the guest leaves that stop.
+// RU: Опросить гостя после принятой команды, пока он не покинет эту остановку.
+sendDesktopMovieDebug = function(editor, guest, command, stop) {
+    if (guest.control(command, stop)) {
+        editor.movieLeavingStop = stop;
+        var woke = _root.wakeDesktopSVGDebug(editor);
+    }
+};
+
+
+// EN: Schedule a mailbox read only while the guest can produce a new result.
+// RU: Запланировать чтение очереди, если гость может выдать новый результат.
+wakeDesktopSVGDebug = function(editor) {
+    if (!editor.movieTimer) {
+        editor.movieTimer = setTimeout(function() {
+            editor.movieTimer = false;
+            var next = _root.advanceDesktopSVGDebug(editor);
+        }, 50);
     }
 };
 
@@ -40,6 +62,9 @@ advanceDesktopSVGDebug = function(editor) {
             var output = _root.updateDesktopSVGTestOutput(editor, guest.output);
         }
         if (alive) {
+            if (editor.movieLeavingStop != guest.debugStop) {
+                editor.movieLeavingStop = 0;
+            }
             var points = _root.pumpDesktopMoviePoints(editor, guest);
             var window = editor.movieWindow;
             var film = window.pane.getInstanceAtDepth(6);
@@ -61,10 +86,10 @@ advanceDesktopSVGDebug = function(editor) {
                 var painted = _root.paintDesktopMovieWindow(window);
                 var shown = _root.presentDesktopEditor(window.pane);
             }
-            editor.movieTimer = setTimeout(function() {
-                editor.movieTimer = false;
-                var next = _root.advanceDesktopSVGDebug(editor);
-            }, 50);
+            if (!guest.debugStop || editor.movieLeavingStop || editor.moviePointPending ||
+                editor.moviePointQueue.length || editor.movieResume) {
+                var awake = _root.wakeDesktopSVGDebug(editor);
+            }
         } else {
             var message = guest.debugText;
             if (!message) {

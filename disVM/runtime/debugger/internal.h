@@ -85,6 +85,10 @@ typedef struct DebugTarget
 
 /* EN/RU: Process-wide supervisor lifetime; registry lock precedes target wake.
  * Lifetime supervisor процесса; registry lock предшествует target wake. */
+int dvm_debug_reload_slot(void);
+int dvm_debug_reload_initial_stop(int pid);
+int dvm_debug_reload_admit(const DebugTarget *target, unsigned long steps, uint32_t fingerprint);
+
 typedef struct DebugService
 {
     FVM_PortSync *lock;        /* Protect native target links through destruction. */

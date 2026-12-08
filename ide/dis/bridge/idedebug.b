@@ -5,6 +5,8 @@ implement Idedebug;
 include "sys.m";
 include "idedebug.m";
 include "limboscript.m";
+include "fircompiler.m";
+include "idefileops.m";
 
 sys: Sys; # Immutable system module shared by session owners.
 
@@ -24,11 +26,16 @@ Endpoint: adt
     pointpartial: int; # The last section was truncated at its status budget.
     taskid: string; # Observed selection, including a worker that has retired.
     tasks: string; # Last sampled native task rows.
+    reloadslot: int; # Inactive Dis image slot, or -1 without host authorization.
+    disframe: string; # Last retained module and symbol coordinates.
+    dispoints: list of (string, int); # Explicit Dis breakpoints in the root module.
+
 };
 
 include "idedebug_flash.b";
 include "idedebug_dis.b";
 include "idedebug_symbols.b";
+include "idedebug_rebuild.b";
 include "idedebug_profile.b";
 include "idedebug_transport.b";
 
@@ -56,7 +63,7 @@ attach(target: ref Target): ref Endpoint
     if (target == nil) {
         return nil;
     }
-    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, nil, nil, 0, nil, nil);
+    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, nil, nil, 0, nil, nil, 0, nil, nil);
     pick route := target {
     Flash =>
         if (len route.state == 0 || !flashattach(route.state)) {
@@ -129,7 +136,7 @@ serve(epoch: int, requests: chan of Request)
         if (request.reply == nil) {
             continue;
         }
-        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0, nil, nil);
+        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0, nil, nil, 0, nil);
         previous := "";
         if (endpoint != nil) {
             previous = endpoint.stop;
@@ -150,6 +157,9 @@ serve(epoch: int, requests: chan of Request)
             }
         } else if (request.operation == Detach || request.operation == Shutdown) {
             endpoint = nil;
+        } else if (request.edits != nil && (request.operation == Continue || request.operation == Step ||
+            request.operation == Next)) {
+            rebuild(endpoint, request, result);
         } else if (request.operation != Snapshot && request.operation != Poll) {
             result.status = control(endpoint, request);
         }
@@ -171,13 +181,16 @@ serve(epoch: int, requests: chan of Request)
             if (endpoint != nil && result.status == Ok &&
                 (request.operation == Pause || request.operation == Step || request.operation == Next)) {
                 for (i := 0; i < 20 && (endpoint.stop == nil ||
-                    (request.operation != Pause && endpoint.stop == previous)); ++i) {
+                    (request.operation != Pause && !result.reloaded && endpoint.stop == previous)); ++i) {
                     sys->sleep(10);
                     inspect(endpoint, result, 0);
                     if (result.status != Ok) {
                         break;
                     }
                 }
+            }
+            if (result.diagnostic != nil) {
+                result.source += "\n" + result.diagnostic;
             }
         }
         request.reply <-= *result;

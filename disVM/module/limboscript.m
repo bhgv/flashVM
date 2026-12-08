@@ -32,7 +32,9 @@ Limboscript: module
 
     # EN: Resolve copied Limbo .sbl data for a module name and logical Dis PC.
     # Returns ASCII: line column path-hex function-hex offset:name-hex,... or nil.
+    # A negative pc looks up line -pc and returns bounded "path-hex pc" rows.
     # RU: Разрешить копию .sbl по имени модуля и логическому Dis PC.
     # Результат ASCII: строка, столбец, hex пути и функции, имена смещений либо nil.
+    # Отрицательный pc ищет строку -pc и возвращает ограниченный список «hex-пути pc».
     symbols: fn(data: array of byte, name: string, pc, instructions: int): string;
 };

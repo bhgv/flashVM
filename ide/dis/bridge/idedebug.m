@@ -40,6 +40,12 @@ Idedebug: module
     };
 
 
+    Edit: adt
+    {
+        path: string; # Canonical workspace source.
+        before: string; # Text in the image being debugged.
+    };
+
     # Copied session command. The unique reply must be consumed before reuse;
     # no mutable target object, stack address or interpreter register escapes.
     Request: adt
@@ -50,6 +56,7 @@ Idedebug: module
         target: ref Target; # Attach capability or read-only Flash fallback for Profile.
         point: string; # Breakpoint coordinate. "line N PATH" selects a Flash source in the IDE VFS.
                        # SelectTask uses a decimal ID. Empty selects the last observed breakpoint site.
+        edits: list of ref Edit; # Applied source changes, consumed only on Continue or Step.
         reply: chan of Reply; # Required acknowledgement; nil requests ignored.
     };
 
@@ -73,6 +80,8 @@ Idedebug: module
         pointpartial: int; # The player's status budget omitted source points.
         taskid: string; # Selected Flash target ID, zero for timeline, nil without a selector.
         tasks: string; # Copied ASCII rows of task IDs and lifecycle states.
+        reloaded: int; # Replacement admitted. Retain the UI session.
+        diagnostic: string; # Build, admission or breakpoint diagnostic.
     };
 
     # Start a disconnected owner for this positive epoch. Shutdown acknowledges

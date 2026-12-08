@@ -1,0 +1,356 @@
+# Copyright (c) 2026 bhgv
+# EN: Build applied workspace sources before replacing the selected VM image.
+# RU: Собрать применённые исходники перед заменой выбранного образа VM.
+
+# EN: Split source without dropping blank lines, so old breakpoints keep their coordinates.
+# RU: Разделить исходник с сохранением пустых строк для координат точек останова.
+sourcelines(text: string): array of string
+{
+    lines: list of string;
+    count := 0;
+    for (start := 0; start <= len text;) {
+        end := start;
+        for (; end < len text && text[end] != '\n'; ++end) {
+        }
+        lines = text[start:end] :: lines;
+        ++count;
+        start = end + 1;
+    }
+    result := array[count] of string;
+    for (; lines != nil; lines = tl lines) {
+        result[--count] = hd lines;
+    }
+    return result;
+}
+
+# EN: Match unchanged prefix/suffix and unique surviving lines inside the edit.
+# RU: Сопоставить неизменные края и единственные совпадающие строки внутри правки.
+reloadline(edits: list of ref Edit, files: Idefileops, path: string, line: int): int
+{
+    for (; edits != nil && (hd edits).path != path; edits = tl edits) {
+    }
+    if (edits == nil || line <= 0) {
+        return line;
+    }
+    (status, text) := files->read(sys, path, Fircompiler->MaxWorkspaceSource);
+    if (status != Idefileops->Ok) {
+        return 0;
+    }
+    before := sourcelines((hd edits).before);
+    after := sourcelines(text);
+    first := 0;
+    oldend := len before;
+    newend := len after;
+    for (; first < oldend && first < newend && before[first] == after[first]; ++first) {
+    }
+    for (; first < oldend && first < newend && before[oldend-1] == after[newend-1]; --oldend) {
+        --newend;
+    }
+    if (line > oldend) {
+        line += len after - len before;
+    } else if (line > first) {
+        found := 0;
+        for (at := first; at < newend; ++at) {
+            if (before[line-1] == after[at]) {
+                if (found) {
+                    found = 0;
+                    break;
+                }
+                found = at+1;
+            }
+        }
+        if (found) {
+            line = found;
+        } else if (line > newend) {
+            line = newend;
+        }
+    }
+    if (line < 1) {
+        return 1;
+    }
+    if (line > len after) {
+        return len after;
+    }
+    return line;
+}
+
+# EN: Encode a counted binary linker field or playback fragment.
+# RU: Закодировать двоичное поле линкера или фрагмент загрузки.
+reloadhex(data: array of byte): string
+{
+    digits := "0123456789abcdef";
+    result := "";
+    for (i := 0; i < len data; ++i) {
+        value := int data[i];
+        result[len result] = digits[value >> 4];
+        result[len result] = digits[value & 15];
+    }
+    return result;
+}
+
+# EN: Upload to the retained timeline, then install remapped source points before start.
+# RU: Загрузить в остановленную шкалу и установить перенесённые точки перед запуском.
+reloadflash(endpoint: ref Endpoint, route: ref Target.Flash, request: Request,
+    result: ref Reply, tools: Fircompiler, files: Idefileops, path: string, data: array of byte): string
+{
+    generation := flashfield(flashrows(route.state), "debug.reload=");
+    if (!decimal(generation) || endpoint.taskid != "0" || endpoint.pointpartial) {
+        return "Select the Flash timeline with a complete breakpoint snapshot and reload support.";
+    }
+    points: list of int;
+    (nil, rows) := sys->tokenize(endpoint.points, "\n");
+    for (; rows != nil; rows = tl rows) {
+        (count, fields) := sys->tokenize(hd rows, " ");
+        if (count != 3 || !decimal(hd fields) || flashsourcepath(symbolunhex(hd tl tl fields)) != path) {
+            return "A Flash breakpoint has no source coordinate in the selected build entry.";
+        }
+        line := reloadline(request.edits, files, path, int hd fields);
+        if (!line) {
+            return "Could not read the edited source for breakpoint relocation.";
+        }
+        points = line :: points;
+    }
+    (status, actions, nil, diagnostic, nil, line, nil, nil, nil, nil) :=
+        tools->compile(Fircompiler->AS2, Fircompiler->DebugActions, 0, data, "1");
+    if (status != Fircompiler->Ok) {
+        return sys->sprint("%s:%d %s", path, line, diagnostic);
+    }
+    label := symbolhex(path);
+    plan := "1 " + reloadhex(data) + " " + label + "\n\nSWLP1 24 1 A " + reloadhex(actions) + " F E";
+    (bundle, linkerror) := tools->scene(array of byte plan, Fircompiler->SceneDebug);
+    if (bundle == nil) {
+        return "Flash linker: " + linkerror;
+    }
+    command := endpoint.stop;
+    if (!flashcommand(route.state, "reload-begin " + command + " " + string len bundle)) {
+        return "Target refused to stage the Flash image. The original stop is retained.";
+    }
+    for (at := 0; at < len bundle;) {
+        end := at + 768;
+        if (end > len bundle) {
+            end = len bundle;
+        }
+        if (!flashcommand(route.state, "reload-bytes " + command + " " + string at + " " + reloadhex(bundle[at:end]))) {
+            return "Flash image upload was interrupted. The original stop is retained.";
+        }
+        at = end;
+    }
+    if (!flashcommand(route.state, "reload-commit " + command)) {
+        return "Target rejected the Flash image or its symbols. The original stop is retained.";
+    }
+    if (flashfield(flashrows(route.state), "debug.reload=") == generation) {
+        return "FlashVM did not admit the replacement movie.";
+    }
+    result.reloaded = 1;
+    if (!flashcommand(route.state, "debug")) {
+        return "The rebuilt Flash movie is ready. Could not attach its debugger.";
+    }
+    warning := "";
+    for (; points != nil; points = tl points) {
+        line = hd points;
+        if (!flashcommand(route.state, "break-line " + string line + " " + label)) {
+            warning += "\nNo executable Flash action for breakpoint at " + path + ":" + string line + ".";
+        }
+    }
+    if (request.operation != Continue && !flashcommand(route.state, "arm-step")) {
+        return "The rebuilt Flash movie is ready. Could not arm its entry stop." + warning;
+    }
+    if (!flashcommand(route.state, "start")) {
+        return "The rebuilt Flash movie is ready. Could not start it." + warning;
+    }
+    result.diagnostic = warning;
+    return nil;
+}
+
+# EN: Find an original Dis instruction by source location in the compiled entry.
+# RU: Найти оригинальную Dis-инструкцию по координате в собранном модуле.
+reloaddispc(scripts: Limboscript, data: array of byte, name, anchor, path: string, count, line: int): int
+{
+    (nil, rows) := sys->tokenize(scripts->symbols(data, name, -line, count), "\n");
+    for (; rows != nil; rows = tl rows) {
+        (n, fields) := sys->tokenize(hd rows, " ");
+        if (n == 2 && symbolsource(symbolunhex(hd fields), anchor) == path) {
+            return int hd tl fields;
+        }
+    }
+    return -1;
+}
+
+# EN: Match the new bytes against the fixed inactive file on the target host.
+# RU: Сопоставить новый образ с неактивным файлом на хосте цели.
+reloadfingerprint(image: array of byte): string
+{
+    hash := big 2166136261;
+    for (i := 0; i < len image; ++i) {
+        hash = ((hash ^ big image[i]) * big 16777619) & big 4294967295;
+    }
+    return string hash;
+}
+
+# EN: Compile in the original workspace, reconnect to the new pipe incarnation, and restore points.
+# RU: Собрать в рабочей области, подключиться к новому поколению канала и вернуть точки.
+reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, result: ref Reply,
+    tools: Fircompiler, files: Idefileops, path, stage: string, data: array of byte): string
+{
+    if (endpoint.reloadslot < 0) {
+        return "The attached DisVM was started without an authorized replacement image.";
+    }
+    if (len stage < 5 || stage[0] != '/' || stage[len stage-4:] != ".dis") {
+        return "Configure the authorized .dis output path in /.flashvm-debug-project.";
+    }
+    if (endpoint.reloadslot == 1) {
+        stage = stage[:len stage-4] + ".next.dis";
+    }
+    sidecar := stage[:len stage-4] + ".sbl";
+    (status, image, symbols, diagnostic, nil, line, nil, nil, location, nil) :=
+        tools->compile(Fircompiler->Limbo, Fircompiler->Dis, 0, data, path);
+    if (status != Fircompiler->Ok || image == nil || symbols == nil) {
+        if (location != nil) {
+            path = location;
+        }
+        return sys->sprint("%s:%d %s", path, line, diagnostic);
+    }
+    scripts := load Limboscript Limboscript->PATH;
+    points: list of (string, int);
+    if (endpoint.dispoints != nil) {
+        frame := endpoint.disframe;
+        anchor := symbolunhex(disfield(frame, "pathhex"));
+        name := symbolunhex(disfield(frame, "namehex"));
+        count := int disfield(frame, "instructions");
+        if (len anchor < 5 || anchor[len anchor-4:] != ".dis" || scripts == nil || count <= 0) {
+            return "Cannot resolve the existing Dis breakpoints against the original module.";
+        }
+        oldpath := anchor[:len anchor-4] + ".sbl";
+        oldsymbols := symbolread(oldpath);
+        if (oldsymbols == nil) {
+            oldpath = "/" + oldpath[symbolbase(oldpath):];
+            oldsymbols = symbolread(oldpath);
+        }
+        if (oldsymbols == nil) {
+            return "The original Dis .sbl file is needed to relocate breakpoints.";
+        }
+        for (saved := endpoint.dispoints; saved != nil; saved = tl saved) {
+            (modulepath, pc) := hd saved;
+            if (modulepath != disfield(frame, "pathhex")) {
+                return "A Dis breakpoint belongs to a different module.";
+            }
+            (n, fields) := sys->tokenize(scripts->symbols(oldsymbols, name, pc, count), " ");
+            if (n != 5) {
+                return "A Dis breakpoint has no source coordinate.";
+            }
+            source := symbolsource(symbolunhex(hd tl tl fields), oldpath);
+            if (source == nil) {
+                return "A Dis breakpoint source is unavailable in this workspace.";
+            }
+            line = reloadline(request.edits, files, source, int hd fields);
+            if (!line) {
+                return "Could not read the edited source for breakpoint relocation.";
+            }
+            points = (source, line) :: points;
+        }
+    }
+    if (files->writebytes(sys, sidecar, symbols, 0) != Idefileops->Ok ||
+        files->writebytes(sys, stage, image, 0) != Idefileops->Ok) {
+        return "Could not write the replacement Dis image and symbols in the shared workspace.";
+    }
+    answer := disrpc(endpoint, route.commands, route.results, "reload " + string endpoint.pid + " " + endpoint.stop + " " + reloadfingerprint(image));
+    if (disfield(answer, "reloaded") != "true") {
+        return "Target rejected the Dis reload at this stop or could not start the replacement.";
+    }
+    result.reloaded = 1;
+    endpoint.dispoints = nil;
+    endpoint.observed = nil;
+    endpoint.token = nil;
+    for (i := 0; i < 100; ++i) {
+        if (endpoint.token == nil) {
+            disattach(endpoint, route.commands, route.results, 0);
+        }
+        if (endpoint.token != nil) {
+            if (endpoint.pid <= 0) {
+                endpoint.pid = int disfield(disrpc(endpoint, route.commands, route.results, "list 0"), "pid");
+            }
+            if (endpoint.pid > 0) {
+                disinspect(endpoint, route.commands, route.results, result, 0);
+                if (endpoint.stop != nil) {
+                    result.status = Ok;
+                    result.attached = 1;
+                    result.capabilities = CanPause | CanRun | CanStep | CanBreak;
+                    break;
+                }
+            }
+        }
+        sys->sleep(20);
+    }
+    if (endpoint.stop == nil) {
+        return "DisVM restarted but its entry stop was not reached.";
+    }
+    name := symbolunhex(disfield(endpoint.disframe, "namehex"));
+    count := int disfield(endpoint.disframe, "instructions");
+    warning := "";
+    for (; points != nil; points = tl points) {
+        (source, moved) := hd points;
+        pc := reloaddispc(scripts, symbols, name, path, source, count, moved);
+        if (pc < 0 || discontrol(endpoint, route.commands, route.results, Break, string pc) != Ok) {
+            warning += "\nNo executable Dis instruction for breakpoint at " + source + ":" + string moved + ".";
+        }
+    }
+    if (discontrol(endpoint, route.commands, route.results, request.operation, nil) != Ok) {
+        return "DisVM has restarted at entry. The requested command was rejected." + warning;
+    }
+    result.diagnostic = warning;
+    return nil;
+}
+
+# EN: Select the explicit workspace recipe; do not infer a project from its current source tab.
+# RU: Выбрать явный рецепт рабочей области. Текущая вкладка не определяет проект.
+rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
+{
+    result.status = Refused;
+    if (endpoint == nil || endpoint.stop == nil) {
+        result.diagnostic = "Pause the attached target before rebuilding its applied sources.";
+        return;
+    }
+    tools := load Fircompiler Fircompiler->PATH;
+    files := load Idefileops Idefileops->PATH;
+    recipe := symbolread("/.flashvm-debug-project");
+    if (tools == nil || files == nil || recipe == nil || len recipe > 1024) {
+        result.diagnostic = "Configure /.flashvm-debug-project with a build entry and enable the IDE compiler.";
+        return;
+    }
+    (count, fields) := sys->tokenize(string recipe, " \t\r\n");
+    if (count < 2 || count > 3) {
+        result.diagnostic = "Use flash /entry.as2 or dis /entry.b /replacement.dis in /.flashvm-debug-project.";
+        return;
+    }
+    kind := hd fields;
+    path := symbolsource(hd tl fields, "/");
+    (status, data) := files->readbytes(sys, path, Fircompiler->MaxWorkspaceSource);
+    if (status != Idefileops->Ok) {
+        result.diagnostic = "Could not read the configured build entry.";
+        return;
+    }
+    pick route := endpoint.target {
+    Flash =>
+        if (kind == "flash" && count == 2) {
+            for (edits := request.edits; edits != nil; edits = tl edits) {
+                if ((hd edits).path != path) {
+                    result.diagnostic = "The built-in Flash build accepts one AS2 source entry.";
+                    return;
+                }
+            }
+            result.diagnostic = reloadflash(endpoint, route, request, result, tools, files, path, data);
+        } else {
+            result.diagnostic = "Configure flash /entry.as2 for the attached timeline.";
+        }
+    Dis =>
+        if (kind == "dis" && count == 3) {
+            result.diagnostic = reloaddis(endpoint, route, request, result, tools, files, path, hd tl tl fields, data);
+        } else {
+            result.diagnostic = "Configure dis /entry.b /replacement.dis for the attached DisVM.";
+        }
+    }
+    result.status = Ok;
+    if (result.diagnostic != nil && result.diagnostic[0] != '\n') {
+        result.status = Refused;
+    }
+}

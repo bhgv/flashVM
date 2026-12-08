@@ -13,6 +13,132 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <sys/stat.h>
+#include <limits.h>
+
+
+/* EN: Reload is opt-in and bound to the launcher-provided image and argv.
+ * RU: Перезапуск разрешается явно для образа и аргументов, заданных при запуске. */
+static char **reload_argv;
+static int reload_argc, reload_fdarg, reload_pid, reload_start;
+static int reload_slot = -1;
+static char reload_image[PATH_MAX];
+
+void dvm_debug_reload_configure(int argc, char **argv, int fdarg)
+{
+    const char *image = getenv("DVM_DEBUG_RELOAD_IMAGE");
+    size_t size = image ? strlen(image) : 0;
+    if (fdarg > 0 && size > 4 && size + sizeof(".next") < sizeof(reload_image) &&
+        image[0] == '/' && !strcmp(image + size - 4, ".dis"))
+    {
+        reload_slot = !strcmp(argv[argc - 1], image);
+        if (reload_slot)
+        {
+            snprintf(reload_image, sizeof(reload_image), "%.*s.next.dis", (int)(size - 4), image);
+        }
+        else
+        {
+            memcpy(reload_image, image, size + 1);
+        }
+        reload_argv = argv;
+        reload_argc = argc;
+        reload_fdarg = fdarg;
+        reload_start = getenv("DVM_DEBUG_RELOADED") != NULL;
+        unsetenv("DVM_DEBUG_RELOADED");
+    }
+}
+
+void dvm_debug_reload_root(int pid)
+{
+    __atomic_store_n(&reload_pid, pid, __ATOMIC_RELEASE);
+}
+
+int dvm_debug_reload_slot(void)
+{
+    return dvm_debug_service.listener < 0 ? reload_slot : -1;
+}
+
+int dvm_debug_reload_initial_stop(int pid)
+{
+    return reload_start && pid == __atomic_load_n(&reload_pid, __ATOMIC_ACQUIRE);
+}
+
+/* EN: Check the fixed inactive file is the current compiler product before replacing the process.
+ * RU: Сверить неактивный файл с результатом этой компиляции до замены процесса. */
+static int image_matches(uint32_t fingerprint)
+{
+    struct stat status;
+    unsigned char bytes[4096];
+    uint32_t hash = UINT32_C(2166136261);
+    int input = open(reload_image, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (input < 0)
+    {
+        return 0;
+    }
+    int valid = !fstat(input, &status) && S_ISREG(status.st_mode) && status.st_size > 4 &&
+        status.st_size <= 2 * 1024 * 1024;
+    off_t read_bytes = 0;
+    while (valid && read_bytes < status.st_size)
+    {
+        ssize_t size = read(input, bytes, sizeof(bytes));
+        if (size <= 0 || size > status.st_size - read_bytes)
+        {
+            valid = 0;
+            break;
+        }
+        for (ssize_t i = 0; i < size; ++i)
+        {
+            hash = (hash ^ bytes[i]) * UINT32_C(16777619);
+        }
+        read_bytes += size;
+    }
+    close(input);
+    return valid && hash == fingerprint;
+}
+
+int dvm_debug_reload_admit(const DebugTarget *target, unsigned long steps, uint32_t fingerprint)
+{
+    return dvm_debug_reload_slot() >= 0 && target->pid == __atomic_load_n(&reload_pid, __ATOMIC_ACQUIRE) &&
+        target->native_ready && target->requested && !target->closing && !target->terminate &&
+        !target->migration_requested && !target->migration_sealed && target->steps == steps &&
+        image_matches(fingerprint);
+}
+
+
+/* EN: Exec this host with the same launch capabilities and a new root image.
+ * RU: Перезапустить этот хост с теми же разрешениями и новым корневым образом. */
+static void reload_exec(void)
+{
+    int input = fcntl(dvm_debug_service.input, F_DUPFD, 3);
+    int output = fcntl(dvm_debug_service.output, F_DUPFD, 3);
+    if (input >= 0 && output >= 0 && setenv("DVM_DEBUG_RELOADED", "1", 1) == 0)
+    {
+        char in_string[24], out_string[24];
+        char *previous = reload_argv[reload_argc - 1];
+        char *previous_input = reload_argv[reload_fdarg];
+        char *previous_output = reload_argv[reload_fdarg + 1];
+        snprintf(in_string, sizeof(in_string), "%d", input);
+        snprintf(out_string, sizeof(out_string), "%d", output);
+        reload_argv[reload_argc - 1] = reload_image;
+        reload_argv[reload_fdarg] = in_string;
+        reload_argv[reload_fdarg + 1] = out_string;
+        execv("/proc/self/exe", reload_argv);
+        reload_argv[reload_argc - 1] = previous;
+        reload_argv[reload_fdarg] = previous_input;
+        reload_argv[reload_fdarg + 1] = previous_output;
+        unsetenv("DVM_DEBUG_RELOADED");
+    }
+    if (input >= 0)
+    {
+        close(input);
+    }
+    if (output >= 0)
+    {
+        close(output);
+    }
+}
 
 
 /* EN/RU: Duplicate caller's private endpoints and start supervisor before VM owners.
@@ -108,6 +234,10 @@ void dvm_debug_pipe_loop(void)
     char output[4096];
     size_t used = 0;
     int discard = 0;
+    if (reload_start)
+    {
+        reply("{\"ok\":true,\"reloaded\":true}\n");
+    }
     while (!__atomic_load_n(&dvm_debug_service.stopping, __ATOMIC_ACQUIRE))
     {
         char chunk[256];
@@ -132,7 +262,15 @@ void dvm_debug_pipe_loop(void)
                 if (!discard)
                 {
                     dvm_debug_command(command, output, sizeof(output));
-                    reply(output);
+                    if (!output[0])
+                    {
+                        reload_exec();
+                        reply("{\"ok\":false,\"error\":\"could not re-execute DisVM\"}\n");
+                    }
+                    else
+                    {
+                        reply(output);
+                    }
                 }
                 used = 0;
                 discard = 0;

@@ -111,6 +111,9 @@ recvDesktopWatch = function(wire) {
                 var indexed = _root.desktopWatchIndex(watch, rows);
                 var sampled = _root.sampleDesktopWatch(watch);
             }
+            if (flags & 256) {
+                var refreshed = _root.refreshDesktopAttachedTabs(watch.sourceGroup);
+            }
             var followed = _root.followDesktopAttachedSource(watch);
             desktopWatchTransfer = false;
             var pane = _root.desktopRootWindow(slot);

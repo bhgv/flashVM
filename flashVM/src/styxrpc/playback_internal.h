@@ -43,6 +43,12 @@ struct FVM_StyxRpcPlayback
     size_t size;                  /* Length of the retained SWF, in bytes. */
     const unsigned char *symbols; /* Borrowed local SWD bytes through player shutdown. */
     size_t symbol_size;           /* Byte extent of symbols. */
+    unsigned char *reload_bytes; /* Owned staged SWF/SWD pair, scoped to one timeline stop. */
+    size_t reload_length;        /* Expected combined number of bytes. */
+    size_t reload_used;          /* Confirmed contiguous prefix. */
+    size_t reload_swf;           /* SWF extent once the complete bundle is committed. */
+    unsigned long reload_stop;   /* Exact retained stop of the upload owner. */
+    unsigned long reload_count;  /* Successful replacements on this control connection. */
     int symbol_state;             /* Zero without a map, positive on match, negative on refusal. */
     PlaybackState state;         /* State reported to the controller. */
     FVM_Result last;              /* Last timeline or control operation status. */
@@ -68,5 +74,9 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
 /* EN: Join the movie's workers and retire its members before detaching transport.
  * RU: Дождаться потоков фильма и снять публикации перед отключением транспорта. */
 void fvm_styxrpc_playback_retire_movie(FVM_StyxRpcPlayback *playback);
+
+/* EN: Stage or validate a rebuild command on the current stopped owner.
+ * RU: Подготовить или проверить пересборку на текущей остановке владельца. */
+int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *, const char *, size_t);
 
 #endif

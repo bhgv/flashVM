@@ -70,6 +70,7 @@ applydesktopnotices(desktop: ref DesktopState)
             desktop.watchreset = taskchanged || desktop.debuganswer.id == Idetools->DebugDetach ||
                 (desktop.debuganswer.status == desktop.debugger->Ok &&
                 (desktop.debuganswer.id == Idetools->DebugDis || desktop.debuganswer.id == Idetools->DebugFlash));
+            desktop.watchreloaded |= desktop.debuganswer.reloaded;
             desktop.watchout = desktop.debuganswer.watch;
             desktop.watchslotout = watchslot;
         }
@@ -92,14 +93,21 @@ applydesktopnotices(desktop: ref DesktopState)
         }
         if (desktop.debuganswer.status != desktop.debugger->Ok && desktop.debuganswer.id != 0) {
             panecall(windows[1], panes->SetText,
-                desktop.sys->sprint("Debugger command failed (%d).", desktop.debuganswer.status), nil);
+                desktop.sys->sprint("Debugger command failed (%d).", desktop.debuganswer.status) +
+                    "\n" + desktop.debuganswer.diagnostic, nil);
         }
         desktop.debuganswer = nil;
         desktop.refresh = 1;
     }
     if (!desktop.debugbusy && desktop.debugqueued != 0) {
+        edits: list of ref Idedebug->Edit = nil;
+        case desktop.debugqueued {
+        Idetools->DebugContinue or Idetools->DebugStep or Idetools->DebugNext =>
+            edits = desktop.debugedits;
+        }
+        desktop.debugrebuilding = edits != nil;
         requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, desktop.debugqueued,
-            desktop.debugqueuedpoint);
+            desktop.debugqueuedpoint, edits);
         desktop.debugqueued = 0;
         desktop.debugqueuedpoint = "";
         desktop.debugbusy = 1;
@@ -163,10 +171,15 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
         }
         alt {
         <-pendingticks =>
-            requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "");
+            requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil);
             desktop.debugbusy = 1;
         sample := <-desktop.debuganswers =>
             desktop.debugbusy = 0;
+            desktop.debugrebuilding = 0;
+            if (sample.reloaded || sample.id == Idetools->DebugDetach ||
+                (sample.status == Idedebug->Ok && (sample.id == Idetools->DebugFlash || sample.id == Idetools->DebugDis))) {
+                desktop.debugedits = nil;
+            }
             desktop.debugattached = sample.attached;
             if (sample.changed) {
                 desktop.debuganswer = ref sample;

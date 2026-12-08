@@ -32,6 +32,7 @@ putDesktopMoviePoint = function(editor, unit, line, enabled, toggle) {
         point[3] = false;
         if (editor.sceneDebug && editor.moviePointQueue) {
             var queued = editor.moviePointQueue.push([point, !!enabled]);
+            var awake = _root.wakeDesktopSVGDebug(editor);
         }
     }
     return !!point;
@@ -45,6 +46,7 @@ startDesktopMoviePoints = function(editor) {
     editor.moviePointPending = false;
     editor.moviePointAck = 0;
     editor.movieResume = false;
+    editor.movieLeavingStop = 0;
     var points = editor.moviePoints;
     var at = 0;
     while (at < points.length) {
@@ -105,7 +107,7 @@ pumpDesktopMoviePoints = function(editor, guest) {
             var resume = editor.movieResume;
             if (resume) {
                 editor.movieResume = false;
-                var sent = guest.control(resume[0], resume[1]);
+                var sent = _root.sendDesktopMovieDebug(editor, guest, resume[0], resume[1]);
             }
         }
     }

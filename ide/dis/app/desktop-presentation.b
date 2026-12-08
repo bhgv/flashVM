@@ -332,7 +332,8 @@ presentdesktop(desktop: ref DesktopState)
         }
     }
     if (desktop.watchslotout != 0) {
-        debugwatch(codec, output, desktop.watchslotout, desktop.watchreset, desktop.watchout);
+        debugwatch(codec, output, desktop.watchslotout, desktop.watchreset, desktop.watchreloaded, desktop.watchout);
+        desktop.watchreloaded = 0;
         desktop.watchslotout = 0;
         desktop.watchout = nil;
     }

@@ -50,7 +50,7 @@ prepareDesktopSVGGuest = function(editor, focus, reply) {
     editor.sceneMovieRate = reply[3];
     var key = reply[5] + "|" + focus + "|" + reply[4] + "|" + !!editor.sceneDebug;
     var cached = editor.movieCache;
-    if (!!cached * !(cached[0].length - key.length) * !key.indexOf(cached[0])) {
+    if (cached && cached[0] == key) {
         var replay = _root.launchDesktopSVGGuest(editor, cached[1]);
     } else {
         var ticket = editor.movieTicket;
@@ -58,13 +58,13 @@ prepareDesktopSVGGuest = function(editor, focus, reply) {
             _root.desktopSVGMovieTools(editor.frameActions), [focus, reply[4]], !!editor.sceneDebug);
         editor.movieTask = task;
         var watched = task.onDone(function(result) {
-            if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
+            if (!editor.closed && editor.sceneTesting && ticket == editor.movieTicket) {
                 editor.movieTask = false;
                 var data = result.value;
                 if (editor.movieRestart && editor.movieRestart[0] != editor.movieDebugEditEpoch) {
                     var changed = _root.failDesktopMovieBuild(editor, "Source changed again. Continue to rebuild.");
                 } else {
-                    if (!!result.status + !data) {
+                    if (result.status || !data) {
                         var failed = _root.failDesktopMovieBuild(editor, "Could not build the movie");
                     } else {
                         if (!data.indexOf("!")) {

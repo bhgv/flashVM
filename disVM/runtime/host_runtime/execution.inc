@@ -206,6 +206,7 @@ static int runtime_execute_inner(const RuntimeEntry *argument)
     poperror();
     unload(module);
     initial_guest = process;
+    dvm_debug_reload_root(process->pid);
 #ifdef DVM_TERMINAL_LAUNCH
     dvm_live_modules_primary(process->pid);
 #endif

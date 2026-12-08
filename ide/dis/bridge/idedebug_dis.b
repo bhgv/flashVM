@@ -82,7 +82,13 @@ disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
     if (commands == nil || results == nil || pid < 0) {
         return 0;
     }
-    session := disfield(disrpc(endpoint, commands, results, "hello 0"), "session");
+    hello := disrpc(endpoint, commands, results, "hello 0");
+    session := disfield(hello, "session");
+    slot := disfield(hello, "reload_slot");
+    endpoint.reloadslot = -1;
+    if (slot == "0" || slot == "1") {
+        endpoint.reloadslot = int slot;
+    }
     if (len session != 32) {
         return 0;
     }
@@ -144,6 +150,9 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
         if (disfield(row, "ok") != "true") {
             break;
         }
+        if (frame == 0) {
+            endpoint.disframe = row;
+        }
         if (frame == 0 && view.watch != nil && steps != "" && disfield(row, "steps") == steps) {
             view.watch.symbols = dissymbols(row);
         }
@@ -188,6 +197,19 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
     }
     if (disfield(disrpc(endpoint, commands, results, command), "ok") != "true") {
         return Refused;
+    }
+    if (operation == Break || operation == Clear) {
+        stored := endpoint.dispoints;
+        endpoint.dispoints = nil;
+        for (; stored != nil; stored = tl stored) {
+            (path, pc) := hd stored;
+            if (pc != int point || path != disfield(endpoint.disframe, "pathhex")) {
+                endpoint.dispoints = (path, pc) :: endpoint.dispoints;
+            }
+        }
+        if (operation == Break) {
+            endpoint.dispoints = (disfield(endpoint.disframe, "pathhex"), int point) :: endpoint.dispoints;
+        }
     }
     return Ok;
 }

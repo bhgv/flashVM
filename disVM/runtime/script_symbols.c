@@ -88,3 +88,39 @@ void dvm_script_symbols_view(const SblMap *map, const char *name, int pc, int in
         memcpy(output + used, "-", 2);
     }
 }
+
+
+/* EN/RU: See script_symbols.h. / См. script_symbols.h. */
+void dvm_script_symbols_line(const SblMap *map, const char *name, int line, int instructions,
+                             char output[DVM_SCRIPT_SYMBOL_VIEW])
+{
+    size_t used = 0;
+    output[0] = 0;
+    if (!map || !name || strcmp(sblmap_module(map), name) || line < 1 || instructions < 1 ||
+        sblmap_count(map) != (size_t)instructions)
+    {
+        return;
+    }
+    for (size_t file = 0; file < sblmap_files(map); ++file)
+    {
+        size_t pc;
+        char path[513];
+        if (sblmap_find(map, file, (uint32_t)line, 0, &pc) != SBL_OK)
+        {
+            continue;
+        }
+        dvm_script_symbol_hex(path, sizeof(path), sblmap_file(map, file));
+        if (path[0] == '-')
+        {
+            continue;
+        }
+        size_t remaining = DVM_SCRIPT_SYMBOL_VIEW - used;
+        int length = snprintf(output + used, remaining, "%s %zu\n", path, pc);
+        if (length < 0 || (size_t)length >= remaining)
+        {
+            output[used] = 0;
+            break;
+        }
+        used += (size_t)length;
+    }
+}

@@ -47,7 +47,7 @@ revealDesktopWatchDisplay = function(watch, viewport, pin) {
         var y = (watch.displayY || 0) + position[1] * scale;
         var width = viewport._hitWidth;
         var height = viewport._hitHeight;
-        var visible = Math.min(desktopWatchDisplayWidth * scale, Math.max(1, width - 18));
+        var visible = Math.min(pin.displayWidth * scale, Math.max(1, width - 18));
         if (x < 4 || x + visible > width - 4) {
             watch.displayX = Math.max(4, Math.floor((width - visible) / 2)) - position[0] * scale;
         }

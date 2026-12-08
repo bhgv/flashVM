@@ -36,22 +36,14 @@ desktopWatchValueText = function(field, format) {
             value = "\"" + _root.desktopWatchLatin(raw) + "\"";
         }
     }
-    if (kind.indexOf("number") == 0 && format.length) {
-        var number = field[4] * 1;
-        if (number == Math.floor(number) && Math.abs(number) <= 2147483647) {
-            var prefix = "0x";
+    if (kind.indexOf("number") == 0 && (format == "Hex" || format == "Binary")) {
+        var number = value * 1;
+        if (isFinite(number)) {
             var base = 16;
             if (format == "Binary") {
-                prefix = "0b";
                 base = 2;
             }
-            if (format == "Binary" || format == "Hex") {
-                var magnitude = Math.abs(number);
-                value = prefix + magnitude.toString(base);
-                if (number < 0) {
-                    value = "-" + value;
-                }
-            }
+            value = _root.desktopWatchRadix(number, base);
         }
     }
     if (_root.desktopWatchIdentity(field[1])) {
