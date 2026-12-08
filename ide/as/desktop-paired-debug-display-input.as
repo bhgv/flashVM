@@ -1,0 +1,148 @@
+// Copyright (c) 2026 bhgv
+// EN: Select, arrange, expand and drag displays without modifying the guest.
+// RU: Выбирать, размещать, раскрывать и перетаскивать карточки без изменения гостя.
+
+desktopDisplayDrag = false;
+
+
+// EN: Hit only the visible viewport, then choose the uppermost card and its field.
+// RU: Проверить видимую область, затем выбрать верхнюю карточку и её поле.
+desktopWatchDisplayHit = function(canvas, x, y) {
+    var viewport = canvas.displayViewport;
+    var hit = false;
+    if (viewport) {
+        var point = _root.desktopCodeLocal(viewport, x, y);
+        if (point.x >= 0 && point.x < viewport._hitWidth && point.y >= 0 && point.y < viewport._hitHeight) {
+            var cards = viewport.world.cards;
+            var depth = cards.getChildDepthAtPoint(x, y);
+            var card = cards.getInstanceAtDepth(depth);
+            var display = card.display;
+            var field = card.fields.getChildDepthAtPoint(x, y);
+            hit = [display, field, point.x, point.y];
+            if (display) {
+                hit.local = _root.desktopCodeLocal(card, x, y);
+            }
+        }
+    }
+    return hit;
+};
+
+
+// EN: Preserve independent positions until Arrange is explicitly pressed.
+// RU: Хранить независимые позиции, пока явно не нажата кнопка Arrange.
+pressDesktopWatchDisplay = function(watch, pane, x, y) {
+    var canvas = pane.watch;
+    var handled = false;
+    if (canvas.displayBar.getChildDepthAtPoint(x, y)) {
+        var at = 0;
+        while (at < watch.pinned.length) {
+            watch.pinned[at].position = false;
+            at = at + 1;
+        }
+        watch.displayX = 0;
+        watch.displayY = 0;
+        handled = true;
+    } else {
+        var hit = _root.desktopWatchDisplayHit(canvas, x, y);
+        if (hit) {
+            var card = hit[0];
+            var pin = card[0];
+            watch.selectedDisplay = pin;
+            if (hit[1]) {
+                var selected = _root.selectDesktopWatchDisplayField(watch, card, hit);
+            } else {
+                if (pin && hit.local.y < desktopWatchDisplayTitle &&
+                    hit.local.x >= card[2] - 23 && card[1][0][3]) {
+                    pin.folded = !pin.folded;
+                } else {
+                    if (!pin || hit.local.y < desktopWatchDisplayTitle) {
+                        var origin = pin.position;
+                        if (!pin) {
+                            origin = [watch.displayX || 0, watch.displayY || 0];
+                        }
+                        desktopDisplayDrag = [watch, pane, pin, hit[2], hit[3], origin];
+                    }
+                }
+            }
+            handled = true;
+        }
+    }
+    return handled;
+};
+
+
+// EN: Expand inline fields or open a separate display on a double click.
+// RU: Раскрыть вложенное поле или открыть его карточку двойным нажатием.
+selectDesktopWatchDisplayField = function(watch, card, hit) {
+    var row = card[1][hit[1] - 1];
+    var pin = card[0];
+    var path = row[1];
+    watch.selected = path;
+    if (hit[1] > 1 && row[3] && hit.local.x < 22 + Math.min(row[2], 5) * 8) {
+        watch.open[path] = !watch.open[path];
+        watch.displayTap = false;
+    } else {
+        var previous = watch.displayTap;
+        var now = hostInput.get("timeMs");
+        watch.displayTap = [pin, path, now];
+        if (hit[1] > 1 && previous[0] == pin && previous[1] == path && now - previous[2] <= 350) {
+            if (!_root.desktopWatchIsPinned(watch, path)) {
+                var displayed = _root.toggleDesktopWatchPin(watch, path);
+            }
+            watch.displayTap = false;
+        }
+    }
+};
+
+
+// EN: Continue a card or canvas capture even when the pointer leaves the pane.
+// RU: Продолжать захват карточки или холста за границами окна.
+continueDesktopWatchDisplay = function(kind, code, phase, x, y) {
+    var drag = desktopDisplayDrag;
+    var handled = false;
+    var mouse = kind == 2 && phase != 2;
+    var contact = kind == 8 && code == 2 && phase != 1;
+    var cancelled = kind == 8 && code == 6;
+    if (drag && cancelled) {
+        desktopDisplayDrag = false;
+        desktopWatchPress = false;
+        handled = true;
+    }
+    if (drag && (mouse || contact)) {
+        var watch = drag[0];
+        var pin = drag[2];
+        var viewport = drag[1].watch.displayViewport;
+        if (viewport && watch.mode == 2) {
+            var point = _root.desktopCodeLocal(viewport, x, y);
+            var current = [drag[5][0] + point.x - drag[3], drag[5][1] + point.y - drag[4]];
+            if (pin) {
+                pin.position = current;
+            } else {
+                watch.displayX = current[0];
+                watch.displayY = current[1];
+            }
+            var painted = _root.refreshDesktopWatch(watch);
+        }
+        if (phase == 3 || !viewport) {
+            desktopDisplayDrag = false;
+            desktopWatchPress = false;
+        }
+        handled = true;
+    }
+    return handled;
+};
+
+
+// EN: Keep the data canvas and ordinary list scrolling independent.
+// RU: Прокручивать холст данных отдельно от обычного списка.
+scrollDesktopWatchRows = function(watch, wheel) {
+    var direction = 1;
+    if (wheel > 0) {
+        direction = 0 - 1;
+    }
+    if (watch.mode == 2) {
+        watch.displayY = (watch.displayY || 0) - 48 * direction;
+    } else {
+        watch.top = watch.top + 3 * direction;
+    }
+};

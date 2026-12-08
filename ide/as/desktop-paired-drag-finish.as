@@ -20,7 +20,7 @@ startDesktopFloatingDrag = function(pane, x, y, inset) {
 
 // EN/RU: Finalize the matching native capture / Завершить текущий захват SDL.
 function finishDesktopDrag(key) {
-    if (!(!desktopActiveDrag) * !(desktopActiveDrag.key - key)) {
+    if (desktopActiveDrag && desktopActiveDrag.key == key) {
         var drop = desktopActiveDrag;
         desktopActiveDrag = false;
         var endX = Math.floor(hostInput.get("x"));
@@ -47,8 +47,8 @@ function finishDesktopDrag(key) {
 finishDesktopClipWindowDrop = function(drop, endX, endY) {
     var draft = drop.clipCode;
     if (!draft.closed) {
-        var tap = !Math.max(0, hostInput.get("dragTravel") - 5);
-        if (tap * _root.tapDesktopFloatingTitle(draft, endX, endY)) {
+        var tap = hostInput.get("dragTravel") <= 5;
+        if (tap && _root.tapDesktopFloatingTitle(draft, endX, endY)) {
             var toggled = _root.toggleDesktopClipWindow(draft);
         } else {
             if (!tap) {
@@ -57,13 +57,14 @@ finishDesktopClipWindowDrop = function(drop, endX, endY) {
             var pane = drop.pane;
             var x = pane._x;
             var y = pane._y;
-            var placed = _root.moveDesktopClipWindow(draft, x + endX - drop.startX, y + endY - drop.startY,
+            var placed = _root.moveDesktopClipWindow(draft, x + (endX - drop.startX) / desktopFrontTableScale,
+                y + (endY - drop.startY) / desktopFrontTableScale,
                 desktopFrontWidth, desktopFrontHeight);
-            if (!desktopClipFocus + !!(desktopClipFocus.windowId - draft.windowId)) {
+            if (!desktopClipFocus || desktopClipFocus.windowId != draft.windowId) {
                 var focused = _root.focusDesktopClipWindow(draft, true);
             } else {
                 desktopPresentation = desktopPresentation + 1;
-                var published = hostInput.publishFrame(desktopPresentation, false, pane._x - x, pane._y - y);
+                var published = hostInput.publishFrame(desktopPresentation, false, (pane._x - x) * desktopFrontTableScale, (pane._y - y) * desktopFrontTableScale);
             }
         }
     }
@@ -75,16 +76,17 @@ finishDesktopClipWindowDrop = function(drop, endX, endY) {
 finishDesktopScenePaletteDrop = function(drop, endX, endY) {
     var editor = drop.scenePalette;
     var pane = drop.pane;
-    if (!editor.closed * !!editor.scenePalette) {
+    if (!editor.closed && editor.scenePalette) {
         var x = pane._x;
         var y = pane._y;
-        var moved = _root.moveDesktopScenePalette(pane, x + endX - drop.startX, y + endY - drop.startY,
+        var moved = _root.moveDesktopScenePalette(pane, x + (endX - drop.startX) / desktopFrontTableScale,
+                y + (endY - drop.startY) / desktopFrontTableScale,
             desktopFrontWidth, desktopFrontHeight);
         editor.scenePalettePosition = [pane._x, pane._y];
         var raised = _root.raiseDesktopScenePalette(editor);
         desktopScenePalettesDirty = false;
         desktopPresentation = desktopPresentation + 1;
-        var published = hostInput.publishFrame(desktopPresentation, false, pane._x - x, pane._y - y);
+        var published = hostInput.publishFrame(desktopPresentation, false, (pane._x - x) * desktopFrontTableScale, (pane._y - y) * desktopFrontTableScale);
     }
 };
 
@@ -92,13 +94,13 @@ finishDesktopScenePaletteDrop = function(drop, endX, endY) {
 // EN: Finish a table drag, including shelf docking and the optional Dis mirror.
 // RU: Завершить перенос на столе, включая стыковку с полкой и копию положения для Dis.
 function finishDesktopTableDrop(drop, endX, endY) {
-    if (drop.titleKey * !Math.max(0, hostInput.get("dragTravel") - 5)) {
+    if (drop.titleKey && hostInput.get("dragTravel") <= 5) {
         var tapped = _root.tapDesktopTitle(drop.titleKey, endX, endY, hostInput.get("timeMs"));
     } else {
         desktopLastTitleTap = false;
     }
     drop.sample = [endX, endY];
-    drop.shelf = !(Math.min(endX, 79) - endX) * !(Math.max(endY, 0) - endY);
+    drop.shelf = endX <= 79 && endY >= 0;
     var placed = _root.placeDesktopDrop(drop.pane, drop);
     drop.x = drop.pane._x;
     drop.y = drop.pane._y;

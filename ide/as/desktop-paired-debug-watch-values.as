@@ -8,28 +8,24 @@ desktopWatchValueRows = function(canvas, list, watch, wide, height) {
     }
     var rows = [];
     watch.visits = 0;
-    if (watch.mode == 2) {
-        var pins = _root.desktopPinnedWatchRows(watch, rows);
+    if (watch.mode == 1 && watch.focus) {
+        var links = _root.desktopWatchLinks(watch, rows);
+        if (height > 155 && wide > 212) {
+            var graph = _root.desktopWatchGraph(canvas, watch, wide, list._y);
+            list._y = list._y + 78;
+        }
     } else {
-        if (watch.mode == 1 && watch.focus) {
-            var links = _root.desktopWatchLinks(watch, rows);
-            if (height > 155 && wide > 212) {
-                var graph = _root.desktopWatchGraph(canvas, watch, wide, list._y);
-                list._y = list._y + 78;
+        var at = 0;
+        while (at < watch.frames.length) {
+            var frame = watch.frames[at];
+            if (!watch.mode) {
+                var item = rows.push([[frame, "-", "", "Frame " + frame.substr(1), "", ""],
+                    frame, 0, true, !watch.open[frame], false]);
             }
-        } else {
-            var at = 0;
-            while (at < watch.frames.length) {
-                var frame = watch.frames[at];
-                if (!watch.mode) {
-                    var item = rows.push([[frame, "-", "", "Frame " + frame.substr(1), "", ""],
-                        frame, 0, true, !watch.open[frame], false]);
-                }
-                if (!watch.open[frame] || watch.mode) {
-                    var fields = _root.desktopWatchChildren(watch, rows, frame, frame, "|", !watch.mode);
-                }
-                at = at + 1;
+            if (!watch.open[frame] || watch.mode) {
+                var fields = _root.desktopWatchChildren(watch, rows, frame, frame, "|", !watch.mode);
             }
+            at = at + 1;
         }
     }
     return rows;

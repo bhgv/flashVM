@@ -15,7 +15,12 @@ paintDesktopWatchViewport = function(watch, canvas, wide, height, tasks) {
         if (stackTab) {
             rows = watch.stack;
         } else {
-            rows = _root.desktopWatchValueRows(canvas, list, watch, wide, height);
+            if (watch.mode == 2) {
+                var displays = _root.paintDesktopWatchDisplays(watch, canvas, wide, height);
+                rows = [];
+            } else {
+                rows = _root.desktopWatchValueRows(canvas, list, watch, wide, height);
+            }
         }
     }
     var count = Math.max(0, Math.floor((height - list._y - 21) / 18));
@@ -35,10 +40,10 @@ paintDesktopWatchViewport = function(watch, canvas, wide, height, tasks) {
     if (watch.partial && !taskTab) {
         footer.text = "Partial snapshot";
     }
-    if (!rows.length) {
+    if (watch.mode != 2 && !rows.length) {
         footer.text = "Pause the selected target to inspect it";
     }
-    if (!watch.ready && retained) {
+    if (!watch.ready && watch.mode == 2 && watch.sampled) {
         footer.text = "Running · values from last stop";
     }
     var context = _root.paintDesktopWatchMenu(watch, canvas);

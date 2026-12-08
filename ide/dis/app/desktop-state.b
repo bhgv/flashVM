@@ -9,6 +9,7 @@ DesktopState: adt
 {
     paired: int;                             # Paired geometry and text mode / Парный режим геометрии и текста.
     sys: Sys;                                # Namespace, files and diagnostics / Пространство имён, файлы и диагностика.
+    startpage: int;                          # Cold launch / запуск без исходника.
     recents: Iderecent;                      # Recent path policy / Правила списка недавних файлов.
     codec: Uibridge;                         # Presentation message codec / Кодек сообщений представления.
     host: Unibus;                            # Desktop host attachment / Подключение рабочего стола к хосту.

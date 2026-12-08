@@ -23,7 +23,7 @@ desktopWatchClick = function(watch, pane, x, y) {
                 watch.mode = tab - 1;
                 watch.top = 0;
             }
-            if (!tab && !_root.clickDesktopWatchGraph(watch, canvas, x, y)) {
+            if (!tab && !_root.pressDesktopWatchDisplay(watch, pane, x, y) && !_root.clickDesktopWatchGraph(watch, canvas, x, y)) {
                 var depth = canvas.rows.getChildDepthAtPoint(x, y);
                 var row = watch.rows[watch.top + depth - 1];
                 if (depth && row && watch.mode == 3) {
@@ -93,7 +93,7 @@ routeDesktopWatch = function(kind, code, phase, x, y) {
                 if (kind == 3) {
                     watch.menu = false;
                     var wheel = hostInput.get("wheel");
-                    watch.top = watch.top + 3 - 6 * !!Math.max(0, wheel);
+                    var scrolled = _root.scrollDesktopWatchRows(watch, wheel);
                 }
                 var painted = _root.paintDesktopWatch();
                 var shown = _root.presentDesktopEditor(pane, true);

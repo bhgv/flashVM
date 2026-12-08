@@ -457,7 +457,7 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
         for (order := 0; order < len stack; order++) {
             slot := stack[order];
             root := stackwindow(windows, containers, slot);
-            if (root == nil || layer(root) != plane) {
+            if (root == nil || root.hidden == Parked || layer(root) != plane) {
                 continue;
             }
             if (root.root == 0) {
@@ -789,6 +789,9 @@ serve(requests: chan of Request)
                 changed = old == nil || old.title != request.title || old.body != request.body ||
                     old.caret != request.caret || old.anchor != request.anchor || old.line != request.line;
                 hidden := 0;
+                if (request.phase == Parked) {
+                    hidden = Parked;
+                }
                 zoom := 100;
                 dx := 0;
                 dy := 0;
@@ -1400,7 +1403,7 @@ serve(requests: chan of Request)
             right := 85;
             bottom := 49;
             for (slot := 0; slot < len windows; slot++) {
-                if (windows[slot] == nil) {
+                if (windows[slot] == nil || windows[slot].hidden == Parked) {
                     continue;
                 }
                 windows[slot].hidden = 0;

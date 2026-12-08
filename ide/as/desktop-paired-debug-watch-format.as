@@ -67,9 +67,9 @@ desktopWatchRowActions = function(watch, row) {
     var field = row[0];
     var path = row[1];
     var labels = [];
-    if (path) {
+    if (path && (watch.paths[path] || row[9])) {
         var pin = "Watch this field";
-        if (_root.desktopWatchIsPinned(watch, path)) {
+        if (row[9] || _root.desktopWatchIsPinned(watch, path)) {
             pin = "Remove from Watch";
         }
         var added = labels.push(pin);
@@ -91,7 +91,15 @@ desktopWatchRowActions = function(watch, row) {
 // RU: Применить команду к выбранной копии поля без обращения к живой VM.
 applyDesktopWatchRowAction = function(watch, row, action) {
     if (action == "Watch this field" || action == "Remove from Watch") {
-        var toggled = _root.toggleDesktopWatchPin(watch, row[1]);
+        if (row[9]) {
+            var at = 0;
+            while (at < watch.pinned.length && watch.pinned[at] != row[9]) {
+                at = at + 1;
+            }
+            var removed = watch.pinned.splice(at, 1);
+        } else {
+            var toggled = _root.toggleDesktopWatchPin(watch, row[1]);
+        }
     } else {
         if (action == "Show links") {
             watch.focus = row[0][1];

@@ -15,16 +15,16 @@ function setupDesktopLayers() {
     var code = windows.createEmptyMovieClip("floatingCode", 2);
     code._dragRasterKey = 0 - 3; // EN/RU: Start of floating panes / начало плавающих окон.
     desktopOverlayLayer = windows.createEmptyMovieClip("overlay", 3);
-    desktopOverlayLayer._dragRasterKey = 0 - 2; // EN/RU: Start of fixed panes / начало неподвижных окон.
+    desktopOverlayLayer._dragRasterKey = 0 - 2; // EN/RU: Start of upper panes / начало верхнего слоя окон.
     var palettes = desktopPending.createEmptyMovieClip("palettes", desktopPaletteLayerDepth);
     desktopStagedPalette = palettes.createEmptyMovieClip("drawer1", 1);
     desktopDialogLayer = desktopPending.createEmptyMovieClip("dialogs", desktopDialogLayerDepth);
-    desktopTableLayer._xscale = 100 * desktopScale;
-    desktopTableLayer._yscale = 100 * desktopScale;
+    windows._xscale = 100 * desktopScale;
+    windows._yscale = 100 * desktopScale;
     desktopTableX = 84 * (1 - desktopScale) + desktopPan;
     desktopTableY = 0 - desktopScroll;
-    desktopTableLayer._x = desktopTableX;
-    desktopTableLayer._y = desktopTableY;
+    windows._x = desktopTableX;
+    windows._y = desktopTableY;
     desktopStagedGroups = "000000000000000000000000000000000000000000000000000000000000000000000000";
 }
 

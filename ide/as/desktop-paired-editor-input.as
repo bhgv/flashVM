@@ -77,7 +77,8 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
     }
     var terminal = _root.activeDesktopShell();
     var svg = _root.activeDesktopSVG();
-    var consumed = !desktopFileDialog && !desktopMenuOpen && _root.handleDesktopSymbolSearchKey(kind, code, phase, text, control);
+    var consumed = desktopWelcome || (!desktopFileDialog && !desktopMenuOpen &&
+        _root.handleDesktopSymbolSearchKey(kind, code, phase, text, control));
     if (!consumed) {
         consumed = _root.handleDesktopReferenceKey(kind, code, phase, text, control);
     }

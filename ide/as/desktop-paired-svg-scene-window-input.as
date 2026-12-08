@@ -13,7 +13,8 @@ dragDesktopScenePalette = function(editor, contact, x, y) {
         width = desktopResizeWidth;
         height = desktopResizeHeight;
     }
-    var moved = _root.moveDesktopScenePalette(palette, x - contact.x, y - contact.y, width, height);
+    var point = _root.desktopCodeLocal(palette._parent, x, y);
+    var moved = _root.moveDesktopScenePalette(palette, point.x - contact.x, point.y - contact.y, width, height);
     editor.scenePalettePosition = [palette._x, palette._y];
     if (desktopScenePalettesDirty) {
         var shown = _root.presentDesktopEditor();
@@ -26,9 +27,10 @@ dragDesktopScenePalette = function(editor, contact, x, y) {
 pressDesktopScenePalette = function(editor, kind, code, x, y) {
     var palette = editor.scenePalette;
     var contact = [editor, kind, code];
-    contact.x = x - palette._x;
-    contact.y = y - palette._y;
-    contact.drag = !Math.max(0, contact.y - 24);
+    var point = _root.desktopCodeLocal(palette, x, y);
+    contact.x = point.x;
+    contact.y = point.y;
+    contact.drag = contact.y <= 24;
     var nativeDrag = false;
     if (contact.drag) {
         nativeDrag = _root.startDesktopFloatingDrag(palette, x, y, 0);

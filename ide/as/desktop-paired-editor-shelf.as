@@ -40,7 +40,7 @@ layoutDesktopCodeShelf = function(editor, pane, body) {
     if (shelf) {
         changed = Math.abs(shelf._hitWidth - width) + Math.abs(shelf._hitHeight - height);
     }
-    if (width * changed) {
+    if (width && changed) {
         if (!editor.codeOpened) {
             editor.codeOpened = [];
             editor.codeClosed = [];
@@ -51,7 +51,7 @@ layoutDesktopCodeShelf = function(editor, pane, body) {
         editor.codeShelfWidth = width;
         var drawn = _root.paintDesktopCodeShelf(editor);
     }
-    if (!!shelf * !width) {
+    if (shelf && !width) {
         var removed = shelf.removeMovieClip();
     }
     return width;
@@ -118,7 +118,7 @@ paintDesktopCodeShelf = function(editor) {
     if (debug) {
         editor.codeTab = 0;
     }
-    if (!!body * !!width * !!editor.language) {
+    if (body && width && editor.language) {
         var height = Math.max(0, Math.min(body._height, pane._hitHeight - body._y - 4));
         var shelf = pane.createEmptyMovieClip("codeShelf", 17);
         shelf._x = 4;
@@ -127,10 +127,11 @@ paintDesktopCodeShelf = function(editor) {
         shelf._hitHeight = height;
         var background = _root.paintDesktopSVGRect(shelf, 0, 0, width - 2, height, 15395566);
         var tabs = shelf.createEmptyMovieClip("tabs", 1);
+        var tabWidth = width - 22;
         if (debug) {
-            var label = _root.paintDesktopSVGSceneButton(tabs, 1, "Tags", [0, 0, width - 2, 20], true);
+            var label = _root.paintDesktopSVGSceneButton(tabs, 1, "Tags", [0, 0, tabWidth - 2, 20], true);
         } else {
-            var tabsShown = _root.paintDesktopCodeTabs(tabs, width, editor.codeTab);
+            var tabsShown = _root.paintDesktopCodeTabs(tabs, tabWidth, editor.codeTab);
         }
         var list = shelf.createEmptyMovieClip("rows", 2);
         var search = _root.paintDesktopShelfSearch(editor, shelf, width, height);
@@ -149,7 +150,7 @@ paintDesktopCodeShelf = function(editor) {
         editor.codePage = Math.max(1, count);
         editor.codeTop = Math.max(0, Math.min(editor.codeTop, rows.length - count));
         var i = 0;
-        while (Math.max(0, count - i) * Math.max(0, rows.length - editor.codeTop - i)) {
+        while (i < count && editor.codeTop + i < rows.length) {
             var at = editor.codeTop + i;
             var row = rows[at];
             if (row[5]) {

@@ -3,12 +3,12 @@
 // RU: Показывать полку и меню по скопированной раскладке ActionScript.
 
 function showDesktopTable(pan, scroll) {
-    var table = _root.desktopLayer(desktopFront, 2);
+    var windows = desktopFront.windows;
     var scale = desktopFrontTableScale;
     desktopFrontTableX = 84 * (1 - scale) + pan;
     desktopFrontTableY = 0 - scroll;
-    table._x = desktopFrontTableX;
-    table._y = desktopFrontTableY;
+    windows._x = desktopFrontTableX;
+    windows._y = desktopFrontTableY;
     var rail = desktopFront.getInstanceAtDepth(4);
     var map = rail.item60;
     var width = desktopFrontWidth - 144;
@@ -28,7 +28,7 @@ function showDesktopTable(pan, scroll) {
         var painted = _root.paintChromeAtlasFrame();
         desktopChromeClip = false;
     }
-    frame._visible = !(!Math.max(0, right - left) * Math.max(0, bottom - top));
+    frame._visible = right > left && bottom > top;
     if (frame._visible) {
         frame._x = map._x + 2 + Math.floor(left * (map._hitWidth - 4) / width);
         frame._y = map._y + 2 + Math.floor(top * (map._hitHeight - 4) / (height * 7));

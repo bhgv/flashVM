@@ -1,0 +1,102 @@
+// Copyright (c) 2026 bhgv
+// EN: Keep persistent display positions and project one stopped snapshot onto the data canvas.
+// RU: Хранить позиции карточек и раскладывать на холсте один снимок остановки.
+
+desktopWatchDisplayWidth = 246;
+desktopWatchDisplayTitle = 23;
+desktopWatchDisplayLine = 18;
+
+
+// EN: Resolve one saved expression in its original scope and expand its copied children.
+// RU: Найти сохранённое выражение в его области и раскрыть скопированные поля.
+desktopWatchDisplayRows = function(watch, pin) {
+    var path = pin[0];
+    var entry = watch.paths[path];
+    var field = ["", "-", "Unavailable", pin[1], ""];
+    if (entry && entry[2] == pin[2]) {
+        field = entry[0];
+    }
+    var branch = !!watch.parents[field[1]];
+    var rows = [[field, path, 0, branch, branch && !pin.folded, false]];
+    rows[0][9] = pin;
+    if (branch && !pin.folded) {
+        watch.visits = 0;
+        var children = _root.desktopWatchChildren(watch, rows, field[1], path, "|" + field[1] + "|", 1);
+    }
+    return rows;
+};
+
+
+// EN: Allocate positions for new displays and index every current object card.
+// RU: Выделить позиции новым карточкам и индексировать карточки объектов.
+layoutDesktopWatchDisplays = function(watch, wide) {
+    var columns = Math.max(1, Math.floor(wide / (desktopWatchDisplayWidth + 26)));
+    var bottoms = [];
+    var cards = [];
+    var references = [];
+    var at = 0;
+    while (at < watch.pinned.length) {
+        var pin = watch.pinned[at];
+        var rows = _root.desktopWatchDisplayRows(watch, pin);
+        var height = desktopWatchDisplayTitle + rows.length * desktopWatchDisplayLine + 5;
+        var column = at % columns;
+        var top = bottoms[column] || 12;
+        if (!pin.position) {
+            pin.position = [12 + column * (desktopWatchDisplayWidth + 26), top];
+        }
+        bottoms[column] = Math.max(top, pin.position[1] + height + 22);
+        var card = [pin, rows, desktopWatchDisplayWidth, height];
+        var added = cards.push(card);
+        var identity = rows[0][0][1];
+        if (_root.desktopWatchIdentity(identity)) {
+            if (!references[identity]) {
+                references[identity] = [];
+            }
+            var alias = references[identity].push(card);
+        }
+        at = at + 1;
+    }
+    watch.displayCards = cards;
+    watch.displayReferences = references;
+};
+
+
+// EN: Draw the clipped canvas, independent displays and connections between displayed references.
+// RU: Нарисовать ограниченный холст, отдельные карточки и связи показанных ссылок.
+paintDesktopWatchDisplays = function(watch, canvas, wide, height) {
+    var bar = canvas.createEmptyMovieClip("displayBar", 4);
+    var arranged = _root.paintDesktopSVGSceneButton(bar, 1, "Arrange", [2, 23, 72, 19], false);
+    var viewport = canvas.createEmptyMovieClip("displayViewport", 5);
+    viewport._y = 45;
+    viewport._hitWidth = wide;
+    viewport._hitHeight = Math.max(1, height - 64);
+    var grid = _root.paintDesktopWatchGrid(viewport);
+    var world = viewport.createEmptyMovieClip("world", 1);
+    var mask = viewport.createEmptyMovieClip("clip", 2);
+    var filled = _root.paintDesktopSVGRect(mask, 0, 0, wide, viewport._hitHeight, 0);
+    var clipped = world.setMask(mask);
+    world._x = watch.displayX || 0;
+    world._y = watch.displayY || 0;
+    var layout = _root.layoutDesktopWatchDisplays(watch, wide);
+    var links = world.createEmptyMovieClip("links", 1);
+    var connected = _root.paintDesktopWatchDisplayLinks(watch, links);
+    var cards = world.createEmptyMovieClip("cards", 2);
+    var positions = watch.displayCards;
+    var at = 0;
+    var selected = false;
+    while (at < positions.length) {
+        var display = positions[at];
+        var drawn = _root.paintDesktopWatchDisplay(watch, cards, display, at);
+        if (display[0] == watch.selectedDisplay) {
+            selected = cards.getInstanceAtDepth(at + 1);
+        }
+        at = at + 1;
+    }
+    if (selected) {
+        var raised = selected.swapDepths(cards.getNextHighestDepth());
+    }
+    if (!positions.length) {
+        var label = _root.desktopCodeText(viewport, "empty", 3, 10, 7, wide - 20, 20, 5328731);
+        label.text = "Use + or Watch this field in Locals to add a display";
+    }
+};

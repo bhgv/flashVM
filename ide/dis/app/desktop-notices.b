@@ -176,7 +176,7 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 viewchanged = 1;
             }
         job := <-desktop.textjobs =>
-            textcommand(job, windows, desktop.textids, desktop.textloaded);
+            textcommand(job, desktop);
         raw := <-desktop.input =>
             (valid, decoded) := codec->decode(raw);
             if (!valid) {

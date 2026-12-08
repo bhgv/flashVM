@@ -30,6 +30,7 @@ openDesktopDebugSourceEditor = function(reader, line) {
             draft.title = reader.path;
             draft.path = reader.path;
             draft.language = reader.language;
+            draft.worldPosition = true;
             draft.x = reader.x + 25;
             draft.y = reader.y + 25;
             draft.width = reader.width;

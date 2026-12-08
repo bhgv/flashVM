@@ -9,7 +9,8 @@ pressDesktopClipWindow = function(draft, x, y) {
     var pane = draft.pane;
     var tab = pane.debugTabs.getChildDepthAtPoint(x, y);
     var button = pane.buttons.getChildDepthAtPoint(x, y);
-    var drag = !tab * !button * !Math.max(0, y - pane._y - 24);
+    var point = _root.desktopCodeLocal(pane, x, y);
+    var drag = !tab && !button && point.y <= 24;
     var started = false;
     if (drag) {
         started = _root.startDesktopFloatingDrag(pane, x, y, 52);
@@ -21,7 +22,7 @@ pressDesktopClipWindow = function(draft, x, y) {
             desktopActiveDrag.clipCode = draft;
         } else {
             var focused = _root.focusDesktopClipWindow(draft);
-            var captured = [draft, drag, x - pane._x, y - pane._y];
+            var captured = [draft, drag, point.x, point.y];
             captured.start = [x, y];
             if (button) {
                 var handled = _root.pressDesktopClipButton(draft, button);
@@ -107,7 +108,8 @@ routeDesktopClipWindowPointer = function(kind, code, phase, x, y) {
     if (!!held * (primary + !(kind - 8) * !(code - 6))) {
         if (!held[0].closed * primary * !down) {
             if (held[1]) {
-                var moved = _root.moveDesktopClipWindow(held[0], x - held[2], y - held[3],
+                var world = _root.desktopCodeLocal(held[0].pane._parent, x, y);
+                var moved = _root.moveDesktopClipWindow(held[0], world.x - held[2], world.y - held[3],
                     desktopFrontWidth, desktopFrontHeight);
                 var shown = _root.presentDesktopEditor(false, !(phase - 3));
                 var distance = Math.abs(x - held.start[0]) + Math.abs(y - held.start[1]);

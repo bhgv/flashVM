@@ -132,11 +132,7 @@ scrollDesktopMovieWatch = function(note) {
     var watch = note.debugWatch;
     if (watch) {
         var wheel = hostInput.get("wheel");
-        if (wheel > 0) {
-            watch.top = watch.top - 3;
-        } else {
-            watch.top = watch.top + 3;
-        }
+        var scrolled = _root.scrollDesktopWatchRows(watch, wheel);
         var drawn = _root.paintDesktopWatchPane(watch, note.pane, note.pane.details, []);
     }
     return !!watch;

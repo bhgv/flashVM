@@ -66,7 +66,7 @@ paintDesktopWatchPane = function(watch, pane, body, tasks) {
         var fill = _root.paintDesktopSVGRect(canvas, 0, 0, wide, height, 15660527);
         var tabs = canvas.createEmptyMovieClip("tabs", 1);
         var ids = [1, 2, 3];
-        var labels = ["Tree", "Links", "Watch"];
+        var labels = ["Locals", "Links", "Watch"];
         if (workers) {
             var choice = ids.push(4);
             var title = labels.push("Tasks");

@@ -170,6 +170,11 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         event.first == desk->ChromeOpen && !desktop.modal && !desktop.closing && len event.text <= 256) {
         command.openedworkspace = event.text;
     }
+    if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
+        event.first == desk->ChromeRecent && !desktop.modal && !desktop.closing &&
+        event.second >= 1 && event.second <= len desktop.recentpaths) {
+        command.openedworkspace = desktop.recentpaths[event.second - 1];
+    }
     stablefile := 0;
     stabledebug := 0;
     namedtask := event.first == desk->ChromeTool && event.second == Idetools->DebugTaskSelect &&

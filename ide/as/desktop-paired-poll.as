@@ -88,6 +88,8 @@ function pollDesktopInput(resizeOnly) {
         desktopSourceScroll = false;
         desktopContentPan = false;
         desktopNotePointer = false;
+        desktopDisplayDrag = false;
+        desktopWatchPress = false;
         var resized = _root.cancelDesktopWindowResize();
         desktopClipPointer = false;
         desktopEditorShift = false;

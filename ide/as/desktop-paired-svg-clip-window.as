@@ -21,11 +21,20 @@ bindDesktopClipWindow = function(draft, width, height) {
     }
     var extent = false;
     if (draft.maximized) {
-        extent = _root.desktopFloatingMaxRect(width, height);
+        if (!draft.maxRect) {
+            draft.maxRect = _root.desktopFloatingMaxRect(width, height);
+        }
+        extent = draft.maxRect;
         wide = extent[2];
         tall = extent[3];
     }
     var layer = desktopFront.windows.floatingCode;
+    if (!draft.worldPosition) {
+        var position = _root.desktopCodeLocal(layer, draft.x, draft.y);
+        draft.x = position.x;
+        draft.y = position.y;
+        draft.worldPosition = true;
+    }
     var pane = draft.pane;
     if (!pane + !!(pane._hitWidth - wide) + !!(pane._hitHeight - tall) +
         !!(draft.frontDepth - desktopFrontDepth)) {
@@ -89,6 +98,7 @@ bindDesktopClipWindow = function(draft, width, height) {
 // RU: Переключить разворот исходника независимо от окна рисунка.
 toggleDesktopClipWindow = function(draft) {
     draft.maximized = !draft.maximized;
+    draft.maxRect = _root.desktopFloatingMaxRect(desktopFrontWidth, desktopFrontHeight);
     var bound = _root.bindDesktopClipWindow(draft, desktopFrontWidth, desktopFrontHeight);
     var focused = _root.focusDesktopClipWindow(draft, true);
 };

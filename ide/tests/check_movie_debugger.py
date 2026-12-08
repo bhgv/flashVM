@@ -26,6 +26,7 @@ CHECKS = ("PASS movie debugger accepted a line from the source pane",
           "PASS movie debugger exposed locals and a navigable alias graph",
           "PASS movie debugger offered a source tooltip and Watch pins",
           "PASS movie debugger highlighted the changed subfield",
+          "PASS Watch displayed aliases, moved one card and shared the desktop camera",
           "PASS movie debugger navigated to declaration and use",
           "PASS movie debugger followed source tabs and restored backward and forward visits",
           "PASS attached source locations opened VFS files and preserved history",
@@ -65,7 +66,7 @@ def main():
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     tests = Path(__file__).resolve().parent
-    sources = tuple(tests / name for name in ("paired-movie-debugger-watch.as",
+    sources = tuple(tests / name for name in ("paired-movie-debugger-watch.as", "paired-movie-debugger-displays.as",
                                              "paired-movie-debugger-tabs.as", "paired-movie-debugger-edit.as",
                                              "paired-movie-debugger-find.as", "paired-attached-source-edit.as",
                                              "paired-movie-debugger.as"))
@@ -83,6 +84,9 @@ def main():
                 expected = "Implement Test;\n// Applied from debugger\ninit() {}\n"
                 if (run / "attached-two.b").read_text(encoding="utf-8") != expected:
                     raise RuntimeError("attached source Apply failed to persist the exact accepted text")
+                saved = "/attached-two.b"
+                if not (run / ".flashvm-recent").read_text(encoding="utf-8").startswith(f"{len(saved)}:{saved}"):
+                    raise RuntimeError("successful Apply did not update the saved-file history")
                 print(f"PASS {scope} in {engine}", flush=True)
 
 

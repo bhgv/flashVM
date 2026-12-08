@@ -27,8 +27,15 @@ paintDesktopWatchMenu = function(watch, canvas) {
 desktopWatchHitRow = function(watch, canvas, x, y) {
     var depth = canvas.rows.getChildDepthAtPoint(x, y);
     var row = false;
-    if (depth) {
-        row = watch.rows[watch.top + depth - 1];
+    if (watch.mode == 2) {
+        var hit = _root.desktopWatchDisplayHit(canvas, x, y);
+        if (hit[0]) {
+            row = hit[0][1][Math.max(0, hit[1] - 1)];
+        }
+    } else {
+        if (depth) {
+            row = watch.rows[watch.top + depth - 1];
+        }
     }
     return row;
 };

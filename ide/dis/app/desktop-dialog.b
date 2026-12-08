@@ -102,7 +102,9 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
             result := panecall(windows[desktop.filetarget - 1], operation, desktop.field.text, nil);
             panecall(windows[1], panes->SetText, "File status=" + string result.status + " " + result.path, nil);
             if (result.status == Idecore->Ok) {
-                desktop.recentpaths = desktop.recents->remember(desktop.recentpaths, result.path);
+                if (operation == panes->Save || !desktop.paired) {
+                    remembersaved(desktop, result.path);
+                }
                 desktop.modal = 0;
                 desktop.request.operation = desk->Tool;
                 desktop.request.window = 0;

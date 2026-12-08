@@ -7,8 +7,8 @@
 // RU: Разместить плавающее окно в рабочей области и оставить доступным заголовок.
 placeDesktopFloatingPane = function(owner, x, y, width, height) {
     var pane = owner.pane;
-    pane._x = Math.round(Math.max(4, Math.min(x, width - pane._hitWidth - 4)));
-    pane._y = Math.round(Math.max(4, Math.min(y, height - pane._hitHeight - 4)));
+    pane._x = Math.round(Math.max(0 - 4096, Math.min(x, width + 4096)));
+    pane._y = Math.round(Math.max(0, Math.min(y, height * 7 - 24)));
     if (!owner.maximized) {
         owner.x = pane._x;
         owner.y = pane._y;
@@ -19,7 +19,10 @@ placeDesktopFloatingPane = function(owner, x, y, width, height) {
 // EN: Return the maximized rectangle for windows in the independent floating layer.
 // RU: Вернуть прямоугольник разворота для независимого плавающего слоя.
 desktopFloatingMaxRect = function(width, height) {
-    return [84, 0, Math.max(100, width - 152), Math.max(80, height - 12)];
+    var layer = desktopFront.windows.floatingCode;
+    var start = _root.desktopCodeLocal(layer, 84, 0);
+    var end = _root.desktopCodeLocal(layer, width - 68, height - 12);
+    return [start.x, start.y, Math.max(100, end.x - start.x), Math.max(80, end.y - start.y)];
 };
 
 
@@ -48,13 +51,13 @@ bindDesktopFloatingNote = function(note, width, height) {
     var x = note.x;
     var y = note.y;
     if (note.maximized) {
-        var rect = _root.desktopFloatingMaxRect(width, height);
+        var rect = note.maxRect;
         x = rect[0];
         y = rect[1];
         wide = rect[2];
         high = rect[3];
     }
-    if (!pane + !!(pane._hitWidth - wide) + !!(pane._hitHeight - high) + !!(note.front - desktopFrontDepth)) {
+    if (!pane || pane._hitWidth != wide || pane._hitHeight != high || note.front != desktopFrontDepth) {
         var top = 1;
         if (pane) {
             top = pane.details.scroll;
@@ -108,7 +111,7 @@ bindDesktopFloatingNote = function(note, width, height) {
 // RU: Перепривязать открытые окна после замены плавающего слоя стола.
 bindDesktopFloatingNotes = function(width, height) {
     var at = 0;
-    while (Math.max(0, desktopNotes.length - at)) {
+    while (at < desktopNotes.length) {
         var note = desktopNotes[at];
         if (note) {
             var bound = _root.bindDesktopFloatingNote(note, width, height);
@@ -121,7 +124,7 @@ bindDesktopFloatingNotes = function(width, height) {
 // EN: Refresh text without changing the note geometry. Logs follow their newest lines.
 // RU: Обновить текст без изменения геометрии. Журнал следует за последними строками.
 updateDesktopFloatingNote = function(note, text) {
-    if (!!note * !note.closed) {
+    if (note && !note.closed) {
         note.text = text;
         var details = note.pane.details;
         var contents = _root.setDesktopFloatingContents(note);
@@ -148,7 +151,7 @@ setDesktopFloatingContents = function(note) {
 // EN: Open a retained text window, or raise the existing one for this command.
 // RU: Открыть отдельное текстовое окно или поднять уже открытое для этой команды.
 openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, markdown) {
-    if (!note + !!note.closed) {
+    if (!note || note.closed) {
         var index = 0;
         while (!!desktopNotes[index]) {
             index = index + 1;
@@ -157,8 +160,9 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, mar
         note.id = index;
         note.title = title;
         note.text = text;
-        note.x = x;
-        note.y = y;
+        var position = _root.desktopCodeLocal(desktopFront.windows.floatingCode, x, y);
+        note.x = position.x;
+        note.y = position.y;
         note.width = 380;
         note.height = 195;
         note.follow = follow;

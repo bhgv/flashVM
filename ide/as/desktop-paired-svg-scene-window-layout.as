@@ -27,17 +27,17 @@ placeNewDesktopScenePalette = function(editor, width, height) {
             }
         }
     }
-    return [Math.round(x), Math.round(y)];
+    var point = _root.desktopCodeLocal(desktopFront.windows.floatingCode, x, y);
+    return [Math.round(point.x), Math.round(point.y)];
 };
 
 
 // EN: Clamp this palette to the visible viewport. Movement changes only its clip.
 // RU: Удержать палитру в видимой области. Перенос меняет только её клип.
 moveDesktopScenePalette = function(palette, x, y, width, height) {
-    var left = Math.max(4, Math.min(width - palette._hitWidth - 4, Math.round(x)));
-    var bottom = height - palette._hitHeight - 4;
-    var top = Math.max(Math.min(48, bottom), Math.min(bottom, Math.round(y)));
-    if (Math.abs(palette._x - left) + Math.abs(palette._y - top)) {
+    var left = Math.max(0 - 4096, Math.min(width + 4096, Math.round(x)));
+    var top = Math.max(0, Math.min(height * 7 - 24, Math.round(y)));
+    if (palette._x != left || palette._y != top) {
         palette._x = left;
         palette._y = top;
         desktopScenePalettesDirty = true;

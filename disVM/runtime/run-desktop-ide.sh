@@ -76,8 +76,13 @@ fi
 # RU: Заменить процесс программой Dis с выбранным монтированием.
 run_dis()
 {
+    if [ -n "$document" ]; then
+        set -- "$document_mode" "$document"
+    else
+        set --
+    fi
     exec "$disvm" --styx-mount-unix "$socket" \
-        --at /rpc "$document_mode" "$document" -- --native-spawn "$mode" "$SCRIPT_DIR/desktop-paired.dis"
+        --at /rpc "$@" -- --native-spawn "$mode" "$SCRIPT_DIR/desktop-paired.dis"
 }
 if [ "$external" = 1 ]; then
     run_dis

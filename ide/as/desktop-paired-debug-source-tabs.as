@@ -14,7 +14,8 @@ makeDesktopDebugTabs = function(owner, remote) {
     group.history = [];
     group.cursor = 0 - 1;
     group.first = 0;
-    group.geometry = [94, 56, Math.min(640, desktopFrontWidth - 8), 340, false];
+    var point = _root.desktopCodeLocal(desktopFront.windows.floatingCode, 94, 56);
+    group.geometry = [point.x, point.y, Math.min(640, desktopFrontWidth - 8), 340, false, false];
     return group;
 };
 
@@ -66,7 +67,7 @@ desktopDebugTabName = function(group, tab) {
 saveDesktopDebugVisit = function(group) {
     var draft = group.active;
     if (draft) {
-        group.geometry = [draft.x, draft.y, draft.width, draft.height, draft.maximized];
+        group.geometry = [draft.x, draft.y, draft.width, draft.height, draft.maximized, draft.maxRect];
         group.shelfWidth = draft.codeShelfPreferred;
         var frame = draft.frame;
         if (frame && draft.debugText) {

@@ -156,8 +156,11 @@ starttext(codec: Uibridge, control: Processctl): (chan of ref PairedText, int)
 
 # EN: Validate a request against the live slot, then use its ordinary pane channel.
 # RU: Сверить запрос с живым слотом и использовать штатный канал его панели.
-textcommand(job: ref PairedText, windows: array of chan of Idedeskpane->Request, identity, loaded: array of int)
+textcommand(job: ref PairedText, desktop: ref DesktopState)
 {
+    windows := desktop.windows;
+    identity := desktop.textids;
+    loaded := desktop.textloaded;
     slot := job.slot - 1;
     result: Idedeskpane->Reply;
     result.status = Idecore->Conflict;
@@ -165,6 +168,9 @@ textcommand(job: ref PairedText, windows: array of chan of Idedeskpane->Request,
         if (job.apply == SourceSave && loaded[slot] == job.instance) {
             event := ref Uibridge->Message(Uibridge->Request, 0, 0, job.revision, 0, 0, "");
             result = panecall(windows[slot], Idedeskpane->SaveRevision, "", event);
+            if (result.status == Idecore->Ok) {
+                remembersaved(desktop, result.path);
+            }
         } else if (job.apply == SourceSubmit && loaded[slot] == job.instance) {
             result = panecall(windows[slot], Idedeskpane->SubmitLine, job.source, nil);
         } else if (job.apply == SourceReplace || job.apply == SourceSelect) {

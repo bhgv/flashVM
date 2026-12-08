@@ -7,6 +7,7 @@
 // RU: Переключить разворот с сохранением прежней обычной геометрии.
 toggleDesktopFloatingNote = function(note) {
     note.maximized = !note.maximized;
+    note.maxRect = _root.desktopFloatingMaxRect(desktopFrontWidth, desktopFrontHeight);
     var bound = _root.bindDesktopFloatingNote(note, desktopFrontWidth, desktopFrontHeight);
     var shown = _root.presentDesktopEditor(false, true);
 };
@@ -18,8 +19,8 @@ finishDesktopFloatingNoteDrop = function(drop, endX, endY) {
     var note = drop.note;
     var pane = drop.pane;
     if (!note.closed) {
-        var tap = !Math.max(0, hostInput.get("dragTravel") - 5);
-        if (tap * _root.tapDesktopFloatingTitle(note, endX, endY)) {
+        var tap = hostInput.get("dragTravel") <= 5;
+        if (tap && _root.tapDesktopFloatingTitle(note, endX, endY)) {
             var toggled = _root.toggleDesktopFloatingNote(note);
         } else {
             if (!tap) {
@@ -27,11 +28,12 @@ finishDesktopFloatingNoteDrop = function(drop, endX, endY) {
             }
             var x = pane._x;
             var y = pane._y;
-            var moved = _root.placeDesktopFloatingPane(note, x + endX - drop.startX, y + endY - drop.startY,
+            var moved = _root.placeDesktopFloatingPane(note, x + (endX - drop.startX) / desktopFrontTableScale,
+                y + (endY - drop.startY) / desktopFrontTableScale,
                 desktopFrontWidth, desktopFrontHeight);
             var raised = pane.swapDepths(pane._parent.getNextHighestDepth());
             desktopPresentation = desktopPresentation + 1;
-            var shown = hostInput.publishFrame(desktopPresentation, false, pane._x - x, pane._y - y);
+            var shown = hostInput.publishFrame(desktopPresentation, false, (pane._x - x) * desktopFrontTableScale, (pane._y - y) * desktopFrontTableScale);
         }
     }
 };
@@ -69,8 +71,9 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
     }
     if (!!held * (pointer + !(kind - 8) * !(code - 6))) {
         var note = held[0];
-        if (pointer * !note.closed) {
-            var moved = _root.placeDesktopFloatingPane(note, x - held[1], y - held[2],
+        if (pointer && !note.closed) {
+            var world = _root.desktopCodeLocal(note.pane._parent, x, y);
+            var moved = _root.placeDesktopFloatingPane(note, world.x - held[1], world.y - held[2],
                 desktopFrontWidth, desktopFrontHeight);
             var shown = _root.presentDesktopEditor(false, true);
         }
@@ -81,7 +84,7 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
     } else {
         if (note) {
             var pane = note.pane;
-            if (!!note.debugWatch * !(kind - 2) * !(code - 4) * !(phase - 2)) {
+            if (note.debugWatch && kind == 2 && code == 4 && phase == 2) {
                 var watch = note.debugWatch;
                 var menu = _root.openDesktopWatchRowMenu(watch, pane.watch, x, y);
                 var drawn = _root.paintDesktopWatchPane(watch, pane, pane.details, []);
@@ -132,7 +135,7 @@ routeDesktopFloatingNoteBody = function(note, x, y, kind, code) {
     var pane = note.pane;
     var nativeDrag = false;
     var point = _root.desktopCodeLocal(pane, x, y);
-    if (!Math.max(0, point.y - 24)) {
+    if (point.y <= 24) {
         nativeDrag = _root.startDesktopFloatingDrag(pane, x, y, 54);
         if (nativeDrag) {
             desktopActiveDrag.note = note;

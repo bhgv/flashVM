@@ -42,5 +42,15 @@ pairedMovieResizeShelf = function(edit) {
     var converted = shelf.localToGlobal(point);
     var captured = _root.routeDesktopShelfResize(edit, 2, 1, 2, point.x, point.y);
     var moved = _root.routeDesktopShelfResize(false, 2, 1, 3, point.x + 37, point.y);
-    return captured && moved && edit.codeShelfWidth > width;
+    var icon = edit.codeFinder.icon;
+    var point = [];
+    point.x = 8;
+    point.y = 8;
+    var mapped = icon.localToGlobal(point);
+    var compact = edit.pane.codeShelf.rows._y == 23;
+    var opened = _root.pressDesktopSymbolSearch(edit.codeFinder, point.x, point.y);
+    var expanded = edit.pane.codeShelf.rows._y > 23;
+    var closed = _root.pressDesktopSymbolSearch(edit.codeFinder, point.x, point.y);
+    return captured && moved && edit.codeShelfWidth > width && compact && opened && expanded && closed &&
+        edit.pane.codeShelf.rows._y == 23;
 };

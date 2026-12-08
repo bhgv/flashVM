@@ -38,7 +38,21 @@ paintDesktopShelfSearch = function(editor, shelf, width, height) {
             at = at + 1;
         }
     }
-    return _root.paintDesktopSymbolSearch(search, shelf, 3, width - 5, 22, height - 23, "Find symbol");
+    var icon = _root.paintDesktopSVGSceneButton(shelf, 4, "", [width - 22, 0, 19, 20], !!search.open);
+    var stroke = 16185078;
+    if (search.open) {
+        stroke = 2107702;
+    }
+    var outline = icon.lineStyle(1.4, stroke, 100);
+    var started = icon.moveTo(12, 8);
+    var lens = icon.curveTo(12, 4, 8, 4);
+    var lens = icon.curveTo(4, 4, 4, 8);
+    var lens = icon.curveTo(4, 12, 8, 12);
+    var lens = icon.curveTo(12, 12, 12, 8);
+    var moved = icon.moveTo(11, 11);
+    var handle = icon.lineTo(15, 15);
+    search.icon = icon;
+    return _root.paintDesktopSymbolSearch(search, shelf, 3, width - 5, 2, height - 3, "", true);
 };
 
 

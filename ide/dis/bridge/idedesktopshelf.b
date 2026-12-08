@@ -11,7 +11,7 @@ thumbsizes(windows: array of ref Window, width, height: int): array of int
 {
     sizes := array[len windows] of { * => 0 };
     for (index := 0; index < len windows; index++) {
-        if (windows[index] != nil) {
+        if (windows[index] != nil && windows[index].hidden != Parked) {
             (unusedx, unusedy, wide, high) := position(index, width, height, windows[index]);
             sizes[index] = thumbview->height(wide, high);
         }

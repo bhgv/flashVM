@@ -84,6 +84,10 @@ refreshpanes(desktop: ref DesktopState)
         }
         desktop.dirty += snapshot.revision != snapshot.saved;
         desktop.request.operation = desktop.desk->Update;
+        desktop.request.phase = 0;
+        if (desktop.startpage && (index == 1 || index == 2)) {
+            desktop.request.phase = desktop.desk->Parked;
+        }
         desktop.request.window = index + 1;
         desktop.request.title = caption(snapshot, index + 1);
         if (snapshot.path == "" && desktop.draftnames[index] != "") {
@@ -152,10 +156,18 @@ presentdesktop(desktop: ref DesktopState)
         desktop.buildsource = desktop.active;
         desktop.buildinclude = "";
     }
-    labels := desktop.recents->labels(desktop.recentpaths);
+    limit := 4;
+    if (desktop.paired) {
+        limit = desktop.recents->Limit;
+    }
+    labels := desktop.recents->labels(desktop.recentpaths, limit);
     if (labels != desktop.recentlabels) {
         if (desktop.paired) {
-            send(codec, output, desk->ChromeLabels, 0, 0, 0, labels);
+            welcome := 0;
+            if (desktop.startpage && desktop.recentlabels == "") {
+                welcome = 1;
+            }
+            send(codec, output, desk->ChromeLabels, 0, welcome, 0, labels);
         } else {
             desktop.request.operation = desk->RecentLabels;
             desktop.request.body = labels;

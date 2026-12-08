@@ -35,7 +35,6 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
                 desktop.control = 0;
                 desktop.shift = 0;
             }
-            desktop.recentpaths = desktop.recents->remember(desktop.recentpaths, command.openedworkspace);
         } else {
             panecall(windows[1], panes->SetText, problem, nil);
         }
@@ -193,7 +192,7 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
                 result := panecall(windows[command.filecommand - 1], panes->Save, "", nil);
                 panecall(windows[1], panes->SetText, "Save status=" + string result.status, nil);
                 if (result.status == Idecore->Ok) {
-                    desktop.recentpaths = desktop.recents->remember(desktop.recentpaths, result.path);
+                    remembersaved(desktop, result.path);
                 }
             } else {
                 desktop.modal = command.action;

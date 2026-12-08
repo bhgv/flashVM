@@ -54,6 +54,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.drawing = 0; # Stable vector owner receiving the current admitted single-contact gesture.
     desktop.pointing = 0; # Stable source slot for the admitted body selection gesture.
     path := desktop.host->path();
+    desktop.startpage = paired && path == "";
     source := "";
     initialkind := workspacekind(path);
     limit := 65536;
@@ -67,7 +68,10 @@ startdesktop(paired: int): ref DesktopState
         }
         source = loaded;
     }
-    desktop.windows[0] = desktop.panes->startnotified(initialkind, path, source, desktop.notices, 1);
+    if (!desktop.startpage) {
+        desktop.windows[0] = desktop.panes->startnotified(initialkind, path, source, desktop.notices, 1);
+        desktop.windows[3] = desktop.panes->startnotified(desktop.panes->Editor, "", "", desktop.notices, 4);
+    }
     desktop.windows[1] = desktop.panes->start(desktop.panes->Console, "",
         "Build output appears here. Choose Build on the right toolbar to compile a source document.");
     (helpstatus, shortcuts) := desktop.files->read(desktop.sys, "/ide-assets/help/shortcuts.txt", 16384);
@@ -78,9 +82,8 @@ startdesktop(paired: int): ref DesktopState
         shortcuts = "Help files are unavailable.";
     }
     desktop.windows[2] = desktop.panes->start(desktop.panes->Help, "", shortcuts);
-    desktop.windows[3] = desktop.panes->startnotified(desktop.panes->Editor, "", "", desktop.notices, 4);
     for (index := 0; index < 4; index++) {
-        if (desktop.windows[index] == nil) {
+        if (desktop.windows[index] == nil && (!desktop.startpage || index == 1 || index == 2)) {
             raise "fail: desktop pane startup";
         }
     }
@@ -97,7 +100,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.mdirevision = 1;
     desktop.families = array[desktop.desk->MaxWindows] of { * => 0 };
     for (index = 0; index < 4; index++) {
-        if (index == 1 || index == 2) {
+        if (index == 1 || index == 2 || desktop.windows[index] == nil) {
             continue;
         }
         family := sourcefamily(desktop.panes->Editor, "");
@@ -143,11 +146,22 @@ startdesktop(paired: int): ref DesktopState
     desktop.width = 960;
     desktop.height = 640;
     desktop.active = 1;
+    if (desktop.startpage) {
+        desktop.active = 2;
+    }
     desktop.buildsource = 0; # Last focused source editor while a tool pane is active.
     desktop.buildinclude = ""; # Include revealed by Build keeps the parent as the next build target.
     desktop.control = 0;
     desktop.shift = 0;
-    desktop.recentpaths = desktop.recents->remember(nil, path); # Full paths remain app-owned, session-only.
+    desktop.recentpaths = desktop.recents->remember(nil, path);
+    if (paired) {
+        (status, stored) := desktop.files->read(desktop.sys, desktop.recents->Store, 8192);
+        if (status == desktop.files->Ok) {
+            desktop.recentpaths = desktop.recents->decode(stored);
+        } else {
+            desktop.recentpaths = desktop.recents->remember(nil, "");
+        }
+    }
     desktop.recentlabels = ""; # Last presentation-only labels sent to the layout owner.
     desktop.draftnames = array[desktop.desk->MaxWindows] of string; # Untitled language hint, never an adopted file path.
     desktop.searchtext = ""; # First stage of Replace; no source mutation until replacement is entered.

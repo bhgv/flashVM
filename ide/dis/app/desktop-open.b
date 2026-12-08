@@ -78,3 +78,14 @@ shelffiletarget(codec: Uibridge, target: string, windows: array of chan of Idede
     }
     return slot;
 }
+
+
+# Keep only successful saves in the paired welcome list.
+# В список приветствия попадают только успешно сохранённые файлы.
+remembersaved(desktop: ref DesktopState, path: string)
+{
+    desktop.recentpaths = desktop.recents->remember(desktop.recentpaths, path);
+    if (desktop.paired) {
+        desktop.files->write(desktop.sys, desktop.recents->Store, desktop.recents->encode(desktop.recentpaths));
+    }
+}

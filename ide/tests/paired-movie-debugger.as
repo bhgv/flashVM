@@ -93,6 +93,9 @@ pairedMovieDebugNavigation = function(editor, guest, watch, draft) {
         var path = watch.scopeTestPath;
         if (!!watch.changed[path] * !(watch.paths[path][0][4] * 1 - 8)) {
             trace("PASS movie debugger highlighted the changed subfield");
+            if (_root.pairedMovieWatchDisplays(watch, draft)) {
+                trace("PASS Watch displayed aliases, moved one card and shared the desktop camera");
+            }
             var point = _root.putDesktopMoviePoint(editor, guest.debugUnit + 1, 1, true, false);
             var resumed = _root.controlDesktopMovieDebug(editor, 2);
             movieDebugTestPhase = 13;

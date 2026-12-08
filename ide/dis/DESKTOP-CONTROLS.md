@@ -15,19 +15,24 @@ membership service; presentation parents do not acquire source authority.
 | `bridge/iderails` | Independent left/right scroll ranges and physical rail regions |
 | `bridge/idetools` | Toolbar labels, palette rows and command mapping |
 | `bridge/idetoolpalette` | Shared button grid, owner anchor and popup hit geometry |
-| `bridge/iderecent` | Four session-only recent paths and sanitized display labels |
+| `bridge/iderecent` | Five saved paths and sanitized display labels |
 | `bridge/idedesktop` | Layout/gesture owner; composes the controls above |
 | `app/desktop` | Document/channel registry and command coordination |
 | `../as/chrome/*.as` | Independently compiled background, rails, cards, headers, buttons and fields |
 
 ## Input and commands
 
+A paired launch without an explicit document opens the welcome screen. Choose
+a language, graphics, Open, Help, Tutorials or one of the five files most
+recently saved in this workspace. The welcome screen closes when you choose.
+
 Drag empty desktop space, use three contacts, middle mouse, or Ctrl+Shift+left
 drag to pan the desktop. The same pan admission over either rail scrolls that
 rail instead. Ordinary empty rail margins/gaps drag vertically; wheel events are
 routed by pointer position. One-contact thumbnail dragging reorders cards;
 clicking or swiping a card right reveals its document. Rail offsets are independent
-of document geometry and desktop zoom/pan. Portrait cards keep their readable
+of document geometry and desktop zoom/pan. Auxiliary editors, debugger
+windows and scene palettes pan and zoom with the desktop. Portrait cards keep their readable
 size as more documents open; overflow is reached by scrolling.
 
 The right shelf is 60 pixels wide. Its 44×27 buttons sit 6 pixels from the outer
@@ -52,8 +57,8 @@ These are literal operations, not regular-expression or cross-project search.
 
 New typed source documents remain untitled; a proposed suffix is offered at Save.
 Their MDI domain is retained before a real path exists. Save As explicitly prompts
-even for a named document. Recent paths live only in the current application session;
-Open still checks unsaved edits. The renderer receives shortened labels, not authority
+even for a named document. The paired desktop keeps recently saved paths
+in the workspace across launches. Open still checks unsaved edits. The renderer receives shortened labels, not authority
 to open paths. The session clipboard remains distinct from the operating-system one.
 
 ## Presentation execution

@@ -10,7 +10,7 @@ Idedesktop: module
     WindowPlaces: con 65580; # Request: base, count, zero and 56 ASCII bytes per placement. View: base, new ticket, ack.
     InputAck: con 65581; # View: current ticket for an input transition with no scene change.
     ChromeEvent: con 65582; # AS chrome action or an acknowledged absolute viewport.
-    ChromeLabels: con 65583; # Recent paths copied for the local Files palette.
+    ChromeLabels: con 65583; # Recent labels; first=1 for the paired cold-start screen.
     DiagnosticView: con 65584; # View: ticket, pane, physical line and two scalar words followed by the error note.
     SourceView: con 65585; # View: ticket, pane, revision, then instance/saved/focus words and language.
     SourceSearch: con 65586; # Confirmed search or replacement for the local AS buffer.
@@ -24,6 +24,7 @@ Idedesktop: module
     BreakpointView: con 65594; # View: complete copied set of visible source positions. Flags: partial.
     DebugTaskView: con 65595; # View: selected task ID and complete ASCII task rows.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
+    ChromeRecent: con 8; # App-owned one-based saved-file slot.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
     ChromeResize: con 6; # Root key and four hex words: signed left, top, width, height.
     ChromeFocus: con 5; # Local pane focus. Reply: base ticket, new ticket, focused slot.
@@ -38,6 +39,7 @@ Idedesktop: module
     PointerEvent: con 65572; # Pixel/phase proposal carrying the completed view ticket.
     AnimationClock: con 65574; # Bounded replay visual-clock acknowledgement; no layout/source mutation.
     ResizeEvent: con 65573; # Ticket-bound native canvas proposal.
+    Parked: con 2; # Initial utility pane: no window or shelf card until first reveal.
     RecentLabels: con 15; # Application-owned sanitized labels; body has four LF-separated lines.
     RailScroll: con 14; # Ticket-bound wheel delta x, physical y, window2/3 selects the rail.
     SetContainer: con 13; # window=document, phase=container0..8, x=tool family1/2/3; zero detaches.

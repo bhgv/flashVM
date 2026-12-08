@@ -20,6 +20,9 @@ function applyDesktopMetadata(kind) {
     }
     if (!kind.indexOf("0001002f")) {
         desktopRecentLabels = desktopWire.substr(53);
+        if (!desktopWire.substr(37, 8).indexOf("00000001")) {
+            desktopWelcome = true;
+        }
         if (desktopInputEnabled * desktopMenuOpen) {
             var drawer = _root.showDesktopMenu(desktopMenuOpen, desktopMenuBody, desktopMenuOffset);
             desktopPresentation = desktopPresentation + 1;

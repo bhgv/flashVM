@@ -7,46 +7,53 @@
 // RU: Вернуть, принято ли предложенное событие с видом, кнопкой и фазой.
 offerDesktopPointer = function(kind, code, phase, allowPress) {
     var handled = false;
-    if (allowPress) {
-        desktopPointerX = hostInput.get("x");
-        desktopPointerY = hostInput.get("y");
-        var held = _root.observeDesktopClipHold(kind, code, phase, desktopPointerX, desktopPointerY);
-        var heldCode = _root.observeDesktopCodeHold(kind, code, phase, desktopPointerX, desktopPointerY);
-        if (kind == 2 && phase == 2) {
-            var unfocused = _root.unfocusDesktopSymbolSearchAt(desktopPointerX, desktopPointerY);
-        }
-        if (desktopShelfResize && _root.routeDesktopShelfResize(false, kind, code, phase, desktopPointerX, desktopPointerY)) {
-            handled = hostInput.accept();
-        }
-        var down = !(kind - 2) * !(phase - 2) + !(kind - 8) * !(phase - 1);
-        if (!handled && _root.releaseDesktopSVGMovie(kind, code, phase, down, desktopPointerX, desktopPointerY)) {
-            handled = hostInput.accept();
-        }
-        if (!handled * !(kind - 2) * !code * !(phase - 1)) {
-            var picked = _root.pickDesktopPane();
-            var value = _root.hoverDesktopDebugSource(_root.desktopCodePointerEditor(), desktopPointerX, desktopPointerY);
-            var tip = _root.hoverDesktopSVGToolHint(desktopPointerPane._desktopVector, desktopPointerX, desktopPointerY);
-            if (!!desktopSVGMovieHover + !!desktopPointerPane._desktopNote.preview.sceneMovie) {
-                var hovered = _root.hoverDesktopSVGMovie(desktopPointerPane._desktopNote.preview,
-                    desktopPointerX, desktopPointerY);
+    if (allowPress && desktopWelcome) {
+        handled = _root.routeDesktopWelcome(kind, code, phase, hostInput.get("x"), hostInput.get("y"));
+    } else {
+        if (allowPress) {
+            desktopPointerX = hostInput.get("x");
+            desktopPointerY = hostInput.get("y");
+            var held = _root.observeDesktopClipHold(kind, code, phase, desktopPointerX, desktopPointerY);
+            var heldCode = _root.observeDesktopCodeHold(kind, code, phase, desktopPointerX, desktopPointerY);
+            if (kind == 2 && phase == 2) {
+                var unfocused = _root.unfocusDesktopSymbolSearchAt(desktopPointerX, desktopPointerY);
             }
-            handled = hostInput.accept();
-        }
-        if (!handled) {
-            var value = _root.clearDesktopDebugTip();
-            var hint = _root.clearDesktopSVGToolHint();
-            handled = _root.takeDesktopInk(kind, code, phase);
-        }
-        if (!handled * !!desktopChromeCapture * !(phase - 1 - !(kind - 8))) {
-            var dragged = _root.continueDesktopChrome(kind, code, false, true, false,
-                desktopPointerX, desktopPointerY, 0);
-            if (dragged) {
+            if (desktopDisplayDrag && _root.continueDesktopWatchDisplay(kind, code, phase, desktopPointerX, desktopPointerY)) {
                 handled = hostInput.accept();
             }
-        }
-        if (!handled * !desktopMenuPending) {
-            var picked = _root.pickDesktopPane();
-            handled = _root.routeDesktopOfferedPointer(kind, code, phase);
+            if (!handled && desktopShelfResize && _root.routeDesktopShelfResize(false, kind, code, phase, desktopPointerX, desktopPointerY)) {
+                handled = hostInput.accept();
+            }
+            var down = (kind == 2 && phase == 2) || (kind == 8 && phase == 1);
+            if (!handled && _root.releaseDesktopSVGMovie(kind, code, phase, down, desktopPointerX, desktopPointerY)) {
+                handled = hostInput.accept();
+            }
+            if (!handled && kind == 2 && !code && phase == 1) {
+                var picked = _root.pickDesktopPane();
+                var value = _root.hoverDesktopDebugSource(_root.desktopCodePointerEditor(), desktopPointerX, desktopPointerY);
+                var tip = _root.hoverDesktopSVGToolHint(desktopPointerPane._desktopVector, desktopPointerX, desktopPointerY);
+                if (desktopSVGMovieHover || desktopPointerPane._desktopNote.preview.sceneMovie) {
+                    var hovered = _root.hoverDesktopSVGMovie(desktopPointerPane._desktopNote.preview,
+                        desktopPointerX, desktopPointerY);
+                }
+                handled = hostInput.accept();
+            }
+            if (!handled) {
+                var value = _root.clearDesktopDebugTip();
+                var hint = _root.clearDesktopSVGToolHint();
+                handled = _root.takeDesktopInk(kind, code, phase);
+            }
+            if (!handled && desktopChromeCapture && ((kind != 8 && phase == 1) || (kind == 8 && phase == 2))) {
+                var dragged = _root.continueDesktopChrome(kind, code, false, true, false,
+                    desktopPointerX, desktopPointerY, 0);
+                if (dragged) {
+                    handled = hostInput.accept();
+                }
+            }
+            if (!handled && !desktopMenuPending) {
+                var picked = _root.pickDesktopPane();
+                handled = _root.routeDesktopOfferedPointer(kind, code, phase);
+            }
         }
     }
     return handled;

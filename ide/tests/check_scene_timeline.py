@@ -58,7 +58,7 @@ def verify(drawing):
 
 # EN: Mount the supplied SVG and wait for the fixture traces. Capture requests the final SDL raster.
 # RU: Открыть переданный SVG и дождаться сообщений теста. Capture запрашивает итоговый растр SDL.
-def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=(), *, capture=False):
+def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=(), *, capture=False, document="/drawing.svg"):
     root.mkdir()
     drawing = root / "drawing.svg"
     drawing.write_text(contents, encoding="ascii")
@@ -72,9 +72,10 @@ def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=(),
     copy2(movie, assets / "desktop-view.swf")
 
     def desktop(connection):
-        return [args.disvm / "disvm", *connection, "--at", "/rpc", "--assets", assets,
-                "--document", "/drawing.svg", "--", "--native-spawn", mode,
-                args.disvm / "desktop-paired.dis"]
+        command = [args.disvm / "disvm", *connection, "--at", "/rpc", "--assets", assets]
+        if document:
+            command += ["--document", document]
+        return [*command, "--", "--native-spawn", mode, args.disvm / "desktop-paired.dis"]
 
     def player(connection):
         command = [args.player, *connection, mode, "--window"]

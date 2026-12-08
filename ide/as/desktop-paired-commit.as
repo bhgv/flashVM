@@ -45,6 +45,7 @@ function commitDesktopScene() {
         var field = _root.commitDesktopField();
         var files = _root.paintDesktopFileDialog();
         var tutorials = _root.commitDesktopTutorial();
+        var welcome = _root.paintDesktopWelcome();
     }
     if (desktopInkClip) {
         desktopInkDiscarded = _root.discardDesktopInk();

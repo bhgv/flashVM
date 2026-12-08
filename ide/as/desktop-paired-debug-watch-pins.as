@@ -138,28 +138,3 @@ desktopWatchIsPinned = function(watch, path) {
     }
     return found;
 };
-
-
-// EN: Show each pin as a root, expandable in place even when it is a subfield.
-// RU: Показать закрепления отдельными корнями, включая раскрываемые вложенные поля.
-desktopPinnedWatchRows = function(watch, rows) {
-    var at = 0;
-    while (at < watch.pinned.length) {
-        var pin = watch.pinned[at];
-        var path = pin[0];
-        var current = watch.paths[path];
-        var field = ["", "-", "Unavailable", pin[1], ""];
-        var branch = false;
-        if (current && current[2] == pin[2]) {
-            field = current[0].slice();
-            field[3] = pin[1];
-            branch = !!watch.parents[field[1]];
-        }
-        var expanded = branch && !!watch.open[path];
-        var added = rows.push([field, path, 0, branch, expanded, false]);
-        if (expanded) {
-            var children = _root.desktopWatchChildren(watch, rows, field[1], path, "|" + field[1] + "|", 1);
-        }
-        at = at + 1;
-    }
-};
