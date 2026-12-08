@@ -21,6 +21,39 @@ this.onEnterFrame = function() {
 };
 this.stop();"""  # EN/RU: Keep the timeline available for Pause / оставить таймлайн доступным для Pause.
 
+LOADER_SCRIPT = """var loader = new MovieClipLoader();
+var listener = new Object();
+listener.onLoadStart = function(clip) {
+    trace("loader-start");
+};
+listener.onLoadProgress = function(clip, loaded, total) {
+    if (loaded == total && total > 0) {
+        trace("loader-progress");
+    }
+};
+listener.onLoadComplete = function(clip) {
+    trace("loader-complete");
+};
+listener.onLoadInit = function(clip) {
+    if (clip == external && clip.authored) {
+        trace("loader-init");
+    }
+    if (clip == discard && clip.authored && loader.unloadClip(clip)) {
+        trace("loader-unload-queued");
+    }
+};
+listener.onLoadError = function(clip, error) {
+    trace("loader-error:" + error);
+};
+loader.addListener(listener);
+loader.loadClip("external.swf", external);
+var missing = this.createEmptyMovieClip("missing", 92);
+loader.loadClip("missing.swf", missing);
+var discard = this.createEmptyMovieClip("discard", 93);
+discard._x = 600;
+loader.loadClip("plain.swf", discard);
+"""  # EN/RU: Exercise the standard loader callbacks / проверить штатные события загрузчика.
+
 TRACES = ("PASS loaded MovieClip ancestry and the selected instance outline",
           "PASS double-click opened the loaded MovieClip's exact SWD source",
           "PASS VM accepted a breakpoint in the loaded MovieClip script",
@@ -40,14 +73,16 @@ def main():
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     observer = Path(__file__).with_name("paired-movie-clip-tree.as").resolve()
     child, swd = tree_source_pair()
-    assets = (("external.swf", child), ("external.swd", swd))
+    assets = (("external.swf", child), ("external.swd", swd), ("plain.swf", child))
     with TemporaryDirectory(prefix="paired-movie-tree-") as directory:
         root = Path(directory)
         desktop = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=1)
         for engine in ("--no-jit", "--jit"):
-            run_grid(args, root / engine[2:], desktop, engine, scene(False, ROOT_SCRIPT), "",
-                     TRACES, extra_files=assets)
-            print(f"PASS MovieClip tree {engine}", flush=True)
+            for kind, script in (("direct", ROOT_SCRIPT), ("loader", ROOT_SCRIPT.replace(
+                    'external.loadMovie("external.swf");', LOADER_SCRIPT))):
+                run_grid(args, root / f"{engine[2:]}-{kind}", desktop, engine, scene(False, script),
+                         "", TRACES, extra_files=assets)
+                print(f"PASS MovieClip tree {engine} {kind}", flush=True)
 
 
 if __name__ == "__main__":

@@ -303,7 +303,12 @@ bool dispatch(Session &session, bool &handled)
     {
         return false;
     }
-    handled = session.assets.cycle() || handled;
+    bool imported = false;
+    if (session.assets.cycle(imported) != FVM_OK)
+    {
+        return false;
+    }
+    handled = handled || imported;
     for (size_t i = 0; i < count; ++i)
     {
         if (!session.guest.pointer(events[i].phase, session.scene.stage_x(events[i].x),

@@ -5,6 +5,7 @@
 #include "player_preview_debug_state.hpp"
 #include "../source_origin.hpp"
 #include "flashvm/avm1.h"
+#include "flashvm/avm1_movie_loader.h"
 #include "flashvm/execution.h"
 #include "flashvm/gc.h"
 #include "flashvm/source_debug.h"
@@ -70,10 +71,23 @@ FVM_PlayerDebugAssets::~FVM_PlayerDebugAssets()
 {
     while (count_)
     {
-        fvm_gc_unpin(guest_.context, queue_[front_].target);
-        front_ = (front_ + 1) % debug_asset_slots;
-        --count_;
+        pop();
     }
+}
+
+
+/* [GC:] EN: Remove the completed request and release its registered roots.
+ * RU: Удалить завершённый запрос и освободить закреплённые корни. */
+void FVM_PlayerDebugAssets::pop()
+{
+    const Load &load = queue_[front_];
+    fvm_gc_unpin(guest_.context, load.target);
+    if (load.observer)
+    {
+        fvm_gc_unpin(guest_.context, load.observer);
+    }
+    front_ = (front_ + 1) % debug_asset_slots;
+    --count_;
 }
 
 
@@ -101,6 +115,10 @@ FVM_Result FVM_PlayerDebugAssets::bind()
     {
         result = fvm_avm1_set_url_rooted(context, load_url, this, 0);
     }
+    if (result == FVM_OK)
+    {
+        result = fvm_avm1_set_movie_request(context, observe_load, this);
+    }
     return result;
 }
 
@@ -108,17 +126,28 @@ FVM_Result FVM_PlayerDebugAssets::bind()
 /* [GC:] EN/RU: See player_debug_assets.hpp. / См. player_debug_assets.hpp. */
 FVM_Result FVM_PlayerDebugAssets::push(FVM_Object *target, const FVM_Value &url)
 {
-    const size_t length = fvm_value_string_size(&url);
-    if (url.type != FVM_VALUE_STRING || !length || length > debug_asset_path_limit || count_ == debug_asset_slots)
+    if (url.type != FVM_VALUE_STRING || !fvm_value_string_size(&url))
     {
         return FVM_OK;
     }
+    const FVM_Result result = queue(target, 0, url.string, fvm_value_string_size(&url));
+    return result == FVM_UNSUPPORTED ? FVM_OK : result;
+}
+
+
+/* [GC:] EN/RU: See player_debug_assets.hpp. / См. player_debug_assets.hpp. */
+FVM_Result FVM_PlayerDebugAssets::queue(FVM_Object *target, FVM_Object *observer, const char *path, size_t length)
+{
+    if (length > debug_asset_path_limit || count_ == debug_asset_slots)
+    {
+        return FVM_UNSUPPORTED;
+    }
     for (size_t i = 0; i < length; ++i)
     {
-        const unsigned char ch = (unsigned char)url.string[i];
+        const unsigned char ch = (unsigned char)path[i];
         if (ch < 32 || ch == ':' || ch == '?' || ch == '#' || ch == '\\')
         {
-            return FVM_OK;
+            return FVM_UNSUPPORTED;
         }
     }
     FVM_Context *context = guest_.context;
@@ -126,7 +155,7 @@ FVM_Result FVM_PlayerDebugAssets::push(FVM_Object *target, const FVM_Value &url)
     size_t prefix = 0;
     FVM_AVM1TargetInfo info;
     info.struct_size = sizeof(info);
-    if (*url.string != '/' && fvm_avm1_get_target_info(context, &info) == FVM_OK && info.base_clip &&
+    if (length && *path != '/' && fvm_avm1_get_target_info(context, &info) == FVM_OK && info.base_clip &&
         fvm_movieclip_get_source(context, info.base_clip, &base) == FVM_OK)
     {
         prefix = fvm_value_string_size(&base);
@@ -137,18 +166,30 @@ FVM_Result FVM_PlayerDebugAssets::push(FVM_Object *target, const FVM_Value &url)
     }
     if (prefix + length > debug_asset_path_limit)
     {
-        return FVM_OK;
+        return FVM_UNSUPPORTED;
     }
     FVM_Result result = fvm_gc_pin(context, target);
+    if (result == FVM_OK && observer)
+    {
+        result = fvm_gc_pin(context, observer);
+        if (result != FVM_OK)
+        {
+            fvm_gc_unpin(context, target);
+        }
+    }
     if (result == FVM_OK)
     {
         Load &load = queue_[(front_ + count_) % debug_asset_slots];
         load.target = target;
+        load.observer = observer;
         if (prefix)
         {
             std::memcpy(load.path, base.string, prefix);
         }
-        std::memcpy(load.path + prefix, url.string, length);
+        if (length)
+        {
+            std::memcpy(load.path + prefix, path, length);
+        }
         load.length = prefix + length;
         load.path[load.length] = '\0';
         ++count_;
@@ -158,14 +199,23 @@ FVM_Result FVM_PlayerDebugAssets::push(FVM_Object *target, const FVM_Value &url)
 
 
 /* [GC:] EN/RU: See player_debug_assets.hpp. / См. player_debug_assets.hpp. */
-bool FVM_PlayerDebugAssets::cycle()
+FVM_Result FVM_PlayerDebugAssets::cycle(bool &changed)
 {
+    changed = false;
     if (!count_)
     {
-        return false;
+        return FVM_OK;
+    }
+    FVM_Context *context = guest_.context;
+    const Load &load = queue_[front_];
+    if (!load.length)
+    {
+        const FVM_Result result = fvm_movieclip_unload(context, load.target);
+        pop();
+        changed = result == FVM_OK;
+        return result;
     }
     DebugAssetMailbox &pipe = movie_.assets;
-    const Load &load = queue_[front_];
     fvm_detail::vector<unsigned char> swf, swd;
     fvm_port_sync_lock(movie_.sync);
     const bool ready = pipe.answered;
@@ -176,7 +226,8 @@ bool FVM_PlayerDebugAssets::cycle()
         pipe.answered = false;
         pipe.path_size = 0;
     }
-    else if (!pipe.path_size)
+    const bool start = !ready && !pipe.path_size;
+    if (start)
     {
         std::memcpy(pipe.path, load.path, load.length + 1);
         pipe.path_size = load.length;
@@ -185,16 +236,13 @@ bool FVM_PlayerDebugAssets::cycle()
     fvm_port_sync_unlock(movie_.sync);
     if (!ready)
     {
-        return false;
+        return start && load.observer ? fvm_avm1_movie_load_event(context, load.observer, load.target,
+            FVM_AVM1_MOVIE_LOAD_START, 0, 0, 0, 0) : FVM_OK;
     }
-    FVM_Context *context = guest_.context;
     int attached = 0;
     const bool imported = !swf.empty() &&
         fvm_movieclip_stage_attached(context, load.target, guest_.root, &attached) == FVM_OK && attached &&
         fvm_movieclip_replace_swf(context, load.target, swf.begin(), swf.size(), load.path, load.length) == FVM_OK;
-    fvm_gc_unpin(context, load.target);
-    front_ = (front_ + 1) % debug_asset_slots;
-    --count_;
     if (imported && !swd.empty())
     {
         size_t before = 0;
@@ -212,5 +260,27 @@ bool FVM_PlayerDebugAssets::cycle()
             }
         }
     }
-    return imported;
+    FVM_Result result = FVM_OK;
+    if (load.observer)
+    {
+        if (imported)
+        {
+            result = fvm_avm1_movie_load_event(context, load.observer, load.target,
+                FVM_AVM1_MOVIE_LOAD_PROGRESS, swf.size(), swf.size(), 0, 0);
+            if (result == FVM_OK &&
+                fvm_movieclip_stage_attached(context, load.target, guest_.root, &attached) == FVM_OK && attached)
+            {
+                result = fvm_avm1_movie_load_event(context, load.observer, load.target,
+                    FVM_AVM1_MOVIE_LOAD_COMPLETE, swf.size(), swf.size(), 0, 0);
+            }
+        }
+        else
+        {
+            result = fvm_avm1_movie_load_event(context, load.observer, load.target,
+                FVM_AVM1_MOVIE_LOAD_ERROR, 0, 0, swf.empty() ? "URLNotFound" : "LoadNeverCompleted", 0);
+        }
+    }
+    pop();
+    changed = imported;
+    return result;
 }

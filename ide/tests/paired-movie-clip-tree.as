@@ -49,7 +49,16 @@ pairedTreeBrowse = function(editor, guest, tree) {
     var parent = _root.pairedTreeClip(tree, "authored");
     var external = _root.pairedTreeClip(tree, "external");
     var nested = _root.pairedTreeClip(tree, "nested");
-    if (treeTestPhase == 2 && external[7] == "Loaded" && parent[1] == external[0] &&
+    var missing = _root.pairedTreeClip(tree, "missing");
+    var discard = _root.pairedTreeClip(tree, "discard");
+    var output = guest.output;
+    var start = output.indexOf("loader-start");
+    var progress = output.indexOf("loader-progress");
+    var complete = output.indexOf("loader-complete");
+    var init = output.indexOf("loader-init");
+    var loaded = !missing || (start >= 0 && progress > start && complete > progress && init > complete &&
+        output.indexOf("loader-error:URLNotFound") >= 0 && output.indexOf("loader-unload-queued") >= 0 && discard[7] == "Created");
+    if (treeTestPhase == 2 && loaded && external[7] == "Loaded" && parent[1] == external[0] &&
         nested[1] == parent[0] && guest.image.getPixel(315, 115) == 16711680) {
         var requested = _root.controlDesktopMovieDebug(editor, 1);
         treeTestPhase = 3;
@@ -128,7 +137,7 @@ pollPairedMovieTree = function() {
             trace("FAIL MovieClip tree stage " + treeTestPhase + " / " + guest.assetTicket +
                 " / " + guest.assetPath + " / " + guest.debugSceneAck + " / " +
                 editor.movieClipTree.pending + " / " + editor.movieSourceGroup.active.path +
-                " / " + guest.debugScene);
+                " / " + guest.debugScene + " / " + guest.output);
         }
         var closed = _root.stopDesktopSVGTest(editor);
         desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";

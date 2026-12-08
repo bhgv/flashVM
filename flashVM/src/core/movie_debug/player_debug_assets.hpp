@@ -37,7 +37,8 @@ class FVM_PlayerDebugAssets
     struct Load
     {
         FVM_Object *target;                 /* Pinned destination, null for a free slot. */
-        size_t length;                      /* Number of bytes in path. */
+        FVM_Object *observer;               /* Optional pinned MovieClipLoader listener owner. */
+        size_t length;                      /* Number of bytes in path; zero for an unload. */
         char path[debug_asset_path_limit + 1]; /* VFS path relative to the originating SWF when needed. */
     };
 
@@ -46,6 +47,7 @@ class FVM_PlayerDebugAssets
     Load queue_[debug_asset_slots]; /* FIFO of owner-only roots and copied paths. */
     unsigned front_;            /* Slot being sent or imported. */
     unsigned count_;            /* Remaining queue length. */
+    void pop();                  /* Release both roots and remove the front operation. */
     unsigned long ticket_;      /* The last advertised request ID. */
 
   public:
@@ -65,9 +67,13 @@ class FVM_PlayerDebugAssets
      * RU: Поставить запрос с длиной для точного назначения в выполняемом кадре. */
     FVM_Result push(FVM_Object *target, const FVM_Value &url);
 
+    /* EN: Copy the path or queue an unload when path is null; optionally retain an observer.
+     * RU: Скопировать путь или поставить выгрузку при null, при наличии удержать наблюдателя. */
+    FVM_Result queue(FVM_Object *target, FVM_Object *observer, const char *path, size_t length);
+
     /* EN: Publish or import one queued load, only outside AVM1. Report a changed scene.
      * RU: Опубликовать либо применить одну загрузку вне AVM1. Вернуть изменение сцены. */
-    bool cycle();
+    FVM_Result cycle(bool &changed);
 };
 
 

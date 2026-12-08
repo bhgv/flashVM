@@ -3,63 +3,70 @@
 // RU: Передавать загружаемые SWF и карты отладки через VFS рабочего пространства.
 
 
-// EN: Read one complete SWF and an optional sibling SWD on an existing VFS worker.
-// RU: Прочитать целый SWF и соседний SWD в штатном потоке VFS.
-asinc function readDesktopMovieAsset(path) {
-    var readHex = function(name, limit) {
-        var file = vfs.open(name);
-        var parts = [];
-        var offset = 0;
-        var size = 0;
-        if (file) {
-            size = file.len();
-            if (size > 0 && size <= limit) {
-                var ready = true;
-                while (ready && offset < size) {
-                    var bytes = file.read(Math.min(2048, size - offset));
-                    ready = !!bytes.length;
-                    if (ready) {
-                        var appended = parts.push(vfs.hexBytes(bytes));
-                        offset = offset + bytes.length;
-                    }
-                }
+// EN: Read one complete bounded file through the editor's VFS worker.
+// RU: Прочитать целый файл ограниченного размера в потоке VFS редактора.
+asinc function readDesktopMovieAsset(path, limit) {
+    var result = "";
+    var file = vfs.open(path);
+    var parts = [];
+    var offset = 0;
+    var size = file.len();
+    if (size > 0 && size <= limit) {
+        var ready = true;
+        while (ready && offset < size) {
+            var bytes = file.read(Math.min(2048, size - offset));
+            ready = !!bytes.length;
+            if (ready) {
+                var appended = parts.push(vfs.hexBytes(bytes));
+                offset = offset + bytes.length;
             }
-            var closed = file.close();
         }
-        var result = "";
-        if (offset > 0 && offset == size) {
-            result = parts.join("");
-        }
-        return result;
-    };
-    var image = readHex(path, 4259840);
-    var symbols = "";
-    if (image && path.substr(path.length - 4).toLowerCase() == ".swf") {
-        symbols = readHex(path.substr(0, path.length - 4) + ".swd", 16777216);
     }
-    return image + "\n" + symbols;
+    var closed = file.close();
+    if (offset > 0 && offset == size) {
+        result = parts.join("");
+    }
+    return result;
 }
 
 
-// EN: Return one VFS result to the guest that issued its exact copied request.
-// RU: Вернуть ответ VFS тому гостю, который передал скопированный запрос.
+// EN: Return one copied result to the original guest if that guest still owns the request.
+// RU: Вернуть скопированный ответ гостю, если запрос по-прежнему ему принадлежит.
+finishDesktopMovieAsset = function(editor, guest, ticket, image, symbols) {
+    if (editor.sceneMovie == guest && !editor.closed) {
+        var accepted = guest.assetReply(ticket, image, symbols);
+        var awake = _root.wakeDesktopSVGDebug(editor);
+    }
+};
+
+
+// EN: Fetch optional symbols independently so a missing SWD leaves the loaded SWF usable.
+// RU: Читать необязательные символы отдельно, чтобы отсутствие SWD не мешало загрузке SWF.
 pumpDesktopMovieAsset = function(editor, guest) {
     var ticket = guest.assetTicket;
     if (ticket && guest.servedAsset != ticket) {
         guest.servedAsset = ticket;
-        var load = _root.readDesktopMovieAsset(guest.assetPath);
+        var path = guest.assetPath;
+        var load = _root.readDesktopMovieAsset(path, 4259840);
         var listened = load.onDone(function(reply) {
             if (editor.sceneMovie == guest && !editor.closed) {
-                var value = reply.value;
-                var split = value.indexOf("\n");
                 var image = "";
-                var symbols = "";
-                if (!reply.status && split >= 0) {
-                    image = value.substring(0, split);
-                    symbols = value.substr(split + 1);
+                if (!reply.status) {
+                    image = reply.value || "";
                 }
-                var accepted = guest.assetReply(ticket, image, symbols);
-                var awake = _root.wakeDesktopSVGDebug(editor);
+                if (image && path.substr(path.length - 4).toLowerCase() == ".swf") {
+                    var pathSWD = path.substr(0, path.length - 4) + ".swd";
+                    var symbols = _root.readDesktopMovieAsset(pathSWD, 16777216);
+                    var watched = symbols.onDone(function(map) {
+                        var body = "";
+                        if (!map.status) {
+                            body = map.value || "";
+                        }
+                        var finished = _root.finishDesktopMovieAsset(editor, guest, ticket, image, body);
+                    });
+                } else {
+                    var finished = _root.finishDesktopMovieAsset(editor, guest, ticket, image, "");
+                }
             }
         });
     }

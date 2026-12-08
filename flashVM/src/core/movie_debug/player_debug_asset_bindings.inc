@@ -61,3 +61,13 @@ FVM_Result load_url(FVM_Context *context, FVM_Object *receiver, unsigned argc, c
     fvm_value_undefined(out);
     return FVM_OK;
 }
+
+
+/* [GC:] EN: Admit MovieClipLoader's already resolved, counted load or unload request.
+ * RU: Принять разрешённый запрос MovieClipLoader на загрузку или выгрузку. */
+FVM_Result observe_load(FVM_Context *, FVM_Object *loader, FVM_Object *target,
+    const char *path, size_t length, void *borrowed)
+{
+    FVM_PlayerDebugAssets &assets = *static_cast<FVM_PlayerDebugAssets *>(borrowed);
+    return assets.queue(target, loader, path, length);
+}
