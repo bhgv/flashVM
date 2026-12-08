@@ -3,6 +3,7 @@
 #define FVM_SOURCE_DEBUG_CONSTANTS_H /* SWD limits guard. */
 /* Field widths in the little-endian companion symbol stream. */
 #define FVM_SWD_U32_BYTES 4U                       /* Module, record, line and uncompressed-offset width. */
+#define FVM_SWD_COORDINATE_MAX 0xffffffffUL         /* Largest unit ID or line in an SWD UI32. */
 #define FVM_SWD_U8_BYTES 1U                        /* Register index/count width. */
 #define FVM_SWD_HEADER_BYTES 4U                    /* Three-byte FWD signature followed by its version. */
 #define FVM_SWD_VERSION_INDEX 3U                   /* Version byte in the FWD header. */

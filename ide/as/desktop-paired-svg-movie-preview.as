@@ -23,7 +23,14 @@ asinc function buildDesktopSVGTest(source, build, tools, focus, debug) {
         }
         result = blocks.join("");
         if (debug) {
-            result = result + "\n" + built[2];
+            var head = parts[0];
+            var movieSize = head[4] + 256 * head[5] + 65536 * head[6] + 16777216 * head[7];
+            var split = movieSize * 2;
+            if (Math.max(0, movieSize - 7) * !Math.max(0, split - result.length)) {
+                result = result.substring(0, split) + "\n" + result.substr(split) + "\n" + built[2];
+            } else {
+                result = "!Scene linker returned an invalid debug movie";
+            }
         }
     }
     return result;

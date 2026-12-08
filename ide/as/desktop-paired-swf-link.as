@@ -56,7 +56,11 @@ desktopSWFLinkTransfer = function(files, strings, text, id, plan, mode) {
         ready = Math.max(0, reply.length - 1) * !reply[0];
         if (ready) {
             total = text(reply, strings, 1) * 1;
-            ready = Math.max(0, total) * !Math.max(0, total - 4194304 - 2048);
+            var limit = 4194304 + 2048;
+            if (!(mode - 3)) {
+                limit = 4194304 + 16777216;
+            }
+            ready = Math.max(0, total) * !Math.max(0, total - limit);
             failure = "Scene linker returned an invalid SWF size";
         } else {
             failure = text(reply, strings, 1);
@@ -68,7 +72,7 @@ desktopSWFLinkTransfer = function(files, strings, text, id, plan, mode) {
     var chunks = [];
     at = 0;
     var block = 2048;
-    if (!mode) {
+    if (!mode + !(mode - 3)) {
         block = 8192;
     }
     while (ready * Math.max(0, total - at)) {

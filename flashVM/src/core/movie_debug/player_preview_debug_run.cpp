@@ -3,10 +3,9 @@
  * RU: Исполнять отлаживаемый ролик в его потоке и останавливать на действиях AVM1 с корнями.
  */
 #include "player_preview_debug_state.hpp"
-#include "player_movie_symbols.hpp"
-#include "../../ports/monotonic_port.h"
-#include "../gc/background/background.h"
-#include "../jit/mode_internal.hpp"
+#include "../../../ports/monotonic_port.h"
+#include "../../gc/background/background.h"
+#include "../../jit/mode_internal.hpp"
 #include "flashvm/source_debug.h"
 #include <cstring>
 #include <limits>
@@ -85,22 +84,30 @@ void copy_trace(Session &session)
 
 
 /* EN: Resume with source stepping when mapped, otherwise use exact AVM1 action boundaries.
- * RU: Продолжить шагом по исходнику при наличии карты, иначе по границам действий AVM1. */
-FVM_Result resume(Session &session, MovieCommand command, unsigned long line)
+ * RU: Применить команду шага по исходнику или по границам действий AVM1. */
+FVM_Result resume(Session &session, MovieCommand command)
 {
     FVM_Context *context = session.guest.context;
-    if (command == MovieStep || command == MovieNext)
+    if (command == MovieSourceStep || command == MovieSourceNext)
     {
-        if (line && fvm_debug_step_source(context, command == MovieNext) == FVM_OK)
+        if (fvm_debug_step_source(context, command == MovieSourceNext) == FVM_OK)
         {
             return FVM_OK;
         }
-        return command == MovieStep ? fvm_debug_step_action(context) : fvm_debug_next_action(context);
+        command = command == MovieSourceStep ? MovieStep : MovieNext;
     }
-    if (command == MovieFinish)
+    if (command == MovieStep)
+    {
+        return fvm_debug_step_action(context);
+    }
+    if (command == MovieNext)
+    {
+        return fvm_debug_next_action(context);
+    }
+    if (command == MovieFinish || command == MovieSourceFinish)
     {
         const FVM_Result status = fvm_debug_finish_action(context);
-        session.enter_source = status == FVM_OK && line;
+        session.enter_source = status == FVM_OK && command == MovieSourceFinish;
         return status == FVM_NOT_FOUND ? FVM_OK : status;
     }
     return FVM_OK;
@@ -125,13 +132,13 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     }
     FVM_DebugSourcePosition source;
     const bool mapped = point->line && fvm_debug_current_source(context, &source) == FVM_OK;
-    PlaybackDebug copied = {};
+    FVM_DebugSnapshot copied = {};
     if (movie.sample.stop == std::numeric_limits<unsigned long>::max())
     {
         return FVM_UNSUPPORTED;
     }
     copied.stop = movie.sample.stop + 1;
-    if (!fvm_styxrpc_debug_capture(&copied, context, point))
+    if (!fvm_debug_capture_snapshot(&copied, context, point))
     {
         return FVM_ERROR;
     }
@@ -156,7 +163,7 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     movie.sample.stopped = 0;
     movie.command = MovieIdle;
     fvm_port_sync_unlock(movie.sync);
-    return closing ? FVM_ERROR : resume(session, command, point->line);
+    return closing ? FVM_ERROR : resume(session, command);
 }
 
 
@@ -232,14 +239,7 @@ bool dispatch(Session &session, bool &handled)
 void run(Session &session)
 {
     MovieDebug &movie = session.movie;
-    fvm_detail::vector<unsigned char> symbols;
-    if (!fvm_paired_movie_symbols(movie.swf, movie.manifest.begin(), movie.manifest.size(), symbols))
-    {
-        fvm_port_sync_lock(movie.sync);
-        movie.failure = "Could not prepare the movie's source map";
-        fvm_port_sync_unlock(movie.sync);
-        return;
-    }
+    const fvm_detail::vector<unsigned char> &symbols = movie.symbols;
     double deadline;
     if (!session.guest.open(movie.swf, movie.mode))
     {
@@ -253,7 +253,7 @@ void run(Session &session)
         fvm_port_sync_unlock(movie.sync);
         return;
     }
-    session.enter_source = !symbols.empty();
+    session.enter_source = movie.start_at_source;
     if (!publish(session) ||
         fvm_debug_set_breakpoint_handler(session.guest.context, breakpoint, &session) != FVM_OK ||
         fvm_debug_step_action(session.guest.context) != FVM_OK || !fvm_port_monotonic_ms(&deadline))

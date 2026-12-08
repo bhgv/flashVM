@@ -9,6 +9,7 @@
 #include "flashvm/async.h"
 #include "flashvm/styxrpc_channel.h"
 #endif
+#include "flashvm/movie_preview.h"
 #include "player_impl/platform_io.inc"
 #include "player_impl/presentation.inc"
 #include "player_impl/background.inc"

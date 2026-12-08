@@ -5,12 +5,10 @@
 #ifndef FVM_PAIRED_PREVIEW_DEBUG_STATE_HPP
 #define FVM_PAIRED_PREVIEW_DEBUG_STATE_HPP
 #include "player_movie_guest.hpp"
-#include "../../ports/channel_sync.h"
-#include "../../ports/thread_port.h"
+#include "../../../ports/channel_sync.h"
+#include "../../../ports/thread_port.h"
 
-extern "C" {
-#include "playback_debug.h"
-}
+#include "../debug_snapshot.h"
 
 #define FVM_DEBUG_MOVIE_INPUT_CAPACITY 24U /* Pending primary pointer transitions. */
 
@@ -21,7 +19,10 @@ enum MovieCommand
     MovieContinue = 2, /* Resume the acknowledged activation. */
     MovieStep = 3,     /* Enter a call. */
     MovieNext = 4,     /* Step over a call. */
-    MovieFinish = 5    /* Stop in a caller. */
+    MovieFinish = 5,       /* Stop in a caller. */
+    MovieSourceStep = 6,   /* Enter calls and seek the next source line. */
+    MovieSourceNext = 7,   /* Seek the next source line at the current depth or above. */
+    MovieSourceFinish = 8  /* Stop in a caller and seek a source line there. */
 };
 
 
@@ -55,11 +56,12 @@ struct MovieDebug
     FVM_PortSync *sync;                     /* Latch for mutable fields shared by both threads. */
     FVM_PortThread *thread;                 /* Owned by the editor; joined once before destruction. */
     fvm_detail::vector<unsigned char> swf;  /* Owned by the debug thread once it starts. */
-    fvm_detail::vector<char> manifest;      /* Copied source bytes for in-memory linking. */
+    fvm_detail::vector<unsigned char> symbols; /* Copied linker-produced SWD, possibly empty. */
     FVM_ExecutionMode mode;                 /* Copied editor dispatch preference. */
+    bool start_at_source;                   /* The AS controller requests a mapped first stop. */
     unsigned long period;                   /* Guest frame interval, milliseconds. */
     MovieCommand command;                   /* One control waiting for the guest. */
-    PlaybackDebug sample;                   /* Latest committed stop, copied from the VM owner. */
+    FVM_DebugSnapshot sample;                   /* Latest committed stop, copied from the VM owner. */
     unsigned long source_unit;              /* Exact source unit of sample, or zero. */
     unsigned long source_line;              /* Line of the current sampled stop, or zero. */
     MoviePoint point;                        /* One queued source point and its latest result. */

@@ -40,7 +40,7 @@ API: [include/swl.h](include/swl.h). `swl_create`/`swl_destroy` управляю
 По умолчанию отвергаются требования FlashVM; разрешить их можно через
 `SwlOptions.allow_flashvm_extensions` или `--extensions`.
 
-[Сборка подготовленной сцены в памяти](swl_link_scene.ru.md) принимает план SWLP1. DesktopIDE использует API для Test, Debug и Export.
+[Сборка подготовленной сцены в памяти](swl_link_scene.ru.md) принимает план SWLP1. DesktopIDE использует API для Test, Debug и Export. [Собрать согласованный SWD для сцены](swl_build_swd.ru.md).
 
 [Форматы](FORMAT.ru.md). Стандарт C99; нет зависимостей от FIR, Coco/R или VM.
 Для отделённой копии сохраните корневую MIT LICENSE. Коды CLI: 0 успех,

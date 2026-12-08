@@ -45,7 +45,7 @@ accepts up to 4096 code objects, with storage allocated as objects are added.
 There are separate limits of 1024 resources and 1024 events. Validation failures
 preserve existing output. A write failure may leave a partial output file.
 
-[Link a prepared scene directly in memory](swl_link_scene.md) with SWLP1. DesktopIDE uses this API for Test, Debug and Export.
+[Link a prepared scene directly in memory](swl_link_scene.md) with SWLP1. DesktopIDE uses this API for Test, Debug and Export. [Build a matching SWD for a linked scene](swl_build_swd.md).
 
 [SVG, bitmap and audio resources](ASSETS.md).
 

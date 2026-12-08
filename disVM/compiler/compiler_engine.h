@@ -62,6 +62,7 @@ void dvm_compile_debug_actions(const unsigned char *, size_t, unsigned unit, Dvm
 
 
 #define DVM_SCENE_BOUNDS 2 /* Measure path instead of linking a movie. / Измерение контура. */
+#define DVM_SCENE_DEBUG 3  /* Link FWS and SWD for this manifest. / Сборка FWS и SWD. */
 #define DVM_SCENE_PLAN_LIMIT (32U * 1024U * 1024U) /* Copied SWLP1 byte budget. / Бюджет плана SWLP1. */
 
 

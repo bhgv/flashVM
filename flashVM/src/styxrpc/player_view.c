@@ -4,7 +4,7 @@
  */
 #define _POSIX_C_SOURCE 200809L /* mkstemp, fdopen and reliable output path replacement. */
 #include "player_view.h"
-#include "player_preview.h"
+#include "flashvm/movie_preview.h"
 #include "player_catalog.h"
 #include "player_help_history.h"
 #include "movie_load.h"

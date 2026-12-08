@@ -301,7 +301,7 @@ FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int
 static int command(void *data, StyxRpcControlCommand what)
 {
     FVM_StyxRpcPlayback *playback = data;
-    if (!playback->context || playback->debug.stopped)
+    if (!playback->context || playback->debug.sample.stopped)
     {
         return 0;
     }

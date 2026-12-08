@@ -3,7 +3,7 @@
  * RU: Копировать ограниченный граф AVM1 без вычисления свойств и передачи адресов.
  */
 #define _POSIX_C_SOURCE 200809L /* Declare counted snprintf in C89 builds. */
-#include "playback_debug.h"
+#include "debug_snapshot.h"
 #include "flashvm/debug.h"
 #include <stdio.h>
 #include <string.h>
@@ -14,11 +14,10 @@
 #define WATCH_TEXT 40U /* Preview bytes per name or value. */
 
 /* Borrow the current action's rooted display target, during a stop only. */
-extern int fvm_styxrpc_debug_target(FVM_Context *, FVM_Value *);
 
 typedef struct Watch
 {
-    PlaybackDebug *debug;            /* Owner-local snapshot writer. */
+    FVM_DebugSnapshot *debug;            /* Owner-local snapshot writer. */
     FVM_Object *objects[WATCH_OBJECTS]; /* Borrowed within the synchronous stop. */
     unsigned int object_count;      /* Identities are one-based on the wire. */
     int partial;                    /* Some fields or bytes were omitted. */
@@ -89,7 +88,7 @@ static void field(Watch *watch, char parent_kind, unsigned int parent,
                   const char *name, size_t size, const FVM_Value *value)
 {
     static const char *const types[] = {"undefined", "null", "boolean", "number", "string", "object"};
-    PlaybackDebug *debug = watch->debug;
+    FVM_DebugSnapshot *debug = watch->debug;
     char name_hex[2 * WATCH_TEXT + 1], value_hex[2 * WATCH_TEXT + 1], scalar[WATCH_TEXT + 1];
     char target[16] = "-";
     size_t capacity = sizeof(debug->snapshot) - debug->length - sizeof("debug.watch.partial=1\n");
@@ -159,7 +158,7 @@ static void frame_fields(Watch *watch, FVM_Context *context, unsigned int frame)
         }
     }
     watch->partial |= i == WATCH_SCAN || captured == WATCH_FIELDS;
-    if (!frame && !watch->full && fvm_styxrpc_debug_target(context, &value))
+    if (!frame && !watch->full && fvm_debug_snapshot_target(context, &value))
     {
         field(watch, 'f', frame, "target", sizeof("target") - 1, &value);
     }
@@ -222,7 +221,7 @@ static void object_fields(Watch *watch, FVM_Context *context, unsigned int id)
  * exist only on the owner stack and disappear before processing control I/O.
  * RU: Опубликовать только копии байтов текущей остановки. Временные номера
  * существуют у владельца и исчезают до обработки команд. */
-void fvm_styxrpc_debug_watch(PlaybackDebug *debug, FVM_Context *context, size_t frames)
+void fvm_debug_capture_watch(FVM_DebugSnapshot *debug, FVM_Context *context, size_t frames)
 {
     static const char partial[] = "debug.watch.partial=1\n";
     Watch watch;
@@ -233,8 +232,8 @@ void fvm_styxrpc_debug_watch(PlaybackDebug *debug, FVM_Context *context, size_t 
     }
     memset(&watch, 0, sizeof(watch));
     watch.debug = debug;
-    watch.partial = frames > PLAYBACK_DEBUG_FRAMES_MAX;
-    for (i = 0; i < frames && i < PLAYBACK_DEBUG_FRAMES_MAX && !watch.full; ++i)
+    watch.partial = frames > FVM_DEBUG_FRAMES_MAX;
+    for (i = 0; i < frames && i < FVM_DEBUG_FRAMES_MAX && !watch.full; ++i)
     {
         frame_fields(&watch, context, i);
     }

@@ -212,7 +212,7 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
         "gc.commit_owner_ms=%.3f\ngc.commit_owner_max_ms=%.3f\n"
         "interpreter_entries=%lu\nnative_entries=%lu\ncompiled_bodies=%lu\n"
         "movies_loaded=%lu\nmovie_load_errors=%lu\nlast_movie_result=%d\n",
-        states[playback->debug.stopped ? PLAYBACK_DEBUG : playback->state], (int)playback->last, playback->ticks, load,
+        states[playback->debug.sample.stopped ? PLAYBACK_DEBUG : playback->state], (int)playback->last, playback->ticks, load,
         (unsigned long)playback->size, (unsigned long)strings.allocated_bytes,
         gc.live_objects, gc.pinned_objects, gc.pending_allocations,
         background.workers, background.submitted, background.completed, background.detached,
@@ -240,7 +240,7 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
     }
     if (playback->context && playback->symbol_state > 0)
     {
-        used_bytes += fvm_styxrpc_debug_points(playback->context, bytes + used_bytes, capacity - used_bytes);
+        used_bytes += fvm_debug_snapshot_points(playback->context, bytes + used_bytes, capacity - used_bytes);
     }
     used_bytes += fvm_styxrpc_debug_tasks_sample(playback, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_transport(playback, bytes + used_bytes, capacity - used_bytes);

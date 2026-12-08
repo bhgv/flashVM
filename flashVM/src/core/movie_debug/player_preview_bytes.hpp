@@ -4,8 +4,13 @@
  */
 #ifndef FVM_PAIRED_PREVIEW_BYTES_HPP
 #define FVM_PAIRED_PREVIEW_BYTES_HPP
-#include "../standard/bitmap_state.hpp"
+#include "../../standard/bitmap_state.hpp"
 #include "flashvm/value.h"
+
+
+/* EN: Copy a borrowed hex string into bytes up to the supplied binary limit.
+ * RU: Скопировать заимствованную строку hex в пределах лимита двоичных байтов. */
+bool fvm_paired_hex_bytes(const FVM_Value &text, size_t limit, fvm_detail::vector<unsigned char> &bytes);
 
 
 /* EN: Decode the borrowed hex string into bytes after checking the SWF size and framing.

@@ -2,14 +2,15 @@
  * EN: Expose the stopped action's display target to the copied Watch graph.
  * RU: Предоставить цель остановленного действия для копии графа Watch.
  */
-#include "../core/runtime.hpp"
+#include "runtime.hpp"
+#include "debug_snapshot.h"
 
 
 /* [GC:] EN: Borrow the already rooted clip. Watch copies its raw data at this
  * boundary. No property lookup, allocation, or user callback is involved.
  * RU: Заимствовать клип с удерживаемым корнем. Watch копирует данные на этой
  * границе без поиска свойств, выделения памяти и пользовательских вызовов. */
-extern "C" int fvm_styxrpc_debug_target(FVM_Context *context, FVM_Value *out)
+int fvm_debug_snapshot_target(FVM_Context *context, FVM_Value *out)
 {
     if (!context || !out || !context->execution_mode.breakpoint_busy)
     {

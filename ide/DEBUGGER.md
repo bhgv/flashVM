@@ -37,7 +37,17 @@ snapshot and the declaration's lexical scope. Use **Output** to see `trace()`.
 The preview shows the last completed frame while the guest is stopped.
 
 The local debugger uses the regular FlashVM in a separate thread. The IDE
-compiles the accepted source and builds the matching debug map in memory.
+compiles the accepted source. The Limbo scene service passes the frozen plan
+and source manifest to SWL. SWL produces the FWS and its matching SWD together.
+ActionScript selects the target and the step mode, tracks stop IDs, and
+displays the snapshots copied by the native FlashVM owner.
+
+The local movie debugger uses an in-process mailbox between the ActionScript
+owner and the guest thread. The SDL player exposes it through
+`HostInput.openMovieDebug` even with `FVM_ENABLE_STYXRPC=OFF`. The paired IDE
+uses the same guest through `hostInput.openMovieDebug`. StyxRPC carries the
+commands and snapshots for a separate, attached FlashVM target.
+
 This path covers AS2 frame code compiled to AVM1, including named MovieClip
 scopes. Use the attached player for independent `asinc` worker control and
 an existing SWF with an external SWD. AVM2 source debugging is outside
@@ -67,7 +77,8 @@ trace("DONE " + after);
 this.stop();
 ```
 
-See the [two-process movie debugger regression](tests/check_movie_debugger.py).
+See the [local SDL regression](tests/check_local_movie_debugger.py) and the
+[two-process movie debugger regression](tests/check_movie_debugger.py).
 
 ## Attach to a target
 

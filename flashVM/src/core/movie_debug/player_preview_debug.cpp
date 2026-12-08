@@ -2,10 +2,9 @@
  * EN: Expose the local debug guest's copied mailbox to the paired window's ActionScript.
  * RU: Предоставить ActionScript парного окна копии из очереди локальной отлаживаемой VM.
  */
-#include "player_preview.h"
+#include "flashvm/movie_preview.h"
 #include "player_preview_debug_state.hpp"
-#include "player_movie_symbols.hpp"
-#include "../../../common/debug/avm1_source.h"
+#include "../source_debug_constants.h"
 #include "flashvm/gc_roots.h"
 #include "flashvm/userdata.h"
 #include <cstring>
@@ -72,7 +71,7 @@ FVM_Result poll(FVM_Context *owner, FVM_Object *handle, unsigned argc, const FVM
     const bool alive = !movie.cancel && !movie.failed;
     const bool ready = movie.ready;
     const char *failure = movie.failure;
-    const PlaybackDebug copied = movie.sample;
+    const FVM_DebugSnapshot copied = movie.sample;
     const unsigned long unit = movie.source_unit;
     const unsigned long line = movie.source_line;
     const MoviePoint point = movie.point;
@@ -162,8 +161,8 @@ FVM_Result source_point(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Va
 {
     fvm_value_boolean(out, false);
     if (argc != 3 || args[0].type != FVM_VALUE_NUMBER || args[1].type != FVM_VALUE_NUMBER ||
-        args[2].type != FVM_VALUE_NUMBER || !(args[0].number >= 1 && args[0].number <= FVM_AVM1_SOURCE_UNIT_MAX) ||
-        !(args[1].number >= 1 && args[1].number <= FVM_AVM1_SOURCE_LINE_MAX) ||
+        args[2].type != FVM_VALUE_NUMBER || !(args[0].number >= 1 && args[0].number <= FVM_SWD_COORDINATE_MAX) ||
+        !(args[1].number >= 1 && args[1].number <= FVM_SWD_COORDINATE_MAX) ||
         (args[2].number != 0 && args[2].number != 1))
     {
         return FVM_INVALID_ARGUMENT;
@@ -203,10 +202,11 @@ FVM_Result control(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *
         (argc == 1 || argc == 2) && args[0].type == FVM_VALUE_NUMBER)
     {
         const double command = args[0].number;
-        const bool same = argc == 1 || (args[1].type == FVM_VALUE_NUMBER && args[1].number == movie.sample.stop);
+        const bool same = argc == 2 && args[1].type == FVM_VALUE_NUMBER && args[1].number == movie.sample.stop;
         if ((!movie.sample.stopped && command == MoviePause) ||
             (movie.sample.stopped && same && (command == MovieContinue ||
-                command == MovieStep || command == MovieNext || command == MovieFinish)))
+                command == MovieStep || command == MovieNext || command == MovieFinish ||
+                command == MovieSourceStep || command == MovieSourceNext || command == MovieSourceFinish)))
         {
             movie.command = static_cast<MovieCommand>(command);
             fvm_port_sync_signal_all(movie.sync);
@@ -286,10 +286,9 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     fvm_value_undefined(out);
     FVM_ExecutionOptions execution;
     execution.struct_size = sizeof(execution);
-    if ((argc != 2 && argc != 3) || args[1].type != FVM_VALUE_NUMBER ||
+    if (argc < 2 || argc > 4 || args[1].type != FVM_VALUE_NUMBER ||
         !(args[1].number >= 1 && args[1].number <= 60) ||
-        (argc == 3 && (args[2].type != FVM_VALUE_STRING ||
-          fvm_value_string_size(&args[2]) > FVM_PAIRED_SOURCE_MANIFEST_MAX)) ||
+        (argc == 4 && args[3].type != FVM_VALUE_BOOLEAN) ||
         fvm_execution_get_options(owner, &execution) != FVM_OK)
     {
         return FVM_INVALID_ARGUMENT;
@@ -299,9 +298,9 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     try
     {
         copied = movie && fvm_paired_preview_bytes(args[0], movie->swf);
-        if (copied && argc == 3)
+        if (copied && argc >= 3)
         {
-            movie->manifest.assign(args[2].string, args[2].string + fvm_value_string_size(&args[2]));
+            copied = fvm_paired_hex_bytes(args[2], FVM_SWD_MAX_BYTES, movie->symbols);
         }
     }
     catch (const std::bad_alloc &)
@@ -313,6 +312,7 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
         delete movie;
         return FVM_OK;
     }
+    movie->start_at_source = !movie->symbols.empty() && (argc < 4 || args[3].boolean != 0);
     movie->mode = execution.mode;
     movie->period = (unsigned long)(1000 / args[1].number);
     movie->sync = fvm_port_sync_create();
@@ -376,7 +376,7 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
 
 
 /* EN/RU: See player_preview.h. / См. player_preview.h. */
-extern "C" FVM_Result fvm_paired_debug_movie_install(FVM_Context *context, FVM_Object *input)
+FVM_Result fvm_paired_debug_movie_install(FVM_Context *context, FVM_Object *input)
 {
     return fvm_object_define_method_rooted(context, input, "openMovieDebug", open, 0, 0);
 }

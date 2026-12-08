@@ -31,7 +31,7 @@ if(FVM_ENABLE_RENDER AND NOT FVM_ENABLE_AGG AND NOT FVM_ENABLE_CAIRO)
     message(FATAL_ERROR "FVM_ENABLE_RENDER requires GRAPHICS_AGG or GRAPHICS_CAIRO in DEFS.txt")
 endif()
 
-file(GLOB_RECURSE FVM_CORE_SOURCES src/core/*.cpp src/gc/*.cpp src/capi/*.cpp src/capi/*.c
+file(GLOB_RECURSE FVM_CORE_SOURCES src/core/*.cpp src/core/*.c src/gc/*.cpp src/capi/*.cpp src/capi/*.c
                                                                   src/avm1/*.cpp src/swf/*.cpp src/standard/*.cpp src/jit/*.cpp
                                                                   src/multimedia/*.cpp)
 list(REMOVE_ITEM FVM_CORE_SOURCES ${PROJECT_SOURCE_DIR}/src/capi/sqlite_c.cpp)

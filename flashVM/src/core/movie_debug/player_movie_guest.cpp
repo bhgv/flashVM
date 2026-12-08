@@ -3,8 +3,8 @@
  * RU: Подготавливать и отрисовывать штатную гостевую FlashVM и копировать данные вида.
  */
 #include "player_movie_guest.hpp"
-#include "player_preview.h"
-#include "../standard/async_worker.h"
+#include "flashvm/movie_preview.h"
+#include "../../standard/async_worker.h"
 #include "flashvm/async.h"
 #include "flashvm/avm1.h"
 #include "flashvm/clip_actions.h"
@@ -19,7 +19,6 @@
 #include <zlib.h>
 
 extern "C" {
-#include "managed_values.h"
 }
 
 #define PREVIEW_STAGE_PIXELS (1024U * 1024U) /* Bound the guest's render surface. */
@@ -102,11 +101,10 @@ void PairedMovieGuest::close()
 
 /* EN: Decode the editor's counted lowercase hex snapshot with one allocation.
  * RU: Восстановить снимок редактора из строчного hex за одно выделение памяти. */
-bool fvm_paired_preview_bytes(const FVM_Value &text, fvm_detail::vector<unsigned char> &out)
+bool fvm_paired_hex_bytes(const FVM_Value &text, size_t limit, fvm_detail::vector<unsigned char> &out)
 {
     const size_t size = fvm_value_string_size(&text);
-    const size_t packed_limit = 8 + compressBound(FVM_PAIRED_MOVIE_BYTES - 8);
-    if (text.type != FVM_VALUE_STRING || size < 16 || size % 2 || size / 2 > packed_limit)
+    if (text.type != FVM_VALUE_STRING || size % 2 || size / 2 > limit)
     {
         return false;
     }
@@ -135,6 +133,18 @@ bool fvm_paired_preview_bytes(const FVM_Value &text, fvm_detail::vector<unsigned
         {
             out[i / 2] = (unsigned char)(value << 4);
         }
+    }
+    return true;
+}
+
+
+/* EN/RU: See player_preview_bytes.hpp. / См. player_preview_bytes.hpp. */
+bool fvm_paired_preview_bytes(const FVM_Value &text, fvm_detail::vector<unsigned char> &out)
+{
+    const size_t packed_limit = 8 + compressBound(FVM_PAIRED_MOVIE_BYTES - 8);
+    if (!fvm_paired_hex_bytes(text, packed_limit, out) || out.size() < 8)
+    {
+        return false;
     }
     const uint32_t declared = (uint32_t)out[4] | (uint32_t)out[5] << 8 |
         (uint32_t)out[6] << 16 | (uint32_t)out[7] << 24;
@@ -274,6 +284,6 @@ FVM_Result fvm_paired_movie_text(FVM_Context *owner, FVM_Object *handle, const c
     const char *bytes, size_t size)
 {
     FVM_Value text;
-    FVM_Result result = fvm_styxrpc_return_text(owner, bytes, size, &text);
+    FVM_Result result = fvm_value_string_bytes(&text, bytes, size);
     return result == FVM_OK ? fvm_object_set(owner, handle, name, &text) : result;
 }

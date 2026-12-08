@@ -115,7 +115,12 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
         var plan = compile(model, scene, exportTools, actions, focus, path);
         if (plan) {
             var link = exportTools[7];
-            var linked = link(files, strings, exportTools[8], exportTools[9], plan, !uncompressed * 1);
+            var mode = !uncompressed * 1;
+            if (debug) {
+                mode = 3;
+                plan = sources.join("\n") + "\n\n" + plan;
+            }
+            var linked = link(files, strings, exportTools[8], exportTools[9], plan, mode);
             parts = linked[0];
             failure = linked[1];
         } else {

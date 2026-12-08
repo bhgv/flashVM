@@ -8,9 +8,10 @@
 launchDesktopSVGGuest = function(editor, data) {
     if (editor.sceneDebug) {
         var split = data.indexOf("\n");
-        editor.movieDebugManifest = data.substr(split + 1);
+        var manifest = data.indexOf("\n", split + 1);
+        editor.movieDebugManifest = data.substr(manifest + 1);
         editor.sceneMovie = hostInput.openMovieDebug(data.substring(0, split), editor.sceneMovieRate,
-            editor.movieDebugManifest);
+            data.substring(split + 1, manifest), !!(manifest - split - 1));
     } else {
         editor.sceneMovie = hostInput.openMoviePreview(data);
     }

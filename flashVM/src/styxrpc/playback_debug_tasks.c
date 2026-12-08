@@ -28,7 +28,7 @@ struct PlaybackTask
 {
     PlaybackTasks *tasks;        /* Borrowed through worker teardown. */
     FVM_Worker *worker;          /* Borrowed on the worker thread for cancellation only. */
-    PlaybackDebug *stop;         /* Stack-owned copied snapshot, published under the latch. */
+    FVM_DebugSnapshot *stop;         /* Stack-owned copied snapshot, published under the latch. */
     unsigned long id;            /* Stable identity shown in the selector. */
     unsigned int slot;           /* Registry position reserved until detach. */
     PlaybackTaskCommand command; /* One outstanding pause/resume command. */
@@ -95,15 +95,14 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
 {
     PlaybackTask *task = state;
     PlaybackTasks *tasks = task->tasks;
-    PlaybackDebug copied = {0};
+    FVM_DebugSnapshot copied = {0};
     PlaybackTaskCommand command;
     int cancelled = 0;
     copied.stop = fvm_styxrpc_debug_stop_id(tasks);
-    if (!copied.stop || !fvm_styxrpc_debug_capture(&copied, context, point))
+    if (!copied.stop || !fvm_debug_capture_snapshot(&copied, context, point))
     {
         return FVM_ERROR;
     }
-    copied.attached = 1;
     copied.stopped = 1;
     fvm_port_sync_lock(tasks->sync);
     task->command = PLAYBACK_TASK_IDLE;
@@ -294,7 +293,7 @@ size_t fvm_styxrpc_debug_tasks_sample(FVM_StyxRpcPlayback *playback, char *bytes
     }
     fvm_port_sync_lock(tasks->sync);
     count = snprintf(bytes, capacity, "debug.target=%lu\ndebug.task=0 %c\n",
-        tasks->selected, playback->debug.stopped ? 's' : playback->state == PLAYBACK_RUNNING ? 'r' : 'p');
+        tasks->selected, playback->debug.sample.stopped ? 's' : playback->state == PLAYBACK_RUNNING ? 'r' : 'p');
     if (count < 0 || (size_t)count >= capacity)
     {
         fvm_port_sync_unlock(tasks->sync);
@@ -324,7 +323,7 @@ size_t fvm_styxrpc_debug_tasks_sample(FVM_StyxRpcPlayback *playback, char *bytes
         const PlaybackTask *task = find_task(tasks, tasks->selected);
         if (task && task->stop)
         {
-            used += fvm_styxrpc_debug_sample(task->stop, bytes + used, capacity - used);
+            used += fvm_debug_snapshot_text(task->stop, bytes + used, capacity - used);
         }
         else
         {

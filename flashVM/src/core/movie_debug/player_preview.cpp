@@ -2,9 +2,9 @@
  * EN: Advance an ordinary Test Movie and publish copies into the IDE's display context.
  * RU: Продвигать Test Movie и публиковать копии в контекст отображения IDE.
  */
-#include "player_preview.h"
+#include "flashvm/movie_preview.h"
 #include "player_movie_guest.hpp"
-#include "../gc/background/background.h"
+#include "../../gc/background/background.h"
 #include "flashvm/gc_roots.h"
 #include "flashvm/userdata.h"
 #include <cstring>

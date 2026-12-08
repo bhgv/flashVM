@@ -50,7 +50,7 @@ Fircompiler: module
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 
     MaxScenePlan: con 32*1024*1024; # Counted bytes of a prepared SWLP1 plan.
-    SceneFws, SceneCws, SceneBounds: con iota; # Link FWS, link CWS, or measure one path.
+    SceneFws, SceneCws, SceneBounds, SceneDebug: con iota; # FWS, CWS, path bounds or FWS with optional SWD.
 
     # EN: Copy plan before linking a movie or reading control-point bounds.
     # SceneBounds accepts MLQCZ with a ';' terminator and returns four decimal

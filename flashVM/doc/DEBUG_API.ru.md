@@ -1,5 +1,7 @@
 # Справочник C API отладчика
 
+[Локальное проигрывание и отладка ролика](MOVIE_PREVIEW.ru.md)
+
 C89-декларации: `flashvm/debug.h`, `crash.h`, `source_debug.h`, `exception.h`,
 `jit.h`, `execution_mode.h`. Ниже документированы все публичные функции
 debug/crash/source inspection и используемые учебными примерами JIT/runtime-

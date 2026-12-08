@@ -1,5 +1,7 @@
 # Debugger C API reference
 
+[Local movie preview and debugging](MOVIE_PREVIEW.md)
+
 C89 declarations live in `flashvm/debug.h`, `crash.h`, `source_debug.h`,
 `exception.h`, `jit.h` and `execution_mode.h`. This reference covers every public
 debug/crash/source inspection function, plus execution/JIT controls used by the

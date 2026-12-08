@@ -192,6 +192,10 @@
     {
         goto cleanup;
     }
+    if (!checked(fvm_paired_preview_install(context, host_input), "movie debug input", path))
+    {
+        goto cleanup;
+    }
     if (navigation && !checked(install_load_functions(context, navigation), "loader functions", path))
     {
         goto cleanup;

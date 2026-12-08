@@ -98,6 +98,26 @@ int swl_link_scene(const void *plan, size_t size, int compressed, SwlWriter writ
     void *user, char *error, size_t capacity);
 
 
+/* EN: Consume the matched FWS and optional SWD during this call. Copy any
+ * bytes retained beyond it. Return zero to report an output failure.
+ * RU: Принять пару FWS и необязательного SWD. Скопировать сохраняемые
+ * байты до возврата. Вернуть ноль при ошибке вывода. */
+typedef int (*SwlDebugWriter)(void *user, const unsigned char *fws, size_t fws_size,
+    const unsigned char *swd, size_t swd_size);
+
+
+/* EN: Match a linked FWS to its View source manifest ("unit hex-source" rows).
+ * Call writer once with FWS containing a DebugID and matching SWD, or with
+ * original FWS and no SWD if there are no source markers. Inputs are borrowed.
+ * Return 1 on success or 0 with an optional error/capacity diagnostic.
+ * RU: Связать FWS и список исходников View (строки «номер hex-исходника»).
+ * Вызвать writer с FWS, DebugID и соответствующим SWD либо с исходным FWS
+ * без SWD при отсутствии меток. Входы заимствованы. Вернуть 1 при успехе
+ * либо 0 с необязательной диагностикой в error/capacity. */
+int swl_build_swd(const void *fws, size_t fws_size, const char *manifest, size_t manifest_size,
+    SwlDebugWriter writer, void *user, char *error, size_t capacity);
+
+
 /* EN: Measure one counted MLQCZ path terminated by ';'. Return 1 and
  * write control-point bounds [x0,y0,x1,y1] in pixels, or return 0 and
  * leave box unchanged. Path data is borrowed for this call.

@@ -49,11 +49,87 @@ static int measure_path(const unsigned char *plan, size_t size, DvmCompileOutput
 }
 
 
+/* EN: Hold the borrowed manifest while SWL builds the exact movie pair.
+ * RU: Удерживать заимствованный список исходников до сборки пары SWL. */
+typedef struct
+{
+    const char *manifest;     /* Source rows in the copied plan message. */
+    size_t size;              /* Exact source manifest length. */
+    DvmCompileOutput *output; /* Caller-owned empty output. */
+} DebugScene;
+
+
+/* EN: Copy FWS with optional trailing SWD. The FWS header identifies the split.
+ * RU: Скопировать FWS с необязательным SWD. Граница задана в заголовке FWS. */
+static int copy_debug(void *argument, const unsigned char *fws, size_t fws_size,
+    const unsigned char *swd, size_t swd_size)
+{
+    DvmCompileOutput *output = argument;
+    output->artifact = malloc(fws_size + swd_size);
+    if (!output->artifact)
+    {
+        return 0;
+    }
+    memcpy(output->artifact, fws, fws_size);
+    if (swd_size)
+    {
+        memcpy(output->artifact + fws_size, swd, swd_size);
+    }
+    output->artifact_size = fws_size + swd_size;
+    return 1;
+}
+
+
+/* EN: Ask the linker to match this FWS and its source manifest before publication.
+ * RU: Поручить линкеру сопоставить FWS и список исходников до публикации. */
+static int link_symbols(void *argument, const unsigned char *fws, size_t fws_size)
+{
+    DebugScene *scene = argument;
+    return swl_build_swd(fws, fws_size, scene->manifest, scene->size, copy_debug,
+        scene->output, scene->output->message, sizeof(scene->output->message));
+}
+
+
+/* EN: Split source rows from the SWLP1 plan at the first blank line.
+ * RU: Отделить записи исходников от плана SWLP1 по первой пустой строке. */
+static int link_debug(const unsigned char *message, size_t size, DvmCompileOutput *output)
+{
+    for (size_t split = 0; split + 1 < size; ++split)
+    {
+        if (message[split] == '\n' && message[split + 1] == '\n')
+        {
+            DebugScene scene = {(const char *)message, split, output};
+            char diagnostics[sizeof(output->message)];
+            int ok = swl_link_scene(message + split + 2, size - split - 2, 0,
+                link_symbols, &scene, diagnostics, sizeof(diagnostics));
+            if (!ok && !output->message[0])
+            {
+                strcpy(output->message, diagnostics);
+            }
+            return ok;
+        }
+    }
+    strcpy(output->message, "missing debug source manifest separator");
+    return 0;
+}
+
+
 /* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
 void dvm_link_scene(const unsigned char *plan, size_t size, int mode, DvmCompileOutput *output)
 {
-    int ok = mode == DVM_SCENE_BOUNDS ? measure_path(plan, size, output) :
-        swl_link_scene(plan, size, mode, copy_movie, output, output->message, sizeof(output->message));
+    int ok;
+    if (mode == DVM_SCENE_BOUNDS)
+    {
+        ok = measure_path(plan, size, output);
+    }
+    else if (mode == DVM_SCENE_DEBUG)
+    {
+        ok = link_debug(plan, size, output);
+    }
+    else
+    {
+        ok = swl_link_scene(plan, size, mode, copy_movie, output, output->message, sizeof(output->message));
+    }
     if (ok)
     {
         output->stage = DVM_COMPILE_OK;

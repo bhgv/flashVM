@@ -4,7 +4,7 @@
  */
 #include "worker_vfs.h"
 #include "playback_internal.h"
-#include "player_preview.h"
+#include "flashvm/movie_preview.h"
 #include "session_methods.h"
 #include "channel_carrier.h"
 #include "flashvm/extensions.h"

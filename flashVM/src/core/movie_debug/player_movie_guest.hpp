@@ -64,4 +64,9 @@ FVM_Result fvm_paired_movie_pixels(FVM_Context *, FVM_Object *, unsigned, unsign
 /* [GC:] EN: Copy counted guest text into a named property of the rooted editor handle.
  * RU: Скопировать текст гостя с длиной в свойство удерживаемого дескриптора редактора. */
 FVM_Result fvm_paired_movie_text(FVM_Context *, FVM_Object *, const char *name, const char *, size_t);
+
+
+/* [GC:] EN: Register the debug guest factory on input, rooted in context.
+ * RU: Установить фабрику отлаживаемого гостя на input с корнем в context. */
+FVM_Result fvm_paired_debug_movie_install(FVM_Context *context, FVM_Object *input);
 #endif

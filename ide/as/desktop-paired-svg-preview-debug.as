@@ -85,6 +85,10 @@ controlDesktopMovieDebug = function(editor, command) {
     if (editor.sceneMovie) {
         var paused = editor.sceneMovie.debugStop;
         if ((paused * Math.max(0, command - 1)) + (!paused * !(command - 1))) {
+            // EN/RU: Select the source form of Step, Next or Finish when mapped.
+            if (editor.sceneMovie.debugLine * Math.max(0, command - 2)) {
+                command = command + 3;
+            }
             if (paused * (editor.moviePointQueue.length + !!editor.moviePointPending)) {
                 editor.movieResume = [command, paused];
             } else {

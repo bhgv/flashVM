@@ -14,10 +14,10 @@ SceneLink: adt
 {
     id: int;                # Monotonic correlation identifier, never the slot index.
     touched: int;           # Time of the last accepted command from this worker.
-    mode: int;              # FWS, CWS or control-point bounds.
+    mode: int;              # FWS, CWS, control-point bounds or debug bundle.
     received: int;          # Exact prefix of plan already written.
     plan: array of byte;    # Input bytes allocated on begin, freed after linking.
-    movie: array of byte;   # Complete owned SWF, immutable until release.
+    movie: array of byte;   # Complete owned result, immutable until release.
 };
 
 
@@ -134,7 +134,7 @@ scenelinkrequest(sys: Sys, native: Fircompiler, slots: array of ref SceneLink, s
         return (scenelinkreply(1, "Invalid scene transfer header"), serial);
     }
     argument := scenelinknumber(hd tl fields);
-    if (hd fields == "B" && count == 3 && (argument >= Fircompiler->SceneFws && argument <= Fircompiler->SceneBounds)) {
+    if (hd fields == "B" && count == 3 && (argument >= Fircompiler->SceneFws && argument <= Fircompiler->SceneDebug)) {
         length := scenelinknumber(hd tl tl fields);
         if (length < 1 || length > Fircompiler->MaxScenePlan || available < 0) {
             return (scenelinkreply(1, "Scene linker is busy or the plan exceeds its limit"), serial);
