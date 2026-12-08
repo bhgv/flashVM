@@ -62,13 +62,31 @@ field. Own data properties are copied without evaluating getters or live
 bindings. `debug.watch.partial=1` indicates that the capture omitted data.
 The [IDE Watch](../../ide/DEBUGGER.md#watch) reads these rows directly.
 
+When `debug.watch.control=1`, write `watch-page TASK STOP OBJECT CURSOR`
+using the selected `debug.target` and `debug.stop`. Use the decimal part of
+the object ID and cursor zero for the first page. A new read fid returns
+the latest matching response in `debug.watch.page=`. That row begins with
+`TASK STOP OBJECT CURSOR NEXT EXACT`, a tab, then semicolon-delimited Watch
+rows. An empty page can still advance `NEXT`. Zero ends the range. `EXACT=0`
+marks omitted or clipped keys or a missing object identity in the page.
+Compare the four echoed coordinates before using the response. A competing
+query can replace the result. Resume or a selection change invalidates its
+coordinates. The stop owner copies up to eight own fields per request.
+
 At an actual breakpoint the timeline's VM call is still on the stack.
 The player services `.state` while holding it and refuses unrelated file
 I/O, ordinary upload and restart. An attached timeline can stage an FWS/SWD
 pair through `reload-begin STOP SIZE`, consecutive
 `reload-bytes STOP OFFSET HEX` writes, and `reload-commit STOP`. All commands
 require the current stop. The FWS length separates the images and the DebugID
-must match. The owner unwinds the old activation before replacing the image
+must match. When `debug.project=FVP1`, the same commands also accept a series
+beginning with the four ASCII bytes `FVP1`. Each record has two big-endian
+32-bit lengths for the path and the FWS/SWD pair, followed by those bytes.
+The first record has an empty path and contains the root image. Up to eight
+children have distinct canonical absolute VFS paths including their terminating
+NUL. The player validates the full series before accepting it. It serves the
+child images by their paths for the lifetime of the replacement project.
+The owner unwinds the old activation before replacing the image
 and incrementing `debug.reload`. Use `debug` to attach to the replacement.
 Restore source points before `start`. Send `arm-step` after `debug` to stop at
 entry on the next start. Connection loss aborts that execution. This

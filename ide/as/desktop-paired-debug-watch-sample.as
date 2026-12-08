@@ -45,7 +45,7 @@ desktopSampleWatchPaths = function(watch, parent, path, caption, ancestors, leve
     var examined = _root.sampleDesktopWatchRemoved(watch, parent, path, caption);
     var fields = watch.parents[parent];
     var at = 0;
-    while (at < fields.length && watch.samples < 384) {
+    while (at < fields.length && watch.samples < 384 + (watch.pageRows || 0) * 2) {
         var field = fields[at];
         var child = path + "/" + field[5];
         var label = _root.desktopWatchChildLabel(caption, field[3]);
@@ -73,7 +73,7 @@ desktopSampleWatchPaths = function(watch, parent, path, caption, ancestors, leve
 
 // EN: Compare the new copied stop to the last stop. A running update leaves it intact.
 // RU: Сравнить новую копию с предыдущей остановкой. Продолжение сохраняет копию.
-sampleDesktopWatch = function(watch) {
+sampleDesktopWatch = function(watch, sameStop) {
     if (!watch.pinned) {
         watch.pinned = [];
         watch.formats = [];
@@ -81,7 +81,11 @@ sampleDesktopWatch = function(watch) {
     if (!watch.history) {
         watch.history = [];
     }
-    watch.serial = (watch.serial | 0) + 1;
+    if (sameStop) {
+        var previous = watch.history.pop();
+    } else {
+        watch.serial = (watch.serial | 0) + 1;
+    }
     watch.priorScopes = [];
     watch.scopes = [];
     watch.values = [];

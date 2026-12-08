@@ -6,9 +6,7 @@
 // EN: Compare only enumerated objects in the same scope. An alias still has its own source path.
 // RU: Сравнивать только полностью перечисленные объекты одной области по пути выражения.
 sampleDesktopWatchRemoved = function(watch, parent, path, caption) {
-    var ordinal = parent.substr(1) * 1;
-    if (parent.charAt(0) == "o" && ordinal >= 1 && ordinal <= 16 &&
-        (watch.completeMask & (1 << (ordinal - 1)))) {
+    if (_root.desktopWatchMembersComplete(watch, parent)) {
         var scope = _root.desktopWatchScope(watch, path);
         var key = scope + "/" + path;
         var current = watch.parents[parent] || [];
@@ -79,8 +77,7 @@ desktopWatchFieldOmitted = function(watch, path, scope) {
     }
     var omitted = false;
     if (parent && parent[2] == scope && parent[0][2] == "object" && watch.partial) {
-        var id = parent[0][1].substr(1) * 1;
-        omitted = id <= 0 || !(watch.completeMask & (1 << (id - 1)));
+        omitted = !_root.desktopWatchMembersComplete(watch, parent[0][1]);
     }
     return omitted;
 };

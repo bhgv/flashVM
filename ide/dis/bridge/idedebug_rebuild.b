@@ -107,9 +107,13 @@ singleflash(tools: Fircompiler, path: string, data: array of byte): (array of by
 reloadflash(endpoint: ref Endpoint, route: ref Target.Flash, request: Request,
     result: ref Reply, files: Idefileops, bundle: array of byte): string
 {
-    generation := flashfield(flashrows(route.state), "debug.reload=");
+    state := flashrows(route.state);
+    generation := flashfield(state, "debug.reload=");
     if (!decimal(generation) || endpoint.taskid != "0" || endpoint.pointpartial) {
         return "Select the Flash timeline with a complete breakpoint snapshot and reload support.";
+    }
+    if (len bundle >= 4 && string bundle[:4] == "FVP1" && flashfield(state, "debug.project=") != "FVP1") {
+        return "The connected FlashVM player does not support rebuilding loaded movies.";
     }
     points: list of (string, int, string);
     (nil, rows) := sys->tokenize(endpoint.points, "\n");
@@ -343,11 +347,25 @@ rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
     tools := load Fircompiler Fircompiler->PATH;
     files := load Idefileops Idefileops->PATH;
     recipe := symbolread("/.flashvm-debug-project");
-    if (tools == nil || files == nil || recipe == nil || len recipe > 1024) {
+    if (tools == nil || files == nil || recipe == nil || len recipe > 32768) {
         result.diagnostic = "Configure /.flashvm-debug-project with a build entry and enable the IDE compiler.";
         return;
     }
-    (count, fields) := sys->tokenize(string recipe, " \t\r\n");
+    (nil, rows) := sys->tokenize(string recipe, "\n");
+    fields: list of string;
+    count := 0;
+    for (; rows != nil; rows = tl rows) {
+        (count, fields) = sys->tokenize(hd rows, " \t\r");
+        if (count) {
+            rows = tl rows;
+            break;
+        }
+    }
+    remaining := 0;
+    for (rest := rows; rest != nil; rest = tl rest) {
+        (words, nil) := sys->tokenize(hd rest, " \t\r");
+        remaining += words;
+    }
     if (count < 2 || count > 3) {
         result.diagnostic = "Use flash, flash-scene or dis in /.flashvm-debug-project.";
         return;
@@ -357,7 +375,7 @@ rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
     pick route := endpoint.target {
     Flash =>
         bundle: array of byte;
-        if (kind == "flash" && count == 2) {
+        if (kind == "flash" && count == 2 && !remaining) {
             path = symbolsource(path, "/");
             (status, data) := files->readbytes(sys, path, Fircompiler->MaxFrameSource);
             if (status != Idefileops->Ok) {
@@ -372,7 +390,7 @@ rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
             }
             (bundle, result.diagnostic) = singleflash(tools, path, data);
         } else if (kind == "flash-scene" && count == 3) {
-            (bundle, result.diagnostic) = buildflashscene(tools, files, path, hd tl tl fields, request.edits);
+            (bundle, result.diagnostic) = buildflashproject(tools, files, path, hd tl tl fields, rows, request.edits);
         } else {
             result.diagnostic = "Configure flash /entry.as2 or flash-scene /scene.swlp /scripts.txt.";
         }
@@ -382,7 +400,7 @@ rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
             result.diagnostic = "The Flash build produced no image.";
         }
     Dis =>
-        if (kind == "dis" && count == 3) {
+        if (kind == "dis" && count == 3 && !remaining) {
             path = symbolsource(path, "/");
             (status, data) := files->readbytes(sys, path, Fircompiler->MaxWorkspaceSource);
             if (status != Idefileops->Ok) {

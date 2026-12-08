@@ -75,61 +75,84 @@ recvDesktopWatch = function(wire) {
         transfer[2] = transfer[2] + part;
         if (transfer[2].length == size) {
             var watch = desktopWatch;
-            if (!watch || watch.slot != slot || (flags & 64)) {
-                var mode = 0;
-                if (watch && watch.slot == slot && watch.mode == 3) {
-                    mode = 3;
-                }
-                var retired = _root.hideDesktopDebugTabs(watch.sourceGroup, false);
-                watch = [];
-                watch.slot = slot;
-                watch.open = [];
-                watch.mode = mode;
-                watch.top = 0;
-                desktopWatch = watch;
-            }
-            var selected = _root.selectDesktopWatchSample(watch, desktopDebugTask, desktopDebugTaskRows);
-            if (desktopDebugTip && desktopDebugTip.editor.debugGroup.remote) {
-                var tip = _root.clearDesktopDebugTip();
-            }
-            if (desktopDebugSourceMenu && desktopDebugSourceMenu.editor.debugGroup.remote) {
-                var menu = _root.clearDesktopDebugSourceMenu();
-            }
-            watch.ready = !!(flags & 32);
-            watch.partial = !!(flags & 16);
-            watch.menu = false;
-            if (watch.ready) {
-                watch.focus = "";
-                if (watch.mode != 2) {
-                    watch.selected = "";
-                }
-                watch.symbol = "";
-                watch.sourceNote = "";
-                if (watch.mode == 1) {
-                    watch.mode = 0;
-                }
-                var rows = _root.desktopWatchSource(watch, transfer[2], !!(flags & 128));
-                var indexed = _root.desktopWatchIndex(watch, rows);
-                var sampled = _root.sampleDesktopWatch(watch);
-            }
-            if (flags & 256) {
-                if (watch.avm1) {
-                    watch.sourceCatalogReload = true;
-                } else {
-                    var refreshed = _root.refreshDesktopAttachedTabs(watch.sourceGroup);
-                }
-            }
-            var followed = _root.followDesktopAttachedSource(watch);
-            var refreshed = _root.refreshDesktopAttachedMovie(desktopAttachedMovie);
             desktopWatchTransfer = false;
-            var pane = _root.desktopRootWindow(slot);
-            var painted = _root.paintDesktopWatch();
-            if (painted) {
-                var shown = _root.presentDesktopEditor(pane, true);
+            if (flags & 512) {
+                if (watch.slot == slot) {
+                    var received = _root.recvDesktopWatchPage(watch, transfer[2]);
+                }
+            } else {
+                var accepted = _root.acceptDesktopWatchGraph(watch, slot, flags, transfer[2]);
             }
         }
     } else {
         desktopWatchTransfer = false;
+    }
+};
+
+
+// EN: Replace the regular stop sample while preserving merged pages of the same stop.
+// RU: Заменить снимок остановки, сохранив добавленные страницы той же остановки.
+acceptDesktopWatchGraph = function(watch, slot, flags, text) {
+    if (!watch || watch.slot != slot || (flags & 64)) {
+        var mode = 0;
+        if (watch && watch.slot == slot && watch.mode == 3) {
+            mode = 3;
+        }
+        var retired = _root.hideDesktopDebugTabs(watch.sourceGroup, false);
+        watch = [];
+        watch.slot = slot;
+        watch.open = [];
+        watch.mode = mode;
+        watch.top = 0;
+        desktopWatch = watch;
+    }
+    var selected = _root.selectDesktopWatchSample(watch, desktopDebugTask, desktopDebugTaskRows);
+    if (desktopDebugTip && desktopDebugTip.editor.debugGroup.remote) {
+        var tip = _root.clearDesktopDebugTip();
+    }
+    if (desktopDebugSourceMenu && desktopDebugSourceMenu.editor.debugGroup.remote) {
+        var menu = _root.clearDesktopDebugSourceMenu();
+    }
+    var stop = "";
+    if (flags & 1024) {
+        var end = text.indexOf("\n");
+        stop = text.substr(0, end);
+        text = text.substr(end + 1);
+    }
+    watch.ready = !!(flags & 32);
+    watch.menu = false;
+    var same = _root.beginDesktopWatchPages(watch, stop);
+    if (watch.ready) {
+        watch.focus = "";
+        if (watch.mode != 2) {
+            watch.selected = "";
+        }
+        watch.symbol = "";
+        watch.sourceNote = "";
+        if (watch.mode == 1) {
+            watch.mode = 0;
+        }
+        var rows = _root.desktopWatchSource(watch, text, !!(flags & 128));
+        if (!same) {
+            watch.partial = !!(flags & 16);
+            var indexed = _root.desktopWatchIndex(watch, rows);
+            var sampled = _root.sampleDesktopWatch(watch);
+            var refreshed = _root.refreshDesktopWatchPages(watch, true);
+        }
+    }
+    if (flags & 256) {
+        if (watch.avm1) {
+            watch.sourceCatalogReload = true;
+        } else {
+            var refreshed = _root.refreshDesktopAttachedTabs(watch.sourceGroup);
+        }
+    }
+    var followed = _root.followDesktopAttachedSource(watch);
+    var refreshed = _root.refreshDesktopAttachedMovie(desktopAttachedMovie);
+    var pane = _root.desktopRootWindow(slot);
+    var painted = _root.paintDesktopWatch();
+    if (painted) {
+        var shown = _root.presentDesktopEditor(pane, true);
     }
 };
 
@@ -139,7 +162,8 @@ recvDesktopWatch = function(wire) {
 desktopWatchChildren = function(watch, rows, key, path, ancestors, level) {
     var fields = watch.parents[key];
     var at = 0;
-    while (at < fields.length && rows.length < 148 && watch.visits < 296) {
+    var extra = watch.pageRows || 0;
+    while (at < fields.length && rows.length < 148 + extra && watch.visits < 296 + extra) {
         watch.visits = watch.visits + 1;
         var field = fields[at];
         var id = field[1];

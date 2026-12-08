@@ -11,6 +11,7 @@
 #include "styxrpc/channel_arguments.h"
 #include "styxrpc/serve.h"
 #include "peer_refs.h"
+#include "playback_project.h"
 
 #define FVM_STYXRPC_MOVIE_QUEUE 16U /* Maximum outstanding requests per playback owner. */
 #define FVM_STYXRPC_MOVIE_PATH (STYXRPC_VFS_PATH_MAX + 2U) /* Absolute path, slash and NUL included. */
@@ -33,6 +34,7 @@ typedef struct FVM_StyxRpcMovies
     StyxRpcServer *reverse;              /* Same-thread native progress for direct movie calls. */
     uint32_t caller_pid;                 /* Dedicated main movie PID, zero on detached tasks. */
     FVM_StyxRpcSession *binding;         /* Borrowed AS binding for shared cwd. */
+    const FVM_PlaybackProject *project;  /* Optional borrowed exact-path replacements through retirement. */
     size_t limit;                         /* Maximum wire bytes per child. */
     size_t pending;                       /* Number of queued requests. */
     unsigned long loaded;                /* Complete committed movie replacements since upload. */
@@ -45,6 +47,11 @@ typedef struct FVM_StyxRpcMovies
 /* [GC:] EN: Bind AVM1 movie requests to this owner before the first timeline activation.
  * RU: Подключить запросы AVM1 к владельцу до первого выполнения кадра. */
 FVM_Result fvm_styxrpc_movies_bind(FVM_StyxRpcMovies *movies);
+
+
+/* EN: Check that the counted absolute path already matches the movie loader's canonical spelling.
+ * RU: Проверить, что абсолютный путь указан в канонической форме загрузчика. */
+int fvm_styxrpc_movie_path_canonical(const char *path, size_t length);
 
 
 /* [GC:] EN: Resolve one counted native reference and retain its destination at admission.

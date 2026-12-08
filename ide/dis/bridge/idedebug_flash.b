@@ -149,7 +149,10 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
         function = "<root>";
     }
     view.source += "\n" + function + " @" + endpoint.offset;
-    watch := ref Watch(nil, flashfield(rows, "debug.watch.partial=") == "1", nil);
+    watch := ref Watch(nil, flashfield(rows, "debug.watch.partial=") == "1", nil, nil, nil);
+    if (flashfield(rows, "debug.watch.control=") == "1") {
+        watch.stop = endpoint.stop;
+    }
     if (endpoint.sourceline != nil) {
         sourcepath := flashcatalogpath(symbolunhex(authored));
         if (sourcepath != "") {
@@ -179,6 +182,46 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
         }
     }
     view.watch = watch;
+}
+
+
+# EN: Read an explicit page on the selected Flash stop and accept only its exact echo.
+# RU: Прочитать страницу выбранной остановки Flash и принять только точное эхо запроса.
+flashwatchpage(endpoint: ref Endpoint, point: string, result: ref Reply)
+{
+    result.status = Invalid;
+    if (len point > 96) {
+        return;
+    }
+    (count, words) := sys->tokenize(point, " ");
+    if (count != 4) {
+        return;
+    }
+    for (fields := words; fields != nil; fields = tl fields) {
+        if (!decimal(hd fields)) {
+            return;
+        }
+    }
+    watch := ref Watch(nil, 0, nil, nil, point + " 0 -1\t");
+    result.watch = watch;
+    result.status = Stale;
+    if (endpoint == nil || endpoint.taskid != hd words || endpoint.stop != hd tl words) {
+        return;
+    }
+    pick route := endpoint.target {
+    Flash =>
+        result.status = Refused;
+        if (!flashcommand(route.state, "watch-page " + point)) {
+            return;
+        }
+        page := flashfield(flashrows(route.state), "debug.watch.page=");
+        if (len page > len point + 1 && page[:len point + 1] == point + " ") {
+            watch.page = page;
+            result.status = Ok;
+        }
+    Dis =>
+        result.status = Unsupported;
+    }
 }
 
 

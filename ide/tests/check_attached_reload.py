@@ -81,7 +81,7 @@ def main():
         combined = (root / "initial.pair").read_bytes()
         split = int.from_bytes(combined[4:8], "little")
         for mode, tcp in (("--no-jit", False), ("--jit", True)):
-            for kind in ("flash", "dis"):
+            for kind in ("flash", "flash-project", "dis"):
                 work = root / (kind + mode)
                 work.mkdir()
                 for name in ("check.dis", "idedebug.dis", "idefileops.dis"):
@@ -93,7 +93,7 @@ def main():
                 (work / "initial.swd").write_bytes(combined[split:])
                 (work / "frame-1.as").write_text(FLASH)
                 recipe = "flash /frame-1.as"
-                if tcp:
+                if kind == "flash-project":
                     recipe = "flash-scene /project.swlp /scripts.txt"
                     (work / "project.swlp").write_text(
                         "SWLP1 24 2 T 4 2 A @129 F L other A @130 F E "
@@ -101,6 +101,16 @@ def main():
                     (work / "scripts.txt").write_text("1 frame-1.as\n129 clip.as\n130 other.as\n")
                     (work / "clip.as").write_text("this._x = 5;\n")
                     (work / "other.as").write_text("this._x = 15;\n")
+                    with (work / "frame-1.as").open("a") as source:
+                        source.write('var child = this.createEmptyMovieClip("external", 8);\n'
+                                     'child.loadMovie("/assets/child.swf");\n')
+                    recipe += "\nmovie /assets/child.swf /child.swlp /child-scripts.txt"
+                    (work / "child.swlp").write_text("SWLP1 24 1 A @1 F E\n")
+                    (work / "child-scripts.txt").write_text("1 external.as\n")
+                    (work / "external.as").write_text(
+                        "var externalMarker = 1;\n"
+                        "var samples = []; var i = 0; while (i < 64) { samples[i] = 1000 + i; i = i + 1; }\n"
+                        "trace(externalMarker);\nthis.stop();\n")
                 (work / ".flashvm-debug-project").write_text(recipe + "\n")
                 paired_exchange(work,
                                 lambda connection: [args.player, *connection, mode, "--symbols", "initial.swd"],

@@ -169,7 +169,8 @@ static void capture_locals(FVM_DebugSnapshot *debug, FVM_Context *context, size_
 
 /* EN: Format the live AVM1 location and bounded innermost frames into the owner's buffer.
  * RU: Записать текущую позицию AVM1 и ограниченный внутренний стек в буфер владельца. */
-int fvm_debug_capture_snapshot(FVM_DebugSnapshot *debug, FVM_Context *context, const FVM_DebugBreakpoint *point)
+int fvm_debug_capture_snapshot(FVM_DebugSnapshot *debug, FVM_Context *context, const FVM_DebugBreakpoint *point,
+    FVM_DebugWatchIndex *index)
 {
     char function[FVM_DEBUG_FUNCTION_MAX + 1], source[FVM_DEBUG_FUNCTION_MAX + 1];
     char source_hex[FVM_DEBUG_SOURCE_MAX * 2 + 1], function_hex[FVM_DEBUG_FUNCTION_MAX * 2 + 1];
@@ -226,7 +227,7 @@ int fvm_debug_capture_snapshot(FVM_DebugSnapshot *debug, FVM_Context *context, c
     {
         capture_locals(debug, context, i);
     }
-    fvm_debug_capture_watch(debug, context, frames);
+    fvm_debug_capture_watch(debug, context, frames, index);
     return 1;
 }
 

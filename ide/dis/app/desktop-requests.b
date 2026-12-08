@@ -181,6 +181,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         len event.text > 0 && len event.text <= 513;
     namedtask := event.first == desk->ChromeTool && event.second == Idetools->DebugTaskSelect &&
         event.text != "" && len event.text <= 20;
+    watchpage := event.first == desk->ChromeTool && event.second == Idetools->DebugWatchPage &&
+        desktop.debugattached && event.text != "" && len event.text <= 96;
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
         event.first == desk->ChromeTool) {
         if (event.second == desk->SaveFile || event.second == Idetools->SaveAs) {
@@ -278,16 +280,17 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         namedfile := filetool && shelftarget >= 1 && shelftarget <= len windows &&
             event.text == string shelftarget && windows[shelftarget - 1] != nil;
         if (event.first == desk->ChromeTool &&
-            (event.text == "" || namedfile || namedtask || namedsymbols || stablefile != 0 || command.debugpoint != "") &&
+            (event.text == "" || namedfile || namedtask || namedsymbols || watchpage ||
+             stablefile != 0 || command.debugpoint != "") &&
             ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
              (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
              (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
              (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal) ||
              event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport ||
              event.second == Idetools->DebugFinish || event.second == Idetools->DebugPauseAll ||
-             event.second == Idetools->DebugContinueAll || namedtask || namedsymbols)) {
+             event.second == Idetools->DebugContinueAll || namedtask || namedsymbols || watchpage)) {
             command.action = event.second;
-            if (namedtask || namedsymbols) {
+            if (namedtask || namedsymbols || watchpage) {
                 command.debugpoint = event.text;
             }
             if (stablefile != 0) {

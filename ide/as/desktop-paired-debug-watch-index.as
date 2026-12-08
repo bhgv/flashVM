@@ -11,8 +11,17 @@ desktopWatchIndex = function(watch, text) {
     watch.frames = [];
     watch.sceneTarget = "";
     watch.completeMask = 0;
+    watch.keys = [];
+    var indexed = _root.desktopWatchAddRows(watch, text, false);
+};
+
+
+// EN: Add a copied page without duplicating edges from the initial sample.
+// RU: Добавить скопированную страницу без повтора связей исходного снимка.
+desktopWatchAddRows = function(watch, text, append) {
     var rows = text.split(";");
     var at = 0;
+    var added = 0;
     while (at < rows.length && at < 149) {
         var record = rows[at];
         if (record.charAt(0) == "!" && record.length == 5) {
@@ -22,7 +31,10 @@ desktopWatchIndex = function(watch, text) {
         var parent = row[0];
         var target = row[1];
         var reference = _root.desktopWatchIdentity(target);
-        if (row.length == 5 && _root.desktopWatchIdentity(parent) && (reference || target == "-")) {
+        var key = parent + "/" + row[3];
+        var old = watch.keys[key];
+        if (row.length == 5 && _root.desktopWatchIdentity(parent) && (reference || target == "-") &&
+            (!append || !old)) {
             if (!watch.parents[parent]) {
                 watch.parents[parent] = [];
                 if (parent.indexOf("f") == 0) {
@@ -51,6 +63,8 @@ desktopWatchIndex = function(watch, text) {
                 field[7] = true;
             }
             var kept = watch.parents[parent].push(field);
+            watch.keys[key] = field;
+            added = added + 1;
             if (reference) {
                 if (!watch.incoming[target]) {
                     watch.incoming[target] = [];
@@ -58,9 +72,18 @@ desktopWatchIndex = function(watch, text) {
                 var alias = watch.incoming[target].push(field);
             }
         }
+        if (append && old && old[1] == "-" && reference && old[2] == "object") {
+            old[1] = target;
+            if (!watch.incoming[target]) {
+                watch.incoming[target] = [];
+            }
+            var alias = watch.incoming[target].push(old);
+            added = added + 1;
+        }
         at = at + 1;
     }
     if (at < rows.length) {
         watch.completeMask = 0;
     }
+    return added;
 };

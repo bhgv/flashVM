@@ -37,6 +37,20 @@ def source_pair(repeated=False):
     return image, symbols + struct.pack("<I", 0xFFFFFFFF)
 
 
+# EN: Put a large own Array into the frame before the second source stop.
+# RU: Поместить большой собственный Array в кадр перед второй остановкой.
+def watch_source_pair():
+    identity = bytes(range(33, 49))
+    first = push("samples", *range(1063, 999, -1), 64) + b"\x42\x3c"
+    second = push("GUEST") + b"\x26\x07"
+    image = swf_movie(first + second, width=100, height=60, debug_id=identity)
+    offset = image.index(first)
+    symbols = b"FWD\x08" + struct.pack("<I", 3) + identity
+    symbols += struct.pack("<III", 0, 1, 0) + b"page.as\0var samples = [];\ntrace('GUEST');\0"
+    symbols += struct.pack("<IIIIIIII", 1, 1, 1, offset, 1, 1, 2, offset + len(first))
+    return image, symbols + struct.pack("<I", 0xFFFFFFFF)
+
+
 # EN: Wrap a linked movie with a fixed test DebugID and return canonical SWF bytes.
 # RU: Добавить тестовый DebugID и получить канонические байты связанного SWF.
 def debug_image(movie, identity):
@@ -193,6 +207,10 @@ def main():
         run_controller(args, root, env, CONTROLLER.replace("SWF_HEX", image.hex())
                        .replace("SWD_HEX", symbols.hex()), "local-movie-debugger")
         fixtures = Path(__file__).resolve().parent
+        image, symbols = watch_source_pair()
+        controller = (fixtures / "local-movie-watch-page.as").read_text(encoding="utf-8")
+        run_controller(args, root, env, controller.replace("SWF_HEX", hex_chunks(image))
+                       .replace("SWD_HEX", hex_chunks(symbols)), "local-watch-own-fields")
         image, symbols = tree_source_pair()
         packed = b"CWS" + image[3:8] + zlib.compress(image[8:])
         tree = (fixtures / "local-movie-debug-tree.as").read_text(encoding="utf-8")

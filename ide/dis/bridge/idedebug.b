@@ -153,12 +153,14 @@ serve(epoch: int, requests: chan of Request)
         }
         if (request.epoch != epoch) {
             result.status = Stale;
-        } else if (request.id < 0 || request.operation < Snapshot || request.operation > Symbols) {
+        } else if (request.id < 0 || request.operation < Snapshot || request.operation > WatchPage) {
             result.status = Invalid;
         } else if (request.operation == Profile) {
             profile(endpoint, request.target, result);
         } else if (request.operation == Transport) {
             transport(endpoint, request.target, result);
+        } else if (request.operation == WatchPage) {
+            flashwatchpage(endpoint, request.point, result);
         } else if (request.operation == Attach) {
             if (request.target == nil) {
                 result.status = Unsupported;
@@ -173,7 +175,8 @@ serve(epoch: int, requests: chan of Request)
         } else if (request.operation != Snapshot && request.operation != Poll) {
             result.status = control(endpoint, request);
         }
-        if (request.epoch == epoch && request.operation != Profile && request.operation != Transport) {
+        if (request.epoch == epoch && request.operation != Profile && request.operation != Transport &&
+            request.operation != WatchPage) {
             inspect(endpoint, result, request.operation == Poll);
             if (request.operation == Symbols && result.status != Ok) {
                 result.diagnostic = "Select matching SWF and SWD files while the timeline is between stops.";

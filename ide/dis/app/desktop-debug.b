@@ -38,6 +38,8 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         operation = Idedebug->Next;
     Idetools->DebugSymbols =>
         operation = Idedebug->Symbols;
+    Idetools->DebugWatchPage =>
+        operation = Idedebug->WatchPage;
     Idetools->DebugPauseAll =>
         operation = Idedebug->PauseAll;
     Idetools->DebugContinueAll =>
@@ -160,11 +162,23 @@ debugwatch(codec: Uibridge, output: chan of array of byte, slot, reset, reloaded
     flags := slot | (reset << 6) | (reloaded << 8);
     rows := "";
     if (watch != nil) {
-        flags += 32 + 16 * watch.partial;
         rows = watch.rows;
-        if (watch.symbols != "") {
-            flags += 128;
-            rows = watch.symbols + "\n" + rows;
+        if (watch.page != nil) {
+            flags |= 512;
+            rows = watch.page;
+        } else {
+            flags |= 32;
+            if (watch.partial) {
+                flags |= 16;
+            }
+            if (watch.symbols != "") {
+                flags |= 128;
+                rows = watch.symbols + "\n" + rows;
+            }
+            if (watch.stop != nil) {
+                flags |= 1024;
+                rows = watch.stop + "\n" + rows;
+            }
         }
     }
     offset := 0;

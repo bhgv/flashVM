@@ -55,6 +55,7 @@ selectDesktopWatchSample = function(watch, selected, rows) {
         watch.stack = [];
         watch.frames = [];
         watch.ready = false;
+        var cleared = _root.beginDesktopWatchPages(watch, "");
         watch.top = 0;
         watch.menu = false;
     }

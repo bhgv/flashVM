@@ -9,6 +9,7 @@ Idedebug: module
     Poll: con Profile + 1; # Yield a new snapshot when the observed state changes.
     Transport: con Poll + 1; # Read transport and named registry counters through the selected capability.
     SelectTask, Finish, PauseAll, ContinueAll, Symbols: con iota + Transport + 1; # Flash task, execution and symbol controls.
+    WatchPage: con Symbols + 1; # Read own fields of an object at the exact Flash stop.
     Ok, Invalid, Stale, Unsupported, Refused: con iota; # Refused signals a closed or rejected target operation.
     CanPause: con 1; # Cooperative stop.
     CanRun: con 2; # Resume.
@@ -37,6 +38,8 @@ Idedebug: module
         rows: string; # ASCII edges with an optional !hhhh mask. Bit n-1 means Flash object on was fully enumerated.
         partial: int; # The target omitted fields or parts of long previews.
         symbols: string; # Optional ASCII line, column, VFS path, function and named offsets.
+        stop: string; # Exact Flash stop with paging support, nil for other snapshots.
+        page: string; # Query echo, cursor and copied rows for an explicit WatchPage reply.
     };
 
 
@@ -57,6 +60,7 @@ Idedebug: module
         point: string; # Breakpoint coordinate. "line N PATH" selects a Flash source in the IDE VFS.
                        # "pc N HEXPATH" selects a Dis module, including a module entered later.
                        # SelectTask uses a decimal ID. Empty selects the last observed breakpoint site.
+                       # WatchPage uses task, stop, object and raw cursor, separated by spaces.
         edits: list of ref Edit; # Applied source changes, consumed only on Continue or Step.
         reply: chan of Reply; # Required acknowledgement; nil requests ignored.
     };

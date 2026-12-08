@@ -19,14 +19,22 @@ trace(rows[0].fraction);
 delete rows[0].old;
 rows[0].value = 8;
 trace(rows[0]["a.b"]);
-this.stop();"""
+this.stop();
+var bins = [];
+var i = 0;
+while (i < 64) { bins[i] = 1000 + i; i = i + 1; }
+trace(bins[63]);
+bins[63] = 1064;
+trace(bins[63]);"""
 
 CHECKS = ("PASS Watch resolved indexed source hits and rejected computed receivers",
           "PASS Watch searched by value and copied it from the card menu",
           "PASS stopped movie stopped polling the guest mailbox",
           "PASS Watch fitted and switched fractional decimal, hex and binary",
           "PASS Watch showed a deleted field and kept the changed sibling visible",
-          "PASS Watch retired the deleted row after the following stop")
+          "PASS Watch retired the deleted row after the following stop",
+          "PASS Watch paged an uncopied array field without advancing the stop",
+          "PASS Watch re-read the field and highlighted its change at the next stop")
 
 
 # EN: Run the same real stopped source and snapshot assertions in both engines.
@@ -42,7 +50,8 @@ def main():
     test = Path(__file__).with_name("paired-watch-inspection.as")
     with TemporaryDirectory(prefix="paired-watch-inspection-") as directory:
         root = Path(directory)
-        observer = (test.with_name("paired-watch-inspection-controls.as"), test)
+        observer = (test.with_name("paired-watch-inspection-controls.as"),
+                    test.with_name("paired-watch-inspection-pages.as"), test)
         movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, observer, fps=1)
         for engine, mode in (("interpreter", "--no-jit"), ("JIT", "--jit")):
             run_grid(args, root / engine, movie, mode, scene(False, SCRIPT), "", CHECKS, capture=True)

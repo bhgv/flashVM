@@ -52,39 +52,35 @@ static int hex(char byte)
 }
 
 
-/* EN: Inspect the counted split and validate both images in a private context.
- * RU: Проверить границу и оба образа в отдельном контексте. */
+/* EN: Decode the replacement and validate all sidecars together in a fresh context.
+ * RU: Разобрать замену и проверить все файлы символов вместе в новом контексте. */
 static int validate(FVM_StyxRpcPlayback *playback)
 {
-    const unsigned char *data = playback->reload_bytes;
-    size_t size = playback->reload_length;
-    size_t swf;
+    FVM_PlaybackProject *project = malloc(sizeof(*project));
     FVM_Context *context = NULL;
     FVM_Result result;
-    if (size < 12 || memcmp(data, "FWS", 3))
+    if (!project || !fvm_playback_project_decode(project, playback->reload_bytes, playback->reload_length) ||
+        (project->count && !playback->spec.session))
     {
-        return 0;
-    }
-    swf = data[4] | (size_t)data[5] << 8 | (size_t)data[6] << 16 | (size_t)data[7] << 24;
-    if (swf < 8 || swf >= size)
-    {
+        free(project);
         return 0;
     }
     result = fvm_context_create(playback->spec.runtime, &context);
     if (result == FVM_OK)
     {
-        result = fvm_load_memory(context, data, swf);
+        result = fvm_load_memory(context, project->root.swf, project->root.swf_size);
         if (result == FVM_OK)
         {
-            result = fvm_debug_load_swd(context, data, swf, data + swf, size - swf);
+            result = fvm_playback_project_symbols(project, context);
         }
         fvm_context_destroy(context);
     }
     if (result != FVM_OK)
     {
+        free(project);
         return 0;
     }
-    playback->reload_swf = swf;
+    playback->reload_project = project;
     return 1;
 }
 
@@ -134,7 +130,7 @@ int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *playback, const char *at, si
     unsigned long stop;
     static const char *const verbs[] = {"begin ", "bytes ", "commit "};
     size_t verb, group = symbols ? sizeof("symbols-") - 1 : sizeof("reload-") - 1;
-    if (playback->reload_swf || !playback->context || left <= group ||
+    if (playback->reload_project || !playback->context || left <= group ||
         (!symbols && (!playback->debug.sample.stopped || playback->debug.resume ||
         fvm_debug_task_command(playback->debug_tasks, FVM_DEBUG_TASK_IDLE, 0, NULL) >= 0)))
     {

@@ -99,6 +99,15 @@ static int resolve(const FVM_Value *base, const char *reference, size_t size, ch
 
 
 /* EN/RU: See movie_load.h. / См. movie_load.h. */
+int fvm_styxrpc_movie_path_canonical(const char *path, size_t length)
+{
+    char canonical[FVM_STYXRPC_MOVIE_PATH];
+    return length && path[0] == '/' && resolve(NULL, path, length, canonical) &&
+        strlen(canonical) == length && !memcmp(canonical, path, length);
+}
+
+
+/* EN/RU: See movie_load.h. / См. movie_load.h. */
 FVM_Result fvm_styxrpc_movie_reject(FVM_StyxRpcMovies *movies, FVM_Result result)
 {
     ++movies->failed;
@@ -217,9 +226,16 @@ FVM_Result fvm_styxrpc_read_asset(struct StyxClient *session, const char *path, 
  * RU: Получить SWF ограниченного размера и опубликовать после полной проверки. */
 static FVM_Result replace_movie(FVM_StyxRpcMovies *movies, const FVM_StyxRpcMovieRequest *request)
 {
+    const FVM_PlaybackImage *asset = fvm_playback_project_asset(movies->project, request->path);
     unsigned char *bytes;
     size_t length;
-    FVM_Result result = fvm_styxrpc_read_asset(movies->session, request->path + 1, movies->limit, &bytes, &length);
+    FVM_Result result;
+    if (asset)
+    {
+        return fvm_movieclip_replace_swf(movies->context, request->target, asset->swf, asset->swf_size,
+            request->path, strlen(request->path));
+    }
+    result = fvm_styxrpc_read_asset(movies->session, request->path + 1, movies->limit, &bytes, &length);
     if (result == FVM_OK)
     {
         result = fvm_movieclip_replace_swf(movies->context, request->target, bytes, length,

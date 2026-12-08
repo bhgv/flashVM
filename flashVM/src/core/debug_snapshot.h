@@ -5,6 +5,7 @@
 #ifndef FVM_DEBUG_SNAPSHOT_H
 #define FVM_DEBUG_SNAPSHOT_H
 #include "flashvm/debug.h"
+#include "flashvm/gc_roots.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,6 +17,10 @@ extern "C" {
 #define FVM_DEBUG_SNAPSHOT_MAX 3328U /* Leaves room for the base sample in the 4096-byte .state. */
 #define FVM_DEBUG_FRAMES_MAX 4U /* Innermost frames included in .state. */
 #define FVM_DEBUG_LOCALS_MAX 4U /* Copied raw locals per visible frame. */
+#define FVM_DEBUG_WATCH_OBJECTS 256U /* Object identities across all pages of one stop. */
+#define FVM_DEBUG_WATCH_PAGE_MAX 1024U /* Copied member rows per explicit request. */
+#define FVM_DEBUG_WATCH_HEADER_MAX 96U /* Decimal fields and separators of a page reply. */
+#define FVM_DEBUG_WATCH_CURSOR_MAX 65536UL /* Bound raw table traversal on a held owner. */
 
 /* EN: Copy only bounded text and the stop identity across owners.
  * RU: Передавать между владельцами только ограниченный текст и номер остановки. */
@@ -28,9 +33,55 @@ typedef struct FVM_DebugSnapshot
 } FVM_DebugSnapshot;
 
 
+/* [GC:] EN: Borrow reachable objects only on the stopped context's owner stack.
+ * RU: Заимствовать достижимые объекты только в стеке остановленного владельца. */
+typedef struct FVM_DebugWatchIndex
+{
+    FVM_Object *objects[FVM_DEBUG_WATCH_OBJECTS]; /* Identities are one-based in copied rows. */
+    FVM_GCRootScope *roots;                        /* Temporary roots held on the owner until resume. */
+    unsigned int count;                            /* Populated prefix, including objects found in pages. */
+} FVM_DebugWatchIndex;
+
+
+/* EN: Exact request identifying one object's copied members at one stop.
+ * RU: Точный запрос копии полей одного объекта на конкретной остановке. */
+typedef struct FVM_DebugWatchQuery
+{
+    unsigned long task;   /* Zero identifies the timeline. */
+    unsigned long stop;   /* Expected session-wide stop token. */
+    unsigned long object; /* Stop-local object ID. */
+    unsigned long cursor; /* Zero starts at the first own field. */
+} FVM_DebugWatchQuery;
+
+
+/* EN: A bounded response with no VM addresses or handles.
+ * RU: Ограниченный ответ без адресов и дескрипторов VM. */
+typedef struct FVM_DebugWatchPage
+{
+    char rows[FVM_DEBUG_WATCH_PAGE_MAX]; /* Semicolon-separated ordinary Watch edges. */
+    size_t length;                    /* Copied bytes in rows. */
+    unsigned long next;               /* Next cursor, or zero after the final available field. */
+    int exact;                        /* Names in this page were copied exactly. */
+} FVM_DebugWatchPage;
+
+
+/* EN: One copied query and reply guarded by a debugger's existing latch.
+ * RU: Запрос и ответ под существующим замком отладчика. */
+typedef struct FVM_DebugWatchMailbox
+{
+    FVM_DebugWatchQuery query; /* Request to be taken by the VM owner. */
+    FVM_DebugWatchPage page;   /* Owner-copied response. */
+    int pending;               /* Set by requester, cleared by owner. */
+    int accepted;              /* The responded request matched a readable object. */
+} FVM_DebugWatchMailbox;
+
+
 /* EN: Capture a bounded frame and Watch snapshot for point on context's thread.
- * RU: Скопировать кадры и Watch для point в потоке владельца context. */
-int fvm_debug_capture_snapshot(FVM_DebugSnapshot *, FVM_Context *, const FVM_DebugBreakpoint *);
+ * The empty owner-local index stays alive through the same synchronous stop.
+ * RU: Скопировать кадры и Watch для point в потоке владельца context. Пустой
+ * index остаётся у владельца до завершения синхронной остановки. */
+int fvm_debug_capture_snapshot(FVM_DebugSnapshot *, FVM_Context *, const FVM_DebugBreakpoint *,
+    FVM_DebugWatchIndex *);
 
 
 /* EN: Copy enabled source coordinates into bytes within capacity.
@@ -40,7 +91,27 @@ size_t fvm_debug_snapshot_points(FVM_Context *, char *bytes, size_t capacity);
 
 /* EN: Append raw frame roots and owned data edges while context is stopped.
  * RU: Дописать корни кадров и связи собственных данных на остановке context. */
-void fvm_debug_capture_watch(FVM_DebugSnapshot *, FVM_Context *, size_t frames);
+void fvm_debug_capture_watch(FVM_DebugSnapshot *, FVM_Context *, size_t frames, FVM_DebugWatchIndex *);
+
+
+/* [GC:] EN: Release identities after the synchronous stop on the same thread.
+ * RU: Освободить номера после синхронной остановки в том же потоке. */
+void fvm_debug_watch_release(FVM_DebugWatchIndex *);
+
+
+/* EN: Decode four space-separated unsigned decimal fields in the counted request.
+ * RU: Прочитать четыре беззнаковых десятичных поля с пробелами из запроса с длиной. */
+int fvm_debug_watch_query(FVM_DebugWatchQuery *, const char *bytes, size_t size);
+
+
+/* EN: Copy a page of own data at query's object/cursor on the paused owner.
+ * RU: Скопировать страницу собственных полей для объекта и позиции query у владельца. */
+int fvm_debug_watch_page(FVM_Context *, FVM_DebugWatchIndex *, const FVM_DebugWatchQuery *, FVM_DebugWatchPage *);
+
+
+/* EN: Encode query and page in bytes. Return count, or zero if it does not fit.
+ * RU: Закодировать запрос и страницу в bytes. Вернуть длину либо ноль при нехватке места. */
+size_t fvm_debug_watch_page_text(const FVM_DebugWatchQuery *, const FVM_DebugWatchPage *, char *bytes, size_t capacity);
 
 
 /* EN: Copy complete snapshot rows within capacity, returning the bytes copied.

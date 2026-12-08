@@ -41,6 +41,46 @@ upload(files: Idefileops)
 }
 
 
+# EN: Follow the copied Array's cursors beyond the initial graph in the typed Flash service.
+# RU: Прочитать страницы массива за пределами исходного графа через сервис Flash.
+externalpage(answer: Idedebug->Reply)
+{
+    (nil, rows) := sys->tokenize(answer.watch.rows, ";");
+    object := "";
+    for (; rows != nil; rows = tl rows) {
+        (count, columns) := sys->tokenize(hd rows, " ");
+        if (count == 5 && hd tl tl columns == "object" && hd tl tl tl columns == "73616d706c6573") {
+            object = (hd tl columns)[1:];
+        }
+        require(count != 5 || hd tl tl tl columns != "5b36335d", "tail was already in the initial graph");
+    }
+    require(object != "" && answer.watch.stop != nil,
+        "missing external Array or stop identity in " + answer.watch.stop + ": " + answer.watch.rows);
+    prefix := answer.taskid + " " + answer.watch.stop + " " + object + " ";
+    cursor := "0";
+    found := 0;
+    for (i := 0; i < 16 && !found; ++i) {
+        page := send(Idedebug->WatchPage, nil, prefix + cursor, nil);
+        require(page.status == Idedebug->Ok && page.watch != nil, "typed watch page refused");
+        (count, fields) := sys->tokenize(page.watch.page, " \t;");
+        require(count >= 6, "invalid Watch page metadata");
+        cursor = hd tl tl tl tl fields;
+        for (; fields != nil; fields = tl fields) {
+            if (hd fields == "5b36335d" && tl fields != nil && hd tl fields == "31303633") {
+                found = 1;
+            }
+        }
+        if (cursor == "0") {
+            break;
+        }
+    }
+    require(found, "typed Watch page omitted the uncopied tail");
+    stale := send(Idedebug->WatchPage, nil, "0 1 " + object + " 0", nil);
+    require(stale.status == Idedebug->Stale, "typed Watch reused an earlier stop");
+    sys->print("PASS attached Watch pages and stale stop rejection\n");
+}
+
+
 init()
 {
     sys = load Sys Sys->PATH;
@@ -118,6 +158,17 @@ init()
             files->write(sys, "/other.as", "// edit the second clip frame\n" + clipbefore) == Idefileops->Ok,
             "apply nested source change");
         edits = ref Idedebug->Edit("/other.as", clipbefore) :: nil;
+        answer = send(Idedebug->Break, nil, "if 3 /external.as\texternalMarker == 42", nil);
+        require(answer.status == Idedebug->Ok, "external source point before loadMovie");
+        (childstatus, childbefore) := files->read(sys, "/external.as", 8192);
+        require(childstatus == Idefileops->Ok &&
+            files->write(sys, "/external.as", "var broken = (\n") == Idefileops->Ok, "write invalid child source");
+        edits = ref Idedebug->Edit("/external.as", childbefore) :: edits;
+        answer = send(Idedebug->Step, nil, nil, edits);
+        require(answer.status == Idedebug->Refused && !answer.reloaded && answer.watch != nil,
+            "invalid external source lost the original stop");
+        require(files->write(sys, "/external.as", "// insert a line\nvar externalMarker = 42;" +
+            childbefore[len "var externalMarker = 1;":]) == Idefileops->Ok, "apply the external source");
     } else {
         edits = nil;
     }
@@ -147,6 +198,26 @@ init()
         sys->sleep(20);
     }
     require(sawpoint, "replacement breakpoint stop: " + answer.source);
+    if (flash && sys->open("/child.swlp", Sys->OREAD) != nil) {
+        found := 0;
+        for (i := 0; i < 120 && !found; ++i) {
+            if (answer.watch != nil) {
+                (count, columns) := sys->tokenize(answer.watch.symbols, " ");
+                found = count >= 3 && hd columns == "4" && hd tl tl columns == "2f65787465726e616c2e6173";
+                if (!found) {
+                    send(Idedebug->Continue, nil, nil, nil);
+                }
+            }
+            if (!found) {
+                sys->sleep(20);
+                answer = send(Idedebug->Snapshot, nil, nil, nil);
+            }
+        }
+        require(found, "loadMovie did not run the rebuilt child or hit its relocated condition: " + answer.source);
+        require(sys->open("/assets/child.swf", Sys->OREAD) == nil, "reload wrote into the target asset namespace");
+        sys->print("PASS rebuilt external SWF and its conditional breakpoint\n");
+        externalpage(answer);
+    }
     send(Idedebug->Shutdown, nil, nil, nil);
     engine := "DisVM";
     if (flash) {

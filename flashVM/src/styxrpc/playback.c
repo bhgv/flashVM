@@ -50,7 +50,8 @@ static void wake_task_owner(void *state)
 
 /* [GC:] EN: Prepare a separate context before changing the active movie.
  * RU: Подготовить отдельный контекст до изменения текущего фильма. */
-static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size_t size)
+static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size_t size,
+    const FVM_PlaybackProject *project)
 {
     FVM_Context *context = NULL;
     FVM_Object *root = NULL;
@@ -63,9 +64,14 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     if (status == FVM_OK)
     {
         fvm_gc_background_notify(context, playback->wake_lane ? wake_task_owner : NULL, playback);
-        status = fvm_load_memory(context, bytes, size);
+        status = fvm_load_memory(context, project ? project->root.swf : bytes, size);
     }
-    if (status == FVM_OK && playback->symbols)
+    if (status == FVM_OK && project)
+    {
+        status = fvm_playback_project_symbols(project, context);
+        symbol_state = status == FVM_OK ? 1 : -1;
+    }
+    else if (status == FVM_OK && playback->symbols)
     {
         FVM_Result read = fvm_debug_load_swd(context, bytes, size, playback->symbols, playback->symbol_size);
         symbol_state = read == FVM_OK ? 1 : -1;
@@ -148,6 +154,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
             movies->context = context;
             movies->root = root;
             movies->session = playback->spec.session;
+            movies->project = project;
             movies->named = playback->named;
             movies->refs = playback->refs;
             movies->binding = fvm_styxrpc_player_binding(script);
@@ -213,19 +220,23 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
 }
 
 
-/* [ASINC] EN: Consume the complete SWF and replace the current movie on success.
- * RU: Принять полный SWF и заменить текущий фильм при успехе. */
-static int adopt_movie(FVM_StyxRpcPlayback *playback, unsigned char *bytes, size_t size)
+/* [ASINC] EN: Consume bytes and optional project views. Retire the old image only on success.
+ * RU: Принять bytes и представления проекта. Снять старый образ только при успехе. */
+static int adopt_movie(FVM_StyxRpcPlayback *playback, unsigned char *bytes, size_t size,
+    FVM_PlaybackProject *project)
 {
-    playback->last = prepare(playback, bytes, size);
+    playback->last = prepare(playback, bytes, size, project);
     if (playback->last != FVM_OK)
     {
+        free(project);
         free(bytes);
         return 0;
     }
+    free(playback->project);
     free(playback->swf);
     playback->swf = bytes;
     playback->size = size;
+    playback->project = project;
     return 1;
 }
 
@@ -234,24 +245,15 @@ static int adopt_movie(FVM_StyxRpcPlayback *playback, unsigned char *bytes, size
  * RU: Заменить образ после выхода остановленного владельца из вызова VM. */
 static FVM_Result apply_reload(FVM_StyxRpcPlayback *playback, FVM_Result result)
 {
-    if (playback->reload_swf)
+    if (playback->reload_project)
     {
         unsigned char *bundle = playback->reload_bytes;
-        size_t swf = playback->reload_swf;
-        const unsigned char *symbols = playback->symbols;
-        size_t symbol_size = playback->symbol_size;
+        FVM_PlaybackProject *project = playback->reload_project;
         playback->reload_bytes = NULL;
-        playback->reload_swf = 0;
-        playback->symbols = bundle + swf;
-        playback->symbol_size = playback->reload_length - swf;
-        if (adopt_movie(playback, bundle, swf))
+        playback->reload_project = NULL;
+        if (adopt_movie(playback, bundle, project->root.swf_size, project))
         {
             ++playback->reload_count;
-        }
-        else
-        {
-            playback->symbols = symbols;
-            playback->symbol_size = symbol_size;
         }
         return playback->last;
     }
@@ -276,7 +278,7 @@ static int upload(void *data, const void *bytes, size_t size)
         return 0;
     }
     memcpy(copy, bytes, size);
-    return adopt_movie(playback, copy, size);
+    return adopt_movie(playback, copy, size, NULL);
 }
 
 
@@ -288,7 +290,7 @@ int fvm_styxrpc_playback_start_local(FVM_StyxRpcPlayback *playback, unsigned cha
         free(bytes);
         return 0;
     }
-    if (!adopt_movie(playback, bytes, size))
+    if (!adopt_movie(playback, bytes, size, NULL))
     {
         return 0;
     }
@@ -406,7 +408,7 @@ static int command(void *data, StyxRpcControlCommand what)
         playback->state = PLAYBACK_DEBUG;
         return 1;
     case STYXRPC_CONTROL_RESTART:
-        playback->last = prepare(playback, playback->swf, playback->size);
+        playback->last = prepare(playback, playback->swf, playback->size, playback->project);
         if (playback->last != FVM_OK)
         {
             return 0;

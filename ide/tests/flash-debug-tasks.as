@@ -5,6 +5,8 @@
 asinc function spinner(label) {
     var workerLabel = label;
     var count = 0;
+    var values = [];
+    values.label = label;
     while (true) {
         count = count + 1;
     }

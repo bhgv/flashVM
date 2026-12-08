@@ -32,6 +32,7 @@ struct FVM_DebugTask
     FVM_DebugTasks *tasks;        /* Borrowed through worker teardown. */
     FVM_Worker *worker;          /* Borrowed on the worker thread for cancellation only. */
     FVM_DebugSnapshot *stop;         /* Stack-owned copied snapshot, published under the latch. */
+    FVM_DebugWatchMailbox *watch;    /* Stack-owned page mailbox published during a stop. */
     unsigned long unit;          /* Mapped unit of the currently held activation. */
     unsigned long line;          /* Mapped line of the currently held activation. */
     unsigned long id;            /* Stable identity shown in the selector. */
@@ -140,6 +141,8 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     FVM_DebugTask *task = static_cast<FVM_DebugTask *>(state);
     FVM_DebugTasks *tasks = task->tasks;
     FVM_DebugSnapshot copied = {};
+    FVM_DebugWatchIndex index;
+    FVM_DebugWatchMailbox watch = {};
     FVM_DebugTaskCommand command;
     FVM_DebugSourcePosition source;
     int mapped;
@@ -153,7 +156,7 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
         }
     }
     copied.stop = fvm_debug_stop_id(tasks);
-    if (!copied.stop || !fvm_debug_capture_snapshot(&copied, context, point))
+    if (!copied.stop || !fvm_debug_capture_snapshot(&copied, context, point, &index))
     {
         return FVM_ERROR;
     }
@@ -164,6 +167,7 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     {
         task->pausing = false;
         fvm_port_sync_unlock(tasks->sync);
+        fvm_debug_watch_release(&index);
         return FVM_OK;
     }
     task->pausing = false;
@@ -171,8 +175,15 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     task->unit = mapped ? source.module_id : 0;
     task->line = mapped ? source.line : 0;
     task->stop = &copied;
+    task->watch = &watch;
     while (!tasks->closing && task->command == FVM_DEBUG_TASK_IDLE)
     {
+        if (watch.pending)
+        {
+            watch.accepted = fvm_debug_watch_page(context, &index, &watch.query, &watch.page);
+            watch.pending = 0;
+            fvm_port_sync_signal_all(tasks->sync);
+        }
         if (fvm_worker_stop_requested(task->worker, &cancelled) != FVM_OK || cancelled ||
             !fvm_port_sync_wait_ms(tasks->sync, FVM_DEBUG_TASK_CANCEL_WAIT_MS))
         {
@@ -182,7 +193,10 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     command = tasks->closing ? FVM_DEBUG_TASK_IDLE : task->command;
     task->command = FVM_DEBUG_TASK_IDLE;
     task->stop = NULL;
+    task->watch = NULL;
+    fvm_port_sync_signal_all(tasks->sync);
     fvm_port_sync_unlock(tasks->sync);
+    fvm_debug_watch_release(&index);
     if (command == FVM_DEBUG_TASK_IDLE ||
         fvm_worker_stop_requested(task->worker, &cancelled) != FVM_OK || cancelled)
     {
@@ -310,6 +324,49 @@ static FVM_DebugTask *find_task(const FVM_DebugTasks *tasks, unsigned long id)
         }
     }
     return NULL;
+}
+
+
+/* EN: Borrow the mailbox for query while the worker is selected and still held.
+ * RU: Заимствовать очередь query, пока выбранный поток удерживает ту же остановку. */
+static FVM_DebugWatchMailbox *watch_at(FVM_DebugTasks *tasks, const FVM_DebugWatchQuery *query)
+{
+    const FVM_DebugTask *task = tasks->selected == query->task ? find_task(tasks, query->task) : NULL;
+    return task && !tasks->closing && task->command == FVM_DEBUG_TASK_IDLE &&
+        task->stop && task->stop->stop == query->stop ? task->watch : NULL;
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+int fvm_debug_tasks_watch(FVM_DebugTasks *tasks, const FVM_DebugWatchQuery *query, FVM_DebugWatchPage *out)
+{
+    if (!tasks || !query->task)
+    {
+        return 0;
+    }
+    int ok = 0;
+    fvm_port_sync_lock(tasks->sync);
+    FVM_DebugWatchMailbox *watch = watch_at(tasks, query);
+    if (watch && !watch->pending)
+    {
+        watch->query = *query;
+        watch->pending = 1;
+        watch->accepted = 0;
+        fvm_port_sync_signal_all(tasks->sync);
+        for (unsigned int attempt = 0; attempt < 2 && watch && watch->pending; ++attempt)
+        {
+            fvm_port_sync_wait_ms(tasks->sync, FVM_DEBUG_TASK_CANCEL_WAIT_MS / 2);
+            watch = watch_at(tasks, query);
+        }
+        if (watch && !watch->pending && watch->accepted && watch->query.object == query->object &&
+            watch->query.cursor == query->cursor)
+        {
+            *out = watch->page;
+            ok = 1;
+        }
+    }
+    fvm_port_sync_unlock(tasks->sync);
+    return ok;
 }
 
 

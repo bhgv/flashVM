@@ -97,6 +97,7 @@ void fvm_styxrpc_playback_destroy(FVM_StyxRpcPlayback *playback)
         fvm_debug_tasks_destroy(playback->debug_tasks);
         styxrpc_module_slot_destroy(playback->slot);
         styxrpc_control_destroy(playback->control);
+        free(playback->project);
         free(playback->swf);
         {
             unsigned int i;
@@ -105,6 +106,7 @@ void fvm_styxrpc_playback_destroy(FVM_StyxRpcPlayback *playback)
                 free(playback->maps[i].pair);
             }
         }
+        free(playback->reload_project);
         free(playback->reload_bytes);
         free(playback);
     }

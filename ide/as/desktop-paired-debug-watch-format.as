@@ -100,6 +100,9 @@ desktopWatchRowActions = function(watch, row) {
     if (_root.desktopWatchIdentity(field[1]) && watch.parents[field[1]]) {
         var added = labels.push("Show links");
     }
+    if (_root.canReadDesktopWatchPage(watch, field[1])) {
+        var added = labels.push("Read more fields");
+    }
     return labels;
 };
 
@@ -107,6 +110,17 @@ desktopWatchRowActions = function(watch, row) {
 // EN: Apply a command to the selected copied field, never to the live guest.
 // RU: Применить команду к выбранной копии поля без обращения к живой VM.
 applyDesktopWatchRowAction = function(watch, row, action, canvas) {
+    if (action == "Read more fields") {
+        var requested = _root.readDesktopWatchPage(watch, row);
+    } else {
+        var applied = _root.applyDesktopCopiedWatchAction(watch, row, action, canvas);
+    }
+};
+
+
+// EN: Apply a display-only command to the copied field or its pin.
+// RU: Применить команду отображения к скопированному полю или его карточке.
+applyDesktopCopiedWatchAction = function(watch, row, action, canvas) {
     if (action == "Copy value" || action == "Copy previous value" || action == "Copy path") {
         var copied = _root.copyDesktopWatchRow(watch, row, action == "Copy path");
     } else {

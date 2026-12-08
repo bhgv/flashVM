@@ -19,11 +19,18 @@ typedef struct PlaybackDebug
     int pause_pending;      /* A timeline pause is armed at the next action. */
     int resume;              /* Controller accepted continue or step for this stop. */
     FVM_DebugSnapshot sample; /* Latest owner-copied snapshot and stop token. */
+    FVM_DebugWatchIndex *watch_index; /* Borrowed by the timeline's callback while stopped. */
+    FVM_DebugWatchQuery watch_query;  /* Exact coordinates of a verified reply. */
+    FVM_DebugWatchPage watch_page;    /* Latest copied response for this playback owner. */
 } PlaybackDebug;
 
 /* EN: Request a pause or resume on the timeline and all live workers.
  * RU: Запросить паузу или продолжение шкалы и всех живых потоков. */
 int fvm_styxrpc_debug_group(FVM_StyxRpcPlayback *, int pause);
+
+/* EN: Inspect own fields for a counted exact-stop request on the paired target.
+ * RU: Скопировать собственные поля по запросу с точной остановкой парной цели. */
+int fvm_styxrpc_watch_command(FVM_StyxRpcPlayback *, const char *, size_t);
 
 /* Copy the task list and the selected VM's debug sample into the same snapshot. */
 size_t fvm_styxrpc_debug_tasks_sample(FVM_StyxRpcPlayback *, char *, size_t);

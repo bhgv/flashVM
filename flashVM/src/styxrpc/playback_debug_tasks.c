@@ -6,6 +6,59 @@
 #include "playback_internal.h"
 #include "../core/source_debug_view.h"
 #include <stdio.h>
+#include <string.h>
+
+
+/* EN/RU: See playback_debug.h. / См. playback_debug.h. */
+int fvm_styxrpc_watch_command(FVM_StyxRpcPlayback *playback, const char *bytes, size_t size)
+{
+    PlaybackDebug *debug = &playback->debug;
+    FVM_DebugWatchQuery query;
+    int accepted;
+    if (!fvm_debug_watch_query(&query, bytes, size))
+    {
+        return 0;
+    }
+    if (query.task)
+    {
+        accepted = fvm_debug_tasks_watch(playback->debug_tasks, &query, &debug->watch_page);
+    }
+    else
+    {
+        accepted = !debug->resume && debug->sample.stopped && debug->sample.stop == query.stop &&
+            fvm_debug_task_command(playback->debug_tasks, FVM_DEBUG_TASK_IDLE, 0, &query.task) < 0 &&
+            fvm_debug_watch_page(playback->context, debug->watch_index, &query, &debug->watch_page);
+    }
+    if (accepted)
+    {
+        debug->watch_query = query;
+    }
+    return accepted;
+}
+
+
+/* EN: Append the latest matching page without mixing it with the regular graph.
+ * RU: Дописать последнюю совпадающую страницу отдельно от обычного графа. */
+static size_t append_watch(const PlaybackDebug *debug, const FVM_DebugSnapshot *sample,
+    unsigned long task, char *bytes, size_t capacity)
+{
+    static const char prefix[] = "debug.watch.page=";
+    const size_t start = sizeof(prefix) - 1;
+    size_t size;
+    if (!sample->stopped || debug->watch_query.stop != sample->stop || debug->watch_query.task != task ||
+        capacity <= start + 1)
+    {
+        return 0;
+    }
+    size = fvm_debug_watch_page_text(&debug->watch_query, &debug->watch_page, bytes + start, capacity - start - 1);
+    if (!size)
+    {
+        return 0;
+    }
+    memcpy(bytes, prefix, start);
+    bytes[start + size] = '\n';
+    return start + size + 1;
+}
 
 
 /* EN/RU: See playback_debug.h. / См. playback_debug.h. */
@@ -17,7 +70,8 @@ size_t fvm_styxrpc_debug_tasks_sample(FVM_StyxRpcPlayback *playback, char *bytes
     unsigned int i;
     if (!playback->debug_tasks || !playback->debug.attached)
     {
-        return fvm_styxrpc_debug_sample(&playback->debug, bytes, capacity);
+        used = append_watch(&playback->debug, &playback->debug.sample, 0, bytes, capacity);
+        return used + fvm_styxrpc_debug_sample(&playback->debug, bytes + used, capacity - used);
     }
     fvm_debug_tasks_read(playback->debug_tasks, &view);
     count = snprintf(bytes, capacity, "debug.target=%lu\ndebug.task=0 %c\n",
@@ -40,10 +94,12 @@ size_t fvm_styxrpc_debug_tasks_sample(FVM_StyxRpcPlayback *playback, char *bytes
     }
     if (!view.selected)
     {
+        used += append_watch(&playback->debug, &playback->debug.sample, 0, bytes + used, capacity - used);
         used += fvm_styxrpc_debug_sample(&playback->debug, bytes + used, capacity - used);
     }
     else if (view.stop.stopped)
     {
+        used += append_watch(&playback->debug, &view.stop, view.selected, bytes + used, capacity - used);
         used += fvm_debug_snapshot_text(&view.stop, bytes + used, capacity - used);
     }
     else

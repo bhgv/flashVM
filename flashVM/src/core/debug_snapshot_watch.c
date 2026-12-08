@@ -5,25 +5,41 @@
 #define _POSIX_C_SOURCE 200809L /* Declare counted snprintf in C89 builds. */
 #include "debug_snapshot.h"
 #include "flashvm/debug.h"
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
-#define WATCH_OBJECTS 16U /* Maximum identities in one stop. */
+#define WATCH_INITIAL_OBJECTS 16U /* Maximum identities in the initial graph. */
+#define WATCH_PAGE_FIELDS 8U /* Copied edges per explicitly requested page. */
+#define WATCH_PAGE_SCAN 64U /* Raw slots visited by one page, including hidden names. */
 #define WATCH_FIELDS 32U /* Maximum fields explored per object or frame. */
 #define WATCH_SCAN 256U /* Maximum entries visited when skipping compiler temporaries. */
 #define WATCH_TEXT 40U /* Preview bytes per name or value. */
 #define WATCH_TRAILER (sizeof("debug.watch.complete=ffff\n") + sizeof("debug.watch.partial=1\n"))
 
-/* Borrow the current action's rooted display target, during a stop only. */
+
+/* EN: Select the table segment to read with the same own-field encoding.
+ * RU: Выбрать часть таблицы с единым кодированием собственных полей. */
+typedef enum WatchFields
+{
+    WATCH_NAMED,   /* Initial named-field budget. */
+    WATCH_INDEXED, /* Independent initial indexed-field budget. */
+    WATCH_ALL     /* One cursor across both segments. */
+} WatchFields;
+
 
 typedef struct Watch
 {
-    FVM_DebugSnapshot *debug;            /* Owner-local snapshot writer. */
-    FVM_Object *objects[WATCH_OBJECTS]; /* Borrowed within the synchronous stop. */
-    unsigned int object_count;      /* Identities are one-based on the wire. */
+    char *bytes;                    /* Borrowed bounded output. */
+    size_t length;                  /* Valid bytes in output. */
+    size_t capacity;                /* Capacity including terminator. */
+    FVM_DebugWatchIndex *index;     /* Owner-local object identities. */
+    unsigned int object_limit;      /* Discovery budget for this capture. */
+    int page;                       /* Page rows omit the .state prefix. */
     unsigned int complete;          /* Bit id - 1 marks a complete object's member names. */
     int partial;                    /* Some fields or bytes were omitted. */
     int full;                       /* No room for a complete additional record. */
+    int unlinked;                   /* A child reference could not acquire an identity. */
 } Watch;
 
 
@@ -55,23 +71,25 @@ static void hex_preview(Watch *watch, char *out, const char *text, size_t size)
 
 /* EN: Map a borrowed identity to a stop-local object ID shared by all aliases.
  * RU: Сопоставить объекту номер данной остановки, одинаковый для всех ссылок. */
-static unsigned int object_id(Watch *watch, FVM_Object *object)
+static unsigned int object_id(Watch *watch, const FVM_Value *value)
 {
     unsigned int i;
-    for (i = 0; i < watch->object_count; ++i)
+    for (i = 0; i < watch->index->count; ++i)
     {
-        if (watch->objects[i] == object)
+        if (watch->index->objects[i] == value->object)
         {
             return i + 1;
         }
     }
-    if (watch->object_count == WATCH_OBJECTS)
+    if (watch->index->count == watch->object_limit ||
+        (watch->index->roots && fvm_gc_roots_add(watch->index->roots, value) != FVM_OK))
     {
         watch->partial = 1;
+        watch->unlinked = 1;
         return 0;
     }
-    watch->objects[watch->object_count++] = object;
-    return watch->object_count;
+    watch->index->objects[watch->index->count++] = value->object;
+    return watch->index->count;
 }
 
 
@@ -90,10 +108,9 @@ static void field(Watch *watch, char parent_kind, unsigned int parent,
                   const char *name, size_t size, const FVM_Value *value)
 {
     static const char *const types[] = {"undefined", "null", "boolean", "number", "string", "object"};
-    FVM_DebugSnapshot *debug = watch->debug;
     char name_hex[2 * WATCH_TEXT + 1], value_hex[2 * WATCH_TEXT + 1], scalar[WATCH_TEXT + 1];
     char target[16] = "-";
-    size_t capacity = sizeof(debug->snapshot) - debug->length - WATCH_TRAILER;
+    size_t capacity = watch->capacity - watch->length;
     int count;
     if ((unsigned int)value->type >= sizeof(types) / sizeof(types[0]))
     {
@@ -112,7 +129,7 @@ static void field(Watch *watch, char parent_kind, unsigned int parent,
     }
     else if (value->type == FVM_VALUE_OBJECT && value->object)
     {
-        unsigned int id = object_id(watch, value->object);
+        unsigned int id = object_id(watch, value);
         if (id)
         {
             snprintf(target, sizeof(target), "o%u", id);
@@ -126,15 +143,16 @@ static void field(Watch *watch, char parent_kind, unsigned int parent,
     {
         hex_preview(watch, value_hex, scalar, strlen(scalar));
     }
-    count = snprintf(debug->snapshot + debug->length, capacity, "debug.watch=%c%u %s %s %s %s\n",
-        parent_kind, parent, target, types[value->type], name_hex, value_hex);
+    count = snprintf(watch->bytes + watch->length, capacity, "%s%c%u %s %s %s %s%c",
+        watch->page ? "" : "debug.watch=", parent_kind, parent, target, types[value->type],
+        name_hex, value_hex, watch->page ? ';' : '\n');
     if (count < 0 || (size_t)count >= capacity)
     {
         watch->partial = 1;
         watch->full = 1;
         return;
     }
-    debug->length += (size_t)count;
+    watch->length += (size_t)count;
 }
 
 
@@ -184,87 +202,132 @@ static void frame_fields(Watch *watch, FVM_Context *context, unsigned int frame)
 }
 
 
-/* EN: Follow owned data edges one object at a time. Accessors and prototypes are
- * outside this view. The only numeric reader used here never resolves bindings.
- * RU: Обойти собственные данные объекта. Аксессоры и прототипы вне этого
- * представления. Чтение числовых записей не разрешает живые привязки. */
-static void object_fields(Watch *watch, FVM_Context *context, unsigned int id)
+/* EN: Scan own fields from ordinal cursor, skipping compiler temporaries and
+ * borrowing raw indexed values. Mark names incomplete when a preview was clipped.
+ * RU: Сканировать собственные поля от cursor, пропуская служебные имена и
+ * заимствуя числовые записи. Помечать обрезанные имена как неполные. */
+static unsigned long object_fields(Watch *watch, FVM_Context *context, unsigned int id,
+    unsigned long cursor, unsigned int field_limit, unsigned int scan_limit, WatchFields segment, int *exact)
 {
-    FVM_Object *object = watch->objects[id - 1];
-    FVM_Value value;
-    const char *name;
-    size_t size, named, indexed, i, captured = 0;
-    unsigned long key;
-    int complete = 1;
+    FVM_Object *object = watch->index->objects[id - 1];
+    size_t named, indexed;
+    unsigned int scanned = 0, captured = 0;
     if (fvm_table_named_count(context, object, &named) != FVM_OK ||
         fvm_table_indexed_count(context, object, &indexed) != FVM_OK)
     {
-        watch->partial = 1;
-        return;
+        *exact = 0;
+        return 0;
     }
-    for (i = 0; i < named && i < WATCH_SCAN && captured < WATCH_FIELDS && !watch->full; ++i)
+    if (segment == WATCH_NAMED)
     {
-        if (fvm_table_named_at_bytes(context, object, i, &name, &size, &value) == FVM_OK)
+        indexed = 0;
+    }
+    if (segment == WATCH_INDEXED)
+    {
+        cursor = named < FVM_DEBUG_WATCH_CURSOR_MAX ? (unsigned long)named : FVM_DEBUG_WATCH_CURSOR_MAX;
+    }
+    for (; cursor < FVM_DEBUG_WATCH_CURSOR_MAX && scanned < scan_limit && captured < field_limit;
+        ++cursor, ++scanned)
+    {
+        FVM_Value value;
+        const char *name;
+        size_t size;
+        char label[32];
+        if (cursor < named)
         {
-            if (authored(name, size))
+            if (fvm_table_named_at_bytes(context, object, cursor, &name, &size, &value) != FVM_OK)
             {
-                complete = complete && size <= WATCH_TEXT;
-                field(watch, 'o', id, name, size, &value);
-                ++captured;
+                *exact = 0;
+                continue;
+            }
+            if (!authored(name, size))
+            {
+                continue;
             }
         }
         else
         {
-            complete = 0;
-        }
-    }
-    watch->partial |= i < named;
-    complete = complete && i == named;
-    for (i = 0; i < indexed && i < WATCH_FIELDS && !watch->full; ++i)
-    {
-        char label[32];
-        if (fvm_debug_indexed_at(context, object, i, &key, &value) == FVM_OK)
-        {
+            unsigned long key;
+            if (cursor - named >= indexed)
+            {
+                return 0;
+            }
+            if (fvm_debug_indexed_at(context, object, cursor - named, &key, &value) != FVM_OK)
+            {
+                *exact = 0;
+                continue;
+            }
             snprintf(label, sizeof(label), "[%lu]", key);
-            field(watch, 'o', id, label, strlen(label), &value);
+            name = label;
+            size = strlen(label);
         }
-        else
+        field(watch, 'o', id, name, size, &value);
+        if (watch->full)
         {
-            complete = 0;
+            break;
         }
+        *exact = *exact && size <= WATCH_TEXT;
+        ++captured;
     }
-    watch->partial |= i < indexed;
-    if (complete && i == indexed && !watch->full)
+    if (cursor >= named && cursor - named >= indexed)
     {
-        watch->complete |= 1U << (id - 1);
+        return 0;
     }
+    if (cursor == FVM_DEBUG_WATCH_CURSOR_MAX)
+    {
+        *exact = 0;
+        return 0;
+    }
+    return cursor;
 }
 
 
-/* EN: Publish only copied bytes from the current stop. Temporary identities
- * exist only on the owner stack and disappear before processing control I/O.
- * RU: Опубликовать только копии байтов текущей остановки. Временные номера
- * существуют у владельца и исчезают до обработки команд. */
-void fvm_debug_capture_watch(FVM_DebugSnapshot *debug, FVM_Context *context, size_t frames)
+/* EN: Append the initial copied graph while retaining identities on the owner.
+ * RU: Дописать исходную копию графа, сохраняя номера у владельца. */
+void fvm_debug_capture_watch(FVM_DebugSnapshot *debug, FVM_Context *context, size_t frames,
+    FVM_DebugWatchIndex *index)
 {
     static const char partial[] = "debug.watch.partial=1\n";
     Watch watch;
     unsigned int i;
+    index->count = 0;
+    index->roots = NULL;
     if (WATCH_TRAILER >= sizeof(debug->snapshot) - debug->length)
     {
         return;
     }
     memset(&watch, 0, sizeof(watch));
-    watch.debug = debug;
+    fvm_gc_roots_begin(context, &index->roots);
+    watch.bytes = debug->snapshot;
+    watch.length = debug->length;
+    watch.capacity = sizeof(debug->snapshot) - WATCH_TRAILER;
+    watch.index = index;
+    watch.object_limit = WATCH_INITIAL_OBJECTS;
     watch.partial = frames > FVM_DEBUG_FRAMES_MAX;
     for (i = 0; i < frames && i < FVM_DEBUG_FRAMES_MAX && !watch.full; ++i)
     {
         frame_fields(&watch, context, i);
     }
-    for (i = 1; i <= watch.object_count && !watch.full; ++i)
+    for (i = 1; i <= index->count && !watch.full; ++i)
     {
-        object_fields(&watch, context, i);
+        int exact = 1;
+        unsigned long more_names, more_indexes = 0;
+        watch.unlinked = 0;
+        more_names = object_fields(&watch, context, i, 0, WATCH_FIELDS, WATCH_SCAN, WATCH_NAMED, &exact);
+        if (!watch.full)
+        {
+            more_indexes = object_fields(&watch, context, i, 0, WATCH_FIELDS, WATCH_FIELDS, WATCH_INDEXED, &exact);
+        }
+        if (!more_names && !more_indexes && exact && !watch.full && !watch.unlinked)
+        {
+            watch.complete |= 1U << (i - 1);
+        }
+        else
+        {
+            watch.partial = 1;
+        }
     }
+    debug->length = watch.length;
     if (watch.complete)
     {
         int count = snprintf(debug->snapshot + debug->length, sizeof(debug->snapshot) - debug->length,
@@ -279,4 +342,97 @@ void fvm_debug_capture_watch(FVM_DebugSnapshot *debug, FVM_Context *context, siz
         memcpy(debug->snapshot + debug->length, partial, sizeof(partial));
         debug->length += sizeof(partial) - 1;
     }
+}
+
+
+/* EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
+void fvm_debug_watch_release(FVM_DebugWatchIndex *index)
+{
+    if (index->roots)
+    {
+        fvm_gc_roots_end(index->roots);
+    }
+}
+
+
+/* EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
+int fvm_debug_watch_page(FVM_Context *context, FVM_DebugWatchIndex *index,
+    const FVM_DebugWatchQuery *query, FVM_DebugWatchPage *out)
+{
+    Watch watch;
+    if (!index || !index->roots || !query->object || query->object > index->count ||
+        query->cursor >= FVM_DEBUG_WATCH_CURSOR_MAX)
+    {
+        return 0;
+    }
+    memset(&watch, 0, sizeof(watch));
+    watch.bytes = out->rows;
+    watch.capacity = sizeof(out->rows);
+    watch.index = index;
+    watch.object_limit = FVM_DEBUG_WATCH_OBJECTS;
+    watch.page = 1;
+    out->exact = 1;
+    out->next = object_fields(&watch, context, (unsigned int)query->object, query->cursor,
+        WATCH_PAGE_FIELDS, WATCH_PAGE_SCAN, WATCH_ALL, &out->exact);
+    out->length = watch.length;
+    out->exact = out->exact && !watch.unlinked;
+    return 1;
+}
+
+
+/* EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
+size_t fvm_debug_watch_page_text(const FVM_DebugWatchQuery *query, const FVM_DebugWatchPage *page,
+    char *bytes, size_t capacity)
+{
+    int header = snprintf(bytes, capacity, "%lu %lu %lu %lu %lu %d\t", query->task, query->stop,
+        query->object, query->cursor, page->next, page->exact);
+    if (header <= 0 || (size_t)header >= capacity || page->length > capacity - (size_t)header)
+    {
+        return 0;
+    }
+    memcpy(bytes + header, page->rows, page->length);
+    return (size_t)header + page->length;
+}
+
+
+/* EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
+int fvm_debug_watch_query(FVM_DebugWatchQuery *query, const char *bytes, size_t size)
+{
+    unsigned long fields[4];
+    size_t i;
+    for (i = 0; i < sizeof(fields) / sizeof(fields[0]); ++i)
+    {
+        unsigned long value = 0;
+        if (!size || *bytes < '0' || *bytes > '9')
+        {
+            return 0;
+        }
+        while (size && *bytes >= '0' && *bytes <= '9')
+        {
+            unsigned long digit = (unsigned long)(*bytes - '0');
+            if (value > (ULONG_MAX - digit) / 10UL)
+            {
+                return 0;
+            }
+            value = value * 10UL + digit;
+            ++bytes;
+            --size;
+        }
+        fields[i] = value;
+        if (i + 1 < sizeof(fields) / sizeof(fields[0]))
+        {
+            if (!size || *bytes != ' ')
+            {
+                return 0;
+            }
+            ++bytes;
+            --size;
+        }
+    }
+    query->task = fields[0];
+    query->stop = fields[1];
+    query->object = fields[2];
+    query->cursor = fields[3];
+    return !size && query->stop && query->object && query->object <= FVM_DEBUG_WATCH_OBJECTS &&
+        query->cursor < FVM_DEBUG_WATCH_CURSOR_MAX;
 }

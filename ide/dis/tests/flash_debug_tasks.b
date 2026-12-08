@@ -192,6 +192,7 @@ init()
         raise "worker frame or Watch is missing: " + first;
     }
     label := workerlabel(first);
+    workerpage(first, "1", "1", label);
     engine := hd tl frame;
     sys->sleep(100);
     if (int field(stopped("1", "1"), "ticks=") <= int field(first, "ticks=")) {
@@ -206,6 +207,7 @@ init()
     if (label == workerlabel(second)) {
         raise "two workers published the same activation: " + second;
     }
+    workerpage(second, "2", "3", workerlabel(second));
     command("task 1", 1);
     stopped("1", "2");
     command("continue 3", 0);
@@ -229,6 +231,34 @@ init()
     command("pause-all", 1);
     groupstate("s");
     sys->print("PASS independent AS task debugging dispatch=%s\n", engine);
+}
+
+
+# EN: Ask the selected held worker for its own object and reject a foreign task with the same token.
+# RU: Запросить собственный объект выбранного потока и отклонить чужой поток с тем же номером.
+workerpage(sample, id, stop, label: string)
+{
+    (nil, rows) := sys->tokenize(sample, "\n");
+    object := "";
+    for (; rows != nil; rows = tl rows) {
+        (count, columns) := sys->tokenize(hd rows, " ");
+        if (count == 5 && hd columns == "debug.watch=f0" && hd tl tl tl columns == "76616c756573") {
+            object = (hd tl columns)[1:];
+        }
+    }
+    if (object == "") {
+        raise "missing worker object: " + sample;
+    }
+    command("watch-page 0 " + stop + " " + object + " 0", 0);
+    command("watch-page " + id + " " + stop + " " + object + " 0", 1);
+    expected := "776f726b65722d61";
+    if (label == "worker-b") {
+        expected = "776f726b65722d62";
+    }
+    (nil, cells) := sys->tokenize(field(snapshot(), "debug.watch.page="), " \t;");
+    if (!member(expected, cells)) {
+        raise "wrong worker's own fields: " + label;
+    }
 }
 
 

@@ -146,7 +146,7 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
     graph := disrpc(endpoint, commands, results, "watch " + pid + " 0");
     steps := disfield(graph, "steps");
     if (disfield(graph, "ok") == "true" && (steps == "" || steps == endpoint.stop)) {
-        view.watch = ref Watch(disfield(graph, "graph"), disfield(graph, "partial") == "true", nil);
+        view.watch = ref Watch(disfield(graph, "graph"), disfield(graph, "partial") == "true", nil, nil, nil);
     } else {
         endpoint.observed = nil; # A busy graph is retried while the frame remains frozen.
     }

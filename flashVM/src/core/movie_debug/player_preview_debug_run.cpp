@@ -215,8 +215,9 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     FVM_DebugSourcePosition source;
     const bool mapped = point->line && fvm_debug_current_source(context, &source) == FVM_OK;
     FVM_DebugSnapshot copied = {};
+    FVM_DebugWatchIndex index;
     copied.stop = fvm_debug_stop_id(movie.tasks);
-    if (!copied.stop || !fvm_debug_capture_snapshot(&copied, context, point))
+    if (!copied.stop || !fvm_debug_capture_snapshot(&copied, context, point, &index))
     {
         return FVM_ERROR;
     }
@@ -230,6 +231,7 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     session.scene.encode(scene_rows);
     fvm_port_sync_lock(movie.sync);
     movie.sample = copied;
+    movie.watch.pending = 0;
     movie.source_unit = mapped ? source.module_id : 0;
     movie.source_line = mapped ? source.line : 0;
     movie.command = MovieIdle;
@@ -243,13 +245,21 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
         {
             break;
         }
+        if (movie.watch.pending)
+        {
+            movie.watch.accepted = fvm_debug_watch_page(context, &index, &movie.watch.query, &movie.watch.page);
+            movie.watch.pending = 0;
+            fvm_port_sync_signal_all(movie.sync);
+        }
         fvm_port_sync_wait(movie.sync);
     }
     const bool closing = movie.cancel;
     const MovieCommand command = movie.command;
     movie.sample.stopped = 0;
+    fvm_port_sync_signal_all(movie.sync);
     movie.command = MovieIdle;
     fvm_port_sync_unlock(movie.sync);
+    fvm_debug_watch_release(&index);
     return closing ? FVM_ERROR : resume(session, command);
 }
 

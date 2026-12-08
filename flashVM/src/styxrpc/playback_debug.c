@@ -19,6 +19,7 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
 {
     FVM_StyxRpcPlayback *playback = data;
     PlaybackDebug *debug = &playback->debug;
+    FVM_DebugWatchIndex index;
     if (!debug->ticking)
     {
         return FVM_OK;
@@ -44,7 +45,7 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
     {
         return FVM_UNSUPPORTED;
     }
-    if (!debug->sample.stop || !fvm_debug_capture_snapshot(&debug->sample, context, point))
+    if (!debug->sample.stop || !fvm_debug_capture_snapshot(&debug->sample, context, point, &index))
     {
         return FVM_ERROR;
     }
@@ -53,11 +54,14 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
         fvm_attached_scene_stop(&debug->scene, context, playback->root);
     }
     debug->resume = 0;
+    debug->watch_index = &index;
     debug->sample.stopped = 1;
     while (!debug->resume && styxrpc_server_step_control(debug->server))
     {
     }
     debug->sample.stopped = 0;
+    debug->watch_index = NULL;
+    fvm_debug_watch_release(&index);
     return debug->resume > 0 ? FVM_OK : FVM_ERROR;
 }
 
@@ -274,6 +278,11 @@ static int debug_command(void *data, const char *bytes, size_t size)
     if (size > sizeof("symbols-") - 1 && !memcmp(bytes, "symbols-", sizeof("symbols-") - 1))
     {
         return fvm_styxrpc_reload_command(playback, bytes, size, 1);
+    }
+    if (size >= sizeof("watch-page ") && !memcmp(bytes, "watch-page ", sizeof("watch-page ") - 1))
+    {
+        return fvm_styxrpc_watch_command(playback, bytes + sizeof("watch-page ") - 1,
+            size - (sizeof("watch-page ") - 1));
     }
     if (size == sizeof("arm-step") - 1 && !memcmp(bytes, "arm-step", size))
     {

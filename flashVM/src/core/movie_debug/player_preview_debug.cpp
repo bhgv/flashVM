@@ -5,6 +5,7 @@
 #include "flashvm/movie_preview.h"
 #include "player_preview_debug_state.hpp"
 #include "../source_debug_constants.h"
+#include "../string_internal.hpp"
 #include "flashvm/gc_roots.h"
 #include "flashvm/userdata.h"
 #include <cstdio>
@@ -381,6 +382,7 @@ FVM_Result pointer(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *
 
 #include "player_preview_scene_command.inc"
 #include "attached_scene_image.inc"
+#include "player_preview_watch.inc"
 
 /* EN: Close this exact debug guest. The handle can then be collected independently.
  * RU: Закрыть конкретного гостя отладки. Дескриптор затем освобождается отдельно. */
@@ -467,6 +469,10 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     if (result == FVM_OK)
     {
         result = fvm_object_define_method_rooted(owner, handle.object, "selectTask", select_task, movie, handle.object);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_object_define_method_rooted(owner, handle.object, "watchPage", watch_page, movie, handle.object);
     }
     if (result == FVM_OK)
     {

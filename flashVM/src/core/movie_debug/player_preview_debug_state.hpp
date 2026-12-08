@@ -70,6 +70,7 @@ struct MovieDebug
     unsigned long period;                   /* Guest frame interval, milliseconds. */
     MovieCommand command;                   /* One control waiting for the guest. */
     FVM_DebugSnapshot sample;                   /* Latest committed stop, copied from the VM owner. */
+    FVM_DebugWatchMailbox watch;            /* One on-demand page on a retained timeline stop. */
     unsigned long source_unit;              /* Exact source unit of sample, or zero. */
     unsigned long source_line;              /* Line of the current sampled stop, or zero. */
     MoviePoint point;                        /* One queued source point and its latest result. */

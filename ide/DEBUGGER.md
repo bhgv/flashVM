@@ -264,14 +264,19 @@ engine in each frame. DisVM reports the module path and the original Dis PC.
 ## Watch
 
 Open **Debug → Watch** to bring the independent panel forward. In the paired
-IDE, use **Tree** to expand a stopped frame and follow a reference. A repeated
+IDE, use **Locals** to expand a stopped frame and follow a reference. A repeated
 object number denotes a shared object. A cycle ends the current branch.
 Select an object, then open **Links**. Click a neighboring node to follow it.
 The list below the graph retains every captured edge, including distinct
 fields that point to the same object.
-Click **Pin** on a row to show it in **Pins** at later stops of the same target.
-The runtime clears values on resume. **Partial snapshot** means the target
-reached an inspection limit or encountered an opaque object.
+Choose **Watch this field** to keep a display in **Watch** at later stops of
+the same target. **Partial snapshot** means the initial copy reached its budget
+or encountered an opaque object. In a stopped FlashVM timeline or `asinc`
+task, right-click an object or array and choose **Read more fields**. Earlier
+pages remain visible, and the IDE reads the requested range again at later
+stops where the same expression is in scope. Changed fields are highlighted
+against the previous stop. Reads copy own data on the selected VM thread.
+Property getters and live bindings are outside this view.
 
 The AVM1 view shows materialized arguments, local variables and own data
 properties. The Dis view shows the innermost retained frame and its managed
@@ -355,8 +360,8 @@ Either action leaves the ordinary editor available.
 
 ### Rebuild an attached target
 
-Put one line naming the build entry in `/.flashvm-debug-project` in the IDE's
-workspace. These are the supported recipes.
+Put the build entry on the first line of `/.flashvm-debug-project` in the
+IDE's workspace.
 
 | Target | Recipe | Runtime setup |
 | --- | --- | --- |
@@ -369,8 +374,22 @@ path can be absolute in the workspace or relative to the list. Use
 `A @unit` for its action operand in the plan. The IDE recompiles those
 AS2 sources and passes all other SWLP1 records, including the root and sprite
 timelines, artwork, exports and embedded resources, to the scene linker.
-External SWFs still load through the target's resource namespace and keep
-their registered companion maps.
+After `flash-scene`, add a `movie` line for each independently built SWF the
+project loads. For example, a movie that requests `/assets/hud.swf` can use
+this project file.
+
+```text
+flash-scene /project.swlp /scripts.txt
+movie /assets/hud.swf /hud.swlp /hud-scripts.txt
+```
+
+The first path on each `movie` line is the canonical path on the connected
+player. The scene and script list are paths in the IDE workspace. Up to eight
+such movies can be compiled with the root. The player validates the entire
+SWF/SWD upload before accepting it, exposes the new sources before the child
+movies are loaded, and serves the rebuilt assets within the playback session.
+Other assets use the target's ordinary VFS. The rebuild needs a connected
+FlashVM player advertising `debug.project=FVP1`.
 
 Continue builds and starts the new image with its relocated breakpoints. Step
 and Next begin the new execution and stop at entry. Compilation errors leave
@@ -390,7 +409,8 @@ has a **Tasks** tab with the timeline and the current AS workers. Select
 a worker, then use **Debug → Pause**, **Step**, **Next** or **Cont.**.
 The **Tree**, **Links** and **Pins** tabs show the selected stop. Selecting
 another worker preserves any stops already held. Select **Timeline** to
-control the movie again.
+control the movie again. This debugger executes AVM1. SWFs that require
+AVM2/ABC execution remain outside the supported runtime.
 
 A worker accepts a pause at its next AVM1 checkpoint. A task waiting in a
 native call can report a pending pause until the call returns. Worker

@@ -48,14 +48,15 @@ struct FVM_StyxRpcPlayback
     FVM_StyxRpcPlayerServices *script;  /* Owned per-movie ActionScript services. */
     FVM_StyxRpcMovies *movies;   /* Owned deferred SWF loader for the current paired context. */
     FVM_Object *root;             /* [GC:] Root clip pinned in the current context. */
-    unsigned char *swf;           /* Owned copy used by restart. */
+    unsigned char *swf;           /* Owned standalone file or complete project backing store. */
     size_t size;                  /* Length of the retained SWF, in bytes. */
     const unsigned char *symbols; /* Borrowed local SWD bytes through player shutdown. */
     size_t symbol_size;           /* Byte extent of symbols. */
+    FVM_PlaybackProject *project; /* Owned views into swf, shared with the active loader. */
     unsigned char *reload_bytes; /* Owned staged SWF/SWD pair, scoped to one timeline stop. */
     size_t reload_length;        /* Expected combined number of bytes. */
     size_t reload_used;          /* Confirmed contiguous prefix. */
-    size_t reload_swf;           /* SWF extent once the complete bundle is committed. */
+    FVM_PlaybackProject *reload_project; /* Committed views into reload_bytes, awaiting the safe point. */
     int symbol_upload;           /* Shared staging area currently holds a late source pair. */
     PlaybackSymbols maps[FVM_PLAYBACK_SYMBOL_PAIRS]; /* Late companions to reattach on restart. */
     unsigned int map_count;       /* Populated prefix of maps. */

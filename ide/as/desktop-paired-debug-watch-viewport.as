@@ -62,6 +62,9 @@ paintDesktopWatchViewport = function(watch, canvas, wide, height, tasks) {
     if (watch.ready && watch.sourceNote && !taskTab) {
         footer.text = watch.sourceNote;
     }
+    if (watch.ready && watch.pageNote && !taskTab) {
+        footer.text = watch.pageNote;
+    }
     if (watch.stateNote) {
         footer.text = watch.stateNote;
     }

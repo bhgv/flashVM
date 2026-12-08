@@ -51,6 +51,15 @@ applydesktopnotices(desktop: ref DesktopState)
         desktop.terminaldirty = 0;
         desktop.refresh = 1;
     }
+    if (desktop.debuganswer != nil && desktop.debuganswer.id == Idetools->DebugWatchPage &&
+        !desktop.pointing && !desktop.drawing) {
+        slot := desktop.debugpanes[WatchPanel];
+        if (desktop.paired && slot != 0 && desktop.debuganswer.watch != nil) {
+            desktop.watchout = desktop.debuganswer.watch;
+            desktop.watchslotout = slot;
+        }
+        desktop.debuganswer = nil;
+    }
     if (desktop.debuganswer != nil && !desktop.pointing && !desktop.drawing) {
         debugwindows(panes, windows, desktop.debugpanes, desktop.debuganswer, desktop.paired);
         taskchanged := desktop.debugtaskid != desktop.debuganswer.taskid;
@@ -199,11 +208,16 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 (sample.status == Idedebug->Ok && (sample.id == Idetools->DebugFlash || sample.id == Idetools->DebugDis))) {
                 desktop.debugedits = nil;
             }
-            desktop.debugattached = sample.attached;
-            if (sample.changed) {
-                desktop.debugstride = debugpollstride(desktop.sys, sample);
-                desktop.debugskip = desktop.debugstride;
+            if (sample.id == Idetools->DebugWatchPage) {
+                sample.changed = 1;
                 desktop.debuganswer = ref sample;
+            } else {
+                desktop.debugattached = sample.attached;
+                if (sample.changed) {
+                    desktop.debugstride = debugpollstride(desktop.sys, sample);
+                    desktop.debugskip = desktop.debugstride;
+                    desktop.debuganswer = ref sample;
+                }
             }
             if ((sample.changed || desktop.debugqueued != 0) && stroke == nil && !desktop.pointing &&
                 !desktop.drawing) {

@@ -80,13 +80,15 @@ pollPairedWatchInspection = function() {
             if (!watch.removed[watch.testRemoved] && _root.checkPairedWatchPartial()) {
                 trace("PASS Watch retired the deleted row after the following stop");
             }
+            var placed = _root.putDesktopMoviePoint(editor, guest.debugUnit, 14, true, false);
             watchInspectionPhase = 7;
         }
+        var paged = _root.checkPairedWatchPaging(editor, watch, draft, guest);
     }
-    if (watchInspectionPhase < 7 && getTimer() - watchInspectionStart < 26000) {
+    if (watchInspectionPhase < 12 && getTimer() - watchInspectionStart < 26000) {
         var queued = setTimeout(_root.pollPairedWatchInspection, 40);
     } else {
-        if (watchInspectionPhase != 7) {
+        if (watchInspectionPhase != 12) {
             trace("FAIL Watch inspection phase " + watchInspectionPhase + " line " + watch.line +
                 " pool " + watch.completeMask + " point " + guest.debugPointAck + " status " + editor.sceneNotice);
         }

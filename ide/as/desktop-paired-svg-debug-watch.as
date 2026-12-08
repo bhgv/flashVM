@@ -38,6 +38,15 @@ updateDesktopMovieWatch = function(editor, snapshot) {
     var selected = _root.selectDesktopWatchSample(watch, editor.movieTask, watch.tasks);
     watch.ready = snapshot.indexOf("debug.state=stopped") == 0;
     watch.menu = false;
+    var stop = "";
+    if (watch.ready && editor.sceneMovie.watchPage) {
+        stop = "" + editor.sceneMovie.debugStop;
+    }
+    if (watch.pageGuest != editor.sceneMovie) {
+        watch.pageGuest = editor.sceneMovie;
+        watch.stopToken = "";
+    }
+    var same = _root.beginDesktopWatchPages(watch, stop);
     if (desktopDebugTip && desktopDebugTip.editor.debugSource && !desktopDebugTip.editor.debugGroup.remote &&
         desktopDebugTip.editor.editor.slot == editor.slot) {
         var tip = _root.clearDesktopDebugTip();
@@ -46,8 +55,9 @@ updateDesktopMovieWatch = function(editor, snapshot) {
         desktopDebugSourceMenu.editor.editor.slot == editor.slot) {
         var menu = _root.clearDesktopDebugSourceMenu();
     }
-    if (watch.ready) {
+    if (watch.ready && !same) {
         var copied = _root.copyDesktopMovieWatch(editor, snapshot, watch);
+        var refreshed = _root.refreshDesktopWatchPages(watch, true);
     }
     var window = watch.window;
     if (window && !window.closed) {
