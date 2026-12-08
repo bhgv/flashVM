@@ -292,7 +292,8 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
                 command.action);
         }
     } else if (command.action == desk->Debugger || command.action == Idetools->DebugWatch ||
-        command.action == Idetools->DebugTaskSelect || command.action == Idetools->DebugFinish ||
+        command.action == Idetools->DebugTaskSelect || command.action == Idetools->DebugFrameSelect ||
+        command.action == Idetools->DebugFinish ||
         command.action == Idetools->DebugPauseAll || command.action == Idetools->DebugContinueAll ||
         command.action == Idetools->DebugSymbols || command.action == Idetools->DebugWatchPage ||
         command.action == Idetools->DebugDisOpIn || command.action == Idetools->DebugDisOpOver ||

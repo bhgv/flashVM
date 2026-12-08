@@ -332,7 +332,7 @@ presentdesktop(desktop: ref DesktopState)
         }
     }
     if (desktop.debugtaskdirty) {
-        send(codec, output, desk->DebugTaskView, 0, 0, 0, desktop.debugtaskid + "\n" + desktop.debugtasks);
+        send(codec, output, desk->DebugTaskView, desktop.debugtaskflags, 0, 0, desktop.debugtaskid + "\n" + desktop.debugtasks);
         desktop.debugtaskdirty = 0;
     }
     if (desktop.watchslotout != 0) {

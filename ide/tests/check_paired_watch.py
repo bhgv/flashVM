@@ -83,6 +83,8 @@ def paired(args, work, mode, environment, commands, replies, events):
     trace = report.read_text(encoding="utf-8", errors="replace")
     if marker not in trace or "PASS paired Limbo source gutter set and cleared a confirmed point" not in trace:
         raise RuntimeError("paired Watch did not verify the stopped graph and resume")
+    if "PASS paired Dis Tasks and Stack selected the worker caller and its locals" not in trace:
+        raise RuntimeError("paired task or frame selection was not confirmed")
     print(f"{marker} ({mode})", flush=True)
 
 
@@ -97,7 +99,7 @@ def main():
     with TemporaryDirectory(prefix="paired-watch-") as directory:
         work = Path(directory)
         build_movie(work / "desktop-view.swf", args.as2, args.fir, args.swl,
-                    (here / "paired-watch.as",))
+                    (here / "paired-watch.as", here / "paired-watch-residents.as"))
         subprocess.run(
             [args.limbo, "-g", "-I", here.parent.parent / "disVM/upstream/module",
              "-o", work / "watch-target.dis", here.parent / "dis/tests/watch_target.b"],

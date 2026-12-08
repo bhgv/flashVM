@@ -235,7 +235,7 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
     points, deferred, currentpoints: list of (string, int);
     frame := endpoint.disframe;
     currentpath := disfield(frame, "pathhex");
-    for (saved := endpoint.dispoints; saved != nil; saved = tl saved) {
+    for (saved := endpoint.disresident.points; saved != nil; saved = tl saved) {
         (modulepath, pc) := hd saved;
         if (modulepath == currentpath) {
             currentpoints = (modulepath, pc) :: currentpoints;
@@ -285,27 +285,22 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
         return "Target rejected the Dis reload at this stop or could not start the replacement.";
     }
     result.reloaded = 1;
-    endpoint.dispoints = nil;
     endpoint.disframes = nil;
-    endpoint.dislabels = nil;
+    endpoint.disresidents = nil;
+    endpoint.disresident = nil;
+    endpoint.stop = nil;
+    endpoint.tasks = nil;
     endpoint.observed = nil;
     endpoint.token = nil;
     for (i := 0; i < 100; ++i) {
         if (endpoint.token == nil) {
             disattach(endpoint, route.commands, route.results, 0);
         }
-        if (endpoint.token != nil) {
-            if (endpoint.pid <= 0) {
-                endpoint.pid = int disfield(disrpc(endpoint, route.commands, route.results, "list 0"), "pid");
-            }
-            if (endpoint.pid > 0) {
-                disinspect(endpoint, route.commands, route.results, result, 0);
-                if (endpoint.stop != nil) {
-                    result.status = Ok;
-                    result.attached = 1;
-                    result.capabilities = CanPause | CanRun | CanStep | CanBreak;
-                    break;
-                }
+        if (endpoint.disresident != nil) {
+            inspect(endpoint, result, 0);
+            if (endpoint.stop != nil) {
+                result.status = Ok;
+                break;
             }
         }
         sys->sleep(20);

@@ -63,9 +63,11 @@ applydesktopnotices(desktop: ref DesktopState)
     if (desktop.debuganswer != nil && !desktop.pointing && !desktop.drawing) {
         debugwindows(panes, windows, desktop.debugpanes, desktop.debuganswer, desktop.paired);
         taskchanged := desktop.debugtaskid != desktop.debuganswer.taskid;
-        if (desktop.paired && (taskchanged || desktop.debugtasks != desktop.debuganswer.tasks)) {
+        if (desktop.paired && (taskchanged || desktop.debugtasks != desktop.debuganswer.tasks ||
+            desktop.debugtaskflags != desktop.debuganswer.taskflags)) {
             desktop.debugtaskid = desktop.debuganswer.taskid;
             desktop.debugtasks = desktop.debuganswer.tasks;
+            desktop.debugtaskflags = desktop.debuganswer.taskflags;
             desktop.debugtaskdirty = 1;
         }
         if (desktop.paired && (desktop.debugpoints != desktop.debuganswer.points ||

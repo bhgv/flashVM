@@ -11,10 +11,23 @@ include "processctl.m";
 
 sys: Sys; # Immutable system module shared by session owners.
 
+
+# EN: Keep the selected frame and installed breakpoint marks for one native resident.
+# RU: Хранить выбранный кадр и метки установленных точек для одной задачи.
+DisResident: adt
+{
+    pid: int; # Native resident in this debugger incarnation.
+    frame: int; # Selected stack depth, zero at a new stop.
+    depth: int; # Number of checked backtrace entries at stop.
+    stop: string; # Copied native stop sequence for this stack.
+    points: list of (string, int); # Explicit Dis PCs and exact module paths.
+    labels: list of (string, int, string, int); # Confirmed PCs mapped to workspace source lines.
+};
+
 Endpoint: adt
 {
     target: ref Target; # Retained file path or descriptor pair while attached.
-    pid: int; # Native Dis process selected once at attach.
+    pid: int; # Native Dis resident selected for inspection and controls.
     token: string; # Native Dis debugger session token.
     stop: string; # Exact Flash stop number or Dis instruction counter.
     offset: string; # Last inspected action offset.
@@ -31,19 +44,24 @@ Endpoint: adt
     reloadslot: int; # Inactive Dis image slot, or -1 without host authorization.
     disframe: string; # Last retained module and symbol coordinates.
     sourceepoch: string; # Last source index published for this Flash image.
-    dispoints: list of (string, int); # Explicit Dis breakpoint PCs and exact module paths.
     disframes: list of string; # Last retained frame coordinates per visited module.
-    dislabels: list of (string, int, string, int); # Confirmed PCs mapped to workspace source lines.
     display: string; # Optional delegated FlashVM playback file for a Dis session.
     displaynative: int; # Supervisor can relay the clock command to its own paired player.
     displaymode: int; # Last acknowledged playback mode, or zero when unknown.
     displaystep: int; # Keep presentation parked during an instruction step.
     disevents: int; # The supervisor advertises an independent change stream.
+    distasks: int; # The supervisor advertises copied registry snapshots.
+    disclockpid: int; # Live resident accepted by the native display relay.
+    disgeneration: int; # Local key for frame requests across reloads.
+    disresident: ref DisResident; # Selected resident's settings and last inspected stack.
+    disresidents: list of ref DisResident; # Other resident settings in this incarnation.
 };
 
 include "idedebug_flash.b";
 include "idedebug_sources.b";
 include "idedebug_dis.b";
+include "idedebug_dis_tasks.b";
+include "idedebug_dis_stack.b";
 include "idedebug_dis_display.b";
 include "idedebug_dis_points.b";
 include "idedebug_symbols.b";
@@ -71,13 +89,14 @@ decimal(text: string): int
 
 # EN: Connect and authenticate once before making the candidate visible.
 # RU: Подключить и проверить новый маршрут до публикации состояния.
-attach(target: ref Target, display: string): ref Endpoint
+attach(target: ref Target, display: string, generation: int): ref Endpoint
 {
     if (target == nil) {
         return nil;
     }
     endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, 0, nil, nil, 0, nil, nil, 0,
-        nil, nil, nil, nil, nil, nil, 0, 0, 0, 0);
+        nil, nil, nil, nil, 0, 0, 0, 0, 0, 0, 0, nil, nil);
+    endpoint.disgeneration = generation;
     pick route := target {
     Flash =>
         if (len route.state == 0 || !flashattach(route.state)) {
@@ -104,6 +123,7 @@ inspect(endpoint: ref Endpoint, result: ref Reply, poll: int)
     result.pointpartial = 0;
     result.taskid = nil;
     result.tasks = nil;
+    result.taskflags = 0;
     result.changed = 1;
     if (endpoint == nil) {
         result.source = "No target attached.";
@@ -141,7 +161,7 @@ control(endpoint: ref Endpoint, request: Request): int
         }
         return flashcontrol(endpoint, route.state, request.operation, request.point);
     Dis =>
-        if (request.operation == SelectTask || request.operation == PauseAll ||
+        if (request.operation == PauseAll ||
             request.operation == ContinueAll || request.operation == Symbols ||
             (len request.point >= 3 && request.point[:3] == "if ")) {
             return Unsupported;
@@ -157,19 +177,20 @@ control(endpoint: ref Endpoint, request: Request): int
 serve(epoch: int, requests: chan of Request)
 {
     endpoint: ref Endpoint;
+    generation := 0;
     for (;;) {
         request := <-requests;
         if (request.reply == nil) {
             continue;
         }
-        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0, nil, nil, 0, nil, nil, nil);
+        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0, nil, nil, 0, 0, nil, nil, nil);
         previous := "";
         if (endpoint != nil) {
             previous = endpoint.stop;
         }
         if (request.epoch != epoch) {
             result.status = Stale;
-        } else if (request.id < 0 || request.operation < Snapshot || request.operation > WatchPage) {
+        } else if (request.id < 0 || request.operation < Snapshot || request.operation > SelectFrame) {
             result.status = Invalid;
         } else if (request.operation == Profile) {
             profile(endpoint, request.target, result);
@@ -180,10 +201,13 @@ serve(epoch: int, requests: chan of Request)
         } else if (request.operation == Attach) {
             if (request.target == nil) {
                 result.status = Unsupported;
-            } else if (endpoint != nil || (endpoint = attach(request.target, request.point)) == nil) {
+            } else if (endpoint != nil || (endpoint = attach(request.target, request.point, generation)) == nil) {
                 result.status = Refused;
             }
         } else if (request.operation == Detach || request.operation == Shutdown) {
+            if (endpoint != nil) {
+                generation = endpoint.disgeneration;
+            }
             endpoint = nil;
         } else if (request.edits != nil && (request.operation == Continue || request.operation == Step ||
             request.operation == Next || request.operation == Finish || request.operation == ContinueAll)) {

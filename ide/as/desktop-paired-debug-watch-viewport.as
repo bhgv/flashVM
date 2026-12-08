@@ -12,7 +12,8 @@ paintDesktopWatchViewport = function(watch, canvas, wide, height, tasks) {
     var stackTab = watch.mode == 4;
     var rows = tasks;
     list._y = 23;
-    if (taskTab) {
+    var disTasks = desktopDisTasks && !watch.localEditor;
+    if (taskTab && !disTasks) {
         var controls = canvas.createEmptyMovieClip("taskControls", 17);
         var buttons = _root.paintDesktopSVGSceneRow(controls, 23, wide, [1, 2], ["Pause all", "Continue all"]);
         list._y = 45;
@@ -44,7 +45,11 @@ paintDesktopWatchViewport = function(watch, canvas, wide, height, tasks) {
         if (taskTab) {
             var painted = _root.paintDesktopDebugTask(list, rows[watch.top + at], at, wide - 2);
         } else {
-            var painted = _root.desktopWatchRow(list, rows[watch.top + at], watch, at, wide - 2);
+            if (stackTab && watch.disStop) {
+                var painted = _root.paintDesktopDisFrame(list, rows[watch.top + at], watch, at, wide - 2);
+            } else {
+                var painted = _root.desktopWatchRow(list, rows[watch.top + at], watch, at, wide - 2);
+            }
         }
         at = at + 1;
     }
@@ -54,6 +59,9 @@ paintDesktopWatchViewport = function(watch, canvas, wide, height, tasks) {
     }
     if (watch.mode != 2 && !rows.length) {
         footer.text = "Pause the selected target to inspect it";
+    }
+    if (taskTab && disTasks && desktopDisTasksPartial) {
+        footer.text = "Partial task list";
     }
     if (!watch.ready && watch.mode == 2 && watch.sampled) {
         footer.text = "Running · values from last stop";

@@ -181,6 +181,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         len event.text > 0 && len event.text <= 513;
     namedtask := event.first == desk->ChromeTool && event.second == Idetools->DebugTaskSelect &&
         event.text != "" && len event.text <= 20;
+    namedframe := event.first == desk->ChromeTool && event.second == Idetools->DebugFrameSelect &&
+        desktop.debugattached && event.text != "" && len event.text <= 56;
     watchpage := event.first == desk->ChromeTool && event.second == Idetools->DebugWatchPage &&
         desktop.debugattached && event.text != "" && len event.text <= 96;
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
@@ -212,7 +214,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         }
     }
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
-        (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" || namedtask) &&
+        (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" || namedtask || namedframe) &&
             !desktop.modal && !desktop.closing) {
         if (event.first == desk->ChromeViewport && len event.text == 8) {
             (valid, pan) := codec->parseword(array of byte event.text, 0);
@@ -280,7 +282,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         namedfile := filetool && shelftarget >= 1 && shelftarget <= len windows &&
             event.text == string shelftarget && windows[shelftarget - 1] != nil;
         if (event.first == desk->ChromeTool &&
-            (event.text == "" || namedfile || namedtask || namedsymbols || watchpage ||
+            (event.text == "" || namedfile || namedtask || namedframe || namedsymbols || watchpage ||
              stablefile != 0 || command.debugpoint != "") &&
             ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
              (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
@@ -288,9 +290,10 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
              (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal) ||
              event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport ||
              event.second == Idetools->DebugFinish || event.second == Idetools->DebugPauseAll ||
-             event.second == Idetools->DebugContinueAll || namedtask || namedsymbols || watchpage)) {
+             event.second == Idetools->DebugContinueAll || event.second == Idetools->DebugDisOpIn ||
+             event.second == Idetools->DebugDisOpOver || namedtask || namedframe || namedsymbols || watchpage)) {
             command.action = event.second;
-            if (namedtask || namedsymbols || watchpage) {
+            if (namedtask || namedframe || namedsymbols || watchpage) {
                 command.debugpoint = event.text;
             }
             if (stablefile != 0) {

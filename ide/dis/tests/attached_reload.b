@@ -81,6 +81,62 @@ awaitdisstop(events: ref Sys->FD, answer: Idedebug->Reply): Idedebug->Reply
 }
 
 
+# EN: Wait briefly for a second resident in the fixture and return its exact ID.
+# RU: Дождаться второй задачи в примере и вернуть её точный ID.
+disworker(root: Idedebug->Reply): string
+{
+    worker: string;
+    snapshot := root;
+    for (i := 0; i < 30 && worker == nil; ++i) {
+        (nil, fields) := sys->tokenize(snapshot.tasks, " \n");
+        for (; fields != nil && tl fields != nil; fields = tl tl fields) {
+            if (hd fields != root.taskid) {
+                worker = hd fields;
+                break;
+            }
+        }
+        if (worker == nil) {
+            sys->sleep(20);
+            snapshot = send(Idedebug->Snapshot, nil, nil, nil);
+        }
+    }
+    require(root.taskid != nil && (snapshot.taskflags & 1) != 0 && worker != nil, "Dis task registry");
+    return worker;
+}
+
+
+# EN: Select two independent locals snapshots while the paused worker owns the display hold.
+# RU: Выбирать два независимых снимка локальных данных при остановленной фоновой задаче.
+checkdisresidents(root: Idedebug->Reply)
+{
+    worker := disworker(root);
+    selected := send(Idedebug->SelectTask, nil, worker, nil);
+    require(selected.taskid == worker && selected.status == Idedebug->Ok, "select worker");
+    selected = send(Idedebug->Pause, nil, nil, nil);
+    require(selected.watch != nil && selected.watch.stop != root.watch.stop &&
+        selected.watch.rows != root.watch.rows, "independent worker locals");
+    parked := displayticks("paused");
+    answer := send(Idedebug->SelectTask, nil, root.taskid, nil);
+    require(answer.watch != nil && answer.watch.stop == root.watch.stop, "root stop restored");
+    answer = send(Idedebug->Continue, nil, nil, nil);
+    require(answer.status == Idedebug->Ok && answer.watch == nil, "root alone resumed");
+    sys->sleep(115);
+    require(displayticks("paused") == parked, "running selection woke a display held by another resident");
+    answer = send(Idedebug->SelectTask, nil, worker, nil);
+    require(answer.watch != nil && answer.watch.stop == selected.watch.stop &&
+        answer.watch.rows == selected.watch.rows, "worker retained exact locals across selection");
+    answer = send(Idedebug->Continue, nil, nil, nil);
+    require(answer.status == Idedebug->Ok, "continue worker");
+    sys->sleep(115);
+    require(displayticks("running") > parked, "display did not resume after the last task continued");
+    answer = send(Idedebug->SelectTask, nil, root.taskid, nil);
+    require(answer.taskid == root.taskid && answer.status == Idedebug->Ok, "select root for source test");
+    answer = send(Idedebug->Pause, nil, nil, nil);
+    require(answer.watch != nil, "pause root for source test");
+    sys->print("PASS Dis resident selection, independent locals and shared display clock\n");
+}
+
+
 # EN: Check line markers, automatic breakpoint pauses, and ordinary resumed display ticks.
 # RU: Проверить метки строк, паузу по точке останова и возобновление тактов плеера.
 checkdisdisplay(events: ref Sys->FD)
@@ -118,12 +174,21 @@ checkdisdisplay(events: ref Sys->FD)
     answer = awaitdisstop(events, answer);
     require(answer.watch != nil && len answer.watch.symbols >= 3 && answer.watch.symbols[:3] == "15 ",
         "did not stop inside the callee: " + answer.source);
+    stop := answer.watch.stop;
+    answer = send(Idedebug->SelectFrame, nil, stop + " 1", nil);
+    (nil, graph) := sys->tokenize(answer.watch.rows, " ;");
+    require(answer.status == Idedebug->Ok && answer.watch.stop == stop && len answer.watch.frames >= 2 &&
+        answer.watch.frames[:2] == "1 " && graph != nil && hd graph == "f1" &&
+        len answer.watch.symbols >= 2 && answer.watch.symbols[:2] == "9 ", "caller source and locals");
     answer = send(Idedebug->Clear, nil, inner, nil);
     require(answer.status == Idedebug->Ok, "clear Dis source breakpoint in callee");
     parked = displayticks("paused");
     answer = send(Idedebug->Finish, nil, nil, nil);
     require(answer.status == Idedebug->Ok && answer.watch != nil &&
         len answer.watch.symbols >= 3 && answer.watch.symbols[:3] != "15 ", "Limbo step out: " + answer.source);
+    answer = send(Idedebug->SelectFrame, nil, stop + " 1", nil);
+    require(answer.status == Idedebug->Stale && answer.watch != nil && answer.watch.frames[:2] == "0 ",
+        "stale frame selection survived a native step");
     require(displayticks("paused") == parked, "display advanced during Dis step out");
     answer = send(Idedebug->Continue, nil, nil, nil);
     require(answer.status == Idedebug->Ok, "resume Dis target");
@@ -137,6 +202,8 @@ checkdisdisplay(events: ref Sys->FD)
 # RU: Проверить подтверждения тактирования через собственный плеер цели.
 checklinkeddisplay(answer: Idedebug->Reply)
 {
+    root := answer.taskid;
+    worker := disworker(answer);
     for (phase := 0; phase < 3; ++phase) {
         expected := "Display: running";
         if (phase == 1) {
@@ -150,7 +217,11 @@ checklinkeddisplay(answer: Idedebug->Reply)
         require(answer.status == Idedebug->Ok && found, "linked display: " + answer.source);
         if (phase == 0) {
             answer = send(Idedebug->Pause, nil, nil, nil);
+            answer = send(Idedebug->SelectTask, nil, worker, nil);
+            require(answer.taskid == worker && answer.watch == nil, "linked display selected running worker");
         } else if (phase == 1) {
+            answer = send(Idedebug->SelectTask, nil, root, nil);
+            require(answer.taskid == root && answer.watch != nil, "linked display selected retained root");
             answer = send(Idedebug->Continue, nil, nil, nil);
         }
     }
@@ -246,6 +317,7 @@ init()
     }
     require(answer.watch != nil, "original stop: " + answer.source);
     if (!flash) {
+        checkdisresidents(answer);
         checkdisdisplay(events);
         answer = send(Idedebug->Pause, nil, nil, nil);
         require(answer.watch != nil, "pause again before editing");

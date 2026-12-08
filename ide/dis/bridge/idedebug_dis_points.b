@@ -118,13 +118,13 @@ dissourcepoint(endpoint: ref Endpoint, location: string): (string, string)
 dismarkpoint(endpoint: ref Endpoint, path: string, pc, enabled: int)
 {
     keep: list of (string, int, string, int);
-    for (labels := endpoint.dislabels; labels != nil; labels = tl labels) {
+    for (labels := endpoint.disresident.labels; labels != nil; labels = tl labels) {
         (modulepath, previous, nil, nil) := hd labels;
         if (modulepath != path || previous != pc) {
             keep = hd labels :: keep;
         }
     }
-    endpoint.dislabels = keep;
+    endpoint.disresident.labels = keep;
     if (!enabled) {
         return;
     }
@@ -141,7 +141,7 @@ dismarkpoint(endpoint: ref Endpoint, path: string, pc, enabled: int)
                 if (fields == 5 && decimal(hd words)) {
                     source := symbolsource(symbolunhex(hd tl tl words), anchor);
                     if (source != nil) {
-                        endpoint.dislabels = (path, pc, source, int hd words) :: keep;
+                        endpoint.disresident.labels = (path, pc, source, int hd words) :: keep;
                     }
                 }
             }

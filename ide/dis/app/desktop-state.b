@@ -100,6 +100,7 @@ DesktopState: adt
     debugtaskid: string;                          # Latest selected task identifier / Последний идентификатор выбранной задачи.
     debugtasks: string;                           # Latest copied task rows / Последний снимок списка задач.
     debugtaskdirty: int;                          # Task list queued for publication / Список задач ждёт отправки.
+    debugtaskflags: int;                          # Registry kind and coverage / Тип и полнота списка задач.
     watchout: ref Idedebug->Watch;                # Watch data queued after the scene / Данные Watch для отправки после сцены.
     watchslotout: int;                            # Pending Watch slot or zero / Номер окна с отложенным Watch или ноль.
     watchreset: int;                              # Reset Watch expansion and pins / Сброс раскрытия и закреплений Watch.

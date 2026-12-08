@@ -188,7 +188,7 @@ static int read_bytes(const DebugFrame *frame,
  * pointers by their presence, keeping native addresses out of the result.
  * RU: Скопировать ограниченное число слов кадра. Для указателей вывести
  * наличие ссылки, не передавая адреса. */
-static void locals(const DebugFrame *frame, char *output, size_t capacity)
+static void locals(const DebugFrame *frame, unsigned long steps, char *output, size_t capacity)
 {
     char text[512];
     size_t used = 0;
@@ -226,7 +226,7 @@ static void locals(const DebugFrame *frame, char *output, size_t capacity)
         ++emitted;
     }
     text[used] = 0;
-    snprintf(output, capacity, "{\"ok\":true,\"locals\":\"%s\"}\n", text);
+    snprintf(output, capacity, "{\"ok\":true,\"locals\":\"%s\",\"steps\":%lu}\n", text, steps);
 }
 
 
@@ -271,7 +271,7 @@ void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, s
     if (sscanf(command, "locals %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "locals ", 7) &&
         dvm_debug_frame(target, index, &frame))
     {
-        locals(&frame, output, capacity);
+        locals(&frame, target->steps, output, capacity);
     }
     else if (sscanf(command, "watch %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "watch ", 6) &&
         dvm_debug_frame(target, index, &frame))

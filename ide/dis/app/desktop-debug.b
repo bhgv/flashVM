@@ -69,6 +69,8 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         operation = Idedebug->Detach;
     Idetools->DebugTaskSelect =>
         operation = Idedebug->SelectTask;
+    Idetools->DebugFrameSelect =>
+        operation = Idedebug->SelectFrame;
     }
     session <-= Idedebug->Request(action, 1, operation, target, point, edits, answers);
 }
@@ -169,7 +171,7 @@ debugpollstride(sys: Sys, sample: Idedebug->Reply): int
     }
     (nil, fields) := sys->tokenize(sample.tasks, " \n");
     for (; fields != nil; fields = tl fields) {
-        if (hd fields == "r" || hd fields == "p") {
+        if (hd fields == "r" || hd fields == "p" || hd fields == "t") {
             return 0;
         }
     }
@@ -235,6 +237,10 @@ debugwatch(codec: Uibridge, output: chan of array of byte, slot, reset, reloaded
             if (watch.stop != nil) {
                 flags |= 1024;
                 rows = watch.stop + "\n" + rows;
+            }
+            if (watch.frames != nil) {
+                flags |= 2048;
+                rows = watch.frames + "\n" + rows;
             }
         }
     }

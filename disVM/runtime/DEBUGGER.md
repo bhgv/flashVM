@@ -46,6 +46,7 @@ pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 | Command | Result or effect |
 | --- | --- |
 | `list AFTERPID` | Next resident with larger PID; iterate the live registry |
+| [`tasks SELECTED`](debugger/tasks.md) | Bounded task roster and counts for the live registry |
 | `status PID` | Copied location/opcode/error and pause acknowledgement |
 | `registers PID` | VM REG fields; running values are last publication |
 | `operation PID` | Original Dis opcode and encoded operands |

@@ -8,8 +8,9 @@ Idedebug: module
     Break, Clear, Detach, Profile: con iota + Shutdown + 1; # Breakpoint, detach or read-only process snapshot.
     Poll: con Profile + 1; # Yield a new snapshot when the observed state changes.
     Transport: con Poll + 1; # Read transport and named registry counters through the selected capability.
-    SelectTask, Finish, PauseAll, ContinueAll, Symbols: con iota + Transport + 1; # Flash task, execution and symbol controls.
+    SelectTask, Finish, PauseAll, ContinueAll, Symbols: con iota + Transport + 1; # Task, execution and symbol controls.
     WatchPage: con Symbols + 1; # Read own fields of an object at the exact Flash stop.
+    SelectFrame: con WatchPage + 1; # Select an exact frame at a retained Dis stop.
     Ok, Invalid, Stale, Unsupported, Refused: con iota; # Refused signals a closed or rejected target operation.
     CanPause: con 1; # Cooperative stop.
     CanRun: con 2; # Resume.
@@ -41,6 +42,7 @@ Idedebug: module
         symbols: string; # Optional ASCII line, column, VFS path, function and named offsets.
         stop: string; # Exact observed stop used to preserve same-stop Watch history.
         page: string; # Query echo, cursor and copied rows for an explicit WatchPage reply.
+        frames: string; # Dis selected frame index and comma-separated hex stack captions.
     };
 
 
@@ -63,6 +65,7 @@ Idedebug: module
                        # "pc N HEXPATH" selects a Dis module, including a module entered later.
                        # "instruction" requests a raw Dis Step/Next even if source mapping is available.
                        # SelectTask uses a decimal ID. Empty selects the last observed breakpoint site.
+                       # SelectFrame uses the Dis Watch stop key followed by a decimal frame index.
                        # WatchPage uses task, stop, object and raw cursor, separated by spaces.
         edits: list of ref Edit; # Applied source changes, consumed only on Continue or Step.
         reply: chan of Reply; # Required acknowledgement; nil requests ignored.
@@ -86,8 +89,9 @@ Idedebug: module
         changed: int; # Zero on a poll that observed the same state.
         points: string; # Confirmed ASCII source-point rows from the player, or empty.
         pointpartial: int; # The player's status budget omitted source points.
-        taskid: string; # Selected Flash target ID, zero for timeline, nil without a selector.
+        taskid: string; # Selected task ID, zero for Flash timeline, nil without a selector.
         tasks: string; # Copied ASCII rows of task IDs and lifecycle states.
+        taskflags: int; # Bit 0 marks a Dis registry. Bit 1 marks a truncated task list.
         reloaded: int; # Replacement admitted. Retain the UI session.
         diagnostic: string; # Build, admission or breakpoint diagnostic.
         catalog: string; # New SWD source generation and path/offset/size rows.

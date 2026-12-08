@@ -101,11 +101,18 @@ disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
     endpoint.token = session;
     endpoint.displaynative = disfield(hello, "display") == "true";
     endpoint.disevents = disfield(hello, "events") == "true";
+    endpoint.distasks = disfield(hello, "tasks") == "true";
     if (pid == 0) {
         pid = int disfield(disrpc(endpoint, commands, results, "list 0"), "pid");
     }
-    endpoint.pid = pid;
-    return pid > 0 && disfield(disrpc(endpoint, commands, results, "status " + string pid), "ok") == "true";
+    if (pid <= 0 || disfield(disrpc(endpoint, commands, results, "status " + string pid), "ok") != "true") {
+        endpoint.token = nil;
+        return 0;
+    }
+    endpoint.disgeneration++;
+    endpoint.disclockpid = pid;
+    disswitch(endpoint, pid);
+    return 1;
 }
 
 
@@ -116,21 +123,34 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
     endpoint.stop = nil;
     pid := string endpoint.pid;
     status := disrpc(endpoint, commands, results, "status " + pid);
+    busy := 0;
+    if (endpoint.distasks) {
+        busy = disregistry(endpoint, commands, results, view);
+    }
     if (disfield(status, "ok") != "true") {
-        disdisplayclock(endpoint, DisplayPaused);
-        view.status = Refused;
-        view.attached = 0;
         view.capabilities = 0;
-        view.source = "DisVM target is unavailable.";
+        if (endpoint.distasks && busy >= 0 && endpoint.disclockpid > 0 && disfield(status, "error") == "gone") {
+            display := disdisplayfollow(endpoint, busy != 0);
+            view.source = "DisVM PID " + pid + " finished.\n" + display;
+            observed := "gone/" + display + "/" + string view.taskflags;
+            view.changed = !poll || endpoint.observed != observed || endpoint.tasks != view.tasks;
+            endpoint.observed = observed;
+            endpoint.tasks = view.tasks;
+        } else {
+            disdisplayclock(endpoint, DisplayPaused);
+            view.status = Refused;
+            view.attached = 0;
+            view.source = "DisVM target is unavailable.";
+        }
         return;
     }
-    for (saved := endpoint.dispoints; saved != nil; saved = tl saved) {
+    for (saved := endpoint.disresident.points; saved != nil; saved = tl saved) {
         (modulepath, pc) := hd saved;
         if (modulepath != "") {
             view.points += "D " + string pc + " " + modulepath + "\n";
         }
     }
-    for (labels := endpoint.dislabels; labels != nil; labels = tl labels) {
+    for (labels := endpoint.disresident.labels; labels != nil; labels = tl labels) {
         (nil, nil, path, line) := hd labels;
         view.points += "L " + string line + " " + symbolhex(path) + "\n";
     }
@@ -141,47 +161,24 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
     retained := disfield(status, "retained") == "true";
     if (retained) {
         endpoint.stop = disfield(status, "steps");
+        endpoint.displaystep = 0;
     }
-    display := disdisplayfollow(endpoint, state, disfield(status, "requested") == "true", retained);
+    held := busy != 0 || disfield(status, "requested") == "true" || retained || endpoint.displaystep;
+    display := disdisplayfollow(endpoint, held);
     if (display != "") {
         view.source += "\n" + display;
     }
-    observed := state + "/" + endpoint.stop + "/" + display;
-    if (poll && endpoint.observed == observed) {
+    observed := state + "/" + endpoint.stop + "/" + display + "/" + string view.taskflags;
+    if (poll && endpoint.observed == observed && endpoint.tasks == view.tasks) {
         view.changed = 0;
         return;
     }
     endpoint.observed = observed;
+    endpoint.tasks = view.tasks;
     if (!retained) {
         return;
     }
-    graph := disrpc(endpoint, commands, results, "watch " + pid + " 0");
-    steps := disfield(graph, "steps");
-    if (disfield(graph, "ok") == "true" && (steps == "" || steps == endpoint.stop)) {
-        view.watch = ref Watch(disfield(graph, "graph"), disfield(graph, "partial") == "true", nil, steps, nil);
-    } else {
-        endpoint.observed = nil; # A busy graph is retried while the frame remains frozen.
-    }
-    for (frame := 0; frame < 8; ++frame) {
-        suffix := pid + " " + string frame;
-        row := disrpc(endpoint, commands, results, "backtrace " + suffix);
-        if (disfield(row, "ok") != "true") {
-            break;
-        }
-        if (frame == 0) {
-            endpoint.disframe = row;
-        }
-        disrememberframe(endpoint, row);
-        if (frame == 0 && view.watch != nil && steps != "" && disfield(row, "steps") == steps) {
-            view.watch.symbols = dissymbols(row);
-        }
-        view.stack += "#" + string frame + " PC=" + disfield(row, "pc") +
-            " frame bytes=" + disfield(row, "bytes") + "\n";
-        row = disrpc(endpoint, commands, results, "locals " + suffix);
-        if (disfield(row, "ok") == "true") {
-            view.data += "#" + string frame + " " + disfield(row, "locals") + "\n";
-        }
-    }
+    disstack(endpoint, commands, results, view);
 }
 
 
@@ -194,6 +191,10 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
     modulepath := disfield(endpoint.disframe, "pathhex");
     explicit := 0;
     case operation {
+    SelectTask =>
+        return disselect(endpoint, commands, results, point);
+    SelectFrame =>
+        return disselectframe(endpoint, commands, results, point);
     Pause =>
         command = "pause " + pid;
     Continue =>
@@ -250,19 +251,19 @@ discontrol(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: in
         return Refused;
     }
     if (operation == Step || operation == Next || operation == Finish || operation == Continue) {
-        endpoint.displaystep = operation != Continue;
+        endpoint.displaystep = !endpoint.distasks && operation != Continue;
     }
     if (operation == Break || operation == Clear) {
-        stored := endpoint.dispoints;
-        endpoint.dispoints = nil;
+        stored := endpoint.disresident.points;
+        endpoint.disresident.points = nil;
         for (; stored != nil; stored = tl stored) {
             (path, pc) := hd stored;
             if (pc != int point || path != modulepath) {
-                endpoint.dispoints = (path, pc) :: endpoint.dispoints;
+                endpoint.disresident.points = (path, pc) :: endpoint.disresident.points;
             }
         }
         if (operation == Break) {
-            endpoint.dispoints = (modulepath, int point) :: endpoint.dispoints;
+            endpoint.disresident.points = (modulepath, int point) :: endpoint.disresident.points;
         }
         dismarkpoint(endpoint, modulepath, int point, operation == Break);
     }

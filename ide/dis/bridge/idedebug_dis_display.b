@@ -41,7 +41,7 @@ disdisplayclock(endpoint: ref Endpoint, mode: int)
     } else {
         pick route := endpoint.target {
         Dis =>
-            reply := disrpc(endpoint, route.commands, route.results, "display " + string endpoint.pid + " " + verb);
+            reply := disrpc(endpoint, route.commands, route.results, "display " + string endpoint.disclockpid + " " + verb);
             accepted = disfield(reply, "ok") == "true";
         }
     }
@@ -53,16 +53,13 @@ disdisplayclock(endpoint: ref Endpoint, mode: int)
 
 # EN: Mirror the supervisor's authoritative state before copying frames for the desktop.
 # RU: Синхронизировать режим по ответу супервизора до копирования кадров для IDE.
-disdisplayfollow(endpoint: ref Endpoint, state: string, requested, retained: int): string
+disdisplayfollow(endpoint: ref Endpoint, held: int): string
 {
     if (endpoint.display == nil && !endpoint.displaynative) {
         return "";
     }
-    if (retained) {
-        endpoint.displaystep = 0;
-    }
     mode := DisplayPaused;
-    if (state == "running" && !requested && !retained && !endpoint.displaystep) {
+    if (!held) {
         mode = DisplayRunning;
     }
     disdisplayclock(endpoint, mode);

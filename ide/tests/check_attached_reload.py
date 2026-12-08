@@ -50,10 +50,27 @@ DISPLAY_BOOT = '''
     sys->print("linked display ready\\n");
 '''
 
+DIS_RESIDENT = '''
+launch(sys: Sys): int
+{
+    spawn observer(sys);
+    return 0;
+}
+
+observer(sys: Sys)
+{
+    marker := 9731;
+    for (;;) {
+        sys->sleep(marker % 200 + 50);
+        ++marker;
+    }
+}
+'''
+
 
 def verify_dis(args, work, mode):
     source = work / "reload_target.b"
-    source.write_text(DIS)
+    source.write_text(DIS.replace("for (count := 0;", "for (count := launch(sys);") + DIS_RESIDENT)
     original = work / "original.dis"
     subprocess.run([args.limbo, "-g", "-I", ROOT / "disVM/upstream/module", "-o", original, source],
                    check=True, timeout=15)
@@ -63,7 +80,7 @@ def verify_dis(args, work, mode):
     events, event_writer = stream_pair()
     with events, event_writer, commands, command_writer, responses, reply_writer, subprocess.Popen(
         [args.runtime / "disvm", "--debug-fds", str(commands.fileno()), str(reply_writer.fileno()),
-         "--debug-events", str(event_writer.fileno()), mode, original.name], cwd=work,
+         "--debug-events", str(event_writer.fileno()), "--native-spawn", mode, original.name], cwd=work,
         pass_fds=(commands.fileno(), reply_writer.fileno(), event_writer.fileno()),
         env=dict(os.environ, DVM_DEBUG_RELOAD_IMAGE=str(work / "replacement.dis")),
     ) as target:
@@ -101,7 +118,7 @@ def verify_dis(args, work, mode):
                     if display.poll() is None:
                         display.kill()
             print(result.stdout, end="")
-            if result.returncode or "PASS attached DisVM" not in result.stdout:
+            if result.returncode or "PASS attached DisVM" not in result.stdout or "PASS Dis resident selection" not in result.stdout:
                 raise RuntimeError(result.stdout + result.stderr)
         finally:
             target.kill()
@@ -111,7 +128,8 @@ def verify_dis(args, work, mode):
 # RU: Запустить Dis с собственным FlashVM и подключиться через отладочные дескрипторы.
 def verify_linked_dis(args, work, mode):
     source = work / "reload_target.b"
-    source.write_text(DIS.replace("    for (count", DISPLAY_BOOT + "    for (count", 1))
+    source.write_text(DIS.replace("    for (count := 0;", DISPLAY_BOOT + "    for (count := launch(sys);", 1)
+                      + DIS_RESIDENT)
     original = work / "original.dis"
     subprocess.run([args.limbo, "-g", "-I", ROOT / "disVM/upstream/module", "-o", original, source],
                    check=True, timeout=15)
@@ -135,7 +153,7 @@ def verify_linked_dis(args, work, mode):
         launch([args.player, "--fd", str(player.fileno()), mode], player)
         target = launch([args.runtime / "disvm", "--styx-mount-fd", str(guest.fileno()), "--at", "/screen",
                          "--debug-display", "--", "--debug-fds", str(commands.fileno()), str(reply_writer.fileno()),
-                         "--debug-events", str(event_writer.fileno()), mode, original.name],
+                         "--debug-events", str(event_writer.fileno()), "--native-spawn", mode, original.name],
                         guest, commands, reply_writer, event_writer, stdout=subprocess.PIPE)
         for inherited in (display, player, guest, commands, reply_writer, event_writer):
             inherited.close()

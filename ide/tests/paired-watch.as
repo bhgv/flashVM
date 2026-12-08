@@ -15,28 +15,28 @@ watchTestCycle = function(watch, pane) {
     var edges = watch.parents.f0;
     var at = 0;
     var link = false;
-    while (Math.max(0, edges.length - at)) {
+    while (at < edges.length) {
         var field = edges[at];
-        if (!field[2].indexOf("record") * !field[6].indexOf("root") * !(field[6].length - 4)) {
+        if (field[2].indexOf("record") == 0 && field[6] == "root") {
             link = field;
         }
         at = at + 1;
     }
     var valid = false;
-    if (!!link * !!pane.watch) {
+    if (link && pane.watch) {
         watch.open["f0/" + link[5]] = true;
         watch.focus = link[1];
         var tree = _root.paintDesktopWatch();
         var rows = watch.rows;
         var cycle = false;
         var at = 0;
-        while (Math.max(0, rows.length - at)) {
-            cycle = cycle + rows[at][5];
+        while (at < rows.length) {
+            cycle = cycle || rows[at][5];
             at = at + 1;
         }
         watch.mode = 1;
         var shown = _root.paintDesktopWatch();
-        valid = cycle * !!watch.rows.length * !!watch.path;
+        valid = !!(cycle && watch.rows.length && watch.path);
     }
     return valid;
 };
@@ -63,8 +63,8 @@ function onDesktopRecord() {
     if (!kind.indexOf("00010022")) {
         var caption = desktopWire.substr(125);
         if (!caption.indexOf("Debug: StyxRPC\n")) {
-            watchTestRpc = (caption.indexOf("C SDK transport\nTurns ") + 1) *
-                (caption.indexOf("Peer named registry\nNames ") + 1);
+            watchTestRpc = caption.indexOf("C SDK transport\nTurns ") >= 0 &&
+                caption.indexOf("Peer named registry\nNames ") >= 0;
         }
     }
 }
@@ -75,16 +75,16 @@ function onDesktopRecord() {
 watchTestGutter = function(step, watch, caret, use) {
     if (step == 6 && caret == use && use >= 0) {
         var tab = watch.sourceGroup.active;
-        if (tab && tab.task && _root.changeDesktopDebugSourcePoint(tab, 24, 43, true)) {
+        if (tab && tab.task && _root.changeDesktopDebugSourcePoint(tab, 25, 43, true)) {
             watchTestPhase = 61;
         }
     }
     var points = _root.desktopBreakpointLines(watch.path);
-    if (step == 61 && points.l24) {
-        var cleared = _root.changeDesktopDebugSourcePoint(watch.sourceGroup.active, 24, 43, true);
+    if (step == 61 && points.l25) {
+        var cleared = _root.changeDesktopDebugSourcePoint(watch.sourceGroup.active, 25, 43, true);
         watchTestPhase = 62;
     }
-    if (step == 62 && !points.l24) {
+    if (step == 62 && !points.l25) {
         trace("PASS paired Limbo source gutter set and cleared a confirmed point");
         watchTestPhase = 7;
         var closed = _root.hideDesktopDebugTabs(watch.sourceGroup, true);
@@ -96,7 +96,7 @@ watchTestGutter = function(step, watch, caret, use) {
 // RU: Передать действия парного меню с билетами опубликованной сцены.
 onTerminalEvent = function() {
     var delay = _root.watchTestTerminal();
-    if (desktopReady * !desktopOutgoing * !desktopOpen * !desktopSceneEnded) {
+    if (desktopReady && !desktopOutgoing && !desktopOpen && !desktopSceneEnded) {
         var step = watchTestPhase;
         var watch = desktopWatch;
         var pane = _root.desktopRootWindow(watch.slot);
@@ -105,11 +105,11 @@ onTerminalEvent = function() {
             watchTestPhase = 1;
             var attached = desktopChromeCommands.push([1, 38, ""]);
         }
-        if (!(step - 1) * !!pane) {
+        if (step == 1 && pane) {
             watchTestPhase = 2;
             var paused = desktopChromeCommands.push([1, 39, ""]);
         }
-        if (!(step - 2) * !!watch.ready) {
+        if (step == 2 && watch.ready) {
             if (!watchTestPrinted) {
                 watchTestPrinted = true;
                 var report = trace("Watch snapshot: " + watch.path + " line " + watch.line + " " + watch.functionName +
@@ -133,7 +133,7 @@ onTerminalEvent = function() {
         var declaration = watchTestBuffer.indexOf("root :=");
         var use = watchTestBuffer.indexOf("root.child");
         var caret = editor.frame[5][4];
-        if (!(step - 4) * Math.max(0, caret) * (declaration + 1)) {
+        if (step == 4 && caret > 0 && declaration >= 0) {
             var line = watchTestBuffer.substr(0, caret).split("\n").length;
             if (!(line - watch.line)) {
                 watchTestPhase = 5;
@@ -141,7 +141,7 @@ onTerminalEvent = function() {
                 var definition = _root.watchTestButton(watch, pane, 2);
             }
         }
-        if (!(step - 5) * !(caret - declaration) * (declaration + 1)) {
+        if (step == 5 && caret == declaration && declaration >= 0) {
             watchTestPhase = 6;
             var report = trace("Watch next use requested from " + caret + " to " + use);
             var occurrence = _root.watchTestButton(watch, pane, 3);
@@ -151,15 +151,22 @@ onTerminalEvent = function() {
             watchTestPhase = 8;
             var inspected = desktopChromeCommands.push([1, 51, ""]);
         }
-        if (!(step - 8) * watchTestRpc) {
+        if (step == 8 && watchTestRpc) {
             watchTestPhase = 9;
             var resumed = desktopChromeCommands.push([1, 40, ""]);
         }
         if (step == 9 && !watch.ready && !watch.sourceGroup.stopped && pane) {
             var logged = trace("PASS paired Watch displayed named slots, opened source, navigated uses and cleared on resume");
+            watchTestPhase = 91;
+        }
+        var checked = _root.watchTestResidents(step, watch, pane);
+        if (step == 95 && !watch.ready && pane) {
             watchTestPhase = 10;
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
         }
     }
-    return delay + (25 - delay) * !!Math.max(0, 0 - delay);
+    if (delay < 0) {
+        delay = 25;
+    }
+    return delay;
 };

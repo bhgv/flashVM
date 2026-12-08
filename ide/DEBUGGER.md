@@ -310,8 +310,14 @@ against the previous stop. Reads copy own data on the selected VM thread.
 Property getters and live bindings are outside this view.
 
 The AVM1 view shows materialized arguments, local variables and own data
-properties. The Dis view shows the innermost retained frame and its managed
-reference edges. With a matching Limbo symbol map, an unambiguous parameter
+properties. For DisVM, choose a resident in **Tasks** and a retained frame in
+**Stack**. The first eight frames show their function and line when symbols
+are available. **Locals**, **Links** and source navigation follow the chosen
+frame. Pause and Continue address the selected resident. Step and Step out act
+on its execution frame. The shared SWF display stays paused while any resident
+in the session is retained, requesting a pause or stepping.
+
+With a matching Limbo symbol map, an unambiguous parameter
 or local name replaces its byte-offset label. Unnamed slots keep the offset.
 Both views use copied data from the current stop.
 

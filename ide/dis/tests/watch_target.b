@@ -19,6 +19,7 @@ init()
     sys := load Sys Sys->PATH;
     root := ref Node(nil, 7);
     root.child = root;
+    spawn worker(sys);
     sys->print("watch ready\n");
     for (count := 0;; ++count) {
         root.count = count;
@@ -26,4 +27,24 @@ init()
             sys->sleep(1);
         }
     }
+}
+
+
+# EN: Keep a distinct caller local alive while the child frame waits.
+# RU: Удерживать отдельную локальную переменную вызывающего кадра во время ожидания.
+worker(sys: Sys)
+{
+    sentinel := 9731;
+    for (;;) {
+        hold(sys, sentinel);
+        ++sentinel;
+    }
+}
+
+
+# EN: Hold a nested Dis frame long enough for a cooperative debugger pause.
+# RU: Удерживать вложенный кадр Dis до кооперативной остановки отладчиком.
+hold(sys: Sys, interval: int)
+{
+    sys->sleep(interval % 150 + 150);
 }

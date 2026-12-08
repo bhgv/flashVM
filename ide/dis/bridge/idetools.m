@@ -26,6 +26,7 @@ Idetools: module
     DebugSymbols: con 57; # Attach an additional pair of selected SWF/SWD files.
     DebugWatchPage: con 58; # Read the next fields of a stopped Flash object.
     DebugDisOpIn, DebugDisOpOver: con iota + 59; # Step one Dis instruction or call, ignoring source line ranges.
+    DebugFrameSelect: con 61; # Select an exact frame in a retained Dis stack.
     DebugPauseAll: con 55; # Pause the Flash timeline and current workers.
     DebugContinueAll: con 56; # Resume the Flash timeline and current workers.
     DebugFinish: con 54; # Leave the current call from Attached Movie.

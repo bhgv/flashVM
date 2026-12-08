@@ -9,6 +9,10 @@ desktopWatchScope = function(watch, path) {
     var frame = path.split("/")[0];
     var caption = watch.stack[frame.substr(1) * 1][0][3];
     var scope = watch.path + ":" + watch.unit + ":" + frame + ":" + caption + ":" + watch.functionName;
+    if (watch.disRoot) {
+        var module = watch.path || caption.split(" @")[0];
+        scope = module + ":" + frame + ":" + watch.functionName;
+    }
     if (watch.localEditor && path.indexOf("f0/746172676574") == 0 &&
         (path.length == 15 || path.charAt(15) == "/")) {
         scope = "target:" + Math.floor(watch.unit / 128);
@@ -25,7 +29,7 @@ desktopPreviousWatchScope = function(watch, scope) {
         var index = watch.history.length - 1;
         while (!values && index >= 0) {
             var sample = watch.history[index];
-            if (sample[1][scope]) {
+            if (sample[1][scope] && (!watch.disStop || sample.disStop != watch.disStop)) {
                 values = sample;
             }
             index = index - 1;
@@ -102,7 +106,22 @@ sampleDesktopWatch = function(watch, sameStop) {
         var copied = _root.desktopSampleWatchPaths(watch, frame, frame, "", "|", 0);
         at = at + 1;
     }
-    var recorded = watch.history.push([watch.values, watch.scopes, watch.groups]);
+    var snapshot = [watch.values, watch.scopes, watch.groups];
+    if (watch.disStop) {
+        snapshot.disStop = watch.disStop;
+        snapshot.disFrame = watch.disFrame;
+        var index = watch.history.length - 1;
+        var replaced = false;
+        while (index >= 0 && !replaced) {
+            var sample = watch.history[index];
+            if (sample.disStop == watch.disStop && sample.disFrame == watch.disFrame) {
+                var previous = watch.history.splice(index, 1);
+                replaced = true;
+            }
+            index = index - 1;
+        }
+    }
+    var recorded = watch.history.push(snapshot);
     if (watch.history.length > 8) {
         var retired = watch.history.shift();
     }

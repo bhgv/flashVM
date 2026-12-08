@@ -7,7 +7,7 @@
 // RU: Определить тип отладчика, чтобы состояние не применялось к другому движку.
 desktopDebugStateKind = function(watch) {
     var kind = "dis";
-    if (watch.avm1 || desktopDebugTask) {
+    if (watch.avm1 || (desktopDebugTask && !desktopDisTasks)) {
         kind = "flash";
     }
     if (watch.localEditor) {

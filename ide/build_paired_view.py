@@ -90,7 +90,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "poll", "touch", "text", "source",
              "diagnostic", "debug-watch", "debug-watch-index", "debug-watch-graph", "debug-watch-pages",
              "debug-displays", "debug-display-paint", "debug-display-links", "debug-display-input", "debug-display-navigation", "debug-display-camera", "debug-display-search",
-             "debug-watch-row", "debug-watch-row-data", "debug-watch-tooltip", "debug-watch-viewport", "debug-watch-view", "debug-watch-values", "debug-watch-sample", "debug-watch-removed", "debug-watch-pins", "debug-watch-format", "debug-watch-radix", "debug-watch-menu", "debug-watch-input", "debug-watch-source", "debug-watch-use", "debug-tasks", "debug-state-file", "debug-state-records", "debug-state-restore", "debug-state-validate", "error-strip",
+             "debug-watch-row", "debug-watch-row-data", "debug-watch-tooltip", "debug-watch-viewport", "debug-watch-view", "debug-watch-values", "debug-watch-sample", "debug-watch-removed", "debug-watch-pins", "debug-watch-format", "debug-watch-radix", "debug-watch-menu", "debug-watch-input", "debug-watch-source", "debug-watch-use", "debug-dis-stack", "debug-tasks", "debug-state-file", "debug-state-records", "debug-state-restore", "debug-state-validate", "error-strip",
              "editor-model", "editor-scalars", "editor-coordinates", "editor-history", "editor-keys",
              "editor-colors", "editor-token", "editor-projection", "editor-navigation", "editor-operation", "editor-source-navigation", "attached-edit-worker",
              "editor-worker", "editor-queue", "editor-exchange", "editor-analysis",

@@ -1,9 +1,11 @@
 // Copyright (c) 2026 bhgv
-// EN: Present copied FlashVM worker states and forward selection through the desktop.
-// RU: Показывать копии состояний задач FlashVM и передавать выбор через рабочий стол.
+// EN: Present copied FlashVM and DisVM task states and forward selection through the desktop.
+// RU: Показывать копии состояний задач FlashVM и DisVM и передавать выбор через рабочий стол.
 
 desktopDebugTask = "";
 desktopDebugTaskRows = [];
+desktopDisTasks = false; // Dis supervisor is the current task source / источник задач Dis.
+desktopDisTasksPartial = false; // List omitted some live residents / неполный список задач.
 
 
 // EN: Decode the shared task list and mark a retired selection.
@@ -13,7 +15,7 @@ desktopDebugTaskList = function(text) {
     var selected = lines[0];
     var found = false;
     var rows = [];
-    var states = "rps";
+    var states = "rpst";
     var at = 1;
     while (at < lines.length) {
         var row = lines[at].split(" ");
@@ -53,6 +55,8 @@ selectDesktopWatchSample = function(watch, selected, rows) {
         watch.incoming = [];
         watch.changed = [];
         watch.stack = [];
+        watch.disStop = "";
+        watch.disRoot = "";
         watch.frames = [];
         watch.ready = false;
         var cleared = _root.beginDesktopWatchPages(watch, "");
@@ -78,7 +82,7 @@ desktopDebugNewStop = function(before, selected, rows) {
     while (at < rows.length) {
         var row = rows[at];
         if (row[0] == selected) {
-            busy = row[1] == "s" || row[1] == "p";
+            busy = row[1] == "s" || row[1] == "p" || row[1] == "t";
         } else {
             if (!follow && row[1] == "s" && row[0] != "0" && !stopped["t" + row[0]]) {
                 follow = row;
@@ -92,7 +96,9 @@ desktopDebugNewStop = function(before, selected, rows) {
 
 // EN: Publish the acknowledged target before applying its Watch snapshot.
 // RU: Показать выбранный поток перед приёмом его снимка Watch.
-recvDesktopDebugTasks = function(text) {
+recvDesktopDebugTasks = function(text, flags) {
+    desktopDisTasks = !!(flags & 1);
+    desktopDisTasksPartial = !!(flags & 2);
     var tasks = _root.desktopDebugTaskList(text);
     var follow = _root.desktopDebugNewStop(desktopDebugTaskRows, tasks[0], tasks[1]);
     if (follow && tasks[0] == desktopDebugTask) {
@@ -124,6 +130,9 @@ paintDesktopDebugTask = function(list, row, index, width) {
     }
     if (state == "p") {
         status = "pause pending";
+    }
+    if (state == "t") {
+        status = "stepping";
     }
     if (state == "g") {
         status = "finished";

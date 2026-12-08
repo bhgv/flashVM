@@ -50,6 +50,9 @@ desktopWatchClick = function(watch, pane, x, y) {
                 if (depth && row && watch.mode == 3) {
                     var selectedTask = _root.clickDesktopDebugTask(watch, row);
                 }
+                if (depth && row && watch.mode == 4 && watch.disStop) {
+                    var selectedFrame = _root.selectDesktopDisFrame(watch, row);
+                }
                 if (depth && row && watch.mode != 3 && watch.mode != 4) {
                     var point = _root.desktopCodeLocal(canvas, x, y);
                     var field = row[0];

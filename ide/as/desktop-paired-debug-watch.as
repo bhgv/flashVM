@@ -69,7 +69,11 @@ recvDesktopWatch = function(wire) {
         desktopWatchTransfer = [flags, size, ""];
     }
     var transfer = desktopWatchTransfer;
-    if (transfer && slot >= 1 && slot <= 8 && size >= 0 && size <= 8192 &&
+    var ceiling = 8192;
+    if (flags & 2048) {
+        ceiling = 12288;
+    }
+    if (transfer && slot >= 1 && slot <= 8 && size >= 0 && size <= ceiling &&
         transfer[0] == flags && transfer[1] == size && transfer[2].length == offset &&
         offset + part.length <= size) {
         transfer[2] = transfer[2] + part;
@@ -113,11 +117,22 @@ acceptDesktopWatchGraph = function(watch, slot, flags, text) {
     if (desktopDebugSourceMenu && desktopDebugSourceMenu.editor.debugGroup.remote) {
         var menu = _root.clearDesktopDebugSourceMenu();
     }
+    watch.disStop = "";
+    watch.disRoot = "";
+    if (flags & 2048) {
+        var end = text.indexOf("\n");
+        var frames = _root.recvDesktopDisStack(watch, text.substr(0, end));
+        text = text.substr(end + 1);
+    }
     var stop = "";
     if (flags & 1024) {
         var end = text.indexOf("\n");
         stop = text.substr(0, end);
         text = text.substr(end + 1);
+    }
+    if (watch.disRoot) {
+        watch.disStop = stop;
+        stop = stop + "/" + watch.disFrame;
     }
     watch.ready = !!(flags & 32);
     watch.menu = false;

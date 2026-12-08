@@ -44,7 +44,7 @@ desktopWatchAddRows = function(watch, text, append) {
             var field = [parent, target, row[2].substr(0, 12), _root.desktopWatchText(row[3]),
                 _root.desktopWatchText(row[4]), row[3]];
             field[8] = row[4];
-            if (parent == "f0" && field[3].indexOf("+") == 0) {
+            if (parent == (watch.disRoot || "f0") && field[3].indexOf("+") == 0) {
                 var name = watch.locals[field[3].substr(1)];
                 if (name) {
                     field[3] = name;

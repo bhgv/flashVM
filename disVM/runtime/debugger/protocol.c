@@ -180,6 +180,7 @@ static void native_registers(const DebugTarget *target, char *output, size_t cap
 
 #include "breakpoints.inc"
 #include "step_protocol.inc"
+#include "tasks.inc"
 
 
 /* EN: One local authenticated-by-socket command. Registry pins target, then wake
@@ -207,7 +208,7 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
 #endif
         snprintf(output,
                  capacity,
-                 "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d,\"display\":%s,\"events\":%s}\n",
+                 "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d,\"display\":%s,\"events\":%s,\"tasks\":true}\n",
                  dvm_debug_service.session,
                  (long)getpid(), dvm_debug_reload_slot(), display ? "true" : "false",
                  dvm_debug_service.events ? "true" : "false");
@@ -280,6 +281,12 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         return;
     }
     fvm_port_sync_lock(dvm_debug_service.lock);
+    if (!strcmp(command, "tasks") && !line[consumed])
+    {
+        debug_tasks(pid, output, capacity);
+        fvm_port_sync_unlock(dvm_debug_service.lock);
+        return;
+    }
     if (!strcmp(command, "list"))
     {
         DebugTarget *selected = NULL;
