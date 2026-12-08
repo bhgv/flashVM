@@ -9,8 +9,8 @@ extern "C"
 /* Borrowed source view, valid until symbols are replaced/cleared or context destruction. */
 typedef struct FVM_DebugSourcePosition
 {
-    unsigned long module_id; /* SWD script module identity. */
-    const char *source;      /* Author-provided counted source name; never opened automatically. */
+    unsigned long module_id; /* Script selector unique in the context catalog. */
+    const char *source;      /* Counted source label; qualified if needed to distinguish files. */
     size_t source_size;      /* Filename byte length. */
     unsigned long line;      /* One-based source line. */
     const char *line_text;   /* Borrowed line bytes without CR/LF. */
@@ -19,21 +19,22 @@ typedef struct FVM_DebugSourcePosition
 
 
 /* Decode FWS/CWS and attach one matching FWD6--8 SWD bundle atomically, outside execution.
-     * DebugID must exist and match. New imports replace prior symbols; no file/network I/O.
+     * DebugID must exist and match. Replaces only the bundle for these canonical
+     * SWF bytes, or adds another bundle. Opens no files and performs no network I/O.
      * Unknown records return UNSUPPORTED; malformed/ambiguous source data is never guessed. */
 FVM_API FVM_Result fvm_debug_load_swd(FVM_Context *, const void *swf, size_t swf_size,
                                       const void *swd, size_t swd_size);
 
 
-/* Remove the attached bundle outside execution. */
+/* Remove all attached bundles outside execution. */
 FVM_API FVM_Result fvm_debug_clear_symbols(FVM_Context *);
 
 
-/* Number of source files embedded in the attached SWD. */
+/* Number of source files embedded in all attached bundles. */
 FVM_API FVM_Result fvm_debug_source_count(FVM_Context *, size_t *);
 
 
-/* Borrow one source file and its original module ID/name/content. */
+/* Borrow one source file, its catalog selector, label and original content. */
 FVM_API FVM_Result fvm_debug_source_at(FVM_Context *, size_t, unsigned long *module_id,
                                        const char **name, size_t *name_size, const char **text,
                                        size_t *text_size);

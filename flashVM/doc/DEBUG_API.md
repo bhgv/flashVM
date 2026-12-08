@@ -56,8 +56,8 @@ The Russian reference repeats the exact parameter/result/ownership details below
 - [fvm_crash_local](#fvm_crash_local) — Borrow a live local while a fault/breakpoint debugger is paused.
 - [fvm_crash_register](#fvm_crash_register) — Borrow a live register while a fault/breakpoint debugger is paused.
 - [fvm_debug_load_swd](#fvm_debug_load_swd) — Atomically attach a matching SWF/SWD source bundle.
-- [fvm_debug_clear_symbols](#fvm_debug_clear_symbols) — Remove the currently attached source bundle.
-- [fvm_debug_source_count](#fvm_debug_source_count) — Count source modules embedded in the attached SWD.
+- [fvm_debug_clear_symbols](#fvm_debug_clear_symbols) — Remove all attached source bundles.
+- [fvm_debug_source_count](#fvm_debug_source_count) — Count source modules across the attached SWD catalog.
 - [fvm_debug_source_at](#fvm_debug_source_at) — Borrow one complete embedded source module.
 - [fvm_debug_source_position](#fvm_debug_source_position) — Resolve a copied action body and relative offset to source text.
 - [fvm_debug_current_source](#fvm_debug_current_source) — Resolve the currently active VM action for a debugger callback.
@@ -106,7 +106,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 **Lifetime / время жизни.** Handler/userdata remain host-owned until replaced or context destruction. The location and its strings are callback-only views.
 
-**Behavior / поведение.** The interpreter and JIT invoke this callback at action boundaries. Returning [`FVM_OK`](../include/flashvm/flashvm.h#L44) resumes execution. Other statuses end the current VM call. The handler may change breakpoints or set the mode for future calls. Script execution, garbage collection and context destruction must wait until the callback returns. Callbacks are recursion-suppressed. A source-aware stop can call [fvm_debug_current_source](../include/flashvm/source_debug.h#L51). Host callbacks that throw C++ exceptions are converted to OOM/ERROR.
+**Behavior / поведение.** The interpreter and JIT invoke this callback at action boundaries. Returning [`FVM_OK`](../include/flashvm/flashvm.h#L44) resumes execution. Other statuses end the current VM call. The handler may change breakpoints or set the mode for future calls. Script execution, garbage collection and context destruction must wait until the callback returns. Callbacks are recursion-suppressed. A source-aware stop can call [fvm_debug_current_source](../include/flashvm/source_debug.h#L52). Host callbacks that throw C++ exceptions are converted to OOM/ERROR.
 
 
 ## fvm_debug_step_action
@@ -298,7 +298,7 @@ Borrow one managed heap objects row by zero-based index.
 
 Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug.h).
 
-**Parameters / параметры.** `context`: owning VM. `index`: zero-based row below its current count. `out`: required [FVM_Object](../src/core/runtime.hpp#L217) ** object output.
+**Parameters / параметры.** `context`: owning VM. `index`: zero-based row below its current count. `out`: required [FVM_Object](../src/core/runtime.hpp#L218) ** object output.
 
 **Results / результаты.** `OK`; `INVALID_ARGUMENT` for null arguments or an out-of-range index (legacy APIs do not use NOT_FOUND for end).
 
@@ -570,16 +570,16 @@ Declaration / декларация: [`flashvm/source_debug.h`](../include/flashv
 
 **Parameters / параметры.** `context`: owning VM outside execution. `swf`/`swf_size`: complete FWS/CWS input. `swd`/`swd_size`: complete FWD6--8 data. All spans must remain valid for this call.
 
-**Results / результаты.** `OK`; `INVALID_ARGUMENT` for invalid state/spans, malformed/truncated records, duplicate modules, conflicting lines or DebugID mismatch; `NOT_FOUND` if SWF has no DebugID; `UNSUPPORTED` for unknown/version/work-limit records; `OUT_OF_MEMORY` on allocation. Failed import keeps the previous bundle.
+**Results / результаты.** `OK`; `INVALID_ARGUMENT` for invalid state/spans, malformed/truncated records, duplicate modules, conflicting lines or DebugID mismatch; `NOT_FOUND` if SWF has no DebugID; `UNSUPPORTED` for unknown/version/work-limit records; `OUT_OF_MEMORY` on allocation. A failed import preserves the installed catalog.
 
-**Lifetime / время жизни.** Inputs are copied/decoded. One bundle is owned per context; a successful new load replaces the prior bundle and invalidates borrowed source views.
+**Lifetime / время жизни.** Inputs are copied/decoded. Different canonical SWFs coexist in one context. Attaching the same canonical SWF replaces only its bundle and invalidates views and source breakpoints for that bundle.
 
-**Behavior / поведение.** SWD SCRIPT/OFFSET/ID/REGISTERS/BREAKPOINT/end records are parsed; breakpoint records are validated but not auto-enabled. ID must exactly match the 16-byte root SWF DebugID. CWS offsets refer to canonical uncompressed bytes. Source paths are labels only: no file/network access or automatic source retrieval. Limit: 16 MiB SWD, 65536 records; source bundles stay process-local and are not graph-transferred.
+**Behavior / поведение.** SWD SCRIPT/OFFSET/ID/REGISTERS/BREAKPOINT/end records are parsed; breakpoint records are validated but not auto-enabled. ID must exactly match the 16-byte root SWF DebugID. CWS offsets refer to canonical uncompressed bytes. Source paths are labels only: no file/network access or automatic source retrieval. Limits: 16 MiB and 65536 records per SWD, up to 32 bundles and 256 MiB of canonical SWF and input SWD bytes per context. Catalogs remain native and are not graph-transferred.
 
 
 ## fvm_debug_clear_symbols
 
-Remove the currently attached source bundle.
+Remove all attached source bundles.
 
 Declaration / декларация: [`flashvm/source_debug.h`](../include/flashvm/source_debug.h).
 
@@ -589,12 +589,12 @@ Declaration / декларация: [`flashvm/source_debug.h`](../include/flashv
 
 **Lifetime / время жизни.** All borrowed source/module/name views expire. Copied crash source lines and ZIP data remain valid until their report is cleared.
 
-**Behavior / поведение.** Does not erase manual action maps, existing breakpoints or the loaded movie. A new SWF can be associated only through an explicit matching load_swd call.
+**Behavior / поведение.** The operation clears source breakpoints from this owner. Manual action maps, action breakpoints and loaded movies remain available.
 
 
 ## fvm_debug_source_count
 
-Count source modules embedded in the attached SWD.
+Count source modules across the attached SWD catalog.
 
 Declaration / декларация: [`flashvm/source_debug.h`](../include/flashvm/source_debug.h).
 
@@ -604,7 +604,7 @@ Declaration / декларация: [`flashvm/source_debug.h`](../include/flashv
 
 **Lifetime / время жизни.** The scalar count does not pin the bundle against a subsequent explicit replacement.
 
-**Behavior / поведение.** Use source_at by ordinal to inspect module IDs, original filenames and complete embedded contents. No source files are opened.
+**Behavior / поведение.** Use source_at by ordinal to inspect unique catalog selectors, source labels and complete embedded contents. No source files are opened.
 
 
 ## fvm_debug_source_at
@@ -617,7 +617,7 @@ Declaration / декларация: [`flashvm/source_debug.h`](../include/flashv
 
 **Results / результаты.** `OK`; `NOT_FOUND` without a bundle or beyond its module count; `INVALID_ARGUMENT` for null outputs/context.
 
-**Lifetime / время жизни.** Names/content are borrowed counted byte views until symbol clear/replacement/context destruction; the module ID is a copied scalar.
+**Lifetime / время жизни.** Names/content are borrowed counted byte views until symbol clear/replacement/context destruction; the module ID is a copied catalog selector. Collisions receive separate selectors and, when needed, labels under `/.swd/`.
 
 **Behavior / поведение.** Text can be empty and may use CRLF/CR/LF. Keep byte lengths and decode text in the host UI as appropriate. This API shows the original supplied contents, not a decompiled substitute.
 
@@ -634,7 +634,7 @@ Declaration / декларация: [`flashvm/source_debug.h`](../include/flashv
 
 **Lifetime / время жизни.** The returned source-name and line-text pointers belong to the attached bundle, not the body buffer; line excludes CR/LF.
 
-**Behavior / поведение.** Lookup is cold and bounded, based on exact bytes in the DebugID-associated canonical SWF plus SWD absolute offsets. Identical bodies with conflicting locations are rejected instead of showing another function file. Limits: 4096 body candidates and 128 MiB compared work per query. No bytecode-to-source scan is added to the instruction hot path.
+**Behavior / поведение.** Lookup is cold and bounded, based on exact bytes across the attached canonical SWFs and their SWD absolute offsets. Identical bodies with conflicting locations are rejected instead of showing another function file. Limits: 4096 body candidates and 128 MiB compared work per query. No bytecode-to-source scan is added to the instruction hot path.
 
 
 ## fvm_debug_current_source
@@ -656,7 +656,7 @@ Declaration / декларация: [`flashvm/source_debug.h`](../include/flashv
 
 `fvm_debug_set_source_breakpoint(context, module_id, line, enabled)`
 changes the breakpoint at the given one-based source line. Obtain the
-module ID from [`fvm_debug_source_at`](../include/flashvm/source_debug.h#L37). Pass `1` to set and `0` to clear.
+module ID from [`fvm_debug_source_at`](../include/flashvm/source_debug.h#L38). Pass `1` to set and `0` to clear.
 The interpreter and JIT stop before executing an action at a recorded
 offset for that line. Repeating the same request succeeds.
 
@@ -944,13 +944,13 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_debug_channel_message` | function | [include/flashvm/debug.h:180](../include/flashvm/debug.h#L180) |
 | `fvm_debug_channel_state` | function | [include/flashvm/debug.h:171](../include/flashvm/debug.h#L171) |
 | `fvm_debug_channel_wait_snapshot` | function | [include/flashvm/debug.h:199](../include/flashvm/debug.h#L199) |
-| `fvm_debug_clear_symbols` | function | [include/flashvm/source_debug.h:29](../include/flashvm/source_debug.h#L29) |
-| `fvm_debug_current_source` | function | [include/flashvm/source_debug.h:51](../include/flashvm/source_debug.h#L51) |
+| `fvm_debug_clear_symbols` | function | [include/flashvm/source_debug.h:30](../include/flashvm/source_debug.h#L30) |
+| `fvm_debug_current_source` | function | [include/flashvm/source_debug.h:52](../include/flashvm/source_debug.h#L52) |
 | `fvm_debug_exception_events` | function | [include/flashvm/exception.h:83](../include/flashvm/exception.h#L83) |
 | `fvm_debug_frame_at` | function | [include/flashvm/debug.h:38](../include/flashvm/debug.h#L38) |
 | `fvm_debug_frame_count` | function | [include/flashvm/debug.h:34](../include/flashvm/debug.h#L34) |
 | `fvm_debug_indexed_at` | function | [include/flashvm/debug.h:45](../include/flashvm/debug.h#L45) |
-| `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:24](../include/flashvm/source_debug.h#L24) |
+| `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:25](../include/flashvm/source_debug.h#L25) |
 | `fvm_debug_map_action` | function | [include/flashvm/debug.h:100](../include/flashvm/debug.h#L100) |
 | `fvm_debug_mutex_detail_snapshot` | function | [include/flashvm/debug.h:144](../include/flashvm/debug.h#L144) |
 | `fvm_debug_mutex_snapshot` | function | [include/flashvm/debug.h:129](../include/flashvm/debug.h#L129) |
@@ -960,7 +960,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_debug_next_action` | function | [include/flashvm/debug.h:87](../include/flashvm/debug.h#L87) |
 | `fvm_debug_object_at` | function | [include/flashvm/debug.h:230](../include/flashvm/debug.h#L230) |
 | `fvm_debug_object_count` | function | [include/flashvm/debug.h:226](../include/flashvm/debug.h#L226) |
-| `fvm_debug_register_name` | function | [include/flashvm/source_debug.h:67](../include/flashvm/source_debug.h#L67) |
+| `fvm_debug_register_name` | function | [include/flashvm/source_debug.h:79](../include/flashvm/source_debug.h#L79) |
 | `fvm_debug_resource_errors` | function | [include/flashvm/debug.h:220](../include/flashvm/debug.h#L220) |
 | `fvm_debug_script_function_at` | function | [include/flashvm/debug.h:246](../include/flashvm/debug.h#L246) |
 | `fvm_debug_script_function_at_bytes` | function | [include/flashvm/debug.h:255](../include/flashvm/debug.h#L255) |
@@ -968,12 +968,12 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:68](../include/flashvm/debug.h#L68) |
 | `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:73](../include/flashvm/debug.h#L73) |
 | `fvm_debug_set_location` | function | [include/flashvm/debug.h:94](../include/flashvm/debug.h#L94) |
-| `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:57](../include/flashvm/source_debug.h#L57) |
-| `fvm_debug_source_at` | function | [include/flashvm/source_debug.h:37](../include/flashvm/source_debug.h#L37) |
-| `fvm_debug_source_count` | function | [include/flashvm/source_debug.h:33](../include/flashvm/source_debug.h#L33) |
-| `fvm_debug_source_position` | function | [include/flashvm/source_debug.h:45](../include/flashvm/source_debug.h#L45) |
+| `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:58](../include/flashvm/source_debug.h#L58) |
+| `fvm_debug_source_at` | function | [include/flashvm/source_debug.h:38](../include/flashvm/source_debug.h#L38) |
+| `fvm_debug_source_count` | function | [include/flashvm/source_debug.h:34](../include/flashvm/source_debug.h#L34) |
+| `fvm_debug_source_position` | function | [include/flashvm/source_debug.h:46](../include/flashvm/source_debug.h#L46) |
 | `fvm_debug_step_action` | function | [include/flashvm/debug.h:81](../include/flashvm/debug.h#L81) |
-| `fvm_debug_step_source` | function | [include/flashvm/source_debug.h:63](../include/flashvm/source_debug.h#L63) |
+| `fvm_debug_step_source` | function | [include/flashvm/source_debug.h:75](../include/flashvm/source_debug.h#L75) |
 | `FVM_DebugChannel` | struct | [include/flashvm/debug.h:148](../include/flashvm/debug.h#L148) |
 | `FVM_DebugChannelWait` | struct | [include/flashvm/debug.h:184](../include/flashvm/debug.h#L184) |
 | `FVM_DebugFrame` | struct | [include/flashvm/debug.h:16](../include/flashvm/debug.h#L16) |
@@ -1000,7 +1000,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_source` | function | [include/flashvm/jit.h:43](../include/flashvm/jit.h#L43) |
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:218](../src/core/runtime.hpp#L218) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_ScriptBody` | callback typedef | [include/flashvm/function.h:40](../include/flashvm/function.h#L40) |
 <!-- source-links:end -->

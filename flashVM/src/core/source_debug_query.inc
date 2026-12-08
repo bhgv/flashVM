@@ -12,7 +12,7 @@ extern "C" FVM_Result fvm_debug_source_count(FVM_Context *c, size_t *count)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    *count = c->crash.symbols ? c->crash.symbols->data.modules.size() : 0;
+    *count = c->crash.symbols ? c->crash.symbols->set.units.size() : 0;
     return FVM_OK;
 }
 
@@ -33,16 +33,47 @@ extern "C" FVM_Result fvm_debug_source_at(FVM_Context *c,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!c->crash.symbols || index >= c->crash.symbols->data.modules.size())
+    if (!c->crash.symbols)
     {
         return FVM_NOT_FOUND;
     }
-    const Module &m = c->crash.symbols->data.modules[index];
-    *id = m.id;
-    *name = m.name.data();
-    *name_size = m.name.size();
-    *text = m.text.data();
-    *text_size = m.text.size();
+    const FVM_DebugSourceSet &set = c->crash.symbols->set;
+    for (size_t i = 0; i < set.images.size(); ++i)
+    {
+        const fvm_detail::vector<Module> &modules = set.images[i]->modules;
+        if (index < modules.size())
+        {
+            const Module &m = modules[index];
+            const fvm_detail::string &label = source_label(m);
+            *id = m.unit;
+            *name = label.data();
+            *name_size = label.size();
+            *text = m.text.data();
+            *text_size = m.text.size();
+            return FVM_OK;
+        }
+        index -= modules.size();
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN: Fill the published unit, path and source line from one resolved bundle.
+ * RU: Заполнить номер модуля, путь и строку из найденной карты. */
+static FVM_Result read_line(const FVM_DebugSourceData &data, const Line &line, FVM_DebugSourcePosition *out)
+{
+    const Module *source = module(data, line.module);
+    FVM_DebugSourcePosition position;
+    position.module_id = source->unit;
+    const fvm_detail::string &label = source_label(*source);
+    position.source = label.data();
+    position.source_size = label.size();
+    position.line = line.line;
+    if (!line_text(*source, line.line, position.line_text, position.line_size))
+    {
+        return FVM_NOT_FOUND;
+    }
+    *out = position;
     return FVM_OK;
 }
 
@@ -62,26 +93,15 @@ extern "C" FVM_Result fvm_debug_source_position(
     {
         return FVM_NOT_FOUND;
     }
-    const FVM_DebugSourceData &s = c->crash.symbols->data;
+    const FVM_DebugSourceData *data = 0;
     const Line *line;
     size_t start = 0;
-    FVM_Result result = find(s, body, size, offset, line, start);
+    const FVM_Result result = copied_location(c->crash.symbols->set, body, size, offset, false, data, line, start);
     if (result != FVM_OK)
     {
         return result;
     }
-    const Module *m = module(s, line->module);
-    FVM_DebugSourcePosition p;
-    p.module_id = m->id;
-    p.source = m->name.data();
-    p.source_size = m->name.size();
-    p.line = line->line;
-    if (!line_text(*m, line->line, p.line_text, p.line_size))
-    {
-        return FVM_NOT_FOUND;
-    }
-    *out = p;
-    return FVM_OK;
+    return read_line(*data, *line, out);
 }
 
 
@@ -97,24 +117,8 @@ FVM_Result fvm_debug_frame_source(const FVM_Context *c, const FVM_CrashActivatio
     {
         return FVM_NOT_FOUND;
     }
-    const FVM_DebugSourceData &data = c->crash.symbols->data;
-    const Line *line = live_line(data, frame, offset);
-    if (!line)
-    {
-        return FVM_NOT_FOUND;
-    }
-    const Module *source = module(data, line->module);
-    FVM_DebugSourcePosition position;
-    position.module_id = source->id;
-    position.source = source->name.data();
-    position.source_size = source->name.size();
-    position.line = line->line;
-    if (!line_text(*source, line->line, position.line_text, position.line_size))
-    {
-        return FVM_NOT_FOUND;
-    }
-    *out = position;
-    return FVM_OK;
+    const Line *line = live_line(*c->crash.symbols, frame, offset);
+    return line ? read_line(*frame->source_image, *line, out) : FVM_NOT_FOUND;
 }
 
 
@@ -152,21 +156,22 @@ extern "C" FVM_Result fvm_debug_register_name(FVM_Context *c,
     {
         return FVM_NOT_FOUND;
     }
-    const FVM_DebugSourceData &s = c->crash.symbols->data;
+    const FVM_DebugSourceData *data = 0;
     size_t start = 0;
     FVM_CrashActivation *frame = c->crash.active;
     if (frame && frame->source == body && frame->source_size == size)
     {
-        if (!live_line(s, frame, offset))
+        if (!live_line(*c->crash.symbols, frame, offset))
         {
             return FVM_NOT_FOUND;
         }
         start = frame->source_origin;
+        data = frame->source_image;
     }
     else
     {
         const Line *line;
-        const FVM_Result result = find(s, body, size, offset, line, start, true);
+        const FVM_Result result = copied_location(c->crash.symbols->set, body, size, offset, true, data, line, start);
         if (result != FVM_OK)
         {
             return result;
@@ -174,9 +179,9 @@ extern "C" FVM_Result fvm_debug_register_name(FVM_Context *c,
     }
     const Register *best = 0;
     bool ambiguous = false;
-    for (size_t i = 0; i < s.registers.size(); ++i)
+    for (size_t i = 0; i < data->registers.size(); ++i)
     {
-        const Register &r = s.registers[i];
+        const Register &r = data->registers[i];
         if (r.slot != reg || r.offset < start || r.offset > start + offset)
         {
             continue;

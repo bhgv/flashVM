@@ -7,6 +7,7 @@
 #include "flashvm/debug.h"
 #include "flashvm/source_debug.h"
 #include "../core/source_debug_view.h"
+#include "../core/source_debug_constants.h"
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
@@ -142,6 +143,7 @@ static int source_breakpoint(FVM_Context *context, const char *bytes, size_t siz
 {
     char path[FVM_DEBUG_SOURCE_MAX];
     size_t i, length, base, modules, exact_count = 0, basename_count = 0;
+    const size_t prefix = sizeof(FVM_SWD_QUALIFIED_PREFIX) - 1;
     unsigned long exact = 0, basename = 0;
     if (!line || size < 3 || bytes[0] != ' ' || (size - 1) % 2 ||
         (size - 1) / 2 > sizeof(path) || fvm_debug_source_count(context, &modules) != FVM_OK)
@@ -179,7 +181,8 @@ static int source_breakpoint(FVM_Context *context, const char *bytes, size_t siz
             ++exact_count;
         }
         name_base = source_basename(name, name_size);
-        if (length - base == name_size - name_base &&
+        if ((name_size < prefix || memcmp(name, FVM_SWD_QUALIFIED_PREFIX, prefix)) &&
+            length - base == name_size - name_base &&
             !memcmp(path + base, name + name_base, length - base))
         {
             basename = module;

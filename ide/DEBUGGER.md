@@ -167,6 +167,16 @@ offsets.
 See the [local regression](tests/check_local_movie_debugger.py) and the
 [attached task regression](tests/check_flash_debug_tasks.py).
 
+## Source maps for loaded movies
+
+Start the attached player with `--symbols main.swd` for the main movie and
+repeat `--symbols-for loaded.swf loaded.swd` for each additional movie. The
+player reads these explicit pairs from its local filesystem. The running SWF
+still opens its assets through its ordinary `loadMovie` paths. FlashVM matches
+the exact SWF bytes, and the IDE lists all sources in the same session.
+If source paths collide, use the separate catalog entry under `/.swd/`.
+[Paired regression](tests/check_multiple_swd.py).
+
 ## Attach to a target
 
 | Menu item | Capability supplied by the host |

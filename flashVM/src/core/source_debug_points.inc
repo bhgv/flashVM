@@ -32,10 +32,17 @@ static FVM_Result put_source_point(FVM_Context *context, unsigned long unit, uns
     {
         return FVM_NOT_FOUND;
     }
-    FVM_DebugSourceData &data = symbols->data;
+    const SourceUnits &units = symbols->set.units;
+    const SourceUnits::const_iterator target = units.find(unit);
+    if (target == units.end())
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_DebugSourceData &data = *target->second.data;
+    const unsigned long module_id = target->second.script->id;
     size_t index = 0;
     while (index < data.lines.size() &&
-           (data.lines[index].module != unit || data.lines[index].line != line))
+           (data.lines[index].module != module_id || data.lines[index].line != line))
     {
         ++index;
     }
@@ -52,7 +59,7 @@ static FVM_Result put_source_point(FVM_Context *context, unsigned long unit, uns
             return parsed;
         }
     }
-    const FVM_DebugSourceData::Coordinate coordinate(unit, line);
+    const FVM_DebugSourceData::Coordinate coordinate(module_id, line);
     SourcePointLock lock(data.points_lock);
     try
     {
@@ -97,16 +104,21 @@ extern "C" int fvm_debug_visit_source_points(const FVM_Context *context, FVM_Sou
 {
     if (context->crash.symbols)
     {
-        const FVM_DebugSourceData &data = context->crash.symbols->data;
-        SourcePointLock lock(data.points_lock);
-        for (FVM_DebugSourceData::Points::const_iterator point = data.points.begin();
-             point != data.points.end(); ++point)
+        const FVM_DebugSourceSet &set = context->crash.symbols->set;
+        for (size_t i = 0; i < set.images.size(); ++i)
         {
-            const Module *source = module(data, point->first.first);
-            const char *expression = point->second.nodes.empty() ? 0 : point->second.text.c_str();
-            if (!visit(state, source->name.c_str(), point->first.second, source->basename_unique, expression))
+            const FVM_DebugSourceData &data = *set.images[i];
+            SourcePointLock lock(data.points_lock);
+            for (FVM_DebugSourceData::Points::const_iterator point = data.points.begin();
+                 point != data.points.end(); ++point)
             {
-                return 0;
+                const Module *source = module(data, point->first.first);
+                const SourceUnit &unit = set.units.find(source->unit)->second;
+                const char *expression = point->second.nodes.empty() ? 0 : point->second.text.c_str();
+                if (!visit(state, source_label(*source).c_str(), point->first.second, unit.basename_unique, expression))
+                {
+                    return 0;
+                }
             }
         }
     }
@@ -122,14 +134,23 @@ extern "C" FVM_Result fvm_debug_step_source(FVM_Context *c, int step_over)
         return FVM_INVALID_ARGUMENT;
     }
     FVM_DebugSymbols *symbols = c->crash.symbols;
-    if (!symbols || symbols->data.lines.empty())
+    if (!symbols)
     {
         return FVM_NOT_FOUND;
     }
-    const Line *line = live_line(symbols->data, c->crash.active, c->debug_offset);
+    size_t i = 0;
+    while (i < symbols->set.images.size() && symbols->set.images[i]->lines.empty())
+    {
+        ++i;
+    }
+    if (i == symbols->set.images.size())
+    {
+        return FVM_NOT_FOUND;
+    }
+    const Line *line = live_line(*symbols, c->crash.active, c->debug_offset);
     LineStep &step = symbols->step;
     step.frame = line ? c->crash.active : 0;
-    step.module = line ? line->module : 0;
+    step.module = line ? module(*step.frame->source_image, line->module)->unit : 0;
     step.line = line ? line->line : 0;
     step.depth = step_over ? c->script_depth : std::numeric_limits<unsigned int>::max();
     step.armed = true;
@@ -138,32 +159,70 @@ extern "C" FVM_Result fvm_debug_step_source(FVM_Context *c, int step_over)
 }
 
 
+/* EN: Check whether an uncataloged activation needs a copied-code lookup.
+ * RU: Проверить, нужен ли поиск по копии байткода кадра без известного образа. */
+static bool has_source_points(const FVM_DebugSourceSet &set)
+{
+    for (size_t i = 0; i < set.images.size(); ++i)
+    {
+        const FVM_DebugSourceData &data = *set.images[i];
+        SourcePointLock lock(data.points_lock);
+        if (!data.points.empty())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
 /* Query mapped stops only when source breakpoints or stepping are active. */
 bool fvm_debug_source_stop(FVM_Context *c, const FVM_Value *returned)
 {
     FVM_DebugSymbols *symbols = c->crash.symbols;
-    if (!symbols)
+    FVM_CrashActivation *frame = c->crash.active;
+    if (!symbols || !frame || frame->external || frame->source_origin == FVM_SWD_ORIGIN_MISSING)
     {
         return false;
     }
     const LineStep &step = symbols->step;
-    bool may_step = step.armed && c->script_depth <= step.depth;
-    const FVM_DebugSourceData &data = symbols->data;
-    SourcePointLock lock(data.points_lock);
-    if (data.points.empty() && !may_step)
+    const bool may_step = step.armed && c->script_depth <= step.depth;
+    const FVM_DebugSourceData *image = frame->source_image;
+    if (!image)
     {
-        return false;
+        const FVM_DebugOrigin *hint = frame_origin(*frame);
+        if (hint)
+        {
+            image = bound_image(*symbols, hint->image);
+            if (!image)
+            {
+                return false;
+            }
+        }
+        else if (!may_step && !has_source_points(symbols->set))
+        {
+            return false;
+        }
     }
-    FVM_CrashActivation *frame = c->crash.active;
-    const Line *line = live_line(data, frame, c->debug_offset);
+    if (image && !may_step)
+    {
+        SourcePointLock lock(image->points_lock);
+        if (image->points.empty())
+        {
+            return false;
+        }
+    }
+    const Line *line = live_line(*symbols, frame, c->debug_offset);
     if (!line)
     {
         return false;
     }
-    if (may_step && (step.frame != frame || step.module != line->module || step.line != line->line))
+    const FVM_DebugSourceData &data = *frame->source_image;
+    if (may_step && (step.frame != frame || step.module != module(data, line->module)->unit || step.line != line->line))
     {
         return true;
     }
+    SourcePointLock lock(data.points_lock);
     const FVM_DebugSourceData::Points::const_iterator point =
         data.points.find(FVM_DebugSourceData::Coordinate(line->module, line->line));
     if (point == data.points.end())

@@ -17,7 +17,7 @@
 /* All listed workers share one latch for registration, selection and copied stops. */
 struct FVM_DebugTasks
 {
-    FVM_DebugSourceData *sources;           /* Shared SWD owned until the movie changes. */
+    FVM_DebugSourceSet *sources;            /* Shared source catalog retained until the movie changes. */
     FVM_PortSync *sync;                     /* Held only for native control data. */
     FVM_DebugTask *workers[FVM_ASYNC_MAX_TASKS]; /* Owned registrations, removed by the workers. */
     unsigned long last_id;                  /* Never recycle IDs during a session. */
@@ -88,9 +88,9 @@ void fvm_debug_tasks_set_sources(FVM_DebugTasks *tasks, const FVM_Context *owner
 {
     if (tasks)
     {
-        FVM_DebugSourceData *data = fvm_debug_retain_sources(owner);
+        FVM_DebugSourceSet *data = fvm_debug_retain_sources(owner);
         fvm_port_sync_lock(tasks->sync);
-        FVM_DebugSourceData *old = tasks->sources;
+        FVM_DebugSourceSet *old = tasks->sources;
         tasks->sources = data;
         tasks->closing = false;
         tasks->selected = 0;

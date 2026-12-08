@@ -105,6 +105,14 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     {
         status = playback->spec.setup(playback->spec.host, context);
     }
+    if (status == FVM_OK && symbol_state <= 0)
+    {
+        size_t count = 0;
+        if (fvm_debug_source_count(context, &count) == FVM_OK && count)
+        {
+            symbol_state = 1;
+        }
+    }
     if (status == FVM_OK)
     {
         status = fvm_swf_root(context, &root);

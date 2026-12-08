@@ -3,7 +3,7 @@
  * RU: Закрытые записи SWD и чтение байтов с проверкой границ.
  */
 
-namespace
+namespace fvm_swd_records
 { /* Parsed source bytes are copied, never interpreted as paths or executed. */
 
 
@@ -11,11 +11,12 @@ struct Module
 {
     unsigned long lines;           /* Number of source lines, validated once during import. */
     unsigned long id;              /* SWD module identity. */
+    unsigned long unit;            /* Module selector unique in the installed catalog. */
     fvm_detail::string name, text; /* Owned author-supplied filename and source contents. */
-    bool basename_unique;          /* The last path component names only this module. */
+    fvm_detail::string qualified;  /* Optional distinct debugger path for a colliding label. */
 
 
-    Module() : lines(1), id(0), basename_unique(false)
+    Module() : lines(1), id(0), unit(0)
     {
     } /* Initialize a module awaiting a script record. */
 };

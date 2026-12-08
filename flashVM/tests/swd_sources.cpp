@@ -188,6 +188,7 @@ static void symbols(Bytes &swd, size_t start, bool offsets_first = false)
 #ifndef FVM_SWD_FIXTURE_ONLY
 #include "swd_timeline.inc"
 #include "swd_events.inc"
+#include "swd_catalog.inc"
 
 
 int main(int argc, char **argv)
@@ -211,6 +212,8 @@ int main(int argc, char **argv)
     event_sources(rt, FVM_EXECUTION_JIT, false);
     event_sources(rt, FVM_EXECUTION_INTERPRETER, true);
     event_sources(rt, FVM_EXECUTION_JIT, true);
+    catalog_sources(rt, FVM_EXECUTION_INTERPRETER);
+    catalog_sources(rt, FVM_EXECUTION_JIT);
     for (unsigned engine = 0; engine < 2; ++engine)
     {
         for (unsigned order = 0; order < 2; ++order)

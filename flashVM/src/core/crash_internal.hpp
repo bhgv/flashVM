@@ -4,6 +4,7 @@
 #include "runtime.hpp"
 #include "flashvm/source_debug.h"
 
+struct FVM_DebugSourceData;
 
 /* [GC:] Views borrow values already retained by the ordinary invocation roots.
  * Diagnostic callbacks cannot collect; persistent reports contain only copied bytes. */
@@ -15,6 +16,7 @@ struct FVM_CrashActivation
     size_t source_size;                 /* Source body size. */
     const FVM_DebugOrigin *block_origin; /* Borrowed exact range for a stored root action block. */
     mutable size_t source_origin;       /* SWF byte offset or sentinel, cached by the frame's owner. */
+    mutable const FVM_DebugSourceData *source_image; /* Cached canonical map borrowed from the active catalog. */
     unsigned int argc;                  /* Supplied arguments, independent of parameter binding mutation. */
     const FVM_Value *argv;              /* [GC:] Existing rooted invocation arguments. */
     FVM_Object *activation;             /* [GC:] Existing rooted local activation, if available. */

@@ -36,6 +36,7 @@
 #define PLAYER_MUX_LIMIT 65536U /* Maximum frame on the bidirectional carrier. */
 #define PLAYER_TCP_DIAL_MS 5000 /* TCP connect budget after name resolution. */
 
+#include "player_symbols.inc"
 
 /* EN: Emit the selected native peer profile after the last dispatch turn.
  * RU: Выдать профиль парного сервера после его последнего такта. */
@@ -63,6 +64,7 @@ typedef struct PlayerHost
     StyxRpcTerminal terminal;   /* Live reserved UniBus channel for this playback. */
     struct StyxClient *session; /* Borrowed reverse filesystem mount. */
     FVM_PairedView *view;        /* Borrowed player presentation for all movie generations. */
+    const PlayerSymbolFiles *symbols; /* Borrowed symbol options for every movie generation. */
 } PlayerHost;
 
 
@@ -90,7 +92,11 @@ static FVM_Result trace(FVM_Context *context, FVM_Object *receiver, unsigned arg
 static FVM_Result setup(void *state, FVM_Context *context)
 {
     PlayerHost *host = state;
-    FVM_Result result = fvm_styxrpc_player_terminal(context, &host->terminal);
+    FVM_Result result = attach_symbol_files(context, host->symbols);
+    if (result == FVM_OK)
+    {
+        result = fvm_styxrpc_player_terminal(context, &host->terminal);
+    }
     if (result == FVM_OK)
     {
         result = fvm_styxrpc_host_exchange(context, host->exchange);
@@ -161,7 +167,7 @@ static void wake_raster_owner(void *lane)
  * RU: Принять fd, подключить встречный клиентский канал и обслуживать плеер
  * на serve_lane. Подготовить необязательный стартовый SWF у того же владельца. */
 static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned serve_lane,
-    int flash_peer, const char *movie, const char *symbols, const volatile sig_atomic_t *stopping)
+    int flash_peer, const char *movie, const PlayerSymbolFiles *symbols, const volatile sig_atomic_t *stopping)
 {
     FVM_Config config;
     StyxRpcMessageType exchange_type;
@@ -178,10 +184,11 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     unsigned client_lane = serve_lane == PLAYER_SERVE_FORWARD ? PLAYER_SERVE_REVERSE : PLAYER_SERVE_FORWARD;
     StyxClient *root = NULL;
     size_t symbol_size = 0;
-    unsigned char *map = symbols ? fvm_styxrpc_player_local_bytes(symbols, FVM_SWD_MAX_BYTES, &symbol_size) : NULL;
-    if (symbols && !map)
+    const char *primary = symbols->primary;
+    unsigned char *map = primary ? fvm_styxrpc_player_local_bytes(primary, FVM_SWD_MAX_BYTES, &symbol_size) : NULL;
+    if (primary && !map)
     {
-        fprintf(stderr, "flashvm_styx_player: cannot read SWD %s\n", symbols);
+        fprintf(stderr, "flashvm_styx_player: cannot read SWD %s\n", primary);
         close(fd);
         return 2;
     }
@@ -193,6 +200,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
             PLAYER_TAGS);
     }
     host.view = view;
+    host.symbols = symbols;
     if (mux && (root || flash_peer) && fvm_config_init(&config) == FVM_OK &&
         fvm_runtime_create(&config, &runtime) == FVM_OK)
     {
@@ -325,7 +333,7 @@ int main(int argc, char **argv)
     FVM_PairedView *view = NULL;
     const char *capture = NULL;
     const char *movie = NULL;
-    const char *symbols = NULL;
+    PlayerSymbolFiles symbols = {0};
     unsigned serve_lane = PLAYER_SERVE_FORWARD;
     int flash_peer = 0;
     int windowed = 0, mode_seen = 0;
@@ -334,6 +342,7 @@ int main(int argc, char **argv)
     {
         puts("usage: flashvm_styx_player (--fd FD | --listen HOST PORT | --connect HOST PORT | --daemon SOCKET)\n"
              "       [--peer forward|reverse [--movie FILE]] [--symbols FILE.swd]\n"
+             "       [--symbols-for MOVIE.swf MOVIE.swd]...\n"
              "       [--jit | --no-jit] [--window] [--capture PATH]");
         return 0;
     }
@@ -378,15 +387,27 @@ int main(int argc, char **argv)
         {
             movie = argv[++i];
         }
-        else if (!symbols && !strcmp(argv[i], "--symbols") && i + 1 < argc && argv[i + 1][0])
+        else if (!symbols.primary && !strcmp(argv[i], "--symbols") && i + 1 < argc && argv[i + 1][0])
         {
-            symbols = argv[++i];
+            symbols.primary = argv[++i];
+        }
+        else if (!strcmp(argv[i], "--symbols-for") && i + 2 < argc && argv[i + 1][0] && argv[i + 2][0] &&
+                 symbols.count < FVM_SWD_MAX_IMAGES)
+        {
+            PlayerSymbolPair *pair = &symbols.pairs[symbols.count++];
+            pair->swf = argv[++i];
+            pair->swd = argv[++i];
         }
         else
         {
             fputs("flashvm_styx_player: invalid option or missing option argument\n", stderr);
             return 2;
         }
+    }
+    if (symbols.primary && symbols.count == FVM_SWD_MAX_IMAGES)
+    {
+        fputs("flashvm_styx_player: too many SWD bundles\n", stderr);
+        return 2;
     }
     if (movie && !flash_peer)
     {
@@ -404,7 +425,7 @@ int main(int argc, char **argv)
         {
             return 1;
         }
-        result = run_daemon(argv[2], mode, windowed, capture, symbols);
+        result = run_daemon(argv[2], mode, windowed, capture, &symbols);
         fvm_instruction_profile_report();
         fvm_function_profile_report();
         return result;
@@ -443,7 +464,7 @@ int main(int argc, char **argv)
     }
     else
     {
-        result = run(fd, mode, view, serve_lane, flash_peer, movie, symbols, NULL);
+        result = run(fd, mode, view, serve_lane, flash_peer, movie, &symbols, NULL);
         fvm_instruction_profile_report();
         fvm_function_profile_report();
     }

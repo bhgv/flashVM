@@ -10,25 +10,25 @@
 extern "C" {
 #endif
 
-typedef struct FVM_DebugSourceData FVM_DebugSourceData; /* Native image data, no VM pointers. */
+typedef struct FVM_DebugSourceSet FVM_DebugSourceSet; /* Native session catalog, no VM pointers. */
 
-/* EN: Retain the owner's image data, or return NULL for a movie without SWD.
- * RU: Удержать данные образа у владельца, вернуть NULL для ролика без SWD. */
-FVM_DebugSourceData *fvm_debug_retain_sources(const FVM_Context *);
+/* EN: Retain the owner's catalog, or return NULL for a context without SWD.
+ * RU: Удержать каталог владельца, вернуть NULL для контекста без SWD. */
+FVM_DebugSourceSet *fvm_debug_retain_sources(const FVM_Context *);
 
 /* EN: Release a retained image reference on any thread.
  * RU: Снять удержание образа в любом потоке. */
-void fvm_debug_release_sources(FVM_DebugSourceData *);
+void fvm_debug_release_sources(FVM_DebugSourceSet *);
 
 /* EN: Install data on an idle context's owner before executing bytecode.
  * Each context receives independent source stepping state.
  * RU: Установить данные у владельца бездействующего контекста до исполнения.
  * Каждый контекст получает независимое состояние шага по исходнику. */
-FVM_Result fvm_debug_install_sources(FVM_Context *, FVM_DebugSourceData *);
+FVM_Result fvm_debug_install_sources(FVM_Context *, FVM_DebugSourceSet *);
 
 /* A borrowed label is valid for this visit. A zero return ends the visit.
  * basename_unique indicates whether the label's last path component is unique
- * in the attached symbol bundle, including modules without breakpoints. */
+ * in the attached catalog, including modules without breakpoints. */
 typedef int (*FVM_SourcePointVisitor)(void *state, const char *label, unsigned long line,
                                       int basename_unique, const char *expression);
 

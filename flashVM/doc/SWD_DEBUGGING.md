@@ -15,13 +15,16 @@ with FWD versions 6–8. Records: SCRIPT (0: module/bitmap/name/text), OFFSET
 REGISTERS (5), explicit end (0xffffffff). Integers are little-endian; names and
 source contents are terminated byte strings. Line records may precede modules.
 
-[`fvm_debug_load_swd`](../include/flashvm/source_debug.h#L24) validates the matching root DebugID, complete framing,
+[`fvm_debug_load_swd`](../include/flashvm/source_debug.h#L25) validates the matching root DebugID, complete framing,
 unique module IDs, valid module/line references and conflicting line offsets
-before atomically replacing the prior bundle. It rejects unknown records and
+before atomically adding the bundle to the context catalog or replacing the
+bundle for the same canonical SWF. It rejects unknown records and
 unsupported versions. Breakpoint records are validated but not automatically
 enabled. No password check is presented as a security boundary, and authoring
-source paths never trigger file or network access. Inputs/source files are copied;
-one explicitly attached bundle is supported per context.
+source paths never trigger file or network access. Inputs and sources are copied.
+The catalog supports up to 32 bundles and 256 MiB of canonical SWF and input SWD
+data in total. Module selectors are unique within the catalog. Colliding labels
+receive distinct debugger paths under `/.swd/`.
 
 The API exposes complete source contents, a current line view, copied-body lookup
 and materialized register names. A loaded SWF retains canonical offsets for its
@@ -66,7 +69,8 @@ and [source breakpoint example](../examples/debugger/source_breakpoints/README.m
 Для AVM1 связь с исходниками читается из отдельного SWD, который должен совпасть
 с DebugID в SWF. Импорт принимает FWS/CWS и FWD6–8, исходный текст, строки,
 имена register-переменных и идентификаторы модулей. Старые символы заменяются
-только после полной успешной проверки. Обрезанные данные, несовпадающий DebugID,
+только после полной успешной проверки. Карта того же канонического SWF
+заменяется, а карта другого SWF добавляется в каталог контекста. Обрезанные данные, несовпадающий DebugID,
 неизвестные записи и неверные ссылки отвергаются. Breakpoint из файла сам по
 себе не включает остановку. Имена файлов используются как метки: никакие пути
 автоматически не открываются и не загружаются.
@@ -90,9 +94,11 @@ JIT проверяют команды в общих точках останов�
 [Точки останова по исходнику](DEBUG_API.ru.md#fvm_debug_set_source_breakpoint)
 
 В отчёт копируется выполнявшаяся строка; ZIP получает также встроенные исходники.
-После удаления символов postmortem-копия остаётся доступной. Поддерживается один
-явно подключённый набор на контекст. AVM2, автоматическая загрузка исходников,
-все исторические диалекты и реестр нескольких документов пока не заявлены.
+После удаления символов postmortem-копия остаётся доступной. На контекст
+поддерживается до 32 наборов и до 256 МиБ канонических SWF и входных SWD
+суммарно. Номера исходников уникальны в каталоге, а совпадающие имена
+получают отдельные пути под `/.swd/`. AVM2, автоматическая загрузка исходников
+и все исторические диалекты пока не заявлены.
 Обычный и FORCE сохраняют прежнее разделение стоимости и доступности данных.
 
 Validation / проверки v0.534: 1110 CTest cases in each Linux minimal and JIT
@@ -118,7 +124,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:24](../include/flashvm/source_debug.h#L24) |
-| `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:57](../include/flashvm/source_debug.h#L57) |
-| `fvm_debug_set_source_condition` | function | [include/flashvm/source_debug.h:68](../include/flashvm/source_debug.h#L68) |
+| `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:25](../include/flashvm/source_debug.h#L25) |
+| `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:58](../include/flashvm/source_debug.h#L58) |
+| `fvm_debug_set_source_condition` | function | [include/flashvm/source_debug.h:69](../include/flashvm/source_debug.h#L69) |
 <!-- source-links:end -->

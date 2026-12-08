@@ -434,6 +434,7 @@ FVM_CrashScope::FVM_CrashScope(FVM_Context *c,
     frame_.source_size = size;
     frame_.block_origin = block_origin;
     frame_.source_origin = FVM_SWD_ORIGIN_PENDING;
+    frame_.source_image = 0;
     frame_.argc = argc;
     frame_.argv = argv;
     frame_.activation = activation;

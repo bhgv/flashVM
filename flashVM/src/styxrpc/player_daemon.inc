@@ -106,7 +106,8 @@ static int daemon_listener(const char *path, struct stat *identity)
 
 /* EN: Run a fresh playback context and window for each connected client.
  * RU: Запускать отдельный контекст и окно для каждого подключения. */
-static int run_daemon(const char *path, FVM_ExecutionMode mode, int windowed, const char *capture, const char *symbols)
+static int run_daemon(const char *path, FVM_ExecutionMode mode, int windowed, const char *capture,
+    const PlayerSymbolFiles *symbols)
 {
     PlayerDaemon daemon;
     struct stat identity, current;

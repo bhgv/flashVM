@@ -184,6 +184,9 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
 # RU: Разрешить точное имя из SWD, затем соответствующий файл в рабочей области.
 flashsourcepath(name: string): string
 {
+    if (len name >= 6 && name[:6] == "/.swd/") {
+        return "";
+    }
     for (index := 0; index < len name; ++index) {
         if (name[index] == '\\') {
             name[index] = '/';

@@ -8,6 +8,19 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.2046 — Multiple SWD maps in one debugger context
+
+FlashVM keeps maps for different canonical SWFs in one catalog. The regression
+uses the same module number and path in both maps, then sets and steps through
+points in the main movie and a movie opened by `loadMovie`.
+
+FlashVM хранит карты разных канонических SWF в одном каталоге. Проверка
+использует один номер модуля и путь в обеих картах, ставит точки и выполняет
+шаги в основном фильме и в фильме, открытом через `loadMovie`.
+
+[SWD guide / Справка по SWD](SWD_DEBUGGING.md) ·
+[Paired regression / Проверка подключения](../../ide/tests/check_multiple_swd.py)
+
 ## v0.2045 — SWD locations for MovieClip and Button events
 
 Imported ClipActions and authored Button actions keep their canonical SWF

@@ -233,35 +233,3 @@ void parse(FVM_DebugSourceData &s, const void *raw, size_t size, const unsigned 
         }
     }
 }
-
-
-/* EN: Index last path components once for safe namespace-relative presentation.
- * RU: Единожды вычислить уникальность имён для показа в другом пространстве имён. */
-void index_basenames(FVM_DebugSourceData &symbols)
-{
-    typedef fvm_detail::map<fvm_detail::string, size_t> Counts;
-    Counts counts;
-    for (size_t i = 0; i < symbols.modules.size(); ++i)
-    {
-        const char *name = symbols.modules[i].name.c_str();
-        const char *base = name;
-        for (const char *at = name; *at; ++at)
-        {
-            if (*at == '/' || *at == '\\')
-            {
-                base = at + 1;
-            }
-        }
-        ++counts[fvm_detail::string(base)];
-    }
-    for (size_t i = 0; i < symbols.modules.size(); ++i)
-    {
-        Module &m = symbols.modules[i];
-        size_t at = m.name.size();
-        while (at && m.name[at - 1] != '/' && m.name[at - 1] != '\\')
-        {
-            --at;
-        }
-        m.basename_unique = counts.find(fvm_detail::string(m.name.c_str() + at))->second == 1;
-    }
-}

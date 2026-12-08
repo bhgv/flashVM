@@ -18,6 +18,9 @@
 #define FVM_SWD_MAX_VERSION 8U                     /* AVM1-focused supported generation. */
 #define FVM_SWD_MAX_RECORDS 65536UL                /* Bounded source/line/register metadata records. */
 #define FVM_SWD_MAX_BYTES (16UL * 1024UL * 1024UL) /* Maximum SWD input. */
+#define FVM_SWD_MAX_IMAGES 32U                     /* Matching images per debugger context. */
+#define FVM_SWD_TOTAL_BYTES (256UL * 1024UL * 1024UL) /* Canonical SWF and input SWD bytes per context. */
+#define FVM_SWD_QUALIFIED_PREFIX "/.swd/"          /* Reserved path prefix for colliding source labels. */
 #define FVM_SWD_MAX_MATCHES 4096UL                 /* Bound ambiguous identical-body candidate searches. */
 #define FVM_SWD_LOOKUP_WORK (128UL * 1024UL * 1024UL) /* Maximum compared body bytes. */
 #define FVM_SWD_ORIGIN_PENDING ((size_t)-1)         /* No live body lookup has run in this activation. */
