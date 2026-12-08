@@ -17,7 +17,7 @@ FILE *dvm_frame_staging(void);
 
 /* EN: Lower borrowed UTF-8 bytes to FIR in stream, using the optional View frontend.
  * RU: Преобразовать заимствованные байты UTF-8 в FIR через подключённый View. */
-int dvm_frame_source(FILE *stream, const unsigned char *source, size_t size, DvmCompileOutput *output);
+int dvm_frame_source(FILE *stream, const unsigned char *source, size_t size, DvmCompileOutput *output, int debug);
 
 
 /* EN: Validate a single borrowed SWO and publish an owned standard AVM1 byte block.

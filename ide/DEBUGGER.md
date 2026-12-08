@@ -2,10 +2,72 @@
 
 [Русский](DEBUGGER.ru.md) · [MDI/SDI](MDI-SDI.md)
 
-Open **Debug → Panels** for the position, stack and Watch
-windows on the shared desktop. Later commands update the same windows.
-The IDE uses the [typed debugger session](dis/bridge/idedebug.m)
-for commands and copied snapshots.
+Use **Scene → Movie → Debug** for a movie authored in Dis IDE. Use
+**Debug → Flash** or **Debug → Dis** to attach to a separate VM. For an
+attached target, **Debug → Panels** opens the position, stack and Watch
+windows. The IDE sends commands and receives copied snapshots through its
+[typed debugger session](dis/bridge/idedebug.m).
+
+## Debug a movie in the graphics editor
+
+1. Open a scene and choose **Scene → Movie → Edit AS2** to enter the frame
+   script. Select **Accept** to store it in the scene. You can also edit a
+   MovieClip's script and test the MovieClip from the library.
+2. Choose **Scene → Movie → Debug** or use **F5** with the graphics editor
+   active. The IDE opens **Debug Movie** and stops before the first executable
+   statement. **Movie Watch → Source** opens the compiled script at the arrow.
+3. Put the caret on an executable line and press **F9** to toggle a point.
+   A hollow marker is pending. A filled marker means FlashVM confirmed it.
+   Watch reports lines without executable actions. Line points belong to the
+   currently open scene, with separate sets for Stage and each MovieClip frame.
+
+| Command | Shortcut | At a stop |
+| --- | --- | --- |
+| Continue | **F5** | Run until the next breakpoint or pause. |
+| Step over | **F10** | Move to the next statement in the current frame. An explicit point in a called function still stops. |
+| Step in | **F11** | Move to the next statement, entering a call when it begins. |
+| Step out | **Shift+F11** | Return to the caller. At the outermost frame, continue the movie. |
+| Stop | **Shift+F5** | End the debug movie and close its Watch and source windows. |
+
+**Pause** requests a stop at the next AVM1 action. **Stack** shows the
+active frames and the engine of each frame. Use **Tree** for locals, arguments
+and the active display object's own values under `target`. Select a named
+local to enable **Definition** and **Next use**. These commands use the compiled
+snapshot and the declaration's lexical scope. Use **Output** to see `trace()`.
+The preview shows the last completed frame while the guest is stopped.
+
+The local debugger uses the regular FlashVM in a separate thread. The IDE
+compiles the accepted source and builds the matching debug map in memory.
+This path covers AS2 frame code compiled to AVM1, including named MovieClip
+scopes. Use the attached player for independent `asinc` worker control and
+an existing SWF with an external SWD. AVM2 source debugging is outside
+this implementation.
+
+### Try a breakpoint and linked variables
+
+Paste this into frame 1, accept it, then start Debug. Open **Source** and
+press **F9** on `return total;`. Continue. The stack shows the function and
+its caller. Expand frame 0 in **Tree** and select `total` to see `7`. Select
+**Definition** to go to its declaration and **Next use** to return to the
+reference. Under `target`, `payload` and `alias` lead to the same object.
+Select the object and open **Links**. Step out and continue to see `DONE 7`
+in **Output**. Stop the debug movie to finish.
+
+```actionscript
+var payload = new Object();
+payload.count = 6;
+var alias = payload;
+payload.self = alias;
+function bump(value) {
+    var total = value + 1;
+    return total;
+}
+var after = bump(alias.count);
+trace("DONE " + after);
+this.stop();
+```
+
+See the [two-process movie debugger regression](tests/check_movie_debugger.py).
 
 ## Attach to a target
 
@@ -35,7 +97,9 @@ engine in each frame. DisVM reports the module path and the original Dis PC.
 Open **Debug → Watch** to bring the independent panel forward. In the paired
 IDE, use **Tree** to expand a stopped frame and follow a reference. A repeated
 object number denotes a shared object. A cycle ends the current branch.
-Select an object, then open **Links** to see its incoming and outgoing edges.
+Select an object, then open **Links**. Click a neighboring node to follow it.
+The list below the graph retains every captured edge, including distinct
+fields that point to the same object.
 Click **Pin** on a row to show it in **Pins** at later stops of the same target.
 The runtime clears values on resume. **Partial snapshot** means the target
 reached an inspection limit or encountered an opaque object.

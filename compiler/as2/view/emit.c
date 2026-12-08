@@ -10,9 +10,11 @@
 #include "views.h"
 #include "emit.h"
 #include "backend.h"
+#include "../../../common/debug/avm1_source.h"
 
 static unsigned char fir_text[AVM1_VIEW_FIR_CAPACITY]; /* Private FIR staging buffer. */
 static int source_as1;                            /* True when emitting provenance for AS1. */
+static int source_debug;                          /* Emit statement metadata only on a debug build. */
 static size_t used;                               /* Number of staged FIR bytes. */
 static int failed;                                /* Sticky host, parser or emission failure. */
 static int values;                                /* Next unique SSA value identity. */
@@ -42,6 +44,21 @@ static void append(const char *format, ...)
         return;
     }
     used += (size_t)count;
+}
+
+
+/* EN: Mark the next or just consumed source token without changing the expression stack.
+ * RU: Пометить следующий или только что прочитанный токен без изменения стека выражения. */
+void emit_debug_line(int consumed)
+{
+    if (source_debug)
+    {
+        const int line = consumed ? S_Line : S_NextLine;
+        if (line > 0)
+        {
+            append("    %s%d: string = const.string \"%d\"\n", FVM_FIR_SOURCE_VALUE, values++, line);
+        }
+    }
 }
 
 /* Copy one already recognized identifier; never truncate a property/global key. */
@@ -397,7 +414,7 @@ static void diagnostic_callback(int code, int line, int column, long position)
  * FIR помещается в capacity. Не удерживать буферы. Ошибку профиля записать в
  * необязательный diagnostic. Вызовы используют общий сериализованный контекст. */
 int avm1_view_emit(int as1, const void *bytes, size_t size, unsigned char *output,
-                   size_t capacity, size_t *written, Avm1ViewDiagnostic *diagnostic)
+                   size_t capacity, size_t *written, Avm1ViewDiagnostic *diagnostic, int debug)
 {
     unsigned char source[AVM1_VIEW_SOURCE_MAX + 1];
     const unsigned char *input = bytes;
@@ -416,6 +433,7 @@ int avm1_view_emit(int as1, const void *bytes, size_t size, unsigned char *outpu
     /* A synthetic final newline closes an ordinary EOF line comment. */
     source[size++] = '\n';
     source_as1 = as1;
+    source_debug = debug;
     used = 0;
     values = 0;
     labels = 0;

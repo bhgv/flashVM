@@ -41,6 +41,11 @@ int as2_view_compile(const void *bytes,
                      size_t capacity,
                      size_t *written,
                      As2ViewDiagnostic *diagnostic);
+
+
+/* EN: As as2_view_compile, with private marks for linking a debugger source map.
+ * RU: Как as2_view_compile, но со служебными метками для карты отладчика. */
+int as2_view_compile_debug(const void *, size_t, unsigned char *, size_t, size_t *, As2ViewDiagnostic *);
 #ifdef __cplusplus
 }
 #endif

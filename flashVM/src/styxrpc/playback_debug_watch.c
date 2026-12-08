@@ -10,7 +10,11 @@
 
 #define WATCH_OBJECTS 16U /* Maximum identities in one stop. */
 #define WATCH_FIELDS 32U /* Maximum fields explored per object or frame. */
+#define WATCH_SCAN 256U /* Maximum entries visited when skipping compiler temporaries. */
 #define WATCH_TEXT 40U /* Preview bytes per name or value. */
+
+/* Borrow the current action's rooted display target, during a stop only. */
+extern int fvm_styxrpc_debug_target(FVM_Context *, FVM_Value *);
 
 typedef struct Watch
 {
@@ -67,6 +71,15 @@ static unsigned int object_id(Watch *watch, FVM_Object *object)
     }
     watch->objects[watch->object_count++] = object;
     return watch->object_count;
+}
+
+
+/* EN: Hide FIR value temporaries from the user's copied variable graph.
+ * RU: Исключить временные значения FIR из копии пользовательского графа. */
+static int authored(const char *text, size_t length)
+{
+    static const char prefix[] = "__fir1$";
+    return length < sizeof(prefix) - 1 || memcmp(text, prefix, sizeof(prefix) - 1) != 0;
 }
 
 
@@ -132,16 +145,24 @@ static void frame_fields(Watch *watch, FVM_Context *context, unsigned int frame)
     FVM_DebugFrame info;
     const char *name;
     size_t size;
-    unsigned int i;
-    for (i = 0; i < WATCH_FIELDS && !watch->full; ++i)
+    unsigned int i, captured = 0;
+    for (i = 0; i < WATCH_SCAN && captured < WATCH_FIELDS && !watch->full; ++i)
     {
         if (fvm_crash_local(context, frame, i, &name, &size, &value) != FVM_OK)
         {
             break;
         }
-        field(watch, 'f', frame, name, size, &value);
+        if (authored(name, size))
+        {
+            field(watch, 'f', frame, name, size, &value);
+            ++captured;
+        }
     }
-    watch->partial |= i == WATCH_FIELDS;
+    watch->partial |= i == WATCH_SCAN || captured == WATCH_FIELDS;
+    if (!frame && !watch->full && fvm_styxrpc_debug_target(context, &value))
+    {
+        field(watch, 'f', frame, "target", sizeof("target") - 1, &value);
+    }
     if (fvm_debug_frame_at(context, frame, &info) == FVM_OK)
     {
         for (i = 0; i < info.argc && i < WATCH_FIELDS && !watch->full; ++i)
@@ -167,7 +188,7 @@ static void object_fields(Watch *watch, FVM_Context *context, unsigned int id)
     FVM_Object *object = watch->objects[id - 1];
     FVM_Value value;
     const char *name;
-    size_t size, named, indexed, i;
+    size_t size, named, indexed, i, captured = 0;
     unsigned long key;
     if (fvm_table_named_count(context, object, &named) != FVM_OK ||
         fvm_table_indexed_count(context, object, &indexed) != FVM_OK)
@@ -175,13 +196,15 @@ static void object_fields(Watch *watch, FVM_Context *context, unsigned int id)
         watch->partial = 1;
         return;
     }
-    for (i = 0; i < named && i < WATCH_FIELDS && !watch->full; ++i)
+    for (i = 0; i < named && i < WATCH_SCAN && captured < WATCH_FIELDS && !watch->full; ++i)
     {
-        if (fvm_table_named_at_bytes(context, object, i, &name, &size, &value) == FVM_OK)
+        if (fvm_table_named_at_bytes(context, object, i, &name, &size, &value) == FVM_OK && authored(name, size))
         {
             field(watch, 'o', id, name, size, &value);
+            ++captured;
         }
     }
+    watch->partial |= i < named;
     for (i = 0; i < indexed && i < WATCH_FIELDS && !watch->full; ++i)
     {
         char label[32];
@@ -191,7 +214,7 @@ static void object_fields(Watch *watch, FVM_Context *context, unsigned int id)
             field(watch, 'o', id, label, strlen(label), &value);
         }
     }
-    watch->partial |= named > WATCH_FIELDS || indexed > WATCH_FIELDS;
+    watch->partial |= i < indexed;
 }
 
 

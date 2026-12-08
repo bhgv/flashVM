@@ -12,6 +12,16 @@ bool fvm_debug_has_breakpoints(FVM_Context *, const fvm_detail::string &);
 FVM_Result fvm_debug_breakpoint_poll(FVM_Context *);
 
 
+/* EN: Set the owner's optional pause/cancel probe on an already configured debugger.
+ * RU: Установить проверку паузы и отмены у уже настроенного отладчика. */
+void fvm_debug_set_checkpoint_probe(FVM_Context *, FVM_DebugCheckpointProbe, void *);
+
+
+/* EN: Arm a stop in a caller, or return NOT_FOUND when the current frame has no caller.
+ * RU: Запросить остановку в вызывающем кадре либо вернуть NOT_FOUND на верхнем уровне. */
+FVM_Result fvm_debug_finish_action(FVM_Context *);
+
+
 /* Diagnostic replay overrides the requested policy until all retry calls return. */
 FVM_ExecutionMode fvm_execution_effective_mode(FVM_Context *);
 

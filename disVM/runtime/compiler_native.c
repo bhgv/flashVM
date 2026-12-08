@@ -16,6 +16,7 @@
 #include "vfs/guest.h"
 #include "vfs/native_wait.h"
 #include "../../tools/limbo-bootstrap/host/workspace_io.h"
+#include "../../common/debug/avm1_source.h"
 #include <pthread.h>
 #include <stddef.h>
 
@@ -140,7 +141,7 @@ static int publish_result(void *argument)
  * именованного профиля либо NULL для библиотеки. Вход и namespace освобождаются
  * до возврата в кучу; в output остаются только копии C. */
 static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *group, const char *path,
-                             unsigned char *source, size_t size, DvmCompileOutput *output)
+                             unsigned char *source, size_t size, unsigned unit, DvmCompileOutput *output)
 {
     DVM_VfsWait *wait = NULL;
     int released = group ? dvm_vfs_path_enter(&wait) : dvm_runtime_gc_native_try_leave();
@@ -153,7 +154,14 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
         else
         {
             pthread_mutex_lock(&engine);
-            dvm_compile(call->language, call->target, call->optimize, source, size, output);
+            if (unit)
+            {
+                dvm_compile_debug_actions(source, size, unit, output);
+            }
+            else
+            {
+                dvm_compile(call->language, call->target, call->optimize, source, size, output);
+            }
             pthread_mutex_unlock(&engine);
         }
         if (dvm_vfs_wait_end(wait))
@@ -182,6 +190,24 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
 }
 
 
+/* EN: Parse a rooted numeric source label for the DebugActions target.
+ * RU: Разобрать числовую метку исходника для цели DebugActions. */
+static unsigned debug_unit(String *path)
+{
+    const char *at = path == H ? NULL : dvm_runtime_file_path(path);
+    unsigned unit = 0;
+    if (!at)
+    {
+        return 0;
+    }
+    while (*at >= '0' && *at <= '9' && unit <= FVM_AVM1_SOURCE_UNIT_MAX)
+    {
+        unit = 10 * unit + (unsigned)(*at++ - '0');
+    }
+    return *at || unit > FVM_AVM1_SOURCE_UNIT_MAX ? 0 : unit;
+}
+
+
 /* [GC:] EN: Validate a rooted call and take independent source/path copies.
  * Return output with native ownership; no guest pointer is used during I/O.
  * RU: Проверить rooted call и скопировать source/path. output владеет данными
@@ -192,7 +218,7 @@ static void capture_source(const F_Fircompiler_compile *call, DvmCompileOutput *
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
     if (call->language < 1 || call->language > 4 || call->target < 1 ||
-        call->target > DVM_COMPILER_TARGET_ACTIONS ||
+        call->target > DVM_COMPILER_TARGET_DEBUG_ACTIONS ||
         (call->optimize != 0 && call->optimize != 1))
     {
         strcpy(output->message, "invalid compiler request");
@@ -204,6 +230,16 @@ static void capture_source(const F_Fircompiler_compile *call, DvmCompileOutput *
     if (call->path != H && D2H(call->path)->t != &Tstring)
     {
         error(exType);
+    }
+    unsigned unit = 0;
+    if (call->target == DVM_COMPILER_TARGET_DEBUG_ACTIONS)
+    {
+        unit = debug_unit(call->path);
+        if (!unit || call->language != 2 || call->optimize)
+        {
+            strcpy(output->message, "debug frame compilation needs an AS2 source unit");
+            return;
+        }
     }
     int named = call->language == 4 && call->target == 1 && call->path != H && call->path->len != 0;
     if (named)
@@ -259,7 +295,7 @@ static void capture_source(const F_Fircompiler_compile *call, DvmCompileOutput *
             return;
         }
     }
-    compile_snapshot(call, group, named ? plan.path : NULL, source, size, output);
+    compile_snapshot(call, group, named ? plan.path : NULL, source, size, unit, output);
 }
 
 

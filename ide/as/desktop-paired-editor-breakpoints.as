@@ -41,6 +41,9 @@ paintDesktopBreakpoints = function(editor) {
     var gutter = pane.lineNumbers;
     var marker = pane.breakpointMarks;
     var lines = _root.desktopBreakpointLines(editor.path);
+    if (editor.debugUnit) {
+        lines = _root.desktopMoviePointLines(editor);
+    }
     var changed = false;
     if (!!lines * !!gutter * !editor.closed) {
         var shown = gutter.text.split("\n");
@@ -48,14 +51,21 @@ paintDesktopBreakpoints = function(editor) {
         var at = 0;
         while (Math.max(0, shown.length - at)) {
             var dot = "";
-            if (lines["l" + shown[at]]) {
+            var enabled = lines["l" + shown[at]];
+            if (enabled) {
                 dot = "●";
+                if (editor.debugUnit * !(enabled - 1)) {
+                    dot = "○";
+                }
+            }
+            if (!!editor.executionLine * !(editor.executionLine - shown[at] * 1)) {
+                dot = "▶";
             }
             var choice = out.push(dot);
             at = at + 1;
         }
         var text = out.join("\n");
-        if (text.indexOf("●") + 1) {
+        if ((text.indexOf("●") + 1) + (text.indexOf("○") + 1) + (text.indexOf("▶") + 1)) {
             if (!marker) {
                 marker = pane.createTextField("breakpointMarks", 16, gutter._x - 3, gutter._y, 12, gutter._height);
                 var style = gutter.getNewTextFormat();

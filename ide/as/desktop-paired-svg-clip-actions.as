@@ -19,7 +19,7 @@ desktopSVGClipActions = function(model, scene, compile) {
             var index = 0;
             while (!failure * Math.max(0, frames.length - index)) {
                 var frame = frames[index];
-                var result = compile(scope[2][frame]);
+                var result = compile(scope[2][frame], (at + 1) * 128 + frame);
                 if (result[0]) {
                     blocks[frame] = result[0];
                 } else {

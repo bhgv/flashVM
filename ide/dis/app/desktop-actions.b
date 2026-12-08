@@ -5,6 +5,8 @@
 FrameCompilePath: con "/ide-compile-frame"; # Execute-only service in the desktop session.
 FrameCompileVersion: con 1;                 # Counted raw source bytes.
 FrameCompileHex: con 'H';                   # ASCII hex source followed by newline.
+FrameCompileDebug: con 'D';                 # Decimal debug unit, newline, hex source, newline.
+FrameDebugUnits: con 4095;                   # Numeric source labels of the debugger.
 FrameCompileCapacity: con Fircompiler->MaxFrameActions+1; # Request/reply capacity including result byte.
 FrameSourceLimit: con Fircompiler->MaxFrameSource;         # Source bytes before padding.
 FrameCompileHeader: con 3;                   # Version followed by a big-endian source length.
@@ -66,30 +68,49 @@ framenibble(digit: int): int
 }
 
 
-# EN: Decode the newline-terminated hex body after 'H'. Ignore request padding
+# EN: Decode the newline-terminated hex body at start. Ignore request padding
 # after the terminator. Return owned exact source bytes or nil on malformed input.
-# RU: Декодировать hex после 'H' до перевода строки, игнорируя заполнение запроса
+# RU: Декодировать hex со start до перевода строки, игнорируя заполнение запроса
 # после разделителя. Вернуть собственные байты либо nil при ошибке формата.
-framehexsource(input: array of byte): array of byte
+framehexsource(input: array of byte, start: int): array of byte
 {
-    for (end := 1; end < len input && end <= 2 * FrameSourceLimit + 1 &&
+    for (end := start; end < len input && end <= 2 * FrameSourceLimit + start &&
         input[end] != byte '\n'; ++end) {
     }
-    length := end - 1;
+    length := end - start;
     if (end == len input || input[end] != byte '\n' ||
         length < 2 || length > 2 * FrameSourceLimit || length % 2 != 0) {
         return nil;
     }
     result := array[length / 2] of byte;
     for (at := 0; at < len result; ++at) {
-        high := framenibble(int input[1 + 2 * at]);
-        low := framenibble(int input[2 + 2 * at]);
+        high := framenibble(int input[start + 2 * at]);
+        low := framenibble(int input[start + 1 + 2 * at]);
         if (high < 0 || low < 0) {
             return nil;
         }
         result[at] = byte ((high << 4) | low);
     }
     return result;
+}
+
+
+# EN: Parse a short decimal source ID. Return its value and the start of the hex body.
+# RU: Прочитать короткий десятичный номер исходника. Вернуть номер и начало hex.
+framedebugunit(input: array of byte): (int, int)
+{
+    unit := 0;
+    for (offset := 1; offset < len input && offset <= 5 && unit <= FrameDebugUnits; ++offset) {
+        digit := int input[offset];
+        if (digit == '\n') {
+            return (unit, offset + 1);
+        }
+        if (digit < '0' || digit > '9') {
+            break;
+        }
+        unit = 10 * unit + digit - '0';
+    }
+    return (0, 0);
 }
 
 
@@ -103,6 +124,7 @@ compileframe(native: Fircompiler, input: array of byte, cache: array of FrameCom
         return (framecompileerror(0, "Invalid frame compiler request"), slot);
     }
     source: array of byte;
+    unit := 0;
     case int input[0] {
     FrameCompileVersion =>
         count := (int input[1] << 8) | int input[2];
@@ -111,9 +133,19 @@ compileframe(native: Fircompiler, input: array of byte, cache: array of FrameCom
         }
         source = input[FrameCompileHeader:FrameCompileHeader+count];
     FrameCompileHex =>
-        source = framehexsource(input);
+        source = framehexsource(input, 1);
         if (source == nil) {
             return (framecompileerror(0, "Invalid hex frame source"), slot);
+        }
+    FrameCompileDebug =>
+        start: int;
+        (unit, start) = framedebugunit(input);
+        if (unit <= 0 || start >= len input) {
+            return (framecompileerror(0, "Invalid debugger source unit"), slot);
+        }
+        source = framehexsource(input, start);
+        if (source == nil) {
+            return (framecompileerror(0, "Invalid debugger frame source"), slot);
         }
     * =>
         return (framecompileerror(0, "Invalid frame compiler request"), slot);
@@ -121,12 +153,19 @@ compileframe(native: Fircompiler, input: array of byte, cache: array of FrameCom
     if (native == nil) {
         return (framecompileerror(0, "Frame compiler is unavailable"), slot);
     }
-    cached := framecached(cache, source);
-    if (cached != nil) {
-        return (cached, slot);
+    target := Fircompiler->Actions;
+    path := "";
+    if (unit) {
+        target = Fircompiler->DebugActions;
+        path = string unit;
+    } else {
+        cached := framecached(cache, source);
+        if (cached != nil) {
+            return (cached, slot);
+        }
     }
     (status, actions, nil, diagnostic, nil, line, nil, nil, nil, note) :=
-        native->compile(Fircompiler->AS2, Fircompiler->Actions, 0, source, "");
+        native->compile(Fircompiler->AS2, target, 0, source, path);
     if (status != Fircompiler->Ok) {
         if (note != "") {
             diagnostic = note;
@@ -139,6 +178,9 @@ compileframe(native: Fircompiler, input: array of byte, cache: array of FrameCom
     reply := array[len actions+1] of byte;
     reply[0] = byte 0;
     reply[1:] = actions;
+    if (unit) {
+        return (reply, slot);
+    }
     copy := array[len source] of byte;
     copy[0:] = source;
     cache[slot] = FrameCompile(copy, reply);

@@ -12,6 +12,7 @@ extern "C"
 #define DVM_COMPILER_MAX_RESULT 2097152U /* Independent artifact/debug output budgets. */
 #define DVM_COMPILER_MAX_PATH 4096U     /* Includes the diagnostic path terminator. */
 #define DVM_COMPILER_TARGET_ACTIONS 4   /* Optional AS2 View to a standard AVM1 action block. */
+#define DVM_COMPILER_TARGET_DEBUG_ACTIONS 5 /* AS2 View actions with private debugger marks. */
 #define DVM_COMPILER_MAX_FRAME_SOURCE 8192U /* UTF-8 bytes per timeline script. */
 #define DVM_COMPILER_MAX_FRAME_ACTIONS 32767U /* Bytes per compiled frame action, including End. */
 
@@ -54,6 +55,10 @@ typedef struct
  * is process-global. No VM, filesystem publication, subprocess or callback occurs. */
 void dvm_compile(
     int language, int target, int optimize, const unsigned char *source, size_t size, DvmCompileOutput *output);
+
+/* EN: Compile one named AS2 source unit for a private debugger guest.
+ * RU: Скомпилировать одну единицу исходника AS2 для частной VM отладчика. */
+void dvm_compile_debug_actions(const unsigned char *, size_t, unsigned unit, DvmCompileOutput *);
 
 
 #define DVM_SCENE_BOUNDS 2 /* Measure path instead of linking a movie. / Измерение контура. */

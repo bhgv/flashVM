@@ -387,6 +387,11 @@ int fir_optimise(FirModule *module, char *error, size_t capacity);
 int fir_object(FILE *output, FirModule *module, char *error, size_t capacity);
 
 
+/* EN: Like fir_object; interpret private View marks using a nonzero source unit ID.
+ * RU: Как fir_object, с метками исходника View и ненулевым номером единицы компиляции. */
+int fir_object_debug(FILE *, FirModule *, unsigned source_unit, char *, size_t);
+
+
 /* Emit verified i32/bool/f64/i64 CFG or the supported acyclic big-table CFG as NC64 Dis.
  * Streams/module/error are caller-owned; emission needs no SDK/runtime. Coverage errors write nothing.
  * N trace values occupy the first N eight-byte cells; the next N cells mark executed slots as 0/1.

@@ -4,6 +4,7 @@
  */
 #include "object_format.h"
 #include "../src/builder.h"
+#include "../../../common/debug/avm1_source.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,6 +14,8 @@ typedef struct
     unsigned char *data;
     size_t n;
     int failed;
+    unsigned source_unit;    /* Debug source identifier, or zero for normal emission. */
+    unsigned source_ordinal; /* Distinguish multiple marks on the same line across bodies. */
 } Bytes;
 
 
@@ -49,7 +52,7 @@ static void dword(Bytes *b, uint32_t x)
 /* Push one NUL-terminated AVM1 string with a checked FIR-bounded spelling. */
 static void text(Bytes *b, const char *s)
 {
-    byte(b, 0x96);
+    byte(b, FVM_AVM1_SOURCE_PUSH);
     word(b, (unsigned)strlen(s) + 2);
     byte(b, 0);
     do
@@ -84,6 +87,7 @@ static void real(Bytes *b, double x)
 
 
 #include "object_values.inc"
+#include "object_source_mark.inc"
 
 
 /* Push the ordered predicate left >= right using numeric SSA operands.
@@ -177,6 +181,16 @@ static int emit_actions(Bytes *output, FirModule *m, unsigned depth, char *error
         {
             labels[in->block] = actions.n;
             previous = in->block;
+        }
+        int marked = source_mark(&actions, m, in);
+        if (marked)
+        {
+            if (marked < 0)
+            {
+                snprintf(error, cap, "invalid AVM1 source mark");
+                return 0;
+            }
+            continue;
         }
         unsigned slot = value_register(m, in->result);
         if (in->result >= 0 && !slot)

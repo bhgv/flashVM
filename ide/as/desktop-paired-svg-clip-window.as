@@ -97,16 +97,20 @@ paintDesktopClipButtons = function(draft) {
         var wide = pane._hitWidth;
         var tall = pane._hitHeight;
         var buttons = pane.createEmptyMovieClip("buttons", 5);
-        if (draft.confirmClose) {
-            if (draft.detached) {
-                var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
-                    [7], ["Cancel"]);
-            } else {
-                var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
-                    [6, 7], ["Accept", "Cancel"]);
-            }
+        if (draft.debugSource) {
+            var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide, [3], ["Close"]);
         } else {
-            var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide, [1, 3], ["Accept", "Cancel"]);
+            if (draft.confirmClose) {
+                if (draft.detached) {
+                    var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
+                        [7], ["Cancel"]);
+                } else {
+                    var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
+                        [6, 7], ["Accept", "Cancel"]);
+                }
+            } else {
+                var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide, [1, 3], ["Accept", "Cancel"]);
+            }
         }
         var maximize = _root.paintDesktopSVGSceneButton(buttons, 9, "□", [wide - 54, 3, 24, 19], false);
         var close = _root.paintDesktopSVGSceneButton(buttons, 4, "×", [wide - 27, 3, 24, 19], false);
@@ -143,6 +147,9 @@ focusDesktopClipWindow = function(draft, geometryChanged) {
 // EN: Rebind live drafts after a scene commit or native viewport resize.
 // RU: Перепривязать живые черновики после смены сцены или размера окна.
 bindDesktopClipWindows = function(editor, width, height) {
+    if (editor.movieSource) {
+        var bound = _root.bindDesktopClipWindow(editor.movieSource, width, height);
+    }
     if (editor.frameDraft) {
         var bound = _root.bindDesktopClipWindow(editor.frameDraft, width, height);
     }
@@ -164,13 +171,20 @@ closeDesktopClipWindow = function(draft) {
         if (draft.check) {
             var canceled = draft.check.cancel();
         }
+        if (draft.navigationTask) {
+            var canceled = draft.navigationTask.cancel();
+        }
         if (!!desktopClipFocus * !(desktopClipFocus.windowId - draft.windowId)) {
             desktopClipFocus = false;
         }
-        if (draft.frameBound) {
-            draft.editor.frameDraft = false;
+        if (draft.debugSource) {
+            draft.editor.movieSource = false;
         } else {
-            draft.editor.clipDrafts[draft.slot] = false;
+            if (draft.frameBound) {
+                draft.editor.frameDraft = false;
+            } else {
+                draft.editor.clipDrafts[draft.slot] = false;
+            }
         }
         var removed = draft.pane.removeMovieClip();
         var retired = _root.retireDesktopEditor(draft);

@@ -1,0 +1,89 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Share copied controls, stop data and images between the IDE and a debug guest.
+ * RU: Обмениваться копиями команд, остановок и изображений между IDE и отлаживаемой VM.
+ */
+#ifndef FVM_PAIRED_PREVIEW_DEBUG_STATE_HPP
+#define FVM_PAIRED_PREVIEW_DEBUG_STATE_HPP
+#include "player_movie_guest.hpp"
+#include "../../ports/channel_sync.h"
+#include "../../ports/thread_port.h"
+
+extern "C" {
+#include "playback_debug.h"
+}
+
+#define FVM_DEBUG_MOVIE_INPUT_CAPACITY 24U /* Pending primary pointer transitions. */
+
+enum MovieCommand
+{
+    MovieIdle = 0,     /* No pending control. */
+    MoviePause = 1,    /* Stop at a rooted action boundary. */
+    MovieContinue = 2, /* Resume the acknowledged activation. */
+    MovieStep = 3,     /* Enter a call. */
+    MovieNext = 4,     /* Step over a call. */
+    MovieFinish = 5    /* Stop in a caller. */
+};
+
+
+/* EN: One copied mouse transition in surface pixels.
+ * RU: Копия одного события указателя в координатах поверхности. */
+struct MoviePointer
+{
+    FVM_MouseEventType phase; /* Move, press or release of the primary button. */
+    double x;                 /* Surface x in pixels. */
+    double y;                 /* Surface y in pixels. */
+};
+
+
+/* EN: One copied source-point command with acknowledgement on the debugger handle.
+ * RU: Одна команда точки исходника с подтверждением на дескрипторе отладчика. */
+struct MoviePoint
+{
+    unsigned long unit; /* Exact source unit in the loaded SWD. */
+    unsigned long line; /* One-based executable source line. */
+    int enabled;        /* Nonzero to set the point; zero to clear it. */
+    bool pending;       /* The VM owner has not processed this request. */
+    unsigned long ack;  /* Last completed command number. */
+    int status;         /* FVM_Result of the last completed command. */
+};
+
+
+/* EN: Share only native buffers. The preview thread creates and destroys its own heap.
+ * RU: Передавать только нативные буферы. Поток просмотра создаёт и удаляет свою кучу. */
+struct MovieDebug
+{
+    FVM_PortSync *sync;                     /* Latch for mutable fields shared by both threads. */
+    FVM_PortThread *thread;                 /* Owned by the editor; joined once before destruction. */
+    fvm_detail::vector<unsigned char> swf;  /* Owned by the debug thread once it starts. */
+    fvm_detail::vector<char> manifest;      /* Copied source bytes for in-memory linking. */
+    FVM_ExecutionMode mode;                 /* Copied editor dispatch preference. */
+    unsigned long period;                   /* Guest frame interval, milliseconds. */
+    MovieCommand command;                   /* One control waiting for the guest. */
+    PlaybackDebug sample;                   /* Latest committed stop, copied from the VM owner. */
+    unsigned long source_unit;              /* Exact source unit of sample, or zero. */
+    unsigned long source_line;              /* Line of the current sampled stop, or zero. */
+    MoviePoint point;                        /* One queued source point and its latest result. */
+    MoviePointer input[FVM_DEBUG_MOVIE_INPUT_CAPACITY]; /* FIFO transitions between guest calls. */
+    size_t input_count;                     /* Initialized prefix of input. */
+    fvm_detail::vector<unsigned char> pixels; /* Latest image pending editor publication. */
+    unsigned width;                         /* Surface width in pixels. */
+    unsigned height;                        /* Surface height in pixels. */
+    unsigned long frame;                    /* Last completed root frame. */
+    char trace[FVM_PAIRED_TRACE_BYTES];      /* Copied output tail, including trace before a stop. */
+    size_t trace_size;                       /* Valid prefix of trace. */
+    unsigned long trace_revision;           /* Changes with guest trace output. */
+    unsigned long seen_trace;               /* Last published output revision, editor thread only. */
+    unsigned long seen_stop;                /* Last published stop token, editor thread only. */
+    bool seen_stopped;                      /* Last published paused state, editor thread only. */
+    bool ready;                             /* Guest startup and first action admission succeeded. */
+    bool cancel;                            /* Always releases a held breakpoint. */
+    bool failed;                            /* Guest startup or execution failed. */
+    const char *failure;                    /* Borrowed static diagnostic on the failure path. */
+};
+
+
+/* EN: Create, run and destroy a normal guest on the thread that owns it.
+ * RU: Создать, исполнить и освободить штатную VM в потоке её владельца. */
+void fvm_paired_run_debug_movie(void *);
+
+#endif

@@ -7,13 +7,17 @@
 // RU: Открыть подходящего гостя с принятыми байтами и частотой кадров.
 launchDesktopSVGGuest = function(editor, data) {
     if (editor.sceneDebug) {
-        editor.sceneMovie = hostInput.openMovieDebug(data, editor.sceneMovieRate);
+        var split = data.indexOf("\n");
+        editor.movieDebugManifest = data.substr(split + 1);
+        editor.sceneMovie = hostInput.openMovieDebug(data.substring(0, split), editor.sceneMovieRate,
+            editor.movieDebugManifest);
     } else {
         editor.sceneMovie = hostInput.openMoviePreview(data);
     }
     if (editor.sceneMovie) {
         editor.sceneNotice = "";
         if (editor.sceneDebug) {
+            var points = _root.startDesktopMoviePoints(editor);
             var ready = _root.advanceDesktopSVGDebug(editor);
         } else {
             var waiting = _root.updateDesktopSVGTestOutput(editor, "Running. Waiting for trace()…");
@@ -29,14 +33,14 @@ launchDesktopSVGGuest = function(editor, data) {
 // RU: Запомнить пригодные данные лишь для точной ревизии, символа и точки регистрации.
 prepareDesktopSVGGuest = function(editor, focus, reply) {
     editor.sceneMovieRate = reply[3];
-    var key = reply[5] + "|" + focus + "|" + reply[4];
+    var key = reply[5] + "|" + focus + "|" + reply[4] + "|" + !!editor.sceneDebug;
     var cached = editor.movieCache;
     if (!!cached * !(cached[0].length - key.length) * !key.indexOf(cached[0])) {
         var replay = _root.launchDesktopSVGGuest(editor, cached[1]);
     } else {
         var ticket = editor.movieTicket;
         var task = _root.buildDesktopSVGTest(reply[2], _root.buildDesktopSVGMovie,
-            _root.desktopSVGMovieTools(editor.frameActions), [focus, reply[4]]);
+            _root.desktopSVGMovieTools(editor.frameActions), [focus, reply[4]], !!editor.sceneDebug);
         editor.movieTask = task;
         var watched = task.onDone(function(result) {
             if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {

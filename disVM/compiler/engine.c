@@ -3,6 +3,7 @@
 #include "frame_actions.h"
 #include "fir.h"
 #include "swl.h"
+#include "../../common/debug/avm1_source.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -64,8 +65,9 @@ void dvm_compile_dispose(DvmCompileOutput *output)
 /* Execute a complete bounded transaction through the selected libraries.
  * All streams, FIR and linker objects stay private and retire on every path.
  * No borrowed input is retained; only a fully completed result owns byte buffers. */
-void dvm_compile(
-    int language, int target, int optimize, const unsigned char *source, size_t size, DvmCompileOutput *output)
+static void compile(
+    int language, int target, int optimize, const unsigned char *source, size_t size,
+    DvmCompileOutput *output, unsigned unit)
 {
     FILE *input = NULL;
     FILE *fir = NULL;
@@ -121,7 +123,7 @@ void dvm_compile(
     output->stage = DVM_COMPILE_SOURCE;
     if (frame)
     {
-        if (!dvm_frame_source(fir, source, size, output))
+        if (!dvm_frame_source(fir, source, size, output, unit != 0))
         {
             goto done;
         }
@@ -194,7 +196,7 @@ void dvm_compile(
             output->stage = DVM_COMPILE_RESOURCE;
             goto done;
         }
-        if (!fir_object(object, module, output->message, sizeof(output->message)))
+        if (!fir_object_debug(object, module, unit, output->message, sizeof(output->message)))
         {
             goto done;
         }
@@ -269,4 +271,27 @@ done:
     swl_destroy(linker);
     free(swo);
     free(module);
+}
+
+
+/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
+void dvm_compile(
+    int language, int target, int optimize, const unsigned char *source, size_t size, DvmCompileOutput *output)
+{
+    compile(language, target, optimize, source, size, output, 0);
+}
+
+
+/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
+void dvm_compile_debug_actions(const unsigned char *source, size_t size, unsigned unit, DvmCompileOutput *output)
+{
+    if (!unit || unit > FVM_AVM1_SOURCE_UNIT_MAX)
+    {
+        memset(output, 0, sizeof(*output));
+        output->stage = DVM_COMPILE_INVALID;
+        output->offset = -1;
+        strcpy(output->message, "invalid source unit for debugger");
+        return;
+    }
+    compile(FIR_AS2, DVM_COMPILER_TARGET_ACTIONS, 0, source, size, output, unit);
 }

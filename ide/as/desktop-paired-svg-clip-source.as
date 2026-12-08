@@ -39,6 +39,7 @@ openDesktopClipSource = function(editor, slot) {
             draft.windowId = desktopClipWindowSerial;
             draft.editor = editor;
             draft.slot = slot;
+            draft.debugUnit = slot * 128 + 1;
             draft.number = entry[3];
             draft.title = entry[1];
             draft.language = "as2";

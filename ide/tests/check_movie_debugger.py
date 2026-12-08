@@ -1,0 +1,68 @@
+# Copyright (c) 2026 bhgv
+"""Run Dis IDE's movie debugger in both engines. / Проверить отладчик ролика в обоих движках."""
+
+import argparse
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from check_paired_desktop import build_movie
+from check_scene_timeline import run_grid
+
+SCRIPT = """var payload = new Object();
+payload.count = 6;
+var alias = payload;
+payload.self = alias;
+function bump(value) {
+    var total = value + 1;
+    return total;
+}
+var after = bump(alias.count);
+trace("DONE " + after);
+this.stop();"""  # EN/RU: Known source lines and aliases / известные строки и ссылки.
+
+CHECKS = ("PASS movie debugger accepted a line from the source pane",
+          "PASS movie debugger exposed locals and a navigable alias graph",
+          "PASS movie debugger navigated to declaration and use",
+          "PASS movie debugger returned to the caller and resumed")  # EN/RU: Provider evidence / вывод плеера.
+
+
+# EN: Create a valid SVG scene with the same frame script on Stage or in a MovieClip.
+# RU: Собрать сцену SVG с одним сценарием на сцене или внутри MovieClip.
+def scene(nested):
+    outline = "M 100 100 L 200 100 L 200 160 L 100 160 Z "
+    source = f"S|1|{SCRIPT.encode('utf-8').hex()}\n"
+    if nested:
+        source = ("T|1|Actor|1|Actor|100|60\n" + source + "L|Body|1\nK|1\n"
+                  "P|art|0|2382532|0|1|~|M 0 0 L 100 0 L 100 60 L 0 60 Z \nE|1\n")
+    return ('<svg xmlns="http://www.w3.org/2000/svg">\n  <metadata id="flashvm-scene-v1">\n'
+            + source + "L|Layer_1|1\nK|1\n"
+            + f"P|marker|{int(nested)}|2382532|0|1|~|{outline}\n"
+            + f'</metadata>\n<path id="marker" fill="#245ac4" d="{outline.rstrip()}"/></svg>')
+
+
+# EN: Build with the standard IDE tools, then require acknowledgements from both unmodified VMs.
+# RU: Собрать штатными инструментами IDE и проверить подтверждения обеих штатных VM.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("disvm", "player", "as2", "fir", "swl"):
+        parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    args = parser.parse_args()
+    args.native_events = None
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    tests = Path(__file__).resolve().parent
+    sources = (tests / "paired-movie-debugger-watch.as", tests / "paired-movie-debugger.as")
+    with TemporaryDirectory(prefix="paired-movie-debugger-") as directory:
+        root = Path(directory)
+        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, sources, fps=1)
+        for mode, engine in (("--no-jit", "interpreter"), ("--jit", "JIT")):
+            for nested in (False, True):
+                scope = "MovieClip-1" if nested else "Stage"
+                traces = (*CHECKS, f"PASS movie debugger frame {scope}/frame-1.as {engine}")
+                run_grid(args, root / f"{scope}-{engine}", movie, mode, scene(nested), "", traces, capture=True)
+                print(f"PASS {scope} in {engine}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

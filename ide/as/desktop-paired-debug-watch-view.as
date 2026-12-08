@@ -81,68 +81,83 @@ paintDesktopWatch = function() {
     var pane = _root.desktopRootWindow(watch.slot);
     var caption = pane.getInstanceAtDepth(1);
     var matches = !!caption * !caption.text.indexOf("Debug: Watch") * !(caption.text.length - 12);
-    var drawn = false;
     if (!!watch * matches) {
         var body = pane.getInstanceAtDepth(2);
-        var old = pane.getInstanceAtDepth(19);
-        if (old) {
-            var removed = old.removeMovieClip();
+        var drawn = _root.paintDesktopWatchPane(watch, pane, body, desktopDebugTaskRows);
+    }
+    return !!watch * matches;
+};
+
+
+// EN: Render an immutable snapshot in either a paired debugger pane or a local note.
+// RU: Нарисовать копию в парной панели отладчика или локальном окне.
+paintDesktopWatchPane = function(watch, pane, body, tasks) {
+    var old = pane.getInstanceAtDepth(19);
+    if (old) {
+        var removed = old.removeMovieClip();
+    }
+    var workers = !!tasks.length;
+    if (!workers * !(watch.mode - 3)) {
+        watch.mode = 0;
+    }
+    body._visible = !(watch.ready + workers);
+    if (watch.ready + workers) {
+        var wide = Math.max(1, pane._hitWidth - 12);
+        var height = Math.max(1, pane._hitHeight - body._y - 7);
+        var canvas = pane.createEmptyMovieClip("watch", 19);
+        canvas._x = 6;
+        canvas._y = body._y;
+        canvas._hitWidth = wide;
+        canvas._hitHeight = height;
+        var fill = _root.paintDesktopSVGRect(canvas, 0, 0, wide, height, 15660527);
+        var tabs = canvas.createEmptyMovieClip("tabs", 1);
+        var ids = [1, 2, 3];
+        var labels = ["Tree", "Links", "Pins"];
+        if (workers) {
+            var choice = ids.push(4);
+            var title = labels.push("Tasks");
         }
-        var workers = !!desktopDebugTaskRows.length;
-        if (!workers * !(watch.mode - 3)) {
-            watch.mode = 0;
+        if (watch.localEditor) {
+            var choice = ids.push(5);
+            var title = labels.push("Stack");
         }
-        body._visible = !(watch.ready + workers);
-        if (watch.ready + workers) {
-            var wide = Math.max(1, pane._hitWidth - 12);
-            var height = Math.max(1, pane._hitHeight - body._y - 7);
-            var canvas = pane.createEmptyMovieClip("watch", 19);
-            canvas._x = 6;
-            canvas._y = body._y;
-            canvas._hitWidth = wide;
-            canvas._hitHeight = height;
-            var fill = _root.paintDesktopSVGRect(canvas, 0, 0, wide, height, 15660527);
-            var tabs = canvas.createEmptyMovieClip("tabs", 1);
-            var ids = [1, 2, 3];
-            var labels = ["Tree", "Links", "Pins"];
-            if (workers) {
-                var choice = ids.push(4);
-                var title = labels.push("Tasks");
-            }
-            var buttons = _root.paintDesktopSVGSceneRow(tabs, 0, wide, ids, labels);
-            var tabWidth = wide / ids.length;
-            var marker = _root.paintDesktopSVGRect(canvas, tabWidth * watch.mode, 19, tabWidth, 2, 2442964);
-            var list = canvas.createEmptyMovieClip("rows", 2);
-            var taskTab = !(watch.mode - 3);
-            var rows = desktopDebugTaskRows;
-            list._y = 23;
-            if (!taskTab) {
+        var buttons = _root.paintDesktopSVGSceneRow(tabs, 0, wide, ids, labels);
+        var tabWidth = wide / ids.length;
+        var tab = watch.mode - !(watch.mode - 4) * !workers;
+        var marker = _root.paintDesktopSVGRect(canvas, tabWidth * tab, 19, tabWidth, 2, 2442964);
+        var list = canvas.createEmptyMovieClip("rows", 2);
+        var taskTab = !(watch.mode - 3);
+        var stackTab = !(watch.mode - 4);
+        var rows = tasks;
+        list._y = 23;
+        if (!taskTab + stackTab) {
+            if (stackTab) {
+                rows = watch.stack;
+            } else {
                 rows = _root.desktopWatchValueRows(canvas, list, watch, wide, height);
             }
-            var count = Math.max(0, Math.floor((height - list._y - 21) / 18));
-            watch.top = Math.max(0, Math.min(watch.top, rows.length - count));
-            watch.rows = rows;
-            var at = 0;
-            while (Math.max(0, count - at) * Math.max(0, rows.length - watch.top - at)) {
-                if (taskTab) {
-                    var painted = _root.paintDesktopDebugTask(list, rows[watch.top + at], at, wide - 2);
-                } else {
-                    var painted = _root.desktopWatchRow(list, rows[watch.top + at], watch, at, wide - 2);
-                }
-                at = at + 1;
-            }
-            var footer = _root.desktopCodeText(canvas, "footer", 3, 4, height - 19, wide - 8, 18, 4738905);
-            if (watch.partial * !taskTab) {
-                footer.text = "Partial snapshot";
-            }
-            if (!rows.length) {
-                footer.text = "Pause the selected target to inspect it";
-            }
-            if (watch.sourceNote * !taskTab) {
-                footer.text = watch.sourceNote;
-            }
         }
-        drawn = true;
+        var count = Math.max(0, Math.floor((height - list._y - 21) / 18));
+        watch.top = Math.max(0, Math.min(watch.top, rows.length - count));
+        watch.rows = rows;
+        var at = 0;
+        while (Math.max(0, count - at) * Math.max(0, rows.length - watch.top - at)) {
+            if (taskTab) {
+                var painted = _root.paintDesktopDebugTask(list, rows[watch.top + at], at, wide - 2);
+            } else {
+                var painted = _root.desktopWatchRow(list, rows[watch.top + at], watch, at, wide - 2);
+            }
+            at = at + 1;
+        }
+        var footer = _root.desktopCodeText(canvas, "footer", 3, 4, height - 19, wide - 8, 18, 4738905);
+        if (watch.partial * !taskTab) {
+            footer.text = "Partial snapshot";
+        }
+        if (!rows.length) {
+            footer.text = "Pause the selected target to inspect it";
+        }
+        if (watch.sourceNote * !taskTab) {
+            footer.text = watch.sourceNote;
+        }
     }
-    return drawn;
 };

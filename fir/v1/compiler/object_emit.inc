@@ -5,13 +5,19 @@
 
 /* EN: Lower a verified module and publish it only after action and branch checks.
  * RU: Понизить проверенный модуль и записать после проверки команд и переходов. */
-int fir_object(FILE *output, FirModule *module, char *error, size_t capacity)
+int fir_object_debug(FILE *output, FirModule *module, unsigned source_unit, char *error, size_t capacity)
 {
+    if (source_unit > FVM_AVM1_SOURCE_UNIT_MAX)
+    {
+        snprintf(error, capacity, "invalid AVM1 source unit");
+        return 0;
+    }
     if (!fir_object_admit(module, error, capacity))
     {
         return 0;
     }
     Bytes actions = {0};
+    actions.source_unit = source_unit;
     actions.data = malloc(FIR_OBJECT_LIMIT);
     if (!actions.data)
     {
@@ -55,4 +61,11 @@ int fir_object(FILE *output, FirModule *module, char *error, size_t capacity)
     }
     free(actions.data);
     return ok;
+}
+
+
+/* EN/RU: Normal object emission without debugger metadata. / Штатная сборка без меток отладчика. */
+int fir_object(FILE *output, FirModule *module, char *error, size_t capacity)
+{
+    return fir_object_debug(output, module, 0, error, capacity);
 }

@@ -90,6 +90,9 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
                 consumed = true;
             }
         }
+        if (!consumed * !desktopLibraryRemoval * !terminal) {
+            consumed = _root.handleDesktopMovieDebugKey(svg, kind, code, phase, control);
+        }
         if (!consumed * !desktopLibraryRemoval) {
             consumed = _root.dispatchDesktopCodeToolKey(terminal, svg, kind, code, phase, control);
             if (!consumed) {

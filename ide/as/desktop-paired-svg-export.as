@@ -24,24 +24,35 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var compileClips = fileTools[6];
     var checked = modelTools[9];
     var cache = modelTools[8].slice();
+    var debug = !!modelTools[13];
+    var sources = [];
 
 
     // EN: Keep the output in the linker's hex representation and reuse exact
     // sources across root and MovieClip frames of this build.
     // RU: Хранить результат в hex для линкера и переиспользовать точные
     // исходники между кадрами сцены и MovieClip данной сборки.
-    var compileFrame = function(hex) {
-        var ready = checked(cache, hex);
-        var result = [ready, ""];
-        if (!ready) {
-            result = compileAction(files, strings, hex, true);
+    var compileFrame = function(hex, unit) {
+        var result = [];
+        if (debug) {
+            result = compileAction(files, strings, hex, true, unit);
             if (result[0]) {
-                var block = files.hexBytes(result[0]);
-                var stored = cache.unshift([hex, block]);
-                if (Math.max(0, cache.length - 16)) {
-                    var removed = cache.pop();
+                var saved = sources.push(unit + " " + hex);
+                result[0] = files.hexBytes(result[0]);
+            }
+        } else {
+            var ready = checked(cache, hex);
+            result = [ready, ""];
+            if (!ready) {
+                result = compileAction(files, strings, hex, true);
+                if (result[0]) {
+                    var block = files.hexBytes(result[0]);
+                    var stored = cache.unshift([hex, block]);
+                    if (Math.max(0, cache.length - 16)) {
+                        var removed = cache.pop();
+                    }
+                    result[0] = block;
                 }
-                result[0] = block;
             }
         }
         return result;
@@ -84,7 +95,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var index = 0;
     while (!failure * Math.max(0, frames.length - index)) {
         var frame = frames[index];
-        var result = compileFrame(scene[2][frame]);
+        var result = compileFrame(scene[2][frame], frame);
         if (result[0]) {
             actions[frame] = result[0];
         } else {
@@ -111,7 +122,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
             failure = "Could not plan the frozen scene";
         }
     }
-    return [parts, failure];
+    return [parts, failure, sources.join("\n")];
 };
 
 

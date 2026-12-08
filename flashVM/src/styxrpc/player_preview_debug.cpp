@@ -1,44 +1,18 @@
 /* Copyright (c) 2026 bhgv
- * EN: Hold a debugged SWF on its own VM thread while the IDE exchanges copied state.
- * RU: Удерживать отлаживаемый SWF в отдельном потоке VM, передавая IDE копии состояния.
+ * EN: Expose the local debug guest's copied mailbox to the paired window's ActionScript.
+ * RU: Предоставить ActionScript парного окна копии из очереди локальной отлаживаемой VM.
  */
 #include "player_preview.h"
-#include "player_preview_bytes.hpp"
-#include "../../ports/channel_sync.h"
-#include "../../ports/thread_port.h"
-#include "flashvm/execution_mode.h"
+#include "player_preview_debug_state.hpp"
+#include "player_movie_symbols.hpp"
+#include "../../../common/debug/avm1_source.h"
 #include "flashvm/gc_roots.h"
-#include "flashvm/standard.h"
-#include "flashvm/swf.h"
-#include "flashvm/timers.h"
 #include "flashvm/userdata.h"
 #include <cstring>
 #include <new>
 
-extern "C" {
-#include "managed_values.h"
-#include "playback_debug.h"
-}
-
 namespace
 {
-
-
-/* EN: Share only bytes, commands and snapshots. The native thread owns its VM.
- * RU: Передавать только байты, команды и снимки. VM принадлежит нативному потоку. */
-struct MovieDebug
-{
-    FVM_PortSync *sync;                     /* Latch for the copied fields below. */
-    FVM_PortThread *thread;                 /* Owned, joined before destruction. */
-    fvm_detail::vector<unsigned char> swf;  /* Owned, immutable after thread start. */
-    FVM_ExecutionMode mode;                 /* Copied display VM dispatch preference. */
-    unsigned long period;                   /* Guest frame interval, milliseconds. */
-    PlaybackTaskCommand command;            /* Single command consumed at a safe point. */
-    PlaybackDebug sample;                   /* Bounded copy of the current stop. */
-    bool cancel;                            /* Always releases a held breakpoint. */
-    bool failed;                            /* Guest startup or execution failed. */
-};
-
 
 /* EN: Wake the guest from a tick or breakpoint, join it and retire the handle.
  * RU: Разбудить гостя между тактами или на остановке, дождаться и удалить дескриптор. */
@@ -71,99 +45,18 @@ void destroy_movie(void *borrowed)
 }
 
 
-/* EN: Copy the stopped activation before waiting for a matching editor command.
- * RU: Скопировать остановленный кадр вызова и дождаться команды редактора. */
-FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, void *borrowed)
+/* EN: Publish a number on the editor's exact guest handle.
+ * RU: Опубликовать числовое поле дескриптора редактора. */
+FVM_Result number(FVM_Context *context, FVM_Object *handle, const char *name, double value)
 {
-    MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
-    PlaybackDebug copied = {};
-    copied.stop = movie.sample.stop + 1;
-    if (!fvm_styxrpc_debug_capture(&copied, context, point))
-    {
-        return FVM_ERROR;
-    }
-    copied.stopped = 1;
-    fvm_port_sync_lock(movie.sync);
-    movie.sample = copied;
-    movie.command = PLAYBACK_TASK_IDLE;
-    while (!movie.cancel && movie.command == PLAYBACK_TASK_IDLE)
-    {
-        fvm_port_sync_wait(movie.sync);
-    }
-    const bool closing = movie.cancel;
-    const PlaybackTaskCommand command = movie.command;
-    movie.sample.stopped = 0;
-    movie.command = PLAYBACK_TASK_IDLE;
-    fvm_port_sync_unlock(movie.sync);
-    if (closing)
-    {
-        return FVM_ERROR;
-    }
-    if (command == PLAYBACK_TASK_STEP)
-    {
-        return fvm_debug_step_action(context);
-    }
-    if (command == PLAYBACK_TASK_NEXT)
-    {
-        return fvm_debug_next_action(context);
-    }
-    return FVM_OK;
+    FVM_Value field;
+    fvm_value_number(&field, value);
+    return fvm_object_set(context, handle, name, &field);
 }
 
 
-/* EN: Establish a standard AVM1 guest on this thread, stop at its first
- * action and advance one frame at a time until the AS handle closes.
- * RU: Запустить стандартную AVM1 в этом потоке, остановить перед первым
- * действием и проигрывать по одному кадру до закрытия дескриптора AS. */
-void run(void *borrowed)
-{
-    MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
-    FVM_Runtime *runtime = 0;
-    FVM_Context *context = 0;
-    FVM_Object *root = 0;
-    FVM_Config config;
-    fvm_config_init(&config);
-    config.instruction_limit = 500000UL;
-    bool ok = fvm_runtime_create(&config, &runtime) == FVM_OK &&
-        fvm_context_create(runtime, &context) == FVM_OK &&
-        fvm_load_memory(context, movie.swf.begin(), movie.swf.size()) == FVM_OK &&
-        fvm_standard_install(context) == FVM_OK &&
-        fvm_execution_set_mode(context, movie.mode, 0) == FVM_OK &&
-        fvm_debug_set_breakpoint_handler(context, breakpoint, &movie) == FVM_OK &&
-        fvm_debug_step_action(context) == FVM_OK &&
-        fvm_swf_root(context, &root) == FVM_OK;
-    while (ok)
-    {
-        fvm_port_sync_lock(movie.sync);
-        const bool cancelled = movie.cancel;
-        const bool pause = movie.command == PLAYBACK_TASK_PAUSE;
-        movie.command = PLAYBACK_TASK_IDLE;
-        fvm_port_sync_unlock(movie.sync);
-        if (cancelled)
-        {
-            break;
-        }
-        unsigned int delivered;
-        ok = (!pause || fvm_debug_step_action(context) == FVM_OK) &&
-            fvm_timers_poll(context, &delivered) == FVM_OK &&
-            fvm_movieclip_advance(context, root, 1) == FVM_OK;
-        fvm_port_sync_lock(movie.sync);
-        if (!movie.cancel && movie.command == PLAYBACK_TASK_IDLE && ok)
-        {
-            ok = fvm_port_sync_wait_ms(movie.sync, movie.period) != 0;
-        }
-        fvm_port_sync_unlock(movie.sync);
-    }
-    fvm_context_destroy(context);
-    fvm_runtime_destroy(runtime);
-    fvm_port_sync_lock(movie.sync);
-    movie.failed = !ok && !movie.cancel;
-    fvm_port_sync_unlock(movie.sync);
-}
-
-
-/* EN: Publish a copied snapshot to the owner without holding the native latch during allocation.
- * RU: Опубликовать копию снимка владельцу без удержания нативной блокировки при выделении памяти. */
+/* EN: Poll without inspecting the guest heap. Hold the latch only for native copies.
+ * RU: Опросить без чтения кучи гостя. Держать блокировку только на время нативных копий. */
 FVM_Result poll(FVM_Context *owner, FVM_Object *handle, unsigned argc, const FVM_Value *,
     FVM_Value *out, void *borrowed)
 {
@@ -172,42 +65,201 @@ FVM_Result poll(FVM_Context *owner, FVM_Object *handle, unsigned argc, const FVM
         return FVM_INVALID_ARGUMENT;
     }
     MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
+    fvm_detail::vector<unsigned char> pixels;
+    char trace[FVM_PAIRED_TRACE_BYTES];
+    size_t trace_size = 0;
     fvm_port_sync_lock(movie.sync);
-    const bool ok = !movie.cancel && !movie.failed;
+    const bool alive = !movie.cancel && !movie.failed;
+    const bool ready = movie.ready;
+    const char *failure = movie.failure;
     const PlaybackDebug copied = movie.sample;
+    const unsigned long unit = movie.source_unit;
+    const unsigned long line = movie.source_line;
+    const MoviePoint point = movie.point;
+    const unsigned long frame = movie.frame;
+    const unsigned width = movie.width;
+    const unsigned height = movie.height;
+    const unsigned long trace_revision = movie.trace_revision;
+    if (trace_revision != movie.seen_trace)
+    {
+        trace_size = movie.trace_size;
+        std::memcpy(trace, movie.trace, trace_size);
+    }
+    if (alive)
+    {
+        pixels.swap(movie.pixels);
+    }
     fvm_port_sync_unlock(movie.sync);
-    FVM_Value report;
-    const char *text = copied.stopped ? copied.snapshot : "Running";
-    const size_t size = copied.stopped ? copied.length : 7;
-    const FVM_Result result = fvm_styxrpc_return_text(owner, text, size, &report);
-    fvm_value_boolean(out, ok);
-    return result == FVM_OK ? fvm_object_set(owner, handle, "debugText", &report) : result;
+
+    FVM_Result result = FVM_OK;
+    if (trace_revision != movie.seen_trace)
+    {
+        result = fvm_paired_movie_text(owner, handle, "output", trace, trace_size);
+        if (result == FVM_OK)
+        {
+            movie.seen_trace = trace_revision;
+        }
+    }
+    if (result == FVM_OK && !pixels.empty())
+    {
+        result = fvm_paired_movie_pixels(owner, handle, width, height, pixels);
+    }
+    if (result == FVM_OK && ready)
+    {
+        result = number(owner, handle, "frame", frame);
+    }
+    if (result == FVM_OK && point.ack)
+    {
+        result = number(owner, handle, "debugPointStatus", point.status);
+        if (result == FVM_OK)
+        {
+            result = number(owner, handle, "debugPointAck", point.ack);
+        }
+    }
+    if (result == FVM_OK)
+    {
+        const char *status = ready ? "Running" : "Starting";
+        if (!alive)
+        {
+            status = failure ? failure : "Movie execution ended";
+        }
+        if (copied.stopped)
+        {
+            status = copied.snapshot;
+        }
+        if (movie.seen_stop != copied.stop || movie.seen_stopped != (copied.stopped != 0) || !copied.stopped)
+        {
+            result = fvm_paired_movie_text(owner, handle, "debugText", status,
+                copied.stopped ? copied.length : std::strlen(status));
+            if (result == FVM_OK)
+            {
+                result = number(owner, handle, "debugStop", copied.stopped ? copied.stop : 0);
+            }
+            if (result == FVM_OK)
+            {
+                result = number(owner, handle, "debugUnit", copied.stopped ? unit : 0);
+            }
+            if (result == FVM_OK)
+            {
+                result = number(owner, handle, "debugLine", copied.stopped ? line : 0);
+            }
+            if (result == FVM_OK)
+            {
+                movie.seen_stop = copied.stop;
+                movie.seen_stopped = copied.stopped != 0;
+            }
+        }
+    }
+    fvm_value_boolean(out, alive && result == FVM_OK);
+    return result;
 }
 
 
-/* EN: Queue a pause or one command for the currently held activation.
- * RU: Поставить в очередь паузу либо одну команду для удерживаемого кадра вызова. */
+/* EN: Queue a source breakpoint command; the owning VM acknowledges it in tick.
+ * RU: Поставить в очередь точку исходника; её владелец подтверждает команду в tick. */
+FVM_Result source_point(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *borrowed)
+{
+    fvm_value_boolean(out, false);
+    if (argc != 3 || args[0].type != FVM_VALUE_NUMBER || args[1].type != FVM_VALUE_NUMBER ||
+        args[2].type != FVM_VALUE_NUMBER || !(args[0].number >= 1 && args[0].number <= FVM_AVM1_SOURCE_UNIT_MAX) ||
+        !(args[1].number >= 1 && args[1].number <= FVM_AVM1_SOURCE_LINE_MAX) ||
+        (args[2].number != 0 && args[2].number != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const unsigned long unit = static_cast<unsigned long>(args[0].number);
+    const unsigned long line = static_cast<unsigned long>(args[1].number);
+    if (unit != args[0].number || line != args[1].number)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
+    fvm_port_sync_lock(movie.sync);
+    const bool accepted = !movie.cancel && !movie.failed && !movie.point.pending;
+    if (accepted)
+    {
+        movie.point.unit = unit;
+        movie.point.line = line;
+        movie.point.enabled = args[2].number != 0;
+        movie.point.pending = true;
+        fvm_port_sync_signal_all(movie.sync);
+    }
+    fvm_port_sync_unlock(movie.sync);
+    fvm_value_boolean(out, accepted);
+    return FVM_OK;
+}
+
+
+/* EN: Arm a pause or act on the stop token the caller actually saw.
+ * RU: Запросить паузу либо выполнить команду для показанного номера остановки. */
 FVM_Result control(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *borrowed)
 {
     MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
     bool accepted = false;
     fvm_port_sync_lock(movie.sync);
-    if (!movie.cancel && !movie.failed && movie.command == PLAYBACK_TASK_IDLE &&
-        argc == 1 && args[0].type == FVM_VALUE_NUMBER)
+    if (!movie.cancel && !movie.failed && movie.command == MovieIdle &&
+        (argc == 1 || argc == 2) && args[0].type == FVM_VALUE_NUMBER)
     {
         const double command = args[0].number;
-        if ((!movie.sample.stopped && command == PLAYBACK_TASK_PAUSE) ||
-            (movie.sample.stopped && (command == PLAYBACK_TASK_RESUME ||
-                command == PLAYBACK_TASK_STEP || command == PLAYBACK_TASK_NEXT)))
+        const bool same = argc == 1 || (args[1].type == FVM_VALUE_NUMBER && args[1].number == movie.sample.stop);
+        if ((!movie.sample.stopped && command == MoviePause) ||
+            (movie.sample.stopped && same && (command == MovieContinue ||
+                command == MovieStep || command == MovieNext || command == MovieFinish)))
         {
-            movie.command = (PlaybackTaskCommand)command;
+            movie.command = static_cast<MovieCommand>(command);
             fvm_port_sync_signal_all(movie.sync);
             accepted = true;
         }
     }
     fvm_port_sync_unlock(movie.sync);
     fvm_value_boolean(out, accepted);
+    return FVM_OK;
+}
+
+
+/* EN: Copy pointer input for the guest thread. Coalesce adjacent hover events
+ * and keep a release even when a handler pauses with the button held.
+ * RU: Копировать указатель потоку гостя. Объединять соседние движения
+ * и сохранять отпускание, даже если нажатие остановило обработчик. */
+FVM_Result pointer(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *borrowed)
+{
+    fvm_value_boolean(out, false);
+    if (argc != 3 || args[0].type != FVM_VALUE_NUMBER ||
+        args[1].type != FVM_VALUE_NUMBER || args[2].type != FVM_VALUE_NUMBER)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const double phase = args[0].number;
+    if (phase != FVM_MOUSE_EVENT_MOVE && phase != FVM_MOUSE_EVENT_DOWN && phase != FVM_MOUSE_EVENT_UP)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const MoviePointer event = {static_cast<FVM_MouseEventType>(phase), args[1].number, args[2].number};
+    MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
+    fvm_port_sync_lock(movie.sync);
+    const bool alive = !movie.cancel && !movie.failed;
+    if (alive && (!movie.sample.stopped || phase == FVM_MOUSE_EVENT_UP))
+    {
+        if (movie.input_count && phase == FVM_MOUSE_EVENT_MOVE &&
+            movie.input[movie.input_count - 1].phase == FVM_MOUSE_EVENT_MOVE)
+        {
+            movie.input[movie.input_count - 1] = event;
+        }
+        else if (movie.input_count < FVM_DEBUG_MOVIE_INPUT_CAPACITY)
+        {
+            movie.input[movie.input_count++] = event;
+        }
+        else if (phase == FVM_MOUSE_EVENT_UP)
+        {
+            movie.input[movie.input_count - 1] = event;
+        }
+        fvm_port_sync_signal_all(movie.sync);
+    }
+    fvm_port_sync_unlock(movie.sync);
+    fvm_value_boolean(out, alive);
     return FVM_OK;
 }
 
@@ -234,7 +286,10 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     fvm_value_undefined(out);
     FVM_ExecutionOptions execution;
     execution.struct_size = sizeof(execution);
-    if (argc != 2 || args[1].type != FVM_VALUE_NUMBER || !(args[1].number >= 1 && args[1].number <= 60) ||
+    if ((argc != 2 && argc != 3) || args[1].type != FVM_VALUE_NUMBER ||
+        !(args[1].number >= 1 && args[1].number <= 60) ||
+        (argc == 3 && (args[2].type != FVM_VALUE_STRING ||
+          fvm_value_string_size(&args[2]) > FVM_PAIRED_SOURCE_MANIFEST_MAX)) ||
         fvm_execution_get_options(owner, &execution) != FVM_OK)
     {
         return FVM_INVALID_ARGUMENT;
@@ -244,6 +299,10 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     try
     {
         copied = movie && fvm_paired_preview_bytes(args[0], movie->swf);
+        if (copied && argc == 3)
+        {
+            movie->manifest.assign(args[2].string, args[2].string + fvm_value_string_size(&args[2]));
+        }
     }
     catch (const std::bad_alloc &)
     {
@@ -257,7 +316,7 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     movie->mode = execution.mode;
     movie->period = (unsigned long)(1000 / args[1].number);
     movie->sync = fvm_port_sync_create();
-    movie->thread = movie->sync ? fvm_port_thread_start(run, movie) : 0;
+    movie->thread = movie->sync ? fvm_port_thread_start(fvm_paired_run_debug_movie, movie) : 0;
     if (!movie->thread)
     {
         destroy_movie(movie);
@@ -285,6 +344,14 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     if (result == FVM_OK)
     {
         result = fvm_object_define_method_rooted(owner, handle.object, "control", control, movie, handle.object);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_object_define_method_rooted(owner, handle.object, "point", source_point, movie, handle.object);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_object_define_method_rooted(owner, handle.object, "pointer", pointer, movie, handle.object);
     }
     if (result == FVM_OK)
     {

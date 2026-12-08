@@ -10,7 +10,7 @@
 
 [Native ink / Масштаб 1:1 и C-рисование](NATIVE-INK.md) · [Русский](NATIVE-INK.ru.md)
 
-[MDI/SDI: one desktop](MDI-SDI.md) · [Один стол](MDI-SDI.ru.md) · [Debugger scaffold](DEBUGGER.md) · [Отладчик](DEBUGGER.ru.md)
+[MDI/SDI: one desktop](MDI-SDI.md) · [Один стол](MDI-SDI.ru.md) · [Debugger](DEBUGGER.md) · [Отладчик](DEBUGGER.ru.md)
 
 [Session clipboard, Ctrl+C/X/V and menu 12](DESKTOP-CLIPBOARD.md)
 

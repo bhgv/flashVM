@@ -45,7 +45,7 @@ FILE *dvm_frame_staging(void)
 
 
 /* EN/RU: Source admission and diagnostics. / Приём исходника и диагностика. */
-int dvm_frame_source(FILE *stream, const unsigned char *source, size_t size, DvmCompileOutput *output)
+int dvm_frame_source(FILE *stream, const unsigned char *source, size_t size, DvmCompileOutput *output, int debug)
 {
 #ifdef DVM_COMPILER_HAS_AS2_VIEW
     As2ViewDiagnostic diagnostic = {0, 0, 0, 0};
@@ -69,7 +69,8 @@ int dvm_frame_source(FILE *stream, const unsigned char *source, size_t size, Dvm
         output->stage = DVM_COMPILE_RESOURCE;
         return 0;
     }
-    int ok = as2_view_compile(source, size, text, FRAME_FIR_CAPACITY, &written, &diagnostic);
+    int ok = debug ? as2_view_compile_debug(source, size, text, FRAME_FIR_CAPACITY, &written, &diagnostic) :
+        as2_view_compile(source, size, text, FRAME_FIR_CAPACITY, &written, &diagnostic);
     if (!ok)
     {
         output->stage = DVM_COMPILE_SOURCE;
@@ -90,6 +91,7 @@ int dvm_frame_source(FILE *stream, const unsigned char *source, size_t size, Dvm
     (void)stream;
     (void)source;
     (void)size;
+    (void)debug;
     output->stage = DVM_COMPILE_BACKEND;
     strcpy(output->message, "AS2 View frame compiler is unavailable");
     return 0;

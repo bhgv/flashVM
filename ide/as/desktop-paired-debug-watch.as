@@ -58,51 +58,6 @@ desktopWatchText = function(text, limit) {
 };
 
 
-// EN: Build forward and incoming adjacency indexes from complete counted rows.
-// RU: Построить индексы исходящих и входящих связей из полных строк с длиной.
-desktopWatchIndex = function(watch, text) {
-    watch.parents = [];
-    watch.incoming = [];
-    watch.frames = [];
-    var rows = text.split(";");
-    var at = 0;
-    while (Math.max(0, Math.min(148, rows.length) - at)) {
-        var row = rows[at].split(" ");
-        var parent = row[0];
-        var target = row[1];
-        var reference = _root.desktopWatchIdentity(target);
-        if (!(row.length - 5) * _root.desktopWatchIdentity(parent) * (reference + !target.indexOf("-"))) {
-            if (!watch.parents[parent]) {
-                watch.parents[parent] = [];
-                if (!parent.indexOf("f")) {
-                    var added = watch.frames.push(parent);
-                }
-            }
-            var field = [parent, target, row[2].substr(0, 12), _root.desktopWatchText(row[3]),
-                _root.desktopWatchText(row[4]), row[3]];
-            if (!parent.indexOf("f0") * !(parent.length - 2) * !field[3].indexOf("+")) {
-                var name = watch.locals[field[3].substr(1)];
-                if (name) {
-                    field[3] = name;
-                    field[6] = name;
-                }
-            }
-            if (watch.avm1 * !parent.indexOf("f0") * !(parent.length - 2)) {
-                field[6] = field[3];
-            }
-            var kept = watch.parents[parent].push(field);
-            if (reference) {
-                if (!watch.incoming[target]) {
-                    watch.incoming[target] = [];
-                }
-                var alias = watch.incoming[target].push(field);
-            }
-        }
-        at = at + 1;
-    }
-};
-
-
 // EN: Accept ordered fragments. Preserve pins and expansion paths across stops
 // of the same target, and discard references as soon as the target resumes.
 // RU: Принимать части по порядку, сохранять закрепления и развёртку при смене

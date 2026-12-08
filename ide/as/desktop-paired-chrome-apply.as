@@ -50,6 +50,11 @@ function applyDesktopChromeState(region, state) {
         var opened = _root.openDesktopWorkspaceFile();
         verb = 0;
     }
+    if (!(verb - 1)) {
+        if (_root.routeDesktopMovieDebugMenu(value)) {
+            verb = 0;
+        }
+    }
     if (!(verb - 1) * (!(value - 43) + !(value - 44))) {
         var source = _root.routeDesktopSourceBreakpoint(value);
         if (source) {

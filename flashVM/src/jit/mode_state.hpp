@@ -8,6 +8,9 @@
 #include "../details/string.hpp"
 #include <cstring>
 
+/* Owner callback at a rooted action boundary. Return an error to cancel execution. */
+typedef FVM_Result (*FVM_DebugCheckpointProbe)(void *state, bool &pause);
+
 
 /* No managed references: graph transfer retains the destination context's own policy. */
 struct FVM_ExecutionModeState
@@ -15,6 +18,8 @@ struct FVM_ExecutionModeState
     fvm_detail::map<fvm_detail::string, fvm_detail::vector<unsigned long> >
         breakpoints;                               /* Owned body names and exact offsets; no GC edges. */
     FVM_DebugBreakpointHandler breakpoint_handler; /* Borrowed synchronous host debugger. */
+    FVM_DebugCheckpointProbe breakpoint_probe;     /* Optional pause/cancel mailbox check. */
+    void *breakpoint_probe_data;                    /* Borrowed host mailbox under its own synchronization. */
     void *breakpoint_data;                         /* Borrowed debugger state on the owning VM thread. */
     bool breakpoint_busy;                          /* Prevent recursive callback dispatch. */
     bool breakpoint_step;                          /* Stop once at the next AVM1 action. */
@@ -32,7 +37,8 @@ struct FVM_ExecutionModeState
     /* Borrowed prepared constant-pool snapshot during a native body; no GC edges. */
     /* The build profile seeds each context; explicit entry/runtime options still take priority. */
     FVM_ExecutionModeState()
-        : breakpoint_handler(0), breakpoint_data(0), breakpoint_busy(false), breakpoint_step(false), breakpoint_depth(0), mode(
+        : breakpoint_handler(0), breakpoint_probe(0), breakpoint_probe_data(0), breakpoint_data(0),
+          breakpoint_busy(false), breakpoint_step(false), breakpoint_depth(0), mode(
 #if defined(JIT) && JIT
                                                                                  FVM_EXECUTION_JIT
 #else

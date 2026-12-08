@@ -80,9 +80,19 @@ fvm_debug_set_breakpoint_handler(FVM_Context *c, FVM_DebugBreakpointHandler call
     }
     c->execution_mode.breakpoint_handler = callback;
     c->execution_mode.breakpoint_data = userdata;
+    c->execution_mode.breakpoint_probe = 0;
+    c->execution_mode.breakpoint_probe_data = 0;
     c->execution_mode.breakpoint_step = false;
     fvm_debug_source_step_clear(c);
     return FVM_OK;
+}
+
+
+/* EN/RU: See mode_internal.hpp. / См. mode_internal.hpp. */
+void fvm_debug_set_checkpoint_probe(FVM_Context *context, FVM_DebugCheckpointProbe probe, void *data)
+{
+    context->execution_mode.breakpoint_probe = probe;
+    context->execution_mode.breakpoint_probe_data = data;
 }
 
 
@@ -109,6 +119,24 @@ extern "C" FVM_Result fvm_debug_next_action(FVM_Context *context)
     }
     context->execution_mode.breakpoint_step = true;
     context->execution_mode.breakpoint_depth = context->script_depth;
+    fvm_debug_source_step_clear(context);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See mode_internal.hpp. / См. mode_internal.hpp. */
+FVM_Result fvm_debug_finish_action(FVM_Context *context)
+{
+    if (!context || context->destroying || !context->execution_mode.breakpoint_busy)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!context->script_depth || !context->crash.active || !context->crash.active->previous)
+    {
+        return FVM_NOT_FOUND;
+    }
+    context->execution_mode.breakpoint_step = true;
+    context->execution_mode.breakpoint_depth = context->script_depth - 1;
     fvm_debug_source_step_clear(context);
     return FVM_OK;
 }
@@ -145,7 +173,16 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c)
     {
         return FVM_OK;
     }
-    bool stepping = state.breakpoint_step && c->script_depth <= state.breakpoint_depth;
+    bool pause = false;
+    if (state.breakpoint_probe)
+    {
+        const FVM_Result checked = state.breakpoint_probe(state.breakpoint_probe_data, pause);
+        if (checked != FVM_OK)
+        {
+            return checked;
+        }
+    }
+    bool stepping = pause || (state.breakpoint_step && c->script_depth <= state.breakpoint_depth);
     if (!stepping && !action_breakpoint(c) && !fvm_debug_source_stop(c))
     {
         return FVM_OK;

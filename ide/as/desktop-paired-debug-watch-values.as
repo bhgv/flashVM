@@ -7,9 +7,9 @@ desktopWatchValueRows = function(canvas, list, watch, wide, height) {
     watch.visits = 0;
     if (!(watch.mode - 1) * !!watch.focus) {
         var links = _root.desktopWatchLinks(watch, rows);
-        if (Math.max(0, height - 122)) {
+        if (Math.max(0, height - 155) * Math.max(0, wide - 212)) {
             var graph = _root.desktopWatchGraph(canvas, watch, wide, list._y);
-            list._y = list._y + 37;
+            list._y = list._y + 78;
         }
     } else {
         var at = 0;

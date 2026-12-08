@@ -35,5 +35,5 @@ int as1_view_compile(const void *bytes, size_t size, unsigned char *output,
  * без изменения output и по возможности записать ошибку профиля в diagnostic.
  * Драйвер инициализирует written/diagnostic и сериализует вызовы. */
 int avm1_view_emit(int as1, const void *bytes, size_t size, unsigned char *output,
-                   size_t capacity, size_t *written, Avm1ViewDiagnostic *diagnostic);
+                   size_t capacity, size_t *written, Avm1ViewDiagnostic *diagnostic, int debug);
 #endif

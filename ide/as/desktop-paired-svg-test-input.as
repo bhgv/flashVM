@@ -10,11 +10,12 @@ mapDesktopSVGTestPointer = function(editor, x, y) {
     point.x = x;
     point.y = y;
     var film = editor.movieWindow.pane.getInstanceAtDepth(6);
+    var image = editor.sceneMovie.image;
     if (film) {
         var local = film.globalToLocal(point);
     }
-    var inside = !!film * !(Math.max(0, 0 - point.x) + Math.max(0, point.x - 1000) +
-        Math.max(0, 0 - point.y) + Math.max(0, point.y - 600));
+    var inside = !!film * !(Math.max(0, 0 - point.x) + Math.max(0, point.x - image.width) +
+        Math.max(0, 0 - point.y) + Math.max(0, point.y - image.height));
     return [inside, point.x, point.y];
 };
 

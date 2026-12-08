@@ -11,7 +11,8 @@ Fircompiler: module
     Dis, # Complete NC64 Dis module for this runtime contract.
     Fir, # Canonical textual FIR after optional optimization.
     Swf, # Complete SWF8 linked from the private SWO.
-    Actions: con iota + 1; # Optional AS2 View compile to a validated standard AVM1 action block.
+    Actions, # Optional AS2 View compile to a validated standard AVM1 action block.
+    DebugActions: con iota + 1; # Same frontend with debugger marks, path is the numeric source unit.
     Ok, # Complete independent artifact and debug bytes.
     Invalid, # Invalid language, target or optimization option.
     Source, # Source frontend failure; inspect the copied diagnostic kind/span.
@@ -29,6 +30,7 @@ Fircompiler: module
     # linking and returns a .sbl map. Resolve path and include in the caller's
     # namespace. With nil or empty path, use the bounded in-memory frontend
     # and FIRDBG1. Actions uses AS2 View and returns raw AVM1 with no debug array.
+    # For DebugActions use optimize=0 and the decimal source unit (1..4095) in path.
     # The other targets use the bounded frontend for any path.
     # optimize is 0 or 1. Return stage, copied artifact/debug, message, kind,
     # one-based line, zero-based byte offset, byte length, another source path
@@ -38,7 +40,8 @@ Fircompiler: module
     # NC64, возвращает .sbl. Path и include разрешаются в namespace caller.
     # Пустой path выбирает ограниченный фронтенд и FIRDBG1. Остальные цели
     # используют этот фронтенд. Actions выбирает AS2 View и возвращает байткод
-    # AVM1 без массива символов. optimize равен 0 или 1. Результат включает
+    # AVM1 без массива символов. Для DebugActions передать optimize=0 и номер
+    # исходника 1..4095 десятичной строкой в path. Результат включает
     # стадию, копии артефакта/символов, сообщение, вид ошибки, строку от 1,
     # байтовое смещение от 0, длину, путь другого исходника (nil для входного
     # документа) и текст первой найденной ошибки. Без позиции 0/-1/0.

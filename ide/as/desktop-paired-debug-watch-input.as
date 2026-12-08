@@ -17,13 +17,14 @@ desktopWatchClick = function(watch, pane, x, y) {
         if (tab) {
             watch.mode = tab - 1;
             watch.top = 0;
-        } else {
+        }
+        if (!tab * !_root.clickDesktopWatchGraph(watch, canvas, x, y)) {
             var depth = canvas.rows.getChildDepthAtPoint(x, y);
             var row = watch.rows[watch.top + depth - 1];
             if (depth * !!row * !(watch.mode - 3)) {
                 var selectedTask = _root.clickDesktopDebugTask(row);
             }
-            if (depth * !!row * !!(watch.mode - 3)) {
+            if (depth * !!row * !!(watch.mode - 3) * !!(watch.mode - 4)) {
                 var point = _root.desktopCodeLocal(canvas, x, y);
                 var field = row[0];
                 var edge = 18 + Math.min(7, row[2]) * 12;
@@ -37,7 +38,7 @@ desktopWatchClick = function(watch, pane, x, y) {
                         if (row[7]) {
                             target = row[7];
                         }
-                        if (_root.desktopWatchIdentity(target) * !target.indexOf("o")) {
+                        if (_root.desktopWatchIdentity(target) * (!target.indexOf("o") + !(watch.mode - 1))) {
                             watch.focus = target;
                             if (!(watch.mode - 1)) {
                                 watch.top = 0;
@@ -45,6 +46,7 @@ desktopWatchClick = function(watch, pane, x, y) {
                         }
                         watch.selected = row[1];
                         watch.symbol = field[6];
+                        watch.sceneSymbol = field[7];
                         watch.sourceNote = "";
                     }
                 }

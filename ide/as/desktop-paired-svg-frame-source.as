@@ -22,17 +22,20 @@ desktopFrameBytes = function(text) {
 // AVM1 bytes or a compiler diagnostic, retrying only for reply capacity.
 // RU: Передать байты файла или hex снимка сцены. Вернуть проверенный AVM1
 // или диагностику компилятора, повторяя запрос при нехватке буфера ответа.
-desktopCompileFrame = function(files, strings, source, encoded) {
+desktopCompileFrame = function(files, strings, source, encoded, unit) {
     var count = source.length;
     var input = false;
     if (encoded) {
         count = count / 2;
         input = "H" + source + "\n";
+        if (unit) {
+            input = "D" + unit + "\n" + source + "\n";
+        }
     } else {
         var high = Math.floor(count / 256);
         input = [1, high, count - 256 * high].concat(source);
     }
-    var capacity = Math.min(32768, 512 + 4 * count);
+    var capacity = Math.min(32768, 512 + (4 + 4 * !!unit) * count);
     var reply = files.exec("/ide-compile-frame", input, capacity);
     if (!(reply[0] - 2) * !(reply.length - 3)) {
         var required = reply[1] * 256 + reply[2];

@@ -90,16 +90,20 @@ desktopWatchSourceControls = function(canvas, watch, width) {
 // EN: Open or focus the resolved source through the ordinary workspace command.
 // RU: Открыть или выбрать разрешённый исходник обычной командой рабочей области.
 desktopWatchGo = function(watch, action) {
-    if (!!watch.path * (!!watch.symbol + !(action - 1))) {
-        var retired = _root.retireDesktopWatchNavigation();
-        desktopWatchNavigationSerial = desktopWatchNavigationSerial + 1;
-        var request = [watch.path, action, watch.symbol, watch.functionName, watch.line, watch.column,
-            false, desktopWatchNavigationSerial];
-        desktopWatchNavigation = request;
-        var selected = desktopEditors[desktopEditorActive];
-        var started = _root.desktopWatchEditorReady(selected);
-        if (!started) {
-            var sent = desktopChromeCommands.push([7, 0, request[0]]);
+    if (watch.localEditor) {
+        var local = _root.navigateDesktopMovieSource(watch, action);
+    } else {
+        if (!!watch.path * (!!watch.symbol + !(action - 1))) {
+            var retired = _root.retireDesktopWatchNavigation();
+            desktopWatchNavigationSerial = desktopWatchNavigationSerial + 1;
+            var request = [watch.path, action, watch.symbol, watch.functionName, watch.line, watch.column,
+                false, desktopWatchNavigationSerial];
+            desktopWatchNavigation = request;
+            var selected = desktopEditors[desktopEditorActive];
+            var started = _root.desktopWatchEditorReady(selected);
+            if (!started) {
+                var sent = desktopChromeCommands.push([7, 0, request[0]]);
+            }
         }
     }
 };
@@ -137,7 +141,7 @@ desktopWatchSearchSnapshot = function(request, editor, snapshot) {
         if (snapshot[3]) {
             var frontend = _root.desktopCodeFrontend();
             var search = _root.findDesktopWatchUse(snapshot[2], editor.language, frontend,
-                request[2], request[3], request[1], editor.frame[5][4]);
+                request[2], request[3], request[1], editor.frame[5][4], 0);
             request[8] = search;
             var done = search.onDone(function(reply) {
                 var current = _root.finishDesktopWatchNavigation(request, editor, revision, reply);

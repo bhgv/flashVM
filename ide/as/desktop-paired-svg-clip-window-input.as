@@ -38,15 +38,19 @@ pressDesktopClipButton = function(draft, button) {
     if (!(button - 9)) {
         var toggled = _root.toggleDesktopClipWindow(draft);
     } else {
-        if (draft.frameBound) {
-            if (Math.max(0, button - 2) * !draft.committing) {
-                var closed = _root.closeDesktopSVGFrameEditor(draft.editor);
-            }
-            if (!(button - 1)) {
-                var applied = _root.applyDesktopSVGFrameEditor(draft.editor, false);
-            }
+        if (draft.debugSource) {
+            var retired = _root.closeDesktopClipWindow(draft);
         } else {
-            var handled = _root.pressDesktopLibrarySourceButton(draft, button);
+            if (draft.frameBound) {
+                if (Math.max(0, button - 2) * !draft.committing) {
+                    var closed = _root.closeDesktopSVGFrameEditor(draft.editor);
+                }
+                if (!(button - 1)) {
+                    var applied = _root.applyDesktopSVGFrameEditor(draft.editor, false);
+                }
+            } else {
+                var handled = _root.pressDesktopLibrarySourceButton(draft, button);
+            }
         }
     }
 };
@@ -138,10 +142,14 @@ routeDesktopClipWindowPointer = function(kind, code, phase, x, y) {
 // EN: Route code keys to the focused source, including its local Apply action.
 // RU: Направить клавиши в активный исходник, включая локальное применение кода.
 handleDesktopClipWindowKey = function(draft, kind, code, phase, text, control) {
-    if (draft.frameBound) {
-        var handled = _root.handleDesktopFrameEditorKey(draft.editor, kind, code, phase, text, control);
+    if (draft.debugSource) {
+        var handled = _root.handleDesktopMovieSourceKey(draft, kind, code, phase, text, control);
     } else {
-        var handled = _root.handleDesktopLibrarySourceKey(draft, kind, code, phase, text, control);
+        if (draft.frameBound) {
+            var handled = _root.handleDesktopFrameEditorKey(draft.editor, kind, code, phase, text, control);
+        } else {
+            var handled = _root.handleDesktopLibrarySourceKey(draft, kind, code, phase, text, control);
+        }
     }
     return handled;
 };

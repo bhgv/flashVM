@@ -54,6 +54,10 @@ openDesktopSVGFrameEditor = function(editor) {
         var closed = _root.closeDesktopSVGId(editor);
         var draft = [];
         draft.number = editor.frame[9][0];
+        draft.debugUnit = draft.number;
+        if (editor.frame[9][12]) {
+            draft.debugUnit = draft.debugUnit + editor.frame[9][12] * 128;
+        }
         draft.slot = 0;
         draft.editor = editor;
         draft.frameBound = true;

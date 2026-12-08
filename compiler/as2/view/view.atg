@@ -114,7 +114,8 @@ PRODUCTIONS
     MethodBody =
         "{"                                                            (. emit_frame_body(); .)
         [ Statements ]
-        ( "return" Expression ";"                                      (. emit_value_return(); .)
+        ( "return"                                                     (. emit_debug_line(1); .)
+          Expression ";"                                               (. emit_value_return(); .)
           |                                                            (. emit_void_return(); .)
         )
         "}"
@@ -128,8 +129,8 @@ PRODUCTIONS
 
     /* EN: Dispatch by the first token to an assignment or a braced conditional.
      * RU: Выбрать присваивание или ветвление с блоками по первому токену. */
-    Statement =
-        IF(emit_asinc_ahead() == 2) AsincHandler
+    Statement =                                                         (. if (!emit_word_ahead("while")) { emit_debug_line(0); } .)
+        ( IF(emit_asinc_ahead() == 2) AsincHandler
         | IF(emit_asinc_ahead() == 1) AsincBlock [ ";" ]                  (. emit_discard(); .)
         | IF(emit_asinc_ahead() == 4) AsincCall
         | IF(emit_observer_ahead()) Observe ";"                          (. emit_discard(); .)
@@ -138,13 +139,13 @@ PRODUCTIONS
         | IF(Sym == identSym || emit_update_prefix_ahead())
           Expression ";"                                             (. emit_discard(); .)
         | Conditional
-        | WhileLoop
+        | WhileLoop )
     .
 
     /* EN: Reevaluate the condition before each iteration.
      * RU: Вычислять условие перед каждой итерацией. */
     WhileLoop =                                                         (. int label; .)
-        "while"                                                         (. label = emit_while(); .)
+        "while"                                                         (. label = emit_while(); emit_debug_line(1); .)
         "(" Expression ")"                                              (. emit_while_test(label); .)
         "{" [ Statements ] "}"                                          (. emit_while_end(label); .)
     .

@@ -2,6 +2,8 @@
 
 [Собранный парный терминал с исходниками ActionScript и Limbo](examples/paired-terminal/README.ru.md)
 
+[Отладчик FlashVM и DisVM](DEBUGGER.ru.md)
+
 [Node bar, SVG clipboard and local gestures / Узлы, SVG-буфер и локальные жесты](NODE-TOOLS.md) · [RU](NODE-TOOLS.ru.md)
 
 [Local FlashVM motion / Локальное движение в FlashVM](FLASHVM-LOCAL-MOTION.md)

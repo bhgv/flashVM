@@ -30,6 +30,7 @@ if(FVM_ENABLE_STYXRPC)
         src/styxrpc/session_named_members.cpp src/styxrpc/session_named_member_data.cpp src/styxrpc/session_named_snapshot.cpp src/styxrpc/session_named_vector.cpp src/styxrpc/session_module_refs.cpp src/styxrpc/session_nodes.cpp
         src/styxrpc/filesystem.c src/styxrpc/variable.c src/styxrpc/variable_ref_adapter.c src/styxrpc/variable_ref_identity.cpp src/styxrpc/object_image.c src/styxrpc/module_import.c src/styxrpc/module_info.c src/styxrpc/wire_wait.c
         src/styxrpc/playback.c src/styxrpc/playback_debug.c src/styxrpc/playback_debug_watch.c
+        src/styxrpc/playback_debug_target.cpp
         src/styxrpc/playback_debug_tasks.c src/styxrpc/playback_snapshot.c
         src/styxrpc/player_services.c src/styxrpc/movie_load.c src/styxrpc/movie_requests.c
         src/styxrpc/os.c src/styxrpc/os_file_data.c src/styxrpc/os_open.c src/styxrpc/worker_vfs.c
@@ -47,7 +48,9 @@ if(FVM_ENABLE_STYXRPC)
             src/styxrpc/player_help_history.c)
         if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
             target_sources(flashvm_styx_player PRIVATE src/styxrpc/player_preview.cpp
-                src/styxrpc/player_preview_debug.cpp src/styxrpc/player_catalog.cpp)
+                src/styxrpc/player_movie_guest.cpp src/styxrpc/player_preview_debug.cpp
+                src/styxrpc/player_preview_debug_run.cpp src/styxrpc/player_movie_symbols.cpp
+                src/styxrpc/player_catalog.cpp)
             target_compile_definitions(flashvm_styx_player PRIVATE FVM_STYXRPC_RASTER)
             if(FVM_ENABLE_RENDER_JOBS)
                 target_compile_definitions(flashvm_styx_player PRIVATE FVM_STYXRPC_ASYNC_RASTER)

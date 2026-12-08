@@ -23,8 +23,8 @@ typedef As2Diagnostic ViewSyntaxDiagnostic; /* AS2 frontend diagnostic. */
  * RU: Проверить bytes/size и скомпилировать в output/capacity. Заполнить written
  * или необязательную diagnostic. При ошибке вернуть 0 без публикации части FIR.
  * Вызовы сериализуются с анализатором диалекта и общим генератором AVM1. */
-int AVM1_VIEW_COMPILE(const void *bytes, size_t size, unsigned char *output,
-                     size_t capacity, size_t *written, Avm1ViewDiagnostic *diagnostic)
+static int compile(const void *bytes, size_t size, unsigned char *output,
+                   size_t capacity, size_t *written, Avm1ViewDiagnostic *diagnostic, int debug)
 {
     ViewSyntaxDiagnostic syntax;
     if (written)
@@ -50,5 +50,24 @@ int AVM1_VIEW_COMPILE(const void *bytes, size_t size, unsigned char *output,
         }
         return 0;
     }
-    return avm1_view_emit(VIEW_EMIT_AS1, bytes, size, output, capacity, written, diagnostic);
+    return avm1_view_emit(VIEW_EMIT_AS1, bytes, size, output, capacity, written, diagnostic, debug);
 }
+
+
+/* EN/RU: See the dialect View header. / См. заголовок View соответствующего диалекта. */
+int AVM1_VIEW_COMPILE(const void *bytes, size_t size, unsigned char *output,
+                     size_t capacity, size_t *written, Avm1ViewDiagnostic *diagnostic)
+{
+    return compile(bytes, size, output, capacity, written, diagnostic, 0);
+}
+
+#ifndef AVM1_VIEW_AS1
+
+
+/* EN/RU: See view.h. / См. view.h. */
+int as2_view_compile_debug(const void *bytes, size_t size, unsigned char *output,
+                          size_t capacity, size_t *written, As2ViewDiagnostic *diagnostic)
+{
+    return compile(bytes, size, output, capacity, written, diagnostic, 1);
+}
+#endif

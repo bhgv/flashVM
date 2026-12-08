@@ -11,22 +11,29 @@ paintDesktopMovieWindow = function(note) {
     var film = pane.getInstanceAtDepth(6);
     pane.details._visible = !guest.image;
     if (guest.image) {
+        var image = guest.image;
         if (!film) {
             film = pane.createEmptyMovieClip("testStage", 6);
-            var zoom = Math.max(1, Math.min(pane._hitWidth - 16, (pane._hitHeight - 33) * 5 / 3)) / 1000;
+            var debug = !!note.preview.sceneDebug;
+            var top = 26 + 23 * debug;
+            var height = pane._hitHeight - 33 - 45 * debug;
+            var zoom = Math.min(Math.max(1, pane._hitWidth - 16) / image.width, Math.max(1, height) / image.height);
             film._xscale = 100 * zoom;
             film._yscale = 100 * zoom;
-            film._x = (pane._hitWidth - 1000 * zoom) / 2;
-            film._y = 26 + (pane._hitHeight - 33 - 600 * zoom) / 2;
+            film._x = (pane._hitWidth - image.width * zoom) / 2;
+            film._y = top + (height - image.height * zoom) / 2;
         }
         if (!film.previewRevision + !!(film.previewRevision - guest.revision)) {
-            var bitmap = film.attachBitmap(guest.image, 1, "never", true);
+            var bitmap = film.attachBitmap(image, 1, "never", true);
             film.previewRevision = guest.revision;
         }
     } else {
         if (film) {
             var removed = film.removeMovieClip();
         }
+    }
+    if (note.preview.sceneDebug) {
+        var status = _root.paintDesktopMovieDebugStatus(note.preview, pane);
     }
 };
 

@@ -44,6 +44,9 @@ enum As2Operator
 /* EN/RU: Mark a regular initializer / Начать обычный инициализатор. */
 void emit_initializer(void);
 
+/* EN/RU: Mark a source statement / пометить оператор исходника. */
+void emit_debug_line(int consumed);
+
 /* EN: Peek whether the unit contains just one named root method.
  * RU: Проверить, содержит ли модуль только один именованный метод корня. */
 int emit_root_method_ahead(void);

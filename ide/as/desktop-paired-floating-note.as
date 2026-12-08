@@ -91,6 +91,9 @@ bindDesktopFloatingNote = function(note, width, height) {
             }
             var painted = _root.paintDesktopMovieWindow(note);
         }
+        if (note.debugWatch) {
+            var drawn = _root.paintDesktopWatchPane(note.debugWatch, pane, details, []);
+        }
     }
     if (note.maximized) {
         pane._x = x;
