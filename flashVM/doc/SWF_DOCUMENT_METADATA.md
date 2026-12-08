@@ -12,7 +12,7 @@ UseNetwork сохраняется в атрибутах фильма. Сетев
 по-прежнему идут через заданную хостом политику. Protect разрешает воспроизведение
 защищённого фильма. ScriptLimits сохраняет значения рекурсии и тайм-аута как
 метаданные. Время выполнения и вложенность контролируют текущие лимиты VM.
-AVM2 и аппаратные флаги возвращают UNSUPPORTED. Зарезервированные
+Воспроизведение AVM2 и аппаратные флаги возвращают UNSUPPORTED. Зарезервированные
 биты, дубли, неверные размеры/порядок и повреждённый UTF-8 — INVALID_ARGUMENT.
 Это ограниченная реализация, а не завершённая поддержка всех FileAttributes
 или sandbox. Правила битов сопоставлены с
@@ -31,6 +31,15 @@ metadata — undefined при отсутствии, counted string при нал
 пробы ещё не считаются прошедшими: они также выявляют ошибки Array, InitArray,
 Object и отсутствие подтверждения host FSCommand. Все стадии роудмапа открыты.
 
+## Контейнер ABC
+
+При проверке SWF 9 и выше флаг ActionScript3 открывает чтение таблиц ABC
+46.16 из DoABC (82) и DoABCDefine (72). Читаются границы пулов констант,
+сигнатур, классов, скриптов и тел методов. Усечённый блок, некорректная
+длина или выход за границы возвращают INVALID_ARGUMENT. Для структурно
+читаемого фильма AVM2 возвращается UNSUPPORTED до появления исполнения ABC.
+Случаи проверяются тестом [avm2_abc](../tests/avm2_abc.cpp).
+
 ## English
 
 Root FileAttributes must be first and exactly four bytes. HasMetadata and
@@ -42,7 +51,7 @@ rewriting headers or removing tags.
 UseNetwork is retained as a document preference. File and network access uses
 the configured host policy. Protect allows playback of the protected movie.
 ScriptLimits preserves authored recursion and timeout values as metadata.
-Execution uses the VM's current limits. AVM2 and hardware flags return UNSUPPORTED. Reserved
+Execution uses the VM's current limits. AVM2 playback and hardware flags return UNSUPPORTED. Reserved
 bits and malformed/duplicate/misordered data are invalid. This is a limited
 subset, with bit definitions checked against the pinned primary source above.
 
@@ -53,6 +62,15 @@ loaded SWF bytes does not replace graph-owned metadata. Tests above cover graph
 transport, real collection, empty payloads, C89, malformed inputs and exhaustive
 allocation-failure retries. Newly retrieved oracle probes still expose other
 Array/Object/InitArray and host-command gaps. No roadmap stage is closed.
+
+### ABC container
+
+For SWF 9 and later, inspection uses the ActionScript3 flag to read version
+46.16 ABC tables from DoABC (82) and DoABCDefine (72). It reads the extents of
+the constant pools, signatures, classes, scripts and method bodies. Invalid
+lengths, truncated data and out-of-bounds spans return INVALID_ARGUMENT.
+Structurally readable AVM2 movies return UNSUPPORTED pending ABC execution.
+The [avm2_abc test](../tests/avm2_abc.cpp) exercises both cases.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

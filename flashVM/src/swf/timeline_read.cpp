@@ -190,7 +190,8 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 return result;
             }
         }
-        else if (tag == FVM_SWF_TAG_FILE_ATTRIBUTES || tag == FVM_SWF_TAG_METADATA ||
+        else if (tag == FVM_SWF_TAG_DO_ABC || tag == FVM_SWF_TAG_DO_ABC_DEFINE ||
+                 tag == FVM_SWF_TAG_FILE_ATTRIBUTES || tag == FVM_SWF_TAG_METADATA ||
                  tag == FVM_SWF_TAG_ENABLE_DEBUGGER || tag == FVM_SWF_TAG_ENABLE_DEBUGGER2 ||
                  tag == FVM_SWF_TAG_DEBUG_ID || tag == FVM_SWF_TAG_PROTECT || tag == FVM_SWF_TAG_SCRIPT_LIMITS)
         {

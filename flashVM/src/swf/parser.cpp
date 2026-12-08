@@ -97,6 +97,10 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info)
             {
                 return document_status;
             }
+            if (parsed.version > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION)
+            {
+                return FVM_UNSUPPORTED;
+            }
             *info = parsed;
             return FVM_OK;
         }
@@ -132,7 +136,7 @@ fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<u
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (p[1] != 'W' || p[2] != 'S' || (p[0] != 'F' && p[0] != 'C') || p[3] < 1 || p[3] > 8)
+    if (p[1] != 'W' || p[2] != 'S' || (p[0] != 'F' && p[0] != 'C') || p[3] < 1)
     {
         return FVM_UNSUPPORTED;
     }

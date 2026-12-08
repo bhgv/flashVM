@@ -32,7 +32,7 @@ if(FVM_ENABLE_RENDER AND NOT FVM_ENABLE_AGG AND NOT FVM_ENABLE_CAIRO)
 endif()
 
 file(GLOB_RECURSE FVM_CORE_SOURCES src/core/*.cpp src/core/*.c src/gc/*.cpp src/capi/*.cpp src/capi/*.c
-                                                                  src/avm1/*.cpp src/swf/*.cpp src/standard/*.cpp src/jit/*.cpp
+                                                                  src/avm1/*.cpp src/avm2/*.cpp src/swf/*.cpp src/standard/*.cpp src/jit/*.cpp
                                                                   src/multimedia/*.cpp)
 list(REMOVE_ITEM FVM_CORE_SOURCES ${PROJECT_SOURCE_DIR}/src/capi/sqlite_c.cpp)
 include(cmake/ProtocolSources.cmake)

@@ -6,6 +6,7 @@
 #define FVM_SWF_DOCUMENT_HPP /* Guard for shared document-tag validation. */
 #include "flashvm/flashvm.h"
 #include "format_constants.h"
+#include "../avm2/abc.hpp"
 #include "../core/unicode_constants.h"
 #include <cstring>
 
@@ -114,12 +115,37 @@ fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (flags & ~FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS)
+        const unsigned long recognized = FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS |
+            (version >= FVM_SWF_ABC_MIN_VERSION ? FVM_SWF_FILE_ATTRIBUTES_AS3 : 0UL);
+        if (flags & ~recognized)
         {
             return FVM_UNSUPPORTED;
         }
         document.attributes_present = true;
         document.attributes = flags;
+    }
+    else if (tag == FVM_SWF_TAG_DO_ABC || tag == FVM_SWF_TAG_DO_ABC_DEFINE)
+    {
+        if (version < FVM_SWF_ABC_MIN_VERSION || !(document.attributes & FVM_SWF_FILE_ATTRIBUTES_AS3))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (tag == FVM_SWF_TAG_DO_ABC)
+        {
+            if (size < 5 || (p[0] & ~1U) || p[1] || p[2] || p[3])
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            const unsigned char *terminator = static_cast<const unsigned char *>(std::memchr(p + 4, 0, size - 4));
+            if (!terminator || !fvm_swf_metadata_utf8(p + 4, (size_t)(terminator - p - 4)))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            size -= (size_t)(terminator + 1 - p);
+            p = terminator + 1;
+        }
+        FVM_ABCLayout layout;
+        return fvm_abc_read(p, size, layout);
     }
     else if (tag == FVM_SWF_TAG_METADATA)
     {
@@ -183,8 +209,10 @@ fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char
 /* Require the declared metadata tag before successful completion of the root stream. */
 inline FVM_Result fvm_swf_document_finish(const FVM_SWFDocument &document)
 {
-    return ((document.attributes & FVM_SWF_FILE_ATTRIBUTES_METADATA) != 0) == document.metadata_present
-               ? FVM_OK
-               : FVM_INVALID_ARGUMENT;
+    if (((document.attributes & FVM_SWF_FILE_ATTRIBUTES_METADATA) != 0) != document.metadata_present)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return document.attributes & FVM_SWF_FILE_ATTRIBUTES_AS3 ? FVM_UNSUPPORTED : FVM_OK;
 }
 #endif
