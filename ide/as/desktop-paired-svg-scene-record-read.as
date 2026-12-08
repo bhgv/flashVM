@@ -16,7 +16,7 @@ desktopSVGSceneRecordRead = function(model, decode) {
             joins = "";
         }
         var result = [words[offset] * 1, words[offset + 1] * 1, words[offset + 2] * 1,
-            decode(words[offset + 4]), joins, 0, name, reference];
+            decode(words[offset + 4], reference), joins, 0, name, reference];
         if (format[1]) {
             var paint = format[1].split(",");
             result[9] = [paint[0] * 1, paint[1] * 1, paint[2] * 1, paint[3] * 1];

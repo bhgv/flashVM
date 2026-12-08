@@ -1,14 +1,14 @@
 // Copyright (c) 2026 bhgv
-// EN: Emit display-list deltas and frame actions for any SWF timeline.
-// RU: Записывать изменения списка показа и действия любого таймлайна SWF.
+// EN: Plan display-list changes and frame actions in exposure order.
+// RU: Составлять изменения списка показа и действия в порядке экспозиций.
 
 
-// EN: Emit all frames in order through the scope's tag writer.
-// RU: Записать кадры по порядку через функцию тегов данной области.
-desktopSWFTimeline = function(model, scene, codec, records, actions, place, emit, good) {
-    var scalar = codec[0];
+// EN: Emit logical commands through the scope's writer. Resolve characters
+// through the shared dictionary and compare placements between adjacent frames.
+// RU: Записать команды через запись области. Брать ресурсы из общего
+// словаря и сравнивать размещения соседних кадров.
+desktopSWFTimeline = function(model, scene, records, actions, place, emit, good, hex) {
     var placed = records[0];
-    var writeName = records[3];
     var frames = model.movieExtent(scene);
     var previous = [];
     var frame = 1;
@@ -31,17 +31,15 @@ desktopSWFTimeline = function(model, scene, codec, records, actions, place, emit
                     !before[2].indexOf(after[2]);
             }
             if (!!before * !retain) {
-                var removed = [];
-                var written = scalar(removed, depth, 2);
-                var written = emit(28, removed);
+                var removed = emit("D " + depth);
             }
             if (after) {
                 if (retain) {
                     if (!!before[3].indexOf(after[3]) + Math.abs(before[3].length - after[3].length)) {
-                        var written = emit(26, placed(0, depth, after[1], ""));
+                        var moved = emit(placed(0, depth, after[1], ""));
                     }
                 } else {
-                    var written = emit(26, placed(after[0], depth, after[1], after[2]));
+                    var inserted = emit(placed(after[0], depth, after[1], after[2]));
                 }
             }
             depth = depth + 1;
@@ -49,19 +47,16 @@ desktopSWFTimeline = function(model, scene, codec, records, actions, place, emit
         previous = display;
         var label = scene[3][frame];
         if (label) {
-            var bytes = [];
-            var encoded = writeName(bytes, label);
-            var written = emit(43, bytes);
+            var named = emit("L " + label);
         }
         if (model.movieStop(scene, frame)) {
-            var written = emit(12, [7, 0]);
+            var stopped = emit("A 0700");
         }
         if (actions[frame]) {
-            var written = emit(12, actions[frame]);
+            var action = emit("A " + hex(actions[frame]));
         }
-        var written = emit(1, []);
+        var written = emit("F");
         frame = frame + 1;
     }
-    var written = emit(0, []);
-    return frames;
+    var closed = emit("E");
 };

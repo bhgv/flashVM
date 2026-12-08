@@ -82,6 +82,30 @@ int swl_emit(SwlContext *, SwlWriter, void *, char *, size_t);
 int swl_emit_uncompressed(SwlContext *, SwlWriter, void *, char *, size_t);
 
 
+#define SWL_SCENE_PLAN_LIMIT (32U * 1024U * 1024U) /* Counted scene plan bytes. / Байты плана. */
+#define SWL_SCENE_MOVIE_LIMIT (4U * 1024U * 1024U) /* Decoded authored SWF bytes. / Байты SWF без сжатия. */
+
+
+/* EN: Link counted SWLP1 plan/size in memory. compressed is 0 for FWS or 1
+ * for CWS. Call writer(user, bytes, size) once, borrowing bytes during the
+ * callback. Return 1 on success, or 0 with optional error/capacity diagnostic.
+ * There is no filesystem access, global state, or action execution.
+ * RU: Собрать в памяти план SWLP1 из plan/size. compressed равен 0 для FWS
+ * или 1 для CWS. Вызвать writer(user, bytes, size) один раз с заимствованными
+ * байтами. Вернуть 1 при успехе или 0 с доступной диагностикой error/capacity.
+ * Файлы, глобальное состояние и исполнение действий не используются. */
+int swl_link_scene(const void *plan, size_t size, int compressed, SwlWriter writer,
+    void *user, char *error, size_t capacity);
+
+
+/* EN: Measure one counted MLQCZ path terminated by ';'. Return 1 and
+ * write control-point bounds [x0,y0,x1,y1] in pixels, or return 0 and
+ * leave box unchanged. Path data is borrowed for this call.
+ * RU: Измерить контур MLQCZ с конечным ';'. Вернуть 1 и записать рамку
+ * управляющих точек в пикселях, либо 0, сохранив box. Контур заимствован. */
+int swl_scene_bounds(const void *path, size_t size, double box[4]);
+
+
 /* Validated module metadata. No bytecode or context ownership is transferred. */
 typedef struct
 {

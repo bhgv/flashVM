@@ -149,8 +149,8 @@ fid освобождается. Если провайдер принял зап�
 
 Ошибочные данные, сбой сжатия или нехватка памяти завершают вызов ошибкой.
 Например, `vfs.hexBytes([0, 255])` возвращает `"00ff"`.
-[Задача экспорта SVG](../../ide/as/desktop-paired-svg-export.as) собирает
-части FWS, сжимает и записывает их. [Реализация](../src/styxrpc/worker_bytes.inc)
+[Задача экспорта SVG](../../ide/as/desktop-paired-svg-export.as)
+обращается к линкеру сцен DisVM и записывает полученный CWS. [Реализация](../src/styxrpc/worker_bytes.inc)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

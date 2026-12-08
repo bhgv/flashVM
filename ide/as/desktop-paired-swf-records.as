@@ -1,91 +1,38 @@
 // Copyright (c) 2026 bhgv
-// EN: Emit display-list changes and simple timeline actions as standard SWF tags.
-// RU: Записывать изменения списка показа и простые действия тегами SWF.
+// EN: Describe timeline records for SWL, retaining authoring order.
+// RU: Описывать записи таймлайна для SWL, сохраняя порядок редактора.
 
 
-// EN: Return record encoders borrowing the stream's scalar and bit writers.
-// RU: Вернуть запись тегов с заимствованными упаковщиками чисел и битов.
-desktopSWFRecords = function(codec) {
-    var scalar = codec[0];
-    var matrix = codec[4];
-    var header = codec[5];
-
-    // EN: Append a checked ASCII name and its SWF string terminator to bytes.
-    // RU: Добавить проверенное имя ASCII и его нулевой разделитель SWF в bytes.
-    var writeName = function(bytes, name) {
-        var at = 0;
-        while (Math.max(0, name.length - at)) {
-            var added = bytes.push(name.charCodeAt(at));
-            at = at + 1;
-        }
-        var ended = bytes.push(0);
-    };
-
-    // EN: Build one PlaceObject2. ID zero emits a matrix move at a retained depth.
-    // RU: Собрать PlaceObject2. Нулевой ID меняет матрицу на существующей глубине.
+// EN: Return logical record builders. Numeric operands are in stage pixels.
+// RU: Вернуть сборщики логических записей. Числовые координаты заданы в пикселях.
+desktopSWFRecords = function() {
+    // EN: Add a character or move a retained depth (ID zero), with optional instance name.
+    // RU: Поместить ресурс или сдвинуть прежний слой (ID ноль), при необходимости задать имя.
     var place = function(id, depth, transform, name) {
-        var bytes = [4 + 2 * !!id + !id + 32 * !!name];
-        var encoded = scalar(bytes, depth, 2);
-        if (id) {
-            var encoded = scalar(bytes, id, 2);
+        if (!name) {
+            name = "~";
         }
-        var encoded = matrix(bytes, transform);
-        if (name) {
-            var encoded = writeName(bytes, name);
-        }
-        return bytes;
+        return "P " + id + " " + depth + " " + transform.join(" ") + " " + name;
     };
 
-    // EN: Write children in display order and an optional first-frame script.
-    // RU: Записать дочерние фигуры по порядку и необязательный код первого кадра.
-    var sprite = function(id, parts, actions) {
-        var bytes = [];
-        var encoded = scalar(bytes, id, 2);
-        var encoded = scalar(bytes, 1, 2);
+    // EN: Make a single-frame sprite from already defined children.
+    // RU: Составить однокадровый спрайт из ранее определённых ресурсов.
+    var sprite = function(id, parts) {
+        var lines = ["T " + id + " 1"];
         var at = 0;
         while (Math.max(0, parts.length - at)) {
-            var child = place(parts[at][0], at + 1, parts[at][1], parts[at][2]);
-            var encoded = header(bytes, 26, child.length);
-            bytes = bytes.concat(child);
+            var child = parts[at];
+            var added = lines.push(place(child[0], at + 1, child[1], child[2]));
             at = at + 1;
         }
-        if (actions) {
-            var action = header(bytes, 12, actions.length);
-            bytes = bytes.concat(actions);
-        }
-        var closed = header(bytes, 1, 0);
-        var closed = header(bytes, 0, 0);
-        return bytes;
+        var closed = lines.push("F", "E");
+        return lines.join("\n");
     };
 
-    // EN: Write a DefineButton release action (GotoFrame followed by Stop).
-    // RU: Записать в DefineButton переход с остановкой при отпускании кнопки.
+    // EN: Describe a button release targeted to the indicated ancestor and frame.
+    // RU: Описать переход по отпусканию кнопки к кадру и предку.
     var button = function(id, child, target, parents) {
-        var bytes = [];
-        var encoded = scalar(bytes, id, 2);
-        var added = bytes.push(15);
-        var encoded = scalar(bytes, child, 2);
-        var encoded = scalar(bytes, 1, 2);
-        var encoded = matrix(bytes, [1, 0, 0, 1, 0, 0]);
-        var ended = bytes.push(0);
-        if (parents) {
-            var path = "/";
-            if (Math.max(0, parents)) {
-                path = "..";
-                var at = 1;
-                while (Math.max(0, parents - at)) {
-                    path = path + "/..";
-                    at = at + 1;
-                }
-            }
-            var opcode = bytes.push(139);
-            var length = scalar(bytes, path.length + 1, 2);
-            var scope = writeName(bytes, path);
-        }
-        var added = bytes.push(129, 2, 0);
-        var encoded = scalar(bytes, target - 1, 2);
-        var added = bytes.push(7, 0);
-        return bytes;
+        return "H " + id + " " + child + " " + target + " " + parents;
     };
-    return [place, sprite, button, writeName];
+    return [place, sprite, button];
 };

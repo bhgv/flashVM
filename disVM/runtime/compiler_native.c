@@ -289,6 +289,118 @@ void Fircompiler_compile(void *frame)
 }
 
 
+/* EN: Exact generated link result, including one owned success buffer.
+ * RU: Точный результат линковки с одним собственным буфером при успехе. */
+typedef struct
+{
+    Array *movie;     /* [GC:] Owned SWF array, or nil. / Массив SWF либо nil. */
+    String *message;  /* [GC:] Owned diagnostic, or nil. / Диагностика либо nil. */
+} SceneLinkResult;
+
+
+/* [GC:] EN: Clear result owners in aligned storage before releasing them.
+ * RU: Обнулить владельцев результата до их освобождения. */
+static void clear_scene(void *result)
+{
+    SceneLinkResult empty = {H, H};
+    void *owners[2];
+    owners[0] = dvm_sys_owner((uchar *)result + offsetof(SceneLinkResult, movie));
+    owners[1] = dvm_sys_owner((uchar *)result + offsetof(SceneLinkResult, message));
+    dvm_sys_owners(owners, 2);
+    memcpy(result, &empty, sizeof(empty));
+    destroy(owners[0]);
+    destroy(owners[1]);
+}
+
+
+/* [GC:] EN: Copy complete native output to the mapped Dis result.
+ * RU: Скопировать готовый нативный результат в mapped-результат Dis. */
+static int publish_scene(void *argument)
+{
+    CompilerBuild *build = argument;
+    DvmCompileOutput *output = build->output;
+    if (output->artifact_size)
+    {
+        publish_bytes((uchar *)build->result + offsetof(SceneLinkResult, movie),
+            output->artifact, output->artifact_size);
+    }
+    else
+    {
+        retstr(output->message, (uchar *)build->result + offsetof(SceneLinkResult, message));
+    }
+    return 1;
+}
+
+
+/* [GC:] EN: Snapshot plan while rooted; run SWL without retaining guest pointers.
+ * RU: Скопировать укоренённый plan и вызвать SWL без указателей на данные Dis. */
+static void capture_scene(const F_Fircompiler_scene *call, DvmCompileOutput *output)
+{
+    Array *plan = call->plan;
+    if (plan == H)
+    {
+        strcpy(output->message, "empty scene plan");
+        return;
+    }
+    if (D2H(plan)->t != &Tarray || plan->t == nil || plan->t == H ||
+        plan->t->size != 1 || plan->t->np != 0 || plan->len < 0)
+    {
+        error(exType);
+    }
+    size_t size = plan->len;
+    if (!size || size > DVM_SCENE_PLAN_LIMIT)
+    {
+        strcpy(output->message, "scene plan exceeds its byte budget or is empty");
+        return;
+    }
+    unsigned char *source = malloc(size);
+    if (!source || dvm_runtime_bytes_snapshot(plan->data, source, size))
+    {
+        free(source);
+        strcpy(output->message, "could not capture scene plan");
+        return;
+    }
+    int released = dvm_runtime_gc_native_try_leave();
+    if (released >= 0)
+    {
+        dvm_link_scene(source, size, call->mode, output);
+    }
+    else
+    {
+        strcpy(output->message, "scene linker admission failed");
+    }
+    free(source);
+    if (released >= 0)
+    {
+        dvm_runtime_gc_native_enter(released);
+    }
+}
+
+
+/* [GC:] EN: Link one captured native frame and retire native output even when
+ * the managed result allocation raises.
+ * RU: Собрать один вызов и освободить нативный буфер даже при исключении аллокации. */
+void Fircompiler_scene(void *frame)
+{
+    F_Fircompiler_scene call;
+    DvmCompileOutput output = {0};
+    CompilerBuild build;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Fircompiler_scene, ret), sizeof(SceneLinkResult));
+    dvm_sys_owner(&call.plan);
+    clear_scene(call.ret);
+    capture_scene(&call, &output);
+    build.result = call.ret;
+    build.output = &output;
+    if (!kprotect(publish_scene, &build))
+    {
+        dvm_compile_dispose(&output);
+        clear_scene(call.ret);
+        krethrow();
+    }
+    dvm_compile_dispose(&output);
+}
+
+
 /* EN: Register the generated module only in explicitly linked compiler hosts.
  * No parameters/results, allocations beyond builtin registration or retained
  * parser contexts. Fail before exposing a mismatched native tuple contract.
@@ -297,7 +409,8 @@ void Fircompiler_compile(void *frame)
 void dvm_compiler_initialize(void)
 {
     F_Fircompiler_compile layout;
-    if (sizeof(*layout.ret) != sizeof(CompilerResult) ||
+    F_Fircompiler_scene scene;
+    if (sizeof(*layout.ret) != sizeof(CompilerResult) || sizeof(*scene.ret) != sizeof(SceneLinkResult) ||
         builtinmod("$Fircompiler", Fircompilermodtab, Fircompilermodlen) == nil)
     {
         error("compiler module registration/layout failed");

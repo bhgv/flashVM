@@ -90,7 +90,7 @@ vfs.call	method	vfs.call(module:String, name:String, [args:Array]):*
 vfs.cd	method	vfs.cd(path:String):Boolean
 vfs.chan	method	vfs.chan(path:String, [slots:Number = 0], [mode:String = "mixed"]):Object
 vfs.compressSWF	method	vfs.compressSWF(parts:Array):Array
-vfs.exec	method	vfs.exec(path:String, [args:Array], [capacity:Number]):Array
+vfs.exec	method	vfs.exec(path:String, [args:Array|String], [capacity:Number]):Array
 vfs.hexBytes	method	vfs.hexBytes(bytes:Array):String
 vfs.loadModule	method	vfs.loadModule(path:String, firstMethod:Array, [...otherMethods]):Object
 vfs.mkdir	method	vfs.mkdir(path:String):Boolean

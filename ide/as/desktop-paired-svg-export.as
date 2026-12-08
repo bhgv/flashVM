@@ -41,12 +41,25 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var makeClipTimeline = modelTools[7];
     var clipTimeline = makeClipTimeline(model);
     var timeline = makeTimeline(model);
-    var sampler = makeTween(model, modelTools[1][1], modelTools[1][2]);
+    var codec = makeCodec(fileTools[1][1], true);
+    var makeBounds = modelTools[12];
+    var geometry = makeBounds(files, strings, exportTools[7], exportTools[8], exportTools[9],
+        codec[0], modelTools[10]);
+    var sampleShape = modelTools[1][1];
+    var materialize = geometry[1];
+
+    // EN: Keep the original shape tween after materializing its two inputs.
+    // RU: Использовать прежнее вычисление промежуточной фигуры после чтения двух контуров.
+    var samples = function(before, after, phase, fallback) {
+        var left = materialize(before);
+        var right = materialize(after);
+        return sampleShape(before, after, phase, fallback);
+    };
+    var sampler = makeTween(model, samples, modelTools[1][2]);
     var movie = makeMovie(model);
     var frameScripts = makeActions(model);
-    var symbols = makeSymbols(model, exportTools[2], exportTools[10]);
-    var groups = makeGroups(model, exportTools[2]);
-    var codec = makeCodec(fileTools[1][1]);
+    var symbols = makeSymbols(model, geometry[0], modelTools[11]);
+    var groups = makeGroups(model, geometry[0]);
     var fileCodec = makeSceneFile(model, codec, false, makeSceneRead);
     var readScene = fileCodec[0];
     var scene = readScene(source);
@@ -77,10 +90,16 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
         actions.clips = scripts[1];
     }
     if (!failure) {
-        exportTools[7] = bitmap;
-        parts = compile(model, scene, exportTools, actions, focus);
-        if (!!parts * !uncompressed) {
-            parts = files.compressSWF(parts);
+        exportTools[4] = bitmap;
+        var path = codec[3];
+        var plan = compile(model, scene, exportTools, actions, focus, path, files.hexBytes);
+        if (plan) {
+            var link = exportTools[7];
+            var linked = link(files, strings, exportTools[8], exportTools[9], plan, !uncompressed * 1);
+            parts = linked[0];
+            failure = linked[1];
+        } else {
+            failure = "Could not plan the frozen scene";
         }
     }
     return [parts, failure];
@@ -99,11 +118,14 @@ desktopSVGMovieTools = function(cache) {
         _root.desktopSVGClipTimeline];
     model[8] = cache;
     model[9] = _root.desktopCheckedFrameActions;
-    var encode = [_root.desktopSWFBits, [_root.desktopSWFShape, _root.desktopSWFShapeEdges], _root.desktopSVGBounds,
-        _root.desktopSWFCubic, _root.desktopSWFRecords, _root.desktopSWFAssets, _root.desktopSWFImage, false];
-    encode[8] = _root.desktopSWFTimeline;
-    encode[9] = _root.desktopSWFCentering;
-    encode[10] = _root.desktopSVGRegistration;
+    model[10] = _root.desktopSVGBounds;
+    model[11] = _root.desktopSVGRegistration;
+    model[12] = _root.desktopSWFBounds;
+    var encode = [_root.desktopSWFShape, _root.desktopSWFRecords, _root.desktopSWFAssets,
+        _root.desktopSWFImage, false, _root.desktopSWFTimeline, _root.desktopSWFCentering,
+        _root.desktopSWFLink];
+    encode[8] = _root.desktopSWFLinkText;
+    encode[9] = _root.desktopSWFLinkTransfer;
     return [model, encode];
 };
 

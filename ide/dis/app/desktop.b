@@ -103,3 +103,4 @@ include "desktop-file-edit.b";
 include "desktop-script.b";
 include "desktop-text.b";
 include "desktop-actions.b";
+include "desktop-scene-link.b";

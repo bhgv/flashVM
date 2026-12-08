@@ -113,6 +113,7 @@ DesktopState: adt
     textjobs: chan of ref PairedText;                   # Text actor mailbox / Очередь сообщений текстового процесса.
     textpid: int;                                       # Text actor PID / PID текстового процесса.
     actionsPid: int;                                    # Frame compiler actor PID / PID процесса компиляции кадров.
+    sceneLinkPid: int; # Session resident for in-memory scene linking.
     textowners: array of chan of Idedeskpane->Request;  # Open paired text owners by slot / Владельцы парного текста по номерам окон.
     textids: array of int;                              # Paired text identity by slot / Идентификаторы парного текста по номерам окон.
     textloaded: array of int;                           # Paired text identities confirmed by the host / Идентификаторы парного текста, подтверждённые хостом.

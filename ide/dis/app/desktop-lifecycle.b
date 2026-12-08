@@ -180,6 +180,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.textjobs = chan of ref PairedText;
     desktop.textpid = 0;
     desktop.actionsPid = 0;
+    desktop.sceneLinkPid = 0;
     desktop.textowners = array[desktop.desk->MaxWindows] of chan of Idedeskpane->Request;
     desktop.textids = array[desktop.desk->MaxWindows] of { * => 0 };
     desktop.textloaded = array[desktop.desk->MaxWindows] of { * => 0 };
@@ -187,6 +188,7 @@ startdesktop(paired: int): ref DesktopState
         desktop.snapshotmode = "paired";
         (desktop.textjobs, desktop.textpid) = starttext(desktop.codec, desktop.scriptcontrol);
         desktop.actionsPid = startframecompiler(desktop.scriptcontrol);
+        desktop.sceneLinkPid = startscenelinker(desktop.scriptcontrol);
     }
     return desktop;
 }
@@ -206,6 +208,9 @@ stopdesktop(desktop: ref DesktopState)
     }
     if (desktop.actionsPid != 0) {
         desktop.scriptcontrol->killwait(desktop.actionsPid);
+    }
+    if (desktop.sceneLinkPid != 0) {
+        desktop.scriptcontrol->killwait(desktop.sceneLinkPid);
     }
     for (index := 0; index < len desktop.windows; index++) {
         if (desktop.windows[index] != nil) {

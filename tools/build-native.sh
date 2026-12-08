@@ -157,7 +157,7 @@ build_component() {
             local zlib="$ROOT/flashVM/external/zlib/upstream"
             mkdir -p "$output"
             includes=("-I$source/include" "-I$zlib"); defines=()
-            compile_library "$output/libswl_core.a" "$source/src"/{linker,archive,assets,inspect,svg_rect}.c
+            compile_library "$output/libswl_core.a" "$source/src"/{linker,archive,assets,inspect,svg_rect,scene,scene_input,scene_bits,scene_shape,scene_records}.c
             compile_library "$output/libfvm_zlib.a" "$zlib"/{adler32,crc32,deflate,trees,zutil,compress}.c
             link_program "$output/swl" "$source/src/main.c" "$output/libswl_core.a" "$output/libfvm_zlib.a" ;;
     esac

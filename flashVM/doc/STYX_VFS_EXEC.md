@@ -14,8 +14,8 @@ uses the attached libstyxrpc session.
 | Argument | Meaning |
 | --- | --- |
 | `path` | VFS path up to 1024 bytes after normalization, excluding the leading slash. Absolute paths start at the peer root. Relative paths start at the session's [working directory](STYX_VFS_PWD.md). The root itself and reserved components are invalid. |
-| `bytes` | Optional dense array of exact numbers from 0 through 255. The maximum length is 65,536 bytes. An omitted or empty array sends zero bytes. |
-| `capacity` | Optional integer from the input length through 65,536. The native adapter pads the request to this extent with zero bytes and reserves the same extent for the reply. By default the array length sets the capacity. |
+| `bytes` | Optional dense array of exact numbers from 0 through 255, or a string copied as UTF-8. The limit is 65,536 bytes. Omission, an empty array, or an empty string sends zero bytes. |
+| `capacity` | Optional integer from the input length through 65,536. The native adapter pads the request to this extent with zero bytes and reserves the same extent for the reply. By default the input byte count sets the capacity. |
 
 The result is a new dense Array with the confirmed reply. Its length fits
 in the reserved extent and may be zero. The method snapshots the input

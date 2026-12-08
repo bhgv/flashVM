@@ -217,6 +217,8 @@ and export reuse successful action blocks for identical source bytes during
 the desktop session. Export validates its complete revision before creating
 the destination.
 
+Test, Debug and Export share the same scene linker. The editor resolves the exposures and submits a frozen plan to a Limbo service in the paired namespace. The service uses [SWL](../linker/swl_link_scene.md) to pack and link all tags in memory, then returns the SWF. Test and Debug use FWS. Export writes CWS by default and supports FWS explicitly.
+
 ## Editable SVG and object names
 
 Ctrl+S saves a self-contained SVG. Its ordinary SVG contents display frame 1
@@ -235,7 +237,7 @@ In an exported SWF the instance ID is its name on the containing timeline.
 A scene supports up to 8 layers, 16 definitions, 64 keys and frame numbers
 1–120. Expanded artwork follows the existing per-page geometry and one MiB
 SVG budgets. [Scene validation](dis/bridge/idevectorscene.b) ·
-[SWF writer](as/desktop-paired-swf-movie.as) · [Movie check](tests/check_scene_movie.py) ·
+[Scene planner](as/desktop-paired-swf-movie.as) · [Movie check](tests/check_scene_movie.py) ·
 [Test playback](../flashVM/src/styxrpc/player_preview.cpp) ·
 [Frame editor](as/desktop-paired-svg-frame-editor.as) ·
 [Frame script check](tests/check_scene_actions.py)

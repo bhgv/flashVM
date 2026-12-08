@@ -246,7 +246,7 @@ void swl_rect(Buffer *b, unsigned width, unsigned height)
  * Leave the original buffer available for cleanup on failure; e/cap receive errors.
  * RU: Заменить буфер FWS на CWS, сохранив длину после распаковки в заголовке.
  * При ошибке оставить исходный буфер для освобождения и записать сообщение в e/cap. */
-static int compress_movie(Buffer *movie, size_t header_size, char *e, size_t cap)
+int swl_compress_movie(Buffer *movie, size_t header_size, char *e, size_t cap)
 {
     const uLong body_size = (uLong)(movie->size - header_size);
     uLongf compressed = compressBound(body_size);
@@ -312,7 +312,7 @@ static int emit_movie(SwlContext *c, SwlWriter writer, void *user, int compress,
     {
         b.data[4 + i] = (unsigned char)(file_length >> (8 * i));
     }
-    if (compress && !compress_movie(&b, sizeof(header), e, cap))
+    if (compress && !swl_compress_movie(&b, sizeof(header), e, cap))
     {
         free(b.data);
         return 0;

@@ -56,6 +56,19 @@ void dvm_compile(
     int language, int target, int optimize, const unsigned char *source, size_t size, DvmCompileOutput *output);
 
 
+#define DVM_SCENE_BOUNDS 2 /* Measure path instead of linking a movie. / Измерение контура. */
+#define DVM_SCENE_PLAN_LIMIT (32U * 1024U * 1024U) /* Copied SWLP1 byte budget. / Бюджет плана SWLP1. */
+
+
+/* EN: Process borrowed plan/size into zeroed output. Modes 0/1 link FWS/CWS,
+ * mode 2 returns four space-separated control-point bounds in pixels.
+ * On failure leave stage unchanged and set message. No path, locks or subprocess.
+ * RU: Обработать plan/size в пустой output. Режимы 0/1 собирают FWS/CWS,
+ * режим 2 возвращает четыре координаты рамки в пикселях через пробел.
+ * При отказе сохранить stage и заполнить message. Без файлов и блокировок. */
+void dvm_link_scene(const unsigned char *plan, size_t size, int mode, DvmCompileOutput *output);
+
+
 /* Release owned output buffers, zero extents and clear pointers. output may be
  * NULL; repeated disposal is safe. Does not own/close caller input bytes. */
 void dvm_compile_dispose(DvmCompileOutput *output);

@@ -40,7 +40,7 @@ desktopSWFCentering = function() {
                 sprite = create();
                 sprites[key] = sprite;
                 var child = localized([id, unit], center);
-                var written = emit(39, spriteTag(sprite, [child]));
+                var written = emit(spriteTag(sprite, [child]));
             }
             return sprite;
         };
@@ -73,7 +73,7 @@ desktopSWFCentering = function() {
                 if (!button) {
                     button = create();
                     buttons[key] = button;
-                    var written = emit(7, buttonTag(button, id, shape[8], hops));
+                    var written = emit(buttonTag(button, id, shape[8], hops));
                 }
                 part[0] = button;
             }

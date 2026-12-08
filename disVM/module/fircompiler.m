@@ -45,4 +45,17 @@ Fircompiler: module
     # При ошибке массивы nil. Ожидает только вызывающий процесс.
     compile: fn(language, target, optimize: int, source: array of byte, path: string):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
+
+    MaxScenePlan: con 32*1024*1024; # Counted bytes of a prepared SWLP1 plan.
+    SceneFws, SceneCws, SceneBounds: con iota; # Link FWS, link CWS, or measure one path.
+
+    # EN: Copy plan before linking a movie or reading control-point bounds.
+    # SceneBounds accepts MLQCZ with a ';' terminator and returns four decimal
+    # coordinates in pixels separated by spaces. Return nil and a diagnostic on
+    # errors. No file I/O. Only the caller waits.
+    # RU: Скопировать plan перед сборкой фильма или измерением рамки контура.
+    # SceneBounds принимает MLQCZ с ';' и возвращает четыре координаты
+    # в пикселях через пробел. При ошибке вернуть nil и текст. Ввода-вывода
+    # нет, ждёт только вызывающий поток.
+    scene: fn(plan: array of byte, mode: int): (array of byte, string);
 };

@@ -43,6 +43,33 @@ static FVM_Result reserve_execute(unsigned char **bytes, size_t *size, const FVM
 }
 
 
+/* EN: Copy a UTF-8 string or the existing byte Array before waiting on Styx.
+ * RU: Скопировать строку UTF-8 или массив байтов до ожидания Styx. */
+static FVM_Result capture_execute(FVM_Context *context, const FVM_Value *input,
+    unsigned char **bytes, size_t *size)
+{
+    if (input->type != FVM_VALUE_STRING)
+    {
+        return fvm_styxrpc_alloc_bytes(context, input, STYXRPC_NODE_BUFFER_MAX, bytes, size);
+    }
+    *size = fvm_value_string_size(input);
+    if (*size > STYXRPC_NODE_BUFFER_MAX)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (*size)
+    {
+        *bytes = malloc(*size);
+        if (!*bytes)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        memcpy(*bytes, input->string, *size);
+    }
+    return FVM_OK;
+}
+
+
 /* [ASINC] [GC:] EN: Resolve args against this binding and return a new byte Array.
  * The optional input and reply capacity are borrowed. Wait on this thread and honour
  * the stop flag when it is a detached worker.
@@ -66,7 +93,7 @@ static FVM_Result exec_node(FVM_Context *context, FVM_Object *self, unsigned arg
     }
     if (argc >= 2 && args[1].type != FVM_VALUE_UNDEFINED)
     {
-        status = fvm_styxrpc_alloc_bytes(context, args + 1, STYXRPC_NODE_BUFFER_MAX, &bytes, &size);
+        status = capture_execute(context, args + 1, &bytes, &size);
         if (status != FVM_OK)
         {
             return status;

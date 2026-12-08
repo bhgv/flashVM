@@ -5,30 +5,40 @@
 
 // EN: Return readers and a writer for canonical SVG from the file owner.
 // RU: Вернуть чтение и запись канонического SVG от файлового владельца.
-desktopSVGCodec = function(makePaint) {
+desktopSVGCodec = function(makePaint, rememberPath) {
     var verbs = "MLQCZ";
-    var decode = function(path) {
-        var words = path.split(" ");
+    // EN: Decode editable nodes on demand. A frozen large path can go to
+    // SWL in its original form until a shape tween needs its control points.
+    // RU: Читать узлы по требованию. Длинный контур снимка передаётся
+    // в SWL как есть до вычисления промежуточного контура.
+    var decode = function(path, eager) {
         var nodes = [];
-        var at = 0;
-        while (Math.max(0, words.length - at) * words[at].length) {
-            var verb = verbs.indexOf(words[at]);
-            var pairs = 1 + !(verb - 2) + 2 * !(verb - 3) - !(verb - 4);
-            var node = [verb, 0, 0, 0, 0, 0, 0];
-            var point = 0;
-            while (Math.max(0, pairs - point)) {
-                var place = 1 + 2 * point;
-                if (!(point + 1 - pairs)) {
-                    place = 1;
-                } else {
-                    place = place + 2;
+        if (rememberPath) {
+            nodes.sourcePath = path;
+        }
+        var deferred = !!rememberPath * !eager * Math.max(0, path.length - 256);
+        if (!deferred) {
+            var words = path.split(" ");
+            var at = 0;
+            while (Math.max(0, words.length - at) * words[at].length) {
+                var verb = verbs.indexOf(words[at]);
+                var pairs = 1 + !(verb - 2) + 2 * !(verb - 3) - !(verb - 4);
+                var node = [verb, 0, 0, 0, 0, 0, 0];
+                var point = 0;
+                while (Math.max(0, pairs - point)) {
+                    var place = 1 + 2 * point;
+                    if (!(point + 1 - pairs)) {
+                        place = 1;
+                    } else {
+                        place = place + 2;
+                    }
+                    node[place] = words[at + 1 + 2 * point] * 1;
+                    node[place + 1] = words[at + 2 + 2 * point] * 1;
+                    point = point + 1;
                 }
-                node[place] = words[at + 1 + 2 * point] * 1;
-                node[place + 1] = words[at + 2 + 2 * point] * 1;
-                point = point + 1;
+                var appended = nodes.push(node);
+                at = at + 1 + 2 * pairs;
             }
-            var appended = nodes.push(node);
-            at = at + 1 + 2 * pairs;
         }
         return nodes;
     };

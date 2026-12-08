@@ -1,13 +1,13 @@
 // Copyright (c) 2026 bhgv
-// EN: Intern vector, image, sprite and button characters in one SWF stream.
+// EN: Plan shared vector, image, sprite and button definitions for one SWF.
 // RU: Переиспользовать контуры, изображения, спрайты и кнопки в одном SWF.
 
 
-// EN: Create an export-local dictionary. The writer copies one complete tag
-// body at a time; model and scene are borrowed, frozen worker-side values.
-// RU: Создать таблицу ресурсов экспорта. Запись получает целое тело одного
-// тега, а модель и сцена заимствуются из неизменного снимка.
-desktopSWFAssets = function(model, scene, codec, parts, emit) {
+// EN: Create an export-local dictionary. The writer accepts one logical
+// record at a time; model and scene are borrowed, frozen worker-side values.
+// RU: Создать таблицу ресурсов экспорта. Запись получает одну логическую
+// команду, а модель и сцена заимствуются из неизменного снимка.
+desktopSWFAssets = function(model, scene, parts, emit, hex) {
     var shapeTag = parts[0];
     var imageTag = parts[1];
     var records = parts[2];
@@ -19,7 +19,6 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
     var centers = makeCenters();
     var localized = centers[0];
     var centerOf = centers[2];
-    var scalar = codec[0];
     var next = 0;
     var vectors = [];
     var assets = [];
@@ -39,30 +38,20 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
             if (shape[5]) {
                 vectors[shape[5]] = id;
             }
-            var written = emit(32, shapeTag(id, shape, 0));
+            var written = emit(shapeTag(id, shape, 0));
         }
         return id;
     };
 
-    // EN: Collect the exact frame transitions for one MovieClip in a DefineSprite body.
-    // RU: Собрать переходы кадров MovieClip в теле DefineSprite.
+    // EN: Plan frame transitions in a local sprite. Definitions encountered
+    // while resolving these placements are emitted in the root dictionary.
+    // RU: Собрать переходы кадров спрайта. Найденные определения
+    // ресурсов попадут в корневой словарь.
     var clipTag = function(id, slot, asset, center) {
         var scope = model.assetScene(asset, scene[1], model.movieTiming(scene)[0]);
-        var head = [];
-        var encoded = scalar(head, id, 2);
-        var encoded = scalar(head, model.movieExtent(scope), 2);
-        var chunks = [head];
-        var size = head.length;
-        var branch = function(tag, bytes) {
-            var prefix = [];
-            var header = codec[5];
-            var written = header(prefix, tag, bytes.length);
-            size = size + prefix.length + bytes.length;
-            if (Math.max(0, size - 4194304)) {
-                failed = true;
-            } else {
-                var added = chunks.push(prefix, bytes);
-            }
+        var chunks = ["T " + id + " " + model.movieExtent(scope)];
+        var branch = function(record) {
+            var added = chunks.push(record);
         };
         var good = function() {
             return !failed;
@@ -70,14 +59,8 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
         var place = function(shape) {
             return localized(placement(shape), center);
         };
-        var written = writeTimeline(model, scope, codec, records, actions[slot], place, branch, good);
-        var body = [];
-        var at = 0;
-        while (!failed * Math.max(0, chunks.length - at)) {
-            body = body.concat(chunks[at]);
-            at = at + 1;
-        }
-        return body;
+        var written = writeTimeline(model, scope, records, actions[slot], place, branch, good, hex);
+        return chunks.join("\n");
     };
 
     // EN: Emit a definition once. Composition definitions refer to a validated DAG.
@@ -93,18 +76,18 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
             if (!asset[1].indexOf("b")) {
                 next = next + 1;
                 var bitmap = next;
-                var bytes = imageTag(scalar, bitmap, asset[2], decoder);
+                var bytes = imageTag(bitmap, asset[2], decoder);
                 if (bytes) {
-                    var written = emit(21, bytes);
+                    var written = emit(bytes);
                     next = next + 1;
                     id = next;
-                    var written = emit(32, shapeTag(id, asset[2], bitmap));
+                    var written = emit(shapeTag(id, asset[2], bitmap));
                 } else {
                     failed = true;
                 }
             } else {
                 if (!asset[1].indexOf("g")) {
-                    var bytes = [];
+                    var bytes = "";
                     if (asset[4]) {
                         next = next + 1;
                         id = next;
@@ -126,7 +109,7 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
                         bytes = spriteTag(id, children);
                     }
                     if (!failed) {
-                        var written = emit(39, bytes);
+                        var written = emit(bytes);
                     }
                 } else {
                     id = vector(asset[2]);
@@ -173,24 +156,21 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
     };
 
 
-    // EN: Emit an ExportAssets linkage table even for clips unused on the stage.
-    // RU: Записать ExportAssets, включая клипы без экземпляров на сцене.
+    // EN: List linkage names even for clips without stage instances.
+    // RU: Перечислить имена линковки, включая клипы без экземпляров на сцене.
     var exports = function() {
-        var writeName = records[3];
-        var bytes = [0, 0];
+        var pairs = [];
         var slot = 1;
         while (!failed * !Math.max(0, slot - scene[1].length)) {
             var asset = scene[1][slot - 1];
             if (asset[4]) {
                 var id = definition(slot, centerOf(asset, false));
-                var written = scalar(bytes, id, 2);
-                var named = writeName(bytes, asset[4][1]);
-                bytes[0] = bytes[0] + 1;
+                var added = pairs.push(id, asset[4][1]);
             }
             slot = slot + 1;
         }
-        if (bytes[0]) {
-            var written = emit(56, bytes);
+        if (pairs.length) {
+            var written = emit("X " + (pairs.length / 2) + " " + pairs.join(" "));
         }
     };
 
