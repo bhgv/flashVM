@@ -127,7 +127,7 @@ size_t encode(const Message &message, unsigned char *wire)
  * RU: Проверить пакет и полное совпадение маршрута с именем слушателя. */
 bool decode(const unsigned char *wire, size_t count, const Name &name, Message &message)
 {
-    if (count < header_size || wire[0] < FVM_SWF_VERSION_6 || wire[0] > FVM_SWF_VERSION_8 ||
+    if (count < header_size || wire[0] < FVM_SWF_VERSION_6 || wire[0] > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION ||
         wire[1] > (flag_remote | flag_secure) || wire[1] == flag_secure)
     {
         return false;

@@ -18,9 +18,10 @@ class Reader
 
   public:
 
-    /* EN: Start reading the size bytes at data after the version header.
-     * RU: Начать чтение size байтов data после заголовка версии. */
-    Reader(const unsigned char *data, size_t size) : data_(data), size_(size), cursor_(4)
+    /* EN: Read an ABC image from a checked offset.
+     * RU: Читать образ ABC с проверенного смещения. */
+    Reader(const unsigned char *data, size_t size, size_t offset = 4)
+        : data_(data), size_(size), cursor_(offset)
     {
     }
 
@@ -306,14 +307,27 @@ bool declarations(Reader &reader, unsigned long &methods)
 }
 
 
-/* EN: Consume one body, keeping exception ranges within its code extent.
- * RU: Прочитать тело метода и проверить границы диапазонов исключений. */
-bool body(Reader &reader, unsigned long methods)
+/* EN: Read a script entry point and consume the script traits.
+ * RU: Прочитать точку входа скрипта и пропустить его члены. */
+bool script(Reader &reader, unsigned long methods, unsigned long &initializer)
 {
-    unsigned long method_id, initial_scope, maximum_scope, code, exceptions;
-    if (!reader.number(method_id) || method_id >= methods || !reader.numbers(2) ||
-        !reader.number(initial_scope) || !reader.number(maximum_scope) || initial_scope > maximum_scope ||
-        !reader.number(code) || !reader.skip(code) || !reader.number(exceptions))
+    return reader.number(initializer) && initializer < methods && traits(reader);
+}
+
+
+/* EN: Consume a body and bound its exception ranges and borrowed code.
+ * RU: Прочитать тело метода и проверить границы кода и исключений. */
+bool body(Reader &reader, const unsigned char *data, unsigned long methods, FVM_ABCBody &out)
+{
+    if (!reader.number(out.method) || out.method >= methods || !reader.number(out.max_stack) ||
+        !reader.number(out.local_count) || !reader.number(out.initial_scope) ||
+        !reader.number(out.max_scope) || out.initial_scope > out.max_scope || !reader.number(out.code_size))
+    {
+        return false;
+    }
+    out.code = data + reader.offset();
+    unsigned long exceptions;
+    if (!reader.skip(out.code_size) || !reader.number(exceptions))
     {
         return false;
     }
@@ -321,14 +335,13 @@ bool body(Reader &reader, unsigned long methods)
     {
         unsigned long from, to, target;
         if (!reader.number(from) || !reader.number(to) || !reader.number(target) ||
-            from >= to || to > code || target >= code || !reader.numbers(2))
+            from >= to || to > out.code_size || target >= out.code_size || !reader.numbers(2))
         {
             return false;
         }
     }
     return traits(reader);
 }
-
 }
 
 
@@ -345,8 +358,7 @@ FVM_Result fvm_abc_read(const unsigned char *data, size_t size, FVM_ABCLayout &l
     }
     Reader reader(data, size);
     FVM_ABCLayout result;
-    unsigned long methods;
-    if (!pools(reader) || !declarations(reader, methods) || !reader.number(result.script_count))
+    if (!pools(reader) || !declarations(reader, result.method_count) || !reader.number(result.script_count))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -354,19 +366,20 @@ FVM_Result fvm_abc_read(const unsigned char *data, size_t size, FVM_ABCLayout &l
     for (unsigned long i = 0; i < result.script_count; ++i)
     {
         unsigned long entry;
-        if (!reader.number(entry) || entry >= methods || !traits(reader))
+        if (!script(reader, result.method_count, entry))
         {
             return FVM_INVALID_ARGUMENT;
         }
     }
-    if (!reader.number(result.body_count) || result.body_count > methods)
+    if (!reader.number(result.body_count) || result.body_count > result.method_count)
     {
         return FVM_INVALID_ARGUMENT;
     }
     result.bodies = reader.offset();
     for (unsigned long i = 0; i < result.body_count; ++i)
     {
-        if (!body(reader, methods))
+        FVM_ABCBody record;
+        if (!body(reader, data, result.method_count, record))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -376,5 +389,45 @@ FVM_Result fvm_abc_read(const unsigned char *data, size_t size, FVM_ABCLayout &l
         return FVM_INVALID_ARGUMENT;
     }
     layout = result;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See abc.hpp. / См. abc.hpp. */
+FVM_Result fvm_abc_read_script(const unsigned char *data, size_t size, unsigned long methods,
+                              size_t &offset, unsigned long &initializer)
+{
+    if (!data || offset < 4 || offset >= size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    Reader reader(data, size, offset);
+    unsigned long entry;
+    if (!script(reader, methods, entry))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    offset = reader.offset();
+    initializer = entry;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See abc.hpp. / См. abc.hpp. */
+FVM_Result fvm_abc_read_body(const unsigned char *data, size_t size, unsigned long methods,
+                            size_t &offset, FVM_ABCBody &out)
+{
+    if (!data || offset < 4 || offset >= size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    Reader reader(data, size, offset);
+    FVM_ABCBody record;
+    if (!body(reader, data, methods, record))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    offset = reader.offset();
+    out = record;
     return FVM_OK;
 }

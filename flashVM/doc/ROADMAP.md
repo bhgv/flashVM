@@ -1,12 +1,49 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
-The [SWF 1–8 checklist](SWF8_ROADMAP.md) tracks the current player scope.
+The [SWF 1–8 checklist](SWF8_ROADMAP.md) tracks the established player coverage.
 The [compatibility register](COMPATIBILITY_STATUS.md#v01960) records the
 v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alongside video.
 
 [Список SWF 1–8](SWF8_ROADMAP.ru.md) описывает текущее покрытие плеера.
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
+
+## SWF 9 playback and AVM2 / Воспроизведение SWF 9 и AVM2
+
+SWF 9 with AVM1 reuses the SWF timeline and frame actions. The ABC loader reads
+script entries and method code spans and obtains the document class name from
+SymbolClass. AVM2 execution requires typed verification, namespaces and traits,
+scope lookup, exception handling and class construction. The first playback test
+should instantiate a document class, emit trace output, draw on the existing
+display list and handle a frame event. AS3-to-ABC compilation is a separate stage.
+
+The AS3 runtime should bind the existing native channel, mutex, table, task,
+StyxRPC/VFS and remote-launch services. AS3 values and callbacks use AVM2
+ownership and dispatch. Remote values use the existing encoded transport.
+Async closures and live variables require AVM2 environments and shared slots
+with explicit lifetime and synchronization. The AS3 compiler can then emit ABC
+for the dialect syntax and target the same bindings. Test native services in
+both VMs and verify that mixed-language local and remote tasks can exchange
+values and preserve cancellation and shutdown behavior.
+
+SWF 9 с AVM1 использует существующие шкалу SWF и кадровые действия. Загрузчик
+ABC читает точки входа скриптов, диапазоны кода и имя класса документа из
+SymbolClass. Для исполнения AVM2 нужны типизированный верификатор, пространства
+имён, члены классов, области видимости, исключения и создание экземпляров.
+Первый тест воспроизведения должен создавать класс документа, печатать trace,
+рисовать в существующем списке отображения и обрабатывать кадровое событие.
+Компиляция AS3 в ABC — отдельный этап.
+
+К AS3 подключаются существующие нативные каналы, мьютексы, таблицы, задачи,
+StyxRPC/VFS и удалённый запуск. Значения и колбэки AS3 подчиняются правилам
+владения и вызова AVM2. Между контекстами передаются сериализованные значения
+через существующий транспорт. Асинхронным замыканиям и живым переменным нужны
+окружения AVM2 и общие ячейки с явным временем жизни и синхронизацией.
+Расширения синтаксиса AS3 компилируются в ABC с вызовами тех же привязок.
+Проверить нативные службы в обеих VM, обмен значениями между языками локально
+и удалённо, отмену и завершение задач.
+
+[SWF document tags / Служебные теги](SWF_DOCUMENT_METADATA.md)
 
 ## v0.2050 — Incremental desktop camera motion
 
@@ -3125,7 +3162,7 @@ Other platforms and complete Flash compatibility remain unverified.
 Separate SWF4–8 parsing now uses radix-before-text coercion, explicit-base
 validation, raw hex/octal and counted-prefix rules; unloaded host behavior stays.
 [EN](GLOBAL_PARSING.md) / [RU](GLOBAL_PARSING.ru.md). All stages remain open.
-User reconfirmed SWF ≤8 only on 16 October; AVM2/AS3/SWF9+ are outside this scope.
+The scope at v0.412 was SWF ≤8. The SWF 9 and AVM2 work is tracked above.
 
 Validation v0.412 / Проверка: Linux minimal Release 823/823 CTests; AGG Release
 and heap/global ASan+UBSan each passed all three global-parsing executables.

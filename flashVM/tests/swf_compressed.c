@@ -84,7 +84,7 @@ int main(void)
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
 
-    for (version = 5; version <= 8; ++version)
+    for (version = 5; version <= 9; ++version)
     {
         cws[3] = (unsigned char)version;
         if (!(fvm_swf_inspect(cws, size, &info) == FVM_OK && info.version == version))

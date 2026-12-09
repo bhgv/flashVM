@@ -14,8 +14,10 @@ int main()
         exit(EXIT_FAILURE);
     }
     const unsigned bits[] = {8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65535};
-    for (unsigned version = 4; version <= 8; ++version)
+    for (unsigned version = 4; version <= 9; ++version)
     {
+        /* SWF9 AVM1 uses the SWF8 visibility profile. */
+        const unsigned mask = version_masks[(version == 9 ? 8 : version) - 4];
         for (unsigned flag = 0; flag < sizeof(bits) / sizeof(bits[0]); ++flag)
         {
             for (unsigned kind = 0; kind < 4; ++kind)
@@ -105,7 +107,7 @@ int main()
                         exit(EXIT_FAILURE);
                     }
                     version_flags(c, target, name, bits[flag], 0, route);
-                    const bool visible = !(bits[flag] & version_masks[version - 4]);
+                    const bool visible = !(bits[flag] & mask);
                     if (!route)
                     {
                         if (!(fvm_object_get(c, target, name, &out) == FVM_OK))

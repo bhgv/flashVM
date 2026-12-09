@@ -26,6 +26,7 @@ struct FVM_SWFDocument
     unsigned int debugger_tag;     /* Last authoring debugger tag; zero means absent. */
     const char *debugger_password; /* Borrowed password/hash bytes, never an external debugger command. */
     size_t debugger_password_size; /* Count excluding its final NUL. */
+    const char *root_class;         /* Borrowed class name for the main timeline, if declared. */
     const unsigned char *debug_id; /* Borrowed opaque DebugID, or null when absent. */
 
 
@@ -33,7 +34,7 @@ struct FVM_SWFDocument
     FVM_SWFDocument()
         : attributes_present(false), attributes(0), protected_movie(false), script_limits_present(false),
           recursion_limit(0), script_timeout(0), metadata_present(false), metadata(0), metadata_size(0),
-          debugger_tag(0), debugger_password(0), debugger_password_size(0), debug_id(0)
+          debugger_tag(0), debugger_password(0), debugger_password_size(0), root_class(0), debug_id(0)
     {
     }
 };
@@ -95,6 +96,49 @@ inline bool fvm_swf_metadata_utf8(const unsigned char *p, size_t size)
 }
 
 
+/* EN: Validate all SymbolClass records and retain the root class on success.
+ * RU: Проверить все записи SymbolClass и при успехе сохранить класс корня. */
+inline FVM_Result fvm_swf_symbol_classes(const unsigned char *p, size_t size, FVM_SWFDocument &document)
+{
+    if (size < 2)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const unsigned int count = p[0] | ((unsigned int)p[1] << 8);
+    size_t at = 2;
+    const char *root = document.root_class;
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        if (size - at < 3)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const unsigned int id = p[at] | ((unsigned int)p[at + 1] << 8);
+        at += 2;
+        const unsigned char *end = static_cast<const unsigned char *>(std::memchr(p + at, 0, size - at));
+        if (!end || end == p + at || !fvm_swf_metadata_utf8(p + at, (size_t)(end - p - at)))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (!id)
+        {
+            if (root)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            root = reinterpret_cast<const char *>(p + at);
+        }
+        at = (size_t)(end - p) + 1;
+    }
+    if (at != size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    document.root_class = root;
+    return FVM_OK;
+}
+
+
 /* EN: Inspect one root tag using the movie version and current metadata state.
  * Borrow the payload until the importer has copied the data it needs. Unknown
  * tags are left to the timeline reader.
@@ -146,6 +190,14 @@ fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char
         }
         FVM_ABCLayout layout;
         return fvm_abc_read(p, size, layout);
+    }
+    else if (tag == FVM_SWF_TAG_SYMBOL_CLASS)
+    {
+        if (version < FVM_SWF_ABC_MIN_VERSION || !(document.attributes & FVM_SWF_FILE_ATTRIBUTES_AS3))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        return fvm_swf_symbol_classes(p, size, document);
     }
     else if (tag == FVM_SWF_TAG_METADATA)
     {

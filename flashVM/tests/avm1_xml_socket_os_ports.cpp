@@ -272,7 +272,7 @@ int deny(void *, const char *, const char *, unsigned int)
 /* EN: Run one policy path with independent loopback policy and destination ports.
  * RU: Проверить один сценарий с независимыми портами политики и назначения на loopback. */
 void policy_exchange(FVM_Runtime *vm, const char *rule, const char *registered_host, const char *source,
-    bool host_denies, bool expect_probe, bool expect_success)
+    bool host_denies, bool expect_probe, bool expect_success, unsigned char version = 8)
 {
     unsigned short port = 0, policy_port = 0;
     FVM_PortSocket *listener = fvm_port_tcp_listen("127.0.0.1", 0, &port);
@@ -282,7 +282,7 @@ void policy_exchange(FVM_Runtime *vm, const char *rule, const char *registered_h
     std::sprintf(document, rule, static_cast<unsigned int>(port));
     std::sprintf(url, "xmlsocket://%s:%u", registered_host, static_cast<unsigned int>(policy_port));
 
-    FVM_Context *owner = context(vm, source);
+    FVM_Context *owner = context(vm, source, version);
     FVM_Object *socket = instance(owner, "XMLSocket");
     Trace trace = {0, 0, 0, 0, 0, true};
     check(fvm_object_define_method_rooted(owner, socket, "onConnect", connected, &trace, 0) == FVM_OK &&
@@ -456,6 +456,8 @@ int main()
     policy_exchange(vm, malformed, "127.0.0.1", "http://source.example/movie.swf", false, true, false);
     policy_exchange(vm, valid, "localhost", "http://source.example/movie.swf", false, false, false);
     policy_exchange(vm, valid, "127.0.0.1", "http://source.example/movie.swf", true, false, false);
+    policy_exchange(vm, valid, "127.0.0.1", "http://source.example/movie.swf", false, true, true, 9);
+    policy_exchange(vm, valid, "127.0.0.1", "http://source.example/movie.swf", true, false, false, 9);
     policy_exchange(vm, valid, "127.0.0.1", "local.swf", false, false, false);
     automatic_exchange(vm, false, valid, true);
     automatic_exchange(vm, true, valid, true);

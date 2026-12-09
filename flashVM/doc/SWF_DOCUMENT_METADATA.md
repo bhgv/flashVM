@@ -38,6 +38,11 @@ Object и отсутствие подтверждения host FSCommand. Все
 сигнатур, классов, скриптов и тел методов. Усечённый блок, некорректная
 длина или выход за границы возвращают INVALID_ARGUMENT. Для структурно
 читаемого фильма AVM2 возвращается UNSUPPORTED до появления исполнения ABC.
+Курсоры скриптов и тел методов дают инициализаторы, диапазоны кода и объявленные
+пределы стека, локальных ячеек и области видимости. SymbolClass (76) проверяет
+пары «идентификатор символа — имя класса» и извлекает имя класса главной шкалы.
+Разрешение этого имени и проверка инструкций относятся к загрузчику AVM2.
+SWF 9 с выключенным ActionScript3 загружается на AVM1 в форматах FWS и CWS.
 Случаи проверяются тестом [avm2_abc](../tests/avm2_abc.cpp).
 
 ## English
@@ -70,6 +75,11 @@ For SWF 9 and later, inspection uses the ActionScript3 flag to read version
 the constant pools, signatures, classes, scripts and method bodies. Invalid
 lengths, truncated data and out-of-bounds spans return INVALID_ARGUMENT.
 Structurally readable AVM2 movies return UNSUPPORTED pending ABC execution.
+Script and method body cursors expose initializer indices, code spans and the
+declared operand stack, local register and scope limits. SymbolClass (76) checks
+character ID and class name pairs and reads the main timeline's class name.
+Resolving the class name and verifying instructions are AVM2 loader work.
+SWF 9 with ActionScript3 clear uses AVM1 in both FWS and CWS files.
 The [avm2_abc test](../tests/avm2_abc.cpp) exercises both cases.
 
 <!-- source-links:start -->

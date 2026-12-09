@@ -29,7 +29,7 @@ bool consistent(const FVM_MovieClipContentInfo &info)
     {
         return info.encoded_bytes >= FVM_MOVIECLIP_CONTENT_SWF_HEADER_BYTES &&
                info.decoded_bytes >= FVM_MOVIECLIP_CONTENT_SWF_HEADER_BYTES && info.swf_version >= FVM_SWF_VERSION_1 &&
-               info.swf_version <= FVM_SWF_VERSION_8 && !info.pixel_width && !info.pixel_height;
+               info.swf_version <= FVM_SWF_AVM1_PLAYBACK_MAX_VERSION && !info.pixel_width && !info.pixel_height;
     }
     return info.format >= FVM_MOVIECLIP_CONTENT_PNG && info.format <= FVM_MOVIECLIP_CONTENT_JPEG && !info.swf_version &&
            info.pixel_width && info.pixel_height && info.pixel_width <= FVM_IMAGE_CONTENT_MAX_DIMENSION &&
@@ -134,7 +134,7 @@ extern "C" FVM_Result fvm_movieclip_get_content_info(FVM_Context *c, FVM_Object 
         if (integer_field(record, "format", FVM_MOVIECLIP_CONTENT_JPEG, format) != FVM_OK ||
             integer_field(record, "encoded", FVM_MOVIECLIP_CONTENT_MAX_BYTES, encoded) != FVM_OK ||
             integer_field(record, "decoded", FVM_MOVIECLIP_CONTENT_MAX_BYTES, decoded) != FVM_OK ||
-            integer_field(record, "version", FVM_SWF_VERSION_8, version) != FVM_OK ||
+            integer_field(record, "version", FVM_SWF_AVM1_PLAYBACK_MAX_VERSION, version) != FVM_OK ||
             integer_field(record, "width", FVM_IMAGE_CONTENT_MAX_DIMENSION, width) != FVM_OK ||
             integer_field(record, "height", FVM_IMAGE_CONTENT_MAX_DIMENSION, height) != FVM_OK)
         {

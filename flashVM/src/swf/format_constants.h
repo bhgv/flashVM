@@ -116,6 +116,7 @@
 #define FVM_SWF_VERSION_7 7U
 /* SWF version 8 compatibility boundary. */
 #define FVM_SWF_VERSION_8 8U
+#define FVM_SWF_VERSION_9 9U
 /* Solid fill style discriminator. */
 #define FVM_SWF_FILL_SOLID 0x00U
 /* Linear gradient fill style. */
@@ -171,10 +172,11 @@
 /* A local movie requests network access through the embedding host's policy. */
 #define FVM_SWF_FILE_ATTRIBUTES_NETWORK 0x01UL
 #define FVM_SWF_FILE_ATTRIBUTES_AS3 0x08UL /* Selects ABC instead of AVM1. */
+#define FVM_SWF_TAG_SYMBOL_CLASS 76U /* Map character IDs to AS3 classes. */
 #define FVM_SWF_TAG_DO_ABC_DEFINE 72U /* Legacy tag containing bare ABC. */
 #define FVM_SWF_TAG_DO_ABC 82U /* Flags and terminated name followed by ABC. */
-#define FVM_SWF_ABC_MIN_VERSION 9U /* Earliest SWF with AVM2 scripts. */
-#define FVM_SWF_AVM1_PLAYBACK_MAX_VERSION 8U /* Highest supported playback version. */
+#define FVM_SWF_ABC_MIN_VERSION FVM_SWF_VERSION_9 /* Earliest SWF with AVM2 scripts. */
+#define FVM_SWF_AVM1_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_9 /* Highest supported playback version. */
 /* Flags represented in the root document without enabling new host operations. */
 #define FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS (FVM_SWF_FILE_ATTRIBUTES_METADATA | FVM_SWF_FILE_ATTRIBUTES_NETWORK)
 #endif

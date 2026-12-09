@@ -118,7 +118,8 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info)
 FVM_Result fvm_swf_inspect_canonical(const unsigned char *data, size_t size, FVM_SWFInfo *info)
 {
     if (!data || size < 14 || !info || info->struct_size != sizeof(*info) ||
-        data[0] != 'F' || data[1] != 'W' || data[2] != 'S' || data[3] < 1 || data[3] > 8 ||
+        data[0] != 'F' || data[1] != 'W' || data[2] != 'S' ||
+        data[3] < FVM_SWF_VERSION_1 || data[3] > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION ||
         read32(data + 4) != size)
     {
         return FVM_INVALID_ARGUMENT;

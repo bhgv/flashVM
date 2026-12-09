@@ -108,7 +108,7 @@ FVM_Result load_policy(FVM_Context *context, FVM_Object *, unsigned int argc, co
     unsigned int port;
     fvm_detail::string host;
     if (context->xml_socket_policy || !source.remote || source.version < FVM_SWF_VERSION_7 ||
-        source.version > FVM_SWF_VERSION_8 || !endpoint(text, host, port))
+        source.version > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION || !endpoint(text, host, port))
     {
         return FVM_OK;
     }
@@ -180,7 +180,7 @@ FVM_XmlSocketPolicyProbe xml_socket_policy_probes(FVM_Context *context, const Or
 {
     FVM_XmlSocketPolicyProbe out = {{0}, 0, {0}, false, 0};
 #ifdef OS_PORTS
-    if (source.remote && source.version >= FVM_SWF_VERSION_7 && source.version <= FVM_SWF_VERSION_8)
+    if (source.remote && source.version >= FVM_SWF_VERSION_7 && source.version <= FVM_SWF_AVM1_PLAYBACK_MAX_VERSION)
     {
         std::memcpy(out.source, source.domain.c_str(), source.domain.size() + 1U);
         out.secure = source.secure;

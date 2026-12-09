@@ -5,7 +5,7 @@
 #include "property_version_constants.h"
 
 /* Select exact spelling first; loaded SWF4–6 also use Flash UTF-16 lowercase
- * equivalence. Host/SWF7–8 retain exact names. No value/getter is evaluated. */
+ * equivalence. Host/SWF7 and later retain exact names. No value/getter is evaluated. */
 template <class Entries>
 
 
@@ -47,6 +47,7 @@ inline unsigned int fvm_property_visibility_mask(FVM_Context *context)
         mask = FVM_PROPERTY_HIDE_SWF7;
         break;
     case FVM_SWF_VERSION_8:
+    case FVM_SWF_VERSION_9:
         mask = FVM_PROPERTY_HIDE_SWF8;
         break;
     default:

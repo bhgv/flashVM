@@ -328,33 +328,67 @@ int main()
             exit(EXIT_FAILURE);
         }
     }
-    Bytes cws;
-    for (size_t i = 0; i < 8; ++i)
+    /* SWF9 with ActionScript3 clear plays the same timeline through both encodings. */
+    Bytes avm1_tags;
+    tag(avm1_tags, 69, Bytes(4));
+    for (size_t i = 0; i < tags.size(); ++i)
     {
-        cws.push_back(swf[i]);
+        avm1_tags.push_back(tags[i]);
     }
-    cws[0] = 'C';
-    uLongf bound = compressBound((uLong)swf.size() - 8);
-    size_t header = cws.size();
-    cws.resize(header + bound);
-    if (!(compress2(cws.begin() + header, &bound, swf.begin() + 8, (uLong)swf.size() - 8, 9) == Z_OK))
+    Bytes avm1_v9 = movie(avm1_tags, 2);
+    avm1_v9[3] = 9;
+    Bytes avm1_cws;
+    const size_t header = 8;
+    for (size_t i = 0; i < header; ++i)
     {
-        fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
-        exit(EXIT_FAILURE);
+        avm1_cws.push_back(avm1_v9[i]);
     }
-    cws.resize(header + bound);
-    FVM_Object *compressed = 0;
-    if (!(fvm_movieclip_load_swf(c, cws.begin(), cws.size(), "compressed", &compressed) == FVM_OK))
+    avm1_cws[0] = 'C';
+    uLongf bound = compressBound((uLong)avm1_v9.size() - 8);
+    avm1_cws.resize(header + bound);
+    if (compress2(avm1_cws.begin() + header, &bound, avm1_v9.begin() + 8,
+                  (uLong)avm1_v9.size() - 8, 9) != Z_OK)
     {
-        fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
-        exit(EXIT_FAILURE);
+        std::fputs("Could not compress SWF9 AVM1 fixture\n", stderr);
+        return EXIT_FAILURE;
     }
-    if (!(fvm_movieclip_advance(c, compressed, 1) == FVM_OK))
+    avm1_cws.resize(header + bound);
+    const Bytes *encodings[] = {&avm1_v9, &avm1_cws};
+    FVM_Object *avm1_clip = 0;
+    for (size_t i = 0; i < sizeof(encodings) / sizeof(encodings[0]); ++i)
     {
-        fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
-        exit(EXIT_FAILURE);
+        if (fvm_movieclip_load_swf(c, encodings[i]->begin(), encodings[i]->size(), "swf9", &avm1_clip) != FVM_OK ||
+            fvm_movieclip_advance(c, avm1_clip, 1) != FVM_OK)
+        {
+            std::fputs("Could not play SWF9 AVM1 fixture\n", stderr);
+            return EXIT_FAILURE;
+        }
+        number(c, avm1_clip, "seen", 2);
     }
-    number(c, compressed, "seen", 2);
+    FVM_Channel *swf9_channel = 0;
+    fvm_value_undefined(&v);
+    v.type = FVM_VALUE_OBJECT;
+    v.object = avm1_clip;
+    if (fvm_channel_create(&swf9_channel) != FVM_OK ||
+        fvm_channel_send_value(c, swf9_channel, &v, 0) != FVM_OK ||
+        fvm_channel_recv_value(other, swf9_channel, &out, 0) != FVM_OK ||
+        out.type != FVM_VALUE_OBJECT ||
+        fvm_movieclip_advance(other, out.object, 1) != FVM_OK)
+    {
+        std::fputs("Could not transfer and play a SWF9 AVM1 clip\n", stderr);
+        return EXIT_FAILURE;
+    }
+    number(other, out.object, "seen", 3);
+    fvm_channel_destroy(swf9_channel);
+    avm1_v9[3] = 10;
+    FVM_Object *swf10_clip = 0;
+    if (fvm_movieclip_load_swf(c, avm1_v9.begin(), avm1_v9.size(), "swf10", &swf10_clip) != FVM_UNSUPPORTED ||
+        swf10_clip)
+    {
+        std::fputs("Admitted SWF10 outside the playback range\n", stderr);
+        return EXIT_FAILURE;
+    }
+
     FVM_Object *bad = clip;
     if (!(fvm_movieclip_load_swf(c, swf.begin(), swf.size() - 1, "bad", &bad) == FVM_INVALID_ARGUMENT && !bad))
     {
