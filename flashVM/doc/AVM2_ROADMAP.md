@@ -6,10 +6,11 @@ The goal is to play ordinary AS3 SWF 9 movies, build and debug them in Dis IDE, 
 
 ## Starting point
 
-| Area | Verified in v0.2063 |
+| Area | Verified in v0.2064 |
 | --- | --- |
 | SWF 9 with AS1/AS2 | FWS and CWS loading and AVM1 frame actions. |
-| SWF 9 with AS3 | Eager ABC on root frames, named methods and slots within one script, scalar signatures, optional parameters, recursion and `trace`. A Flex document class can start from lazy ABC, construct the live root and access its supported properties. |
+| SWF 9 with AS3 | Per-movie domains with eager and lazy scripts, named methods and slots shared across ABC blocks, scalar signatures, optional parameters, recursion and `trace`. Flex document constructors can resolve definitions in other scripts and ABC blocks. |
+| Mixed playback | A parent and a loaded SWF can use different VMs. The Styx VFS loader can replace AVM2 on the same clip, and unloading releases its domain through the collector. |
 | Execution and GC | Verified AVM2 methods use the existing JIT emitters and the same C ABI instruction handlers as the interpreter. Both modes use FlashVM's background collector. |
 | Extensions | `flashvm.Channel`, `flashvm.Mutex` and `flashvm.Table` use the existing resources. A private StyxRPC channel has been exercised through two handles enrolled by token. Basic ABC execution, typed members, Table and Mutex were also tested without StyxRPC. |
 | Source build | The AS3 frontend checks syntax. ABC generation is pending. |
@@ -33,9 +34,18 @@ test checks actual native entries alongside interpreter results.
 
 ## 2. ABC and SWF loading within a session
 
-- Add domains scoped to the loaded SWF. Link definitions across ABC blocks and scripts, distinguish public and private names, and cover eager and lazy initialization, including ordering and reentry.
-- Bind resource classes from `SymbolClass` and load external SWFs through the existing VFS and movie loader. Preserve VM selection for each movie. Unloading releases its domain, timeline, listeners and GC roots.
-- **Acceptance.** Two ABC blocks in one movie resolve a shared dependency. Unused lazy blocks produce no effects. A nested SWF starts and is replaced through VFS, and equal private names in distinct movies remain independent. Test mixed AVM1/AVM2 sessions, failed loading and unload.
+**In v0.2064**, each loaded movie has independent ABC and script state. The
+tests cover eager and lazy startup, package-internal names, private name
+identity, recursive initialization, unloaded domains, and definitions declared
+on a later frame. Both layouts emitted by Flex start in the interpreter and JIT.
+An AVM1 timeline loads and replaces those SWFs through the existing Styx movie
+loader and a mounted memory filesystem. A malformed replacement leaves the
+current clip intact. [Domain tests](../tests/avm2_movie_domains.cpp) ·
+[VFS playback](../tests/styxrpc/avm2-movies.c)
+
+- Bind nonzero resource IDs in `SymbolClass` to their authored classes. Use those classes when the timeline places a symbol and when script instantiates it.
+- Bind the AS3 `Loader` API to the existing VFS loader with load, completion and error events. Tear down an unloaded movie's future event subscriptions and tasks with its display tree.
+- **Acceptance.** A SWF places two instances of a linked class with separate fields. An AS3 parent loads another SWF and receives the documented events. After unload, pending events and tasks from the retired movie are released.
 
 ## 3. Language semantics and bytecode verification
 
@@ -73,5 +83,6 @@ test checks actual native entries alongside interpreter results.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
 
-Stage 2 is the next batch. Extend class resolution across blocks of the same
-movie and defer initialization until a definition is actually used.
+Next, bind authored resources to their AS3 classes and extend verification and
+execution to their instance members. Reuse the timeline and VFS paths exercised
+by the domain tests.

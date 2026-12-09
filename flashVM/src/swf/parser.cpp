@@ -66,43 +66,6 @@ bool avm2_tag(unsigned int tag, const unsigned char *data, size_t size)
 }
 
 
-/* EN: Defer linking until SymbolClass is read. The loader owns the borrowed ABC bytes.
- * RU: Отложить связывание до чтения SymbolClass. Байты ABC принадлежат загрузчику. */
-struct FrameABC
-{
-    unsigned int frame; /* Frame that declares the block. */
-    FVM_SWFABC abc;     /* Parsed table offsets and bounded borrowed data. */
-};
-
-
-/* EN: Verify all eligible blocks within limit and require a first-frame document class.
- * RU: Проверить блоки с лимитом limit и потребовать класс документа в первом кадре. */
-FVM_Result link_avm2(FVM_AVM2Movie &movie, const FVM_SWFDocument &document,
-                    const fvm_detail::vector<FrameABC> &scripts, size_t limit)
-{
-    if (document.character_classes)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    for (size_t i = 0; i < scripts.size(); ++i)
-    {
-        const FrameABC &source = scripts[i];
-        const FVM_SWFABC &abc = source.abc;
-        const FVM_Result result = fvm_avm2_prepare(movie, source.frame, abc.data, abc.size, abc.layout,
-                                                 abc.lazy, document.root_class, limit);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    if (document.root_class && movie.document_class.entry == (size_t)-1)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    return FVM_OK;
-}
-
-
 /* Compute and return inspect fws. */
 FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, FVM_AVM2Movie *avm2, size_t limit)
 {
@@ -127,7 +90,7 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
     pos += 4;
 
     FVM_SWFDocument document;
-    fvm_detail::vector<FrameABC> scripts;
+    fvm_detail::vector<FVM_AVM2BlockSource> scripts;
     unsigned int frame = 1;
     FVM_Result profile = FVM_OK;
     while (pos < size)
@@ -174,13 +137,13 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
             }
             if (abc.data && profile == FVM_OK)
             {
-                if (limit < sizeof(FrameABC))
+                if (limit < sizeof(FVM_AVM2BlockSource))
                 {
                     return FVM_OUT_OF_MEMORY;
                 }
-                const FrameABC source = {frame, abc};
+                const FVM_AVM2BlockSource source = {abc.data, abc.size, abc.layout, frame, abc.lazy};
                 scripts.push_back(source);
-                limit -= sizeof(FrameABC);
+                limit -= sizeof(FVM_AVM2BlockSource);
             }
         }
         ++parsed.tag_count;
@@ -210,7 +173,8 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
             }
             if (avm2 && avm2->enabled && profile == FVM_OK)
             {
-                profile = link_avm2(*avm2, document, scripts, limit);
+                profile = document.character_classes ? FVM_UNSUPPORTED :
+                    fvm_avm2_prepare(*avm2, scripts, document.root_class, limit);
             }
             if (profile == FVM_OK)
             {

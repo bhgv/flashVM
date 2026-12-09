@@ -1,148 +1,155 @@
 /* Copyright (c) 2026 bhgv
- * EN: Own one eager entry's global scope and integrate its lifetime with SWF playback.
- * RU: Удерживать глобальную область немедленного скрипта и запускать её на шкале SWF.
+ * [GC:] EN: Initialize and resolve persistent globals in a rooted AVM2 movie domain.
+ * RU: Инициализировать и разрешать постоянные глобалы удерживаемого домена AVM2.
  */
 #include "activation.hpp"
-#include <new>
+#include "../avm1/encoding_constants.h"
 
 namespace fvm_avm2
 {
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-Script::Script(FVM_Context *owner, FVM_AVM2Movie &code, const Entry &entry, FVM_ExecutionWorkScope &budget)
-    : entry_(entry), values_(entry.slot_count + 1), roots_(owner, values_), initialized_(entry.slot_count),
-      display_roots_(owner, display_), class_roots_(owner, class_scope_), base_constructed_(false),
-      context(owner), movie(code), work(budget)
+Script::Script(FVM_Context *owner, FVM_AVM2Movie &code, size_t entry, FVM_Object *clip,
+               FVM_ExecutionWorkScope &budget)
+    : entry_(code.entries[entry]), index(entry), root(clip), context(owner), movie(code), work(budget)
 {
 }
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Script::run()
+FVM_Result Script::initialize(size_t available, unsigned int depth)
 {
-    const unsigned long configured = context->runtime->config.memory_limit_bytes;
-    const size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
+    ScriptState &state = entry_.state;
+    if (state.ready || state.initializing)
+    {
+        return FVM_OK;
+    }
+    if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH)
+    {
+        return FVM_ERROR;
+    }
     const DocumentClass *link = document();
     const size_t base_count = link ? NativeMovieClip - NativeObject + 1 : 0;
     const size_t enclosing = link ? movie.methods[link->instance_init].outer : 0;
-    const size_t used = (values_.size() + base_count + enclosing) * sizeof(FVM_Value) + initialized_.size() +
-        sizeof(Script);
-    if (used > limit)
+    const size_t used = (entry_.slot_count + 1 + base_count + enclosing) * sizeof(FVM_Value);
+    if (movie.state_bytes > available || used > available - movie.state_bytes)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    display_.resize(base_count);
+    movie.state_bytes += used;
+    state.values.resize(entry_.slot_count + 1);
+    state.display.resize(base_count);
     FVM_Object *object = 0;
     FVM_Result result = fvm_object_create(context, &object);
     if (result != FVM_OK)
     {
         return result;
     }
-    values_[0].type = FVM_VALUE_OBJECT;
-    values_[0].object = object;
+    state.values[0].type = FVM_VALUE_OBJECT;
+    state.values[0].object = object;
     for (size_t i = 0; i < entry_.slot_count; ++i)
     {
         const Slot &slot = movie.slots[entry_.slots + i];
-        values_[i + 1] = slot.initial;
-        initialized_[i] = slot.initialized;
+        FVM_Value &value = state.values[i + 1];
+        value = slot.initial;
         if (slot.initialized)
         {
-            result = coerce(context, values_[i + 1], slot.type);
+            result = fvm_native_result(context, coerce(context, value, slot.type), &value);
             if (result != FVM_OK)
             {
                 return result;
             }
         }
     }
+    /* A dependency can refer back to this global after all declared slots exist. */
+    state.initializing = true;
     FVM_Value ignored;
-    result = Activation::invoke(*this, entry_.method, global(), 0, 0, limit - used, 0, ignored);
-    return result == FVM_OK && link ? run_document(*link, limit - used) : result;
+    result = Activation::invoke(*this, entry_.method, global(), 0, 0, available, depth, ignored);
+    state.initializing = false;
+    state.ready = result == FVM_OK;
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Script::resolve(size_t entry, size_t available, unsigned int depth, FVM_Value &out)
+{
+    if (entry == FVM_AVM2_NO_ENTRY || entry == index)
+    {
+        out = global();
+        return FVM_OK;
+    }
+    if (entry >= movie.visible)
+    {
+        return FVM_NOT_FOUND;
+    }
+    Script other(context, movie, entry, root, work);
+    const FVM_Result result = other.initialize(available, depth);
+    if (result == FVM_OK)
+    {
+        out = other.global();
+    }
+    return result;
 }
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 const FVM_Value &Script::global() const
 {
-    return values_[0];
+    return entry_.state.values[0];
 }
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 bool Script::owns(const FVM_Value &receiver) const
 {
-    return receiver.type == FVM_VALUE_OBJECT && receiver.object == values_[0].object;
+    return owns_entry(index, receiver);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+bool Script::owns_entry(size_t entry, const FVM_Value &receiver) const
+{
+    if (entry >= movie.visible || receiver.type != FVM_VALUE_OBJECT)
+    {
+        return false;
+    }
+    const ScriptState &state = movie.entries[entry].state;
+    return !state.values.empty() && state.values[0].type == FVM_VALUE_OBJECT &&
+        state.values[0].object == receiver.object;
 }
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 const FVM_Value &Script::get(size_t slot) const
 {
-    return values_[slot + 1];
+    return entry_.state.values[slot + 1];
 }
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Script::set(size_t index, const FVM_Value &value, bool init)
 {
-    const Slot &slot = movie.slots[entry_.slots + index];
-    if (slot.constant && (!init || initialized_[index]))
+    Slot &slot = movie.slots[entry_.slots + index];
+    if (slot.constant && (!init || slot.initialized))
     {
         return FVM_ERROR;
     }
     const DocumentClass *link = document();
-    if (link && index == link->slot && (class_scope_.empty() || value.type != FVM_VALUE_OBJECT ||
-        value.object != class_scope_.back().object))
+    const fvm_detail::vector<FVM_Value> &scope = entry_.state.class_scope;
+    if (link && index == link->slot && (scope.empty() || value.type != FVM_VALUE_OBJECT ||
+        value.object != scope.back().object))
     {
         return FVM_ERROR;
     }
     FVM_Value converted = value;
-    const FVM_Result result = coerce(context, converted, slot.type);
+    const FVM_Result result = fvm_native_result(context, coerce(context, converted, slot.type), &converted);
     if (result == FVM_OK)
     {
-        values_[index + 1] = converted;
-        initialized_[index] = true;
+        entry_.state.values[index + 1] = converted;
+        slot.initialized = true;
     }
     return result;
 }
-}
-
-
-/* EN/RU: See initializer.hpp. / См. initializer.hpp. */
-FVM_Result fvm_avm2_enter_frame(FVM_Context *context, FVM_Object *root, unsigned long frame,
-                               FVM_ExecutionWorkScope &work)
-{
-    FVM_AVM2Movie *movie = context->avm2_movie;
-    if (!movie || root != context->swf_root)
-    {
-        return FVM_OK;
-    }
-    if (movie->active)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (movie->fault != FVM_OK)
-    {
-        return movie->fault;
-    }
-    movie->active = true;
-    try
-    {
-        while (movie->next < movie->entries.size() && movie->entries[movie->next].frame <= frame)
-        {
-            const fvm_avm2::Entry &entry = movie->entries[movie->next++];
-            fvm_avm2::Script script(context, *movie, entry, work);
-            movie->fault = script.run();
-            if (movie->fault != FVM_OK)
-            {
-                break;
-            }
-        }
-    }
-    catch (const std::bad_alloc &)
-    {
-        movie->fault = FVM_OUT_OF_MEMORY;
-    }
-    movie->active = false;
-    return movie->fault;
 }

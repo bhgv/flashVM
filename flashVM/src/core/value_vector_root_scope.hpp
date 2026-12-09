@@ -17,21 +17,28 @@ class FVM_ValueVectorRootScope
   public:
 
 
-    /* [GC:] Link the vector object after its initialized storage has been prepared. */
+    /* [GC:] Link the prepared vector. A null context leaves the frame unlinked.
+     * RU: Укоренить подготовленный вектор. Нулевой контекст не связывает кадр. */
     FVM_ValueVectorRootScope(FVM_Context *context, fvm_detail::vector<FVM_Value> &values) : context_(context)
     {
-        frame_.previous = context->gc_frames;
-        frame_.stack = &values;
-        frame_.locals = 0;
-        frame_.receiver = 0;
-        context->gc_frames = &frame_;
+        if (context)
+        {
+            frame_.previous = context->gc_frames;
+            frame_.stack = &values;
+            frame_.locals = 0;
+            frame_.receiver = 0;
+            context->gc_frames = &frame_;
+        }
     }
 
 
     /* [GC:] Unlink before the caller destroys storage, including during C++ unwinding. */
     ~FVM_ValueVectorRootScope()
     {
-        context_->gc_frames = frame_.previous;
+        if (context_)
+        {
+            context_->gc_frames = frame_.previous;
+        }
     }
 };
 #endif

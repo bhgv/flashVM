@@ -37,9 +37,9 @@ void wake(void *state)
 }
 
 
-/* [GC:] EN: Add garbage after the two tables are already live only in AVM2.
+/* [GC:] EN: Add garbage while the tables are live only in AVM2.
  * Wait for the worker's notification without actively running owner-side collection.
- * RU: Создать мусор, когда две таблицы удерживаются только в AVM2.
+ * RU: Создать мусор, когда таблицы удерживаются только в AVM2.
  * Дождаться сигнала сборщика без запуска сборки у владельца. */
 FVM_Result observe(FVM_Context *context, FVM_Object *, unsigned int count, const FVM_Value *args, FVM_Value *, void *data)
 {
@@ -88,15 +88,16 @@ FVM_Result observe(FVM_Context *context, FVM_Object *, unsigned int count, const
 }
 
 
-/* [GC:] EN: Retain separate Table instances on the operand stack and in a local
- * through the snapshot and owner commit. Both are read after the worker wakes.
- * RU: Удержать разные Table на стеке и в регистре через снимок и приёмку.
- * Прочитать обе таблицы после сигнала сборщика. */
+/* [GC:] EN: Retain separate Table instances on the operand stack, in a local and
+ * in a persistent script slot. Read all three after the worker wakes.
+ * RU: Удержать разные Table на стеке, в регистре и слоте скрипта.
+ * Прочитать все три таблицы после сигнала сборщика. */
 Bytes collector_script()
 {
     const unsigned char header[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(header, header + sizeof(header));
-    const char *names[] = {"trace", "flashvm", "Table", "value", "allocate", "await", "on stack", "in local"};
+    const char *names[] = {"trace", "flashvm", "Table", "value", "allocate", "await", "on stack", "in local",
+                           "persistent", "in domain"};
     u30(abc, sizeof(names) / sizeof(*names) + 1);
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
@@ -104,14 +105,15 @@ Bytes collector_script()
     }
     const unsigned char definitions[] = {
         3, 0x16, 0, 0x16, 2, 0,
-        4, 0x07, 1, 1, 0x07, 2, 3, 0x07, 1, 4,
-        1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1
+        5, 0x07, 1, 1, 0x07, 2, 3, 0x07, 1, 4, 0x07, 1, 9,
+        1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 4, 0, 1, 0, 0, 1
     };
     abc.insert(abc.end(), definitions, definitions + sizeof(definitions));
     const unsigned char prepare[] = {
         0xd0, 0x30,
         0x5d, 2, 0x4a, 2, 0, 0x2a, 0x2c, 7, 0x61, 3,
         0x5d, 2, 0x4a, 2, 0, 0x2a, 0x2c, 8, 0x61, 3, 0xd5,
+        0x5d, 2, 0x4a, 2, 0, 0x2a, 0x2c, 10, 0x61, 3, 0x6f, 1,
         0x5d, 1, 0x2c, 5, 0x4f, 1, 1
     };
     Bytes code(prepare, prepare + sizeof(prepare));
@@ -121,7 +123,8 @@ Bytes collector_script()
     code.insert(code.end(), 128, 0x02); /* The owner can accept the worker result at the next poll. */
     const unsigned char read[] = {
         0x66, 3, 0x5d, 1, 0x2b, 0x4f, 1, 1,
-        0x5d, 1, 0xd1, 0x66, 3, 0x4f, 1, 1, 0x47
+        0x5d, 1, 0xd1, 0x66, 3, 0x4f, 1, 1,
+        0x5d, 1, 0x6e, 1, 0x66, 3, 0x4f, 1, 1, 0x47
     };
     code.insert(code.end(), read, read + sizeof(read));
     body(abc, 0, 4, 2, 0, 1, &code[0], code.size());
@@ -129,9 +132,9 @@ Bytes collector_script()
 }
 
 
-/* [GC:] EN: Run one ABC under mode with normal worker scheduling and verify a completed batch.
- * RU: Запустить ABC в mode со штатными фоновыми потоками и проверить завершение порции. */
-bool exercise(FVM_Runtime *runtime, const Bytes &image, FVM_ExecutionMode mode)
+/* [GC:] EN: Run the ABC at the stage root or as nested content under mode and check the worker result.
+ * RU: Запустить ABC в mode на корне либо во вложенном клипе и проверить результат фоновой сборки. */
+bool exercise(FVM_Runtime *runtime, const Bytes &image, FVM_ExecutionMode mode, bool nested)
 {
     Probe probe;
     probe.sync = fvm_port_sync_create();
@@ -142,13 +145,19 @@ bool exercise(FVM_Runtime *runtime, const Bytes &image, FVM_ExecutionMode mode)
     }
     FVM_Context *context = 0;
     FVM_Object *root = 0;
+    const unsigned char avm1[] = {'F', 'W', 'S', 8, 18, 0, 0, 0, 8, 0, 0, 12, 1, 0, 64, 0, 0, 0};
     bool passed = fvm_context_create(runtime, &context) == FVM_OK &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK &&
         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
-        fvm_load_memory(context, &image[0], image.size()) == FVM_OK &&
+        (nested ? fvm_load_memory(context, avm1, sizeof(avm1)) : fvm_load_memory(context, &image[0], image.size())) == FVM_OK &&
         fvm_standard_install(context) == FVM_OK && fvm_swf_root(context, &root) == FVM_OK &&
         fvm_avm1_set_trace_rooted(context, observe, &probe, 0) == FVM_OK;
+    if (passed && nested)
+    {
+        FVM_Object *child = 0;
+        passed = fvm_movieclip_load_child_swf(context, root, &image[0], image.size(), "/collector.swf", &child) == FVM_OK;
+    }
     if (passed)
     {
         fvm_gc_background_notify(context, wake, &probe);
@@ -156,7 +165,8 @@ bool exercise(FVM_Runtime *runtime, const Bytes &image, FVM_ExecutionMode mode)
         FVM_GCBackgroundStats stats;
         fvm_gc_background_stats(context, &stats);
         passed = result == FVM_OK && stats.completed > 0 && stats.detached >= FVM_GC_CAPTURE_ROW_LIMIT * 2 &&
-            probe.lines.size() == 2 && probe.lines[0] == "on stack" && probe.lines[1] == "in local";
+            probe.lines.size() == 3 && probe.lines[0] == "on stack" && probe.lines[1] == "in local" &&
+            probe.lines[2] == "in domain";
         if (!passed)
         {
             std::fprintf(stderr, "AVM2 collector mode %d returned %d, submitted %lu, committed %lu with %lu detached\n",
@@ -188,8 +198,10 @@ int main()
         return EXIT_FAILURE;
     }
     const Bytes image = movie(collector_script(), 0);
-    const bool success = exercise(runtime, image, FVM_EXECUTION_INTERPRETER) &&
-        exercise(runtime, image, FVM_EXECUTION_JIT);
+    const bool success = exercise(runtime, image, FVM_EXECUTION_INTERPRETER, false) &&
+        exercise(runtime, image, FVM_EXECUTION_JIT, false) &&
+        exercise(runtime, image, FVM_EXECUTION_INTERPRETER, true) &&
+        exercise(runtime, image, FVM_EXECUTION_JIT, true);
     fvm_runtime_destroy(runtime);
     return success ? EXIT_SUCCESS : EXIT_FAILURE;
 }

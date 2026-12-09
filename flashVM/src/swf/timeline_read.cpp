@@ -46,7 +46,8 @@ FVM_Result inspect_timeline(FVM_Context *context,
                             FVM_SWFButtonResources &buttons,
                             bool mute_root_streams,
                             size_t *shared_sound_events,
-                            bool detached_root)
+                            bool detached_root,
+                            bool avm2_root)
 {
     /* Empty DefineSprite class symbols have zero frames and an End-only stream.
      * Root playback still requires a frame; do not synthesize one in the dictionary. */
@@ -116,7 +117,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                     }
                 }
             }
-            return fvm_swf_document_finish(timeline.document, !timeline.id && context->avm2_movie);
+            return fvm_swf_document_finish(timeline.document, avm2_root);
         }
         if (tag == FVM_SWF_SOUND_STREAM_HEAD || tag == FVM_SWF_SOUND_STREAM_HEAD2 ||
             tag == FVM_SWF_SOUND_STREAM_BLOCK)

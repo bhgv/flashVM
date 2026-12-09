@@ -6,16 +6,17 @@
 #define FVM_AVM2_PREPARE_HPP
 #include "constants.hpp"
 #include "../details/hash_table.hpp"
+#include "../details/string.hpp"
 
 namespace fvm_avm2
 {
 
 
-/* EN: Key a trait by the script's canonical namespace and counted spelling.
- * RU: Ключ члена скрипта по каноническому пространству и имени с длиной. */
+/* EN: Key a trait by an interned namespace and counted spelling.
+ * RU: Ключ члена по номеру пространства имён и имени с длиной. */
 struct TraitKey
 {
-    size_t space;      /* Canonical ABC-local namespace identity. */
+    size_t space;      /* Namespace identity within the owning map. */
     const char *text;  /* Borrowed local name. */
     size_t length;     /* Counted name byte length. */
 
@@ -29,77 +30,115 @@ struct TraitKey
 unsigned long hash_key(const TraitKey &key);
 
 
+/* EN: Keep one script's numeric slots and sparse instruction links.
+ * RU: Хранить числовые слоты скрипта и разрешённые ссылки инструкций. */
+struct ScriptLink
+{
+    fvm_detail::map<unsigned long, size_t> slot_ids;  /* Authored slot ID to script-relative ordinal. */
+    fvm_detail::map<unsigned long, size_t> names;     /* Used multiname indices to linked properties. */
+    size_t entry;                                    /* Script's stable movie entry number. */
+};
+
+
 /* EN: Borrow one ABC's records until its callable methods are verified.
  * RU: Хранить записи одного ABC до проверки вызываемых методов. */
 struct Block
 {
-    Constants constants;                           /* Decoded scalar and identifier pools. */
-    fvm_detail::vector<FVM_ABCBody> bodies;           /* Method bodies indexed by method_info. */
-    fvm_detail::vector<FVM_ABCMethod> signatures;     /* Method signatures in ABC order. */
-    fvm_detail::vector<unsigned char> queued;         /* Includes compiled and pending methods. */
-    fvm_detail::vector<size_t> pending;               /* ABC-local method indices to verify. */
-    fvm_detail::map<TraitKey, Property> traits;       /* Script declarations by QName. */
-    fvm_detail::map<unsigned long, size_t> slot_ids;  /* Authored slot ID to script-relative ordinal. */
-    fvm_detail::vector<size_t> linked_names;          /* Multiname index to retained property index plus one. */
-    size_t base;                                    /* First slot in the movie's method table. */
-    size_t link_budget;                             /* Remaining work for counted name lookup. */
-    size_t script_init;                             /* Selected script's local initializer index. */
-    size_t class_name;                              /* Multiname index of the document class. */
-    bool document_class;                            /* Whether this ABC owns the document class. */
+    FVM_AVM2BlockSource source;                    /* Layout borrowing the movie's ABC copy. */
+    Constants constants;                          /* Decoded scalar and identifier pools. */
+    fvm_detail::vector<FVM_ABCBody> bodies;        /* Method bodies indexed by method_info. */
+    fvm_detail::vector<FVM_ABCMethod> signatures;   /* Method signatures in ABC order. */
+    fvm_detail::vector<ScriptLink> scripts;         /* Per-script declarations and linked properties. */
+    fvm_detail::map<TraitKey, Property> traits;      /* QName declarations in the local ABC pool. */
+    size_t base;                                   /* First slot in the movie's method table. */
+    size_t first_entry;                            /* First script entry owned by this block. */
+    size_t class_name;                             /* Multiname index of the document class, or zero. */
 
 
-    /* EN: Prepare count slots for an ABC at base. RU: Подготовить count записей с позиции base. */
-    Block(size_t count, size_t base_index)
-        : bodies(count), signatures(count), queued(count), base(base_index), link_budget(0), script_init(0),
-          class_name(0), document_class(false)
+    /* EN: Start a declaration scope at the given movie table offsets.
+     * RU: Создать область объявлений по указанным смещениям таблиц фильма. */
+    Block(const FVM_AVM2BlockSource &abc, size_t base_index, size_t entry_index)
+        : source(abc), bodies(abc.layout.method_count), signatures(abc.layout.method_count),
+          scripts(abc.layout.script_count), base(base_index), first_entry(entry_index), class_name(0)
     {
-    }
-
-
-    /* EN: Add a valid local method index to the worklist once.
-     * RU: Один раз добавить корректный локальный индекс метода в очередь. */
-    void enqueue(size_t method)
-    {
-        if (!queued[method])
-        {
-            pending.push_back(method);
-            queued[method] = 1;
-        }
     }
 };
 
 
-/* EN: Stage the single supported script's declared traits before compiling code.
- * RU: Подготовить члены скрипта перед компиляцией кода. */
-FVM_Result read_script_traits(const unsigned char *data, size_t size, size_t at, unsigned long count,
-                              FVM_AVM2Movie &movie, Block &block, size_t &limit);
+/* EN: Own declaration tables and the verification worklist for one movie.
+ * RU: Владеть объявлениями и очередью проверки одного фильма. */
+struct Linker
+{
+    FVM_AVM2Movie &movie;                              /* Unpublished plan. */
+    fvm_detail::vector<Block *> blocks;                /* Owned ABC parsing state in tag order. */
+    fvm_detail::map<TraitKey, size_t> packages;         /* Namespace kind and URI to stable identity. */
+    fvm_detail::map<TraitKey, Property> exports;       /* Package-visible declarations in this domain. */
+    fvm_detail::vector<size_t> pending;                /* Absolute method indices to verify. */
+    fvm_detail::vector<unsigned char> queued;           /* Whether each method has entered the worklist. */
+    size_t limit;                                      /* Memory available for the plan after linker storage. */
+    size_t lookup_budget;                              /* Remaining work for counted namespace lookup. */
+
+
+    /* EN: Prepare a linker for the unpublished domain with a shared allocation allowance.
+     * RU: Подготовить связывание неопубликованного домена с общим лимитом памяти. */
+    Linker(FVM_AVM2Movie &plan, size_t allowance);
+
+
+    /* EN: Release temporary tables on all paths. RU: Освободить временные таблицы. */
+    ~Linker();
+
+
+    /* EN: Charge temporary bytes after reserving the retained plan.
+     * RU: Учесть временные байты после вычета сохранённого плана. */
+    bool charge(size_t bytes);
+
+
+    /* EN: Enqueue an absolute method, using entry if the method has no declared owner.
+     * RU: Поставить абсолютный метод в очередь, используя entry при отсутствии владельца. */
+    void enqueue(size_t method, size_t entry);
+
+  private:
+
+    /* EN: Block parsing state has unique ownership. RU: Таблицы блоков имеют одного владельца. */
+    Linker(const Linker &);
+    Linker &operator=(const Linker &);
+};
+
+
+/* EN: Stage script traits in the ABC pool and register package members in the domain.
+ * RU: Подготовить члены скрипта в пуле ABC и зарегистрировать члены пакета в домене. */
+FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, size_t at, unsigned long count);
 
 
 /* EN: Validate the paired class records, resolve root_name, and enqueue its initializers.
  * RU: Проверить парные записи класса, сопоставить root_name и поставить инициализаторы в очередь. */
-FVM_Result read_document_class(const unsigned char *data, size_t size, const FVM_ABCLayout &layout,
-                               const char *root_name, Block &block, DocumentClass &document);
+FVM_Result read_document_class(Block &block, const char *root_name, DocumentClass &document);
 
 
 /* EN: Resolve one static property and cache its stable plan index.
  * RU: Разрешить статическое свойство и запомнить его индекс в плане. */
-FVM_Result link_property(FVM_AVM2Movie &movie, Block &block, unsigned long name, size_t &index, size_t limit);
+FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script, unsigned long name,
+                         size_t &index, size_t temporary);
 
 
 /* EN: Decode the typed signature of one reachable method into the movie plan.
  * RU: Перенести типизированную сигнатуру достижимого метода в план фильма. */
-FVM_Result prepare_signature(const unsigned char *data, size_t size, const Block &block,
-                             FVM_AVM2Movie &movie, size_t method, size_t limit);
+FVM_Result prepare_signature(const Block &block, FVM_AVM2Movie &movie, size_t method, size_t limit);
 
 
 /* EN: Logical bytes retained in the movie plan, for preparation budgets.
  * RU: Логический объём плана фильма для учёта при подготовке. */
 size_t plan_size(const FVM_AVM2Movie &movie);
+
+
+/* EN: Intern public and package-internal namespaces in the current movie.
+ * RU: Присвоить общие номера публичным и внутренним пространствам пакетов текущего фильма. */
+FVM_Result link_packages(Linker &linker, Block &block);
 }
 
 
-/* EN: Verify one reachable method in block and enqueue its local callees.
+/* EN: Verify one reachable method in block and enqueue its callees.
  * RU: Проверить один достижимый метод block и поставить вызываемые методы в очередь. */
-FVM_Result fvm_avm2_compile(FVM_AVM2Movie &movie, fvm_avm2::Block &block, size_t method, size_t limit);
+FVM_Result fvm_avm2_compile(fvm_avm2::Linker &linker, fvm_avm2::Block &block, size_t method);
 
 #endif

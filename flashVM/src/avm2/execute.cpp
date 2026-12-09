@@ -240,7 +240,8 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         return FVM_ERROR;
     }
     const size_t slots = method.locals + method.stack + method.scopes;
-    if (available < sizeof(Activation) || slots > (available - sizeof(Activation)) / sizeof(FVM_Value))
+    if (script.movie.state_bytes > available || sizeof(Activation) > available - script.movie.state_bytes ||
+        slots > (available - script.movie.state_bytes - sizeof(Activation)) / sizeof(FVM_Value))
     {
         return FVM_OUT_OF_MEMORY;
     }

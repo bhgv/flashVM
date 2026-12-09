@@ -17,21 +17,28 @@ class FVM_ObjectRootScope
   public:
 
 
-    /* [GC:] Link the same-context object after successful result creation. */
+    /* [GC:] Link the same-context object after creation. A null context leaves the frame unlinked.
+     * RU: Укоренить объект данного контекста после создания. Нулевой контекст не связывает кадр. */
     FVM_ObjectRootScope(FVM_Context *c, FVM_Object *object) : context_(c)
     {
-        frame_.previous = c->gc_frames;
-        frame_.stack = 0;
-        frame_.locals = 0;
-        frame_.receiver = object;
-        c->gc_frames = &frame_;
+        if (c)
+        {
+            frame_.previous = c->gc_frames;
+            frame_.stack = 0;
+            frame_.locals = 0;
+            frame_.receiver = object;
+            c->gc_frames = &frame_;
+        }
     }
 
 
     /* [GC:] Restore the caller's roots on success, errors and allocation exceptions. */
     ~FVM_ObjectRootScope()
     {
-        context_->gc_frames = frame_.previous;
+        if (context_)
+        {
+            context_->gc_frames = frame_.previous;
+        }
     }
 };
 #endif

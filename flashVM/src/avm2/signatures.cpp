@@ -19,8 +19,7 @@ size_t plan_size(const FVM_AVM2Movie &movie)
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-FVM_Result prepare_signature(const unsigned char *data, size_t size, const Block &block,
-                             FVM_AVM2Movie &movie, size_t index, size_t limit)
+FVM_Result prepare_signature(const Block &block, FVM_AVM2Movie &movie, size_t index, size_t limit)
 {
     const FVM_ABCMethod &encoded = block.signatures[index];
     if (encoded.flags & ~(FVM_ABC_METHOD_OPTIONAL | FVM_ABC_METHOD_NAMES))
@@ -41,8 +40,8 @@ FVM_Result prepare_signature(const unsigned char *data, size_t size, const Block
     method.parameters = movie.parameters.size();
     method.parameter_count = encoded.parameters;
     method.required = encoded.parameters - encoded.optional;
-    FVM_ABCReader types(data, size, encoded.parameter_types);
-    FVM_ABCReader defaults(data, size, encoded.option_data);
+    FVM_ABCReader types(block.source.data, block.source.size, encoded.parameter_types);
+    FVM_ABCReader defaults(block.source.data, block.source.size, encoded.option_data);
     for (size_t i = 0; i < method.parameter_count; ++i)
     {
         unsigned long name;

@@ -20,7 +20,7 @@ const DocumentClass *Script::document() const
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 bool Script::is_root(const FVM_Value &receiver) const
 {
-    return document() && receiver.type == FVM_VALUE_OBJECT && receiver.object == context->swf_root;
+    return document() && receiver.type == FVM_VALUE_OBJECT && receiver.object == root;
 }
 
 
@@ -32,13 +32,13 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
         return false;
     }
     if (owns(receiver) || is_root(receiver) ||
-        (!class_scope_.empty() && receiver.object == class_scope_.back().object))
+        (!entry_.state.class_scope.empty() && receiver.object == entry_.state.class_scope.back().object))
     {
         return true;
     }
-    for (size_t i = 0; i < display_.size(); ++i)
+    for (size_t i = 0; i < entry_.state.display.size(); ++i)
     {
-        if (display_[i].type == FVM_VALUE_OBJECT && receiver.object == display_[i].object)
+        if (entry_.state.display[i].type == FVM_VALUE_OBJECT && receiver.object == entry_.state.display[i].object)
         {
             return true;
         }
@@ -54,11 +54,11 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
     {
         return native_class(context, id, out);
     }
-    if (display_.empty())
+    if (entry_.state.display.empty())
     {
         return FVM_UNSUPPORTED;
     }
-    FVM_Value &value = display_[id - NativeObject];
+    FVM_Value &value = entry_.state.display[id - NativeObject];
     if (value.type != FVM_VALUE_OBJECT)
     {
         FVM_Object *object = 0;
@@ -81,8 +81,8 @@ FVM_Result Script::new_class(const FVM_Value &base, const FVM_Value *outer, size
                             FVM_Value &out)
 {
     const DocumentClass *link = document();
-    if (!link || !class_scope_.empty() || base.type != FVM_VALUE_OBJECT ||
-        base.object != display_[link->base - NativeObject].object)
+    if (!link || !entry_.state.class_scope.empty() || base.type != FVM_VALUE_OBJECT ||
+        base.object != entry_.state.display[link->base - NativeObject].object)
     {
         return FVM_ERROR;
     }
@@ -92,14 +92,14 @@ FVM_Result Script::new_class(const FVM_Value &base, const FVM_Value *outer, size
     {
         return FVM_INVALID_ARGUMENT;
     }
-    class_scope_.resize(captured + 1);
+    entry_.state.class_scope.resize(captured + 1);
     for (size_t i = 0; i < outer_count; ++i)
     {
-        class_scope_[i] = outer[i];
+        entry_.state.class_scope[i] = outer[i];
     }
     for (size_t i = 0; i < local.size(); ++i)
     {
-        class_scope_[outer_count + i] = local[i];
+        entry_.state.class_scope[outer_count + i] = local[i];
     }
     FVM_Object *object = 0;
     const FVM_Result result = fvm_object_create(context, &object);
@@ -107,12 +107,12 @@ FVM_Result Script::new_class(const FVM_Value &base, const FVM_Value *outer, size
     {
         return result;
     }
-    FVM_Value &klass = class_scope_.back();
+    FVM_Value &klass = entry_.state.class_scope.back();
     klass.type = FVM_VALUE_OBJECT;
     klass.object = object;
     FVM_Value ignored;
     const FVM_Result initialized = Activation::invoke(*this, link->static_init, klass, 0, 0, available, depth,
-                                                      ignored, class_scope_.begin());
+                                                      ignored, entry_.state.class_scope.begin());
     if (initialized == FVM_OK)
     {
         out = klass;
@@ -124,32 +124,33 @@ FVM_Result Script::new_class(const FVM_Value &base, const FVM_Value *outer, size
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Script::construct_super(const FVM_Value &receiver)
 {
-    if (!is_root(receiver) || base_constructed_)
+    if (!is_root(receiver) || entry_.state.base_constructed)
     {
         return FVM_ERROR;
     }
     /* EN: The timeline importer already allocated and initialized the native display object.
      * RU: Импортёр таймлайна уже выделил и инициализировал нативный объект сцены. */
-    base_constructed_ = true;
+    entry_.state.base_constructed = true;
     return FVM_OK;
 }
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Script::run_document(const DocumentClass &link, size_t available)
+FVM_Result Script::run_document(size_t available)
 {
-    if (class_scope_.empty() || get(link.slot).type != FVM_VALUE_OBJECT ||
-        get(link.slot).object != class_scope_.back().object)
+    const DocumentClass &link = movie.document_class;
+    if (entry_.state.class_scope.empty() || get(link.slot).type != FVM_VALUE_OBJECT ||
+        get(link.slot).object != entry_.state.class_scope.back().object)
     {
         return FVM_ERROR;
     }
     FVM_Value receiver, ignored;
     fvm_value_undefined(&receiver);
     receiver.type = FVM_VALUE_OBJECT;
-    receiver.object = context->swf_root;
+    receiver.object = root;
     const FVM_Result result = Activation::invoke(*this, link.instance_init, receiver, 0, 0, available, 0,
-                                                 ignored, class_scope_.begin());
-    return result == FVM_OK && !base_constructed_ ? FVM_ERROR : result;
+                                                 ignored, entry_.state.class_scope.begin());
+    return result == FVM_OK && !entry_.state.base_constructed ? FVM_ERROR : result;
 }
 
 

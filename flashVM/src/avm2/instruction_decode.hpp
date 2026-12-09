@@ -23,9 +23,10 @@ struct Record
 };
 
 
-/* EN: Read one bounded instruction and resolve its immediates under limit.
+/* EN: Decode one instruction using its lexical script and memory reserve.
  * RU: Прочитать одну инструкцию и разрешить её операнды в пределах limit. */
 FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
-                              FVM_AVM2Movie &movie, Block &block, size_t limit, Record &record);
+                              Linker &linker, const Block &block, ScriptLink &script,
+                              size_t temporary, Record &record);
 }
 #endif

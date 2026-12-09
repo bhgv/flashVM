@@ -1,35 +1,174 @@
 /* Copyright (c) 2026 bhgv
- * EN: Build an ABC method table and link verified calls within that block.
- * RU: Построить таблицу методов ABC и связать проверенные вызовы внутри блока.
+ * EN: Register all script declarations in a movie, then verify reachable ABC methods.
+ * RU: Зарегистрировать все объявления фильма и проверить достижимые методы ABC.
  */
 #include "prepare.hpp"
+#include <cstring>
 
-using namespace fvm_avm2;
-
-
-/* EN/RU: See initializer.hpp. / См. initializer.hpp. */
-FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, unsigned int frame, const unsigned char *data,
-                           size_t size, const FVM_ABCLayout &layout, bool lazy, const char *root_name,
-                           size_t limit)
+namespace fvm_avm2
 {
-    if (!layout.script_count || layout.method_count != layout.body_count ||
-        (layout.class_count && (layout.class_count != 1 || layout.script_count != 1 || !root_name || frame != 1)) ||
-        (lazy && !layout.class_count))
+
+
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+Linker::Linker(FVM_AVM2Movie &plan, size_t allowance)
+    : movie(plan), limit(allowance), lookup_budget(allowance)
+{
+}
+
+
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+Linker::~Linker()
+{
+    for (size_t i = 0; i < blocks.size(); ++i)
     {
-        return FVM_UNSUPPORTED;
+        delete blocks[i];
     }
-    if (layout.class_count && movie.document_class.entry != (size_t)-1)
+}
+
+
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+bool Linker::charge(size_t bytes)
+{
+    const size_t retained = plan_size(movie);
+    if (retained > limit || bytes > limit - retained)
+    {
+        return false;
+    }
+    limit -= bytes;
+    return true;
+}
+
+
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+void Linker::enqueue(size_t method, size_t entry)
+{
+    if (movie.methods[method].entry == FVM_AVM2_NO_ENTRY)
+    {
+        movie.methods[method].entry = entry;
+    }
+    if (!queued[method])
+    {
+        pending.push_back(method);
+        queued[method] = 1;
+    }
+}
+
+namespace
+{
+
+
+/* EN: Set the lexical owner of an initializer once, before verification.
+ * RU: Один раз назначить владельца инициализатора до проверки. */
+FVM_Result declare_initializer(FVM_AVM2Movie &movie, size_t method, size_t entry)
+{
+    if (movie.methods[method].entry != FVM_AVM2_NO_ENTRY)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const size_t width = sizeof(FVM_ABCBody) + sizeof(FVM_ABCMethod) + sizeof(unsigned char) + sizeof(size_t);
-    if (layout.method_count > limit / width)
+    movie.methods[method].entry = entry;
+    return FVM_OK;
+}
+
+
+/* EN: Assign each script in the block an entry and resolve the document trait's owner.
+ * RU: Назначить каждому скрипту блока запись и разрешить владельца класса документа. */
+FVM_Result declare_scripts(Linker &linker, Block &block, size_t block_id)
+{
+    FVM_AVM2Movie &movie = linker.movie;
+    const FVM_AVM2BlockSource &abc = block.source;
+    size_t cursor = abc.layout.scripts;
+    const size_t end = block.first_entry + block.scripts.size();
+    for (size_t i = 0; i < block.scripts.size(); ++i)
+    {
+        unsigned long initializer, count;
+        size_t traits;
+        if (fvm_abc_read_script(abc.data, abc.size, abc.layout.method_count, cursor, initializer, &count, &traits) != FVM_OK ||
+            block.signatures[initializer].parameters)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        ScriptLink &script = block.scripts[i];
+        script.entry = movie.entries.size();
+        const size_t method = block.base + initializer;
+        const FVM_Result declared = declare_initializer(movie, method, script.entry);
+        if (declared != FVM_OK)
+        {
+            return declared;
+        }
+        const size_t first_slot = movie.slots.size();
+        const FVM_Result bound = read_script_traits(linker, block, script, traits, count);
+        if (bound != FVM_OK)
+        {
+            return bound;
+        }
+        Entry entry;
+        entry.frame = abc.frame;
+        entry.block = block_id;
+        entry.visible = end;
+        entry.method = method;
+        entry.slots = first_slot;
+        entry.slot_count = movie.slots.size() - first_slot;
+        entry.eager = !abc.lazy && i + 1 == block.scripts.size();
+        if (sizeof(Entry) > linker.limit - plan_size(movie))
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        movie.entries.push_back(entry);
+    }
+    if (!block.class_name)
+    {
+        return FVM_OK;
+    }
+    const DocumentClass &document = movie.document_class;
+    if (document.entry < block.first_entry || document.entry >= end ||
+        declare_initializer(movie, document.static_init, document.entry) != FVM_OK ||
+        declare_initializer(movie, document.instance_init, document.entry) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Index one copied block and account for all temporary tables it retains.
+ * RU: Индексировать скопированный блок и учесть память его временных таблиц. */
+FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t block_id, const char *root_name)
+{
+    FVM_AVM2Movie &movie = linker.movie;
+    const FVM_ABCLayout &layout = abc.layout;
+    if (!layout.script_count || layout.method_count != layout.body_count ||
+        (layout.class_count && (layout.class_count != 1 || !root_name || abc.frame != 1)))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (layout.class_count && movie.document_class.entry != FVM_AVM2_NO_ENTRY)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t method_width = sizeof(FVM_ABCBody) + sizeof(FVM_ABCMethod) + sizeof(Method) +
+        sizeof(size_t) + sizeof(unsigned char);
+    const size_t retained = plan_size(movie);
+    if (retained > linker.limit || layout.method_count > (linker.limit - retained) / method_width ||
+        !linker.charge(layout.method_count * (method_width - sizeof(Method))) ||
+        layout.script_count > (linker.limit - retained) / sizeof(ScriptLink) ||
+        !linker.charge(layout.script_count * sizeof(ScriptLink)) ||
+        !linker.charge(sizeof(Block)) ||
+        layout.method_count > (linker.limit - retained) / sizeof(Method))
     {
         return FVM_OUT_OF_MEMORY;
     }
-    limit -= (size_t)layout.method_count * width;
-    Block block(layout.method_count, movie.methods.size());
-    FVM_Result result = read_constants(data, size, layout, limit, block.constants);
+    linker.blocks[block_id] = new Block(abc, movie.methods.size(), movie.entries.size());
+    Block &block = *linker.blocks[block_id];
+    movie.methods.resize(block.base + layout.method_count);
+    size_t available = linker.limit - plan_size(movie);
+    const size_t initial = available;
+    FVM_Result result = read_constants(abc.data, abc.size, layout, available, block.constants);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    linker.limit -= initial - available;
+    result = link_packages(linker, block);
     if (result != FVM_OK)
     {
         return result;
@@ -39,87 +178,103 @@ FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, unsigned int frame, const unsi
     for (size_t i = 0; i < block.bodies.size(); ++i)
     {
         FVM_ABCBody body;
-        if (fvm_abc_read_method(data, size, methods, block.signatures[i]) != FVM_OK ||
-            fvm_abc_read_body(data, size, layout.method_count, at, body) != FVM_OK || block.bodies[body.method].code)
+        if (fvm_abc_read_method(abc.data, abc.size, methods, block.signatures[i]) != FVM_OK ||
+            fvm_abc_read_body(abc.data, abc.size, layout.method_count, at, body) != FVM_OK || block.bodies[body.method].code)
         {
             return FVM_INVALID_ARGUMENT;
         }
         block.bodies[body.method] = body;
+        movie.methods[block.base + i].entry = FVM_AVM2_NO_ENTRY;
     }
-    const size_t names = block.constants.names.values.size();
-    if (names > limit / sizeof(size_t))
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    limit -= names * sizeof(size_t);
-    block.linked_names.resize(names);
-    block.link_budget = limit;
-    at = layout.scripts;
-    unsigned long initializer = 0;
-    unsigned long trait_count = 0;
-    size_t trait_offset = 0;
-    for (unsigned long i = 0; i < layout.script_count; ++i)
-    {
-        if (fvm_abc_read_script(data, size, layout.method_count, at, initializer, &trait_count, &trait_offset) != FVM_OK ||
-            block.queued[initializer] || block.signatures[initializer].parameters)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (trait_count && layout.script_count != 1)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        block.queued[initializer] = 1;
-    }
-    block.queued.resize(0);
-    block.queued.resize(layout.method_count);
-    block.script_init = initializer;
     if (layout.class_count)
     {
-        result = read_document_class(data, size, layout, root_name, block, movie.document_class);
+        result = read_document_class(block, root_name, movie.document_class);
         if (result != FVM_OK)
         {
             return result;
         }
     }
-    const size_t first_slot = movie.slots.size();
-    result = read_script_traits(data, size, trait_offset, trait_count, movie, block, limit);
-    if (result != FVM_OK)
+    return declare_scripts(linker, block, block_id);
+}
+
+
+/* EN: Seed the worklist with entry points, then verify callees in their declaring blocks.
+ * RU: Поместить точки входа в очередь и проверять вызываемые методы в их блоках. */
+FVM_Result verify_scripts(Linker &linker)
+{
+    FVM_AVM2Movie &movie = linker.movie;
+    linker.queued.resize(movie.methods.size());
+    linker.pending.reserve(movie.methods.size());
+    for (size_t i = 0; i < movie.entries.size(); ++i)
     {
-        return result;
+        linker.enqueue(movie.entries[i].method, i);
     }
-    if (block.document_class)
+    const DocumentClass &document = movie.document_class;
+    if (document.entry != FVM_AVM2_NO_ENTRY)
     {
-        if (movie.document_class.slot == (size_t)-1)
+        linker.enqueue(document.static_init, document.entry);
+        linker.enqueue(document.instance_init, document.entry);
+    }
+    for (size_t i = 0; i < linker.pending.size(); ++i)
+    {
+        const size_t method = linker.pending[i];
+        const Entry &owner = movie.entries[movie.methods[method].entry];
+        Block &block = *linker.blocks[owner.block];
+        const size_t relative = method - block.base;
+        FVM_Result result = prepare_signature(block, movie, relative, linker.limit);
+        if (result == FVM_OK)
         {
-            return FVM_INVALID_ARGUMENT;
+            result = fvm_avm2_compile(linker, block, relative);
         }
-        movie.document_class.entry = movie.entries.size();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
-    const size_t retained = plan_size(movie);
-    if (retained > limit || sizeof(Entry) > limit - retained ||
-        layout.method_count > (limit - retained - sizeof(Entry)) / sizeof(Method))
+    return FVM_OK;
+}
+}
+}
+
+
+/* EN/RU: See initializer.hpp. / См. initializer.hpp. */
+FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_AVM2BlockSource> &sources,
+                           const char *root_name, size_t limit)
+{
+    size_t copied = 0;
+    for (size_t i = 0; i < sources.size(); ++i)
+    {
+        if (sources[i].size > limit - copied)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        copied += sources[i].size;
+    }
+    limit -= copied;
+    if (sources.size() > limit / sizeof(fvm_avm2::Block *))
     {
         return FVM_OUT_OF_MEMORY;
     }
-    limit -= sizeof(Entry);
-    movie.methods.resize(block.base + layout.method_count);
-    block.enqueue(initializer);
-    for (size_t i = 0; i < block.pending.size(); ++i)
+    movie.abc_bytes.resize(copied);
+    fvm_avm2::Linker linker(movie, limit - sources.size() * sizeof(fvm_avm2::Block *));
+    linker.blocks.resize(sources.size());
+    size_t offset = 0;
+    for (size_t i = 0; i < sources.size(); ++i)
     {
-        const size_t method = block.pending[i];
-        result = prepare_signature(data, size, block, movie, method, limit);
-        if (result == FVM_OK)
-        {
-            result = fvm_avm2_compile(movie, block, method, limit);
-        }
+        FVM_AVM2BlockSource abc = sources[i];
+        unsigned char *destination = movie.abc_bytes.begin() + offset;
+        std::memcpy(destination, abc.data, abc.size);
+        abc.data = destination;
+        const FVM_Result result = fvm_avm2::declare_block(linker, abc, i, root_name);
         if (result != FVM_OK)
         {
             return result;
         }
+        offset += abc.size;
     }
-    /* Only the last script is eager. Multiple scripts currently require empty traits. */
-    const Entry entry = {frame, block.base + initializer, first_slot, movie.slots.size() - first_slot};
-    movie.entries.push_back(entry);
-    return FVM_OK;
+    if (root_name && movie.document_class.entry == FVM_AVM2_NO_ENTRY)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_avm2::verify_scripts(linker);
 }

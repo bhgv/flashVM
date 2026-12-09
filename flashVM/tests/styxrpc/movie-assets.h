@@ -22,6 +22,11 @@ typedef struct MovieAssets
 int test_movie_assets_start(MovieAssets *provider);
 
 
+/* EN: Mount tree over a dedicated Styx pair. Borrow tree and state until stop.
+ * RU: Смонтировать tree по отдельной паре Styx. Заимствовать tree и state до остановки. */
+int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *tree, void *state);
+
+
 /* EN: Close the client and join the asset server after playback teardown.
  * RU: Закрыть клиента и дождаться сервера после остановки плеера. */
 void test_movie_assets_stop(MovieAssets *provider);

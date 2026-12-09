@@ -45,15 +45,15 @@ bool matches_document(const Constants &constants, const Name &name, const char *
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-FVM_Result read_document_class(const unsigned char *data, size_t size, const FVM_ABCLayout &layout,
-                               const char *root_name, Block &block, DocumentClass &document)
+FVM_Result read_document_class(Block &block, const char *root_name, DocumentClass &document)
 {
+    const FVM_AVM2BlockSource &abc = block.source;
     FVM_ABCInstance instance;
-    size_t instance_offset = layout.instances;
-    size_t class_offset = layout.classes;
+    size_t instance_offset = abc.layout.instances;
+    size_t class_offset = abc.layout.classes;
     unsigned long initializer, static_traits;
-    if (fvm_abc_read_instance(data, size, instance_offset, instance) != FVM_OK ||
-        fvm_abc_read_class(data, size, class_offset, initializer, static_traits) != FVM_OK)
+    if (fvm_abc_read_instance(abc.data, abc.size, instance_offset, instance) != FVM_OK ||
+        fvm_abc_read_class(abc.data, abc.size, class_offset, initializer, static_traits) != FVM_OK)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -65,8 +65,7 @@ FVM_Result read_document_class(const unsigned char *data, size_t size, const FVM
         ((instance.flags & FVM_ABC_INSTANCE_PROTECTED) && (!instance.protected_ns ||
             instance.protected_ns >= names.spaces.size() ||
             names.spaces[instance.protected_ns].kind != FVM_ABC_PROTECTED_NS)) ||
-        initializer == instance.initializer || initializer == block.script_init ||
-        instance.initializer == block.script_init)
+        initializer == instance.initializer)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -82,14 +81,11 @@ FVM_Result read_document_class(const unsigned char *data, size_t size, const FVM
     {
         return FVM_UNSUPPORTED;
     }
-    block.document_class = true;
     block.class_name = instance.name;
     document.base = base.native;
     document.static_init = block.base + initializer;
     document.instance_init = block.base + instance.initializer;
-    document.slot = (size_t)-1;
-    block.enqueue(initializer);
-    block.enqueue(instance.initializer);
+    document.slot = FVM_AVM2_NO_ENTRY;
     return FVM_OK;
 }
 }

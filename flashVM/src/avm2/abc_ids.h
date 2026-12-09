@@ -49,5 +49,6 @@
 #define FVM_ABC_INSTANCE_INTERFACE 0x04U /* Declares an interface rather than a class. */
 #define FVM_ABC_INSTANCE_PROTECTED 0x08U /* A protected namespace index follows. */
 #define FVM_AVM2_DOCUMENT_SCOPES 32U /* Maximum captured scope depth for document initializers. */
+#define FVM_AVM2_NO_ENTRY ((size_t)-1) /* A method or binding has no script owner. */
 
 #endif

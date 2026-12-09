@@ -1,0 +1,135 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Own ABC plans, rooted script globals and native code for loaded clips.
+ * RU: Хранить планы ABC, корни скриптов и машинный код загруженных клипов.
+ */
+#include "domain_resource.hpp"
+#include "prepare.hpp"
+#include "../core/runtime.hpp"
+#include "../gc/common/edges.hpp"
+#include <new>
+
+namespace
+{
+
+const char DomainProperty[] = "__avm2_domain"; /* Private content edge, never a public clip property. */
+
+
+/* [GC:] EN: Release plan and code on the heap owner before the resource object is retired.
+ * RU: Освободить план и код у владельца кучи до удаления объекта ресурса. */
+void release_domain(void *state)
+{
+    FVM_AVM2Movie *movie = static_cast<FVM_AVM2Movie *>(state);
+    --movie->owner->avm2_domains;
+    delete movie;
+}
+
+
+/* [GC:] EN: Visit one retained value vector with the collector's owner-thread visitor.
+ * RU: Обойти вектор удерживаемых значений обработчиком сборщика у владельца. */
+void visit(const fvm_detail::vector<FVM_Value> &values, const FVM_GCVisitor &visitor)
+{
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        visitor.value(values[i]);
+    }
+}
+}
+
+
+/* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
+FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_Object **out)
+{
+    *out = 0;
+    if (!plan.enabled)
+    {
+        return FVM_OK;
+    }
+    FVM_AVM2Movie *movie = new (std::nothrow) FVM_AVM2Movie;
+    if (!movie)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    FVM_Object *resource = 0;
+    const FVM_Result result = fvm_object_create(context, &resource);
+    if (result != FVM_OK)
+    {
+        delete movie;
+        return result;
+    }
+    movie->owner = context;
+    movie->enabled = true;
+    movie->document_class = plan.document_class;
+    movie->abc_bytes.swap(plan.abc_bytes);
+    movie->entries.swap(plan.entries);
+    movie->parameters.swap(plan.parameters);
+    movie->properties.swap(plan.properties);
+    movie->slots.swap(plan.slots);
+    movie->methods.swap(plan.methods);
+    movie->instructions.swap(plan.instructions);
+    resource->resource_kind = FVM_RESOURCE_AVM2_DOMAIN;
+    resource->resource = movie;
+    resource->release_resource = release_domain;
+    ++context->avm2_domains;
+    *out = resource;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
+void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *domain)
+{
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_OBJECT;
+    value.object = domain;
+    content->properties[DomainProperty] = value;
+}
+
+
+/* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
+FVM_Object *fvm_avm2_bound_domain(const FVM_Object *content)
+{
+    fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator match = content->properties.find(DomainProperty);
+    return match != content->properties.end() && match->second.type == FVM_VALUE_OBJECT ? match->second.object : 0;
+}
+
+
+/* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
+FVM_AVM2Movie *fvm_avm2_domain_plan(const FVM_Object *domain)
+{
+    return domain && domain->resource_kind == FVM_RESOURCE_AVM2_DOMAIN ?
+        static_cast<FVM_AVM2Movie *>(domain->resource) : 0;
+}
+
+
+/* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
+size_t fvm_avm2_domain_bytes(const FVM_AVM2Movie &movie)
+{
+    return movie.abc_bytes.size() + fvm_avm2::plan_size(movie);
+}
+
+
+/* [GC:] EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
+size_t fvm_avm2_domain_edges(const FVM_Object *domain)
+{
+    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
+    return movie ? movie->state_bytes / sizeof(FVM_Value) : 0;
+}
+
+
+/* [GC:] EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
+void fvm_avm2_visit_domain(const FVM_Object *domain, const FVM_GCVisitor &visitor)
+{
+    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
+    if (!movie)
+    {
+        return;
+    }
+    for (size_t i = 0; i < movie->entries.size(); ++i)
+    {
+        const fvm_avm2::ScriptState &state = movie->entries[i].state;
+        visit(state.values, visitor);
+        visit(state.display, visitor);
+        visit(state.class_scope, visitor);
+    }
+}

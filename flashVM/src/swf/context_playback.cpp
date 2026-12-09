@@ -5,7 +5,6 @@
 #include "../core/runtime.hpp"
 #include "../standard/movieclip_constants.h"
 #include "decode.hpp"
-#include "../avm2/initializer.hpp"
 #include "frame_rate.h"
 #include <cfloat>
 
@@ -35,6 +34,7 @@ extern "C" FVM_Result fvm_swf_root(FVM_Context *context, FVM_Object **out)
             return status;
         }
         context->swf_root = root;
+        context->avm2_pending = 0;
     }
     *out = context->swf_root;
     return FVM_OK;
@@ -46,7 +46,7 @@ extern "C" FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
 {
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
         context->movieclip_sound_busy || context->swf_advancing ||
-        (context->avm2_movie && context->avm2_movie->active) || !(milliseconds >= 0.0 && milliseconds <= DBL_MAX))
+        context->avm2_running || !(milliseconds >= 0.0 && milliseconds <= DBL_MAX))
     {
         return FVM_INVALID_ARGUMENT;
     }

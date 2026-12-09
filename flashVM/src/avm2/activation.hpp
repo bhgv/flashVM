@@ -14,35 +14,34 @@ namespace fvm_avm2
 struct Invocation; /* Shared interpreter and native instruction state. */
 
 
-/* [GC:] EN: Keep the script global and its slots visible through all method calls.
- * RU: Удерживать глобальный объект скрипта и слоты во всех вызовах. */
+/* [GC:] EN: Borrow one script in the rooted domain for an activation or initializer.
+ * RU: Заимствовать скрипт из удерживаемого домена для активации или инициализации. */
 class Script
 {
-    const Entry &entry_;                       /* Borrowed frame entry and slot descriptions. */
-    fvm_detail::vector<FVM_Value> values_;      /* One global receiver followed by the slot values. */
-    FVM_ValueVectorRootScope roots_;             /* [GC:] Root all script values until the entry returns. */
-    fvm_detail::vector<unsigned char> initialized_; /* Whether each const has received its initializer. */
-    fvm_detail::vector<FVM_Value> display_;      /* Lazily created native base class identities. */
-    FVM_ValueVectorRootScope display_roots_;     /* [GC:] Roots for display_. */
-    fvm_detail::vector<FVM_Value> class_scope_;  /* Frozen captured class scope, with class as last entry. */
-    FVM_ValueVectorRootScope class_roots_;       /* [GC:] Roots for class_scope_. */
-    bool base_constructed_;                      /* Whether the document constructor called super(). */
+    Entry &entry_;                         /* Persistent script entry, including rooted domain state. */
 
   public:
 
+    size_t index;                          /* Stable script entry index. */
+    FVM_Object *root;                      /* Borrowed root of this domain's movie. */
     FVM_Context *context;                 /* Owning interpreter and native services. */
     FVM_AVM2Movie &movie;                  /* Borrowed verified code and writable native cache. */
     FVM_ExecutionWorkScope &work;         /* Budget shared with playback and nested calls. */
 
 
-    /* [GC:] EN: Prepare roots for an entry in code; allocation may throw bad_alloc.
-     * RU: Подготовить корни для entry из code; выделение может завершиться bad_alloc. */
-    Script(FVM_Context *owner, FVM_AVM2Movie &code, const Entry &entry, FVM_ExecutionWorkScope &budget);
+    /* [GC:] EN: Borrow lexical entry in code, its rooted clip and shared work budget.
+     * RU: Заимствовать запись entry из code, удерживаемый клип и общий бюджет. */
+    Script(FVM_Context *owner, FVM_AVM2Movie &code, size_t entry, FVM_Object *clip, FVM_ExecutionWorkScope &budget);
 
 
-    /* EN: Prepare default slot values and execute the entry under the configured limits.
-     * RU: Подготовить значения слотов и исполнить точку входа с заданными лимитами. */
-    FVM_Result run();
+    /* EN: Initialize this visible script once, within available bytes and call depth.
+     * RU: Один раз инициализировать видимый скрипт с данным бюджетом и глубиной вызова. */
+    FVM_Result initialize(size_t available, unsigned int depth);
+
+
+    /* EN: Resolve and initialize entry on first reference. Return its rooted global in out.
+     * RU: Разрешить и при первом обращении инициализировать entry. Вернуть глобал в out. */
+    FVM_Result resolve(size_t entry, size_t available, unsigned int depth, FVM_Value &out);
 
 
     /* [GC:] EN: Return the global receiver retained by the script root vector.
@@ -53,6 +52,11 @@ class Script
     /* EN: Test whether receiver addresses this script's global object.
      * RU: Проверить, указывает ли receiver на глобальный объект этого скрипта. */
     bool owns(const FVM_Value &receiver) const;
+
+
+    /* EN: Check that receiver belongs to the given script in this domain.
+     * RU: Проверить принадлежность receiver скрипту данного домена. */
+    bool owns_entry(size_t entry, const FVM_Value &receiver) const;
 
 
     /* EN: Recognize the native timeline object in the document class's script.
@@ -93,6 +97,10 @@ class Script
      * RU: Преобразовать и записать value в слот. init разрешает первую запись const. */
     FVM_Result set(size_t slot, const FVM_Value &value, bool init);
 
+    /* EN: Construct the root after its frame's ABC registrations and script initialization.
+     * RU: Вызвать конструктор корня после регистрации ABC кадра и инициализации скрипта. */
+    FVM_Result run_document(size_t available);
+
   private:
 
     /* EN: Return the descriptor when this entry declares the document class.
@@ -100,9 +108,6 @@ class Script
     const DocumentClass *document() const;
 
 
-    /* EN: Initialize the existing root clip using the published class and budget after the script.
-     * RU: После скрипта инициализировать существующий корень опубликованным классом с заданным бюджетом. */
-    FVM_Result run_document(const DocumentClass &document, size_t available);
 };
 
 
@@ -133,14 +138,20 @@ class Activation
     FVM_Result run(FVM_Value &out);
 
 
-    /* EN: Find the closest known scope for binding, with the script global as fallback.
-     * RU: Найти ближайшую область для binding с запасным поиском в глобальном объекте скрипта. */
-    const FVM_Value &lexical_receiver(const Property &binding) const;
+    /* EN: Resolve a lexical or domain binding, triggering a visible lazy script when necessary.
+     * RU: Разрешить лексическую ссылку или определение домена, при необходимости запустив скрипт. */
+    FVM_Result lexical_receiver(const Property &binding, Opcode opcode, FVM_Value &out);
 
 
     /* EN: Read binding on a known global, native root or extension receiver.
      * RU: Прочитать binding у глобального объекта, нативного корня или расширения. */
     FVM_Result read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out);
+
+
+    /* EN: Invoke a verified method in its declared lexical script with rooted arguments.
+     * RU: Вызвать проверенный метод в скрипте-владельце с удерживаемыми аргументами. */
+    FVM_Result call_script(size_t method, const FVM_Value &receiver, size_t count,
+                           const FVM_Value *args, FVM_Value &out);
 
 
   public:

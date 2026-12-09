@@ -14,8 +14,9 @@
 #include "../core/random_constants.h"
 #include "../core/timer.hpp"
 #include "../core/capability_internal.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../swf/decode.hpp"
-#include "../avm2/initializer.hpp"
+#include "../avm2/domain_resource.hpp"
 #include "../standard/primitive_state.hpp"
 #include <new>
 #include <cstring>
@@ -207,7 +208,10 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->global = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     std::memset(&context->swf_info, 0, sizeof(context->swf_info));
-    context->avm2_movie = 0;
+    context->avm2_pending = 0;
+    context->avm2_domains = 0;
+    context->avm2_running = false;
+    context->swf_is_avm2 = false;
     context->swf_loaded = false;
     context->swf_source_size = 0;
     context->swf_root = 0;
@@ -347,7 +351,7 @@ void fvm_context_destroy(FVM_Context *context)
     if (!context || context->destroying || context->gc_collecting || context->gc_native_depth ||
         context->clip_input_dispatching || context->keyboard_dispatching || context->mouse_dispatching ||
         context->pumping_input || context->timers_dispatching || context->async_exchanging || context->swf_advancing ||
-        (context->avm2_movie && context->avm2_movie->active))
+        context->avm2_running)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return;
     }
@@ -409,7 +413,6 @@ void fvm_context_destroy(FVM_Context *context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_capability_context_cleanup(context);
     fvm_filesystem_cleanup(context);
-    delete context->avm2_movie;
     fvm_raster_cache_release(context->raster_cache);
     /* [GC:] Удаляем запись или область корней после завершения работы с ней. */
     delete context;
@@ -423,7 +426,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
 {
     if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->swf_importing ||
         context->destroying || context->gc_collecting || context->gc_releasing ||
-        (context->avm2_movie && context->avm2_movie->active))
+        context->avm2_running)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -441,32 +444,25 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
         return result;
     }
 
-    FVM_AVM2Movie *movie = 0;
-    if (plan.enabled)
+    FVM_Object *domain = 0;
+    result = fvm_avm2_make_domain(context, plan, &domain);
+    if (result != FVM_OK)
     {
-        movie = new (std::nothrow) FVM_AVM2Movie;
-        if (!movie)
-        {
-            return FVM_OUT_OF_MEMORY;
-        }
-        movie->enabled = true;
-        movie->document_class = plan.document_class;
-        movie->entries.swap(plan.entries);
-        movie->parameters.swap(plan.parameters);
-        movie->properties.swap(plan.properties);
-        movie->slots.swap(plan.slots);
-        movie->methods.swap(plan.methods);
-        movie->instructions.swap(plan.instructions);
+        return result;
     }
+    FVM_ObjectRootScope retained(context, domain);
     result = fvm_primitive_activate_loaded(context);
     if (result != FVM_OK)
     {
-        delete movie;
+        if (domain)
+        {
+            fvm_release_object_resource(context, domain);
+        }
         return result;
     }
     fvm_linked_sound_clear(context);
-    delete context->avm2_movie;
-    context->avm2_movie = movie;
+    context->avm2_pending = domain;
+    context->swf_is_avm2 = domain != 0;
     context->swf_bytes.swap(decoded);
     fvm_debug_movie_replaced(context);
     context->swf_info = info;

@@ -260,7 +260,8 @@ extern "C" FVM_Result fvm_movieclip_replace_swf(
     FVM_Context *c, FVM_Object *target, const void *bytes, size_t size, const char *source, size_t source_size)
 {
     FVM_Object *old = 0;
-    if (owned(c, target, old) != FVM_OK || c->gc_native_depth || c->avm1_target_active || c->movieclip_sound_busy ||
+    if (owned(c, target, old) != FVM_OK || c->gc_native_depth || c->avm1_target_active || c->avm2_running ||
+        c->movieclip_sound_busy ||
         !bytes || !size || !source || !source_size || source_size > FVM_MOVIE_SOURCE_MAX_BYTES ||
         std::memchr(source, 0, source_size))
     {
@@ -298,7 +299,8 @@ extern "C" FVM_Result fvm_movieclip_replace_image(
     FVM_Context *c, FVM_Object *target, const void *input, size_t size, const char *source, size_t source_size)
 {
     FVM_Object *old = 0;
-    if (owned(c, target, old) != FVM_OK || c->gc_native_depth || c->avm1_target_active || c->movieclip_sound_busy ||
+    if (owned(c, target, old) != FVM_OK || c->gc_native_depth || c->avm1_target_active || c->avm2_running ||
+        c->movieclip_sound_busy ||
         !input || !size || size > FVM_SWF_DEFAULT_LIMIT || !source || !source_size ||
         source_size > FVM_MOVIE_SOURCE_MAX_BYTES || std::memchr(source, 0, source_size))
     {
@@ -476,7 +478,8 @@ extern "C" FVM_Result fvm_movieclip_attached_to(FVM_Context *c, FVM_Object *clip
 extern "C" FVM_Result fvm_movieclip_unload(FVM_Context *c, FVM_Object *target)
 {
     FVM_Object *old = 0;
-    if (owned(c, target, old) != FVM_OK || c->gc_native_depth || c->avm1_target_active || c->movieclip_sound_busy)
+    if (owned(c, target, old) != FVM_OK || c->gc_native_depth || c->avm1_target_active || c->avm2_running ||
+        c->movieclip_sound_busy)
     {
         return FVM_INVALID_ARGUMENT;
     }

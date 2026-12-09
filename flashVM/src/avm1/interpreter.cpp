@@ -2631,7 +2631,7 @@ extern "C" FVM_Result fvm_swf_execute_actions(FVM_Context *c)
     {
         return FVM_ERROR;
     }
-    if (c->avm2_movie)
+    if (c->swf_is_avm2)
     {
         return FVM_UNSUPPORTED;
     }

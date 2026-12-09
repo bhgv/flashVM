@@ -62,28 +62,39 @@ static FVM_Result read_global(Script &script, const Property &binding, FVM_Value
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-const FVM_Value &Activation::lexical_receiver(const Property &binding) const
+FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, FVM_Value &out)
 {
-    if (has_document_property(binding.member, script_.movie.document_class.base == NativeMovieClip))
+    if (opcode != FindDefinition && has_document_property(binding.member, script_.movie.document_class.base == NativeMovieClip))
     {
         for (size_t depth = method_.outer + scopes_.size(); depth > 0; --depth)
         {
             const size_t index = depth - 1;
             const FVM_Value &scope = index < method_.outer ? outer_[index] : scopes_[index - method_.outer];
-            if (script_.is_root(scope) || (binding.binding != NoBinding && script_.owns(scope)))
+            if (script_.is_root(scope) || script_.owns_entry(binding.entry, scope))
             {
-                return scope;
+                out = scope;
+                return FVM_OK;
             }
         }
     }
-    return script_.global();
+    if (opcode == FindProperty && binding.entry >= script_.movie.visible)
+    {
+        out = script_.global();
+        return FVM_OK;
+    }
+    return script_.resolve(binding.entry, available_, depth_ + 1, out);
 }
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out)
 {
-    if (script_.owns(receiver))
+    if (binding.entry != FVM_AVM2_NO_ENTRY && script_.owns_entry(binding.entry, receiver))
+    {
+        Script owner(script_.context, script_.movie, binding.entry, script_.root, script_.work);
+        return read_global(owner, binding, out);
+    }
+    if (binding.entry == FVM_AVM2_NO_ENTRY && script_.owns(receiver))
     {
         return read_global(script_, binding, out);
     }
@@ -101,14 +112,23 @@ FVM_Result Activation::property(const Instruction &ins)
 {
     const Property &binding = script_.movie.properties[ins.index];
     FVM_Value value;
-    if (ins.opcode == FindProperty || ins.opcode == FindPropStrict)
+    if (ins.opcode == FindProperty || ins.opcode == FindPropStrict || ins.opcode == FindDefinition ||
+        ins.opcode == GetLex)
     {
-        stack_.push_back(lexical_receiver(binding));
-        return FVM_OK;
-    }
-    if (ins.opcode == GetLex)
-    {
-        const FVM_Result result = read_property(lexical_receiver(binding), binding, value);
+        FVM_Value receiver;
+        FVM_Result result = lexical_receiver(binding, ins.opcode, receiver);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (ins.opcode == GetLex)
+        {
+            result = read_property(receiver, binding, value);
+        }
+        else
+        {
+            value = receiver;
+        }
         if (result == FVM_OK)
         {
             stack_.push_back(value);
@@ -126,13 +146,14 @@ FVM_Result Activation::property(const Instruction &ins)
     }
     const size_t first = stack_.size() - 2;
     FVM_Result result;
-    if (script_.owns(stack_[first]))
+    if (script_.owns_entry(binding.entry, stack_[first]))
     {
         if (binding.binding != SlotBinding && binding.binding != ClassBinding)
         {
             return FVM_ERROR;
         }
-        result = script_.set(binding.target, stack_.back(), ins.opcode == InitProperty);
+        Script owner(script_.context, script_.movie, binding.entry, script_.root, script_.work);
+        result = owner.set(binding.target, stack_.back(), ins.opcode == InitProperty);
     }
     else if (script_.is_root(stack_[first]))
     {
@@ -152,6 +173,26 @@ FVM_Result Activation::property(const Instruction &ins)
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_script(size_t method, const FVM_Value &receiver, size_t count,
+                                   const FVM_Value *args, FVM_Value &out)
+{
+    const size_t entry = script_.movie.methods[method].entry;
+    if (entry == script_.index)
+    {
+        return invoke(script_, method, receiver, count, args, available_, depth_ + 1, out);
+    }
+    FVM_Value global;
+    const FVM_Result result = script_.resolve(entry, available_, depth_ + 1, global);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    Script owner(script_.context, script_.movie, entry, script_.root, script_.work);
+    return invoke(owner, method, receiver, count, args, available_, depth_ + 1, out);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::call(const Instruction &ins)
 {
     const size_t first = stack_.size() - ins.arguments - 1;
@@ -162,7 +203,7 @@ FVM_Result Activation::call(const Instruction &ins)
     FVM_Result result;
     if (ins.opcode == CallStatic)
     {
-        result = invoke(script_, ins.index, receiver, ins.arguments, args, available_, depth_ + 1, value);
+        result = call_script(ins.index, receiver, ins.arguments, args, value);
     }
     else if (ins.opcode == Construct)
     {
@@ -171,12 +212,11 @@ FVM_Result Activation::call(const Instruction &ins)
     else
     {
         const Property &binding = script_.movie.properties[ins.index];
-        const bool global = script_.owns(receiver);
+        const bool native_global = binding.entry == FVM_AVM2_NO_ENTRY && script_.owns(receiver);
         if (ins.opcode == ConstructProp)
         {
             FVM_Value klass;
-            result = global ? read_global(script_, binding, klass) :
-                get_native(script_.context, receiver, binding.member, klass);
+            result = read_property(receiver, binding, klass);
             if (result == FVM_OK)
             {
                 /* [GC:] Root the class returned by the property before native construction. */
@@ -184,17 +224,17 @@ FVM_Result Activation::call(const Instruction &ins)
                 result = construct_native(script_.context, klass, (unsigned int)ins.arguments, args, value);
             }
         }
-        else if (!global)
+        else if (binding.binding == MethodBinding && script_.owns_entry(binding.entry, receiver))
         {
-            result = call_native(script_.context, receiver, binding.member, (unsigned int)ins.arguments, args, value);
+            result = call_script(binding.target, receiver, ins.arguments, args, value);
         }
-        else if (binding.binding == MethodBinding)
-        {
-            result = invoke(script_, binding.target, receiver, ins.arguments, args, available_, depth_ + 1, value);
-        }
-        else if (binding.binding == NoBinding && binding.native == NativeTrace)
+        else if (native_global && binding.native == NativeTrace)
         {
             result = trace_native(script_.context, ins.arguments, args);
+        }
+        else if (!native_global)
+        {
+            result = call_native(script_.context, receiver, binding.member, (unsigned int)ins.arguments, args, value);
         }
         else
         {

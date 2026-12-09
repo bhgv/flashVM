@@ -83,6 +83,13 @@ if(FVM_ENABLE_STYXRPC)
             set_property(TARGET flashvm_tests_styxrpc_node_files PROPERTY C_STANDARD 99)
             add_test(NAME flashvm_tests_styxrpc_node_files COMMAND flashvm_tests_styxrpc_node_files)
             set_tests_properties(flashvm_tests_styxrpc_node_files PROPERTIES TIMEOUT 10)
+            add_executable(flashvm_tests_styxrpc_avm2_movies tests/styxrpc/avm2-movies.c tests/styxrpc/movie-assets.c)
+            target_link_libraries(flashvm_tests_styxrpc_avm2_movies PRIVATE flashvm_styxrpc Styx::bidir)
+            set_property(TARGET flashvm_tests_styxrpc_avm2_movies PROPERTY C_STANDARD 99)
+            add_test(NAME flashvm_tests_styxrpc_avm2_movies COMMAND flashvm_tests_styxrpc_avm2_movies
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainMain.swf
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainSeparate.swf)
+            set_tests_properties(flashvm_tests_styxrpc_avm2_movies PROPERTIES TIMEOUT 10)
             add_executable(flashvm_tests_styxrpc_variable_ref tests/styxrpc/variable-ref.c tests/styxrpc/named-ref.cpp)
             target_link_libraries(flashvm_tests_styxrpc_variable_ref PRIVATE flashvm_styxrpc Styx::bidir)
             set_property(TARGET flashvm_tests_styxrpc_variable_ref PROPERTY C_STANDARD 99)

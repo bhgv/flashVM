@@ -8,6 +8,7 @@
 #include "sound_source.hpp"
 #include "decode.hpp"
 #include "font.hpp"
+#include "../avm2/domain_resource.hpp"
 #include "../standard/movieclip_content.hpp"
 #include "../core/native_call_guard.hpp"
 #include "flashvm/swf_stream_sound.h"
@@ -26,7 +27,7 @@ namespace
 struct ImportSession
 {
     FVM_Context *context;                              /* Borrowed context on the VM owner thread. */
-    size_t remaining;                                 /* Remaining canonical SWF and prepared child PCM bytes. */
+    size_t remaining;                                 /* Budget for SWF bytes, ABC plans and prepared assets. */
     fvm_detail::vector<fvm_detail::string> active;     /* Canonical dependency stack for cycle detection. */
     fvm_detail::map<fvm_detail::string, FVM_Object *> libraries; /* Borrowed graphs under the import barrier. */
     FVM_SWFSharedFonts shared_fonts;                     /* Original wire for imported static glyph runs. */
@@ -76,7 +77,8 @@ struct LibrarySource
 
 /* [GC:] EN: See the import_movie definition below. / RU: См. определение import_movie ниже. */
 FVM_Result import_movie(ImportSession &session, const void *input, size_t size, const char *name,
-    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio = false);
+    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio = false,
+    bool library_only = false);
 
 
 /* [GC:] EN: Resolve one library relative to base and return its private dictionary.
@@ -123,7 +125,7 @@ FVM_Result resolve_library(ImportSession &session, const char *base, const fvm_d
     }
     FVM_Object *root = 0;
     session.active.push_back(canonical);
-    result = import_movie(session, source.value.bytes, source.value.size, "_root", 0, location, &root);
+    result = import_movie(session, source.value.bytes, source.value.size, "_root", 0, location, &root, false, true);
     session.active.pop_back();
     if (result == FVM_OK)
     {
@@ -188,10 +190,12 @@ FVM_Result resolve_names(ImportSession &session, const char *base, const fvm_det
 
 /* EN: Validate timelines and resolve dependencies of location before publishing out.
  * input borrows size bytes. Null input uses the context's canonical movie.
+ * detached_audio retains this root's streams. library_only imports a dictionary without ABC execution.
  * RU: Проверить шкалы и разрешить зависимости location до публикации out.
- * input заимствует size байтов, нулевой input берёт фильм контекста. */
+ * input заимствует size байтов, нулевой input берёт фильм контекста.
+ * detached_audio удерживает собственные потоки звука. library_only импортирует словарь без исполнения ABC. */
 FVM_Result import_movie(ImportSession &session, const void *input, size_t size, const char *name,
-    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio)
+    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio, bool library_only)
 {
     FVM_Context *c = session.context;
     if (!out)
@@ -212,9 +216,11 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         info.struct_size = sizeof(info);
         const size_t limit = session.remaining;
         FVM_Result r = FVM_OK;
+        FVM_AVM2Movie plan;
+        FVM_Object *domain = input ? 0 : c->avm2_pending;
         if (input)
         {
-            r = fvm_swf_decode(input, size, limit, decoded, &info);
+            r = fvm_swf_decode(input, size, limit, decoded, &info, library_only ? 0 : &plan);
             if (r != FVM_OK)
             {
                 return r;
@@ -230,6 +236,13 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
             return FVM_OUT_OF_MEMORY;
         }
         session.remaining -= parsed.size();
+        const FVM_AVM2Movie *retained = domain ? fvm_avm2_domain_plan(domain) : &plan;
+        const size_t domain_bytes = fvm_avm2_domain_bytes(*retained);
+        if (domain_bytes > session.remaining)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        session.remaining -= domain_bytes;
         if (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS)
         { /* [GC:] Inspection borrows canonical bytes without publishing managed state. */
             if (!c->swf_loaded || !fvm_debug_same_movie(parsed, c->swf_bytes))
@@ -274,7 +287,8 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
                                  videos,
                                  morphs,
                                  buttons,
-                                 (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0, 0, detached_audio);
+                                 (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0, 0, detached_audio,
+                                 retained->enabled);
         }
         if (r != FVM_OK)
         {
@@ -362,6 +376,18 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
             {
                 return r;
             }
+        }
+        if (plan.enabled)
+        {
+            r = fvm_avm2_make_domain(c, plan, &domain);
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+        }
+        if (domain)
+        {
+            fvm_avm2_bind_domain(clip->resource_result.object, domain);
         }
         *out = clip;
         return FVM_OK;

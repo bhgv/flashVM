@@ -151,15 +151,17 @@ cmake -S . -B build-avm2-rv32 \
   -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON \
   -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-riscv32
 cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
-  flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc
-(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc)')
+  flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
+  flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits
+(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits)')
 ```
 
-В v0.2063 эти тесты прошли с Zig 0.15.2 и QEMU 10.0.13 для пяти
+В v0.2064 эти тесты прошли с Zig 0.15.2 и QEMU 10.0.13 для пяти
 гостевых ABI, а также на нативном Linux x86-64. Тестовые программы FlashVM
 работали в интерпретаторе и входили в сгенерированный машинный код AVM2.
-Тест GC проверил работу фонового обхода и завершение порции во время
-вызова AVM2. [Исходники тестовых SWF](../tests/fixtures/avm2/README.ru.md)
+Тест GC проверил фоновый обход и завершение порции в корневом и вложенном
+фильмах AVM2. Скрипт удерживал объекты на стеке, в регистрах и слотах домена.
+[Исходники тестовых SWF](../tests/fixtures/avm2/README.ru.md)
 документируют входные файлы. Проверки выполнены в headless-профиле.
 
 ## Подтверждения и оставшаяся работа

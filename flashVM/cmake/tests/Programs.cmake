@@ -70,6 +70,10 @@ function(fvm_add_program source)
             add_test(NAME ${target} COMMAND ${target}
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Fails.swf)
+        elseif(target STREQUAL "flashvm_tests_avm2_movie_domains")
+            add_test(NAME ${target} COMMAND ${target}
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainMain.swf
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainSeparate.swf)
         else()
             add_test(NAME ${target} COMMAND ${target})
         endif()

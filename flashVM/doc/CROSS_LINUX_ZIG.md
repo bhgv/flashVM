@@ -152,14 +152,16 @@ cmake -S . -B build-avm2-rv32 \
   -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON \
   -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-riscv32
 cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
-  flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc
-(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc)')
+  flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
+  flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits
+(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits)')
 ```
 
-In v0.2063 these tests passed with Zig 0.15.2 and QEMU 10.0.13 on the five
+In v0.2064 these tests passed with Zig 0.15.2 and QEMU 10.0.13 on the five
 foreign guest ABIs, and on native Linux x86-64. The FlashVM test executables
 ran through the interpreter and entered emitted AVM2 code. The collector test
-observed background tracing and a completed batch during a live AVM2 call.
+observed background tracing and a completed batch in root and nested AVM2
+movies while a script retained objects in its stack, locals and domain slots.
 The [document fixtures](../tests/fixtures/avm2/README.md) describe their SWF
 inputs. These are headless tests of the current ABC profile.
 

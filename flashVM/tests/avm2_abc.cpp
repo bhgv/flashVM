@@ -195,7 +195,7 @@ bool playback()
         fvm_swf_root(context, &output.root) == FVM_OK &&
         fvm_avm1_set_trace_rooted(context, trace, &output, 0) == FVM_OK &&
         fvm_swf_execute_actions(context) == FVM_UNSUPPORTED &&
-        fvm_movieclip_load_swf(context, &image[0], image.size(), "detached", &detached) == FVM_UNSUPPORTED &&
+        fvm_movieclip_load_swf(context, &image[0], image.size(), "detached", &detached) == FVM_OK && detached &&
         output.lines.empty() &&
         fvm_advance(context, 84) == FVM_OK &&
         fvm_stage_get_background(context, &background) == FVM_OK &&
@@ -371,7 +371,7 @@ int main()
     }
     const unsigned char bad_count[] = {16, 0, 46, 0, 0xff, 0xff, 0xff, 0xff, 0x04};
     if (fvm_abc_read(bad_count, sizeof(bad_count), layout) != FVM_INVALID_ARGUMENT ||
-        inspect(82, 8, 1, sizeof(program)) != FVM_UNSUPPORTED ||
+        inspect(82, 8, 1, sizeof(program)) != FVM_OK ||
         inspect(72, 8, 0, sizeof(program)) != FVM_OK ||
         inspect(82, 8, 0, sizeof(program)) != FVM_OK ||
         inspect(82, 8, 1, sizeof(program) - 1) != FVM_INVALID_ARGUMENT ||

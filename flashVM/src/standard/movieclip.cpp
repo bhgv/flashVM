@@ -67,7 +67,7 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../core/execution_work_scope.hpp"
-#include "../avm2/initializer.hpp"
+#include "../avm2/domain_resource.hpp"
 #include "flashvm/property.h"
 #include "flashvm/serialization.h"
 #include "flashvm/movieclip.h"
@@ -995,6 +995,10 @@ FVM_Result duplicate_instance(FVM_Context *c, FVM_Object *o, unsigned int n, con
     if (r != FVM_OK)
     {
         return r;
+    }
+    if (c->avm2_domains && fvm_avm2_bound_domain(data))
+    {
+        return FVM_UNSUPPORTED;
     }
     FVM_Object *p = parent(o);
     if (!p)
@@ -3997,12 +4001,12 @@ FVM_Result run_initializers(FVM_Context *c, FVM_Object *data, FVM_ExecutionWorkS
 }
 
 
-/* [GC:] EN: Advance the clip o at depth under work. root_guard identifies the
- * top-level AVM2 traversal's own barrier, with its level snapshot already rooted.
+/* [GC:] EN: Advance clip o at depth under work. root_guard identifies this traversal's
+ * native barrier, which AVM2 may temporarily lift with the current path rooted.
  * RU: Продвинуть клип o на глубине depth с бюджетом work. root_guard указывает
- * на барьер корневого обхода AVM2 с уже удерживаемым снимком уровней. */
+ * барьер обхода, который AVM2 может приостановить после укоренения пути. */
 FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_ExecutionWorkScope &work,
-                   FVM_NativeCallGuard *root_guard = 0)
+                   FVM_NativeCallGuard *root_guard)
 {
     FVM_Result charged = work.step();
     if (charged != FVM_OK)
@@ -4044,6 +4048,10 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     {
         return FVM_INVALID_ARGUMENT;
     }
+    /* [GC:] A descendant may reach an AVM2 safe point after a callback replaces this content. */
+    FVM_Context *root_context = root_guard ? c : 0;
+    FVM_ObjectRootScope clip_root(root_context, o), data_root(root_context, data);
+    FVM_ObjectRootScope frames_root(root_context, frames), children_root(root_context, children);
     unsigned long current = 0, total = 0;
     r = integer_field(data, "frame", FVM_MOVIECLIP_MAX_FRAMES, current);
     if (r != FVM_OK)
@@ -4055,9 +4063,11 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (c->avm2_movie && o == c->swf_root && c->avm2_movie->fault != FVM_OK)
+    FVM_Object *domain = c->avm2_domains ? fvm_avm2_bound_domain(data) : 0;
+    FVM_AVM2Movie *movie = domain ? fvm_avm2_domain_plan(domain) : 0;
+    if (movie && movie->fault != FVM_OK)
     {
-        return c->avm2_movie->fault;
+        return movie->fault;
     }
     r = run_initializers(c, data, work);
     if (r != FVM_OK)
@@ -4093,17 +4103,14 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
         {
             return r;
         }
-        if (root_guard)
+        if (movie && root_guard)
         {
-            /* [GC:] Keep scene state and captured lists alive across AVM2 and finalizers.
-             * RU: Удержать состояние сцены и снимки списков на время AVM2 и финализаторов. */
-            FVM_ObjectRootScope clip_root(c, o), data_root(c, data), frames_root(c, frames), children_root(c, children);
             FVM_NativeCallGuard::RootedRegion rooted(*root_guard);
-            r = fvm_avm2_enter_frame(c, o, current, work);
+            r = fvm_avm2_enter_frame(c, o, domain, current, work);
         }
-        else
+        else if (movie)
         {
-            r = fvm_avm2_enter_frame(c, o, current, work);
+            r = fvm_avm2_enter_frame(c, o, domain, current, work);
         }
         if (r != FVM_OK)
         {
@@ -4157,8 +4164,7 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     {
         return r;
     }
-    /* Charge before allocating a snapshot; callbacks have already committed the parent tick.
-     * [GC:] The enclosing barrier retains captured identities after removal or replacement. */
+    /* Charge before allocating a snapshot; callbacks have already committed the parent tick. */
     if (children->owner != c || children->indexed.size() > FVM_MOVIECLIP_ADVANCE_MAX_CHILDREN)
     {
         return FVM_INVALID_ARGUMENT;
@@ -4173,6 +4179,11 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     }
     Slots snapshot = children->indexed;
     fvm_detail::vector<unsigned long> order;
+    fvm_detail::vector<FVM_Value> retained_children;
+    if (root_guard)
+    {
+        retained_children.reserve(snapshot.size());
+    }
     fvm_detail::map<size_t, bool> seen;
     /* Validate the complete local snapshot before the first child callback, without script lookup. */
     for (Slots::const_iterator i = snapshot.begin(); i != snapshot.end(); ++i)
@@ -4186,12 +4197,18 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
         }
         seen[reinterpret_cast<size_t>(child)] = true;
         order.push_back(i->first);
+        if (root_guard)
+        {
+            retained_children.push_back(i->second);
+        }
     }
     r = fvm_depth_order::sort(order, work);
     if (r != FVM_OK)
     {
         return r;
     }
+    /* [GC:] Keep captured siblings valid while any descendant runs AVM2. */
+    FVM_ValueVectorRootScope sibling_roots(root_context, retained_children);
     for (size_t i = 0; i < order.size(); ++i)
     {
         FVM_Object *child = snapshot.find(order[i])->second.object;
@@ -4215,7 +4232,7 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
         {
             continue;
         }
-        r = advance(c, child, depth + 1, work);
+        r = advance(c, child, depth + 1, work, root_guard);
         if (r != FVM_OK)
         {
             return r;
@@ -5946,7 +5963,7 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 { /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (!c || !o || o->owner != c || c->destroying || c->gc_collecting || c->gc_releasing || c->movieclip_sound_busy ||
-        (c->avm2_movie && c->avm2_movie->active) ||
+        c->avm2_running ||
         ticks > FVM_MOVIECLIP_MAX_TICKS_PER_CALL)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return FVM_INVALID_ARGUMENT;
@@ -5974,26 +5991,23 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             }
             fvm_detail::vector<FVM_Object *> roots;
             fvm_movieclip_levels::snapshot(c, o, roots);
-            if (c->avm2_movie && o == c->swf_root)
+            FVM_NativeCallGuard *root_guard = c->avm2_domains ? &guard : 0;
+            fvm_detail::vector<FVM_Value> levels;
+            if (root_guard)
             {
                 /* [GC:] The level list can change during an AVM2 safe point.
                  * RU: Список уровней может измениться в безопасной точке AVM2. */
-                fvm_detail::vector<FVM_Value> levels;
                 levels.reserve(roots.size());
                 for (size_t j = 0; j < roots.size(); ++j)
                 {
                     levels.push_back(object(roots[j]));
                 }
-                FVM_ValueVectorRootScope level_roots(c, levels);
-                r = advance(c, o, 0, work, &guard);
             }
-            else
-            {
-                r = advance(c, o, 0, work);
-            }
+            FVM_ValueVectorRootScope level_roots(root_guard ? c : 0, levels);
+            r = advance(c, o, 0, work, root_guard);
             for (size_t j = 0; j < roots.size() && r == FVM_OK; ++j)
             {
-                r = advance(c, roots[j], 0, work);
+                r = advance(c, roots[j], 0, work, root_guard);
             }
             fvm_async_tasks_exchange(c, false);
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */

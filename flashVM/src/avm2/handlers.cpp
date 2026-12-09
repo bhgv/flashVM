@@ -164,6 +164,7 @@ FVM_JitStep instruction_handler(Opcode opcode)
         return fvm_abc_slot;
     case FindPropStrict:
     case FindProperty:
+    case FindDefinition:
     case GetLex:
     case GetProperty:
     case SetProperty:

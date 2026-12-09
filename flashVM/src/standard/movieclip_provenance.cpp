@@ -20,7 +20,7 @@ FVM_Result fvm_movieclip_library_version(FVM_Context *c, FVM_Object *library, un
     {
         const FVM_Value &value = field->second;
         if (value.type != FVM_VALUE_NUMBER || !(value.number >= FVM_SWF_VERSION_1) ||
-            value.number > FVM_SWF_VERSION_8 || std::floor(value.number) != value.number)
+            value.number > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION || std::floor(value.number) != value.number)
         {
             return FVM_INVALID_ARGUMENT;
         }

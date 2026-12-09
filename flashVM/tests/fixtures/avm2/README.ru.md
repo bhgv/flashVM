@@ -1,4 +1,4 @@
-# Тестовые классы документа для SWF 9
+# Тестовые классы документа и домены SWF 9
 
 [English](README.md) · [Профиль исполнения ABC](../../../doc/SWF_DOCUMENT_METADATA.md#контейнер-abc)
 
@@ -10,6 +10,14 @@
 идентичность корня, одну попытку на загрузку, циклы кадров, перезагрузку и
 ошибку разрешения класса. Тест выбирает интерпретатор и JIT и проверяет
 счётчики фактических входов.
+
+[DomainMain.as](demo/DomainMain.as) читает и увеличивает переменную пакета
+из [counter.as](demo/counter.as). При штатной оптимизации Flex помещает оба
+скрипта в один ленивый `DoABC`. Вторая сборка содержит два тега `DoABC`.
+Оба фильма выводят `domain value 18`. [Тест доменов](../../avm2_movie_domains.cpp)
+запускает эти файлы на корне и во вложенных клипах с независимым состоянием.
+[Тест VFS Styx](../../styxrpc/avm2-movies.c) проверяет загрузку из AVM1 тех же
+байтов из файловой системы в памяти, восстановление после ошибки и выгрузку.
 
 Нужен Apache Flex SDK с файлом Flash Player 9 в
 `$PLAYERGLOBAL_HOME/9.0/playerglobal.swc`. Команды выполняются из этого
@@ -24,6 +32,12 @@ export PLAYERGLOBAL_HOME="/path/to/sdk/frameworks/libs/player"
 /path/to/sdk/bin/mxmlc -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
   -compiler.debug=false -compiler.omit-trace-statements=false \
   -static-link-runtime-shared-libraries=true -output=Fails.swf demo/Fails.as
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=DomainMain.swf demo/DomainMain.as
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -compiler.optimize=false -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=DomainSeparate.swf demo/DomainMain.as
 ```
 
 При повторной сборке дата компиляции может измениться. Тест запускает оба
@@ -33,3 +47,7 @@ export PLAYERGLOBAL_HOME="/path/to/sdk/frameworks/libs/player"
 в каталоге сборки. Первый документ выводит `class initialized` и
 `document ready 1 7`. Второй выводит `constructor started` и выбрасывает
 `constructor failed`.
+Для проверки доменов соберите `flashvm_tests_avm2_movie_domains` и выполните
+`ctest -R avm2_movie_domains --output-on-failure`. На Unix с подключённым SDK
+Styx соберите `flashvm_tests_styxrpc_avm2_movies` и выполните
+`ctest -R styxrpc_avm2_movies --output-on-failure` для проверки загрузки из VFS.

@@ -58,7 +58,7 @@ FVM_Result make_slot(const Constants &constants, const FVM_ABCTrait &trait, Slot
 
 /* EN: Install one QName, refusing duplicates even if encoded with different pool entries.
  * RU: Зарегистрировать QName, отклоняя дубли из разных записей пула. */
-FVM_Result install(Block &block, const FVM_ABCTrait &trait, const Property &binding)
+FVM_Result install(Linker &linker, Block &block, const FVM_ABCTrait &trait, const Property &binding)
 {
     const Names &names = block.constants.names;
     if (!trait.name || trait.name >= names.values.size())
@@ -72,11 +72,30 @@ FVM_Result install(Block &block, const FVM_ABCTrait &trait, const Property &bind
     }
     const FVM_Value &text = block.constants.strings[name.text];
     const TraitKey key = {name.space, text.string, fvm_value_string_size(&text)};
+    if (key.length >= linker.lookup_budget)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    linker.lookup_budget -= key.length + 1;
     if (!key.length || block.traits.find(key) != block.traits.end())
     {
         return FVM_INVALID_ARGUMENT;
     }
     block.traits[key] = binding;
+    const size_t package = names.spaces[name.space].package;
+    if (package)
+    {
+        const TraitKey exported = {package, key.text, key.length};
+        if (linker.exports.find(exported) != linker.exports.end())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (!linker.charge(sizeof(fvm_detail::map<TraitKey, Property>::entry)))
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        linker.exports[exported] = binding;
+    }
     return FVM_OK;
 }
 
@@ -105,22 +124,21 @@ bool declares_document(const Block &block, const FVM_ABCTrait &trait)
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-FVM_Result read_script_traits(const unsigned char *data, size_t size, size_t at, unsigned long count,
-                              FVM_AVM2Movie &movie, Block &block, size_t &limit)
+FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, size_t at, unsigned long count)
 {
+    FVM_AVM2Movie &movie = linker.movie;
     const size_t width = sizeof(FVM_ABCTrait) +
         sizeof(fvm_detail::map<TraitKey, Property>::entry) + sizeof(fvm_detail::map<unsigned long, size_t>::entry);
-    if (count > limit / width)
+    if (count > linker.limit / width || !linker.charge((size_t)count * width))
     {
         return FVM_OUT_OF_MEMORY;
     }
-    limit -= (size_t)count * width;
     fvm_detail::vector<FVM_ABCTrait> records(count);
     size_t slots = 0;
     for (unsigned long i = 0; i < count; ++i)
     {
         FVM_ABCTrait &record = records[i];
-        const FVM_Result result = fvm_abc_read_trait(data, size, at, record);
+        const FVM_Result result = fvm_abc_read_trait(block.source.data, block.source.size, at, record);
         if (result != FVM_OK)
         {
             return result;
@@ -132,17 +150,17 @@ FVM_Result read_script_traits(const unsigned char *data, size_t size, size_t at,
         const unsigned int kind = record.flags & FVM_ABC_TRAIT_KIND_MASK;
         if (kind == FVM_ABC_TRAIT_SLOT || kind == FVM_ABC_TRAIT_CONST || kind == FVM_ABC_TRAIT_CLASS)
         {
-            if (kind == FVM_ABC_TRAIT_CLASS && (!block.document_class || !declares_document(block, record)))
+            if (kind == FVM_ABC_TRAIT_CLASS && (!block.class_name || !declares_document(block, record)))
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            if (record.id && block.slot_ids.find(record.id) != block.slot_ids.end())
+            if (record.id && script.slot_ids.find(record.id) != script.slot_ids.end())
             {
                 return FVM_INVALID_ARGUMENT;
             }
             if (record.id)
             {
-                block.slot_ids[record.id] = slots;
+                script.slot_ids[record.id] = slots;
             }
             ++slots;
         }
@@ -152,7 +170,7 @@ FVM_Result read_script_traits(const unsigned char *data, size_t size, size_t at,
         }
     }
     const size_t retained = plan_size(movie);
-    if (retained > limit || slots > (limit - retained) / sizeof(Slot))
+    if (retained > linker.limit || slots > (linker.limit - retained) / sizeof(Slot))
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -162,6 +180,8 @@ FVM_Result read_script_traits(const unsigned char *data, size_t size, size_t at,
     {
         const FVM_ABCTrait &record = records[i];
         Property binding;
+        binding.entry = script.entry;
+        binding.exported = false;
         binding.native = NoNative;
         fvm_value_undefined(&binding.member);
         if ((record.flags & FVM_ABC_TRAIT_KIND_MASK) == FVM_ABC_TRAIT_METHOD)
@@ -172,25 +192,32 @@ FVM_Result read_script_traits(const unsigned char *data, size_t size, size_t at,
             }
             binding.binding = MethodBinding;
             binding.target = block.base + record.target;
+            Method &method = movie.methods[binding.target];
+            if (method.entry != FVM_AVM2_NO_ENTRY && method.entry != script.entry)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            method.entry = script.entry;
         }
         else
         {
             if (!record.id)
             {
-                while (block.slot_ids.find(automatic_id) != block.slot_ids.end())
+                while (script.slot_ids.find(automatic_id) != script.slot_ids.end())
                 {
                     ++automatic_id;
                 }
-                block.slot_ids[automatic_id++] = ordinal;
+                script.slot_ids[automatic_id++] = ordinal;
             }
             Slot slot;
             if ((record.flags & FVM_ABC_TRAIT_KIND_MASK) == FVM_ABC_TRAIT_CLASS)
             {
-                if (movie.document_class.slot != (size_t)-1)
+                if (movie.document_class.entry != FVM_AVM2_NO_ENTRY)
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
                 movie.document_class.slot = ordinal;
+                movie.document_class.entry = script.entry;
                 slot.type = ObjectType;
                 slot.constant = true;
                 slot.initialized = false;
@@ -209,27 +236,35 @@ FVM_Result read_script_traits(const unsigned char *data, size_t size, size_t at,
             movie.slots.push_back(slot);
             binding.target = ordinal++;
         }
-        const FVM_Result result = install(block, record, binding);
+        if (plan_size(movie) > linker.limit)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        const FVM_Result result = install(linker, block, record, binding);
         if (result != FVM_OK)
         {
             return result;
         }
     }
+    linker.limit += (size_t)count * sizeof(FVM_ABCTrait);
     return FVM_OK;
 }
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-FVM_Result link_property(FVM_AVM2Movie &movie, Block &block, unsigned long name_id, size_t &index, size_t limit)
+FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
+                         unsigned long name_id, size_t &index, size_t temporary)
 {
+    FVM_AVM2Movie &movie = linker.movie;
     const Names &names = block.constants.names;
     if (!name_id || name_id >= names.values.size())
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (block.linked_names[name_id])
+    fvm_detail::map<unsigned long, size_t>::const_iterator cached = script.names.find(name_id);
+    if (cached != script.names.end())
     {
-        index = block.linked_names[name_id] - 1;
+        index = cached->second;
         return FVM_OK;
     }
     const Name &name = names.values[name_id];
@@ -244,6 +279,8 @@ FVM_Result link_property(FVM_AVM2Movie &movie, Block &block, unsigned long name_
         return FVM_UNSUPPORTED;
     }
     Property link;
+    link.entry = FVM_AVM2_NO_ENTRY;
+    link.exported = false;
     link.binding = NoBinding;
     link.target = 0;
     link.native = name.native;
@@ -252,42 +289,105 @@ FVM_Result link_property(FVM_AVM2Movie &movie, Block &block, unsigned long name_
     {
         link.member = text;
     }
-    if (block.traits.size())
+    if (block.traits.size() || linker.exports.size())
     {
         const NamespaceSet qname = {0, 1};
         const NamespaceSet &set = name.qualified ? qname : names.sets[name.space];
         const size_t count = set.count;
-        if (length == (size_t)-1 || count > block.link_budget / (length + 1))
+        if (length == (size_t)-1 || count > linker.lookup_budget / (length + 1))
         {
             return FVM_OUT_OF_MEMORY;
         }
-        block.link_budget -= count * (length + 1);
+        linker.lookup_budget -= count * (length + 1);
         size_t matching_space = 0;
         for (size_t i = 0; i < count; ++i)
         {
             const size_t space = name.qualified ? name.space : names.namespace_members[set.first + i];
             const TraitKey key = {space, text.string, length};
+            const Property *match = 0;
             fvm_detail::map<TraitKey, Property>::const_iterator member = block.traits.find(key);
             if (member != block.traits.end())
+            {
+                match = &member->second;
+            }
+            else if (names.spaces[space].package)
+            {
+                const TraitKey exported = {names.spaces[space].package, text.string, length};
+                member = linker.exports.find(exported);
+                if (member != linker.exports.end())
+                {
+                    match = &member->second;
+                }
+            }
+            if (match)
             {
                 if (link.binding != NoBinding && matching_space != space)
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
                 matching_space = space;
-                link.binding = member->second.binding;
-                link.target = member->second.target;
+                link.binding = match->binding;
+                link.target = match->target;
+                link.entry = match->entry;
+                link.exported = names.spaces[space].package != 0;
             }
         }
     }
     const size_t retained = plan_size(movie);
-    if (retained > limit || sizeof(Property) > limit - retained)
+    const size_t width = sizeof(Property) + sizeof(fvm_detail::map<unsigned long, size_t>::entry);
+    if (retained > linker.limit || temporary > linker.limit - retained ||
+        width > linker.limit - retained - temporary)
     {
         return FVM_OUT_OF_MEMORY;
     }
     index = movie.properties.size();
     movie.properties.push_back(link);
-    block.linked_names[name_id] = index + 1;
+    script.names[name_id] = index;
+    linker.limit -= sizeof(fvm_detail::map<unsigned long, size_t>::entry);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+FVM_Result link_packages(Linker &linker, Block &block)
+{
+    Names &names = block.constants.names;
+    for (size_t i = 1; i < names.spaces.size(); ++i)
+    {
+        Namespace &space = names.spaces[i];
+        if (space.identity != i)
+        {
+            space.package = names.spaces[space.identity].package;
+            continue;
+        }
+        const FVM_Value *uri = space.uri ? &block.constants.strings[space.uri] : 0;
+        const size_t length = uri ? fvm_value_string_size(uri) : 0;
+        if (space.kind != FVM_ABC_PACKAGE_NS && space.kind != FVM_ABC_PACKAGE_INTERNAL &&
+            (space.kind != FVM_ABC_NAMESPACE || length))
+        {
+            continue;
+        }
+        if (length >= linker.lookup_budget)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        linker.lookup_budget -= length + 1;
+        typedef fvm_detail::map<TraitKey, size_t> Packages;
+        const unsigned int kind = space.kind == FVM_ABC_PACKAGE_INTERNAL ? FVM_ABC_PACKAGE_INTERNAL : FVM_ABC_PACKAGE_NS;
+        const TraitKey spelling = {kind, uri ? uri->string : "", length};
+        Packages::const_iterator prior = linker.packages.find(spelling);
+        if (prior != linker.packages.end())
+        {
+            space.package = prior->second;
+            continue;
+        }
+        if (!linker.charge(sizeof(Packages::entry)))
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        space.package = linker.packages.size() + 1;
+        linker.packages[spelling] = space.package;
+    }
     return FVM_OK;
 }
 }

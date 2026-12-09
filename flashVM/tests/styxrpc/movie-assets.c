@@ -131,13 +131,20 @@ static void *serve(void *state)
 /* EN/RU: See movie-assets.h. / См. movie-assets.h. */
 int test_movie_assets_start(MovieAssets *provider)
 {
+    return test_movie_assets_mount(provider, &tree, NULL);
+}
+
+
+/* EN/RU: See movie-assets.h. / См. movie-assets.h. */
+int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *mounted, void *state)
+{
     int socket_fd[2];
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, socket_fd))
     {
         return 0;
     }
     RemotePhy *peer = phyposixfd(socket_fd[0], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE);
-    provider->server = styxrpc_server_create(phyposixfd(socket_fd[1], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), &tree, NULL);
+    provider->server = styxrpc_server_create(phyposixfd(socket_fd[1], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), mounted, state);
     if (!provider->server || pthread_create(&provider->thread, NULL, serve, provider->server))
     {
         phyfree(peer);

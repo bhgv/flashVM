@@ -83,15 +83,15 @@ void conversion(Record &record)
 
 /* EN: Resolve an explicit slot ID inherited from this script's fixed address space.
  * RU: Разрешить номер слота в фиксированном пространстве слотов скрипта. */
-FVM_Result slot(FVM_ABCReader &reader, const Block &block, Record &record)
+FVM_Result slot(FVM_ABCReader &reader, const ScriptLink &script, Record &record)
 {
     unsigned long slot_id;
     if (!reader.number(slot_id))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    fvm_detail::map<unsigned long, size_t>::const_iterator found = block.slot_ids.find(slot_id);
-    if (found == block.slot_ids.end())
+    fvm_detail::map<unsigned long, size_t>::const_iterator found = script.slot_ids.find(slot_id);
+    if (found == script.slot_ids.end())
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -123,28 +123,34 @@ FVM_Result arguments(FVM_ABCReader &reader, const FVM_ABCBody &body, Record &rec
 
 /* EN: Resolve a static property and determine its operand stack effect.
  * RU: Разрешить статическое свойство и определить изменение стека операндов. */
-FVM_Result property(FVM_ABCReader &reader, const FVM_ABCBody &body, FVM_AVM2Movie &movie, Block &block,
-                    Record &record, size_t limit)
+FVM_Result property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &linker, const Block &block,
+                    ScriptLink &script, Record &record, size_t temporary)
 {
     unsigned long name;
     if (!reader.number(name))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const FVM_Result result = link_property(movie, block, name, record.op.index, limit);
+    const FVM_Result result = link_property(linker, block, script, name, record.op.index, temporary);
     if (result != FVM_OK)
     {
         return result;
     }
+    const FVM_AVM2Movie &movie = linker.movie;
     const Property &binding = movie.properties[record.op.index];
     const Opcode opcode = record.op.opcode;
     switch (opcode)
     {
     case FindProperty:
     case FindPropStrict:
+    case FindDefinition:
     case GetLex:
+        if (opcode == FindDefinition && binding.binding != NoBinding && !binding.exported)
+        {
+            return FVM_UNSUPPORTED;
+        }
         if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative &&
-            !(block.document_class && block.base + body.method == movie.document_class.instance_init &&
+            !(script.entry == movie.document_class.entry && block.base + body.method == movie.document_class.instance_init &&
                 has_document_property(binding.member, movie.document_class.base == NativeMovieClip)))
         {
             return FVM_UNSUPPORTED;
@@ -167,9 +173,11 @@ FVM_Result property(FVM_ABCReader &reader, const FVM_ABCBody &body, FVM_AVM2Movi
 
 /* EN/RU: See instruction_decode.hpp. / См. instruction_decode.hpp. */
 FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
-                              FVM_AVM2Movie &movie, Block &block, size_t limit, Record &record)
+                              Linker &linker, const Block &block, ScriptLink &script,
+                              size_t temporary, Record &record)
 {
     const Constants &constants = block.constants;
+    const DocumentClass &document = linker.movie.document_class;
     unsigned int opcode;
     record.offset = reader.offset();
     if (!reader.byte(opcode))
@@ -371,11 +379,11 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case SetSlot:
     case GetGlobalSlot:
     case SetGlobalSlot:
-        return slot(reader, block, record);
+        return slot(reader, script, record);
     case Construct:
         return arguments(reader, body, record);
     case ConstructSuper:
-        if (!block.document_class || block.base + body.method != movie.document_class.instance_init)
+        if (script.entry != document.entry || block.base + body.method != document.instance_init)
         {
             return FVM_UNSUPPORTED;
         }
@@ -389,7 +397,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (!block.document_class || body.method != block.script_init)
+        if (script.entry != document.entry || block.base + body.method != linker.movie.entries[script.entry].method)
         {
             return FVM_UNSUPPORTED;
         }
@@ -401,6 +409,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         return FVM_OK;
     case FindProperty:
     case FindPropStrict:
+    case FindDefinition:
     case GetLex:
     case GetProperty:
     case SetProperty:
@@ -409,7 +418,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case CallProperty:
     case CallPropLex:
     case CallPropVoid:
-        return property(reader, body, movie, block, record, limit);
+        return property(reader, body, linker, block, script, record, temporary);
     default:
         return FVM_UNSUPPORTED;
     }

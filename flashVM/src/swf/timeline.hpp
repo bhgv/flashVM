@@ -96,7 +96,7 @@ FVM_Result inspect_timeline(FVM_Context *context, const fvm_detail::vector<unsig
     fvm_detail::vector<FVM_SWFShape> *shapes, fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
     size_t bitmap_limit, fvm_detail::map<unsigned long, bool> &known, FVM_SWFTextResources *text,
     FVM_SWFVideos &videos, FVM_SWFMorphs &morphs, FVM_SWFButtonResources &buttons, bool mute_root_streams = false,
-    size_t *shared_sound_events = 0, bool detached_root = false);
+    size_t *shared_sound_events = 0, bool detached_root = false, bool avm2_root = false);
 
 
 /* EN: Select and validate registered display resources outside the ordinary shape/bitmap branches.

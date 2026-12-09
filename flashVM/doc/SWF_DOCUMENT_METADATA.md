@@ -1,4 +1,4 @@
-# Служебные теги SWF / SWF document tags — v0.2063
+# Служебные теги SWF / SWF document tags — v0.2064
 
 FileAttributes (69) принимается первым тегом с ровно четырьмя байтами:
 поддержаны HasMetadata (0x10) и UseNetwork (0x01). Metadata (77) принимается один раз
@@ -42,13 +42,22 @@ Object и отсутствие подтверждения host FSCommand. Ход
 пределы стека, локальных ячеек и области видимости. SymbolClass (76) проверяет
 пары «идентификатор символа — имя класса» и извлекает имя класса главной шкалы.
 SWF 9 с выключенным ActionScript3 загружается на AVM1 в форматах FWS и CWS.
-Корень контекста воспроизводит SWF 9 с AVM2. При первом входе на кадр
-исполняется последний скрипт каждого немедленного ABC этого кадра. В блоке с одним
-скриптом доступны именованные методы, переменные и константы уровня скрипта.
-Имена разрешаются через QName и статические Multiname. Закрытые пространства
-имён различаются по идентичности, даже если у них совпадают URI.
-Неоднозначное имя отклоняется. Слоты доступны по имени и индексу. Константу
-можно инициализировать один раз.
+Каждый SWF 9 с AVM2 хранит собственный домен. На первом входе на кадр блоки
+ABC регистрируются в порядке тегов. Последний скрипт немедленного блока
+исполняется при регистрации. Остальные скрипты, включая скрипты ленивых
+блоков, запускаются при первом обращении к их объявлениям. Взаимная ссылка
+во время инициализации видит уже выделенные слоты с текущими значениями.
+Публичные и внутренние имена пакетов разрешаются по QName и статическим
+Multiname между блоками одного фильма. Закрытые пространства сохраняют
+идентичность внутри пула ABC, даже когда URI совпадают. Дублирующиеся
+объявления и неоднозначные имена отклоняются. Строгое обращение к объявлению
+ещё не зарегистрированного блока возвращает [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49). Слоты скрипта
+доступны по имени и индексу. Константу можно инициализировать один раз.
+
+AVM2-контент запускается на таймлайне корня либо вложенного клипа. Через
+существующий VFS-загрузчик `loadMovie` кадры AVM1 могут загрузить и заменить
+SWF с AVM2. Ошибка валидации сохраняет старый фильм. Замена и выгрузка
+освобождают старый домен после потери достижимости. [Проверка VFS](../tests/styxrpc/avm2-movies.c)
 
 Методы вызываются по индексу через `callstatic` и по имени через
 `callproperty`, `callproplex` или `callpropvoid`. Поддержаны скалярные типы
@@ -68,8 +77,8 @@ ABC и его объявлением в скрипте. Слот класса р
 пакета и класса. Поддержан один класс в первом кадре с непосредственным
 базовым классом `Sprite` или `MovieClip`. Его ABC может быть ленивым.
 `newclass` вызывает статический инициализатор с захваченной областью
-видимости, а затем инициализатор экземпляра получает существующий корень
-таймлайна. Вызов `super()` завершает создание уже подготовленного нативного
+видимости. После регистрации ABC первого кадра инициализатор экземпляра
+получает существующий корень таймлайна. Вызов `super()` завершает создание нативного
 объекта. Для корня доступны `x`, `y`, `rotation`, а для `MovieClip`
 также чтение `currentFrame` и `totalFrames`. Служебный тег ProductInfo
 компилятора проверяется по длине.
@@ -85,12 +94,13 @@ ABC и его объявлением в скрипте. Слот класса р
 компилируются при первом вызове. Проверенные переходы и возвраты переносятся
 в общий JIT-генератор FlashVM. Оба режима используют одни C-обработчики для
 операций над значениями, классами и нативными объектами. Код принадлежит
-загруженному фильму и освобождается при его замене. При недоступном JIT
+домену фильма и освобождается вместе с ним. При недоступном JIT
 автоматический режим выбирает интерпретатор до начала исполнения.
 [`fvm_execution_get_stats`](../include/flashvm/execution_mode.h#L92) показывает фактические входы в машинный код.
 
 AVM2 использует тот же фоновый GC, что AVM1. В безопасных точках владелец
-снимает порции графа, включая регистры, операнды и захваченные области AVM2.
+снимает порции графа, включая регистры, операнды, захваченные области и
+постоянные слоты домена AVM2.
 Потоки GC обходят снимок и освобождают отсоединённую память параллельно с
 исполнением. Владелец проверяет и принимает готовый результат и вызывает
 финализаторы в штатных точках. [Фоновый сборщик](../src/gc/background/background.cpp) ·
@@ -109,12 +119,11 @@ AVM2 использует тот же фоновый GC, что AVM1. В без�
 без ожидания. Доступность транспорта определяется сборкой и настройками хоста.
 Публичный `trace` использует существующий обработчик FlashVM.
 
-Профиль классов ограничен корнем и конструктором без аргументов. Общее
-ленивое связывание разных ABC, классы ресурсов, члены классов, замыкания,
-обработчики исключений, вложенный AVM1 и загрузка AVM2 в отдельный MovieClip
-описаны в [оставшихся этапах](AVM2_ROADMAP.ru.md#2-загрузка-abc-и-swf-в-одной-сессии).
+Профиль классов покрывает класс документа с конструктором без аргументов.
+Классы ресурсов, AS3 `Loader`, члены классов, замыкания и обработчики
+исключений описаны в [оставшихся этапах](AVM2_ROADMAP.ru.md#2-загрузка-abc-и-swf-в-одной-сессии).
 
-Проверки [базовый ABC](../tests/avm2_abc.cpp), [типы и члены скрипта](../tests/avm2_script_traits.cpp)
+Проверки [базовый ABC](../tests/avm2_abc.cpp), [домены фильмов](../tests/avm2_movie_domains.cpp), [типы и члены скрипта](../tests/avm2_script_traits.cpp)
 и [обмен через частный StyxRPC-канал](../tests/avm2_styx_channels.cpp).
 У [фильмов Flex](../tests/fixtures/avm2/README.ru.md) есть исходники и команды сборки.
 
@@ -152,12 +161,21 @@ Script and method body cursors expose initializer indices, code spans and the
 declared operand stack, local register and scope limits. SymbolClass (76) checks
 character ID and class name pairs and reads the main timeline's class name.
 SWF 9 with ActionScript3 clear uses AVM1 in both FWS and CWS files.
-The context root plays SWF 9 AVM2 movies. The final script in each eager ABC
-executes on first entry to the frame that declares it. For a block with one
-script, its named methods and fixed variable and constant slots can be linked
-through QName and static Multiname. Private namespace identity survives equal
-URI spellings. Ambiguous names are rejected. Fixed slots can be addressed by
-name or number. A constant can be initialized once.
+Each SWF 9 AVM2 movie owns a domain. On first entry to a frame, ABC blocks
+register in tag order. The last script in an eager block executes at registration.
+Other scripts, including scripts in lazy blocks, execute on the first reference
+to a declaration. A recursive lookup during initialization sees the allocated
+slots with their current values. QName and static Multiname resolve public and
+package-internal names across blocks in one movie. Private namespaces keep
+their identity within the ABC pool even when URIs match. Duplicate declarations
+and ambiguous names fail validation. Strict lookup of an unregistered block's
+declaration returns [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49). Script slots can be addressed by name or
+number. A constant can be initialized once.
+
+AVM2 content runs on the canonical root or a nested clip timeline. AVM1 frames
+can load and replace an AVM2 SWF through the existing VFS `loadMovie` path.
+Validation failure preserves the active movie. Replacement and unload
+release the old domain when it becomes unreachable. [VFS test](../tests/styxrpc/avm2-movies.c)
 
 Methods can be called by index with `callstatic` or by name with
 `callproperty`, `callproplex` and `callpropvoid`. Supported signature types
@@ -175,7 +193,7 @@ Symbol 0 in `SymbolClass` resolves the public package and class name to the
 paired ABC records and the script's class trait. The first frame can declare
 one document class with `Sprite` or `MovieClip` as its immediate base. Its ABC
 may be lazy. `newclass` runs the static initializer with the captured scopes.
-The instance initializer then receives the existing root timeline. Its
+The instance initializer receives the existing root after first-frame ABC registration. Its
 `super()` completes initialization of the already prepared native object.
 The root exposes `x`, `y` and `rotation`. A `MovieClip` also exposes
 read-only `currentFrame` and `totalFrames`. The loader checks the size of the
@@ -191,12 +209,13 @@ and do not reinvoke the constructor.
 Use [`fvm_execution_set_mode`](../include/flashvm/execution_mode.h#L79) to select interpretation or compile AVM2 methods
 on first invocation. Verified branches and returns use the common native
 emitter. Both modes use the same C handlers for values, classes and native
-objects. The loaded movie owns generated code and releases it on replacement.
+objects. Generated code lives with its movie domain and is released with it.
 When native code is unavailable, automatic mode selects the interpreter
 before execution. [`fvm_execution_get_stats`](../include/flashvm/execution_mode.h#L92) counts actual machine-code entries.
 
 AVM2 uses the same background collector as AVM1. At safe points the owner
-captures graph slices including AVM2 registers, operands and captured scopes.
+captures graph slices including AVM2 registers, operands, captured scopes and
+persistent movie domain slots.
 Collector threads trace the snapshot and release detached storage while the
 VM runs. The owner validates and commits completed work and calls finalizers
 at safe points. [Background collector](../src/gc/background/background.cpp) ·
@@ -214,12 +233,12 @@ second handle on the same queue. `send` and `recv` preserve the existing
 `Channel.NOWAIT` behavior. The build and host configuration determine which
 transports are available. Public `trace` uses the existing FlashVM host sink.
 
-The class profile covers the root with a zero-argument constructor.
-Cross-ABC lazy linking, resource classes, class members, closures, exception
-handlers, embedded AVM1 and detached AVM2 MovieClip loads are covered by the
+The class profile covers the document class with a zero-argument constructor.
+Resource classes, AS3 `Loader`, class members, closures and exception handlers
+are covered by the
 [remaining stages](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session).
 
-Tests cover [basic ABC](../tests/avm2_abc.cpp), [types and script members](../tests/avm2_script_traits.cpp)
+Tests cover [basic ABC](../tests/avm2_abc.cpp), [movie domains](../tests/avm2_movie_domains.cpp), [types and script members](../tests/avm2_script_traits.cpp)
 and [private StyxRPC channel exchange](../tests/avm2_styx_channels.cpp).
 The [Flex document fixtures](../tests/fixtures/avm2/README.md) include source and regeneration commands.
 
@@ -236,4 +255,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../include/flashvm/execution_mode.h#L92) |
 | `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../include/flashvm/execution_mode.h#L79) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 <!-- source-links:end -->

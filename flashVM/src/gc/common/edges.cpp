@@ -6,6 +6,7 @@
 #include "../../core/runtime.hpp"
 #include "../../core/resource_kinds.h"
 #include "../../standard/text_state.hpp"
+#include "../../avm2/domain_resource.hpp"
 
 
 /* [GC:] EN: Report only actual object edges, avoiding calls for empty slots.
@@ -90,6 +91,7 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     object_edge(visitor, context->avm1_base_clip);
     object_edge(visitor, context->avm1_target_clip);
     object_edge(visitor, context->swf_root);
+    object_edge(visitor, context->avm2_pending);
     object_edge(visitor, context->swf_levels);
     object_edge(visitor, context->drag_clip);
     object_edge(visitor, context->keyboard_focus);
@@ -146,7 +148,8 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
 /* [GC:] EN/RU: See edges.hpp. / См. edges.hpp. */
 size_t fvm_gc_edge_entries(const FVM_Object *object)
 {
-    return object->method_values.size() + object->watchers.size() + object->accessors.size() +
+    const size_t domain = object->resource_kind == FVM_RESOURCE_AVM2_DOMAIN ? fvm_avm2_domain_edges(object) : 0;
+    return domain + object->method_values.size() + object->watchers.size() + object->accessors.size() +
         object->implemented_interfaces.size() + object->methods.size() + object->metamethods.size() +
         object->properties.size() + object->indexed.size();
 }
@@ -155,6 +158,10 @@ size_t fvm_gc_edge_entries(const FVM_Object *object)
 /* [GC:] EN/RU: See edges.hpp. / См. edges.hpp. */
 void fvm_gc_visit_edges(const FVM_Object *object, const FVM_GCVisitor &visitor)
 {
+    if (object->resource_kind == FVM_RESOURCE_AVM2_DOMAIN)
+    {
+        fvm_avm2_visit_domain(object, visitor);
+    }
     if (visitor.string && object->resource_kind == FVM_RESOURCE_TEXT_FIELD)
     {
         visitor.string(visitor.state, fvm_textfield_string_root(object));

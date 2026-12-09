@@ -122,9 +122,9 @@ FVM_API FVM_Result fvm_movieclip_create(FVM_Context *, const char *name, unsigne
                                         FVM_Object **);
 
 
-/* Import root/sprite DoAction/FrameLabel timelines and ExportAssets from SWF 1..8.
+/* Import SWF 1..9 through the supported AVM1 and AVM2 timeline profiles.
        FWS/CWS decoding is bounded; unimplemented scene/resource tags return FVM_UNSUPPORTED.
-       Loading runs no actions. Exported sprites can be instantiated through attachMovie.
+       Scripts start on advance. AVM1 exported sprites can be instantiated through attachMovie.
        On failure *out is null. [GC:] The returned clip and resource library must be rooted by their
        host owner. */
 FVM_API FVM_Result fvm_movieclip_load_swf(FVM_Context *, const void *data, size_t size,

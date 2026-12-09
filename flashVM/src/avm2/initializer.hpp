@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_INITIALIZER_HPP
 #define FVM_AVM2_INITIALIZER_HPP
 #include "abc.hpp"
+#include "abc_ids.h"
 #include "names.hpp"
 #include "flashvm/value.h"
 #include "../details/vector.hpp"
@@ -12,6 +13,7 @@
 
 class FVM_ExecutionWorkScope; /* Shared budget and worker cancellation. */
 struct FVM_JitCode;           /* Owned executable mapping for a verified method. */
+struct FVM_GCVisitor;         /* Owner-thread managed value traversal. */
 namespace fvm_avm2
 {
 enum Opcode
@@ -51,6 +53,7 @@ enum Opcode
     NewClass = 0x58,      /* Create the linked class and initialize its static scope. */
     FindPropStrict = 0x5d,/* Resolve the object declaring a bound property. */
     FindProperty = 0x5e,  /* Find a declaring scope, with global fallback. */
+    FindDefinition = 0x5f,/* Find a definition in the current movie domain. */
     GetLex = 0x60,        /* Read a property in the lexical scope. */
     SetProperty = 0x61,  /* Write a property by static name. */
     GetLocal = 0x62,      /* Push a local register. */
@@ -109,6 +112,7 @@ struct Instruction
  * RU: Проверенный метод в общем потоке инструкций. */
 struct Method
 {
+    size_t entry;          /* Lexical script owner selected at link time. */
     size_t first;          /* First instruction in the movie's stream. */
     size_t length;         /* Verified instruction count. */
     size_t locals;         /* Number of local registers, including the receiver. */
@@ -124,14 +128,37 @@ struct Method
 };
 
 
-/* EN: One eager script entry associated with its SWF frame.
- * RU: Точка входа скрипта с привязкой к кадру SWF. */
+/* EN: Persistent script globals and class scopes. The movie resource traces their values.
+ * RU: Постоянные глобалы и области класса. Ресурс фильма обходит их значения. */
+struct ScriptState
+{
+    fvm_detail::vector<FVM_Value> values;      /* Global receiver followed by the fixed slots. */
+    fvm_detail::vector<FVM_Value> display;     /* Native base class identities. */
+    fvm_detail::vector<FVM_Value> class_scope; /* Captured document scope. */
+    bool initializing;                        /* An initializer is already on the call stack. */
+    bool ready;                               /* Its scope was initialized successfully. */
+    bool base_constructed;                    /* Its root constructor completed super(). */
+
+
+    /* EN: Prepare an uninitialized script. RU: Подготовить новый скрипт. */
+    ScriptState() : initializing(false), ready(false), base_constructed(false)
+    {
+    }
+};
+
+
+/* EN: One script definition and its visibility in a movie domain.
+ * RU: Определение скрипта и граница его видимости в домене фильма. */
 struct Entry
 {
     unsigned int frame; /* One-based frame that declared the ABC block. */
+    size_t block;       /* Declaring block's index during linking. */
+    size_t visible;     /* One past the last entry of the declaring block. */
     size_t method;      /* Index in the movie's verified method table. */
     size_t slots;       /* First slot descriptor owned by this script. */
     size_t slot_count;  /* Number of fixed script slots. */
+    bool eager;        /* The last script of an ABC without its lazy flag. */
+    ScriptState state; /* Allocated on demand and retained until domain release. */
 };
 
 
@@ -180,18 +207,21 @@ enum BindingKind
  * RU: Разрешённое статическое имя скрипта или поддерживаемого нативного объекта. */
 struct Property
 {
+    size_t entry;        /* Lexical owner, or FVM_AVM2_NO_ENTRY for a native binding. */
     BindingKind binding; /* Declared member in the current script. */
     size_t target;       /* Script-relative slot index or absolute method index. */
     GlobalNative native; /* Explicit native lookup for a script-global receiver. */
     FVM_Value member;    /* Counted public name for a native receiver, or undefined. */
+    bool exported;       /* The matched declaration is visible to domain-only lookup. */
 };
 }
 
 
-/* EN: Context-owned plan. Borrowed strings live as long as the canonical SWF.
- * RU: План принадлежит контексту. Строки заимствуются на время жизни SWF. */
+/* EN: Plan and script state, owned by a movie resource. The plan owns ABC strings.
+ * RU: План и состояние скриптов принадлежат ресурсу фильма. Строки ABC принадлежат плану. */
 struct FVM_AVM2Movie
 {
+    fvm_detail::vector<unsigned char> abc_bytes;             /* Stable storage of all verified ABC payloads. */
     fvm_detail::vector<fvm_avm2::Parameter> parameters;    /* Flattened method argument descriptions. */
     fvm_detail::vector<fvm_avm2::Slot> slots;              /* Per-script fixed slots, concatenated. */
     fvm_detail::vector<fvm_avm2::Property> properties;     /* Static name bindings owned by the movie. */
@@ -201,16 +231,20 @@ struct FVM_AVM2Movie
     fvm_avm2::DocumentClass document_class;                 /* Verified root linkage, if declared. */
     size_t native_bytes;                                  /* Bytes of mapped native method code. */
     size_t native_methods;                                /* Count of cached native method mappings. */
+    size_t visible;                                       /* First entry whose ABC has not yet been registered. */
+    size_t state_bytes;                                   /* Logical bytes charged for live script states. */
     size_t next;                                          /* First initializer not yet attempted. */
     FVM_Result fault;                                     /* Sticky error from an attempted initializer. */
-    bool active;                                          /* Guard against a callback replacing the plan. */
     bool enabled;                                         /* FileAttributes selects AVM2. */
+    bool constructed;                                     /* Document instance was constructed. */
+    FVM_Context *owner;                                   /* Owner for resource lifetime accounting. */
 
 
     /* EN: Prepare an empty unpublished plan. RU: Подготовить пустой план до публикации. */
-    FVM_AVM2Movie() : native_bytes(0), native_methods(0), next(0), fault(FVM_OK), active(false), enabled(false)
+    FVM_AVM2Movie() : native_bytes(0), native_methods(0), visible(0), state_bytes(0), next(0), fault(FVM_OK),
+        enabled(false), constructed(false), owner(0)
     {
-        document_class.entry = (size_t)-1;
+        document_class.entry = FVM_AVM2_NO_ENTRY;
         document_class.static_init = 0;
         document_class.instance_init = 0;
         document_class.slot = 0;
@@ -231,20 +265,29 @@ struct FVM_AVM2Movie
 };
 
 
-/* EN: Verify ABC of size bytes and append the eager or document script at frame.
- * A lazy ABC must own the first-frame document class named by root_name.
- * On failure discard movie. limit bounds retained and temporary verification data.
- * RU: Проверить ABC размера size и добавить немедленный скрипт кадра или класса.
- * Ленивый ABC должен объявлять root_name в первом кадре. Ошибка отменяет весь
- * movie. limit ограничивает память постоянных и временных таблиц. */
-FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, unsigned int frame, const unsigned char *data,
-                           size_t size, const FVM_ABCLayout &layout, bool lazy, const char *root_name,
-                           size_t limit);
+/* EN: One borrowed ABC payload and its authored frame and initialization policy.
+ * RU: Заимствованный блок ABC, его кадр и авторский порядок инициализации. */
+struct FVM_AVM2BlockSource
+{
+    const unsigned char *data; /* Borrowed ABC bytes, excluding the tag prefix. */
+    size_t size;               /* Size of data. */
+    FVM_ABCLayout layout;      /* Checked table offsets in data. */
+    unsigned int frame;        /* One-based frame. */
+    bool lazy;                 /* Auto-run only when the flag is clear. */
+};
 
 
-/* EN: Enter verified ABC scripts through frame of the context root with shared work accounting.
- * RU: Исполнить проверенные скрипты до кадра frame корня с общим бюджетом работы. */
-FVM_Result fvm_avm2_enter_frame(FVM_Context *context, FVM_Object *root, unsigned long frame,
-                               FVM_ExecutionWorkScope &work);
+/* EN: Index declarations across sources, then verify reachable methods. Copy ABC
+ * data into movie. Discard movie on failure. limit bounds retained and temporary data.
+ * RU: Индексировать объявления sources и проверить достижимые методы. Скопировать
+ * ABC в movie. При ошибке отбросить movie. limit ограничивает общую память. */
+FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_AVM2BlockSource> &sources,
+                           const char *root_name, size_t limit);
+
+
+/* EN: Advance the optional domain of root through frame with shared work accounting.
+ * RU: Продвинуть необязательный домен root до frame с общим бюджетом работы. */
+FVM_Result fvm_avm2_enter_frame(FVM_Context *context, FVM_Object *root, FVM_Object *domain,
+                               unsigned long frame, FVM_ExecutionWorkScope &work);
 
 #endif

@@ -138,8 +138,9 @@ FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Recor
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-FVM_Result fvm_avm2_compile(FVM_AVM2Movie &movie, Block &block, size_t index, size_t limit)
+FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
 {
+    FVM_AVM2Movie &movie = linker.movie;
     const FVM_ABCBody &body = block.bodies[index];
     const FVM_ABCMethod &signature = block.signatures[index];
     if (!body.code_size || body.local_count <= signature.parameters)
@@ -147,25 +148,27 @@ FVM_Result fvm_avm2_compile(FVM_AVM2Movie &movie, Block &block, size_t index, si
         return FVM_INVALID_ARGUMENT;
     }
     const size_t method_index = block.base + index;
-    const bool constructor = block.document_class && method_index == movie.document_class.instance_init;
-    const bool static_init = block.document_class && method_index == movie.document_class.static_init;
+    Method &method = movie.methods[method_index];
+    ScriptLink &script = block.scripts[method.entry - block.first_entry];
+    const bool document = script.entry == movie.document_class.entry;
+    const bool constructor = document && method_index == movie.document_class.instance_init;
+    const bool static_init = document && method_index == movie.document_class.static_init;
     const size_t outer_limit = constructor || static_init ? FVM_AVM2_DOCUMENT_SCOPES : 1;
     if (body.initial_scope > outer_limit || body.exception_count || body.trait_count)
     {
         return FVM_UNSUPPORTED;
     }
-    Method &method = movie.methods[method_index];
     if ((constructor || static_init) && method.result != AnyType && method.result != VoidType)
     {
         return FVM_INVALID_ARGUMENT;
     }
     const size_t local_scopes = body.max_scope - body.initial_scope;
     const size_t prior = plan_size(movie);
-    if (prior > limit)
+    if (prior > linker.limit)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    const size_t free = limit - prior;
+    const size_t free = linker.limit - prior;
     const size_t slot_limit = free / sizeof(FVM_Value);
     if (body.local_count > slot_limit || body.max_stack > slot_limit - body.local_count ||
         local_scopes > slot_limit - body.local_count - body.max_stack)
@@ -178,13 +181,13 @@ FVM_Result fvm_avm2_compile(FVM_AVM2Movie &movie, Block &block, size_t index, si
     {
         return FVM_OUT_OF_MEMORY;
     }
-    const size_t link_limit = limit - slots * sizeof(FVM_Value) - body.code_size * width;
+    const size_t temporary = slots * sizeof(FVM_Value) + body.code_size * width;
     FVM_ABCReader reader(body.code, body.code_size, 0);
     fvm_detail::vector<Record> records;
     while (reader.offset() < body.code_size)
     {
         Record record;
-        const FVM_Result result = decode_instruction(reader, body, movie, block, link_limit, record);
+        const FVM_Result result = decode_instruction(reader, body, linker, block, script, temporary, record);
         if (result != FVM_OK)
         {
             return result;
@@ -209,15 +212,15 @@ FVM_Result fvm_avm2_compile(FVM_AVM2Movie &movie, Block &block, size_t index, si
         }
         else if (ins.opcode == CallStatic)
         {
-            block.enqueue(ins.index);
             ins.index += block.base;
+            linker.enqueue(ins.index, script.entry);
         }
         else if (ins.opcode == CallProperty || ins.opcode == CallPropLex || ins.opcode == CallPropVoid)
         {
             const Property &property = movie.properties[ins.index];
             if (property.binding == MethodBinding)
             {
-                block.enqueue(property.target - block.base);
+                linker.enqueue(property.target, property.entry);
             }
         }
     }
