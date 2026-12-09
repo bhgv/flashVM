@@ -45,7 +45,7 @@ static int literal(DebugConditionNode *node, const char **cursor)
     }
     char *end;
     errno = 0;
-    if (node->kind == 'r')
+    if (node->kind == 'r' || node->kind == 'R')
     {
         node->value.real = strtod(at, &end);
         if (!isfinite(node->value.real))
@@ -56,7 +56,7 @@ static int literal(DebugConditionNode *node, const char **cursor)
     else
     {
         node->value.integer = strtoll(at, &end, 10);
-        if (node->kind == 'p' && (node->value.integer != 0 || node->index != -1 ||
+        if ((node->kind == 'p' || node->kind == 'P') && (node->value.integer != 0 || node->index != -1 ||
             (node->comparison != 'e' && node->comparison != 'n')))
         {
             return 0;
@@ -67,6 +67,33 @@ static int literal(DebugConditionNode *node, const char **cursor)
         return 0;
     }
     *cursor = end + 1;
+    return 1;
+}
+
+
+/* EN: Save a bounded lowercase hex path for a typed condition leaf.
+ * RU: Сохранить короткий путь hex в нижнем регистре для типизированного листа условия. */
+static int operand_path(DebugCondition *condition, DebugConditionNode *node, const char **cursor)
+{
+    const char *path = *cursor;
+    size_t size = strspn(path, "0123456789abcdef/");
+    if (!size || path[size] != ':' || size >= sizeof(condition->paths) - condition->path_bytes)
+    {
+        return 0;
+    }
+    node->offset = (int)condition->path_bytes;
+    node->index = -1;
+    memcpy(condition->paths + condition->path_bytes, path, size);
+    if (size == sizeof(DVM_DEBUG_RETURN_PATH) - 1 && !memcmp(path, DVM_DEBUG_RETURN_PATH, size))
+    {
+        if (node->kind == 'P')
+        {
+            return 0;
+        }
+        condition->on_return = 1;
+    }
+    condition->path_bytes += (unsigned)size + 1U;
+    *cursor = path + size + 1;
     return 1;
 }
 
@@ -101,12 +128,16 @@ static int subtree(DebugCondition *condition, const char **cursor, unsigned *lea
         return subtree(condition, cursor, leaves, depth + 1);
     }
     const char *at = *cursor;
-    if (!strchr("wbrp", node->kind) || at[0] != ':' || !at[1] || !strchr("enlgLG", at[1]) || at[2] != ':' || ++*leaves > 8)
+    if (!strchr("wbrpWRP", node->kind) || at[0] != ':' || !at[1] || !strchr("enlgLG", at[1]) || at[2] != ':' || ++*leaves > 8)
     {
         return 0;
     }
     node->comparison = at[1];
     *cursor = at + 3;
+    if (strchr("WRP", node->kind))
+    {
+        return operand_path(condition, node, cursor) && literal(node, cursor);
+    }
     return field(cursor, 0, INT_MAX, &node->offset) && field(cursor, -1, INT_MAX, &node->index) && literal(node, cursor);
 }
 

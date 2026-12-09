@@ -119,19 +119,48 @@ static const char *edit_cell(DebugCensus *census, const WatchLocation *where, co
 static const char *edit_path(const DebugFrame *frame, const SblMap *map, int pc, const char *path,
                             const char *previous, const char *next)
 {
+    int string = previous[0] == 's' && next[0] == 's';
+    String *desired = H;
+    String *retired = H;
+    if (string)
+    {
+        void *parts[] = {(void *)(next + 1), &desired};
+        if (!edit_text_utf8(next + 1) || !kprotect(create_edit_text, parts))
+        {
+            return "invalid string or allocation failed";
+        }
+    }
     DebugCensus census = {0};
     DVM_CellResult acquired = dvm_managed_ranges_begin(NULL, 0, NULL, 0, &census.access);
     if (acquired != DVM_CELL_ACQUIRED)
     {
+        destroy(desired);
         return "value unavailable";
     }
     WatchLocation where = {0};
     int valid = watch_location(&census, frame, map, pc, path, &where);
-    const char *error = valid ? edit_cell(&census, &where, map, previous, next) : "field unavailable";
+    const char *error = "field unavailable";
+    if (valid)
+    {
+        if (string)
+        {
+            error = edit_text_cell(&census, &where, map, previous + 1, desired, &retired);
+            if (!error)
+            {
+                desired = H;
+            }
+        }
+        else
+        {
+            error = edit_cell(&census, &where, map, previous, next);
+        }
+    }
     if (!dvm_range_access_end(&census.access))
     {
         abort();
     }
+    destroy(desired);
+    destroy(retired);
     return census.flags & 4 ? "busy" : error;
 }
 
@@ -140,7 +169,7 @@ static const char *edit_path(const DebugFrame *frame, const SblMap *map, int pc,
 void dvm_debug_watch_edit(const DebugFrame *frame, int pc, const char *path, const char *oldhex,
                           const char *newhex, char *output, size_t capacity)
 {
-    char previous[32], next[49];
+    char previous[42], next[49];
     const SblMap *map = dvm_debug_module_symbols(frame->module->m);
     const char *error = "invalid value or symbols unavailable";
     if (pc >= 0 && sblmap_slots(map, pc) && edit_decode(oldhex, strlen(oldhex), previous, sizeof(previous)) &&

@@ -17,7 +17,7 @@ DraftTerminal: module { init: fn(); };
 request(pane: chan of Idedeskpane->Request, operation: int, text: string): Idedeskpane->Reply
 {
     reply := chan of Idedeskpane->Reply;
-    pane <-= Idedeskpane->Request(1, operation, text, nil, reply);
+    pane <-= Idedeskpane->Request(1, operation, text, nil, nil, reply);
     return <-reply;
 }
 
@@ -40,7 +40,7 @@ init()
     label := ref Uibridge->Message;
     label.text = "Untitled1.b";
     reply := chan of Idedeskpane->Reply;
-    editor <-= Idedeskpane->Request(1, Idedeskpane->Build, "run", label, reply);
+    editor <-= Idedeskpane->Request(1, Idedeskpane->Build, "run", label, nil, reply);
     built := <-reply;
     request(editor, Idedeskpane->Shutdown, "");
     if (built.status != Idecore->Ok || built.artifact == nil || built.path != nil || built.launchsource != source) {

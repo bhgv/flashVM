@@ -16,8 +16,8 @@ An in-process debugger can address its own run through the same command.
 | `FRAME` | Zero-based stopped stack frame. |
 | `STEPS` | Exact instruction counter reported by the selected stop. |
 | `PATH` | Up to nine slash-separated hex-encoded names or array indices. |
-| `OLDHEX` | Hex bytes of the copied scalar's canonical value text from Watch. |
-| `NEWHEX` | Hex bytes of the replacement text, up to 48 bytes. |
+| `OLDHEX` | Hex bytes of the copied scalar's value. For a string, prepend `73` to the exact UTF-8 hex. |
+| `NEWHEX` | Hex bytes of the replacement number, up to 48 bytes. For a string, prepend `73` to up to 40 bytes of printable UTF-8 encoded as hex. |
 
 The path starts with an unambiguous declared local or parameter. It can
 follow named fields, tuple members, list `head` and `tail`, or indices of arrays and slices.
@@ -36,8 +36,10 @@ session token in place of `SESSION`.
 
 The reply is `{"ok":true}` when the bytes were written. A stale stop,
 contended field, unavailable layout, mismatched copied value or invalid
-numeric input returns `{"ok":false,"error":"..."}`. The resident stays paused.
-Writable values are `byte`, `int`, `big` and finite `real`. Read the updated
+input returns `{"ok":false,"error":"..."}`. The resident stays paused.
+Writable values are `byte`, `int`, `big`, finite `real` and a `string` that
+fits completely in the copied preview. A string replacement updates its
+declared slot. It can be empty, represented by just `73`. Read the updated
 value with `watch PID FRAME` or [`watch-page`](watch-page.md).
 
 [Implementation](watch_edit.inc) · [Watch in the IDE](../../../ide/DEBUGGER.md#watch)

@@ -50,6 +50,13 @@ Fircompiler: module
     compile: fn(language, target, optimize: int, source: array of byte, path: string):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 
+    # EN: Compile a named Limbo module with copied VFS paths and in-memory
+    # include buffers. Overrides are resolved before workspace files and the SDK.
+    # RU: Собрать именованный Limbo модуль с копиями путей и буферов include
+    # из памяти. Они проверяются прежде файлов рабочей области и SDK.
+    compileworkspace: fn(optimize: int, source: array of byte, path: string, files: array of (string, array of byte)):
+        (int, array of byte, array of byte, string, int, int, int, int, string, string);
+
     MaxScenePlan: con 32*1024*1024; # Counted bytes of a prepared SWLP1 plan.
     SceneFws, SceneCws, SceneBounds, SceneDebug: con iota; # FWS, CWS, path bounds or FWS with optional SWD.
 

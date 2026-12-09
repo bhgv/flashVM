@@ -39,7 +39,7 @@ replace(owner: chan of Idedebug->Request, operation: int, before, after: string)
 request(pane: chan of Idedeskpane->Request, operation: int, intent: string, event: ref Uibridge->Message): Idedeskpane->Reply
 {
     answer := chan of Idedeskpane->Reply;
-    pane <-= Idedeskpane->Request(1, operation, intent, event, answer);
+    pane <-= Idedeskpane->Request(1, operation, intent, event, nil, answer);
     return <-answer;
 }
 

@@ -46,7 +46,7 @@ rows(value: int): array of string
     }
     if (value == Debug) {
         return array[] of {"Panels", "Flash", "Dis", "Pause", "Cont.", "Step", "Next", "Break", "Clear", "Detach",
-            "Profile", "Watch", "StyxRPC", "Step out", "Dis op", "Dis over", "Debug"};
+            "Profile", "Watch", "StyxRPC", "Step out", "Dis op", "Dis over", "Debug", "SWF display"};
     }
     if (value == Files) {
         return array[] of {"Open", "Limbo", "AS1", "AS2", "AS3", "SVG", "Save", "SaveAs", "Undo", "Redo", "R1", "R2", "R3", "R4", "Close", "Quit"};
@@ -76,7 +76,7 @@ command(value, row: int): int
     } else if (value == Debug) {
         commands = array[] of {Debug, DebugFlash, DebugDis, DebugPause, DebugContinue,
             DebugStep, DebugNext, DebugBreak, DebugClear, DebugDetach, DebugProfile, DebugWatch, DebugTransport,
-            DebugFinish, DebugDisOpIn, DebugDisOpOver, DebugBuffer};
+            DebugFinish, DebugDisOpIn, DebugDisOpOver, DebugBuffer, DebugDisDisplay};
     } else if (value == Files) {
         commands = array[] of {1, NewLimbo, NewAS1, NewAS2, NewAS3, 17, 2, SaveAs, Undo, Redo, Recent, Recent + 1, Recent + 2, Recent + 3, 8, 7};
     } else if (value == Edit) {

@@ -11,6 +11,11 @@ desktopAttachedFlash = false; // Flash selected by the normal debug palette.
 // RU: Запомнить вид цели без символов и закрыть старый просмотр при отключении.
 trackDesktopAttachedMovie = function(action) {
     if (action == 37 || action == 38 || action == 45) {
+        desktopDisDraft = false;
+        desktopDisIncludes = [];
+        if (desktopDisDisplay.movieWindow && !desktopDisDisplay.movieWindow.closed) {
+            var hidden = _root.closeDesktopFloatingNote(desktopDisDisplay.movieWindow);
+        }
         desktopAttachedFlash = action == 37;
         desktopDebugMenuAttached = action == 37 || action == 38;
         if (desktopAttachedMovie && desktopAttachedMovie.movieWindow) {

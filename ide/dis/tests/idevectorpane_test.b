@@ -32,7 +32,7 @@ require(ok: int, label: string)
 call(owner: chan of Idedeskpane->Request, op: int, event: ref Uibridge->Message): Idedeskpane->Reply
 {
     reply := chan of Idedeskpane->Reply;
-    owner <-= Idedeskpane->Request(1, op, "", event, reply);
+    owner <-= Idedeskpane->Request(1, op, "", event, nil, reply);
     return <-reply;
 }
 

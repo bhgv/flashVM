@@ -21,8 +21,8 @@ DisPredicate: adt
 discondition(text, slots: string): (string, string)
 {
     (nil, entries) := sys->tokenize(slots, ";");
-    if (len array of byte text > 256 || entries == nil) {
-        return (nil, "A conditional Dis point needs typed locals from the matching Limbo symbol map.");
+    if (len array of byte text > 256) {
+        return (nil, "A conditional Dis point can contain up to 256 UTF-8 bytes.");
     }
     parser := ref DisPredicate(text, 0, entries, 0, 0, nil);
     plan := disconditionor(parser, 0);
@@ -33,7 +33,7 @@ discondition(text, slots: string): (string, string)
     if (parser.error != nil) {
         return (nil, parser.error);
     }
-    return (nil, "Use up to eight comparisons of named locals or array elements, joined by &&, || and !.");
+    return (nil, "Use up to eight comparisons of locals, fields or array elements, joined by &&, || and !.");
 }
 
 
@@ -102,7 +102,7 @@ disconditionslot(parser: ref DisPredicate, name: string): (string, string)
             ++uses;
         }
     }
-    if (uses != 1 || kind == "-") {
+    if (uses != 1) {
         return (nil, nil);
     }
     return (offset, kind);
@@ -184,51 +184,99 @@ disconditionop(parser: ref DisPredicate): string
 }
 
 
-# EN: Compile a comparison of a named local or scalar array element with a literal.
-# RU: Скомпилировать сравнение локального поля или скалярного элемента массива с литералом.
+# EN: Read guarded record fields and constant subscripts into an exact hex Watch path.
+# RU: Преобразовать поля записей и постоянные индексы в точный путь Watch в hex.
+disconditionpath(parser: ref DisPredicate, name: string): string
+{
+    path := symbolhex(name);
+    for (depth := 0; depth < 8; ++depth) {
+        part: string;
+        if (disconditiontake(parser, ".")) {
+            part = disconditionname(parser);
+            if (part == nil) {
+                return nil;
+            }
+        } else if (disconditiontake(parser, "[")) {
+            disconditionspace(parser);
+            begin := parser.at;
+            length := disconditiondigits(parser);
+            index := parser.text[begin:parser.at];
+            if (length == 0 || length > 10 || big index > big 2147483647 || !disconditiontake(parser, "]")) {
+                return nil;
+            }
+            part = "[" + string int index + "]";
+        } else {
+            break;
+        }
+        path += "/" + symbolhex(part);
+    }
+    return path;
+}
+
+
+# EN: Compile a comparison; member types are confirmed through the runtime's exact symbol map.
+# RU: Скомпилировать сравнение; типы полей сверяются по точной карте символов рантайма.
 disconditionleaf(parser: ref DisPredicate): string
 {
-    name := disconditionname(parser);
+    returned := disconditiontake(parser, "$return");
+    name := "$return";
+    if (!returned) {
+        name = disconditionname(parser);
+    }
     if (name == nil) {
         return nil;
     }
     (offset, kind) := disconditionslot(parser, name);
-    if (offset == nil) {
+    if (offset == nil && !returned) {
         parser.error = "Unknown or ambiguous local at this breakpoint: " + name;
         return nil;
     }
-    index := "-1";
-    if (disconditiontake(parser, "[")) {
-        disconditionspace(parser);
-        begin := parser.at;
-        length := disconditiondigits(parser);
-        index = parser.text[begin:parser.at];
-        if (len kind != 2 || kind[0] != 'a' || length == 0 || length > 10 || int index > 2147483647 ||
-            !disconditiontake(parser, "]")) {
-            parser.error = "Use a constant nonnegative index into a numeric array: " + name;
-            return nil;
-        }
-        kind = kind[1:];
-    } else if (len kind == 2 && kind[0] == 'a') {
+    path := disconditionpath(parser, name);
+    if (path == nil) {
+        parser.error = "Use a field name or a constant nonnegative index: " + name;
+        return nil;
+    }
+    named := returned || path != symbolhex(name);
+    if (returned && path != symbolhex(name)) {
+        return nil;
+    }
+    if (!named && kind == "-") {
+        return nil;
+    }
+    if (!named && len kind == 2 && kind[0] == 'a') {
         kind = "p";
     }
     op := disconditionop(parser);
     value: string;
-    if (kind == "p") {
+    if (named && (op == "e" || op == "n") && disconditiontake(parser, "nil")) {
+        kind = "P";
+        value = "0";
+    } else if (!named && kind == "p") {
         if ((op == "e" || op == "n") && disconditionname(parser) == "nil") {
             value = "0";
         } else {
             parser.error = "Use == nil or != nil with a reference: " + name;
         }
     } else if (op != nil) {
-        value = disconditionnumber(parser, kind == "r");
+        value = disconditionnumber(parser, named || kind == "r");
+        if (named) {
+            kind = "W";
+            for (at := 0; at < len value; ++at) {
+                if (value[at] == '.' || value[at] == 'e' || value[at] == 'E') {
+                    kind = "R";
+                }
+            }
+        }
     }
     if (value == nil || op == nil) {
         return nil;
     }
     parser.nodes++;
     parser.comparisons++;
-    return kind + ":" + op + ":" + offset + ":" + index + ":" + value + ";";
+    if (named) {
+        return kind + ":" + op + ":" + path + ":" + value + ";";
+    }
+    return kind + ":" + op + ":" + offset + ":-1:" + value + ";";
 }
 
 

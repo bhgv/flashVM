@@ -338,7 +338,7 @@ init()
     require(answer.watch != nil, "original stop: " + answer.source);
     oldworker := "";
     oldpage := "";
-    if (mounted) {
+    if (!flash) {
         oldworker = disworker(answer);
     }
     if (!flash) {
@@ -368,7 +368,7 @@ init()
         answer.watch.symbols != nil && answer.diagnostic == nil, sys->sprint("reload Step status=%d reloaded=%d source=%s diagnostic=%s",
         answer.status, answer.reloaded, answer.source, answer.diagnostic));
     first := answer.taskid;
-    require(!mounted || (first != original && first != nil), "mounted Step did not replace the original root");
+    require(flash || (first != original && first != nil), "Dis Step did not replace the original root in place");
     if (!flash) {
         displayticks("paused");
         (nil, points) := sys->tokenize(answer.points, "\n");
@@ -384,12 +384,10 @@ init()
             "Dis Watch page missing after Step rebuild: " + answer.source);
         stale := send(Idedebug->WatchPage, nil, oldpage, nil);
         require(stale.status == Idedebug->Stale, "old Watch page query admitted after replacement");
-        if (mounted) {
-            (nil, fields) := sys->tokenize(answer.tasks, " \n");
-            for (; fields != nil && tl fields != nil; fields = tl tl fields) {
-                require(hd fields != original && hd fields != oldworker,
-                    "the previous mounted job survived its replacement");
-            }
+        (nil, fields) := sys->tokenize(answer.tasks, " \n");
+        for (; fields != nil && tl fields != nil; fields = tl tl fields) {
+            require(hd fields != original && hd fields != oldworker,
+                "the previous Dis job survived its replacement");
         }
     }
     if (flash) {
@@ -460,8 +458,8 @@ init()
         require(dispagevalue(answer.watch.replay), "Dis Watch page missing after Continue rebuild: " + answer.source);
         sys->print("PASS attached Dis Watch restored its array range under the replacement session\n");
     }
-    require(!mounted || (answer.taskid != nil && answer.taskid != first && answer.taskid != original),
-        "mounted Continue did not replace the previous root");
+    require(flash || (answer.taskid != nil && answer.taskid != first && answer.taskid != original),
+        "Dis Continue did not replace the previous root in place");
     if (flash && sys->open("/child.swlp", Sys->OREAD) != nil) {
         found := 0;
         for (i := 0; i < 120 && !found; ++i) {

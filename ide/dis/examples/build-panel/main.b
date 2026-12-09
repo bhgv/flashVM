@@ -41,7 +41,7 @@ init()
     }
     answers := chan of Idebuildpanel->Reply; # Consume one response per operation.
     request := Idebuildpanel->Request(42, panel->Build, opened.revision, Fircompiler->Limbo,
-                                      Fircompiler->Dis, 1, "example.b", answers); # Build an unsaved named snapshot.
+                                      Fircompiler->Dis, 1, "example.b", nil, answers); # Build an unsaved named snapshot.
     endpoint <-= request; # Snapshot, compile and recheck the same editor revision.
     built := <-answers; # A native success must also pass panel revision admission.
     ok := opened.status == core->Ok && built.status == panel->Ok && built.compiler == Fircompiler->Ok;

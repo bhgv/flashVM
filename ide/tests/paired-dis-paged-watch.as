@@ -112,11 +112,18 @@ describePairedDisWatchPages = function(watch) {
     var array = watch.paths[pagedWatchRoot][0];
     var element = watch.paths[pagedWatchElement][0];
     var editor = desktopEditors[desktopDisDraft[2]];
+    var tab = watch.sourceGroup.active;
     return watch.line + " / " + watch.stopToken + " / " + pagedWatchStop + " / " + array[1] + " / " + array[4] +
         " / " + watch.pageRows + " / " + watch.pageCursor[array[1]] + " / " + element[4] + " / " +
         watch.pagePending[0] + " / " + watch.pageNote + " / " + editor.attachedEdit.status +
         " / " + watch.taskId + " / " + desktopDebugTaskRows.join(";") + " / " +
-        desktopDisBreakpointRows.join(";") + " / " + _root.desktopRootWindow(2).body.text;
+        desktopDisBreakpointRows.join(";") + " / " + _root.desktopRootWindow(2).body.text +
+        " / " + tab.debugText.substr(0, 25) + " / " + desktopDisDraft[1].substr(0, 25) +
+        " / " + editor.frame[2].substr(0, 25) +
+        " / " + (tab.tab == pagedWatchTab) + " / " + (watch.pinned[0] == pagedWatchPin) +
+        " / " + watch.paths[pagedWatchTail][0][4] +
+        " / input " + [desktopReady, desktopOpen, desktopSceneEnded, desktopEditorBarrier, desktopChromeCommands.length] +
+        " / editor " + [!!editor.pending, editor.queue.length];
 };
 
 pagedWatchTimer = setTimeout(_root.pollPairedDisWatchPages, 60); // First observation.

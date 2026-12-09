@@ -198,14 +198,16 @@ See the [local SDL regression](tests/check_local_movie_debugger.py) and the
 In **Watch**, select **Save** and choose a new `.fvmdebug` file. The file
 records source tabs, the selected tab, each caret and viewport, Watch
 expressions and card positions, and configured source breakpoints with their
-conditions. Dis sessions record breakpoint PCs with their owning module paths.
+conditions. Dis records authored source locations. An instruction breakpoint
+is saved as a PC with its owning module path.
 The file contains debugger configuration. Values and stacks come from live stops.
 
 Open the same movie or attach the same target, then select **Restore** in
 **Watch**. The IDE opens the saved tab at its saved position and submits the
 saved breakpoints to the target. DisVM keeps each PC with its exact module
 path, including modules the resident will enter later. If the target reports a
-truncated breakpoint list, the IDE reports that before saving. See the [state regression](tests/check_debug_state.py).
+truncated breakpoint list, the IDE reports that before saving.
+[FlashVM state regression](tests/check_debug_state.py) · [Dis state regression](tests/check_dis_workspace_debug.py)
 
 ## Threads in a FlashVM movie
 
@@ -268,6 +270,12 @@ the AVM1 offset, the source and line when a map is loaded and the active
 engine in each frame. DisVM reports the module path and the original Dis PC.
 
 ### Display for a Limbo or Dis target
+
+In an active Dis session, choose **Debug → SWF display** and select a workspace
+SWF. The IDE opens a playback-only stage at the movie's authored frame rate.
+It holds the stage while an application task is paused, has a pending pause,
+or is stepping. The existing display mount below can receive a SWF from the
+application directly.
 
 Start the target's presentation in an ordinary FlashVM window. Enable the
 display clock capability on the **target** DisVM when it mounts that player.
@@ -358,10 +366,12 @@ supports reloading. [Local IDE regression](tests/check_dis_paged_watch.py)
 · [Attached reload regression](tests/check_attached_reload.py)
 
 In a retained Dis frame, **Edit value…** changes a declared `byte`, `int`,
-`big`, or `real` from **Locals** or a **Watch** card. Select a numeric field
+`big`, `real`, or a complete short `string` from **Locals** or a **Watch** card.
+Select a field
 inside a record, tuple, list node, array or slice, enter the new value and choose
 **Apply**. Integers accept decimal, `0x` hexadecimal and `0b` binary input.
-Reals accept finite values such as `-1.25e2`. The debugger checks the same
+Reals accept finite values such as `-1.25e2`. String edits accept one line of
+up to 40 UTF-8 bytes when the original fits in the copied preview. The debugger checks the same
 task, frame, stop and previous value before writing. Watch refreshes the
 edited field and its visible aliases on that stop.
 [Dis edit command](../disVM/runtime/debugger/watch-edit.md)
@@ -415,7 +425,12 @@ revision in memory. **Continue** builds it and starts the new task with the
 relocated breakpoints. **Step** and **Next** leave the new task stopped at
 entry. The previous task and its children retire after the new run is ready.
 The console, source tabs and Watch cards stay open. A build error preserves
-the previous stop. Includes are read from the workspace.
+the previous stop. For a named Limbo build, open named include editors take
+precedence over the corresponding workspace files and SDK headers. The IDE
+uses their current buffers for Compile, Build, Test, Debug and the next rebuild
+after Apply. A local Apply keeps the edited sources in memory.
+[Compiler interface](../disVM/runtime/FIRCOMPILER-COMPILEWORKSPACE.md) ·
+[Paired IDE regression](tests/check_dis_workspace_debug.py)
 
 The same shelf commands use the ActionScript compiler and the movie viewer
 when an ActionScript editor is selected. Debug loads the movie and its matching
@@ -453,12 +468,14 @@ line. **Debug → Dis op** and **Debug → Dis over** step by Dis instruction.
 Step and Next also use instructions if the source map is unavailable.
 
 Right-click a source line and choose **Breakpoint condition…**. Use named
-numeric locals, fixed indices into owning numeric arrays, and `== nil` or
+numeric locals, ADT fields, fixed array and slice indices, and `== nil` or
 `!= nil` on references. Join up to eight comparisons with `&&`, `||`, `!` and
 parentheses. For example, `count >= 3 && values != nil && values[1] == 42`
 reads the array element only when the two earlier comparisons succeed.
-The condition runs before the instruction. An unavailable operand at that
-instruction stops with a diagnostic. When a supported Apply rebuild can
+A regular condition runs before its instruction. On a numeric return line,
+`$return >= 7 && state.amount > 0` runs at the return instruction after the
+result has been written to a checked caller slot. This requires an executed
+scalar return store. An unavailable operand stops with a diagnostic. When a supported Apply rebuild can
 locate the original breakpoint in the new source, the IDE recompiles the
 saved expression against the replacement map.
 
@@ -565,12 +582,12 @@ workspace. Keep the original `.sbl` accessible to the IDE to relocate root
 module breakpoints. Reserve the configured `replacement.dis`, its alternating
 `replacement.next.dis` and their `.sbl` files for the debugger.
 
-On an ordinary Styx-mounted Dis launch, Apply queues the change for the
-next execution command. Continue or Step starts the replacement application
-in the same DisVM, with the same Styx session and mounted namespace. The
-debugger stages the new root at its entry and retires the previous root and
-its tasks once the new entry is ready. A refused build or image leaves the
-old stop available. [Attached reload regression](tests/check_attached_reload.py)
+Apply queues the change for the next execution command. On a direct private
+pipe or an ordinary Styx-mounted launch, Continue or Step replaces the
+application inside the existing DisVM. A mounted launch retains its Styx
+session and namespace. The debugger stages the new root at entry and retires
+the previous root and its tasks once the new root is ready. A refused build or
+image leaves the old stop available. [Attached reload regression](tests/check_attached_reload.py)
 
 Flash workers and Dis socket attachments use the ordinary run controls.
 

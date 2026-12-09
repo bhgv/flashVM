@@ -57,6 +57,9 @@ openDesktopMovieWindow = function(editor, text) {
     if (editor.sceneDebug) {
         title = "Debug Movie";
     }
+    if (editor.disDisplay) {
+        title = "Dis display · " + editor.path.substr(editor.path.lastIndexOf("/") + 1);
+    }
     editor.movieWindow = _root.openDesktopFloatingNote(editor.movieWindow, title, text,
         Math.max(90, (desktopFrontWidth - 574) / 2), 64, false, editor);
     var painted = _root.paintDesktopMovieWindow(editor.movieWindow);

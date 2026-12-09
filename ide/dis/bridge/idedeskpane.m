@@ -64,6 +64,7 @@ Idedeskpane: module
         # Event id 3 uses zero-based scalar columns on the same line and also
         # verifies event.text. A negative end column selects through line end.
         event: ref Uibridge->Message; # Input keyboard/text/focus, or a checked value proposal.
+        includes: array of (string, array of byte); # Build-only copied source overlays.
         reply: chan of Reply; # Required unique acknowledgement.
     };
 

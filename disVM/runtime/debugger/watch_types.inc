@@ -58,7 +58,7 @@ static int string_preview(DebugCensus *census, const String *string, char value[
         census->flags |= 8;
         return 0;
     }
-    size_t limit = length < 0 ? 10 : 40;
+    size_t limit = 40;
     if (count > limit)
     {
         census->flags |= 2;
@@ -70,9 +70,17 @@ static int string_preview(DebugCensus *census, const String *string, char value[
     }
     if (length >= 0)
     {
-        return copy_scalar(census, value, string->Sascii, count);
+        if (!copy_scalar(census, value, string->Sascii, count))
+        {
+            return 0;
+        }
+        if (memchr(value, 0, count))
+        {
+            census->flags |= 2;
+        }
+        return 1;
     }
-    Rune runes[10];
+    Rune runes[40];
     if (!copy_scalar(census, runes, string->Srune, count * sizeof(*runes)))
     {
         return 0;
@@ -82,8 +90,9 @@ static int string_preview(DebugCensus *census, const String *string, char value[
     {
         char bytes[UTFmax];
         int used = runetochar(bytes, runes + i);
-        if (used <= 0 || used > value + 40 - end)
+        if (!runes[i] || used <= 0 || used > value + 40 - end)
         {
+            census->flags |= 2;
             break;
         }
         memcpy(end, bytes, used);

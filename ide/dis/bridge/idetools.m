@@ -30,6 +30,7 @@ Idetools: module
     DebugWatchPage: con 58; # Read the next fields of a stopped Flash object or Dis array.
     DebugDisOpIn, DebugDisOpOver: con iota + 59; # Step one Dis instruction or call, ignoring source line ranges.
     DebugWatchEdit: con 65; # Compare and edit one retained Dis scalar.
+    DebugDisDisplay: con 67; # Choose a playback-only SWF for the current Dis session.
     UseLimbo: con 66; # Reclassify the active unsaved editor without changing its buffer.
     DebugFrameSelect: con 61; # Select an exact frame in a retained Dis stack.
     DebugPauseAll: con 55; # Pause the Flash timeline and current workers.

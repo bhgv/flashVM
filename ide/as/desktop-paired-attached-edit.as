@@ -8,7 +8,7 @@
 beginDesktopAttachedEdit = function(editor) {
     var jump = desktopDebugWorkspaceJump;
     var match = jump && editor.path == jump[0];
-    if (jump && jump[2]) {
+    if (jump && jump[3]) {
         match = desktopDisDraft && desktopDisDraft[0] == jump[0] && desktopDisDraft[2] == editor.slot;
     }
     if (match && desktopEditors[editor.slot] == editor && editor.focused && editor.frame) {
@@ -123,6 +123,10 @@ applyDesktopAttachedEdit = function(editor) {
         var batch = [];
         batch.editors = [editor];
         batch.freeze = "freezeAttachedEdit";
+        batch.applyEditor = editor;
+        if (edit.local) {
+            batch.editors = _root.workspaceDesktopEditorOwners(editor);
+        }
         batch.done = function() {
             if (editor.closed || editor.attachedEdit != edit) {
                 desktopEditorBarrier = false;

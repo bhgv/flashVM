@@ -21,7 +21,7 @@ stop(owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request)
     ok := 1; # Preserve an earlier shutdown failure while trying the other owner.
     if (worker != nil) { # A failed optional start creates no worker to close.
         built := chan of Idecompiler->Reply; # Keep one terminal reply endpoint live.
-        worker <-= Idecompiler->Request(3, Idecompiler->Shutdown, 0, 0, 0, 0, 0, "", built); # Stop after prior jobs.
+        worker <-= Idecompiler->Request(3, Idecompiler->Shutdown, 0, 0, 0, 0, 0, "", nil, built); # Stop after prior jobs.
         result := <-built; # Consume the unique worker acknowledgement.
         ok = result.status == Ideworkspace->Ok; # Record actual terminal admission.
     } # The terminated worker endpoint is never reused.
@@ -67,7 +67,7 @@ init()
     } # The returned revision is authoritative.
     built := chan of Idecompiler->Reply; # Own the worker's terminal reply endpoint.
     job := Idecompiler->Request(2, Idecompiler->Build, opened.document, opened.core.revision,
-                               Fircompiler->Limbo, Fircompiler->Dis, 1, path, built);
+                               Fircompiler->Limbo, Fircompiler->Dis, 1, path, nil, built);
     worker <-= job; # The worker performs BeginBuild, library compilation and FinishBuild.
     result := <-built; # This synchronous reply does not promise responsive UI during compilation.
     if (result.status != Ideworkspace->Ok || result.compiler != Fircompiler->Ok ||

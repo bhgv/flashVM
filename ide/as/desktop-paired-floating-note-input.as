@@ -147,7 +147,7 @@ routeDesktopFloatingNoteBody = function(note, x, y, kind, code) {
         if (note.reference) {
             var opened = _root.pressDesktopReference(note, x, y);
         }
-        if (note.preview && note.preview.sceneMovie) {
+        if (note.preview && note.preview.sceneMovie && !note.preview.disDisplay) {
             var picked = _root.routeDesktopMovieClipTree(note, point.x, point.y, 0);
             if (!picked) {
                 var stage = _root.mapDesktopSVGTestPointer(note.preview, x, y);

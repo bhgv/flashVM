@@ -54,13 +54,13 @@ applyDesktopWatchValue = function(field) {
 };
 
 
-// EN: Offer edits only for captured numeric leaves addressed by declared names or array indices.
-// RU: Предлагать правку только захваченным числам с именованным путём или индексом массива.
+// EN: Offer edits for captured scalars addressed by declared names or array indices.
+// RU: Предлагать правку скалярам с именованным путём или индексом массива.
 desktopDisWatchEditable = function(watch, row) {
     var type = row[0][2];
     var path = row[1];
     var editable = watch.disStop && watch.writable && path && !watch.writePending &&
-        (type == "word" || type == "byte" || type == "big" || type == "number") &&
+        (type == "word" || type == "byte" || type == "big" || type == "number" || type == "string") &&
         watch.paths[path] && watch.paths[path][0] == row[0];
     if (editable) {
         var parts = path.split("/");
@@ -81,14 +81,23 @@ submitDesktopDisWatchValue = function(field) {
     if (!watch.ready || !watch.writable || watch.disStop != field.stop || watch.disFrame != field.disFrame) {
         field.problem = "The selected stop or frame changed.";
     } else {
-        var text = field.text;
+        var string = field.member[2] == "string";
+        var expected = field.member[8];
+        var bytes = _root.desktopFrameTextBytes(field.text);
         var encoded = "";
+        if (string) {
+            encoded = "73";
+            if (expected == "-") {
+                expected = "";
+            }
+            expected = "73" + expected;
+        }
         var digits = "0123456789abcdef";
         var at = 0;
-        var valid = text.length > 0 && text.length <= 48;
-        while (valid && at < text.length) {
-            var byte = text.charCodeAt(at);
-            valid = byte >= 32 && byte < 127;
+        var valid = bytes && ((string && bytes.length <= 40) || (!string && bytes.length > 0 && bytes.length <= 48));
+        while (valid && at < bytes.length) {
+            var byte = bytes[at];
+            valid = byte >= 32 && byte != 127 && (string || byte < 127);
             if (valid) {
                 encoded = encoded + digits.charAt(byte >> 4) + digits.charAt(byte & 15);
             }
@@ -97,10 +106,13 @@ submitDesktopDisWatchValue = function(field) {
         if (valid) {
             field.pending = true;
             watch.writePending = field;
-            var point = field.stop + " " + field.disFrame + " " + field.disPath + " " + field.member[8] + " " + encoded;
+            var point = field.stop + " " + field.disFrame + " " + field.disPath + " " + expected + " " + encoded;
             var sent = desktopChromeCommands.push([1, 65, point]);
         } else {
             field.problem = "Enter a number in at most 48 characters.";
+            if (string) {
+                field.problem = "Enter a single line of up to 40 UTF-8 bytes.";
+            }
         }
     }
     var painted = _root.paintDesktopDebugCondition(field);

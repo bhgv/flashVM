@@ -6,6 +6,7 @@
 #include "player_movie_guest.hpp"
 #include "../../gc/background/background.h"
 #include "flashvm/gc_roots.h"
+#include "flashvm/swf.h"
 #include "flashvm/userdata.h"
 #include <cstring>
 #include <new>
@@ -193,6 +194,18 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     if (result == FVM_OK)
     {
         result = fvm_object_define_method_rooted(owner, handle.object, "close", close, preview, handle.object);
+    }
+    if (result == FVM_OK)
+    {
+        FVM_SWFInfo info;
+        info.struct_size = sizeof(info);
+        result = fvm_swf_info(preview->guest.context, &info);
+        if (result == FVM_OK)
+        {
+            FVM_Value rate;
+            fvm_value_number(&rate, info.frame_rate_fixed8 / 256.0);
+            result = fvm_object_set(owner, handle.object, "rate", &rate);
+        }
     }
     if (result == FVM_OK)
     {

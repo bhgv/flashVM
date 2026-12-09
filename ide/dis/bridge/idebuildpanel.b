@@ -79,7 +79,7 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
         }
         if (request.operation == Shutdown) {
             answers := chan of Idecompiler->Reply;
-            worker <-= Idecompiler->Request(1, compiler->Shutdown, 0, 0, 0, 0, 0, "", answers);
+            worker <-= Idecompiler->Request(1, compiler->Shutdown, 0, 0, 0, 0, 0, "", nil, answers);
             stopped := <-answers;
             empty := Idecore->Request(0, core->Snapshot, 0, 0, 0, "", "", nil);
             job := Ideworkspace->Request(1, workspace->Shutdown, 0, "", "", empty,
@@ -148,7 +148,7 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
             answers := chan of Idecompiler->Reply;
             worker <-= Idecompiler->Request(request.id, compiler->Build, opened.document,
                                             opened.core.revision, request.language,
-                                            request.target, request.optimize, request.path, answers);
+                                            request.target, request.optimize, request.path, request.includes, answers);
             result := <-answers;
             response.compiler = result.compiler;
             response.language = request.language;

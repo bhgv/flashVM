@@ -21,7 +21,7 @@ check(ok: int, message: string)
 pane(owner: chan of Idedeskpane->Request, operation: int, event: ref Uibridge->Message): Idedeskpane->Reply
 {
     replies := chan of Idedeskpane->Reply;
-    owner <-= Idedeskpane->Request(1, operation, "", event, replies);
+    owner <-= Idedeskpane->Request(1, operation, "", event, nil, replies);
     return <-replies;
 }
 

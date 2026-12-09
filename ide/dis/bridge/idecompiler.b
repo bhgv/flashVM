@@ -68,10 +68,15 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         artifact: array of byte;
         debug: array of byte;
         file, note: string;
-        (response.compiler, artifact, debug, response.diagnostic, response.kind,
-         response.line, response.offset, response.length, file, note) =
-            native->compile(request.language, request.target, request.optimize,
-                            array of byte snapshot.text, request.path);
+        if (request.includes != nil && request.language == Fircompiler->Limbo && request.target == Fircompiler->Dis) {
+            (response.compiler, artifact, debug, response.diagnostic, response.kind,
+             response.line, response.offset, response.length, file, note) =
+                native->compileworkspace(request.optimize, array of byte snapshot.text, request.path, request.includes);
+        } else {
+            (response.compiler, artifact, debug, response.diagnostic, response.kind,
+             response.line, response.offset, response.length, file, note) =
+                native->compile(request.language, request.target, request.optimize, array of byte snapshot.text, request.path);
+        }
         if (response.compiler == Fircompiler->Source && response.kind != 0 &&
             (response.line > 0 || response.offset >= 0)) {
             if (note == "") {

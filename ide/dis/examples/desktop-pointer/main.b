@@ -16,7 +16,7 @@ request(owner: chan of Idedeskpane->Request, operation: int,
         event: ref Uibridge->Message): Idedeskpane->Reply
 {
     replies := chan of Idedeskpane->Reply; # One outstanding correlation at a time.
-    owner <-= Idedeskpane->Request(1, operation, "", event, replies); # FIFO admission.
+    owner <-= Idedeskpane->Request(1, operation, "", event, nil, replies); # FIFO admission.
     return <-replies; # Retain ownership until the exact admitted call completes.
 }
 

@@ -98,7 +98,13 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
         }
     }
     label := ref Uibridge->Message(Uibridge->Request, 0, 0, 0, 0, 0, drafts[source - 1]);
-    result := panecall(windows[source - 1], operation, intent, label);
+    includes: array of (string, array of byte);
+    if (operation == panes->Build && desktop.shown[source - 1].kind == panes->Editor) {
+        includes = workspaceincludes(desktop, windows[source - 1]);
+    }
+    results := chan of Idedeskpane->Reply;
+    windows[source - 1] <-= Idedeskpane->Request(1, operation, intent, label, includes, results);
+    result := <-results;
     panecall(console, panes->SetText, result.diagnostic, nil);
     failure := result.failure;
     if (failure == nil) {
@@ -135,6 +141,7 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
                     desktop.localeditor = windows[source - 1];
                     desktop.localpath = name;
                     desktop.localsource = result.launchsource;
+                    desktop.localincludes = includes;
                     point := "local " + string pid + " " + key;
                     if (desktop.debugqueued == 0) {
                         desktop.debugqueued = Idetools->DebugDis;

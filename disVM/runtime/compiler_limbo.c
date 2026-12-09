@@ -397,10 +397,10 @@ static void remove_job(const char *path)
  * RU: Обслужить и дождаться child через сокет и файлы caller.
  * Вернуть стадию и пару собственных результатов либо диагностику. */
 static void run_job(pid_t child, int fd, int log, int directory, DVM_Namespace *group, const char *sdk,
-                    const char *path, unsigned char *source, size_t size, DvmCompileOutput *output)
+                    const char *path, unsigned char *source, size_t size, const DvmCompilerSources *overrides, DvmCompileOutput *output)
 {
     DVM_CancelTap *tap = watch_exchange(fd);
-    int exchanged = tap && dvm_compile_limbo_inputs(fd, group, sdk, path, source, size);
+    int exchanged = tap && dvm_compile_limbo_inputs(fd, group, sdk, path, source, size, overrides);
     int cancelled = dvm_cancel_requested(dvm_cancel_current());
     dvm_cancel_unsubscribe(tap);
     if (!exchanged || cancelled)
@@ -445,7 +445,7 @@ static void run_job(pid_t child, int fd, int log, int directory, DVM_Namespace *
 
 /* EN/RU: See compiler_limbo.h. / См. compiler_limbo.h. */
 void dvm_compile_limbo(DVM_Namespace *group, const char *path, unsigned char *source,
-                       size_t size, int optimize, DvmCompileOutput *output)
+                       size_t size, int optimize, const DvmCompilerSources *overrides, DvmCompileOutput *output)
 {
     memset(output, 0, sizeof(*output));
     output->stage = DVM_COMPILE_RESOURCE;
@@ -479,7 +479,7 @@ void dvm_compile_limbo(DVM_Namespace *group, const char *path, unsigned char *so
         close(sockets[1]);
         if (child > 0)
         {
-            run_job(child, sockets[0], log, fd, group, sdk, path, source, size, output);
+            run_job(child, sockets[0], log, fd, group, sdk, path, source, size, overrides, output);
         }
         else
         {

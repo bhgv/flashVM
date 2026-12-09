@@ -69,7 +69,7 @@ serve(sys: Sys, files: Idefileops, panel: Idebuildpanel,
             continue;
         }
         answers := chan of Idebuildpanel->Reply;
-        builds <-= Idebuildpanel->Request(request.id, panel->Artifact, request.revision, 0, 0, 0, "", answers);
+        builds <-= Idebuildpanel->Request(request.id, panel->Artifact, request.revision, 0, 0, 0, "", nil, answers);
         artifact := <-answers;
         response.status = NoArtifact;
         if (artifact.status == panel->Conflict) {

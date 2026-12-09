@@ -76,6 +76,9 @@ DesktopState: adt
     debuganswer: ref Idedebug->Reply;             # Deferred debugging reply / Отложенный ответ отладчика.
     debugedits: list of ref Idedebug->Edit; # Applied source revisions awaiting a reload.
     localdebug: ref Idedebug->Target; # Pending/admitted in-VM console capability.
+    localincludes: array of (string, array of byte); # Include snapshots of the executing local image.
+    localrevisions: list of ref Idedebug->Edit; # Exact proposed snapshots until its rebuild is acknowledged.
+    localpublish: int; # Pending source snapshots for the same view cycle as the task and Watch state.
     localconsole: chan of Idedeskpane->Request; # Exact local run console owner.
     localeditor: chan of Idedeskpane->Request; # Exact editor of the local entry buffer.
     localpath: string; # Compiler path of the entry, including virtual draft names.

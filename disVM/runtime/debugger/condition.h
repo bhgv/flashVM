@@ -7,6 +7,18 @@
 #include <stdint.h>
 
 #define DVM_DEBUG_CONDITION_NODES 24 /* Bounded tree, at most eight comparisons. */
+#define DVM_DEBUG_CONDITION_PATH_BYTES 640 /* Aggregate hex path arena for typed operands. */
+#define DVM_DEBUG_RETURN_PATH "2472657475726e" /* Symbolic $return operand. */
+
+
+/* EN: Copied scalar produced by a verified return store of the current function.
+ * RU: Скопированный скаляр проверенной записи результата текущей функции. */
+typedef struct DebugReturnValue
+{
+    int kind;       /* SBL scalar kind, or zero when unavailable. */
+    int64_t number; /* Signed integer or unsigned byte. */
+    double real;    /* Real result when kind is 'f'. */
+} DebugReturnValue;
 
 
 /* EN: Each node is either a Boolean branch or a checked comparison at a frame slot.
@@ -17,7 +29,7 @@ typedef struct DebugConditionNode
     char comparison;  /* e/n/l/g/L/G encode ==, !=, <, >, <=, >=. */
     uint8_t left;     /* Index of first child on a Boolean node. */
     uint8_t right;    /* Index of second child on a binary Boolean node. */
-    int offset;       /* Byte offset of the framed operand. */
+    int offset;       /* Frame offset, or index in the path arena for a typed operand. */
     int index;        /* Nonnegative array index, or -1 for a local slot. */
     union
     {
@@ -33,6 +45,9 @@ typedef struct DebugCondition
 {
     unsigned count; /* Nodes from index zero, or zero for an ordinary point. */
     int instructions; /* Module instruction extent expected by the compiled plan. */
+    unsigned path_bytes; /* Used prefix of the path arena. */
+    int on_return; /* Evaluate at the completed value's return instruction in this source statement. */
+    char paths[DVM_DEBUG_CONDITION_PATH_BYTES]; /* NUL-terminated validated Watch paths. */
     DebugConditionNode nodes[DVM_DEBUG_CONDITION_NODES]; /* Native-only values. */
 } DebugCondition;
 
@@ -48,5 +63,6 @@ int dvm_debug_decode_condition(DebugCondition *output, const char *plan);
  * false, -1 if a required operand is unavailable. Frame and object references never escape.
  * RU: Применить план в ACTIVE-задаче. Вернуть один при совпадении, ноль для ложного значения,
  * -1 при недоступном операнде. Ссылки кадра и объектов не выходят наружу. */
-int dvm_debug_match_condition(const DebugCondition *condition, const struct REG *registers, int instructions);
+int dvm_debug_match_condition(const DebugCondition *condition, const struct REG *registers, int instructions,
+                              int pc, const DebugReturnValue *value);
 #endif

@@ -61,17 +61,24 @@ moveddispages(pages: list of ref DisPage, previous, replacement: int): list of r
 }
 
 
-# EN: Read one bounded native response, allowing a brief retry on contention from other residents.
-# RU: Прочитать ограниченный нативный ответ и кратко повторить при конфликте доступа.
-readwatchpage(endpoint: ref Endpoint, commands, results: ref Sys->FD, suffix, start, path: string): string
+# EN: Retry a retained Watch read when another resident briefly holds the graph guard.
+# RU: Повторить чтение Watch, когда другой резидент кратковременно удерживает защиту графа.
+readwatch(endpoint: ref Endpoint, commands, results: ref Sys->FD, command: string): string
 {
-    command := "watch-page " + suffix + " " + endpoint.stop + " " + start + " " + path;
     reply := disrpc(endpoint, commands, results, command);
     for (attempt := 0; attempt < 4 && disfield(reply, "error") == "busy"; ++attempt) {
         sys->sleep(4);
         reply = disrpc(endpoint, commands, results, command);
     }
     return reply;
+}
+
+
+# EN: Read the requested page at the retained stop.
+# RU: Прочитать выбранную страницу в удерживаемой остановке.
+readwatchpage(endpoint: ref Endpoint, commands, results: ref Sys->FD, suffix, start, path: string): string
+{
+    return readwatch(endpoint, commands, results, "watch-page " + suffix + " " + endpoint.stop + " " + start + " " + path);
 }
 
 
@@ -284,7 +291,7 @@ disstack(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Reply
         view.stack += marker + "#" + string i + " " + disframecaption(frames[i], symbols[i]) + "\n";
     }
     suffix := pid + " " + string frame;
-    graph := disrpc(endpoint, commands, results, "watch " + suffix);
+    graph := readwatch(endpoint, commands, results, "watch " + suffix);
     if (disfield(graph, "ok") != "true" || disfield(graph, "steps") != endpoint.stop) {
         endpoint.observed = nil;
         return;

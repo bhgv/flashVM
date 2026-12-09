@@ -17,6 +17,9 @@
 
 extern Pool *heapmem; /* Heap used by the rooted owner and inspector. */
 
+/* [GC:] EN/RU: Contract in watch_condition.inc. / Контракт в watch_condition.inc. */
+int dvm_debug_watch_operand(const DebugFrame *frame, int pc, const char *path, int64_t *integer, double *real);
+
 
 /* [GC:] EN: Borrow one validated scalar in an ordinary owning array while the frame reference is guarded.
  * RU: Заимствовать проверенный скаляр обычного массива под защитой ссылки в кадре. */
@@ -130,16 +133,58 @@ static int comparison(const DebugConditionNode *node, const uchar *frame, const 
 }
 
 
+/* EN: Compare one copied return or named field using its actual runtime kind.
+ * RU: Сравнить копию результата или именованного поля с учётом фактического типа. */
+static int named_comparison(const DebugConditionNode *node, const char *path, const DebugFrame *frame, int pc,
+                            const DebugReturnValue *returned)
+{
+    int64_t integer = 0;
+    double real = 0;
+    int kind;
+    if (returned && !strcmp(path, DVM_DEBUG_RETURN_PATH))
+    {
+        kind = returned->kind;
+        integer = returned->number;
+        real = returned->real;
+    }
+    else
+    {
+        kind = dvm_debug_watch_operand(frame, pc, path, &integer, &real);
+    }
+    if (!kind || (kind == 'p') != (node->kind == 'P'))
+    {
+        return -1;
+    }
+    if (kind == 'p')
+    {
+        return compare(node->comparison, integer != 0, 0, 0);
+    }
+    if (kind == 'f' || node->kind == 'R')
+    {
+        double actual = kind == 'f' ? real : (double)integer;
+        double expected = node->kind == 'R' ? node->value.real : (double)node->value.integer;
+        return compare(node->comparison, actual == expected, actual < expected, actual > expected);
+    }
+    int64_t expected = node->value.integer;
+    return compare(node->comparison, integer == expected, integer < expected, integer > expected);
+}
+
+
 /* EN: Apply Boolean short-circuiting before touching a branch's VM operands.
  * RU: Применить сокращённое логическое вычисление до чтения операндов ветви. */
-static int evaluate(const DebugCondition *condition, unsigned index, const uchar *frame, const Type *type)
+static int evaluate(const DebugCondition *condition, unsigned index, const DebugFrame *frame, int pc,
+                    const DebugReturnValue *returned)
 {
     const DebugConditionNode *node = condition->nodes + index;
     if (node->kind != '&' && node->kind != '|' && node->kind != '!')
     {
-        return comparison(node, frame, type);
+        if (strchr("WRP", node->kind))
+        {
+            return named_comparison(node, condition->paths + node->offset, frame, pc, returned);
+        }
+        return comparison(node, frame->data, frame->type);
     }
-    int left = evaluate(condition, node->left, frame, type);
+    int left = evaluate(condition, node->left, frame, pc, returned);
     if (left < 0 || (node->kind == '&' && !left) || (node->kind == '|' && left))
     {
         return left;
@@ -148,12 +193,13 @@ static int evaluate(const DebugCondition *condition, unsigned index, const uchar
     {
         return !left;
     }
-    return evaluate(condition, node->right, frame, type);
+    return evaluate(condition, node->right, frame, pc, returned);
 }
 
 
 /* EN/RU: See condition.h. / См. condition.h. */
-int dvm_debug_match_condition(const DebugCondition *condition, const REG *registers, int instructions)
+int dvm_debug_match_condition(const DebugCondition *condition, const REG *registers, int instructions,
+                              int pc, const DebugReturnValue *returned)
 {
     if (!condition->count)
     {
@@ -164,5 +210,6 @@ int dvm_debug_match_condition(const DebugCondition *condition, const REG *regist
     {
         return -1;
     }
-    return evaluate(condition, 0, registers->FP, type);
+    DebugFrame frame = {registers->FP, type, registers->M, registers->PC};
+    return evaluate(condition, 0, &frame, pc, returned);
 }

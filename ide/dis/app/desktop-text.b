@@ -168,8 +168,8 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
         if (job.apply == SourceSave && loaded[slot] == job.instance) {
             if (desktop.debugrebuilding) {
                 result.diagnostic = "Wait for the current rebuild before applying another edit.";
-            } else if (desktop.localdebug != nil && desktop.debugattached && windows[slot] == desktop.localeditor) {
-                result = applylocaldebug(desktop, job.revision);
+            } else if (desktop.localdebug != nil && desktop.debugattached) {
+                result = applylocaldebug(desktop, windows[slot], job.revision);
             } else {
                 path := panecall(windows[slot], Idedeskpane->FetchSource, "", nil).path;
                 (readstatus, before) := desktop.files->read(desktop.sys, path, Idefileops->MaxBytes);

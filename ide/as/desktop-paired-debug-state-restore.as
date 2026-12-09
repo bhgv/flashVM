@@ -105,7 +105,7 @@ restoreDesktopDebugPoints = function(watch, rows) {
         } else {
             var path = unescape(row[1]);
             var command = "line " + row[2] + " " + path;
-            var dis = _root.desktopDebugStateKind(watch) == "dis";
+            var dis = _root.desktopDebugStateKind(watch) == "dis" && row[0] == "B";
             if (dis) {
                 command = "pc " + row[2] + " " + path;
             }

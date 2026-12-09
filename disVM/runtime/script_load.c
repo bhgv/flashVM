@@ -71,7 +71,7 @@ Module *dvm_script_load(char *path)
     char symbol_error[192] = "";
     if (opened == 1)
     {
-        dvm_compile_limbo(group, plan.path, source, size, 0, &output);
+        dvm_compile_limbo(group, plan.path, source, size, 0, NULL, &output);
         if (output.stage == DVM_COMPILE_OK)
         {
             symbols = dvm_script_symbols_parse(output.debug, output.debug_size, symbol_error, sizeof(symbol_error));

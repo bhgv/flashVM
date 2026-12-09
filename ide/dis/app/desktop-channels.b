@@ -9,7 +9,7 @@ panecall(owner: chan of Idedeskpane->Request, operation: int, text: string,
          event: ref Uibridge->Message): Idedeskpane->Reply
 {
     replies := chan of Idedeskpane->Reply;
-    owner <-= Idedeskpane->Request(1, operation, text, event, replies);
+    owner <-= Idedeskpane->Request(1, operation, text, event, nil, replies);
     return <-replies;
 }
 

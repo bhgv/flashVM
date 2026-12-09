@@ -12,8 +12,6 @@ typedef struct DebugLaunch
     int input;          /* Command input, or -1. */
     int output;         /* Reply output when input is present. */
     int events;         /* Optional distinct notice socket, or -1. */
-    int fdarg;          /* Original index of input, followed by output. */
-    int eventarg;       /* Original index of the optional event socket argument. */
     int at_entry;       /* Request the initial root instruction boundary. */
     const char *path;   /* Borrowed local socket pathname. */
 } DebugLaunch;
@@ -21,7 +19,7 @@ typedef struct DebugLaunch
 
 /* EN: Read argv[1] and its operands. Return consumed count, zero for other options, -1 for an error.
  * RU: Прочитать argv[1] и аргументы. Вернуть число ключей, ноль для другого ключа или -1 при ошибке. */
-static int debug_option(DebugLaunch *debug, int argc, char **argv, int offset)
+static int debug_option(DebugLaunch *debug, int argc, char **argv)
 {
     if (!strcmp(argv[1], "--debug-fds"))
     {
@@ -35,7 +33,6 @@ static int debug_option(DebugLaunch *debug, int argc, char **argv, int offset)
         }
         debug->input = (int)input;
         debug->output = (int)output;
-        debug->fdarg = offset + 2;
         return 3;
     }
     if (!strcmp(argv[1], "--debug-events"))
@@ -47,7 +44,6 @@ static int debug_option(DebugLaunch *debug, int argc, char **argv, int offset)
             return -1;
         }
         debug->events = (int)events;
-        debug->eventarg = offset + 2;
         return 2;
     }
     if (!strcmp(argv[1], "--debug"))
@@ -93,15 +89,15 @@ static int debug_launch_valid(const DebugLaunch *debug)
 
 
 /* EN: Start the transport, consuming the original FDs only after successful duplication.
- * Configure application replacement for an ordinary mount or re-exec for a direct launch.
+ * Authorize an in-process application replacement for a direct or ordinary mounted launch.
  * RU: Запустить транспорт и закрыть исходные FD после успешного дублирования.
- * Настроить замену приложения в обычном маунте или re-exec для прямого запуска. */
-static int start_debug_launch(const DebugLaunch *debug, int argc, char **argv, int reload,
+ * Разрешить замену приложения в том же рантайме для прямого запуска или обычного маунта. */
+static int start_debug_launch(const DebugLaunch *debug, const char *entry, int reload,
                               const DVM_LaunchHandoff *mounted)
 {
     if (debug->input >= 0)
     {
-        if ((reload || mounted) && !dvm_debug_reload_configure(argc, argv, debug->fdarg, debug->eventarg, mounted))
+        if ((reload || mounted) && !dvm_debug_reload_configure(entry, mounted))
         {
             fprintf(stderr, "cannot retain mounted debugger restart environment\n");
             return 0;

@@ -19,7 +19,7 @@ call(owner: chan of Idedeskpane->Request, operation: int, text: string,
      event: ref Uibridge->Message): Idedeskpane->Reply
 {
     reply := chan of Idedeskpane->Reply;
-    owner <-= Idedeskpane->Request(1, operation, text, event, reply);
+    owner <-= Idedeskpane->Request(1, operation, text, event, nil, reply);
     return <-reply;
 }
 

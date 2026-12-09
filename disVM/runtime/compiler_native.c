@@ -13,6 +13,7 @@
 #include "compiler_limbo.h"
 #include "runtime_gc.h"
 #include "shared_bytes.h"
+#include "heap_hold.h"
 #include "vfs/guest.h"
 #include "vfs/native_wait.h"
 #include "../../tools/limbo-bootstrap/host/workspace_io.h"
@@ -22,6 +23,8 @@
 
 extern char *dvm_runtime_file_path(String *name); /* Borrow validated UTF-8 while the frame is rooted. */
 static pthread_mutex_t engine = PTHREAD_MUTEX_INITIALIZER; /* The bounded frontend has process-global state. */
+
+#include "compiler_workspace.inc"
 
 /* EN: Exact generated result tuple, copied for packed slots.
  * RU: Точный кортеж результата, копируемый для packed slots. */
@@ -141,7 +144,8 @@ static int publish_result(void *argument)
  * именованного профиля либо NULL для библиотеки. Вход и namespace освобождаются
  * до возврата в кучу; в output остаются только копии C. */
 static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *group, const char *path,
-                             unsigned char *source, size_t size, unsigned unit, DvmCompileOutput *output)
+                             unsigned char *source, size_t size, unsigned unit,
+                             const DvmCompilerSources *overrides, DvmCompileOutput *output)
 {
     DVM_VfsWait *wait = NULL;
     int released = group ? dvm_vfs_path_enter(&wait) : dvm_runtime_gc_native_try_leave();
@@ -149,7 +153,7 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
     {
         if (group)
         {
-            dvm_compile_limbo(group, path, source, size, call->optimize, output);
+            dvm_compile_limbo(group, path, source, size, call->optimize, overrides, output);
         }
         else
         {
@@ -216,7 +220,7 @@ static unsigned debug_unit(String *path)
  * Return output with native ownership; no guest pointer is used during I/O.
  * RU: Проверить rooted call и скопировать source/path. output владеет данными
  * C; во время I/O указатели на объекты Dis не используются. */
-static void capture_source(const F_Fircompiler_compile *call, DvmCompileOutput *output)
+static void capture_source(const F_Fircompiler_compile *call, Array *files, DvmCompileOutput *output)
 {
     memset(output, 0, sizeof(*output));
     output->offset = -1;
@@ -251,6 +255,11 @@ static void capture_source(const F_Fircompiler_compile *call, DvmCompileOutput *
         }
     }
     int named = call->language == 4 && call->target == 1 && call->path != H && call->path->len != 0;
+    if (!named && files != H)
+    {
+        strcpy(output->message, "editor overrides need a named Limbo build");
+        return;
+    }
     if (named)
     {
         path = dvm_runtime_file_path(call->path);
@@ -304,7 +313,17 @@ static void capture_source(const F_Fircompiler_compile *call, DvmCompileOutput *
             return;
         }
     }
-    compile_snapshot(call, group, named ? plan.path : NULL, source, size, unit, output);
+    DvmCompilerSources overrides = {0};
+    if (!copy_overrides(files, group, &overrides))
+    {
+        dispose_overrides(&overrides);
+        free(source);
+        dvm_namespace_release(group);
+        strcpy(output->message, "could not capture the editor include buffers");
+        return;
+    }
+    compile_snapshot(call, group, named ? plan.path : NULL, source, size, unit, &overrides, output);
+    dispose_overrides(&overrides);
 }
 
 
@@ -312,26 +331,27 @@ static void capture_source(const F_Fircompiler_compile *call, DvmCompileOutput *
  * Native buffers are retired even on managed allocation failure.
  * RU: Собрать вызов из frame и скопировать оба результата после reentry.
  * Буферы C освобождаются и при ошибке управляемой аллокации. */
-void Fircompiler_compile(void *frame)
+static void build_source(F_Fircompiler_compile *call, Array *files)
 {
-    F_Fircompiler_compile call;
     DvmCompileOutput output;
     CompilerBuild build;
-    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Fircompiler_compile, ret), sizeof(CompilerResult));
-    dvm_sys_owner(&call.source);
-    dvm_sys_owner(&call.path);
-    clear_result(call.ret);
-    capture_source(&call, &output);
-    build.result = call.ret;
+    dvm_sys_owner(&call->source);
+    dvm_sys_owner(&call->path);
+    dvm_sys_owner(&files);
+    clear_result(call->ret);
+    capture_source(call, files, &output);
+    build.result = call->ret;
     build.output = &output;
     if (!kprotect(publish_result, &build))
     {
         dvm_compile_dispose(&output);
-        clear_result(call.ret);
+        clear_result(call->ret);
         krethrow();
     }
     dvm_compile_dispose(&output);
 }
+
+#include "compiler_workspace_entry.inc"
 
 
 /* EN: Exact generated link result, including one owned success buffer.
@@ -454,8 +474,10 @@ void Fircompiler_scene(void *frame)
 void dvm_compiler_initialize(void)
 {
     F_Fircompiler_compile layout;
+    F_Fircompiler_compileworkspace workspace;
     F_Fircompiler_scene scene;
-    if (sizeof(*layout.ret) != sizeof(CompilerResult) || sizeof(*scene.ret) != sizeof(SceneLinkResult) ||
+    if (sizeof(*layout.ret) != sizeof(CompilerResult) || sizeof(*workspace.ret) != sizeof(CompilerResult) ||
+        sizeof(*scene.ret) != sizeof(SceneLinkResult) ||
         builtinmod("$Fircompiler", Fircompilermodtab, Fircompilermodlen) == nil)
     {
         error("compiler module registration/layout failed");

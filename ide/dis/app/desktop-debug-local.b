@@ -12,16 +12,50 @@ clearlocaldebug(desktop: ref DesktopState)
     desktop.localeditor = nil;
     desktop.localpath = nil;
     desktop.localsource = nil;
+    desktop.localincludes = nil;
+    desktop.localrevisions = nil;
+    desktop.localpublish = 0;
 }
 
 
-# EN: Deliver the admitted source and its ordinary editor slot to the paired view.
-# RU: Передать принятый исходник и номер штатного редактора парному представлению.
+# EN: Capture each other named Limbo editor once while the desktop owns the build command.
+# RU: Снять снимки соседних именованных редакторов Limbo, пока команда принадлежит столу.
+workspaceincludes(desktop: ref DesktopState, entry: chan of Idedeskpane->Request): array of (string, array of byte)
+{
+    files := array[len desktop.windows] of (string, array of byte);
+    count := 0;
+    for (slot := 0; slot < len desktop.windows; ++slot) {
+        editor := desktop.windows[slot];
+        path := desktop.shown[slot].path;
+        if (editor == nil || editor == entry || desktop.shown[slot].kind != Idedeskpane->Editor ||
+            len path < 3 || (path[len path-2:] != ".m" && path[len path-2:] != ".b" && path[len path-3:] != ".bs")) {
+            continue;
+        }
+        source := panecall(editor, Idedeskpane->FetchSource, "", nil);
+        if (source.status == Idecore->Ok && source.path == path) {
+            if (path[0] != '/') {
+                path = "/" + path;
+            }
+            files[count++] = (path, array of byte source.transfer);
+        }
+    }
+    return files[:count];
+}
+
+
+# EN: Queue admitted sources for publication next to the corresponding task snapshot.
+# RU: Отложить принятые исходники до публикации соответствующего снимка задач.
 publishlocaldebug(desktop: ref DesktopState)
 {
-    if (!desktop.paired) {
-        return;
-    }
+    desktop.localpublish = desktop.paired;
+}
+
+
+# EN: Deliver the admitted source copies and ordinary entry editor slot to the paired view.
+# RU: Передать копии принятых исходников и номер редактора точки входа парному представлению.
+sendlocaldebug(desktop: ref DesktopState)
+{
+    desktop.localpublish = 0;
     slot := 0;
     for (index := 0; index < len desktop.windows && desktop.localeditor != nil; index++) {
         if (desktop.windows[index] == desktop.localeditor) {
@@ -31,6 +65,10 @@ publishlocaldebug(desktop: ref DesktopState)
     }
     sendrun(desktop, 1, runhex(array of byte desktop.localpath) + "\n" +
         runhex(array of byte desktop.localsource) + "\n" + string slot + "\n");
+    for (index = 0; index < len desktop.localincludes; ++index) {
+        (path, data) := desktop.localincludes[index];
+        sendrun(desktop, 4, runhex(array of byte path) + "\n" + runhex(data) + "\n\n");
+    }
 }
 
 
@@ -55,8 +93,11 @@ openlocaldebug(desktop: ref DesktopState, path: string): (int, string)
         return (0, "Close a window to reopen this Dis source.");
     }
     source := desktop.localsource;
-    if (desktop.debugedits != nil) {
-        source = (hd desktop.debugedits).after;
+    for (edits := desktop.debugedits; edits != nil; edits = tl edits) {
+        if ((hd edits).path == path) {
+            source = (hd edits).after;
+            break;
+        }
     }
     owner := desktop.panes->startnotified(Idedeskpane->Editor, nil, source, desktop.notices, free + 1);
     if (owner == nil) {
@@ -77,18 +118,119 @@ openlocaldebug(desktop: ref DesktopState, path: string): (int, string)
 
 # EN: Keep the exact accepted revision for the next run command without marking the file saved.
 # RU: Сохранить принятую ревизию до команды исполнения без отметки записи файла.
-applylocaldebug(desktop: ref DesktopState, revision: int): Idedeskpane->Reply
+applylocaldebug(desktop: ref DesktopState, owner: chan of Idedeskpane->Request, revision: int): Idedeskpane->Reply
 {
-    result := panecall(desktop.localeditor, Idedeskpane->FetchSource, "", nil);
+    result := panecall(owner, Idedeskpane->FetchSource, "", nil);
     if (result.status == Idecore->Ok && result.revision == revision) {
-        desktop.debugedits = nil;
-        if (result.transfer != desktop.localsource) {
-            desktop.debugedits = ref Idedebug->Edit(desktop.localpath, desktop.localsource, result.transfer) :: nil;
+        path := result.path;
+        before := "";
+        if (owner == desktop.localeditor) {
+            path = desktop.localpath;
+            before = desktop.localsource;
+        } else {
+            if (path != "" && path[0] != '/') {
+                path = "/" + path;
+            }
+            before = localincludebefore(desktop, path);
         }
+        edits: list of ref Idedebug->Edit;
+        for (old := desktop.debugedits; old != nil; old = tl old) {
+            if ((hd old).path != path) {
+                edits = hd old :: edits;
+            }
+        }
+        if (result.transfer != before) {
+            edits = ref Idedebug->Edit(path, before, result.transfer) :: edits;
+        }
+        desktop.debugedits = edits;
     } else {
         result.status = Idecore->Conflict;
         result.diagnostic = "The editor revision changed before Apply.";
     }
     result.transfer = nil;
     return result;
+}
+
+
+# EN: Return the include text in the executing image, or borrow the original workspace file.
+# RU: Вернуть исходный текст include исполняемого образа либо прочитать исходный файл.
+localincludebefore(desktop: ref DesktopState, path: string): string
+{
+    for (index := 0; index < len desktop.localincludes; ++index) {
+        (name, data) := desktop.localincludes[index];
+        if (name == path) {
+            return string data;
+        }
+    }
+    (status, before) := desktop.files->read(desktop.sys, path, Idefileops->MaxBytes);
+    if (status == Idefileops->Ok) {
+        return before;
+    }
+    return "";
+}
+
+
+# EN: Give the debugger the entry first, then current includes and retained closed buffers.
+# RU: Передать отладчику сначала точку входа, затем открытые include и закрытые буферы.
+localbuildrevisions(desktop: ref DesktopState): list of ref Idedebug->Edit
+{
+    includes := workspaceincludes(desktop, desktop.localeditor);
+    changes := desktop.debugedits;
+    for (index := 0; index < len includes; ++index) {
+        (path, data) := includes[index];
+        if (!localeditcontains(changes, path) && path != desktop.localpath) {
+            changes = ref Idedebug->Edit(path, localincludebefore(desktop, path), string data) :: changes;
+        }
+    }
+    for (index = 0; index < len desktop.localincludes; ++index) {
+        (path, data) := desktop.localincludes[index];
+        if (!localeditcontains(changes, path)) {
+            changes = ref Idedebug->Edit(path, string data, string data) :: changes;
+        }
+    }
+    entry := ref Idedebug->Edit(desktop.localpath, desktop.localsource, desktop.localsource);
+    overlays: list of ref Idedebug->Edit;
+    for (; changes != nil; changes = tl changes) {
+        edit := hd changes;
+        if (edit.path == entry.path) {
+            entry = edit;
+        } else {
+            overlays = edit :: overlays;
+        }
+    }
+    return entry :: overlays;
+}
+
+
+# EN: Check whether edits already carry the exact logical path.
+# RU: Проверить, есть ли точный логический путь в списке правок.
+localeditcontains(edits: list of ref Idedebug->Edit, path: string): int
+{
+    for (; edits != nil; edits = tl edits) {
+        if ((hd edits).path == path) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+# EN: Accept only acknowledged local source copies and publish them to the read-only tabs.
+# RU: Принять только подтверждённые копии исходников и передать их во вкладки просмотра.
+commitlocalrevisions(desktop: ref DesktopState)
+{
+    revisions := desktop.localrevisions;
+    if (revisions == nil) {
+        return;
+    }
+    desktop.localsource = (hd revisions).after;
+    count := len tl revisions;
+    desktop.localincludes = array[count] of (string, array of byte);
+    for (index := 0; index < count; ++index) {
+        revisions = tl revisions;
+        edit := hd revisions;
+        desktop.localincludes[index] = (edit.path, array of byte edit.after);
+    }
+    desktop.localrevisions = nil;
+    publishlocaldebug(desktop);
 }

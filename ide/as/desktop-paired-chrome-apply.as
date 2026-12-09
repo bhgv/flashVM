@@ -52,6 +52,10 @@ function applyDesktopChromeState(region, state) {
         var opened = _root.openDesktopWorkspaceFile();
         verb = 0;
     }
+    if (verb == 1 && value == 67) {
+        var displayed = _root.chooseDesktopDisDisplay();
+        verb = 0;
+    }
     if (verb == 1) {
         if (_root.routeDesktopProjectAction(value) || _root.routeDesktopMovieDebugMenu(value)) {
             verb = 0;

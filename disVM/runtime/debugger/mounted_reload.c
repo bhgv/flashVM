@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Replace a mounted application's root while retaining the native Styx session.
- * RU: Заменить корень смонтированного приложения с сохранением нативного сеанса Styx.
+ * EN: Replace a debugged application's root inside its existing runtime.
+ * RU: Заменить корень отлаживаемого приложения в действующем рантайме.
  */
 #include "lib9.h"
 #include "dat.h"
@@ -11,6 +11,7 @@
 #include "internal.h"
 #include "mounted_reload.h"
 #include "../vfs/launch/runtime.h"
+#include "../vfs/launch/context.h"
 #include "../terminal_launch/live_modules.h"
 #include "disvm/unibus_binding.h"
 #include "script_symbols.h"
@@ -142,7 +143,8 @@ static int admit_replacement(void *argument)
         }
     }
     DVM_LaunchCompletion completion = {.pid = &request->pid, .stop_at_entry = 1};
-    return dvm_runtime_launch_child(request->module, &request->launch, &completion) != NULL;
+    DVM_LaunchHandoff *environment = request->launch.group ? &request->launch : NULL;
+    return dvm_runtime_launch_child(request->module, environment, &completion) != NULL;
 }
 
 
@@ -201,7 +203,20 @@ static int switch_binding(int previous, int replacement)
         {
             DVM_RuntimeProcess *resident = (DVM_RuntimeProcess *)next->process;
             result = 1;
-            if (startup.unibus)
+            if (!startup.group)
+            {
+                DVM_LaunchContext *context = ((DVM_RuntimeProcess *)old->process)->launch_context;
+                if (context && !dvm_launch_context_retain(context))
+                {
+                    result = -1;
+                }
+                else
+                {
+                    dvm_launch_context_release(resident->launch_context);
+                    resident->launch_context = context;
+                }
+            }
+            else if (startup.unibus)
             {
                 result = -1;
                 if (!resident->unibus && unibusretain(startup.unibus))
@@ -260,7 +275,7 @@ static void retire_job(int pid)
 
 
 /* EN/RU: See mounted_reload.h. / См. mounted_reload.h. */
-int dvm_debug_mounted_replace(const char *path, uint32_t fingerprint, int previous, const char *previous_path)
+int dvm_debug_replace_root(const char *path, uint32_t fingerprint, int previous, const char *previous_path)
 {
     Replacement request = {.path = path};
     request.image = stage_file(path, &request.size);
@@ -282,7 +297,7 @@ int dvm_debug_mounted_replace(const char *path, uint32_t fingerprint, int previo
         request.launch.local_role = startup.local_role;
         request.launch.description = startup.description;
         request.launch.reserved_fds = startup.reserved_fds;
-        if (dvm_namespace_retain(startup.group))
+        if (!startup.group || dvm_namespace_retain(startup.group))
         {
             request.launch.group = startup.group;
             if (dvm_debug_inspector_enter())

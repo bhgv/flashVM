@@ -70,29 +70,41 @@ checkmodule(attach: Idedebug->Reply, events: ref Sys->FD)
 {
     require(contains(attach.catalog, "\n", "2f656e7472792e62") &&
         contains(attach.catalog, "\n", "2f6368696c642e62"), "catalog omitted root or unloaded module: " + attach.catalog);
-    answer := send(Idedebug->Break, nil, "if 5 /child.b\tmissing == 9");
+    answer := send(Idedebug->Break, nil, "if 6 /child.b\tmissing == 9");
     require(answer.status == Idedebug->Refused && answer.points == nil && answer.diagnostic != nil,
         "an unknown name installed a point: " + answer.source);
-    answer = send(Idedebug->Break, nil, "if 5 /child.b\tcount == 0 ||");
+    answer = send(Idedebug->Break, nil, "if 6 /child.b\tcount == 0 ||");
     require(answer.status == Idedebug->Refused && answer.points == nil, "malformed condition installed a point");
-    condition := "count >= 3 && !(count > 4) && values != nil && (values[1] == 42 && scale < -1.25 || values[99] == 2)";
-    answer = send(Idedebug->Break, nil, "if 5 /child.b\t" + condition);
+    condition := "count >= 3 && !(count > 4) && values != nil && state.amount == 7 && (values[1] == 42 && scale < -1.25 || values[99] == 2)";
+    answer = send(Idedebug->Break, nil, "if 6 /child.b\t" + condition);
     require(answer.status == Idedebug->Ok && answer.diagnostic == nil && answer.points != nil,
         "install guarded deferred point: " + answer.source);
     answer = awaitstop(send(Idedebug->Continue, nil, nil), events);
     require(contains(answer.watch.symbols, " ", "2f6368696c642e62") &&
-        contains(answer.watch.rows, " ;", "307833") && contains(answer.watch.rows, ";", "o1 - word 5b315d 30783261") &&
+        contains(answer.watch.rows, " ;", "307833") && contains(answer.watch.rows, " ;", "30783261") &&
         !contains(answer.source, "\n",
         "Breakpoint stopped because a condition operand is unavailable at this instruction."),
         "guard stopped at the wrong count or touched a short-circuited operand: " + answer.source + " " + answer.watch.rows);
-    answer = send(Idedebug->Break, nil, "if 5 /child.b\tvalues[99] == 0");
+    edit := answer.watch.stop + " 0 7374617465/6c6162656c 73616c706861 73d0bfd180d0b8d0b2d0b5d182";
+    answer = send(Idedebug->WatchEdit, nil, edit);
+    require(answer.status == Idedebug->Ok && contains(answer.watch.rows, " ;", "d0bfd180d0b8d0b2d0b5d182"),
+        "UTF-8 ADT Watch edit: " + answer.source + " " + answer.diagnostic);
+    answer = send(Idedebug->WatchEdit, nil, edit);
+    require(answer.status == Idedebug->Refused, "outdated string edit was accepted");
+    answer = send(Idedebug->Break, nil, "if 6 /child.b\tvalues[99] == 0");
     require(answer.status == Idedebug->Ok, "replace a valid guard with a runtime-unavailable operand");
     answer = awaitstop(send(Idedebug->Continue, nil, nil), events);
     require(contains(answer.source, "\n", "Breakpoint stopped because a condition operand is unavailable at this instruction."),
         "unavailable operand did not yield an explicit frozen stop: " + answer.source);
-    answer = send(Idedebug->Clear, nil, "line 5 /child.b");
+    answer = send(Idedebug->Break, nil, "if 6 /child.b\t$return == 22 && state.amount == 7");
+    require(answer.status == Idedebug->Ok, "install the comparison at the completed return: " + answer.diagnostic);
+    answer = awaitstop(send(Idedebug->Continue, nil, nil), events);
+    require(contains(answer.watch.rows, " ;", "307837") &&
+        !contains(answer.source, "\n", "Breakpoint stopped because a condition operand is unavailable at this instruction."),
+        "return-value predicate stopped at the wrong call: " + answer.source);
+    answer = send(Idedebug->Clear, nil, "line 6 /child.b");
     require(answer.status == Idedebug->Ok && answer.points == nil, "clear conditional marker and native point");
-    sys->print("PASS Dis entry catalog, deferred module, guarded conditions and Watch array elements\n");
+    sys->print("PASS Dis deferred conditions, ADT fields, return values and UTF-8 Watch editing\n");
 }
 
 

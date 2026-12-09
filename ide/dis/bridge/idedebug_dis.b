@@ -62,16 +62,18 @@ disrpc(endpoint: ref Endpoint, commands, results: ref Sys->FD, command: string):
 disfield(text, key: string): string
 {
     prefix := "\"" + key + "\":";
-    for (at := 0; at + len prefix <= len text; ++at) {
-        if (text[at:at+len prefix] != prefix || (at != 1 && text[at-1] != ',')) {
+    width := len prefix;
+    limit := len text;
+    for (at := 1; at + width <= limit; ++at) {
+        if ((at != 1 && text[at-1] != ',') || text[at:at+width] != prefix) {
             continue;
         }
-        start := at + len prefix;
-        if (start == len text) {
+        start := at + width;
+        if (start == limit) {
             return "";
         }
         if (text[start] == '"') {
-            for (end := start+1; end < len text; ++end) {
+            for (end := start+1; end < limit; ++end) {
                 if (text[end] == '"') {
                     return text[start+1:end];
                 }
@@ -80,7 +82,7 @@ disfield(text, key: string): string
                 }
             }
         } else {
-            for (end := start; end < len text; ++end) {
+            for (end := start; end < limit; ++end) {
                 if (text[end] == ',' || text[end] == '}') {
                     return text[start:end];
                 }

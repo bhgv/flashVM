@@ -7,6 +7,25 @@
 #include "../compiler/compiler_engine.h"
 #include "vfs/namespace.h"
 
+
+/* EN: Native-owned copy of one canonical source path and its editor bytes.
+ * RU: Нативная копия канонического пути и байтов одного буфера редактора. */
+typedef struct DvmCompilerSource
+{
+    char *path;           /* Canonical absolute logical path. */
+    unsigned char *data;  /* Exact bytes, including an empty buffer. */
+    size_t size;          /* Byte count of data. */
+} DvmCompilerSource;
+
+
+/* EN: Counted immutable overrides borrowed for one named compile.
+ * RU: Именованные буферы, заимствованные на время одной сборки. */
+typedef struct DvmCompilerSources
+{
+    DvmCompilerSource *files; /* Canonical, distinct override paths. */
+    size_t count;            /* Number of live entries in files. */
+} DvmCompilerSources;
+
 /* EN: Match an exact lower-case .bs suffix in a borrowed logical filename.
  * RU: Проверить точное расширение .bs в заимствованном логическом имени. */
 int dvm_limbo_script_path(const char *path);
@@ -28,7 +47,7 @@ int dvm_limbo_source(DVM_Namespace *group, const char *path, unsigned char **byt
  * использовать удержанный namespace caller. output получает собственные Dis
  * и символы либо диагностику. Блокирует вне допуска, на копиях в C. */
 void dvm_compile_limbo(DVM_Namespace *group, const char *path, unsigned char *source,
-                       size_t size, int optimize, DvmCompileOutput *output);
+                       size_t size, int optimize, const DvmCompilerSources *overrides, DvmCompileOutput *output);
 
 
 /* EN: Serve the private compiler socket through EOF. sdk is the trusted
@@ -37,5 +56,5 @@ void dvm_compile_limbo(DVM_Namespace *group, const char *path, unsigned char *so
  * RU: Обслужить закрытый сокет до EOF. sdk — доверенный каталог пакета с
  * include/limbo. Все входы заимствованы. Один при EOF, ноль при ошибке обмена. */
 int dvm_compile_limbo_inputs(int fd, DVM_Namespace *group, const char *sdk, const char *path,
-                             unsigned char *source, size_t size);
+                             unsigned char *source, size_t size, const DvmCompilerSources *overrides);
 #endif

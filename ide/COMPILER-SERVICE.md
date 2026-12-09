@@ -14,7 +14,9 @@ Coco/R, FIR and NC64 linker as the standard runtime build. It returns Dis and an
 
 The compiler runs in an isolated child process for each named build. It reads
 the main source from the editor snapshot and requests each include through the
-caller's DisVM namespace. Files beside the logical source path take precedence.
+caller's DisVM namespace. [compileworkspace](../disVM/runtime/FIRCOMPILER-COMPILEWORKSPACE.md)
+can supply immutable editor buffers for those logical paths. Lookup uses
+the editor copy first and then the file beside the logical source path.
 `/include/limbo` supplies the standard interfaces, with the shipped headers as
 a fallback for absent names. The driver uses its fixed sibling executable
 `limbo-native` and private staging directory. Python is development tooling.

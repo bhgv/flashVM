@@ -175,9 +175,28 @@ int dvm_limbo_source(DVM_Namespace *group, const char *path, unsigned char **byt
 }
 
 
+/* EN: Match the compiler's requested path against the same namespace as editor paths.
+ * RU: Сопоставить запрошенный путь с путями редактора в том же пространстве имён. */
+static const DvmCompilerSource *editor_source(DVM_Namespace *group, const char *path, const DvmCompilerSources *overrides)
+{
+    DVM_NamespacePlan plan;
+    if (overrides && dvm_namespace_plan(group, path, &plan))
+    {
+        for (size_t i = 0; i < overrides->count; ++i)
+        {
+            if (!strcmp(plan.path, overrides->files[i].path))
+            {
+                return &overrides->files[i];
+            }
+        }
+    }
+    return NULL;
+}
+
+
 /* EN/RU: See compiler_limbo.h. / См. compiler_limbo.h. */
 int dvm_compile_limbo_inputs(int fd, DVM_Namespace *group, const char *sdk, const char *path,
-                             unsigned char *source, size_t size)
+                             unsigned char *source, size_t size, const DvmCompilerSources *overrides)
 {
     unsigned char *bytes = NULL;
     int result = 0;
@@ -198,10 +217,16 @@ int dvm_compile_limbo_inputs(int fd, DVM_Namespace *group, const char *sdk, cons
             break;
         }
         name[length] = 0;
+        const DvmCompilerSource *editor = editor_source(group, name, overrides);
         unsigned char *reply = source;
         if (!strcmp(name, path))
         {
             length = (uint32_t)size;
+        }
+        else if (editor)
+        {
+            reply = editor->data;
+            length = (uint32_t)editor->size;
         }
         else
         {

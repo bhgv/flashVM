@@ -15,7 +15,7 @@ localphase(run: chan of LocalRequest, op: int, key: string, image, symbols: arra
 
 # EN: Install the old root's exact source points on the paused candidate. Return skipped locations.
 # RU: Установить точки исходника прежнего корня на остановленном кандидате. Вернуть пропущенные позиции.
-localpoints(old, candidate: ref Endpoint, edit: ref Edit): string
+localpoints(old, candidate: ref Endpoint, edits: list of ref Edit): string
 {
     scripts := load Limboscript Limboscript->PATH;
     root := old.disrootimage;
@@ -49,8 +49,12 @@ localpoints(old, candidate: ref Endpoint, edit: ref Edit): string
             }
             location := reloaddispoint(point.modulepath, point.pc, point.condition);
             if (source != nil && line > 0) {
-                if (source == edit.path) {
-                    line = reloadtextline(edit.before, edit.after, line);
+                for (moves := edits; moves != nil; moves = tl moves) {
+                    edit := hd moves;
+                    if (source == edit.path) {
+                        line = reloadtextline(edit.before, edit.after, line);
+                        break;
+                    }
                 }
                 location = "line " + string line + " " + source;
                 if (point.condition != nil) {
@@ -90,8 +94,8 @@ rebuildlocalrun(old: ref Endpoint, route: ref Target.Dis, request: Request, resu
     if (old.stop == nil) {
         return old;
     }
-    if (route.localrun == nil || tl request.edits != nil) {
-        result.diagnostic = "Local reload requires its run console and one applied entry buffer.";
+    if (route.localrun == nil) {
+        result.diagnostic = "Local reload requires its run console.";
         return old;
     }
     edit := hd request.edits;
@@ -100,8 +104,14 @@ rebuildlocalrun(old: ref Endpoint, route: ref Target.Dis, request: Request, resu
         result.diagnostic = "The Limbo compiler is unavailable.";
         return old;
     }
+    includes := array[len tl request.edits] of (string, array of byte);
+    index := 0;
+    for (files := tl request.edits; files != nil; files = tl files) {
+        file := hd files;
+        includes[index++] = (file.path, array of byte file.after);
+    }
     (status, image, symbols, diagnostic, nil, nil, nil, nil, nil, nil) :=
-        compiler->compile(Fircompiler->Limbo, Fircompiler->Dis, 0, array of byte edit.after, edit.path);
+        compiler->compileworkspace(0, array of byte edit.after, edit.path, includes);
     if (status != Fircompiler->Ok || image == nil || symbols == nil) {
         result.diagnostic = diagnostic;
         return old;
@@ -111,7 +121,7 @@ rebuildlocalrun(old: ref Endpoint, route: ref Target.Dis, request: Request, resu
         result.diagnostic = "The replacement Dis task could not be started.";
         return old;
     }
-    candidate := attach(ref Target.Dis(nil, nil, prepared.pid, nil, prepared.key, route.localrun), "", old.disgeneration);
+    candidate := attach(ref Target.Dis(nil, nil, prepared.pid, nil, prepared.key, route.localrun), old.display, old.disgeneration);
     if (candidate != nil) {
         snapshot := ref Reply;
         for (attempt := 0; attempt < 100; attempt++) {
@@ -127,7 +137,7 @@ rebuildlocalrun(old: ref Endpoint, route: ref Target.Dis, request: Request, resu
         result.diagnostic = "The new Dis task did not reach its entry stop.";
         return old;
     }
-    warning := localpoints(old, candidate, edit);
+    warning := localpoints(old, candidate, request.edits);
     candidate.dispages = moveddispages(old.dispages, route.pid, prepared.pid);
     committed := localphase(route.localrun, CommitLocal, prepared.key, nil, nil);
     if (committed.pid != prepared.pid) {

@@ -56,14 +56,14 @@ desktopDebugStatePointRow = function(row, kind, number) {
     var condition = unescape(row[3]);
     var readable = coordinate.indexOf("/") == 0 && _root.desktopDebugStatePath(coordinate, 256);
     var limits = number(row[2], 1, 16777215, true);
-    if (kind == "dis") {
+    if (kind == "dis" && row[0] == "B") {
         limits = number(row[2], 0, 16777215, true);
     }
-    var module = kind == "dis" && coordinate.length > 0 &&
+    var module = kind == "dis" && row[0] == "B" && coordinate.length > 0 &&
         !!_root.desktopWatchText(coordinate, 512);
     return row.length == 4 && limits && condition.length <= 256 && condition.indexOf("\n") < 0 &&
         ((kind == "movie" && number(row[1], 1, 16777215, true)) ||
-         (kind == "flash" && readable) || module);
+         ((kind == "flash" || (kind == "dis" && row[0] == "L")) && readable) || module);
 };
 
 
@@ -107,7 +107,7 @@ restoreDesktopDebugState = function(watch, text) {
                 var added = pins.push(row);
             }
         }
-        if (type == "B") {
+        if (type == "B" || (kind == "dis" && type == "L")) {
             valid = points.length < 128 && _root.desktopDebugStatePointRow(row, kind, number);
             if (valid) {
                 var added = points.push(row);

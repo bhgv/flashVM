@@ -106,6 +106,7 @@ recvDesktopDebugTasks = function(text, flags) {
     }
     desktopDebugTask = tasks[0];
     desktopDebugTaskRows = tasks[1];
+    var display = _root.followDesktopDisDisplay();
     if (desktopWatch) {
         var selected = _root.selectDesktopWatchSample(desktopWatch, tasks[0], tasks[1]);
     }

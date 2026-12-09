@@ -21,6 +21,12 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         target = ref Target.Flash("/debug-target/.state");
         operation = Idedebug->Attach;
     Idetools->DebugDis =>
+        display := "/debug-display/.state";
+        (available, nil) := sys->stat(display);
+        screen := "";
+        if (available == 0) {
+            screen = display;
+        }
         (count, parts) := sys->tokenize(point, " ");
         if (count == 3 && hd parts == "local") {
             if (localdebug != nil) {
@@ -31,7 +37,7 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
                     }
                 }
             }
-            session <-= Idedebug->Request(action, 1, Idedebug->Attach, target, "", nil, answers);
+            session <-= Idedebug->Request(action, 1, Idedebug->Attach, target, screen, nil, answers);
             return;
         }
         commands := sys->open("/.fd/8", Sys->OWRITE);
@@ -45,11 +51,7 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
             events = sys->open("/.fd/10", Sys->OREAD);
         }
         target = ref Target.Dis(commands, replies, 0, events, "", nil);
-        display := "/debug-display/.state";
-        (available, nil) := sys->stat(display);
-        if (available == 0) {
-            point = display;
-        }
+        point = screen;
         operation = Idedebug->Attach;
     Idetools->DebugPause =>
         operation = Idedebug->Pause;
@@ -207,7 +209,13 @@ debugwindows(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
     } else if (snapshot.watch == nil && snapshot.data == "") {
         bodies[WatchPanel] = "Pause an attached target to inspect its variables.";
     }
-    for (panel := 0; panel < len titles; ++panel) {
+    for (index := 0; index < len titles; ++index) {
+        panel := index;
+        if (paired && (snapshot.taskflags & 1)) {
+            # The paired Dis view also depends on Watch for the source tabs and stack.
+            # В парном режиме вкладки исходников и стек Dis тоже зависят от Watch.
+            panel = (WatchPanel + index) % len titles;
+        }
         slot := slots[panel];
         if (slot != 0 && windows[slot - 1] != nil) {
             panecall(windows[slot - 1], panes->SetText, bodies[panel], nil);
@@ -216,12 +224,12 @@ debugwindows(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
         if (snapshot.id == 0 || (snapshot.id == Idetools->DebugWatch && panel != WatchPanel)) {
             continue;
         }
-        for (index := 0; index < len windows; ++index) {
-            if (windows[index] == nil) {
+        for (free := 0; free < len windows; ++free) {
+            if (windows[free] == nil) {
                 owner := panes->start(panes->Debugger, titles[panel], bodies[panel]);
                 if (owner != nil) {
-                    windows[index] = owner;
-                    slots[panel] = index + 1;
+                    windows[free] = owner;
+                    slots[panel] = free + 1;
                 }
                 break;
             }

@@ -43,7 +43,7 @@ limboincludehint(label, source: string): string
 # RU: Собрать revision или получить диагностику у владельца сборки. Вернуть
 # статус, сообщение, координаты, образ и карту запуска и выделение ошибки.
 compilepane(panel: Idebuildpanel, builds: chan of Idebuildpanel->Request,
-            revision: int, label: string, operation: int, intent: string):
+            revision: int, label: string, operation: int, intent: string, includes: array of (string, array of byte)):
     (int, string, ref Failure, array of byte, array of byte, Idecore->Reply)
 {
     empty: Idecore->Reply;
@@ -80,7 +80,7 @@ compilepane(panel: Idebuildpanel, builds: chan of Idebuildpanel->Request,
         command = panel->Diagnostic;
     }
     answers := chan of Idebuildpanel->Reply;
-    builds <-= Idebuildpanel->Request(1, command, revision, sourcekind, target, optimize, label, answers);
+    builds <-= Idebuildpanel->Request(1, command, revision, sourcekind, target, optimize, label, includes, answers);
     built := <-answers;
     failure: ref Failure;
     if (built.location != nil) {
@@ -100,7 +100,7 @@ compilepane(panel: Idebuildpanel, builds: chan of Idebuildpanel->Request,
     if (!launching) {
         return (Idecore->Ok, message, nil, nil, nil, built.document);
     }
-    builds <-= Idebuildpanel->Request(1, panel->Artifact, revision, 0, 0, 0, "", answers);
+    builds <-= Idebuildpanel->Request(1, panel->Artifact, revision, 0, 0, 0, "", nil, answers);
     image := <-answers;
     if (image.status != panel->Ok || len image.artifact == 0) {
         return (Idecore->Invalid, "Could not read the compiled buffer.", nil, nil, nil, empty);

@@ -10,6 +10,7 @@
 #include "pool.h"
 #include "heap_pool.h"
 #include "managed_owner.h"
+#include "kernel.h"
 #include "internal.h"
 #include "census.h"
 #include "frames.h"
@@ -194,6 +195,8 @@ static int watch_roots(DebugCensus *census, const DebugFrame *frame)
 
 #include "watch_types.inc"
 #include "watch_location.inc"
+#include "watch_condition.inc"
+#include "watch_text_edit.inc"
 #include "watch_edit.inc"
 #include "watch_page.inc"
 

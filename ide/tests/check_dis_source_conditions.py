@@ -18,30 +18,35 @@ from run import stream_pair
 ENTRY = '''implement Entry;
 include "sys.m";
 Entry: module { init: fn(); };
-Child: module { tick: fn(count: int, values: array of int, scale: real): int; };
+State: adt { amount: int; label: string; };
+Child: module { tick: fn(count: int, values: array of int, scale: real, state: ref State): int; };
 init()
 {
     sys := load Sys Sys->PATH;
     child := load Child "child.dis";
     values := array[2] of int;
     values[1] = 42;
+    state := ref State(7, "alpha");
+    total := 0;
     for (count := 0; count <= 12; ++count) {
         if (count == 0) {
-            child->tick(count, nil, -1.5);
+            total += child->tick(count, nil, -1.5, state);
         } else {
-            child->tick(count, values, -1.5);
+            total += child->tick(count, values, -1.5, state);
         }
         sys->sleep(3);
     }
+    if (total < 0) { raise "fail: negative result"; }
     sys->sleep(4000);
 }
 '''
 
 CHILD = '''implement Child;
-Child: module { tick: fn(count: int, values: array of int, scale: real): int; };
-tick(count: int, values: array of int, scale: real): int
+State: adt { amount: int; label: string; };
+Child: module { tick: fn(count: int, values: array of int, scale: real, state: ref State): int; };
+tick(count: int, values: array of int, scale: real, state: ref State): int
 {
-    return count;
+    return count * 3 + 1;
 }
 '''
 
@@ -143,7 +148,7 @@ def main():
                                    check=True, timeout=15)
                 (work / ".flashvm-dis-modules").write_text("child.dis\t/child.sbl\n")
                 verify(args, work, mode, "entry.dis",
-                       "PASS Dis entry catalog, deferred module, guarded conditions and Watch array elements")
+                       "PASS Dis deferred conditions, ADT fields, return values and UTF-8 Watch editing")
 
 
 if __name__ == "__main__":

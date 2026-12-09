@@ -32,9 +32,8 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         model.frozen = "";
         while (true) {
             var next = editorCommand;
-            if (!!next * Math.max(0, next[0] - handled)) {
+            if (next && next[0] > handled) {
                 handled = next[0];
-                editorCommand = false;
                 if (!next[1].indexOf("breakPoint")) {
                     editorResponse = [handled, "breakPoint", caretLine(model)];
                 } else {
@@ -58,10 +57,9 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         editorCommand = message;
     };
     var subscribed = editorResponse.onChangeVarAsinc(function(previous, current) {
-        if (!!current * !!editor.pending * !(editor.sequence - current[0])) {
-            // EN: The callback owns current. Empty the capture before the next owner exchange.
-            // RU: Колбэк держит current. Освободить захват до следующего обмена.
-            editorResponse = false;
+        if (current && editor.pending && editor.sequence == current[0]) {
+            // EN: Keep a single writer for each capture. Sequence numbers retire old messages.
+            // RU: У каждого захвата один писатель. Номера команд отсеивают старые сообщения.
             var job = editor.pending;
             editor.pending = false;
             if (job[1]) {

@@ -332,6 +332,9 @@ presentdesktop(desktop: ref DesktopState)
             <-desktop.delivered;
         }
     }
+    if (desktop.localpublish) {
+        sendlocaldebug(desktop);
+    }
     if (desktop.debugtaskdirty) {
         send(codec, output, desk->DebugTaskView, desktop.debugtaskflags, 0, 0, desktop.debugtaskid + "\n" + desktop.debugtasks);
         desktop.debugtaskdirty = 0;

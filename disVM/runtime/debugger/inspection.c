@@ -252,8 +252,8 @@ static int writable_stop(const DebugTarget *target)
  * RU: Принять правку скаляра для всё ещё удерживаемой остановки и точного кадра. */
 static void edit_watch(DebugTarget *target, const char *arguments, char *output, size_t capacity)
 {
-    char ordinal[4], stop[21], path[729], previous[63], desired[97], extra;
-    if (sscanf(arguments, " %3[0-9] %20[0-9] %728[0-9a-f/] %62[0-9a-f] %96[0-9a-f] %c",
+    char ordinal[4], stop[21], path[729], previous[83], desired[97], extra;
+    if (sscanf(arguments, " %3[0-9] %20[0-9] %728[0-9a-f/] %82[0-9a-f] %96[0-9a-f] %c",
                ordinal, stop, path, previous, desired, &extra) != 5)
     {
         return;

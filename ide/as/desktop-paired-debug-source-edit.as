@@ -12,10 +12,11 @@ openDesktopDebugSourceEditor = function(reader, line) {
     var group = reader.debugGroup;
     var tab = reader.tab;
     if (group.remote || tab.externalMovie) {
-        var local = group.remote && !group.owner.avm1 && desktopDisDraft && desktopDisDraft[0] == reader.path;
-        desktopDebugWorkspaceJump = [reader.path, line, !!local];
+        var local = group.remote && !group.owner.avm1 && desktopDisDraft && desktopDisTasks;
+        var entry = local && desktopDisDraft[0] == reader.path;
+        desktopDebugWorkspaceJump = [reader.path, line, !!local, !!entry];
         var route = 0;
-        if (local) {
+        if (entry) {
             route = 1;
         }
         var sent = desktopChromeCommands.push([7, route, reader.path]);

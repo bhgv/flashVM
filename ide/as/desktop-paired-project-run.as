@@ -4,6 +4,18 @@
 
 desktopRunTransfer = false; // Pending counted launch record from the paired IDE.
 desktopDisDraft = false; // Last exact source snapshot of a locally debugged Dis program.
+desktopDisIncludes = []; // Named workspace snapshots admitted with desktopDisDraft.
+
+
+// EN: Return one admitted local snapshot, including an empty editor buffer.
+// RU: Вернуть принятый снимок локального исходника, включая пустой буфер.
+desktopLocalDisSource = function(path) {
+    var source = desktopDisIncludes[path];
+    if (desktopDisDraft && desktopDisDraft[0] == path) {
+        source = [desktopDisDraft[1]];
+    }
+    return source;
+};
 
 
 // EN: Consume a single counted record and publish it only when complete.
@@ -29,10 +41,18 @@ recvDesktopRunAsset = function(wire) {
                     if (mode == 1) {
                         var text = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[1]), String);
                         desktopDisDraft = [name.substr(1), text.substr(1), fields[2] * 1];
+                        desktopDisIncludes = [];
                         desktopMovieDebugger = false;
                         desktopDebugMenuAttached = true;
                     } else {
-                        var opened = _root.runDesktopProgramMovie(mode, name.substr(1), fields);
+                        if (mode == 4) {
+                            var text = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[1]), String);
+                            if (text.indexOf("k") == 0) {
+                                desktopDisIncludes[name.substr(1)] = [text.substr(1)];
+                            }
+                        } else {
+                            var opened = _root.runDesktopProgramMovie(mode, name.substr(1), fields);
+                        }
                     }
                 }
             }

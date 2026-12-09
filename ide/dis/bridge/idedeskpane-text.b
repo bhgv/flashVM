@@ -78,7 +78,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                 }
                 if (builds != nil) {
                     answers := chan of Idebuildpanel->Reply;
-                    builds <-= Idebuildpanel->Request(1, panel->Shutdown, 0, 0, 0, 0, "", answers);
+                    builds <-= Idebuildpanel->Request(1, panel->Shutdown, 0, 0, 0, 0, "", nil, answers);
                     stopped := <-answers;
                     if (stopped.status != panel->Ok) {
                         raise "fail: desktop pane compiler shutdown";
@@ -359,7 +359,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                     }
                     selected: Idecore->Reply;
                     (status, diagnostic, failure, artifact, symbols, selected) =
-                        compilepane(panel, builds, current.revision, label, request.operation, request.text);
+                        compilepane(panel, builds, current.revision, label, request.operation, request.text, request.includes);
                     if (status != core->Ok && failure != nil) {
                         hint := limboincludehint(label, current.text);
                         if (hint != "") {

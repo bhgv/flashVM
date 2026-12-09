@@ -386,7 +386,7 @@ static void debug_command(const char *key, const char *line, char *output, size_
                 if (!errno && !*end && fingerprint <= UINT32_MAX &&
                     dvm_debug_reload_admit(target, steps, (uint32_t)fingerprint))
                 {
-                    output[0] = 0; /* The fresh pipe supervisor acknowledges the exec. */
+                    output[0] = 0; /* The supervisor replies after admitting the replacement owner. */
                 }
             }
         }

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Native reload of an ordinary Styx-mounted launch.
- * RU: Нативный перезапуск обычной программы со Styx-маунтом.
+ * EN: Native replacement of a launch root, with optional Styx environment.
+ * RU: Нативная замена корня запуска с необязательным окружением Styx.
  */
 #ifndef DVM_DEBUG_MOUNTED_RELOAD_H
 #define DVM_DEBUG_MOUNTED_RELOAD_H
@@ -20,5 +20,5 @@ void dvm_debug_mounted_dispose(void);
 
 /* EN: Launch the checked image at entry and retire the old root's resident group.
  * RU: Остановить проверенный образ на входе и завершить группу задач прежнего корня. */
-int dvm_debug_mounted_replace(const char *path, uint32_t fingerprint, int previous, const char *previous_path);
+int dvm_debug_replace_root(const char *path, uint32_t fingerprint, int previous, const char *previous_path);
 #endif

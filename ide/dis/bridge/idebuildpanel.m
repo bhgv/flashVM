@@ -26,6 +26,7 @@ Idebuildpanel: module
         target: int; # Build: Fircompiler Dis/Fir/Swf.
         optimize: int; # Build: zero or one.
         path: string; # Build: editor source path, relative or absolute in its namespace.
+        includes: array of (string, array of byte); # Build-only copied source overlays.
         reply: chan of Reply; # Required rendezvous; callers must consume the reply.
     };
 

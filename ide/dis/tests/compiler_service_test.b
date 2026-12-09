@@ -128,7 +128,7 @@ init()
     opened := workspacecall(owner, request);
     check(opened.status == Ideworkspace->Ok, "workspace open");
     build := Idecompiler->Request(7, Idecompiler->Build, opened.document,
-                                  opened.core.revision, 4, 1, 1, "", nil);
+                                  opened.core.revision, 4, 1, 1, "", nil, nil);
     built := workercall(channel, build);
     check(built.id == 7 && built.status == Ideworkspace->Ok && built.compiler == Fircompiler->Ok &&
           built.ticket > 0 && len built.debug > 0, "worker build");

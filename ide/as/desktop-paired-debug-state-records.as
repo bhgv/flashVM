@@ -68,7 +68,11 @@ desktopDebugStatePoints = function(watch, rows) {
                 var added = rows.push(["B", point[0], point[1], escape(condition || "")].join("|"));
             }
         } else {
-            var added = rows.push(["B", escape(point[0]), point[1], escape(point[2] || "")].join("|"));
+            if (point[3] && point[4]) {
+                var added = rows.push(["L", escape(point[3]), point[4], escape(point[2] || "")].join("|"));
+            } else {
+                var added = rows.push(["B", escape(point[0]), point[1], escape(point[2] || "")].join("|"));
+            }
         }
         at = at + 1;
     }

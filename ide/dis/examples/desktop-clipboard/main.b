@@ -17,7 +17,7 @@ pane(owner: chan of Idedeskpane->Request, operation: int, text: string,
      event: ref Uibridge->Message): Idedeskpane->Reply
 {
     replies := chan of Idedeskpane->Reply; # Only this request owns the acknowledgement.
-    owner <-= Idedeskpane->Request(1, operation, text, event, replies); # FIFO admission.
+    owner <-= Idedeskpane->Request(1, operation, text, event, nil, replies); # FIFO admission.
     return <-replies; # Retain the owner through completion.
 }
 

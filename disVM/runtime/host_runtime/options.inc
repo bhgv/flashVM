@@ -16,13 +16,11 @@
 static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *handoff, int launch_listener,
                                    DVM_VolumeOptions *volumes)
 {
-    int launch_argc = argc;
-    char **launch_argv = argv;
     struct sigaction pipe_action = {0};
     int startup_fd = -1; /* Owner-delegated sealed file, consumed at startup. */
     const char *startup_hex = NULL; /* Optional owner-supplied binary arguments. */
     int gc_selected = 0;
-    DebugLaunch debug = {.input = -1, .events = -1, .eventarg = -1};
+    DebugLaunch debug = {.input = -1, .events = -1};
 #ifdef DVM_RUNTIME_EDITOR
     int threaded = 1;
     int threading_selected = 0;
@@ -92,7 +90,7 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
             continue;
         }
 #endif
-        int debug_args = debug_option(&debug, argc, argv, (int)(argv - launch_argv));
+        int debug_args = debug_option(&debug, argc, argv);
         if (debug_args < 0)
         {
             return 2;
@@ -455,7 +453,7 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
         perror("disvm: cannot initialize built-in JIT signal capture");
         return 1;
     }
-    if (!start_debug_launch(&debug, launch_argc, launch_argv, !handoff && !launch_listener && startup_fd < 0,
+    if (!start_debug_launch(&debug, argv[1], !handoff && !launch_listener,
             handoff && handoff->restartable_mount ? handoff : NULL))
     {
         return 2;

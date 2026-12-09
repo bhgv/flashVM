@@ -19,8 +19,12 @@ refreshDesktopAttachedTabs = function(group) {
 refreshDesktopAttachedTab = function(group, epoch, index) {
     var tab = group.tabs[index];
     if (tab && group.reloadEpoch == epoch) {
-        if (!group.owner.avm1 && desktopDisDraft && desktopDisDraft[0] == tab[2]) {
-            var updated = _root.syncDesktopAttachedTab(group, tab, desktopDisDraft[1]);
+        var local = false;
+        if (!group.owner.avm1) {
+            local = _root.desktopLocalDisSource(tab[2]);
+        }
+        if (local) {
+            var updated = _root.syncDesktopAttachedTab(group, tab, local[0]);
             tab.loaded = true;
             var next = _root.refreshDesktopAttachedTab(group, epoch, index + 1);
         } else {

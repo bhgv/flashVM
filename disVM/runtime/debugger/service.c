@@ -10,6 +10,8 @@
 #include "internal.h"
 #include "frames.h"
 #include "migration_source.h"
+#include "managed_owner.h"
+#include "symbols.h"
 #include "vfs/cancel.h"
 #include <stdlib.h>
 #include <string.h>
@@ -23,6 +25,7 @@ DebugService dvm_debug_service;       /* Native registry, initialized before VM 
 static __thread DebugTarget *current; /* Permanent source owner only; never migrates. */
 
 #include "step_checks.inc"
+#include "check_return.inc"
 #include "check_points.inc"
 
 
@@ -140,6 +143,8 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
         return;
     }
     fvm_port_sync_lock(current->wake);
+    Inst prior;
+    const Inst *store = previous_return_store(current, registers, instruction, location, &prior);
     dvm_jit_fault_clear();
     memset(&current->native_fault, 0, sizeof(current->native_fault));
     current->registers = *registers;
@@ -155,7 +160,7 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
         dvm_debug_clear_step(current);
         current->requested = 1;
     }
-    apply_points(current, registers, location);
+    apply_points(current, registers, location, instruction->op == IRET, store);
     fvm_port_sync_unlock(current->wake);
 }
 

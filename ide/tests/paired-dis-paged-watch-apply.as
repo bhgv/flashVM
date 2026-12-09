@@ -21,8 +21,9 @@ applyPairedDisWatchEdit = function(watch, editor) {
         var edited = _root.queueDesktopEditorJob(editor, ["key", 0, false, false, pagedWatchEdit], false);
         var applied = _root.applyDesktopAttachedEdit(editor);
     }
-    if (pagedWatchPhase == 9 && editor.attachedEdit.status == "Applied" && !editor.pending &&
-        !editor.queue.length && !desktopOpen && !desktopOutgoing) {
+    if (pagedWatchPhase == 9 && editor.attachedEdit.status == "Applied" &&
+        editor.frame[2].indexOf(pagedWatchEdit) == 0 && !editor.pending && !editor.queue.length &&
+        desktopReady && !desktopOpen && !desktopOutgoing) {
         if (pagedWatchRebuilds == 0) {
             pagedWatchPhase = 10;
             var stepped = desktopChromeCommands.push([1, 41, ""]);
