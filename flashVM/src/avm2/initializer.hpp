@@ -11,11 +11,13 @@
 
 
 class FVM_ExecutionWorkScope; /* Shared budget and worker cancellation. */
+struct FVM_JitCode;           /* Owned executable mapping for a verified method. */
 namespace fvm_avm2
 {
 enum Opcode
 {
     Nop = 0x02,           /* No operation. */
+    Throw = 0x03,         /* Raise the top operand through the existing exception API. */
     Label = 0x09,         /* Explicit instruction boundary. */
     Jump = 0x10,          /* Unconditional relative branch. */
     IfTrue = 0x11,        /* Branch on a truthy value. */
@@ -42,9 +44,11 @@ enum Opcode
     CallProperty = 0x46,  /* Invoke a bound property and retain the result. */
     ReturnVoid = 0x47,    /* Return undefined to the caller. */
     ReturnValue = 0x48,   /* Return the top operand to the caller. */
+    ConstructSuper = 0x49, /* Complete native base construction on the document instance. */
     ConstructProp = 0x4a,/* Construct the class resolved by a static name. */
     CallPropLex = 0x4c,   /* Invoke a lexically resolved bound property. */
     CallPropVoid = 0x4f,  /* Invoke and discard the result of a bound property. */
+    NewClass = 0x58,      /* Create the linked class and initialize its static scope. */
     FindPropStrict = 0x5d,/* Resolve the object declaring a bound property. */
     FindProperty = 0x5e,  /* Find a declaring scope, with global fallback. */
     GetLex = 0x60,        /* Read a property in the lexical scope. */
@@ -106,14 +110,17 @@ struct Instruction
 struct Method
 {
     size_t first;          /* First instruction in the movie's stream. */
+    size_t length;         /* Verified instruction count. */
     size_t locals;         /* Number of local registers, including the receiver. */
     size_t stack;          /* Maximum operand stack. */
     size_t scopes;         /* Maximum local scope depth. */
-    size_t outer;          /* Number of captured outer scope entries (zero or one). */
+    size_t outer;          /* Number of captured outer scope entries. */
     size_t parameters;     /* Offset into the plan's parameter descriptions. */
     size_t parameter_count;/* Total formal argument count. */
     size_t required;       /* Arguments without a default. */
     Type result;           /* Resolved return type. */
+    FVM_JitCode *native;   /* Owned code, built on first JIT entry. */
+    bool jit_attempted;    /* Positive or negative result cached by the movie. */
 };
 
 
@@ -125,6 +132,18 @@ struct Entry
     size_t method;      /* Index in the movie's verified method table. */
     size_t slots;       /* First slot descriptor owned by this script. */
     size_t slot_count;  /* Number of fixed script slots. */
+};
+
+
+/* EN: Binding of the one supported AS3 document class to its owning script.
+ * RU: Привязка поддерживаемого класса документа AS3 к его скрипту. */
+struct DocumentClass
+{
+    size_t entry;           /* Owning entry, or an invalid index if absent. */
+    size_t static_init;     /* Verified static initializer method. */
+    size_t instance_init;   /* Verified instance initializer method. */
+    size_t slot;            /* Owning script's class slot. */
+    GlobalNative base;      /* Exact built-in base class. */
 };
 
 
@@ -152,7 +171,8 @@ enum BindingKind
 {
     NoBinding,    /* No script member was declared for this name. */
     SlotBinding,  /* Script-global variable or constant. */
-    MethodBinding /* Script-global callable method. */
+    MethodBinding,/* Script-global callable method. */
+    ClassBinding  /* Script-global document class slot. */
 };
 
 
@@ -178,6 +198,9 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::Method> methods;          /* Method slots grouped by ABC block. */
     fvm_detail::vector<fvm_avm2::Entry> entries;            /* Initializers in frame and script order. */
     fvm_detail::vector<fvm_avm2::Instruction> instructions;/* Contiguous verified instructions. */
+    fvm_avm2::DocumentClass document_class;                 /* Verified root linkage, if declared. */
+    size_t native_bytes;                                  /* Bytes of mapped native method code. */
+    size_t native_methods;                                /* Count of cached native method mappings. */
     size_t next;                                          /* First initializer not yet attempted. */
     FVM_Result fault;                                     /* Sticky error from an attempted initializer. */
     bool active;                                          /* Guard against a callback replacing the plan. */
@@ -185,18 +208,38 @@ struct FVM_AVM2Movie
 
 
     /* EN: Prepare an empty unpublished plan. RU: Подготовить пустой план до публикации. */
-    FVM_AVM2Movie() : next(0), fault(FVM_OK), active(false), enabled(false)
+    FVM_AVM2Movie() : native_bytes(0), native_methods(0), next(0), fault(FVM_OK), active(false), enabled(false)
     {
+        document_class.entry = (size_t)-1;
+        document_class.static_init = 0;
+        document_class.instance_init = 0;
+        document_class.slot = 0;
+        document_class.base = fvm_avm2::NoNative;
     }
+
+
+    /* EN: Release native mappings before discarding the verified code.
+     * RU: Освободить нативные отображения перед удалением проверенного кода. */
+    ~FVM_AVM2Movie();
+
+  private:
+
+    /* EN: The plan has unique ownership of its native mappings.
+     * RU: План единолично владеет отображениями нативного кода. */
+    FVM_AVM2Movie(const FVM_AVM2Movie &);
+    FVM_AVM2Movie &operator=(const FVM_AVM2Movie &);
 };
 
 
-/* EN: Verify one eager ABC and append its script entries at frame. The entire
- * plan is discarded on any error. limit caps decoded storage and working sets.
- * RU: Проверить ABC и добавить скрипты кадра frame. Ошибка отменяет весь план.
- * limit ограничивает память декодирования и временных таблиц. */
+/* EN: Verify ABC of size bytes and append the eager or document script at frame.
+ * A lazy ABC must own the first-frame document class named by root_name.
+ * On failure discard movie. limit bounds retained and temporary verification data.
+ * RU: Проверить ABC размера size и добавить немедленный скрипт кадра или класса.
+ * Ленивый ABC должен объявлять root_name в первом кадре. Ошибка отменяет весь
+ * movie. limit ограничивает память постоянных и временных таблиц. */
 FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, unsigned int frame, const unsigned char *data,
-                           size_t size, const FVM_ABCLayout &layout, size_t limit);
+                           size_t size, const FVM_ABCLayout &layout, bool lazy, const char *root_name,
+                           size_t limit);
 
 
 /* EN: Enter verified ABC scripts through frame of the context root with shared work accounting.

@@ -44,4 +44,10 @@
 #define FVM_ABC_METHOD_OPTIONAL 0x08U /* The signature supplies trailing defaults. */
 #define FVM_ABC_METHOD_NAMES 0x80U   /* Debug parameter names follow the signature. */
 
+#define FVM_ABC_INSTANCE_SEALED 0x01U    /* Instances prohibit dynamic additions. */
+#define FVM_ABC_INSTANCE_FINAL 0x02U     /* No further subclass is allowed. */
+#define FVM_ABC_INSTANCE_INTERFACE 0x04U /* Declares an interface rather than a class. */
+#define FVM_ABC_INSTANCE_PROTECTED 0x08U /* A protected namespace index follows. */
+#define FVM_AVM2_DOCUMENT_SCOPES 32U /* Maximum captured scope depth for document initializers. */
+
 #endif

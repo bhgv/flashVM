@@ -12,13 +12,14 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 
 The [AVM2 roadmap](AVM2_ROADMAP.md) tracks document class startup, ABC and SWF
 loading, language semantics, display and events, extension parity, the
-compiler and IDE, and SWF 9 acceptance. The first deliverable is an externally
-compiled document class running in the existing SWF timeline.
+compiler and IDE, and SWF 9 acceptance. v0.2063 runs a Flex document class in
+the existing SWF timeline. Linking ABC definitions across blocks comes next.
 
 В [роадмапе AVM2](AVM2_ROADMAP.ru.md) описаны запуск класса документа,
 загрузка ABC и SWF, семантика языка, сцена и события, паритет расширений,
-компилятор и IDE, а также приёмка SWF 9. Первый результат — запуск класса
-документа из SWF, собранного внешним компилятором.
+компилятор и IDE, а также приёмка SWF 9. В v0.2063 класс документа из SWF
+Apache Flex исполняется на существующем таймлайне. Далее — связывание
+объявлений между блоками ABC.
 
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 

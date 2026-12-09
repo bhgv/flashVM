@@ -150,6 +150,18 @@ bool traits(FVM_ABCReader &reader, unsigned long *seen = 0, size_t *offset = 0)
 }
 
 
+/* EN: Read an instance record, consuming the interface list and member traits.
+ * RU: Прочитать запись экземпляра, пропустив список интерфейсов и члены. */
+bool instance(FVM_ABCReader &reader, FVM_ABCInstance &out)
+{
+    out.protected_ns = 0;
+    return reader.number(out.name) && reader.number(out.base) && reader.byte(out.flags) &&
+        (!(out.flags & FVM_ABC_INSTANCE_PROTECTED) || reader.number(out.protected_ns)) &&
+        reader.number(out.interfaces) && reader.numbers(out.interfaces) &&
+        reader.number(out.initializer) && traits(reader, &out.trait_count);
+}
+
+
 /* EN: Consume signatures, metadata and paired class declaration tables.
  * RU: Прочитать сигнатуры, метаданные и парные таблицы объявлений классов. */
 bool declarations(FVM_ABCReader &reader, FVM_ABCLayout &out)
@@ -184,18 +196,20 @@ bool declarations(FVM_ABCReader &reader, FVM_ABCLayout &out)
     {
         return false;
     }
+    out.instances = reader.offset();
     for (unsigned long i = 0; i < out.class_count; ++i)
     {
-        unsigned int flags;
-        if (!reader.numbers(2) || !reader.byte(flags) || ((flags & 0x08) && !reader.numbers(1)) ||
-            !reader.list() || !reader.numbers(1) || !traits(reader))
+        FVM_ABCInstance record;
+        if (!instance(reader, record) || record.initializer >= out.method_count)
         {
             return false;
         }
     }
+    out.classes = reader.offset();
     for (unsigned long i = 0; i < out.class_count; ++i)
     {
-        if (!reader.numbers(1) || !traits(reader))
+        unsigned long initializer;
+        if (!reader.number(initializer) || initializer >= out.method_count || !traits(reader))
         {
             return false;
         }
@@ -286,6 +300,46 @@ FVM_Result fvm_abc_read(const unsigned char *data, size_t size, FVM_ABCLayout &l
         return FVM_INVALID_ARGUMENT;
     }
     layout = result;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See abc.hpp. / См. abc.hpp. */
+FVM_Result fvm_abc_read_instance(const unsigned char *data, size_t size, size_t &offset, FVM_ABCInstance &out)
+{
+    if (!data || offset < 4 || offset >= size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ABCReader reader(data, size, offset);
+    FVM_ABCInstance record;
+    if (!instance(reader, record))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    out = record;
+    offset = reader.offset();
+    return FVM_OK;
+}
+
+
+/* EN/RU: See abc.hpp. / См. abc.hpp. */
+FVM_Result fvm_abc_read_class(const unsigned char *data, size_t size, size_t &offset,
+                            unsigned long &initializer, unsigned long &trait_count)
+{
+    if (!data || offset < 4 || offset >= size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ABCReader reader(data, size, offset);
+    unsigned long method, count;
+    if (!reader.number(method) || !traits(reader, &count))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    initializer = method;
+    trait_count = count;
+    offset = reader.offset();
     return FVM_OK;
 }
 

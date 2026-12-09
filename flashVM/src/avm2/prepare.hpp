@@ -43,11 +43,15 @@ struct Block
     fvm_detail::vector<size_t> linked_names;          /* Multiname index to retained property index plus one. */
     size_t base;                                    /* First slot in the movie's method table. */
     size_t link_budget;                             /* Remaining work for counted name lookup. */
+    size_t script_init;                             /* Selected script's local initializer index. */
+    size_t class_name;                              /* Multiname index of the document class. */
+    bool document_class;                            /* Whether this ABC owns the document class. */
 
 
     /* EN: Prepare count slots for an ABC at base. RU: Подготовить count записей с позиции base. */
     Block(size_t count, size_t base_index)
-        : bodies(count), signatures(count), queued(count), base(base_index), link_budget(0)
+        : bodies(count), signatures(count), queued(count), base(base_index), link_budget(0), script_init(0),
+          class_name(0), document_class(false)
     {
     }
 
@@ -69,6 +73,12 @@ struct Block
  * RU: Подготовить члены скрипта перед компиляцией кода. */
 FVM_Result read_script_traits(const unsigned char *data, size_t size, size_t at, unsigned long count,
                               FVM_AVM2Movie &movie, Block &block, size_t &limit);
+
+
+/* EN: Validate the paired class records, resolve root_name, and enqueue its initializers.
+ * RU: Проверить парные записи класса, сопоставить root_name и поставить инициализаторы в очередь. */
+FVM_Result read_document_class(const unsigned char *data, size_t size, const FVM_ABCLayout &layout,
+                               const char *root_name, Block &block, DocumentClass &document);
 
 
 /* EN: Resolve one static property and cache its stable plan index.

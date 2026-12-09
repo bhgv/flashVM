@@ -79,6 +79,28 @@ FVM_Result install(Block &block, const FVM_ABCTrait &trait, const Property &bind
     block.traits[key] = binding;
     return FVM_OK;
 }
+
+
+/* EN: Match an authored class trait with the already validated instance QName.
+ * RU: Сопоставить член класса с проверенным QName записи экземпляра. */
+bool declares_document(const Block &block, const FVM_ABCTrait &trait)
+{
+    const Names &names = block.constants.names;
+    if (trait.target || !trait.name || trait.name >= names.values.size())
+    {
+        return false;
+    }
+    const Name &actual = names.values[trait.name];
+    const Name &expected = names.values[block.class_name];
+    if (!actual.qualified || !actual.text || actual.space != expected.space)
+    {
+        return false;
+    }
+    const FVM_Value &name = block.constants.strings[actual.text];
+    const FVM_Value &wanted = block.constants.strings[expected.text];
+    const size_t length = fvm_value_string_size(&name);
+    return length == fvm_value_string_size(&wanted) && std::memcmp(name.string, wanted.string, length) == 0;
+}
 }
 
 
@@ -108,8 +130,12 @@ FVM_Result read_script_traits(const unsigned char *data, size_t size, size_t at,
             return FVM_UNSUPPORTED;
         }
         const unsigned int kind = record.flags & FVM_ABC_TRAIT_KIND_MASK;
-        if (kind == FVM_ABC_TRAIT_SLOT || kind == FVM_ABC_TRAIT_CONST)
+        if (kind == FVM_ABC_TRAIT_SLOT || kind == FVM_ABC_TRAIT_CONST || kind == FVM_ABC_TRAIT_CLASS)
         {
+            if (kind == FVM_ABC_TRAIT_CLASS && (!block.document_class || !declares_document(block, record)))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
             if (record.id && block.slot_ids.find(record.id) != block.slot_ids.end())
             {
                 return FVM_INVALID_ARGUMENT;
@@ -158,13 +184,29 @@ FVM_Result read_script_traits(const unsigned char *data, size_t size, size_t at,
                 block.slot_ids[automatic_id++] = ordinal;
             }
             Slot slot;
-            const FVM_Result result = make_slot(block.constants, record, slot);
-            if (result != FVM_OK)
+            if ((record.flags & FVM_ABC_TRAIT_KIND_MASK) == FVM_ABC_TRAIT_CLASS)
             {
-                return result;
+                if (movie.document_class.slot != (size_t)-1)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                movie.document_class.slot = ordinal;
+                slot.type = ObjectType;
+                slot.constant = true;
+                slot.initialized = false;
+                default_value(slot.type, slot.initial);
+                binding.binding = ClassBinding;
+            }
+            else
+            {
+                const FVM_Result result = make_slot(block.constants, record, slot);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+                binding.binding = SlotBinding;
             }
             movie.slots.push_back(slot);
-            binding.binding = SlotBinding;
             binding.target = ordinal++;
         }
         const FVM_Result result = install(block, record, binding);

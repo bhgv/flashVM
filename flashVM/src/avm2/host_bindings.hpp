@@ -36,6 +36,25 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
 FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, const FVM_Value &value);
 
 
+/* EN: Report whether the root base exposes the exact public name.
+ * RU: Проверить, есть ли точное публичное имя у базового класса корня. */
+bool has_document_property(const FVM_Value &name, bool movieclip);
+
+
+/* EN: Read the public scalar name on the live root owned by context.
+ * movieclip permits the read-only timeline fields. Write out only on success.
+ * RU: Прочитать публичное свойство name корня context. movieclip разрешает
+ * поля таймлайна. Записать out только при успехе. */
+FVM_Result get_document_property(FVM_Context *context, FVM_Object *root, const FVM_Value &name, bool movieclip,
+                                 FVM_Value &out);
+
+
+/* EN: Coerce and write a supported public transform property on the authenticated root.
+ * RU: Преобразовать и записать публичное свойство преобразования проверенного корня. */
+FVM_Result set_document_property(FVM_Context *context, FVM_Object *root, const FVM_Value &name, bool movieclip,
+                                 const FVM_Value &value);
+
+
 /* [GC:] EN: Call an allowed method on a Channel, Mutex or Table.
  * RU: Вызвать поддерживаемый метод Channel, Mutex или Table. */
 FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name,

@@ -14,10 +14,10 @@ add_library(fvm_zlib_objects OBJECT
     ${FVM_ZLIB_DIR}/inffast.c ${FVM_ZLIB_DIR}/zutil.c
     ${FVM_ZLIB_DIR}/compress.c ${FVM_ZLIB_DIR}/uncompr.c)
 target_include_directories(fvm_zlib_objects PRIVATE ${FVM_ZLIB_DIR})
-# LLP64 Windows has 32-bit long: select zlib's supported 32-bit CRC braid in strict C89.
-if(WIN32)
+# Windows LLP64 and Linux ILP32 have 32-bit long. Select zlib's 32-bit CRC braid.
+if(WIN32 OR CMAKE_SIZEOF_VOID_P EQUAL 4)
     target_compile_definitions(fvm_zlib_objects PRIVATE Z_TESTW=4)
-    # Modern MinGW limits.h exposes ULLONG_MAX even in C90 mode. Its expansion
+    # Modern MinGW and Linux limits.h can expose ULLONG_MAX in C90 mode. Its expansion
     # inside unmodified upstream zutil.h triggers Clang's pedantic long-long
     # diagnostic. Keep this compatibility exception on zlib alone: first-party
     # C89/C++98 targets retain all strict language checks.

@@ -2,9 +2,11 @@
  * EN: Execute verified ABC activations with shared FlashVM values and work accounting.
  * RU: Исполнять проверенные активации ABC с общими значениями и бюджетом FlashVM.
  */
-#include "activation.hpp"
+#include "handlers.hpp"
+#include "flashvm/exception.h"
 #include "../avm1/encoding_constants.h"
 #include "../core/numeric_words.hpp"
+#include "../gc/background/background.h"
 #include <limits>
 
 namespace fvm_avm2
@@ -12,8 +14,8 @@ namespace fvm_avm2
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-Activation::Activation(Script &script, const Method &method, size_t available, unsigned int depth)
-    : script_(script), method_(method), available_(available), depth_(depth), locals_(method.locals),
+Activation::Activation(Script &script, Method &method, const FVM_Value *outer, size_t available, unsigned int depth)
+    : script_(script), method_(method), outer_(outer), available_(available), depth_(depth), locals_(method.locals),
       local_roots_(script.context, locals_), operand_roots_(script.context, stack_), scope_roots_(script.context, scopes_)
 {
     stack_.reserve(method.stack);
@@ -22,8 +24,9 @@ Activation::Activation(Script &script, const Method &method, size_t available, u
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::numeric(Opcode opcode)
+FVM_Result Activation::numeric(const Instruction &ins)
 {
+    const Opcode opcode = ins.opcode;
     FVM_Value &left = stack_[stack_.size() - 2];
     const FVM_Value &right = stack_.back();
     if (opcode == AddInt || opcode == SubtractInt || opcode == MultiplyInt)
@@ -73,37 +76,20 @@ FVM_Result Activation::numeric(Opcode opcode)
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::execute(const Instruction &ins, size_t &pc)
+FVM_Result Activation::stack(const Instruction &ins)
 {
     FVM_Value value;
-    FVM_Result result;
     switch (ins.opcode)
     {
     case Nop:
     case Label:
     case CoerceAny:
         break;
-    case Jump:
-        pc = ins.index;
-        break;
-    case IfTrue:
-    case IfFalse:
-        result = coerce(script_.context, stack_.back(), BooleanType);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if ((stack_.back().boolean != 0) == (ins.opcode == IfTrue))
-        {
-            pc = ins.index;
-        }
-        stack_.pop_back();
-        break;
     case PopScope:
         scopes_.pop_back();
         break;
     case PushScope:
-        if (!script_.owns(stack_.back()))
+        if (!script_.scope_receiver(stack_.back()))
         {
             return FVM_UNSUPPORTED;
         }
@@ -153,53 +139,15 @@ FVM_Result Activation::execute(const Instruction &ins, size_t &pc)
         stack_.push_back(scopes_[ins.index]);
         break;
     case GetGlobalScope:
-        stack_.push_back(method_.outer ? script_.global() : scopes_[0]);
+        stack_.push_back(outer_ ? outer_[0] : scopes_[0]);
         break;
     case GetOuterScope:
-        stack_.push_back(script_.global());
+        stack_.push_back(outer_[ins.index]);
         break;
     case SetLocal:
         locals_[ins.index] = stack_.back();
         stack_.pop_back();
         break;
-    case Not:
-        result = coerce(script_.context, stack_.back(), BooleanType);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        fvm_value_boolean(&stack_.back(), !stack_.back().boolean);
-        break;
-    case Coerce:
-    case ConvertString:
-        return coerce(script_.context, stack_.back(), (Type)ins.index, ins.opcode == ConvertString);
-    case Add:
-    case Subtract:
-    case Multiply:
-    case AddInt:
-    case SubtractInt:
-    case MultiplyInt:
-    case LessThan:
-        return numeric(ins.opcode);
-    case GetSlot:
-    case SetSlot:
-    case GetGlobalSlot:
-    case SetGlobalSlot:
-        return fixed_slot(ins);
-    case FindPropStrict:
-    case FindProperty:
-    case GetLex:
-    case GetProperty:
-    case SetProperty:
-    case InitProperty:
-        return property(ins);
-    case Construct:
-    case ConstructProp:
-    case CallStatic:
-    case CallProperty:
-    case CallPropLex:
-    case CallPropVoid:
-        return call(ins);
     default:
         return FVM_ERROR;
     }
@@ -208,16 +156,86 @@ FVM_Result Activation::execute(const Instruction &ins, size_t &pc)
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::checkpoint(bool poll)
+{
+    const FVM_Result result = script_.work.step();
+    return result == FVM_OK && poll ? fvm_gc_background_step(script_.context, 0) : result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::convert(const Instruction &ins)
+{
+    if (ins.opcode == Not)
+    {
+        const FVM_Result result = coerce(script_.context, stack_.back(), BooleanType);
+        if (result == FVM_OK)
+        {
+            fvm_value_boolean(&stack_.back(), !stack_.back().boolean);
+        }
+        return result;
+    }
+    return coerce(script_.context, stack_.back(), (Type)ins.index, ins.opcode == ConvertString);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::control(const Instruction &ins, Invocation &state)
+{
+    switch (ins.opcode)
+    {
+    case Jump:
+        state.next = ins.index;
+        return FVM_OK;
+    case IfTrue:
+    case IfFalse:
+    {
+        const FVM_Result result = coerce(script_.context, stack_.back(), BooleanType);
+        if (result == FVM_OK)
+        {
+            state.condition = (stack_.back().boolean != 0) == (ins.opcode == IfTrue);
+            if (state.condition)
+            {
+                state.next = ins.index;
+            }
+            stack_.pop_back();
+        }
+        return result;
+    }
+    case ReturnVoid:
+        fvm_value_undefined(&state.result);
+        state.returned = true;
+        return FVM_OK;
+    case ReturnValue:
+    {
+        const FVM_Result result = coerce(script_.context, stack_.back(), method_.result);
+        if (result == FVM_OK)
+        {
+            state.result = stack_.back();
+            state.returned = true;
+        }
+        return result;
+    }
+    case Throw:
+        return fvm_exception_raise(script_.context, &stack_.back());
+    default:
+        return FVM_ERROR;
+    }
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &receiver, size_t count,
-                             const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out)
+                             const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out,
+                             const FVM_Value *outer)
 {
     if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH || receiver.type == FVM_VALUE_NULL ||
         receiver.type == FVM_VALUE_UNDEFINED)
     {
         return FVM_ERROR;
     }
-    const Method &method = script.movie.methods[index];
-    if (count < method.required || count > method.parameter_count)
+    Method &method = script.movie.methods[index];
+    if (count < method.required || count > method.parameter_count || (!outer && method.outer > 1))
     {
         return FVM_ERROR;
     }
@@ -227,7 +245,8 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         return FVM_OUT_OF_MEMORY;
     }
     available -= sizeof(Activation) + slots * sizeof(FVM_Value);
-    Activation activation(script, method, available, depth);
+    const FVM_Value *enclosing = method.outer ? (outer ? outer : &script.global()) : 0;
+    Activation activation(script, method, enclosing, available, depth);
     activation.locals_[0] = receiver;
     for (size_t i = 0; i < method.parameter_count; ++i)
     {
@@ -241,41 +260,5 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         }
     }
     return activation.run(out);
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::run(FVM_Value &out)
-{
-    const Instruction *code = script_.movie.instructions.begin() + method_.first;
-    size_t pc = 0;
-    for (;;)
-    {
-        FVM_Result result = script_.work.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        const Instruction &ins = code[pc++];
-        if (ins.opcode == ReturnVoid)
-        {
-            fvm_value_undefined(&out);
-            return FVM_OK;
-        }
-        if (ins.opcode == ReturnValue)
-        {
-            result = coerce(script_.context, stack_.back(), method_.result);
-            if (result == FVM_OK)
-            {
-                out = stack_.back();
-            }
-            return result;
-        }
-        result = execute(ins, pc);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
 }
 }

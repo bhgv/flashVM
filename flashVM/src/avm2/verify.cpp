@@ -3,6 +3,7 @@
  * RU: Декодировать инструкции и проверить глубины стеков на переходах.
  */
 #include "instruction_decode.hpp"
+#include "abc_ids.h"
 
 namespace
 {
@@ -46,6 +47,7 @@ struct Depth
     size_t stack; /* Operand depth. */
     size_t scope; /* Scope depth. */
     bool seen;    /* Whether a predecessor reached this entry. */
+    bool super_called; /* Whether the constructor has already initialized its base. */
 };
 
 
@@ -60,7 +62,7 @@ bool join(size_t target, const Depth &next, fvm_detail::vector<Depth> &depths, f
     Depth &prior = depths[target];
     if (prior.seen)
     {
-        return prior.stack == next.stack && prior.scope == next.scope;
+        return prior.stack == next.stack && prior.scope == next.scope && prior.super_called == next.super_called;
     }
     prior = next;
     pending.push_back(target);
@@ -70,11 +72,11 @@ bool join(size_t target, const Depth &next, fvm_detail::vector<Depth> &depths, f
 
 /* EN: Check stack and scope depths on every reachable edge, including back edges.
  * RU: Проверить глубины стеков на всех достижимых переходах, включая обратные. */
-FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Record> &records)
+FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Record> &records, bool constructor)
 {
     fvm_detail::vector<Depth> depths(records.size());
     fvm_detail::vector<size_t> pending;
-    const Depth start = {0, 0, true};
+    const Depth start = {0, 0, true, false};
     join(0, start, depths, pending);
     for (size_t work = 0; work < pending.size(); ++work)
     {
@@ -102,9 +104,21 @@ FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Recor
             return FVM_INVALID_ARGUMENT;
         }
         const Opcode opcode = record.op.opcode;
+        if (opcode == ConstructSuper)
+        {
+            if (next.super_called)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            next.super_called = true;
+        }
+        if (opcode == Throw)
+        {
+            continue;
+        }
         if (opcode == ReturnVoid || opcode == ReturnValue)
         {
-            if (next.stack)
+            if (next.stack || (constructor && !next.super_called))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -132,11 +146,19 @@ FVM_Result fvm_avm2_compile(FVM_AVM2Movie &movie, Block &block, size_t index, si
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (body.initial_scope > 1 || body.exception_count || body.trait_count)
+    const size_t method_index = block.base + index;
+    const bool constructor = block.document_class && method_index == movie.document_class.instance_init;
+    const bool static_init = block.document_class && method_index == movie.document_class.static_init;
+    const size_t outer_limit = constructor || static_init ? FVM_AVM2_DOCUMENT_SCOPES : 1;
+    if (body.initial_scope > outer_limit || body.exception_count || body.trait_count)
     {
         return FVM_UNSUPPORTED;
     }
-    Method &method = movie.methods[block.base + index];
+    Method &method = movie.methods[method_index];
+    if ((constructor || static_init) && method.result != AnyType && method.result != VoidType)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     const size_t local_scopes = body.max_scope - body.initial_scope;
     const size_t prior = plan_size(movie);
     if (prior > limit)
@@ -199,12 +221,13 @@ FVM_Result fvm_avm2_compile(FVM_AVM2Movie &movie, Block &block, size_t index, si
             }
         }
     }
-    const FVM_Result result = verify_depths(body, records);
+    const FVM_Result result = verify_depths(body, records, constructor);
     if (result != FVM_OK)
     {
         return result;
     }
     method.first = movie.instructions.size();
+    method.length = records.size();
     method.locals = body.local_count;
     method.stack = body.max_stack;
     method.scopes = local_scopes;

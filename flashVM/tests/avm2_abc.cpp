@@ -10,6 +10,7 @@
 #include "flashvm/standard.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/avm1.h"
+#include "flashvm/execution_mode.h"
 #include "zlib.h"
 #include <cstdio>
 #include <cstdlib>
@@ -250,7 +251,7 @@ Bytes method_abc(const unsigned char *method, size_t method_size, const unsigned
 
 /* EN: Exercise return values, recursive frames, block-local resolution and invalid call sites.
  * RU: Проверить результаты, рекурсию, разрешение методов в блоке и неверные вызовы. */
-bool method_calls()
+bool method_calls(FVM_ExecutionMode mode)
 {
     const unsigned char factorial[] = {
         0xd1, 0x24, 2, 0xad, 0x11, 11, 0, 0, 0xd1, 0xd0, 0xd1, 0x24, 1, 0xa1, 0x44, 0, 1, 0xa2, 0x48,
@@ -296,6 +297,7 @@ bool method_calls()
     }
     const bool success =
         fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_load_memory(context, &image[0], image.size()) == FVM_OK &&
         fvm_standard_install(context) == FVM_OK &&
         fvm_swf_root(context, &output.root) == FVM_OK &&
@@ -392,5 +394,6 @@ int main()
         std::fputs("Incorrect SymbolClass parsing or SWF admission result\n", stderr);
         return EXIT_FAILURE;
     }
-    return playback() && method_calls() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return playback() && method_calls(FVM_EXECUTION_INTERPRETER) && method_calls(FVM_EXECUTION_JIT) ?
+        EXIT_SUCCESS : EXIT_FAILURE;
 }

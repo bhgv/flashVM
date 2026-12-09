@@ -27,6 +27,7 @@ struct FVM_SWFDocument
     const char *debugger_password; /* Borrowed password/hash bytes, never an external debugger command. */
     size_t debugger_password_size; /* Count excluding its final NUL. */
     const char *root_class;         /* Borrowed class name for the main timeline, if declared. */
+    bool character_classes;        /* A SymbolClass record links an authored dictionary character. */
     const unsigned char *debug_id; /* Borrowed opaque DebugID, or null when absent. */
 
 
@@ -34,7 +35,8 @@ struct FVM_SWFDocument
     FVM_SWFDocument()
         : attributes_present(false), attributes(0), protected_movie(false), script_limits_present(false),
           recursion_limit(0), script_timeout(0), metadata_present(false), metadata(0), metadata_size(0),
-          debugger_tag(0), debugger_password(0), debugger_password_size(0), root_class(0), debug_id(0)
+          debugger_tag(0), debugger_password(0), debugger_password_size(0), root_class(0),
+          character_classes(false), debug_id(0)
     {
     }
 };
@@ -107,6 +109,7 @@ inline FVM_Result fvm_swf_symbol_classes(const unsigned char *p, size_t size, FV
     const unsigned int count = p[0] | ((unsigned int)p[1] << 8);
     size_t at = 2;
     const char *root = document.root_class;
+    bool characters = document.character_classes;
     for (unsigned int i = 0; i < count; ++i)
     {
         if (size - at < 3)
@@ -128,6 +131,10 @@ inline FVM_Result fvm_swf_symbol_classes(const unsigned char *p, size_t size, FV
             }
             root = reinterpret_cast<const char *>(p + at);
         }
+        else
+        {
+            characters = true;
+        }
         at = (size_t)(end - p) + 1;
     }
     if (at != size)
@@ -135,6 +142,7 @@ inline FVM_Result fvm_swf_symbol_classes(const unsigned char *p, size_t size, FV
         return FVM_INVALID_ARGUMENT;
     }
     document.root_class = root;
+    document.character_classes = characters;
     return FVM_OK;
 }
 
@@ -232,6 +240,10 @@ fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char
         document.metadata_present = true;
         document.metadata = (const char *)p;
         document.metadata_size = size - 1;
+    }
+    else if (tag == FVM_SWF_TAG_PRODUCT_INFO && size != FVM_SWF_PRODUCT_INFO_BYTES)
+    {
+        return FVM_INVALID_ARGUMENT;
     }
     else if (tag == FVM_SWF_TAG_PROTECT)
     {

@@ -55,10 +55,13 @@ FVM_Result fvm_input_linux_evdev_read(int fd,               /* Do not open, clos
     } /* End conditional branch: Continue the same operation using the explicitly listed arguments. */
     out->native_code = event.code;                                       /* Preserve the kernel key or axis identifier for host translation. */
     out->x = event.value;                                                /* Preserve the native value, including repeat, slot and contact identifiers. */
-    out->seconds =                                                       /* Continue the same operation using the explicitly listed arguments. */
-        (double)event.time.tv_sec +                                      /* Pass the declared arguments to the named bridge operation. */
-        (double)event.time.tv_usec / FVM_DEVICE_MICROSECONDS_PER_SECOND; /* Convert the native event timestamp
-                                                              without changing its clock domain. */
+#if defined(input_event_sec) && defined(input_event_usec)
+    /* EN: Use the kernel accessors for both legacy and 32-bit time64 layouts.
+     * RU: Использовать макросы ядра для старой разметки и 32-битного time64. */
+    out->seconds = (double)event.input_event_sec + (double)event.input_event_usec / FVM_DEVICE_MICROSECONDS_PER_SECOND;
+#else
+    out->seconds = (double)event.time.tv_sec + (double)event.time.tv_usec / FVM_DEVICE_MICROSECONDS_PER_SECOND;
+#endif
     return FVM_OK;                                                       /* Report one untranslated native record. */
 #else                                                                    /* Describe behavior on Windows, macOS and Android explicitly. */
     return FVM_UNSUPPORTED; /* Let those hosts install their own native queue callbacks. */

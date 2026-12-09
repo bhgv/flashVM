@@ -12,7 +12,14 @@ import shutil
 import struct
 import subprocess
 
-TARGETS = {"aarch64-linux-musl": 183, "riscv64-linux-musl": 243, "x86_64-linux-musl": 62}
+TARGETS = {
+    "x86-linux-musl": (1, 3),
+    "x86_64-linux-musl": (2, 62),
+    "arm-linux-musleabihf": (1, 40),
+    "aarch64-linux-musl": (2, 183),
+    "riscv32-linux-musl": (1, 243),
+    "riscv64-linux-musl": (2, 243),
+}
 
 
 def run(command, log, expected=None):
@@ -27,17 +34,21 @@ def run(command, log, expected=None):
         raise RuntimeError("missing expected rejection; see " + str(log))
 
 
-def check_elf(path, machine):
-    """Require a little-endian ELF64 executable for the target, without an interpreter."""
+def check_elf(path, elf_class, machine):
+    """Require a static little-endian executable with the target width and CPU."""
     data = path.read_bytes()
-    if len(data) < 64 or data[:7] != b"\x7fELF\x02\x01\x01":
-        raise RuntimeError("not a little-endian ELF64 file: " + str(path))
+    if elf_class == 1:
+        header_bytes, offset_field, size_field, program_bytes = 52, (28, "<I"), 42, 32
+    else:
+        header_bytes, offset_field, size_field, program_bytes = 64, (32, "<Q"), 54, 56
+    if len(data) < header_bytes or data[:7] != b"\x7fELF" + bytes((elf_class, 1, 1)):
+        raise RuntimeError("wrong ELF width or endianness: " + str(path))
     kind, actual = struct.unpack_from("<HH", data, 16)
     if kind != 2 or actual != machine:
         raise RuntimeError("wrong executable type/CPU: " + str(path))
-    offset = struct.unpack_from("<Q", data, 32)[0]
-    size, count = struct.unpack_from("<HH", data, 54)
-    if size < 56 or not count or offset + size * count > len(data):
+    offset = struct.unpack_from(offset_field[1], data, offset_field[0])[0]
+    size, count = struct.unpack_from("<HH", data, size_field)
+    if offset < header_bytes or size < program_bytes or not count or offset + size * count > len(data):
         raise RuntimeError("invalid program header table: " + str(path))
     headers = [struct.unpack_from("<I", data, offset + i * size)[0] for i in range(count)]
     if 1 not in headers or 3 in headers:
@@ -95,7 +106,7 @@ int main() { try { throw fixture_value(); } catch (int n) { return n == 7 ? 0 : 
     settings = ["-DFVM_ZIG_EXECUTABLE=" + zig, "-DFVM_ZIG_TARGET=" + args.target]
     run(base + ["-B", str(build)] + settings, work / "configure.log")
     run([args.cmake, "--build", str(build), "--parallel", "2"], work / "build.log")
-    check_elf(build / "probe", TARGETS[args.target])
+    check_elf(build / "probe", *TARGETS[args.target])
     if not (build / "libfixture.a").read_bytes().startswith(b"!<arch>\n"):
         raise RuntimeError("missing conventional static archive")
     run(base + ["-B", str(build)] + settings, work / "repeat.log")
@@ -137,7 +148,7 @@ int main() { try { throw fixture_value(); } catch (int n) { return n == 7 ? 0 : 
             error,
         )
     for artifact in args.artifact:
-        check_elf(artifact, TARGETS[args.target])
+        check_elf(artifact, *TARGETS[args.target])
     print(
         "PASS: detached C89/C++98 archive and static ELF, repeat configure, "
         "target/compiler-change and five invalid-input rejections; target was not executed"

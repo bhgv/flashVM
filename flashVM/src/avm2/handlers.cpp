@@ -1,0 +1,186 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Provide C ABI instruction adapters to the interpreter and native encoders.
+ * RU: Предоставить адаптеры инструкций с ABI C интерпретатору и нативным генераторам.
+ */
+#include "handlers.hpp"
+#include <new>
+
+namespace fvm_avm2
+{
+
+
+/* EN/RU: See handlers.hpp. / См. handlers.hpp. */
+Invocation::Invocation(Activation &frame, FVM_Context *owner, const Instruction *instructions)
+    : FVM_JitInvocation(), activation(frame), operations(instructions), next(0)
+{
+    context = owner;
+    fvm_value_undefined(&result);
+}
+
+namespace
+{
+
+
+/* EN: Invoke a stack or value operation on the current rooted activation.
+ * RU: Выполнить операцию над стеком или значением в текущей активации. */
+template<FVM_Result (Activation::*Operation)(const Instruction &)>
+FVM_Result operate(Invocation &state, const Instruction &ins)
+{
+    return (state.activation.*Operation)(ins);
+}
+
+
+/* EN: Update the shared return, exception or branch state of this invocation.
+ * RU: Обновить общие поля возврата, исключения или перехода текущего вызова. */
+FVM_Result control(Invocation &state, const Instruction &ins)
+{
+    return state.activation.control(ins, state);
+}
+
+
+/* EN: Run a verified operation at index. Contain exceptions before returning
+ * to emitted code which has no C++ unwind information for this call.
+ * RU: Выполнить проверенную операцию index. Не пропускать исключения
+ * в машинный код без информации для раскрутки C++-стека. */
+FVM_Result execute(FVM_JitInvocation *frame, unsigned int index,
+                   FVM_Result (*operation)(Invocation &, const Instruction &))
+{
+    Invocation &state = *static_cast<Invocation *>(frame);
+    try
+    {
+        const bool poll = (state.steps++ & FVM_JIT_POLL_MASK) == 0;
+        const FVM_Result result = state.activation.checkpoint(poll);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        state.next = (size_t)index + 1;
+        return operation(state, state.operations[index]);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}
+}
+
+
+/* EN: Adapt a verified register, scope or stack instruction at index in frame.
+ * RU: Вызвать проверенную операцию index со стеком, областью или регистром frame. */
+extern "C" FVM_Result fvm_abc_stack(FVM_JitInvocation *frame, unsigned int index)
+{
+    return execute(frame, index, operate<&Activation::stack>);
+}
+
+
+/* EN: Adapt a verified numeric instruction at index in frame.
+ * RU: Вызвать проверенную числовую инструкцию index для frame. */
+extern "C" FVM_Result fvm_abc_numeric(FVM_JitInvocation *frame, unsigned int index)
+{
+    return execute(frame, index, operate<&Activation::numeric>);
+}
+
+
+/* EN: Adapt the verified coercion instruction at index in frame.
+ * RU: Вызвать проверенное преобразование index для frame. */
+extern "C" FVM_Result fvm_abc_convert(FVM_JitInvocation *frame, unsigned int index)
+{
+    return execute(frame, index, operate<&Activation::convert>);
+}
+
+
+/* EN: Adapt a verified branch, return or throw at index in frame.
+ * RU: Вызвать проверенный переход, возврат или исключение index для frame. */
+extern "C" FVM_Result fvm_abc_control(FVM_JitInvocation *frame, unsigned int index)
+{
+    return execute(frame, index, control);
+}
+
+
+/* EN: Adapt a verified fixed slot access at index in frame.
+ * RU: Вызвать проверенный доступ к фиксированному слоту index для frame. */
+extern "C" FVM_Result fvm_abc_slot(FVM_JitInvocation *frame, unsigned int index)
+{
+    return execute(frame, index, operate<&Activation::fixed_slot>);
+}
+
+
+/* EN: Adapt a verified static property access at index in frame.
+ * RU: Вызвать проверенный доступ к свойству index для frame. */
+extern "C" FVM_Result fvm_abc_property(FVM_JitInvocation *frame, unsigned int index)
+{
+    return execute(frame, index, operate<&Activation::property>);
+}
+
+
+/* EN: Adapt a verified call or construction at index in frame.
+ * RU: Выполнить проверенный вызов или создание объекта index для frame. */
+extern "C" FVM_Result fvm_abc_call(FVM_JitInvocation *frame, unsigned int index)
+{
+    return execute(frame, index, operate<&Activation::call>);
+}
+
+
+/* EN: Adapt a verified class creation or super construction at index in frame.
+ * RU: Выполнить проверенное создание класса или вызов базы index для frame. */
+extern "C" FVM_Result fvm_abc_class(FVM_JitInvocation *frame, unsigned int index)
+{
+    return execute(frame, index, operate<&Activation::class_operation>);
+}
+
+
+/* EN/RU: See handlers.hpp. / См. handlers.hpp. */
+FVM_JitStep instruction_handler(Opcode opcode)
+{
+    switch (opcode)
+    {
+    case Jump:
+    case IfTrue:
+    case IfFalse:
+    case ReturnVoid:
+    case ReturnValue:
+    case Throw:
+        return fvm_abc_control;
+    case Add:
+    case Subtract:
+    case Multiply:
+    case AddInt:
+    case SubtractInt:
+    case MultiplyInt:
+    case LessThan:
+        return fvm_abc_numeric;
+    case Not:
+    case Coerce:
+    case ConvertString:
+        return fvm_abc_convert;
+    case GetSlot:
+    case SetSlot:
+    case GetGlobalSlot:
+    case SetGlobalSlot:
+        return fvm_abc_slot;
+    case FindPropStrict:
+    case FindProperty:
+    case GetLex:
+    case GetProperty:
+    case SetProperty:
+    case InitProperty:
+        return fvm_abc_property;
+    case Construct:
+    case ConstructProp:
+    case CallStatic:
+    case CallProperty:
+    case CallPropLex:
+    case CallPropVoid:
+        return fvm_abc_call;
+    case NewClass:
+    case ConstructSuper:
+        return fvm_abc_class;
+    default:
+        return fvm_abc_stack;
+    }
+}
+}

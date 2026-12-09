@@ -10,8 +10,9 @@ namespace fvm_avm2
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-Script::Script(FVM_Context *owner, const FVM_AVM2Movie &code, const Entry &entry, FVM_ExecutionWorkScope &budget)
+Script::Script(FVM_Context *owner, FVM_AVM2Movie &code, const Entry &entry, FVM_ExecutionWorkScope &budget)
     : entry_(entry), values_(entry.slot_count + 1), roots_(owner, values_), initialized_(entry.slot_count),
+      display_roots_(owner, display_), class_roots_(owner, class_scope_), base_constructed_(false),
       context(owner), movie(code), work(budget)
 {
 }
@@ -20,6 +21,18 @@ Script::Script(FVM_Context *owner, const FVM_AVM2Movie &code, const Entry &entry
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Script::run()
 {
+    const unsigned long configured = context->runtime->config.memory_limit_bytes;
+    const size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
+    const DocumentClass *link = document();
+    const size_t base_count = link ? NativeMovieClip - NativeObject + 1 : 0;
+    const size_t enclosing = link ? movie.methods[link->instance_init].outer : 0;
+    const size_t used = (values_.size() + base_count + enclosing) * sizeof(FVM_Value) + initialized_.size() +
+        sizeof(Script);
+    if (used > limit)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    display_.resize(base_count);
     FVM_Object *object = 0;
     FVM_Result result = fvm_object_create(context, &object);
     if (result != FVM_OK)
@@ -42,15 +55,9 @@ FVM_Result Script::run()
             }
         }
     }
-    const unsigned long configured = context->runtime->config.memory_limit_bytes;
-    const size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
-    const size_t used = values_.size() * sizeof(FVM_Value) + initialized_.size() + sizeof(Script);
-    if (used > limit)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
     FVM_Value ignored;
-    return Activation::invoke(*this, entry_.method, global(), 0, 0, limit - used, 0, ignored);
+    result = Activation::invoke(*this, entry_.method, global(), 0, 0, limit - used, 0, ignored);
+    return result == FVM_OK && link ? run_document(*link, limit - used) : result;
 }
 
 
@@ -80,6 +87,12 @@ FVM_Result Script::set(size_t index, const FVM_Value &value, bool init)
 {
     const Slot &slot = movie.slots[entry_.slots + index];
     if (slot.constant && (!init || initialized_[index]))
+    {
+        return FVM_ERROR;
+    }
+    const DocumentClass *link = document();
+    if (link && index == link->slot && (class_scope_.empty() || value.type != FVM_VALUE_OBJECT ||
+        value.object != class_scope_.back().object))
     {
         return FVM_ERROR;
     }

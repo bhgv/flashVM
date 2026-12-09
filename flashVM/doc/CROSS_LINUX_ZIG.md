@@ -3,7 +3,8 @@
 [Русский](CROSS_LINUX_ZIG.ru.md) · [platform acceptance](PLATFORM_VALIDATION.md)
 
 The standalone [toolchain](../cmake/toolchains/zig-linux.cmake) selects one explicit
-Linux target: `aarch64-linux-musl`, `riscv64-linux-musl` or `x86_64-linux-musl`.
+Linux target. The target and QEMU executable names for the six AVM2 ABIs are
+listed in [the playback check](#run-avm2-and-background-gc-under-qemu).
 It uses `zig cc`, `zig c++`, `zig ar` and `zig ranlib`; no host GCC archive tool or
 shell wrapper is required. Public headers remain C89, implementation C++98.
 The default executable link is static; the minimal profile needs no SDL SDK.
@@ -129,13 +130,46 @@ Without an execution adapter, treat the build as **build-only** and do not run
 CTest expecting it to launch foreign binaries. `validate_platform.py` intentionally
 rejects cross directories; it is the native platform acceptance runner.
 
+## Run AVM2 and background GC under QEMU
+
+| Linux ABI | `FVM_ZIG_TARGET` | Emulator |
+| --- | --- | --- |
+| x86 | `x86-linux-musl` | `qemu-i386` |
+| x86-64 | `x86_64-linux-musl` | `qemu-x86_64` |
+| ARMv7 hard-float | `arm-linux-musleabihf` | `qemu-arm` |
+| ARM64 | `aarch64-linux-musl` | `qemu-aarch64` |
+| RV32 | `riscv32-linux-musl` | `qemu-riscv32` |
+| RV64 | `riscv64-linux-musl` | `qemu-riscv64` |
+
+For example, configure an RV32 build with a working Zig and QEMU installation.
+Use a distinct build directory and the corresponding emulator for each target.
+
+```sh
+cmake -S . -B build-avm2-rv32 \
+  -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/zig-linux.cmake \
+  -DFVM_ZIG_EXECUTABLE=/opt/zig/zig -DFVM_ZIG_TARGET=riscv32-linux-musl \
+  -DFVM_DEFS_FILE="$PWD/cmake/profiles/minimal.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON \
+  -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-riscv32
+cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
+  flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc
+(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc)')
+```
+
+In v0.2063 these tests passed with Zig 0.15.2 and QEMU 10.0.13 on the five
+foreign guest ABIs, and on native Linux x86-64. The FlashVM test executables
+ran through the interpreter and entered emitted AVM2 code. The collector test
+observed background tracing and a completed batch during a live AVM2 call.
+The [document fixtures](../tests/fixtures/avm2/README.md) describe their SWF
+inputs. These are headless tests of the current ABC profile.
+
 ## Evidence and remaining work
 
 v0.762 validation: complete Release minimal core plus the four listed executables
 built and linked for all three triples. ELF checks confirmed all twelve executable
 CPU identifiers, load segments and absence of `PT_INTERP`. The ARM64 SDL player
-also linked statically with target-built SDL 2.30.0 and bundled AGG. No ARM64 or
-RISC-V64 program was executed: QEMU/target machines were unavailable.
+also linked statically with target-built SDL 2.30.0 and bundled AGG.
+That checkpoint recorded build coverage for ARM64 and RV64.
 The detached toolchain fixture passed for all three triples, including compiler/
 target-change rejection, paths with spaces and five invalid-input cases.
 On this x86-64 Linux host the x86-64/musl binaries actually passed the stream
@@ -148,9 +182,8 @@ and does not install or require that launcher.
 Generated logs, installed SDKs and tool caches are outside the source repository.
 
 See [current stage status](ROADMAP_STATUS.md). Linux native device/window checks,
-reference Flash compatibility, all other operating systems and execution on ARM64
-and RISC-V64 remain separate acceptance gates. A static musl binary is not a claim
-that every Linux kernel, CPU extension set or system service is supported.
+reference Flash compatibility, other operating systems and SDL player execution
+on the foreign targets remain separate acceptance gates.
 
 `--artifact PATH` can be repeated to check already-linked FlashVM executables
 against the same target ELF rules after the detached fixture succeeds.

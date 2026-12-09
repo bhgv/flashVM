@@ -66,6 +66,10 @@ function(fvm_add_program source)
         if(target STREQUAL "flashvm_examples_player_muted_stream_main")
             add_test(NAME ${target} COMMAND ${target}
                 ${PROJECT_SOURCE_DIR}/examples/player/muted_stream/muted-stream.swf)
+        elseif(target STREQUAL "flashvm_tests_avm2_document_class")
+            add_test(NAME ${target} COMMAND ${target}
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Fails.swf)
         else()
             add_test(NAME ${target} COMMAND ${target})
         endif()

@@ -450,6 +450,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
             return FVM_OUT_OF_MEMORY;
         }
         movie->enabled = true;
+        movie->document_class = plan.document_class;
         movie->entries.swap(plan.entries);
         movie->parameters.swap(plan.parameters);
         movie->properties.swap(plan.properties);

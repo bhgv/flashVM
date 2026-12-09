@@ -39,12 +39,39 @@ struct FVM_ABCLayout
     FVM_ABCPool pool[FVM_ABC::PoolCount]; /* Constant pool positions. */
     size_t methods;                 /* First method_info record. */
     unsigned long class_count;      /* Number of class/instance pairs. */
+    size_t instances;               /* First instance_info record. */
+    size_t classes;                 /* First class_info record. */
     size_t scripts;                 /* First script_info record. */
     size_t bodies;                  /* First method_body_info record. */
     unsigned long method_count;     /* Number of method signatures. */
     unsigned long script_count;     /* Number of script records. */
     unsigned long body_count;       /* Number of method bodies. */
 };
+
+
+/* EN: Class records borrowing only the source image identified by the layout.
+ * RU: Записи класса относятся к исходному образу, заданному layout. */
+struct FVM_ABCInstance
+{
+    unsigned long name;          /* Name index of the class. */
+    unsigned long base;          /* Name index of the superclass. */
+    unsigned int flags;          /* Encoded flags including optional protected namespace. */
+    unsigned long protected_ns;  /* Protected namespace index, or zero when absent. */
+    unsigned long interfaces;    /* Number of implemented interfaces. */
+    unsigned long initializer;   /* Instance constructor method index. */
+    unsigned long trait_count;   /* Number of instance traits. */
+};
+
+
+/* EN: Read an instance at offset in data of size bytes. Advance only on success.
+ * RU: Прочитать экземпляр по offset из data размера size. Сдвинуть offset при успехе. */
+FVM_Result fvm_abc_read_instance(const unsigned char *data, size_t size, size_t &offset, FVM_ABCInstance &out);
+
+
+/* EN: Read a class initializer and static trait count at offset in data of size bytes.
+ * RU: Прочитать инициализатор и число статических членов по offset из data размера size. */
+FVM_Result fvm_abc_read_class(const unsigned char *data, size_t size, size_t &offset,
+                            unsigned long &initializer, unsigned long &trait_count);
 
 
 /* EN: Borrow one validated method body; the ABC image owns the code bytes.

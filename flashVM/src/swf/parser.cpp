@@ -40,6 +40,8 @@ bool avm2_tag(unsigned int tag, const unsigned char *data, size_t size)
     case FVM_SWF_TAG_FILE_ATTRIBUTES:
     case FVM_SWF_TAG_DO_ABC:
     case FVM_SWF_TAG_DO_ABC_DEFINE:
+    case FVM_SWF_TAG_SYMBOL_CLASS:
+    case FVM_SWF_TAG_PRODUCT_INFO:
     case FVM_SWF_TAG_DEFINE_SHAPE:
     case FVM_SWF_TAG_DEFINE_SHAPE2:
     case FVM_SWF_TAG_DEFINE_SHAPE3:
@@ -61,6 +63,43 @@ bool avm2_tag(unsigned int tag, const unsigned char *data, size_t size)
     default:
         return false;
     }
+}
+
+
+/* EN: Defer linking until SymbolClass is read. The loader owns the borrowed ABC bytes.
+ * RU: Отложить связывание до чтения SymbolClass. Байты ABC принадлежат загрузчику. */
+struct FrameABC
+{
+    unsigned int frame; /* Frame that declares the block. */
+    FVM_SWFABC abc;     /* Parsed table offsets and bounded borrowed data. */
+};
+
+
+/* EN: Verify all eligible blocks within limit and require a first-frame document class.
+ * RU: Проверить блоки с лимитом limit и потребовать класс документа в первом кадре. */
+FVM_Result link_avm2(FVM_AVM2Movie &movie, const FVM_SWFDocument &document,
+                    const fvm_detail::vector<FrameABC> &scripts, size_t limit)
+{
+    if (document.character_classes)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    for (size_t i = 0; i < scripts.size(); ++i)
+    {
+        const FrameABC &source = scripts[i];
+        const FVM_SWFABC &abc = source.abc;
+        const FVM_Result result = fvm_avm2_prepare(movie, source.frame, abc.data, abc.size, abc.layout,
+                                                 abc.lazy, document.root_class, limit);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (document.root_class && movie.document_class.entry == (size_t)-1)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return FVM_OK;
 }
 
 
@@ -88,6 +127,7 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
     pos += 4;
 
     FVM_SWFDocument document;
+    fvm_detail::vector<FrameABC> scripts;
     unsigned int frame = 1;
     FVM_Result profile = FVM_OK;
     while (pos < size)
@@ -128,18 +168,19 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            if (parsed.version != FVM_SWF_VERSION_9 || !avm2_tag(code, p + pos, (size_t)length) ||
-                (abc.data && abc.lazy))
+            if (parsed.version != FVM_SWF_VERSION_9 || !avm2_tag(code, p + pos, (size_t)length))
             {
                 profile = FVM_UNSUPPORTED;
             }
             if (abc.data && profile == FVM_OK)
             {
-                profile = fvm_avm2_prepare(*avm2, frame, abc.data, abc.size, abc.layout, limit);
-                if (profile != FVM_OK && profile != FVM_UNSUPPORTED)
+                if (limit < sizeof(FrameABC))
                 {
-                    return profile;
+                    return FVM_OUT_OF_MEMORY;
                 }
+                const FrameABC source = {frame, abc};
+                scripts.push_back(source);
+                limit -= sizeof(FrameABC);
             }
         }
         ++parsed.tag_count;
@@ -166,6 +207,10 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
             if (avm2 && avm2->enabled && (!parsed.frame_count || frame != parsed.frame_count + 1U))
             {
                 return FVM_INVALID_ARGUMENT;
+            }
+            if (avm2 && avm2->enabled && profile == FVM_OK)
+            {
+                profile = link_avm2(*avm2, document, scripts, limit);
             }
             if (profile == FVM_OK)
             {

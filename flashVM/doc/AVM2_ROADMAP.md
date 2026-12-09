@@ -6,10 +6,11 @@ The goal is to play ordinary AS3 SWF 9 movies, build and debug them in Dis IDE, 
 
 ## Starting point
 
-| Area | Verified in v0.2061 |
+| Area | Verified in v0.2063 |
 | --- | --- |
 | SWF 9 with AS1/AS2 | FWS and CWS loading and AVM1 frame actions. |
-| SWF 9 with AS3 | Eager ABC 46.16 initialization on root frames, named methods and slots within one script, scalar signatures, optional parameters, recursion and `trace`. |
+| SWF 9 with AS3 | Eager ABC on root frames, named methods and slots within one script, scalar signatures, optional parameters, recursion and `trace`. A Flex document class can start from lazy ABC, construct the live root and access its supported properties. |
+| Execution and GC | Verified AVM2 methods use the existing JIT emitters and the same C ABI instruction handlers as the interpreter. Both modes use FlashVM's background collector. |
 | Extensions | `flashvm.Channel`, `flashvm.Mutex` and `flashvm.Table` use the existing resources. A private StyxRPC channel has been exercised through two handles enrolled by token. Basic ABC execution, typed members, Table and Mutex were also tested without StyxRPC. |
 | Source build | The AS3 frontend checks syntax. ABC generation is pending. |
 
@@ -17,9 +18,18 @@ The goal is to play ordinary AS3 SWF 9 movies, build and debug them in Dis IDE, 
 
 ## 1. First document class
 
-- Link `instance_info`, `class_info` and the script's class declaration. Support a first chain of built-in base classes up to `Sprite` or `MovieClip`, class creation, and static, instance and base constructors.
-- Resolve the symbol 0 class from `SymbolClass`. Associate the instance with the existing timeline root and cover the minimum lazy lookup path required by the chosen external compiler.
-- **Acceptance.** An external compiler produces a SWF 9 from short AS3 source. FlashVM plays the original SWF, runs the constructor once and produces the expected `trace`. Test frame looping, reload, a missing class and constructor failure.
+**Delivered in v0.2063.** `SymbolClass` resolves the first-frame document
+class in ABC. Its static initializer runs before the existing timeline root
+receives the instance constructor. The original Flash Player 9 files built
+with Apache Flex exercise the `MovieClip` and `Sprite` bases, lazy startup,
+expected trace, frame loops, reload, missing class rejection and an uncaught
+constructor exception. [Flex fixtures](../tests/fixtures/avm2/README.md)
+
+The document, recursive-call and background GC tests passed on Linux x86-64
+and in QEMU Linux userspace on x86, ARMv7, ARM64, RV32 and RV64. The document
+test checks actual native entries alongside interpreter results.
+[Cross-build and run](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
+
 
 ## 2. ABC and SWF loading within a session
 
@@ -30,7 +40,7 @@ The goal is to play ordinary AS3 SWF 9 movies, build and debug them in Dis IDE, 
 ## 3. Language semantics and bytecode verification
 
 - Extend verification to track types across control flow and exception handlers. Cover function calls, closures and captures, classes and interfaces, accessors, dynamic properties, arrays, conversions, comparisons, arithmetic and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
-- Root values and captures through the common GC. Share the work budget across nested calls. Verify initialization order and error paths before publishing partial state.
+- Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
 
 ## 4. Display and events
@@ -60,7 +70,8 @@ The goal is to play ordinary AS3 SWF 9 movies, build and debug them in Dis IDE, 
 ## 7. SWF 9 acceptance and performance
 
 - Maintain a Flash Player 9 matrix of tags, opcodes and APIs with versions, tests and known discrepancies. Keep source and reproducible builds for external samples. Test real movies, playback and debugging, mixed movies and existing AVM1 regressions. Record results with and without StyxRPC and for each tested platform and graphics configuration.
-- Profile interpreter hot paths after semantics stabilize. Add AVM2 JIT profiles with matching results, exceptions, GC and debugger stops. The interpreter has its own acceptance gate.
+- Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
 
-Stage 1 is the next delivery batch. The compatibility matrix and external corpus grow from the first stage. Display, extensions and compiler work can start once their required bindings are available.
+Stage 2 is the next batch. Extend class resolution across blocks of the same
+movie and defer initialization until a definition is actually used.

@@ -9,11 +9,18 @@ using namespace fvm_avm2;
 
 /* EN/RU: See initializer.hpp. / См. initializer.hpp. */
 FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, unsigned int frame, const unsigned char *data,
-                           size_t size, const FVM_ABCLayout &layout, size_t limit)
+                           size_t size, const FVM_ABCLayout &layout, bool lazy, const char *root_name,
+                           size_t limit)
 {
-    if (!layout.script_count || layout.class_count || layout.method_count != layout.body_count)
+    if (!layout.script_count || layout.method_count != layout.body_count ||
+        (layout.class_count && (layout.class_count != 1 || layout.script_count != 1 || !root_name || frame != 1)) ||
+        (lazy && !layout.class_count))
     {
         return FVM_UNSUPPORTED;
+    }
+    if (layout.class_count && movie.document_class.entry != (size_t)-1)
+    {
+        return FVM_INVALID_ARGUMENT;
     }
     const size_t width = sizeof(FVM_ABCBody) + sizeof(FVM_ABCMethod) + sizeof(unsigned char) + sizeof(size_t);
     if (layout.method_count > limit / width)
@@ -66,11 +73,28 @@ FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, unsigned int frame, const unsi
     }
     block.queued.resize(0);
     block.queued.resize(layout.method_count);
+    block.script_init = initializer;
+    if (layout.class_count)
+    {
+        result = read_document_class(data, size, layout, root_name, block, movie.document_class);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
     const size_t first_slot = movie.slots.size();
     result = read_script_traits(data, size, trait_offset, trait_count, movie, block, limit);
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (block.document_class)
+    {
+        if (movie.document_class.slot == (size_t)-1)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        movie.document_class.entry = movie.entries.size();
     }
     const size_t retained = plan_size(movie);
     if (retained > limit || sizeof(Entry) > limit - retained ||

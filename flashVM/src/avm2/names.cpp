@@ -66,6 +66,42 @@ bool matches(const FVM_Value &text, const char *name, size_t size)
 }
 
 
+enum PackageFlag
+{
+    PublicPackage = 1U,    /* Empty public namespace. */
+    ExtensionPackage = 2U, /* flashvm. */
+    DisplayPackage = 4U,   /* flash.display. */
+    EventsPackage = 8U     /* flash.events. */
+};
+
+
+/* EN: Classify namespace kind and URI for the exact built-in packages.
+ * RU: Сопоставить тип и URI пространства с поддерживаемыми пакетами. */
+unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
+{
+    if (!fvm_value_string_size(&uri) && (kind == FVM_ABC_NAMESPACE || kind == FVM_ABC_PACKAGE_NS))
+    {
+        return PublicPackage;
+    }
+    if (kind == FVM_ABC_PACKAGE_NS)
+    {
+        if (matches(uri, "flashvm", sizeof("flashvm") - 1))
+        {
+            return ExtensionPackage;
+        }
+        if (matches(uri, "flash.display", sizeof("flash.display") - 1))
+        {
+            return DisplayPackage;
+        }
+        if (matches(uri, "flash.events", sizeof("flash.events") - 1))
+        {
+            return EventsPackage;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Decode the namespace pool and canonicalize non-private duplicate URIs.
  * RU: Прочитать пул пространств и объединить одинаковые незакрытые URI. */
 FVM_Result namespaces(const unsigned char *data, size_t size, const FVM_ABCPool &pool,
@@ -99,11 +135,13 @@ FVM_Result namespaces(const unsigned char *data, size_t size, const FVM_ABCPool 
         Namespace &entry = out.spaces[i];
         const size_t length = uri ? fvm_value_string_size(&strings[uri]) : 0;
         entry.identity = i;
-        entry.public_empty = !length && (kind == FVM_ABC_NAMESPACE || kind == FVM_ABC_PACKAGE_NS);
-        entry.extension_package = kind == FVM_ABC_PACKAGE_NS && uri && matches(strings[uri], "flashvm", 7);
+        entry.uri = uri;
+        entry.kind = kind;
+        entry.packages = uri ? package_flags(kind, strings[uri]) :
+            (kind == FVM_ABC_NAMESPACE || kind == FVM_ABC_PACKAGE_NS ? PublicPackage : 0U);
         if (kind != FVM_ABC_PRIVATE_NS)
         {
-            const NamespaceKey key = {entry.public_empty ? FVM_ABC_PACKAGE_NS : kind,
+            const NamespaceKey key = {(entry.packages & PublicPackage) ? FVM_ABC_PACKAGE_NS : kind,
                                       uri ? strings[uri].string : "", length};
             NamespaceMap::const_iterator prior = index.find(key);
             if (prior != index.end())
@@ -156,7 +194,7 @@ FVM_Result namespace_sets(const unsigned char *data, size_t size, const FVM_ABCP
 
 /* EN: Determine the host and type spellings for a static local name.
  * RU: Распознать поддерживаемые имена типов и нативных функций. */
-void builtins(const FVM_Value &text, bool extension, Name &out)
+void builtins(const FVM_Value &text, unsigned int packages, Name &out)
 {
     if (out.public_member)
     {
@@ -180,8 +218,34 @@ void builtins(const FVM_Value &text, bool extension, Name &out)
         {
             out.native = NativeTrace;
         }
+        else if (out.builtin_type && out.type == ObjectType)
+        {
+            out.native = NativeObject;
+        }
     }
-    if (!extension)
+    struct DisplayName
+    {
+        unsigned int package; /* Approved namespace mask. */
+        const char *text;     /* Exact counted class spelling. */
+        GlobalNative native; /* Runtime class identity. */
+    };
+    const DisplayName display[] = {
+        {EventsPackage, "EventDispatcher", NativeEventDispatcher},
+        {DisplayPackage, "DisplayObject", NativeDisplayObject},
+        {DisplayPackage, "InteractiveObject", NativeInteractiveObject},
+        {DisplayPackage, "DisplayObjectContainer", NativeDisplayContainer},
+        {DisplayPackage, "Sprite", NativeSprite},
+        {DisplayPackage, "MovieClip", NativeMovieClip}
+    };
+    for (size_t i = 0; i < sizeof(display) / sizeof(display[0]); ++i)
+    {
+        if ((packages & display[i].package) && matches(text, display[i].text, std::strlen(display[i].text)))
+        {
+            out.native = display[i].native;
+            return;
+        }
+    }
+    if (!(packages & ExtensionPackage))
     {
         return;
     }
@@ -200,7 +264,7 @@ void builtins(const FVM_Value &text, bool extension, Name &out)
         out.native = NativeTable;
         out.type = TableType;
     }
-    if (out.native != NoNative && out.native != NativeTrace)
+    if (out.native == NativeChannel || out.native == NativeMutex || out.native == NativeTable)
     {
         out.builtin_type = true;
     }
@@ -214,22 +278,13 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
 {
     out.values.resize(pool.count);
     fvm_detail::vector<unsigned char> set_kinds(out.sets.size());
-    const unsigned int public_bit = 1U;
-    const unsigned int extension_bit = 2U;
     for (size_t i = 1; i < out.sets.size(); ++i)
     {
         const NamespaceSet &set = out.sets[i];
         for (size_t j = 0; j < set.count; ++j)
         {
             const Namespace &entry = out.spaces[out.namespace_members[set.first + j]];
-            if (entry.public_empty)
-            {
-                set_kinds[i] |= public_bit;
-            }
-            if (entry.extension_package)
-            {
-                set_kinds[i] |= extension_bit;
-            }
+            set_kinds[i] |= static_cast<unsigned char>(entry.packages);
         }
     }
     FVM_ABCReader reader(data, size, pool.offset);
@@ -241,7 +296,7 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
             return FVM_INVALID_ARGUMENT;
         }
         Name &name = out.values[i];
-        bool extension;
+        unsigned int packages;
         if (raw.kind == FVM_ABC_QNAME || raw.kind == FVM_ABC_QNAME_A)
         {
             if (!raw.first || raw.first >= out.spaces.size())
@@ -251,8 +306,7 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
             name.qualified = true;
             name.space = out.spaces[raw.first].identity;
             name.text = raw.second;
-            name.public_member = out.spaces[raw.first].public_empty;
-            extension = out.spaces[raw.first].extension_package;
+            packages = out.spaces[raw.first].packages;
         }
         else if (raw.kind == FVM_ABC_MULTINAME || raw.kind == FVM_ABC_MULTINAME_A)
         {
@@ -262,8 +316,7 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
             }
             name.space = raw.second;
             name.text = raw.first;
-            name.public_member = (set_kinds[raw.second] & public_bit) != 0;
-            extension = (set_kinds[raw.second] & extension_bit) != 0;
+            packages = set_kinds[raw.second];
         }
         else
         {
@@ -273,6 +326,7 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
         {
             return FVM_INVALID_ARGUMENT;
         }
+        name.public_member = (packages & PublicPackage) != 0;
         if (raw.kind == FVM_ABC_QNAME_A || raw.kind == FVM_ABC_MULTINAME_A)
         {
             name.text = 0;
@@ -286,7 +340,7 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
                 return FVM_OUT_OF_MEMORY;
             }
             limit -= length;
-            builtins(text, extension, name);
+            builtins(text, packages, name);
         }
     }
     return FVM_OK;

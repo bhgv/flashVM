@@ -2,8 +2,8 @@
 
 [English](CROSS_LINUX_ZIG.md) · [приёмка платформ](PLATFORM_VALIDATION.ru.md)
 
-Независимый [toolchain](../cmake/toolchains/zig-linux.cmake) явно выбирает одну цель:
-`aarch64-linux-musl`, `riscv64-linux-musl` или `x86_64-linux-musl`. Используются
+Независимый [toolchain](../cmake/toolchains/zig-linux.cmake) явно выбирает одну
+цель Linux. Список целей и эмуляторов для шести ABI приведён в [проверке AVM2](#запуск-avm2-и-фонового-gc-под-qemu). Используются
 `zig cc`, `zig c++`, `zig ar`, `zig ranlib`: отдельный архиватор GCC и shell-обёртка
 не требуются. Публичные заголовки остаются C89, реализация — C++98. Исполняемые
 файлы по умолчанию линкуются статически. Для минимального профиля SDL не нужен.
@@ -129,13 +129,46 @@ Python-тесты, самостоятельно запускающие проц�
 `validate_platform.py` намеренно отвергает cross-каталоги: он предназначен
 для нативной приёмки платформ.
 
+## Запуск AVM2 и фонового GC под QEMU
+
+| Linux ABI | `FVM_ZIG_TARGET` | Эмулятор |
+| --- | --- | --- |
+| x86 | `x86-linux-musl` | `qemu-i386` |
+| x86-64 | `x86_64-linux-musl` | `qemu-x86_64` |
+| ARMv7 hard-float | `arm-linux-musleabihf` | `qemu-arm` |
+| ARM64 | `aarch64-linux-musl` | `qemu-aarch64` |
+| RV32 | `riscv32-linux-musl` | `qemu-riscv32` |
+| RV64 | `riscv64-linux-musl` | `qemu-riscv64` |
+
+Пример для RV32 с установленными Zig и QEMU. Создавайте отдельный каталог
+сборки и выбирайте эмулятор соответствующей архитектуры.
+
+```sh
+cmake -S . -B build-avm2-rv32 \
+  -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/zig-linux.cmake \
+  -DFVM_ZIG_EXECUTABLE=/opt/zig/zig -DFVM_ZIG_TARGET=riscv32-linux-musl \
+  -DFVM_DEFS_FILE="$PWD/cmake/profiles/minimal.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON \
+  -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-riscv32
+cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
+  flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc
+(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc)')
+```
+
+В v0.2063 эти тесты прошли с Zig 0.15.2 и QEMU 10.0.13 для пяти
+гостевых ABI, а также на нативном Linux x86-64. Тестовые программы FlashVM
+работали в интерпретаторе и входили в сгенерированный машинный код AVM2.
+Тест GC проверил работу фонового обхода и завершение порции во время
+вызова AVM2. [Исходники тестовых SWF](../tests/fixtures/avm2/README.ru.md)
+документируют входные файлы. Проверки выполнены в headless-профиле.
+
 ## Подтверждения и оставшаяся работа
 
 Проверка v0.762: полное минимальное ядро Release и четыре перечисленные программы
 собраны и слинкованы для всех трёх целей. У двенадцати ELF проверены CPU,
 загрузочные сегменты и отсутствие `PT_INTERP`. ARM64 SDL-плеер также статически
-слинкован с целевым SDL 2.30.0 и встроенным AGG. ARM64/RISC-V64 программы
-не запускались: целевые машины и QEMU здесь недоступны.
+слинкован с целевым SDL 2.30.0 и встроенным AGG. Для ARM64 и RV64
+в той серии подтверждалась сборка.
 Отдельный fixture toolchain прошёл для трёх целей: пути с пробелами, запрет смены
 компилятора/CPU и пять случаев ошибочных параметров.
 На этой Linux-машине x86-64 действительно запущены x86-64/musl-программы:
@@ -148,9 +181,8 @@ Zig напрямую и не устанавливает/не требует эт
 Логи, установленные SDK и кеши инструментов находятся вне исходного репозитория.
 
 См. [состояние стадий](ROADMAP_STATUS.md). Физические окна/устройства Linux,
-совместимость с эталонным Flash, остальные ОС и исполнение на ARM64/RISC-V64
-требуют отдельной приёмки. Статический musl-бинарник не гарантирует поддержку
-любого ядра Linux, набора расширений CPU или системной службы.
+совместимость с эталонным Flash, остальные ОС и запуск SDL-плеера на
+чужих архитектурах требуют отдельной приёмки.
 
 Повторяемый параметр `--artifact PATH` дополнительно проверяет уже слинкованные
 программы FlashVM по тем же правилам ELF после успешной сборки отдельного fixture.

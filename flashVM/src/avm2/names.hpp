@@ -17,7 +17,14 @@ enum GlobalNative
     NativeTrace,   /* Public trace routed to the existing host sink. */
     NativeChannel, /* flashvm.Channel class. */
     NativeMutex,   /* flashvm.Mutex class. */
-    NativeTable    /* flashvm.Table class. */
+    NativeTable,               /* flashvm.Table class. */
+    NativeObject,              /* Object base class of the display hierarchy. */
+    NativeEventDispatcher,     /* flash.events.EventDispatcher. */
+    NativeDisplayObject,       /* flash.display.DisplayObject. */
+    NativeInteractiveObject,   /* flash.display.InteractiveObject. */
+    NativeDisplayContainer,    /* flash.display.DisplayObjectContainer. */
+    NativeSprite,              /* flash.display.Sprite. */
+    NativeMovieClip            /* flash.display.MovieClip. */
 };
 
 
@@ -26,8 +33,9 @@ enum GlobalNative
 struct Namespace
 {
     size_t identity;           /* Canonical pool index; private entries keep their own index. */
-    bool public_empty;         /* Empty public namespace for native member access. */
-    bool extension_package;    /* Public package flashvm. */
+    unsigned long uri;         /* String index of the exact namespace URI. */
+    unsigned int kind;         /* Encoded namespace kind. */
+    unsigned int packages;     /* Approved host package flags; zero for other namespaces. */
 };
 
 

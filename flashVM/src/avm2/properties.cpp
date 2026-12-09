@@ -22,6 +22,7 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
         return FVM_ERROR;
     }
     FVM_Value value;
+    fvm_value_undefined(&value);
     if (read)
     {
         value = script_.get(ins.index);
@@ -47,16 +48,51 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
  * RU: Прочитать связанный глобальный слот или класс. Значения методов требуют отдельной операции. */
 static FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out)
 {
-    if (binding.binding == SlotBinding)
+    if (binding.binding == SlotBinding || binding.binding == ClassBinding)
     {
         out = script.get(binding.target);
         return FVM_OK;
     }
     if (binding.binding == NoBinding)
     {
-        return native_class(script.context, binding.native, out);
+        return script.read_class(binding.native, out);
     }
     return FVM_UNSUPPORTED;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+const FVM_Value &Activation::lexical_receiver(const Property &binding) const
+{
+    if (has_document_property(binding.member, script_.movie.document_class.base == NativeMovieClip))
+    {
+        for (size_t depth = method_.outer + scopes_.size(); depth > 0; --depth)
+        {
+            const size_t index = depth - 1;
+            const FVM_Value &scope = index < method_.outer ? outer_[index] : scopes_[index - method_.outer];
+            if (script_.is_root(scope) || (binding.binding != NoBinding && script_.owns(scope)))
+            {
+                return scope;
+            }
+        }
+    }
+    return script_.global();
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out)
+{
+    if (script_.owns(receiver))
+    {
+        return read_global(script_, binding, out);
+    }
+    if (script_.is_root(receiver))
+    {
+        return get_document_property(script_.context, receiver.object, binding.member,
+                                     script_.movie.document_class.base == NativeMovieClip, out);
+    }
+    return get_native(script_.context, receiver, binding.member, out);
 }
 
 
@@ -67,12 +103,12 @@ FVM_Result Activation::property(const Instruction &ins)
     FVM_Value value;
     if (ins.opcode == FindProperty || ins.opcode == FindPropStrict)
     {
-        stack_.push_back(script_.global());
+        stack_.push_back(lexical_receiver(binding));
         return FVM_OK;
     }
     if (ins.opcode == GetLex)
     {
-        const FVM_Result result = read_global(script_, binding, value);
+        const FVM_Result result = read_property(lexical_receiver(binding), binding, value);
         if (result == FVM_OK)
         {
             stack_.push_back(value);
@@ -81,8 +117,7 @@ FVM_Result Activation::property(const Instruction &ins)
     }
     if (ins.opcode == GetProperty)
     {
-        FVM_Result result = script_.owns(stack_.back()) ? read_global(script_, binding, value) :
-            get_native(script_.context, stack_.back(), binding.member, value);
+        const FVM_Result result = read_property(stack_.back(), binding, value);
         if (result == FVM_OK)
         {
             stack_.back() = value;
@@ -93,11 +128,16 @@ FVM_Result Activation::property(const Instruction &ins)
     FVM_Result result;
     if (script_.owns(stack_[first]))
     {
-        if (binding.binding != SlotBinding)
+        if (binding.binding != SlotBinding && binding.binding != ClassBinding)
         {
             return FVM_ERROR;
         }
         result = script_.set(binding.target, stack_.back(), ins.opcode == InitProperty);
+    }
+    else if (script_.is_root(stack_[first]))
+    {
+        result = set_document_property(script_.context, stack_[first].object, binding.member,
+                                       script_.movie.document_class.base == NativeMovieClip, stack_.back());
     }
     else
     {

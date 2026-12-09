@@ -65,6 +65,7 @@
 #include "../core/optional_method.hpp"
 #include "../core/depth_order.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/value_vector_root_scope.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../avm2/initializer.hpp"
 #include "flashvm/property.h"
@@ -3996,8 +3997,12 @@ FVM_Result run_initializers(FVM_Context *c, FVM_Object *data, FVM_ExecutionWorkS
 }
 
 
-/* Advance one timeline tick, execute its independent action blocks, then visit children. */
-FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_ExecutionWorkScope &work)
+/* [GC:] EN: Advance the clip o at depth under work. root_guard identifies the
+ * top-level AVM2 traversal's own barrier, with its level snapshot already rooted.
+ * RU: Продвинуть клип o на глубине depth с бюджетом work. root_guard указывает
+ * на барьер корневого обхода AVM2 с уже удерживаемым снимком уровней. */
+FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_ExecutionWorkScope &work,
+                   FVM_NativeCallGuard *root_guard = 0)
 {
     FVM_Result charged = work.step();
     if (charged != FVM_OK)
@@ -4088,7 +4093,18 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
         {
             return r;
         }
-        r = fvm_avm2_enter_frame(c, o, current, work);
+        if (root_guard)
+        {
+            /* [GC:] Keep scene state and captured lists alive across AVM2 and finalizers.
+             * RU: Удержать состояние сцены и снимки списков на время AVM2 и финализаторов. */
+            FVM_ObjectRootScope clip_root(c, o), data_root(c, data), frames_root(c, frames), children_root(c, children);
+            FVM_NativeCallGuard::RootedRegion rooted(*root_guard);
+            r = fvm_avm2_enter_frame(c, o, current, work);
+        }
+        else
+        {
+            r = fvm_avm2_enter_frame(c, o, current, work);
+        }
         if (r != FVM_OK)
         {
             return r;
@@ -5958,7 +5974,23 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             }
             fvm_detail::vector<FVM_Object *> roots;
             fvm_movieclip_levels::snapshot(c, o, roots);
-            r = advance(c, o, 0, work);
+            if (c->avm2_movie && o == c->swf_root)
+            {
+                /* [GC:] The level list can change during an AVM2 safe point.
+                 * RU: Список уровней может измениться в безопасной точке AVM2. */
+                fvm_detail::vector<FVM_Value> levels;
+                levels.reserve(roots.size());
+                for (size_t j = 0; j < roots.size(); ++j)
+                {
+                    levels.push_back(object(roots[j]));
+                }
+                FVM_ValueVectorRootScope level_roots(c, levels);
+                r = advance(c, o, 0, work, &guard);
+            }
+            else
+            {
+                r = advance(c, o, 0, work);
+            }
             for (size_t j = 0; j < roots.size() && r == FVM_OK; ++j)
             {
                 r = advance(c, roots[j], 0, work);

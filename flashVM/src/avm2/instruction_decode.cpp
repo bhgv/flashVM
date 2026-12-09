@@ -3,6 +3,7 @@
  * RU: Читать проверенные операнды ABC и определять изменения стеков.
  */
 #include "instruction_decode.hpp"
+#include "host_bindings.hpp"
 
 namespace fvm_avm2
 {
@@ -115,7 +116,7 @@ FVM_Result arguments(FVM_ABCReader &reader, const FVM_ABCBody &body, Record &rec
     }
     record.op.arguments = count;
     record.pops = 1 + (unsigned int)count;
-    record.pushes = record.op.opcode != CallPropVoid;
+    record.pushes = record.op.opcode != CallPropVoid && record.op.opcode != ConstructSuper;
     return FVM_OK;
 }
 
@@ -142,7 +143,9 @@ FVM_Result property(FVM_ABCReader &reader, const FVM_ABCBody &body, FVM_AVM2Movi
     case FindProperty:
     case FindPropStrict:
     case GetLex:
-        if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative)
+        if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative &&
+            !(block.document_class && block.base + body.method == movie.document_class.instance_init &&
+                has_document_property(binding.member, movie.document_class.base == NativeMovieClip)))
         {
             return FVM_UNSUPPORTED;
         }
@@ -203,6 +206,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case ReturnVoid:
         return FVM_OK;
     case ReturnValue:
+    case Throw:
         record.pops = 1;
         return FVM_OK;
     case DebugLine:
@@ -370,6 +374,31 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         return slot(reader, block, record);
     case Construct:
         return arguments(reader, body, record);
+    case ConstructSuper:
+        if (!block.document_class || block.base + body.method != movie.document_class.instance_init)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        if (arguments(reader, body, record) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        return record.op.arguments ? FVM_UNSUPPORTED : FVM_OK;
+    case NewClass:
+        if (!reader.number(value))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (!block.document_class || body.method != block.script_init)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        if (value)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        record.pops = record.pushes = 1;
+        return FVM_OK;
     case FindProperty:
     case FindPropStrict:
     case GetLex:

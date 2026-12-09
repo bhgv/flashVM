@@ -39,6 +39,8 @@
 #define FVM_SWF_TAG_DEFINE_BITS_LOSSLESS2 36U
 /* SWF define sprite tag identifier. */
 #define FVM_SWF_TAG_DEFINE_SPRITE 39U
+#define FVM_SWF_TAG_PRODUCT_INFO 41U /* Fixed compiler provenance record, used by Flex. */
+#define FVM_SWF_PRODUCT_INFO_BYTES 26U /* Product, edition, version, build and compile date. */
 /* SWF frame label tag identifier. */
 #define FVM_SWF_TAG_FRAME_LABEL 43U
 /* SWF export assets tag identifier. */
