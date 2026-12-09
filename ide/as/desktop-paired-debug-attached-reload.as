@@ -19,20 +19,26 @@ refreshDesktopAttachedTabs = function(group) {
 refreshDesktopAttachedTab = function(group, epoch, index) {
     var tab = group.tabs[index];
     if (tab && group.reloadEpoch == epoch) {
-        var task = false;
-        if (tab.embedded) {
-            task = _root.readDesktopAttachedSWD(tab.embedded, _root.desktopFrameUTF8Text);
+        if (!group.owner.avm1 && desktopDisDraft && desktopDisDraft[0] == tab[2]) {
+            var updated = _root.syncDesktopAttachedTab(group, tab, desktopDisDraft[1]);
+            tab.loaded = true;
+            var next = _root.refreshDesktopAttachedTab(group, epoch, index + 1);
         } else {
-            task = _root.readDesktopAttachedSource(tab[2], _root.desktopFrameUTF8Text);
-        }
-        var watched = task.onDone(function(reply) {
-            if (group.reloadEpoch == epoch) {
-                if (!reply.status && reply.value && reply.value.indexOf("k") == 0) {
-                    var updated = _root.syncDesktopAttachedTab(group, tab, reply.value.substr(1));
-                }
-                var next = _root.refreshDesktopAttachedTab(group, epoch, index + 1);
+            var task = false;
+            if (tab.embedded) {
+                task = _root.readDesktopAttachedSWD(tab.embedded, _root.desktopFrameUTF8Text);
+            } else {
+                task = _root.readDesktopAttachedSource(tab[2], _root.desktopFrameUTF8Text);
             }
-        });
+            var watched = task.onDone(function(reply) {
+                if (group.reloadEpoch == epoch) {
+                    if (!reply.status && reply.value && reply.value.indexOf("k") == 0) {
+                        var updated = _root.syncDesktopAttachedTab(group, tab, reply.value.substr(1));
+                    }
+                    var next = _root.refreshDesktopAttachedTab(group, epoch, index + 1);
+                }
+            });
+        }
     }
 };
 

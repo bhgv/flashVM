@@ -12,12 +12,15 @@ include "idecore.m";
 include "ideinput.m";
 include "idefield.m";
 include "idedeskpane.m";
+include "idedebug.m";
 include "ideterminal.m";
 
 Window: con 200; # Visible scalars per desktop descriptor.
 Scrollback: con 4096; # Retained transcript scalars.
 History: con 32; # Command lines retained for Up and Down.
 OutputEnd, OutputText, InputEnd: con iota; # Worker events; closing stdin does not end output.
+
+include "ideterminal-reload.b";
 
 
 # EN: Give the shell its own working directory and attach standard streams.
@@ -135,7 +138,7 @@ append(old, new: string): string
 # тремя дочерними процессами. Объединять сигналы готовности без блокировки
 # ответа окна. При ошибке запуска startup получает nil.
 serve(sys: Sys, control: Processctl, fields: Idefield, policy: Ideinput, title: string, image, symbols: array of byte,
-      requests: chan of Idedeskpane->Request, notices: chan of int, identity: int,
+      requests: chan of Idedeskpane->Request, replacement: chan of Idedebug->LocalRequest, notices: chan of int, identity: int,
       startup: chan of (chan of Idedeskpane->Request, int, string))
 {
     input := array[2] of ref Sys->FD;
@@ -161,12 +164,7 @@ serve(sys: Sys, control: Processctl, fields: Idefield, policy: Ideinput, title: 
         runner = load Limboscript Limboscript->PATH;
         if (runner != nil) {
             if (symbols != nil) {
-                started := runner->rundebug(image, symbols, input[1].fd, output[1].fd, output[1].fd);
-                (count, parts) := sys->tokenize(started, " ");
-                if (count == 2) {
-                    pid = int hd parts;
-                    key = hd tl parts;
-                }
+                (pid, key) = debuglaunch(sys, runner, image, symbols, input[1], output[1]);
             } else {
                 pid = runner->runstdio(image, input[1].fd, output[1].fd, output[1].fd);
             }
@@ -206,6 +204,7 @@ serve(sys: Sys, control: Processctl, fields: Idefield, policy: Ideinput, title: 
     reset := 0; # The next delivery replaces the tail after an overflow.
     parked := chan of int; # No receiver while the pane has no repaint to publish.
     notification := parked;
+    candidate: ref PendingLocal;
     for (;;) {
         request: Idedeskpane->Request;
         alt {
@@ -235,16 +234,59 @@ serve(sys: Sys, control: Processctl, fields: Idefield, policy: Ideinput, title: 
             continue;
         request = <-requests =>
             ;
+        swap := <-replacement =>
+            if (swap.reply == nil) {
+                continue;
+            }
+            answer := Idedebug->LocalReply(0, nil);
+            if (swap.operation == Idedebug->PrepareLocal && swap.key == key && candidate == nil) {
+                candidate = preparedebug(sys, runner, swap.image, swap.symbols);
+                if (candidate != nil) {
+                    answer = Idedebug->LocalReply(candidate.pid, candidate.key);
+                }
+            } else if (candidate != nil && swap.key == candidate.key) {
+                if (swap.operation == Idedebug->AbortLocal) {
+                    retiredebug(control, runner, candidate.pid, candidate.key);
+                    candidate = nil;
+                } else if (swap.operation == Idedebug->CommitLocal) {
+                    retiredebug(control, runner, pid, key);
+                    control->killwait(writer);
+                    control->killwait(reader);
+                    lines = chan[8] of string;
+                    received = chan[4] of (int, string);
+                    spawn supply(sys, control, candidate.input, lines, received, ready);
+                    writer = <-ready;
+                    spawn recvoutput(sys, control, candidate.output, received, ready, done);
+                    reader = <-ready;
+                    pid = candidate.pid;
+                    key = candidate.key;
+                    candidate = nil;
+                    running = 1;
+                    inputopen = 1;
+                    scroll = 0;
+                    recalled = 0;
+                    fields->set(line, "", 0);
+                    transcript = append(transcript, "\n[Program restarted]\n");
+                    delta = transcript;
+                    reset = 1;
+                    if (notices != nil) {
+                        notification = notices;
+                    }
+                    answer = Idedebug->LocalReply(pid, key);
+                }
+            }
+            swap.reply <-= answer;
+            continue;
         }
         if (request.reply == nil) {
             continue;
         }
         status := Idecore->Invalid;
         if (request.operation == Idedeskpane->Shutdown) {
-            if (key != "") {
-                runner->debugcmd(key, "stop-job 0");
+            if (candidate != nil) {
+                retiredebug(control, runner, candidate.pid, candidate.key);
             }
-            control->killwait(pid);
+            retiredebug(control, runner, pid, key);
             control->killwait(writer);
             control->killwait(reader);
             request.reply <-= Idedeskpane->Reply(request.id, Idecore->Ok, Idedeskpane->Terminal,
@@ -385,7 +427,7 @@ serve(sys: Sys, control: Processctl, fields: Idefield, policy: Ideinput, title: 
 # EN/RU: See ideterminal.m. / См. ideterminal.m.
 start(notices: chan of int, identity: int): chan of Idedeskpane->Request
 {
-    (pane, nil, nil) := startowner(notices, identity, "Terminal", nil, nil);
+    (pane, nil, nil) := startowner(notices, identity, "Terminal", nil, nil, nil);
     return pane;
 }
 
@@ -396,25 +438,31 @@ startbuffer(notices: chan of int, identity: int, title: string, image: array of 
     if (len image == 0) {
         return nil;
     }
-    (pane, nil, nil) := startowner(notices, identity, title, image, nil);
+    (pane, nil, nil) := startowner(notices, identity, title, image, nil, nil);
     return pane;
 }
 
 
 # EN/RU: See ideterminal.m. / См. ideterminal.m.
 startdebug(notices: chan of int, identity: int, title: string, image, symbols: array of byte):
-    (chan of Idedeskpane->Request, int, string)
+    (chan of Idedeskpane->Request, int, string, chan of Idedebug->LocalRequest)
 {
     if (len image == 0 || len symbols == 0) {
-        return (nil, 0, "");
+        return (nil, 0, "", nil);
     }
-    return startowner(notices, identity, title, image, symbols);
+    replacement := chan of Idedebug->LocalRequest;
+    (pane, pid, key) := startowner(notices, identity, title, image, symbols, replacement);
+    if (pane == nil) {
+        replacement = nil;
+    }
+    return (pane, pid, key, replacement);
 }
 
 
 # EN: Resolve shared terminal services and wait for one private startup acknowledgement.
 # RU: Загрузить общие службы терминала и дождаться подтверждения приватного запуска.
-startowner(notices: chan of int, identity: int, title: string, image, symbols: array of byte):
+startowner(notices: chan of int, identity: int, title: string, image, symbols: array of byte,
+    replacement: chan of Idedebug->LocalRequest):
     (chan of Idedeskpane->Request, int, string)
 {
     sys := load Sys Sys->PATH;
@@ -425,6 +473,10 @@ startowner(notices: chan of int, identity: int, title: string, image, symbols: a
         return (nil, 0, "");
     }
     startup := chan of (chan of Idedeskpane->Request, int, string);
-    spawn serve(sys, control, fields, policy, title, image, symbols, chan of Idedeskpane->Request, notices, identity, startup);
+    if (replacement == nil) {
+        replacement = chan of Idedebug->LocalRequest;
+    }
+    spawn serve(sys, control, fields, policy, title, image, symbols, chan of Idedeskpane->Request,
+        replacement, notices, identity, startup);
     return <-startup;
 }

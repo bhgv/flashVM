@@ -8,7 +8,8 @@ WatchPanel: con 2; # Debugger pane registry index.
 # EN: Submit one desktop command, with the exact existing attachment capability.
 # RU: Передать команду стола с выбранным разрешением на подключение.
 requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
-             answers: chan of Idedebug->Reply, action: int, point: string, edits: list of ref Idedebug->Edit)
+             answers: chan of Idedebug->Reply, action: int, point: string, edits: list of ref Idedebug->Edit,
+             localdebug: ref Idedebug->Target)
 {
     Target: import debugger;
     target: ref Idedebug->Target;
@@ -22,8 +23,14 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
     Idetools->DebugDis =>
         (count, parts) := sys->tokenize(point, " ");
         if (count == 3 && hd parts == "local") {
-            parts = tl parts;
-            target = ref Target.Dis(nil, nil, int hd parts, nil, hd tl parts);
+            if (localdebug != nil) {
+                pick route := localdebug {
+                Dis =>
+                    if (string route.pid == hd tl parts && route.localkey == hd tl tl parts) {
+                        target = localdebug;
+                    }
+                }
+            }
             session <-= Idedebug->Request(action, 1, Idedebug->Attach, target, "", nil, answers);
             return;
         }
@@ -37,7 +44,7 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         } else {
             events = sys->open("/.fd/10", Sys->OREAD);
         }
-        target = ref Target.Dis(commands, replies, 0, events, "");
+        target = ref Target.Dis(commands, replies, 0, events, "", nil);
         display := "/debug-display/.state";
         (available, nil) := sys->stat(display);
         if (available == 0) {

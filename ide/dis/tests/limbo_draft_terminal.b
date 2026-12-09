@@ -6,6 +6,7 @@ include "sys.m";
 include "uibridge.m";
 include "idecore.m";
 include "idedeskpane.m";
+include "idedebug.m";
 include "ideterminal.m";
 
 DraftTerminal: module { init: fn(); };

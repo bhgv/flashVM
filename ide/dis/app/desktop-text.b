@@ -168,6 +168,8 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
         if (job.apply == SourceSave && loaded[slot] == job.instance) {
             if (desktop.debugrebuilding) {
                 result.diagnostic = "Wait for the current rebuild before applying another edit.";
+            } else if (desktop.localdebug != nil && desktop.debugattached && windows[slot] == desktop.localeditor) {
+                result = applylocaldebug(desktop, job.revision);
             } else {
                 path := panecall(windows[slot], Idedeskpane->FetchSource, "", nil).path;
                 (readstatus, before) := desktop.files->read(desktop.sys, path, Idefileops->MaxBytes);
@@ -175,12 +177,12 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
                 result = panecall(windows[slot], Idedeskpane->SaveRevision, "", event);
                 if (result.status == Idecore->Ok) {
                     remembersaved(desktop, result.path);
-                    if (desktop.debugattached && readstatus == Idefileops->Ok) {
+                    if (desktop.debugattached && desktop.localdebug == nil && readstatus == Idefileops->Ok) {
                         edits := desktop.debugedits;
                         for (; edits != nil && (hd edits).path != result.path; edits = tl edits) {
                         }
                         if (edits == nil) {
-                            desktop.debugedits = ref Idedebug->Edit(result.path, before) :: desktop.debugedits;
+                            desktop.debugedits = ref Idedebug->Edit(result.path, before, nil) :: desktop.debugedits;
                         }
                     }
                 }

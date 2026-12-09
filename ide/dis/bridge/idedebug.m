@@ -18,6 +18,29 @@ Idedebug: module
     CanStep: con 4; # Step/next at an instruction boundary.
     CanBreak: con 8; # Set/clear an action or instruction coordinate.
 
+    PrepareLocal, CommitLocal, AbortLocal: con iota; # Two-phase replacement at the console owner.
+
+
+    # EN: Acknowledge the identity of a prepared or admitted replacement.
+    # RU: Подтвердить идентификатор подготовленной или принятой задачи.
+    LocalReply: adt
+    {
+        pid: int; # Candidate/committed PID or zero on rejection.
+        key: string; # Private candidate/committed scope.
+    };
+
+
+    # EN: Request a replacement phase on the original console's private channel.
+    # RU: Запросить фазу замены по закрытому каналу исходной консоли.
+    LocalRequest: adt
+    {
+        operation: int; # Prepare, commit or abort the pending replacement.
+        key: string; # Current console run key for Prepare, candidate key otherwise.
+        image: array of byte; # Borrowed immutable image during Prepare.
+        symbols: array of byte; # Borrowed matching map during Prepare.
+        reply: chan of LocalReply; # One acknowledgement, including refusal.
+    };
+
     # EN: Borrow an explicitly selected control file or pair of connected descriptors.
     # RU: Заимствовать явно выбранный файл управления или пару соединённых дескрипторов.
     Target: adt
@@ -31,6 +54,7 @@ Idedebug: module
             pid: int; # Exact resident PID, or zero to select the first resident once.
             events: ref Sys->FD; # Optional change stream from the same grant as the command pair.
             localkey: string; # Private in-VM session key when no descriptor pair is used.
+            localrun: chan of LocalRequest; # Console owner, nil for an independent target.
         }
     };
 
@@ -49,10 +73,13 @@ Idedebug: module
     };
 
 
+    # EN: Keep the old source for line relocation and the accepted local buffer for compilation.
+    # RU: Хранить старый текст для переноса строк и принятый локальный буфер для сборки.
     Edit: adt
     {
         path: string; # Canonical workspace source.
         before: string; # Text in the image being debugged.
+        after: string; # Accepted compiler input for a local editor reload.
     };
 
     # Copied session command. The unique reply must be consumed before reuse;

@@ -18,8 +18,8 @@ Ideterminal: module
     startbuffer: fn(notices: chan of int, identity: int, title: string,
                     image: array of byte): chan of Idedeskpane->Request;
 
-    # EN: Start a paused local run. Return the console, PID and session key.
-    # RU: Запустить остановленную локальную задачу. Вернуть окно, PID и ключ.
+    # EN: Start a paused local run. Return the console, PID, scope and replacement channel.
+    # RU: Запустить остановленную задачу. Вернуть окно, PID, ключ и канал замены.
     startdebug: fn(notices: chan of int, identity: int, title: string, image, symbols: array of byte):
-                  (chan of Idedeskpane->Request, int, string);
+                  (chan of Idedeskpane->Request, int, string, chan of Idedebug->LocalRequest);
 };

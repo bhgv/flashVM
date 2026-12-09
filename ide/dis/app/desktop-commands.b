@@ -21,8 +21,14 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         command.openedworkspace = desktop.recentpaths[command.action - Idetools->Recent];
     }
     if (command.openedworkspace != "") {
-        (selected, created, problem) := openworkspacefile(desktop.sys, panes, desktop.files, windows, shown,
-            desktop.notices, command.openedworkspace, desktop.active);
+        selected, created: int;
+        problem: string;
+        if (event.kind == codec->Request && event.first == desk->ChromeOpen && event.second == 1) {
+            (selected, problem) = openlocaldebug(desktop, command.openedworkspace);
+        } else {
+            (selected, created, problem) = openworkspacefile(desktop.sys, panes, desktop.files, windows, shown,
+                desktop.notices, command.openedworkspace, desktop.active);
+        }
         if (selected != 0) {
             if (created) {
                 desktop.mdirevision = registersource(membership, desktop.mdirevision, selected,
@@ -133,7 +139,9 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
             desktop.active = desktop.view.focus;
         }
         current := panecall(windows[desktop.active - 1], panes->Snapshot, "", nil);
-        if (current.kind != panes->Editor && current.kind != panes->Vector &&
+        if (windows[desktop.active - 1] == desktop.localconsole && desktop.debugrebuilding) {
+            panecall(windows[1], panes->SetText, "Wait for the current Dis rebuild before closing its console.", nil);
+        } else if (current.kind != panes->Editor && current.kind != panes->Vector &&
             current.kind != panes->Debugger && current.kind != panes->Terminal) {
             panecall(windows[1], panes->SetText, "Help and build console stay open. Select an editor to close.",
                 nil);
@@ -165,6 +173,12 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
                 }
             }
             # Consume the terminal acknowledgement before reusing the slot.
+            if (windows[desktop.active - 1] == desktop.localconsole) {
+                clearlocaldebug(desktop);
+                desktop.debugedits = nil;
+            } else if (windows[desktop.active - 1] == desktop.localeditor) {
+                desktop.localeditor = nil;
+            }
             panecall(windows[desktop.active - 1], panes->Shutdown, "", nil);
             windows[desktop.active - 1] = nil;
             shown[desktop.active - 1].kind = 0;

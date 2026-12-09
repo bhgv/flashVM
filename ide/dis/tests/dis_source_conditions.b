@@ -123,7 +123,7 @@ init()
     owner = debug->start(1);
     replies = chan of Idedebug->Reply;
     events := sys->open("/.fd/10", Sys->OREAD);
-    target := ref Target.Dis(sys->open("/.fd/8", Sys->OWRITE), sys->open("/.fd/9", Sys->OREAD), 0, events, "");
+    target := ref Target.Dis(sys->open("/.fd/8", Sys->OWRITE), sys->open("/.fd/9", Sys->OREAD), 0, events, "", nil);
     answer := send(Idedebug->Attach, target, nil);
     answer = awaitstop(answer, events);
     (n, fields) := sys->tokenize(answer.watch.stop, ":");

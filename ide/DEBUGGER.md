@@ -388,6 +388,14 @@ and output controls as Test. Select a task and stack frame in the debugger to
 inspect its locals. **Debug → Attach Dis** remains available for an independent
 target with an existing debugger connection.
 
+To edit a local entry buffer, choose **Show in editor** in the debugger's
+source menu and click **Apply** in the editor. The IDE retains the exact
+revision in memory. **Continue** builds it and starts the new task with the
+relocated breakpoints. **Step** and **Next** leave the new task stopped at
+entry. The previous task and its children retire after the new run is ready.
+The console, source tabs and Watch cards stay open. A build error preserves
+the previous stop. Includes are read from the workspace.
+
 The same shelf commands use the ActionScript compiler and the movie viewer
 when an ActionScript editor is selected. Debug loads the movie and its matching
 SWD. A selected Flash scene uses the scene build and player. AS3 in this workflow

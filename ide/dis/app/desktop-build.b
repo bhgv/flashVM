@@ -12,6 +12,8 @@
 buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
 {
     panes := desktop.panes;
+    debugger := desktop.debugger;
+    Target: import debugger;
     windows := desktop.windows;
     shown := desktop.shown;
     drafts := desktop.draftnames;
@@ -67,12 +69,18 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
                     panecall(console, panes->SetText, "ActionScript playback needs the paired graphical player.", nil);
                     return (2, "");
                 }
-                (slot, pid, key) := runconsole(panes, windows, desktop.terminalnotices,
+                if (intent == "debug" && (desktop.debugattached || desktop.localdebug != nil)) {
+                    panecall(console, panes->SetText, "Detach the current debugger before starting a local Dis run.", nil);
+                    return (2, "");
+                }
+                (slot, pid, key, replacement) := runconsole(panes, windows, desktop.terminalnotices,
                     name, result.artifact, result.symbols, intent == "debug");
                 if (key != "") {
-                    if (desktop.paired) {
-                        publishrun(desktop, 1, name, result.launchsource, nil, nil);
-                    }
+                    desktop.localdebug = ref Target.Dis(nil, nil, pid, nil, key, replacement);
+                    desktop.localconsole = windows[slot - 1];
+                    desktop.localeditor = windows[source - 1];
+                    desktop.localpath = name;
+                    desktop.localsource = result.launchsource;
                     point := "local " + string pid + " " + key;
                     if (desktop.debugqueued == 0) {
                         desktop.debugqueued = Idetools->DebugDis;
@@ -85,6 +93,7 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
                     } else {
                         panecall(windows[slot - 1], panes->Shutdown, "", nil);
                         windows[slot - 1] = nil;
+                        clearlocaldebug(desktop);
                         panecall(console, panes->SetText, "Wait for the current debugger commands to finish.", nil);
                         return (2, "");
                     }
@@ -135,6 +144,14 @@ publishrun(desktop: ref DesktopState, mode: int, path, source: string, symbols, 
 {
     data := runhex(array of byte path) + "\n" + runhex(array of byte source) + "\n" +
         runhex(symbols) + "\n" + runhex(image);
+    sendrun(desktop, mode, data);
+}
+
+
+# EN: Deliver a complete build record as ordered bounded presentation fragments.
+# RU: Передать запись сборки упорядоченными ограниченными фрагментами.
+sendrun(desktop: ref DesktopState, mode: int, data: string)
+{
     for (offset := 0; offset < len data; offset += Uibridge->MaxText) {
         stop := offset + Uibridge->MaxText;
         if (stop > len data) {
@@ -274,7 +291,8 @@ shellwindow(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
 # RU: Запустить образ в свободном окне терминала и вернуть его номер. При
 # ошибке показать журнал сборки. Публиковать владельца только после запуска.
 runconsole(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
-           notices: chan of int, path: string, image, symbols: array of byte, debug: int): (int, int, string)
+           notices: chan of int, path: string, image, symbols: array of byte, debug: int):
+    (int, int, string, chan of Idedebug->LocalRequest)
 {
     free := -1;
     for (slot := 0; slot < len windows; slot++) {
@@ -285,7 +303,7 @@ runconsole(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
     }
     if (free < 0) {
         panecall(windows[1], panes->SetText, "Close a window to run the buffer.", nil);
-        return (2, 0, "");
+        return (2, 0, "", nil);
     }
     terminal := load Ideterminal Ideterminal->PATH;
     if (terminal != nil) {
@@ -300,16 +318,17 @@ runconsole(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
         owner: chan of Idedeskpane->Request;
         pid := 0;
         key := "";
+        replacement: chan of Idedebug->LocalRequest;
         if (debug) {
-            (owner, pid, key) = terminal->startdebug(notices, free + 1, "Debug · " + name, image, symbols);
+            (owner, pid, key, replacement) = terminal->startdebug(notices, free + 1, "Debug · " + name, image, symbols);
         } else {
             owner = terminal->startbuffer(notices, free + 1, "Run · " + name, image);
         }
         if (owner != nil) {
             windows[free] = owner;
-            return (free + 1, pid, key);
+            return (free + 1, pid, key, replacement);
         }
     }
     panecall(windows[1], panes->SetText, "Could not start the compiled buffer in a run console.", nil);
-    return (2, 0, "");
+    return (2, 0, "", nil);
 }

@@ -24,6 +24,7 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-ide.dis"
         "${root}/ide/dis/app/desktop-profile.b" "${root}/ide/dis/app/desktop-debug.b" "${root}/ide/dis/app/desktop-build.b"
         "${root}/ide/dis/app/desktop-open.b"
         "${root}/ide/dis/app/desktop-file-edit.b"
+        "${root}/ide/dis/app/desktop-debug-local.b"
         "${root}/ide/dis/app/desktop-script.b"
         "${root}/ide/dis/app/desktop-text.b"
         "${root}/ide/dis/app/desktop-actions.b" "${root}/ide/dis/app/desktop-debug-state.b" "${root}/ide/dis/app/desktop-scene-link.b" ${module_headers} VERBATIM)

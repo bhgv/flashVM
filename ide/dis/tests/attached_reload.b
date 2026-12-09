@@ -293,7 +293,7 @@ init()
             display = "/debug-display/.state";
         }
         target = ref Target.Dis(sys->open("/.fd/8", Sys->OWRITE), sys->open("/.fd/9", Sys->OREAD), 0,
-            sys->open("/.fd/10", Sys->OREAD), "");
+            sys->open("/.fd/10", Sys->OREAD), "", nil);
     }
     answer := send(Idedebug->Attach, target, display, nil);
     require(answer.attached && answer.status == Idedebug->Ok, "attach: " + answer.source);
@@ -334,7 +334,7 @@ init()
     }
     (status, before) := files->read(sys, path, 8192);
     require(status == Idefileops->Ok, "fixture read");
-    edits := ref Idedebug->Edit(path, before) :: nil;
+    edits := ref Idedebug->Edit(path, before, nil) :: nil;
     require(files->write(sys, path, "var invalid = (\n") == Idefileops->Ok, "write invalid source");
     answer = send(Idedebug->Step, nil, nil, edits);
     require(answer.status == Idedebug->Refused && !answer.reloaded && answer.watch != nil, "invalid build lost the stop");
@@ -393,13 +393,13 @@ init()
         require(clipstatus == Idefileops->Ok &&
             files->write(sys, "/other.as", "// edit the second clip frame\n" + clipbefore) == Idefileops->Ok,
             "apply nested source change");
-        edits = ref Idedebug->Edit("/other.as", clipbefore) :: nil;
+        edits = ref Idedebug->Edit("/other.as", clipbefore, nil) :: nil;
         answer = send(Idedebug->Break, nil, "if 3 /external.as\texternalMarker == 42", nil);
         require(answer.status == Idedebug->Ok, "external source point before loadMovie");
         (childstatus, childbefore) := files->read(sys, "/external.as", 8192);
         require(childstatus == Idefileops->Ok &&
             files->write(sys, "/external.as", "var broken = (\n") == Idefileops->Ok, "write invalid child source");
-        edits = ref Idedebug->Edit("/external.as", childbefore) :: edits;
+        edits = ref Idedebug->Edit("/external.as", childbefore, nil) :: edits;
         answer = send(Idedebug->Step, nil, nil, edits);
         require(answer.status == Idedebug->Refused && !answer.reloaded && answer.watch != nil,
             "invalid external source lost the original stop");
@@ -409,7 +409,7 @@ init()
         edits = nil;
     }
     require(files->write(sys, path, comment + "continued rebuild\n" + after) == Idefileops->Ok, "write second source");
-    edits = ref Idedebug->Edit(path, after) :: edits;
+    edits = ref Idedebug->Edit(path, after, nil) :: edits;
     answer = send(Idedebug->Continue, nil, nil, edits);
     require(answer.status == Idedebug->Ok && answer.reloaded && answer.diagnostic == nil,
         "reload Continue: " + answer.source);

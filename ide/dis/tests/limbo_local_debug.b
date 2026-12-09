@@ -23,6 +23,17 @@ send(owner: chan of Idedebug->Request, operation: int, target: ref Idedebug->Tar
 }
 
 
+# EN: Ask the debugger to apply a copied unnamed buffer before the execution command.
+# RU: Передать отладчику копию неназванного буфера перед командой исполнения.
+replace(owner: chan of Idedebug->Request, operation: int, before, after: string): Idedebug->Reply
+{
+    reply := chan of Idedebug->Reply;
+    edits := ref Idedebug->Edit("/Untitled1.b", before, after) :: nil;
+    owner <-= Idedebug->Request(1, 1, operation, nil, "", edits, reply);
+    return <-reply;
+}
+
+
 # EN: Exchange a command with the borrowed editor or terminal owner.
 # RU: Обменяться командой с заимствованным редактором или терминалом.
 request(pane: chan of Idedeskpane->Request, operation: int, intent: string, event: ref Uibridge->Message): Idedeskpane->Reply
@@ -80,13 +91,13 @@ init()
     if (built.status != Idecore->Ok || built.artifact == nil || built.symbols == nil || built.launchsource != draft) {
         raise "fail: " + built.diagnostic;
     }
-    (first, pid, key) := terminal->startdebug(nil, 1, "Debug · Draft", built.artifact, built.symbols);
-    (second, other, otherkey) := terminal->startdebug(nil, 2, "Debug · Other", built.artifact, built.symbols);
+    (first, pid, key, run) := terminal->startdebug(nil, 1, "Debug · Draft", built.artifact, built.symbols);
+    (second, other, otherkey, nil) := terminal->startdebug(nil, 2, "Debug · Other", built.artifact, built.symbols);
     if (first == nil || second == nil || pid == other || key == otherkey) {
         raise "fail: two independent local targets";
     }
     owner := debugger->start(1);
-    target := ref Target.Dis(nil, nil, pid, nil, key);
+    target := ref Target.Dis(nil, nil, pid, nil, key, run);
     answer := send(owner, Idedebug->Attach, target, "");
     if (answer.status != Idedebug->Ok || answer.watch == nil) {
         raise "fail: local attach: " + answer.source;
@@ -95,7 +106,7 @@ init()
     if (refused.status == Idedebug->Ok) {
         raise "fail: another local session was selectable";
     }
-    point := send(owner, Idedebug->Break, nil, "line 5 /Untitled1.b");
+    point := send(owner, Idedebug->Break, nil, "if 5 /Untitled1.b\tcount == 41");
     if (point.status != Idedebug->Ok) {
         raise "fail: local source point: " + point.diagnostic;
     }
@@ -123,6 +134,38 @@ init()
     answer = send(owner, Idedebug->Step, nil, "instruction");
     if (answer.status != Idedebug->Ok || sys->open("/Untitled1.b", Sys->OREAD) != nil) {
         raise "fail: step unsaved source";
+    }
+    newer := "# first edit\n" + draft;
+    answer = replace(owner, Idedebug->Step, draft, newer);
+    if (answer.status != Idedebug->Ok || !answer.reloaded || answer.taskid == string pid || answer.watch == nil ||
+        answer.catalog == nil) {
+        raise "fail: replace and stop at new entry: " + answer.source;
+    }
+    fresh := answer.taskid;
+    answer = send(owner, Idedebug->Continue, nil, "");
+    for (attempt = 0; attempt < 100 && sourceline(answer) != 6; attempt++) {
+        sys->sleep(5);
+        answer = send(owner, Idedebug->Snapshot, nil, "");
+    }
+    if (sourceline(answer) != 6) {
+        raise "fail: relocated conditional breakpoint: " + answer.source;
+    }
+    answer = replace(owner, Idedebug->Continue, newer, "include ;\n");
+    if (answer.status == Idedebug->Ok || answer.reloaded || answer.taskid != fresh || sourceline(answer) != 6) {
+        raise "fail: invalid build displaced the stopped image";
+    }
+    answer = replace(owner, Idedebug->Continue, newer, "# second edit\n" + newer);
+    if (answer.status != Idedebug->Ok || !answer.reloaded || answer.taskid == fresh) {
+        raise "fail: replace and continue: " + answer.source;
+    }
+    for (attempt = 0; attempt < 100 && sourceline(answer) != 7; attempt++) {
+        sys->sleep(5);
+        answer = send(owner, Idedebug->Snapshot, nil, "");
+    }
+    transcript := request(first, Idedeskpane->FetchSource, nil, nil).transfer;
+    if (sourceline(answer) != 7 || transcript != "\n[Program restarted]\n\n[Program restarted]\n" ||
+        sys->open("/Untitled1.b", Sys->OREAD) != nil) {
+        raise "fail: reload did not preserve the console and source points: " + answer.source + transcript;
     }
     send(owner, Idedebug->Shutdown, nil, "");
     request(first, Idedeskpane->Shutdown, nil, nil);

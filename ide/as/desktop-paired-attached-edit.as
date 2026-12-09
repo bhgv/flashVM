@@ -7,13 +7,18 @@
 // RU: Принять ожидающую позицию отладчика после готовности штатного редактора.
 beginDesktopAttachedEdit = function(editor) {
     var jump = desktopDebugWorkspaceJump;
-    if (jump && desktopEditors[editor.slot] == editor && editor.path == jump[0] && editor.focused && editor.frame) {
+    var match = jump && editor.path == jump[0];
+    if (jump && jump[2]) {
+        match = desktopDisDraft && desktopDisDraft[0] == jump[0] && desktopDisDraft[2] == editor.slot;
+    }
+    if (match && desktopEditors[editor.slot] == editor && editor.focused && editor.frame) {
         desktopDebugWorkspaceJump = false;
         if (editor.attachedEdit) {
             var centered = _root.centerDesktopSourceLine(editor, jump[1]);
         } else {
             var edit = [];
             edit.status = "";
+            edit.local = jump[2];
             editor.attachedEdit = edit;
             var resized = _root.resizeDesktopEditor(editor);
             var baseline = _root.queueDesktopEditorJob(editor, ["openAttachedEdit", jump[1]], false);
@@ -110,7 +115,7 @@ cancelDesktopAttachedEdit = function(editor) {
 // RU: Передать ревизию штатным способом и только затем запросить запись у владельца.
 applyDesktopAttachedEdit = function(editor) {
     var edit = editor.attachedEdit;
-    if (edit && !edit.applying && !desktopEditorBarrier && editor.path) {
+    if (edit && !edit.applying && !desktopEditorBarrier && (editor.path || edit.local)) {
         edit.applying = true;
         edit.status = "Applying";
         var painted = _root.paintDesktopAttachedEdit(editor);

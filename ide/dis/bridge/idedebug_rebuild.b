@@ -36,8 +36,19 @@ reloadline(edits: list of ref Edit, files: Idefileops, path: string, line: int):
     if (status != Idefileops->Ok) {
         return 0;
     }
-    before := sourcelines((hd edits).before);
+    return reloadtextline((hd edits).before, text, line);
+}
+
+
+# EN: Relocate a positive line between the exact old and replacement snapshots.
+# RU: Перенести положительную строку между точными снимками старого и нового исходника.
+reloadtextline(old, text: string, line: int): int
+{
+    before := sourcelines(old);
     after := sourcelines(text);
+    if (line > len before) {
+        return 0;
+    }
     first := 0;
     oldend := len before;
     newend := len after;

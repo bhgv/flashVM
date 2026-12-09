@@ -129,7 +129,7 @@ applydesktopnotices(desktop: ref DesktopState)
         desktop.debugrebuilding = edits != nil;
         desktop.debugorigin = desktop.debugqueuedorigin;
         requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, desktop.debugqueued,
-            desktop.debugqueuedpoint, edits);
+            desktop.debugqueuedpoint, edits, desktop.localdebug);
         desktop.debugqueued = 0;
         desktop.debugqueuedpoint = "";
         desktop.debugqueuedorigin = nil;
@@ -212,7 +212,7 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 desktop.debugstride = 0;
                 desktop.debugskip = 0;
             }
-            requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil);
+            requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil, nil);
             desktop.debugbusy = 1;
         <-pendingticks =>
             if (desktop.debugskip > 0) {
@@ -220,11 +220,22 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 continue;
             }
             desktop.debugskip = desktop.debugstride;
-            requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil);
+            requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil, nil);
             desktop.debugbusy = 1;
         sample := <-desktop.debuganswers =>
             desktop.debugbusy = 0;
             desktop.debugrebuilding = 0;
+            if (desktop.localdebug != nil) {
+                if (sample.reloaded && desktop.debugedits != nil) {
+                    desktop.localsource = (hd desktop.debugedits).after;
+                    publishlocaldebug(desktop);
+                } else if (sample.id == Idetools->DebugDis && sample.status == Idedebug->Ok &&
+                    desktop.debugorigin == desktop.localconsole) {
+                    publishlocaldebug(desktop);
+                } else if (sample.id == Idetools->DebugDetach || !sample.attached) {
+                    clearlocaldebug(desktop);
+                }
+            }
             if (sample.reloaded || sample.id == Idetools->DebugDetach ||
                 (sample.status == Idedebug->Ok && (sample.id == Idetools->DebugFlash || sample.id == Idetools->DebugDis))) {
                 desktop.debugedits = nil;

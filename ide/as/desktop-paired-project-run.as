@@ -28,7 +28,7 @@ recvDesktopRunAsset = function(wire) {
                 if (name.indexOf("k") == 0) {
                     if (mode == 1) {
                         var text = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[1]), String);
-                        desktopDisDraft = [name.substr(1), text.substr(1)];
+                        desktopDisDraft = [name.substr(1), text.substr(1), fields[2] * 1];
                         desktopMovieDebugger = false;
                         desktopDebugMenuAttached = true;
                     } else {

@@ -83,6 +83,7 @@ include "idedebug_dis_catalog.b";
 include "idedebug_dis_condition.b";
 include "idedebug_symbols.b";
 include "idedebug_rebuild.b";
+include "idedebug_local_reload.b";
 include "idedebug_flash_project.b";
 include "idedebug_profile.b";
 include "idedebug_transport.b";
@@ -236,7 +237,11 @@ serve(epoch: int, requests: chan of Request)
             endpoint = nil;
         } else if (request.edits != nil && (request.operation == Continue || request.operation == Step ||
             request.operation == Next || request.operation == Finish || request.operation == ContinueAll)) {
-            rebuild(endpoint, request, result);
+            if (endpoint != nil && disdraft(endpoint)) {
+                endpoint = rebuildlocal(endpoint, request, result);
+            } else {
+                rebuild(endpoint, request, result);
+            }
         } else if (request.operation != Snapshot && request.operation != Poll) {
             result.status = control(endpoint, request, result);
         }

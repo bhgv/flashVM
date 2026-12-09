@@ -74,7 +74,12 @@ DesktopState: adt
     debugpanes: array of int;                     # Debug panel slots by kind / Номера панелей отладки по видам.
     debuganswers: chan of Idedebug->Reply;        # Worker read or command replies / Ответы рабочих потоков отладки.
     debuganswer: ref Idedebug->Reply;             # Deferred debugging reply / Отложенный ответ отладчика.
-    debugedits: list of ref Idedebug->Edit; # Saved sources awaiting an attached reload.
+    debugedits: list of ref Idedebug->Edit; # Applied source revisions awaiting a reload.
+    localdebug: ref Idedebug->Target; # Pending/admitted in-VM console capability.
+    localconsole: chan of Idedeskpane->Request; # Exact local run console owner.
+    localeditor: chan of Idedeskpane->Request; # Exact editor of the local entry buffer.
+    localpath: string; # Compiler path of the entry, including virtual draft names.
+    localsource: string; # Entry text of the admitted image.
     debugrebuilding: int; # The worker is compiling a frozen set of applied revisions.
     debugcatalog: string; # Source catalog awaiting the paired view.
     watchwriteack: int; # Pending Watch edit reply, 1 applied or 2 refused.
