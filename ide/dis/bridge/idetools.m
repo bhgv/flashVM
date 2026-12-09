@@ -19,6 +19,7 @@ Idetools: module
         con iota + 37; # Debug palette actions forwarded to the typed session.
     BuildDiagnostic: con 47; # Select the current source diagnostic.
     BuildLog: con 48; # Reveal the shared build console.
+    RunBuffer: con 62; # Build and launch the current Limbo buffer.
     BuildTerminal: con 49; # Open or reveal the interactive shell window.
     DebugWatch: con 50; # Open or reveal the debugger's live Watch pane.
     DebugTransport: con 51; # Open or refresh diagnostics for both StyxRPC owners.

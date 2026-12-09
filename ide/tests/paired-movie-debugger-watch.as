@@ -56,18 +56,34 @@ pairedMovieGutter = function(draft, line) {
     var point = [];
     var y = 2;
     var placed = false;
-    while (!placed * Math.max(0, gutter._height - y)) {
+    while (!placed && y < gutter._height) {
         point.x = gutter._x + gutter._width - 3;
         point.y = gutter._y + y;
         var converted = draft.pane.localToGlobal(point);
         var at = draft.pane.getTextScalarAtPoint(3, point.x, point.y);
         var row = gutter.text.substr(0, at).split("\n").length - 1;
-        if (!(gutter.text.split("\n")[row] * 1 - line)) {
-            placed = _root.toggleDesktopDebugGutter(draft, point.x, point.y);
+        if (at >= 0 && gutter.text.split("\n")[row] * 1 == line) {
+            placed = _root.routeDesktopDebugSourcePress(draft, 2, 1, 2, point.x, point.y);
         }
         y = y + 3;
     }
     return placed;
+};
+
+
+// EN: Press the real button using the preview's current global coordinates.
+// RU: Нажать настоящую кнопку в глобальных координатах предпросмотра.
+pairedMovieToolbar = function(editor, action) {
+    var pane = editor.movieWindow.pane;
+    var button = pane.getInstanceAtDepth(action);
+    if (button) {
+        var point = [];
+        point.x = 5;
+        point.y = 5;
+        var converted = button.localToGlobal(point);
+        var hit = _root.desktopMovieToolbarHit(editor.movieWindow, point.x, point.y);
+        var pressed = _root.handleDesktopMovieNoteCommand(editor.movieWindow, hit);
+    }
 };
 
 
@@ -121,11 +137,16 @@ pairedMovieWatchControls = function(watch, draft) {
         var tip = desktopDebugTip;
         if (hovered * (tip.label.indexOf("7") + 1)) {
             var drawn = _root.paintDesktopDebugTip(tip);
-            var menu = _root.pressDesktopDebugWord(draft, true, point.x, point.y);
+            var menu = _root.routeDesktopDebugSourcePress(draft, 2, 4, 2, point.x, point.y);
             var offered = desktopDebugSourceMenu;
             if (menu * !!offered * !!offered.clip * !!offered[1] *
                 !(offered[1][4] - draft.debugText.indexOf("total ="))) {
-                var chosen = _root.chooseDesktopDebugSourceMenu(offered, 2);
+                var button = offered.clip.getInstanceAtDepth(2);
+                var hit = [];
+                hit.x = 5;
+                hit.y = 5;
+                var global = button.localToGlobal(hit);
+                var chosen = _root.routeDesktopDebugSourcePress(draft, 2, 1, 2, hit.x, hit.y);
                 var path = _root.desktopDebugWordPath(watch, ["count", "payload", 0]);
                 var found = watch.paths[path];
                 if (!!found * !(found[0][4] * 1 - 6) * _root.desktopWatchIsPinned(watch, offered[3])) {

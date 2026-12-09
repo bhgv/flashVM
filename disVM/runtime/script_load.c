@@ -15,6 +15,10 @@
 #include "sblmap.h"
 #include "vfs/guest.h"
 #include "vfs/native_wait.h"
+#include "vfs/launch/runtime.h"
+#include "runt.h"
+#include "shared_bytes.h"
+#include "sys_capture.h"
 #include <stdio.h>
 
 /* EN: Report the compiler's location in the caller's workspace. Copy native
@@ -120,4 +124,59 @@ Module *dvm_script_load(char *path)
     free(output.artifact);
     free(output.debug);
     return module;
+}
+
+
+/* EN: Own the immutable launch bytes and module until the caller disposes them.
+ * RU: Владеть неизменяемыми байтами и модулем до освобождения вызывающей задачей. */
+typedef struct DraftLaunch
+{
+    unsigned char *image; /* Copied compiler output, borrowed by parsemod. */
+    size_t size;          /* Exact byte length. */
+    Module *module;       /* The caller's module reference. */
+} DraftLaunch;
+
+
+/* [GC:] EN: Parse one private image and register a child through the normal hosted launcher.
+ * RU: Разобрать частный образ и зарегистрировать потомка штатным механизмом запуска. */
+static int launch_draft(void *state)
+{
+    DraftLaunch *draft = state;
+    Dir metadata = {0};
+    DVM_LaunchCompletion completion = {0};
+    draft->module = parsemod("/.ide-buffer.dis", draft->image, draft->size, &metadata);
+    if (!draft->module)
+    {
+        return 0;
+    }
+    return dvm_runtime_launch_child(draft->module, NULL, &completion) != NULL;
+}
+
+
+/* [GC:] EN: Copy the input while rooted, then launch without retaining the editor's byte array.
+ * RU: Скопировать вход под корнем, затем запустить без удержания массива редактора. */
+void Limboscript_run(void *frame)
+{
+    F_Limboscript_run call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_run, ret), sizeof(*call.ret));
+    dvm_sys_owner(&call.image);
+    DraftLaunch draft = {0};
+    Array *image = call.image;
+    WORD started = 0;
+    if (image != H && D2H(image)->t == &Tarray && image->t && image->t != H &&
+        image->t->size == 1 && image->t->np == 0 && image->len > 0 && image->len <= 2 * 1024 * 1024)
+    {
+        draft.size = image->len;
+        draft.image = malloc(draft.size);
+        if (draft.image && !dvm_runtime_bytes_snapshot(image->data, draft.image, draft.size))
+        {
+            started = kprotect(launch_draft, &draft) != 0;
+            if (draft.module)
+            {
+                unload(draft.module);
+            }
+        }
+        free(draft.image);
+    }
+    dvm_sys_scalar_result(&started, call.ret, sizeof(started));
 }

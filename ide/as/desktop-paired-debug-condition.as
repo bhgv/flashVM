@@ -33,6 +33,44 @@ openDesktopDebugCondition = function(editor, line) {
 };
 
 
+// EN: Edit one captured scalar using the same single-line control as breakpoint conditions.
+// RU: Править скаляр снимка в том же однострочном поле, что и условие точки.
+openDesktopWatchValue = function(watch, value, pane) {
+    var previous = _root.clearDesktopDebugCondition();
+    var text = value[4] || "";
+    var field = _root.makeDesktopEditorModel(text, 0, text.length);
+    var scalars = _root.setDesktopEditorScalars(field);
+    var coordinates = _root.setDesktopEditorCoordinates(field);
+    field.navigation = _root.makeDesktopEditorNavigation(field);
+    field.editor = [];
+    field.editor.pane = pane;
+    field.valueWatch = watch;
+    field.member = value;
+    field.guest = watch.localEditor.sceneMovie;
+    field.stop = field.guest.debugStop;
+    desktopDebugCondition = field;
+    var painted = _root.paintDesktopDebugCondition(field);
+};
+
+
+// EN: Write through the owning guest latch only if the captured stop is still current.
+// RU: Передать правку владельцу только для той же остановки.
+applyDesktopWatchValue = function(field) {
+    var watch = field.valueWatch;
+    var guest = watch.localEditor.sceneMovie;
+    var member = field.member;
+    var parent = member[0];
+    if (watch.ready && guest == field.guest && guest.debugStop == field.stop &&
+        guest.setWatchValue(field.stop, parent.charAt(0), parent.substr(1) * 1, member[3], field.text)) {
+        var refreshed = _root.wakeDesktopSVGDebug(watch.localEditor);
+        var done = _root.clearDesktopDebugCondition();
+    } else {
+        field.problem = "Value rejected. Check its type and the current stop.";
+        var painted = _root.paintDesktopDebugCondition(field);
+    }
+};
+
+
 // EN: Render the existing single-line input style and two decision buttons.
 // RU: Нарисовать штатное однострочное поле и две кнопки подтверждения.
 paintDesktopDebugCondition = function(field) {
@@ -47,6 +85,9 @@ paintDesktopDebugCondition = function(field) {
     var bg = _root.paintDesktopSVGRect(clip, 0, 0, width, 69, 15067108);
     var title = _root.desktopCodeText(clip, "label", 1, 5, 1, width - 10, 20, 2057612);
     title.text = "Breakpoint condition · line " + field.line;
+    if (field.valueWatch) {
+        title.text = field.problem || ("Edit " + field.member[3] + " · " + field.member[2]);
+    }
     var body = _root.desktopCodeText(clip, "body", 2, 5, 22, width - 10, 21, 2057612);
     body.background = true;
     body.backgroundColor = 16777215;
@@ -78,16 +119,20 @@ clearDesktopDebugCondition = function() {
 applyDesktopDebugCondition = function(field) {
     var editor = field.editor;
     var expression = field.text;
-    if (editor.debugUnit) {
-        var queued = _root.putDesktopMoviePoint(editor.editor, editor.debugUnit, field.line, true, false, expression);
+    if (field.valueWatch) {
+        var written = _root.applyDesktopWatchValue(field);
     } else {
-        var command = "line " + field.line + " " + editor.path;
-        if (expression) {
-            command = "if " + field.line + " " + editor.path + "\t" + expression;
+        if (editor.debugUnit) {
+            var queued = _root.putDesktopMoviePoint(editor.editor, editor.debugUnit, field.line, true, false, expression);
+        } else {
+            var command = "line " + field.line + " " + editor.path;
+            if (expression) {
+                command = "if " + field.line + " " + editor.path + "\t" + expression;
+            }
+            var queued = desktopChromeCommands.push([1, 43, command]);
         }
-        var queued = desktopChromeCommands.push([1, 43, command]);
+        var closed = _root.clearDesktopDebugCondition();
     }
-    var closed = _root.clearDesktopDebugCondition();
 };
 
 

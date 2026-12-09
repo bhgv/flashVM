@@ -348,7 +348,7 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         if (!created && index == len windows) {
             panecall(windows[1], panes->SetText, "Desktop window limit reached (8).", nil);
         }
-    } else if (command.action == desk->Compile ||
+    } else if (command.action == desk->Compile || command.action == Idetools->RunBuffer ||
         (command.action >= Idetools->BuildDiagnostic && command.action <= Idetools->BuildTerminal)) {
         source := desktop.buildsource;
         if (shown[desktop.active - 1].kind == panes->Vector) {
@@ -359,7 +359,7 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
             selected = shellwindow(panes, windows, shown, desktop.terminalnotices);
         } else {
             (target, opened) := buildcommand(desktop.sys, panes, desktop.files, windows, shown, desktop.notices,
-                source, command.action);
+                desktop.draftnames, source, command.action);
             selected = target;
             if (opened != "") {
                 desktop.mdirevision = registersource(membership, desktop.mdirevision, selected, panes->Editor,

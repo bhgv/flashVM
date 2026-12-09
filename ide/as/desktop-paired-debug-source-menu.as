@@ -87,7 +87,7 @@ chooseDesktopDebugSourceMenu = function(menu, hit) {
         if (hit == 1) {
             var run = _root.runDesktopDebugSourceAction(editor, menu[0], menu[1], menu[2]);
         }
-        if (hit == 2 && watch.ready && watch.serial == menu[5] && watch.paths[menu[3]] &&
+        if (hit == 2 && watch == menu[4] && watch.ready && watch.serial == menu[5] && watch.paths[menu[3]] &&
             _root.showDesktopWatchPin(watch, menu[3])) {
             if (watch.localEditor) {
                 var opened = _root.openDesktopMovieWatch(watch.localEditor);
@@ -118,7 +118,7 @@ routeDesktopDebugSourcePress = function(editor, kind, button, phase, x, y) {
         var cleared = _root.clearDesktopDebugTip();
         if (menu) {
             var hit = menu.clip.getChildDepthAtPoint(x, y);
-            if (primary && hit) {
+            if (primary && hit && menu.editor == editor) {
                 var choice = _root.chooseDesktopDebugSourceMenu(menu, hit);
                 handled = true;
             } else {

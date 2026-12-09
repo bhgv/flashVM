@@ -93,6 +93,36 @@ handleDesktopMovieDebugKey = function(svg, kind, code, phase, control) {
 };
 
 
+// EN: Resolve one debug toolbar button independently of the overlapping scene layers.
+// RU: Найти кнопку тулбара отладки отдельно от перекрывающихся слоёв сцены.
+desktopMovieToolbarHit = function(note, x, y) {
+    var hit = 0;
+    if (note.preview && note.preview.sceneDebug) {
+        var pane = note.pane;
+        var point = _root.desktopCodeLocal(pane, x, y);
+        if (point.y >= 25 && point.y < 46) {
+            var count = 7;
+            if (note.preview.remoteMovie) {
+                count = 6;
+            }
+            var width = (pane._hitWidth - 12) / count;
+            var index = Math.floor((point.x - 6) / width);
+            if (index >= 0 && index < count) {
+                var button = 10 + index;
+                if (index == 6) {
+                    button = 7;
+                }
+                var cell = pane.getInstanceAtDepth(button);
+                if (cell && point.x >= cell._x && point.x < cell._x + cell._hitWidth) {
+                    hit = button;
+                }
+            }
+        }
+    }
+    return hit;
+};
+
+
 // EN: Handle one movie command hit without routing it to the guest canvas.
 // RU: Обработать нажатие команды ролика, не направляя его в гостевой холст.
 handleDesktopMovieNoteCommand = function(note, hit) {
@@ -142,4 +172,38 @@ scrollDesktopMovieWatch = function(note) {
         var drawn = _root.paintDesktopWatchPane(watch, note.pane, note.pane.details, watch.tasks);
     }
     return !!watch;
+};
+
+
+// EN: Give a floating Watch edit and the movie toolbar priority over the body of the note.
+// RU: Проверить поле Watch и кнопки ролика до обработки содержимого окна.
+pressDesktopFloatingNote = function(note, x, y, kind, code) {
+    var pane = note.pane;
+    var focus = _root.focusDesktopAttachedMovieKeys(note);
+    var hit = pane.getChildDepthAtPoint(x, y);
+    var toolbar = _root.desktopMovieToolbarHit(note, x, y);
+    if (toolbar) {
+        hit = toolbar;
+    }
+    var field = desktopDebugCondition;
+    var editing = field.valueWatch && _root.pressDesktopDebugCondition(field.editor, x, y);
+    var nativeDrag = false;
+    if (!editing) {
+        if (hit == 5) {
+            var closed = _root.closeDesktopFloatingNote(note);
+        } else {
+            if (hit == 4) {
+                var toggled = _root.toggleDesktopFloatingNote(note);
+            } else {
+                if (!_root.handleDesktopMovieNoteCommand(note, hit)) {
+                    nativeDrag = _root.routeDesktopFloatingNoteBody(note, x, y, kind, code);
+                }
+            }
+        }
+    }
+    if (!nativeDrag && !note.closed && hit != 7) {
+        var raised = note.pane.swapDepths(note.pane._parent.getNextHighestDepth());
+        var shown = _root.presentDesktopEditor(false, true);
+    }
+    return nativeDrag;
 };

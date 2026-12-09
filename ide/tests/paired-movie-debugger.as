@@ -30,31 +30,13 @@ pairedMovieDebugStart = function(editor, guest, watch) {
 };
 
 
-// EN: Click line six in the rendered debugger gutter.
-// RU: Нажать на шестую строку в видимом поле точек.
-pairedMovieDebugPoint = function(editor, guest, draft) {
-    if (movieDebugTestPhase == 2 && draft.frame && draft.pane.breakpointMarks.text.indexOf("▶") >= 0) {
-        var opened = _root.openDesktopDebugCondition(draft, 6);
-        var typed = _root.handleDesktopDebugConditionKey(4, 0, 0, "value > 5 && value < 7", false);
-        var submitted = _root.handleDesktopDebugConditionKey(1, 13, 1, "", false);
-        movieDebugTestPhase = 3;
-    }
-    if (movieDebugTestPhase == 3 && guest.debugPointAck && !guest.debugPointStatus &&
-        draft.pane.breakpointMarks.text.indexOf("◆") >= 0) {
-        trace("PASS movie debugger accepted a line from the source pane");
-        var resumed = _root.handleDesktopMovieDebugKey(editor, 1, 116, 1, false);
-        movieDebugTestPhase = 4;
-    }
-};
-
-
 // EN: Verify the nested stop and inspect a function local after executing its assignment.
 // RU: Проверить вложенную остановку и локальную переменную после присваивания.
 pairedMovieDebugNested = function(editor, guest, watch, draft) {
     if (!(movieDebugTestPhase - 4) * !(guest.debugStop - 2) * !(watch.line - 6) *
         !(watch.stack.length - 2)) {
         if (!guest.control(4, 1)) {
-            var stepped = _root.handleDesktopMovieDebugKey(editor, 1, 122, 1, false);
+            var stepped = _root.pairedMovieToolbar(editor, 12);
             movieDebugTestPhase = 5;
         }
     }

@@ -94,6 +94,11 @@ desktopWatchRowActions = function(watch, row) {
         }
         var added = labels.push(copy);
     }
+    if (watch.ready && watch.localEditor && watch.localEditor.sceneMovie.setWatchValue &&
+        !row.removed && watch.taskId * 1 == 0 && field[3] &&
+        (field[2] == "number" || field[2] == "boolean" || field[2] == "string")) {
+        var added = labels.push("Edit value…");
+    }
     if (path) {
         var added = labels.push("Copy path");
     }
@@ -110,13 +115,17 @@ desktopWatchRowActions = function(watch, row) {
 };
 
 
-// EN: Apply a command to the selected copied field, never to the live guest.
-// RU: Применить команду к выбранной копии поля без обращения к живой VM.
+// EN: Dispatch a stop-scoped edit or apply a display command to the selected copy.
+// RU: Передать правку для конкретной остановки либо изменить представление копии.
 applyDesktopWatchRowAction = function(watch, row, action, canvas) {
     if (action == "Read more fields") {
         var requested = _root.readDesktopWatchPage(watch, row);
     } else {
-        var applied = _root.applyDesktopCopiedWatchAction(watch, row, action, canvas);
+        if (action == "Edit value…") {
+            var opened = _root.openDesktopWatchValue(watch, row[0], canvas._parent);
+        } else {
+            var applied = _root.applyDesktopCopiedWatchAction(watch, row, action, canvas);
+        }
     }
 };
 

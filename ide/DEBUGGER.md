@@ -294,6 +294,12 @@ to serve the application's Styx requests while its frame clock is paused.
 
 ## Watch
 
+On a locally debugged movie's paused timeline, **Edit value…** is available
+from **Locals** and **Watch** for materialized numbers, booleans and strings.
+Enter a replacement of the same type. The debugger applies it in the guest
+owner and takes a fresh snapshot at the same instruction. **Copy value**
+copies the displayed value to the IDE clipboard.
+
 Open **Debug → Watch** to bring the independent panel forward. In the paired
 IDE, use **Locals** to expand a stopped frame and follow a reference. A repeated
 object number denotes a shared object. A cycle ends the current branch.
@@ -325,6 +331,17 @@ array. **Decimal**, **Hex** and **Binary** show the unsigned bits of raw
 words and bytes exactly.
 
 ### Navigate Limbo source
+
+In the ordinary Limbo editor, **Build → Build** checks the current buffer.
+**Build → Run buffer** builds an open `.b` program, including a new Limbo
+document, and launches the compiled bytes in a child resident. The child
+inherits its namespace and standard I/O. Look for its output in the console
+that launched the IDE. Build and Run leave the editor buffer and its disk
+file untouched. The hosted compiler manages its own temporary workspace.
+[In-memory launch API](../disVM/runtime/LIMBOSCRIPT-RUN.md)
+
+Use **Debug → Dis** for an attached debugger session with a separately
+launched DisVM. The buffer runner starts programs for a test run.
 
 Compile the program with debug information and make the matching
 `.sbl` and authored source available in the IDE's VFS.

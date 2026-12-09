@@ -7,6 +7,10 @@
 #include "../../gc/background/background.h"
 #include "../../jit/mode_internal.hpp"
 #include "../source_debug_view.h"
+#include "../crash_internal.hpp"
+#include "flashvm/property.h"
+#include <cfloat>
+#include <cstdlib>
 #include <cstring>
 
 #include <new>
@@ -14,6 +18,7 @@
 namespace
 {
 
+#include "player_preview_watch_edit.inc"
 
 /* EN: Borrow the thread's VM while sampling and wait only on its native mailbox.
  * RU: Заимствовать VM потока при чтении и ждать только сигнала в нативной очереди. */
@@ -249,6 +254,28 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
         {
             movie.watch.accepted = fvm_debug_watch_page(context, &index, &movie.watch.query, &movie.watch.page);
             movie.watch.pending = 0;
+            fvm_port_sync_signal_all(movie.sync);
+        }
+        if (movie.edit.pending)
+        {
+            FVM_DebugSnapshot updated = {};
+            if (movie.edit.stop == movie.sample.stop)
+            {
+                updated.stop = fvm_debug_stop_id(movie.tasks);
+            }
+            movie.edit.accepted = updated.stop && apply_value_edit(context, index, movie.edit);
+            movie.edit.pending = false;
+            if (movie.edit.accepted)
+            {
+                fvm_debug_watch_release(&index);
+                std::memset(&index, 0, sizeof(index));
+                if (!fvm_debug_capture_snapshot(&updated, context, point, &index))
+                {
+                    updated.length = 0;
+                }
+                updated.stopped = 1;
+                movie.sample = updated;
+            }
             fvm_port_sync_signal_all(movie.sync);
         }
         fvm_port_sync_wait(movie.sync);

@@ -476,6 +476,10 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     }
     if (result == FVM_OK)
     {
+        result = fvm_object_define_method_rooted(owner, handle.object, "setWatchValue", watch_value, movie, handle.object);
+    }
+    if (result == FVM_OK)
+    {
         result = fvm_object_define_method_rooted(owner, handle.object, "point", source_point, movie, handle.object);
     }
     if (result == FVM_OK)

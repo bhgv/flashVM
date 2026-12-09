@@ -60,3 +60,52 @@ FVM_Result watch_page(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM
     }
     return FVM_OK;
 }
+
+
+/* EN: Send a bounded value edit to the paused timeline and wait for its owner to acknowledge it.
+ * RU: Отправить ограниченную правку остановленному таймлайну и дождаться ответа владельца. */
+FVM_Result watch_value(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *borrowed)
+{
+    MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
+    MovieValueEdit edit = {};
+    fvm_value_boolean(out, false);
+    if (argc != 5 || args[0].type != FVM_VALUE_NUMBER || args[1].type != FVM_VALUE_STRING ||
+        args[2].type != FVM_VALUE_NUMBER || args[3].type != FVM_VALUE_STRING ||
+        args[4].type != FVM_VALUE_STRING || !(args[0].number >= 1 && args[0].number <= 4294967295.0) ||
+        !(args[2].number >= 0 && args[2].number <= FVM_DEBUG_WATCH_OBJECTS) ||
+        fvm_value_string_size(args + 1) != 1)
+    {
+        return FVM_OK;
+    }
+    edit.stop = static_cast<unsigned long>(args[0].number);
+    edit.parent = static_cast<unsigned long>(args[2].number);
+    edit.kind = args[1].string[0];
+    edit.name_size = fvm_value_string_size(args + 3);
+    edit.value_size = fvm_value_string_size(args + 4);
+    if (edit.stop != args[0].number || edit.parent != args[2].number ||
+        (edit.kind != 'f' && edit.kind != 'o') || (edit.kind == 'f' && edit.parent >= FVM_DEBUG_FRAMES_MAX) ||
+        !edit.name_size || edit.name_size >= sizeof(edit.name) || edit.value_size >= sizeof(edit.value) ||
+        std::memchr(args[3].string, 0, edit.name_size) || std::memchr(args[4].string, 0, edit.value_size))
+    {
+        return FVM_OK;
+    }
+    std::memcpy(edit.name, args[3].string, edit.name_size);
+    std::memcpy(edit.value, args[4].string, edit.value_size);
+    fvm_port_sync_lock(movie.sync);
+    if (!movie.cancel && movie.command == MovieIdle && movie.sample.stopped &&
+        movie.sample.stop == edit.stop && !movie.edit.pending)
+    {
+        movie.edit = edit;
+        movie.edit.pending = true;
+        fvm_port_sync_signal_all(movie.sync);
+        for (unsigned attempt = 0; attempt < 4 && movie.edit.pending && movie.sample.stopped; ++attempt)
+        {
+            fvm_port_sync_wait_ms(movie.sync, 25);
+        }
+        fvm_value_boolean(out, !movie.edit.pending && movie.edit.accepted);
+        movie.edit.pending = false;
+    }
+    fvm_port_sync_unlock(movie.sync);
+    return FVM_OK;
+}

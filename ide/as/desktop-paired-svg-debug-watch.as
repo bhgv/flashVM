@@ -47,6 +47,9 @@ updateDesktopMovieWatch = function(editor, snapshot) {
         watch.stopToken = "";
     }
     var same = _root.beginDesktopWatchPages(watch, stop);
+    if (desktopDebugCondition.valueWatch == watch && desktopDebugCondition.stop != editor.sceneMovie.debugStop) {
+        var edit = _root.clearDesktopDebugCondition();
+    }
     if (desktopDebugTip && desktopDebugTip.editor.debugSource && !desktopDebugTip.editor.debugGroup.remote &&
         desktopDebugTip.editor.editor.slot == editor.slot) {
         var tip = _root.clearDesktopDebugTip();

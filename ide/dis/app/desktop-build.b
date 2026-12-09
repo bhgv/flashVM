@@ -10,7 +10,7 @@
 # файлов. Вернуть окно (ноль сохраняет фокус) и путь нового include,
 # владелец которого добавлен в windows.
 buildcommand(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of chan of Idedeskpane->Request,
-    shown: array of Idedeskpane->Reply, notices: chan of int, source, action: int): (int, string)
+    shown: array of Idedeskpane->Reply, notices: chan of int, drafts: array of string, source, action: int): (int, string)
 {
     console := windows[1];
     if (action == Idetools->BuildLog) {
@@ -21,6 +21,10 @@ buildcommand(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of 
         return (2, "");
     }
     operation := panes->Build;
+    intent := "";
+    if (action == Idetools->RunBuffer) {
+        intent = "run";
+    }
     if (action == Idetools->BuildDiagnostic) {
         operation = panes->Diagnostic;
     } else {
@@ -30,11 +34,12 @@ buildcommand(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of 
             }
         }
     }
-    result := panecall(windows[source - 1], operation, "", nil);
+    label := ref Uibridge->Message(Uibridge->Request, 0, 0, 0, 0, 0, drafts[source - 1]);
+    result := panecall(windows[source - 1], operation, intent, label);
     panecall(console, panes->SetText, result.diagnostic, nil);
     failure := result.failure;
     if (failure == nil) {
-        if (result.status == Idecore->Ok) {
+        if (result.status == Idecore->Ok && intent != "run") {
             return (0, "");
         }
         return (2, "");

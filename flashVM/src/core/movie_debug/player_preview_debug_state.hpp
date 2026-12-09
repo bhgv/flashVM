@@ -56,6 +56,22 @@ struct MoviePoint
 };
 
 
+/* EN: One copied replacement for an existing scalar field at an exact timeline stop.
+ * RU: Копия нового скалярного значения существующего поля на точной остановке таймлайна. */
+struct MovieValueEdit
+{
+    unsigned long stop;   /* Timeline token expected by the submitting controller. */
+    unsigned long parent; /* Frame index or stop-local object ID. */
+    char kind;            /* 'f' identifies a frame, 'o' identifies an object. */
+    char name[40];        /* Exact copied field name, excluding clipped names. */
+    size_t name_size;     /* UTF-8 bytes in name. */
+    char value[1024];     /* Copied replacement text. */
+    size_t value_size;    /* Counted bytes, excluding the numeric parser's terminator. */
+    bool pending;        /* The guest has not processed this edit. */
+    bool accepted;       /* The guest wrote the requested value. */
+};
+
+
 /* EN: Share only native buffers. The preview thread creates and destroys its own heap.
  * RU: Передавать только нативные буферы. Поток просмотра создаёт и удаляет свою кучу. */
 struct MovieDebug
@@ -71,6 +87,7 @@ struct MovieDebug
     MovieCommand command;                   /* One control waiting for the guest. */
     FVM_DebugSnapshot sample;                   /* Latest committed stop, copied from the VM owner. */
     FVM_DebugWatchMailbox watch;            /* One on-demand page on a retained timeline stop. */
+    MovieValueEdit edit;                    /* One on-demand scalar replacement on the timeline. */
     unsigned long source_unit;              /* Exact source unit of sample, or zero. */
     unsigned long source_line;              /* Line of the current sampled stop, or zero. */
     MoviePoint point;                        /* One queued source point and its latest result. */

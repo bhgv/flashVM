@@ -8,6 +8,7 @@ include "ideviewport.m";
 include "idefileops.m";
 include "ideworkspace.m";
 include "fircompiler.m";
+include "limboscript.m";
 include "idecompiler.m";
 include "idebuildpanel.m";
 include "idedeskpane.m";
@@ -435,8 +436,16 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                     }
                 } else if (request.operation == Build || request.operation == Diagnostic) {
                     diagnostic = "Compiler unavailable";
-                    sourcekind := language(path);
-                    if (builds != nil && (sourcekind != 0 || request.operation == Diagnostic)) {
+                    label := path;
+                    if (label == "" && request.event != nil && request.event.text != "") {
+                        label = "/" + request.event.text;
+                    }
+                    sourcekind := language(label);
+                    running := request.operation == Build && request.text == "run";
+                    if (running && (sourcekind != Fircompiler->Limbo ||
+                        (len label >= 3 && label[len label-3:] == ".bs"))) {
+                        diagnostic = "Run buffer requires a Limbo .b program with an entry point.";
+                    } else if (builds != nil && (sourcekind != 0 || request.operation == Diagnostic)) {
                         operation := panel->Build;
                         target := Fircompiler->Swf;
                         if (sourcekind == Fircompiler->Limbo) {
@@ -446,7 +455,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                             operation = panel->Diagnostic;
                         }
                         answers := chan of Idebuildpanel->Reply;
-                        builds <-= Idebuildpanel->Request(1, operation, current.revision, sourcekind, target, 1, path, answers);
+                        builds <-= Idebuildpanel->Request(1, operation, current.revision, sourcekind, target, 1, label, answers);
                         built := <-answers;
                         if (built.location != nil) {
                             location := built.location;
@@ -462,6 +471,16 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                             if (request.operation == Diagnostic) {
                                 current = built.document;
                                 policy->select(state, current, current.offset, current.selection_end);
+                            } else if (running) {
+                                scripts := load Limboscript Limboscript->PATH;
+                                builds <-= Idebuildpanel->Request(1, panel->Artifact, current.revision, 0, 0, 0, "", answers);
+                                image := <-answers;
+                                diagnostic = "Could not start the compiled buffer.";
+                                if (scripts != nil && image.status == panel->Ok && scripts->run(image.artifact)) {
+                                    diagnostic = "Started " + label + " from the editor buffer.";
+                                } else {
+                                    status = core->Invalid;
+                                }
                             }
                         } else if (built.status == panel->Conflict) {
                             status = core->Conflict;

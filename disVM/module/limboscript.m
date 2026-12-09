@@ -51,4 +51,10 @@ Limboscript: module
     # EN: Give the exact frame declarations at pc as "offset:kind:namehex;..." or nil.
     # RU: Вернуть объявления полей кадра по pc как «смещение:тип:hex-имени;…» либо nil.
     slots: fn(data: array of byte, name: string, pc, instructions: int): string;
+
+    # EN: Start a compiled Dis entry from copied bytes as the caller's child.
+    # Return one on launch or zero on rejection. Inherit the caller's namespace and I/O.
+    # RU: Запустить Dis из копии байтов дочерней задачей. Вернуть один или ноль.
+    # Дочерняя задача наследует пространство имён и ввод-вывод.
+    run: fn(image: array of byte): int;
 };

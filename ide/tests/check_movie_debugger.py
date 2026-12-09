@@ -73,7 +73,7 @@ def main():
                                              "paired-movie-debugger-links.as",
                                              "paired-movie-debugger-tabs.as", "paired-movie-debugger-edit.as",
                                              "paired-movie-debugger-find.as", "paired-attached-source-edit.as",
-                                             "paired-movie-debugger.as"))
+                                             "paired-movie-debugger-point.as", "paired-movie-debugger.as"))
     with TemporaryDirectory(prefix="paired-movie-debugger-") as directory:
         root = Path(directory)
         movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, sources, fps=1)

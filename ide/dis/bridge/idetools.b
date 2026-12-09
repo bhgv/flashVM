@@ -42,7 +42,7 @@ palette(value: int): int
 rows(value: int): array of string
 {
     if (value == Build) {
-        return array[] of {"Build", "Error", "Log", "Term"};
+        return array[] of {"Build", "Error", "Log", "Term", "Run buffer"};
     }
     if (value == Debug) {
         return array[] of {"Panels", "Flash", "Dis", "Pause", "Cont.", "Step", "Next", "Break", "Clear", "Detach",
@@ -72,7 +72,7 @@ command(value, row: int): int
 {
     commands: array of int;
     if (value == Build) {
-        commands = array[] of {Build, BuildDiagnostic, BuildLog, BuildTerminal};
+        commands = array[] of {Build, BuildDiagnostic, BuildLog, BuildTerminal, RunBuffer};
     } else if (value == Debug) {
         commands = array[] of {Debug, DebugFlash, DebugDis, DebugPause, DebugContinue,
             DebugStep, DebugNext, DebugBreak, DebugClear, DebugDetach, DebugProfile, DebugWatch, DebugTransport,

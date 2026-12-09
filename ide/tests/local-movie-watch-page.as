@@ -6,6 +6,7 @@ var movie = [SWF_HEX];
 var symbols = [SWD_HEX];
 var guest = HostInput.openMovieDebug(movie.join(""), 24, symbols.join(""), true);
 var first = 0;
+var previous = 0; // Stop invalidated by an accepted edit / остановка до принятой правки.
 var passed = false;
 
 
@@ -28,7 +29,7 @@ function watchArray(snapshot) {
 
 // EN: Follow the cursor until index 63 is copied and reject a stale stop token.
 // RU: Пройти по позициям до элемента 63 и проверить отклонение устаревшей остановки.
-function readWatchArray(stop, id) {
+function readWatchArray(stop, id, expected) {
     var prefix = "0 " + stop + " " + id + " ";
     var cursor = 0;
     var attempts = 0;
@@ -38,7 +39,7 @@ function readWatchArray(stop, id) {
             var reply = guest.watchPage(prefix + cursor);
             var tab = reply.indexOf("\t");
             var header = reply.substr(0, tab).split(" ");
-            found = tab > 0 && reply.indexOf("number 5b36335d 31303633;") >= 0;
+            found = tab > 0 && reply.indexOf("number 5b36335d " + expected + ";") >= 0;
             cursor = header[4] * 1;
             if (!cursor) {
                 cursor = 0 - 1;
@@ -59,8 +60,16 @@ function probeWatchArray() {
             first = guest.debugStop;
             var stepped = guest.control(6, first);
         } else {
-            if (guest.debugStop > first && guest.debugLine == 2 &&
-                guest.debugText.indexOf("5b36335d") < 0 && readWatchArray(guest.debugStop, watchArray(guest.debugText))) {
+            var id = watchArray(guest.debugText);
+            if (!previous && guest.debugStop > first && guest.debugLine == 2 &&
+                guest.debugText.indexOf("5b36335d") < 0 && readWatchArray(guest.debugStop, id, "31303633")) {
+                if (guest.setWatchValue(guest.debugStop, "o", id * 1, "[63]", "2063")) {
+                    previous = guest.debugStop;
+                }
+            }
+            if (previous && guest.debugStop > previous && guest.debugLine == 2 &&
+                !guest.setWatchValue(previous, "o", id * 1, "[63]", "0") &&
+                readWatchArray(guest.debugStop, id, "32303633")) {
                 passed = true;
                 var closed = guest.close();
                 loadMovieNum("local-debug-passed.swf", 0);

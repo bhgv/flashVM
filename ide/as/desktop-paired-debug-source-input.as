@@ -108,7 +108,11 @@ hoverDesktopDebugSource = function(editor, x, y) {
 // RU: Узнать вкладки действующего отладчика до первой остановки в исходнике.
 desktopDebugSourceCanBreak = function(editor) {
     var group = editor.debugGroup;
-    return !!editor.debugUnit || (group.remote && group.owner == desktopWatch && desktopDebugMenuAttached);
+    var supported = !!editor.debugUnit;
+    if (group.remote) {
+        supported = group.owner == desktopWatch && (desktopDebugMenuAttached || group.owner.avm1 || desktopDisTasks);
+    }
+    return supported;
 };
 
 
@@ -117,7 +121,7 @@ desktopDebugSourceCanBreak = function(editor) {
 changeDesktopDebugSourcePoint = function(editor, line, action, toggle) {
     var changed = false;
     if (line > 0 && !editor.closed && _root.desktopDebugSourceCanBreak(editor)) {
-        if (editor.debugUnit) {
+        if (!editor.debugGroup.remote) {
             var point = _root.putDesktopMoviePoint(editor.editor, editor.debugUnit, line, action == 43, toggle);
             var markers = _root.paintDesktopBreakpoints(editor);
             var shown = _root.presentDesktopEditor(editor.pane);
@@ -153,7 +157,7 @@ requestDesktopDebugCaretPoint = function(editor, action, toggle) {
 toggleDesktopDebugGutter = function(editor, x, y) {
     var gutter = editor.pane.lineNumbers;
     var point = _root.desktopCodeLocal(editor.pane, x, y);
-    var within = point.x > gutter._x - 3 && point.x < gutter._x + gutter._width &&
+    var within = gutter && point.x >= gutter._x - 3 && point.x < gutter._x + gutter._width &&
         point.y >= gutter._y && point.y < gutter._y + gutter.textHeight + 4;
     return within && _root.changeDesktopDebugSourcePoint(editor, _root.desktopDebugHitLine(editor, x, y), 43, true);
 };

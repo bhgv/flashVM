@@ -48,6 +48,9 @@ closeDesktopFloatingNote = function(note) {
     if (desktopAttachedMovieKeyNote == note) {
         var blurred = _root.focusDesktopAttachedMovieKeys(false);
     }
+    if (desktopDebugCondition.valueWatch && desktopDebugCondition.valueWatch == note.debugWatch) {
+        var closed = _root.clearDesktopDebugCondition();
+    }
     note.closed = true;
     desktopNotes[note.id] = false;
     var removed = note.pane.removeMovieClip();
@@ -73,10 +76,11 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
     var down = (kind == 2 && phase == 2) || (kind == 8 && phase == 1);
     var handled = false;
     var nativeDrag = false;
-    if (!!desktopReferenceSearch * pointer * down * (!note + !!(desktopReferenceSearch.id - note.id))) {
+    if (desktopReferenceSearch && pointer && down && (!note || desktopReferenceSearch.id != note.id)) {
         var closed = _root.closeDesktopReferenceSearch(desktopReferenceSearch);
     }
-    if (!!held * (pointer + !(kind - 8) * !(code - 6))) {
+    var cancelled = kind == 8 && code == 6;
+    if (held && (pointer || cancelled)) {
         var note = held[0];
         if (pointer && !note.closed) {
             var world = _root.desktopCodeLocal(note.pane._parent, x, y);
@@ -84,7 +88,7 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
                 desktopFrontWidth, desktopFrontHeight);
             var shown = _root.presentDesktopEditor(false, true);
         }
-        if (!(phase - 3) + !(kind - 8) * !(code - 6)) {
+        if (phase == 3 || cancelled) {
             desktopNotePointer = false;
         }
         handled = true;
@@ -98,31 +102,15 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
                 var shown = _root.presentDesktopEditor(pane);
             }
             if (pointer && down) {
-                var focus = _root.focusDesktopAttachedMovieKeys(note);
-                var hit = pane.getChildDepthAtPoint(x, y);
-                if (!!hit * !(hit - 5)) {
-                    var closed = _root.closeDesktopFloatingNote(note);
-                } else {
-                    if (!!hit * !(hit - 4)) {
-                        var toggled = _root.toggleDesktopFloatingNote(note);
-                    } else {
-                        if (!_root.handleDesktopMovieNoteCommand(note, hit)) {
-                            nativeDrag = _root.routeDesktopFloatingNoteBody(note, x, y, kind, code);
-                        }
-                    }
-                }
-                if (!nativeDrag * !note.closed * (!hit + !!(hit - 7))) {
-                    var raised = note.pane.swapDepths(note.pane._parent.getNextHighestDepth());
-                    var shown = _root.presentDesktopEditor(false, true);
-                }
+                nativeDrag = _root.pressDesktopFloatingNote(note, x, y, kind, code);
             }
             if (kind == 3 && note.preview && note.preview.sceneDebug) {
                 var point = _root.desktopCodeLocal(pane, x, y);
                 var scrolled = _root.routeDesktopMovieClipTree(note, point.x, point.y, hostInput.get("wheel"));
             }
             if (kind == 3 && !note.preview) {
-                if (!_root.scrollDesktopMovieWatch(note) * !!desktopReferenceSearch *
-                    !(desktopReferenceSearch.id - note.id)) {
+                if (!_root.scrollDesktopMovieWatch(note) && desktopReferenceSearch &&
+                    desktopReferenceSearch.id == note.id) {
                     var wheel = hostInput.get("wheel");
                     var moved = _root.moveDesktopReferenceSuggestion(note, 1 - 2 * !!Math.max(0, wheel));
                 } else {
@@ -134,10 +122,10 @@ routeDesktopFloatingNote = function(kind, code, phase, x, y) {
             handled = true;
         }
     }
-    if (handled * !nativeDrag) {
+    if (handled && !nativeDrag) {
         handled = hostInput.accept();
     }
-    return handled + nativeDrag;
+    return handled || nativeDrag;
 };
 
 
