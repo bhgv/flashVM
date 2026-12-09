@@ -5,9 +5,11 @@
 
 // EN: Return the ordered logical scene plan for the Dis linker. No bit packing
 // takes place here. Focus is a clip slot and registration or zero for the root.
+// debugClips collects character IDs and project names for this exact build.
 // RU: Вернуть логический план сцены для линкера Dis. focus содержит номер
-// клипа и точку регистрации либо ноль для корневой сцены.
-desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath) {
+// клипа и точку регистрации либо ноль для корневой сцены. debugClips собирает
+// номера ресурсов и имена проекта именно этой сборки.
+desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath, debugClips) {
     var makeShape = tools[0];
     var makeRecords = tools[1];
     var makeDictionary = tools[2];
@@ -18,7 +20,7 @@ desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath) {
     var output = scene;
     var fps = model.movieTiming(scene)[0];
     var slot = focus[0];
-    var selected = !!slot * !!scene[1][slot - 1][4];
+    var selected = slot && scene[1][slot - 1][4];
     if (selected) {
         output = model.assetScene(scene[1][slot - 1], scene[1], fps);
     }
@@ -41,13 +43,14 @@ desktopSWFMovie = function(model, scene, tools, actions, focus, encodePath) {
 
     var dictionaryTools = [shape, tools[3], records, tools[4], actions.clips, writeTimeline, tools[6], tools[10]];
     dictionaryTools[8] = changes;
+    dictionaryTools[9] = debugClips;
     var dictionary = makeDictionary(model, scene, dictionaryTools, emit);
     var place = dictionary[0];
     var failed = dictionary[1];
     var exports = dictionary[2];
     var linked = exports();
     var good = function() {
-        return allowed * !failed();
+        return allowed && !failed();
     };
     var put = records[0];
     if (selected) {

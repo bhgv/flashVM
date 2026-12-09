@@ -320,6 +320,8 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
             return r;
         }
         FVM_Object *library = clip->resource_result.object->properties["library"].object;
+        /* Context and independently loaded SWFs can reuse the same character numbers. */
+        fvm_value_number(&library->properties["context_movie"], !input);
         fvm_swf_keep_shared_fonts(library, exports, text, session.shared_fonts);
         library->properties["initializers"] = managed(initializers);
         for (size_t i = 0; i < main_timeline.initializers.size(); ++i)

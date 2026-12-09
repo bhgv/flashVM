@@ -35,8 +35,56 @@ desktopMovieClipIndent = function(tree, row) {
 };
 
 
-// EN: Draw one visible row with its instance name, origin and local frame counter.
-// RU: Нарисовать видимую строку с именем, происхождением и локальным кадром.
+// EN: Display the symbol and live instance separately. A SWF dictionary ID
+// identifies the definition, whereas a debug ID identifies this placement.
+// RU: Показать ресурс и его живой экземпляр отдельно. ID ресурса относится
+// к словарю SWF, а номер отладчика — к одному размещению.
+desktopMovieClipCaption = function(row) {
+    var instance = row[8];
+    var title = "Stage";
+    var detail = "Stage";
+    if (row[1] == 0) {
+        if (instance) {
+            title = instance;
+        }
+    } else {
+        var symbol = row.projectSymbol;
+        title = row[12];
+        detail = row[7];
+        if (symbol) {
+            title = symbol[1];
+            if (symbol[0] == "Graphics") {
+                detail = "Graphics";
+                if (!title) {
+                    title = "Graphics";
+                }
+            }
+        }
+        if (!title && row[9].indexOf("MovieClip-") == 0) {
+            var source = row[9].split("/");
+            title = source[0];
+        }
+        if (!title) {
+            title = "MovieClip";
+            if (instance) {
+                title = instance;
+            } else {
+                if (row[10] > 0) {
+                    title = "SWF #" + row[10];
+                }
+            }
+        }
+        if (instance && instance != title) {
+            detail = detail + " · " + instance;
+        }
+        title = "#" + row[0] + " " + title;
+    }
+    return [title, detail];
+};
+
+
+// EN: Draw one visible row with its identity, role and local frame counter.
+// RU: Нарисовать видимую строку с идентификатором, ролью и локальным кадром.
 paintDesktopMovieClipRow = function(list, tree, entry, width, at) {
     var row = entry[0];
     var indent = Math.min(7, entry[1]) * 9;
@@ -57,17 +105,11 @@ paintDesktopMovieClipRow = function(list, tree, entry, width, at) {
     marker.text = disclosure;
     var label = _root.desktopCodeText(list, "clip" + at, at * 4 + 3, indent + 12, y,
         width - indent - 12, 18, 2107702);
-    var name = row[8];
-    if (!name) {
-        name = "MovieClip #" + row[0];
-        if (row[1] == 0) {
-            name = "Stage";
-        }
-    }
-    label.text = name;
+    var caption = _root.desktopMovieClipCaption(row);
+    label.text = caption[0];
     var info = _root.desktopCodeText(list, "clipInfo" + at, at * 4 + 4, indent + 12, y + 14,
         width - indent - 12, 17, 4608359);
-    info.text = row[7] + " · " + row[2] + "/" + row[3];
+    info.text = caption[1] + " · " + row[2] + "/" + row[3];
     if (row[1] != 0) {
         info.text = info.text + " · z " + row[4];
     }

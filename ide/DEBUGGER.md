@@ -56,10 +56,16 @@ this implementation.
 ### Browse live MovieClip instances
 
 The **MovieClip** tree in **Debug Movie** lists live instances under Stage.
-Expand a branch to see its children. Each row shows the instance name, origin,
-current frame, total frames and display depth. The origins distinguish authored
-placements, `attachMovie`, `duplicateMovieClip`, clips created by script and
-external SWFs.
+Expand a branch to see its children. A row starts with a unique live instance
+number and, when available, the project library name or SWF linkage name. For
+an unnamed SWF definition the tree can show `SWF #` and its character ID. The
+instance name, origin, frame counter and depth appear below. Names such as
+`instance1` can repeat in different parent timelines.
+
+**Graphics** marks a sprite assembled by the IDE for a group or to preserve
+a shape's registration point. These sprites account for extra levels under
+authored clips. A single library MovieClip can also have several placements,
+each with its own live instance number.
 
 Click a row to outline the instance in the last rendered frame. Double-click
 a row to isolate the clip and its descendants and open the mapped script for its

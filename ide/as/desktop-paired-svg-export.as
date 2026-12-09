@@ -26,6 +26,10 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var cache = modelTools[8].slice();
     var debug = !!modelTools[13];
     var sources = [];
+    var debugClips = false;
+    if (debug) {
+        debugClips = [];
+    }
 
 
     // EN: Keep the output in the linker's hex representation and reuse exact
@@ -112,7 +116,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     if (!failure) {
         exportTools[4] = bitmap;
         var path = codec[3];
-        var plan = compile(model, scene, exportTools, actions, focus, path);
+        var plan = compile(model, scene, exportTools, actions, focus, path, debugClips);
         if (plan) {
             var link = exportTools[7];
             var mode = !uncompressed * 1;
@@ -127,7 +131,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
             failure = "Could not plan the frozen scene";
         }
     }
-    return [parts, failure, sources.join("\n")];
+    return [parts, failure, sources.join("\n"), debugClips];
 };
 
 

@@ -26,8 +26,9 @@ asinc function buildDesktopSVGTest(source, build, tools, focus, debug) {
             var head = parts[0];
             var movieSize = head[4] + 256 * head[5] + 65536 * head[6] + 16777216 * head[7];
             var split = movieSize * 2;
-            if (Math.max(0, movieSize - 7) * !Math.max(0, split - result.length)) {
-                result = result.substring(0, split) + "\n" + result.substr(split) + "\n" + built[2];
+            if (movieSize >= 8 && split <= result.length) {
+                var clips = built[3].join("\t").split("\n").join(" ").split("\r").join(" ");
+                result = result.substring(0, split) + "\n" + result.substr(split) + "\n" + clips + "\n" + built[2];
             } else {
                 result = "!Scene linker returned an invalid debug movie";
             }
@@ -47,6 +48,7 @@ stopDesktopSVGTest = function(editor, keepWindow) {
         }
         editor.sceneDebug = false;
         editor.movieClipTree = false;
+        editor.movieClipDictionary = false;
         editor.movieRestart = false;
         editor.movieDebugEdits = false;
         editor.movieDebugDirty = false;

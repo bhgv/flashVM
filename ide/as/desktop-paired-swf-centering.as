@@ -22,7 +22,7 @@ desktopSWFCentering = function() {
 
     // EN: Build one centered placer with its own wrapper and button caches.
     // RU: Подготовить центрирование с собственным кэшем обёрток и кнопок.
-    var makePlace = function(model, library, records, definitions, create, emit) {
+    var makePlace = function(model, library, records, definitions, create, emit, debugClips) {
         var sprites = [];
         var buttons = [];
         var unit = [1, 0, 0, 1, 0, 0];
@@ -41,6 +41,9 @@ desktopSWFCentering = function() {
                 sprites[key] = sprite;
                 var child = localized([id, unit], center);
                 var written = emit(spriteTag(sprite, [child]));
+                if (debugClips) {
+                    var saved = debugClips.push(sprite, "Graphics", "");
+                }
             }
             return sprite;
         };
@@ -53,7 +56,7 @@ desktopSWFCentering = function() {
             var center = registration[0];
             var asset = library[shape[7] - 1];
             var part = [];
-            if (!!asset * !asset[1].indexOf("g")) {
+            if (asset && asset[1].indexOf("g") == 0) {
                 part = [definition(shape[7], center), registration[1]];
             } else {
                 part = artwork(shape);
@@ -63,7 +66,7 @@ desktopSWFCentering = function() {
                 part[1] = registration[1];
             }
             var id = part[0];
-            if (id * !!shape[8]) {
+            if (id && shape[8]) {
                 var hops = 0;
                 if (shape[10]) {
                     hops = shape[10];

@@ -21,7 +21,15 @@ launchDesktopSVGGuest = function(editor, data) {
         editor.sceneMovie = guest;
         editor.movieClipTree = false;
         if (editor.sceneDebug) {
-            editor.movieDebugManifest = data.substr(manifest + 1);
+            var clipsEnd = data.indexOf("\n", manifest + 1);
+            editor.movieDebugManifest = data.substr(clipsEnd + 1);
+            var clips = data.substring(manifest + 1, clipsEnd).split("\t");
+            editor.movieClipDictionary = [];
+            var at = 0;
+            while (at + 2 < clips.length) {
+                editor.movieClipDictionary["symbol:" + clips[at]] = [clips[at + 1], clips[at + 2]];
+                at = at + 3;
+            }
         }
         if (restart) {
             var cancelled = clearTimeout(editor.movieTimer);

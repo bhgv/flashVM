@@ -25,6 +25,7 @@ pairedMovieDebugStart = function(editor, guest, watch) {
             trace("PASS movie debugger listed the second script before it ran");
         }
         trace("PASS movie debugger frame " + watch.path + " " + watch.stack[0][0][2]);
+        var named = _root.pairedMovieDebugClipNames(editor);
         movieDebugTestPhase = 2;
     }
 };

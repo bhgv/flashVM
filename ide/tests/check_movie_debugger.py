@@ -71,6 +71,7 @@ def main():
     tests = Path(__file__).resolve().parent
     sources = tuple(tests / name for name in ("paired-movie-debugger-watch.as", "paired-movie-debugger-displays.as",
                                              "paired-movie-debugger-links.as",
+                                             "paired-movie-debugger-clips.as",
                                              "paired-movie-debugger-tabs.as", "paired-movie-debugger-edit.as",
                                              "paired-movie-debugger-find.as", "paired-attached-source-edit.as",
                                              "paired-movie-debugger-point.as", "paired-movie-debugger.as"))
@@ -81,6 +82,8 @@ def main():
             for nested in (False, True):
                 scope = "MovieClip-1" if nested else "Stage"
                 traces = (*CHECKS, f"PASS movie debugger frame {scope}/frame-1.as {engine}")
+                if nested:
+                    traces += ("PASS MovieClip tree distinguishes a library clip from its graphics sprite",)
                 files = (("attached-one.as", "var one = 1;\ntrace(one);\n" + "\n" * 36),
                          ("attached-two.b", "implement Test;\ninit() {}\n"))
                 run = root / f"{scope}-{engine}"

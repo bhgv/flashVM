@@ -116,6 +116,9 @@ syncDesktopMovieClipTree = function(editor) {
                     if (row[0] == "!") {
                         tree.framesPartial = true;
                     } else {
+                        if (row[11] == "1" && editor.movieClipDictionary) {
+                            row.projectSymbol = editor.movieClipDictionary["symbol:" + row[10]];
+                        }
                         var added = tree.rows.push(row);
                         tree.byId["clip:" + row[0]] = row;
                         tree.children["clip:" + row[1]] = true;

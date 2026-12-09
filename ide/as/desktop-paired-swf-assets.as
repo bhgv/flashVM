@@ -16,6 +16,7 @@ desktopSWFAssets = function(model, scene, parts, emit) {
     var writeTimeline = parts[5];
     var makeClipPlan = parts[7];
     var changes = parts[8];
+    var debugClips = parts[9];
     var put = records[0];
     var spriteTag = records[1];
     var makeCenters = parts[6];
@@ -129,6 +130,14 @@ desktopSWFAssets = function(model, scene, parts, emit) {
                     }
                     if (!failed) {
                         var written = emit(bytes);
+                        if (debugClips) {
+                            var label = asset[0].split("\t").join(" ");
+                            var role = "Graphics";
+                            if (asset[4]) {
+                                role = "Clip";
+                            }
+                            var saved = debugClips.push(id, role, label);
+                        }
                     }
                 } else {
                     id = vector(asset[2]);
@@ -162,7 +171,7 @@ desktopSWFAssets = function(model, scene, parts, emit) {
         return next;
     };
     var makePlace = centers[1];
-    placement = makePlace(model, scene[1], records, [artwork, definition], create, emit);
+    placement = makePlace(model, scene[1], records, [artwork, definition], create, emit, debugClips);
 
 
     // EN: Borrow the definition for a selected clip and frame it in the test stage.

@@ -29,6 +29,9 @@ struct FVM_DebugClipRow
     const char *origin;        /* Static origin label. */
     fvm_detail::string name;   /* Copied runtime instance name. */
     fvm_detail::string path;   /* Copied source label for the local frame. */
+    unsigned long character;  /* SWF dictionary character ID, zero if absent. */
+    bool context_movie;       /* The character ID is in the context SWF dictionary. */
+    fvm_detail::string linkage; /* Export name, when supplied. */
 };
 
 

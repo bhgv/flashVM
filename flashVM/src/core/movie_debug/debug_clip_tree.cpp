@@ -8,6 +8,7 @@
 #include "../native_call_guard.hpp"
 #include "../../standard/movieclip_storage.hpp"
 #include "../../standard/movieclip_levels.hpp"
+#include "../../standard/scene_constants.h"
 #include "flashvm/movieclip.h"
 #include <algorithm>
 #include <climits>
@@ -19,6 +20,29 @@ using namespace fvm_movieclip_storage;
 
 const size_t clip_limit = 2048U; /* Maximum copied rows for an editor snapshot. */
 const size_t value_limit = 256U; /* Maximum copied UTF-8 bytes in a row label. */
+
+
+/* EN: Read private dictionary identity and linkage without an ActionScript getter.
+ * RU: Прочитать ID ресурса и имя линковки без вызова геттера ActionScript. */
+void definition(FVM_Object *data, FVM_DebugClipRow &row)
+{
+    const Properties::const_iterator linkage = data->properties.find("linkage");
+    if (linkage != data->properties.end() && linkage->second.type == FVM_VALUE_STRING)
+    {
+        row.linkage = fvm_detail::string(linkage->second.string, fvm_string_size(linkage->second));
+    }
+    FVM_Object *symbol = 0;
+    unsigned long id = 0;
+    if (private_object(data, "scene_symbol", symbol) == FVM_OK &&
+        integer_field(symbol, "id", FVM_SCENE_MAX_CHARACTER_ID, id) == FVM_OK)
+    {
+        row.character = id;
+        FVM_Object *library = 0;
+        FVM_Value owner;
+        row.context_movie = private_object(data, "library", library) == FVM_OK &&
+            field(library, "context_movie", owner) == FVM_OK && owner.type == FVM_VALUE_NUMBER && owner.number == 1;
+    }
+}
 
 
 /* EN: Classify a live instance independently of its current public depth.
@@ -275,7 +299,10 @@ void FVM_DebugClipTree::capture_row(FVM_Context *context, FVM_Object *clip, unsi
     row.depth = 0;
     row.source_unit = 0;
     row.source_line = 0;
+    row.character = 0;
+    row.context_movie = false;
     row.origin = origin(context, clip, data, parent);
+    definition(data, row);
     FVM_MovieClipPlaybackInfo playback;
     playback.struct_size = sizeof(playback);
     if (fvm_movieclip_get_playback_info(context, clip, &playback) == FVM_OK)
@@ -371,6 +398,13 @@ void FVM_DebugClipTree::encode(fvm_detail::vector<char> &bytes) const
         append_label(bytes, row.name);
         bytes.push_back('\t');
         append_label(bytes, row.path);
+        char identity[32];
+        const int fields = std::sprintf(identity, "\t%lu\t%d\t", row.character, row.context_movie);
+        for (int j = 0; j < fields; ++j)
+        {
+            bytes.push_back(identity[j]);
+        }
+        append_label(bytes, row.linkage);
     }
     for (size_t i = 0; i < scripts_.size(); ++i)
     {
