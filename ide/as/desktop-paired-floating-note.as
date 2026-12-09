@@ -81,13 +81,15 @@ bindDesktopFloatingNote = function(note, width, height) {
         title.text = note.title;
         var details = _root.desktopCodeText(pane, "details", 3, 8, 27, wide - 16, high - 34, 2107702);
         details.multiline = true;
-        details.wordWrap = true;
+        details.wordWrap = !note.crashSource;
         var contents = _root.setDesktopFloatingContents(note);
         details.scroll = Math.max(1, Math.min(details.maxscroll, top));
         var maximize = _root.paintDesktopSVGSceneButton(pane, 4, "□", [wide - 54, 3, 24, 19], false);
         var close = _root.paintDesktopSVGSceneButton(pane, 5, "×", [wide - 27, 3, 24, 19], false);
         if (note.crashReport) {
-            title._width = wide - 140;
+            title._width = wide - 198;
+            var previous = _root.paintDesktopSVGSceneButton(pane, 9, "‹", [wide - 166, 3, 24, 19], false);
+            var next = _root.paintDesktopSVGSceneButton(pane, 10, "›", [wide - 139, 3, 24, 19], false);
             var copy = _root.paintDesktopSVGSceneButton(pane, 8, "Copy", [wide - 112, 3, 54, 19], false);
         }
         if (note.preview) {
@@ -147,7 +149,11 @@ setDesktopFloatingContents = function(note) {
     if (note.reference) {
         var article = _root.paintDesktopReference(note);
     } else {
-        details.text = note.text;
+        if (note.crashReport) {
+            var report = _root.paintDesktopCrashReportPage(note);
+        } else {
+            details.text = note.text;
+        }
     }
 };
 
@@ -170,8 +176,9 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, con
         note.width = 380;
         note.height = 195;
         note.follow = follow;
-        if (content == "crashReport") {
-            note.crashReport = true;
+        if (content == "crashReport" || content == "crashSource") {
+            note.crashReport = content == "crashReport";
+            note.crashSource = content == "crashSource";
             note.width = 650;
             note.height = 340;
         } else {

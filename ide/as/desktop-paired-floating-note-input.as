@@ -150,6 +150,9 @@ routeDesktopFloatingNoteBody = function(note, x, y, kind, code) {
         }
     } else {
         var watch = _root.clickDesktopMovieWatch(note, x, y);
+        if (note.crashReport) {
+            var clicked = _root.pressDesktopCrashFrame(note, x, y);
+        }
         if (note.reference) {
             var opened = _root.pressDesktopReference(note, x, y);
         }

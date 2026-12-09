@@ -4,20 +4,26 @@
  */
 #ifndef FVM_IDE_REPORT_H
 #define FVM_IDE_REPORT_H /* Private Unix desktop state. */
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
-#include <unistd.h>
 
 #define IDE_REPORT_PATH 4096 /* Native path buffer including the report filename. */
 #define IDE_REPORT_LIMIT 65536U /* Maximum combined text handed to the desktop. */
 #define IDE_REPORT_DIR "FVM_IDE_CRASH_DIR" /* Absolute launcher-selected state directory. */
-#define IDE_REPORT_FLASH "flashvm.txt" /* Latest script report from FlashVM. */
+#define IDE_REPORT_FLASH "flashvm.txt" /* Latest owner failure from FlashVM. */
+#define IDE_REPORT_FLASH_WORKER "flashvm-worker.txt" /* Latest detached worker failure from FlashVM. */
 #define IDE_REPORT_DIS "disvm.txt" /* Latest script report from DisVM. */
 #define IDE_REPORT_EXIT "exit.txt" /* Latest abnormal OS process exit. */
+#define IDE_REPORT_NATIVE_FLASH "native-flashvm.txt" /* Latest native stack from FlashVM. */
+#define IDE_REPORT_NATIVE_DIS "native-disvm.txt" /* Latest native stack from DisVM. */
+#define IDE_REPORT_THREADS_FLASH "threads-flashvm.txt" /* Latest FlashVM thread snapshot. */
+#define IDE_REPORT_THREADS_DIS "threads-disvm.txt" /* Latest DisVM thread snapshot. */
 #define IDE_REPORT_SEEN "dismissed.txt" /* Exact combined report dismissed in the UI. */
 
 
+#ifndef IDE_REPORT_NAMES_ONLY
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <unistd.h>
 /* EN: Return a checked absolute path to the fixed state slot, or zero when
  * storage is disabled. path is a caller-owned buffer of IDE_REPORT_PATH bytes.
  * RU: Записать абсолютный путь к фиксированному файлу либо вернуть ноль,
@@ -35,6 +41,7 @@ static int ide_report_path(char *path, const char *name)
 }
 
 
+#ifndef IDE_REPORT_PATH_ONLY
 /* EN: Replace name atomically with size borrowed bytes. With stamp, prepend
  * the report time so recurrent errors can be shown again. Storage is best effort.
  * RU: Атомарно заменить name данными из size заимствованных байтов. При stamp
@@ -76,4 +83,6 @@ static void ide_report_save(const char *name, const char *text, size_t size, int
         unlink(temporary);
     }
 }
+#endif
+#endif
 #endif

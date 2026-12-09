@@ -7,6 +7,7 @@
 #include "../../../common/debug/ide_report.h"
 #include "flashvm/function.h"
 #include "flashvm/standard.h"
+#include "flashvm/utf8.h"
 #include <fcntl.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -50,6 +51,26 @@ static size_t read_slot(const char *slot, char *bytes, size_t limit)
 }
 
 
+/* EN: Replace damaged UTF-8 bytes in the displayed copy and keep saved bytes on disk.
+ * RU: Заменить повреждённые байты UTF-8 в отображаемой копии и сохранить файл. */
+static void report_utf8(char *text, size_t size)
+{
+    size_t at = 0, characters;
+    unsigned long scalar;
+    if (fvm_utf8_validate(text, size, &characters) == FVM_UTF8_OK)
+    {
+        return;
+    }
+    while (at < size)
+    {
+        if (fvm_utf8_read(text, size, &at, &scalar) != FVM_UTF8_OK)
+        {
+            text[at++] = '?';
+        }
+    }
+}
+
+
 /* [GC:] EN: Return an owned AS string containing the current pending report.
  * No arguments. Empty or acknowledged slots return undefined. Context and out
  * belong to this player thread. Receiver and state are unused.
@@ -58,7 +79,9 @@ static size_t read_slot(const char *slot, char *bytes, size_t limit)
 static FVM_Result read_report(FVM_Context *context, FVM_Object *receiver, unsigned count,
                              const FVM_Value *args, FVM_Value *out, void *state)
 {
-    const char *slots[] = {IDE_REPORT_EXIT, IDE_REPORT_FLASH, IDE_REPORT_DIS};
+    const char *slots[] = {IDE_REPORT_EXIT, IDE_REPORT_NATIVE_FLASH, IDE_REPORT_NATIVE_DIS,
+        IDE_REPORT_FLASH, IDE_REPORT_DIS, IDE_REPORT_FLASH_WORKER, IDE_REPORT_THREADS_FLASH, IDE_REPORT_THREADS_DIS};
+    static const char truncated[] = "\n[Report limit reached. See saved files for full text.]\n";
     char combined[IDE_REPORT_LIMIT], seen[IDE_REPORT_LIMIT];
     FVM_Value text;
     size_t i, size = 0;
@@ -72,13 +95,21 @@ static FVM_Result read_report(FVM_Context *context, FVM_Object *receiver, unsign
     }
     for (i = 0; i < sizeof(slots) / sizeof(*slots); ++i)
     {
-        const size_t added = read_slot(slots[i], combined + size, sizeof(combined) - size - 2);
+        const size_t room = sizeof(combined) - sizeof(truncated) - size - 1;
+        const size_t added = read_slot(slots[i], combined + size, room);
         if (added)
         {
             size += added;
+            if (added == room)
+            {
+                memcpy(combined + size, truncated, sizeof(truncated) - 1);
+                size += sizeof(truncated) - 1;
+                break;
+            }
             combined[size++] = '\n';
         }
     }
+    report_utf8(combined, size);
     if (size && (read_slot(IDE_REPORT_SEEN, seen, size + 1) != size || memcmp(combined, seen, size)) &&
         fvm_value_string_bytes(&text, combined, size) == FVM_OK)
     {

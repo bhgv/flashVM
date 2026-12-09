@@ -275,6 +275,16 @@ if(FVM_BUILD_DESKTOP_FRONTEND)
     if(TARGET flashvm_styx_player)
         target_link_libraries(flashvm_styx_player PRIVATE flashvm_player_host)
         target_compile_definitions(flashvm_styx_player PRIVATE FVM_STYXRPC_WINDOW)
+        if(FVM_BUILD_TESTS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            get_target_property(paired_player_sources flashvm_styx_player SOURCES)
+            add_executable(flashvm_ide_clipboard_probe EXCLUDE_FROM_ALL
+                ${paired_player_sources} tests/styxrpc/crash_clipboard_probe.c)
+            target_compile_definitions(flashvm_ide_clipboard_probe
+                PRIVATE "$<TARGET_PROPERTY:flashvm_styx_player,COMPILE_DEFINITIONS>")
+            target_compile_options(flashvm_ide_clipboard_probe PRIVATE -g1 -fno-omit-frame-pointer)
+            target_link_libraries(flashvm_ide_clipboard_probe PRIVATE flashvm_player_host flashvm_styxrpc
+                Styx::bidir ${CMAKE_DL_LIBS} "-Wl,--wrap=fwrite" "-Wl,--wrap=SDL_SetClipboardText")
+        endif()
     endif()
 endif()
 

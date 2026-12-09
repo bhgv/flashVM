@@ -196,8 +196,16 @@ pressDesktopFloatingNote = function(note, x, y, kind, code) {
             if (hit == 4) {
                 var toggled = _root.toggleDesktopFloatingNote(note);
             } else {
-                if (note.crashReport && hit == 8) {
-                    var copied = _root.copyDesktopCrashReport(note);
+                if (note.crashReport && hit >= 8 && hit <= 10) {
+                    if (hit == 8) {
+                        var copied = _root.copyDesktopCrashReport(note);
+                    } else {
+                        var direction = 1;
+                        if (hit == 9) {
+                            direction = 0 - 1;
+                        }
+                        var page = _root.moveDesktopCrashReportPage(note, direction);
+                    }
                 } else {
                     if (!_root.handleDesktopMovieNoteCommand(note, hit)) {
                         nativeDrag = _root.routeDesktopFloatingNoteBody(note, x, y, kind, code);

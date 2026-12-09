@@ -122,7 +122,7 @@ def fail_pair(args, assets, work, mode, action, *, symbols=True):
 def verify_actionscript(args, assets, work, mode):
     stderr = fail_pair(args, assets, work, mode, action=True)
     header = "FlashVM: uncaught ActionScript error"
-    records = [header + record for record in stderr.split(header)[1:]]
+    records = [header + record for record in stderr.split(header)[1:] if "as_fault.as:" in record]
     if len(records) != 2 or not re.match(r".+ in asinc worker #[1-9]\d* \(invalid argument, status -3\)", records[0]):
         raise RuntimeError(stderr)
     require_frames(records[0], "in asinc worker", "as_fault.as",
@@ -143,12 +143,30 @@ def verify_worker_without_symbols(args, assets, work):
         raise RuntimeError(stderr)
 
 
+# EN: Use a real ELF symbol and its installed file identity for the native-link probe.
+# RU: Взять настоящий символ ELF и идентификатор файла для проверки нативной ссылки.
+def native_fixture(player, reports):
+    table = subprocess.check_output(("nm", "-n", player), text=True, timeout=10)
+    address = next(row.split()[0] for row in table.splitlines() if row.endswith(" T main"))
+    status = player.stat()
+    identity = 14695981039346656037
+    for field in (status.st_dev, status.st_ino, status.st_size,
+                  status.st_mtime_ns // 10**9, status.st_mtime_ns % 10**9):
+        identity = ((identity ^ field) * 1099511628211) & ((1 << 64) - 1)
+    (reports / "native-flashvm.txt").write_text(
+        f"FlashVM: native crash\nThread 1\n  #0 0x{address} {player}+0x{address} @{identity:x}\n")
+    path = "flashVM/src/styxrpc/player_main.c"
+    return path, (ROOT / path).read_bytes()
+
+
 # EN: Build matching symbols and verify both host engines using the actual CLI owners.
 # RU: Собрать согласованные символы и проверить оба режима штатными владельцами CLI.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "limbo", "player", "as2", "fir", "swl"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--clipboard-player", type=lambda path: Path(path).resolve(),
+                        help="also drive Copy via the SDL input and clipboard test adapter")
     args = parser.parse_args()
     args.native_events = None
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -184,12 +202,27 @@ def main():
         require_frames((reports / "disvm.txt").read_text(), "Dis IDE: uncaught Limbo error", "limbo_fault.b",
                        ("diagnosticLeaf", 5), ("diagnosticOuter", 4))
         observer = Path(__file__).with_name("paired-crash-recovery.as")
+        extra_files = (("as_fault.as", ACTION),)
+        if args.clipboard_player:
+            test = observer.read_text().replace("crashProbeNativeClipboard = false;", "crashProbeNativeClipboard = true;")
+            observer = root / observer.name
+            observer.write_text(test)
+            args.player = args.clipboard_player
+            extra_files += (native_fixture(args.player, reports),)
+            (reports / "threads-flashvm.txt").write_text(
+                "Thread snapshot fixture\n" + ("  #0 a saved diagnostic frame\n" * 190) + "Clipboard tail probe\n")
         movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), symbols=True)
         traces = ("PASS previous backtrace opened and Copy copied every frame",
                   "PASS closing the report acknowledges it",
-                  "PASS the running IDE opened a fresh asinc backtrace")
-        run_grid(args, root / "restarted", movie, "--jit", "", "", traces, document=None)
-        if "crashProbeWorker" not in (reports / "flashvm.txt").read_text():
+                  "PASS the running IDE opened a fresh asinc backtrace",
+                  "PASS a frame click opened and marked source line 2")
+        if args.clipboard_player:
+            traces += ("PASS SDL clipboard readback matches the complete report",
+                       "PASS a native frame click resolved the matching ELF and opened C source",
+                       "PASS both report page buttons preserve the full copied text")
+        run_grid(args, root / "restarted", movie, "--jit", "", "", traces,
+                 extra_files=extra_files, document=None)
+        if "crashProbeWorker" not in (reports / "flashvm-worker.txt").read_text():
             raise RuntimeError("fresh asinc backtrace was not persisted")
         print("PASS report persisted across restart, copied and reopened on a new failure", flush=True)
 

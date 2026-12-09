@@ -196,6 +196,7 @@ endforeach()
 add_custom_target(disvm_runtime_sources DEPENDS "${view}/prepare.stamp")
 set_property(SOURCE "${view}/gc.c" APPEND PROPERTY COMPILE_DEFINITIONS rungc=dvm_retained_rungc)
 add_executable(disvm
+    "${root}/common/debug/ide_native_report.c"
     diagnostics/instruction_profile.c diagnostics/function_profile.c
     "${DVM_FLASHVM_SOURCE_ROOT}/src/capi/function_profile_store.c"
     "${DVM_FLASHVM_SOURCE_ROOT}/ports/styxrpc_stats_port.c"
@@ -435,6 +436,9 @@ add_executable(disvm
     "${root}/disVM/host/native_registers.c"
 )
 add_dependencies(disvm disvm_runtime_sources)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_compile_options(disvm PRIVATE -g1 -fno-omit-frame-pointer -fno-optimize-sibling-calls)
+endif()
 target_sources(disvm PRIVATE compiler_limbo.c compiler_limbo_input.c script_load.c script_events.c script_fault.c
     script_output.c script_symbols.c)
 target_link_libraries(disvm PRIVATE limbo_sblmap limbo_embedded)

@@ -45,7 +45,14 @@ if(FVM_ENABLE_STYXRPC)
     if(UNIX AND NOT ANDROID AND TARGET Styx::bidir)
         add_executable(flashvm_styx_player src/styxrpc/player_main.c src/styxrpc/player_view.c
             src/styxrpc/player_terminal.c src/styxrpc/player_peer.c src/styxrpc/player_loop.c
-            src/styxrpc/player_backtrace.c src/styxrpc/player_crash_reports.c src/styxrpc/player_help_history.c)
+            src/styxrpc/player_backtrace.c src/styxrpc/player_crash_reports.c src/styxrpc/player_help_history.c
+            src/styxrpc/player_asset_text.c src/styxrpc/player_native_source.c
+            "${CMAKE_CURRENT_LIST_DIR}/../../common/debug/ide_native_report.c")
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            target_compile_options(flashvm PRIVATE -g1 -fno-omit-frame-pointer -fno-optimize-sibling-calls)
+            target_compile_options(flashvm_styx_player PRIVATE -g1 -fno-omit-frame-pointer -fno-optimize-sibling-calls)
+            target_link_libraries(flashvm_styx_player PRIVATE ${CMAKE_DL_LIBS})
+        endif()
         if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
             target_sources(flashvm_styx_player PRIVATE src/styxrpc/player_catalog.cpp)
             target_compile_definitions(flashvm_styx_player PRIVATE FVM_STYXRPC_RASTER)

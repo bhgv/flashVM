@@ -5,6 +5,9 @@
 #define _POSIX_C_SOURCE 200809L /* POSIX signal, socket and file status operations. */
 #include "player_loop.h"
 #include "player_backtrace.h"
+#define IDE_REPORT_NAMES_ONLY /* State slot constants; this CLI does not write reports directly. */
+#include "../../../common/debug/ide_report.h"
+#include "../../../common/debug/ide_native_report.h"
 #include "player_view.h"
 #include "player_terminal.h"
 #include "session_methods.h"
@@ -354,6 +357,7 @@ int main(int argc, char **argv)
              "       [--jit | --no-jit] [--window] [--capture PATH]");
         return 0;
     }
+    ide_native_report_start("FlashVM", IDE_REPORT_NATIVE_FLASH, IDE_REPORT_THREADS_FLASH);
     dial = argc >= 4 && !strcmp(argv[1], "--connect");
     listen_once = argc >= 4 && !strcmp(argv[1], "--listen");
     daemon_mode = argc >= 3 && !strcmp(argv[1], "--daemon");

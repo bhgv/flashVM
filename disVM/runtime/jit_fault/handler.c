@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "internal.h"
 #include "native_jump.h"
+#include "../../../common/debug/ide_native_report.h"
 #include <errno.h>
 #include <string.h>
 
@@ -18,11 +19,11 @@ __thread JitSignalState dvm_jit_signal_state; /* Static executable TLS, allocate
 /* EN: Capture only synchronous faults whose actual PC lies in the admitted RX
  * mapping. Handler uses lock-free scalar stores and POSIX siglongjmp only; no
  * managed inspection, cleanup, logging, allocation, mutex or quarantine update.
- * Other faults restore their original disposition and re-deliver the signal.
+ * Other faults record the native context before restoring the disposition.
  * RU: Снимать только synchronous faults с actual PC внутри admitted RX mapping.
  * Только lock-free scalar stores и POSIX siglongjmp; без managed inspection,
  * cleanup, logging, allocation, mutex либо quarantine update. Остальные faults
- * возвращают original disposition и повторно доставляют сигнал. */
+ * записывают нативный контекст, возвращают original disposition и повторяют сигнал. */
 static void capture(int number, siginfo_t *information, void *context)
 {
     JitSignalState *state = &dvm_jit_signal_state;
@@ -45,6 +46,7 @@ static void capture(int number, siginfo_t *information, void *context)
         errno = saved_errno;
         dvm_native_error_jump(state->landing, 1);
     }
+    ide_native_report_fault(number, context);
     for (index = 0; index < sizeof(numbers) / sizeof(numbers[0]); index++)
     {
         if (number == numbers[index])

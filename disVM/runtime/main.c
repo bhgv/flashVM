@@ -51,5 +51,8 @@ static int runtime_main(int argc, char **argv, DVM_LaunchHandoff *handoff, int l
     return status;
 }
 
+#define IDE_REPORT_NAMES_ONLY /* CLI configuration needs the shared slot names. */
+#include "../../common/debug/ide_report.h"
+#include "../../common/debug/ide_native_report.h"
 #include "host_runtime/launch_cli.inc"
 #include "host_runtime/system_entries.inc"

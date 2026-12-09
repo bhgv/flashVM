@@ -135,7 +135,7 @@ void fvm_styxrpc_player_backtrace(FVM_Context *context, unsigned long worker, co
     {
         if (!fclose(stream) && text)
         {
-            ide_report_save(IDE_REPORT_FLASH, text, size, 1);
+            ide_report_save(worker ? IDE_REPORT_FLASH_WORKER : IDE_REPORT_FLASH, text, size, 1);
             flockfile(stderr);
             fwrite(text, 1, size, stderr);
             fflush(stderr);

@@ -72,6 +72,8 @@ if [ -n "$document" ]; then
     document=/$(basename -- "$document")
     cd -- "$workspace"
 fi
+FVM_IDE_DIS_EXECUTABLE=$disvm
+export FVM_IDE_DIS_EXECUTABLE
 # EN: Share private report storage with the two VM processes.
 # RU: Передать обоим процессам VM путь к закрытому хранилищу отчётов.
 state_root=${XDG_STATE_HOME:-${HOME:+$HOME/.local/state}}
@@ -129,6 +131,8 @@ fi
 
 session=$(mktemp -d "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/flashvm.XXXXXXXX")
 socket=$session/styx
+FVM_IDE_SNAPSHOT_SESSION=$session
+export FVM_IDE_SNAPSHOT_SESSION
 if [ -n "$capture" ]; then
     set -- --capture "$session/final.ppm"
 fi
@@ -152,9 +156,22 @@ clean()
     if [ -f "$session/player.log" ]; then
         cat "$session/player.log"
     fi
-    rm -f -- "$session/player.log" "$session/final.ppm" "$socket"
+    rm -f -- "$session/player.log" "$session/final.ppm" "$session"/snapshot.* "$socket"
     rmdir "$session"
 }
+# EN: Forward a terminal snapshot request only after each child has armed diagnostics.
+# RU: Передать запрос снимка только после подключения диагностики дочерним процессом.
+request_snapshot()
+{
+    snapshot_interrupted=1
+    for target in "$daemon" "$client"; do
+        if [ -n "$target" ] && [ -f "$session/snapshot.$target" ]; then
+            kill -USR2 "$target" 2>/dev/null || :
+        fi
+    done
+}
+snapshot_interrupted=0
+trap request_snapshot USR2
 trap clean 0
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
@@ -171,8 +188,17 @@ while ! grep -Fqx "styx listening $socket" "$session/player.log"; do
 done
 run_dis &
 client=$!
-status=0
-wait "$client" || status=$?
+if [ -n "${FVM_IDE_CRASH_DIR:-}" ]; then
+    printf 'IDE thread snapshot: kill -USR2 %s\n' "$$" >&2
+fi
+while :; do
+    snapshot_interrupted=0
+    status=0
+    wait "$client" || status=$?
+    if [ "$snapshot_interrupted" -eq 0 ]; then
+        break
+    fi
+done
 record_process_exit DisVM "$status"
 client=
 # The player completes capture and tears down the session on disconnect.

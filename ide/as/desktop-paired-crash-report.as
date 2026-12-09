@@ -13,7 +13,7 @@ pollDesktopCrashReport = function() {
         desktopCrashReportDue = now + 1200;
         var report = hostInput.readCrashReport();
         if (report && (!desktopCrashReport || desktopCrashReport.closed || desktopCrashReport.text != report)) {
-            desktopCrashReport = _root.openDesktopFloatingNote(desktopCrashReport, "Crash Report", report,
+            desktopCrashReport = _root.openDesktopFloatingNote(desktopCrashReport, "Crash Report · Click a source frame", report,
                 112, 50, false, false, "crashReport");
             if (desktopWelcome) {
                 var welcome = _root.paintDesktopWelcome();
@@ -33,5 +33,51 @@ copyDesktopCrashReport = function(note) {
         note.pane.caption.text = "Crash Report · Copied";
     } else {
         note.pane.caption.text = "Crash Report · Copied to IDE clipboard";
+    }
+};
+
+
+// EN: Page the full report at line breaks so each TextField fits its scalar limit.
+// RU: Делить отчёт по строкам, чтобы каждая страница помещалась в TextField.
+paintDesktopCrashReportPage = function(note) {
+    if (note.text != note.reportContent) {
+        note.reportContent = note.text;
+        note.reportPage = 0;
+        var pages = [];
+        var offset = 0;
+        while (offset < note.text.length) {
+            var end = Math.min(note.text.length, offset + 3600);
+            if (end < note.text.length) {
+                var newline = note.text.lastIndexOf("\n", end - 1);
+                if (newline >= offset) {
+                    end = newline + 1;
+                } else {
+                    var code = note.text.charCodeAt(end - 1);
+                    if (code >= 55296 && code <= 56319) {
+                        end = end - 1;
+                    }
+                }
+            }
+            var kept = pages.push(note.text.substring(offset, end));
+            offset = end;
+        }
+        note.reportPages = pages;
+    }
+    note.pane.details.text = note.reportPages[note.reportPage];
+    note.pane.details.scroll = 1;
+    var labels = note.reportPages.length;
+    if (labels > 1) {
+        note.pane.caption.text = "Crash Report · " + (note.reportPage + 1) + "/" + labels;
+    }
+};
+
+
+// EN: Switch pages without changing the saved or copied report, then repaint.
+// RU: Переключить страницу, сохраняя исходный текст для файла и буфера обмена.
+moveDesktopCrashReportPage = function(note, direction) {
+    var page = Math.max(0, Math.min(note.reportPages.length - 1, note.reportPage + direction));
+    if (page != note.reportPage) {
+        note.reportPage = page;
+        var painted = _root.paintDesktopCrashReportPage(note);
     }
 };

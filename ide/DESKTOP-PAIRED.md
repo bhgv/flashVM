@@ -120,15 +120,40 @@ The installed launcher also saves the latest report from each VM in
 state root. If the desktop survives, the **Crash Report** window opens as soon
 as it detects the report. An outstanding report opens on the next launch,
 ahead of the welcome screen. **Copy** puts the complete text shown in the
-window on the system clipboard and in the IDE's editor clipboard. Closing the
+window on the system clipboard and in the IDE's editor clipboard, including
+text on other report pages. Use **‹** and **›** in the title bar to change pages. Closing the
 window acknowledges the displayed report and leaves the saved files in place.
-When a VM started by the launcher dies from a fatal OS signal, the launcher
-saves the process name and signal. Script frames are available if the VM
-managed to capture them before termination.
+The ActionScript owner and its background tasks have separate report slots so
+an error during teardown cannot replace the original owner traceback.
+
+Click a frame to open its source in a read-only window with the selected line
+marked. The viewer reads installed script sources and files mounted in the
+workspace VFS. On Linux it also uses `/usr/bin/addr2line` for frames in the
+matching FlashVM or DisVM executable. Those jumps require the executable's
+line tables and accessible source files. A rebuilt executable has a different
+identity, so old offsets remain visible without a source jump.
+
+On Linux x86-64 and AArch64, both hosts save native reports for `SIGSEGV`
+and `SIGABRT`. The report records the interrupted instruction and the available
+frame-pointer chain. Addresses inferred from stack contents are marked
+`[stack candidate]`. The launcher also records the process and signal if the
+host could not save a stack.
+
+To inspect an unresponsive desktop, run the `kill -USR2 PID` command printed by
+the installed launcher in another terminal. Use the launcher PID printed in
+that command. Each VM collects its own threads independently of the desktop
+event loop, with a 600 ms reply budget. Open **Crash Report** after the UI
+recovers, or read `threads-flashvm.txt` and `threads-disvm.txt` in the state
+directory while it is unresponsive. Threads that cannot handle the sampling
+signal before the deadline are listed as missing. Capture is bounded to 96
+thread requests per process and the output marks its truncation limit.
 
 For a separately started daemon, set `FVM_IDE_CRASH_DIR` to the same absolute
-state directory for the daemon and the launcher to share reports.
-[Backtrace regression](tests/check_ide_backtrace.py)
+state directory for the daemon and the launcher to share reports. Request a
+snapshot from such hosts by sending `SIGUSR2` directly to their own PIDs once
+they are running on a supported Linux host with report storage configured.
+[Backtrace and clipboard regression](tests/check_ide_backtrace.py) ·
+[Native signal and thread regression](tests/check_ide_native_report.py)
 
 ## Starting the daemon separately
 

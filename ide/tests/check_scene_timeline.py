@@ -64,6 +64,7 @@ def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=(),
     drawing.write_text(contents, encoding="ascii")
     for name, contents in extra_files:
         destination = root / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(contents, bytes):
             destination.write_bytes(contents)
         else:

@@ -8,6 +8,7 @@
  * Обычный CLI-запуск без переданного handoff; передаёт argc/argv. */
 int main(int argc, char **argv)
 {
+    ide_native_report_start("DisVM", IDE_REPORT_NATIVE_DIS, IDE_REPORT_THREADS_DIS);
     dvm_instruction_profile_start();
     dvm_function_profile_start();
 #ifdef DVM_TERMINAL_LAUNCH
