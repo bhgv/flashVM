@@ -547,7 +547,7 @@ IDE's workspace.
 | --- | --- | --- |
 | FlashVM scene | `flash-scene /project.swlp /scripts.txt` | Use a full SWLP1 plan plus a source-unit list in the IDE workspace. |
 | FlashVM timeline | `flash /main.as2` | Select the timeline in a paired player with rebuild support. The built-in AS2 build links a single-frame movie and its SWD. |
-| DisVM root | `dis /main.b /replacement.dis` | Attach through the private `--debug-fds` pair. Set `DVM_DEBUG_RELOAD_IMAGE` on the target launch to the host absolute path of the same workspace output. |
+| DisVM root | `dis /main.b` | Attach through the private `--debug-fds` pair. Set `DVM_DEBUG_RELOAD_IMAGE` to an absolute `.dis` name to authorize replacement and identify the loaded module. |
 
 For `flash-scene`, list one `unit path` per line in `scripts.txt`. A script
 path can be absolute in the workspace or relative to the list. Use
@@ -579,8 +579,10 @@ no longer have executable instructions.
 
 The Dis recipe uses the named Limbo compiler and resolves includes in the
 workspace. Keep the original `.sbl` accessible to the IDE to relocate root
-module breakpoints. Reserve the configured `replacement.dis`, its alternating
-`replacement.next.dis` and their `.sbl` files for the debugger.
+module breakpoints. The debugger transfers the replacement image and symbols
+through the private debugger descriptors into the target's memory. The image
+name and its alternating `.next.dis` form identify modules in its catalog.
+Older project recipes with a third path are also accepted.
 
 Apply queues the change for the next execution command. On a direct private
 pipe or an ordinary Styx-mounted launch, Continue or Step replaces the

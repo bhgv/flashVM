@@ -82,6 +82,15 @@ struct FVM_PairedView
     unsigned dirty_pane;        /* Only this pane changed since the paint fence. */
     unsigned long dirty_from;   /* Last frame revision before a contiguous pane update. */
     unsigned long dirty_through; /* Most recent revision in that update. */
+    unsigned long camera_revision; /* Latest frame published with only a camera translation. */
+    unsigned long camera_from;     /* Frame at the start of this sequence of translations. */
+    unsigned long camera_cache_from; /* Camera sequence owning the returned native planes. */
+    double camera_x;                /* Latest requested table origin in stage pixels. */
+    double camera_y;                /* Latest requested table origin in stage pixels. */
+    int camera_failed;              /* Use ordinary frames until a new camera sequence. */
+    FVM_MovieCamera *camera;        /* Returned planes, exclusively owned by an outstanding job during paint. */
+    const FVM_MovieRaster *camera_base; /* Borrowed by the returned planes. */
+    FVM_MovieRaster *camera_source; /* Optional owned replacement for the displayed recording. */
     unsigned long displayed_scene; /* Hit geometry revision actually presented to the window. */
     FVM_MovieRaster *displayed_recording; /* Detached painter tree for the displayed scene. */
     FVM_MovieDrag *drag_layers; /* Frozen native planes, retained until pending jobs return. */
@@ -446,6 +455,8 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
         fvm_render_queue_destroy(view->drag_queue);
         fvm_render_queue_destroy(view->raster_queue);
         free(view->drag_pixels);
+        fvm_movie_camera_destroy(view->camera);
+        fvm_movie_raster_destroy(view->camera_source);
         fvm_movie_drag_destroy(view->drag_layers);
         fvm_movie_raster_destroy(view->displayed_recording);
 #endif

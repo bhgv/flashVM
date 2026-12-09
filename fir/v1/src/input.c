@@ -5,17 +5,37 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "fir.h"
 
 #ifndef _WIN32
 #include <unistd.h>
 
 #endif
 
+#if defined(_MSC_VER)
+static __declspec(thread) FirTemporaryFactory temporary_factory; /* Thread-local scratch provider. */
+#else
+static __thread FirTemporaryFactory temporary_factory; /* Thread-local scratch provider. */
+#endif
+
+
+/* EN/RU: See fir.h. / См. fir.h. */
+FirTemporaryFactory fir_temporary_factory(FirTemporaryFactory factory)
+{
+    FirTemporaryFactory previous = temporary_factory;
+    temporary_factory = factory;
+    return previous;
+}
+
 
 /* Honor an explicit TMPDIR without insecure predictable temporary names.
  * Unlink immediately: the stream alone owns the staged output. */
 FILE *fir_temporary(void)
 {
+    if (temporary_factory)
+    {
+        return temporary_factory();
+    }
 #ifndef _WIN32
     const char *directory = getenv("TMPDIR");
     if (directory && *directory)

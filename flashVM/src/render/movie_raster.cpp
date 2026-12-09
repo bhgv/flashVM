@@ -489,3 +489,4 @@ static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface,
 
 #include "movie_raster_tiles.inc"
 #include "movie_raster_drag.inc"
+#include "movie_raster_camera.inc"

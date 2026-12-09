@@ -1,0 +1,298 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Reuse the previous table image and paint only newly exposed strips.
+ * RU: Переиспользовать растровый стол, дорисовывая открывшиеся полосы.
+ */
+
+namespace
+{
+const size_t camera_bytes_per_pixel = 4; /* Packed RGBA camera surfaces. */
+const size_t camera_max_bytes = 96U * 1024U * 1024U; /* Two table buffers and three fixed layers. */
+const double camera_shift_limit = 65536.0; /* Maximum change from the recording in device pixels. */
+
+/* EN: Identify the moving range and the separately painted fixed outline.
+ * RU: Найти подвижный диапазон и отдельно рисуемую рамку на неподвижном слое. */
+bool camera_marks(const FVM_MovieRaster &base, const RasterMark **table, const RasterMark **indicator)
+{
+    *table = *indicator = 0;
+    for (size_t i = 0; i < base.marks.size(); ++i)
+    {
+        const RasterMark &mark = base.marks[i];
+        if (mark.key == FVM_DESKTOP_RASTER_WINDOWS)
+        {
+            if (*table)
+            {
+                return false;
+            }
+            *table = &mark;
+        }
+        else if (mark.key == FVM_DESKTOP_RASTER_INDICATOR)
+        {
+            if (*indicator)
+            {
+                return false;
+            }
+            *indicator = &mark;
+        }
+    }
+    return *table && *indicator && (*table)->end <= (*indicator)->first;
+}
+
+
+/* EN: Draw the given range into a plane at the supplied integer device offset.
+ * RU: Нарисовать диапазон в слое с указанным целочисленным сдвигом. */
+FVM_Result camera_paint(const FVM_MovieRaster &base, size_t first, size_t end,
+    FVM_RasterSurface *plane, int x, int y)
+{
+    for (size_t i = first; i < end; ++i)
+    {
+        FVM_Result result = draw(*base.paints[i], plane, x, y);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
+}
+}
+
+
+/* EN: The worker owns the cache. Its detached base outlives the copied pixels.
+ * RU: Кэш принадлежит рабочему потоку. Независимая запись живёт дольше пикселей. */
+struct FVM_MovieCamera
+{
+    const FVM_MovieRaster *base; /* Borrowed immutable desktop. */
+    const RasterMark *table;    /* Moving painter range within base. */
+    RasterPlane stage;          /* Fixed backdrop under the table. */
+    RasterPlane rail;           /* Fixed layers below the viewport outline. */
+    RasterPlane cover;          /* Fixed layers above the viewport outline. */
+    RasterPlane tables[2];      /* Alternate output to retain the previous view while copying. */
+    unsigned current;           /* Index of the previous view after the initial draw. */
+    int dx;                     /* Current horizontal offset relative to the recording. */
+    int dy;                     /* Current vertical offset relative to the recording. */
+    bool valid;                 /* The previous plane contains table pixels. */
+};
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" int fvm_movie_camera_usable(const FVM_MovieRaster *base)
+{
+    const RasterMark *table, *indicator;
+    if (!base || base->preview_tile || !camera_marks(*base, &table, &indicator) ||
+        (size_t)base->width * base->height > camera_max_bytes / (camera_bytes_per_pixel * 5))
+    {
+        return 0;
+    }
+    for (size_t i = table->first; i < base->paints.size(); ++i)
+    {
+        const PaintGroup *group = base->paints[i]->group;
+        if (group && group->blend != FVM_BLEND_NORMAL && group->blend != FVM_BLEND_LAYER)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Build fixed planes around the outline, preserving the original drawing order.
+ * RU: Собрать неподвижные слои вокруг рамки, сохраняя порядок рисования. */
+static FVM_Result make_camera(const FVM_MovieRaster &base, FVM_MovieCamera **out)
+{
+    const RasterMark *table, *indicator;
+    if (!camera_marks(base, &table, &indicator))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_MovieCamera *camera = new (std::nothrow) FVM_MovieCamera;
+    if (!camera)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    camera->base = &base;
+    camera->table = table;
+    camera->current = 0;
+    camera->valid = false;
+    camera->dx = camera->dy = 0;
+    FVM_Result status = FVM_OK;
+    try
+    {
+        if (base.desktop)
+        {
+            camera->stage.retain(base.desktop->stage);
+        }
+        else
+        {
+            camera->stage.allocate(base.width, base.height);
+            clear(&camera->stage.surface, base.background);
+            status = camera_paint(base, 0, table->first, &camera->stage.surface, 0, 0);
+        }
+        if (status == FVM_OK)
+        {
+            camera->rail.allocate(base.width, base.height);
+            status = camera_paint(base, table->end, indicator->first, &camera->rail.surface, 0, 0);
+        }
+        if (status == FVM_OK && indicator->end < base.paints.size())
+        {
+            camera->cover.allocate(base.width, base.height);
+            status = camera_paint(base, indicator->end, base.paints.size(), &camera->cover.surface, 0, 0);
+        }
+        if (status == FVM_OK)
+        {
+            camera->tables[0].allocate(base.width, base.height);
+            camera->tables[1].allocate(base.width, base.height);
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        status = FVM_OUT_OF_MEMORY;
+    }
+    if (status != FVM_OK)
+    {
+        delete camera;
+        return status;
+    }
+    *out = camera;
+    return FVM_OK;
+}
+
+
+/* EN: Paint one exposed rectangle with a device origin adjusted to that strip.
+ * RU: Нарисовать открытый прямоугольник со смещением к началу полосы. */
+static FVM_Result camera_strip(const FVM_MovieCamera &camera, FVM_RasterSurface &target,
+    int l, int t, int r, int b, int dx, int dy)
+{
+    if (l >= r || t >= b)
+    {
+        return FVM_OK;
+    }
+    FVM_RasterSurface strip = {target.pixels + t * target.stride + l * camera_bytes_per_pixel,
+        (unsigned)(r - l), (unsigned)(b - t), target.stride};
+    const FVM_RasterColor transparent = {0, 0, 0, 0};
+    clear(&strip, transparent);
+    const FVM_MovieRaster &base = *camera.base;
+    if (base.desktop)
+    {
+        for (size_t i = 0; i < base.panes.size(); ++i)
+        {
+            const PaneTile &tile = *base.panes[i];
+            if (!tile.hidden)
+            {
+                fvm_raster_over(&strip, &tile.plane.surface, tile.mark.x + dx - l, tile.mark.y + dy - t);
+            }
+        }
+        return FVM_OK;
+    }
+    return camera_paint(base, camera.table->first, camera.table->end, &strip, dx - l, dy - t);
+}
+
+
+/* EN: Translate the overlapping rectangle, then fill up to four disjoint exposed strips.
+ * RU: Скопировать область перекрытия со сдвигом и дорисовать до четырёх открытых полос. */
+static FVM_Result shift_camera(FVM_MovieCamera &camera, int dx, int dy)
+{
+    const unsigned slot = camera.current ^ 1U;
+    FVM_RasterSurface &target = camera.tables[slot].surface;
+    const int width = (int)target.width, height = (int)target.height;
+    const int x = dx - camera.dx, y = dy - camera.dy;
+    const int l = (std::max)(0, x), t = (std::max)(0, y);
+    const int r = (std::min)(width, width + x), b = (std::min)(height, height + y);
+    FVM_Result status;
+    if (camera.valid && l < r && t < b)
+    {
+        const FVM_RasterSurface &previous = camera.tables[camera.current].surface;
+        for (int row = t; row < b; ++row)
+        {
+            std::memcpy(target.pixels + row * target.stride + l * camera_bytes_per_pixel,
+                previous.pixels + (row - y) * previous.stride + (l - x) * camera_bytes_per_pixel,
+                (r - l) * camera_bytes_per_pixel);
+        }
+        status = camera_strip(camera, target, 0, 0, width, t, dx, dy);
+        if (status == FVM_OK)
+        {
+            status = camera_strip(camera, target, 0, b, width, height, dx, dy);
+        }
+        if (status == FVM_OK)
+        {
+            status = camera_strip(camera, target, 0, t, l, b, dx, dy);
+        }
+        if (status == FVM_OK)
+        {
+            status = camera_strip(camera, target, r, t, width, b, dx, dy);
+        }
+    }
+    else
+    {
+        status = camera_strip(camera, target, 0, 0, width, height, dx, dy);
+    }
+    if (status == FVM_OK)
+    {
+        camera.current = slot;
+        camera.dx = dx;
+        camera.dy = dy;
+        camera.valid = true;
+    }
+    return status;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **cache, const FVM_MovieRaster *base,
+    const FVM_MovieRaster *indicator, double x, double y, FVM_RasterSurface *target)
+{
+    if (!cache || !base || !indicator || !target || !target->pixels || target->width != base->width ||
+        target->height != base->height || indicator->width != base->width || indicator->height != base->height ||
+        target->stride < (size_t)target->width * camera_bytes_per_pixel)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!*cache)
+    {
+        if (!fvm_movie_camera_usable(base))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const FVM_Result status = make_camera(*base, cache);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    FVM_MovieCamera &camera = **cache;
+    const double dx = std::floor(x) - std::floor(camera.table->left);
+    const double dy = std::floor(y) - std::floor(camera.table->top);
+    if (camera.base != base || !(std::fabs(dx) <= camera_shift_limit && std::fabs(dy) <= camera_shift_limit))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        if (!camera.valid || dx != camera.dx || dy != camera.dy)
+        {
+            const FVM_Result status = shift_camera(camera, (int)dx, (int)dy);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
+        copy_desktop_base(camera.stage.surface, target);
+        fvm_raster_over(target, &camera.tables[camera.current].surface, 0, 0);
+        fvm_raster_over(target, &camera.rail.surface, 0, 0);
+        const FVM_Result status = replay(indicator, target, 0, 0, 0);
+        if (status == FVM_OK && camera.cover.surface.pixels)
+        {
+            fvm_raster_over(target, &camera.cover.surface, 0, 0);
+        }
+        return status;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" void fvm_movie_camera_destroy(FVM_MovieCamera *camera)
+{
+    delete camera;
+}

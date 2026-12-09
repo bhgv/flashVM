@@ -73,9 +73,11 @@ The debug array is nil. Source and action limits are `MaxFrameSource`
 (8,192 bytes) and `MaxFrameActions` (32,767 bytes). The caller receives a
 source diagnostic with a one-based line when available. Scene Test, Debug and
 export send this target the frame source from the current snapshot. The Limbo
-service returns AVM1 bytes over the executable VFS node. On Linux the frame
-compiler stages FIR and SWO in anonymous memory descriptors, independent of
-`TMPDIR`. Other hosts use the platform's temporary streams.
+service returns AVM1 bytes over the executable VFS node. On hosts with
+`fmemopen`, the in-process compiler keeps its seekable FIR, SWO and output
+streams in heap memory, including temporary streams opened by the FIR parser.
+It can run with an unavailable `TMPDIR`. Named Limbo compilation still uses
+the packaged NC64 process and its private staging directory.
 
 Test builds the timeline and vector tags in a FlashVM worker from the snapshot
 and compiled actions. It hands the finished SWF bytes to the preview FlashVM in

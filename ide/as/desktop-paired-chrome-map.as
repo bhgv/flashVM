@@ -11,6 +11,10 @@ function scrollDesktopMap(x, y, finished) {
     var lx = (x - rail._x - map._x - 2) * width / (map._hitWidth - 4);
     var ly = (y - map._y - 2) * 7 * height / (map._hitHeight - 4);
     var left = Math.max(0, Math.min(width - width / scale, lx - width / (2 * scale)));
-    var placed = _root.submitDesktopChrome(2, [6 + 4 * finished, Math.ceil(0 - left * scale),
+    var operation = 6;
+    if (finished) {
+        operation = 10;
+    }
+    var placed = _root.submitDesktopChrome(2, [operation, Math.ceil(0 - left * scale),
         Math.floor(ly * scale - height / 2), 0]);
 }

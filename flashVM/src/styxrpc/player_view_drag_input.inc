@@ -51,7 +51,7 @@ static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned coun
         return FVM_OK;
     }
     key = (unsigned)args[0].number;
-    if (view->drag_key || !view->displayed_recording ||
+    if (view->drag_key || view->camera_revision || view->camera_cache_from || !view->displayed_recording ||
         view->displayed_scene != input_revision(c, "sceneRevision") ||
         !fvm_movie_raster_can_drag(view->displayed_recording, key, args[1].number, args[2].number, args[3].number, touch))
     {

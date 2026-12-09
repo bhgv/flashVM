@@ -11,6 +11,7 @@ extern "C"
 #define DVM_COMPILER_MAX_SOURCE 65536U   /* Exact input byte budget. */
 #define DVM_COMPILER_MAX_RESULT 2097152U /* Independent artifact/debug output budgets. */
 #define DVM_COMPILER_MAX_PATH 4096U     /* Includes the diagnostic path terminator. */
+#define DVM_COMPILER_TARGET_SWF 3       /* Complete SWF linked from the selected source. */
 #define DVM_COMPILER_TARGET_ACTIONS 4   /* Optional AS2 View to a standard AVM1 action block. */
 #define DVM_COMPILER_TARGET_DEBUG_ACTIONS 5 /* AS2 View actions with private debugger marks. */
 #define DVM_COMPILER_MAX_FRAME_SOURCE 8192U /* UTF-8 bytes per timeline script. */

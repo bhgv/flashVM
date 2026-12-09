@@ -7,6 +7,7 @@
 // RU: Применить подтверждённую область рабочего стола и передать её команды владельцу.
 function applyDesktopChromeState(region, state) {
     var changed = false;
+    var scrolled = false;
     var verb = state[5];
     var value = state[6];
     if (region == 2) {
@@ -16,7 +17,7 @@ function applyDesktopChromeState(region, state) {
             desktopLocalScroll = state[2];
             var camera = _root.showDesktopTable(state[1], state[2]);
             desktopTableOwned = true;
-            changed = true;
+            scrolled = true;
         }
         if (state[7] && desktopTableOwned) {
             desktopViewportPending = true;
@@ -92,5 +93,8 @@ function applyDesktopChromeState(region, state) {
     if (changed) {
         desktopPresentation = desktopPresentation + 1;
         var published = hostInput.publishFrame(desktopPresentation, true);
+    }
+    if (scrolled) {
+        var preview = _root.publishDesktopCamera();
     }
 }

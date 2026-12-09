@@ -373,7 +373,7 @@ static void debug_command(const char *key, const char *line, char *output, size_
     {
         admit_step(target, command, line + consumed, output, capacity);
     }
-    else if (!strcmp(command, "reload"))
+    else if (!strcmp(command, "reload") || !strcmp(command, "reload-memory"))
     {
         const char *value = line + consumed;
         if (value[0] == ' ' && isdigit((unsigned char)value[1]))
@@ -384,7 +384,7 @@ static void debug_command(const char *key, const char *line, char *output, size_
             {
                 unsigned long fingerprint = strtoul(end + 1, &end, 10);
                 if (!errno && !*end && fingerprint <= UINT32_MAX &&
-                    dvm_debug_reload_admit(target, steps, (uint32_t)fingerprint))
+                    !key && dvm_debug_reload_admit(target, steps, (uint32_t)fingerprint, !strcmp(command, "reload-memory")))
                 {
                     output[0] = 0; /* The supervisor replies after admitting the replacement owner. */
                 }

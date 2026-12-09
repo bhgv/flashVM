@@ -20,6 +20,7 @@ function showDesktopTable(pan, scroll) {
     var frame = rail.item62;
     if (!frame) {
         frame = rail.createEmptyMovieClip("item62", 215);
+        frame._dragRasterKey = 0 - 4; // EN/RU: Fixed camera outline / неподвижная рамка камеры.
         frame._hitWidth = 6;
         frame._hitHeight = 8;
         desktopChromeClip = frame;

@@ -12,10 +12,12 @@ extern "C" {
 
 typedef struct FVM_MovieRaster FVM_MovieRaster;
 typedef struct FVM_MovieDrag FVM_MovieDrag; /* Frozen layers from one displayed recording. */
+typedef struct FVM_MovieCamera FVM_MovieCamera; /* Stationary layers and two viewport-sized table planes. */
 
 #define FVM_DESKTOP_RASTER_WINDOWS (-1)  /* Contains all panes assembled from tiles. */
 #define FVM_DESKTOP_RASTER_FIXED (-2)    /* Begins the fixed layer above movable panes. */
 #define FVM_DESKTOP_RASTER_FLOATING (-3) /* Begins the floating layer above document panes. */
+#define FVM_DESKTOP_RASTER_INDICATOR (-4) /* Dynamic viewport outline among the stationary layers. */
 #define FVM_DESKTOP_RASTER_MAX_KEY 65535 /* Largest positive pane key accepted by the host. */
 
 /* EN: Test whether the recording contains a movable subtree and its table boundary.
@@ -48,6 +50,23 @@ void fvm_movie_drag_place(FVM_MovieRaster *, unsigned key, double dx, double dy,
 
 /* EN: Release frozen layers after their last draw. / RU: Освободить слои после последнего кадра. */
 void fvm_movie_drag_destroy(FVM_MovieDrag *);
+
+/* EN: Check whether a full, detached desktop can supply reusable camera paints.
+ * RU: Проверить, пригодна ли полная независимая запись стола для смещения. */
+int fvm_movie_camera_usable(const FVM_MovieRaster *);
+
+/* EN: Draw the table at the absolute device origin (x, y). Reuse pixels from
+ * the previous view and paint the exposed strips. The worker exclusively owns
+ * the cache slot during the call. Keep base alive until the cache is retired.
+ * RU: Нарисовать стол в экранных координатах (x, y), используя пиксели
+ * прошлого вида и дорисовывая открывшиеся полосы. Слот кэша принадлежит потоку
+ * на время вызова. Хранить base до освобождения кэша. */
+FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **, const FVM_MovieRaster *base,
+    const FVM_MovieRaster *indicator, double x, double y, FVM_RasterSurface *);
+
+/* EN: Destroy camera planes once the worker has returned them.
+ * RU: Освободить слои после завершения рабочего потока. */
+void fvm_movie_camera_destroy(FVM_MovieCamera *);
 
 /* EN: Copy painter-ordered geometry and styles from the owner heap into a new job.
  * RU: Скопировать геометрию и стили из кучи владельца в порядке рисования. */

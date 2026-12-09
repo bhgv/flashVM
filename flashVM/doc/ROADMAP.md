@@ -8,6 +8,20 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.2050 — Incremental desktop camera motion
+
+Panning in paired Dis IDE shifts the cached table image during the gesture.
+The raster worker draws exposed strips and composites the stationary shelves.
+Normal painting resumes when the camera settles.
+
+При прокрутке парной Dis IDE сдвигается сохранённый растр стола. Рабочий поток
+дорисовывает открывшиеся полосы и накладывает неподвижные полки. После остановки
+камеры выполняется штатная отрисовка.
+
+[Desktop motion](../../ide/DESKTOP-GLASS-MOTION.md) ·
+[Движение стола](../../ide/DESKTOP-GLASS-MOTION.ru.md) ·
+[Pixel comparison / Сверка пикселей](../tests/raster_mask_cache.cpp)
+
 ## v0.2047 — Live MovieClip tree in Debug Movie
 
 Dis IDE can outline a live MovieClip, isolate its last rendered subtree,

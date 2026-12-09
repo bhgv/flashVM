@@ -414,6 +414,13 @@ int fir_dis(FILE *output, FirModule *module, char *error, size_t capacity);
 /* Optional caller-owned temporary stream; honors TMPDIR on POSIX. */
 FILE *fir_temporary(void);
 
+/* EN: Set the calling thread's optional scratch-stream factory and return the
+ * previous one. The caller must restore it when the build ends.
+ * RU: Установить фабрику временных потоков вызывающего потока и вернуть
+ * предыдущую. По завершении сборки вызывающий восстанавливает её. */
+typedef FILE *(*FirTemporaryFactory)(void);
+FirTemporaryFactory fir_temporary_factory(FirTemporaryFactory);
+
 /* Non-console entry points; caller owns every stream and diagnostic buffer.
      * Parser calls must be serialized; sequential calls reset state after errors. */
 

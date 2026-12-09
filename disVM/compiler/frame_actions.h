@@ -8,11 +8,11 @@
 #include <stdio.h>
 
 
-/* EN: Open a seekable frame compiler stream, anonymous in memory on Linux.
+/* EN: Open a bounded seekable build stream backed by process memory.
  * Return NULL on failure. The caller owns the stream and closes it with fclose.
- * RU: Открыть перематываемый поток компиляции кадра, анонимный в памяти на Linux.
+ * RU: Открыть ограниченный перематываемый поток сборки в памяти процесса.
  * При отказе вернуть NULL. Вызывающий владеет потоком и закрывает его через fclose. */
-FILE *dvm_frame_staging(void);
+FILE *dvm_build_memory_stream(void);
 
 
 /* EN: Lower borrowed UTF-8 bytes to FIR in stream, using the optional View frontend.

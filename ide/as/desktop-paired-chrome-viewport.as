@@ -17,3 +17,24 @@ scheduleDesktopViewport = function() {
         desktopViewportDue = desktopViewportPending;
     }, 90);
 };
+
+
+// EN: Present a translated viewport and refresh paint and hit geometry once movement stops.
+// RU: Показать сдвинутый вид, затем обновить растр и геометрию ввода после остановки.
+publishDesktopCamera = function() {
+    desktopPresentation = desktopPresentation + 1;
+    if (!hostInput.publishCamera) {
+        var painted = hostInput.publishFrame(desktopPresentation, true);
+    } else {
+        var outline = desktopFront.getInstanceAtDepth(4).item62;
+        var published = hostInput.publishCamera(desktopPresentation, desktopFrontTableX, desktopFrontTableY, outline);
+        if (desktopCameraPaintTimer) {
+            var removed = clearTimeout(desktopCameraPaintTimer);
+        }
+        desktopCameraPaintTimer = setTimeout(function() {
+            desktopCameraPaintTimer = 0;
+            desktopPresentation = desktopPresentation + 1;
+            var painted = hostInput.publishFrame(desktopPresentation);
+        }, 90);
+    }
+};

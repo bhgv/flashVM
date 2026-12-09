@@ -4,6 +4,7 @@
  */
 #define PAIRED_FRAME_REVISION_MAX 4294967295.0 /* Portable uint32 limit in exact AVM1 numbers. */
 #define PAIRED_FRAME_PANE_MAX 65535U /* Positive pane keys recorded by MovieClip. */
+#define PAIRED_CAMERA_COORDINATE_MAX 65536.0 /* Bounds supplied stage coordinates before translation. */
 
 
 /* EN: Decode a whole revision; zero selects continuous rendering.
@@ -42,6 +43,7 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
     FVM_PairedView *view = state;
     unsigned long previous;
     unsigned long shown;
+    int was_camera;
     FVM_Value overlay;
 #else
     (void)state;
@@ -60,7 +62,8 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     previous = count == 4 ? input_revision(c, "sceneRevision") : 0;
-    shown = count == 4 && args[1].boolean ? input_revision(c, "frameRevision") : 0;
+    was_camera = view->camera_revision != 0;
+    shown = count == 4 && args[1].boolean && !was_camera ? input_revision(c, "frameRevision") : 0;
 #endif
     fvm_value_boolean(out, 1);
     result = input_number(c, object, "frameRevision", args[0].number);
@@ -69,6 +72,8 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
         result = input_number(c, object, "sceneRevision", args[0].number);
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+    view->camera_revision = 0;
+    view->camera_failed = 0;
     fvm_value_undefined(&overlay);
     if (result == FVM_OK && shown && args[0].number > shown)
     {
@@ -89,6 +94,11 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
     {
         result = fvm_object_set(c, object, "paintOverlay", &overlay);
     }
+    if (result == FVM_OK && was_camera)
+    {
+        fvm_value_undefined(&overlay);
+        result = fvm_object_set(c, object, "cameraIndicator", &overlay);
+    }
     if (result == FVM_OK && count == 4 && !args[1].boolean && previous == view->displayed_scene &&
         view->drag_key && view->drag_released && args[0].number > 0)
     {
@@ -103,5 +113,52 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
         }
     }
 #endif
+    return result;
+}
+
+
+/* EN: Publish a translation with its current fixed indicator. Retain the hit
+ * scene until a full publication and root the indicator on hostInput.
+ * RU: Опубликовать сдвиг с текущей неподвижной рамкой. Сохранить сцену ввода
+ * до полной публикации. Удерживать рамку в hostInput. */
+static FVM_Result publish_camera(FVM_Context *context, FVM_Object *object, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    unsigned long shown;
+    FVM_Result result;
+    if (count != 4 || !valid_frame_revision(args) ||
+        args[1].type != FVM_VALUE_NUMBER || args[2].type != FVM_VALUE_NUMBER || args[3].type != FVM_VALUE_OBJECT ||
+        !(args[1].number >= -PAIRED_CAMERA_COORDINATE_MAX && args[1].number <= PAIRED_CAMERA_COORDINATE_MAX &&
+          args[2].number >= -PAIRED_CAMERA_COORDINATE_MAX && args[2].number <= PAIRED_CAMERA_COORDINATE_MAX))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    shown = input_revision(context, "frameRevision");
+    if (args[0].number <= shown)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = fvm_object_set(context, object, "cameraIndicator", args + 3);
+    if (result == FVM_OK)
+    {
+        result = input_number(context, object, "frameRevision", args[0].number);
+    }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    if (result == FVM_OK)
+    {
+        FVM_PairedView *view = state;
+        if (!view->camera_revision)
+        {
+            view->camera_from = shown;
+        }
+        view->camera_revision = (unsigned long)args[0].number;
+        view->camera_x = args[1].number;
+        view->camera_y = args[2].number;
+        view->dirty_pane = 0;
+    }
+#else
+    (void)state;
+#endif
+    fvm_value_boolean(out, result == FVM_OK);
     return result;
 }

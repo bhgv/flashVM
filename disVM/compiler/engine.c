@@ -104,7 +104,8 @@ static void compile(
         return;
     }
     output->stage = DVM_COMPILE_RESOURCE;
-    fir = frame ? dvm_frame_staging() : fir_temporary();
+    FirTemporaryFactory previous = fir_temporary_factory(dvm_build_memory_stream);
+    fir = fir_temporary();
     module = malloc(sizeof(*module));
     if (!fir || !module)
     {
@@ -163,7 +164,7 @@ static void compile(
     if (target != 2)
     {
         output->stage = DVM_COMPILE_RESOURCE;
-        canonical = frame ? dvm_frame_staging() : fir_temporary();
+        canonical = fir_temporary();
         if (!canonical || !fir_print(canonical, module) || fseek(canonical, 0, SEEK_SET))
         {
             goto done;
@@ -193,7 +194,7 @@ static void compile(
     }
     else
     {
-        object = frame ? dvm_frame_staging() : fir_temporary();
+        object = fir_temporary();
         if (!object)
         {
             output->stage = DVM_COMPILE_RESOURCE;
@@ -275,6 +276,7 @@ done:
     swl_destroy(linker);
     free(swo);
     free(module);
+    fir_temporary_factory(previous);
 }
 
 

@@ -29,6 +29,7 @@ static char first_image[PATH_MAX]; /* First reload slot, before alternating file
 static char reload_root_path[DVM_DIAG_PATH_BYTES]; /* Last root catalog key, published with its PID. */
 static uint32_t reload_fingerprint; /* Exact approved bytes for the pending replacement. */
 
+#include "reload_upload.inc"
 
 /* EN: Authorize alternating host image slots and optionally retain a mounted launch.
  * RU: Разрешить чередование двух путей образа и при необходимости удержать окружение маунта. */
@@ -92,14 +93,17 @@ void dvm_debug_pause_entry(void)
 
 /* EN: Admit only an exact retained root stop. The supervisor reads and checks the image after unlocking.
  * RU: Принять запрос только на точной остановке корня. Супервизор сверит образ после снятия блокировки. */
-int dvm_debug_reload_admit(const DebugTarget *target, unsigned long steps, uint32_t fingerprint)
+int dvm_debug_reload_admit(const DebugTarget *target, unsigned long steps, uint32_t fingerprint, int memory)
 {
     int valid = dvm_debug_reload_slot() >= 0 && target->pid == __atomic_load_n(&reload_pid, __ATOMIC_ACQUIRE) &&
         target->native_ready && target->requested && !target->closing && !target->terminate &&
-        !target->migration_requested && !target->migration_sealed && target->steps == steps;
+        !target->migration_requested && !target->migration_sealed && target->steps == steps &&
+        (!memory || (upload.image && upload.symbols && upload.received[0] == upload.sizes[0] &&
+            upload.received[1] == upload.sizes[1]));
     if (valid)
     {
         reload_fingerprint = fingerprint;
+        reload_memory = memory;
     }
     return valid;
 }
@@ -110,7 +114,17 @@ int dvm_debug_reload_admit(const DebugTarget *target, unsigned long steps, uint3
 static int replace_root(void)
 {
     int previous = __atomic_load_n(&reload_pid, __ATOMIC_ACQUIRE);
-    int pid = dvm_debug_replace_root(reload_image, reload_fingerprint, previous, reload_root_path);
+    int pid;
+    if (reload_memory)
+    {
+        pid = dvm_debug_replace_bytes(reload_image, reload_fingerprint, previous, reload_root_path,
+            upload.image, upload.sizes[0], upload.symbols, upload.sizes[1]);
+        memset(&upload, 0, sizeof(upload));
+    }
+    else
+    {
+        pid = dvm_debug_replace_root(reload_image, reload_fingerprint, previous, reload_root_path);
+    }
     if (pid)
     {
         reload_slot ^= 1;
@@ -281,7 +295,10 @@ void dvm_debug_pipe_loop(void)
                 command[used] = 0;
                 if (!discard)
                 {
-                    dvm_debug_command(command, output, sizeof(output));
+                    if (!reload_upload(command, output, sizeof(output)))
+                    {
+                        dvm_debug_command(command, output, sizeof(output));
+                    }
                     if (!output[0])
                     {
                         int pid = replace_root();
@@ -309,4 +326,5 @@ void dvm_debug_pipe_loop(void)
             }
         }
     }
+    clear_upload();
 }

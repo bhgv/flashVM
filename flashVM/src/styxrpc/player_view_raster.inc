@@ -17,6 +17,12 @@ typedef struct PairedRasterFrame
     const FVM_MovieRaster *drag_source;  /* Borrowed retained paint tree for preparation. */
     const FVM_MovieDrag *drag_layers;    /* Borrowed immutable planes after preparation. */
     FVM_MovieDrag *prepared;             /* Owned result of a first drag job. */
+    unsigned long camera_from;          /* Nonzero base revision for a translated camera frame. */
+    const FVM_MovieRaster *camera_base;   /* Detached source borrowed for this gesture. */
+    FVM_MovieRaster *camera_source;      /* Owned source if the displayed recording was incompatible. */
+    FVM_MovieCamera *camera;             /* Worker owns the two mutable table planes until completion. */
+    double camera_x;                     /* Absolute device origin of the table. */
+    double camera_y;                     /* Absolute device origin of the table. */
 } PairedRasterFrame;
 
 /* EN: Drop an independent frame on either thread. / RU: Освободить независимый кадр в любом потоке. */
@@ -24,6 +30,8 @@ static void release_raster(void *job)
 {
     PairedRasterFrame *frame = job;
     fvm_movie_raster_destroy(frame->recording);
+    fvm_movie_camera_destroy(frame->camera);
+    fvm_movie_raster_destroy(frame->camera_source);
     fvm_movie_drag_destroy(frame->prepared);
     free(frame->surface.pixels);
     free(frame);
@@ -33,6 +41,11 @@ static void release_raster(void *job)
 static FVM_Result execute_raster(void *job)
 {
     PairedRasterFrame *frame = job;
+    if (frame->camera_from)
+    {
+        return fvm_movie_camera_draw(&frame->camera, frame->camera_base, frame->recording,
+            frame->camera_x, frame->camera_y, &frame->surface);
+    }
     if (frame->drag_key)
     {
         if (!frame->drag_layers)
@@ -118,6 +131,8 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     view->raster_pending = 1;
     return 1;
 }
+
+#include "player_view_camera.inc"
 
 /* EN: Submit only copied screen displacement and a borrowed detached tree or cached planes.
  * RU: Передать только экранный сдвиг и заимствованные независимые слои или дерево. */
@@ -232,6 +247,12 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         release_raster(frame);
         return success;
     }
+    if (frame->camera_from)
+    {
+        success = take_camera(view, context, frame, rendered, scene);
+        release_raster(frame);
+        return success;
+    }
     if (frame->owner == view->input_serial && frame->scene == scene &&
         frame->revision > view->painted_revision && frame->revision <= revision)
     {
@@ -241,6 +262,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
             fvm_desktop_window_present(view->window, &frame->surface, frame->surface.stride * frame->surface.height);
         if (success)
         {
+            release_camera(view);
             view->painted_revision = frame->revision;
             view->displayed_scene = frame->scene;
             ++view->activity;
@@ -335,6 +357,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
             return 0;
         }
         if (!view->raster_pending && revision != view->painted_revision &&
+            !submit_camera(view, context, root, revision, scene) &&
             !submit_raster(view, context, root, revision, scene))
         {
             return 0;

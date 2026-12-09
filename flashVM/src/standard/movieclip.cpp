@@ -3657,7 +3657,7 @@ FVM_Result render_clip(FVM_Context *c,
     {
         Properties::const_iterator tag = o->properties.find("_dragRasterKey");
         if (tag != o->properties.end() && tag->second.type == FVM_VALUE_NUMBER &&
-            tag->second.number >= FVM_DESKTOP_RASTER_FLOATING &&
+            tag->second.number >= FVM_DESKTOP_RASTER_INDICATOR &&
             tag->second.number <= FVM_DESKTOP_RASTER_MAX_KEY && tag->second.number != 0)
         {
             Properties::const_iterator w = o->properties.find("_dragRasterWidth");

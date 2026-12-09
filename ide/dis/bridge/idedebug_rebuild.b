@@ -231,21 +231,43 @@ reloaddispoint(path: string, pc: int, expression: string): string
 }
 
 
-# EN: Compile in the original workspace, reconnect to the new pipe incarnation, and restore points.
-# RU: Собрать в рабочей области, подключиться к новому поколению канала и вернуть точки.
+# EN: Send the two buffers through the private debugger descriptors in bounded, ordered chunks.
+# RU: Передать оба буфера по приватным дескрипторам отладчика ограниченными частями по порядку.
+uploaddis(endpoint: ref Endpoint, route: ref Target.Dis, image, symbols: array of byte): string
+{
+    reply := disrpc(endpoint, route.commands, route.results, "reload-begin " + string len image + " " + string len symbols);
+    if (disfield(reply, "ok") != "true") {
+        return "The attached DisVM did not accept an in-memory rebuild.";
+    }
+    products := array[] of {image, symbols};
+    for (part := 0; part < len products; ++part) {
+        data := products[part];
+        for (start := 0; start < len data;) {
+            end := start + 512;
+            if (end > len data) {
+                end = len data;
+            }
+            reply = disrpc(endpoint, route.commands, route.results,
+                "reload-bytes " + string part + " " + string start + " " + reloadhex(data[start:end]));
+            if (disfield(reply, "ok") != "true") {
+                disrpc(endpoint, route.commands, route.results, "reload-abort");
+                return "The attached DisVM rejected a rebuild fragment.";
+            }
+            start = end;
+        }
+    }
+    return nil;
+}
+
+
+# EN: Compile in the workspace, replace the root from memory, and restore points.
+# RU: Собрать в рабочей области, заменить корень из памяти и восстановить точки.
 reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, result: ref Reply,
-    tools: Fircompiler, files: Idefileops, path, stage: string, data: array of byte): string
+    tools: Fircompiler, files: Idefileops, path: string, data: array of byte): string
 {
     if (endpoint.reloadslot < 0) {
         return "The attached DisVM was started without an authorized replacement image.";
     }
-    if (len stage < 5 || stage[0] != '/' || stage[len stage-4:] != ".dis") {
-        return "Configure the authorized .dis output path in /.flashvm-debug-project.";
-    }
-    if (endpoint.reloadslot == 1) {
-        stage = stage[:len stage-4] + ".next.dis";
-    }
-    sidecar := stage[:len stage-4] + ".sbl";
     (status, image, symbols, diagnostic, nil, line, nil, nil, location, nil) :=
         tools->compile(Fircompiler->Limbo, Fircompiler->Dis, 0, data, path);
     if (status != Fircompiler->Ok || image == nil || symbols == nil) {
@@ -282,13 +304,15 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
         }
         points = (source, moved, point.condition) :: points;
     }
-    if (files->writebytes(sys, sidecar, symbols, 0) != Idefileops->Ok ||
-        files->writebytes(sys, stage, image, 0) != Idefileops->Ok) {
-        return "Could not write the replacement Dis image and symbols in the shared workspace.";
+    failure := uploaddis(endpoint, route, image, symbols);
+    if (failure != nil) {
+        return failure;
     }
     previous := endpoint.pid;
-    answer := disrpc(endpoint, route.commands, route.results, "reload " + string previous + " " + endpoint.stop + " " + reloadfingerprint(image));
+    answer := disrpc(endpoint, route.commands, route.results,
+        "reload-memory " + string previous + " " + endpoint.stop + " " + reloadfingerprint(image));
     if (disfield(answer, "reloaded") != "true") {
+        disrpc(endpoint, route.commands, route.results, "reload-abort");
         return "Target rejected the Dis reload at this stop or could not start the replacement.";
     }
     result.reloaded = 1;
@@ -307,8 +331,8 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
     replacement := int disfield(answer, "pid");
     for (i := 0; i < 100; ++i) {
         if (endpoint.token == nil && disattach(endpoint, route.commands, route.results, replacement)) {
-            # EN: The exec reply can omit its PID. Use the root confirmed by the new session.
-            # RU: Ответ exec может не содержать PID. Использовать корень, подтверждённый новым сеансом.
+            # EN: Use the root confirmed through the same retained supervisor.
+            # RU: Использовать корень, подтверждённый прежним супервизором.
             endpoint.dispages = moveddispages(pages, previous, endpoint.pid);
         }
         if (endpoint.disresident != nil) {
@@ -432,16 +456,16 @@ rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
             result.diagnostic = "The Flash build produced no image.";
         }
     Dis =>
-        if (kind == "dis" && count == 3 && !remaining) {
+        if (kind == "dis" && (count == 2 || count == 3) && !remaining) {
             path = symbolsource(path, "/");
             (status, data) := files->readbytes(sys, path, Fircompiler->MaxWorkspaceSource);
             if (status != Idefileops->Ok) {
                 result.diagnostic = "Could not read the configured Dis entry.";
                 return;
             }
-            result.diagnostic = reloaddis(endpoint, route, request, result, tools, files, path, hd tl tl fields, data);
+            result.diagnostic = reloaddis(endpoint, route, request, result, tools, files, path, data);
         } else {
-            result.diagnostic = "Configure dis /entry.b /replacement.dis for the attached DisVM.";
+            result.diagnostic = "Configure dis /entry.b for the attached DisVM.";
         }
     }
     result.status = Ok;

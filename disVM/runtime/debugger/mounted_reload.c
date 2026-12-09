@@ -25,8 +25,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define RELOAD_BYTES (2U * 1024U * 1024U) /* Same budget as the compiled Dis artifact and companion map. */
-
 static DVM_LaunchHandoff startup; /* Retained live namespace and Unibus binding for the supervisor. */
 
 
@@ -74,7 +72,7 @@ static unsigned char *stage_file(const char *path, size_t *size)
     }
     unsigned char *bytes = NULL;
     if (!fstat(file, &status) && S_ISREG(status.st_mode) && status.st_size > 4 &&
-        status.st_size <= RELOAD_BYTES)
+        status.st_size <= DVM_DEBUG_RELOAD_BYTES)
     {
         *size = (size_t)status.st_size;
         bytes = malloc(*size);
@@ -275,14 +273,10 @@ static void retire_job(int pid)
 
 
 /* EN/RU: See mounted_reload.h. / См. mounted_reload.h. */
-int dvm_debug_replace_root(const char *path, uint32_t fingerprint, int previous, const char *previous_path)
+int dvm_debug_replace_bytes(const char *path, uint32_t fingerprint, int previous, const char *previous_path,
+    unsigned char *image, size_t size, unsigned char *symbols, size_t symbols_size)
 {
-    Replacement request = {.path = path};
-    request.image = stage_file(path, &request.size);
-    if (!request.image)
-    {
-        return 0;
-    }
+    Replacement request = {.path = path, .image = image, .size = size, .symbols = symbols, .symbols_size = symbols_size};
     uint32_t hash = UINT32_C(2166136261);
     for (size_t at = 0; at < request.size; ++at)
     {
@@ -290,10 +284,6 @@ int dvm_debug_replace_root(const char *path, uint32_t fingerprint, int previous,
     }
     if (hash == fingerprint)
     {
-        char sidecar[PATH_MAX];
-        size_t length = strlen(path);
-        snprintf(sidecar, sizeof(sidecar), "%.*s.sbl", (int)(length - 4), path);
-        request.symbols = stage_file(sidecar, &request.symbols_size);
         request.launch.local_role = startup.local_role;
         request.launch.description = startup.description;
         request.launch.reserved_fds = startup.reserved_fds;
@@ -331,4 +321,21 @@ int dvm_debug_replace_root(const char *path, uint32_t fingerprint, int previous,
     free(request.symbols);
     free(request.image);
     return committed ? request.pid : 0;
+}
+
+
+/* EN/RU: See mounted_reload.h. / См. mounted_reload.h. */
+int dvm_debug_replace_root(const char *path, uint32_t fingerprint, int previous, const char *previous_path)
+{
+    size_t size, symbols_size;
+    unsigned char *image = stage_file(path, &size);
+    if (!image)
+    {
+        return 0;
+    }
+    char sidecar[PATH_MAX];
+    size_t length = strlen(path);
+    snprintf(sidecar, sizeof(sidecar), "%.*s.sbl", (int)(length - 4), path);
+    unsigned char *symbols = stage_file(sidecar, &symbols_size);
+    return dvm_debug_replace_bytes(path, fingerprint, previous, previous_path, image, size, symbols, symbols_size);
 }

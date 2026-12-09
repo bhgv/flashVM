@@ -80,7 +80,7 @@ def verify_dis(args, work, mode, mounted=False):
     original = work / "original.dis"
     subprocess.run([args.limbo, "-g", "-I", ROOT / "disVM/upstream/module", "-o", original, source],
                    check=True, timeout=15)
-    (work / ".flashvm-debug-project").write_text("dis /reload_target.b /replacement.dis\n")
+    (work / ".flashvm-debug-project").write_text("dis /reload_target.b\n")
     with ExitStack() as stack:
         pairs = [stream_pair() for _ in range(4 if mounted else 3)]
         for pair in pairs:
@@ -144,6 +144,8 @@ def verify_dis(args, work, mode, mounted=False):
                         "PASS attached Dis Watch restored its array range under the replacement session")
             if result.returncode or any(marker not in result.stdout for marker in expected):
                 raise RuntimeError(result.stdout + result.stderr)
+            if list(work.glob("replacement*")):
+                raise RuntimeError("attached Dis rebuild created a host image or symbol file")
             if mounted:
                 peer_alive = app_provider.poll() is None
                 target.kill()

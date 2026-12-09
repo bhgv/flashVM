@@ -9,6 +9,7 @@ function drawDesktopAtlasViewport() {
     desktopAtlasPlaced = _root.placeDesktopItem();
     if (desktopOwner) {
         desktopPane = desktopOwner.createEmptyMovieClip("item" + desktopId, desktopSeen);
+        desktopPane._dragRasterKey = 0 - 4; // EN/RU: Fixed camera outline / неподвижная рамка камеры.
         desktopPane._x = desktopX;
         desktopPane._y = desktopY;
         desktopPane._hitWidth = desktopW;

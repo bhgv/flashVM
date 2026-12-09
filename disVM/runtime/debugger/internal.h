@@ -97,7 +97,7 @@ typedef struct DebugTarget
  * Lifetime supervisor процесса; registry lock предшествует target wake. */
 int dvm_debug_reload_slot(void);
 int dvm_debug_reload_initial_stop(int pid);
-int dvm_debug_reload_admit(const DebugTarget *target, unsigned long steps, uint32_t fingerprint);
+int dvm_debug_reload_admit(const DebugTarget *target, unsigned long steps, uint32_t fingerprint, int memory);
 
 typedef struct DebugService
 {

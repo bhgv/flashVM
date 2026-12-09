@@ -121,6 +121,83 @@ void script_mask(FVM_Context *context)
 }
 
 
+/* EN: Change a numeric clip field without retaining script values.
+ * RU: Изменить числовое поле клипа без удержания скриптовых значений. */
+void number(FVM_Context *context, FVM_Object *clip, const char *name, double n)
+{
+    FVM_Value value;
+    fvm_value_number(&value, n);
+    expect(fvm_object_set(context, clip, name, &value) == FVM_OK, name);
+}
+
+
+/* EN: Compare incremental and complete paint for overlapping, reverse and
+ * disjoint translations. Test fixed translucent rails and the live outline.
+ * RU: Сравнить покадровую и полную отрисовку при сдвиге, возврате и прыжке.
+ * Проверить неподвижную полупрозрачную полку и живую рамку. */
+void table_camera(FVM_Context *context, bool tiles)
+{
+    FVM_Object *root = 0;
+    expect(fvm_construct(context, "MovieClip", 0, 0, &root) == FVM_OK &&
+        fvm_gc_pin(context, root) == FVM_OK, "create camera fixture root");
+    FVM_Value args[2];
+    fvm_value_string(args, "table");
+    fvm_value_number(args + 1, 1);
+    FVM_Value table = call(context, root, "createEmptyMovieClip", 2, args);
+    const FVM_Value first = add_clip(context, table.object, "first", 1, 21, 100);
+    const FVM_Value entered = add_clip(context, table.object, "entering", 2, 10, 100);
+    number(context, first.object, "_dragRasterKey", 1);
+    number(context, first.object, "_dragRasterWidth", 21);
+    number(context, first.object, "_dragRasterHeight", 6);
+    number(context, entered.object, "_dragRasterKey", 2);
+    number(context, entered.object, "_dragRasterWidth", 10);
+    number(context, entered.object, "_dragRasterHeight", 6);
+    number(context, entered.object, "_y", 19);
+    number(context, table.object, "_dragRasterKey", FVM_DESKTOP_RASTER_WINDOWS);
+    FVM_Value shelf = add_clip(context, root, "shelf", 2, 4, 50);
+    FVM_Value outline = add_clip(context, root, "outline", 3, 5, 100);
+    number(context, shelf.object, "_x", 17);
+    number(context, outline.object, "_dragRasterKey", FVM_DESKTOP_RASTER_INDICATOR);
+    const FVM_Affine transform = {1, 0, 0, 1, 0, 0};
+    const FVM_RasterColor background = {240, 240, 240, 255};
+    const unsigned width = 24, height = 16, stride = (width + 3) * 4;
+    unsigned char actual[stride * height], expected[stride * height];
+    FVM_RasterSurface preview = {actual, width, height, stride};
+    FVM_RasterSurface full = {expected, width, height, stride};
+    FVM_MovieRaster *base = 0;
+    FVM_MovieCamera *camera = 0;
+    expect(fvm_movie_raster_capture(context, root, &transform, width, height, background, &base) == FVM_OK &&
+        fvm_movie_camera_usable(base), "capture the stationary and moving painter ranges");
+    if (tiles)
+    {
+        expect(fvm_movie_raster_draw_desktop(base, &full) == FVM_OK,
+            "prepare the original pane tile cache");
+    }
+    const int offsets[][2] = {{0, 0}, {3, -5}, {-4, -10}, {0, 0}, {-2, -24}, {-2, -24}};
+    for (size_t step = 0; step < sizeof(offsets) / sizeof(*offsets); ++step)
+    {
+        number(context, table.object, "_x", offsets[step][0]);
+        number(context, table.object, "_y", offsets[step][1]);
+        number(context, outline.object, "_y", 4 + step);
+        FVM_MovieRaster *live = 0, *mark = 0;
+        expect(fvm_movie_raster_capture(context, outline.object, &transform, width, height, background, &mark) == FVM_OK &&
+            fvm_movie_camera_draw(&camera, base, mark, offsets[step][0], offsets[step][1], &preview) == FVM_OK &&
+            fvm_movie_raster_capture(context, root, &transform, width, height, background, &live) == FVM_OK &&
+            fvm_movie_raster_draw(live, &full) == FVM_OK, "draw a shifted preview and independent full frame");
+        for (unsigned row = 0; row < height; ++row)
+        {
+            expect(!std::memcmp(actual + row * stride, expected + row * stride, width * 4),
+                "match shifted pixels, exposed pixels and fixed translucent chrome");
+        }
+        fvm_movie_raster_destroy(live);
+        fvm_movie_raster_destroy(mark);
+    }
+    fvm_movie_camera_destroy(camera);
+    fvm_movie_raster_destroy(base);
+    expect(fvm_gc_unpin(context, root) == FVM_OK, "release the camera fixture");
+}
+
+
 /* EN: Create an owned rectangle from the origin to right and bottom.
  * RU: Создать прямоугольник от начала координат до right и bottom. */
 FVM_Path *rectangle(double right, double bottom = 4)
@@ -264,6 +341,8 @@ int main()
         fvm_context_create(runtime, &context) == FVM_OK && fvm_standard_install(context) == FVM_OK,
         "initialize VM for mask checks");
     script_mask(context);
+    table_camera(context, false);
+    table_camera(context, true);
     masked_layer_cache();
     deferred_cache();
     offscreen_filter();

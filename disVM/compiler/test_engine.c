@@ -38,7 +38,7 @@ static int frame_actions(void)
 }
 
 
-/* Run bounded success/failure cycles or the explicitly invalid TMPDIR check.
+/* Run bounded success/failure cycles or compile with an unavailable TMPDIR.
  * argv is borrowed; no callbacks, VM or threads. Return nonzero with a concrete
  * stderr diagnostic. Every produced buffer retires, including failed checks. */
 int main(int argc, char **argv)
@@ -59,13 +59,26 @@ int main(int argc, char **argv)
         }
 #endif
         dvm_compile(4, 1, 0, source, sizeof(source) - 1, &output);
-        if (output.stage != DVM_COMPILE_RESOURCE || !failed_cleanly(&output))
+        if (output.stage != DVM_COMPILE_OK || !output.artifact || !output.artifact_size)
         {
             dvm_compile_dispose(&output);
-            fputs("FAIL compiler service temporary staging admission\n", stderr);
+            fputs("FAIL Dis bytecode compilation depends on the temporary directory\n", stderr);
             return 1;
         }
         dvm_compile_dispose(&output);
+        static const unsigned char movie[] = "trace(43);";
+        for (int language = 1; language <= 3; ++language)
+        {
+            dvm_compile(language, DVM_COMPILER_TARGET_SWF, 0, movie, sizeof(movie) - 1, &output);
+            if (output.stage != DVM_COMPILE_OK || output.artifact_size < 8 ||
+                (memcmp(output.artifact, "FWS", 3) && memcmp(output.artifact, "CWS", 3)))
+            {
+                fprintf(stderr, "FAIL AS%d bytecode compilation with unavailable TMPDIR: %s\n", language, output.message);
+                dvm_compile_dispose(&output);
+                return 1;
+            }
+            dvm_compile_dispose(&output);
+        }
         return 0;
     }
     for (cycle = 0; cycle < 8; ++cycle)

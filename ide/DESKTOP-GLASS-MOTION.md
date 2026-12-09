@@ -50,6 +50,14 @@ never enter either VM. Glyph layouts are reused while transforms move. Glass
 contours are cached until panel dimensions change; grain is not regenerated per
 animation sample. Transient window images retain90-percent opacity.
 
+The minimap, background drag and table wheel use a cached viewport image.
+Each translated frame copies the overlapping pixels and paints the exposed
+strips. The stationary shelves keep their original paint order, and the map
+outline follows the current view. Idle input triggers a complete frame after
+90 ms. Resizing, unrelated scene updates and incompatible blend modes use the
+ordinary renderer. A jump with no overlapping pixels fills the entire table
+viewport once.
+
 ## Glass appearance
 
 Both panels use60-percent base-opacity tinted fills, a deterministic subtle grain,

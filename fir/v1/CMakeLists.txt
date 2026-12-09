@@ -30,6 +30,7 @@ target_compile_definitions(fir1_generated PRIVATE CUSTOM_BUFF)
 target_include_directories(fir1_generated PRIVATE include src)
 target_include_directories(fir1_generated PUBLIC "${generated}")
 add_library(fir1_io src/input.c)
+target_include_directories(fir1_io PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 # A workspace checkout can select its own linker. Detached copies take an explicit SDK.
 get_filename_component(fir_workspace "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT DEFINED FIR_NC64_LINKER_ROOT AND EXISTS "${fir_workspace}/build-workspace.sh")
