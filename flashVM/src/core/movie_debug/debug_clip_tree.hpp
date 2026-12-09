@@ -88,6 +88,10 @@ class FVM_DebugClipTree
     /* EN: Test whether id is still present. / RU: Проверить, остался ли экземпляр в дереве. */
     bool contains(unsigned long id) const;
 
+    /* [GC:] EN: Resolve an ID through the copied ancestry under the caller's native guard.
+     * RU: Найти ID по скопированной цепочке родителей под нативным барьером. */
+    FVM_Object *resolve(FVM_Context *context, FVM_Object *root, unsigned long id) const;
+
     /* EN: Find a painted clip under a stage pixel within the focused subtree.
      * RU: Найти нарисованный клип под пикселем в выбранном поддереве. */
     unsigned long pick(const FVM_MovieRaster *raster, unsigned long focus, int x, int y) const;

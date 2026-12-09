@@ -106,7 +106,8 @@ attachedTreeBrowse = function(editor, tree) {
         attachedTreePhase = 9;
     }
     if (attachedTreePhase == 9 && tree.focus == nested[0] && guest.debugStop &&
-        guest.image.getPixel(50, 30) == 16711680) {
+        tree.box[0] == 10 && tree.box[1] == 10 && guest.image.getPixel(15, 15) == 16711680 &&
+        guest.image.getPixel(50, 30) == 16777215) {
         trace("PASS attached MovieClip picked deepest paint by double-click without resuming");
         attachedTreeStepStop = guest.debugStop;
         var blurred = _root.focusDesktopAttachedMovieKeys(false);

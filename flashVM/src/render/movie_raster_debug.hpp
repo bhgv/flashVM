@@ -12,6 +12,11 @@
 FVM_Result fvm_movie_raster_capture_debug(FVM_Context *context, FVM_Object *root, const FVM_Affine *view,
     unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out);
 
+/* EN: Capture a focused subtree in parent-local coordinates, returning the mapping back to stage pixels.
+ * RU: Записать поддерево в локальных координатах родителя и вернуть преобразование в пиксели сцены. */
+FVM_Result fvm_movie_raster_capture_focus(FVM_Context *context, FVM_Object *clip, const FVM_Affine *view,
+    unsigned width, unsigned height, FVM_RasterColor background, FVM_Affine &stage, FVM_MovieRaster **out);
+
 
 /* EN: Enable or read scene range collection on a fresh raster recording.
  * RU: Включить или проверить сбор диапазонов в новой записи. */

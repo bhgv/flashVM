@@ -44,9 +44,10 @@ class FVM_PlayerDebugScene
 {
     FVM_DebugClipTree tree_;                /* Latest live tree copied on the VM owner. */
     FVM_MovieRaster *raster_;                /* Commands of the last complete frame. */
+    FVM_MovieRaster *isolated_;              /* Paint in the focused clip's parent-local space. */
     unsigned long focus_;                   /* Subtree shown alone, zero for the stage. */
     unsigned long selected_;                /* Instance outlined in the stage view. */
-    int dx_, dy_;                           /* Current screen-space translation for focus. */
+    FVM_Affine stage_;                      /* Viewport pixels to stage pixels for guest input. */
     FVM_DebugSceneBox box_;                  /* Last painted selection bounds in the stage raster. */
     FVM_RasterColor background_;            /* Frozen stage background. */
     fvm_detail::vector<unsigned char> probe_; /* Transparent scratch for alpha bounds. */
@@ -54,6 +55,9 @@ class FVM_PlayerDebugScene
     /* EN: Measure visible pixels in one isolated clip.
      * RU: Измерить видимые пиксели отдельного клипа. */
     FVM_DebugSceneBox measure(const PairedMovieView &guest, unsigned long id);
+
+    /* EN: Prepare and replace the isolated view on success. / RU: Заменить вид при успешной записи. */
+    FVM_Result isolate(PairedMovieView &guest, unsigned long id);
 
     FVM_PlayerDebugScene(const FVM_PlayerDebugScene &);
     FVM_PlayerDebugScene &operator=(const FVM_PlayerDebugScene &);
@@ -73,18 +77,17 @@ class FVM_PlayerDebugScene
      * RU: Обновить нативное дерево. Вернуть true, если нужно восстановить вид сцены. */
     bool stopped(PairedMovieView &guest, bool include_scripts = true);
 
-    /* EN: Relocate the focused clip and draw the selected raster.
-     * RU: Сместить клип в центр и отрисовать выбранный растр. */
+    /* EN: Draw the selected raster. / RU: Отрисовать выбранный растр. */
     FVM_Result draw(PairedMovieView &guest);
 
-    /* EN: Apply a validated editor request using only the frozen raster.
-     * RU: Применить команду редактора только по зафиксированному растру. */
+    /* EN: Apply a view request without entering guest actions.
+     * RU: Применить команду просмотра без исполнения действий гостя. */
     FVM_Result apply(PairedMovieView &guest, const FVM_DebugSceneInput &input);
 
     /* EN: Translate an input pixel to the original stage raster.
      * RU: Перевести пиксель указателя в координаты исходной сцены. */
-    double stage_x(double x) const { return x - dx_; }
-    double stage_y(double y) const { return y - dy_; }
+    double stage_x(double x, double y) const { return stage_.xx * x + stage_.xy * y + stage_.x0; }
+    double stage_y(double x, double y) const { return stage_.yx * x + stage_.yy * y + stage_.y0; }
 
     /* EN: Copy scope, box and tree rows for the editor thread.
      * RU: Скопировать область, рамку и дерево в поток редактора. */

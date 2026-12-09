@@ -71,10 +71,8 @@ void changed_pixels(Session &session, fvm_detail::vector<unsigned char> &copy)
 }
 
 
-/* EN: Consume one request with the latch released during detached replay.
- * The paused activation never invokes a renderer or a script.
- * RU: Принять запрос со снятой блокировкой на время воспроизведения.
- * На остановке не вызываются ни отрисовка через VM, ни скрипты. */
+/* EN: Release the latch during native scene capture and replay. No guest actions run.
+ * RU: Снять блокировку на время нативной записи и отрисовки без исполнения действий гостя. */
 void apply_scene(Session &session)
 {
     MovieDebug &movie = session.movie;
@@ -348,8 +346,8 @@ bool dispatch(Session &session, bool &handled)
     handled = handled || imported;
     for (size_t i = 0; i < count; ++i)
     {
-        if (!session.guest.pointer(events[i].phase, session.scene.stage_x(events[i].x),
-                session.scene.stage_y(events[i].y)))
+        if (!session.guest.pointer(events[i].phase, session.scene.stage_x(events[i].x, events[i].y),
+                session.scene.stage_y(events[i].x, events[i].y)))
         {
             return false;
         }

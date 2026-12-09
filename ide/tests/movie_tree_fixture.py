@@ -22,12 +22,15 @@ def patch(receiver, rgb, x, y):
 
 # EN: Return SWF8 and a matching source map for the placed sprite's current frame.
 # RU: Вернуть SWF8 и карту исходника для текущего кадра авторского клипа.
-def tree_source_pair(timeline=False):
+def tree_source_pair(timeline=False, local_pose=False):
     identity = bytes(range(33, 49))
     authored = method("this", "createEmptyMovieClip", "nested", 1)
     authored += patch("this.nested", 0xff0000, 10, 10)
+    if local_pose:
+        for field, value in (("_x", 20), ("_y", 30), ("_xscale", 200), ("_rotation", 90), ("_alpha", 50)):
+            authored += push("this.nested") + b"\x1c" + push(field, value) + b"\x4f"
     authored += method("this.nested", "duplicateMovieClip", "copy", 2)
-    authored += push("this.copy") + b"\x1c" + push("_x", 20) + b"\x4f"
+    authored += push("this.copy") + b"\x1c" + push("_x", 50 if local_pose else 20) + b"\x4f"
     authored += b"\x07"
     setup = method("_root", "createEmptyMovieClip", "sibling", 99)
     setup += patch("_root.sibling", 0x00ff00, 65, 10)

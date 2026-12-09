@@ -20,6 +20,7 @@ void fvm_debug_symbols_destroy(FVM_DebugSymbols *);
 /* Report storage contains copied bytes only, never untraced managed references. */
 struct FVM_CrashState
 {
+    bool visual_read;              /* Focus capture suppresses script-backed property lookup. */
     FVM_CrashDetail detail;        /* Natural inspection or explicit entry preservation. */
     FVM_Result preparation_status; /* Failed FORCE preservation without replacing VM execution status. */
     FVM_DebugSymbols *symbols;     /* Owned optional SWF/SWD source bundle. */
@@ -39,7 +40,7 @@ struct FVM_CrashState
 
     /* Initialize the disabled diagnostic policy. */
     FVM_CrashState()
-        : detail(FVM_CRASH_DETAIL_NATURAL), preparation_status(FVM_OK), symbols(0), swf_image(0), mode(FVM_CRASH_NONE),
+        : visual_read(false), detail(FVM_CRASH_DETAIL_NATURAL), preparation_status(FVM_OK), symbols(0), swf_image(0), mode(FVM_CRASH_NONE),
           handler(0), userdata(0), active(0), report(0), busy(false), propagating(false), diagnostic_status(FVM_OK)
     {
     }

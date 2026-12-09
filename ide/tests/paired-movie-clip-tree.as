@@ -59,14 +59,14 @@ pairedTreeBrowse = function(editor, guest, tree) {
     var loaded = !missing || (start >= 0 && progress > start && complete > progress && init > complete &&
         output.indexOf("loader-error:URLNotFound") >= 0 && output.indexOf("loader-unload-queued") >= 0 && discard[7] == "Created");
     if (treeTestPhase == 2 && loaded && external[7] == "Loaded" && parent[1] == external[0] &&
-        nested[1] == parent[0] && guest.image.getPixel(315, 115) == 16711680) {
+        nested[1] == parent[0] && guest.image.getPixel(210, 110) != 16777215) {
         var requested = _root.controlDesktopMovieDebug(editor, 1);
         treeTestPhase = 3;
     }
     if (treeTestPhase == 3 && guest.debugStop && _root.pairedTreeClick(note, tree, nested[0], false)) {
         treeTestPhase = 4;
     }
-    if (treeTestPhase == 4 && tree.selected == nested[0] && tree.box[0] == 310 && tree.box[2] == 10) {
+    if (treeTestPhase == 4 && tree.selected == nested[0] && tree.box[0] == 195 && tree.box[2] == 30) {
         trace("PASS loaded MovieClip ancestry and the selected instance outline");
         var sent = _root.pairedTreeClick(note, tree, parent[0], true);
         if (sent) {
@@ -99,16 +99,22 @@ pairedTreeBrowse = function(editor, guest, tree) {
     if (treeTestPhase == 8 && tree.focus == 0 && !tree.pending) {
         var film = note.pane.getInstanceAtDepth(6);
         var point = [];
-        point.x = 315;
-        point.y = 115;
+        point.x = 210;
+        point.y = 110;
         var desktop = film.localToGlobal(point);
         var tap = _root.routeDesktopFloatingNoteBody(note, point.x, point.y, 2, 1);
         var doubleTap = _root.routeDesktopFloatingNoteBody(note, point.x, point.y, 2, 1);
         treeTestPhase = 9;
     }
-    if (treeTestPhase == 9 && tree.focus == nested[0] && guest.debugStop) {
+    if (treeTestPhase == 9 && tree.focus == nested[0] && guest.debugStop &&
+        tree.box[0] == 0 && tree.box[1] == 50 && tree.box[2] == 10 && tree.box[3] == 20) {
         trace("PASS paused frame picked the deepest painted MovieClip");
-        treeTestPhase = 10;
+        var pixel = guest.image.getPixel(5, 60);
+        var green = (pixel >> 8) & 255;
+        if (green >= 125 && green <= 130 && guest.image.getPixel(210, 110) == 16777215) {
+            trace("PASS focused MovieClip keeps its own pose and alpha");
+            treeTestPhase = 10;
+        }
     }
 };
 

@@ -14,6 +14,10 @@ from movie_tree_fixture import tree_source_pair
 ROOT_SCRIPT = """var external = this.createEmptyMovieClip("external", 91);
 external._x = 300;
 external._y = 100;
+external._xscale = 200;
+external._yscale = 150;
+external._rotation = 90;
+external._alpha = 50;
 external.loadMovie("external.swf");
 var pulses = 0;
 this.onEnterFrame = function() {
@@ -58,7 +62,8 @@ TRACES = ("PASS loaded MovieClip ancestry and the selected instance outline",
           "PASS double-click opened the loaded MovieClip's exact SWD source",
           "PASS VM accepted a breakpoint in the loaded MovieClip script",
           "PASS previous and next MovieClip visits",
-          "PASS paused frame picked the deepest painted MovieClip")  # EN/RU: Required evidence / ожидаемые сообщения.
+          "PASS paused frame picked the deepest painted MovieClip",
+          "PASS focused MovieClip keeps its own pose and alpha")  # EN/RU: Required evidence / ожидаемые сообщения.
 
 
 # EN: Mount a scene and a real SWF/SWD, then exercise the stock window in both engines.
@@ -72,7 +77,7 @@ def main():
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     observer = Path(__file__).with_name("paired-movie-clip-tree.as").resolve()
-    child, swd = tree_source_pair()
+    child, swd = tree_source_pair(local_pose=True)
     assets = (("external.swf", child), ("external.swd", swd), ("plain.swf", child))
     with TemporaryDirectory(prefix="paired-movie-tree-") as directory:
         root = Path(directory)

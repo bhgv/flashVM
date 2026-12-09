@@ -2796,6 +2796,10 @@ FVM_Result fvm_avm1_execute_block_receiver(FVM_Context *c, const void *data, siz
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (c->crash.visual_read)
+    {
+        return FVM_UNSUPPORTED;
+    }
     FVM_AVM1Info info;
     info.struct_size = sizeof(info);
     FVM_Result result = fvm_avm1_inspect_block(data, size, &info);

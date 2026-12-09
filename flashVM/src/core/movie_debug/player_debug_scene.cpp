@@ -3,14 +3,16 @@
  * RU: Показывать отдельный MovieClip из неизменяемой записи рисования при остановке.
  */
 #include "player_debug_scene.hpp"
+#include "../native_call_guard.hpp"
 #include "flashvm/stage.h"
 #include <cstdio>
 
 
 /* EN: Start without a recording or selection. / RU: Начать без записи и выделения. */
 FVM_PlayerDebugScene::FVM_PlayerDebugScene()
-    : raster_(0), focus_(0), selected_(0), dx_(0), dy_(0), box_(), background_()
+    : raster_(0), isolated_(0), focus_(0), selected_(0), stage_(), box_(), background_()
 {
+    stage_.xx = stage_.yy = 1;
 }
 
 
@@ -18,6 +20,7 @@ FVM_PlayerDebugScene::FVM_PlayerDebugScene()
 FVM_PlayerDebugScene::~FVM_PlayerDebugScene()
 {
     fvm_movie_raster_destroy(raster_);
+    fvm_movie_raster_destroy(isolated_);
 }
 
 
@@ -25,7 +28,8 @@ FVM_PlayerDebugScene::~FVM_PlayerDebugScene()
 FVM_DebugSceneBox FVM_PlayerDebugScene::measure(const PairedMovieView &guest, unsigned long id)
 {
     FVM_DebugSceneBox box = {};
-    if (!raster_ || !id)
+    const FVM_MovieRaster *view = focus_ ? isolated_ : raster_;
+    if (!view || !id)
     {
         return box;
     }
@@ -33,7 +37,7 @@ FVM_DebugSceneBox FVM_PlayerDebugScene::measure(const PairedMovieView &guest, un
     FVM_RasterSurface surface = guest.surface;
     probe_.resize(surface.height * surface.stride);
     surface.pixels = probe_.begin();
-    if (fvm_movie_raster_draw_clip(raster_, id, 0, 0, &surface, clear) != FVM_OK)
+    if (fvm_movie_raster_draw_clip(view, id, 0, 0, &surface, clear) != FVM_OK)
     {
         return box;
     }
@@ -75,39 +79,44 @@ FVM_DebugSceneBox FVM_PlayerDebugScene::measure(const PairedMovieView &guest, un
 /* EN/RU: See player_debug_scene.hpp. / См. player_debug_scene.hpp. */
 FVM_Result FVM_PlayerDebugScene::draw(PairedMovieView &guest)
 {
-    dx_ = 0;
-    dy_ = 0;
     box_ = measure(guest, selected_);
-    if (!raster_)
+    FVM_MovieRaster *view = focus_ ? isolated_ : raster_;
+    if (!view)
     {
         return FVM_OK;
     }
     FVM_RasterSurface &surface = guest.surface;
     guest.pixels.resize(surface.height * surface.stride);
     surface.pixels = guest.pixels.begin();
-    if (!focus_)
+    return fvm_movie_raster_draw(view, &surface);
+}
+
+
+/* [GC:] EN/RU: See player_debug_scene.hpp. / См. player_debug_scene.hpp. */
+FVM_Result FVM_PlayerDebugScene::isolate(PairedMovieView &guest, unsigned long id)
+{
+    const FVM_Affine identity = {1, 0, 0, 1, 0, 0};
+    FVM_Affine stage = identity;
+    FVM_MovieRaster *next = 0;
+    if (id)
     {
-        return fvm_movie_raster_draw(raster_, &surface);
-    }
-    const FVM_DebugSceneBox region = focus_ == selected_ ? box_ : measure(guest, focus_);
-    if (region.width && region.height)
-    {
-        dx_ = (int)(surface.width - region.width) / 2 - region.x;
-        dy_ = (int)(surface.height - region.height) / 2 - region.y;
-    }
-    const FVM_Result result = fvm_movie_raster_draw_clip(raster_, focus_, dx_, dy_, &surface, background_);
-    if (result == FVM_NOT_FOUND)
-    {
-        for (size_t i = 0; i < guest.pixels.size(); i += 4)
+        FVM_NativeCallGuard guard(guest.context);
+        FVM_Object *clip = tree_.resolve(guest.context, guest.root, id);
+        if (!clip)
         {
-            guest.pixels[i] = background_.r;
-            guest.pixels[i + 1] = background_.g;
-            guest.pixels[i + 2] = background_.b;
-            guest.pixels[i + 3] = background_.a;
+            return FVM_NOT_FOUND;
         }
-        return FVM_OK;
+        const FVM_Result result = fvm_movie_raster_capture_focus(guest.context, clip, &guest.viewport,
+            guest.surface.width, guest.surface.height, background_, stage, &next);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
-    return result;
+    fvm_movie_raster_destroy(isolated_);
+    isolated_ = next;
+    stage_ = stage;
+    return FVM_OK;
 }
 
 
@@ -131,7 +140,15 @@ FVM_Result FVM_PlayerDebugScene::capture(PairedMovieView &guest, bool deferred)
     fvm_movie_raster_destroy(raster_);
     raster_ = next;
     stopped(guest, false);
-    if (raster_)
+    if (focus_)
+    {
+        const FVM_Result focused = isolate(guest, focus_);
+        if (focused != FVM_OK)
+        {
+            return focused;
+        }
+    }
+    if (raster_ || isolated_)
     {
         return deferred ? FVM_OK : draw(guest);
     }
@@ -147,6 +164,7 @@ bool FVM_PlayerDebugScene::stopped(PairedMovieView &guest, bool include_scripts)
     if (lost_focus)
     {
         focus_ = 0;
+        isolate(guest, 0);
         tree_.capture(guest.context, guest.root, focus_, include_scripts);
     }
     if (!tree_.contains(selected_))
@@ -165,18 +183,27 @@ FVM_Result FVM_PlayerDebugScene::apply(PairedMovieView &guest, const FVM_DebugSc
     unsigned long id = input.id;
     if (input.kind == FVM_DEBUG_SCENE_PICK)
     {
-        id = tree_.pick(raster_, focus_, (int)stage_x(input.x), (int)stage_y(input.y));
+        id = tree_.pick(focus_ ? isolated_ : raster_, focus_, input.x, input.y);
     }
     if (id && !tree_.contains(id))
     {
         return FVM_NOT_FOUND;
     }
-    selected_ = id;
     if (input.kind == FVM_DEBUG_SCENE_SELECT)
     {
+        selected_ = id;
         box_ = measure(guest, id);
         return FVM_OK;
     }
+    if (id != focus_)
+    {
+        const FVM_Result result = isolate(guest, id);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    selected_ = id;
     focus_ = id;
     stopped(guest);
     return draw(guest);
@@ -190,7 +217,7 @@ void FVM_PlayerDebugScene::encode(fvm_detail::vector<char> &bytes) const
     tree_.encode(rows);
     char header[160];
     const int size = std::sprintf(header, "%lu\t%lu\t%d\t%d\t%u\t%u\t",
-        focus_, selected_, box_.x + dx_, box_.y + dy_, box_.width, box_.height);
+        focus_, selected_, box_.x, box_.y, box_.width, box_.height);
     bytes.clear();
     for (int i = 0; i < size; ++i)
     {

@@ -208,7 +208,8 @@ FVM_Result fvm_object_get_from(FVM_Context *c,
                 /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                 fvm_property_find(c, o->accessors, name);
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-            if (accessor != o->accessors.end() && !fvm_movieclip_hidden_path_accessor(c, accessor->second))
+            if (accessor != o->accessors.end() && !fvm_movieclip_hidden_path_accessor(c, accessor->second) &&
+                (!c->crash.visual_read || !fvm_base_script_accessor(accessor->second)))
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                 FVM_AccessorEntry entry = accessor->second;
@@ -298,7 +299,7 @@ FVM_Result fvm_object_get_from(FVM_Context *c,
         {
             return FVM_ERROR;
         }
-        if (allow_resolve && c->swf_loaded)
+        if (allow_resolve && c->swf_loaded && !c->crash.visual_read)
         {
             bool handled = false;
             FVM_Result status = fvm_property_resolve(c, start, receiver, name, out, &handled);
@@ -307,7 +308,7 @@ FVM_Result fvm_object_get_from(FVM_Context *c,
                 return status;
             }
         }
-        if (!allow_meta)
+        if (!allow_meta || c->crash.visual_read)
         {
             return FVM_OK;
         }

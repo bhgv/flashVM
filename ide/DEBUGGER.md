@@ -71,7 +71,9 @@ nearest visible parent. Turn on **Show graphics** to see the full hierarchy.
 
 Click a row to outline the instance in the last rendered frame. Double-click
 a row to isolate the clip and its descendants and open the mapped script for its
-current frame. While paused, double-click a painted clip on the preview to enter
+current frame. The isolated clip becomes the preview root. Its own position,
+scale, rotation, alpha and effects apply to its descendants without inheriting
+the original ancestors' transforms. While paused, double-click a painted clip on the preview to enter
 the deepest painted instance at that position. Use **‹** and **›** for clip
 history or **Stage** to restore the full view. Continue and Step still operate on
 the same timeline and call stack. The viewport uses the last rendered pixel

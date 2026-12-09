@@ -3646,7 +3646,8 @@ FVM_Result render_clip(FVM_Context *c,
         }
     }
     /* [GC:] Child identities are captured after this node's drawing getters. */
-    r = render_children(c, o, data, children, surface, transform, depth, drawing_base ? &world : 0,
+    const FVM_Affine &child_base = viewport ? unprojected : world;
+    r = render_children(c, o, data, children, surface, transform, depth, drawing_base ? &child_base : 0,
         coverage, viewport, sink, sink_data, recording, silhouette);
     if (r != FVM_OK)
     {
@@ -6070,7 +6071,7 @@ fvm_movieclip_render_view(FVM_Context *c, FVM_Object *clip, FVM_RasterSurface *s
  * RU: Записать указанную область. Отладочная запись включает уровни SWF
  * и сохраняет диапазоны отдельных клипов. */
 static FVM_Result capture_raster(FVM_Context *c, FVM_Object *clip, const FVM_Affine *view,
-    unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out, bool debug)
+    unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out, bool debug, bool focused = false)
 {
     if (!c || !clip || clip->owner != c || !view || !out || !width || !height ||
         width > 4096 || height > 4096 || c->destroying || c->gc_collecting || c->gc_releasing)
@@ -6091,16 +6092,28 @@ static FVM_Result capture_raster(FVM_Context *c, FVM_Object *clip, const FVM_Aff
         if (debug)
         {
             fvm_movie_raster_enable_debug(recording);
-            fvm_movieclip_levels::snapshot(c, clip, levels);
+            if (!focused)
+            {
+                fvm_movieclip_levels::snapshot(c, clip, levels);
+            }
         }
         for (size_t i = 0; i <= levels.size() && result == FVM_OK; ++i)
         {
             FVM_Object *layer = i ? levels[i - 1] : clip;
             ColorAffine root_color;
-            result = ancestor_color(c, layer, root_color);
-            if (result == FVM_OK)
+            if (focused)
             {
-                result = render(c, layer, &extent, root_color, 0, 0, 0, view, 0, 0, recording);
+                const FVM_Affine base = identity();
+                /* Depth one preserves the selected clip's own transform, color and visibility. */
+                result = render(c, layer, &extent, root_color, 1, &base, 0, view, 0, 0, recording);
+            }
+            else
+            {
+                result = ancestor_color(c, layer, root_color);
+                if (result == FVM_OK)
+                {
+                    result = render(c, layer, &extent, root_color, 0, 0, 0, view, 0, 0, recording);
+                }
             }
         }
     }
@@ -6132,6 +6145,9 @@ FVM_Result fvm_movie_raster_capture_debug(FVM_Context *c, FVM_Object *clip, cons
 {
     return capture_raster(c, clip, view, width, height, background, out, true);
 }
+
+
+#include "movieclip_debug_focus.inc"
 
 
 /* Capture native solid contours through the same protected traversal as rendering.

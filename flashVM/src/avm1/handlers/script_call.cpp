@@ -711,6 +711,10 @@ FVM_Result fvm_avm1_invoke_script(FVM_Context *c,
                                   FVM_Object *callee,
                                   FVM_Object *base_clip)
 {
+    if (c->crash.visual_read)
+    {
+        return FVM_UNSUPPORTED;
+    }
     return fvm_avm1_call_script(c,
                                 body.name.empty() ? fvm_detail::string("<function>") : body.name,
                                 body,
