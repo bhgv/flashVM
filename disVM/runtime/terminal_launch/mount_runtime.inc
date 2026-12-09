@@ -28,7 +28,9 @@ static int run_mounted(int argc, char **argv, DVM_Provider *mount, const char *p
     {
         return 1;
     }
-    DVM_LaunchHandoff handoff = {.local_role = DVM_ORIGIN_TERMINAL, .group = group};
+    DVM_LaunchHandoff handoff = {
+        .local_role = DVM_ORIGIN_TERMINAL, .restartable_mount = 1, .group = group
+    };
     strcpy(handoff.description.module, "styx-mounted");
     DVM_NamespacePlan target;
     int installed = dvm_namespace_shell(handoff.group) && dvm_namespace_plan(handoff.group, path, &target) &&

@@ -75,6 +75,13 @@ void unibusrelease(UnibusBinding *binding);
 int unibusclaim(UnibusBinding *binding, uintptr_t owner);
 
 
+/* EN: Move the binding between two native roots at a host-authorized replacement.
+ * The previous owner must still be live. This operation never revokes the service.
+ * RU: Передать привязку между нативными корнями при разрешённой хостом замене.
+ * Прежний владелец должен быть жив. Операция не отзывает сервис. */
+int unibustransfer(UnibusBinding *binding, uintptr_t previous, uintptr_t replacement);
+
+
 /* EN/RU: Return one retained reference only when explicit inheritance is live; otherwise NULL.
  * Выдать один retained ref только при разрешённом живом наследовании, иначе NULL.
  */

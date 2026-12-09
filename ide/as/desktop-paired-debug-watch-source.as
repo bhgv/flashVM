@@ -29,6 +29,8 @@ desktopWatchSource = function(watch, rows, hasSource) {
     watch.line = 0;
     watch.column = 0;
     watch.locals = [];
+    watch.localKeys = [];
+    watch.localCounts = [];
     if (hasSource) {
         var newline = rows.indexOf("\n");
         if (newline >= 0) {
@@ -41,10 +43,12 @@ desktopWatchSource = function(watch, rows, hasSource) {
                 watch.avm1 = parts[4].indexOf("avm1") == 0;
                 var names = parts[4].split(",");
                 var at = 0;
-                while (at < names.length && at < 32) {
+                while (at < names.length && at < 384) {
                     var part = names[at].split(":");
                     if (part.length == 2 && part[0] * 1 > 0) {
                         watch.locals[part[0]] = _root.desktopWatchText(part[1]);
+                        watch.localKeys[part[0]] = part[1];
+                        watch.localCounts[part[1]] = (watch.localCounts[part[1]] | 0) + 1;
                     }
                     at = at + 1;
                 }

@@ -49,6 +49,18 @@ desktopWatchValueText = function(field, format) {
     if ((kind == "word" || kind == "byte") && (format == "Decimal" || format == "Binary")) {
         value = _root.desktopWatchWordRadix(value, format);
     }
+    if (kind == "big" && format != "Hex") {
+        var sign = "";
+        if (value.charAt(0) == "-") {
+            sign = "-";
+            value = value.substr(1);
+        }
+        var radix = "Decimal";
+        if (format == "Binary") {
+            radix = format;
+        }
+        value = sign + _root.desktopWatchWordRadix(value, radix);
+    }
     if (_root.desktopWatchIdentity(field[1])) {
         value = value + " #" + field[1].substr(1);
     }
@@ -83,7 +95,7 @@ desktopWatchRowActions = function(watch, row) {
         if (field[2].indexOf("string") == 0) {
             var added = labels.push("UTF-8", "Latin-1", "Hex bytes");
         }
-        if (field[2].indexOf("number") == 0 || field[2] == "word" || field[2] == "byte") {
+        if (field[2].indexOf("number") == 0 || field[2] == "word" || field[2] == "byte" || field[2] == "big") {
             var added = labels.push("Decimal", "Hex", "Binary");
         }
     }

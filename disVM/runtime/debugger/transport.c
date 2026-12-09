@@ -8,6 +8,7 @@
 #include "fns.h"
 #include "interp.h"
 #include "internal.h"
+#include "mounted_reload.h"
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/stat.h>
@@ -211,6 +212,7 @@ void dvm_debug_quiesce(void)
         pthread_join(dvm_debug_service.thread, NULL);
         dvm_debug_service.started = 0;
     }
+    dvm_debug_mounted_dispose();
 }
 
 

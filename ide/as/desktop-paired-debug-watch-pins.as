@@ -57,6 +57,42 @@ showDesktopWatchPin = function(watch, path) {
 };
 
 
+// EN: Upgrade saved Dis cards keyed by a byte offset when exactly one sampled expression matches.
+// RU: Обновить сохранённые карточки Dis со смещением при одном точном совпадении выражения.
+rebindDesktopDisWatchPins = function(watch) {
+    var index = 0;
+    while (index < watch.pinned.length) {
+        var pin = watch.pinned[index];
+        var root = pin[0].split("/")[1];
+        if (root.substr(0, 2) == "2b") {
+            var found = "";
+            var unique = true;
+            var at = 0;
+            while (unique && at < watch.pathOrder.length) {
+                var path = watch.pathOrder[at];
+                var value = watch.paths[path];
+                if (value[1] == pin[1] && value[2] == pin[2]) {
+                    unique = !found;
+                    found = path;
+                }
+                at = at + 1;
+            }
+            if (unique && found && found != pin[0]) {
+                var previous = pin[2] + "/" + pin[0];
+                watch.formats[pin[2] + "/" + found] = watch.formats[previous];
+                delete watch.formats[previous];
+                if (watch.selectedDisplay == pin) {
+                    watch.selected = found;
+                }
+                pin[0] = found;
+                watch.pinsVersion = (watch.pinsVersion | 0) + 1;
+            }
+        }
+        index = index + 1;
+    }
+};
+
+
 // EN: Remove exactly one pin and clear any pending reveal of it.
 // RU: Удалить одно закрепление и сбросить отложенный показ его карточки.
 removeDesktopWatchPin = function(watch, index) {

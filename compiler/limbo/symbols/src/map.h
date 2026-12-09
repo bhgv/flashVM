@@ -15,6 +15,7 @@ typedef struct SblLocal
     char *name;      /* Owned source identifier. */
     char kind;       /* Leading .sbl type tag. */
     char element;    /* Element tag for an array, otherwise zero. */
+    SblType *type;   /* Owned declared layout of the slot. */
 } SblLocal;
 
 
@@ -41,6 +42,8 @@ struct SblMap
     size_t prefix;          /* End of the last source-map prefix line. */
     SblFunction *functions; /* Ordered owned function starts, if decoded. */
     size_t function_count;  /* Number of decoded function starts. */
+    SblType **types;        /* Owned indexed type declarations. */
+    size_t type_count;      /* Number of indexed declarations. */
 };
 
 
@@ -52,15 +55,14 @@ int sblmap_number(const char **cursor, uint32_t *out);
 
 
 /* EN: Read function starts from a NUL-terminated, line-framed .sbl 2.1 tail.
- * tail is borrowed and pcs bounds the starts. Return the owned table and
- * count on success, or NULL for unavailable data or allocation failure.
+ * tail is borrowed. Populate the map only when its optional suffix is valid.
  * RU: Прочитать входы функций из хвоста .sbl 2.1 с завершающим NUL.
- * tail заимствуется, pcs ограничивает адреса входов. Вернуть собственную
- * таблицу и count либо NULL при отсутствии данных или сбое выделения. */
-SblFunction *sblmap_read_functions(const char *tail, size_t pcs, size_t *count);
+ * tail заимствуется. Заполнить карту только при корректном необязательном хвосте. */
+void sblmap_read_functions(const char *tail, SblMap *map);
 
 
 /* EN: Release the owned table and its count names. NULL is safe.
  * RU: Освободить собственную таблицу и count имён. Допустим NULL. */
 void sblmap_free_functions(SblFunction *functions, size_t count);
+void sblmap_free_types(SblType **types, size_t count);
 #endif

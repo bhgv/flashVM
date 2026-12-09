@@ -133,6 +133,24 @@ int unibusclaim(UnibusBinding *binding, uintptr_t owner)
 }
 
 
+/* EN/RU: See unibus_binding.h. / См. unibus_binding.h. */
+int unibustransfer(UnibusBinding *binding, uintptr_t previous, uintptr_t replacement)
+{
+    if (!binding || !previous || !replacement || previous == replacement)
+    {
+        return 0;
+    }
+    fvm_port_sync_lock(binding->lock);
+    int valid = binding->owner == previous && binding->owner_alive && !binding->retired;
+    if (valid)
+    {
+        binding->owner = replacement;
+    }
+    fvm_port_sync_unlock(binding->lock);
+    return valid;
+}
+
+
 /* EN/RU: See unibus_binding.h; authorize and retain atomically while parent pins source storage.
  * См. unibus_binding.h; разрешить и удержать под одним lock при pin родителя.
  */

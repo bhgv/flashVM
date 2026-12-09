@@ -88,7 +88,7 @@ string(REPLACE "\tint\tnrecv;" "\tWORD\tnrecv;" native_interp "${native_interp}"
 string(REPLACE "\tuchar *code; // Generated instructions" "\tunsigned long generation; /* Host loaded-code identity, never reused. */\n\tuchar *code; // Generated instructions" native_interp "${native_interp}")
 string(REPLACE "\tint\tmptype;" "\tstruct DVM_ScalarFiles *scalar_files; /* Native Styx route grant. */\n\tint\tmptype;" native_interp "${native_interp}")
 string(REPLACE "\tint\tmptype;" "\tstruct DVM_ExportShapes *export_shapes; /* Owned immutable compiler metadata. */\n\tint\tmptype;" native_interp "${native_interp}")
-string(REPLACE "\tint\tmptype;" "\tstruct SblMap *script_symbols; /* Owned symbols of an interpreted Limbo script. */\n\tint\tmptype;" native_interp "${native_interp}")
+string(REPLACE "\tint\tmptype;" "\tstruct SblMap *script_symbols; /* Owned symbols of an interpreted Limbo script. */\n\tstruct SblMap *debug_symbols; /* Atomically published debugger companion symbols. */\n\tint\tmptype;" native_interp "${native_interp}")
 string(REPLACE "\tint\tmptype;" "\tuchar *migration_image; /* Optional exact successfully parsed upload source. */\n\tsize_t migration_size; /* Extent of the immutable image. */\n\tint\tmptype;" native_interp "${native_interp}")
 # Route hosted C write barriers through the same scalar fields as the collector.
 string(REPLACE "\tuvlong native64epoch;" "\tint migration_first; /* Fresh continuation dispatches its first opcode in C. */\n\tuvlong native64epoch;" native_interp "${native_interp}")
@@ -317,19 +317,6 @@ add_executable(disvm
     module_registry.c
     module_counts_probe.c
     heap_snapshot.c
-    debugger/service.c
-    debugger/modules.c
-    debugger/condition_apply.c
-    debugger/condition_parse.c
-    debugger/transport.c
-    debugger/pipe_transport.c
-    debugger/namespace.c
-    debugger/protocol.c
-    debugger/profile.c
-    debugger/inspector_owner.c
-    debugger/frames.c
-    debugger/migration_source.c
-    debugger/migration_group.c
     migration/trace.c
     migration/state_wire.c
     migration/state_source.c
@@ -348,9 +335,6 @@ add_executable(disvm
     migration/activation.c
     migration/state_restore.c
     migration/state_regions.c
-    debugger/inspection.c
-    debugger/census_graph.c
-    debugger/census_roots.c
     heap_pool.c
     root_registry.c
     root_batch.c
@@ -494,6 +478,7 @@ target_link_libraries(disvm PRIVATE disvm_remote_session)
 # EN/RU: Production host targets stay active; historical reference registrations
 # are archived. Native-only acceptance is the sole default test profile.
 # Host-цели остаются; исторические reference-регистрации больше не подключаются.
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/DebuggerSources.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/RuntimeProducts.cmake")
 target_link_libraries(disvm PRIVATE fvm_sqlite archive_static libgit2package ZLIB::ZLIB ${CMAKE_DL_LIBS})
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/NativeOnlyTests.cmake")

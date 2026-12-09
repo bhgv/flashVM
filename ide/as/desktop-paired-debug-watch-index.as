@@ -45,10 +45,15 @@ desktopWatchAddRows = function(watch, text, append) {
                 _root.desktopWatchText(row[4]), row[3]];
             field[8] = row[4];
             if (parent == (watch.disRoot || "f0") && field[3].indexOf("+") == 0) {
-                var name = watch.locals[field[3].substr(1)];
+                var offset = field[3].substr(1);
+                var name = watch.locals[offset];
                 if (name) {
                     field[3] = name;
                     field[6] = name;
+                    var symbol = watch.localKeys[offset];
+                    if (watch.disRoot && watch.localCounts[symbol] == 1) {
+                        field[5] = symbol;
+                    }
                 }
             }
             if (watch.avm1 && parent == "f0") {

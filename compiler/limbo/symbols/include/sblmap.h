@@ -105,6 +105,45 @@ size_t sblmap_slots(const SblMap *map, size_t pc);
 SblResult sblmap_slot(const SblMap *map, size_t pc, size_t index, SblSlot *out);
 
 
+/* EN: Immutable declared layout, borrowed until the owning map is destroyed.
+ * RU: Неизменяемая объявленная раскладка до уничтожения карты. */
+typedef struct SblType SblType;
+typedef struct SblField
+{
+    const char *name;     /* Source member name. */
+    uint32_t offset;      /* Byte offset within the enclosing layout. */
+    const SblType *type;  /* Declared member layout. */
+} SblField;
+
+typedef struct SblVariant
+{
+    const char *name;      /* Source spelling of the numeric tag. */
+    const SblType *layout; /* Extra fields of the selected variant. */
+} SblVariant;
+
+struct SblType
+{
+    char kind;              /* Standard SBL tag. */
+    uint32_t size;          /* Declared record/tuple extent or indexed type ID. */
+    const SblType *element; /* Nested layout of a reference or container. */
+    const SblField *fields; /* Declaration order for an inline layout. */
+    size_t count;           /* Number of declared fields. */
+    const char *name;       /* Named record or pick type. */
+    const SblVariant *variants; /* Pick layouts in numeric tag order. */
+    size_t variant_count;   /* Number of variants. */
+};
+
+
+/* EN: Borrow an unambiguous slot's type, or NULL if unavailable.
+ * RU: Заимствовать тип однозначного поля либо вернуть NULL. */
+const SblType *sblmap_slot_type(const SblMap *map, size_t pc, size_t index);
+
+
+/* EN: Resolve an indexed type; return NULL for an unknown or cyclic declaration.
+ * RU: Разрешить тип из таблицы либо вернуть NULL для неизвестной или циклической записи. */
+const SblType *sblmap_resolve_type(const SblMap *map, const SblType *type);
+
+
 /* Find first entry at/after first_pc whose start file/line match exactly.
      * NOT_FOUND and argument errors preserve *pc; no nearest-line or breakpoint policy is implied.
      */

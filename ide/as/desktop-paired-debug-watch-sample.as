@@ -106,6 +106,9 @@ sampleDesktopWatch = function(watch, sameStop) {
         var copied = _root.desktopSampleWatchPaths(watch, frame, frame, "", "|", 0);
         at = at + 1;
     }
+    if (watch.disRoot) {
+        var rebound = _root.rebindDesktopDisWatchPins(watch);
+    }
     var snapshot = [watch.values, watch.scopes, watch.groups];
     if (watch.disStop) {
         snapshot.disStop = watch.disStop;

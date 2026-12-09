@@ -8,6 +8,7 @@
 #include "fns.h"
 #include "interp.h"
 #include "internal.h"
+#include "mounted_reload.h"
 #include "thread_port.h"
 #include <poll.h>
 #include <fcntl.h>
@@ -23,19 +24,29 @@
 
 /* EN: Reload is opt-in and bound to the launcher-provided image and argv.
  * RU: Перезапуск разрешается явно для образа и аргументов, заданных при запуске. */
-static char **reload_argv;
+static char **reload_argv; /* Borrowed direct launch arguments until runtime shutdown. */
 static int reload_argc, reload_fdarg, reload_eventarg, reload_pid, reload_start;
 static int entry_pause; /* Initial stop requested on this launch before VM owners start. */
 static int reload_slot = -1;
-static char reload_image[PATH_MAX];
+static char reload_image[PATH_MAX]; /* Absolute inactive file, from the host only. */
+static char first_image[PATH_MAX]; /* First mounted reload slot, before alternating files. */
+static int mounted_reload; /* Select in-process replacement for an ordinary mounted application. */
+static char reload_root_path[DVM_DIAG_PATH_BYTES]; /* Last root catalog key, published with its PID. */
+static uint32_t reload_fingerprint; /* Exact approved bytes for the next mounted replacement. */
 
-void dvm_debug_reload_configure(int argc, char **argv, int fdarg, int eventarg)
+int dvm_debug_reload_configure(int argc, char **argv, int fdarg, int eventarg, const struct DVM_LaunchHandoff *mounted)
 {
     const char *image = getenv("DVM_DEBUG_RELOAD_IMAGE");
     size_t size = image ? strlen(image) : 0;
     if (fdarg > 0 && size > 4 && size + sizeof(".next") < sizeof(reload_image) &&
         image[0] == '/' && !strcmp(image + size - 4, ".dis"))
     {
+        if (mounted && !dvm_debug_mounted_prepare(mounted))
+        {
+            return 0;
+        }
+        mounted_reload = mounted != NULL;
+        memcpy(first_image, image, size + 1);
         reload_slot = !strcmp(argv[argc - 1], image);
         if (reload_slot)
         {
@@ -52,10 +63,21 @@ void dvm_debug_reload_configure(int argc, char **argv, int fdarg, int eventarg)
         reload_start = getenv("DVM_DEBUG_RELOADED") != NULL;
         unsetenv("DVM_DEBUG_RELOADED");
     }
+    return 1;
 }
 
-void dvm_debug_reload_root(int pid)
+/* EN: Publish the current root ID and bounded path before admitting commands for it.
+ * RU: Опубликовать PID корня и ограниченный путь перед приёмом его команд. */
+void dvm_debug_reload_root(int pid, const char *path)
 {
+    if (path && strlen(path) < sizeof(reload_root_path))
+    {
+        strcpy(reload_root_path, path);
+    }
+    else
+    {
+        reload_root_path[0] = 0;
+    }
     __atomic_store_n(&reload_pid, pid, __ATOMIC_RELEASE);
 }
 
@@ -111,10 +133,38 @@ static int image_matches(uint32_t fingerprint)
 
 int dvm_debug_reload_admit(const DebugTarget *target, unsigned long steps, uint32_t fingerprint)
 {
-    return dvm_debug_reload_slot() >= 0 && target->pid == __atomic_load_n(&reload_pid, __ATOMIC_ACQUIRE) &&
+    int valid = dvm_debug_reload_slot() >= 0 && target->pid == __atomic_load_n(&reload_pid, __ATOMIC_ACQUIRE) &&
         target->native_ready && target->requested && !target->closing && !target->terminate &&
         !target->migration_requested && !target->migration_sealed && target->steps == steps &&
-        image_matches(fingerprint);
+        (mounted_reload || image_matches(fingerprint));
+    if (valid && mounted_reload)
+    {
+        reload_fingerprint = fingerprint;
+    }
+    return valid;
+}
+
+
+/* EN: Alternate the fixed host slots after the new mounted root is admitted.
+ * RU: Переключить закреплённые пути хоста после приёма нового корня с маунтом. */
+static int replace_mounted(void)
+{
+    int previous = __atomic_load_n(&reload_pid, __ATOMIC_ACQUIRE);
+    int pid = dvm_debug_mounted_replace(reload_image, reload_fingerprint, previous, reload_root_path);
+    if (pid)
+    {
+        reload_slot ^= 1;
+        size_t length = strlen(first_image);
+        if (reload_slot)
+        {
+            snprintf(reload_image, sizeof(reload_image), "%.*s.next.dis", (int)(length - 4), first_image);
+        }
+        else
+        {
+            memcpy(reload_image, first_image, length + 1);
+        }
+    }
+    return pid;
 }
 
 
@@ -224,11 +274,11 @@ int dvm_debug_start_fds(int input, int output, int events)
         }
         if (dvm_debug_service.lock)
         {
-        fvm_port_sync_destroy(dvm_debug_service.lock);
+            fvm_port_sync_destroy(dvm_debug_service.lock);
+        }
         if (dvm_debug_service.events)
         {
             close(dvm_debug_service.events);
-        }
         }
         memset(&dvm_debug_service, 0, sizeof(dvm_debug_service));
         return 0;
@@ -326,7 +376,20 @@ void dvm_debug_pipe_loop(void)
                 if (!discard)
                 {
                     dvm_debug_command(command, output, sizeof(output));
-                    if (!output[0])
+                    if (!output[0] && mounted_reload)
+                    {
+                        int pid = replace_mounted();
+                        if (pid)
+                        {
+                            snprintf(output, sizeof(output), "{\"ok\":true,\"reloaded\":true,\"pid\":%d}\n", pid);
+                        }
+                        else
+                        {
+                            snprintf(output, sizeof(output), "{\"ok\":false,\"error\":\"mounted replacement refused\"}\n");
+                        }
+                        reply(output);
+                    }
+                    else if (!output[0])
                     {
                         reload_exec();
                         reply("{\"ok\":false,\"error\":\"could not re-execute DisVM\"}\n");

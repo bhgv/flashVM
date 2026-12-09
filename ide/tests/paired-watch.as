@@ -114,6 +114,7 @@ onTerminalEvent = function() {
                     " root slots " + watch.parents.f0.join("|"));
             }
             if (_root.watchTestCycle(watch, pane)) {
+                var moved = _root.watchTestMovedLocal();
                 watch.symbol = "root";
                 var labeled = _root.paintDesktopWatch();
                 watchTestPhase = 3;
@@ -133,7 +134,7 @@ onTerminalEvent = function() {
         var caret = editor.frame[5][4];
         if (step == 4 && caret > 0 && declaration >= 0) {
             var line = watchTestBuffer.substr(0, caret).split("\n").length;
-            if (!(line - watch.line)) {
+            if (line == watch.line) {
                 watchTestPhase = 5;
                 var report = trace("Watch definition requested");
                 var definition = _root.watchTestButton(watch, pane, 2);

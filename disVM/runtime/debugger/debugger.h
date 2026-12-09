@@ -12,6 +12,7 @@ struct REG;
 struct Inst;
 struct Module;
 struct DVM_DiagnosticLocation;
+struct DVM_LaunchHandoff;
 
 
 /* EN/RU: Start private local socket/supervisor before VM startup; zero on refusal.
@@ -51,8 +52,9 @@ void dvm_debug_destroy(void);
 
 /* EN: Bind the permanent owner to its PID and independent launch root. Return zero on allocation failure.
  * RU: Привязать владельца к PID и корню независимого запуска. При отказе выделения вернуть ноль. */
-void dvm_debug_reload_configure(int argc, char **argv, int fdarg, int eventarg);
-void dvm_debug_reload_root(int pid);
+int dvm_debug_reload_configure(int argc, char **argv, int fdarg, int eventarg,
+    const struct DVM_LaunchHandoff *mounted);
+void dvm_debug_reload_root(int pid, const char *path);
 int dvm_debug_bind(int pid, int migration_job, const char *key, int entry);
 
 

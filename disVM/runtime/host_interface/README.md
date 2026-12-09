@@ -20,7 +20,9 @@ into the unpublished process. PID assignment happens later; a numeric PID is
 not used as the unique pre-init authority or serialized as a native pointer.
 
 A refused adoption retains the source namespace/binding in the handoff.
-An already claimed binding cannot be installed into another job. After successful
+An ordinary adoption requires a fresh binding. A host-authorized mounted
+debugger restart uses [`unibustransfer`](unibustransfer.md) between the old
+root and its replacement while both roots are held. After successful
 adoption, later startup failures release the process's native owners rather than
 pretending to restore an already consumed handoff. Unpublished sysevents inboxes
 are retired/unsubscribed on rollback before their owner reference is dropped.

@@ -135,7 +135,7 @@ void dvm_live_modules_primary(int pid)
     LiveModules *session = dvm_live_modules_get();
     if (session)
     {
-        session->primary = pid;
+        __atomic_store_n(&session->primary, pid, __ATOMIC_RELEASE);
     }
 }
 
@@ -144,7 +144,7 @@ void dvm_live_modules_primary(int pid)
 void dvm_live_modules_primary_exit(int pid)
 {
     LiveModules *session = dvm_live_modules_get();
-    if (session && pid == session->primary)
+    if (session && pid == __atomic_load_n(&session->primary, __ATOMIC_ACQUIRE))
     {
         dvm_live_modules_stop();
     }

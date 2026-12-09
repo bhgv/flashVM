@@ -136,6 +136,11 @@ unsigned long dvm_debug_catalog_version(void);
 void dvm_debug_catalog_clear(void);
 
 
+/* EN: Replace the old root's row in place, preserving other jobs and module registrations.
+ * RU: Заменить строку корня на месте, сохранив записи других задач и модулей. */
+void dvm_debug_catalog_replace(const char *previous, const Module *module, unsigned char **symbols, size_t size);
+
+
 /* EN: Clear the admitted step rule on this resident under its wake lock.
  * RU: Снять правило шага резидента под его блокировкой wake. */
 void dvm_debug_clear_step(DebugTarget *target);

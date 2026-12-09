@@ -206,15 +206,28 @@ void dvm_script_symbols_view(const SblMap *map, const char *name, int pc, int in
     size_t used = snprintf(output, DVM_SCRIPT_SYMBOL_VIEW, "%u %u %s %s ",
         entry.start_line, entry.start_column, source, function);
     size_t slot_start = used;
-    for (unsigned word = 0; word < 32; ++word)
+    size_t slots = sblmap_slots(map, pc);
+    for (size_t i = 0; i < slots && i < 384; ++i)
     {
-        unsigned offset = (NREG + word) * IBY2WD;
+        SblSlot slot;
+        if (sblmap_slot(map, pc, i, &slot) != SBL_OK || !slot.offset ||
+            !sblmap_local(map, pc, slot.offset))
+        {
+            continue;
+        }
         char local[81];
-        dvm_script_symbol_hex(local, sizeof(local), sblmap_local(map, pc, offset));
+        dvm_script_symbol_hex(local, sizeof(local), slot.name);
         if (local[0] != '-')
         {
-            used += snprintf(output + used, DVM_SCRIPT_SYMBOL_VIEW - used, "%s%u:%s",
-                used == slot_start ? "" : ",", offset, local);
+            size_t available = DVM_SCRIPT_SYMBOL_VIEW - used;
+            int length = snprintf(output + used, available, "%s%u:%s",
+                used == slot_start ? "" : ",", slot.offset, local);
+            if (length < 0 || (size_t)length >= available)
+            {
+                output[used] = 0;
+                break;
+            }
+            used += (size_t)length;
         }
     }
     if (used == slot_start)

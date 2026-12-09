@@ -5,7 +5,7 @@
 #include "lib9.h"
 #include "interp.h"
 #include "internal.h"
-#include "script_symbols.h"
+#include "symbols.h"
 #include <errno.h>
 #include <limits.h>
 #include <stdio.h>
@@ -47,9 +47,10 @@ static unsigned long changed(void)
 }
 
 
-/* EN: Register the borrowed module and optional owned bytes for this catalog.
- * RU: Зарегистрировать заимствованный модуль и байты в этом каталоге. */
-void dvm_debug_local_module(const char *key, const Module *module, unsigned char **symbols, size_t size)
+/* EN: Publish the borrowed module and optional bytes; previous selects the root's existing row.
+ * RU: Опубликовать модуль и байты. previous выбирает прежнюю строку корня. */
+static void publish_module(const char *key, const char *previous, const Module *module,
+                           unsigned char **symbols, size_t size)
 {
     if ((!key && !dvm_debug_enabled) || !module || module == H || !module->path || !module->name ||
         !module->path[0] || module->path[0] == '$' || module->nprog <= 0)
@@ -62,8 +63,15 @@ void dvm_debug_local_module(const char *key, const Module *module, unsigned char
     }
     pthread_mutex_lock(&catalog_lock);
     unsigned index = 0;
-    while (index < module_count && strcmp(catalog[index].path, module->path))
+    const char *identity = key ? key : "";
+    while (index < module_count)
     {
+        const DebugModule *entry = catalog + index;
+        if (!strcmp(entry->key, identity) && (!strcmp(entry->path, module->path) ||
+            (previous && !strcmp(entry->path, previous))))
+        {
+            break;
+        }
         ++index;
     }
     if (index == DEBUG_MODULES)
@@ -83,8 +91,9 @@ void dvm_debug_local_module(const char *key, const Module *module, unsigned char
     }
     DebugModule *entry = catalog + index;
     int embedded = symbols && *symbols && size;
-    if (index < module_count && entry->instructions == module->nprog && !strcmp(entry->name, module->name) &&
-        ((!embedded && !entry->size) || (embedded && entry->size == size && !memcmp(entry->symbols, *symbols, size))))
+    if (index < module_count && !strcmp(entry->path, module->path) && entry->instructions == module->nprog &&
+        !strcmp(entry->name, module->name) &&
+        (!embedded || (entry->size == size && !memcmp(entry->symbols, *symbols, size))))
     {
         pthread_mutex_unlock(&catalog_lock);
         return;
@@ -105,7 +114,7 @@ void dvm_debug_local_module(const char *key, const Module *module, unsigned char
     entry->instructions = module->nprog;
     if (embedded)
     {
-        dvm_script_symbol_files(module->script_symbols, entry->files, sizeof(entry->files));
+        dvm_script_symbol_files(dvm_debug_module_symbols(module), entry->files, sizeof(entry->files));
         if (size <= DEBUG_SYMBOL_BYTES - symbol_bytes)
         {
             entry->symbols = *symbols;
@@ -121,6 +130,20 @@ void dvm_debug_local_module(const char *key, const Module *module, unsigned char
     entry->revision = changed();
     pthread_mutex_unlock(&catalog_lock);
     dvm_debug_notice();
+}
+
+
+/* EN/RU: See debugger.h. / См. debugger.h. */
+void dvm_debug_local_module(const char *key, const Module *module, unsigned char **symbols, size_t size)
+{
+    publish_module(key, NULL, module, symbols, size);
+}
+
+
+/* EN/RU: See internal.h. / См. internal.h. */
+void dvm_debug_catalog_replace(const char *previous, const Module *module, unsigned char **symbols, size_t size)
+{
+    publish_module(NULL, previous, module, symbols, size);
 }
 
 
@@ -235,9 +258,9 @@ unsigned long dvm_debug_catalog_version(void)
 }
 
 
-/* EN: Dispose native symbol bytes after owners and transport workers retire.
- * RU: Освободить нативные байты символов после завершения задач и транспорта. */
-void dvm_debug_catalog_clear(void)
+/* EN: Dispose copied catalog data under catalog_lock or after every user joins.
+ * RU: Освободить копию каталога под catalog_lock либо после join всех пользователей. */
+static void discard_rows(void)
 {
     for (unsigned index = 0; index < module_count; ++index)
     {
@@ -247,5 +270,13 @@ void dvm_debug_catalog_clear(void)
     module_count = 0;
     symbol_bytes = 0;
     partial = 0;
+}
+
+
+/* EN: Dispose native symbol bytes after owners and transport workers retire.
+ * RU: Освободить нативные байты символов после завершения задач и транспорта. */
+void dvm_debug_catalog_clear(void)
+{
+    discard_rows();
     __atomic_store_n(&version, 0, __ATOMIC_RELEASE);
 }

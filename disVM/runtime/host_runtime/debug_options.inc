@@ -2,6 +2,7 @@
  * EN: Parse private debugger endpoints and transfer them before owner startup.
  * RU: Разбирать параметры закрытых каналов отладки и передавать их до запуска задач.
  */
+#include "debugger/mounted_reload.h"
 
 
 /* EN: Borrow argv and descriptors until startup takes ownership.
@@ -92,19 +93,22 @@ static int debug_launch_valid(const DebugLaunch *debug)
 
 
 /* EN: Start the transport, consuming the original FDs only after successful duplication.
- * Allow re-exec only for direct launches with reproducible launch authority.
+ * Configure application replacement for an ordinary mount or re-exec for a direct launch.
  * RU: Запустить транспорт и закрыть исходные FD после успешного дублирования.
- * Разрешить перезапуск только прямому запуску с воспроизводимыми разрешениями. */
-static int start_debug_launch(const DebugLaunch *debug, int argc, char **argv, int reload)
+ * Настроить замену приложения в обычном маунте или re-exec для прямого запуска. */
+static int start_debug_launch(const DebugLaunch *debug, int argc, char **argv, int reload,
+                              const DVM_LaunchHandoff *mounted)
 {
     if (debug->input >= 0)
     {
-        if (reload)
+        if ((reload || mounted) && !dvm_debug_reload_configure(argc, argv, debug->fdarg, debug->eventarg, mounted))
         {
-            dvm_debug_reload_configure(argc, argv, debug->fdarg, debug->eventarg);
+            fprintf(stderr, "cannot retain mounted debugger restart environment\n");
+            return 0;
         }
         if (!dvm_debug_start_fds(debug->input, debug->output, debug->events))
         {
+            dvm_debug_mounted_dispose();
             fprintf(stderr, "cannot start private debugger pipes\n");
             return 0;
         }

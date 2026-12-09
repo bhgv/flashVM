@@ -323,12 +323,17 @@ frame. Pause and Continue address the selected resident. Step and Step out act
 on its execution frame. The shared SWF display stays paused while any resident
 in the session is retained, requesting a pause or stepping.
 
-With a matching Limbo symbol map, an unambiguous parameter
-or local name replaces its byte-offset label. Unnamed slots keep the offset.
-Both views use copied data from the current stop.
-Dis Watch shows up to 32 copied scalar elements per owning word or byte
-array. **Decimal**, **Hex** and **Binary** show the unsigned bits of raw
-words and bytes exactly.
+Dis Watch uses the compiler's layouts for the selected frame. For a saved
+Dis image, build with `limbo -g` and keep the matching `.sbl` beside the
+`.dis` in the target namespace. The IDE supplies the map automatically for
+a debug run built from an unsaved buffer. **Locals** and **Watch** show named
+fields inside nested ADTs, tuples and up to 32 elements of an owning array.
+References to the same object have one identity in **Links**. Pick ADTs
+show their common fields and the fields of the active tag. Named Watch
+expressions stay bound to their source names when frame offsets move.
+Without symbols, the raw view shows byte offsets and bounded values.
+**Decimal**, **Hex** and **Binary** display the unsigned bits of words
+and bytes exactly. [Typed Watch regression](tests/check_dis_typed_watch.py)
 
 ### Navigate Limbo source
 
@@ -495,7 +500,16 @@ no longer have executable instructions.
 The Dis recipe uses the named Limbo compiler and resolves includes in the
 workspace. Keep the original `.sbl` accessible to the IDE to relocate root
 module breakpoints. Reserve the configured `replacement.dis`, its alternating
-`replacement.next.dis` and their `.sbl` files for the debugger. Flash workers and Dis socket attachments use the ordinary run controls.
+`replacement.next.dis` and their `.sbl` files for the debugger.
+
+On an ordinary Styx-mounted Dis launch, Apply queues the change for the
+next execution command. Continue or Step starts the replacement application
+in the same DisVM, with the same Styx session and mounted namespace. The
+debugger stages the new root at its entry and retires the previous root and
+its tasks once the new entry is ready. A refused build or image leaves the
+old stop available. [Attached reload regression](tests/check_attached_reload.py)
+
+Flash workers and Dis socket attachments use the ordinary run controls.
 
 ## Debug asinc tasks
 

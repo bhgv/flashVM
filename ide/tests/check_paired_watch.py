@@ -87,6 +87,8 @@ def paired(args, work, mode, environment, commands, replies, events):
         raise RuntimeError("the source catalog or conditional point was not confirmed on attach")
     if "PASS paired Dis Tasks and Stack selected the worker caller and formatted its 64-bit local" not in trace:
         raise RuntimeError("paired task, frame or 64-bit Watch formatting was not confirmed")
+    if "PASS Dis Watch rebound a saved expression after its local offset moved" not in trace:
+        raise RuntimeError("a saved Dis expression or its format was lost after an offset change")
     print(f"{marker} ({mode})", flush=True)
 
 

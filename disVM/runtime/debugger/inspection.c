@@ -14,7 +14,7 @@
 #include "migration_source.h"
 #include "frames.h"
 #include "census.h"
-#include "script_symbols.h"
+#include "symbols.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
@@ -47,8 +47,8 @@ static void trace_frame(const DebugTarget *target, const DebugFrame *frame, unsi
     }
     dvm_script_symbol_hex(pathhex, sizeof(pathhex),
         location.flags & DVM_LOCATION_PATH_TRUNCATED ? NULL : location.path);
-    dvm_script_symbols_view(frame->module->m->script_symbols, location.name, pc, location.nprog, symbols);
-    dvm_script_symbols_span(frame->module->m->script_symbols, location.name, pc, location.nprog, span);
+    dvm_script_symbols_view(dvm_debug_module_symbols(frame->module->m), location.name, pc, location.nprog, symbols);
+    dvm_script_symbols_span(dvm_debug_module_symbols(frame->module->m), location.name, pc, location.nprog, span);
     int used = snprintf(output, capacity,
         "{\"ok\":true,\"frame\":%u,\"pc\":%d,\"instructions\":%d,\"bytes\":%d,\"flags\":%d,"
         "\"namehex\":\"%s\",\"pathhex\":\"%s\",\"sourcepc\":%d,\"steps\":%lu,\"span\":\"%s\"",
@@ -276,7 +276,11 @@ void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, s
     else if (sscanf(command, "watch %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "watch ", 6) &&
         dvm_debug_frame(target, index, &frame))
     {
-        dvm_debug_watch(&frame, index, target->steps, output, capacity);
+        DVM_DiagnosticLocation location;
+        dvm_diagnostic_location_copy(&location, frame.module, frame.pc);
+        int pc = (location.flags & DVM_LOCATION_VALID) ?
+            location.next_pc - (index != 0 || !target->boundary) : -1;
+        dvm_debug_watch(&frame, index, pc, target->steps, output, capacity);
     }
     else if (sscanf(command, "backtrace %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "backtrace ", 10) &&
         dvm_debug_frame(target, index, &frame))

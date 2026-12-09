@@ -30,9 +30,19 @@ typedef struct DebugCensus
     unsigned int flags;          /* 1 complete;2 limit;4 contention;8 invalid;16 opaque GC callback. */
     unsigned int parent;         /* Watch: current owner identity, zero while visiting the frame. */
     int (*edge)(struct DebugCensus *, const void *, unsigned int, unsigned int); /* Optional copied edge sink. */
+    int (*array)(struct DebugCensus *, const Array *); /* Optional projection of owning scalar arrays. */
     void *client;                /* Borrowed edge sink state throughout one query. */
 } DebugCensus;
 
+
+/* [GC:] EN: Extend the query's existing nonblocking read guards.
+ * RU: Расширить набор неблокирующих защит чтения текущего запроса. */
+int dvm_debug_census_guard(DebugCensus *census, void *address, size_t size);
+
+
+/* [GC:] EN: Traverse a node already held through a guarded incoming reference.
+ * RU: Обойти узел, удерживаемый защищённой входящей ссылкой. */
+int dvm_debug_census_node(DebugCensus *census, void *value);
 
 /* [GC:] EN/RU: Add guarded strong root/edge; no retain/mark/destructor or arbitrary pointers.
  * Добавить guarded strong root/edge; без retain/mark/destructor либо arbitrary pointers. */
@@ -57,6 +67,6 @@ void dvm_debug_census(DebugTarget *target, char *output, size_t capacity);
 /* [GC:] EN: Copy bounded fields reachable from one retained frame and its stop counter.
  * RU: Скопировать поля удержанного кадра и счётчик инструкций при остановке. */
 struct DebugFrame;
-void dvm_debug_watch(const struct DebugFrame *frame, unsigned int index, unsigned long steps,
+void dvm_debug_watch(const struct DebugFrame *frame, unsigned int index, int pc, unsigned long steps,
                      char *output, size_t capacity);
 #endif

@@ -53,7 +53,7 @@ def adapt_load(source):
             1,
         ),
         ("\tfree(m->pctab);", "\tfree(m->pctab);\n\tfree(m->export_shapes);"
-         "\n\tfree(m->migration_image);\n\tdvm_script_symbols_free(m->script_symbols);", 1),
+         "\n\tfree(m->migration_image);\n\tdvm_script_symbols_free(m->script_symbols);\n\tdvm_script_symbols_free(m->debug_symbols);", 1),
         ("h->t->ref++;", "dvm_runtime_type_retain(&h->t->ref);", 1),
         ("pt->ref <= 0", "dvm_refcount_load_i(&pt->ref) <= 0", 1),
         ("pt->ref > 0x7ffffffe", "dvm_refcount_load_i(&pt->ref) > 0x7ffffffe", 1),

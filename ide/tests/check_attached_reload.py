@@ -68,22 +68,44 @@ observer(sys: Sys)
 '''
 
 
-def verify_dis(args, work, mode):
+def verify_dis(args, work, mode, mounted=False):
     source = work / "reload_target.b"
-    source.write_text(DIS.replace("for (count := 0;", "for (count := launch(sys);") + DIS_RESIDENT)
+    residents = DIS_RESIDENT
+    if mounted:
+        (work / "mounted-target").touch()
+        residents = residents.replace("    spawn observer(sys);",
+            '    if (sys->open("/app-mount/.state", Sys->OREAD) == nil) { raise "fail: lost mount"; }\n'
+            '    sys->print("mounted application ready\\n");\n    spawn observer(sys);')
+    source.write_text(DIS.replace("for (count := 0;", "for (count := launch(sys);") + residents)
     original = work / "original.dis"
     subprocess.run([args.limbo, "-g", "-I", ROOT / "disVM/upstream/module", "-o", original, source],
                    check=True, timeout=15)
     (work / ".flashvm-debug-project").write_text("dis /reload_target.b /replacement.dis\n")
-    commands, command_writer = stream_pair()
-    responses, reply_writer = stream_pair()
-    events, event_writer = stream_pair()
-    with events, event_writer, commands, command_writer, responses, reply_writer, subprocess.Popen(
-        [args.runtime / "disvm", "--debug-fds", str(commands.fileno()), str(reply_writer.fileno()),
-         "--debug-events", str(event_writer.fileno()), "--native-spawn", mode, original.name], cwd=work,
-        pass_fds=(commands.fileno(), reply_writer.fileno(), event_writer.fileno()),
-        env=dict(os.environ, DVM_DEBUG_RELOAD_IMAGE=str(work / "replacement.dis")),
-    ) as target:
+    with ExitStack() as stack:
+        pairs = [stream_pair() for _ in range(4 if mounted else 3)]
+        for pair in pairs:
+            for stream in pair:
+                stack.enter_context(stream)
+        (commands, command_writer), (responses, reply_writer), (events, event_writer) = pairs[:3]
+        inherited = [commands, reply_writer, event_writer]
+        argv = [args.runtime / "disvm"]
+        if mounted:
+            client, server = pairs[3]
+            app_provider = stack.enter_context(subprocess.Popen(
+                [args.player, "--fd", str(server.fileno()), mode], cwd=work, pass_fds=(server.fileno(),)))
+            stack.callback(lambda: app_provider.kill() if app_provider.poll() is None else None)
+            server.close()
+            argv += ["--styx-mount-fd", str(client.fileno()), "--at", "/app-mount", "--"]
+            inherited.append(client)
+        argv += ["--debug-fds", str(commands.fileno()), str(reply_writer.fileno()),
+                 "--debug-events", str(event_writer.fileno()), "--native-spawn", mode, original.name]
+        target = stack.enter_context(subprocess.Popen(argv, cwd=work,
+            pass_fds=tuple(stream.fileno() for stream in inherited),
+            env=dict(os.environ, DVM_DEBUG_RELOAD_IMAGE=str(work / "replacement.dis")),
+            stdout=subprocess.PIPE if mounted else None))
+        stack.callback(lambda: target.kill() if target.poll() is None else None)
+        if mounted:
+            client.close()
         commands.close()
         reply_writer.close()
         event_writer.close()
@@ -120,8 +142,16 @@ def verify_dis(args, work, mode):
             print(result.stdout, end="")
             if result.returncode or "PASS attached DisVM" not in result.stdout or "PASS Dis resident selection" not in result.stdout:
                 raise RuntimeError(result.stdout + result.stderr)
+            if mounted:
+                peer_alive = app_provider.poll() is None
+                target.kill()
+                stdout, _ = target.communicate(timeout=5)
+                if not peer_alive or stdout.count(b"mounted application ready\n") != 3:
+                    raise RuntimeError(f"Mount was not retained across both rebuilds: {stdout!r}")
+                print("PASS mounted DisVM retained the same Styx peer through Step and Continue")
         finally:
-            target.kill()
+            if target.poll() is None:
+                target.kill()
 
 
 # EN: Run a Dis application that owns its own paired FlashVM, then attach through debugger pipes.
@@ -187,14 +217,14 @@ def main():
         combined = (root / "initial.pair").read_bytes()
         split = int.from_bytes(combined[4:8], "little")
         for mode, tcp in (("--no-jit", False), ("--jit", True)):
-            for kind in ("flash", "flash-project", "dis", "dis-linked"):
+            for kind in ("flash", "flash-project", "dis", "dis-mounted", "dis-linked"):
                 work = root / (kind + mode)
                 work.mkdir()
                 for name in ("check.dis", "idedebug.dis", "idefileops.dis"):
                     copy2((root if name == "check.dis" else args.runtime) / name, work / name)
                 (work / "initial.swf").write_bytes(combined[:split])
-                if kind == "dis":
-                    verify_dis(args, work, mode)
+                if kind in ("dis", "dis-mounted"):
+                    verify_dis(args, work, mode, mounted=kind == "dis-mounted")
                     continue
                 if kind == "dis-linked":
                     verify_linked_dis(args, work, mode)

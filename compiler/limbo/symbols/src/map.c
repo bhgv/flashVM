@@ -316,6 +316,7 @@ void sblmap_destroy(SblMap *map)
     free(map->entries);
     free(map->module);
     sblmap_free_functions(map->functions, map->function_count);
+    sblmap_free_types(map->types, map->type_count);
     free(map);
 }
 
@@ -382,7 +383,7 @@ SblResult sblmap_parse(const void *data, size_t size, SblMap **out, char *error,
     message_capacity = 0;
     if (result == SBL_OK)
     {
-        map->functions = sblmap_read_functions((const char *)text + map->prefix, map->count, &map->function_count);
+        sblmap_read_functions((const char *)text + map->prefix, map);
         *out = map;
     }
     else

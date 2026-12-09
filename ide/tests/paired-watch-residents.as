@@ -5,6 +5,34 @@
 watchTestWorker = ""; // Background resident selected in Tasks / выбранная фоновая задача.
 
 
+// EN: Replay two stopped layouts and a saved offset-based card through the real Watch index.
+// RU: Передать две раскладки остановки и карточку со смещением штатному индексу Watch.
+watchTestMovedLocal = function() {
+    var state = [];
+    state.disRoot = "f0";
+    state.disFrame = "0";
+    state.disStop = "1";
+    state.stack = [];
+    var metadata = "25 1 2f736f757263652e62 696e6974 ";
+    var rows = _root.desktopWatchSource(state, metadata + "64:636f756e74\nf0 - word 2b3634 307831", true);
+    var indexed = _root.desktopWatchIndex(state, rows);
+    var sampled = _root.sampleDesktopWatch(state, false);
+    var key = "f0/636f756e74";
+    var legacy = "f0/2b3634";
+    var scope = state.paths[key][2];
+    var pinned = state.pinned.push([legacy, "count", scope]);
+    state.formats[scope + "/" + legacy] = "Binary";
+    state.disStop = "2";
+    var rows = _root.desktopWatchSource(state, metadata + "72:636f756e74\nf0 - word 2b3732 307832", true);
+    var indexed = _root.desktopWatchIndex(state, rows);
+    var sampled = _root.sampleDesktopWatch(state, false);
+    if (state.pinned[0][0] == key && state.paths[key][0][4] == "0x2" &&
+        state.changed[key] && state.formats[scope + "/" + key] == "Binary") {
+        trace("PASS Dis Watch rebound a saved expression after its local offset moved");
+    }
+};
+
+
 // EN: Enter and save a conditional point from the opened source before requesting a pause.
 // RU: Ввести и сохранить условную точку в открытом исходнике до запроса паузы.
 watchTestBeforePause = function(step, watch, pane, editor) {

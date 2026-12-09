@@ -135,6 +135,9 @@ dissymbolsource(path, anchor: string, draft: int): string
     if (local == nil && path == anchor && len path > 3 && path[len path - 3:] == ".bs") {
         local = symbolsource("/" + path[symbolbase(path):], "/");
     }
+    if (local == nil && path != "" && path[0] != '/' && len anchor > 4 && anchor[len anchor - 4:] == ".dis") {
+        local = symbolsource("/" + path, "/");
+    }
     if (local == nil && draft && path != "" && path[0] == '/' && len array of byte path <= 256) {
         return path;
     }

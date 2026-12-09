@@ -353,6 +353,7 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
     }
     if (completion)
     {
+        resident->local_debug_entry = completion->stop_at_entry;
         if (completion->debug_key)
         {
             process->debug_local = 1;

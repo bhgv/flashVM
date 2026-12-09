@@ -298,6 +298,8 @@ init()
     answer := send(Idedebug->Attach, target, display, nil);
     require(answer.attached && answer.status == Idedebug->Ok, "attach: " + answer.source);
     events := answer.events;
+    mounted := !flash && sys->open("/mounted-target", Sys->OREAD) != nil;
+    original := answer.taskid;
     require(flash || events != nil, "missing Dis event stream");
     if (linked) {
         checklinkeddisplay(answer);
@@ -316,6 +318,10 @@ init()
         answer = send(Idedebug->Snapshot, nil, nil, nil);
     }
     require(answer.watch != nil, "original stop: " + answer.source);
+    oldworker := "";
+    if (mounted) {
+        oldworker = disworker(answer);
+    }
     if (!flash) {
         checkdisresidents(answer);
         checkdisdisplay(events);
@@ -342,6 +348,8 @@ init()
     require(answer.status == Idedebug->Ok && answer.reloaded && answer.watch != nil &&
         answer.watch.symbols != nil && answer.diagnostic == nil, sys->sprint("reload Step status=%d reloaded=%d source=%s diagnostic=%s",
         answer.status, answer.reloaded, answer.source, answer.diagnostic));
+    first := answer.taskid;
+    require(!mounted || (first != original && first != nil), "mounted Step did not replace the original root");
     if (!flash) {
         displayticks("paused");
         (nil, points) := sys->tokenize(answer.points, "\n");
@@ -352,6 +360,15 @@ init()
             }
         }
         require(moved, "Dis conditional point did not relocate with its authored expression: " + answer.points);
+        if (mounted) {
+            answer = awaitdisstop(events, send(Idedebug->Continue, nil, nil, nil));
+            require(answer.watch != nil && answer.taskid == first, "first mounted replacement did not run");
+            (nil, fields) := sys->tokenize(answer.tasks, " \n");
+            for (; fields != nil && tl fields != nil; fields = tl tl fields) {
+                require(hd fields != original && hd fields != oldworker,
+                    "the previous mounted job survived its replacement");
+            }
+        }
     }
     if (flash) {
         (count, nil) := sys->tokenize(answer.points, "\n");
@@ -417,6 +434,8 @@ init()
         sys->sleep(20);
     }
     require(sawpoint, "replacement breakpoint stop: " + answer.source);
+    require(!mounted || (answer.taskid != nil && answer.taskid != first && answer.taskid != original),
+        "mounted Continue did not replace the previous root");
     if (flash && sys->open("/child.swlp", Sys->OREAD) != nil) {
         found := 0;
         for (i := 0; i < 120 && !found; ++i) {

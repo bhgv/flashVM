@@ -57,7 +57,7 @@ static int line(const char **cursor)
 }
 
 
-static int skip_type(const char **cursor, unsigned depth); /* Recursive declaration/type grammar below. */
+static int read_type(const char **cursor, const char *end, unsigned depth, SblType **out); /* Recursive declaration/type grammar below. */
 
 
 /* EN: Copy an exact name from a borrowed delimited span.
@@ -73,6 +73,9 @@ static char *copy_name(const char *begin, const char *end)
     }
     return name;
 }
+
+
+#include "types.inc"
 
 
 /* EN: Decode the names of one frame partition. Keep advancing through the same
@@ -117,9 +120,11 @@ static int read_locals(SblFunction *function, const char **cursor, const char *e
         {
             return 0;
         }
+        SblLocal *slot = NULL;
         if (located && name_end != name)
         {
-            SblLocal *slot = function->locals + function->local_count;
+            slot = function->locals + function->local_count;
+            *slot = (SblLocal){0};
             slot->name = copy_name(name, name_end);
             if (!slot->name)
             {
@@ -130,107 +135,12 @@ static int read_locals(SblFunction *function, const char **cursor, const char *e
             slot->element = slot->kind == 'A' ? (*cursor)[1] : 0;
             ++function->local_count;
         }
-        if (!skip_type(cursor, 0) || !eol(cursor))
+        if (!read_type(cursor, end, 0, slot ? &slot->type : NULL) || !eol(cursor))
         {
             return 0;
         }
     }
     return 1;
-}
-
-
-/* EN: Traverse a counted declaration list without allocating types. depth
- * bounds nesting through the borrowed cursor. Return zero on malformed text.
- * RU: Пройти список объявлений с указанным числом элементов, без выделения
- * типов. depth ограничивает вложенность. При ошибке текста вернуть ноль. */
-static int skip_declarations(const char **cursor, unsigned depth)
-{
-    uint32_t count;
-    if (!sblmap_number(cursor, &count) || !eol(cursor))
-    {
-        return 0;
-    }
-    for (size_t i = 0; i < count; ++i)
-    {
-        if (!field(cursor, ':') || !field(cursor, ':') || !field(cursor, ' ') ||
-            !skip_type(cursor, depth) || !eol(cursor))
-        {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-
-/* EN: Skip the counted variants of a pick ADT at depth. A repeated layout
- * has an empty size after the source position. The cursor is borrowed.
- * RU: Пропустить варианты pick ADT на глубине depth. При повторе раскладки
- * за позицией идёт пустое поле размера. Указатель заимствуется. */
-static int skip_tags(const char **cursor, unsigned depth)
-{
-    uint32_t count;
-    if (!sblmap_number(cursor, &count) || !eol(cursor))
-    {
-        return 0;
-    }
-    for (size_t i = 0; i < count; ++i)
-    {
-        if (!field(cursor, ' '))
-        {
-            return 0;
-        }
-        if (!eol(cursor) && (!line(cursor) || !skip_declarations(cursor, depth)))
-        {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-
-/* EN: Skip one encoded type at the borrowed cursor. Simple and composite
- * types may end immediately before the next record. Depth bounds recursion.
- * RU: Пропустить один тип. Следующая запись может начинаться сразу после
- * простого или составного типа. depth ограничивает рекурсию. */
-static int skip_type(const char **cursor, unsigned depth)
-{
-    uint32_t operand;
-    if (depth >= SYMBOL_DEPTH)
-    {
-        return 0;
-    }
-    while (**cursor && strchr("ACLR", **cursor))
-    {
-        ++*cursor;
-    }
-    char tag = **cursor;
-    if (!tag)
-    {
-        return 0;
-    }
-    ++*cursor;
-    switch (tag)
-    {
-        case '@':
-            return sblmap_number(cursor, &operand) && eol(cursor);
-        case 't':
-            if (!sblmap_number(cursor, &operand) || **cursor != '.')
-            {
-                return 0;
-            }
-            ++*cursor;
-            return skip_declarations(cursor, depth + 1);
-        case 'F':
-            return skip_declarations(cursor, depth + 1) && skip_type(cursor, depth + 1);
-        case 'm':
-            return line(cursor) && field(cursor, ' ') && skip_declarations(cursor, depth + 1);
-        case 'a':
-        case 'p':
-            return line(cursor) && skip_declarations(cursor, depth + 1) &&
-                (tag == 'a' || skip_tags(cursor, depth + 1));
-        default:
-            return strchr("BbfisnNP", tag) != NULL;
-    }
 }
 
 
@@ -247,6 +157,7 @@ void sblmap_free_functions(SblFunction *functions, size_t count)
         for (size_t slot = 0; slot < functions[i].local_count; ++slot)
         {
             free(functions[i].locals[slot].name);
+            free_type(functions[i].locals[slot].type);
         }
         free(functions[i].locals);
     }
@@ -255,32 +166,13 @@ void sblmap_free_functions(SblFunction *functions, size_t count)
 
 
 /* EN/RU: See map.h. / См. map.h. */
-SblFunction *sblmap_read_functions(const char *tail, size_t pcs, size_t *count)
+static SblFunction *read_functions(const char *cursor, const char *limit, size_t pcs, uint32_t functions)
 {
-    uint32_t types, functions;
-    const char *cursor = tail;
-    if (!sblmap_number(&cursor, &types) || !eol(&cursor))
-    {
-        return NULL;
-    }
-    for (size_t i = 0; i < types; ++i)
-    {
-        if (!skip_type(&cursor, 0))
-        {
-            return NULL;
-        }
-    }
-    if (!sblmap_number(&cursor, &functions) || !eol(&cursor) || !functions || functions > pcs ||
-        functions > strlen(cursor))
-    {
-        return NULL;
-    }
     SblFunction *table = calloc(functions, sizeof(*table));
     if (!table)
     {
         return NULL;
     }
-    const char *limit = cursor + strlen(cursor);
     size_t i = 0;
     for (; i < functions; ++i)
     {
@@ -301,7 +193,7 @@ SblFunction *sblmap_read_functions(const char *tail, size_t pcs, size_t *count)
             --end;
         }
         if (end == name || !read_locals(table + i, &cursor, limit) ||
-            !read_locals(table + i, &cursor, limit) || !skip_type(&cursor, 0))
+            !read_locals(table + i, &cursor, limit) || !read_type(&cursor, limit, 0, NULL))
         {
             break;
         }
@@ -317,8 +209,48 @@ SblFunction *sblmap_read_functions(const char *tail, size_t pcs, size_t *count)
         sblmap_free_functions(table, functions);
         return NULL;
     }
-    *count = functions;
     return table;
+}
+
+
+/* EN/RU: See map.h. / См. map.h. */
+void sblmap_read_functions(const char *tail, SblMap *map)
+{
+    uint32_t types, functions;
+    const char *cursor = tail;
+    const char *limit = tail + strlen(tail);
+    if (!sblmap_number(&cursor, &types) || !eol(&cursor) || types > (size_t)(limit - cursor))
+    {
+        return;
+    }
+    SblType **indexed = types ? calloc(types, sizeof(*indexed)) : NULL;
+    if (types && !indexed)
+    {
+        return;
+    }
+    for (size_t i = 0; i < types; ++i)
+    {
+        if (!read_type(&cursor, limit, 0, indexed + i))
+        {
+            sblmap_free_types(indexed, types);
+            return;
+        }
+    }
+    SblFunction *table = NULL;
+    if (sblmap_number(&cursor, &functions) && eol(&cursor) && functions && functions <= map->count &&
+        functions <= (size_t)(limit - cursor))
+    {
+        table = read_functions(cursor, limit, map->count, functions);
+    }
+    if (!table)
+    {
+        sblmap_free_types(indexed, types);
+        return;
+    }
+    map->functions = table;
+    map->function_count = functions;
+    map->types = indexed;
+    map->type_count = types;
 }
 
 
@@ -403,4 +335,33 @@ SblResult sblmap_slot(const SblMap *map, size_t pc, size_t index, SblSlot *out)
     const SblLocal *local = function->locals + index;
     *out = (SblSlot){local->name, local->offset, local->kind, local->element};
     return SBL_OK;
+}
+
+
+/* EN/RU: See sblmap.h. / См. sblmap.h. */
+const SblType *sblmap_slot_type(const SblMap *map, size_t pc, size_t index)
+{
+    const SblFunction *function = find_function(map, pc);
+    if (!function || index >= function->local_count)
+    {
+        return NULL;
+    }
+    const SblLocal *local = function->locals + index;
+    return sblmap_local(map, pc, local->offset) ? local->type : NULL;
+}
+
+
+/* EN/RU: See sblmap.h. / См. sblmap.h. */
+const SblType *sblmap_resolve_type(const SblMap *map, const SblType *type)
+{
+    unsigned depth = 0;
+    while (type && type->kind == '@')
+    {
+        if (!map || type->size >= map->type_count || depth++ >= SYMBOL_DEPTH)
+        {
+            return NULL;
+        }
+        type = map->types[type->size];
+    }
+    return type;
 }

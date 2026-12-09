@@ -455,7 +455,8 @@ static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *han
         perror("disvm: cannot initialize built-in JIT signal capture");
         return 1;
     }
-    if (!start_debug_launch(&debug, launch_argc, launch_argv, !handoff && !launch_listener && startup_fd < 0))
+    if (!start_debug_launch(&debug, launch_argc, launch_argv, !handoff && !launch_listener && startup_fd < 0,
+            handoff && handoff->restartable_mount ? handoff : NULL))
     {
         return 2;
     }

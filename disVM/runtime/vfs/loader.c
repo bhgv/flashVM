@@ -20,7 +20,7 @@
 #include "metadata_wait.h"
 #include "raise.h"
 #include "script.h"
-#include "debugger/debugger.h"
+#include "debugger/symbols.h"
 #include <stdlib.h>
 
 extern char *dvm_runtime_file_path(String *); /* Existing rooted guest path validation. */
@@ -107,7 +107,7 @@ Module *dvm_namespace_read_imports(char *path, Module *cached, int sync, const I
         free(plan);
         poperror();
         answer = dvm_launch_module_checked(path, answer);
-        dvm_debug_loaded_module(answer, NULL, 0);
+        dvm_debug_module_file(answer, group, path);
         return answer;
     }
     cached = dvm_module_registry_lookup(plan->names.native);
@@ -116,7 +116,7 @@ Module *dvm_namespace_read_imports(char *path, Module *cached, int sync, const I
     free(plan);
     poperror();
     answer = dvm_launch_module_checked(path, answer);
-    dvm_debug_loaded_module(answer, NULL, 0);
+    dvm_debug_module_file(answer, group, path);
     return answer;
 }
 

@@ -290,9 +290,10 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
     endpoint.tasks = nil;
     endpoint.observed = nil;
     endpoint.token = nil;
+    replacement := int disfield(answer, "pid");
     for (i := 0; i < 100; ++i) {
         if (endpoint.token == nil) {
-            disattach(endpoint, route.commands, route.results, 0);
+            disattach(endpoint, route.commands, route.results, replacement);
         }
         if (endpoint.disresident != nil) {
             inspect(endpoint, result, 0);
