@@ -181,6 +181,11 @@ control(endpoint: ref Endpoint, request: Request, result: ref Reply): int
         if (request.operation == PauseAll || request.operation == ContinueAll || request.operation == Symbols) {
             return Unsupported;
         }
+        if (request.operation == WatchEdit) {
+            (status, reason) := diswatchwrite(endpoint, route.commands, route.results, request.point);
+            result.diagnostic = reason;
+            return status;
+        }
         if (request.operation == Break || request.operation == Clear) {
             (status, reason) := dissetpoint(endpoint, route.commands, route.results, request.operation, request.point);
             result.diagnostic = reason;
@@ -210,7 +215,7 @@ serve(epoch: int, requests: chan of Request)
         }
         if (request.epoch != epoch) {
             result.status = Stale;
-        } else if (request.id < 0 || request.operation < Snapshot || request.operation > SelectFrame) {
+        } else if (request.id < 0 || request.operation < Snapshot || request.operation > WatchEdit) {
             result.status = Invalid;
         } else if (request.operation == Profile) {
             profile(endpoint, request.target, result);

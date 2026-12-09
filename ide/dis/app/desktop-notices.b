@@ -85,6 +85,12 @@ applydesktopnotices(desktop: ref DesktopState)
                 (desktop.debuganswer.status == desktop.debugger->Ok &&
                 (desktop.debuganswer.id == Idetools->DebugDis || desktop.debuganswer.id == Idetools->DebugFlash));
             desktop.watchreloaded |= desktop.debuganswer.reloaded;
+            if (desktop.debuganswer.id == Idetools->DebugWatchEdit) {
+                desktop.watchwriteack = 1;
+                if (desktop.debuganswer.status != desktop.debugger->Ok) {
+                    desktop.watchwriteack = 2;
+                }
+            }
             desktop.watchout = desktop.debuganswer.watch;
             desktop.watchslotout = watchslot;
         }

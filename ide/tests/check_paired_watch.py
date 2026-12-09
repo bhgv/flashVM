@@ -89,6 +89,8 @@ def paired(args, work, mode, environment, commands, replies, events):
         raise RuntimeError("paired task, frame or 64-bit Watch formatting was not confirmed")
     if "PASS Dis Watch rebound a saved expression after its local offset moved" not in trace:
         raise RuntimeError("a saved Dis expression or its format was lost after an offset change")
+    if "PASS paired Dis Watch refused invalid input and applied a nested scalar at the same stop" not in trace:
+        raise RuntimeError("the typed Watch edit did not validate and refresh in place")
     print(f"{marker} ({mode})", flush=True)
 
 

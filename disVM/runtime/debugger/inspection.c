@@ -15,11 +15,24 @@
 #include "frames.h"
 #include "census.h"
 #include "symbols.h"
+#include <errno.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 extern Pool *heapmem; /* Source root lifetime is pinned by acknowledged debug gate. */
+
+
+/* EN: Copy the frame's location and resolve its original logical instruction.
+ * RU: Скопировать позицию кадра и определить исходную логическую инструкцию. */
+static int frame_location(const DebugTarget *target, const DebugFrame *frame, unsigned index,
+                          DVM_DiagnosticLocation *location)
+{
+    dvm_diagnostic_location_copy(location, frame->module, frame->pc);
+    return (location->flags & DVM_LOCATION_VALID) ?
+        location->next_pc - (index != 0 || !target->boundary) : -1;
+}
 
 
 /* [GC:] EN: Publish metadata for this frozen frame, with in-memory script
@@ -34,12 +47,7 @@ static void trace_frame(const DebugTarget *target, const DebugFrame *frame, unsi
     char pathhex[DVM_DIAG_PATH_BYTES * 2 + 1];
     char symbols[DVM_SCRIPT_SYMBOL_VIEW] = "";
     char span[64];
-    dvm_diagnostic_location_copy(&location, frame->module, frame->pc);
-    int pc = -1;
-    if (location.flags & DVM_LOCATION_VALID)
-    {
-        pc = location.next_pc - (index != 0 || !target->boundary);
-    }
+    int pc = frame_location(target, frame, index, &location);
     dvm_script_symbol_hex(namehex, sizeof(namehex), location.name);
     if (namehex[0] == '-')
     {
@@ -230,6 +238,43 @@ static void locals(const DebugFrame *frame, unsigned long steps, char *output, s
 }
 
 
+/* EN: Report whether the retained stop permits edits independently of the selected frame.
+ * RU: Указать, допускает ли удерживаемая остановка правки, независимо от кадра. */
+static int writable_stop(const DebugTarget *target)
+{
+    return !target->fault && !target->closing && !target->terminate &&
+        !target->migration_requested && !target->migration_sealed;
+}
+
+
+/* [GC:] EN: Admit one scalar edit at the still-retained stop and exact stack frame.
+ * RU: Принять правку скаляра для всё ещё удерживаемой остановки и точного кадра. */
+static void edit_watch(DebugTarget *target, const char *arguments, char *output, size_t capacity)
+{
+    char ordinal[4], stop[21], path[729], previous[63], desired[97], extra;
+    if (sscanf(arguments, " %3[0-9] %20[0-9] %728[0-9a-f/] %62[0-9a-f] %96[0-9a-f] %c",
+               ordinal, stop, path, previous, desired, &extra) != 5)
+    {
+        return;
+    }
+    errno = 0;
+    unsigned long steps = strtoul(stop, NULL, 10);
+    if (errno || steps != target->steps || !writable_stop(target))
+    {
+        snprintf(output, capacity, "{\"ok\":false,\"error\":\"stale or read-only stop\"}\n");
+        return;
+    }
+    unsigned index = (unsigned)strtoul(ordinal, NULL, 10);
+    DebugFrame frame;
+    if (dvm_debug_frame(target, index, &frame))
+    {
+        DVM_DiagnosticLocation location;
+        int pc = frame_location(target, &frame, index, &location);
+        dvm_debug_watch_edit(&frame, pc, path, previous, desired, output, capacity);
+    }
+}
+
+
 /* [GC:] EN/RU: Inspect only acknowledged frozen publications; helper never runs source Prog.
  * Исследовать только acknowledged frozen publication; helper не исполняет source Prog. */
 void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, size_t capacity)
@@ -277,10 +322,16 @@ void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, s
         dvm_debug_frame(target, index, &frame))
     {
         DVM_DiagnosticLocation location;
-        dvm_diagnostic_location_copy(&location, frame.module, frame.pc);
-        int pc = (location.flags & DVM_LOCATION_VALID) ?
-            location.next_pc - (index != 0 || !target->boundary) : -1;
-        dvm_debug_watch(&frame, index, pc, target->steps, output, capacity);
+        int pc = frame_location(target, &frame, index, &location);
+        dvm_debug_watch(&frame, index, pc, target->steps, writable_stop(target), output, capacity);
+    }
+    else if (!strncmp(command, "watch-edit ", 11))
+    {
+        const char *arguments = strchr(command + 11, ' ');
+        if (arguments)
+        {
+            edit_watch(target, arguments, output, capacity);
+        }
     }
     else if (sscanf(command, "backtrace %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "backtrace ", 10) &&
         dvm_debug_frame(target, index, &frame))

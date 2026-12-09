@@ -112,7 +112,12 @@ routeDesktopWatch = function(kind, code, phase, x, y) {
                 }
                 if (primary) {
                     desktopWatchPress = true;
-                    var clicked = _root.desktopWatchClick(watch, pane, x, y);
+                    var field = desktopDebugCondition;
+                    var editing = field.valueWatch == watch && field.editor.pane == pane &&
+                        _root.pressDesktopDebugCondition(field.editor, x, y);
+                    if (!editing) {
+                        var clicked = _root.desktopWatchClick(watch, pane, x, y);
+                    }
                 }
                 if (kind == 3) {
                     watch.menu = false;

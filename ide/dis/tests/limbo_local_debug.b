@@ -91,6 +91,19 @@ init()
     if (sourceline(answer) != 7) {
         raise "fail: local breakpoint: " + answer.source;
     }
+    edit := answer.watch.stop + " 0 636f756e74 30783239 3939";
+    answer = send(owner, Idedebug->WatchEdit, nil, edit);
+    if (answer.status != Idedebug->Ok || answer.watch == nil || !answer.watch.writable) {
+        raise "fail: edit unsaved source local: " + answer.source;
+    }
+    (nil, values) := sys->tokenize(answer.watch.rows, " ;");
+    changed := 0;
+    for (; values != nil; values = tl values) {
+        changed = changed || hd values == "30783633";
+    }
+    if (!changed) {
+        raise "fail: edited value missing on the same stop";
+    }
     answer = send(owner, Idedebug->Step, nil, "instruction");
     if (answer.status != Idedebug->Ok || sys->open("/Unwritten.b", Sys->OREAD) != nil) {
         raise "fail: step unsaved source";
@@ -98,5 +111,5 @@ init()
     send(owner, Idedebug->Shutdown, nil, "");
     close(first);
     close(second);
-    sys->print("PASS in-process Limbo debugger: source point, stack, step, isolated tasks and shutdown\n");
+    sys->print("PASS in-process Limbo debugger: source point, stack, edit, step, isolated tasks and shutdown\n");
 }

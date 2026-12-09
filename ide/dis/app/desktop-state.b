@@ -77,6 +77,7 @@ DesktopState: adt
     debugedits: list of ref Idedebug->Edit; # Saved sources awaiting an attached reload.
     debugrebuilding: int; # The worker is compiling a frozen set of applied revisions.
     debugcatalog: string; # Source catalog awaiting the paired view.
+    watchwriteack: int; # Pending Watch edit reply, 1 applied or 2 refused.
     watchreloaded: int; # Refresh existing source tabs after replacing the image.
     debugbusy: int;                               # Worker operation in progress / Выполняется операция отладки.
     debugattached: int;                           # Follow polling enabled / Разрешён автоматический опрос отладчика.

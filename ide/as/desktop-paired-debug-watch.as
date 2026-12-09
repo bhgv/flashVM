@@ -135,6 +135,8 @@ acceptDesktopWatchGraph = function(watch, slot, flags, text) {
         stop = stop + "/" + watch.disFrame;
     }
     watch.ready = !!(flags & 32);
+    watch.writable = !!(flags & 16384);
+    var written = !!(flags & 4096);
     watch.menu = false;
     if (flags & 256) {
         watch.stopToken = "";
@@ -151,12 +153,19 @@ acceptDesktopWatchGraph = function(watch, slot, flags, text) {
             watch.mode = 0;
         }
         var rows = _root.desktopWatchSource(watch, text, !!(flags & 128));
-        if (!same) {
+        if (!same || written) {
+            var prior = watch.values;
             watch.partial = !!(flags & 16);
             var indexed = _root.desktopWatchIndex(watch, rows);
-            var sampled = _root.sampleDesktopWatch(watch);
+            var sampled = _root.sampleDesktopWatch(watch, same);
+            if (same && written) {
+                var changed = _root.markDesktopDisWatchChanges(watch, prior);
+            }
             var refreshed = _root.refreshDesktopWatchPages(watch, true);
         }
+    }
+    if (flags & 12288) {
+        var acknowledged = _root.finishDesktopDisWatchValue(watch, written);
     }
     if (flags & 256) {
         if (watch.avm1) {

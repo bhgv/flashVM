@@ -62,6 +62,8 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         operation = Idedebug->Symbols;
     Idetools->DebugWatchPage =>
         operation = Idedebug->WatchPage;
+    Idetools->DebugWatchEdit =>
+        operation = Idedebug->WatchEdit;
     Idetools->DebugPauseAll =>
         operation = Idedebug->PauseAll;
     Idetools->DebugContinueAll =>
@@ -223,9 +225,10 @@ debugwindows(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
 
 # EN: Ship a copied ASCII Watch graph in ordered fragments on the existing view stream.
 # RU: Передать копию графа Watch последовательными частями существующего потока представления.
-debugwatch(codec: Uibridge, output: chan of array of byte, slot, reset, reloaded: int, watch: ref Idedebug->Watch)
+debugwatch(codec: Uibridge, output: chan of array of byte, slot, reset, reloaded, writeack: int,
+    watch: ref Idedebug->Watch)
 {
-    flags := slot | (reset << 6) | (reloaded << 8);
+    flags := slot | (reset << 6) | (reloaded << 8) | (writeack << 12);
     rows := "";
     if (watch != nil) {
         rows = watch.rows;
@@ -233,7 +236,7 @@ debugwatch(codec: Uibridge, output: chan of array of byte, slot, reset, reloaded
             flags |= 512;
             rows = watch.page;
         } else {
-            flags |= 32;
+            flags |= 32 | (watch.writable << 14);
             if (watch.partial) {
                 flags |= 16;
             }

@@ -38,6 +38,40 @@ disselectframe(endpoint: ref Endpoint, commands, results: ref Sys->FD, point: st
 }
 
 
+# EN: Resolve an exact UI stop/frame and forward the bounded compare-and-set request.
+# RU: Проверить точную остановку и кадр интерфейса и передать условную запись.
+diswatchwrite(endpoint: ref Endpoint, commands, results: ref Sys->FD, point: string): (int, string)
+{
+    if (len array of byte point > 960) {
+        return (Invalid, "Watch edit is too long.");
+    }
+    (n, fields) := sys->tokenize(point, " ");
+    if (n != 5) {
+        return (Invalid, "Invalid Watch field.");
+    }
+    stop := hd fields;
+    frame := hd tl fields;
+    resident := endpoint.disresident;
+    if (endpoint.stop == nil || stop != disstopkey(endpoint) ||
+        resident == nil || resident.stop != endpoint.stop || frame != string resident.frame) {
+        return (Stale, "The selected stop or frame changed.");
+    }
+    path := hd tl tl fields;
+    expected := hd tl tl tl fields;
+    value := hd tl tl tl tl fields;
+    answer := disrpc(endpoint, commands, results, "watch-edit " + string endpoint.pid + " " +
+        frame + " " + endpoint.stop + " " + path + " " + expected + " " + value);
+    if (disfield(answer, "ok") != "true") {
+        reason := disfield(answer, "error");
+        if (reason == "") {
+            reason = "The Dis debugger rejected the value.";
+        }
+        return (Refused, reason);
+    }
+    return (Ok, nil);
+}
+
+
 # EN: Render a bounded call stack and the selected frame's graph for this stop only.
 # RU: Показать ограниченный стек и граф выбранного кадра только этой остановки.
 disstack(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Reply)
@@ -92,7 +126,7 @@ disstack(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Reply
         view.data = "#" + string frame + " " + disfield(locals, "locals");
     }
     view.watch = ref Watch(disfield(graph, "graph"), disfield(graph, "partial") == "true",
-        symbols[frame], disstopkey(endpoint), nil, string frame + " " + captions);
+        symbols[frame], disstopkey(endpoint), nil, string frame + " " + captions, disfield(graph, "writable") == "true");
 }
 
 

@@ -66,7 +66,8 @@ pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 | [`break-if PID PC PATHHEX INSTRUCTIONS PLAN`](debugger/break-if.md) | Set a breakpoint with controller-compiled comparison operands |
 | `clear PID PC [PATHHEX]` | Remove the same module and PC pair |
 | `backtrace PID INDEX` | One bounded frozen Dis frame, index<128 |
-| `watch PID INDEX` | Copied local words and managed reference edges rooted in one frozen frame |
+| `watch PID INDEX` | Copied values and reference edges rooted in one frozen frame |
+| [`watch-edit PID FRAME STEPS PATH OLDHEX NEWHEX`](debugger/watch-edit.md) | Change a declared scalar at an exact retained stop |
 | `read PID stack\|mp FRAME OFFSET COUNT` | Up to64 bytes in a typed frame/MP extent |
 | `object PID stack\|mp FRAME SLOT OFFSET COUNT` | Read object reached by a mapped strong-reference slot |
 | `census PID` | On-demand deduplicated graph census from this source's published GC roots |
@@ -83,13 +84,15 @@ cannot accept arbitrary native addresses. Register pointer values are diagnostic
 numbers, not address-read capabilities. No getter or guest callback is invoked.
 The inspector has its own GC admission; it never executes another owner's Prog.
 
-`watch` returns JSON with `graph`, `partial` and `steps` for one retained frame.
+`watch` returns `graph`, `partial`, `steps` and `writable` for one retained
+frame. The `writable` flag indicates that typed numeric edits are available.
 The graph holds semicolon-delimited rows `parent target type name_hex value_hex`.
 `fN` denotes a frame and `oN` an object in that reply. Repeated object IDs
 identify aliases and cycles. A dash denotes an absent ID or empty byte field.
-Names encode offsets such as `+64` and array indices such as `[0]`. Scalar
-words and bytes use hexadecimal previews. The graph includes up to 32 copied
-elements per owning byte or word array, within the reply's total budget.
+Frame roots use offsets such as `+64`. A matching symbol map supplies their
+declared names separately and identifies named fields of nested records,
+tuples and active pick variants. The graph copies up to 32 elements per
+owning array within its total response budget.
 A busy guard returns `error:"busy"` so the caller can retry while retained.
 The read uses the same transient guards as census.
 

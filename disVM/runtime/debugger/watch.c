@@ -14,6 +14,10 @@
 #include "census.h"
 #include "frames.h"
 #include "symbols.h"
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
+#include <math.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -189,17 +193,18 @@ static int watch_roots(DebugCensus *census, const DebugFrame *frame)
 
 
 #include "watch_types.inc"
+#include "watch_edit.inc"
 
 
 /* [GC:] EN: Copy one stopped frame's graph under the same guards as the heap
  * census. A busy read loses the whole snapshot. Size/opaque limits are explicit.
  * RU: Скопировать граф кадра под защитой census. При конфликте отбросить снимок
  * целиком. Ограничения размера и непрозрачных объектов сообщаются явно. */
-void dvm_debug_watch(const DebugFrame *frame, unsigned int index, int pc, unsigned long steps,
+void dvm_debug_watch(const DebugFrame *frame, unsigned int index, int pc, unsigned long steps, int writable,
                      char *output, size_t capacity)
 {
     static const char prefix[] = "{\"ok\":true,\"graph\":\""; /* Common row stream inside JSON. */
-    const size_t trailer = 56; /* Partial flag, decimal instruction counter, delimiters and NUL. */
+    const size_t trailer = 80; /* Partial and writable flags, stop counter, delimiters and NUL. */
     DebugCensus census = {0};
     if (capacity < sizeof(prefix) + trailer)
     {
@@ -248,5 +253,6 @@ void dvm_debug_watch(const DebugFrame *frame, unsigned int index, int pc, unsign
     }
     int partial = census.flags != 0 || (!typed && (size_t)frame->type->size > NREG * IBY2WD + 32 * sizeof(WORD));
     snprintf(watch.bytes + watch.used, capacity - (size_t)(watch.bytes - output) - watch.used,
-        "\",\"partial\":%s,\"steps\":%lu}\n", partial ? "true" : "false", steps);
+        "\",\"partial\":%s,\"steps\":%lu,\"writable\":%s}\n",
+        partial ? "true" : "false", steps, typed && writable ? "true" : "false");
 }

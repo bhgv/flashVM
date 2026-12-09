@@ -216,42 +216,83 @@ static int inline_record(DebugCensus *census, Type *native, uchar *base, size_t 
 }
 
 
-/* [GC:] EN: Render an initialized scalar using its native word, byte or floating-point width.
- * RU: Показать скаляр с нативной шириной слова, байта или числа с плавающей точкой. */
-static int scalar(DebugCensus *census, Type *native, uchar *base, size_t offset, size_t room,
-                  const char *label, char kind)
+/* EN: Native bits for the four supported scalar declarations.
+ * RU: Нативные биты четырёх поддерживаемых скалярных объявлений. */
+typedef union WatchScalar
 {
-    const char *name = kind == 'b' ? "byte" : kind == 'f' ? "number" : kind == 'B' ? "big" : "word";
-    size_t width = kind == 'b' ? 1 : kind == 'f' ? sizeof(REAL) : kind == 'B' ? sizeof(LONG) : sizeof(UWORD);
-    if (width > room || !scalar_slot(native, offset, width))
+    uchar byte; /* Dis byte. */
+    UWORD word; /* Native-width Dis int bits. */
+    LONG big;   /* Signed Limbo big. */
+    REAL real;  /* Limbo real. */
+} WatchScalar;
+
+
+/* EN: Return the physical width of a declared scalar, zero for other layouts.
+ * RU: Вернуть ширину скаляра в байтах либо ноль для других типов. */
+static size_t scalar_width(char kind)
+{
+    switch (kind)
     {
-        census->flags |= 16;
-        return 1;
+        case 'b': return sizeof(uchar);
+        case 'i': return sizeof(UWORD);
+        case 'B': return sizeof(LONG);
+        case 'f': return sizeof(REAL);
+        default: return 0;
     }
-    union { uchar byte; UWORD word; LONG big; REAL real; } value;
-    if (!copy_scalar(census, &value, base + offset, width))
-    {
-        return 0;
-    }
-    char text[32];
+}
+
+
+/* EN: Name one scalar kind as it appears in the Watch graph.
+ * RU: Вернуть имя скалярного типа из графа Watch. */
+static const char *scalar_kind(char kind)
+{
+    return kind == 'b' ? "byte" : kind == 'f' ? "number" : kind == 'B' ? "big" : "word";
+}
+
+
+/* EN: Format exact integer bits or a round-trippable real into the caller's slot.
+ * RU: Записать биты целого или обратимое представление вещественного в буфер. */
+static void scalar_text(char text[32], WatchScalar value, char kind)
+{
     switch (kind)
     {
         case 'f':
-            snprintf(text, sizeof(text), "%.17g", value.real);
+            snprintf(text, 32, "%.17g", value.real);
             break;
         case 'B':
         {
             ULONG bits = (ULONG)value.big;
             ULONG magnitude = value.big < 0 ? (ULONG)0 - bits : bits;
-            snprintf(text, sizeof(text), "%s0x%llx", value.big < 0 ? "-" : "", (unsigned long long)magnitude);
+            snprintf(text, 32, "%s0x%llx", value.big < 0 ? "-" : "", (unsigned long long)magnitude);
             break;
         }
         default:
-            snprintf(text, sizeof(text), "0x%llx", kind == 'b' ? (unsigned long long)value.byte :
+            snprintf(text, 32, "0x%llx", kind == 'b' ? (unsigned long long)value.byte :
                 (unsigned long long)value.word);
             break;
     }
-    return watch_row(census, label, 0, name, text);
+}
+
+
+/* [GC:] EN: Render a scalar under guards after validating its declared width and native pointer map.
+ * RU: Показать скаляр под защитой после проверки ширины и нативной карты указателей. */
+static int scalar(DebugCensus *census, Type *native, uchar *base, size_t offset, size_t room,
+                  const char *label, char kind)
+{
+    size_t width = scalar_width(kind);
+    if (!width || width > room || !scalar_slot(native, offset, width))
+    {
+        census->flags |= 16;
+        return 1;
+    }
+    WatchScalar value = {0};
+    if (!copy_scalar(census, &value, base + offset, width))
+    {
+        return 0;
+    }
+    char text[32];
+    scalar_text(text, value, kind);
+    return watch_row(census, label, 0, scalar_kind(kind), text);
 }
 
 
@@ -321,26 +362,42 @@ static int typed_roots(DebugCensus *census, const DebugFrame *frame, const SblMa
 }
 
 
+/* [GC:] EN: Copy an array header and prove the elements occupy its allocation.
+ * Return 1 for owned data, 0 for a view, or -1 on invalid geometry or contention.
+ * RU: Скопировать заголовок массива и проверить область элементов.
+ * Вернуть 1 для владеющих данных, 0 для среза либо -1 при ошибке или конфликте. */
+static int owning_array(DebugCensus *census, Array *value, size_t extent, Array *copy)
+{
+    if (extent < sizeof(*copy) || !copy_scalar(census, copy, value, sizeof(*copy)))
+    {
+        return -1;
+    }
+    if (copy->root && copy->root != H)
+    {
+        return 0;
+    }
+    Type *native = copy->t;
+    if (!native || native == H || native->size <= 0 || copy->len < 0 ||
+        copy->data != (uchar *)value + sizeof(Array) || (size_t)copy->len > (extent - sizeof(Array)) / native->size)
+    {
+        census->flags |= 8;
+        return -1;
+    }
+    return 1;
+}
+
+
 /* [GC:] EN: Visit owned array elements within checked native stride and allocation extent.
  * RU: Обойти элементы владеющего массива в границах нативного шага и выделенной памяти. */
 static int typed_array(DebugCensus *census, Array *value, size_t extent, const SblType *element)
 {
     Array copy;
-    if (extent < sizeof(copy) || !copy_scalar(census, &copy, value, sizeof(copy)))
+    int geometry = owning_array(census, value, extent, &copy);
+    if (geometry != 1)
     {
-        return 0;
-    }
-    if (copy.root && copy.root != H)
-    {
-        return dvm_debug_census_node(census, value);
+        return !geometry && dvm_debug_census_node(census, value);
     }
     Type *native = copy.t;
-    if (!native || native == H || native->size <= 0 || copy.len < 0 ||
-        copy.data != (uchar *)value + sizeof(Array) || (size_t)copy.len > (extent - sizeof(Array)) / native->size)
-    {
-        census->flags |= 8;
-        return 0;
-    }
     size_t count = (size_t)copy.len;
     if (count > 32)
     {
@@ -357,6 +414,17 @@ static int typed_array(DebugCensus *census, Array *value, size_t extent, const S
         }
     }
     return 1;
+}
+
+
+/* EN: Admit a referenced record only within its native heap descriptor and allocation.
+ * RU: Допустить запись по ссылке только в пределах дескриптора и выделенной памяти. */
+static int record_geometry(const SblType *layout, const Type *native, size_t extent)
+{
+    return layout && (layout->kind == 'a' || layout->kind == 'p') &&
+        native && native != H && (native->mark == markheap || native->mark == noptrs) &&
+        native->size > 0 && (size_t)native->size <= extent &&
+        (layout->kind == 'p' ? layout->size <= (size_t)native->size : layout->size == (size_t)native->size);
 }
 
 
@@ -378,10 +446,7 @@ static void typed_graph(DebugCensus *census)
         {
             ok = typed_array(census, node, extent, element);
         }
-        else if (element && type->kind == 'R' && (element->kind == 'a' || element->kind == 'p') &&
-                 native && native != H && (native->mark == markheap || native->mark == noptrs) &&
-                 native->size > 0 && (size_t)native->size <= extent &&
-                 (element->kind == 'p' ? element->size <= (size_t)native->size : element->size == (size_t)native->size))
+        else if (type && type->kind == 'R' && record_geometry(element, native, extent))
         {
             ok = layout_fields(census, native, node, 0, native->size, element, 0);
         }

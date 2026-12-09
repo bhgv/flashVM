@@ -149,7 +149,7 @@ flashinspect(endpoint: ref Endpoint, path: string, view: ref Reply, poll: int)
         function = "<root>";
     }
     view.source += "\n" + function + " @" + endpoint.offset;
-    watch := ref Watch(nil, flashfield(rows, "debug.watch.partial=") == "1", nil, nil, nil, nil);
+    watch := ref Watch(nil, flashfield(rows, "debug.watch.partial=") == "1", nil, nil, nil, nil, 0);
     if (flashfield(rows, "debug.watch.control=") == "1") {
         watch.stop = endpoint.stop;
     }
@@ -202,7 +202,7 @@ flashwatchpage(endpoint: ref Endpoint, point: string, result: ref Reply)
             return;
         }
     }
-    watch := ref Watch(nil, 0, nil, nil, point + " 0 -1\t", nil);
+    watch := ref Watch(nil, 0, nil, nil, point + " 0 -1\t", nil, 0);
     result.watch = watch;
     result.status = Stale;
     if (endpoint == nil || endpoint.taskid != hd words || endpoint.stop != hd tl words) {

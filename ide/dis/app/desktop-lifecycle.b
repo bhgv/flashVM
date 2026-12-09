@@ -121,6 +121,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.debuganswers = chan[1] of Idedebug->Reply; # One outstanding read/control response.
     desktop.watchslotout = 0; # Zero unless a Watch message is pending, including an empty stop.
     desktop.watchreloaded = 0;
+    desktop.watchwriteack = 0;
     desktop.watchreset = 0; # Reset expansion and pins when the selected target changes.
     desktop.debugpoints = ""; # Last confirmed source-point snapshot sent to the paired view.
     desktop.debugpointpartial = 0;

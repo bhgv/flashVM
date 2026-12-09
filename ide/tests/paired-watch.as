@@ -113,14 +113,24 @@ onTerminalEvent = function() {
                 var report = trace("Watch snapshot: " + watch.path + " line " + watch.line + " " + watch.functionName +
                     " root slots " + watch.parents.f0.join("|"));
             }
-            if (_root.watchTestCycle(watch, pane)) {
+            if (_root.watchTestCycle(watch, pane) && _root.watchTestOpenEdit(watch, pane)) {
                 var moved = _root.watchTestMovedLocal();
-                watch.symbol = "root";
-                var labeled = _root.paintDesktopWatch();
-                watchTestPhase = 3;
-                var report = trace("Watch source requested");
-                var opened = _root.watchTestButton(watch, pane, 1);
+                watchTestPhase = 21;
             }
+        }
+        var edit = desktopDebugCondition;
+        if (step == 21 && edit.valueWatch == watch && !edit.pending && edit.problem) {
+            watchTestPhase = 22;
+            var accepted = _root.watchTestEditValue("999");
+        }
+        if (step == 22 && watch.ready && !edit && watch.changed[watchTestEditPath] &&
+            watch.paths[watchTestEditPath][0][4] == "0x3e7") {
+            trace("PASS paired Dis Watch refused invalid input and applied a nested scalar at the same stop");
+            watch.symbol = "root";
+            var labeled = _root.paintDesktopWatch();
+            watchTestPhase = 3;
+            var report = trace("Watch source requested");
+            var opened = _root.watchTestButton(watch, pane, 1);
         }
         if (step == 3 && editor.frame && editor.path == watch.path && !desktopWatchNavigation) {
             watchTestPhase = 4;

@@ -3,6 +3,34 @@
 // RU: Проверить выбор задачи и кадра в парной панели Watch Dis.
 
 watchTestWorker = ""; // Background resident selected in Tasks / выбранная фоновая задача.
+watchTestEditPath = "f0/726f6f74/636f756e74"; // Named root.count / поле root.count.
+
+
+// EN: Enter a value through the retained Watch editor and submit it with Enter.
+// RU: Ввести значение в поле Watch и подтвердить клавишей Enter.
+watchTestEditValue = function(value) {
+    var selected = _root.handleDesktopDebugConditionKey(1, 65, 1, "", true);
+    var entered = _root.handleDesktopDebugConditionKey(4, 0, 0, value, false);
+    var submitted = _root.handleDesktopDebugConditionKey(1, 13, 1, "", false);
+};
+
+
+// EN: Start editing through the real Watch row menu on a typed member of the retained record.
+// RU: Начать правку через штатное меню строки типизированного поля удерживаемой записи.
+watchTestOpenEdit = function(watch, pane) {
+    var entry = watch.paths[watchTestEditPath];
+    var started = false;
+    if (entry) {
+        var row = [entry[0], watchTestEditPath, 1];
+        var actions = _root.desktopWatchRowActions(watch, row);
+        if (actions.join("|").indexOf("Edit value") >= 0) {
+            var opened = _root.applyDesktopWatchRowAction(watch, row, "Edit value…", pane.watch);
+            var rejected = _root.watchTestEditValue("not a number");
+            started = true;
+        }
+    }
+    return started;
+};
 
 
 // EN: Replay two stopped layouts and a saved offset-based card through the real Watch index.

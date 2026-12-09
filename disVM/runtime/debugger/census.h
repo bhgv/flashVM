@@ -67,6 +67,12 @@ void dvm_debug_census(DebugTarget *target, char *output, size_t capacity);
 /* [GC:] EN: Copy bounded fields reachable from one retained frame and its stop counter.
  * RU: Скопировать поля удержанного кадра и счётчик инструкций при остановке. */
 struct DebugFrame;
-void dvm_debug_watch(const struct DebugFrame *frame, unsigned int index, int pc, unsigned long steps,
+void dvm_debug_watch(const struct DebugFrame *frame, unsigned int index, int pc, unsigned long steps, int writable,
                      char *output, size_t capacity);
+
+
+/* [GC:] EN: Resolve a declared scalar at pc and change it only if its current value matches oldhex.
+ * RU: Найти объявленный скаляр по pc и заменить только при совпадении текущего значения с oldhex. */
+void dvm_debug_watch_edit(const struct DebugFrame *frame, int pc, const char *path, const char *oldhex,
+                          const char *newhex, char *output, size_t capacity);
 #endif

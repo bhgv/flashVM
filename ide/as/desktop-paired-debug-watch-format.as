@@ -106,9 +106,9 @@ desktopWatchRowActions = function(watch, row) {
         }
         var added = labels.push(copy);
     }
-    if (watch.ready && watch.localEditor && watch.localEditor.sceneMovie.setWatchValue &&
-        !row.removed && watch.taskId * 1 == 0 && field[3] &&
-        (field[2] == "number" || field[2] == "boolean" || field[2] == "string")) {
+    var movieValue = watch.localEditor && watch.localEditor.sceneMovie.setWatchValue &&
+        watch.taskId * 1 == 0 && field[3] && (field[2] == "number" || field[2] == "boolean" || field[2] == "string");
+    if (watch.ready && !row.removed && (movieValue || _root.desktopDisWatchEditable(watch, row))) {
         var added = labels.push("Edit value…");
     }
     if (path) {
@@ -134,7 +134,7 @@ applyDesktopWatchRowAction = function(watch, row, action, canvas) {
         var requested = _root.readDesktopWatchPage(watch, row);
     } else {
         if (action == "Edit value…") {
-            var opened = _root.openDesktopWatchValue(watch, row[0], canvas._parent);
+            var opened = _root.openDesktopWatchValue(watch, row, canvas._parent);
         } else {
             var applied = _root.applyDesktopCopiedWatchAction(watch, row, action, canvas);
         }

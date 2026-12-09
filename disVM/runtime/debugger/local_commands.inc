@@ -10,7 +10,7 @@ static int local_control_allowed(const char *command)
 {
     static const char *const names[] = {"status", "tasks", "list", "catalog", "catalog-sbl",
         "pause", "continue", "step", "next", "finish", "terminate", "backtrace", "locals",
-        "watch", "break", "break-if", "clear", "object"};
+        "watch", "watch-edit", "break", "break-if", "clear", "object"};
     for (unsigned index = 0; index < sizeof(names) / sizeof(*names); index++)
     {
         if (!strcmp(command, names[index]))

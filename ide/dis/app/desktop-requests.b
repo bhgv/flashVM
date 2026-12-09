@@ -185,6 +185,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         desktop.debugattached && event.text != "" && len event.text <= 56;
     watchpage := event.first == desk->ChromeTool && event.second == Idetools->DebugWatchPage &&
         desktop.debugattached && event.text != "" && len event.text <= 96;
+    watchedit := event.first == desk->ChromeTool && event.second == Idetools->DebugWatchEdit &&
+        desktop.debugattached && event.text != "" && len event.text <= 960;
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
         event.first == desk->ChromeTool) {
         if (event.second == desk->SaveFile || event.second == Idetools->SaveAs) {
@@ -215,7 +217,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         }
     }
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
-        (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" || namedtask || namedframe) &&
+        (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" || namedtask || namedframe || watchedit) &&
             !desktop.modal && !desktop.closing) {
         if (event.first == desk->ChromeViewport && len event.text == 8) {
             (valid, pan) := codec->parseword(array of byte event.text, 0);
@@ -283,7 +285,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         namedfile := filetool && shelftarget >= 1 && shelftarget <= len windows &&
             event.text == string shelftarget && windows[shelftarget - 1] != nil;
         if (event.first == desk->ChromeTool &&
-            (event.text == "" || namedfile || namedtask || namedframe || namedsymbols || watchpage ||
+            (event.text == "" || namedfile || namedtask || namedframe || namedsymbols || watchpage || watchedit ||
              stablefile != 0 || command.debugpoint != "") &&
             ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
              (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
@@ -293,9 +295,9 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
              event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport ||
              event.second == Idetools->DebugFinish || event.second == Idetools->DebugPauseAll ||
              event.second == Idetools->DebugContinueAll || event.second == Idetools->DebugDisOpIn ||
-             event.second == Idetools->DebugDisOpOver || namedtask || namedframe || namedsymbols || watchpage)) {
+             event.second == Idetools->DebugDisOpOver || namedtask || namedframe || namedsymbols || watchpage || watchedit)) {
             command.action = event.second;
-            if (namedtask || namedframe || namedsymbols || watchpage) {
+            if (namedtask || namedframe || namedsymbols || watchpage || watchedit) {
                 command.debugpoint = event.text;
             }
             if (stablefile != 0) {

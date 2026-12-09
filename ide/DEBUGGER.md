@@ -335,6 +335,15 @@ Without symbols, the raw view shows byte offsets and bounded values.
 **Decimal**, **Hex** and **Binary** display the unsigned bits of words
 and bytes exactly. [Typed Watch regression](tests/check_dis_typed_watch.py)
 
+In a retained Dis frame, **Edit value…** changes a declared `byte`, `int`,
+`big`, or `real` from **Locals** or a **Watch** card. Select a numeric field
+inside a record, tuple, or owning array, enter the new value and choose
+**Apply**. Integers accept decimal, `0x` hexadecimal and `0b` binary input.
+Reals accept finite values such as `-1.25e2`. The debugger checks the same
+task, frame, stop and previous value before writing. Watch refreshes the
+edited field and its visible aliases on that stop.
+[Dis edit command](../disVM/runtime/debugger/watch-edit.md)
+
 ### Navigate Limbo source
 
 On the right shelf, **Build → Compile** checks the selected source.

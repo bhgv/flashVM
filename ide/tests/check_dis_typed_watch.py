@@ -78,6 +78,41 @@ def inspect(rows, count):
             raise RuntimeError(f"Typed Watch mismatch: {actual!r} != {wanted!r}")
 
 
+# EN: Send a scalar edit using the exact stop key, named path and copied value.
+# RU: Передать правку с точным номером остановки, именованным путём и скопированным значением.
+def change(rpc, stop, path, previous, desired, error=None):
+    key = "/".join(part.encode().hex() for part in path.split("/"))
+    answer = rpc(f"watch-edit 1 0 {stop} {key} {previous.encode().hex()} {desired.encode().hex()}")
+    if error is None:
+        if not answer.get("ok"):
+            raise RuntimeError(f"Watch edit refused for {path}: {answer}")
+    elif answer.get("ok") or answer.get("error") != error:
+        raise RuntimeError(f"Watch edit for {path} should report {error!r}: {answer}")
+
+
+# EN: Compare and change multiple typed values, including an alias and a pick field.
+# RU: Сверить и изменить типизированные числа, включая общую ссылку и поле варианта.
+def edits(rpc, stop):
+    steps = stop["steps"]
+    change(rpc, steps - 1, "record/inner/count", "0x2a", "71", "stale or read-only stop")
+    change(rpc, steps, "record/inner/count", "0x29", "71", "value changed")
+    change(rpc, steps, "record/pair/t0", "0x3", "256", "value outside the declared type")
+    change(rpc, steps, "refs/[1]/inner/count", "0x2a", "71", "field unavailable")
+    change(rpc, steps, "selected/<tag>", "Data", "2", "field unavailable")
+    change(rpc, steps, "refs/[0]/inner/count", "0x2a", "-0b1")
+    change(rpc, steps, "selected/amount", "-2.25", "1.25e1")
+    change(rpc, steps, "record/inner/count", "0x2a", "0x47")
+    rows = graph(rpc, stop)
+    record = rows["f0", "record"][0]
+    shared = rows["f0", "alias"][0]
+    selected = rows["f0", "selected"][0]
+    signed_word = rows[rows[shared, "inner"][0], "count"][2]
+    if signed_word not in ("0xffffffff", "0xffffffffffffffff") or         rows[rows[record, "inner"][0], "count"][2] != "0x47" or rows[selected, "amount"][2] != "12.5":
+        raise RuntimeError("The edited leaf or its alias was not refreshed")
+    change(rpc, steps, "shared/inner/count", signed_word, "42")
+    change(rpc, steps, "selected/amount", "12.5", "-2.25")
+
+
 # EN: Run the VM with private debugger carriers and use only retained-frame commands.
 # RU: Запустить VM с частными каналами отладчика и посылать команды для удержанных кадров.
 def verify(runtime, work, mode, line):
@@ -110,10 +145,12 @@ def verify(runtime, work, mode, line):
             else:
                 raise RuntimeError("Watch fixture did not reach its source line")
             inspect(graph(rpc, stop), 42)
+            edits(rpc, stop)
+            inspect(graph(rpc, stop), 71)
             if not rpc(f"break 1 {stop['sourcepc']}").get("ok") or not rpc("continue 1").get("ok"):
                 raise RuntimeError("Cannot continue to the next Watch sample")
-            inspect(graph(rpc, frame(rpc, stop["steps"])), 43)
-            print(f"PASS typed Dis Watch: inline records, tuples, arrays, aliases, pick ({mode})", flush=True)
+            inspect(graph(rpc, frame(rpc, stop["steps"])), 72)
+            print(f"PASS typed Dis Watch: records, arrays, aliases, pick and guarded scalar edits ({mode})", flush=True)
         finally:
             if target.poll() is None:
                 target.kill()
