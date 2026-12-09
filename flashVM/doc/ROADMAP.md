@@ -15,6 +15,8 @@ playback profile executes the eager entry of an ABC 46.16 tag when the loaded
 root enters its frame. It verifies instruction boundaries, branches, constant
 indices, local registers and stack heights before playback. The interpreter
 shares FlashVM values, GC roots, the native work budget and the host trace sink.
+ABC-local method calls share the same budget and carry independent receiver,
+argument, local, operand and scope slots.
 Document classes still require namespace and trait linking, typed verification,
 exceptions and class construction. The next playback fixture should construct a
 document class, draw on the existing display list and handle a frame event.
@@ -34,6 +36,8 @@ SWF 9 с AVM1 использует существующие шкалу SWF и к
 на соответствующий кадр. До запуска проверяются границы инструкций, переходы,
 индексы констант, локальные регистры и глубины стеков. Интерпретатор использует
 значения FlashVM, корни GC, общий бюджет работы и вывод trace в хост.
+Вызовы методов внутри ABC используют тот же бюджет и отдельные ячейки
+получателя, аргументов, локальных переменных, операндов и областей видимости.
 Для классов документа нужны связывание пространств имён и членов классов,
 типизированный верификатор, исключения и создание экземпляров. Следующий тест
 должен создать класс документа, нарисовать фигуру через существующий список

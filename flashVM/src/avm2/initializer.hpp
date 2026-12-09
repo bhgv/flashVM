@@ -35,12 +35,16 @@ enum Opcode
     PushUInt = 0x2e,      /* Push an ABC UInt32 constant. */
     PushDouble = 0x2f,    /* Push an ABC binary64 constant. */
     PushScope = 0x30,     /* Push an operand onto the scope stack. */
-    ReturnVoid = 0x47,    /* End this initializer without a result. */
-    ReturnValue = 0x48,   /* End this initializer and discard its result. */
+    CallStatic = 0x44,    /* Invoke a method by index in this ABC block. */
+    CallProperty = 0x46,  /* Invoke a bound property and retain the result. */
+    ReturnVoid = 0x47,    /* Return undefined to the caller. */
+    ReturnValue = 0x48,   /* Return the top operand to the caller. */
+    CallPropLex = 0x4c,   /* Invoke a lexically resolved bound property. */
     CallPropVoid = 0x4f,  /* Invoke and discard the result of a bound property. */
     FindPropStrict = 0x5d,/* Resolve the object declaring a bound property. */
     GetLocal = 0x62,      /* Push a local register. */
     SetLocal = 0x63,      /* Store a local register. */
+    GetScopeObject = 0x65,/* Read a scope entry by its index from the bottom. */
     CoerceAny = 0x82,     /* Preserve a value as type *. */
     Not = 0x96,           /* Convert to Boolean and invert. */
     Add = 0xa0,           /* Add two numbers in the numeric subset. */
@@ -62,19 +66,28 @@ struct Instruction
 {
     Opcode opcode;     /* Normalized opcode. */
     size_t index;      /* Local slot, branch target or native argument count. */
+    size_t arguments;  /* Argument count for an ABC method call. */
     FVM_Value literal; /* Scalar constant; string bytes are borrowed. */
 };
 
 
-/* EN: One eager script entry in the flat instruction stream.
- * RU: Точка входа скрипта в общем потоке инструкций. */
+/* EN: Verified method in the flat instruction stream.
+ * RU: Проверенный метод в общем потоке инструкций. */
+struct Method
+{
+    size_t first;          /* First instruction in the movie's stream. */
+    size_t locals;         /* Number of local registers, including the receiver. */
+    size_t stack;          /* Maximum operand stack. */
+    size_t scopes;         /* Maximum local scope depth. */
+};
+
+
+/* EN: One eager script entry associated with its SWF frame.
+ * RU: Точка входа скрипта с привязкой к кадру SWF. */
 struct Entry
 {
-    unsigned int frame;    /* One-based SWF frame that declared the ABC block. */
-    size_t first;          /* First instruction in the movie's stream. */
-    size_t locals;         /* Number of local registers, including script global. */
-    size_t stack;          /* Maximum operand stack. */
-    size_t scopes;         /* Maximum scope stack. */
+    unsigned int frame; /* One-based frame that declared the ABC block. */
+    size_t method;      /* Index in the movie's verified method table. */
 };
 }
 
@@ -83,6 +96,7 @@ struct Entry
  * RU: План принадлежит контексту. Строки заимствуются на время жизни SWF. */
 struct FVM_AVM2Movie
 {
+    fvm_detail::vector<fvm_avm2::Method> methods;          /* Method slots grouped by ABC block. */
     fvm_detail::vector<fvm_avm2::Entry> entries;            /* Initializers in frame and script order. */
     fvm_detail::vector<fvm_avm2::Instruction> instructions;/* Contiguous verified instructions. */
     size_t next;                                          /* First initializer not yet attempted. */

@@ -66,8 +66,12 @@ bool pools(FVM_ABCReader &reader, FVM_ABCLayout &out)
  * RU: Прочитать сигнатуру метода, значения по умолчанию и имена параметров. */
 bool method(FVM_ABCReader &reader, FVM_ABCMethod &out)
 {
-    if (!reader.number(out.parameters) || !reader.number(out.return_type) ||
-        !reader.numbers(out.parameters + 1) || !reader.byte(out.flags))
+    if (!reader.number(out.parameters) || !reader.number(out.return_type))
+    {
+        return false;
+    }
+    out.parameter_types = reader.offset();
+    if (!reader.numbers(out.parameters + 1) || !reader.byte(out.flags))
     {
         return false;
     }

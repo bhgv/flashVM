@@ -302,6 +302,104 @@ bool playback()
     return success;
 }
 
+
+/* EN: Build a script calling an ABC-local method with one wildcard argument.
+ * RU: Собрать скрипт, вызывающий метод этого ABC с одним параметром *. */
+Bytes method_abc(const unsigned char *method, size_t method_size, const unsigned char *script, size_t script_size,
+                 unsigned char locals = 2)
+{
+    const unsigned char header[] = {
+        16, 0, 46, 0, 0, 0, 0, 2, 5, 't', 'r', 'a', 'c', 'e',
+        2, 0x16, 0, 0, 2, 0x07, 1, 1,
+        2, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 1, 1, 0, 2
+    };
+    Bytes abc(header, header + sizeof(header));
+    const unsigned char entry[] = {1, 3, 1, 0, 1, static_cast<unsigned char>(script_size)};
+    abc.insert(abc.end(), entry, entry + sizeof(entry));
+    abc.insert(abc.end(), script, script + script_size);
+    abc.push_back(0);
+    abc.push_back(0);
+    const unsigned char callee[] = {0, 4, locals, 0, 0, static_cast<unsigned char>(method_size)};
+    abc.insert(abc.end(), callee, callee + sizeof(callee));
+    abc.insert(abc.end(), method, method + method_size);
+    abc.push_back(0);
+    abc.push_back(0);
+    return abc;
+}
+
+
+/* EN: Exercise return values, recursive frames, block-local resolution and invalid call sites.
+ * RU: Проверить результаты, рекурсию, разрешение методов в блоке и неверные вызовы. */
+bool method_calls()
+{
+    const unsigned char factorial[] = {
+        0xd1, 0x24, 2, 0xad, 0x11, 11, 0, 0, 0xd1, 0xd0, 0xd1, 0x24, 1, 0xa1, 0x44, 0, 1, 0xa2, 0x48,
+        0x24, 1, 0x48
+    };
+    const unsigned char echo[] = {0xd1, 0x48};
+    const unsigned char no_result[] = {0x47};
+    const unsigned char recursive[] = {0xd0, 0xd1, 0x44, 0, 1, 0x48};
+    const unsigned char code[] = {0xd0, 0x30, 0x5d, 1, 0x65, 0, 0x24, 5, 0x44, 0, 1, 0x46, 1, 1, 0x29, 0x47};
+    const unsigned char unknown[] = {0xd0, 0x24, 5, 0x44, 2, 1, 0x29, 0x47};
+    const unsigned char missing[] = {0xd0, 0x44, 0, 0, 0x29, 0x47};
+    const unsigned char scope[] = {0x65, 0, 0x29, 0x47};
+    const Bytes compute = method_abc(factorial, sizeof(factorial), code, sizeof(code));
+    const Bytes second = method_abc(echo, sizeof(echo), code, sizeof(code));
+    const Bytes image = movie(compute, &second);
+    const Bytes plain_void = movie(method_abc(no_result, sizeof(no_result), code, sizeof(code)), 0);
+    const Bytes looping = movie(method_abc(recursive, sizeof(recursive), code, sizeof(code)), 0);
+    const Bytes invalid[] = {
+        movie(method_abc(echo, sizeof(echo), unknown, sizeof(unknown)), 0),
+        movie(method_abc(echo, sizeof(echo), missing, sizeof(missing)), 0),
+        movie(method_abc(echo, sizeof(echo), scope, sizeof(scope)), 0),
+        movie(method_abc(echo, sizeof(echo), code, sizeof(code), 1), 0)
+    };
+    FVM_SWFInfo info;
+    info.struct_size = sizeof(info);
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i)
+    {
+        if (fvm_swf_inspect(&invalid[i][0], invalid[i].size(), &info) != FVM_INVALID_ARGUMENT)
+        {
+            std::fprintf(stderr, "Accepted invalid ABC call case %lu\n", static_cast<unsigned long>(i));
+            return false;
+        }
+    }
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    Trace output;
+    output.image = &image;
+    output.root = 0;
+    if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return false;
+    }
+    const bool success =
+        fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_load_memory(context, &image[0], image.size()) == FVM_OK &&
+        fvm_standard_install(context) == FVM_OK &&
+        fvm_swf_root(context, &output.root) == FVM_OK &&
+        fvm_avm1_set_trace_rooted(context, trace, &output, 0) == FVM_OK &&
+        fvm_movieclip_advance(context, output.root, 2) == FVM_OK &&
+        output.lines.size() == 2 && output.lines[0] == "120" && output.lines[1] == "5" &&
+        fvm_load_memory(context, &plain_void[0], plain_void.size()) == FVM_OK &&
+        fvm_swf_root(context, &output.root) == FVM_OK &&
+        fvm_movieclip_advance(context, output.root, 1) == FVM_OK &&
+        output.lines.size() == 3 && output.lines[2] == "undefined" &&
+        fvm_load_memory(context, &looping[0], looping.size()) == FVM_OK &&
+        fvm_swf_root(context, &output.root) == FVM_OK &&
+        fvm_movieclip_advance(context, output.root, 1) == FVM_ERROR && output.lines.size() == 3;
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+    if (!success)
+    {
+        std::fprintf(stderr, "ABC method playback failed after recording %lu trace lines\n",
+                     static_cast<unsigned long>(output.lines.size()));
+    }
+    return success;
+}
+
 }
 
 
@@ -375,5 +473,5 @@ int main()
         std::fputs("Incorrect SymbolClass parsing or SWF admission result\n", stderr);
         return EXIT_FAILURE;
     }
-    return playback() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return playback() && method_calls() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

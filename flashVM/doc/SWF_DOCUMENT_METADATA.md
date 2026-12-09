@@ -47,7 +47,10 @@ SWF 9 с AVM2 поддержан для корня контекста и нем�
 экспортируемых членов. При первом входе на кадр исполняется последний скрипт
 каждого ABC этого кадра. Поддержаны скалярные константы, локальные регистры,
 операндный стек, базовые области видимости, числовые операции, условные
-переходы и публичный trace. Границы инструкций, цели переходов, индексы и
+переходы и публичный trace. Методы в пределах одного ABC вызываются по индексу
+через callstatic. Поддержаны позиционные параметры типа * и результаты * или void.
+Каждый вызов получает собственные локальные переменные и стек, рекурсия
+ограничена общим лимитом глубины и бюджетом исполнения. Границы инструкций, цели переходов, индексы и
 глубины стеков проверяются при загрузке. Числовые операции этого профиля
 принимают два числа. Вывод идёт в существующий хостовый обработчик trace.
 Последующие циклы шкалы пропускают уже исполненные инициализаторы. Ошибка
@@ -93,7 +96,10 @@ SWF 9 with ActionScript3 clear uses AVM1 in both FWS and CWS files.
 The context root plays SWF 9 AVM2 movies with eager ABC and without classes or
 exported traits. The last script in each ABC is executed at first entry to the
 tag's frame. This profile covers scalar constants, locals, operand and scope
-stacks, numeric operations, branches and public trace. Loading checks instruction
+stacks, numeric operations, branches and public trace. The callstatic instruction
+invokes methods by index within their own ABC block. Positional wildcard
+parameters and wildcard or void results are supported. Each activation has its
+own locals and stacks, with shared execution and call-depth limits. Loading checks instruction
 boundaries, branch targets, indices and stack depths. Numeric operations in
 this profile accept two numbers. Trace uses the existing host sink. Timeline
 loops skip already executed initializers. An execution error persists until the

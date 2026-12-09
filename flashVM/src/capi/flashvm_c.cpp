@@ -451,6 +451,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
         }
         movie->enabled = true;
         movie->entries.swap(plan.entries);
+        movie->methods.swap(plan.methods);
         movie->instructions.swap(plan.instructions);
     }
     result = fvm_primitive_activate_loaded(context);

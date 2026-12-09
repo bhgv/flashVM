@@ -4,6 +4,7 @@
  */
 #include "initializer.hpp"
 #include "../core/execution_work_scope.hpp"
+#include "../avm1/encoding_constants.h"
 #include "../core/value_vector_root_scope.hpp"
 #include "flashvm/standard.h"
 #include <cstring>
@@ -26,8 +27,7 @@ class Activation
     FVM_ValueVectorRootScope local_roots_; /* Protect initialized local registers. */
     FVM_ValueVectorRootScope operand_roots_; /* Protect operands through callbacks and GC. */
     FVM_ValueVectorRootScope scope_roots_; /* Protect scope objects through callbacks and GC. */
-    fvm_detail::vector<FVM_Value> global_root_; /* Independent root even if local0 is overwritten. */
-    FVM_ValueVectorRootScope global_roots_;     /* Attach the script global to the root chain. */
+    const FVM_Value &global_;     /* Borrow the outer script root, retained for the entire call chain. */
 
 
     /* EN: Convert an operand to Boolean using the existing scalar semantics.
@@ -78,7 +78,7 @@ class Activation
     FVM_Result trace(size_t count)
     {
         const size_t receiver = stack_.size() - count - 1;
-        if (stack_[receiver].type != FVM_VALUE_OBJECT || stack_[receiver].object != global_root_[0].object)
+        if (stack_[receiver].type != FVM_VALUE_OBJECT || stack_[receiver].object != global_.object)
         {
             return FVM_ERROR;
         }
@@ -205,6 +205,9 @@ class Activation
         case GetLocal:
             stack_.push_back(locals_[ins.index]);
             break;
+        case GetScopeObject:
+            stack_.push_back(scope_[ins.index]);
+            break;
         case SetLocal:
             locals_[ins.index] = stack_.back();
             stack_.pop_back();
@@ -223,8 +226,17 @@ class Activation
         case LessThan:
             return numeric(ins.opcode);
         case FindPropStrict:
-            stack_.push_back(global_root_[0]);
+            stack_.push_back(global_);
             break;
+        case CallProperty:
+        case CallPropLex:
+            result = trace(ins.index);
+            if (result == FVM_OK)
+            {
+                fvm_value_undefined(&value);
+                stack_.push_back(value);
+            }
+            return result;
         case CallPropVoid:
             return trace(ins.index);
         default:
@@ -238,45 +250,88 @@ class Activation
 
     /* EN: Allocate locals and operand storage for entry in the context heap's root chain.
      * RU: Подготовить локальные ячейки и стеки entry, включить их в цепочку корней. */
-    Activation(FVM_Context *context, const Entry &entry)
-        : context_(context), locals_(entry.locals), local_roots_(context, locals_),
-          operand_roots_(context, stack_), scope_roots_(context, scope_), global_root_(1),
-          global_roots_(context, global_root_)
+    Activation(FVM_Context *context, const Method &method, const FVM_Value &global)
+        : context_(context), locals_(method.locals), local_roots_(context, locals_),
+          operand_roots_(context, stack_), scope_roots_(context, scope_), global_(global)
     {
-        stack_.reserve(entry.stack);
-        scope_.reserve(entry.scopes);
+        stack_.reserve(method.stack);
+        scope_.reserve(method.scopes);
     }
 
 
-    /* EN: Execute the code at first against the shared budget. Its borrowed
-     * stream remains valid until the caller leaves the active-movie guard.
-     * RU: Исполнить code с общим бюджетом. Код действителен до выхода из защиты фильма. */
-    FVM_Result run(const Instruction *code, FVM_ExecutionWorkScope &work)
+    /* EN: Execute one method with receiver and arguments borrowed from rooted
+     * caller slots. Publish result only on successful return. Each nested frame
+     * charges the same work counter and its share of the activation budget.
+     * RU: Исполнить метод с получателем и аргументами из корней вызывающего.
+     * Опубликовать результат при успехе. Вложенные кадры списывают общий бюджет. */
+    static FVM_Result invoke(FVM_Context *context, const FVM_AVM2Movie &movie, size_t index,
+        const FVM_Value &global, const FVM_Value *receiver_and_args, size_t arguments,
+        FVM_ExecutionWorkScope &work, size_t available, unsigned int depth, FVM_Value &out)
     {
-        FVM_Object *object = 0;
-        FVM_Result result = fvm_object_create(context_, &object);
-        if (result != FVM_OK)
+        if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH || receiver_and_args[0].type == FVM_VALUE_NULL ||
+            receiver_and_args[0].type == FVM_VALUE_UNDEFINED)
         {
-            return result;
+            return FVM_ERROR;
         }
-        fvm_value_undefined(&global_root_[0]);
-        global_root_[0].type = FVM_VALUE_OBJECT;
-        global_root_[0].object = object;
-        locals_[0] = global_root_[0];
+        const Method &method = movie.methods[index];
+        const size_t slots = method.locals + method.stack + method.scopes;
+        if (available < sizeof(Activation) || slots > (available - sizeof(Activation)) / sizeof(FVM_Value))
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        available -= sizeof(Activation) + slots * sizeof(FVM_Value);
+        Activation activation(context, method, global);
+        for (size_t i = 0; i <= arguments; ++i)
+        {
+            activation.locals_[i] = receiver_and_args[i];
+        }
+        return activation.run(movie, method, work, available, depth, out);
+    }
+
+  private:
+
+
+    /* EN: Run a verified method and return its value through out.
+     * RU: Исполнить проверенный метод и записать его результат в out. */
+    FVM_Result run(const FVM_AVM2Movie &movie, const Method &method, FVM_ExecutionWorkScope &work,
+                   size_t available, unsigned int depth, FVM_Value &out)
+    {
+        const Instruction *code = movie.instructions.begin() + method.first;
         size_t pc = 0;
         for (;;)
         {
-            result = work.step();
+            FVM_Result result = work.step();
             if (result != FVM_OK)
             {
                 return result;
             }
             const Instruction &ins = code[pc++];
-            if (ins.opcode == ReturnVoid || ins.opcode == ReturnValue)
+            if (ins.opcode == ReturnVoid)
             {
+                fvm_value_undefined(&out);
                 return FVM_OK;
             }
-            result = execute(ins, pc);
+            if (ins.opcode == ReturnValue)
+            {
+                out = stack_.back();
+                return FVM_OK;
+            }
+            if (ins.opcode == CallStatic)
+            {
+                const size_t receiver = stack_.size() - ins.arguments - 1;
+                FVM_Value returned;
+                result = invoke(context_, movie, ins.index, global_, stack_.begin() + receiver, ins.arguments,
+                                work, available, depth + 1, returned);
+                if (result == FVM_OK)
+                {
+                    stack_.resize(receiver + 1);
+                    stack_.back() = returned;
+                }
+            }
+            else
+            {
+                result = execute(ins, pc);
+            }
             if (result != FVM_OK)
             {
                 return result;
@@ -310,8 +365,21 @@ FVM_Result fvm_avm2_enter_frame(FVM_Context *context, FVM_Object *root, unsigned
         while (movie->next < movie->entries.size() && movie->entries[movie->next].frame <= frame)
         {
             const Entry &entry = movie->entries[movie->next++];
-            Activation activation(context, entry);
-            movie->fault = activation.run(movie->instructions.begin() + entry.first, work);
+            fvm_detail::vector<FVM_Value> roots(1);
+            FVM_ValueVectorRootScope scope(context, roots);
+            FVM_Object *object = 0;
+            movie->fault = fvm_object_create(context, &object);
+            if (movie->fault != FVM_OK)
+            {
+                break;
+            }
+            roots[0].type = FVM_VALUE_OBJECT;
+            roots[0].object = object;
+            const unsigned long configured = context->runtime->config.memory_limit_bytes;
+            const size_t available = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
+            FVM_Value ignored;
+            movie->fault = Activation::invoke(context, *movie, entry.method, roots[0], roots.begin(), 0, work,
+                                             available, 0, ignored);
             if (movie->fault != FVM_OK)
             {
                 break;

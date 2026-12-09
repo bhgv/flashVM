@@ -2,10 +2,8 @@
  * EN: Decode the eager initializer instruction set and verify control-flow depths.
  * RU: Декодировать инструкции и проверить глубины стеков на переходах.
  */
-#include "constants.hpp"
+#include "prepare.hpp"
 #include "reader.hpp"
-#include <limits>
-#include <new>
 
 namespace
 {
@@ -61,8 +59,9 @@ bool literal(FVM_ABCReader &reader, const fvm_detail::vector<FVM_Value> &pool, F
 
 /* EN: Normalize one opcode and check immediate operands against body and pools.
  * RU: Нормализовать одну инструкцию и сверить операнды с телом метода и пулами. */
-FVM_Result decode(FVM_ABCReader &reader, const FVM_ABCBody &body, const Constants &constants, Record &record)
+FVM_Result decode(FVM_ABCReader &reader, const FVM_ABCBody &body, const Block &block, Record &record)
 {
+    const Constants &constants = block.constants;
     unsigned int opcode;
     record.offset = reader.offset();
     if (!reader.byte(opcode))
@@ -71,6 +70,7 @@ FVM_Result decode(FVM_ABCReader &reader, const FVM_ABCBody &body, const Constant
     }
     record.op.opcode = static_cast<Opcode>(opcode);
     record.op.index = 0;
+    record.op.arguments = 0;
     fvm_value_undefined(&record.op.literal);
     record.pops = 0;
     record.pushes = 0;
@@ -170,6 +170,29 @@ FVM_Result decode(FVM_ABCReader &reader, const FVM_ABCBody &body, const Constant
     case Swap:
         record.pops = record.pushes = 2;
         return FVM_OK;
+    case GetScopeObject:
+        if (!reader.byte(byte))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        record.op.index = byte;
+        record.pushes = 1;
+        return FVM_OK;
+    case CallStatic:
+    {
+        unsigned long arguments;
+        if (!reader.number(value) || value >= block.signatures.size() ||
+            !reader.number(arguments) || arguments != block.signatures[value].parameters ||
+            arguments >= body.max_stack)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        record.op.index = value;
+        record.op.arguments = arguments;
+        record.pops = 1 + (unsigned int)arguments;
+        record.pushes = 1;
+        return FVM_OK;
+    }
     case GetLocal:
     case SetLocal:
         if (!reader.number(value) || value >= body.local_count)
@@ -188,6 +211,8 @@ FVM_Result decode(FVM_ABCReader &reader, const FVM_ABCBody &body, const Constant
         record.pushes = 1;
         return FVM_OK;
     case FindPropStrict:
+    case CallProperty:
+    case CallPropLex:
     case CallPropVoid:
         if (!reader.number(value) || !value || value >= constants.public_names.size())
         {
@@ -212,6 +237,7 @@ FVM_Result decode(FVM_ABCReader &reader, const FVM_ABCBody &body, const Constant
         }
         record.op.index = (size_t)value;
         record.pops = 1 + (unsigned int)value;
+        record.pushes = opcode != CallPropVoid;
         return FVM_OK;
     default:
         return FVM_UNSUPPORTED;
@@ -291,7 +317,8 @@ FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Recor
         const size_t index = pending[work];
         const Record &record = records[index];
         Depth next = depths[index];
-        if (next.stack < record.pops || (record.scope_delta < 0 && !next.scope))
+        if (next.stack < record.pops || (record.scope_delta < 0 && !next.scope) ||
+            (record.op.opcode == GetScopeObject && record.op.index >= next.scope))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -327,12 +354,15 @@ FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Recor
 }
 
 
-/* EN: Decode and verify body, then append the frame entry and its verified code.
- * RU: Декодировать и проверить body, затем добавить вход кадра и код. */
-FVM_Result compile(FVM_AVM2Movie &movie, unsigned int frame, const FVM_ABCBody &body,
-                   const Constants &constants, bool returns_void, size_t limit)
+} // namespace
+
+
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+FVM_Result fvm_avm2_compile(FVM_AVM2Movie &movie, Block &block, size_t index, size_t limit)
 {
-    if (!body.code_size || !body.local_count)
+    const FVM_ABCBody &body = block.bodies[index];
+    const FVM_ABCMethod &signature = block.signatures[index];
+    if (!body.code_size || body.local_count <= signature.parameters)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -340,12 +370,13 @@ FVM_Result compile(FVM_AVM2Movie &movie, unsigned int frame, const FVM_ABCBody &
     {
         return FVM_UNSUPPORTED;
     }
-    const size_t prior = movie.entries.size() * sizeof(Entry) + movie.instructions.size() * sizeof(Instruction);
-    if (prior > limit || sizeof(Entry) > limit - prior)
+    const size_t table = movie.entries.size() * sizeof(Entry) + movie.methods.size() * sizeof(Method);
+    const size_t prior = table + movie.instructions.size() * sizeof(Instruction);
+    if (prior > limit)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    limit -= prior + sizeof(Entry);
+    limit -= prior;
     const size_t slot_limit = limit / sizeof(FVM_Value);
     if (body.local_count > slot_limit || body.max_stack > slot_limit - body.local_count ||
         body.max_scope > slot_limit - body.local_count - body.max_stack)
@@ -364,12 +395,12 @@ FVM_Result compile(FVM_AVM2Movie &movie, unsigned int frame, const FVM_ABCBody &
     while (reader.offset() < body.code_size)
     {
         Record record;
-        const FVM_Result result = decode(reader, body, constants, record);
+        const FVM_Result result = decode(reader, body, block, record);
         if (result != FVM_OK)
         {
             return result;
         }
-        if (returns_void && record.op.opcode == ReturnValue)
+        if (signature.return_type && record.op.opcode == ReturnValue)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -386,85 +417,23 @@ FVM_Result compile(FVM_AVM2Movie &movie, unsigned int frame, const FVM_ABCBody &
                 return FVM_INVALID_ARGUMENT;
             }
         }
+        else if (ins.opcode == CallStatic)
+        {
+            block.enqueue(ins.index);
+            ins.index += block.base;
+        }
     }
     const FVM_Result result = verify_depths(body, records);
     if (result != FVM_OK)
     {
         return result;
     }
-    const Entry entry = {frame, movie.instructions.size(), (size_t)body.local_count, (size_t)body.max_stack,
-                         (size_t)body.max_scope};
+    const Method method = {movie.instructions.size(), (size_t)body.local_count, (size_t)body.max_stack,
+                           (size_t)body.max_scope};
     for (size_t i = 0; i < records.size(); ++i)
     {
         movie.instructions.push_back(records[i].op);
     }
-    movie.entries.push_back(entry);
+    movie.methods[block.base + index] = method;
     return FVM_OK;
-}
-}
-
-
-/* EN/RU: See initializer.hpp. / См. initializer.hpp. */
-FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, unsigned int frame, const unsigned char *data,
-                           size_t size, const FVM_ABCLayout &layout, size_t limit)
-{
-    if (!layout.script_count || layout.class_count || layout.script_count != layout.method_count ||
-        layout.method_count != layout.body_count)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    const size_t method_width = sizeof(FVM_ABCBody) + sizeof(FVM_ABCMethod) + sizeof(unsigned char);
-    if (layout.method_count > limit / method_width)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    limit -= (size_t)layout.method_count * method_width;
-    Constants constants;
-    FVM_Result result = read_constants(data, size, layout, limit, constants);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    fvm_detail::vector<FVM_ABCBody> bodies(layout.method_count);
-    fvm_detail::vector<FVM_ABCMethod> signatures(layout.method_count);
-    fvm_detail::vector<unsigned char> used(layout.method_count);
-    size_t methods = layout.methods;
-    size_t at = layout.bodies;
-    for (size_t i = 0; i < bodies.size(); ++i)
-    {
-        FVM_ABCMethod &method = signatures[i];
-        FVM_ABCBody body;
-        if (fvm_abc_read_method(data, size, methods, method) != FVM_OK ||
-            fvm_abc_read_body(data, size, layout.method_count, at, body) != FVM_OK || bodies[body.method].code)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (method.return_type && method.return_type >= constants.public_names.size())
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (method.parameters || method.flags ||
-            (method.return_type && constants.public_names[method.return_type] != VoidName))
-        {
-            return FVM_UNSUPPORTED;
-        }
-        bodies[body.method] = body;
-    }
-    at = layout.scripts;
-    unsigned long initializer = 0;
-    for (unsigned long i = 0; i < layout.script_count; ++i)
-    {
-        unsigned long traits;
-        if (fvm_abc_read_script(data, size, layout.method_count, at, initializer, &traits) != FVM_OK || used[initializer])
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (traits)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        used[initializer] = 1;
-    }
-    /* The final script is the ABC entry point. Empty exports give the other scripts no bindings. */
-    return compile(movie, frame, bodies[initializer], constants, signatures[initializer].return_type != 0, limit);
 }
