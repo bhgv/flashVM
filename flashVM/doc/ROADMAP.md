@@ -10,12 +10,15 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 
 ## SWF 9 playback and AVM2 / Воспроизведение SWF 9 и AVM2
 
-SWF 9 with AVM1 reuses the SWF timeline and frame actions. The ABC loader reads
-script entries and method code spans and obtains the document class name from
-SymbolClass. AVM2 execution requires typed verification, namespaces and traits,
-scope lookup, exception handling and class construction. The first playback test
-should instantiate a document class, emit trace output, draw on the existing
-display list and handle a frame event. AS3-to-ABC compilation is a separate stage.
+SWF 9 with AVM1 reuses the SWF timeline and frame actions. The first AVM2
+playback profile executes the eager entry of an ABC 46.16 tag when the loaded
+root enters its frame. It verifies instruction boundaries, branches, constant
+indices, local registers and stack heights before playback. The interpreter
+shares FlashVM values, GC roots, the native work budget and the host trace sink.
+Document classes still require namespace and trait linking, typed verification,
+exceptions and class construction. The next playback fixture should construct a
+document class, draw on the existing display list and handle a frame event.
+AS3-to-ABC compilation is a separate stage.
 
 The AS3 runtime should bind the existing native channel, mutex, table, task,
 StyxRPC/VFS and remote-launch services. AS3 values and callbacks use AVM2
@@ -26,13 +29,15 @@ for the dialect syntax and target the same bindings. Test native services in
 both VMs and verify that mixed-language local and remote tasks can exchange
 values and preserve cancellation and shutdown behavior.
 
-SWF 9 с AVM1 использует существующие шкалу SWF и кадровые действия. Загрузчик
-ABC читает точки входа скриптов, диапазоны кода и имя класса документа из
-SymbolClass. Для исполнения AVM2 нужны типизированный верификатор, пространства
-имён, члены классов, области видимости, исключения и создание экземпляров.
-Первый тест воспроизведения должен создавать класс документа, печатать trace,
-рисовать в существующем списке отображения и обрабатывать кадровое событие.
-Компиляция AS3 в ABC — отдельный этап.
+SWF 9 с AVM1 использует существующие шкалу SWF и кадровые действия. Первый
+профиль AVM2 исполняет точку входа немедленного тега ABC 46.16 при входе корня
+на соответствующий кадр. До запуска проверяются границы инструкций, переходы,
+индексы констант, локальные регистры и глубины стеков. Интерпретатор использует
+значения FlashVM, корни GC, общий бюджет работы и вывод trace в хост.
+Для классов документа нужны связывание пространств имён и членов классов,
+типизированный верификатор, исключения и создание экземпляров. Следующий тест
+должен создать класс документа, нарисовать фигуру через существующий список
+отображения и обработать кадровое событие. Компиляция AS3 в ABC — отдельный этап.
 
 К AS3 подключаются существующие нативные каналы, мьютексы, таблицы, задачи,
 StyxRPC/VFS и удалённый запуск. Значения и колбэки AS3 подчиняются правилам

@@ -5,9 +5,15 @@
 #include "../src/avm2/abc.hpp"
 #include "../src/swf/document.hpp"
 #include "flashvm/swf.h"
+#include "flashvm/stage.h"
+#include "flashvm/standard.h"
+#include "flashvm/movieclip.h"
+#include "flashvm/avm1.h"
+#include "zlib.h"
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
+#include <string>
 
 namespace
 {
@@ -57,6 +63,243 @@ FVM_Result inspect(unsigned int code, unsigned char attributes, unsigned char fl
     FVM_SWFInfo info;
     info.struct_size = sizeof(info);
     return fvm_swf_inspect(&swf[0], swf.size(), &info);
+}
+
+
+typedef std::vector<unsigned char> Bytes;
+
+
+/* EN: Add a counted SWF tag smaller than 63 bytes or use the long tag header.
+ * RU: Добавить тег SWF с кратким либо полным заголовком длины. */
+void tag(Bytes &movie, unsigned int id, const unsigned char *data = 0, size_t size = 0)
+{
+    const unsigned int header = (id << 6) | (size < 63 ? (unsigned int)size : 63U);
+    movie.push_back(static_cast<unsigned char>(header));
+    movie.push_back(static_cast<unsigned char>(header >> 8));
+    if (size >= 63)
+    {
+        for (unsigned int i = 0; i < 32; i += 8)
+        {
+            movie.push_back(static_cast<unsigned char>(size >> i));
+        }
+    }
+    if (size)
+    {
+        movie.insert(movie.end(), data, data + size);
+    }
+}
+
+
+/* EN: Build one ABC with scalar constants and a public trace multiname.
+ * If dormant is true, add a script before the entry point with no exported traits.
+ * RU: Собрать ABC со скалярами и публичным именем trace. При dormant добавить
+ * перед точкой входа скрипт без экспортированных членов. */
+Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant)
+{
+    const unsigned char pools[] = {
+        16, 0, 46, 0, 2, 42, 2, 150, 1, 2, 0, 0, 0, 0, 0, 0, 0xf8, 0x3f,
+        5, 5, 't', 'r', 'a', 'c', 'e', 4, 'v', 'o', 'i', 'd', 7, 'i', 'g', 'n', 'o', 'r', 'e', 'd',
+        3, 'a', 0, 'b', 2, 0x16, 0, 2, 1, 1, 3, 0x09, 1, 1, 0x07, 1, 2
+    };
+    Bytes abc(pools, pools + sizeof(pools));
+    const unsigned char methods = dormant ? 2 : 1;
+    const unsigned char signature[] = {0, 2, 0, 0};
+    abc.push_back(methods);
+    for (unsigned int i = 0; i < methods; ++i)
+    {
+        abc.insert(abc.end(), signature, signature + sizeof(signature));
+    }
+    const unsigned char script[] = {0, 0, methods, 0, 0};
+    abc.insert(abc.end(), script, script + sizeof(script));
+    if (dormant)
+    {
+        abc.push_back(1);
+        abc.push_back(0);
+    }
+    abc.push_back(methods);
+    if (dormant)
+    {
+        const unsigned char ignored[] = {0, 2, 1, 0, 0, 8, 0x5d, 1, 0x2c, 3, 0x4f, 1, 1, 0x47, 0, 0};
+        abc.insert(abc.end(), ignored, ignored + sizeof(ignored));
+    }
+    const unsigned char body[] = {static_cast<unsigned char>(methods - 1), 3, 2, 0, 1,
+                                  static_cast<unsigned char>(size)};
+    abc.insert(abc.end(), body, body + sizeof(body));
+    abc.insert(abc.end(), code, code + size);
+    abc.push_back(0);
+    abc.push_back(0);
+    return abc;
+}
+
+
+/* EN: Wrap eager ABC blocks in distinct frames for real playback and reload.
+ * RU: Разместить блоки ABC на отдельных кадрах для проверки запуска и перезагрузки. */
+Bytes movie(const Bytes &first, const Bytes *second, bool mixed = false)
+{
+    const unsigned char header[] = {'F', 'W', 'S', 9, 0, 0, 0, 0, 8, 0, 0, 12, 1, 0};
+    Bytes swf(header, header + sizeof(header));
+    swf[12] = second ? 2 : 1;
+    const unsigned char attrs[] = {8, 0, 0, 0};
+    tag(swf, 69, attrs, sizeof(attrs));
+    const unsigned char background[] = {17, 34, 51};
+    tag(swf, 9, background, sizeof(background));
+    Bytes payload(5, 0);
+    payload.insert(payload.end(), first.begin(), first.end());
+    tag(swf, 82, &payload[0], payload.size());
+    if (mixed)
+    {
+        const unsigned char avm1[] = {0};
+        tag(swf, 12, avm1, sizeof(avm1));
+    }
+    tag(swf, 1);
+    if (second)
+    {
+        tag(swf, 72, &(*second)[0], second->size());
+        tag(swf, 1);
+    }
+    tag(swf, 0);
+    swf[4] = static_cast<unsigned char>(swf.size());
+    swf[5] = static_cast<unsigned char>(swf.size() >> 8);
+    return swf;
+}
+
+
+/* EN: Capture counted trace operands and try callback reentry on the active root.
+ * RU: Записать аргументы trace и проверить повторный вход во время активного запуска. */
+struct Trace
+{
+    std::vector<std::string> lines; /* Owned copies, including embedded NUL. */
+    const Bytes *image;            /* Borrowed valid image during the test. */
+    FVM_Object *root;              /* Root owned by the active context. */
+};
+
+
+/* EN: Receive one string, verify nested playback and reload are blocked.
+ * RU: Получить строку и проверить запрет повторного проигрывания и замены фильма. */
+FVM_Result trace(FVM_Context *context, FVM_Object *, unsigned int argc, const FVM_Value *argv, FVM_Value *, void *data)
+{
+    Trace &output = *static_cast<Trace *>(data);
+    if (argc != 1 || argv[0].type != FVM_VALUE_STRING ||
+        fvm_load_memory(context, &(*output.image)[0], output.image->size()) != FVM_INVALID_ARGUMENT ||
+        fvm_advance(context, 100) != FVM_INVALID_ARGUMENT ||
+        fvm_movieclip_advance(context, output.root, 1) != FVM_INVALID_ARGUMENT)
+    {
+        return FVM_ERROR;
+    }
+    output.lines.push_back(std::string(argv[0].string, fvm_value_string_size(argv)));
+    return FVM_OK;
+}
+
+
+/* EN: Execute through real SWF frame advance and verify reload, budget and unsupported isolation.
+ * RU: Исполнить ABC на реальных кадрах, проверить замену, лимит и изоляцию режимов. */
+bool playback()
+{
+    const unsigned char loop[] = {
+        0xd0, 0x30, 0x24, 0, 0xd5,
+        0xd1, 0x24, 1, 0xa0, 0xd5, 0xd1, 0x24, 3, 0xad, 0x11, 0xf3, 0xff, 0xff,
+        0x5d, 1, 0xd1, 0x2d, 1, 0xa0, 0x4f, 1, 1,
+        0x5d, 1, 0x2c, 4, 0x4f, 1, 1, 0x47
+    };
+    const unsigned char next[] = {
+        0xf1, 3, 0xf0, 1, 0x5d, 1, 0x2e, 1, 0x2f, 1, 0x4f, 1, 2, 0x47
+    };
+    const unsigned char underflow[] = {0x29, 0x47};
+    const unsigned char bad_target[] = {0x10, 1, 0, 0, 0x24, 0, 0x47};
+    const unsigned char bad_merge[] = {0x26, 0x11, 2, 0, 0, 0x24, 1, 0x47};
+    const unsigned char bad_local[] = {0xd3, 0x29, 0x47};
+    const unsigned char bad_constant[] = {0x2c, 5, 0x29, 0x47};
+    const unsigned char unsupported[] = {0x58, 0, 0x47};
+    const unsigned char runaway[] = {0x10, 0xfc, 0xff, 0xff};
+    const Bytes entry = initializer_abc(loop, sizeof(loop), true);
+    const Bytes second = initializer_abc(next, sizeof(next), false);
+    const Bytes image = movie(entry, &second);
+    const Bytes invalid[] = {
+        movie(initializer_abc(underflow, sizeof(underflow), false), 0),
+        movie(initializer_abc(bad_target, sizeof(bad_target), false), 0),
+        movie(initializer_abc(bad_merge, sizeof(bad_merge), false), 0),
+        movie(initializer_abc(bad_local, sizeof(bad_local), false), 0),
+        movie(initializer_abc(bad_constant, sizeof(bad_constant), false), 0)
+    };
+    const Bytes wrong = movie(initializer_abc(unsupported, sizeof(unsupported), false), 0);
+    const Bytes mixed = movie(entry, 0, true);
+    const Bytes infinite = movie(initializer_abc(runaway, sizeof(runaway), false), 0);
+    FVM_SWFInfo info;
+    info.struct_size = sizeof(info);
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i)
+    {
+        if (fvm_swf_inspect(&invalid[i][0], invalid[i].size(), &info) != FVM_INVALID_ARGUMENT)
+        {
+            std::fprintf(stderr, "Accepted invalid bytecode case %lu\n", static_cast<unsigned long>(i));
+            return false;
+        }
+    }
+    if (fvm_swf_inspect(&wrong[0], wrong.size(), &info) != FVM_UNSUPPORTED ||
+        fvm_swf_inspect(&mixed[0], mixed.size(), &info) != FVM_UNSUPPORTED ||
+        fvm_swf_inspect(&image[0], image.size(), &info) != FVM_OK)
+    {
+        std::fputs("Wrong ABC admission result\n", stderr);
+        return false;
+    }
+
+    uLongf payload = compressBound(image.size() - 8);
+    Bytes compressed(payload + 8);
+    std::memcpy(&compressed[0], &image[0], 8);
+    compressed[0] = 'C';
+    if (compress2(&compressed[8], &payload, &image[8], image.size() - 8, Z_BEST_COMPRESSION) != Z_OK)
+    {
+        return false;
+    }
+    compressed.resize(payload + 8);
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    Trace output;
+    output.image = &image;
+    output.root = 0;
+    if (fvm_config_init(&config) != FVM_OK)
+    {
+        return false;
+    }
+    config.instruction_limit = 512;
+    if (fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return false;
+    }
+    FVM_Object *detached = 0;
+    FVM_RasterColor background;
+    const bool success =
+        fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_load_memory(context, &compressed[0], compressed.size()) == FVM_OK &&
+        fvm_standard_install(context) == FVM_OK &&
+        fvm_swf_root(context, &output.root) == FVM_OK &&
+        fvm_avm1_set_trace_rooted(context, trace, &output, 0) == FVM_OK &&
+        fvm_swf_execute_actions(context) == FVM_UNSUPPORTED &&
+        fvm_movieclip_load_swf(context, &image[0], image.size(), "detached", &detached) == FVM_UNSUPPORTED &&
+        output.lines.empty() &&
+        fvm_advance(context, 84) == FVM_OK &&
+        fvm_stage_get_background(context, &background) == FVM_OK &&
+        background.r == 17 && background.g == 34 && background.b == 51 &&
+        output.lines.size() == 2 && output.lines[0] == "45" && output.lines[1] == std::string("a\0b", 3) &&
+        fvm_load_memory(context, &invalid[0][0], invalid[0].size()) == FVM_INVALID_ARGUMENT &&
+        fvm_movieclip_advance(context, output.root, 1) == FVM_OK &&
+        output.lines.size() == 3 && output.lines[2] == "150 1.5" &&
+        fvm_movieclip_advance(context, output.root, 2) == FVM_OK && output.lines.size() == 3 &&
+        fvm_load_memory(context, &image[0], image.size()) == FVM_OK &&
+        fvm_swf_root(context, &output.root) == FVM_OK &&
+        fvm_movieclip_advance(context, output.root, 1) == FVM_OK && output.lines.size() == 5 &&
+        fvm_load_memory(context, &infinite[0], infinite.size()) == FVM_OK &&
+        fvm_swf_root(context, &output.root) == FVM_OK &&
+        fvm_movieclip_advance(context, output.root, 1) == FVM_ERROR &&
+        fvm_movieclip_advance(context, output.root, 1) == FVM_ERROR && output.lines.size() == 5;
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+    if (!success)
+    {
+        std::fprintf(stderr, "AVM2 frame playback failed after recording %lu trace lines\n",
+                     static_cast<unsigned long>(output.lines.size()));
+    }
+    return success;
 }
 
 }
@@ -110,7 +353,8 @@ int main()
     const unsigned char bad_count[] = {16, 0, 46, 0, 0xff, 0xff, 0xff, 0xff, 0x04};
     if (fvm_abc_read(bad_count, sizeof(bad_count), layout) != FVM_INVALID_ARGUMENT ||
         inspect(82, 8, 1, sizeof(program)) != FVM_UNSUPPORTED ||
-        inspect(72, 8, 0, sizeof(program)) != FVM_UNSUPPORTED ||
+        inspect(72, 8, 0, sizeof(program)) != FVM_OK ||
+        inspect(82, 8, 0, sizeof(program)) != FVM_OK ||
         inspect(82, 8, 1, sizeof(program) - 1) != FVM_INVALID_ARGUMENT ||
         inspect(82, 8, 2, sizeof(program)) != FVM_INVALID_ARGUMENT ||
         inspect(82, 0, 1, sizeof(program)) != FVM_INVALID_ARGUMENT)
@@ -131,5 +375,5 @@ int main()
         std::fputs("Incorrect SymbolClass parsing or SWF admission result\n", stderr);
         return EXIT_FAILURE;
     }
-    return EXIT_SUCCESS;
+    return playback() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

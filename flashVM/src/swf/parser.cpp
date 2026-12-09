@@ -5,6 +5,8 @@
 #include "format_constants.h"
 #include "decode.hpp"
 #include "document.hpp"
+#include "clip_action_constants.h"
+#include "../avm2/initializer.hpp"
 #include <cstring>
 #include <climits>
 #include "zlib.h"
@@ -27,8 +29,43 @@ unsigned long read32(const unsigned char *p)
 }
 
 
+/* EN: Allow static display and metadata tags that cannot attach AVM1 code.
+ * RU: Разрешить статические ресурсы и метаданные без возможности подключения AVM1. */
+bool avm2_tag(unsigned int tag, const unsigned char *data, size_t size)
+{
+    switch (tag)
+    {
+    case FVM_SWF_TAG_END:
+    case FVM_SWF_TAG_SHOW_FRAME:
+    case FVM_SWF_TAG_FILE_ATTRIBUTES:
+    case FVM_SWF_TAG_DO_ABC:
+    case FVM_SWF_TAG_DO_ABC_DEFINE:
+    case FVM_SWF_TAG_DEFINE_SHAPE:
+    case FVM_SWF_TAG_DEFINE_SHAPE2:
+    case FVM_SWF_TAG_DEFINE_SHAPE3:
+    case FVM_SWF_TAG_DEFINE_SHAPE4:
+    case FVM_SWF_TAG_PLACE_OBJECT:
+    case FVM_SWF_TAG_REMOVE_OBJECT:
+    case FVM_SWF_TAG_REMOVE_OBJECT2:
+    case FVM_SWF_TAG_SET_BACKGROUND_COLOR:
+    case FVM_SWF_TAG_FRAME_LABEL:
+    case FVM_SWF_TAG_SCRIPT_LIMITS:
+    case FVM_SWF_TAG_METADATA:
+    case FVM_SWF_TAG_DEBUG_ID:
+    case FVM_SWF_TAG_ENABLE_DEBUGGER2:
+    case FVM_SWF_TAG_PROTECT:
+        return true;
+    case FVM_SWF_TAG_PLACE_OBJECT2:
+    case FVM_SWF_TAG_PLACE_OBJECT3:
+        return size && !(data[0] & FVM_SWF_PLACE_HAS_CLIP_ACTIONS);
+    default:
+        return false;
+    }
+}
+
+
 /* Compute and return inspect fws. */
-FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info)
+FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, FVM_AVM2Movie *avm2, size_t limit)
 {
     size_t rect_size = (5 + 4 * (p[8] >> 3) + 7) / 8;
     if ((p[8] >> 3) == 0 || rect_size > size - 8 || size - 8 - rect_size < 4)
@@ -51,6 +88,8 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info)
     pos += 4;
 
     FVM_SWFDocument document;
+    unsigned int frame = 1;
+    FVM_Result profile = FVM_OK;
     while (pos < size)
     {
         if (size - pos < 2)
@@ -74,11 +113,34 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info)
         {
             return FVM_INVALID_ARGUMENT;
         }
+        FVM_SWFABC abc;
+        abc.data = 0;
         FVM_Result document_status =
-            fvm_swf_document_tag(code, parsed.version, p + pos, (size_t)length, parsed.tag_count == 0, document);
+            fvm_swf_document_tag(code, parsed.version, p + pos, (size_t)length, parsed.tag_count == 0, document, &abc);
         if (document_status != FVM_OK)
         {
             return document_status;
+        }
+        if (avm2 && (document.attributes & FVM_SWF_FILE_ATTRIBUTES_AS3))
+        {
+            avm2->enabled = true;
+            if (abc.data && frame > parsed.frame_count)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            if (parsed.version != FVM_SWF_VERSION_9 || !avm2_tag(code, p + pos, (size_t)length) ||
+                (abc.data && abc.lazy))
+            {
+                profile = FVM_UNSUPPORTED;
+            }
+            if (abc.data && profile == FVM_OK)
+            {
+                profile = fvm_avm2_prepare(*avm2, frame, abc.data, abc.size, abc.layout, limit);
+                if (profile != FVM_OK && profile != FVM_UNSUPPORTED)
+                {
+                    return profile;
+                }
+            }
         }
         ++parsed.tag_count;
         if (code == FVM_SWF_TAG_DO_ACTION)
@@ -92,7 +154,7 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info)
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            FVM_Result document_status = fvm_swf_document_finish(document);
+            FVM_Result document_status = fvm_swf_document_finish(document, avm2 && avm2->enabled);
             if (document_status != FVM_OK)
             {
                 return document_status;
@@ -101,12 +163,23 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info)
             {
                 return FVM_UNSUPPORTED;
             }
-            *info = parsed;
-            return FVM_OK;
+            if (avm2 && avm2->enabled && (!parsed.frame_count || frame != parsed.frame_count + 1U))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            if (profile == FVM_OK)
+            {
+                *info = parsed;
+            }
+            return profile;
         }
-        if (code == FVM_SWF_TAG_SHOW_FRAME && length != 0)
+        if (code == FVM_SWF_TAG_SHOW_FRAME)
         {
-            return FVM_INVALID_ARGUMENT;
+            if (length)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            ++frame;
         }
     }
     return FVM_INVALID_ARGUMENT;
@@ -124,13 +197,14 @@ FVM_Result fvm_swf_inspect_canonical(const unsigned char *data, size_t size, FVM
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return inspect_fws(data, size, info);
+    return inspect_fws(data, size, info, 0, 0);
 }
 
 
 /* Decode swf. */
 FVM_Result
-fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<unsigned char> &bytes, FVM_SWFInfo *info)
+fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<unsigned char> &bytes, FVM_SWFInfo *info,
+               FVM_AVM2Movie *avm2)
 {
     const unsigned char *p = (const unsigned char *)data;
     if (!info || info->struct_size != sizeof(*info) || !p || size < 8)
@@ -199,7 +273,7 @@ fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<u
                 return status == Z_MEM_ERROR ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT;
             }
         }
-        FVM_Result result = inspect_fws(&decoded[0], decoded.size(), info);
+        FVM_Result result = inspect_fws(&decoded[0], decoded.size(), info, avm2, limit - decoded.size());
         if (result == FVM_OK)
         {
             bytes.swap(decoded);
@@ -217,5 +291,6 @@ fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<u
 extern "C" FVM_Result fvm_swf_inspect(const void *data, size_t size, FVM_SWFInfo *info)
 {
     fvm_detail::vector<unsigned char> bytes;
-    return fvm_swf_decode(data, size, FVM_SWF_DEFAULT_LIMIT, bytes, info);
+    FVM_AVM2Movie plan;
+    return fvm_swf_decode(data, size, FVM_SWF_DEFAULT_LIMIT, bytes, info, &plan);
 }

@@ -139,13 +139,25 @@ inline FVM_Result fvm_swf_symbol_classes(const unsigned char *p, size_t size, FV
 }
 
 
+/* EN: Borrow the header and checked layout of a parsed ABC tag.
+ * RU: Заголовок и проверенная структура тега ABC без копирования. */
+struct FVM_SWFABC
+{
+    const unsigned char *data; /* Borrowed ABC payload, excluding the tag prefix. */
+    size_t size;               /* Size of data in bytes. */
+    bool lazy;                 /* The tag declares definitions for lazy initialization. */
+    FVM_ABCLayout layout;      /* Verified table positions in data. */
+};
+
+
 /* EN: Inspect one root tag using the movie version and current metadata state.
  * Borrow the payload until the importer has copied the data it needs. Unknown
  * tags are left to the timeline reader.
  * RU: Проверить один тег корня с учётом версии и текущих метаданных.
  * Данные заимствуются до копирования импортёром. Остальные теги разбирает шкала. */
 inline FVM_Result
-fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char *p, size_t size, bool first, FVM_SWFDocument &document)
+fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char *p, size_t size, bool first,
+                     FVM_SWFDocument &document, FVM_SWFABC *abc = 0)
 {
     if (tag == FVM_SWF_TAG_FILE_ATTRIBUTES)
     {
@@ -174,6 +186,7 @@ fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char
         {
             return FVM_INVALID_ARGUMENT;
         }
+        bool lazy = false;
         if (tag == FVM_SWF_TAG_DO_ABC)
         {
             if (size < 5 || (p[0] & ~1U) || p[1] || p[2] || p[3])
@@ -185,11 +198,20 @@ fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char
             {
                 return FVM_INVALID_ARGUMENT;
             }
+            lazy = p[0] != 0;
             size -= (size_t)(terminator + 1 - p);
             p = terminator + 1;
         }
         FVM_ABCLayout layout;
-        return fvm_abc_read(p, size, layout);
+        const FVM_Result result = fvm_abc_read(p, size, layout);
+        if (result == FVM_OK && abc)
+        {
+            abc->data = p;
+            abc->size = size;
+            abc->lazy = lazy;
+            abc->layout = layout;
+        }
+        return result;
     }
     else if (tag == FVM_SWF_TAG_SYMBOL_CLASS)
     {
@@ -259,12 +281,12 @@ fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char
 
 
 /* Require the declared metadata tag before successful completion of the root stream. */
-inline FVM_Result fvm_swf_document_finish(const FVM_SWFDocument &document)
+inline FVM_Result fvm_swf_document_finish(const FVM_SWFDocument &document, bool avm2 = false)
 {
     if (((document.attributes & FVM_SWF_FILE_ATTRIBUTES_METADATA) != 0) != document.metadata_present)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return document.attributes & FVM_SWF_FILE_ATTRIBUTES_AS3 ? FVM_UNSUPPORTED : FVM_OK;
+    return !avm2 && (document.attributes & FVM_SWF_FILE_ATTRIBUTES_AS3) ? FVM_UNSUPPORTED : FVM_OK;
 }
 #endif

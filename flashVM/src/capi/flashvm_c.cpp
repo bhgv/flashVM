@@ -15,6 +15,7 @@
 #include "../core/timer.hpp"
 #include "../core/capability_internal.hpp"
 #include "../swf/decode.hpp"
+#include "../avm2/initializer.hpp"
 #include "../standard/primitive_state.hpp"
 #include <new>
 #include <cstring>
@@ -206,6 +207,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->global = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     std::memset(&context->swf_info, 0, sizeof(context->swf_info));
+    context->avm2_movie = 0;
     context->swf_loaded = false;
     context->swf_source_size = 0;
     context->swf_root = 0;
@@ -344,7 +346,8 @@ void fvm_context_destroy(FVM_Context *context)
     /* [GC:] Учитываем флаг активной сборки и предотвращаем повторный вход. */
     if (!context || context->destroying || context->gc_collecting || context->gc_native_depth ||
         context->clip_input_dispatching || context->keyboard_dispatching || context->mouse_dispatching ||
-        context->pumping_input || context->timers_dispatching || context->async_exchanging || context->swf_advancing)
+        context->pumping_input || context->timers_dispatching || context->async_exchanging || context->swf_advancing ||
+        (context->avm2_movie && context->avm2_movie->active))
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return;
     }
@@ -406,6 +409,7 @@ void fvm_context_destroy(FVM_Context *context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_capability_context_cleanup(context);
     fvm_filesystem_cleanup(context);
+    delete context->avm2_movie;
     fvm_raster_cache_release(context->raster_cache);
     /* [GC:] Удаляем запись или область корней после завершения работы с ней. */
     delete context;
@@ -418,7 +422,8 @@ void fvm_context_destroy(FVM_Context *context)
 FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
 {
     if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->swf_importing ||
-        context->destroying || context->gc_collecting || context->gc_releasing)
+        context->destroying || context->gc_collecting || context->gc_releasing ||
+        (context->avm2_movie && context->avm2_movie->active))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -429,19 +434,34 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     fvm_detail::vector<unsigned char> decoded;
     unsigned long configured = context->runtime->config.memory_limit_bytes;
     size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
-    FVM_Result result = fvm_swf_decode(data, length, limit, decoded, &info);
+    FVM_AVM2Movie plan;
+    FVM_Result result = fvm_swf_decode(data, length, limit, decoded, &info, &plan);
     if (result != FVM_OK)
     {
         return result;
     }
 
-    /* Computation / Вычисление и обновление состояния. */
+    FVM_AVM2Movie *movie = 0;
+    if (plan.enabled)
+    {
+        movie = new (std::nothrow) FVM_AVM2Movie;
+        if (!movie)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        movie->enabled = true;
+        movie->entries.swap(plan.entries);
+        movie->instructions.swap(plan.instructions);
+    }
     result = fvm_primitive_activate_loaded(context);
     if (result != FVM_OK)
     {
+        delete movie;
         return result;
     }
     fvm_linked_sound_clear(context);
+    delete context->avm2_movie;
+    context->avm2_movie = movie;
     context->swf_bytes.swap(decoded);
     fvm_debug_movie_replaced(context);
     context->swf_info = info;

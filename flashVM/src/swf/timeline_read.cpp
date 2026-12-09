@@ -116,7 +116,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                     }
                 }
             }
-            return fvm_swf_document_finish(timeline.document);
+            return fvm_swf_document_finish(timeline.document, !timeline.id && context->avm2_movie);
         }
         if (tag == FVM_SWF_SOUND_STREAM_HEAD || tag == FVM_SWF_SOUND_STREAM_HEAD2 ||
             tag == FVM_SWF_SOUND_STREAM_BLOCK)

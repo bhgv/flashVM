@@ -7,10 +7,38 @@
 #include "flashvm/flashvm.h"
 
 
+namespace FVM_ABC
+{
+enum Pool
+{
+    Integers,      /* Signed 32-bit constants. */
+    Unsigned,      /* Unsigned 32-bit constants. */
+    Doubles,       /* IEEE binary64 constants. */
+    Strings,       /* Counted UTF-8 bytes. */
+    Namespaces,    /* Kind and URI indices. */
+    NamespaceSets, /* Lists of namespace indices. */
+    Multinames,    /* Qualified and dynamic names. */
+    PoolCount      /* Number of constant pools. */
+};
+}
+
+
+/* EN: Position and encoded count of a constant pool with implicit entry zero.
+ * RU: Положение и число записей пула с неявной нулевой записью. */
+struct FVM_ABCPool
+{
+    size_t offset;       /* Offset of the first explicit constant. */
+    unsigned long count; /* Encoded count; zero and one both mean no explicit entries. */
+};
+
+
 /* EN: Offsets from the beginning of the original ABC payload.
  * RU: Смещения от начала исходного блока ABC. */
 struct FVM_ABCLayout
 {
+    FVM_ABCPool pool[FVM_ABC::PoolCount]; /* Constant pool positions. */
+    size_t methods;                 /* First method_info record. */
+    unsigned long class_count;      /* Number of class/instance pairs. */
     size_t scripts;                 /* First script_info record. */
     size_t bodies;                  /* First method_body_info record. */
     unsigned long method_count;     /* Number of method signatures. */
@@ -29,6 +57,8 @@ struct FVM_ABCBody
     unsigned long initial_scope;    /* Scope depth on entry. */
     unsigned long max_scope;        /* Declared total scope-stack depth. */
     const unsigned char *code;      /* Borrowed bytecode. */
+    unsigned long exception_count;  /* Number of protected code ranges. */
+    unsigned long trait_count;      /* Number of activation members. */
     unsigned long code_size;        /* Count of bytecode bytes. */
 };
 
@@ -41,9 +71,24 @@ struct FVM_ABCBody
  * число записей. Результат и смещение меняются только при успехе.
  * Образ должен совпадать с тем, из которого получен layout. */
 FVM_Result fvm_abc_read_script(const unsigned char *data, size_t size, unsigned long methods,
-                              size_t &offset, unsigned long &initializer);
+                              size_t &offset, unsigned long &initializer, unsigned long *trait_count = 0);
 FVM_Result fvm_abc_read_body(const unsigned char *data, size_t size, unsigned long methods,
                             size_t &offset, FVM_ABCBody &out);
+
+
+/* EN: Signature fields needed to identify a plain script initializer.
+ * RU: Поля сигнатуры, необходимые для определения инициализатора скрипта. */
+struct FVM_ABCMethod
+{
+    unsigned long parameters;  /* Number of formal parameters. */
+    unsigned long return_type; /* Constant-pool multiname index. */
+    unsigned int flags;        /* Encoded method flags. */
+};
+
+
+/* EN: Read one method signature from the same image as layout.methods.
+ * RU: Прочитать одну сигнатуру из образа, которому принадлежит layout.methods. */
+FVM_Result fvm_abc_read_method(const unsigned char *data, size_t size, size_t &offset, FVM_ABCMethod &out);
 
 
 /* EN: Read the 46.16 table layout within data and size, writing layout only

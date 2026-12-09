@@ -2631,6 +2631,10 @@ extern "C" FVM_Result fvm_swf_execute_actions(FVM_Context *c)
     {
         return FVM_ERROR;
     }
+    if (c->avm2_movie)
+    {
+        return FVM_UNSUPPORTED;
+    }
 
     /* Initialization / Инициализация локального состояния. */
     const unsigned char *p = &c->swf_bytes[0];

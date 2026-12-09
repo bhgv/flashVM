@@ -12,7 +12,7 @@ UseNetwork сохраняется в атрибутах фильма. Сетев
 по-прежнему идут через заданную хостом политику. Protect разрешает воспроизведение
 защищённого фильма. ScriptLimits сохраняет значения рекурсии и тайм-аута как
 метаданные. Время выполнения и вложенность контролируют текущие лимиты VM.
-Воспроизведение AVM2 и аппаратные флаги возвращают UNSUPPORTED. Зарезервированные
+Аппаратные флаги возвращают UNSUPPORTED. Зарезервированные
 биты, дубли, неверные размеры/порядок и повреждённый UTF-8 — INVALID_ARGUMENT.
 Это ограниченная реализация, а не завершённая поддержка всех FileAttributes
 или sandbox. Правила битов сопоставлены с
@@ -37,13 +37,23 @@ Object и отсутствие подтверждения host FSCommand. Все
 46.16 из DoABC (82) и DoABCDefine (72). Читаются границы пулов констант,
 сигнатур, классов, скриптов и тел методов. Усечённый блок, некорректная
 длина или выход за границы возвращают INVALID_ARGUMENT. Для структурно
-читаемого фильма AVM2 возвращается UNSUPPORTED до появления исполнения ABC.
+читаемого фильма за пределами описанного ниже профиля возвращается UNSUPPORTED.
 Курсоры скриптов и тел методов дают инициализаторы, диапазоны кода и объявленные
 пределы стека, локальных ячеек и области видимости. SymbolClass (76) проверяет
 пары «идентификатор символа — имя класса» и извлекает имя класса главной шкалы.
-Разрешение этого имени и проверка инструкций относятся к загрузчику AVM2.
+Разрешение имени класса документа ещё не реализовано.
 SWF 9 с выключенным ActionScript3 загружается на AVM1 в форматах FWS и CWS.
-Случаи проверяются тестом [avm2_abc](../tests/avm2_abc.cpp).
+SWF 9 с AVM2 поддержан для корня контекста и немедленного ABC без классов и
+экспортируемых членов. При первом входе на кадр исполняется последний скрипт
+каждого ABC этого кадра. Поддержаны скалярные константы, локальные регистры,
+операндный стек, базовые области видимости, числовые операции, условные
+переходы и публичный trace. Границы инструкций, цели переходов, индексы и
+глубины стеков проверяются при загрузке. Числовые операции этого профиля
+принимают два числа. Вывод идёт в существующий хостовый обработчик trace.
+Последующие циклы шкалы пропускают уже исполненные инициализаторы. Ошибка
+исполнения сохраняется до замены фильма. Ленивое ABC, классы, обработчики
+исключений, встроенный AVM1 и отдельная загрузка AVM2 как MovieClip пока
+возвращают UNSUPPORTED. Проверка [avm2_abc](../tests/avm2_abc.cpp).
 
 ## English
 
@@ -56,7 +66,7 @@ rewriting headers or removing tags.
 UseNetwork is retained as a document preference. File and network access uses
 the configured host policy. Protect allows playback of the protected movie.
 ScriptLimits preserves authored recursion and timeout values as metadata.
-Execution uses the VM's current limits. AVM2 playback and hardware flags return UNSUPPORTED. Reserved
+Execution uses the VM's current limits. Hardware flags return UNSUPPORTED. Reserved
 bits and malformed/duplicate/misordered data are invalid. This is a limited
 subset, with bit definitions checked against the pinned primary source above.
 
@@ -74,13 +84,21 @@ For SWF 9 and later, inspection uses the ActionScript3 flag to read version
 46.16 ABC tables from DoABC (82) and DoABCDefine (72). It reads the extents of
 the constant pools, signatures, classes, scripts and method bodies. Invalid
 lengths, truncated data and out-of-bounds spans return INVALID_ARGUMENT.
-Structurally readable AVM2 movies return UNSUPPORTED pending ABC execution.
+Structurally readable AVM2 movies outside the profile below return UNSUPPORTED.
 Script and method body cursors expose initializer indices, code spans and the
 declared operand stack, local register and scope limits. SymbolClass (76) checks
 character ID and class name pairs and reads the main timeline's class name.
-Resolving the class name and verifying instructions are AVM2 loader work.
+Document class name resolution is still pending.
 SWF 9 with ActionScript3 clear uses AVM1 in both FWS and CWS files.
-The [avm2_abc test](../tests/avm2_abc.cpp) exercises both cases.
+The context root plays SWF 9 AVM2 movies with eager ABC and without classes or
+exported traits. The last script in each ABC is executed at first entry to the
+tag's frame. This profile covers scalar constants, locals, operand and scope
+stacks, numeric operations, branches and public trace. Loading checks instruction
+boundaries, branch targets, indices and stack depths. Numeric operations in
+this profile accept two numbers. Trace uses the existing host sink. Timeline
+loops skip already executed initializers. An execution error persists until the
+movie is replaced. Lazy ABC, classes, exception handlers, embedded AVM1 and
+detached AVM2 MovieClip loads return UNSUPPORTED. See [avm2_abc](../tests/avm2_abc.cpp).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

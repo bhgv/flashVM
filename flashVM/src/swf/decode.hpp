@@ -8,11 +8,15 @@
 #include "flashvm/swf.h"
 #include "../details/vector.hpp"
 
-/* Decode into canonical FWS bytes. The limit is applied before allocation. */
+struct FVM_AVM2Movie; /* Optional plan for a context-owned AVM2 movie. */
 
 
-/* Decode swf. */
-FVM_Result fvm_swf_decode(const void *, size_t, size_t, fvm_detail::vector<unsigned char> &, FVM_SWFInfo *);
+/* EN: Decode into canonical FWS under a size limit. With avm2, prepare eager
+ * initializers borrowing those bytes. The caller discards the plan on failure.
+ * RU: Декодировать в FWS в пределах лимита. При наличии avm2 подготовить
+ * инициализаторы, заимствующие байты FWS. При ошибке вызывающий отменяет план. */
+FVM_Result fvm_swf_decode(const void *, size_t, size_t, fvm_detail::vector<unsigned char> &, FVM_SWFInfo *,
+                         FVM_AVM2Movie *avm2 = 0);
 
 
 /* EN: Validate canonical FWS and copy header metadata without copying the input.

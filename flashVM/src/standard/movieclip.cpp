@@ -66,6 +66,7 @@
 #include "../core/depth_order.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/execution_work_scope.hpp"
+#include "../avm2/initializer.hpp"
 #include "flashvm/property.h"
 #include "flashvm/serialization.h"
 #include "flashvm/movieclip.h"
@@ -4049,6 +4050,10 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (c->avm2_movie && o == c->swf_root && c->avm2_movie->fault != FVM_OK)
+    {
+        return c->avm2_movie->fault;
+    }
     r = run_initializers(c, data, work);
     if (r != FVM_OK)
     {
@@ -4079,6 +4084,11 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
         {
             r = fvm_movieclip_stream_run(c, o, frames, current);
         }
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+        r = fvm_avm2_enter_frame(c, o, current, work);
         if (r != FVM_OK)
         {
             return r;
@@ -5920,6 +5930,7 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 { /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (!c || !o || o->owner != c || c->destroying || c->gc_collecting || c->gc_releasing || c->movieclip_sound_busy ||
+        (c->avm2_movie && c->avm2_movie->active) ||
         ticks > FVM_MOVIECLIP_MAX_TICKS_PER_CALL)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return FVM_INVALID_ARGUMENT;

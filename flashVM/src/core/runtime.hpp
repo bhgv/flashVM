@@ -39,6 +39,7 @@
 
 struct FVM_AudioStopBinding; /* Native stop-control registrations have no managed values. */
 struct FVM_FontSource;
+struct FVM_AVM2Movie; /* Native AVM2 playback plan for the loaded root. */
 struct FVM_Stack;
 struct FVM_Worker;
 struct FVM_Channel;
@@ -458,6 +459,7 @@ struct FVM_Context
         serialization_callbacks;                 /* serialization callbacks: stored callback used by the enclosing
                                    API. */
     fvm_detail::vector<unsigned char> swf_bytes; /* [GC:] Stored bytes of the loaded SWF. */
+    FVM_AVM2Movie *avm2_movie;                    /* Owned plan borrowing swf_bytes, or null for AVM1. */
     FVM_SWFInfo swf_info;                        /* Parsed movie metadata, or the copied language version on a worker. */
     bool swf_loaded;                             /* SWF language profile is active. Only swf_bytes stores a movie. */
     size_t swf_source_size;                      /* Original byte count, including compressed input. */
