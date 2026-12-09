@@ -7,7 +7,7 @@
 // RU: Показать ошибку файла или вида в окне с сохранением локального буфера.
 desktopEditorError = function(editor, message) {
     if (!editor.closed * !(!editor.pane)) {
-        var shown = _root.paintDesktopErrorStrip(editor.pane, 0, message);
+        var shown = _root.paintDesktopSourceNotice(editor.pane, message);
         var painted = _root.presentDesktopEditor(editor.pane);
     }
 };
@@ -81,6 +81,7 @@ paintDesktopEditor = function(editor) {
             body._desktopEditorColors = view[4];
         }
         var labels = _root.paintDesktopEditorLabel(editor, pane, body, view);
+        var diagnostic = _root.paintDesktopCompilerMark(editor);
         var bars = _root.paintDesktopSourceScrollbars(editor);
         var footer = _root.paintDesktopAttachedEdit(editor);
     }

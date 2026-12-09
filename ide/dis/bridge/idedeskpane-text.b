@@ -27,6 +27,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
     diagnostic := "";
     annotation: ref Annotation; # Owned absolute selection and compiler message.
     annotationrevision := 0; # Exact annotated document revision.
+    annotationserial := 0; # This pane's latest diagnostic navigation.
     annotationpath := ""; # Exact path when the annotation was admitted.
     helpfirst := 0;
     pointing := 0; # Active admitted pointer sequence for this document only.
@@ -120,6 +121,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                         status = current.status;
                     }
                     if (status == core->Ok) {
+                        policy->observe(state, current);
                         policy->select(state, current, event.first, event.second);
                     }
                 }
@@ -338,12 +340,16 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                         (status, annotation) = markdiagnostic(core, policy, document, current, state, request);
                         annotationrevision = current.revision;
                         annotationpath = path;
-                        if (annotation != nil && annotation.line > 0) {
-                            firstline := annotation.line - 2;
-                            if (firstline < 1) {
-                                firstline = 1;
+                        if (annotation != nil) {
+                            annotationserial++;
+                            annotation.serial = annotationserial;
+                            if (annotation.line > 0) {
+                                firstline := annotation.line - 2;
+                                if (firstline < 1) {
+                                    firstline = 1;
+                                }
+                                visible.first = policy->locate(current.text, firstline, 1);
                             }
-                            visible.first = policy->locate(current.text, firstline, 1);
                         }
                     }
                 } else if (request.operation == Build || request.operation == Diagnostic) {
@@ -354,6 +360,13 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                     selected: Idecore->Reply;
                     (status, diagnostic, failure, artifact, symbols, selected) =
                         compilepane(panel, builds, current.revision, label, request.operation, request.text);
+                    if (status != core->Ok && failure != nil) {
+                        hint := limboincludehint(label, current.text);
+                        if (hint != "") {
+                            diagnostic = hint + "\n" + diagnostic;
+                            failure.note = hint;
+                        }
+                    }
                     if (artifact != nil) {
                         launchsource = selected.text;
                     }
@@ -439,9 +452,13 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
         if (annotation != nil && (annotationrevision != current.revision || annotationpath != path)) {
             annotation = nil;
         }
+        mark := annotation;
+        if (!localeditor) {
+            mark = projectdiagnostic(mark, first, len body);
+        }
         response := Reply(request.id, status, kind, path, body, current.revision,
                           current.saved, first, caret, anchor, rangefirst, rangelast, transfer, line, diagnostic,
-                          "", nil, 0, colors, failure, projectdiagnostic(annotation, first, len body), artifact, symbols, launchsource);
+                          "", nil, 0, colors, failure, mark, artifact, symbols, launchsource);
         if (request.operation == SaveRevision && status != core->Ok) {
             response.diagnostic = saveerror;
         }

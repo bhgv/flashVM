@@ -356,6 +356,15 @@ edited field and its visible aliases on that stop.
 
 ### Navigate Limbo source
 
+Create a draft with **Files → Limbo**. If you already entered Limbo in an
+unsaved ActionScript document, use **Build → Use Limbo**. The editor keeps
+the text and its undo history and uses Limbo for highlighting and the next
+build.
+
+On a build error, the editor highlights the reported source range and
+places an arrow tooltip by it. The code viewport keeps its full height.
+**F8** returns to the diagnostic if you scroll away.
+
 On the right shelf, **Build → Compile** checks the selected source.
 **Build → Build** produces a Dis image for Limbo or a SWF for ActionScript.
 **Build → Test** builds an open `.b` program, including a new Limbo

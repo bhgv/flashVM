@@ -22,19 +22,42 @@ function onDesktopRecord() {
             buildErrorPhase = 2;
             var queued = desktopChromeCommands.push([1, 3, ""]);
         }
-        if (buildErrorObserved && desktopLocalActive == buildErrorSlot) {
-            if (phase == 2) {
-                originalErrorSlot = buildErrorSlot;
-                buildErrorPhase = 3;
-                var sent = _root.sendBuildErrorTestInput("fvd1:000000040000000000000077000000010000000000000000");
-            }
-            if (phase == 3 && buildErrorSlot == originalErrorSlot) {
-                buildErrorPhase = 4;
-                var closed = _root.sendBuildErrorTestInput("fvd1:000000010000000100010003000000000000000000000000");
-            }
-        }
     }
 }
+
+
+// EN: Verify the drawn overlay once the worker has centered the error, then retry via F8.
+// RU: Проверить отрисованную подсказку после перехода к ошибке и повторить переход через F8.
+verifyBuildErrorOverlay = function() {
+    var pane = _root.desktopRootWindow(buildErrorSlot);
+    var overlay = pane.compileError;
+    var phase = buildErrorPhase;
+    if (buildErrorObserved && desktopLocalActive == buildErrorSlot && overlay._desktopDiagnosticTip &&
+        overlay.message.text == buildErrorNote && overlay._desktopDiagnosticRange &&
+        pane._hitHeight - pane.body._y - pane.body._height <= 16) {
+        if (phase == 2) {
+            originalErrorSlot = buildErrorSlot;
+            buildErrorPhase = 3;
+            buildErrorObserved = false;
+            var sent = _root.sendBuildErrorTestInput("fvd1:000000040000000000000077000000010000000000000000");
+        }
+        if (phase == 3 && buildErrorSlot == originalErrorSlot) {
+            buildErrorPhase = 4;
+            trace("PASS compiler range and arrow overlay preserved the source viewport");
+            var closed = _root.sendBuildErrorTestInput("fvd1:000000010000000100010003000000000000000000000000");
+        }
+    }
+    if (buildErrorPhase != 4) {
+        if (getTimer() > 20000 && desktopReady && !desktopOpen) {
+            trace("FAIL build overlay " + phase + " / " + buildErrorObserved + " / " + desktopLocalActive +
+                " / " + buildErrorSlot + " / " + overlay.message.text);
+            buildErrorPhase = 4;
+            var quit = desktopChromeCommands.push([1, 7, ""]);
+        } else {
+            var retry = setTimeout(_root.verifyBuildErrorOverlay, 70);
+        }
+    }
+};
 
 
 // EN: Wait for the diagnostic view to finish before posting the next input.
@@ -48,3 +71,5 @@ sendBuildErrorTestInput = function(wire) {
         }, 50);
     }
 };
+
+var buildErrorTimer = setTimeout(_root.verifyBuildErrorOverlay, 70);

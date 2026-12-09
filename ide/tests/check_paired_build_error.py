@@ -77,11 +77,12 @@ def main():
                     return (player_path, *connection, mode, "--window")
 
                 paired_exchange(workspace, player, desktop,
-                                "PASS MovieClip desktop: independent panes and acknowledged shutdown", timeout=30)
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS compiler range and arrow overlay preserved the source viewport",), timeout=30)
                 for path, code in inputs.items():
                     if (workspace / path).read_bytes() != code.encode():
                         raise RuntimeError(f"{mode} {name}: build changed {path}")
-                print(f"PASS {mode} {name}: source, selected range, compiler label and F8")
+                print(f"PASS {mode} {name}: source range, arrow tooltip, full viewport and F8", flush=True)
 
 
 if __name__ == "__main__":

@@ -80,7 +80,7 @@ markdiagnostic(core: Idecore, policy: Ideinput, document: chan of Idecore->Reque
             note[point] = ' ';
         }
     }
-    return (core->Ok, ref Annotation(note, line, first, last));
+    return (core->Ok, ref Annotation(note, line, first, last, 0));
 }
 
 
@@ -96,7 +96,7 @@ projectdiagnostic(mark: ref Annotation, start, count: int): ref Annotation
     first := mark.first - start;
     last := mark.last - start;
     if (last < 0 || first > count) {
-        return ref Annotation(mark.note, mark.line, -1, -1);
+        return ref Annotation(mark.note, mark.line, -1, -1, mark.serial);
     }
     if (first < 0) {
         first = 0;
@@ -104,5 +104,5 @@ projectdiagnostic(mark: ref Annotation, start, count: int): ref Annotation
     if (last > count) {
         last = count;
     }
-    return ref Annotation(mark.note, mark.line, first, last);
+    return ref Annotation(mark.note, mark.line, first, last, mark.serial);
 }

@@ -27,16 +27,17 @@ Idedeskpane: module
     };
 
 
-    # Borrowed compiler label and half-open scalar span. Snapshot spans are
-    # relative to the shown body; -1/-1 means the location is outside it.
-    # Сообщение и полуинтервал в символах. В снимке координаты относительно
-    # показанного текста; -1/-1 означают позицию за его пределами.
+    # Borrowed label and half-open scalar span. Paired spans are absolute.
+    # Native snapshots use body coordinates and -1/-1 outside the visible range.
+    # Сообщение и полуинтервал в символах. В парном режиме координаты абсолютны.
+    # В локальном снимке они относительны, -1/-1 означает позицию вне вида.
     Annotation: adt
     {
         note: string; # Compiler text, limited to 240 scalars for the desktop envelope.
         line: int; # One-based physical source line.
         first: int; # Inclusive scalar offset, or -1.
         last: int; # Exclusive scalar offset, or -1.
+        serial: int; # Repeat navigation in the same revision without changing the source.
     };
 
     Request: adt

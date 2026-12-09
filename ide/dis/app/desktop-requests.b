@@ -292,6 +292,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
              (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
              (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal) ||
              (event.second >= Idetools->RunBuffer && event.second <= Idetools->DebugBuffer) ||
+             event.second == Idetools->UseLimbo ||
              event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport ||
              event.second == Idetools->DebugFinish || event.second == Idetools->DebugPauseAll ||
              event.second == Idetools->DebugContinueAll || event.second == Idetools->DebugDisOpIn ||

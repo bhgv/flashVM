@@ -207,7 +207,7 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
 # RU: Передать идентичность и ревизию исходника подготовленной панели редактора.
 textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
              owner: chan of Idedeskpane->Request, previous: array of chan of Idedeskpane->Request,
-             identity: array of int, snapshot: Idedeskpane->Reply, active: int)
+             identity: array of int, snapshot: Idedeskpane->Reply, active: int, draft: string)
 {
     index := slot - 1;
     if (previous[index] != owner) {
@@ -224,8 +224,12 @@ textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
         return;
     }
     language := "";
-    extension := domains->suffix(snapshot.path);
-    if (snapshot.path == "" || extension == ".b" || extension == ".bs" || extension == ".m") {
+    name := snapshot.path;
+    if (name == "") {
+        name = draft;
+    }
+    extension := domains->suffix(name);
+    if (name == "" || extension == ".b" || extension == ".bs" || extension == ".m") {
         language = "limbo";
     }
     if (extension == ".as") {

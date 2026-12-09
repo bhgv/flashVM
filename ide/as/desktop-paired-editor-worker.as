@@ -38,7 +38,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
                 if (!next[1].indexOf("breakPoint")) {
                     editorResponse = [handled, "breakPoint", caretLine(model)];
                 } else {
-                    if (next[1] == "centerLine" || next[1] == "syncDebugSource") {
+                    if (next[1] == "centerLine" || next[1] == "syncDebugSource" || next[1] == "compilerDiagnostic") {
                         editorResponse = sourceNavigation(model, next, project);
                     } else {
                         if (next[1].indexOf("AttachedEdit") > 0) {

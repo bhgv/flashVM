@@ -217,7 +217,7 @@ presentdesktop(desktop: ref DesktopState)
                         shown[slot].kind == panes->Terminal || shown[slot].kind == panes->Vector)) {
                         textmetadata(codec, output, desktop.view.ticket, slot + 1, windows[slot],
                             desktop.textowners, desktop.textids,
-                            shown[slot], desktop.active);
+                            shown[slot], desktop.active, desktop.draftnames[slot]);
                     }
                 }
             }
@@ -296,7 +296,8 @@ presentdesktop(desktop: ref DesktopState)
                 mark := snapshot.annotation;
                 if (desktop.paired && mark != nil) {
                     send(codec, output, desk->DiagnosticView, desktop.view.ticket, id, mark.line,
-                        codec->hexword(mark.first) + codec->hexword(mark.last) + mark.note);
+                        codec->hexword(snapshot.revision) + codec->hexword(mark.first) +
+                        codec->hexword(mark.last) + codec->hexword(mark.serial) + mark.note);
                 }
             }
         }

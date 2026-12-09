@@ -3,6 +3,41 @@
 # RU: Собирать проверенные ревизии редактора и передавать неизменяемые образы запуска.
 
 
+# EN: Explain a Limbo include in a failed ActionScript build without changing the selected language.
+# RU: Объяснить директиву Limbo после ошибки сборки ActionScript, сохранив выбранный язык.
+limboincludehint(label, source: string): string
+{
+    kind := language(label);
+    if (kind != Fircompiler->AS1 && kind != Fircompiler->AS2 && kind != Fircompiler->AS3) {
+        return "";
+    }
+    start := 0;
+    while (start < len source && (source[start] == ' ' || source[start] == '\t' ||
+        source[start] == '\r' || source[start] == '\n')) {
+        ++start;
+    }
+    if (start + 8 >= len source || source[start:start+7] != "include" ||
+        (source[start+7] != ' ' && source[start+7] != '\t')) {
+        return "";
+    }
+    start += 8;
+    while (start < len source && (source[start] == ' ' || source[start] == '\t')) {
+        ++start;
+    }
+    if (start >= len source || source[start] != '"') {
+        return "";
+    }
+    end := start + 1;
+    while (end < len source && source[end] != '"' && source[end] != '\n' && source[end] != '\r') {
+        ++end;
+    }
+    if (end < len source && source[end] == '"' && end - start > 3 && source[end-2:end] == ".m") {
+        return "This source begins with a Limbo include. For a draft, choose Build → Use Limbo.";
+    }
+    return "";
+}
+
+
 # EN: Build or retrieve the diagnostic for revision in this borrowed build owner.
 # Return status, diagnostic, location, optional image/map and diagnostic selection.
 # RU: Собрать revision или получить диагностику у владельца сборки. Вернуть

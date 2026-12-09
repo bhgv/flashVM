@@ -363,6 +363,8 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         if (!created && index == len windows) {
             panecall(windows[1], panes->SetText, "Desktop window limit reached (8).", nil);
         }
+    } else if (command.action == Idetools->UseLimbo) {
+        uselimbodraft(desktop);
     } else if (command.action == desk->Compile ||
         (command.action >= Idetools->RunBuffer && command.action <= Idetools->DebugBuffer) ||
         (command.action >= Idetools->BuildDiagnostic && command.action <= Idetools->BuildTerminal)) {

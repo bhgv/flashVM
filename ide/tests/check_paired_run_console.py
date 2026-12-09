@@ -87,16 +87,30 @@ def main():
                     raise RuntimeError(f"{mode}: the test run changed the workspace")
                 print(f"{mode} {marker}")
         verify_local_reload(args, root, assets)
+        verify_draft_language(args, root, assets)
 
 
 # EN: Exercise Apply from an unnamed editor with the normal paired desktop and player.
 # RU: Проверить Apply неназванного буфера через штатные рабочий стол и плеер.
 def verify_local_reload(args, root, assets):
-    observer = Path(__file__).with_name("paired-dis-local-reload.as")
+    verify_editor_scenario(args, root, assets, "paired-dis-local-reload.as",
+                           "PASS paired Limbo Apply rebuilt an unnamed buffer and retained its tab, Watch pin and breakpoint")
+
+
+# EN: Reproduce Limbo entered in an unsaved AS2 document and run it after explicitly changing language.
+# RU: Ввести Limbo в неназванном документе AS2 и запустить после явной смены языка.
+def verify_draft_language(args, root, assets):
+    verify_editor_scenario(args, root, assets, "paired-draft-language.as",
+                           "PASS paired AS2 draft switched to Limbo and ran without saving")
+
+
+# EN: Run an unnamed-buffer scenario against the ordinary desktop and test for workspace writes.
+# RU: Выполнить сценарий с черновиком в обычной IDE и проверить отсутствие записи исходника и образа.
+def verify_editor_scenario(args, root, assets, observer, marker):
+    observer = Path(__file__).with_name(observer)
     build_movie(assets / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=10)
-    marker = "PASS paired Limbo Apply rebuilt an unnamed buffer and retained its tab, Watch pin and breakpoint"
     for mode in ("--no-jit", "--jit"):
-        workspace = root / (mode[2:] + "-local-reload")
+        workspace = root / (mode[2:] + "-" + observer.stem)
         workspace.mkdir()
 
         def desktop(connection):
@@ -109,7 +123,7 @@ def verify_local_reload(args, root, assets):
         paired_exchange(workspace, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                         (marker,), timeout=40)
         if any(path.suffix in (".b", ".dis", ".sbl") for path in workspace.iterdir()):
-            raise RuntimeError(f"{mode}: Apply wrote a local source or build to the workspace")
+            raise RuntimeError(f"{mode} {observer.name}: wrote a source or build to the workspace")
         print(f"{mode} {marker}", flush=True)
 
 

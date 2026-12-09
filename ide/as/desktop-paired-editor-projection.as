@@ -64,6 +64,13 @@ projectDesktopEditor = function(model, sequence) {
     if (Math.max(0, first - model.caret) + Math.max(0, model.caret - end)) {
         point = 0 - 1;
     }
-    return [sequence, "view", text, gutter.join("\n"), "", [first, anchor, point, column, model.caret, model.anchor, model.lineCount, model.visibleRows],
+    var view = [sequence, "view", text, gutter.join("\n"), "", [first, anchor, point, column, model.caret, model.anchor, model.lineCount, model.visibleRows],
         model.change, model.line];
+    var mark = model.compilerDiagnostic;
+    if (mark && model.change == mark[2] && mark[0] <= end && mark[1] >= first) {
+        var start = model.scalars(text, 0, Math.max(first, mark[0]) - first);
+        var finish = model.scalars(text, 0, Math.min(end, mark[1]) - first);
+        view[9] = [start, finish, mark[3]];
+    }
+    return view;
 };

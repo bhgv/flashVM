@@ -56,6 +56,7 @@ scrollDesktopSourceHorizontal = function(editor, pixels) {
     editor.horizontal = next;
     if (body.hscroll - next) {
         body.hscroll = next;
+        var diagnostic = _root.paintDesktopCompilerMark(editor);
         var drawn = _root.paintDesktopSourceScrollbars(editor);
         var shown = _root.presentDesktopEditor(editor.pane);
     }

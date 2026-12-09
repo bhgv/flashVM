@@ -40,7 +40,7 @@ function applyDesktopRecord() {
             desktopVectorQueued = _root.recvDesktopVector();
         }
         if (!kind.indexOf("00010030")) {
-            var marked = _root.drawDesktopDiagnostic();
+            var marked = _root.stageDesktopDiagnostic();
         }
         if (!kind.indexOf("00010031")) {
             var source = _root.stageDesktopEditor(desktopWire);

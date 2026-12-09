@@ -149,9 +149,6 @@ commitDesktopEditors = function() {
                         var popup = _root.paintDesktopCodeCompletion(editor);
                     }
                     var resized = _root.resizeDesktopEditor(editor);
-                    if (!!pane.compileError * !dirty) {
-                        var selected = _root.queueDesktopEditorJob(editor, ["select", info[5], info[6]], false);
-                    }
                 }
             }
         } else {

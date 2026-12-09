@@ -3,6 +3,60 @@
 # RU: Передача команд тулбара сборки владельцам окон рабочего стола.
 
 
+# EN: Select the Limbo compiler and editor metadata for the active unsaved document.
+# RU: Выбрать компилятор Limbo и метаданные редактора для активного черновика.
+uselimbodraft(desktop: ref DesktopState)
+{
+    panes := desktop.panes;
+    slot := desktop.active;
+    if (slot == 2 && desktop.buildsource != 0) {
+        slot = desktop.buildsource;
+    }
+    index := slot - 1;
+    owner := desktop.windows[index];
+    snapshot := panecall(owner, panes->Snapshot, "", nil);
+    if (snapshot.kind != panes->Editor || snapshot.path != "") {
+        panecall(desktop.windows[1], panes->SetText, "Select an unsaved source editor to switch it to Limbo.", nil);
+        return;
+    }
+    name := desktop.draftnames[index];
+    suffix := domains->suffix(name);
+    if (suffix == ".b") {
+        return;
+    }
+    name = name[:len name - len suffix];
+    if (name == "") {
+        name = "Untitled" + string slot;
+    }
+    name += ".b";
+    family := sourcefamily(panes->Editor, name);
+    if (desktop.families[index] != family) {
+        classified := mdicall(desktop.membership, desktop.mdirevision, desktop.mdi->Reclassify, slot, family);
+        if (classified.status != desktop.mdi->Ok) {
+            panecall(desktop.windows[1], panes->SetText, "Could not switch the selected source to Limbo.", nil);
+            return;
+        }
+        desktop.mdirevision = classified.revision;
+        desktop.families[index] = family;
+        desktop.request.operation = desktop.desk->SetContainer;
+        desktop.request.window = slot;
+        desktop.request.phase = classified.containers[index];
+        desktop.request.x = family;
+        desktop.view = deskcall(desktop.layout, desktop.request);
+    }
+    desktop.draftnames[index] = name;
+    desktop.buildsource = slot;
+    if (desktop.active != slot) {
+        panefocuslost(desktop.windows[desktop.active - 1], panes, desktop.codec);
+        desktop.active = slot;
+        desktop.control = 0;
+        desktop.shift = 0;
+    }
+    panecall(owner, panes->MarkDiagnostic, "", nil);
+    panecall(desktop.windows[1], panes->SetText, "Limbo draft " + name + " is ready to build.", nil);
+}
+
+
 # EN: Build or revisit the error from source. Wait for the borrowed pane and
 # file services. Return the slot to reveal (zero keeps focus) and the path of a
 # newly opened include, whose owner is added to windows.

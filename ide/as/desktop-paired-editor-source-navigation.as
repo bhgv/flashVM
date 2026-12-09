@@ -22,5 +22,12 @@ navigateDesktopDebugEditor = function(model, next, project) {
             var moved = model.move(point, false);
         }
     }
+    if (action == "compilerDiagnostic" && model.change == next[5]) {
+        var first = model.units(model.text, next[2]);
+        var last = model.units(model.text, next[3]);
+        model.compilerDiagnostic = [first, last, model.change, next[6]];
+        var centered = model.scrollTo(Math.max(1, next[4] - 2));
+        var moved = model.move(first, false);
+    }
     return project(model, next[0]);
 };
