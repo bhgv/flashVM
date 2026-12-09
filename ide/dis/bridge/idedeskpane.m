@@ -24,6 +24,7 @@ Idedeskpane: module
         line: int; # One-based physical source line.
         offset: int; # UTF-8 byte offset, or -1 for a line.
         length: int; # UTF-8 byte length, possibly zero.
+        includesource: array of byte; # Exact compiled include buffer, nil when read through VFS.
     };
 
 
@@ -59,7 +60,7 @@ Idedeskpane: module
         # and an idle gesture. Both produce one ordinary pane acknowledgement.
         # MarkDiagnostic: text is the note. Request event code is physical line,
         # flags is revision, first/second are byte offset/length. Offset -1
-        # selects that line. Event id 2 also verifies a borrowed on-disk snapshot
+        # selects that line. Event id 2 also verifies a borrowed source snapshot
         # in event.text before selecting an included file.
         # Event id 3 uses zero-based scalar columns on the same line and also
         # verifies event.text. A negative end column selects through line end.

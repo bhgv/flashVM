@@ -46,6 +46,7 @@ Idebuildpanel: module
         debug: array of byte; # Artifact: independent copied source map, nil otherwise.
         debugext: string; # Artifact: .sbl or .firdbg, matching its actual bytes.
         location: ref Idecompiler->Diagnostic; # Revision-bound first source error, including other files.
+        includesource: array of byte; # Immutable compiled buffer for location.file, nil for a VFS file.
     };
 
 

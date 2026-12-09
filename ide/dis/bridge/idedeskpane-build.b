@@ -85,7 +85,7 @@ compilepane(panel: Idebuildpanel, builds: chan of Idebuildpanel->Request,
     failure: ref Failure;
     if (built.location != nil) {
         point := built.location;
-        failure = ref Failure(point.file, point.note, point.line, point.offset, point.length);
+        failure = ref Failure(point.file, point.note, point.line, point.offset, point.length, built.includesource);
     }
     message := "Build status=" + string built.status + " stage=" + string built.compiler + " " + built.diagnostic;
     if (built.status == panel->NoDiagnostic && failure == nil) {

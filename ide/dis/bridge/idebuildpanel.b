@@ -65,6 +65,7 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
     laststage := -1;
     diagnostic := "";
     location: ref Idecompiler->Diagnostic; # Last admitted error, owned by attempted revision.
+    includesource: array of byte; # Exact overlay for that location, if any.
     for (;;) {
         request := <-requests;
         if (request.reply == nil) {
@@ -72,7 +73,7 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
         }
         snapshot := doccall(document, core->Snapshot, 0, 0, 0);
         response := Reply(request.id, Invalid, -1, snapshot.revision, 0, 0,
-                          "", snapshot, nil, nil, "", nil);
+                          "", snapshot, nil, nil, "", nil, nil);
         if (request.id < 0) {
             request.reply <-= response;
             continue;
@@ -123,6 +124,7 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
                 response.compiler = laststage;
                 response.diagnostic = diagnostic;
                 response.location = location;
+                response.includesource = includesource;
             }
             if (response.location != nil && location.file == "" && location.offset >= 0 && location.length >= 0 &&
                 location.offset <= 2147483647 - location.length) {
@@ -162,6 +164,7 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
                 laststage = result.compiler;
                 diagnostic = result.diagnostic;
                 location = nil;
+                includesource = nil;
                 response.status = BuildFailed;
                 if (result.status == workspace->Ok && result.compiler == Fircompiler->Ok) {
                     job.operation = workspace->Artifact;
@@ -178,7 +181,17 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
                     response.status = Ok;
                 } else if (result.status == workspace->BuildFailed) {
                     location = result.location;
+                    if (location != nil && location.file != "") {
+                        for (index := 0; index < len request.includes; ++index) {
+                            (path, data) := request.includes[index];
+                            if (path == location.file) {
+                                includesource = data;
+                                break;
+                            }
+                        }
+                    }
                     response.location = location;
+                    response.includesource = includesource;
                 }
             }
             # This source owner is private and disposable even for failed/stale jobs.

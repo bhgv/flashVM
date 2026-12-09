@@ -385,7 +385,8 @@ build.
 
 On a build error, the editor highlights the reported source range and
 places an arrow tooltip by it. The code viewport keeps its full height.
-**F8** returns to the diagnostic if you scroll away.
+For an unsaved Limbo include, the editor checks the exact buffer used in the
+build. **F8** returns to the highlighted range while that text still matches.
 
 On the right shelf, **Build → Compile** checks the selected source.
 **Build → Build** produces a Dis image for Limbo or a SWF for ActionScript.
@@ -394,8 +395,9 @@ document, and opens a **Run · filename** console inside the IDE. Both stdout
 and stderr appear in the transcript. Type in the console and press Enter to
 send a line to stdin. Press Ctrl+D with an empty input line to send EOF and
 keep reading the remaining output. Closing the console stops a live run.
-Build and Run leave the editor buffer and its disk file untouched. The hosted
-compiler manages its own temporary workspace.
+Build and Run compile editor snapshots in memory. Additional sources are read
+through the caller's VFS namespace. The resulting image is passed directly to
+the running console.
 [In-memory launch with redirected I/O](../disVM/runtime/LIMBOSCRIPT-RUNSTDIO.md)
 
 An editor `.b` buffer without `implement` runs its top-level statements in an

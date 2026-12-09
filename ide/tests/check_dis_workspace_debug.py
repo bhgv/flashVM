@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from shutil import copy2, copytree
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.parse import unquote
 
 from check_paired_run_console import ROOT, build_movie, paired_exchange
@@ -22,6 +23,7 @@ SOURCE = (
 )  # Executable point at line 47, visible after scrolling.
 ORIGINAL = "Seed: con 41;\n"  # Disk bytes must stay the same as the running value changes.
 MARKER = "PASS Dis workspace includes, synchronized SWF, saved viewport and Apply rebuild"
+DIAGNOSTIC_MARKER = "PASS unsaved Limbo include showed its diagnostic and F8 revisited the span"
 
 
 # EN: Exercise both dispatch modes against the same paired presentation and local debug task.
@@ -49,6 +51,7 @@ def main():
             (work / "workspace_debug.b").write_text(SOURCE)
             (work / "values.m").write_text(ORIGINAL)
             (work / "display.swf").write_bytes(tree_source_pair(timeline=True)[0])
+            inputs = {path.name: path.read_bytes() for path in work.iterdir()}
 
             # EN/RU: Open the real workspace source. / Открыть исходник рабочего пространства.
             def desktop(connection):
@@ -59,14 +62,17 @@ def main():
             def player(connection):
                 return (args.player, *connection, mode, "--window")
 
-            paired_exchange(work, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                            (MARKER,), timeout=55)
+            missing = str(root / "unavailable-temp")
+            with patch.dict(os.environ, {"TMPDIR": missing, "TMP": missing, "TEMP": missing}):
+                paired_exchange(work, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                (DIAGNOSTIC_MARKER, MARKER), timeout=55)
             state = (work / "dis.fvmdebug").read_text()
             point = "L|/workspace_debug.b|47|count >= 73"
             if not state.startswith("flashvm-debug-state 1\nK|dis\n") or point not in map(unquote, state.splitlines()):
                 raise RuntimeError(f"{mode}: the saved Dis condition did not keep its source coordinate\n{state}")
-            if (work / "values.m").read_text() != ORIGINAL or (work / "workspace_debug.b").read_text() != SOURCE:
-                raise RuntimeError(f"{mode}: a running editor buffer was written to disk")
+            remaining = {path.name: path.read_bytes() for path in work.iterdir() if path.name != "dis.fvmdebug"}
+            if remaining != inputs:
+                raise RuntimeError(f"{mode}: the IDE wrote to the workspace during build or debug")
             print(f"{mode} {MARKER}", flush=True)
 
 

@@ -9,10 +9,11 @@ workspaceDebugInclude = "/values.m"; // Named buffer over a different on-disk va
 workspaceDebugCondition = "count >= 73"; // Authored condition for the selected source line.
 workspaceDebugPosition = ""; // Exact persisted source viewport.
 workspaceDebugPrevious = ""; // Original task identity before the rebuild.
+workspaceDebugDiagnostic = ""; // First rendered diagnostic serial, before F8 revisits it.
 
 
-// EN: Change the include through its ordinary worker and launch the entry editor.
-// RU: Изменить include штатным потоком редактора и запустить точку входа.
+// EN: Build with a broken draft include, then run with a corrected unsaved revision.
+// RU: Собрать с ошибкой в черновике include, затем запустить исправленную ревизию без записи.
 startPairedDisWorkspace = function(editor) {
     if (workspaceDebugPhase == 0 && desktopReady && !desktopOpen && editor.frame && editor.path == workspaceDebugPath) {
         workspaceDebugPhase = 1;
@@ -21,9 +22,32 @@ startPairedDisWorkspace = function(editor) {
     if (workspaceDebugPhase == 1 && editor.frame && editor.path == workspaceDebugInclude && !editor.pending) {
         workspaceDebugPhase = 2;
         var selected = _root.queueDesktopEditorJob(editor, ["select", 0, 14], false);
-        var edited = _root.queueDesktopEditorJob(editor, ["key", 0, false, false, "Seed: con 73;\n"], false);
+        var edited = _root.queueDesktopEditorJob(editor, ["key", 0, false, false, "Seed: con ;\n"], false);
     }
-    if (workspaceDebugPhase == 2 && editor.frame[2].indexOf("Seed: con 73;") == 0 && !editor.pending) {
+    if (workspaceDebugPhase == 2 && editor.frame[2].indexOf("Seed: con ;") == 0 && !editor.pending) {
+        workspaceDebugPhase = 20;
+        var opened = desktopChromeCommands.push([7, 0, workspaceDebugPath]);
+    }
+    if (workspaceDebugPhase == 20 && editor.path == workspaceDebugPath && !desktopOpen && !desktopOutgoing) {
+        workspaceDebugPhase = 21;
+        var built = desktopChromeCommands.push([1, 3, ""]);
+    }
+    var mark = editor.pane._desktopCompileMark;
+    var overlay = editor.pane.compileError;
+    var located = editor.path == workspaceDebugInclude && mark && mark[1] == 1 &&
+        mark[2] == 10 && mark[3] == 11 && overlay._desktopDiagnosticTip;
+    if (workspaceDebugPhase == 21 && located && !desktopOpen && !desktopOutgoing) {
+        workspaceDebugDiagnostic = mark[5];
+        workspaceDebugPhase = 22;
+        desktopOutgoing = "fvd1:000000040000000000000077000000010000000000000000";
+    }
+    if (workspaceDebugPhase == 22 && located && mark[5] != workspaceDebugDiagnostic && !editor.pending) {
+        trace("PASS unsaved Limbo include showed its diagnostic and F8 revisited the span");
+        workspaceDebugPhase = 23;
+        var selected = _root.queueDesktopEditorJob(editor, ["select", 10, 10], false);
+        var fixed = _root.queueDesktopEditorJob(editor, ["key", 0, false, false, "73"], false);
+    }
+    if (workspaceDebugPhase == 23 && editor.frame[2].indexOf("Seed: con 73;") == 0 && !editor.pending) {
         workspaceDebugPhase = 3;
         var opened = desktopChromeCommands.push([7, 0, workspaceDebugPath]);
     }
@@ -61,8 +85,10 @@ pollPairedDisWorkspace = function() {
     var reload = _root.applyPairedDisWorkspace(watch, draft);
     if ((workspaceDebugPhase == 14 || getTimer() > workspaceDebugDeadline) && !desktopOpen && !desktopOutgoing) {
         if (workspaceDebugPhase != 14) {
+            var editor = desktopEditors[desktopEditorActive];
             trace("FAIL Dis workspace phase " + workspaceDebugPhase + " / " + watch.line + " / " + watch.stateNote +
-                " / " + desktopDebugTaskRows + " / " + _root.desktopRootWindow(2).body.text);
+                " / " + editor.path + " / " + editor.pane._desktopCompileMark + " / " +
+                desktopDebugTaskRows + " / " + _root.desktopRootWindow(2).body.text);
         }
         var quit = desktopChromeCommands.push([1, 7, ""]);
     } else {

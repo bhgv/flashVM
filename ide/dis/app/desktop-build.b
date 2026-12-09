@@ -175,7 +175,7 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
         return (2, "");
     }
     (selected, opened, problem) := openbuilderror(desktop.sys, panes, desktop.files, windows, shown, desktop.notices,
-        failure.file, failure.note, location);
+        failure.file, failure.note, location, failure.includesource);
     if (selected == 0) {
         panecall(console, panes->SetText, result.diagnostic + "\n" + problem, nil);
         return (2, "");
@@ -223,20 +223,24 @@ sendrun(desktop: ref DesktopState, mode: int, data: string)
 }
 
 
-# EN: Resolve an included source within the same namespace as the compiler.
-# Reuse the matching editor and compare its content before moving its selection.
+# EN: Reuse the matching editor and compare its content to the compiled overlay,
+# or to the VFS source when the compiler used the workspace file.
 # With no existing editor, admit the mark before publishing a new owner.
 # Returns (slot, opened path, problem) and drains all private replies.
-# RU: Найти include в пространстве имён компилятора. У открытого редактора
-# сравнить текст перед выделением. Для нового окна принять отметку до передачи
+# RU: Сверить текст открытого редактора со снимком компилятора либо с исходником
+# из VFS, если сборка читала файл. Для нового окна принять отметку до передачи
 # владельца. Вернуть (окно, открытый путь, причина) после ответов.
 openbuilderror(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of chan of Idedeskpane->Request,
     shown: array of Idedeskpane->Reply, notices: chan of int, path, note: string,
-    location: ref Uibridge->Message): (int, string, string)
+    location: ref Uibridge->Message, includesource: array of byte): (int, string, string)
 {
-    (readstatus, text) := files->read(sys, path, 2097152);
-    if (readstatus != files->Ok) {
-        return (0, "", "Cannot open source file: " + path);
+    text := string includesource;
+    if (includesource == nil) {
+        readstatus: int;
+        (readstatus, text) = files->read(sys, path, Fircompiler->MaxWorkspaceSource);
+        if (readstatus != files->Ok) {
+            return (0, "", "Cannot open source file: " + path);
+        }
     }
     free := -1;
     for (slot := 0; slot < len windows; slot++) {
@@ -259,15 +263,19 @@ openbuilderror(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array o
                 if (location.id < 2) {
                     location.id = 2;
                 }
-                location.flags = shown[slot].revision;
+                current := panecall(windows[slot], panes->Snapshot, "", nil);
+                location.flags = current.revision;
                 location.text = text;
                 marked := panecall(windows[slot], panes->MarkDiagnostic, note, location);
                 if (marked.status != Idecore->Ok) {
-                    return (0, "", "The open source differs from the compiled file or its error location is stale: " + path);
+                    return (0, "", "The open source differs from the compiled revision or its error location is stale: " + path);
                 }
                 return (slot + 1, "", "");
             }
         }
+    }
+    if (includesource != nil) {
+        return (0, "", "The editor used for this include has closed. Build again for a current diagnostic: " + path);
     }
     if (free < 0) {
         return (0, "", "Close a window to open the source of the error: " + path);

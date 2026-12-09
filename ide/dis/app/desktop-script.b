@@ -73,7 +73,7 @@ revealscript(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of 
         }
     }
     (selected, opened, problem) := openbuilderror(sys, panes, files, windows, shown, notices,
-        fault.path, fault.note, location);
+        fault.path, fault.note, location, nil);
     if (!selected) {
         panecall(windows[1], panes->SetText, fault.note + "\n" + fault.trace + "\n" + problem, nil);
         return (2, "");
