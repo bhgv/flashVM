@@ -34,7 +34,7 @@ attachedTreeTap = function(editor, id, twice) {
     }
     if (at < tree.visible.length) {
         var x = shelf._x + 80;
-        var y = shelf._y + 27 + 32 * at;
+        var y = shelf._y + shelf.rowsTop + 6 + 32 * at;
         var tapped = _root.routeDesktopMovieClipTree(note, x, y, 0);
         if (twice) {
             var opened = _root.routeDesktopMovieClipTree(note, x, y, 0);

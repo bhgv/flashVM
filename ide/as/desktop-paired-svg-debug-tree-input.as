@@ -95,9 +95,17 @@ routeDesktopMovieClipTree = function(note, x, y, wheel) {
                             }
                         }
                     } else {
-                        var entry = tree.visible[Math.floor((y - 21) / 32)];
-                        if (entry) {
-                            var chosen = _root.pressDesktopMovieClipRow(note, tree, entry, x);
+                        if (y < shelf.rowsTop) {
+                            tree.showGraphics = !tree.showGraphics;
+                            editor.movieShowGraphics = tree.showGraphics;
+                            tree.tap = false;
+                            var drawn = _root.paintDesktopMovieClipTree(editor, note.pane);
+                            var shown = _root.presentDesktopEditor(note.pane);
+                        } else {
+                            var entry = tree.visible[Math.floor((y - shelf.rowsTop) / 32)];
+                            if (entry) {
+                                var chosen = _root.pressDesktopMovieClipRow(note, tree, entry, x);
+                            }
                         }
                     }
                 }

@@ -66,6 +66,8 @@ instance name, origin, frame counter and depth appear below. Names such as
 a shape's registration point. These sprites account for extra levels under
 authored clips. A single library MovieClip can also have several placements,
 each with its own live instance number.
+Graphics rows are hidden by default. MovieClips inside them appear under the
+nearest visible parent. Turn on **Show graphics** to see the full hierarchy.
 
 Click a row to outline the instance in the last rendered frame. Double-click
 a row to isolate the clip and its descendants and open the mapped script for its

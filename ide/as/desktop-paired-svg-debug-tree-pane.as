@@ -10,31 +10,6 @@ desktopMovieClipShelfWidth = function(pane) {
 };
 
 
-// EN: Return the display indent, hiding rows outside the scope or below a folded parent.
-// RU: Вычислить отступ, скрывая строки за пределами выбранного клипа или под свёрнутым родителем.
-desktopMovieClipIndent = function(tree, row) {
-    var indent = 0;
-    var node = row;
-    while (node && node[0] != tree.focus && indent >= 0) {
-        var parent = node[1];
-        if (parent == 0) {
-            node = false;
-            if (tree.focus) {
-                indent = 0 - 1;
-            }
-        } else {
-            if (tree.closed["clip:" + parent] && parent != tree.focus) {
-                indent = 0 - 1;
-            } else {
-                node = tree.byId["clip:" + parent];
-                indent = indent + 1;
-            }
-        }
-    }
-    return indent;
-};
-
-
 // EN: Display the symbol and live instance separately. A SWF dictionary ID
 // identifies the definition, whereas a debug ID identifies this placement.
 // RU: Показать ресурс и его живой экземпляр отдельно. ID ресурса относится
@@ -144,6 +119,8 @@ paintDesktopMovieClipTree = function(editor, pane) {
     if (tree.timeline) {
         var painted = _root.paintDesktopMovieClipFrames(tree, shelf, width, height);
     } else {
+        var graphics = _root.paintDesktopSVGSceneButton(shelf, 6, "Show graphics", [0, 21, width, 19], tree.showGraphics);
+        shelf.rowsTop = 42;
         var painted = _root.paintDesktopMovieClipRows(tree, shelf, width, height);
     }
     shelf.treeRevision = tree.revision;
@@ -155,23 +132,14 @@ paintDesktopMovieClipTree = function(editor, pane) {
 // EN: Paint the current slice of the hierarchy and retain its hit rows.
 // RU: Нарисовать видимый участок иерархии и сохранить строки для нажатий.
 paintDesktopMovieClipRows = function(tree, shelf, width, height) {
-    var rows = [];
-    var at = 0;
-    while (at < tree.rows.length) {
-        var row = tree.rows[at];
-        var indent = _root.desktopMovieClipIndent(tree, row);
-        if (indent >= 0) {
-            var added = rows.push([row, indent]);
-        }
-        at = at + 1;
-    }
-    var count = Math.max(0, Math.floor((height - 23) / 32));
+    var rows = _root.desktopMovieClipRows(tree);
+    var count = Math.max(0, Math.floor((height - shelf.rowsTop - 2) / 32));
     tree.scrollMax = Math.max(0, rows.length - count);
     tree.scroll = Math.min(tree.scrollMax, tree.scroll);
     tree.visible = rows.slice(tree.scroll, tree.scroll + count);
     var list = shelf.createEmptyMovieClip("list", 5);
-    list._y = 21;
-    at = 0;
+    list._y = shelf.rowsTop;
+    var at = 0;
     while (at < tree.visible.length) {
         var painted = _root.paintDesktopMovieClipRow(list, tree, tree.visible[at], width, at);
         at = at + 1;

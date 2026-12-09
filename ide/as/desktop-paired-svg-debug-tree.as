@@ -13,6 +13,7 @@ desktopMovieClipTree = function(editor) {
         tree.byId = [];
         tree.children = [];
         tree.closed = [];
+        tree.showGraphics = !!editor.movieShowGraphics;
         tree.history = [0];
         tree.cursor = 0;
         tree.scroll = 0;
@@ -100,7 +101,6 @@ syncDesktopMovieClipTree = function(editor) {
         tree.truncated = view[6] == "1";
         tree.rows = [];
         tree.byId = [];
-        tree.children = [];
         tree.frameRows = [];
         tree.depthRows = [];
         tree.framesPartial = false;
@@ -121,7 +121,6 @@ syncDesktopMovieClipTree = function(editor) {
                         }
                         var added = tree.rows.push(row);
                         tree.byId["clip:" + row[0]] = row;
-                        tree.children["clip:" + row[1]] = true;
                     }
                 }
             }

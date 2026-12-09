@@ -83,7 +83,8 @@ def main():
                 scope = "MovieClip-1" if nested else "Stage"
                 traces = (*CHECKS, f"PASS movie debugger frame {scope}/frame-1.as {engine}")
                 if nested:
-                    traces += ("PASS MovieClip tree distinguishes a library clip from its graphics sprite",)
+                    traces += ("PASS MovieClip tree distinguishes a library clip from its graphics sprite",
+                               "PASS Graphics toggle keeps nested MovieClips visible")
                 files = (("attached-one.as", "var one = 1;\ntrace(one);\n" + "\n" * 36),
                          ("attached-two.b", "implement Test;\ninit() {}\n"))
                 run = root / f"{scope}-{engine}"

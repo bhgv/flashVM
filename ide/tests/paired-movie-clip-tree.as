@@ -32,7 +32,7 @@ pairedTreeClick = function(note, tree, id, doubleClick) {
     var sent = at < tree.visible.length;
     if (sent) {
         var shelf = note.pane.getInstanceAtDepth(32);
-        var y = shelf._y + 27 + 32 * at;
+        var y = shelf._y + shelf.rowsTop + 6 + 32 * at;
         var first = _root.routeDesktopMovieClipTree(note, shelf._x + 80, y, 0);
         if (doubleClick) {
             var second = _root.routeDesktopMovieClipTree(note, shelf._x + 80, y, 0);
