@@ -10,54 +10,17 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 
 ## SWF 9 playback and AVM2 / Воспроизведение SWF 9 и AVM2
 
-SWF 9 with AVM1 reuses the SWF timeline and frame actions. The first AVM2
-playback profile executes the eager entry of an ABC 46.16 tag when the loaded
-root enters its frame. It verifies instruction boundaries, branches, constant
-indices, local registers and stack heights before playback. The interpreter
-shares FlashVM values, GC roots, the native work budget and the host trace sink.
-An eager ABC with a single script can link its named methods and fixed slots
-through QName and static Multiname. Calls support scalar signatures and trailing
-optional arguments. The AVM2 `flashvm` package binds Channel, Mutex and Table to
-the existing host implementations. Private Channel tokens enroll another handle
-on the same StyxRPC queue. The acceptance fixtures cover that round trip,
-typed slot access and constant initialization.
+The [AVM2 roadmap](AVM2_ROADMAP.md) tracks document class startup, ABC and SWF
+loading, language semantics, display and events, extension parity, the
+compiler and IDE, and SWF 9 acceptance. The first deliverable is an externally
+compiled document class running in the existing SWF timeline.
 
-Document classes still require class and instance trait linking, construction
-and binding the class to the root display object. The first display fixture
-should construct a document class, draw on the existing display list and
-handle a frame event. Cross-ABC lazy linking, exception handlers and
-AS3-to-ABC compilation are separate stages.
+В [роадмапе AVM2](AVM2_ROADMAP.ru.md) описаны запуск класса документа,
+загрузка ABC и SWF, семантика языка, сцена и события, паритет расширений,
+компилятор и IDE, а также приёмка SWF 9. Первый результат — запуск класса
+документа из SWF, собранного внешним компилятором.
 
-Async closures and live variables require AVM2 environments and shared slots
-with explicit lifetime and synchronization. Reuse the task scheduler,
-StyxRPC/VFS, remote launch and existing encoded transport for these bindings.
-Add mixed AVM1, AVM2 and Dis task tests for message exchange, cancellation and
-shutdown.
-
-SWF 9 с AVM1 использует существующие шкалу SWF и кадровые действия. Первый
-профиль AVM2 исполняет точку входа немедленного тега ABC 46.16 при входе корня
-на соответствующий кадр. До запуска проверяются границы инструкций, переходы,
-индексы констант, локальные регистры и глубины стеков. Интерпретатор использует
-значения FlashVM, корни GC, общий бюджет работы и вывод trace в хост.
-Немедленный ABC с одним скриптом связывает именованные методы и фиксированные
-слоты через QName и статические Multiname. Вызовы поддерживают скалярные
-сигнатуры и необязательные аргументы в конце списка. Пакет `flashvm` в AVM2
-подключает Channel, Mutex и Table к существующим реализациям. По токену
-частного Channel можно открыть второй дескриптор той же очереди StyxRPC.
-Тесты проверяют этот обмен, типизированные слоты и инициализацию констант.
-
-Для класса документа ещё нужно связать члены класса и экземпляра, запустить
-конструктор и привязать класс к корню списка отображения. Первый тест
-отображения должен создать класс документа, нарисовать фигуру через существующие
-средства и обработать кадровое событие. Ленивое связывание между ABC,
-обработчики исключений и компиляция AS3 в ABC идут отдельными этапами.
-
-Для асинхронных замыканий и живых переменных нужны окружения AVM2 и общие
-ячейки с явным временем жизни и синхронизацией. Для этих привязок используются
-существующие планировщик задач, StyxRPC/VFS, удалённый запуск и транспорт.
-Нужны совместные тесты AVM1, AVM2 и Dis на обмен, отмену и завершение задач.
-
-[SWF document tags / Служебные теги](SWF_DOCUMENT_METADATA.md)
+[Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 
 ## v0.2050 — Incremental desktop camera motion
 
