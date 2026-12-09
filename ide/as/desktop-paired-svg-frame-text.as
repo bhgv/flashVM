@@ -58,25 +58,35 @@ desktopFrameUTF8Text = function(bytes, strings) {
     var minimum = [0, 128, 2048, 65536];
     var offset = 0;
     var valid = true;
-    while (valid * Math.max(0, bytes.length - offset)) {
+    while (valid && offset < bytes.length) {
         var lead = bytes[offset];
         offset = offset + 1;
-        var tails = !!Math.max(0, lead - 127) + !!Math.max(0, lead - 223) + !!Math.max(0, lead - 239);
+        var tails = 0;
+        if (lead >= 240) {
+            tails = 3;
+        } else {
+            if (lead >= 224) {
+                tails = 2;
+            } else {
+                if (lead >= 128) {
+                    tails = 1;
+                }
+            }
+        }
         var point = lead - prefixes[tails];
-        valid = !Math.max(0, firstMin[tails] - lead) * !Math.max(0, lead - firstMax[tails]) *
-            !Math.max(0, offset + tails - bytes.length);
+        valid = lead >= firstMin[tails] && lead <= firstMax[tails] && offset + tails <= bytes.length;
         var remaining = tails;
-        while (valid * remaining) {
+        while (valid && remaining > 0) {
             var tail = bytes[offset];
-            valid = Math.max(0, tail - 127) * !Math.max(0, tail - 191);
+            valid = tail >= 128 && tail <= 191;
             point = 64 * point + tail - 128;
             offset = offset + 1;
             remaining = remaining - 1;
         }
-        var surrogate = Math.max(0, point - 55295) * !Math.max(0, point - 57343);
-        valid = valid * !Math.max(0, minimum[tails] - point) * !Math.max(0, point - 1114111) * !surrogate;
+        var surrogate = point >= 55296 && point <= 57343;
+        valid = valid && point >= minimum[tails] && point <= 1114111 && !surrogate;
         if (valid) {
-            if (Math.max(0, point - 65535)) {
+            if (point > 65535) {
                 var scalar = point - 65536;
                 var high = Math.floor(scalar / 1024);
                 var added = parts.push(strings.fromCharCode(55296 + high, 56320 + scalar - 1024 * high));

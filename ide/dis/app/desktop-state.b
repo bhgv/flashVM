@@ -75,6 +75,8 @@ DesktopState: adt
     debuganswers: chan of Idedebug->Reply;        # Worker read or command replies / Ответы рабочих потоков отладки.
     debuganswer: ref Idedebug->Reply;             # Deferred debugging reply / Отложенный ответ отладчика.
     debugedits: list of ref Idedebug->Edit; # Applied source revisions awaiting a reload.
+    attachedsources: list of ref Idedebug->Edit; # Source snapshots of the current attached image.
+    attachedpublish: int; # Attached sources await the next paired publication.
     localdebug: ref Idedebug->Target; # Pending/admitted in-VM console capability.
     localincludes: array of (string, array of byte); # Include snapshots of the executing local image.
     localrevisions: list of ref Idedebug->Edit; # Exact proposed snapshots until its rebuild is acknowledged.

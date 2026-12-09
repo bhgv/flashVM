@@ -111,8 +111,8 @@ cancelDesktopAttachedEdit = function(editor) {
 };
 
 
-// EN: Use the normal revision-bound editor transfer before asking its owner to save.
-// RU: Передать ревизию штатным способом и только затем запросить запись у владельца.
+// EN: Transfer one revision before asking the session owner to admit it for rebuilding.
+// RU: Передать ревизию и запросить её приём владельцем сеанса для пересборки.
 applyDesktopAttachedEdit = function(editor) {
     var edit = editor.attachedEdit;
     if (edit && !edit.applying && !desktopEditorBarrier && (editor.path || edit.local)) {

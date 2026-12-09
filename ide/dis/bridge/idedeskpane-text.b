@@ -300,36 +300,32 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                             status = current.status;
                         }
                     }
-                } else if (request.operation == Save || request.operation == SaveRevision) {
+                } else if (request.operation == CheckRevision) {
+                    status = core->Conflict;
+                    saveerror = "Editor revision changed. Edits kept.";
+                    if (request.event != nil && request.event.flags == current.revision && path != "") {
+                        (readstatus, disk) := files->read(sys, path, files->MaxBytes);
+                        saveerror = "Cannot verify the workspace file. Edits kept.";
+                        if (readstatus == files->Ok) {
+                            saveerror = "File changed on disk. Edits kept.";
+                            if (disk == savedsource) {
+                                status = core->Ok;
+                                transfer = current.text;
+                                launchsource = disk;
+                            }
+                        }
+                    }
+                } else if (request.operation == Save) {
                     destination := request.text;
                     if (destination == "") {
                         destination = path;
                     }
-                    permitted := request.operation == Save;
-                    if (request.operation == SaveRevision) {
-                        status = core->Conflict;
-                        saveerror = "Editor revision changed. Edits kept.";
-                        if (request.event != nil && request.event.flags == current.revision &&
-                            destination == path && path != "") {
-                            (readstatus, disk) := files->read(sys, path, files->MaxBytes);
-                            saveerror = "Cannot verify the workspace file. Edits kept.";
-                            if (readstatus == files->Ok) {
-                                saveerror = "File changed on disk. Edits kept.";
-                                permitted = disk == savedsource;
-                            }
-                        }
-                    }
-                    if (permitted) {
-                        if (files->write(sys, destination, current.text) == files->Ok) {
-                            path = destination;
-                            current = call(document, core->MarkSaved, current.revision, "");
-                            status = current.status;
-                            if (status == core->Ok) {
-                                savedsource = current.text;
-                            }
-                        } else if (request.operation == SaveRevision) {
-                            status = core->Invalid;
-                            saveerror = "Could not write the workspace file. Edits kept.";
+                    if (files->write(sys, destination, current.text) == files->Ok) {
+                        path = destination;
+                        current = call(document, core->MarkSaved, current.revision, "");
+                        status = current.status;
+                        if (status == core->Ok) {
+                            savedsource = current.text;
                         }
                     }
                 } else if (request.operation == MarkDiagnostic) {
@@ -459,7 +455,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
         response := Reply(request.id, status, kind, path, body, current.revision,
                           current.saved, first, caret, anchor, rangefirst, rangelast, transfer, line, diagnostic,
                           "", nil, 0, colors, failure, mark, artifact, symbols, launchsource);
-        if (request.operation == SaveRevision && status != core->Ok) {
+        if (request.operation == CheckRevision && status != core->Ok) {
             response.diagnostic = saveerror;
         }
         if (request.operation == FetchSource || request.operation == SyncSource) {

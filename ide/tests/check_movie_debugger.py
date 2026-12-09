@@ -34,8 +34,9 @@ CHECKS = ("PASS movie debugger listed the second script before it ran",
           "PASS movie debugger followed source tabs and restored backward and forward visits",
           "PASS attached source locations opened VFS files and preserved history",
           "PASS attached source opened in the ordinary language editor at the selected line",
-          "PASS attached Apply saved the accepted text and Cancel kept the ordinary editor open",
+          "PASS attached Apply kept the accepted buffer and Cancel kept the ordinary editor open",
           "PASS attached Apply refused to replace a file changed on disk",
+          "PASS attached reload refreshed the open source tab from its virtual buffer",
           "PASS source caret revealed Watch values and live suggestions selected a nested field",
           "PASS source editor shelf resized",
           "PASS editable source rebuilt the movie with retained Watch, tabs and shifted breakpoints",
@@ -89,12 +90,14 @@ def main():
                          ("attached-two.b", "implement Test;\ninit() {}\n"))
                 run = root / f"{scope}-{engine}"
                 run_grid(args, run, movie, mode, scene(nested), "", traces, extra_files=files, capture=True)
-                expected = "Implement Test;\n// Applied from debugger\ninit() {}\n"
+                # The only change to this file is the simulated external write.
+                expected = "Implement Test;\ninit() {}\n"
                 if (run / "attached-two.b").read_text(encoding="utf-8") != expected:
-                    raise RuntimeError("attached source Apply failed to persist the exact accepted text")
+                    raise RuntimeError("attached source Apply changed the workspace file")
                 saved = "/attached-two.b"
-                if not (run / ".flashvm-recent").read_text(encoding="utf-8").startswith(f"{len(saved)}:{saved}"):
-                    raise RuntimeError("successful Apply did not update the saved-file history")
+                recent = run / ".flashvm-recent"
+                if recent.exists() and saved in recent.read_text(encoding="utf-8"):
+                    raise RuntimeError("attached source Apply was recorded as a save")
                 print(f"PASS {scope} in {engine}", flush=True)
 
 

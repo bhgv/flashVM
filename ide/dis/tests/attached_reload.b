@@ -353,8 +353,7 @@ init()
     }
     (status, before) := files->read(sys, path, 8192);
     require(status == Idefileops->Ok, "fixture read");
-    edits := ref Idedebug->Edit(path, before, nil) :: nil;
-    require(files->write(sys, path, "var invalid = (\n") == Idefileops->Ok, "write invalid source");
+    edits := ref Idedebug->Edit(path, before, "var invalid = (\n", 1) :: nil;
     answer = send(Idedebug->Step, nil, nil, edits);
     require(answer.status == Idedebug->Refused && !answer.reloaded && answer.watch != nil, "invalid build lost the stop");
     comment := "# ";
@@ -362,7 +361,7 @@ init()
         comment = "// ";
     }
     after := comment + "inserted before the original source\n" + before;
-    require(files->write(sys, path, after) == Idefileops->Ok, "write changed source");
+    edits = ref Idedebug->Edit(path, before, after, 1) :: nil;
     answer = send(Idedebug->Step, nil, nil, edits);
     require(answer.status == Idedebug->Ok && answer.reloaded && answer.watch != nil &&
         answer.watch.symbols != nil && answer.diagnostic == nil, sys->sprint("reload Step status=%d reloaded=%d source=%s diagnostic=%s",
@@ -410,29 +409,28 @@ init()
         answer = send(Idedebug->Break, nil, "line 1 /other.as", nil);
         require(answer.status == Idedebug->Ok, "break in second clip frame");
         (clipstatus, clipbefore) := files->read(sys, "/other.as", 8192);
-        require(clipstatus == Idefileops->Ok &&
-            files->write(sys, "/other.as", "// edit the second clip frame\n" + clipbefore) == Idefileops->Ok,
-            "apply nested source change");
-        edits = ref Idedebug->Edit("/other.as", clipbefore, nil) :: nil;
+        require(clipstatus == Idefileops->Ok, "read nested source");
+        edits = ref Idedebug->Edit("/other.as", clipbefore, "// edit the second clip frame\n" + clipbefore, 1) :: nil;
         answer = send(Idedebug->Break, nil, "if 3 /external.as\texternalMarker == 42", nil);
         require(answer.status == Idedebug->Ok, "external source point before loadMovie");
         (childstatus, childbefore) := files->read(sys, "/external.as", 8192);
-        require(childstatus == Idefileops->Ok &&
-            files->write(sys, "/external.as", "var broken = (\n") == Idefileops->Ok, "write invalid child source");
-        edits = ref Idedebug->Edit("/external.as", childbefore, nil) :: edits;
+        require(childstatus == Idefileops->Ok, "read external source");
+        childedit := ref Idedebug->Edit("/external.as", childbefore, "var broken = (\n", 1);
+        edits = childedit :: edits;
         answer = send(Idedebug->Step, nil, nil, edits);
         require(answer.status == Idedebug->Refused && !answer.reloaded && answer.watch != nil,
             "invalid external source lost the original stop");
-        require(files->write(sys, "/external.as", "// insert a line\nvar externalMarker = 42;" +
-            childbefore[len "var externalMarker = 1;":]) == Idefileops->Ok, "apply the external source");
+        childedit.after = "// insert a line\nvar externalMarker = 42;" +
+            childbefore[len "var externalMarker = 1;":];
     } else {
         edits = nil;
     }
-    require(files->write(sys, path, comment + "continued rebuild\n" + after) == Idefileops->Ok, "write second source");
-    edits = ref Idedebug->Edit(path, after, nil) :: edits;
+    edits = ref Idedebug->Edit(path, after, comment + "continued rebuild\n" + after, 1) :: edits;
     answer = send(Idedebug->Continue, nil, nil, edits);
     require(answer.status == Idedebug->Ok && answer.reloaded && answer.diagnostic == nil,
         "reload Continue: " + answer.source);
+    (persistedstatus, persisted) := files->read(sys, path, 8192);
+    require(persistedstatus == Idefileops->Ok && persisted == before, "Apply changed the workspace file");
     if (flash && sys->open("/project.swlp", Sys->OREAD) != nil) {
         (nil, points) := sys->tokenize(answer.points, "\n");
         relocated := 0;

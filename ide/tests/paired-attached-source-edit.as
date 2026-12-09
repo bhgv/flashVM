@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Verify ordinary editor Apply, Cancel and persisted source through the attached view.
-// RU: Проверить Apply, Cancel и запись исходника из подключённого просмотра.
+// EN: Verify ordinary editor Apply, Cancel and an unchanged workspace file.
+// RU: Проверить Apply, Cancel и неизменность файла рабочей области.
 
 
 // EN: Click a real footer button using the ordinary pane's stage coordinates.
@@ -35,8 +35,8 @@ asinc function changePairedAttachedFile(path) {
 }
 
 
-// EN: Edit, save, then reject an external conflict and discard the later local edit.
-// RU: Изменить и сохранить текст, затем отменить следующую правку без закрытия редактора.
+// EN: Apply a buffer, reject an external conflict and discard the subsequent draft.
+// RU: Принять буфер, проверить внешний конфликт и отменить последующий черновик.
 pairedAttachedSourceEdit = function() {
     var editor = desktopEditors[desktopEditorActive];
     var group = desktopWatch.sourceGroup;
@@ -76,7 +76,16 @@ pairedAttachedSourceEdit = function() {
         }
         if (movieDebugTestPhase == 42 && !editor.attachedEdit && !editor.pane.attachedActions &&
             editor.frame[2].indexOf(saved) >= 0 && editor.frame[2].indexOf(draft) < 0) {
-            trace("PASS attached Apply saved the accepted text and Cancel kept the ordinary editor open");
+            trace("PASS attached Apply kept the accepted buffer and Cancel kept the ordinary editor open");
+            var name = "2f61747461636865642d74776f2e62";
+            var text = "2f2f205669727475616c207265706c6163656d656e740a";
+            var accepted = _root.acceptDesktopRunAsset(5, [name, text, "", ""]);
+            var refreshed = _root.refreshDesktopAttachedTabs(group);
+            movieDebugTestPhase = 45;
+        }
+        if (movieDebugTestPhase == 45 && group.active.debugText == "// Virtual replacement\n") {
+            trace("PASS attached reload refreshed the open source tab from its virtual buffer");
+            var reset = _root.acceptDesktopRunAsset(5, ["", "", "", ""]);
             var closed = _root.hideDesktopDebugTabs(group, false);
             movieDebugTestPhase = 11;
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";

@@ -99,6 +99,7 @@ include "desktop-profile.b";
 include "desktop-debug.b";
 include "desktop-build.b";
 include "desktop-debug-local.b";
+include "desktop-debug-attached-sources.b";
 include "desktop-open.b";
 include "desktop-file-edit.b";
 include "desktop-script.b";

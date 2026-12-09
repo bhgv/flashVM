@@ -86,8 +86,8 @@ startDesktopDebugTab = function(draft, text) {
 loadDesktopDebugTab = function(draft) {
     var tab = draft.tab;
     var group = draft.debugGroup;
-    if (group.remote && !group.owner.avm1) {
-        var local = _root.desktopLocalDisSource(tab[2]);
+    if (group.remote) {
+        var local = _root.desktopDebuggerSource(group, tab[2]);
         if (local) {
             tab.text = local[0];
             tab.loaded = true;

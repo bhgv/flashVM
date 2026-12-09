@@ -23,23 +23,6 @@ sourcelines(text: string): array of string
     return result;
 }
 
-# EN: Match unchanged prefix/suffix and unique surviving lines inside the edit.
-# RU: Сопоставить неизменные края и единственные совпадающие строки внутри правки.
-reloadline(edits: list of ref Edit, files: Idefileops, path: string, line: int): int
-{
-    for (; edits != nil && (hd edits).path != path; edits = tl edits) {
-    }
-    if (edits == nil || line <= 0) {
-        return line;
-    }
-    (status, text) := files->read(sys, path, Fircompiler->MaxWorkspaceSource);
-    if (status != Idefileops->Ok) {
-        return 0;
-    }
-    return reloadtextline((hd edits).before, text, line);
-}
-
-
 # EN: Relocate a positive line between the exact old and replacement snapshots.
 # RU: Перенести положительную строку между точными снимками старого и нового исходника.
 reloadtextline(old, text: string, line: int): int
@@ -269,7 +252,7 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
         return "The attached DisVM was started without an authorized replacement image.";
     }
     (status, image, symbols, diagnostic, nil, line, nil, nil, location, nil) :=
-        tools->compile(Fircompiler->Limbo, Fircompiler->Dis, 0, data, path);
+        tools->compileworkspace(0, data, path, disrebuildoverlays(request.edits, path));
     if (status != Fircompiler->Ok || image == nil || symbols == nil) {
         if (location != nil) {
             path = location;
@@ -433,7 +416,7 @@ rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
         bundle: array of byte;
         if (kind == "flash" && count == 2 && !remaining) {
             path = symbolsource(path, "/");
-            (status, data) := files->readbytes(sys, path, Fircompiler->MaxFrameSource);
+            (status, data) := rebuildsource(files, path, Fircompiler->MaxFrameSource, request.edits);
             if (status != Idefileops->Ok) {
                 result.diagnostic = "Could not read the configured Flash entry.";
                 return;
@@ -458,7 +441,7 @@ rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
     Dis =>
         if (kind == "dis" && (count == 2 || count == 3) && !remaining) {
             path = symbolsource(path, "/");
-            (status, data) := files->readbytes(sys, path, Fircompiler->MaxWorkspaceSource);
+            (status, data) := rebuildsource(files, path, Fircompiler->MaxWorkspaceSource, request.edits);
             if (status != Idefileops->Ok) {
                 result.diagnostic = "Could not read the configured Dis entry.";
                 return;

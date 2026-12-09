@@ -12,7 +12,7 @@ Idedeskpane: module
     MarkDiagnostic: con 18; # Revision-bound compiler selection and display; nil event clears.
     FetchSource, SyncSource: con iota + 19; # Paired editor snapshots via a separate exchange.
     SubmitLine, TerminalDelta: con iota + 21; # Committed shell input and pending output only.
-    SaveRevision: con 24; # Save the current named source only if event.flags matches its revision.
+    CheckRevision: con 24; # Fetch the exact revision and verify the underlying VFS source.
     Relocate: con 23; # Adopt a chooser's renamed path or detach a removed file, without replacing the live buffer.
 
 
@@ -93,7 +93,7 @@ Idedeskpane: module
         annotation: ref Annotation; # Body-relative error label for this revision, if any.
         artifact: array of byte; # Immutable compiled image for a test or debug run.
         symbols: array of byte; # Immutable source map for that exact debug image.
-        launchsource: string; # Exact editor text compiled for a test/debug run.
+        launchsource: string; # Compiled text, or the VFS baseline for CheckRevision.
     };
 
     # Create an exclusive process and ordinary channel. Editor owns a real Idecore

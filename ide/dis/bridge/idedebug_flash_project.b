@@ -6,7 +6,7 @@
 # source once. Return its compiled SWF/SWD pair, the used workspace paths or an error.
 # RU: Заполнить план сцены с A @unit. Собрать каждый файл один раз, включить
 # его точный текст в SWD и вернуть пару образов, пути или ошибку.
-buildflashscene(tools: Fircompiler, files: Idefileops, path, manifest: string):
+buildflashscene(tools: Fircompiler, files: Idefileops, path, manifest: string, edits: list of ref Edit):
     (array of byte, list of string, string)
 {
     (status, recipe) := files->readbytes(sys, path, Idefileops->MaxBytes);
@@ -60,7 +60,7 @@ buildflashscene(tools: Fircompiler, files: Idefileops, path, manifest: string):
             }
             if (actions[unit] == nil) {
                 source := sources[unit];
-                (status, text) := files->readbytes(sys, source, Fircompiler->MaxFrameSource);
+                (status, text) := rebuildsource(files, source, Fircompiler->MaxFrameSource, edits);
                 if (status != Idefileops->Ok) {
                     return (nil, nil, "Could not read Flash scene source: " + source);
                 }
@@ -141,7 +141,7 @@ flashprojectheader(path: array of byte, pair: int): array of byte
 buildflashproject(tools: Fircompiler, files: Idefileops, path, manifest: string,
     rows: list of string, edits: list of ref Edit): (array of byte, string)
 {
-    (root, used, diagnostic) := buildflashscene(tools, files, path, manifest);
+    (root, used, diagnostic) := buildflashscene(tools, files, path, manifest, edits);
     if (root == nil) {
         return (nil, diagnostic);
     }
@@ -162,7 +162,7 @@ buildflashproject(tools: Fircompiler, files: Idefileops, path, manifest: string,
                 return (nil, "Duplicate Flash movie path: " + asset);
             }
         }
-        (pair, sources, error) := buildflashscene(tools, files, hd tl tl words, hd tl tl tl words);
+        (pair, sources, error) := buildflashscene(tools, files, hd tl tl words, hd tl tl tl words, edits);
         if (pair == nil) {
             return (nil, asset + ": " + error);
         }

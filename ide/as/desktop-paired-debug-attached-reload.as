@@ -2,6 +2,34 @@
 // EN: Refresh open attached source tabs and their history after a rebuilt target starts.
 // RU: Обновить открытые вкладки и историю после запуска пересобранной подключённой VM.
 
+desktopAttachedSources = []; // Virtual source snapshots admitted by the current attached VM.
+
+// EN: Reset on a new snapshot batch or remember one exact copied workspace editor.
+// RU: Начать новый набор либо сохранить точную копию редактора.
+acceptDesktopAttachedSource = function(name, encoded) {
+    if (name == "k") {
+        desktopAttachedSources = [];
+    } else {
+        if (name.indexOf("k/") == 0) {
+            var text = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(encoded), String);
+            if (text.indexOf("k") == 0) {
+                desktopAttachedSources[name.substr(1)] = [text.substr(1)];
+            }
+        }
+    }
+};
+
+
+// EN: Prefer the running source snapshot to the workspace file for an attached view.
+// RU: Для подключённого просмотра предпочесть снимок исполняемого исходника.
+desktopDebuggerSource = function(group, path) {
+    var source = false;
+    if (!group.owner.avm1) {
+        source = _root.desktopLocalDisSource(path);
+    }
+    return source || desktopAttachedSources[path];
+};
+
 // EN: Keep the current view and retire reads from older reloads.
 // RU: Сохранить текущий вид и прекратить приём чтений прежней пересборки.
 refreshDesktopAttachedTabs = function(group) {
@@ -19,10 +47,7 @@ refreshDesktopAttachedTabs = function(group) {
 refreshDesktopAttachedTab = function(group, epoch, index) {
     var tab = group.tabs[index];
     if (tab && group.reloadEpoch == epoch) {
-        var local = false;
-        if (!group.owner.avm1) {
-            local = _root.desktopLocalDisSource(tab[2]);
-        }
+        var local = _root.desktopDebuggerSource(group, tab[2]);
         if (local) {
             var updated = _root.syncDesktopAttachedTab(group, tab, local[0]);
             tab.loaded = true;

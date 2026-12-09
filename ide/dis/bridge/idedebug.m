@@ -80,7 +80,8 @@ Idedebug: module
     {
         path: string; # Canonical workspace source.
         before: string; # Text in the image being debugged.
-        after: string; # Accepted compiler input for a local editor reload.
+        after: string; # Accepted compiler input for the replacement.
+        buffered: int; # An exact buffer is present, including an empty one.
     };
 
     # Copied session command. The unique reply must be consumed before reuse;

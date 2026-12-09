@@ -12,14 +12,14 @@ workspace ticket and revision. A named Limbo build runs the same packaged
 Coco/R, FIR and NC64 linker as the standard runtime build. It returns Dis and an
 `.sbl` map for its linked instructions.
 
-The compiler runs in an isolated child process for each named build. It reads
+The full compiler runs inside DisVM for each named build. It reads
 the main source from the editor snapshot and requests each include through the
 caller's DisVM namespace. [compileworkspace](../disVM/runtime/FIRCOMPILER-COMPILEWORKSPACE.md)
 can supply immutable editor buffers for those logical paths. Lookup uses
 the editor copy first and then the file beside the logical source path.
-`/include/limbo` supplies the standard interfaces, with the shipped headers as
-a fallback for absent names. The driver uses its fixed sibling executable
-`limbo-native` and private staging directory. Python is development tooling.
+`/include/limbo` supplies the standard interfaces, with headers embedded in
+DisVM as a fallback for absent names. Compiler intermediates, diagnostics, Dis
+and symbols use private buffers in memory.
 
 ## Three interfaces and ownership
 
@@ -76,8 +76,7 @@ export send this target the frame source from the current snapshot. The Limbo
 service returns AVM1 bytes over the executable VFS node. On hosts with
 `fmemopen`, the in-process compiler keeps its seekable FIR, SWO and output
 streams in heap memory, including temporary streams opened by the FIR parser.
-It can run with an unavailable `TMPDIR`. Named Limbo compilation still uses
-the packaged NC64 process and its private staging directory.
+That path and named Limbo compilation both run with an unavailable `TMPDIR`.
 
 Test builds the timeline and vector tags in a FlashVM worker from the snapshot
 and compiled actions. It hands the finished SWF bytes to the preview FlashVM in
@@ -85,9 +84,8 @@ memory. Only an explicit export opens a destination SWF file.
 
 The named compiler accepts up to 2 MiB for each source and include.
 The bounded profile accepts 64 KiB of source. Each result array is limited to
-2 MiB. The workspace keeps its aggregate 8 MiB budget. Builds using temporary
-directories report a resource failure if the directory is unavailable. The export
-request chooses the output path.
+2 MiB. The workspace keeps its aggregate 8 MiB budget. An explicit export
+request chooses its output path.
 
 | Stage | Meaning |
 | --- | --- |
@@ -157,8 +155,8 @@ Packages record Fircompiler=ON/OFF in NATIVE-MODULES.txt. Enabled packages ship
 compiler-service.dis/.sbl, idecompiler.dis/.sbl, interfaces, source, documentation
 and the service archive. Disabling the capability removes installer-owned stale
 tutorial/archive products. The ordinary worker module remains loadable and its
-start reports unavailable. The named build uses the `limbo-native` and
-`include/limbo` already shipped beside the runtime.
+start reports unavailable. The compiler-enabled runtime links the named
+compiler and its fallback interfaces into `disvm` at build time.
 
 With `DVM_RUNTIME_COMPILER=ON`, building `disvm` also builds
 `compiler-service.dis`, `build-panel.dis` and `artifact-export.dis`, including

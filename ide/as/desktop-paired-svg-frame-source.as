@@ -9,7 +9,7 @@ desktopFrameBytes = function(text) {
     var alphabet = "0123456789abcdef";
     var bytes = [];
     var at = 0;
-    while (Math.max(0, text.length - at)) {
+    while (at < text.length) {
         var value = 16 * alphabet.indexOf(text.charAt(at)) + alphabet.indexOf(text.charAt(at + 1));
         var added = bytes.push(value);
         at = at + 2;

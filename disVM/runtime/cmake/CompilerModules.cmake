@@ -6,6 +6,7 @@
 # Разместить SDK рядом с runtime дерева сборки как и в установленном пакете.
 set(compiler_sdk "${CMAKE_CURRENT_BINARY_DIR}/include/limbo")
 file(MAKE_DIRECTORY "${compiler_sdk}")
+set(compiler_sdk_inputs)
 foreach(headers "${root}/tools/limbo-bootstrap/upstream/module" "${u}/module"
                 "${root}/disVM/module" "${root}/disVM/broker"
                 "${root}/ide/dis" "${root}/ide/dis/bridge" "${root}/ide/dis/app")
@@ -13,8 +14,16 @@ foreach(headers "${root}/tools/limbo-bootstrap/upstream/module" "${u}/module"
     foreach(interface IN LISTS compiler_interfaces)
         get_filename_component(name "${interface}" NAME)
         configure_file("${interface}" "${compiler_sdk}/${name}" COPYONLY)
+        list(APPEND compiler_sdk_inputs "${interface}")
     endforeach()
 endforeach()
+set(compiler_sdk_image "${CMAKE_CURRENT_BINARY_DIR}/native/compiler-sdk.inc")
+add_custom_command(OUTPUT "${compiler_sdk_image}"
+    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/embed_compiler_sdk.py"
+        --output "${compiler_sdk_image}" ${compiler_sdk_inputs}
+    DEPENDS embed_compiler_sdk.py ${compiler_sdk_inputs} VERBATIM)
+target_sources(disvm PRIVATE compiler_sdk.c "${compiler_sdk_image}")
+set_source_files_properties(compiler_sdk.c PROPERTIES OBJECT_DEPENDS "${compiler_sdk_image}")
 
 if(DVM_RUNTIME_COMPILER)
     set(compiler_examples)

@@ -26,6 +26,15 @@ typedef struct DvmCompilerSources
     size_t count;            /* Number of live entries in files. */
 } DvmCompilerSources;
 
+typedef struct DvmLimboInputs
+{
+    DVM_Namespace *group;                 /* Borrowed namespace of the native compile request. */
+    const char *path;                     /* Canonical absolute primary source. */
+    const unsigned char *source;          /* Borrowed primary editor snapshot. */
+    size_t size;                          /* Exact byte count of the primary source. */
+    const DvmCompilerSources *overrides;  /* Optional immutable named editor buffers. */
+} DvmLimboInputs;
+
 /* EN: Match an exact lower-case .bs suffix in a borrowed logical filename.
  * RU: Проверить точное расширение .bs в заимствованном логическом имени. */
 int dvm_limbo_script_path(const char *path);
@@ -50,11 +59,11 @@ void dvm_compile_limbo(DVM_Namespace *group, const char *path, unsigned char *so
                        size_t size, int optimize, const DvmCompilerSources *overrides, DvmCompileOutput *output);
 
 
-/* EN: Serve the private compiler socket through EOF. sdk is the trusted
- * package directory containing include/limbo. Borrow all arguments, including
- * matched root source/size. Return one on EOF, zero on protocol/I/O failure.
- * RU: Обслужить закрытый сокет до EOF. sdk — доверенный каталог пакета с
- * include/limbo. Все входы заимствованы. Один при EOF, ноль при ошибке обмена. */
-int dvm_compile_limbo_inputs(int fd, DVM_Namespace *group, const char *sdk, const char *path,
-                             unsigned char *source, size_t size, const DvmCompilerSources *overrides);
+/* EN: Copy one compiler input from the borrowed overlay and VFS.
+ * RU: Скопировать вход компилятора из заимствованного overlay и VFS. */
+uint32_t dvm_compile_limbo_read(void *owner, const char *path, unsigned char *bytes);
+
+/* EN: Resolve one virtual standard include from the read-only packaged image.
+ * RU: Разрешить виртуальный стандартный include из неизменяемого образа пакета. */
+uint32_t dvm_compiler_sdk_read(const char *path, unsigned char *bytes);
 #endif

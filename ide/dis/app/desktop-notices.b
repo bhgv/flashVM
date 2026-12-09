@@ -130,6 +130,8 @@ applydesktopnotices(desktop: ref DesktopState)
         if (desktop.debugrebuilding && desktop.localdebug != nil) {
             desktop.localrevisions = localbuildrevisions(desktop);
             edits = desktop.localrevisions;
+        } else if (desktop.debugrebuilding) {
+            edits = attachedbuildrevisions(desktop);
         }
         desktop.debugorigin = desktop.debugqueuedorigin;
         requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, desktop.debugqueued,
@@ -238,6 +240,14 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 } else if (sample.id == Idetools->DebugDetach || !sample.attached) {
                     clearlocaldebug(desktop);
                 }
+            }
+            if (desktop.localdebug == nil && sample.reloaded) {
+                desktop.attachedsources = attachedbuildrevisions(desktop);
+                desktop.attachedpublish = desktop.paired;
+            } else if (sample.id == Idetools->DebugDetach ||
+                (sample.status == Idedebug->Ok && (sample.id == Idetools->DebugFlash || sample.id == Idetools->DebugDis))) {
+                desktop.attachedsources = nil;
+                desktop.attachedpublish = desktop.paired;
             }
             if (sample.reloaded || sample.id == Idetools->DebugDetach ||
                 (sample.status == Idedebug->Ok && (sample.id == Idetools->DebugFlash || sample.id == Idetools->DebugDis))) {

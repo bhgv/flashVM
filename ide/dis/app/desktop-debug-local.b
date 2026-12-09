@@ -140,7 +140,7 @@ applylocaldebug(desktop: ref DesktopState, owner: chan of Idedeskpane->Request, 
             }
         }
         if (result.transfer != before) {
-            edits = ref Idedebug->Edit(path, before, result.transfer) :: edits;
+            edits = ref Idedebug->Edit(path, before, result.transfer, 1) :: edits;
         }
         desktop.debugedits = edits;
     } else {
@@ -179,16 +179,16 @@ localbuildrevisions(desktop: ref DesktopState): list of ref Idedebug->Edit
     for (index := 0; index < len includes; ++index) {
         (path, data) := includes[index];
         if (!localeditcontains(changes, path) && path != desktop.localpath) {
-            changes = ref Idedebug->Edit(path, localincludebefore(desktop, path), string data) :: changes;
+            changes = ref Idedebug->Edit(path, localincludebefore(desktop, path), string data, 1) :: changes;
         }
     }
     for (index = 0; index < len desktop.localincludes; ++index) {
         (path, data) := desktop.localincludes[index];
         if (!localeditcontains(changes, path)) {
-            changes = ref Idedebug->Edit(path, string data, string data) :: changes;
+            changes = ref Idedebug->Edit(path, string data, string data, 1) :: changes;
         }
     }
-    entry := ref Idedebug->Edit(desktop.localpath, desktop.localsource, desktop.localsource);
+    entry := ref Idedebug->Edit(desktop.localpath, desktop.localsource, desktop.localsource, 1);
     overlays: list of ref Idedebug->Edit;
     for (; changes != nil; changes = tl changes) {
         edit := hd changes;

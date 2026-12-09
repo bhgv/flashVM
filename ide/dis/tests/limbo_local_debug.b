@@ -28,7 +28,7 @@ send(owner: chan of Idedebug->Request, operation: int, target: ref Idedebug->Tar
 replace(owner: chan of Idedebug->Request, operation: int, before, after: string): Idedebug->Reply
 {
     reply := chan of Idedebug->Reply;
-    edits := ref Idedebug->Edit("/Untitled1.b", before, after) :: nil;
+    edits := ref Idedebug->Edit("/Untitled1.b", before, after, 1) :: nil;
     owner <-= Idedebug->Request(1, 1, operation, nil, "", edits, reply);
     return <-reply;
 }

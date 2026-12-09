@@ -36,29 +36,40 @@ recvDesktopRunAsset = function(wire) {
             desktopRunTransfer = false;
             var fields = transfer[2].split("\n");
             if (fields.length == 4) {
-                var name = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[0]), String);
-                if (name.indexOf("k") == 0) {
-                    if (mode == 1) {
-                        var text = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[1]), String);
-                        desktopDisDraft = [name.substr(1), text.substr(1), fields[2] * 1];
-                        desktopDisIncludes = [];
-                        desktopMovieDebugger = false;
-                        desktopDebugMenuAttached = true;
-                    } else {
-                        if (mode == 4) {
-                            var text = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[1]), String);
-                            if (text.indexOf("k") == 0) {
-                                desktopDisIncludes[name.substr(1)] = [text.substr(1)];
-                            }
-                        } else {
-                            var opened = _root.runDesktopProgramMovie(mode, name.substr(1), fields);
-                        }
-                    }
-                }
+                var accepted = _root.acceptDesktopRunAsset(mode, fields);
             }
         }
     } else {
         desktopRunTransfer = false;
+    }
+};
+
+
+// EN: Route a complete source snapshot or an independently compiled movie.
+// RU: Передать полный снимок исходника либо отдельно собранный ролик.
+acceptDesktopRunAsset = function(mode, fields) {
+    var name = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[0]), String);
+    if (mode == 5) {
+        var stored = _root.acceptDesktopAttachedSource(name, fields[1]);
+    } else {
+        if (name.indexOf("k") == 0) {
+            if (mode == 1) {
+                var text = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[1]), String);
+                desktopDisDraft = [name.substr(1), text.substr(1), fields[2] * 1];
+                desktopDisIncludes = [];
+                desktopMovieDebugger = false;
+                desktopDebugMenuAttached = true;
+            } else {
+                if (mode == 4) {
+                    var text = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[1]), String);
+                    if (text.indexOf("k") == 0) {
+                        desktopDisIncludes[name.substr(1)] = [text.substr(1)];
+                    }
+                } else {
+                    var opened = _root.runDesktopProgramMovie(mode, name.substr(1), fields);
+                }
+            }
+        }
     }
 };
 

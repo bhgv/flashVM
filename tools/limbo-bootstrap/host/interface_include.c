@@ -9,6 +9,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#ifdef LIMBO_EMBEDDED
+#include "embedded_internal.h"
+#endif
 
 /* EN/RU: See interface_source.h. / См. interface_source.h. */
 int limbo_interface_path(const char *path)
@@ -80,6 +83,25 @@ static StyxRpcDisBytes read_description(int fd, int kind)
  * При успехе Bterm закроет вход как обычный исходник компилятора. */
 Biobuf *limbo_interface_snapshot(StyxRpcDisBytes source)
 {
+#ifdef LIMBO_EMBEDDED
+    Biobuf *input = malloc(sizeof(*input));
+    if (!input)
+    {
+        return NULL;
+    }
+    int fd = limbo_embedded_file(source.data, source.size, 0);
+    if (fd < 0 || Binit(input, fd, OREAD) == Beof)
+    {
+        if (fd >= 0)
+        {
+            close(fd);
+        }
+        free(input);
+        return NULL;
+    }
+    input->flag = Bmagic;
+    return input;
+#else
     const char *directory = getenv("TMPDIR");
     char *path = smprint("%s/limbo-interface.XXXXXX", directory && *directory ? directory : "/tmp");
     if (!path)
@@ -109,6 +131,7 @@ Biobuf *limbo_interface_snapshot(StyxRpcDisBytes source)
     }
     free(path);
     return result;
+#endif
 }
 
 

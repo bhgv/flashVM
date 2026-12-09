@@ -85,6 +85,7 @@ include "idedebug_dis_catalog.b";
 include "idedebug_dis_condition.b";
 include "idedebug_symbols.b";
 include "idedebug_rebuild.b";
+include "idedebug_rebuild_sources.b";
 include "idedebug_local_reload.b";
 include "idedebug_flash_project.b";
 include "idedebug_profile.b";

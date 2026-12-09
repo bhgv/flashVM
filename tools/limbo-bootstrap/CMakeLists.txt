@@ -278,9 +278,10 @@ if(LIMBO_RETAINED_COMPILER)
     DEPENDS "${limbo_com}" "${u}/limbo/dis.c" prepare_fir.py prepare_cocor.py VERBATIM)
   set(retained_sources ${limbo_core_sources})
   list(REMOVE_ITEM retained_sources "${limbo_com}" upstream/limbo/dis.c upstream/limbo/sbl.c)
-  add_library(limbo_retained STATIC ${retained_sources} "${cocor_lexer}" "${cocor_parser}" "${cocor_symbols}"
+  set(limbo_embedded_sources ${retained_sources} "${cocor_lexer}" "${cocor_parser}" "${cocor_symbols}"
     "${fir_module}" "${fir_image}" host/cocor_input.c host/compiler_output.c host/fir_dis.c
     host/workspace_io.c host/workspace_source.c host/script_source.c)
+  add_library(limbo_retained STATIC ${limbo_embedded_sources})
   target_include_directories(limbo_retained PRIVATE "${u}/limbo"
     "${CMAKE_CURRENT_SOURCE_DIR}/host" "${limbo_token_directory}")
   target_compile_definitions(limbo_retained PRIVATE "INCPATH=\"${u}/module\"")
@@ -289,6 +290,9 @@ if(LIMBO_RETAINED_COMPILER)
   target_link_libraries(limbo_retained PRIVATE limbo_frontend fir_nc64 swl_nc64
     limbo_bootstrap_bio limbo_bootstrap_support
     limbo_bootstrap_lib9 limbo_bootstrap_support m ZLIB::ZLIB)
+  if(LIMBO_EMBEDDED_COMPILER)
+    include(host/EmbeddedCompiler.cmake)
+  endif()
   # Standalone oracle tests belong to the bootstrap tool's own build.
   return()
 endif()

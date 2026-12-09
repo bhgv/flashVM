@@ -14,12 +14,19 @@
 #include <sys/resource.h>
 #include <sys/socket.h>
 
+#ifdef LIMBO_EMBEDDED
+#include "embedded_internal.h"
+#else
 static int delegated; /* Set once before the retained CLI starts parsing. */
+#endif
 
 
 /* EN/RU: See workspace_source.h. / См. workspace_source.h. */
 int limbo_workspace_enable(void)
 {
+#ifdef LIMBO_EMBEDDED
+    return 1;
+#else
     int type = 0;
     socklen_t size = sizeof(type);
     struct rlimit limit;
@@ -38,20 +45,25 @@ int limbo_workspace_enable(void)
     }
     delegated = 1;
     return 1;
+#endif
 }
 
 
 /* EN/RU: See workspace_source.h. / См. workspace_source.h. */
 int limbo_workspace_enabled(void)
 {
+#ifdef LIMBO_EMBEDDED
+    return 1;
+#else
     return delegated;
+#endif
 }
 
 
 /* EN/RU: See workspace_source.h. / См. workspace_source.h. */
 void limbo_workspace_error(const char *path, int line, long offset, const char *text)
 {
-    if (!delegated || !path || path[0] != '/' || line <= 0 ||
+    if (!limbo_workspace_enabled() || !path || path[0] != '/' || line <= 0 ||
         offset < -1 || offset > (long)LIMBO_WORKSPACE_FILE)
     {
         return;
@@ -63,6 +75,9 @@ void limbo_workspace_error(const char *path, int line, long offset, const char *
     {
         return;
     }
+#ifdef LIMBO_EMBEDDED
+    limbo_embedded_diagnostic(path, line, offset, text);
+#else
     const char *directory = getenv("TMPDIR");
     int parent = directory && *directory ? open(directory, O_RDONLY | O_DIRECTORY | O_CLOEXEC) : -1;
     if (parent < 0)
@@ -94,6 +109,7 @@ void limbo_workspace_error(const char *path, int line, long offset, const char *
         }
     }
     close(parent);
+#endif
 }
 
 
@@ -104,12 +120,20 @@ void limbo_workspace_error(const char *path, int line, long offset, const char *
 static unsigned char *workspace_bytes(char *path, uint32_t *length)
 {
     size_t count = strlen(path);
-    uint32_t size = (uint32_t)count;
     if (!count || count >= LIMBO_WORKSPACE_PATH || strpbrk(path, "\r\n"))
     {
         werrstr("invalid workspace input path");
         return NULL;
     }
+#ifdef LIMBO_EMBEDDED
+    unsigned char *bytes = malloc(LIMBO_WORKSPACE_FILE + 1U);
+    if (!bytes)
+    {
+        fatal("could not allocate workspace input");
+    }
+    uint32_t size = limbo_embedded_read(path, bytes);
+#else
+    uint32_t size = (uint32_t)count;
     if (limbo_workspace_number(0, &size, 0) != 1 ||
         limbo_workspace_transfer(0, path, count, 0) != 1 ||
         limbo_workspace_number(0, &size, 1) != 1)
@@ -117,8 +141,12 @@ static unsigned char *workspace_bytes(char *path, uint32_t *length)
         werrstr("workspace input connection closed");
         return NULL;
     }
+#endif
     if (size > LIMBO_WORKSPACE_FILE)
     {
+#ifdef LIMBO_EMBEDDED
+        free(bytes);
+#endif
         if (size == LIMBO_WORKSPACE_ABSENT)
         {
             werrstr("workspace input not found");
@@ -133,12 +161,14 @@ static unsigned char *workspace_bytes(char *path, uint32_t *length)
         }
         return NULL;
     }
+#ifndef LIMBO_EMBEDDED
     unsigned char *bytes = malloc(size ? size : 1);
     if (!bytes || limbo_workspace_transfer(0, bytes, size, 1) != 1)
     {
         free(bytes);
         fatal("could not receive workspace input");
     }
+#endif
     *length = size;
     return bytes;
 }
@@ -147,7 +177,7 @@ static unsigned char *workspace_bytes(char *path, uint32_t *length)
 /* EN/RU: See workspace_source.h. / См. workspace_source.h. */
 Biobuf *limbo_workspace_open(char *path, int include)
 {
-    if (!delegated)
+    if (!limbo_workspace_enabled())
     {
         return include ? limbo_interface_include(path) : Bopen(path, OREAD);
     }

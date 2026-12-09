@@ -335,6 +335,9 @@ presentdesktop(desktop: ref DesktopState)
     if (desktop.localpublish) {
         sendlocaldebug(desktop);
     }
+    if (desktop.attachedpublish) {
+        sendattachedsources(desktop);
+    }
     if (desktop.debugtaskdirty) {
         send(codec, output, desk->DebugTaskView, desktop.debugtaskflags, 0, 0, desktop.debugtaskid + "\n" + desktop.debugtasks);
         desktop.debugtaskdirty = 0;

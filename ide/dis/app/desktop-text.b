@@ -10,7 +10,7 @@ PairedText: adt
     anchor: int;     # Absolute scalar selection anchor.
     caret: int;      # Absolute scalar insertion point.
     source: string;  # Full copied text for an update.
-    apply: int;      # Fetch, replace, select, submit shell input or save the named revision.
+    apply: int;      # Fetch, replace, select, submit shell input or apply the named revision.
     reply: chan of Idedeskpane->Reply; # One reply releases the desktop owner.
 };
 
@@ -18,7 +18,7 @@ textnamed: Styxnamed; # Immutable named-channel provider for this desktop.
 RecordPort, RecordMessage: import textnamed;
 TextPart: con 2048;    # Unicode scalars per named-channel source fragment.
 TextParts: con 1024;   # Allows splitting at UTF-16 boundaries on the AS side.
-SourceFetch, SourceReplace, SourceSelect, SourceSubmit, SourceSave: con iota; # Wire operations after decoding.
+SourceFetch, SourceReplace, SourceSelect, SourceSubmit, SourceApply: con iota; # Wire operations after decoding.
 
 
 # EN: Receive one immutable string value on the borrowed blocking port.
@@ -86,7 +86,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     'e' =>
         operation = SourceSubmit;
     'a' =>
-        operation = SourceSave;
+        operation = SourceApply;
     }
     return ref PairedText(words[0], words[1], words[2], words[3], words[4], source,
         operation, chan[1] of Idedeskpane->Reply);
@@ -114,7 +114,7 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
         result := <-job.reply;
         if (result.status != Idecore->Ok) {
             detail := "";
-            if (job.apply == SourceSave) {
+            if (job.apply == SourceApply) {
                 detail = result.diagnostic;
             }
             textsend(port, "!" + detail);
@@ -165,27 +165,13 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
     result: Idedeskpane->Reply;
     result.status = Idecore->Conflict;
     if (slot >= 0 && slot < len windows && identity[slot] == job.instance && windows[slot] != nil) {
-        if (job.apply == SourceSave && loaded[slot] == job.instance) {
+        if (job.apply == SourceApply && loaded[slot] == job.instance) {
             if (desktop.debugrebuilding) {
                 result.diagnostic = "Wait for the current rebuild before applying another edit.";
             } else if (desktop.localdebug != nil && desktop.debugattached) {
                 result = applylocaldebug(desktop, windows[slot], job.revision);
             } else {
-                path := panecall(windows[slot], Idedeskpane->FetchSource, "", nil).path;
-                (readstatus, before) := desktop.files->read(desktop.sys, path, Idefileops->MaxBytes);
-                event := ref Uibridge->Message(Uibridge->Request, 0, 0, job.revision, 0, 0, "");
-                result = panecall(windows[slot], Idedeskpane->SaveRevision, "", event);
-                if (result.status == Idecore->Ok) {
-                    remembersaved(desktop, result.path);
-                    if (desktop.debugattached && desktop.localdebug == nil && readstatus == Idefileops->Ok) {
-                        edits := desktop.debugedits;
-                        for (; edits != nil && (hd edits).path != result.path; edits = tl edits) {
-                        }
-                        if (edits == nil) {
-                            desktop.debugedits = ref Idedebug->Edit(result.path, before, nil) :: desktop.debugedits;
-                        }
-                    }
-                }
+                result = applyattachedsource(desktop, windows[slot], job.revision);
             }
         } else if (job.apply == SourceSubmit && loaded[slot] == job.instance) {
             result = panecall(windows[slot], Idedeskpane->SubmitLine, job.source, nil);
