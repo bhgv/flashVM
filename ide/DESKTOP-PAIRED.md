@@ -155,6 +155,14 @@ they are running on a supported Linux host with report storage configured.
 [Backtrace and clipboard regression](tests/check_ide_backtrace.py) ·
 [Native signal and thread regression](tests/check_ide_native_report.py)
 
+To check the real system clipboard, run the backtrace regression in a shared
+desktop session with the `flashvm_ide_clipboard_probe` test player and
+`--clipboard-driver x11` or `--clipboard-driver wayland`. For the probe,
+set `FVM_IDE_CLIPBOARD_EXPECTED` to a new temporary file. While the probe
+runs, start the [independent clipboard reader](tests/check_ide_clipboard_peer.py)
+under the same display backend with `--expected` pointing to that file.
+It compares the complete clipboard selection from the other process byte for byte.
+
 ## Starting the daemon separately
 
 Start the installed FlashVM Styx player from the workspace.

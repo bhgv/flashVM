@@ -24,7 +24,10 @@ pollPairedCrashRecovery = function() {
     var note = desktopCrashReport;
     var timeLeft = getTimer() - crashProbeStart < 17000;
     if (crashProbeStage == 0 && note && !note.closed && note.text.indexOf("diagnosticLeaf") >= 0) {
-        if (note.pane.details.text == note.reportPages[0] && !desktopFront.welcome) {
+        if (note.pane.details.text == note.reportPages[0] && !desktopFront.welcome && !note.limboProbe) {
+            note.limboProbe = _root.verifyCrashLimboClick(note);
+        }
+        if (note.limboProbe && note.pane.details.text == note.reportPages[0] && !desktopFront.welcome) {
             if (crashProbeNativeClipboard && !crashProbePage && note.reportPages.length > 1) {
                 var stepped = _root.clickCrashProbeButton(note, 10);
                 if (note.reportPage == 1) {
@@ -43,7 +46,7 @@ pollPairedCrashRecovery = function() {
             if (crashProbeNativeClipboard) {
                 if (!crashProbeSent) {
                     crashProbeSent = true;
-                    trace("CRASH_COPY " + Math.floor(position.x) + " " + Math.floor(position.y));
+                    trace("CRASH_CLICK " + Math.floor(position.x) + " " + Math.floor(position.y));
                 }
             } else {
                 var click = _root.pressDesktopFloatingNote(note, position.x, position.y, 2, 1);
@@ -89,6 +92,37 @@ clickCrashProbeButton = function(note, depth) {
     point.y = 7;
     var transformed = button.localToGlobal(point);
     return _root.pressDesktopFloatingNote(note, point.x, point.y, 2, 1);
+};
+
+
+// EN: Click the real Limbo frame and inspect the source from the mounted package.
+// RU: Щёлкнуть реальный кадр Limbo и проверить исходник из смонтированного пакета.
+verifyCrashLimboClick = function(note) {
+    var row = 10;
+    if (!note.limboGestureSent) {
+        while (row < note.pane.details._height && !note.limboGestureSent) {
+            var point = [0];
+            point.x = note.pane.details._x + 35;
+            point.y = note.pane.details._y + row;
+            var transformed = note.pane.localToGlobal(point);
+            var file = _root.desktopCrashFrameAt(note, point.x, point.y);
+            if (file && file[0] == "limbo_fault.b" && file[1] == 5) {
+                note.limboGestureSent = true;
+                if (crashProbeNativeClipboard) {
+                    trace("CRASH_CLICK " + Math.floor(point.x) + " " + Math.floor(point.y));
+                } else {
+                    var clicked = _root.pressDesktopFloatingNote(note, point.x, point.y, 2, 1);
+                }
+            }
+            row = row + 4;
+        }
+    }
+    var selected = desktopCrashSource && desktopCrashSource.title == "limbo_fault.b:5" &&
+        desktopCrashSource.text.indexOf("▶ diagnosticLeaf() { raise") >= 0;
+    if (selected) {
+        trace("PASS a Limbo frame click opened and marked packaged source line 5");
+    }
+    return selected;
 };
 
 

@@ -167,7 +167,11 @@ def main():
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     parser.add_argument("--clipboard-player", type=lambda path: Path(path).resolve(),
                         help="also drive Copy via the SDL input and clipboard test adapter")
+    parser.add_argument("--clipboard-driver", choices=("x11", "wayland"),
+                        help="use this desktop backend for the recovery and clipboard stage")
     args = parser.parse_args()
+    if args.clipboard_driver and not args.clipboard_player:
+        parser.error("--clipboard-driver requires --clipboard-player")
     args.native_events = None
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -202,12 +206,14 @@ def main():
         require_frames((reports / "disvm.txt").read_text(), "Dis IDE: uncaught Limbo error", "limbo_fault.b",
                        ("diagnosticLeaf", 5), ("diagnosticOuter", 4))
         observer = Path(__file__).with_name("paired-crash-recovery.as")
-        extra_files = (("as_fault.as", ACTION),)
+        extra_files = (("as_fault.as", ACTION), ("assets/source/app/limbo_fault.b", LIMBO))
         if args.clipboard_player:
             test = observer.read_text().replace("crashProbeNativeClipboard = false;", "crashProbeNativeClipboard = true;")
             observer = root / observer.name
             observer.write_text(test)
             args.player = args.clipboard_player
+            if args.clipboard_driver:
+                os.environ["SDL_VIDEODRIVER"] = args.clipboard_driver
             extra_files += (native_fixture(args.player, reports),)
             (reports / "threads-flashvm.txt").write_text(
                 "Thread snapshot fixture\n" + ("  #0 a saved diagnostic frame\n" * 190) + "Clipboard tail probe\n")
@@ -215,7 +221,8 @@ def main():
         traces = ("PASS previous backtrace opened and Copy copied every frame",
                   "PASS closing the report acknowledges it",
                   "PASS the running IDE opened a fresh asinc backtrace",
-                  "PASS a frame click opened and marked source line 2")
+                  "PASS a frame click opened and marked source line 2",
+                  "PASS a Limbo frame click opened and marked packaged source line 5")
         if args.clipboard_player:
             traces += ("PASS SDL clipboard readback matches the complete report",
                        "PASS a native frame click resolved the matching ELF and opened C source",

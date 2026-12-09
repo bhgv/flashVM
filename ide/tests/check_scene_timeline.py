@@ -70,7 +70,7 @@ def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=(),
         else:
             destination.write_text(contents, encoding="utf-8")
     assets = root / "assets"
-    assets.mkdir()
+    assets.mkdir(exist_ok=True)
     for module in args.disvm.glob("*.dis"):
         copy2(module, assets / module.name)
     copytree(args.disvm / "fonts", assets / "fonts")

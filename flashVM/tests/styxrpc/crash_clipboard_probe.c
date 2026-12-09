@@ -1,9 +1,10 @@
 /* Copyright (c) 2026 bhgv
- * EN: Drive the paired report's Copy button through SDL and read the host clipboard back.
- * RU: Нажимать Copy через события SDL и читать результат из буфера хоста.
+ * EN: Drive the paired report's controls through SDL and read the host clipboard back.
+ * RU: Нажимать элементы отчёта через события SDL и читать результат из буфера хоста.
  */
 #include <SDL.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 size_t __real_fwrite(const void *bytes, size_t width, size_t count, FILE *file);
@@ -33,7 +34,7 @@ static void click_at(int x, int y)
  * RU: Сохранить штатную трассировку, используя только метку теста как команду ввода. */
 size_t __wrap_fwrite(const void *bytes, size_t width, size_t count, FILE *file)
 {
-    static const char prefix[] = "CRASH_COPY ";
+    static const char prefix[] = "CRASH_CLICK ";
     char command[96];
     if (file == stdout && width == 1 && count >= sizeof(prefix) && count < sizeof(command) &&
         !memcmp(bytes, prefix, sizeof(prefix) - 1))
@@ -60,6 +61,20 @@ int __wrap_SDL_SetClipboardText(const char *text)
         char *copied = SDL_GetClipboardText();
         if (copied && !strcmp(copied, text))
         {
+            const char *path = getenv("FVM_IDE_CLIPBOARD_EXPECTED");
+            if (path)
+            {
+                FILE *expected = fopen(path, "wb");
+                if (expected)
+                {
+                    const size_t size = strlen(text);
+                    if (fwrite(text, 1, size, expected) != size)
+                    {
+                        fputs("clipboard peer fixture: incomplete expected file\n", stderr);
+                    }
+                    fclose(expected);
+                }
+            }
             puts("PASS SDL clipboard readback matches the complete report");
         }
         SDL_free(copied);
