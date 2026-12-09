@@ -18,10 +18,14 @@ desktopWatchIndex = function(watch, text) {
 
 // EN: Add a copied page without duplicating edges from the initial sample.
 // RU: Добавить скопированную страницу без повтора связей исходного снимка.
-desktopWatchAddRows = function(watch, text, append) {
+desktopWatchAddRows = function(watch, text, append, pageRoot) {
     var rows = text.split(";");
     var at = 0;
     var added = 0;
+    var first = watch.pageIdentity;
+    if (pageRoot) {
+        watch.pageIdentity = first + 1000;
+    }
     while (at < rows.length && at < 149) {
         var record = rows[at];
         if (record.charAt(0) == "!" && record.length == 5) {
@@ -30,6 +34,10 @@ desktopWatchAddRows = function(watch, text, append) {
         var row = record.split(" ");
         var parent = row[0];
         var target = row[1];
+        if (pageRoot) {
+            parent = _root.desktopDisPageIdentity(parent, pageRoot, first);
+            target = _root.desktopDisPageIdentity(target, pageRoot, first);
+        }
         var reference = _root.desktopWatchIdentity(target);
         var key = parent + "/" + row[3];
         var old = watch.keys[key];
@@ -91,4 +99,19 @@ desktopWatchAddRows = function(watch, text, append) {
         watch.completeMask = 0;
     }
     return added;
+};
+
+
+// EN: Attach fragment-local object IDs to the loaded array without colliding with other fragments.
+// RU: Привязать номера объектов фрагмента к массиву, избегая совпадений с другими фрагментами.
+desktopDisPageIdentity = function(id, root, first) {
+    var result = "-";
+    if (id == "f0") {
+        result = root;
+    } else {
+        if (id.charAt(0) == "o" && id.length <= 4 && _root.desktopWatchIdentity(id)) {
+            result = "o" + (first + id.substr(1) * 1);
+        }
+    }
+    return result;
 };

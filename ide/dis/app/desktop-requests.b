@@ -184,7 +184,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
     namedframe := event.first == desk->ChromeTool && event.second == Idetools->DebugFrameSelect &&
         desktop.debugattached && event.text != "" && len event.text <= 56;
     watchpage := event.first == desk->ChromeTool && event.second == Idetools->DebugWatchPage &&
-        desktop.debugattached && event.text != "" && len event.text <= 96;
+        desktop.debugattached && event.text != "" && len event.text <= 840;
     watchedit := event.first == desk->ChromeTool && event.second == Idetools->DebugWatchEdit &&
         desktop.debugattached && event.text != "" && len event.text <= 960;
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
@@ -216,9 +216,11 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             }
         }
     }
+    # EN: Watch pages are correlated to a retained stop, independently of window layout.
+    # RU: Страницы Watch привязаны к удерживаемой остановке независимо от раскладки окон.
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
-        (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" || namedtask || namedframe || watchedit) &&
-            !desktop.modal && !desktop.closing) {
+        (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" ||
+            namedtask || namedframe || watchpage || watchedit) && (!desktop.modal || watchpage) && !desktop.closing) {
         if (event.first == desk->ChromeViewport && len event.text == 8) {
             (valid, pan) := codec->parseword(array of byte event.text, 0);
             if (valid && pan >= -4096 && pan <= 4096 && event.second >= 0 && event.second <= 26000) {

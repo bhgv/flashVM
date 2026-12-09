@@ -9,7 +9,7 @@ Idedebug: module
     Poll: con Profile + 1; # Yield a new snapshot when the observed state changes.
     Transport: con Poll + 1; # Read transport and named registry counters through the selected capability.
     SelectTask, Finish, PauseAll, ContinueAll, Symbols: con iota + Transport + 1; # Task, execution and symbol controls.
-    WatchPage: con Symbols + 1; # Read own fields of an object at the exact Flash stop.
+    WatchPage: con Symbols + 1; # Page fields at the exact Flash or Dis stop.
     SelectFrame: con WatchPage + 1; # Select an exact frame at a retained Dis stop.
     WatchEdit: con SelectFrame + 1; # Compare and change a typed Dis Watch scalar.
     Ok, Invalid, Stale, Unsupported, Refused: con iota; # Refused signals a closed or rejected target operation.
@@ -70,6 +70,7 @@ Idedebug: module
         page: string; # Query echo, cursor and copied rows for an explicit WatchPage reply.
         frames: string; # Dis selected frame index and comma-separated hex stack captions.
         writable: int; # Supervisor allows typed numeric edits at this stop.
+        replay: string; # Dis array ranges copied with a new stop or an acknowledged edit.
     };
 
 
@@ -96,7 +97,7 @@ Idedebug: module
                        # "instruction" requests a raw Dis Step/Next even if source mapping is available.
                        # SelectTask uses a decimal ID. Empty selects the last observed breakpoint site.
                        # SelectFrame uses the Dis Watch stop key followed by a decimal frame index.
-                       # WatchPage uses task, stop, object and raw cursor, separated by spaces.
+                       # WatchPage uses task, stop, object and cursor, plus the hex member path in Dis.
                        # WatchEdit uses stop, frame, hex path, previous hex and replacement hex.
         edits: list of ref Edit; # Applied source changes, consumed only on Continue or Step.
         reply: chan of Reply; # Required acknowledgement; nil requests ignored.

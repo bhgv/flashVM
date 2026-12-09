@@ -27,7 +27,7 @@ Idetools: module
     DebugTransport: con 51; # Open or refresh diagnostics for both StyxRPC owners.
     DebugTaskSelect: con 52; # Select a task from the paired Watch task list.
     DebugSymbols: con 57; # Attach an additional pair of selected SWF/SWD files.
-    DebugWatchPage: con 58; # Read the next fields of a stopped Flash object.
+    DebugWatchPage: con 58; # Read the next fields of a stopped Flash object or Dis array.
     DebugDisOpIn, DebugDisOpOver: con iota + 59; # Step one Dis instruction or call, ignoring source line ranges.
     DebugWatchEdit: con 65; # Compare and edit one retained Dis scalar.
     UseLimbo: con 66; # Reclassify the active unsaved editor without changing its buffer.

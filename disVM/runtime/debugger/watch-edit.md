@@ -20,7 +20,7 @@ An in-process debugger can address its own run through the same command.
 | `NEWHEX` | Hex bytes of the replacement text, up to 48 bytes. |
 
 The path starts with an unambiguous declared local or parameter. It can
-follow named fields, tuple members or shown indices of owning arrays.
+follow named fields, tuple members, list `head` and `tail`, or indices of arrays and slices.
 The runtime uses the matching `.sbl` to resolve declarations and checks the
 native frame and heap layouts before touching storage. It applies the edit
 only while the stop is retained, the incoming references are guarded and
@@ -38,6 +38,6 @@ The reply is `{"ok":true}` when the bytes were written. A stale stop,
 contended field, unavailable layout, mismatched copied value or invalid
 numeric input returns `{"ok":false,"error":"..."}`. The resident stays paused.
 Writable values are `byte`, `int`, `big` and finite `real`. Read the updated
-value with `watch PID FRAME`.
+value with `watch PID FRAME` or [`watch-page`](watch-page.md).
 
 [Implementation](watch_edit.inc) · [Watch in the IDE](../../../ide/DEBUGGER.md#watch)

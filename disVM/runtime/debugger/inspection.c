@@ -16,6 +16,7 @@
 #include "census.h"
 #include "symbols.h"
 #include <errno.h>
+#include <limits.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -275,6 +276,36 @@ static void edit_watch(DebugTarget *target, const char *arguments, char *output,
 }
 
 
+/* [GC:] EN: Copy an array range only at the advertised retained step and frame ordinal.
+ * RU: Читать диапазон массива только на указанной удерживаемой остановке и в указанном кадре. */
+static void page_watch(DebugTarget *target, const char *arguments, char *output, size_t capacity)
+{
+    char ordinal[4], stop[21], start[11], path[729], extra;
+    if (sscanf(arguments, " %3[0-9] %20[0-9] %10[0-9] %728[0-9a-f/] %c",
+               ordinal, stop, start, path, &extra) != 4)
+    {
+        return;
+    }
+    errno = 0;
+    unsigned long steps = strtoul(stop, NULL, 10);
+    if (errno || steps != target->steps)
+    {
+        snprintf(output, capacity, "{\"ok\":false,\"error\":\"stale stop\"}\n");
+        return;
+    }
+    unsigned long cursor = strtoul(start, NULL, 10);
+    unsigned int index = (unsigned int)strtoul(ordinal, NULL, 10);
+    DebugFrame frame;
+    if (errno || cursor > INT_MAX || !dvm_debug_frame(target, index, &frame))
+    {
+        return;
+    }
+    DVM_DiagnosticLocation location;
+    int pc = frame_location(target, &frame, index, &location);
+    dvm_debug_watch_page(&frame, pc, steps, path, (size_t)cursor, output, capacity);
+}
+
+
 /* [GC:] EN/RU: Inspect only acknowledged frozen publications; helper never runs source Prog.
  * Исследовать только acknowledged frozen publication; helper не исполняет source Prog. */
 void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, size_t capacity)
@@ -324,6 +355,14 @@ void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, s
         DVM_DiagnosticLocation location;
         int pc = frame_location(target, &frame, index, &location);
         dvm_debug_watch(&frame, index, pc, target->steps, writable_stop(target), output, capacity);
+    }
+    else if (!strncmp(command, "watch-page ", 11))
+    {
+        const char *arguments = strchr(command + 11, ' ');
+        if (arguments)
+        {
+            page_watch(target, arguments, output, capacity);
+        }
     }
     else if (!strncmp(command, "watch-edit ", 11))
     {

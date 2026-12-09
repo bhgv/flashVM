@@ -65,6 +65,7 @@ VM запрашивается non-stop; фактическая поддержк�
 | `object PID stack\|mp FRAME SLOT OFFSET COUNT` | Данные объекта из сильного Type.map-слота |
 | `census PID` | Обход опубликованных GC-корней этого потока по запросу |
 | `watch PID INDEX` | Копии значений и связей объектов из одного удержанного кадра |
+| [`watch-page PID FRAME STEPS START PATH`](debugger/watch-page.ru.md) | Скопировать следующий диапазон типизированного массива или среза |
 | [`watch-edit PID FRAME STEPS PATH OLDHEX NEWHEX`](debugger/watch-edit.ru.md) | Изменить объявленный скаляр точной удерживаемой остановки |
 | `profile 0` | Показатели процесса и до шести позиций завершённых замеров функций |
 

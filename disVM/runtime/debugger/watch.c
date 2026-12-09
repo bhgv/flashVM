@@ -193,7 +193,9 @@ static int watch_roots(DebugCensus *census, const DebugFrame *frame)
 
 
 #include "watch_types.inc"
+#include "watch_location.inc"
 #include "watch_edit.inc"
+#include "watch_page.inc"
 
 
 /* [GC:] EN: Copy one stopped frame's graph under the same guards as the heap

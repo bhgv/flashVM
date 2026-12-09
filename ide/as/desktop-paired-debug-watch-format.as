@@ -120,7 +120,7 @@ desktopWatchRowActions = function(watch, row) {
     if (_root.desktopWatchIdentity(field[1]) && watch.parents[field[1]]) {
         var added = labels.push("Show links");
     }
-    if (_root.canReadDesktopWatchPage(watch, field[1])) {
+    if (_root.canReadDesktopWatchPage(watch, field[1], path)) {
         var added = labels.push("Read more fields");
     }
     return labels;

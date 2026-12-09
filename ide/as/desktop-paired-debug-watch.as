@@ -11,7 +11,7 @@ desktopWatchTransfer = false; // Partial view packet / незаконченна�
 desktopWatchIdentity = function(text) {
     var digits = "0123456789";
     var kind = text.substr(0, 1);
-    var valid = (kind == "f" || kind == "o") && text.length > 1 && text.length <= 4;
+    var valid = (kind == "f" || kind == "o") && text.length > 1 && text.length <= 8;
     var at = 1;
     while (valid && at < text.length) {
         valid = digits.indexOf(text.substr(at, 1)) >= 0;
@@ -119,6 +119,12 @@ acceptDesktopWatchGraph = function(watch, slot, flags, text) {
     }
     watch.disStop = "";
     watch.disRoot = "";
+    var replay = "";
+    if (flags & 32768) {
+        var ending = text.indexOf("\n\n");
+        replay = text.substr(0, ending);
+        text = text.substr(ending + 2);
+    }
     if (flags & 2048) {
         var end = text.indexOf("\n");
         var frames = _root.recvDesktopDisStack(watch, text.substr(0, end));
@@ -141,7 +147,7 @@ acceptDesktopWatchGraph = function(watch, slot, flags, text) {
     if (flags & 256) {
         watch.stopToken = "";
     }
-    var same = _root.beginDesktopWatchPages(watch, stop);
+    var same = _root.beginDesktopWatchPages(watch, stop, written);
     if (watch.ready) {
         watch.focus = "";
         if (watch.mode != 2) {
@@ -158,6 +164,9 @@ acceptDesktopWatchGraph = function(watch, slot, flags, text) {
             watch.partial = !!(flags & 16);
             var indexed = _root.desktopWatchIndex(watch, rows);
             var sampled = _root.sampleDesktopWatch(watch, same);
+            if (replay) {
+                var paged = _root.acceptDesktopDisWatchReplay(watch, replay);
+            }
             if (same && written) {
                 var changed = _root.markDesktopDisWatchChanges(watch, prior);
             }

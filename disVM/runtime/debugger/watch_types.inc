@@ -93,8 +93,16 @@ static int string_preview(DebugCensus *census, const String *string, char value[
 }
 
 
-/* [GC:] EN: Label the guarded edge and associate its first known declared layout.
- * RU: Подписать защищённую ссылку и связать её с первой известной раскладкой. */
+static int project(DebugCensus *census, Type *native, uchar *base, size_t offset, size_t room,
+                   const char *label, const SblType *type, unsigned depth); /* Walk an inline declaration. */
+
+
+#include "watch_array.inc"
+#include "watch_list.inc"
+
+
+/* [GC:] EN: Copy one guarded reference and attach the advertised size of a pageable array.
+ * RU: Скопировать защищённую ссылку и размер массива, доступного постранично. */
 static int typed_edge(DebugCensus *census, const void *cell, unsigned int id, unsigned int kind)
 {
     static const char *const types[] = {"array", "string", "list", "channel", "module", "record", "opaque"};
@@ -112,12 +120,19 @@ static int typed_edge(DebugCensus *census, const void *cell, unsigned int id, un
     {
         return 0;
     }
+    if (id && kind == 0 && watch->reference->kind == 'A')
+    {
+        Array *array = census->nodes[id - 1];
+        size_t extent = poolmsize(heapmem, D2H(array)) - sizeof(Heap);
+        Array copy;
+        if (!array_view(census, array, extent, &copy))
+        {
+            return 0;
+        }
+        snprintf(value, sizeof(value), "length %llu", (unsigned long long)copy.len);
+    }
     return watch_row(census, watch->label, id, id ? types[kind] : "nil", value);
 }
-
-
-static int project(DebugCensus *census, Type *native, uchar *base, size_t offset, size_t room,
-                   const char *label, const SblType *type, unsigned depth); /* Walk an inline declaration. */
 
 
 /* [GC:] EN: Project named fields of a bounded inline record, tuple or referenced ADT.
@@ -362,61 +377,6 @@ static int typed_roots(DebugCensus *census, const DebugFrame *frame, const SblMa
 }
 
 
-/* [GC:] EN: Copy an array header and prove the elements occupy its allocation.
- * Return 1 for owned data, 0 for a view, or -1 on invalid geometry or contention.
- * RU: Скопировать заголовок массива и проверить область элементов.
- * Вернуть 1 для владеющих данных, 0 для среза либо -1 при ошибке или конфликте. */
-static int owning_array(DebugCensus *census, Array *value, size_t extent, Array *copy)
-{
-    if (extent < sizeof(*copy) || !copy_scalar(census, copy, value, sizeof(*copy)))
-    {
-        return -1;
-    }
-    if (copy->root && copy->root != H)
-    {
-        return 0;
-    }
-    Type *native = copy->t;
-    if (!native || native == H || native->size <= 0 || copy->len < 0 ||
-        copy->data != (uchar *)value + sizeof(Array) || (size_t)copy->len > (extent - sizeof(Array)) / native->size)
-    {
-        census->flags |= 8;
-        return -1;
-    }
-    return 1;
-}
-
-
-/* [GC:] EN: Visit owned array elements within checked native stride and allocation extent.
- * RU: Обойти элементы владеющего массива в границах нативного шага и выделенной памяти. */
-static int typed_array(DebugCensus *census, Array *value, size_t extent, const SblType *element)
-{
-    Array copy;
-    int geometry = owning_array(census, value, extent, &copy);
-    if (geometry != 1)
-    {
-        return !geometry && dvm_debug_census_node(census, value);
-    }
-    Type *native = copy.t;
-    size_t count = (size_t)copy.len;
-    if (count > 32)
-    {
-        count = 32;
-        census->flags |= 2;
-    }
-    for (size_t i = 0; i < count; ++i)
-    {
-        char label[24];
-        snprintf(label, sizeof(label), "[%zu]", i);
-        if (!project(census, native, copy.data + i * native->size, 0, native->size, label, element, 0))
-        {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-
 /* EN: Admit a referenced record only within its native heap descriptor and allocation.
  * RU: Допустить запись по ссылке только в пределах дескриптора и выделенной памяти. */
 static int record_geometry(const SblType *layout, const Type *native, size_t extent)
@@ -445,6 +405,10 @@ static void typed_graph(DebugCensus *census)
         if (element && type->kind == 'A' && native == &Tarray)
         {
             ok = typed_array(census, node, extent, element);
+        }
+        else if (element && type->kind == 'L' && native == &Tlist)
+        {
+            ok = typed_list(census, node, extent, type, element);
         }
         else if (type && type->kind == 'R' && record_geometry(element, native, extent))
         {

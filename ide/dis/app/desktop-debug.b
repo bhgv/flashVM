@@ -259,6 +259,10 @@ debugwatch(codec: Uibridge, output: chan of array of byte, slot, reset, reloaded
                 flags |= 2048;
                 rows = watch.frames + "\n" + rows;
             }
+            if (watch.replay != nil && len rows + len watch.replay + 2 <= 12288) {
+                flags |= 32768;
+                rows = watch.replay + "\n\n" + rows;
+            }
         }
     }
     offset := 0;

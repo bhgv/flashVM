@@ -76,7 +76,7 @@ desktopWatchFieldOmitted = function(watch, path, scope) {
         at = prefix.lastIndexOf("/");
     }
     var omitted = false;
-    if (parent && parent[2] == scope && parent[0][2] == "object" && watch.partial) {
+    if (parent && parent[2] == scope && (parent[0][2] == "object" || parent[0][2] == "array") && watch.partial) {
         omitted = !_root.desktopWatchMembersComplete(watch, parent[0][1]);
     }
     return omitted;

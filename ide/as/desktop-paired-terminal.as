@@ -105,5 +105,5 @@ function onTerminalEvent() {
         }
         budget = budget - 1;
     }
-    return delay;
+    return _root.desktopWatchPageDelay(delay);
 }

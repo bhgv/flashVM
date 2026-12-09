@@ -337,17 +337,25 @@ Dis Watch uses the compiler's layouts for the selected frame. For a saved
 Dis image, build with `limbo -g` and keep the matching `.sbl` beside the
 `.dis` in the target namespace. The IDE supplies the map automatically for
 a debug run built from an unsaved buffer. **Locals** and **Watch** show named
-fields inside nested ADTs, tuples and up to 32 elements of an owning array.
-References to the same object have one identity in **Links**. Pick ADTs
-show their common fields and the fields of the active tag. Named Watch
+fields inside nested ADTs, tuples and typed list nodes (`head` and `tail`).
+References to the same object have one identity in each captured graph.
+Pick ADTs show their common fields and the fields of the active tag. Named Watch
 expressions stay bound to their source names when frame offsets move.
 Without symbols, the raw view shows byte offsets and bounded values.
 **Decimal**, **Hex** and **Binary** display the unsigned bits of words
 and bytes exactly. [Typed Watch regression](tests/check_dis_typed_watch.py)
 
+For an array or slice, the first snapshot shows the length and an initial
+range. Right-click it in **Locals** or **Watch** and choose **Read more
+fields** to load the next indices. You can independently pin and edit a
+number inside a loaded element. On the next stop in the same scope, Watch
+reloads the range you opened and highlights the changed leaves. Link
+identities are shared within a copied page.
+[Paired IDE regression](tests/check_dis_paged_watch.py)
+
 In a retained Dis frame, **Edit value…** changes a declared `byte`, `int`,
 `big`, or `real` from **Locals** or a **Watch** card. Select a numeric field
-inside a record, tuple, or owning array, enter the new value and choose
+inside a record, tuple, list node, array or slice, enter the new value and choose
 **Apply**. Integers accept decimal, `0x` hexadecimal and `0b` binary input.
 Reals accept finite values such as `-1.25e2`. The debugger checks the same
 task, frame, stop and previous value before writing. Watch refreshes the

@@ -67,6 +67,7 @@ pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 | `clear PID PC [PATHHEX]` | Remove the same module and PC pair |
 | `backtrace PID INDEX` | One bounded frozen Dis frame, index<128 |
 | `watch PID INDEX` | Copied values and reference edges rooted in one frozen frame |
+| [`watch-page PID FRAME STEPS START PATH`](debugger/watch-page.md) | Copy the next range of a typed array or slice |
 | [`watch-edit PID FRAME STEPS PATH OLDHEX NEWHEX`](debugger/watch-edit.md) | Change a declared scalar at an exact retained stop |
 | `read PID stack\|mp FRAME OFFSET COUNT` | Up to64 bytes in a typed frame/MP extent |
 | `object PID stack\|mp FRAME SLOT OFFSET COUNT` | Read object reached by a mapped strong-reference slot |

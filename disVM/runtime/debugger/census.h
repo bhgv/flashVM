@@ -71,6 +71,12 @@ void dvm_debug_watch(const struct DebugFrame *frame, unsigned int index, int pc,
                      char *output, size_t capacity);
 
 
+/* [GC:] EN: Copy one declared array page from the exact retained frame.
+ * RU: Скопировать страницу объявленного массива из точного удерживаемого кадра. */
+void dvm_debug_watch_page(const struct DebugFrame *frame, int pc, unsigned long steps, const char *path,
+                        size_t start, char *output, size_t capacity);
+
+
 /* [GC:] EN: Resolve a declared scalar at pc and change it only if its current value matches oldhex.
  * RU: Найти объявленный скаляр по pc и заменить только при совпадении текущего значения с oldhex. */
 void dvm_debug_watch_edit(const struct DebugFrame *frame, int pc, const char *path, const char *oldhex,

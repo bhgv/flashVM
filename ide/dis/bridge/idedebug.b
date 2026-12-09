@@ -70,6 +70,8 @@ Endpoint: adt
     discatalogrev: string; # Latest native catalog revision published to the source view.
     disrootimage: string; # Exact root module path in hex from the launch catalog.
     disconditions: int; # Native supervisor accepts compiled read-only operand plans.
+    dispagecontext: string; # Current selected frame's source and function.
+    dispages: list of ref DisPage; # Explicitly read array ranges grouped by resident and scope.
 };
 
 include "idedebug_flash.b";
@@ -112,8 +114,8 @@ attach(target: ref Target, display: string, generation: int): ref Endpoint
     if (target == nil) {
         return nil;
     }
-    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil, nil, nil, 0, 0, nil, nil, 0, nil, nil, 0,
-        nil, nil, nil, nil, 0, 0, 0, 0, 0, 0, 0, nil, nil, nil, nil, nil, 0);
+    endpoint := ref Endpoint;
+    endpoint.target = target;
     endpoint.disgeneration = generation;
     pick route := target {
     Flash =>
@@ -223,7 +225,7 @@ serve(epoch: int, requests: chan of Request)
         } else if (request.operation == Transport) {
             transport(endpoint, request.target, result);
         } else if (request.operation == WatchPage) {
-            flashwatchpage(endpoint, request.point, result);
+            watchpage(endpoint, request.point, result);
         } else if (request.operation == Attach) {
             if (request.target == nil) {
                 result.status = Unsupported;

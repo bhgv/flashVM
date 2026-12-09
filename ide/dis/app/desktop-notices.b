@@ -225,7 +225,7 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
         sample := <-desktop.debuganswers =>
             desktop.debugbusy = 0;
             desktop.debugrebuilding = 0;
-            if (desktop.localdebug != nil) {
+            if (desktop.localdebug != nil && sample.id != Idetools->DebugWatchPage) {
                 if (sample.reloaded && desktop.debugedits != nil) {
                     desktop.localsource = (hd desktop.debugedits).after;
                     publishlocaldebug(desktop);

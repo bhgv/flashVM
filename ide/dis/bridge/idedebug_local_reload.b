@@ -128,6 +128,16 @@ rebuildlocalrun(old: ref Endpoint, route: ref Target.Dis, request: Request, resu
         return old;
     }
     warning := localpoints(old, candidate, edit);
+    movedpages: list of ref DisPage;
+    for (pages := old.dispages; pages != nil; pages = tl pages) {
+        page := hd pages;
+        if (page.pid == route.pid) {
+            movedpages = ref DisPage(prepared.pid, page.scope, page.path, page.start) :: movedpages;
+        }
+    }
+    for (; movedpages != nil; movedpages = tl movedpages) {
+        candidate.dispages = hd movedpages :: candidate.dispages;
+    }
     committed := localphase(route.localrun, CommitLocal, prepared.key, nil, nil);
     if (committed.pid != prepared.pid) {
         localphase(route.localrun, AbortLocal, prepared.key, nil, nil);
