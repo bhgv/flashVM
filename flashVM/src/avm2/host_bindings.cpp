@@ -1,0 +1,315 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Dispatch approved AS3 names to the existing Channel, Mutex, Table and trace implementations.
+ * RU: Направлять поддерживаемые имена AS3 в существующие реализации Channel, Mutex, Table и trace.
+ */
+#include "host_bindings.hpp"
+#include "../core/value_vector_root_scope.hpp"
+#include "../standard/limbo_values.hpp"
+#include "flashvm/extensions.h"
+#include "flashvm/standard.h"
+#include <cstring>
+
+#ifdef FVM_STYXRPC_CHANNEL_IDENTITY
+#include "../styxrpc/channel_identity.hpp"
+#endif
+
+namespace fvm_avm2
+{
+namespace
+{
+
+
+/* EN: Read a stored own property without using native or script accessors.
+ * RU: Прочитать сохранённое собственное свойство без вызова обработчиков. */
+FVM_Result own_value(const FVM_Object *object, const char *name, FVM_Value &out)
+{
+    fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator found = object->properties.find(name);
+    if (found == object->properties.end())
+    {
+        return FVM_NOT_FOUND;
+    }
+    out = found->second;
+    return FVM_OK;
+}
+
+
+/* EN: Compare the public counted spelling against one host-approved member.
+ * RU: Сравнить имя с длиной с одним разрешённым нативным членом. */
+bool matches(const FVM_Value &name, const char *expected)
+{
+    const size_t size = std::strlen(expected);
+    return name.type == FVM_VALUE_STRING && fvm_value_string_size(&name) == size &&
+        std::memcmp(name.string, expected, size) == 0;
+}
+
+
+/* EN: Return whether name is present in the exact whitelist.
+ * RU: Проверить точное вхождение имени в список доступных членов. */
+template <size_t Count>
+bool member(const FVM_Value &name, const char *const (&allowed)[Count])
+{
+    for (size_t i = 0; i < Count; ++i)
+    {
+        if (matches(name, allowed[i]))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* EN: Identify one of the classes registered by FlashVM and already present in context.
+ * RU: Определить один из уже установленных в context классов FlashVM. */
+GlobalNative installed_class(FVM_Context *context, const FVM_Object *object)
+{
+    const GlobalNative ids[] = {NativeChannel, NativeMutex, NativeTable};
+    const char *const names[] = {"Channel", "Mutex", "Table"};
+    for (size_t i = 0; i < sizeof(ids) / sizeof(ids[0]); ++i)
+    {
+        FVM_Value entry;
+        if (own_value(context->global, names[i], entry) == FVM_OK &&
+            entry.type == FVM_VALUE_OBJECT && entry.object == object)
+        {
+            return ids[i];
+        }
+    }
+    return NoNative;
+}
+
+
+/* EN: Recognize native and StyxRPC channel wrappers through their own identity checks.
+ * RU: Распознать нативные и StyxRPC каналы через их штатные проверки идентичности. */
+bool is_channel(FVM_Context *context, FVM_Object *object)
+{
+    if (object->resource_kind == FVM_RESOURCE_CHANNEL && object->resource)
+    {
+        return true;
+    }
+#ifdef FVM_STYXRPC_CHANNEL_IDENTITY
+    return fvm_styxrpc_channel_instance(context, object);
+#else
+    (void)context;
+    return false;
+#endif
+}
+
+
+/* EN: Compare an object's prototype with the installed Table prototype.
+ * RU: Сравнить прототип объекта с установленным прототипом Table. */
+bool is_table(FVM_Context *context, const FVM_Object *object)
+{
+    FVM_Value table, prototype;
+    return object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT && object->prototype && context->standard_library &&
+        own_value(context->global, "Table", table) == FVM_OK && table.type == FVM_VALUE_OBJECT &&
+        table.object->constructable.callback == fvm_limbo_new_table &&
+        own_value(table.object, "prototype", prototype) == FVM_OK && prototype.type == FVM_VALUE_OBJECT &&
+        object->prototype == prototype.object;
+}
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result native_class(FVM_Context *context, GlobalNative id, FVM_Value &out)
+{
+    const char *name;
+    if (id == NativeTable)
+    {
+        if (!context->standard_library)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        name = "Table";
+    }
+    else if (id == NativeChannel || id == NativeMutex)
+    {
+        const FVM_Result ready = fvm_extensions_install(context);
+        if (ready != FVM_OK)
+        {
+            return ready;
+        }
+        name = id == NativeChannel ? "Channel" : "Mutex";
+    }
+    else
+    {
+        return FVM_UNSUPPORTED;
+    }
+    const FVM_Result result = own_value(context->global, name, out);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (out.type != FVM_VALUE_OBJECT || !out.object->constructable.callback ||
+        (id == NativeTable && out.object->constructable.callback != fvm_limbo_new_table))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
+{
+    if (value.type != FVM_VALUE_OBJECT || value.object->owner != context)
+    {
+        return false;
+    }
+    if (type == ChannelType)
+    {
+        return is_channel(context, value.object);
+    }
+    if (type == MutexType)
+    {
+        return value.object->resource_kind == FVM_RESOURCE_MUTEX && value.object->resource;
+    }
+    return type == TableType && is_table(context, value.object);
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result construct_native(FVM_Context *context, const FVM_Value &klass,
+                            unsigned int count, const FVM_Value *args, FVM_Value &out)
+{
+    if (klass.type != FVM_VALUE_OBJECT)
+    {
+        return FVM_ERROR;
+    }
+    const GlobalNative id = installed_class(context, klass.object);
+    FVM_Value bound;
+    const FVM_Result binding = native_class(context, id, bound);
+    if (binding != FVM_OK || bound.object != klass.object)
+    {
+        return binding == FVM_OK ? FVM_ERROR : binding;
+    }
+    fvm_detail::vector<FVM_Value> terms;
+    FVM_ValueVectorRootScope roots(context, terms);
+    terms.reserve(count);
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        FVM_Value value = args[i];
+        if (id == NativeChannel && value.type == FVM_VALUE_STRING)
+        {
+            /* The existing file/network constructors accept terminated mode and address strings. */
+            if (std::memchr(value.string, 0, fvm_value_string_size(&value)))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            const FVM_Result copied = fvm_value_to_string(context, &value, &value);
+            if (copied != FVM_OK)
+            {
+                return copied;
+            }
+        }
+        terms.push_back(value);
+    }
+    FVM_Object *object = 0;
+    const FVM_Result result = fvm_function_construct(context, klass.object, count, count ? terms.begin() : 0, &object);
+    if (result == FVM_OK)
+    {
+        fvm_value_undefined(&out);
+        out.type = FVM_VALUE_OBJECT;
+        out.object = object;
+    }
+    return result;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, FVM_Value &out)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || name.type != FVM_VALUE_STRING)
+    {
+        return FVM_ERROR;
+    }
+    FVM_Object *object = receiver.object;
+    const char *const channel_properties[] = {"NOWAIT", "COPY", "SRECORD", "SRECORD_DATA"};
+    const char *const mutex_properties[] = {"state", "origin"};
+    if ((object->resource_kind == FVM_RESOURCE_MUTEX && member(name, mutex_properties)) ||
+        (is_channel(context, object) && matches(name, "token")))
+    {
+        return fvm_object_get_bytes(context, object, name.string, fvm_value_string_size(&name), &out);
+    }
+    if (installed_class(context, object) == NativeChannel && member(name, channel_properties))
+    {
+        const fvm_detail::string key(name.string, fvm_value_string_size(&name));
+        return own_value(object, key.c_str(), out);
+    }
+    if (is_table(context, object))
+    {
+        return fvm_object_get_bytes(context, object, name.string, fvm_value_string_size(&name), &out);
+    }
+    return FVM_UNSUPPORTED;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, const FVM_Value &value)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || name.type != FVM_VALUE_STRING || !is_table(context, receiver.object))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    return fvm_object_set_bytes(context, receiver.object, name.string, fvm_value_string_size(&name), &value);
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name,
+                        unsigned int count, const FVM_Value *args, FVM_Value &out)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || name.type != FVM_VALUE_STRING)
+    {
+        return FVM_ERROR;
+    }
+    const char *const channel[] = {"send", "recv", "close", "delete", "ready", "pending", "capacity",
+                                   "waitingSenders", "waitingRecvs", "waitDirections"};
+    const char *const mutex[] = {"set", "reset", "touch", "close"};
+    const char *const table[] = {"isKey", "keys", "slice"};
+    FVM_Object *object = receiver.object;
+    if ((is_channel(context, object) && member(name, channel)) ||
+        (object->resource_kind == FVM_RESOURCE_MUTEX && member(name, mutex)) ||
+        (is_table(context, object) && member(name, table)))
+    {
+        return fvm_object_call_bytes(context, object, name.string, fvm_value_string_size(&name), count, args, &out);
+    }
+    return FVM_UNSUPPORTED;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result trace_native(FVM_Context *context, size_t count, const FVM_Value *args)
+{
+    const unsigned long configured = context->runtime->config.memory_limit_bytes;
+    const size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
+    fvm_detail::vector<char> line;
+    for (size_t i = 0; i < count; ++i)
+    {
+        FVM_Value text = args[i];
+        FVM_Result result = coerce(context, text, StringType, true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const size_t length = fvm_value_string_size(&text);
+        const size_t space = i ? 1 : 0;
+        const size_t start = line.size();
+        if (space > limit - start || length > limit - start - space)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        line.resize(start + space + length);
+        if (space)
+        {
+            line[start] = ' ';
+        }
+        if (length)
+        {
+            std::memcpy(line.begin() + start + space, text.string, length);
+        }
+    }
+    FVM_Value text;
+    const FVM_Result result = fvm_value_string_bytes(&text, line.begin(), line.size());
+    return result == FVM_OK ? fvm_exec_trace(context, &text) : result;
+}
+}

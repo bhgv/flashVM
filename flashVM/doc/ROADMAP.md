@@ -15,42 +15,47 @@ playback profile executes the eager entry of an ABC 46.16 tag when the loaded
 root enters its frame. It verifies instruction boundaries, branches, constant
 indices, local registers and stack heights before playback. The interpreter
 shares FlashVM values, GC roots, the native work budget and the host trace sink.
-ABC-local method calls share the same budget and carry independent receiver,
-argument, local, operand and scope slots.
-Document classes still require namespace and trait linking, typed verification,
-exceptions and class construction. The next playback fixture should construct a
-document class, draw on the existing display list and handle a frame event.
-AS3-to-ABC compilation is a separate stage.
+An eager ABC with a single script can link its named methods and fixed slots
+through QName and static Multiname. Calls support scalar signatures and trailing
+optional arguments. The AVM2 `flashvm` package binds Channel, Mutex and Table to
+the existing host implementations. Private Channel tokens enroll another handle
+on the same StyxRPC queue. The acceptance fixtures cover that round trip,
+typed slot access and constant initialization.
 
-The AS3 runtime should bind the existing native channel, mutex, table, task,
-StyxRPC/VFS and remote-launch services. AS3 values and callbacks use AVM2
-ownership and dispatch. Remote values use the existing encoded transport.
+Document classes still require class and instance trait linking, construction
+and binding the class to the root display object. The first display fixture
+should construct a document class, draw on the existing display list and
+handle a frame event. Cross-ABC lazy linking, exception handlers and
+AS3-to-ABC compilation are separate stages.
+
 Async closures and live variables require AVM2 environments and shared slots
-with explicit lifetime and synchronization. The AS3 compiler can then emit ABC
-for the dialect syntax and target the same bindings. Test native services in
-both VMs and verify that mixed-language local and remote tasks can exchange
-values and preserve cancellation and shutdown behavior.
+with explicit lifetime and synchronization. Reuse the task scheduler,
+StyxRPC/VFS, remote launch and existing encoded transport for these bindings.
+Add mixed AVM1, AVM2 and Dis task tests for message exchange, cancellation and
+shutdown.
 
 SWF 9 с AVM1 использует существующие шкалу SWF и кадровые действия. Первый
 профиль AVM2 исполняет точку входа немедленного тега ABC 46.16 при входе корня
 на соответствующий кадр. До запуска проверяются границы инструкций, переходы,
 индексы констант, локальные регистры и глубины стеков. Интерпретатор использует
 значения FlashVM, корни GC, общий бюджет работы и вывод trace в хост.
-Вызовы методов внутри ABC используют тот же бюджет и отдельные ячейки
-получателя, аргументов, локальных переменных, операндов и областей видимости.
-Для классов документа нужны связывание пространств имён и членов классов,
-типизированный верификатор, исключения и создание экземпляров. Следующий тест
-должен создать класс документа, нарисовать фигуру через существующий список
-отображения и обработать кадровое событие. Компиляция AS3 в ABC — отдельный этап.
+Немедленный ABC с одним скриптом связывает именованные методы и фиксированные
+слоты через QName и статические Multiname. Вызовы поддерживают скалярные
+сигнатуры и необязательные аргументы в конце списка. Пакет `flashvm` в AVM2
+подключает Channel, Mutex и Table к существующим реализациям. По токену
+частного Channel можно открыть второй дескриптор той же очереди StyxRPC.
+Тесты проверяют этот обмен, типизированные слоты и инициализацию констант.
 
-К AS3 подключаются существующие нативные каналы, мьютексы, таблицы, задачи,
-StyxRPC/VFS и удалённый запуск. Значения и колбэки AS3 подчиняются правилам
-владения и вызова AVM2. Между контекстами передаются сериализованные значения
-через существующий транспорт. Асинхронным замыканиям и живым переменным нужны
-окружения AVM2 и общие ячейки с явным временем жизни и синхронизацией.
-Расширения синтаксиса AS3 компилируются в ABC с вызовами тех же привязок.
-Проверить нативные службы в обеих VM, обмен значениями между языками локально
-и удалённо, отмену и завершение задач.
+Для класса документа ещё нужно связать члены класса и экземпляра, запустить
+конструктор и привязать класс к корню списка отображения. Первый тест
+отображения должен создать класс документа, нарисовать фигуру через существующие
+средства и обработать кадровое событие. Ленивое связывание между ABC,
+обработчики исключений и компиляция AS3 в ABC идут отдельными этапами.
+
+Для асинхронных замыканий и живых переменных нужны окружения AVM2 и общие
+ячейки с явным временем жизни и синхронизацией. Для этих привязок используются
+существующие планировщик задач, StyxRPC/VFS, удалённый запуск и транспорт.
+Нужны совместные тесты AVM1, AVM2 и Dis на обмен, отмену и завершение задач.
 
 [SWF document tags / Служебные теги](SWF_DOCUMENT_METADATA.md)
 

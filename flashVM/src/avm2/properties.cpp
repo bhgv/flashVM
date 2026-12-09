@@ -1,0 +1,174 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Execute verified static member reads, writes, calls and constructors.
+ * RU: Исполнять проверенное чтение, запись и вызов членов и конструкторов.
+ */
+#include "activation.hpp"
+#include "host_bindings.hpp"
+#include "../core/object_root_scope.hpp"
+
+namespace fvm_avm2
+{
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::fixed_slot(const Instruction &ins)
+{
+    const bool read = ins.opcode == GetSlot || ins.opcode == GetGlobalSlot;
+    const bool explicit_receiver = ins.opcode == GetSlot || ins.opcode == SetSlot;
+    const size_t used = (size_t)explicit_receiver + (size_t)!read;
+    const size_t first = stack_.size() - used;
+    if (explicit_receiver && !script_.owns(stack_[first]))
+    {
+        return FVM_ERROR;
+    }
+    FVM_Value value;
+    if (read)
+    {
+        value = script_.get(ins.index);
+    }
+    else
+    {
+        const FVM_Result result = script_.set(ins.index, stack_.back(), false);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    stack_.resize(first);
+    if (read)
+    {
+        stack_.push_back(value);
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Read a linked global slot or class; callable method values are a separate operation.
+ * RU: Прочитать связанный глобальный слот или класс. Значения методов требуют отдельной операции. */
+static FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out)
+{
+    if (binding.binding == SlotBinding)
+    {
+        out = script.get(binding.target);
+        return FVM_OK;
+    }
+    if (binding.binding == NoBinding)
+    {
+        return native_class(script.context, binding.native, out);
+    }
+    return FVM_UNSUPPORTED;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::property(const Instruction &ins)
+{
+    const Property &binding = script_.movie.properties[ins.index];
+    FVM_Value value;
+    if (ins.opcode == FindProperty || ins.opcode == FindPropStrict)
+    {
+        stack_.push_back(script_.global());
+        return FVM_OK;
+    }
+    if (ins.opcode == GetLex)
+    {
+        const FVM_Result result = read_global(script_, binding, value);
+        if (result == FVM_OK)
+        {
+            stack_.push_back(value);
+        }
+        return result;
+    }
+    if (ins.opcode == GetProperty)
+    {
+        FVM_Result result = script_.owns(stack_.back()) ? read_global(script_, binding, value) :
+            get_native(script_.context, stack_.back(), binding.member, value);
+        if (result == FVM_OK)
+        {
+            stack_.back() = value;
+        }
+        return result;
+    }
+    const size_t first = stack_.size() - 2;
+    FVM_Result result;
+    if (script_.owns(stack_[first]))
+    {
+        if (binding.binding != SlotBinding)
+        {
+            return FVM_ERROR;
+        }
+        result = script_.set(binding.target, stack_.back(), ins.opcode == InitProperty);
+    }
+    else
+    {
+        result = set_native(script_.context, stack_[first], binding.member, stack_.back());
+    }
+    if (result == FVM_OK)
+    {
+        stack_.resize(first);
+    }
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call(const Instruction &ins)
+{
+    const size_t first = stack_.size() - ins.arguments - 1;
+    const FVM_Value &receiver = stack_[first];
+    const FVM_Value *args = ins.arguments ? stack_.begin() + first + 1 : 0;
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    FVM_Result result;
+    if (ins.opcode == CallStatic)
+    {
+        result = invoke(script_, ins.index, receiver, ins.arguments, args, available_, depth_ + 1, value);
+    }
+    else if (ins.opcode == Construct)
+    {
+        result = construct_native(script_.context, receiver, (unsigned int)ins.arguments, args, value);
+    }
+    else
+    {
+        const Property &binding = script_.movie.properties[ins.index];
+        const bool global = script_.owns(receiver);
+        if (ins.opcode == ConstructProp)
+        {
+            FVM_Value klass;
+            result = global ? read_global(script_, binding, klass) :
+                get_native(script_.context, receiver, binding.member, klass);
+            if (result == FVM_OK)
+            {
+                /* [GC:] Root the class returned by the property before native construction. */
+                FVM_ObjectRootScope root(script_.context, klass.type == FVM_VALUE_OBJECT ? klass.object : 0);
+                result = construct_native(script_.context, klass, (unsigned int)ins.arguments, args, value);
+            }
+        }
+        else if (!global)
+        {
+            result = call_native(script_.context, receiver, binding.member, (unsigned int)ins.arguments, args, value);
+        }
+        else if (binding.binding == MethodBinding)
+        {
+            result = invoke(script_, binding.target, receiver, ins.arguments, args, available_, depth_ + 1, value);
+        }
+        else if (binding.binding == NoBinding && binding.native == NativeTrace)
+        {
+            result = trace_native(script_.context, ins.arguments, args);
+        }
+        else
+        {
+            return FVM_UNSUPPORTED;
+        }
+    }
+    if (result == FVM_OK)
+    {
+        stack_.resize(first);
+        if (ins.opcode != CallPropVoid)
+        {
+            stack_.push_back(value);
+        }
+    }
+    return result;
+}
+}

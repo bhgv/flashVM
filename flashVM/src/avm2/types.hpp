@@ -1,0 +1,39 @@
+/* Copyright (c) 2026 bhgv
+ * EN: AVM2 signature defaults and conversions over the existing FlashVM values.
+ * RU: Типы, значения по умолчанию и преобразования AVM2 поверх значений FlashVM.
+ */
+#ifndef FVM_AVM2_TYPES_HPP
+#define FVM_AVM2_TYPES_HPP
+#include "flashvm/value.h"
+
+namespace fvm_avm2
+{
+enum Type
+{
+    AnyType,     /* Wildcard. */
+    VoidType,    /* Method without a value. */
+    BooleanType, /* Boolean primitive. */
+    NumberType,  /* IEEE number, including NaN. */
+    IntType,     /* Signed 32-bit value stored as an exact Number. */
+    UIntType,    /* Unsigned 32-bit value stored as an exact Number. */
+    StringType,  /* String or null under implicit coercion. */
+    ObjectType,  /* Object and scalar values, with undefined coerced to null. */
+    ChannelType, /* Managed flashvm.Channel or null. */
+    MutexType,   /* Managed flashvm.Mutex or null. */
+    TableType    /* Managed flashvm.Table or null. */
+};
+
+
+/* EN: Set the implicit initial value of type in out.
+ * RU: Записать в out неявное начальное значение типа type. */
+void default_value(Type type, FVM_Value &out);
+
+
+/* [GC:] EN: Convert a rooted operand in place. AS3 String coercion preserves
+ * null, while convert_string requests its spelled representation.
+ * RU: Преобразовать укоренённый операнд. Неявный String сохраняет null,
+ * а convert_string запрашивает его строковое представление. */
+FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool convert_string = false);
+
+}
+#endif

@@ -5,7 +5,6 @@
 #include "constants.hpp"
 #include "reader.hpp"
 #include "../avm1/number_decode.hpp"
-#include <cstring>
 
 namespace fvm_avm2
 {
@@ -89,106 +88,6 @@ FVM_Result read_values(const unsigned char *data, size_t size, const FVM_ABCPool
 }
 
 
-/* EN: Match an exact counted source name with the trusted identifier name.
- * RU: Сравнить имя из ABC с доверенным именем name с учётом длины. */
-bool matches(const FVM_Value &text, const char *name, size_t size)
-{
-    return fvm_value_string_size(&text) == size && std::memcmp(text.string, name, size) == 0;
-}
-
-
-/* EN: Read namespace membership and classify public names. Dynamic names
- * remain unbound. All edges used by the classifier must be in their pools.
- * RU: Прочитать пространства имён и распознать публичные имена. Динамические
- * имена не связываются. Проверить границы всех используемых индексов. */
-FVM_Result read_names(const unsigned char *data, size_t size, const FVM_ABCLayout &layout, Constants &out)
-{
-    const FVM_ABCPool &ns = layout.pool[FVM_ABC::Namespaces];
-    const FVM_ABCPool &sets = layout.pool[FVM_ABC::NamespaceSets];
-    const FVM_ABCPool &names = layout.pool[FVM_ABC::Multinames];
-    fvm_detail::vector<unsigned char> public_ns(ns.count);
-    fvm_detail::vector<unsigned char> public_set(sets.count);
-    out.public_names.resize(names.count);
-    FVM_ABCReader ns_reader(data, size, ns.offset);
-    for (unsigned long i = 1; i < ns.count; ++i)
-    {
-        unsigned int kind;
-        unsigned long uri;
-        if (!ns_reader.byte(kind) || !ns_reader.number(uri) || (uri && uri >= out.strings.size()))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        public_ns[i] = (kind == 0x08 || kind == 0x16) &&
-            (!uri || !fvm_value_string_size(&out.strings[uri]));
-    }
-    FVM_ABCReader set_reader(data, size, sets.offset);
-    for (unsigned long i = 1; i < sets.count; ++i)
-    {
-        unsigned long count;
-        if (!set_reader.number(count))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        for (unsigned long j = 0; j < count; ++j)
-        {
-            unsigned long id;
-            if (!set_reader.number(id) || !id || id >= ns.count)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            public_set[i] |= public_ns[id];
-        }
-    }
-    FVM_ABCReader name_reader(data, size, names.offset);
-    for (unsigned long i = 1; i < names.count; ++i)
-    {
-        FVM_ABCName name;
-        if (!fvm_abc_name(name_reader, name))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        unsigned long text;
-        bool is_public;
-        if (name.kind == 0x07 || name.kind == 0x0d)
-        {
-            if (!name.first || name.first >= ns.count)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            text = name.second;
-            is_public = name.kind == 0x07 && public_ns[name.first];
-        }
-        else if (name.kind == 0x09 || name.kind == 0x0e)
-        {
-            if (!name.second || name.second >= sets.count)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            text = name.first;
-            is_public = name.kind == 0x09 && public_set[name.second];
-        }
-        else
-        {
-            continue;
-        }
-        if (text && text >= out.strings.size())
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (text && is_public)
-        {
-            if (matches(out.strings[text], "trace", 5))
-            {
-                out.public_names[i] = TraceName;
-            }
-            else if (matches(out.strings[text], "void", 4))
-            {
-                out.public_names[i] = VoidName;
-            }
-        }
-    }
-    return FVM_OK;
-}
 }
 
 
@@ -198,9 +97,9 @@ FVM_Result read_constants(const unsigned char *data, size_t size, const FVM_ABCL
 {
     using namespace FVM_ABC;
     fvm_detail::vector<FVM_Value> *values[] = {&out.integers, &out.uints, &out.doubles, &out.strings};
-    for (unsigned int i = Integers; i <= Multinames; ++i)
+    for (unsigned int i = Integers; i <= Strings; ++i)
     {
-        if (!charge(limit, layout.pool[i].count, i <= Strings ? sizeof(FVM_Value) : sizeof(unsigned char)))
+        if (!charge(limit, layout.pool[i].count, sizeof(FVM_Value)))
         {
             return FVM_OUT_OF_MEMORY;
         }
@@ -213,6 +112,55 @@ FVM_Result read_constants(const unsigned char *data, size_t size, const FVM_ABCL
             return result;
         }
     }
-    return read_names(data, size, layout, out);
+    return read_names(data, size, layout, out.strings, limit, out.names);
+}
+
+
+/* EN/RU: See constants.hpp. / См. constants.hpp. */
+FVM_Result constant_value(const Constants &constants, unsigned int kind, unsigned long index, FVM_Value &out)
+{
+    const fvm_detail::vector<FVM_Value> *pool = 0;
+    fvm_value_undefined(&out);
+    switch (kind)
+    {
+    case FVM_ABC_UNDEFINED:
+        return FVM_OK;
+    case FVM_ABC_NULL:
+        out.type = FVM_VALUE_NULL;
+        return FVM_OK;
+    case FVM_ABC_TRUE:
+    case FVM_ABC_FALSE:
+        fvm_value_boolean(&out, kind == FVM_ABC_TRUE);
+        return FVM_OK;
+    case FVM_ABC_UTF8:
+        pool = &constants.strings;
+        break;
+    case FVM_ABC_INTEGER:
+        pool = &constants.integers;
+        break;
+    case FVM_ABC_UINTEGER:
+        pool = &constants.uints;
+        break;
+    case FVM_ABC_DOUBLE:
+        pool = &constants.doubles;
+        break;
+    default:
+        return FVM_UNSUPPORTED;
+    }
+    if (!index)
+    {
+        if (kind == FVM_ABC_UTF8)
+        {
+            return fvm_value_string(&out, "");
+        }
+        default_value(kind == FVM_ABC_DOUBLE ? NumberType : IntType, out);
+        return FVM_OK;
+    }
+    if (index >= pool->size())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    out = (*pool)[index];
+    return FVM_OK;
 }
 }

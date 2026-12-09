@@ -3,6 +3,8 @@
  * RU: Представить блокирующий канал StyxRPC объектом ActionScript.
  */
 #include "session_srecord.hpp"
+#include "channel_identity.hpp"
+#include "../capi/userdata_internal.h"
 #include "../core/runtime.hpp"
 #include "../capi/channel_options.h"
 #include "../capi/variable_refs.hpp"
@@ -279,6 +281,13 @@ FVM_Result open_channel(FVM_Context *context, const FVM_NamedRoute &route, unsig
 
 #include "session_private_channel.inc"
 }
+
+/* EN/RU: See channel_identity.hpp. / См. channel_identity.hpp. */
+bool fvm_styxrpc_channel_instance(FVM_Context *context, FVM_Object *object)
+{
+    return fvm_userdata_get_bound(context, object, release) != 0;
+}
+
 
 /* EN/RU: See session_methods.h. / См. session_methods.h. */
 extern "C" void fvm_styxrpc_private_channel_bind(FVM_Context *context, int available)

@@ -2,6 +2,7 @@
  * EN: Verify bounded ABC inspection through standalone and SWF inputs.
  * RU: Проверить чтение ABC отдельно и в пределах тегов SWF.
  */
+#include "avm2_fixture.hpp"
 #include "../src/avm2/abc.hpp"
 #include "../src/swf/document.hpp"
 #include "flashvm/swf.h"
@@ -17,6 +18,7 @@
 
 namespace
 {
+using namespace avm2_test;
 
 /* EN: One script initializer containing AVM2 returnvoid.
  * RU: Один инициализатор скрипта с инструкцией returnvoid AVM2. */
@@ -66,30 +68,6 @@ FVM_Result inspect(unsigned int code, unsigned char attributes, unsigned char fl
 }
 
 
-typedef std::vector<unsigned char> Bytes;
-
-
-/* EN: Add a counted SWF tag smaller than 63 bytes or use the long tag header.
- * RU: Добавить тег SWF с кратким либо полным заголовком длины. */
-void tag(Bytes &movie, unsigned int id, const unsigned char *data = 0, size_t size = 0)
-{
-    const unsigned int header = (id << 6) | (size < 63 ? (unsigned int)size : 63U);
-    movie.push_back(static_cast<unsigned char>(header));
-    movie.push_back(static_cast<unsigned char>(header >> 8));
-    if (size >= 63)
-    {
-        for (unsigned int i = 0; i < 32; i += 8)
-        {
-            movie.push_back(static_cast<unsigned char>(size >> i));
-        }
-    }
-    if (size)
-    {
-        movie.insert(movie.end(), data, data + size);
-    }
-}
-
-
 /* EN: Build one ABC with scalar constants and a public trace multiname.
  * If dormant is true, add a script before the entry point with no exported traits.
  * RU: Собрать ABC со скалярами и публичным именем trace. При dormant добавить
@@ -129,65 +107,6 @@ Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant)
     abc.push_back(0);
     abc.push_back(0);
     return abc;
-}
-
-
-/* EN: Wrap eager ABC blocks in distinct frames for real playback and reload.
- * RU: Разместить блоки ABC на отдельных кадрах для проверки запуска и перезагрузки. */
-Bytes movie(const Bytes &first, const Bytes *second, bool mixed = false)
-{
-    const unsigned char header[] = {'F', 'W', 'S', 9, 0, 0, 0, 0, 8, 0, 0, 12, 1, 0};
-    Bytes swf(header, header + sizeof(header));
-    swf[12] = second ? 2 : 1;
-    const unsigned char attrs[] = {8, 0, 0, 0};
-    tag(swf, 69, attrs, sizeof(attrs));
-    const unsigned char background[] = {17, 34, 51};
-    tag(swf, 9, background, sizeof(background));
-    Bytes payload(5, 0);
-    payload.insert(payload.end(), first.begin(), first.end());
-    tag(swf, 82, &payload[0], payload.size());
-    if (mixed)
-    {
-        const unsigned char avm1[] = {0};
-        tag(swf, 12, avm1, sizeof(avm1));
-    }
-    tag(swf, 1);
-    if (second)
-    {
-        tag(swf, 72, &(*second)[0], second->size());
-        tag(swf, 1);
-    }
-    tag(swf, 0);
-    swf[4] = static_cast<unsigned char>(swf.size());
-    swf[5] = static_cast<unsigned char>(swf.size() >> 8);
-    return swf;
-}
-
-
-/* EN: Capture counted trace operands and try callback reentry on the active root.
- * RU: Записать аргументы trace и проверить повторный вход во время активного запуска. */
-struct Trace
-{
-    std::vector<std::string> lines; /* Owned copies, including embedded NUL. */
-    const Bytes *image;            /* Borrowed valid image during the test. */
-    FVM_Object *root;              /* Root owned by the active context. */
-};
-
-
-/* EN: Receive one string, verify nested playback and reload are blocked.
- * RU: Получить строку и проверить запрет повторного проигрывания и замены фильма. */
-FVM_Result trace(FVM_Context *context, FVM_Object *, unsigned int argc, const FVM_Value *argv, FVM_Value *, void *data)
-{
-    Trace &output = *static_cast<Trace *>(data);
-    if (argc != 1 || argv[0].type != FVM_VALUE_STRING ||
-        fvm_load_memory(context, &(*output.image)[0], output.image->size()) != FVM_INVALID_ARGUMENT ||
-        fvm_advance(context, 100) != FVM_INVALID_ARGUMENT ||
-        fvm_movieclip_advance(context, output.root, 1) != FVM_INVALID_ARGUMENT)
-    {
-        return FVM_ERROR;
-    }
-    output.lines.push_back(std::string(argv[0].string, fvm_value_string_size(argv)));
-    return FVM_OK;
 }
 
 

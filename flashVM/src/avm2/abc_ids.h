@@ -1,0 +1,47 @@
+/* Copyright (c) 2026 bhgv
+ * EN: ABC 46.16 identifiers shared by the structural reader and runtime linker.
+ * RU: Идентификаторы ABC 46.16 для структурного чтения и связывания.
+ */
+#ifndef FVM_AVM2_ABC_IDS_H
+#define FVM_AVM2_ABC_IDS_H
+
+#define FVM_ABC_UTF8 0x01U           /* Strings pool default value. */
+#define FVM_ABC_INTEGER 0x03U        /* Signed constant pool default. */
+#define FVM_ABC_UINTEGER 0x04U       /* Unsigned constant pool default. */
+#define FVM_ABC_PRIVATE_NS 0x05U     /* Distinct namespace per ABC pool entry. */
+#define FVM_ABC_DOUBLE 0x06U         /* Double constant pool default. */
+#define FVM_ABC_QNAME 0x07U          /* Static namespace and local name. */
+#define FVM_ABC_NAMESPACE 0x08U      /* Explicit namespace, also used for unqualified public names. */
+#define FVM_ABC_MULTINAME 0x09U      /* Static name in a namespace set. */
+#define FVM_ABC_FALSE 0x0aU          /* Boolean false option. */
+#define FVM_ABC_TRUE 0x0bU           /* Boolean true option. */
+#define FVM_ABC_NULL 0x0cU           /* Null option. */
+#define FVM_ABC_QNAME_A 0x0dU        /* QName with attribute lookup. */
+#define FVM_ABC_MULTINAME_A 0x0eU    /* Multiname with attribute lookup. */
+#define FVM_ABC_RTQNAME 0x0fU        /* Runtime namespace and static name. */
+#define FVM_ABC_RTQNAME_A 0x10U      /* RTQName with attribute lookup. */
+#define FVM_ABC_RTQNAME_L 0x11U      /* Runtime namespace and runtime name. */
+#define FVM_ABC_RTQNAME_LA 0x12U     /* RTQNameL with attribute lookup. */
+#define FVM_ABC_PACKAGE_NS 0x16U     /* Namespace of a package's public names. */
+#define FVM_ABC_PACKAGE_INTERNAL 0x17U /* Package-internal names. */
+#define FVM_ABC_PROTECTED_NS 0x18U   /* Instance protected names. */
+#define FVM_ABC_EXPLICIT_NS 0x19U    /* Explicit namespace. */
+#define FVM_ABC_STATIC_PROTECTED_NS 0x1aU /* Static protected names. */
+#define FVM_ABC_MULTINAME_L 0x1bU    /* Known namespace set and runtime name. */
+#define FVM_ABC_MULTINAME_LA 0x1cU   /* MultinameL with attribute lookup. */
+#define FVM_ABC_TYPE_NAME 0x1dU      /* Type applied to type arguments. */
+#define FVM_ABC_UNDEFINED 0x00U      /* Undefined option. */
+
+#define FVM_ABC_TRAIT_SLOT 0U        /* Mutable fixed slot. */
+#define FVM_ABC_TRAIT_METHOD 1U      /* Declared method. */
+#define FVM_ABC_TRAIT_GETTER 2U      /* Getter accessor. */
+#define FVM_ABC_TRAIT_SETTER 3U      /* Setter accessor. */
+#define FVM_ABC_TRAIT_CLASS 4U       /* Slot containing a class. */
+#define FVM_ABC_TRAIT_FUNCTION 5U    /* Slot containing a function. */
+#define FVM_ABC_TRAIT_CONST 6U       /* Read-only fixed slot. */
+#define FVM_ABC_TRAIT_KIND_MASK 0x0fU /* Low nibble holding the trait kind. */
+#define FVM_ABC_TRAIT_METADATA 0x40U /* A metadata index list follows the trait. */
+#define FVM_ABC_METHOD_OPTIONAL 0x08U /* The signature supplies trailing defaults. */
+#define FVM_ABC_METHOD_NAMES 0x80U   /* Debug parameter names follow the signature. */
+
+#endif

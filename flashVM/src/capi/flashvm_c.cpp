@@ -451,6 +451,9 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
         }
         movie->enabled = true;
         movie->entries.swap(plan.entries);
+        movie->parameters.swap(plan.parameters);
+        movie->properties.swap(plan.properties);
+        movie->slots.swap(plan.slots);
         movie->methods.swap(plan.methods);
         movie->instructions.swap(plan.instructions);
     }

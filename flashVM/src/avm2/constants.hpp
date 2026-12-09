@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_CONSTANTS_HPP
 #define FVM_AVM2_CONSTANTS_HPP
 #include "initializer.hpp"
+#include "names.hpp"
 
 namespace fvm_avm2
 {
@@ -18,7 +19,7 @@ struct Constants
     fvm_detail::vector<FVM_Value> uints;    /* UInt32 values, stored as exact Numbers. */
     fvm_detail::vector<FVM_Value> doubles;  /* Number values, including NaN and infinities. */
     fvm_detail::vector<FVM_Value> strings;  /* Counted literals. */
-    fvm_detail::vector<unsigned char> public_names; /* Recognized public multinames. */
+    Names names;                            /* Static qualified names and namespace sets. */
 };
 
 
@@ -28,11 +29,9 @@ FVM_Result read_constants(const unsigned char *data, size_t size, const FVM_ABCL
                           size_t &limit, Constants &out);
 
 
-enum PublicName
-{
-    OtherName, /* No binding in this profile. */
-    TraceName, /* Public global function trace. */
-    VoidName   /* Public built-in result type void. */
-};
+
+/* EN: Resolve a default value's constant pool index and kind into out.
+ * RU: Разрешить индекс и вид значения по умолчанию и записать его в out. */
+FVM_Result constant_value(const Constants &constants, unsigned int kind, unsigned long index, FVM_Value &out);
 }
 #endif

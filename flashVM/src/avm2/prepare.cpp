@@ -3,41 +3,8 @@
  * RU: Построить таблицу методов ABC и связать проверенные вызовы внутри блока.
  */
 #include "prepare.hpp"
-#include "reader.hpp"
 
-namespace
-{
 using namespace fvm_avm2;
-
-
-/* EN: Require plain signatures with wildcard parameters and wildcard or void results.
- * RU: Проверить сигнатуры с параметрами * и возвращаемым типом * или void. */
-FVM_Result signature(const unsigned char *data, size_t size, const Block &block, const FVM_ABCMethod &method)
-{
-    if (method.return_type >= block.constants.public_names.size() && method.return_type)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (method.flags || (method.return_type && block.constants.public_names[method.return_type] != VoidName))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    FVM_ABCReader types(data, size, method.parameter_types);
-    for (unsigned long i = 0; i < method.parameters; ++i)
-    {
-        unsigned long type;
-        if (!types.number(type) || (type && type >= block.constants.public_names.size()))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (type)
-        {
-            return FVM_UNSUPPORTED;
-        }
-    }
-    return FVM_OK;
-}
-}
 
 
 /* EN/RU: See initializer.hpp. / См. initializer.hpp. */
@@ -72,17 +39,26 @@ FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, unsigned int frame, const unsi
         }
         block.bodies[body.method] = body;
     }
+    const size_t names = block.constants.names.values.size();
+    if (names > limit / sizeof(size_t))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    limit -= names * sizeof(size_t);
+    block.linked_names.resize(names);
+    block.link_budget = limit;
     at = layout.scripts;
     unsigned long initializer = 0;
+    unsigned long trait_count = 0;
+    size_t trait_offset = 0;
     for (unsigned long i = 0; i < layout.script_count; ++i)
     {
-        unsigned long traits;
-        if (fvm_abc_read_script(data, size, layout.method_count, at, initializer, &traits) != FVM_OK ||
+        if (fvm_abc_read_script(data, size, layout.method_count, at, initializer, &trait_count, &trait_offset) != FVM_OK ||
             block.queued[initializer] || block.signatures[initializer].parameters)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (traits)
+        if (trait_count && layout.script_count != 1)
         {
             return FVM_UNSUPPORTED;
         }
@@ -90,18 +66,25 @@ FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, unsigned int frame, const unsi
     }
     block.queued.resize(0);
     block.queued.resize(layout.method_count);
-    const size_t retained = movie.entries.size() * sizeof(Entry) + movie.instructions.size() * sizeof(Instruction);
-    const size_t method_slots = limit >= retained ? (limit - retained) / sizeof(Method) : 0;
-    if (block.base > method_slots || layout.method_count > method_slots - block.base)
+    const size_t first_slot = movie.slots.size();
+    result = read_script_traits(data, size, trait_offset, trait_count, movie, block, limit);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const size_t retained = plan_size(movie);
+    if (retained > limit || sizeof(Entry) > limit - retained ||
+        layout.method_count > (limit - retained - sizeof(Entry)) / sizeof(Method))
     {
         return FVM_OUT_OF_MEMORY;
     }
+    limit -= sizeof(Entry);
     movie.methods.resize(block.base + layout.method_count);
     block.enqueue(initializer);
     for (size_t i = 0; i < block.pending.size(); ++i)
     {
         const size_t method = block.pending[i];
-        result = signature(data, size, block, block.signatures[method]);
+        result = prepare_signature(data, size, block, movie, method, limit);
         if (result == FVM_OK)
         {
             result = fvm_avm2_compile(movie, block, method, limit);
@@ -111,8 +94,8 @@ FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, unsigned int frame, const unsi
             return result;
         }
     }
-    /* Only the last script is eager. The other scripts have no exports in this profile. */
-    const Entry entry = {frame, block.base + initializer};
+    /* Only the last script is eager. Multiple scripts currently require empty traits. */
+    const Entry entry = {frame, block.base + initializer, first_slot, movie.slots.size() - first_slot};
     movie.entries.push_back(entry);
     return FVM_OK;
 }

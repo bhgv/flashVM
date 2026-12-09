@@ -4,6 +4,7 @@
  */
 #ifndef FVM_AVM2_READER_HPP
 #define FVM_AVM2_READER_HPP
+#include "abc_ids.h"
 #include <cstddef>
 
 
@@ -130,20 +131,20 @@ inline bool fvm_abc_name(FVM_ABCReader &reader, FVM_ABCName &name)
     }
     switch (name.kind)
     {
-    case 0x07:
-    case 0x0d:
-    case 0x09:
-    case 0x0e:
+    case FVM_ABC_QNAME:
+    case FVM_ABC_QNAME_A:
+    case FVM_ABC_MULTINAME:
+    case FVM_ABC_MULTINAME_A:
         return reader.number(name.first) && reader.number(name.second);
-    case 0x0f:
-    case 0x10:
-    case 0x1b:
-    case 0x1c:
+    case FVM_ABC_RTQNAME:
+    case FVM_ABC_RTQNAME_A:
+    case FVM_ABC_MULTINAME_L:
+    case FVM_ABC_MULTINAME_LA:
         return reader.number(name.first);
-    case 0x11:
-    case 0x12:
+    case FVM_ABC_RTQNAME_L:
+    case FVM_ABC_RTQNAME_LA:
         return true;
-    case 0x1d:
+    case FVM_ABC_TYPE_NAME:
         return reader.number(name.first) && reader.list();
     default:
         return false;

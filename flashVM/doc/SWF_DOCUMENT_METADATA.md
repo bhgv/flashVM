@@ -43,20 +43,46 @@ Object и отсутствие подтверждения host FSCommand. Все
 пары «идентификатор символа — имя класса» и извлекает имя класса главной шкалы.
 Разрешение имени класса документа ещё не реализовано.
 SWF 9 с выключенным ActionScript3 загружается на AVM1 в форматах FWS и CWS.
-SWF 9 с AVM2 поддержан для корня контекста и немедленного ABC без классов и
-экспортируемых членов. При первом входе на кадр исполняется последний скрипт
-каждого ABC этого кадра. Поддержаны скалярные константы, локальные регистры,
-операндный стек, базовые области видимости, числовые операции, условные
-переходы и публичный trace. Методы в пределах одного ABC вызываются по индексу
-через callstatic. Поддержаны позиционные параметры типа * и результаты * или void.
-Каждый вызов получает собственные локальные переменные и стек, рекурсия
-ограничена общим лимитом глубины и бюджетом исполнения. Границы инструкций, цели переходов, индексы и
-глубины стеков проверяются при загрузке. Числовые операции этого профиля
-принимают два числа. Вывод идёт в существующий хостовый обработчик trace.
-Последующие циклы шкалы пропускают уже исполненные инициализаторы. Ошибка
-исполнения сохраняется до замены фильма. Ленивое ABC, классы, обработчики
-исключений, встроенный AVM1 и отдельная загрузка AVM2 как MovieClip пока
-возвращают UNSUPPORTED. Проверка [avm2_abc](../tests/avm2_abc.cpp).
+SWF 9 с AVM2 поддержан для корня контекста и немедленного ABC. При первом входе
+на кадр исполняется последний скрипт каждого ABC этого кадра. В блоке с одним
+скриптом доступны именованные методы, переменные и константы уровня скрипта.
+Имена разрешаются через QName и статические Multiname. Закрытые пространства
+имён различаются по идентичности, даже если у них совпадают URI.
+Неоднозначное имя отклоняется. Слоты доступны по имени и индексу. Константу
+можно инициализировать один раз.
+
+Методы вызываются по индексу через `callstatic` и по имени через
+`callproperty`, `callproplex` или `callpropvoid`. Поддержаны скалярные типы
+`*`, `Object`, `Boolean`, `Number`, `int`, `uint` и `String`, а также
+`void` для возвращаемого значения. Необязательные аргументы в конце списка
+заполняются скалярными константами ABC. Приведение типов применяется к
+аргументам, результатам и записям в слоты. Обычная арифметика этого профиля
+принимает числа. Целочисленные `add_i`, `subtract_i` и `multiply_i`
+заворачиваются по модулю 2³². Верификатор проверяет границы инструкций,
+переходы, индексы и глубины стеков. У каждого вызова свой кадр с корнями GC.
+Бюджет исполнения общий для кадров вызова и шкалы.
+
+### Нативные привязки
+
+В пакете `flashvm` доступны `Channel`, `Mutex` и `Table` как типы и
+конструкторы. Они используют существующие управляемые объекты FlashVM.
+Для `Table` доступны именованные свойства, `isKey`, `keys` и `slice`.
+`Mutex` использует общие `set`, `reset`, `touch`, `close`, `state` и
+`origin`. `Channel` использует существующие режимы конструктора и методы
+очередей. При наличии локального или подключённого сервиса StyxRPC частный
+канал можно создать, передать его `token` другому дескриптору и обменяться
+сообщениями через `send` и `recv`. Флаг `Channel.NOWAIT` сохраняет поведение
+без ожидания. Доступность транспорта определяется сборкой и настройками хоста.
+Публичный `trace` использует существующий обработчик FlashVM.
+
+Ошибка исполнения сохраняется до замены фильма. Последующие циклы шкалы
+пропускают уже исполненные инициализаторы. Пока вне профиля классы, в том числе
+класс документа, ленивое связывание, замыкания, обработчики исключений,
+встроенный AVM1 и отдельная загрузка AVM2 как MovieClip. Привязки запуска задач
+и живых переменных из AS3 ещё не реализованы.
+
+Проверки [базовый ABC](../tests/avm2_abc.cpp), [типы и члены скрипта](../tests/avm2_script_traits.cpp)
+и [обмен через частный StyxRPC-канал](../tests/avm2_styx_channels.cpp).
 
 ## English
 
@@ -93,18 +119,43 @@ declared operand stack, local register and scope limits. SymbolClass (76) checks
 character ID and class name pairs and reads the main timeline's class name.
 Document class name resolution is still pending.
 SWF 9 with ActionScript3 clear uses AVM1 in both FWS and CWS files.
-The context root plays SWF 9 AVM2 movies with eager ABC and without classes or
-exported traits. The last script in each ABC is executed at first entry to the
-tag's frame. This profile covers scalar constants, locals, operand and scope
-stacks, numeric operations, branches and public trace. The callstatic instruction
-invokes methods by index within their own ABC block. Positional wildcard
-parameters and wildcard or void results are supported. Each activation has its
-own locals and stacks, with shared execution and call-depth limits. Loading checks instruction
-boundaries, branch targets, indices and stack depths. Numeric operations in
-this profile accept two numbers. Trace uses the existing host sink. Timeline
-loops skip already executed initializers. An execution error persists until the
-movie is replaced. Lazy ABC, classes, exception handlers, embedded AVM1 and
-detached AVM2 MovieClip loads return UNSUPPORTED. See [avm2_abc](../tests/avm2_abc.cpp).
+The context root plays SWF 9 AVM2 movies with eager ABC. The final script in
+each ABC is executed at first entry to the tag's frame. For a block with one
+script, its named methods and fixed variable and constant slots can be linked
+through QName and static Multiname. Private namespace identity survives equal
+URI spellings. Ambiguous names are rejected. Fixed slots can be addressed by
+name or number. A constant can be initialized once.
+
+Methods can be called by index with `callstatic` or by name with
+`callproperty`, `callproplex` and `callpropvoid`. Supported signature types
+include `*`, `Object`, `Boolean`, `Number`, `int`, `uint` and `String`,
+with `void` for a return type. Trailing optional parameters use scalar ABC
+defaults. Arguments, return values and writes to fixed slots are coerced to
+their declared types. Ordinary arithmetic in this profile uses numeric
+operands. `add_i`, `subtract_i` and `multiply_i` wrap modulo 2³².
+The verifier checks instruction boundaries, targets, indices and stack depths.
+Each activation roots its values. Calls and timeline work share the execution budget.
+
+#### Native bindings
+
+The `flashvm` package makes `Channel`, `Mutex` and `Table` available as
+types and constructors over the existing FlashVM objects. Table exposes named
+entries and its `isKey`, `keys` and `slice` methods. Mutex provides its
+existing `set`, `reset`, `touch`, `close`, `state` and `origin` members.
+Channel uses the existing constructor modes and queue methods. When a local or
+hosted StyxRPC service is configured, a private Channel's `token` can enroll a
+second handle on the same queue. `send` and `recv` preserve the existing
+`Channel.NOWAIT` behavior. The build and host configuration determine which
+transports are available. Public `trace` uses the existing FlashVM host sink.
+
+Execution errors persist until movie replacement. Timeline loops skip
+initializers already executed. Classes including the document class, lazy
+linking, closures, exception handlers, embedded AVM1 and detached AVM2
+MovieClip loads are outside this profile. AS3 task launch and live-variable
+bindings are pending.
+
+Tests cover [basic ABC](../tests/avm2_abc.cpp), [types and script members](../tests/avm2_script_traits.cpp)
+and [private StyxRPC channel exchange](../tests/avm2_styx_channels.cpp).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

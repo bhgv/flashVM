@@ -71,9 +71,28 @@ struct FVM_ABCBody
  * число записей. Результат и смещение меняются только при успехе.
  * Образ должен совпадать с тем, из которого получен layout. */
 FVM_Result fvm_abc_read_script(const unsigned char *data, size_t size, unsigned long methods,
-                              size_t &offset, unsigned long &initializer, unsigned long *trait_count = 0);
+                              size_t &offset, unsigned long &initializer, unsigned long *trait_count = 0,
+                              size_t *trait_offset = 0);
 FVM_Result fvm_abc_read_body(const unsigned char *data, size_t size, unsigned long methods,
                             size_t &offset, FVM_ABCBody &out);
+
+
+/* EN: Follow a trait's static name and slot or method operands.
+ * RU: Содержит статическое имя члена и операнды слота или метода. */
+struct FVM_ABCTrait
+{
+    unsigned long name;        /* Static QName in this ABC. */
+    unsigned int flags;        /* Kind nibble and trait attributes. */
+    unsigned long id;          /* Slot ID or method dispatch ID. */
+    unsigned long target;      /* Slot type or method/class index. */
+    unsigned long value;       /* Encoded constant index, or zero for no default. */
+    unsigned int value_kind;   /* Kind of explicit constant. */
+};
+
+
+/* EN: Read one trait at a checked offset from the same ABC, advancing on success.
+ * RU: Прочитать член по смещению того же ABC, продвигая offset при успехе. */
+FVM_Result fvm_abc_read_trait(const unsigned char *data, size_t size, size_t &offset, FVM_ABCTrait &out);
 
 
 /* EN: Signature fields needed to identify a plain script initializer.
@@ -84,6 +103,8 @@ struct FVM_ABCMethod
     size_t parameter_types;    /* Offset of the first parameter type in the ABC. */
     unsigned long return_type; /* Constant-pool multiname index. */
     unsigned int flags;        /* Encoded method flags. */
+    unsigned long optional;    /* Count of trailing default parameters. */
+    size_t option_data;        /* First option_detail record, or zero. */
 };
 
 

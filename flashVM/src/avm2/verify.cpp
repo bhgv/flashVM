@@ -2,247 +2,11 @@
  * EN: Decode the eager initializer instruction set and verify control-flow depths.
  * RU: Декодировать инструкции и проверить глубины стеков на переходах.
  */
-#include "prepare.hpp"
-#include "reader.hpp"
+#include "instruction_decode.hpp"
 
 namespace
 {
 using namespace fvm_avm2;
-
-
-/* EN: One validation record, with source position and static stack effects.
- * RU: Запись проверки с позицией в байткоде и изменениями глубины стеков. */
-struct Record
-{
-    Instruction op;    /* Decoded instruction published after verification. */
-    size_t offset;     /* Instruction boundary in the original bytecode. */
-    unsigned int pops; /* Required operand entries. */
-    unsigned int pushes; /* Operand entries produced. */
-    int scope_delta;   /* Net scope change in this profile. */
-};
-
-
-/* EN: Read a relative S24 branch and retain the target byte offset.
- * RU: Прочитать относительный переход S24 и сохранить смещение цели. */
-bool branch(FVM_ABCReader &reader, size_t size, size_t &target)
-{
-    unsigned int low, middle, high;
-    if (!reader.byte(low) || !reader.byte(middle) || !reader.byte(high))
-    {
-        return false;
-    }
-    const long raw = (long)low | ((long)middle << 8) | ((long)high << 16);
-    const long delta = raw < 0x800000L ? raw : raw - 0x1000000L;
-    const long position = (long)reader.offset() + delta;
-    if (position < 0 || (size_t)position >= size)
-    {
-        return false;
-    }
-    target = (size_t)position;
-    return true;
-}
-
-
-/* EN: Read a nonzero constant index in pool and copy its scalar value.
- * RU: Прочитать ненулевой индекс в pool и скопировать скалярное значение. */
-bool literal(FVM_ABCReader &reader, const fvm_detail::vector<FVM_Value> &pool, FVM_Value &value)
-{
-    unsigned long index;
-    if (!reader.number(index) || !index || index >= pool.size())
-    {
-        return false;
-    }
-    value = pool[index];
-    return true;
-}
-
-
-/* EN: Normalize one opcode and check immediate operands against body and pools.
- * RU: Нормализовать одну инструкцию и сверить операнды с телом метода и пулами. */
-FVM_Result decode(FVM_ABCReader &reader, const FVM_ABCBody &body, const Block &block, Record &record)
-{
-    const Constants &constants = block.constants;
-    unsigned int opcode;
-    record.offset = reader.offset();
-    if (!reader.byte(opcode))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    record.op.opcode = static_cast<Opcode>(opcode);
-    record.op.index = 0;
-    record.op.arguments = 0;
-    fvm_value_undefined(&record.op.literal);
-    record.pops = 0;
-    record.pushes = 0;
-    record.scope_delta = 0;
-    if (opcode >= GetLocal0 && opcode <= GetLocal3)
-    {
-        record.op.index = opcode - GetLocal0;
-        record.op.opcode = GetLocal;
-        record.pushes = 1;
-        return record.op.index < body.local_count ? FVM_OK : FVM_INVALID_ARGUMENT;
-    }
-    if (opcode >= SetLocal0 && opcode <= SetLocal3)
-    {
-        record.op.index = opcode - SetLocal0;
-        record.op.opcode = SetLocal;
-        record.pops = 1;
-        return record.op.index < body.local_count ? FVM_OK : FVM_INVALID_ARGUMENT;
-    }
-    unsigned int byte;
-    unsigned long value;
-    switch (opcode)
-    {
-    case Nop:
-    case Label:
-    case ReturnVoid:
-        return FVM_OK;
-    case ReturnValue:
-        record.pops = 1;
-        return FVM_OK;
-    case DebugLine:
-    case DebugFile:
-        if (!reader.number(value) || (opcode == DebugFile && (!value || value >= constants.strings.size())))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        record.op.opcode = Nop;
-        return FVM_OK;
-    case CoerceAny:
-    case Not:
-        record.pops = record.pushes = 1;
-        return FVM_OK;
-    case Jump:
-    case IfTrue:
-    case IfFalse:
-        record.pops = opcode != Jump;
-        return branch(reader, body.code_size, record.op.index) ? FVM_OK : FVM_INVALID_ARGUMENT;
-    case PopScope:
-        record.scope_delta = -1;
-        return FVM_OK;
-    case PushScope:
-        record.pops = 1;
-        record.scope_delta = 1;
-        return FVM_OK;
-    case PushNull:
-    case PushUndefined:
-    case PushTrue:
-    case PushFalse:
-    case PushNaN:
-        record.pushes = 1;
-        return FVM_OK;
-    case PushByte:
-        if (!reader.byte(byte))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        fvm_value_number(&record.op.literal, byte < 128 ? (int)byte : (int)byte - 256);
-        record.pushes = 1;
-        return FVM_OK;
-    case PushShort:
-        if (!reader.number(value))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        value &= 0xffffUL;
-        fvm_value_number(&record.op.literal, (long)value - ((value & 0x8000UL) ? 65536L : 0L));
-        record.pushes = 1;
-        return FVM_OK;
-    case PushString:
-        record.pushes = 1;
-        return literal(reader, constants.strings, record.op.literal) ? FVM_OK : FVM_INVALID_ARGUMENT;
-    case PushInt:
-        record.pushes = 1;
-        return literal(reader, constants.integers, record.op.literal) ? FVM_OK : FVM_INVALID_ARGUMENT;
-    case PushUInt:
-        record.pushes = 1;
-        return literal(reader, constants.uints, record.op.literal) ? FVM_OK : FVM_INVALID_ARGUMENT;
-    case PushDouble:
-        record.pushes = 1;
-        return literal(reader, constants.doubles, record.op.literal) ? FVM_OK : FVM_INVALID_ARGUMENT;
-    case Pop:
-        record.pops = 1;
-        return FVM_OK;
-    case Dup:
-        record.pops = 1;
-        record.pushes = 2;
-        return FVM_OK;
-    case Swap:
-        record.pops = record.pushes = 2;
-        return FVM_OK;
-    case GetScopeObject:
-        if (!reader.byte(byte))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        record.op.index = byte;
-        record.pushes = 1;
-        return FVM_OK;
-    case CallStatic:
-    {
-        unsigned long arguments;
-        if (!reader.number(value) || value >= block.signatures.size() ||
-            !reader.number(arguments) || arguments != block.signatures[value].parameters ||
-            arguments >= body.max_stack)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        record.op.index = value;
-        record.op.arguments = arguments;
-        record.pops = 1 + (unsigned int)arguments;
-        record.pushes = 1;
-        return FVM_OK;
-    }
-    case GetLocal:
-    case SetLocal:
-        if (!reader.number(value) || value >= body.local_count)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        record.op.index = (size_t)value;
-        record.pops = opcode == SetLocal;
-        record.pushes = opcode == GetLocal;
-        return FVM_OK;
-    case Add:
-    case Subtract:
-    case Multiply:
-    case LessThan:
-        record.pops = 2;
-        record.pushes = 1;
-        return FVM_OK;
-    case FindPropStrict:
-    case CallProperty:
-    case CallPropLex:
-    case CallPropVoid:
-        if (!reader.number(value) || !value || value >= constants.public_names.size())
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (constants.public_names[value] != TraceName)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        if (opcode == FindPropStrict)
-        {
-            record.pushes = 1;
-            return FVM_OK;
-        }
-        if (!reader.number(value))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (value >= body.max_stack)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        record.op.index = (size_t)value;
-        record.pops = 1 + (unsigned int)value;
-        record.pushes = opcode != CallPropVoid;
-        return FVM_OK;
-    default:
-        return FVM_UNSUPPORTED;
-    }
-}
 
 
 /* EN: Map a verified byte boundary to a decoded instruction index.
@@ -318,7 +82,9 @@ FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Recor
         const Record &record = records[index];
         Depth next = depths[index];
         if (next.stack < record.pops || (record.scope_delta < 0 && !next.scope) ||
-            (record.op.opcode == GetScopeObject && record.op.index >= next.scope))
+            (record.op.opcode == GetScopeObject && record.op.index >= next.scope) ||
+            ((record.op.opcode == GetGlobalScope || record.op.opcode == GetGlobalSlot ||
+                record.op.opcode == SetGlobalSlot) && !body.initial_scope && !next.scope))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -331,7 +97,7 @@ FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Recor
         {
             --next.scope;
         }
-        if (next.stack > body.max_stack || next.scope > body.max_scope)
+        if (next.stack > body.max_stack || next.scope > body.max_scope - body.initial_scope)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -366,41 +132,43 @@ FVM_Result fvm_avm2_compile(FVM_AVM2Movie &movie, Block &block, size_t index, si
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (body.initial_scope || body.exception_count || body.trait_count)
+    if (body.initial_scope > 1 || body.exception_count || body.trait_count)
     {
         return FVM_UNSUPPORTED;
     }
-    const size_t table = movie.entries.size() * sizeof(Entry) + movie.methods.size() * sizeof(Method);
-    const size_t prior = table + movie.instructions.size() * sizeof(Instruction);
+    Method &method = movie.methods[block.base + index];
+    const size_t local_scopes = body.max_scope - body.initial_scope;
+    const size_t prior = plan_size(movie);
     if (prior > limit)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    limit -= prior;
-    const size_t slot_limit = limit / sizeof(FVM_Value);
+    const size_t free = limit - prior;
+    const size_t slot_limit = free / sizeof(FVM_Value);
     if (body.local_count > slot_limit || body.max_stack > slot_limit - body.local_count ||
-        body.max_scope > slot_limit - body.local_count - body.max_stack)
+        local_scopes > slot_limit - body.local_count - body.max_stack)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    const size_t slots = (size_t)body.local_count + (size_t)body.max_stack + (size_t)body.max_scope;
-    limit -= slots * sizeof(FVM_Value);
+    const size_t slots = (size_t)body.local_count + (size_t)body.max_stack + local_scopes;
     const size_t width = sizeof(Record) + sizeof(Depth) + sizeof(size_t) + sizeof(Instruction);
-    if (body.code_size > limit / width)
+    if (body.code_size > (free - slots * sizeof(FVM_Value)) / width)
     {
         return FVM_OUT_OF_MEMORY;
     }
+    const size_t link_limit = limit - slots * sizeof(FVM_Value) - body.code_size * width;
     FVM_ABCReader reader(body.code, body.code_size, 0);
     fvm_detail::vector<Record> records;
     while (reader.offset() < body.code_size)
     {
         Record record;
-        const FVM_Result result = decode(reader, body, block, record);
+        const FVM_Result result = decode_instruction(reader, body, movie, block, link_limit, record);
         if (result != FVM_OK)
         {
             return result;
         }
-        if (signature.return_type && record.op.opcode == ReturnValue)
+        if ((method.result == VoidType && record.op.opcode == ReturnValue) ||
+            (method.result != VoidType && method.result != AnyType && record.op.opcode == ReturnVoid))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -422,18 +190,28 @@ FVM_Result fvm_avm2_compile(FVM_AVM2Movie &movie, Block &block, size_t index, si
             block.enqueue(ins.index);
             ins.index += block.base;
         }
+        else if (ins.opcode == CallProperty || ins.opcode == CallPropLex || ins.opcode == CallPropVoid)
+        {
+            const Property &property = movie.properties[ins.index];
+            if (property.binding == MethodBinding)
+            {
+                block.enqueue(property.target - block.base);
+            }
+        }
     }
     const FVM_Result result = verify_depths(body, records);
     if (result != FVM_OK)
     {
         return result;
     }
-    const Method method = {movie.instructions.size(), (size_t)body.local_count, (size_t)body.max_stack,
-                           (size_t)body.max_scope};
+    method.first = movie.instructions.size();
+    method.locals = body.local_count;
+    method.stack = body.max_stack;
+    method.scopes = local_scopes;
+    method.outer = body.initial_scope;
     for (size_t i = 0; i < records.size(); ++i)
     {
         movie.instructions.push_back(records[i].op);
     }
-    movie.methods[block.base + index] = method;
     return FVM_OK;
 }

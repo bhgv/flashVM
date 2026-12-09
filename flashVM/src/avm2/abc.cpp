@@ -75,14 +75,16 @@ bool method(FVM_ABCReader &reader, FVM_ABCMethod &out)
     {
         return false;
     }
-    if (out.flags & 0x08)
+    out.optional = 0;
+    out.option_data = 0;
+    if (out.flags & FVM_ABC_METHOD_OPTIONAL)
     {
-        unsigned long defaults;
-        if (!reader.number(defaults) || !defaults || defaults > out.parameters)
+        if (!reader.number(out.optional) || !out.optional || out.optional > out.parameters)
         {
             return false;
         }
-        for (unsigned long i = 0; i < defaults; ++i)
+        out.option_data = reader.offset();
+        for (unsigned long i = 0; i < out.optional; ++i)
         {
             if (!reader.numbers(1) || !reader.skip(1))
             {
@@ -90,47 +92,59 @@ bool method(FVM_ABCReader &reader, FVM_ABCMethod &out)
             }
         }
     }
-    return !(out.flags & 0x80) || reader.numbers(out.parameters);
+    return !(out.flags & FVM_ABC_METHOD_NAMES) || reader.numbers(out.parameters);
 }
 
 
-/* EN: Consume the own members of a class, script or activation.
- * RU: Прочитать собственные члены класса, скрипта или активации. */
-bool traits(FVM_ABCReader &reader, unsigned long *seen = 0)
+/* EN: Consume one trait and any trailing metadata references.
+ * RU: Прочитать один член и следующие за ним ссылки метаданных. */
+bool trait(FVM_ABCReader &reader, FVM_ABCTrait &out)
+{
+    if (!reader.number(out.name) || !reader.byte(out.flags) ||
+        !reader.number(out.id) || !reader.number(out.target))
+    {
+        return false;
+    }
+    const unsigned int kind = out.flags & FVM_ABC_TRAIT_KIND_MASK;
+    if (kind > FVM_ABC_TRAIT_CONST)
+    {
+        return false;
+    }
+    out.value = 0;
+    out.value_kind = FVM_ABC_UNDEFINED;
+    if ((kind == FVM_ABC_TRAIT_SLOT || kind == FVM_ABC_TRAIT_CONST) &&
+        (!reader.number(out.value) || (out.value && !reader.byte(out.value_kind))))
+    {
+        return false;
+    }
+    return !(out.flags & FVM_ABC_TRAIT_METADATA) || reader.list();
+}
+
+
+/* EN: Consume the members of an owner; report its record extent on success.
+ * RU: Прочитать члены владельца и при успехе вернуть их число и границу. */
+bool traits(FVM_ABCReader &reader, unsigned long *seen = 0, size_t *offset = 0)
 {
     unsigned long count;
     if (!reader.number(count))
     {
         return false;
     }
-    if (seen)
+    if (offset)
     {
-        *seen = count;
+        *offset = reader.offset();
     }
     for (unsigned long i = 0; i < count; ++i)
     {
-        unsigned int flags;
-        if (!reader.numbers(1) || !reader.byte(flags) || !reader.numbers(2))
+        FVM_ABCTrait ignored;
+        if (!trait(reader, ignored))
         {
             return false;
         }
-        unsigned int kind = flags & 0x0f;
-        if (kind > 6)
-        {
-            return false;
-        }
-        if (kind == 0 || kind == 6)
-        {
-            unsigned long initial;
-            if (!reader.number(initial) || (initial && !reader.skip(1)))
-            {
-                return false;
-            }
-        }
-        if ((flags & 0x40) && !reader.list())
-        {
-            return false;
-        }
+    }
+    if (seen)
+    {
+        *seen = count;
     }
     return true;
 }
@@ -192,9 +206,10 @@ bool declarations(FVM_ABCReader &reader, FVM_ABCLayout &out)
 
 /* EN: Read a script entry point and consume the script traits.
  * RU: Прочитать точку входа скрипта и пропустить его члены. */
-bool script(FVM_ABCReader &reader, unsigned long methods, unsigned long &initializer, unsigned long *trait_count = 0)
+bool script(FVM_ABCReader &reader, unsigned long methods, unsigned long &initializer, unsigned long *trait_count = 0,
+            size_t *trait_offset = 0)
 {
-    return reader.number(initializer) && initializer < methods && traits(reader, trait_count);
+    return reader.number(initializer) && initializer < methods && traits(reader, trait_count, trait_offset);
 }
 
 
@@ -277,7 +292,8 @@ FVM_Result fvm_abc_read(const unsigned char *data, size_t size, FVM_ABCLayout &l
 
 /* EN/RU: See abc.hpp. / См. abc.hpp. */
 FVM_Result fvm_abc_read_script(const unsigned char *data, size_t size, unsigned long methods,
-                              size_t &offset, unsigned long &initializer, unsigned long *trait_count)
+                              size_t &offset, unsigned long &initializer, unsigned long *trait_count,
+                              size_t *trait_offset)
 {
     if (!data || offset < 4 || offset >= size)
     {
@@ -285,7 +301,8 @@ FVM_Result fvm_abc_read_script(const unsigned char *data, size_t size, unsigned 
     }
     FVM_ABCReader reader(data, size, offset);
     unsigned long entry, count;
-    if (!script(reader, methods, entry, &count))
+    size_t first_trait;
+    if (!script(reader, methods, entry, &count, &first_trait))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -294,6 +311,10 @@ FVM_Result fvm_abc_read_script(const unsigned char *data, size_t size, unsigned 
     if (trait_count)
     {
         *trait_count = count;
+    }
+    if (trait_offset)
+    {
+        *trait_offset = first_trait;
     }
     return FVM_OK;
 }
@@ -329,6 +350,25 @@ FVM_Result fvm_abc_read_method(const unsigned char *data, size_t size, size_t &o
     FVM_ABCReader reader(data, size, offset);
     FVM_ABCMethod record;
     if (!method(reader, record))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    offset = reader.offset();
+    out = record;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See abc.hpp. / См. abc.hpp. */
+FVM_Result fvm_abc_read_trait(const unsigned char *data, size_t size, size_t &offset, FVM_ABCTrait &out)
+{
+    if (!data || offset < 4 || offset >= size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ABCReader reader(data, size, offset);
+    FVM_ABCTrait record;
+    if (!trait(reader, record))
     {
         return FVM_INVALID_ARGUMENT;
     }

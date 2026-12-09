@@ -3,28 +3,7 @@
 #include "../function_version.hpp"
 #include "execution_roots.h"
 
-
-/* Convert a numeric operand to the low 32 unsigned bits without undefined float-to-int casts. */
-static unsigned long integer_bits(double value)
-{
-    if (value != value || value == std::numeric_limits<double>::infinity() ||
-        value == -std::numeric_limits<double>::infinity())
-    {
-        return 0;
-    }
-    value = value < 0 ? std::ceil(value) : std::floor(value);
-    value = std::fmod(value, FVM_UINT32_MODULUS);
-    return (unsigned long)(value < 0 ? value + FVM_UINT32_MODULUS : value);
-}
-
-
-/* Represent a low 32-bit result as a signed ActionScript Number on both 32/64-bit hosts. */
-static double signed_bits(unsigned long value)
-{
-    value &= FVM_UINT32_MASK;
-    return value >= FVM_UINT32_SIGN_BIT ? (double)value - FVM_UINT32_MODULUS : (double)value;
-}
-
+#include "../../core/numeric_words.hpp"
 
 /* Execute value semantics with validation and allocation failure containment. */
 extern "C" FVM_Result fvm_exec_numeric(FVM_Context *c,
@@ -139,7 +118,7 @@ extern "C" FVM_Result fvm_exec_numeric(FVM_Context *c,
         }
         else
         {
-            unsigned long value = integer_bits(left), operand = integer_bits(right);
+            unsigned long value = fvm_numeric_word(left), operand = fvm_numeric_word(right);
             unsigned int shift = (unsigned int)(operand & FVM_UINT32_SHIFT_MASK);
             unsigned long bits = 0;
             if (operation == FVM_EXEC_BIT_AND)
@@ -171,7 +150,7 @@ extern "C" FVM_Result fvm_exec_numeric(FVM_Context *c,
             }
             bool unsigned_result =
                 operation == FVM_EXEC_SHIFT_UNSIGNED && (!c->swf_loaded || c->swf_info.version < FVM_SWF_VERSION_8);
-            result = unsigned_result ? (double)bits : signed_bits(bits);
+            result = unsigned_result ? (double)bits : fvm_numeric_signed_word(bits);
         }
         fvm_value_number(out, result);
         return FVM_OK;
