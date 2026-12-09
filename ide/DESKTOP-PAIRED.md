@@ -110,6 +110,10 @@ Frames include function names where available, source positions and the
 execution offset. FlashVM shows the nearest marked source line, which can
 be the first statement of a large function. When symbols are unavailable,
 the report still uses the available module or function name and offset.
+An uncaught script failure in an ActionScript `asinc` task produces its own
+report with the worker context ID and stack. The desktop receives the task's
+failure through its usual completion callback. A cooperative stop during
+task cancellation does not produce a backtrace.
 [Backtrace regression](tests/check_ide_backtrace.py)
 
 ## Starting the daemon separately

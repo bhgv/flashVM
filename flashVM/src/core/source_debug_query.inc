@@ -139,7 +139,7 @@ extern "C" FVM_Result fvm_debug_source_position(
 
 /* EN/RU: See crash_internal.hpp. / См. crash_internal.hpp. */
 FVM_Result fvm_debug_frame_source(const FVM_Context *c, const FVM_CrashActivation *frame,
-                                  unsigned long offset, FVM_DebugSourcePosition *out)
+                                  unsigned long offset, FVM_DebugSourcePosition *out, bool own_body)
 {
     if (!c || !out)
     {
@@ -149,7 +149,7 @@ FVM_Result fvm_debug_frame_source(const FVM_Context *c, const FVM_CrashActivatio
     {
         return FVM_NOT_FOUND;
     }
-    const Line *line = live_line(*c->crash.symbols, frame, offset);
+    const Line *line = live_line(*c->crash.symbols, frame, offset, own_body);
     return line ? read_line(*frame->source_image, *line, out) : FVM_NOT_FOUND;
 }
 

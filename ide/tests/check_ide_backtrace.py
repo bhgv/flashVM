@@ -1,5 +1,7 @@
 # Copyright (c) 2026 bhgv
-"""Exercise uncaught Limbo and AS2 owner errors. / Проверить стеки при падении Limbo и AS2."""
+"""Exercise uncaught Limbo and AS2 errors, including detached AS2 tasks.
+Проверить стеки при падении Limbo и AS2, включая отдельные задачи AS2.
+"""
 
 import argparse
 import os
@@ -30,10 +32,24 @@ ACTION = """function diagnosticLeaf() {
 function diagnosticOuter() {
     var failed = _root.diagnosticLeaf();
 }
-function onDesktopRecord() {
-    var failed = _root.diagnosticOuter();
+asinc function diagnosticWorker() {
+    function diagnosticWorkerLeaf() {
+        var failed = Async.post(7);
+    }
+    var failed = diagnosticWorkerLeaf();
 }
-"""  # A non-callable Async.post argument fails in an actual presentation event.
+function onDesktopRecord() {
+    if (!diagnosticStarted) {
+        diagnosticStarted = true;
+        diagnosticJob = _root.diagnosticWorker();
+        var watched = diagnosticJob.onDone(function(reply) {
+            if (String(reply.status) == "-3") {
+                var failed = _root.diagnosticOuter();
+            }
+        });
+    }
+}
+"""  # An actual worker call fails, then the owner receives its original failure status.
 
 
 # EN: Check both nested frames and their physical source lines in stderr.
@@ -43,7 +59,8 @@ def require_frames(stderr, headline, file, inner, outer):
         raise RuntimeError(stderr)
     frames = [line for line in stderr.splitlines() if line.startswith("  at ")]
     for index, (function, line) in enumerate((inner, outer)):
-        if len(frames) <= index or function not in frames[index] or f"{file}:{line}" not in frames[index]:
+        if (len(frames) <= index or not re.search(rf"\b{re.escape(function)}\b", frames[index])
+                or not re.search(rf"{re.escape(file)}:{line}(?=[: ])", frames[index])):
             raise RuntimeError(stderr)
 
 
@@ -70,10 +87,11 @@ def verify_limbo(args, root):
 
 # EN: Run both real owners and collect the failing owner's stderr before retiring its peer.
 # RU: Запустить обоих штатных владельцев и прочитать stderr сбойного владельца до остановки второго.
-def fail_pair(args, assets, work, mode, action):
+def fail_pair(args, assets, work, mode, action, *, symbols=True):
+    options = ("--symbols", assets / "desktop-view.swd") if symbols else ()
     client, server = stream_pair()
     with client, server, subprocess.Popen(
-        (args.player, "--fd", str(server.fileno()), "--window", mode, "--symbols", assets / "desktop-view.swd"),
+        (args.player, "--fd", str(server.fileno()), "--window", mode, *options),
         cwd=work, pass_fds=(server.fileno(),), stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE if action else subprocess.DEVNULL, text=True,
     ) as player:
@@ -102,10 +120,25 @@ def fail_pair(args, assets, work, mode, action):
 # RU: Проверить координаты из карты ActionScript штатного владельца.
 def verify_actionscript(args, assets, work, mode):
     stderr = fail_pair(args, assets, work, mode, action=True)
-    require_frames(stderr, "uncaught ActionScript error", "as_fault.as",
+    header = "FlashVM: uncaught ActionScript error"
+    records = [header + record for record in stderr.split(header)[1:]]
+    if len(records) != 2 or not re.match(r".+ in asinc worker #[1-9]\d* \(invalid argument, status -3\)", records[0]):
+        raise RuntimeError(stderr)
+    require_frames(records[0], "in asinc worker", "as_fault.as",
+                   ("diagnosticWorkerLeaf", 9), ("diagnosticWorker", 8))
+    require_frames(records[1], header + " (", "as_fault.as",
                    ("diagnosticLeaf", 2), ("diagnosticOuter", 5))
     # A mode request permits fallback, but no-jit may never report an emitted frame.
     if mode == "--no-jit" and ", JIT)" in stderr:
+        raise RuntimeError(stderr)
+
+
+# EN: Without symbols, keep the known worker binding and physical AVM1 offset.
+# RU: Без символов сохранить известное имя задачи и смещение команды AVM1.
+def verify_worker_without_symbols(args, assets, work):
+    stderr = fail_pair(args, assets, work, "--no-jit", action=True, symbols=False)
+    if ("in asinc worker #" not in stderr or "as_fault.as:" in stderr
+            or not re.search(r"  at diagnosticWorker \(AVM1 \+\d+, interpreted\)", stderr)):
         raise RuntimeError(stderr)
 
 
@@ -132,7 +165,9 @@ def main():
         build_movie(assets / "desktop-view.swf", args.as2, args.fir, args.swl, (probe,), symbols=True)
         for mode in ("--no-jit", "--jit"):
             verify_actionscript(args, assets, root, mode)
-            print(f"PASS {mode}: IDE backtraces in Limbo and ActionScript with source locations", flush=True)
+            print(f"PASS {mode}: IDE backtraces in Limbo, ActionScript owner and asinc worker", flush=True)
+        verify_worker_without_symbols(args, assets, root)
+        print("PASS asinc worker backtrace keeps its binding and bytecode offset without SWD", flush=True)
         copy2(root / "desktop-ide.dis", assets / "desktop-ide.dis")
         copy2(root / "limbo_fault.sbl", assets / "desktop-ide.sbl")
         stderr = fail_pair(args, assets, root, "--jit", action=False)

@@ -42,6 +42,8 @@ static void collect_worker(FVM_AsyncTask *task)
         task->output_status = fvm_worker_take_output(task->worker, &task->output);
         fvm_worker_destroy(task->worker);
         task->worker = 0;
+        fvm_debug_release_sources(task->setup.fault_sources);
+        task->setup.fault_sources = 0;
     }
 }
 

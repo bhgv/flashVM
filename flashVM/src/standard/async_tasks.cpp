@@ -4,7 +4,9 @@
  */
 #include "async_tasks.hpp"
 #include "async_capture.hpp"
-#include "../core/runtime.hpp"
+#include "../core/crash_internal.hpp"
+#include "../core/function_profile.hpp"
+#include "../core/source_debug_view.h"
 #include "../core/worker_context.h"
 #include "flashvm/async.h"
 #include "../avm1/action_codes.h"
@@ -15,6 +17,7 @@
 #include "flashvm/userdata.h"
 #include "flashvm/worker.h"
 #include <cstdlib>
+#include <cstring>
 #include <new>
 
 
@@ -212,12 +215,7 @@ static FVM_Result cancel_task(FVM_Context *, FVM_Object *, unsigned count,
 }
 
 
-/* EN/RU: See async_worker.h. / См. async_worker.h. */
-extern "C" void fvm_async_worker_setup(FVM_Context *owner, const FVM_AsyncWorkerSetup *setup)
-{
-    owner->async_setup = *setup;
-    owner->async_setup.capture = 0;
-}
+#include "async_task_setup.inc"
 
 
 /* [GC:] EN: Start a detached entry with borrowed arguments and return the owner task handle.
@@ -291,6 +289,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         }
         if (status == FVM_OK)
         {
+            prepare_fault_context(context, function, binding, &task->setup);
             status = fvm_worker_run_prepared(context, &config, function, count, args, &task->setup, &task->worker);
         }
         if (descriptor && task->setup.capture)
@@ -299,6 +298,8 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         }
         if (status != FVM_OK)
         {
+            fvm_debug_release_sources(task->setup.fault_sources);
+            task->setup.fault_sources = 0;
             fvm_async_capture_destroy(context, task->setup.capture);
             task->setup.capture = 0;
         }

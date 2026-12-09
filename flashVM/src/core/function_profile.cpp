@@ -74,25 +74,30 @@ static const char *profile_binding(const FVM_Object *value, const FVM_Object *ca
 }
 
 
-/* EN: Resolve an anonymous bytecode definition through the ordinary owning scopes.
- * RU: Найти имя анонимного определения байткода в областях объектов владельца. */
-const char *fvm_script_call_name(FVM_Context *context, const fvm_detail::string &name,
-    const FVM_Object *callee, const FVM_Object *receiver, const FVM_Object *base_clip)
+/* EN/RU: See function_profile.hpp. / См. function_profile.hpp. */
+const char *fvm_script_binding_name(FVM_Context *context, const FVM_Object *callee,
+    const FVM_Object *receiver, const FVM_Object *base_clip, const FVM_Object *caller_locals)
 {
-    if (name == "<function>")
+    const FVM_Object *scopes[] = {receiver, base_clip, caller_locals, context->global};
+    for (unsigned i = 0; i < sizeof(scopes) / sizeof(scopes[0]); ++i)
     {
-        const FVM_Object *scopes[] = {receiver, base_clip, context->global};
-        for (unsigned i = 0; i < sizeof(scopes) / sizeof(scopes[0]); ++i)
+        const char *binding = profile_binding(scopes[i], callee);
+        if (binding)
         {
-            const char *binding = profile_binding(scopes[i], callee);
-            if (binding)
-            {
-                return binding;
-            }
+            return binding;
         }
-        return "";
     }
-    return name.c_str();
+    return "";
+}
+
+
+/* EN/RU: See function_profile.hpp. / См. function_profile.hpp. */
+const char *fvm_script_call_name(FVM_Context *context, const fvm_detail::string &name,
+    const FVM_Object *callee, const FVM_Object *receiver, const FVM_Object *base_clip,
+    const FVM_Object *caller_locals)
+{
+    return name == "<function>" ? fvm_script_binding_name(context, callee, receiver, base_clip, caller_locals) :
+        name.c_str();
 }
 
 

@@ -226,7 +226,8 @@ void location(FVM_Context *c, const FVM_CrashActivation &a, SavedFrame &out)
     out.name = a.name ? *a.name : fvm_detail::string("<root>");
     if (a.callee && out.name == "<function>")
     {
-        const char *binding = fvm_script_call_name(c, out.name, a.callee, a.receiver, a.base_clip);
+        const FVM_Object *caller_locals = a.previous ? a.previous->activation : 0;
+        const char *binding = fvm_script_call_name(c, out.name, a.callee, a.receiver, a.base_clip, caller_locals);
         if (*binding)
         {
             out.name = fvm_detail::string(binding);
@@ -249,7 +250,7 @@ void location(FVM_Context *c, const FVM_CrashActivation &a, SavedFrame &out)
     if (!found && !a.external && c->crash.symbols)
     {
         FVM_DebugSourcePosition position;
-        if (fvm_debug_frame_source(c, &a, out.offset, &position) == FVM_OK)
+        if (fvm_debug_frame_source(c, &a, out.offset, &position, true) == FVM_OK)
         {
             out.source = fvm_detail::string(position.source, position.source_size);
             out.line = position.line;

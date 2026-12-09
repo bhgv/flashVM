@@ -82,11 +82,13 @@ FVM_DebugOrigin fvm_debug_child_origin(FVM_Context *context, size_t offset, size
 
 
 /* EN: On the owning thread, map the retained frame's action offset using the
- * context's SWD. On success, out borrows text from the installed symbols.
+ * context's SWD. With own_body, exclude lines in inner function definitions.
+ * On success, out borrows text from the installed symbols.
  * RU: В потоке-владельце сопоставить смещение действия указанного кадра по
- * карте SWD контекста. При успехе out заимствует текст из загруженных символов. */
+ * карте SWD контекста. При own_body пропустить строки тел вложенных функций.
+ * При успехе out заимствует текст из загруженных символов. */
 FVM_Result fvm_debug_frame_source(const FVM_Context *context, const FVM_CrashActivation *frame,
-                                  unsigned long offset, FVM_DebugSourcePosition *out);
+                                  unsigned long offset, FVM_DebugSourcePosition *out, bool own_body = false);
 
 /* Disarm a line step after any stop or when choosing action stepping. */
 void fvm_debug_source_step_clear(FVM_Context *);

@@ -5,6 +5,7 @@
 #include "flashvm/source_debug.h"
 #include "../swf/decode.hpp"
 #include "../avm1/action_codes.h"
+#include "../avm1/function_record.hpp"
 #include "../swf/record_constants.h"
 #include "crash_internal.hpp"
 #include "source_debug_constants.h"
@@ -84,6 +85,9 @@ const Line *nearest(const FVM_DebugSourceData &s, size_t start, unsigned long of
     }
     return &s.lines[low - 1];
 }
+
+
+#include "source_debug_crash_lines.inc"
 
 
 /* A cold bounded content lookup supports owned/copy-transported AVM1 bodies without name
@@ -235,7 +239,8 @@ const FVM_DebugSourceData *live_image(const FVM_DebugSymbols &symbols, const FVM
 
 /* EN: Resolve only locations within the activation's bytecode body.
  * RU: Сопоставлять только координаты в пределах байткода этого кадра. */
-const Line *live_line(const FVM_DebugSymbols &symbols, const FVM_CrashActivation *frame, unsigned long offset)
+const Line *live_line(const FVM_DebugSymbols &symbols, const FVM_CrashActivation *frame, unsigned long offset,
+                      bool own_body = false)
 {
     if (!frame || frame->external || offset >= frame->source_size)
     {
@@ -251,7 +256,7 @@ const Line *live_line(const FVM_DebugSymbols &symbols, const FVM_CrashActivation
     {
         return 0;
     }
-    return nearest(*data, frame->source_origin, offset);
+    return own_body ? crash_line(*data, *frame, offset) : nearest(*data, frame->source_origin, offset);
 }
 } // namespace
 

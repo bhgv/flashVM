@@ -4,6 +4,7 @@
  */
 #define _POSIX_C_SOURCE 200809L /* POSIX signal, socket and file status operations. */
 #include "player_loop.h"
+#include "player_backtrace.h"
 #include "player_view.h"
 #include "player_terminal.h"
 #include "session_methods.h"
@@ -14,6 +15,7 @@
 #include "styxrpc/diagnostics.h"
 #include "../core/instruction_profile.h"
 #include "../core/source_debug_constants.h"
+#include "../standard/async_worker.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
 #include "drivers/posix/tcp.h"
@@ -100,6 +102,7 @@ static FVM_Result setup(void *state, FVM_Context *context)
     }
     if (result == FVM_OK)
     {
+        fvm_async_worker_fault_reporter(context, fvm_styxrpc_player_backtrace);
         result = fvm_styxrpc_player_terminal(context, &host->terminal);
     }
     if (result == FVM_OK)

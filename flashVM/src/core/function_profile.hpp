@@ -10,10 +10,21 @@
 extern bool fvm_function_profiling; /* Frozen before guest threads start. */
 
 
+/* [GC:] EN: On context's owner, look for callee in the rooted receiver,
+ * base clip, optional caller locals and globals. Borrow the first matching
+ * name until its property changes, or return an empty string. No allocation.
+ * RU: У владельца context найти callee среди полей удерживаемых получателя,
+ * клипа, необязательных локальных переменных вызывающего и глобальных полей.
+ * Заимствовать первое имя до изменения свойства либо вернуть пустую строку. */
+const char *fvm_script_binding_name(FVM_Context *context, const FVM_Object *callee,
+    const FVM_Object *receiver, const FVM_Object *base_clip, const FVM_Object *caller_locals);
+
+
 /* [GC:] EN: Borrow the script label or resolve its existing binding without running getters.
  * RU: Заимствовать имя скрипта или его имеющуюся привязку без запуска аксессоров. */
 const char *fvm_script_call_name(FVM_Context *, const fvm_detail::string &,
-    const FVM_Object *callee, const FVM_Object *receiver, const FVM_Object *base_clip);
+    const FVM_Object *callee, const FVM_Object *receiver, const FVM_Object *base_clip,
+    const FVM_Object *caller_locals = NULL);
 
 
 /* EN: Measure a borrowed script call and finish the sample on every exit path.

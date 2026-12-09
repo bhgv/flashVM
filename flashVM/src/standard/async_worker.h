@@ -9,12 +9,23 @@
 #include "../core/debug_origin.h"
 
 #define FVM_ASYNC_MAX_TASKS 32U /* Concurrent OS workers per context, including resident pane workers. */
+#define FVM_ASYNC_FAULT_ENTRY 256U /* Counted space including the terminator of a diagnostic entry label. */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 struct FVM_WorkerRecordCodec; /* Optional codec for session-backed worker values. */
+struct FVM_DebugSourceSet; /* Native SWD catalog independent of the launching VM heap. */
+
+
+/* EN: Report an escaped script failure on its worker thread. Borrow context
+ * and its copied crash report during the call. identity identifies the worker VM.
+ * entry is a borrowed label from the launch site, or an empty string.
+ * RU: Сообщить о вышедшей из скрипта ошибке в рабочем потоке. Контекст и копия
+ * стека доступны на время вызова. identity опознаёт VM рабочего потока.
+ * entry — заимствованное имя в месте запуска либо пустая строка. */
+typedef void (*FVM_AsyncFaultReporter)(FVM_Context *context, unsigned long identity, const char *entry);
 
 
 /* EN: Native-only setup copied before the task starts. Never stores AS values.
@@ -30,6 +41,9 @@ typedef struct FVM_AsyncWorkerSetup
     int discard_result;              /* Statement launches keep effects and discard the return value. */
     FVM_DebugOrigin entry_origin;   /* Native provenance of this launch, outside serialized AS values. */
     const struct FVM_WorkerRecordCodec *record_codec; /* Static codec supplied by the session host. */
+    FVM_AsyncFaultReporter report_fault; /* Optional host diagnostic, inherited by future script tasks. */
+    struct FVM_DebugSourceSet *fault_sources; /* Retained by this task until the worker has joined. */
+    char fault_entry[FVM_ASYNC_FAULT_ENTRY]; /* Copied launch binding for a nameless callback. */
 } FVM_AsyncWorkerSetup;
 
 
@@ -38,6 +52,13 @@ typedef struct FVM_AsyncWorkerSetup
  * RU: Скопировать настройку для будущих задач владельца. Хост удерживает
  * потокобезопасный setup.state до завершения задач при закрытии владельца. */
 void fvm_async_worker_setup(FVM_Context *owner, const FVM_AsyncWorkerSetup *setup);
+
+
+/* EN: Select the reporter for future tasks on the idle owner. NULL disables
+ * diagnostics. The callback remains callable by existing workers until join.
+ * RU: Выбрать обработчик будущих задач у бездействующего владельца. NULL
+ * выключает диагностику. Действующие задачи могут вызвать обработчик до join. */
+void fvm_async_worker_fault_reporter(FVM_Context *owner, FVM_AsyncFaultReporter reporter);
 
 /* EN: Read accepted binding changes or publish current owner changes at a safe point.
  * RU: Прочитать число принятых изменений или выдать изменения владельца в безопасной точке. */

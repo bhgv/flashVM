@@ -6,6 +6,7 @@
 #include "../standard/async_worker.h"
 #include "../standard/async_capture.hpp"
 #include "../standard/primitive_state.hpp"
+#include "flashvm/crash.h"
 #include "flashvm/execution.h"
 #include "flashvm/gc.h"
 #include "flashvm/table.h"
@@ -13,11 +14,32 @@
 #include "flashvm/standard.h"
 #include "flashvm/async.h"
 #include "../core/capability_internal.hpp"
+#include "../core/source_debug_view.h"
 #include "graph_slot_reader.hpp"
 
 #define FVM_WORKER_NIBBLE_BITS 4 /* Bits represented by one transport letter. */
 #define FVM_WORKER_NIBBLE_MASK 15 /* Low-nibble transport mask. */
 #define FVM_WORKER_BYTE_LETTERS 2 /* UTF-8 letters per serialized byte. */
+
+
+/* EN: Deliver a captured failure that escaped this worker invocation. Suppress
+ * the generic error used by cooperative stop and leave the worker status intact.
+ * RU: Передать снимок ошибки, вышедшей из вызова рабочего потока. Пропустить
+ * общую ошибку кооперативной остановки и сохранить код завершения. */
+static void report_fault(FVM_Context *context, FVM_Result status, const FVM_AsyncWorkerSetup *setup)
+{
+    int stopped = 0;
+    if (status == FVM_ERROR && fvm_worker_stop_requested(context->worker, &stopped) == FVM_OK && stopped)
+    {
+        return;
+    }
+    size_t frames;
+    FVM_Result captured, diagnostic;
+    if (fvm_crash_info(context, &frames, &captured, &diagnostic) == FVM_OK && frames && captured == status)
+    {
+        setup->report_fault(context, context->identity, setup->fault_entry);
+    }
+}
 
 
 /* EN: Invoke the deserialized worker entry with its rooted arguments. Setup
@@ -36,7 +58,11 @@ static FVM_Result invoke_entry(FVM_Context *context, FVM_Object *function, unsig
     if (status == FVM_OK)
     {
         status = fvm_function_invoke(context, function, 0, count, args, output);
-        if (status == FVM_OK && capture)
+        if (status != FVM_OK && setup && setup->report_fault)
+        {
+            report_fault(context, status, setup);
+        }
+        else if (status == FVM_OK && capture)
         {
             status = fvm_async_capture_poll(context);
         }
@@ -118,6 +144,14 @@ static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
     if (result == FVM_OK && setup)
     {
         result = fvm_async_install(context);
+    }
+    if (result == FVM_OK && setup && setup->report_fault)
+    {
+        /* EN: Diagnostics are best-effort; neither allocation can reject a task.
+         * RU: Диагностика необязательна. Нехватка памяти не прерывает запуск. */
+        fvm_crash_configure(context, FVM_CRASH_BACKTRACE, 0, 0, 0);
+        fvm_debug_install_sources(context, setup->fault_sources);
+        fvm_async_worker_fault_reporter(context, setup->report_fault);
     }
     if (result == FVM_OK && setup && setup->install)
     {
