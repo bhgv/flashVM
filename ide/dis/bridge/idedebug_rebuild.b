@@ -286,11 +286,14 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
         files->writebytes(sys, stage, image, 0) != Idefileops->Ok) {
         return "Could not write the replacement Dis image and symbols in the shared workspace.";
     }
-    answer := disrpc(endpoint, route.commands, route.results, "reload " + string endpoint.pid + " " + endpoint.stop + " " + reloadfingerprint(image));
+    previous := endpoint.pid;
+    answer := disrpc(endpoint, route.commands, route.results, "reload " + string previous + " " + endpoint.stop + " " + reloadfingerprint(image));
     if (disfield(answer, "reloaded") != "true") {
         return "Target rejected the Dis reload at this stop or could not start the replacement.";
     }
     result.reloaded = 1;
+    pages := endpoint.dispages;
+    endpoint.dispages = nil;
     endpoint.disframes = nil;
     endpoint.disimages = nil;
     endpoint.discatalogrev = nil;
@@ -303,8 +306,10 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
     endpoint.token = nil;
     replacement := int disfield(answer, "pid");
     for (i := 0; i < 100; ++i) {
-        if (endpoint.token == nil) {
-            disattach(endpoint, route.commands, route.results, replacement);
+        if (endpoint.token == nil && disattach(endpoint, route.commands, route.results, replacement)) {
+            # EN: The exec reply can omit its PID. Use the root confirmed by the new session.
+            # RU: Ответ exec может не содержать PID. Использовать корень, подтверждённый новым сеансом.
+            endpoint.dispages = moveddispages(pages, previous, endpoint.pid);
         }
         if (endpoint.disresident != nil) {
             inspect(endpoint, result, 0);

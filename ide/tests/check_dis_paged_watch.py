@@ -10,8 +10,9 @@ from tempfile import TemporaryDirectory
 from check_paired_run_console import ROOT, build_movie, paired_exchange
 
 OBSERVER = Path(__file__).with_name("paired-dis-paged-watch.as")  # AS checks in the presentation owner.
+APPLY_OBSERVER = OBSERVER.with_name("paired-dis-paged-watch-apply.as")  # Rebuild actions from the same presenter.
 SOURCE = ROOT / "ide/dis/tests/paged_watch_target.b"  # Ordinary Limbo source loaded in the editor.
-MARKER = "PASS paired Dis Watch loaded, edited and highlighted the pinned array element"  # Expected UI trace.
+MARKER = "PASS paired Dis Watch restored the pinned range and source tab after Apply, Step and Continue"  # Expected trace.
 
 
 # EN: Launch the real paired desktop and locally debug the source in both dispatch modes.
@@ -30,7 +31,7 @@ def main():
         for module in args.disvm.glob("*.dis"):
             copy2(module, assets / module.name)
         copytree(ROOT / "ide/assets/fonts", assets / "fonts")
-        build_movie(assets / "desktop-view.swf", args.as2, args.fir, args.swl, (OBSERVER,), fps=10)
+        build_movie(assets / "desktop-view.swf", args.as2, args.fir, args.swl, (APPLY_OBSERVER, OBSERVER), fps=10)
         for mode in ("--no-jit", "--jit"):
             work = root / mode[2:]
             work.mkdir()
@@ -47,7 +48,11 @@ def main():
                 return (args.player, *connection, mode, "--window")
 
             paired_exchange(work, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                            (MARKER,), timeout=25)
+                            (MARKER,), timeout=40)
+            if (work / SOURCE.name).read_bytes() != SOURCE.read_bytes() or any(
+                path.suffix in {".dis", ".sbl"} for path in work.iterdir()
+            ):
+                raise RuntimeError(f"{mode}: local Apply wrote a source or image to the workspace")
             print(f"{mode} {MARKER}", flush=True)
 
 

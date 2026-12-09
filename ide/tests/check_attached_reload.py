@@ -21,9 +21,9 @@ include "sys.m";
 ReloadTarget: module {init: fn();};
 init()
 {
-    sys := load Sys Sys->PATH;
+    (sys, samples) := (load Sys Sys->PATH, array[40] of { * => 41 });
     for (count := 0;; ++count) {
-        sys->sleep(20);
+        sys->sleep(samples[36] - 21);
         count = increment(sys, count);
     }
 }
@@ -140,7 +140,9 @@ def verify_dis(args, work, mode, mounted=False):
                     if display.poll() is None:
                         display.kill()
             print(result.stdout, end="")
-            if result.returncode or "PASS attached DisVM" not in result.stdout or "PASS Dis resident selection" not in result.stdout:
+            expected = ("PASS attached DisVM", "PASS Dis resident selection",
+                        "PASS attached Dis Watch restored its array range under the replacement session")
+            if result.returncode or any(marker not in result.stdout for marker in expected):
                 raise RuntimeError(result.stdout + result.stderr)
             if mounted:
                 peer_alive = app_provider.poll() is None

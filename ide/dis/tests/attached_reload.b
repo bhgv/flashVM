@@ -137,9 +137,23 @@ checkdisresidents(root: Idedebug->Reply)
 }
 
 
-# EN: Check line markers, automatic breakpoint pauses, and ordinary resumed display ticks.
-# RU: Проверить метки строк, паузу по точке останова и возобновление тактов плеера.
-checkdisdisplay(events: ref Sys->FD)
+# EN: Require the expected value of samples[36] in a copied page or replay.
+# RU: Проверить значение samples[36] в скопированной странице или повторном снимке.
+dispagevalue(page: string): int
+{
+    (nil, fields) := sys->tokenize(page, " ;\t\n");
+    for (; fields != nil && tl fields != nil; fields = tl fields) {
+        if (hd fields == "5b33365d" && hd tl fields == "30783239") {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+# EN: Check source control and return the exact Watch page request from the original generation.
+# RU: Проверить управление по исходнику и вернуть точный запрос страницы исходного поколения.
+checkdisdisplay(events: ref Sys->FD): string
 {
     parked := displayticks("paused");
     sys->sleep(110);
@@ -157,6 +171,9 @@ checkdisdisplay(events: ref Sys->FD)
     answer = send(Idedebug->Continue, nil, nil, nil);
     answer = awaitdisstop(events, answer);
     require(answer.watch != nil, "Limbo source breakpoint was not hit");
+    query := answer.taskid + " " + answer.watch.stop + "/0 1 32 73616d706c6573";
+    page := send(Idedebug->WatchPage, nil, query, nil);
+    require(page.status == Idedebug->Ok && page.watch != nil && dispagevalue(page.watch.page), "attached Dis array page");
     parked = displayticks("paused");
     answer = send(Idedebug->Clear, nil, point, nil);
     require(answer.status == Idedebug->Ok && answer.points == "", "Limbo source point was not cleared");
@@ -195,6 +212,7 @@ checkdisdisplay(events: ref Sys->FD)
     sys->sleep(115);
     require(displayticks("running") > parked, "display did not advance after Continue");
     sys->print("PASS Dis source breakpoint, single-step and synchronized SWF display\n");
+    return query;
 }
 
 
@@ -319,12 +337,13 @@ init()
     }
     require(answer.watch != nil, "original stop: " + answer.source);
     oldworker := "";
+    oldpage := "";
     if (mounted) {
         oldworker = disworker(answer);
     }
     if (!flash) {
         checkdisresidents(answer);
-        checkdisdisplay(events);
+        oldpage = checkdisdisplay(events);
         answer = send(Idedebug->Pause, nil, nil, nil);
         require(answer.watch != nil, "pause again before editing");
         answer = send(Idedebug->Break, nil, nil, nil);
@@ -360,9 +379,12 @@ init()
             }
         }
         require(moved, "Dis conditional point did not relocate with its authored expression: " + answer.points);
+        answer = awaitdisstop(events, send(Idedebug->Continue, nil, nil, nil));
+        require(answer.watch != nil && answer.taskid == first && dispagevalue(answer.watch.replay),
+            "Dis Watch page missing after Step rebuild: " + answer.source);
+        stale := send(Idedebug->WatchPage, nil, oldpage, nil);
+        require(stale.status == Idedebug->Stale, "old Watch page query admitted after replacement");
         if (mounted) {
-            answer = awaitdisstop(events, send(Idedebug->Continue, nil, nil, nil));
-            require(answer.watch != nil && answer.taskid == first, "first mounted replacement did not run");
             (nil, fields) := sys->tokenize(answer.tasks, " \n");
             for (; fields != nil && tl fields != nil; fields = tl tl fields) {
                 require(hd fields != original && hd fields != oldworker,
@@ -434,6 +456,10 @@ init()
         sys->sleep(20);
     }
     require(sawpoint, "replacement breakpoint stop: " + answer.source);
+    if (!flash) {
+        require(dispagevalue(answer.watch.replay), "Dis Watch page missing after Continue rebuild: " + answer.source);
+        sys->print("PASS attached Dis Watch restored its array range under the replacement session\n");
+    }
     require(!mounted || (answer.taskid != nil && answer.taskid != first && answer.taskid != original),
         "mounted Continue did not replace the previous root");
     if (flash && sys->open("/child.swlp", Sys->OREAD) != nil) {

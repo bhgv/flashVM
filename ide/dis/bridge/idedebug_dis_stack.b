@@ -42,6 +42,25 @@ rememberdispage(endpoint: ref Endpoint, path, start: string)
 }
 
 
+# EN: Keep the replaced root's named ranges in their original order under the new task ID.
+# RU: Перенести именованные диапазоны прежнего корня на новую задачу в прежнем порядке.
+moveddispages(pages: list of ref DisPage, previous, replacement: int): list of ref DisPage
+{
+    moved: list of ref DisPage;
+    for (; pages != nil; pages = tl pages) {
+        page := hd pages;
+        if (page.pid == previous) {
+            moved = ref DisPage(replacement, page.scope, page.path, page.start) :: moved;
+        }
+    }
+    restored: list of ref DisPage;
+    for (; moved != nil; moved = tl moved) {
+        restored = hd moved :: restored;
+    }
+    return restored;
+}
+
+
 # EN: Read one bounded native response, allowing a brief retry on contention from other residents.
 # RU: Прочитать ограниченный нативный ответ и кратко повторить при конфликте доступа.
 readwatchpage(endpoint: ref Endpoint, commands, results: ref Sys->FD, suffix, start, path: string): string

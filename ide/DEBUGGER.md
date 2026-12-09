@@ -351,7 +351,11 @@ fields** to load the next indices. You can independently pin and edit a
 number inside a loaded element. On the next stop in the same scope, Watch
 reloads the range you opened and highlights the changed leaves. Link
 identities are shared within a copied page.
-[Paired IDE regression](tests/check_dis_paged_watch.py)
+After **Apply** replaces the debugged Dis root, the IDE reads its remembered
+ranges again when the new task stops in the same source frame. Those ranges
+show the new task's values. This also applies to an attached DisVM that
+supports reloading. [Local IDE regression](tests/check_dis_paged_watch.py)
+· [Attached reload regression](tests/check_attached_reload.py)
 
 In a retained Dis frame, **Edit value…** changes a declared `byte`, `int`,
 `big`, or `real` from **Locals** or a **Watch** card. Select a numeric field
