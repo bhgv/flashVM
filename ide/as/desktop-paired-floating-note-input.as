@@ -51,7 +51,13 @@ closeDesktopFloatingNote = function(note) {
     if (desktopDebugCondition.valueWatch && desktopDebugCondition.valueWatch == note.debugWatch) {
         var closed = _root.clearDesktopDebugCondition();
     }
+    if (note.crashReport) {
+        var dismissed = hostInput.dismissCrashReport(note.text);
+    }
     note.closed = true;
+    if (note.crashReport && desktopWelcome) {
+        var welcome = _root.paintDesktopWelcome();
+    }
     desktopNotes[note.id] = false;
     var removed = note.pane.removeMovieClip();
     if (note.preview) {

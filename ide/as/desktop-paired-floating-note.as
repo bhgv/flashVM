@@ -86,6 +86,10 @@ bindDesktopFloatingNote = function(note, width, height) {
         details.scroll = Math.max(1, Math.min(details.maxscroll, top));
         var maximize = _root.paintDesktopSVGSceneButton(pane, 4, "□", [wide - 54, 3, 24, 19], false);
         var close = _root.paintDesktopSVGSceneButton(pane, 5, "×", [wide - 27, 3, 24, 19], false);
+        if (note.crashReport) {
+            title._width = wide - 140;
+            var copy = _root.paintDesktopSVGSceneButton(pane, 8, "Copy", [wide - 112, 3, 54, 19], false);
+        }
         if (note.preview) {
             if (note.preview.sceneDebug) {
                 var controls = _root.paintDesktopSVGDebugButtons(pane, wide, note.preview.remoteMovie);
@@ -150,7 +154,7 @@ setDesktopFloatingContents = function(note) {
 
 // EN: Open a retained text window, or raise the existing one for this command.
 // RU: Открыть отдельное текстовое окно или поднять уже открытое для этой команды.
-openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, markdown) {
+openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, content) {
     if (!note || note.closed) {
         var index = 0;
         while (!!desktopNotes[index]) {
@@ -166,10 +170,16 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, mar
         note.width = 380;
         note.height = 195;
         note.follow = follow;
-        if (markdown) {
-            note.reference = markdown;
-            note.width = 475;
-            note.height = 328;
+        if (content == "crashReport") {
+            note.crashReport = true;
+            note.width = 650;
+            note.height = 340;
+        } else {
+            if (content) {
+                note.reference = content;
+                note.width = 475;
+                note.height = 328;
+            }
         }
         if (preview) {
             note.preview = preview;

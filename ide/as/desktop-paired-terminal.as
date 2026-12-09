@@ -105,5 +105,12 @@ function onTerminalEvent() {
         }
         budget = budget - 1;
     }
-    return _root.desktopWatchPageDelay(delay);
+    delay = _root.desktopWatchPageDelay(delay);
+    if (desktopInputEnabled && hostInput.readCrashReport) {
+        var report = _root.pollDesktopCrashReport();
+        if (delay < 0 || delay > 1200) {
+            delay = 1200;
+        }
+    }
+    return delay;
 }

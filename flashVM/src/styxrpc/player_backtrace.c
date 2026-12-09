@@ -2,8 +2,9 @@
  * EN: Format copied ActionScript failures from the player and its detached workers.
  * RU: Печатать снимки ошибок ActionScript из плеера и его отделённых задач.
  */
-#define _POSIX_C_SOURCE 200809L /* Serialize each stderr backtrace across player threads. */
+#define _POSIX_C_SOURCE 200809L /* Serialize each stream backtrace across player threads. */
 #include "player_backtrace.h"
+#include "../../../common/debug/ide_report.h"
 #include "flashvm/crash.h"
 #include "flashvm/exception.h"
 #include <stdio.h>
@@ -15,17 +16,17 @@
 
 /* EN: Print bounded text borrowed from the VM without evaluating AS properties.
  * RU: Напечатать ограниченную строку VM без вычисления свойств AS. */
-static void fault_text(const char *text, size_t size)
+static void fault_text(FILE *stream, const char *text, size_t size)
 {
     size_t i;
     for (i = 0; i < size && i < PLAYER_TRACE_TEXT; ++i)
     {
         const unsigned char value = (unsigned char)text[i];
-        fputc(value >= 32 && value != 127 ? value : ' ', stderr);
+        fputc(value >= 32 && value != 127 ? value : ' ', stream);
     }
     if (i < size)
     {
-        fputs("…", stderr);
+        fputs("…", stream);
     }
 }
 
@@ -59,28 +60,39 @@ void fvm_styxrpc_player_backtrace(FVM_Context *context, unsigned long worker, co
     FVM_Result result, diagnostic;
     FVM_ExceptionInfo info;
     FVM_Value thrown;
+    FILE *stream = stderr;
+    char *text = NULL;
+    size_t size = 0;
     if (fvm_crash_info(context, &count, &result, &diagnostic) != FVM_OK)
     {
         return;
     }
-    flockfile(stderr);
-    fputs("FlashVM: uncaught ActionScript error", stderr);
+    if (getenv(IDE_REPORT_DIR))
+    {
+        FILE *buffer = open_memstream(&text, &size);
+        if (buffer)
+        {
+            stream = buffer;
+        }
+    }
+    flockfile(stream);
+    fputs("FlashVM: uncaught ActionScript error", stream);
     if (worker)
     {
-        fprintf(stderr, " in asinc worker #%lu", worker);
+        fprintf(stream, " in asinc worker #%lu", worker);
     }
-    fprintf(stderr, " (%s, status %d)", fault_status(result), (int)result);
+    fprintf(stream, " (%s, status %d)", fault_status(result), (int)result);
     if (fvm_exception_info(context, &info) == FVM_OK && info.message[0])
     {
-        fputs(": ", stderr);
-        fault_text(info.message, strlen(info.message));
+        fputs(": ", stream);
+        fault_text(stream, info.message, strlen(info.message));
     }
     else if (fvm_exception_get(context, &thrown) == FVM_OK && thrown.type == FVM_VALUE_STRING)
     {
-        fputs(": ", stderr);
-        fault_text(thrown.string, fvm_value_string_size(&thrown));
+        fputs(": ", stream);
+        fault_text(stream, thrown.string, fvm_value_string_size(&thrown));
     }
-    fputs("\nBacktrace:\n", stderr);
+    fputs("\nBacktrace:\n", stream);
     for (i = 0; i < count && i < PLAYER_TRACE_FRAMES; ++i)
     {
         FVM_CrashFrame frame;
@@ -90,34 +102,46 @@ void fvm_styxrpc_player_backtrace(FVM_Context *context, unsigned long worker, co
         {
             break;
         }
-        fputs("  at ", stderr);
+        fputs("  at ", stream);
         if (entry && *entry && i + 1 == count && !strcmp(frame.function, "<function>"))
         {
-            fault_text(entry, strlen(entry));
+            fault_text(stream, entry, strlen(entry));
         }
         else
         {
-            fault_text(frame.function, frame.function_size);
+            fault_text(stream, frame.function, frame.function_size);
         }
         if (frame.source_size)
         {
-            fputs(" in ", stderr);
-            fault_text(frame.source, frame.source_size);
+            fputs(" in ", stream);
+            fault_text(stream, frame.source, frame.source_size);
             if (frame.line)
             {
-                fprintf(stderr, ":%lu", frame.line);
+                fprintf(stream, ":%lu", frame.line);
             }
         }
         fvm_crash_frame_engine(context, i, &engine);
         mode = engine == FVM_CRASH_ENGINE_JIT ? "JIT" :
             engine == FVM_CRASH_ENGINE_NATIVE ? "native attachment" : "interpreted";
-        fprintf(stderr, " (AVM1 +%lu, %s)\n", frame.offset, mode);
+        fprintf(stream, " (AVM1 +%lu, %s)\n", frame.offset, mode);
     }
     if (i < count)
     {
-        fputs("  ...\n", stderr);
+        fputs("  ...\n", stream);
     }
-    fflush(stderr);
-    funlockfile(stderr);
+    fflush(stream);
+    funlockfile(stream);
+    if (stream != stderr)
+    {
+        if (!fclose(stream) && text)
+        {
+            ide_report_save(IDE_REPORT_FLASH, text, size, 1);
+            flockfile(stderr);
+            fwrite(text, 1, size, stderr);
+            fflush(stderr);
+            funlockfile(stderr);
+        }
+        free(text);
+    }
     fvm_crash_clear(context);
 }

@@ -101,7 +101,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60, *, symbols=False):
              "editor-symbol-index", "editor-symbol-wire", "editor-symbol-source", "editor-symbol-jobs",
              "editor-catalog", "editor-completion",
              "editor-completion-view", "editor-completion-input", "editor-library", "editor-shelf", "editor-shelf-row", "editor-shelf-tabs", "editor-shelf-input",
-             "floating-note", "floating-note-input", "editor-symbol-help", "editor-markdown", "editor-code-pointer",
+             "floating-note", "floating-note-input", "crash-report", "editor-symbol-help", "editor-markdown", "editor-code-pointer",
              "reference-code", "reference-inline", "reference-markdown", "reference-note", "reference-input", "reference-parameters",
              "reference-index", "reference-search", "reference-query",
              "editor-scrollbar", "editor-scroll-input", "content-pan",

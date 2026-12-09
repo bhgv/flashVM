@@ -7,6 +7,7 @@
 #include "flashvm/movie_preview.h"
 #include "player_catalog.h"
 #include "player_help_history.h"
+#include "player_crash_reports.h"
 #include "movie_load.h"
 #include "player_terminal.h"
 #include "playback_clock.h"

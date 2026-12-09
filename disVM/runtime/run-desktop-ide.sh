@@ -72,6 +72,45 @@ if [ -n "$document" ]; then
     document=/$(basename -- "$document")
     cd -- "$workspace"
 fi
+# EN: Share private report storage with the two VM processes.
+# RU: Передать обоим процессам VM путь к закрытому хранилищу отчётов.
+state_root=${XDG_STATE_HOME:-${HOME:+$HOME/.local/state}}
+if [ -z "${FVM_IDE_CRASH_DIR:-}" ] && [ -n "$state_root" ]; then
+    case "$state_root" in
+        /*) FVM_IDE_CRASH_DIR=$state_root/flashvm/ide-crash ;;
+    esac
+fi
+case "${FVM_IDE_CRASH_DIR:-}" in
+    /*)
+        if (umask 077; mkdir -p -- "$FVM_IDE_CRASH_DIR"); then
+            export FVM_IDE_CRASH_DIR
+        else
+            unset FVM_IDE_CRASH_DIR
+        fi
+        ;;
+    *) unset FVM_IDE_CRASH_DIR ;;
+esac
+
+# EN: Save a process loss even when no VM could collect script frames.
+# RU: Сохранить сведения о завершении, даже когда VM не успела собрать стек.
+record_process_exit()
+{
+    case "$2" in
+        129|130|143) return ;;
+    esac
+    if [ -z "${FVM_IDE_CRASH_DIR:-}" ] || [ "$2" -le 128 ]; then
+        return
+    fi
+    if report=$(mktemp "$FVM_IDE_CRASH_DIR/.exit.XXXXXXXX"); then
+        if printf '%s: terminated by signal %s\nReport time: %s\n' \
+            "$1" "$(($2 - 128))" "$(date -u '+%Y-%m-%d %H:%M:%S UTC')" > "$report"; then
+            mv -f -- "$report" "$FVM_IDE_CRASH_DIR/exit.txt" || rm -f -- "$report"
+        else
+            rm -f -- "$report"
+        fi
+    fi
+}
+
 # EN: Replace this process with the selected Dis program and VFS mount.
 # RU: Заменить процесс программой Dis с выбранным монтированием.
 run_dis()
@@ -106,7 +145,9 @@ clean()
     fi
     if [ -n "$daemon" ]; then
         kill "$daemon" 2>/dev/null || :
-        wait "$daemon" 2>/dev/null || :
+        daemon_status=0
+        wait "$daemon" 2>/dev/null || daemon_status=$?
+        record_process_exit FlashVM "$daemon_status"
     fi
     if [ -f "$session/player.log" ]; then
         cat "$session/player.log"
@@ -132,6 +173,7 @@ run_dis &
 client=$!
 status=0
 wait "$client" || status=$?
+record_process_exit DisVM "$status"
 client=
 # The player completes capture and tears down the session on disconnect.
 if [ -n "$capture" ] && [ "$status" -eq 0 ]; then

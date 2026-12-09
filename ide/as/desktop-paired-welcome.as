@@ -12,7 +12,7 @@ paintDesktopWelcome = function() {
     if (old) {
         var removed = old.removeMovieClip();
     }
-    if (desktopWelcome && desktopFront) {
+    if (desktopWelcome && desktopFront && (!desktopCrashReport || desktopCrashReport.closed)) {
         var screen = desktopFront.createEmptyMovieClip("welcome", 28);
         var width = desktopFrontWidth;
         var height = desktopFrontHeight;

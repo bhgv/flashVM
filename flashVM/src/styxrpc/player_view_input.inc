@@ -457,6 +457,10 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         }
         if (result == FVM_OK)
         {
+            result = fvm_player_crash_reports_install(context, object.object);
+        }
+        if (result == FVM_OK)
+        {
             result = fvm_help_history_install(context, object.object, &view->help_history);
         }
 #ifdef FVM_STYXRPC_RASTER

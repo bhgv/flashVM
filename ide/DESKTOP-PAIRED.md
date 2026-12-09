@@ -114,6 +114,20 @@ An uncaught script failure in an ActionScript `asinc` task produces its own
 report with the worker context ID and stack. The desktop receives the task's
 failure through its usual completion callback. A cooperative stop during
 task cancellation does not produce a backtrace.
+
+The installed launcher also saves the latest report from each VM in
+`$XDG_STATE_HOME/flashvm/ide-crash`, using `~/.local/state` as the default
+state root. If the desktop survives, the **Crash Report** window opens as soon
+as it detects the report. An outstanding report opens on the next launch,
+ahead of the welcome screen. **Copy** puts the complete text shown in the
+window on the system clipboard and in the IDE's editor clipboard. Closing the
+window acknowledges the displayed report and leaves the saved files in place.
+When a VM started by the launcher dies from a fatal OS signal, the launcher
+saves the process name and signal. Script frames are available if the VM
+managed to capture them before termination.
+
+For a separately started daemon, set `FVM_IDE_CRASH_DIR` to the same absolute
+state directory for the daemon and the launcher to share reports.
 [Backtrace regression](tests/check_ide_backtrace.py)
 
 ## Starting the daemon separately

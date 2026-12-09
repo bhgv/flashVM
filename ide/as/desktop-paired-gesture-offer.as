@@ -7,7 +7,7 @@
 // RU: Вернуть, принято ли предложенное событие с видом, кнопкой и фазой.
 offerDesktopPointer = function(kind, code, phase, allowPress) {
     var handled = false;
-    if (allowPress && desktopWelcome) {
+    if (allowPress && desktopWelcome && (!desktopCrashReport || desktopCrashReport.closed)) {
         handled = _root.routeDesktopWelcome(kind, code, phase, hostInput.get("x"), hostInput.get("y"));
     } else {
         if (allowPress) {

@@ -8,6 +8,7 @@
 #include "sblmap.h"
 #include "diagnostics/location.h"
 #include "debugger/symbols.h"
+#include "../../common/debug/ide_report.h"
 #include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -192,6 +193,7 @@ int dvm_script_report(void)
     captured = TRACE_NONE;
     if (kind == TRACE_IDE)
     {
+        ide_report_save(IDE_REPORT_DIS, pending.trace, strlen(pending.trace), 1);
         fputs(pending.trace, stderr);
         fflush(stderr);
         return 0;

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]  # Repository defining the normal des
 sys.path.insert(0, str(ROOT / "ide"))
 sys.path.insert(0, str(ROOT / "lib/styxrpc/tests/flashvm"))
 from build_paired_view import build_movie
+from check_scene_timeline import run_grid
 from run import stream_pair
 
 LIMBO = """implement DesktopIDE;
@@ -149,10 +150,14 @@ def main():
     for name in ("disvm", "limbo", "player", "as2", "fir", "swl"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     args = parser.parse_args()
+    args.native_events = None
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="ide-backtrace-") as directory:
         root = Path(directory)
+        reports = root / "reports"
+        reports.mkdir(mode=0o700)
+        os.environ["FVM_IDE_CRASH_DIR"] = str(reports)
         verify_limbo(args, root)
         assets = root / "assets"
         assets.mkdir()
@@ -163,17 +168,30 @@ def main():
         probe = root / "as_fault.as"
         probe.write_text(ACTION)
         build_movie(assets / "desktop-view.swf", args.as2, args.fir, args.swl, (probe,), symbols=True)
+        verify_worker_without_symbols(args, assets, root)
+        print("PASS asinc worker backtrace keeps its binding and bytecode offset without SWD", flush=True)
         for mode in ("--no-jit", "--jit"):
             verify_actionscript(args, assets, root, mode)
             print(f"PASS {mode}: IDE backtraces in Limbo, ActionScript owner and asinc worker", flush=True)
-        verify_worker_without_symbols(args, assets, root)
-        print("PASS asinc worker backtrace keeps its binding and bytecode offset without SWD", flush=True)
         copy2(root / "desktop-ide.dis", assets / "desktop-ide.dis")
         copy2(root / "limbo_fault.sbl", assets / "desktop-ide.sbl")
         stderr = fail_pair(args, assets, root, "--jit", action=False)
         require_frames(stderr, "Dis IDE: uncaught Limbo error", "limbo_fault.b",
                        ("diagnosticLeaf", 5), ("diagnosticOuter", 4))
         print("PASS paired Limbo backtrace resolved symbols from the mounted IDE package", flush=True)
+        require_frames((reports / "flashvm.txt").read_text(), "uncaught ActionScript error", "as_fault.as",
+                       ("diagnosticLeaf", 2), ("diagnosticOuter", 5))
+        require_frames((reports / "disvm.txt").read_text(), "Dis IDE: uncaught Limbo error", "limbo_fault.b",
+                       ("diagnosticLeaf", 5), ("diagnosticOuter", 4))
+        observer = Path(__file__).with_name("paired-crash-recovery.as")
+        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), symbols=True)
+        traces = ("PASS previous backtrace opened and Copy copied every frame",
+                  "PASS closing the report acknowledges it",
+                  "PASS the running IDE opened a fresh asinc backtrace")
+        run_grid(args, root / "restarted", movie, "--jit", "", "", traces, document=None)
+        if "crashProbeWorker" not in (reports / "flashvm.txt").read_text():
+            raise RuntimeError("fresh asinc backtrace was not persisted")
+        print("PASS report persisted across restart, copied and reopened on a new failure", flush=True)
 
 
 if __name__ == "__main__":
