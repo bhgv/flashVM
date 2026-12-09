@@ -5,7 +5,6 @@ implement DraftTerminal;
 include "sys.m";
 include "uibridge.m";
 include "idecore.m";
-include "fircompiler.m";
 include "idedeskpane.m";
 include "ideterminal.m";
 
@@ -29,21 +28,25 @@ request(pane: chan of Idedeskpane->Request, operation: int, text: string): Idede
 init()
 {
     sys := load Sys Sys->PATH;
-    compiler := load Fircompiler Fircompiler->PATH;
+    panes := load Idedeskpane Idedeskpane->PATH;
     terminal := load Ideterminal Ideterminal->PATH;
-    source := "implement Draft; include \"sys.m\"; Draft: module { init: fn(); };\n" +
-        "init() { sys := load Sys Sys->PATH; in := sys->fildes(0); b := array[128] of byte; " +
-        "sys->print(\"ready\\n\"); sys->fprint(sys->fildes(2), \"stderr\\n\"); " +
-        "for (;;) { n := sys->read(in, b, len b); if (n <= 0) { break; } sys->print(\"got %s\", string b[:n]); } " +
-        "sys->print(\"EOF\\n\"); }\n";
-    path := "/NeverWritten.b";
-    (status, image, nil, message, nil, nil, nil, nil, nil, nil) :=
-        compiler->compile(Fircompiler->Limbo, Fircompiler->Dis, 0, array of byte source, path);
-    if (status != Fircompiler->Ok) {
-        raise "fail: " + message;
+    source := "include \"sys.m\";\n\nsys := load Sys Sys->PATH;\n\nsys->print(\"ab12\\n\");\n" +
+        "in := sys->fildes(0); b := array[128] of byte;\n" +
+        "sys->fprint(sys->fildes(2), \"stderr\\n\");\n" +
+        "for (;;) { n := sys->read(in, b, len b); if (n <= 0) { break; } sys->print(\"got %s\", string b[:n]); }\n" +
+        "sys->print(\"EOF\\n\");\n";
+    editor := panes->start(Idedeskpane->Editor, nil, source);
+    label := ref Uibridge->Message;
+    label.text = "Untitled1.b";
+    reply := chan of Idedeskpane->Reply;
+    editor <-= Idedeskpane->Request(1, Idedeskpane->Build, "run", label, reply);
+    built := <-reply;
+    request(editor, Idedeskpane->Shutdown, "");
+    if (built.status != Idecore->Ok || built.artifact == nil || built.path != nil || built.launchsource != source) {
+        raise "fail: " + built.diagnostic;
     }
-    active := terminal->startbuffer(nil, 1, "Run · Test", image);
-    waiting := terminal->startbuffer(nil, 2, "Run · Other", image);
+    active := terminal->startbuffer(nil, 1, "Run · Test", built.artifact);
+    waiting := terminal->startbuffer(nil, 2, "Run · Other", built.artifact);
     if (active == nil || waiting == nil) {
         raise "fail: opening independent run panes";
     }
@@ -54,7 +57,7 @@ init()
         raise "fail: run pane input";
     }
     transcript := initial.transfer;
-    expected := "ready\nstderr\ngot привет\nEOF\n\n[Program output closed]\n";
+    expected := "ab12\nstderr\ngot привет\nEOF\n\n[Program output closed]\n";
     for (attempt := 0; attempt < 200 && len transcript < len expected; attempt++) {
         delta := request(active, Idedeskpane->TerminalDelta, "");
         transcript += delta.transfer;
@@ -64,7 +67,7 @@ init()
     }
     other := request(waiting, Idedeskpane->FetchSource, "");
     if (transcript != expected || other.revision != 1 ||
-        sys->open(path, Sys->OREAD) != nil || sys->open("/.ide-buffer.dis", Sys->OREAD) != nil) {
+        sys->open("/Untitled1.b", Sys->OREAD) != nil || sys->open("/.ide-buffer.dis", Sys->OREAD) != nil) {
         raise "fail: stream separation or temporary artifact: " + transcript;
     }
     request(waiting, Idedeskpane->Shutdown, "");

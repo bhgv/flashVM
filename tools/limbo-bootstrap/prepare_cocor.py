@@ -68,7 +68,15 @@ def parser(source):
 \t\t(void)ARGF();
 \t\tbreak;''', "\tcase '6':\n\t\tusage();\n\t\tbreak;"),
         ('usage: limbo [-64] [-64m] [-64l]', 'usage: limbo_dis'),
-        ('bins[0] = Bopen(in, OREAD);', 'bins[0] = limbo_cocor_input(limbo_workspace_open(in, 0), in);'),
+        ('bins[0] = Bopen(in, OREAD);', '''bins[0] = limbo_workspace_open(in, 0);
+    if (bins[0] != nil) {
+        bins[0] = limbo_cocor_input(bins[0], in);
+        if (bins[0] == nil) {
+            fprint(2, "%s: %r\\n", in);
+            toterrors++;
+            return;
+        }
+    }'''),
         ('Bterm(bins[0]);', 'limbo_cocor_close(bins[0]);'),
         ('\tyyparse();', '\tyyparse();\n\tlimbo_cocor_finish();'),
         ('\tint doemit, haveout, havesym;',

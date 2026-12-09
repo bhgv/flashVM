@@ -357,6 +357,21 @@ Build and Run leave the editor buffer and its disk file untouched. The hosted
 compiler manages its own temporary workspace.
 [In-memory launch with redirected I/O](../disVM/runtime/LIMBOSCRIPT-RUNSTDIO.md)
 
+An editor `.b` buffer without `implement` runs its top-level statements in an
+implicit `init()`. For example, paste the following into a new Limbo document
+and choose **Build → Test** to see `ab12` in the IDE console.
+
+```limbo
+include "sys.m";
+
+sys := load Sys Sys->PATH;
+
+sys->print("ab12\n");
+```
+
+Use `->` to call a function exported by the loaded `Sys` module. Breakpoints
+refer to the lines in the editor buffer.
+
 **Debug → Debug** builds the current editor buffer and stops its entry in a
 child task of the IDE's own DisVM. The console keeps the same standard input
 and output controls as Test. Select a task and stack frame in the debugger to

@@ -131,6 +131,9 @@ symbolsource(path, anchor: string): string
 # RU: Разрешить собственный исходник скомпилированного скрипта в отдельной рабочей области IDE.
 dissymbolsource(path, anchor: string, draft: int): string
 {
+    if (path == "/__limbo_script_generated") {
+        return nil;
+    }
     local := symbolsource(path, anchor);
     if (local == nil && path == anchor && len path > 3 && path[len path - 3:] == ".bs") {
         local = symbolsource("/" + path[symbolbase(path):], "/");

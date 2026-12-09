@@ -5,7 +5,6 @@ implement LocalDebug;
 include "sys.m";
 include "uibridge.m";
 include "idecore.m";
-include "fircompiler.m";
 include "idedeskpane.m";
 include "idedebug.m";
 include "ideterminal.m";
@@ -24,13 +23,27 @@ send(owner: chan of Idedebug->Request, operation: int, target: ref Idedebug->Tar
 }
 
 
-# EN: Retire the borrowed terminal owner and its local debug run.
-# RU: Завершить заимствованное окно терминала и локальный отладочный запуск.
-close(pane: chan of Idedeskpane->Request)
+# EN: Exchange a command with the borrowed editor or terminal owner.
+# RU: Обменяться командой с заимствованным редактором или терминалом.
+request(pane: chan of Idedeskpane->Request, operation: int, intent: string, event: ref Uibridge->Message): Idedeskpane->Reply
 {
     answer := chan of Idedeskpane->Reply;
-    pane <-= Idedeskpane->Request(1, Idedeskpane->Shutdown, "", nil, answer);
-    <-answer;
+    pane <-= Idedeskpane->Request(1, operation, intent, event, answer);
+    return <-answer;
+}
+
+
+# EN: Require an authored line-five diagnostic for a bad untitled draft.
+# RU: Проверить диагностику пятой строки несохранённого черновика.
+badsource(panes: Idedeskpane, label: ref Uibridge->Message, source, note: string)
+{
+    editor := panes->start(Idedeskpane->Editor, nil, source);
+    answer := request(editor, Idedeskpane->Build, "compile", label);
+    request(editor, Idedeskpane->Shutdown, nil, nil);
+    if (answer.status == Idecore->Ok || answer.artifact != nil || answer.failure == nil ||
+        answer.failure.file != nil || answer.failure.line != 5 || answer.failure.note != note) {
+        raise "fail: wrong source diagnostic: " + answer.diagnostic;
+    }
 }
 
 
@@ -52,20 +65,23 @@ sourceline(answer: Idedebug->Reply): int
 init()
 {
     sys := load Sys Sys->PATH;
-    compiler := load Fircompiler Fircompiler->PATH;
+    panes := load Idedeskpane Idedeskpane->PATH;
     terminal := load Ideterminal Ideterminal->PATH;
     debugger := load Idedebug Idedebug->PATH;
     Target: import debugger;
-    draft := "implement Draft;\ninclude \"sys.m\";\nDraft: module { init: fn(); };\n" +
-        "init() {\n    sys := load Sys Sys->PATH;\n    count := 41;\n    count++;\n" +
-        "    sys->print(\"%d\\n\", count);\n    sys->sleep(2000);\n}\n";
-    (status, image, symbols, problem, nil, nil, nil, nil, nil, nil) :=
-        compiler->compile(Fircompiler->Limbo, Fircompiler->Dis, 0, array of byte draft, "/Unwritten.b");
-    if (status != Fircompiler->Ok) {
-        raise "fail: " + problem;
+    prefix := "include \"sys.m\";\n\nsys := load Sys Sys->PATH;\ncount := 41;\n";
+    draft := prefix + "sys->print(\"ab12\\n\");\ncount++;\nsys->sleep(2000);\n";
+    label := ref Uibridge->Message;
+    label.text = "Untitled1.b";
+    badsource(panes, label, prefix + "sys.print(\"ab12\\n\");\n", "'sys' of type Sys cannot be qualified with .");
+    badsource(panes, label, prefix + "sys->print(\"ab12\\n\";\n", "\")\" expected");
+    editor := panes->start(Idedeskpane->Editor, nil, draft);
+    built := request(editor, Idedeskpane->Build, "debug", label);
+    if (built.status != Idecore->Ok || built.artifact == nil || built.symbols == nil || built.launchsource != draft) {
+        raise "fail: " + built.diagnostic;
     }
-    (first, pid, key) := terminal->startdebug(nil, 1, "Debug · Draft", image, symbols);
-    (second, other, otherkey) := terminal->startdebug(nil, 2, "Debug · Other", image, symbols);
+    (first, pid, key) := terminal->startdebug(nil, 1, "Debug · Draft", built.artifact, built.symbols);
+    (second, other, otherkey) := terminal->startdebug(nil, 2, "Debug · Other", built.artifact, built.symbols);
     if (first == nil || second == nil || pid == other || key == otherkey) {
         raise "fail: two independent local targets";
     }
@@ -79,16 +95,16 @@ init()
     if (refused.status == Idedebug->Ok) {
         raise "fail: another local session was selectable";
     }
-    point := send(owner, Idedebug->Break, nil, "line 7 /Unwritten.b");
+    point := send(owner, Idedebug->Break, nil, "line 5 /Untitled1.b");
     if (point.status != Idedebug->Ok) {
         raise "fail: local source point: " + point.diagnostic;
     }
     answer = send(owner, Idedebug->Continue, nil, "");
-    for (attempt := 0; attempt < 100 && sourceline(answer) != 7; attempt++) {
+    for (attempt := 0; attempt < 100 && sourceline(answer) != 5; attempt++) {
         sys->sleep(5);
         answer = send(owner, Idedebug->Snapshot, nil, "");
     }
-    if (sourceline(answer) != 7) {
+    if (sourceline(answer) != 5) {
         raise "fail: local breakpoint: " + answer.source;
     }
     edit := answer.watch.stop + " 0 636f756e74 30783239 3939";
@@ -105,11 +121,12 @@ init()
         raise "fail: edited value missing on the same stop";
     }
     answer = send(owner, Idedebug->Step, nil, "instruction");
-    if (answer.status != Idedebug->Ok || sys->open("/Unwritten.b", Sys->OREAD) != nil) {
+    if (answer.status != Idedebug->Ok || sys->open("/Untitled1.b", Sys->OREAD) != nil) {
         raise "fail: step unsaved source";
     }
     send(owner, Idedebug->Shutdown, nil, "");
-    close(first);
-    close(second);
+    request(first, Idedeskpane->Shutdown, nil, nil);
+    request(second, Idedeskpane->Shutdown, nil, nil);
+    request(editor, Idedeskpane->Shutdown, nil, nil);
     sys->print("PASS in-process Limbo debugger: source point, stack, edit, step, isolated tasks and shutdown\n");
 }

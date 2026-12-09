@@ -10,11 +10,20 @@
 #define LIMBO_SCRIPT_AUTHORED "/__limbo_script_source"     /* Original physical coordinates before path substitution. */
 #define LIMBO_SCRIPT_INITIALIZER "/__limbo_script_init"   /* Same authored coordinates, with module-scope targets. */
 
-/* EN: Borrow the root source's stable compiler path. Return one for .bs.
- * Updates only the serialized compiler job's origin name.
- * RU: Заимствовать устойчивый путь корневого файла компилятора. Вернуть
- * один для .bs и запомнить его имя на время последовательной компиляции. */
-int limbo_script_root(const char *path);
+/* EN: Select the implicit entry for one serial root input.
+ * RU: Выбор неявной точки входа для корневого файла последовательной сборки. */
+typedef enum LimboScriptEntry
+{
+    LimboScriptNone,     /* Ordinary module or interface. */
+    LimboScriptCommand,  /* .bs shell entry with argv. */
+    LimboScriptProgram   /* Workspace .b with an ordinary init() entry. */
+} LimboScriptEntry;
+
+
+/* EN: Reset source origins and choose an entry candidate from the root path.
+ * RU: Сбросить происхождение исходников и выбрать возможный вход по пути. */
+LimboScriptEntry limbo_script_root(const char *path, int workspace);
+
 
 /* EN: Translate an authored script origin label to its actual path. Borrow
  * and return name unchanged for other files, including ordinary #line input.
@@ -26,9 +35,10 @@ const char *limbo_script_path(const char *name);
  * RU: Вернуть один для заимствованной метки перенесённого инициализатора. */
 int limbo_script_initializer(const char *name);
 
-/* EN: Borrow source and write an owned module snapshot to out/length on
- * success. On failure return zero with a copied original diagnostic.
- * RU: По заимствованному исходнику вернуть собственную копию модуля
- * и её длину. При отказе вернуть ноль и исходную диагностику. */
-int limbo_script_wrap(const void *source, size_t size, char **out, size_t *length, LimboDiagnostic *error);
+/* EN: Lower borrowed source to an owned module snapshot with mode's entry.
+ * On success borrow path through symbol emission. Failure preserves out and length.
+ * RU: Преобразовать заимствованный исходник в модуль с входом mode.
+ * При успехе заимствовать path до записи символов. При отказе сохранить out/length. */
+int limbo_script_wrap(const char *path, LimboScriptEntry mode, const void *source, size_t size,
+                      char **out, size_t *length, LimboDiagnostic *error);
 #endif

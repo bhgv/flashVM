@@ -11,11 +11,16 @@ static const char *script_path; /* Root source argv, borrowed through serial sym
 
 
 /* EN/RU: See script_source.h. / См. script_source.h. */
-int limbo_script_root(const char *path)
+LimboScriptEntry limbo_script_root(const char *path, int workspace)
 {
     size_t size = strlen(path);
-    script_path = size >= 3 && !strcmp(path + size - 3, ".bs") ? path : NULL;
-    return script_path != NULL;
+    script_path = NULL;
+    if (size >= 3 && !strcmp(path + size - 3, ".bs"))
+    {
+        return LimboScriptCommand;
+    }
+    return workspace && size >= 2 && !strcmp(path + size - 2, ".b") ?
+        LimboScriptProgram : LimboScriptNone;
 }
 
 
@@ -170,14 +175,18 @@ static int emit(const LimboTree *tree, int definitions, char *module, size_t *us
 
 
 /* EN/RU: See script_source.h. / См. script_source.h. */
-int limbo_script_wrap(const void *source, size_t size, char **out, size_t *length, LimboDiagnostic *error)
+int limbo_script_wrap(const char *path, LimboScriptEntry mode, const void *source, size_t size,
+                      char **out, size_t *length, LimboDiagnostic *error)
 {
-    static const char header[] = /* Private module ABI mirrored by scriptcmd.m. */
+    static const char header[] = /* Shared module name and synthetic position. */
         "#line 1 \"" LIMBO_SCRIPT_GENERATED "\"\n"
-        "implement __LimboScript;\n"
-        "__LimboScript: module { __limbo_script_entry: fn(argv: list of string); };\n"
-        "ARGS: array of string;\n";
-    static const char entry[] = /* Populate global ARGS before any authored executable statement. */
+        "implement __LimboScript;\n";
+    static const char command_exports[] = /* Private module ABI mirrored by scriptcmd.m. */
+        "__LimboScript: module { __limbo_script_entry: fn(argv: list of string); };\n";
+    static const char program_exports[] = /* Ordinary Dis program ABI used by Run and Debug. */
+        "__LimboScript: module { init: fn(); };\n";
+    static const char globals[] = "ARGS: array of string;\n"; /* Available to any script function. */
+    static const char command_entry[] = /* Populate ARGS before authored code. */
         "\n#line 10 \"" LIMBO_SCRIPT_GENERATED "\"\n"
         "__limbo_script_entry(__limbo_script_argv: list of string) {\n"
         "    ARGS = array[len __limbo_script_argv] of string;\n"
@@ -185,6 +194,10 @@ int limbo_script_wrap(const void *source, size_t size, char **out, size_t *lengt
         "        ARGS[__limbo_script_i] = hd __limbo_script_argv;\n"
         "        __limbo_script_argv = tl __limbo_script_argv;\n"
         "    }\n";
+    static const char program_entry[] = /* Editor Run supplies no positional arguments. */
+        "\n#line 10 \"" LIMBO_SCRIPT_GENERATED "\"\n"
+        "init() {\n"
+        "    ARGS = array[0] of string;\n";
     static const char footer[] = /* Complete the implicit entry outside authored coordinates. */
         "\n#line 20 \"" LIMBO_SCRIPT_GENERATED "\"\n}\n";
     LimboTree *tree = NULL;
@@ -194,9 +207,12 @@ int limbo_script_wrap(const void *source, size_t size, char **out, size_t *lengt
     }
     char *module = malloc(LIMBO_WORKSPACE_FILE + 1U);
     size_t used = 0;
+    const char *exports = mode == LimboScriptProgram ? program_exports : command_exports;
+    const char *entry = mode == LimboScriptProgram ? program_entry : command_entry;
     int ok = module &&
-        append(module, &used, header, sizeof(header) - 1) && emit(tree, 1, module, &used) &&
-        append(module, &used, entry, sizeof(entry) - 1) && emit(tree, 0, module, &used) &&
+        append(module, &used, header, sizeof(header) - 1) && append(module, &used, exports, strlen(exports)) &&
+        append(module, &used, globals, sizeof(globals) - 1) && emit(tree, 1, module, &used) &&
+        append(module, &used, entry, strlen(entry)) && emit(tree, 0, module, &used) &&
         append(module, &used, footer, sizeof(footer) - 1);
     limbo_tree_destroy(tree);
     if (!ok)
@@ -206,6 +222,7 @@ int limbo_script_wrap(const void *source, size_t size, char **out, size_t *lengt
         snprintf(error->message, sizeof(error->message), "cannot stage the implicit Limbo script module");
         return 0;
     }
+    script_path = path;
     *out = module;
     *length = used;
     return 1;

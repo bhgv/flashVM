@@ -57,6 +57,40 @@ static void capture(void *context, LimboTokenSpan span)
 }
 
 
+/* EN: Check the borrowed source. For a module-free workspace .b or a .bs command,
+ * replace bytes with an owned implicit module. Preserve authored diagnostics and recheck
+ * the actual bytes consumed by the backend. synthetic reports whether a wrapper was made.
+ * RU: Проверить исходник. Для .b без модуля или команды .bs заменить bytes собственным
+ * неявным модулем и проверить байты для транслятора. synthetic сообщает о создании обёртки. */
+static int check_source(Input *input, StyxRpcDisBytes *bytes, const char *path, LimboScriptEntry mode,
+                        int *synthetic, LimboDiagnostic *diagnostic)
+{
+    static const char implement[] = "implement"; /* First significant token of an explicit module. */
+    if (mode != LimboScriptCommand)
+    {
+        int ok = limbo_check_tokens(bytes->data, bytes->size, capture, input, diagnostic);
+        int module = input->used && input->span[0].length == sizeof(implement) - 1 &&
+            !memcmp(bytes->data + input->span[0].offset, implement, sizeof(implement) - 1);
+        if (mode != LimboScriptProgram || module || diagnostic->code < 0 || input->failed)
+        {
+            return ok;
+        }
+    }
+    char *wrapped = NULL;
+    size_t size = 0;
+    if (!limbo_script_wrap(path, mode, bytes->data, bytes->size, &wrapped, &size, diagnostic))
+    {
+        return 0;
+    }
+    free((void *)bytes->data);
+    bytes->data = (const unsigned char *)wrapped;
+    bytes->size = input->size = size;
+    input->used = 0;
+    *synthetic = 1;
+    return limbo_check_tokens(bytes->data, bytes->size, capture, input, diagnostic);
+}
+
+
 /* EN: Parse the actual bytes that will be consumed and stack a fresh token cursor.
  * RU: Разобрать именно те байты, которые будут прочитаны, и поместить курсор в стек. */
 Biobuf *limbo_cocor_input(Biobuf *original, const char *path)
@@ -69,7 +103,7 @@ Biobuf *limbo_cocor_input(Biobuf *original, const char *path)
     {
         return NULL;
     }
-    int script = !current && limbo_script_root(path);
+    LimboScriptEntry mode = current ? LimboScriptNone : limbo_script_root(path, limbo_workspace_enabled());
     input = calloc(1, sizeof(*input));
     bytes.data = malloc(SOURCE_LIMIT + 1);
     count = bytes.data ? Bread(original, (void *)bytes.data, SOURCE_LIMIT + 1) : -1;
@@ -81,22 +115,18 @@ Biobuf *limbo_cocor_input(Biobuf *original, const char *path)
     else
     {
         bytes.size = input->size = (size_t)count;
-        char *wrapped = NULL;
-        size_t wrapped_size = 0;
-        int ready = !script || limbo_script_wrap(bytes.data, bytes.size, &wrapped, &wrapped_size, &diagnostic);
-        if (wrapped)
+        int synthetic = 0;
+        if (!check_source(input, &bytes, path, mode, &synthetic, &diagnostic))
         {
-            free((void *)bytes.data);
-            bytes.data = (const unsigned char *)wrapped;
-            bytes.size = input->size = wrapped_size;
-        }
-        if (!ready || !limbo_check_tokens(bytes.data, bytes.size, capture, input, &diagnostic))
-        {
-            if (!wrapped)
+            if (!synthetic)
             {
                 limbo_workspace_error(path, diagnostic.line, diagnostic.offset, diagnostic.message);
+                werrstr("Coco/R %d:%d: %s", diagnostic.line, diagnostic.column, diagnostic.message);
             }
-            werrstr("Coco/R %d:%d: %s", diagnostic.line, diagnostic.column, diagnostic.message);
+            else
+            {
+                werrstr("could not validate the implicit Limbo script module: %s", diagnostic.message);
+            }
         }
         else if (input->failed)
         {

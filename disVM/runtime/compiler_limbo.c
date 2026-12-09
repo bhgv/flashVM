@@ -246,8 +246,7 @@ static void main_span(DvmCompileOutput *output, const unsigned char *source, siz
     output->length = end - first;
 }
 
-
-/* EN: Map the older main-file log format to one physical UTF-8 byte line.
+/* EN: Map the main-file log format to one physical UTF-8 byte line.
  * path/source/size belong to the job. Keep include errors as plain text.
  * RU: Сопоставить первую ошибку основного файла физической строке UTF-8.
  * path/source/size принадлежат заданию. Ошибки include сохраняются текстом. */
@@ -260,6 +259,11 @@ static void select_line(DvmCompileOutput *output, const char *path, const unsign
     if (!strncmp(message, path, length) && message[length] == ':')
     {
         position = message + length + 1;
+        if (!strncmp(position, " Coco/R ", 8))
+        {
+            position += 8;
+            kind = FIR_DIAG_SYNTAX;
+        }
     }
     else if (!strncmp(message, "can't open ", 11) && !strncmp(message + 11, path, length) &&
              !strncmp(message + 11 + length, ": Coco/R ", 9))
