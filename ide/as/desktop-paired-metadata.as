@@ -66,6 +66,9 @@ function applyDesktopMetadata(kind) {
     if (kind == "0001003c") {
         var sources = _root.recvDesktopDebugCatalog(desktopWire);
     }
+    if (kind == "0001003d") {
+        var launch = _root.recvDesktopRunAsset(desktopWire);
+    }
     if (!kind.indexOf("0001003b")) {
         var tasks = _root.recvDesktopDebugTasks(desktopWire.substr(53), ("0x" + desktopWire.substr(29, 8)) * 1);
     }

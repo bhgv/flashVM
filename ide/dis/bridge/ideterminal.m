@@ -10,4 +10,16 @@ Ideterminal: module
     # RU: Запустить sh и потоки ввода-вывода. notices получает identity для
     # перерисовки по новому выводу. Вернуть endpoint либо nil при ошибке.
     start: fn(notices: chan of int, identity: int): chan of Idedeskpane->Request;
+
+    # EN: Start a Dis image in its own console window. The image is borrowed
+    # through launch. Return a pane endpoint or nil on setup failure.
+    # RU: Запустить образ Dis в отдельном окне консоли. Образ заимствуется
+    # до запуска. Вернуть endpoint либо nil при ошибке.
+    startbuffer: fn(notices: chan of int, identity: int, title: string,
+                    image: array of byte): chan of Idedeskpane->Request;
+
+    # EN: Start a paused local run. Return the console, PID and session key.
+    # RU: Запустить остановленную локальную задачу. Вернуть окно, PID и ключ.
+    startdebug: fn(notices: chan of int, identity: int, title: string, image, symbols: array of byte):
+                  (chan of Idedeskpane->Request, int, string);
 };

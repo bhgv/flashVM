@@ -30,6 +30,13 @@ static __thread DebugTarget *current; /* Permanent source owner only; never migr
  * RU: Создать 128 random session bits до startup; ноль при отказе OS entropy. */
 int dvm_debug_session_init(void)
 {
+    return dvm_debug_local_key(dvm_debug_service.session);
+}
+
+
+/* EN/RU: See debugger.h. / См. debugger.h. */
+int dvm_debug_local_key(char key[33])
+{
     unsigned char bytes[16];
     size_t used = 0;
     while (used < sizeof(bytes))
@@ -47,7 +54,7 @@ int dvm_debug_session_init(void)
     }
     for (used = 0; used < sizeof(bytes); used++)
     {
-        snprintf(dvm_debug_service.session + used * 2, 3, "%02x", bytes[used]);
+        snprintf(key + used * 2, 3, "%02x", bytes[used]);
     }
     return 1;
 }
@@ -55,10 +62,10 @@ int dvm_debug_session_init(void)
 
 /* EN: Bind this OS owner once to pid. Allocate native storage; return0 on failure.
  * RU: Привязать OS owner к pid один раз. Native storage; вернуть0 при отказе. */
-int dvm_debug_bind(int pid, int migration_job)
+int dvm_debug_bind(int pid, int migration_job, const char *key, int entry)
 {
     DebugTarget *target;
-    if (!dvm_debug_enabled)
+    if (!dvm_debug_enabled && !key[0])
     {
         return 1;
     }
@@ -80,7 +87,8 @@ int dvm_debug_bind(int pid, int migration_job)
     target->pid = pid;
     target->migration_job = migration_job;
     target->last_engine = -1;
-    target->requested = dvm_debug_reload_initial_stop(pid);
+    memcpy(target->local_key, key, sizeof(target->local_key));
+    target->requested = entry || dvm_debug_reload_initial_stop(pid);
     fvm_port_sync_lock(dvm_debug_service.lock);
     target->next = dvm_debug_service.targets;
     dvm_debug_service.targets = target;

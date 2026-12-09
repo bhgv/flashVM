@@ -18,4 +18,4 @@ The call returns one after successful launch or zero if the image or
 launch is rejected. It acknowledges startup and returns before the child
 exits. The caller retains ownership of its array.
 
-[Module declaration](../module/limboscript.m)
+[Redirect standard I/O with Limboscript.runstdio](LIMBOSCRIPT-RUNSTDIO.md) · [Module declaration](../module/limboscript.m)

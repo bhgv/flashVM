@@ -123,8 +123,10 @@ failDesktopSVGTest = function(editor, message) {
         var painted = _root.paintDesktopMovieWindow(window);
         var shown = _root.updateDesktopFloatingNote(window, message);
     }
-    var drawn = _root.paintDesktopSVGScenePanel(editor);
-    var shown = _root.finishDesktopSVGFrame(editor);
+    if (!editor.movieStandalone) {
+        var drawn = _root.paintDesktopSVGScenePanel(editor);
+        var shown = _root.finishDesktopSVGFrame(editor);
+    }
 };
 
 
@@ -146,7 +148,9 @@ advanceDesktopSVGTest = function(editor) {
             if (changed + !!(frame - editor.movieFrame)) {
                 editor.movieFrame = frame;
                 var painted = _root.paintDesktopMovieWindow(window);
-                var controls = _root.paintDesktopSVGScenePanel(editor);
+                if (!editor.movieStandalone) {
+                    var controls = _root.paintDesktopSVGScenePanel(editor);
+                }
                 var shown = _root.presentDesktopEditor(window.pane);
             }
             editor.movieTimer = setTimeout(function() {

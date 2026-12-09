@@ -85,10 +85,14 @@ startDesktopDebugTab = function(draft, text) {
 // RU: Загрузить выбранный исходник. Между вкладками кэшировать только собранные единицы.
 loadDesktopDebugTab = function(draft) {
     var tab = draft.tab;
+    var group = draft.debugGroup;
+    if (group.remote && !group.owner.avm1 && desktopDisDraft && desktopDisDraft[0] == tab[2]) {
+        tab.text = desktopDisDraft[1];
+        tab.loaded = true;
+    }
     if (tab.loaded) {
         var cached = _root.startDesktopDebugTab(draft, tab.text);
     } else {
-        var group = draft.debugGroup;
         var task = false;
         if (group.remote) {
             if (tab.embedded) {

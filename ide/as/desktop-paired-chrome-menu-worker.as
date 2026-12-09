@@ -7,20 +7,29 @@ desktopMenuLayout = function(open, y, settings, actions) {
     var body = [];
     var anchor = 8 + (open - 1) * 32 - y;
     var top = settings[4];
-    if (open * !Math.max(0, 0 - anchor) * !Math.max(0, anchor + 27 - top)) {
+    if (open && anchor >= 0 && anchor + 27 <= top) {
         var height = settings[1];
-        var columns = 3 + !!Math.max(0, 340 - height);
+        var columns = 3 + (height < 340);
         var count = actions[open].length;
-        var legend = !(open - 1) * !Math.max(0, 300 - height) * 72;
+        var legend = 0;
+        if (open == 1 && height >= 300) {
+            legend = 72;
+        }
         var step = 49;
-        if (!(open - 6)) {
+        if (open == 4) {
+            step = 66;
+        }
+        if (open == 5) {
+            step = 92;
+        }
+        if (open == 6) {
             step = 108;
             columns = 1;
         }
         var width = Math.min(count, columns) * step + 11;
         var tall = Math.ceil(count / columns) * 32 + 11 + legend;
         body = [settings[0] - 66 - width, Math.max(0, Math.min(anchor - 8, height - 8 - tall)),
-            width, tall, anchor, columns, legend];
+            width, tall, anchor, columns, legend, step];
     }
     return body;
 };

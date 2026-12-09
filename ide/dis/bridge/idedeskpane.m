@@ -89,6 +89,9 @@ Idedeskpane: module
         colors: string; # Empty while pending; otherwise one ASCII palette class 0..5 per body scalar.
         failure: ref Failure; # Build/Diagnostic only; first located compiler error.
         annotation: ref Annotation; # Body-relative error label for this revision, if any.
+        artifact: array of byte; # Immutable compiled image for a test or debug run.
+        symbols: array of byte; # Immutable source map for that exact debug image.
+        launchsource: string; # Exact editor text compiled for a test/debug run.
     };
 
     # Create an exclusive process and ordinary channel. Editor owns a real Idecore

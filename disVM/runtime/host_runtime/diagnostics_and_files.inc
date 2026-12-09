@@ -313,7 +313,7 @@ static int dedicated_controller_pending(void)
         }
     }
 #endif
-    if (dvm_debug_enabled && dvm_debug_requested())
+    if (dvm_debug_requested())
     {
         return 1;
     }

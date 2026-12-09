@@ -20,6 +20,13 @@ static __thread DVM_NativeContext *inspector; /* Transport's own context, never 
  * Войти helper admission без process/turn; source gate удерживает исследуемые roots. */
 int dvm_debug_inspector_enter(void)
 {
+    /* A managed local client is already an ACTIVE GC participant. The
+     * target's publication is held by the protocol's native locks.
+     * Локальный клиент уже ACTIVE. Снимок удерживается блокировками протокола. */
+    if (!inspector && dvm_native_context_current())
+    {
+        return 1;
+    }
     if (!inspector)
     {
         inspector = dvm_native_process_create(NULL);
@@ -53,7 +60,7 @@ int dvm_debug_inspector_enter(void)
  * Отбросить все borrowed managed values до rootless helper leave. */
 void dvm_debug_inspector_leave(void)
 {
-    if (!dvm_native_owner_leave(dvm_native_owner_current()))
+    if (inspector && !dvm_native_owner_leave(dvm_native_owner_current()))
     {
         abort();
     }

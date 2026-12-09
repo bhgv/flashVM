@@ -104,7 +104,7 @@ dissourcepoint(endpoint: ref Endpoint, location: string): (string, string)
         }
         data := disimagebytes(endpoint, image);
         if (data != nil) {
-            pc := reloaddispc(scripts, data, image.name, image.anchor, path, image.instructions, line);
+            pc := reloaddispc(scripts, data, image.name, image.anchor, path, image.instructions, line, disdraft(endpoint));
             if (pc >= 0) {
                 if (found != nil) {
                     return (nil, nil);
@@ -122,7 +122,7 @@ dissourcepoint(endpoint: ref Endpoint, location: string): (string, string)
         }
         (map, name, anchor, count) := dispointmap(frame);
         if (map != nil) {
-            pc := reloaddispc(scripts, map, name, anchor, path, count, line);
+            pc := reloaddispc(scripts, map, name, anchor, path, count, line, disdraft(endpoint));
             if (pc >= 0) {
                 if (found != nil) {
                     return (nil, nil);
@@ -158,7 +158,7 @@ dispointdata(endpoint: ref Endpoint, path: string): (array of byte, string, stri
 
 # EN: Resolve an exact logical PC back to its canonical authored line.
 # RU: Разрешить точный логический PC в канонический исходник и строку.
-dispointlocation(scripts: Limboscript, data: array of byte, name, anchor: string, pc, count: int): (string, int)
+dispointlocation(scripts: Limboscript, data: array of byte, name, anchor: string, pc, count, draft: int): (string, int)
 {
     if (data == nil || scripts == nil || pc < 0 || pc >= count) {
         return (nil, 0);
@@ -167,7 +167,7 @@ dispointlocation(scripts: Limboscript, data: array of byte, name, anchor: string
     if (fields != 5 || !decimal(hd words)) {
         return (nil, 0);
     }
-    return (dissymbolsource(symbolunhex(hd tl tl words), anchor), int hd words);
+    return (dissymbolsource(symbolunhex(hd tl tl words), anchor, draft), int hd words);
 }
 
 
@@ -236,7 +236,7 @@ dissetpoint(endpoint: ref Endpoint, commands, results: ref Sys->FD, operation: i
     if (operation == Break) {
         (map, name, anchor, count) := dispointdata(endpoint, modulepath);
         scripts := load Limboscript Limboscript->PATH;
-        (source, line) = dispointlocation(scripts, map, name, anchor, int pc, count);
+        (source, line) = dispointlocation(scripts, map, name, anchor, int pc, count, disdraft(endpoint));
         if (expression != nil) {
             if (scripts == nil || map == nil) {
                 return (Refused, "Load the matching Limbo symbol map to bind this condition's locals.");

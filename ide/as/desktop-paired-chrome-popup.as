@@ -33,7 +33,7 @@ buildDesktopPopup = function(drawer, open, body, labels) {
     var plate = _root.drawDesktopChromeItem(drawer, 1, 55, [0, 0, body[2], body[3]], 2, "", false);
     drawer.pointerTail = _root.drawDesktopChromeItem(drawer, 2, 71, [body[2] - 1, 0, 12, 16], 3, "", false);
     var rows = desktopMenuRows[open];
-    var step = 49 + 59 * !(open - 6);
+    var step = body[7];
     var row = 0;
     while (Math.max(0, rows.length - row)) {
         var line = Math.floor(row / body[5]);

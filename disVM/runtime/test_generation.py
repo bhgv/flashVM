@@ -148,11 +148,11 @@ def main():
                 b"__atomic_fetch_add(&dvm_runtime_instructions, 1, __ATOMIC_RELAXED);"
             )
             != 1
-            or dispatch.count(b"if(dvm_debug_enabled || dvm_runtime_instruction_limit)") != 1
+            or dispatch.count(b"if(dvm_debug_enabled || p->debug_local || dvm_runtime_instruction_limit)") != 1
         ):
             raise RuntimeError("instruction quota/counter must share one dispatch boundary")
         poll = dispatch.index(b"if(!dvm_native_context_poll()) abort();")
-        guard = dispatch.index(b"if(dvm_debug_enabled || dvm_runtime_instruction_limit)")
+        guard = dispatch.index(b"if(dvm_debug_enabled || p->debug_local || dvm_runtime_instruction_limit)")
         step = dispatch.index(b"dvm_runtime_step();")
         inline = dispatch.index(
             b"__atomic_fetch_add(&dvm_runtime_instructions, 1, __ATOMIC_RELAXED);"
@@ -172,7 +172,7 @@ def main():
             or b"R.d" in channel.replace(b"DVM_R.d", b"")
         ):
             raise RuntimeError("native channel entry lost protected TLS register restoration")
-        translated = dispatch.index(b"if(step != nil && step())", inline)
+        translated = dispatch.index(b"if(!interpreter_only && step != nil && step())", inline)
         decode = dispatch.index(b"vmdecode(&fetched);", translated)
         if not checked < identity < poll < guard < step < inline < translated < decode:
             raise RuntimeError(

@@ -129,13 +129,28 @@ symbolsource(path, anchor: string): string
 
 # EN: Resolve an exact compiled script's own source in a separate IDE workspace.
 # RU: Разрешить собственный исходник скомпилированного скрипта в отдельной рабочей области IDE.
-dissymbolsource(path, anchor: string): string
+dissymbolsource(path, anchor: string, draft: int): string
 {
     local := symbolsource(path, anchor);
     if (local == nil && path == anchor && len path > 3 && path[len path - 3:] == ".bs") {
         local = symbolsource("/" + path[symbolbase(path):], "/");
     }
+    if (local == nil && draft && path != "" && path[0] == '/' && len array of byte path <= 256) {
+        return path;
+    }
     return local;
+}
+
+
+# EN: Identify a local run whose source map was compiled from an editor snapshot.
+# RU: Определить локальный запуск с картой исходников из снимка редактора.
+disdraft(endpoint: ref Endpoint): int
+{
+    pick route := endpoint.target {
+    Dis =>
+        return route.localkey != "";
+    }
+    return 0;
 }
 
 
@@ -169,7 +184,7 @@ dissymbols(endpoint: ref Endpoint, row: string): string
     }
     line := hd parts;
     column := hd tl parts;
-    path := dissymbolsource(symbolunhex(hd tl tl parts), anchor);
+    path := dissymbolsource(symbolunhex(hd tl tl parts), anchor, disdraft(endpoint));
     encoded := "-";
     if (path != "") {
         encoded = symbolhex(path);

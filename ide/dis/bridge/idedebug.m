@@ -29,6 +29,7 @@ Idedebug: module
             results: ref Sys->FD; # Input from the same debugger.
             pid: int; # Exact resident PID, or zero to select the first resident once.
             events: ref Sys->FD; # Optional change stream from the same grant as the command pair.
+            localkey: string; # Private in-VM session key when no descriptor pair is used.
         }
     };
 

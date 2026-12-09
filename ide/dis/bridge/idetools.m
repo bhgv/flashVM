@@ -20,6 +20,8 @@ Idetools: module
     BuildDiagnostic: con 47; # Select the current source diagnostic.
     BuildLog: con 48; # Reveal the shared build console.
     RunBuffer: con 62; # Build and launch the current Limbo buffer.
+    CompileBuffer: con 63; # Check the selected buffer through the FIR frontend.
+    DebugBuffer: con 64; # Start a local debugger for the selected project.
     BuildTerminal: con 49; # Open or reveal the interactive shell window.
     DebugWatch: con 50; # Open or reveal the debugger's live Watch pane.
     DebugTransport: con 51; # Open or refresh diagnostics for both StyxRPC owners.

@@ -61,6 +61,17 @@ void dvm_compile(
 void dvm_compile_debug_actions(const unsigned char *, size_t, unsigned unit, DvmCompileOutput *);
 
 
+/* EN: Compile single-file ActionScript into owned FWS and exact SWD.
+ * RU: Скомпилировать один файл ActionScript в FWS и соответствующий SWD. */
+#define DVM_COMPILER_TARGET_DEBUG_SWF 6 /* Separate movie and symbol outputs. */
+void dvm_compile_debug_swf(int language, const unsigned char *source, size_t size, DvmCompileOutput *output);
+
+
+/* EN: Replace output's owned FWS and FIR debug bytes with a matched FWS/SWD pair.
+ * RU: Заменить FWS и диагностические байты FIR в output парой FWS/SWD. */
+int dvm_link_source_symbols(const unsigned char *source, size_t size, DvmCompileOutput *output);
+
+
 #define DVM_SCENE_BOUNDS 2 /* Measure path instead of linking a movie. / Измерение контура. */
 #define DVM_SCENE_DEBUG 3  /* Link FWS and SWD for this manifest. / Сборка FWS и SWD. */
 #define DVM_SCENE_PLAN_LIMIT (32U * 1024U * 1024U) /* Copied SWLP1 byte budget. / Бюджет плана SWLP1. */

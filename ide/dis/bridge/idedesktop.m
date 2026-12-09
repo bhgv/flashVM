@@ -24,6 +24,7 @@ Idedesktop: module
     BreakpointView: con 65594; # View: breakpoint rows. Flags: partial; first: byte offset; second: total bytes.
     DebugSourceView: con 65596; # View: counted source index fragments.
     DebugTaskView: con 65595; # View: selected task ID and complete ASCII task rows.
+    RunAsset: con 65597; # Mode, fragment offset, total ASCII size, immutable encoded launch data.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     ChromeRecent: con 8; # App-owned one-based saved-file slot.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.

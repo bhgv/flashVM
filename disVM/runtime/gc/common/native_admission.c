@@ -88,7 +88,7 @@ static int native_try_leave(int shared)
         fprintf(stderr, "disvm: native heap release failed\n");
         exit(1);
     }
-    if (!shared && dvm_debug_enabled)
+    if (!shared)
     {
         dvm_debug_native_publish(process, &DVM_R);
     }
@@ -145,7 +145,7 @@ static void native_enter(int released, int shared)
         fprintf(stderr, "disvm: invalid native heap reentry phase\n");
         exit(1);
     }
-    if (!shared && dvm_debug_enabled)
+    if (!shared)
     {
         dvm_debug_native_gate(dvm_native_context_process(dvm_native_context_current()));
     }

@@ -1,11 +1,12 @@
 # Copyright (c) 2026 bhgv
-# EN: Line-oriented shell pane with a bounded transcript and independent byte I/O.
-# RU: Терминал shell с редактированием строки, ограниченным журналом и отдельным I/O.
+# EN: Line-oriented console for shell and buffer runs, with independent byte I/O.
+# RU: Построчная консоль shell и запуска буфера с независимым вводом-выводом.
 implement Ideterminal;
 include "sys.m";
 include "draw.m";
 include "sh.m";
 include "processctl.m";
+include "limboscript.m";
 include "uibridge.m";
 include "idecore.m";
 include "ideinput.m";
@@ -16,6 +17,7 @@ include "ideterminal.m";
 Window: con 200; # Visible scalars per desktop descriptor.
 Scrollback: con 4096; # Retained transcript scalars.
 History: con 32; # Command lines retained for Up and Down.
+OutputEnd, OutputText, InputEnd: con iota; # Worker events; closing stdin does not end output.
 
 
 # EN: Give the shell its own working directory and attach standard streams.
@@ -59,7 +61,7 @@ supply(sys: Sys, control: Processctl, fd: ref Sys->FD, lines: chan of string,
         for (at := 0; at < len bytes;) {
             count := sys->write(fd, bytes[at:], len bytes - at);
             if (count <= 0) {
-                events <-= (-1, "\n[Terminal input closed]\n");
+                events <-= (InputEnd, "\n[Terminal input closed]\n");
                 return;
             }
             at += count;
@@ -72,7 +74,8 @@ supply(sys: Sys, control: Processctl, fd: ref Sys->FD, lines: chan of string,
 # the next read. Publish immutable text and one EOF or error event.
 # RU: Декодировать общий поток stdout/stderr. Сохранить неполный хвост UTF-8
 # до следующего чтения. Передать неизменяемый текст и один EOF либо ошибку.
-receive(sys: Sys, control: Processctl, fd: ref Sys->FD, events: chan of (int, string), ready: chan of int)
+recvoutput(sys: Sys, control: Processctl, fd: ref Sys->FD, events: chan of (int, string),
+           ready: chan of int, done: string)
 {
     ready <-= control->pid();
     buffer := array[1024] of byte;
@@ -81,12 +84,12 @@ receive(sys: Sys, control: Processctl, fd: ref Sys->FD, events: chan of (int, st
         count := sys->read(fd, buffer[pending:], len buffer - pending);
         if (count <= 0) {
             if (pending) {
-                events <-= (1, "�");
+                events <-= (OutputText, "�");
             }
             if (count < 0) {
-                events <-= (-1, "\n[Terminal output closed]\n");
+                events <-= (OutputEnd, "\n[Terminal output closed]\n");
             } else {
-                events <-= (0, "\n[Shell exited]\n");
+                events <-= (OutputEnd, done);
             }
             return;
         }
@@ -102,7 +105,7 @@ receive(sys: Sys, control: Processctl, fd: ref Sys->FD, events: chan of (int, st
                 }
             }
             if (text != "") {
-                events <-= (1, text);
+                events <-= (OutputText, text);
             }
         }
         pending = total - complete;
@@ -131,34 +134,60 @@ append(old, new: string): string
 # RU: Обслуживать shell, каналы и редактируемую строку до Shutdown. Владеть
 # тремя дочерними процессами. Объединять сигналы готовности без блокировки
 # ответа окна. При ошибке запуска startup получает nil.
-serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinput,
+serve(sys: Sys, control: Processctl, fields: Idefield, policy: Ideinput, title: string, image, symbols: array of byte,
       requests: chan of Idedeskpane->Request, notices: chan of int, identity: int,
-      startup: chan of chan of Idedeskpane->Request)
+      startup: chan of (chan of Idedeskpane->Request, int, string))
 {
     input := array[2] of ref Sys->FD;
     output := array[2] of ref Sys->FD;
     if (sys->pipe(input) < 0 || sys->pipe(output) < 0) {
-        startup <-= nil;
+        startup <-= (nil, 0, "");
         return;
     }
     lines := chan[8] of string;
     received := chan[4] of (int, string);
     ready := chan of int;
-    spawn shelltask(sys, control, shell, input[1], output[1], ready);
-    shellpid := <-ready;
-    if (shellpid < 0) {
-        startup <-= nil;
+    pid := 0;
+    key := "";
+    runner: Limboscript;
+    done := "\n[Shell exited]\n";
+    if (image == nil) {
+        shell := load Sh Sh->PATH;
+        if (shell != nil) {
+            spawn shelltask(sys, control, shell, input[1], output[1], ready);
+            pid = <-ready;
+        }
+    } else {
+        runner = load Limboscript Limboscript->PATH;
+        if (runner != nil) {
+            if (symbols != nil) {
+                started := runner->rundebug(image, symbols, input[1].fd, output[1].fd, output[1].fd);
+                (count, parts) := sys->tokenize(started, " ");
+                if (count == 2) {
+                    pid = int hd parts;
+                    key = hd tl parts;
+                }
+            } else {
+                pid = runner->runstdio(image, input[1].fd, output[1].fd, output[1].fd);
+            }
+        }
+        image = nil;
+        symbols = nil;
+        done = "\n[Program output closed]\n";
+    }
+    if (pid <= 0) {
+        startup <-= (nil, 0, "");
         return;
     }
     input[1] = nil;
     output[1] = nil;
     spawn supply(sys, control, input[0], lines, received, ready);
     writer := <-ready;
-    spawn receive(sys, control, output[0], received, ready);
+    spawn recvoutput(sys, control, output[0], received, ready, done);
     reader := <-ready;
     input = nil;
     output = nil;
-    startup <-= requests;
+    startup <-= (requests, pid, key);
 
     line := fields->create();
     history := array[History] of string;
@@ -194,8 +223,11 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
             if (scroll) {
                 scroll += len chunk;
             }
-            if (status <= 0) {
+            if (status == OutputEnd) {
                 running = 0;
+                control->killwait(writer);
+            } else if (status == InputEnd) {
+                inputopen = 0;
             }
             if (notices != nil) {
                 notification = notices;
@@ -209,11 +241,14 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
         }
         status := Idecore->Invalid;
         if (request.operation == Idedeskpane->Shutdown) {
-            control->killwait(shellpid);
+            if (key != "") {
+                runner->debugcmd(key, "stop-job 0");
+            }
+            control->killwait(pid);
             control->killwait(writer);
             control->killwait(reader);
             request.reply <-= Idedeskpane->Reply(request.id, Idecore->Ok, Idedeskpane->Terminal,
-                "", "", 0, 0, 0, -1, -1, 0, 0, "", 0, "", "", nil, 0, "", nil, nil);
+                "", "", 0, 0, 0, -1, -1, 0, 0, "", 0, "", "", nil, 0, "", nil, nil, nil, nil, "");
             return;
         }
         transfer := "";
@@ -227,7 +262,7 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
             status = Idecore->Ok;
         } else if (request.operation == Idedeskpane->TerminalDelta && local) {
             transfer = delta;
-            outputflags = (running && inputopen) + 2 * reset;
+            outputflags = ((running && inputopen) | (reset << 1));
             delta = "";
             reset = 0;
             status = Idecore->Ok;
@@ -342,7 +377,7 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
             }
         }
         request.reply <-= Idedeskpane->Reply(request.id, status, Idedeskpane->Terminal,
-            "Terminal", body[first:last], outputflags, 0, first, caret, anchor, 0, 0, transfer, 0, "", "", nil, 0, "", nil, nil);
+            title, body[first:last], outputflags, 0, first, caret, anchor, 0, 0, transfer, 0, "", "", nil, 0, "", nil, nil, nil, nil, "");
     }
 }
 
@@ -350,15 +385,46 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
 # EN/RU: See ideterminal.m. / См. ideterminal.m.
 start(notices: chan of int, identity: int): chan of Idedeskpane->Request
 {
-    sys := load Sys Sys->PATH;
-    control := load Processctl Processctl->PATH;
-    shell := load Sh Sh->PATH;
-    fields := load Idefield Idefield->PATH;
-    policy := load Ideinput Ideinput->PATH;
-    if (sys == nil || control == nil || shell == nil || fields == nil || policy == nil) {
+    (pane, nil, nil) := startowner(notices, identity, "Terminal", nil, nil);
+    return pane;
+}
+
+
+# EN/RU: See ideterminal.m. / См. ideterminal.m.
+startbuffer(notices: chan of int, identity: int, title: string, image: array of byte): chan of Idedeskpane->Request
+{
+    if (len image == 0) {
         return nil;
     }
-    startup := chan of chan of Idedeskpane->Request;
-    spawn serve(sys, control, shell, fields, policy, chan of Idedeskpane->Request, notices, identity, startup);
+    (pane, nil, nil) := startowner(notices, identity, title, image, nil);
+    return pane;
+}
+
+
+# EN/RU: See ideterminal.m. / См. ideterminal.m.
+startdebug(notices: chan of int, identity: int, title: string, image, symbols: array of byte):
+    (chan of Idedeskpane->Request, int, string)
+{
+    if (len image == 0 || len symbols == 0) {
+        return (nil, 0, "");
+    }
+    return startowner(notices, identity, title, image, symbols);
+}
+
+
+# EN: Resolve shared terminal services and wait for one private startup acknowledgement.
+# RU: Загрузить общие службы терминала и дождаться подтверждения приватного запуска.
+startowner(notices: chan of int, identity: int, title: string, image, symbols: array of byte):
+    (chan of Idedeskpane->Request, int, string)
+{
+    sys := load Sys Sys->PATH;
+    control := load Processctl Processctl->PATH;
+    fields := load Idefield Idefield->PATH;
+    policy := load Ideinput Ideinput->PATH;
+    if (sys == nil || control == nil || fields == nil || policy == nil) {
+        return (nil, 0, "");
+    }
+    startup := chan of (chan of Idedeskpane->Request, int, string);
+    spawn serve(sys, control, fields, policy, title, image, symbols, chan of Idedeskpane->Request, notices, identity, startup);
     return <-startup;
 }

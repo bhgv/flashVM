@@ -46,7 +46,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.windows = array[desktop.desk->MaxWindows] of chan of Idedeskpane->Request;
     # EN/RU: Empty slots have no published pane / В свободных ячейках ещё нет снимка окна.
     desktop.shown = array[desktop.desk->MaxWindows] of {
-        * => Idedeskpane->Reply(0, 0, 0, "", "", 0, 0, 0, -1, -1, 0, 0, "", 0, "", "", nil, 0, "", nil, nil)
+        * => Idedeskpane->Reply(0, 0, 0, "", "", 0, 0, 0, -1, -1, 0, 0, "", 0, "", "", nil, 0, "", nil, nil, nil, nil, "")
     };
     desktop.publishedtitles = array[desktop.desk->MaxWindows] of string; # Titles last submitted to the layout owner.
     desktop.drawx = 0; # Last admitted logical sample, for finishing on focus loss.

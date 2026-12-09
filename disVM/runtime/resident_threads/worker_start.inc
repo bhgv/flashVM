@@ -61,12 +61,12 @@ static void publish_resident_slot(void *argument, DVM_ThreadSlot *thread)
 
 /* EN: Create a stable slot for borrowed rooted guest via registrar, waiting outside admission.
  * Return zero on invalid guest, stop or native allocation/start refusal; transfer slot to service
- * only on commit. Never execute another Prog.
+ * only on commit. Write optional pid before granting dispatch. Never execute another Prog.
  * RU: Создать стабильный слот для заимствованного укоренённого guest через регистратор, ожидая вне
  * допуска. Вернуть ноль при неверном guest, остановке, отказе выделения/старта; передать слот
- * сервису только при фиксации. Другой Prog не исполняется.
+ * сервису только при фиксации. Необязательный pid записать до dispatch. Другой Prog не исполняется.
  */
-static int start_helper(Prog *guest)
+static int start_helper(Prog *guest, int *pid)
 {
     ManagedWorker *worker;
     if (!guest || stopping())
@@ -121,6 +121,10 @@ static int start_helper(Prog *guest)
         return 0;
     }
     fvm_port_sync_lock(worker->wake);
+    if (pid)
+    {
+        *pid = worker->guest_pid;
+    }
     worker->startup_committed = 1;
     fvm_port_sync_signal_all(worker->wake);
     fvm_port_sync_unlock(worker->wake);

@@ -185,12 +185,12 @@ reloadflash(endpoint: ref Endpoint, route: ref Target.Flash, request: Request,
 
 # EN: Find an original Dis instruction by source location in the compiled entry.
 # RU: Найти оригинальную Dis-инструкцию по координате в собранном модуле.
-reloaddispc(scripts: Limboscript, data: array of byte, name, anchor, path: string, count, line: int): int
+reloaddispc(scripts: Limboscript, data: array of byte, name, anchor, path: string, count, line, draft: int): int
 {
     (nil, rows) := sys->tokenize(scripts->symbols(data, name, -line, count), "\n");
     for (; rows != nil; rows = tl rows) {
         (n, fields) := sys->tokenize(hd rows, " ");
-        if (n == 2 && dissymbolsource(symbolunhex(hd fields), anchor) == path) {
+        if (n == 2 && dissymbolsource(symbolunhex(hd fields), anchor, draft) == path) {
             return int hd tl fields;
         }
     }
@@ -260,7 +260,7 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
         source := point.source;
         line := point.line;
         if (source == nil) {
-            (source, line) = dispointlocation(scripts, oldsymbols, oldname, anchor, point.pc, oldcount);
+            (source, line) = dispointlocation(scripts, oldsymbols, oldname, anchor, point.pc, oldcount, 0);
         }
         if (source == nil || !line) {
             return "A Dis breakpoint has no source coordinate in the original root module.";
@@ -320,7 +320,7 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
     warning := "";
     for (; points != nil; points = tl points) {
         (source, moved, expression) := hd points;
-        pc := reloaddispc(scripts, symbols, name, path, source, count, moved);
+        pc := reloaddispc(scripts, symbols, name, path, source, count, moved, 0);
         if (pc < 0) {
             warning += "\nNo executable Dis instruction for breakpoint at " + source + ":" + string moved + ".";
         } else {

@@ -10,6 +10,7 @@ routeDesktopMovieDebugMenu = function(action) {
     var handled = false;
     if (action == 37 || action == 38) {
         desktopMovieDebugger = false;
+        desktopDisDraft = false;
     }
     if (action == 53) {
         var svg = _root.activeDesktopSVG();

@@ -16,39 +16,35 @@ function onDesktopRecord() {
     if (!kind.indexOf("00010030")) {
         var checked = _root.checkBuildErrorLocation();
     }
-    if (!kind.indexOf("00010022") * !desktopWire.substr(37, 16).indexOf("0000000100000000")) {
-        buildErrorAS = !desktopWire.substr(125).indexOf("/source.as2\n");
-    }
     if (!kind.indexOf("00010023")) {
         var phase = buildErrorPhase;
-        var pointer = "fvd1:000000010000000100010024" + desktopFrontTicket;
-        var key = "fvd1:0000000400000000000000";
-        if (!phase * !buildErrorAS) {
-            buildErrorPhase = 1;
-            desktopOutgoing = pointer + "000003a4000000a5000000010000000e0000002bffffffff";
-        }
-        if (!phase * buildErrorAS) {
+        if (!phase) {
             buildErrorPhase = 2;
-            desktopOutgoing = key + "76000000010000000000000000";
+            var queued = desktopChromeCommands.push([1, 3, ""]);
         }
-        if (!(phase - 1)) {
-            var layer = desktopFront.getInstanceAtDepth(desktopPaletteLayerDepth);
-            var menu = layer.getInstanceAtDepth(desktopFrontPaletteDepth);
-            if (menu.getChildDepthAtPoint(766, 165)) {
-                buildErrorPhase = 2;
-                desktopOutgoing = pointer + "000002fe000000a5000000010000000100000048ffffffff";
-            }
-        }
-        if (buildErrorObserved * !(desktopLocalActive - buildErrorSlot)) {
-            if (!(phase - 2)) {
+        if (buildErrorObserved && desktopLocalActive == buildErrorSlot) {
+            if (phase == 2) {
                 originalErrorSlot = buildErrorSlot;
                 buildErrorPhase = 3;
-                desktopOutgoing = key + "77000000010000000000000000";
+                var sent = _root.sendBuildErrorTestInput("fvd1:000000040000000000000077000000010000000000000000");
             }
-            if (!(phase - 3) * !(buildErrorSlot - originalErrorSlot)) {
+            if (phase == 3 && buildErrorSlot == originalErrorSlot) {
                 buildErrorPhase = 4;
-                desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
+                var closed = _root.sendBuildErrorTestInput("fvd1:000000010000000100010003000000000000000000000000");
             }
         }
     }
 }
+
+
+// EN: Wait for the diagnostic view to finish before posting the next input.
+// RU: Дождаться публикации диагностики, затем отправить следующий ввод.
+sendBuildErrorTestInput = function(wire) {
+    if (desktopReady && !desktopOpen && !desktopOutgoing) {
+        desktopOutgoing = wire;
+    } else {
+        var retry = setTimeout(function() {
+            var sent = _root.sendBuildErrorTestInput(wire);
+        }, 50);
+    }
+};

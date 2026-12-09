@@ -48,7 +48,7 @@ def adapt(code, replace):
         code,
         "\t\t/* Commit changes to the root geometry before the next safepoint. */",
         "\t\tDVM_RECORD_OPCODE(instruction_engine, (unsigned)op);\n"
-        "\t\tif(dvm_debug_enabled) dvm_debug_completed_engine(instruction_engine);\n"
+        "\t\tif(dvm_debug_enabled || p->debug_local) dvm_debug_completed_engine(instruction_engine);\n"
         "\t\t/* Commit changes to the root geometry before the next safepoint. */",
         1,
     )

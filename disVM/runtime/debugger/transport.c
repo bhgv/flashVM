@@ -86,6 +86,16 @@ int dvm_debug_start(const char *path)
 }
 
 
+/* EN/RU: See debugger.h. / См. debugger.h. */
+int dvm_debug_start_local(void)
+{
+    dvm_debug_service.listener = -1;
+    dvm_debug_service.input = -1;
+    dvm_debug_service.output = -1;
+    return dvm_debug_session_init() && (dvm_debug_service.lock = fvm_port_sync_create()) != NULL;
+}
+
+
 /* EN: One bounded client command; slow/disconnected clients never retain VM roots.
  * Poll deadlines bound each read/write; transport storage is private native data.
  * RU: Одна bounded client command; slow/disconnected clients не удерживают VM roots.
@@ -182,7 +192,7 @@ void *dvm_debug_transport(void *argument)
 void dvm_debug_quiesce(void)
 {
     DebugTarget *target;
-    if (!dvm_debug_enabled)
+    if (!dvm_debug_service.lock)
     {
         return;
     }
@@ -209,7 +219,7 @@ void dvm_debug_quiesce(void)
 void dvm_debug_destroy(void)
 {
     DebugTarget *target;
-    if (!dvm_debug_enabled)
+    if (!dvm_debug_service.lock)
     {
         return;
     }
@@ -239,6 +249,12 @@ void dvm_debug_destroy(void)
     remove_socket();
     dvm_debug_catalog_clear();
     fvm_port_sync_destroy(dvm_debug_service.lock);
+    dvm_debug_service.lock = NULL;
+    if (!dvm_debug_enabled)
+    {
+        memset(&dvm_debug_service, 0, sizeof(dvm_debug_service));
+        return;
+    }
     fprintf(
         stderr,
         "NATIVEDEBUGGER made=%lu freed=%lu faults=%lu inspections=%lu inspector_joined=1 supervisor_joined=1 unhandled=%lu\n",

@@ -3,7 +3,7 @@
 [Русский](DEBUGGER.ru.md) · [MDI/SDI](MDI-SDI.md)
 
 Use **Scene → Movie → Debug** for a movie authored in Dis IDE. Use
-**Debug → Flash** or **Debug → Dis** to attach to a separate VM. For an
+**Debug → Attach Flash** or **Debug → Attach Dis** to attach to a separate VM. For an
 attached target, **Debug → Panels** opens the position, stack and Watch
 windows. The IDE sends commands and receives copied snapshots through its
 [typed debugger session](dis/bridge/idedebug.m).
@@ -80,7 +80,7 @@ progress, completion and initialization through the usual listeners. A missing
 SWF delivers `onLoadError`. `unloadClip` clears the target at the next turn of
 the guest's resource queue.
 
-For a separate FlashVM, select **Debug → Flash**, open **Debug → Watch**,
+For a separate FlashVM, select **Debug → Attach Flash**, open **Debug → Watch**,
 and select **Clips**. **Attached Movie** shows the target's copied stage with
 the same selection, double-click and history controls. A focused clip's source
 opens in the attached debugger's existing tabs. The preview toolbar has **Pause**, **Continue**,
@@ -270,7 +270,7 @@ disvm --styx-mount-tcp 127.0.0.1 7475 --at /screen --debug-display -- \
 ```
 
 The target supplies the output movie to `/screen/.upload` using the ordinary
-player protocol. Attach via **Debug → Dis**. The Dis session relays clock
+player protocol. Attach via **Debug → Attach Dis**. The Dis session relays clock
 commands to its paired player. For a directly delegated player, mount its
 control service in the IDE at `/debug-display`, for example with
 `--library-bidir-fd FD --library-at /debug-display` on the IDE launcher.
@@ -332,18 +332,29 @@ words and bytes exactly.
 
 ### Navigate Limbo source
 
-In the ordinary Limbo editor, **Build → Build** checks the current buffer.
-**Build → Run buffer** builds an open `.b` program, including a new Limbo
-document, and launches the compiled bytes in a child resident. The child
-inherits its namespace and standard I/O. Look for its output in the console
-that launched the IDE. Build and Run leave the editor buffer and its disk
-file untouched. The hosted compiler manages its own temporary workspace.
-[In-memory launch API](../disVM/runtime/LIMBOSCRIPT-RUN.md)
+On the right shelf, **Build → Compile** checks the selected source.
+**Build → Build** produces a Dis image for Limbo or a SWF for ActionScript.
+**Build → Test** builds an open `.b` program, including a new Limbo
+document, and opens a **Run · filename** console inside the IDE. Both stdout
+and stderr appear in the transcript. Type in the console and press Enter to
+send a line to stdin. Press Ctrl+D with an empty input line to send EOF and
+keep reading the remaining output. Closing the console stops a live run.
+Build and Run leave the editor buffer and its disk file untouched. The hosted
+compiler manages its own temporary workspace.
+[In-memory launch with redirected I/O](../disVM/runtime/LIMBOSCRIPT-RUNSTDIO.md)
 
-Use **Debug → Dis** for an attached debugger session with a separately
-launched DisVM. The buffer runner starts programs for a test run.
+**Debug → Debug** builds the current editor buffer and stops its entry in a
+child task of the IDE's own DisVM. The console keeps the same standard input
+and output controls as Test. Select a task and stack frame in the debugger to
+inspect its locals. **Debug → Attach Dis** remains available for an independent
+target with an existing debugger connection.
 
-Compile the program with debug information and make the matching
+The same shelf commands use the ActionScript compiler and the movie viewer
+when an ActionScript editor is selected. Debug loads the movie and its matching
+SWD. A selected Flash scene uses the scene build and player. AS3 in this workflow
+uses the compiler's AVM1-compatible profile.
+
+For an independently launched target, compile with debug information and make the matching
 `.sbl` and authored source available in the IDE's VFS.
 
 ```sh
@@ -356,7 +367,7 @@ Relative source paths resolve from that map's directory. Keep the executable
 and symbols from the same build. The debugger checks module name and instruction
 count. Scripts launched from `.bs` already hold their symbol map in memory.
 
-Attach with **Debug → Dis** to open the root source as soon as the IDE can
+Attach with **Debug → Attach Dis** to open the root source as soon as the IDE can
 read it. Subsequent loaded modules add their source tabs to the same group.
 Launch the target with [`--debug-at-entry`](../disVM/runtime/debugger/debug-at-entry.md)
 to set points before the first instruction runs. To include a `.dis` module
@@ -400,7 +411,7 @@ open a local copy of the exact source used to build the remote module.
 Start the debug target with `flashvm_styx_player --symbols movie.swd` in
 addition to its connection options. Use the SWD generated for the SWF's
 DebugID. Expose the corresponding `.as`, `.as1` or `.as2` file in the IDE's
-workspace and attach via **Debug → Flash**. The IDE tries the authored name
+workspace and attach via **Debug → Attach Flash**. The IDE tries the authored name
 and then the same basename at its workspace root. The Watch **Source**,
 **Definition** and **Next use** commands use this file and the copied
 innermost AVM1 frame. [SWD loading and .state fields](../flashVM/doc/STYX_RPC_DEBUG.md#load-source-symbols)

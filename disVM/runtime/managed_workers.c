@@ -74,14 +74,15 @@ int dvm_resident_threads_start(int diagnostics, int (*turn)(void), void (*cancel
 
 
 /* EN: Start borrowed rooted guest through the live service. Caller owns resident startup roots;
- * return zero on missing service/guest, stop or startup refusal. Wait outside admission.
+ * optionally write pid before dispatch; return zero on missing service/guest, stop or refusal.
+ * Wait outside admission.
  * RU: Запустить заимствованный укоренённый guest через сервис. Вызывающий владеет стартовыми
- * корнями; вернуть ноль при отсутствии сервиса/guest, остановке или отказе старта. Ожидать вне
- * допуска.
+ * корнями; при необходимости записать pid до dispatch. Вернуть ноль при отсутствии
+ * сервиса/guest, остановке или отказе старта. Ожидать вне допуска.
  */
-int dvm_managed_workers_start_guest(Prog *guest)
+int dvm_managed_workers_start_guest(Prog *guest, int *pid)
 {
-    return service.sync && guest && !stopping() && start_helper(guest);
+    return service.sync && guest && !stopping() && start_helper(guest, pid);
 }
 
 

@@ -43,6 +43,9 @@ typedef struct DVM_LaunchCompletion
     void (*started)(void *, int); /* Optional notification before the first instruction. */
     struct DVM_MigrationGroup *group; /* Optional first-dispatch gate for one restored job. */
     void *request_identity; /* Native launch cancellation key, independent of completion state. */
+    struct DVM_LaunchFiles *files; /* Optional private FD view borrowed during admission only. */
+    int *pid; /* Optional caller-owned result written before the child can run. */
+    const char *debug_key; /* Optional 33-byte local debugger key borrowed during admission. */
 } DVM_LaunchCompletion;
 
 /* EN/RU: Stop the registered child matching the native launch identity. / Остановить потомка данного запуска. */

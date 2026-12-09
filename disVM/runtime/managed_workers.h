@@ -128,7 +128,11 @@ int dvm_resident_threads_start(int diagnostics, int (*turn)(void), void (*cancel
 /* EN: Start and retire one resident on its permanently assigned thread.
  * RU: Запуск и завершение процесса на закреплённом потоке. */
 struct Prog;
-int dvm_managed_workers_start_guest(struct Prog *guest);
+
+
+/* EN: Publish guest and optionally write its permanent PID before dispatch.
+ * RU: Опубликовать guest и при необходимости записать постоянный PID до dispatch. */
+int dvm_managed_workers_start_guest(struct Prog *guest, int *pid);
 int dvm_runtime_prepare_resident(struct Prog *guest);
 struct Prog *dvm_managed_workers_guest(void);
 void dvm_managed_workers_guest_retired(int pid);

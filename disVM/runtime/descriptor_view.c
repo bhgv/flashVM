@@ -171,3 +171,36 @@ int dvm_launch_dup_file(int source, int number)
     replace(owner, copy);
     return number;
 }
+
+
+/* EN/RU: See launch_files.h. / См. launch_files.h. */
+DVM_LaunchFiles *dvm_launch_files_stdio(const int streams[3])
+{
+    DVM_RuntimeProcess *owner = (DVM_RuntimeProcess *)currun();
+    DVM_LaunchFiles *view = owner ? copy_view(owner->launch_files, 0, 0) : NULL;
+    if (!view)
+    {
+        return NULL;
+    }
+    for (unsigned number = 0; number < 3; number++)
+    {
+        unsigned access;
+        int slot = pin(owner->launch_files, streams[number], 1, &access);
+        unsigned required = number == 0 ? FVM_ACCESS_READ : FVM_ACCESS_WRITE;
+        if (slot < 0 || !(access & required))
+        {
+            if (slot >= 0)
+            {
+                dvm_file_slots_drop_launch(slot);
+            }
+            dvm_launch_files_release(view);
+            return NULL;
+        }
+        uint32_t bit = UINT32_C(1) << number;
+        view->slots[number] = slot;
+        view->modes[number] = (unsigned char)access;
+        view->occupied |= bit;
+        view->hidden &= ~bit;
+    }
+    return view;
+}

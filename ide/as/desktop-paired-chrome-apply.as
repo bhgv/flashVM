@@ -53,7 +53,7 @@ function applyDesktopChromeState(region, state) {
         verb = 0;
     }
     if (verb == 1) {
-        if (_root.routeDesktopMovieDebugMenu(value)) {
+        if (_root.routeDesktopProjectAction(value) || _root.routeDesktopMovieDebugMenu(value)) {
             verb = 0;
         }
     }

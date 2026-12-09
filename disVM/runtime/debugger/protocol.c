@@ -181,13 +181,14 @@ static void native_registers(const DebugTarget *target, char *output, size_t cap
 #include "breakpoints.inc"
 #include "step_protocol.inc"
 #include "tasks.inc"
+#include "local_commands.inc"
 
 
 /* EN: One local authenticated-by-socket command. Registry pins target, then wake
  * serializes its publication/gate. Socket I/O occurs after all these locks release.
  * RU: Одна local command с socket permissions. Registry удерживает target, wake
  * защищает publication/gate. Socket I/O идёт после снятия всех этих locks. */
-void dvm_debug_command(const char *line, char *output, size_t capacity)
+static void debug_command(const char *key, const char *line, char *output, size_t capacity)
 {
     char command[24];
     char extra;
@@ -210,8 +211,8 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
                  capacity,
                  "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d,\"display\":%s,\"events\":%s,\"tasks\":true,\"catalog\":true,\"conditions\":true}\n",
                  dvm_debug_service.session,
-                 (long)getpid(), dvm_debug_reload_slot(), display ? "true" : "false",
-                 dvm_debug_service.events ? "true" : "false");
+                 (long)getpid(), key ? -1 : dvm_debug_reload_slot(), !key && display ? "true" : "false",
+                 !key && dvm_debug_service.events ? "true" : "false");
         return;
     }
     if (strlen(line) < 34 || line[0] != '@' || memcmp(line + 1, dvm_debug_service.session, 32) || line[33] != ' ')
@@ -232,9 +233,13 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         return;
     }
     pid = (int)parsed;
+    if (key && !local_control_allowed(command))
+    {
+        return;
+    }
     if (!strcmp(command, "catalog") || !strcmp(command, "catalog-sbl"))
     {
-        dvm_debug_catalog(pid, line + consumed, !strcmp(command, "catalog-sbl"), output, capacity);
+        dvm_debug_catalog(key, pid, line + consumed, !strcmp(command, "catalog-sbl"), output, capacity);
         return;
     }
     if (!strcmp(command, "profile"))
@@ -288,7 +293,7 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
     fvm_port_sync_lock(dvm_debug_service.lock);
     if (!strcmp(command, "tasks") && !line[consumed])
     {
-        debug_tasks(pid, output, capacity);
+        debug_tasks(key, pid, output, capacity);
         fvm_port_sync_unlock(dvm_debug_service.lock);
         return;
     }
@@ -297,7 +302,8 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         DebugTarget *selected = NULL;
         for (target = dvm_debug_service.targets; target; target = target->next)
         {
-            if (target->pid > pid && (!selected || target->pid < selected->pid))
+            if ((!key || !strcmp(target->local_key, key)) &&
+                target->pid > pid && (!selected || target->pid < selected->pid))
             {
                 selected = target;
             }
@@ -310,7 +316,7 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
     for (target = dvm_debug_service.targets; target && target->pid != pid; target = target->next)
     {
     }
-    if (!target)
+    if (!target || (key && strcmp(target->local_key, key)))
     {
         snprintf(output, capacity, "{\"ok\":false,\"error\":\"gone\"}\n");
         fvm_port_sync_unlock(dvm_debug_service.lock);
@@ -458,5 +464,27 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         {
             dvm_runtime_request_guest_cancel(pid);
         }
+    }
+}
+
+
+/* EN/RU: See internal.h. / См. internal.h. */
+void dvm_debug_command(const char *line, char *output, size_t capacity)
+{
+    debug_command(NULL, line, output, capacity);
+}
+
+
+/* EN/RU: See debugger.h. / См. debugger.h. */
+void dvm_debug_local_command(const char *key, const char *line, char *output, size_t capacity)
+{
+    if (key[0] && !strcmp(line, "stop-job 0"))
+    {
+        stop_local_job(key);
+        snprintf(output, capacity, "{\"ok\":true}\n");
+    }
+    else if (key[0] && strlen(line) < DVM_DEBUG_COMMAND_BYTES)
+    {
+        debug_command(key, line, output, capacity);
     }
 }

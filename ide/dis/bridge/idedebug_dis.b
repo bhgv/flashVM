@@ -10,6 +10,23 @@ disrpc(endpoint: ref Endpoint, commands, results: ref Sys->FD, command: string):
     if (endpoint.token != nil) {
         command = "@" + endpoint.token + " " + command;
     }
+    pick route := endpoint.target {
+    Dis =>
+        if (route.localkey != "") {
+            runner := load Limboscript Limboscript->PATH;
+            if (runner == nil) {
+                return nil;
+            }
+            response := runner->debugcmd(route.localkey, command);
+            if (len response > 0 && response[len response - 1] == '\n') {
+                return response[:len response - 1];
+            }
+            return nil;
+        }
+    }
+    if (commands == nil || results == nil) {
+        return nil;
+    }
     bytes := array of byte (command + "\n");
     if (sys->write(commands, bytes, len bytes) != len bytes) {
         return nil;
@@ -79,7 +96,7 @@ disfield(text, key: string): string
 # RU: Проверить поколение супервизора и закрепить точного резидента.
 disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
 {
-    if (commands == nil || results == nil || pid < 0) {
+    if (pid < 0) {
         return 0;
     }
     hello := disrpc(endpoint, commands, results, "hello 0");
@@ -106,7 +123,21 @@ disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
     if (pid == 0) {
         pid = int disfield(disrpc(endpoint, commands, results, "list 0"), "pid");
     }
-    if (pid <= 0 || disfield(disrpc(endpoint, commands, results, "status " + string pid), "ok") != "true") {
+    verified := "";
+    if (pid > 0) {
+        status := "status " + string pid;
+        verified = disrpc(endpoint, commands, results, status);
+        pick route := endpoint.target {
+        Dis =>
+            if (route.localkey != "") {
+                for (wait := 0; wait < 30 && disfield(verified, "ok") != "true"; wait++) {
+                    sys->sleep(2);
+                    verified = disrpc(endpoint, commands, results, status);
+                }
+            }
+        }
+    }
+    if (disfield(verified, "ok") != "true") {
         endpoint.token = nil;
         return 0;
     }

@@ -20,6 +20,13 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         target = ref Target.Flash("/debug-target/.state");
         operation = Idedebug->Attach;
     Idetools->DebugDis =>
+        (count, parts) := sys->tokenize(point, " ");
+        if (count == 3 && hd parts == "local") {
+            parts = tl parts;
+            target = ref Target.Dis(nil, nil, int hd parts, nil, hd tl parts);
+            session <-= Idedebug->Request(action, 1, Idedebug->Attach, target, "", nil, answers);
+            return;
+        }
         commands := sys->open("/.fd/8", Sys->OWRITE);
         replies := sys->open("/.fd/9", Sys->OREAD);
         events: ref Sys->FD;
@@ -30,7 +37,7 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         } else {
             events = sys->open("/.fd/10", Sys->OREAD);
         }
-        target = ref Target.Dis(commands, replies, 0, events);
+        target = ref Target.Dis(commands, replies, 0, events, "");
         display := "/debug-display/.state";
         (available, nil) := sys->stat(display);
         if (available == 0) {

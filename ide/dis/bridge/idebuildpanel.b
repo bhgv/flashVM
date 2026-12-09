@@ -113,6 +113,8 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
                 response.debugext = ".firdbg";
                 if (len debug >= 11 && string debug[:11] == "limbo .sbl ") {
                     response.debugext = ".sbl";
+                } else if (builttarget == Fircompiler->DebugSwf) {
+                    response.debugext = ".swd";
                 }
             }
         } else if (request.operation == Diagnostic) {
@@ -133,7 +135,8 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
                 }
             }
         } else if (request.language >= Fircompiler->AS1 && request.language <= Fircompiler->Limbo &&
-                   request.target >= Fircompiler->Dis && request.target <= Fircompiler->Swf &&
+                   request.target >= Fircompiler->Dis &&
+                   (request.target <= Fircompiler->Swf || request.target == Fircompiler->DebugSwf) &&
                    (request.optimize == 0 || request.optimize == 1)) {
             empty := Idecore->Request(0, core->Snapshot, 0, 0, 0, "", "", nil);
             job := Ideworkspace->Request(1, workspace->Open, 0, "/editor-build", snapshot.text,

@@ -151,7 +151,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "ink-prepare", "ink-ready", "ink-collect", "ink-take", "ink-capsule", "ink-outline",
              "ink-simplify", "ink-clearance", "ink-wall", "ink-caps", "ink-fit", "ink-wall-ready",
              "ink-tasks", "ink-next", "palette-item", "palette-discard", "palette-begin", "palette-batch", "palette-stage", "palette-end",
-             "begin", "end", "commit", "metadata", "apply-record", "layout-credit", "outgoing", "terminal", "view")
+             "begin", "end", "commit", "project-run", "metadata", "apply-record", "layout-credit", "outgoing", "terminal", "view")
     sources = tuple(SOURCES / f"desktop-paired-{part}.as" for part in parts) + tuple(observers)
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
         work = Path(temporary)

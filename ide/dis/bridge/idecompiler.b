@@ -45,14 +45,15 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         }
         if (request.operation != Build || request.language < Fircompiler->AS1 ||
             request.language > Fircompiler->Limbo || request.target < Fircompiler->Dis ||
-            request.target > Fircompiler->Swf || (request.optimize != 0 && request.optimize != 1)) {
+            (request.target > Fircompiler->Swf && request.target != Fircompiler->DebugSwf) ||
+            (request.optimize != 0 && request.optimize != 1)) {
             request.reply <-= response;
             continue;
         }
         target := "dis";
         if (request.target == Fircompiler->Fir) {
             target = "fir";
-        } else if (request.target == Fircompiler->Swf) {
+        } else if (request.target == Fircompiler->Swf || request.target == Fircompiler->DebugSwf) {
             target = "swf";
         }
         job := Ideworkspace->Request(request.id, Ideworkspace->BeginBuild, request.document,

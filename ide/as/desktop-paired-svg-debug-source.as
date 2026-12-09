@@ -44,7 +44,13 @@ openDesktopMovieSource = function(editor, follow, preserve) {
             group = _root.makeDesktopDebugTabs(editor, false);
             editor.movieSourceGroup = group;
         }
-        var tab = _root.desktopDebugTab(group, guest.debugUnit, watch.path, "as2");
+        var path = watch.path;
+        var language = "as2";
+        if (editor.movieStandalone) {
+            path = editor.movieSourceLabel;
+            language = editor.movieLanguage;
+        }
+        var tab = _root.desktopDebugTab(group, guest.debugUnit, path, language);
         group.stopped = tab;
         group.line = guest.debugLine;
         var reveal = guest.debugLine;

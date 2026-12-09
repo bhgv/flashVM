@@ -11,13 +11,13 @@ def adapt(code, replace):
     code = replace(
         code,
         "if(!dvm_runtime_instruction_limit && dvm_runtime_shared_integer)",
-        "if(!dvm_debug_enabled && !dvm_runtime_instruction_limit && dvm_runtime_shared_integer)",
+        "if(!dvm_debug_enabled && !p->debug_local && !dvm_runtime_instruction_limit && dvm_runtime_shared_integer)",
         1,
     )
     code = replace(
         code,
         "if(dvm_runtime_instruction_limit) {",
-        "if(dvm_debug_enabled || dvm_runtime_instruction_limit) {",
+        "if(dvm_debug_enabled || p->debug_local || dvm_runtime_instruction_limit) {",
         1,
     )
     code = replace(

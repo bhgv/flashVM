@@ -9,9 +9,12 @@
 # RU: Собрать source или повторить переход к ошибке. Дождаться служб окна и
 # файлов. Вернуть окно (ноль сохраняет фокус) и путь нового include,
 # владелец которого добавлен в windows.
-buildcommand(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of chan of Idedeskpane->Request,
-    shown: array of Idedeskpane->Reply, notices: chan of int, drafts: array of string, source, action: int): (int, string)
+buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
 {
+    panes := desktop.panes;
+    windows := desktop.windows;
+    shown := desktop.shown;
+    drafts := desktop.draftnames;
     console := windows[1];
     if (action == Idetools->BuildLog) {
         return (2, "");
@@ -24,6 +27,10 @@ buildcommand(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of 
     intent := "";
     if (action == Idetools->RunBuffer) {
         intent = "run";
+    } else if (action == Idetools->DebugBuffer) {
+        intent = "debug";
+    } else if (action == Idetools->CompileBuffer) {
+        intent = "compile";
     }
     if (action == Idetools->BuildDiagnostic) {
         operation = panes->Diagnostic;
@@ -39,7 +46,51 @@ buildcommand(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of 
     panecall(console, panes->SetText, result.diagnostic, nil);
     failure := result.failure;
     if (failure == nil) {
-        if (result.status == Idecore->Ok && intent != "run") {
+        if (result.status == Idecore->Ok) {
+            if (intent == "run" || intent == "debug") {
+                name := result.path;
+                if (name == "") {
+                    name = drafts[source - 1];
+                }
+                if (name != "" && name[0] != '/') {
+                    name = "/" + name;
+                }
+                if (len name >= 2 && name[len name-2:] != ".b") {
+                    if (desktop.paired) {
+                        mode := 2;
+                        if (intent == "debug") {
+                            mode = 3;
+                        }
+                        publishrun(desktop, mode, name, result.launchsource, result.symbols, result.artifact);
+                        return (0, "");
+                    }
+                    panecall(console, panes->SetText, "ActionScript playback needs the paired graphical player.", nil);
+                    return (2, "");
+                }
+                (slot, pid, key) := runconsole(panes, windows, desktop.terminalnotices,
+                    name, result.artifact, result.symbols, intent == "debug");
+                if (key != "") {
+                    if (desktop.paired) {
+                        publishrun(desktop, 1, name, result.launchsource, nil, nil);
+                    }
+                    point := "local " + string pid + " " + key;
+                    if (desktop.debugqueued == 0) {
+                        desktop.debugqueued = Idetools->DebugDis;
+                        desktop.debugqueuedpoint = point;
+                        desktop.debugqueuedorigin = windows[slot - 1];
+                    } else if (desktop.debugcount < len desktop.debugpending) {
+                        tail := (desktop.debughead + desktop.debugcount) % len desktop.debugpending;
+                        desktop.debugpending[tail] = DeferredDebug(Idetools->DebugDis, point, windows[slot - 1]);
+                        desktop.debugcount++;
+                    } else {
+                        panecall(windows[slot - 1], panes->Shutdown, "", nil);
+                        windows[slot - 1] = nil;
+                        panecall(console, panes->SetText, "Wait for the current debugger commands to finish.", nil);
+                        return (2, "");
+                    }
+                }
+                return (slot, "");
+            }
             return (0, "");
         }
         return (2, "");
@@ -53,13 +104,44 @@ buildcommand(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of 
         }
         return (2, "");
     }
-    (selected, opened, problem) := openbuilderror(sys, panes, files, windows, shown, notices,
+    (selected, opened, problem) := openbuilderror(desktop.sys, panes, desktop.files, windows, shown, desktop.notices,
         failure.file, failure.note, location);
     if (selected == 0) {
         panecall(console, panes->SetText, result.diagnostic + "\n" + problem, nil);
         return (2, "");
     }
     return (selected, opened);
+}
+
+
+# EN: Encode borrowed byte data as one ASCII fragment sequence payload.
+# RU: Кодировать заимствованные байты в ASCII для передачи частями.
+runhex(bytes: array of byte): string
+{
+    digits := array of byte "0123456789abcdef";
+    encoded := array[2 * len bytes] of byte;
+    for (index := 0; index < len bytes; index++) {
+        octet := int bytes[index];
+        encoded[2 * index] = digits[octet >> 4];
+        encoded[2 * index + 1] = digits[octet & 15];
+    }
+    return string encoded;
+}
+
+
+# EN: Send the exact compiled source and optional movie pair to the paired view.
+# RU: Передать точный собранный исходник и необязательную пару ролика в парную IDE.
+publishrun(desktop: ref DesktopState, mode: int, path, source: string, symbols, image: array of byte)
+{
+    data := runhex(array of byte path) + "\n" + runhex(array of byte source) + "\n" +
+        runhex(symbols) + "\n" + runhex(image);
+    for (offset := 0; offset < len data; offset += Uibridge->MaxText) {
+        stop := offset + Uibridge->MaxText;
+        if (stop > len data) {
+            stop = len data;
+        }
+        send(desktop.codec, desktop.output, desktop.desk->RunAsset, mode, offset, len data, data[offset:stop]);
+    }
 }
 
 
@@ -163,7 +245,7 @@ shellwindow(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
 {
     free := -1;
     for (slot := 0; slot < len windows; slot++) {
-        if (windows[slot] != nil && shown[slot].kind == panes->Terminal) {
+        if (windows[slot] != nil && shown[slot].kind == panes->Terminal && shown[slot].path == "Terminal") {
             return slot + 1;
         }
         if (windows[slot] == nil && free < 0) {
@@ -184,4 +266,50 @@ shellwindow(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
     }
     panecall(windows[1], panes->SetText, "Cannot start the Inferno shell terminal.", nil);
     return 2;
+}
+
+
+# EN: Launch one image in a free terminal window and return its slot. Report
+# failure in the build console; publish a new owner only after successful launch.
+# RU: Запустить образ в свободном окне терминала и вернуть его номер. При
+# ошибке показать журнал сборки. Публиковать владельца только после запуска.
+runconsole(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
+           notices: chan of int, path: string, image, symbols: array of byte, debug: int): (int, int, string)
+{
+    free := -1;
+    for (slot := 0; slot < len windows; slot++) {
+        if (windows[slot] == nil) {
+            free = slot;
+            break;
+        }
+    }
+    if (free < 0) {
+        panecall(windows[1], panes->SetText, "Close a window to run the buffer.", nil);
+        return (2, 0, "");
+    }
+    terminal := load Ideterminal Ideterminal->PATH;
+    if (terminal != nil) {
+        start := len path;
+        while (start > 0 && path[start - 1] != '/') {
+            start--;
+        }
+        name := path[start:];
+        if (len name > 22) {
+            name = "…" + name[len name - 21:];
+        }
+        owner: chan of Idedeskpane->Request;
+        pid := 0;
+        key := "";
+        if (debug) {
+            (owner, pid, key) = terminal->startdebug(notices, free + 1, "Debug · " + name, image, symbols);
+        } else {
+            owner = terminal->startbuffer(notices, free + 1, "Run · " + name, image);
+        }
+        if (owner != nil) {
+            windows[free] = owner;
+            return (free + 1, pid, key);
+        }
+    }
+    panecall(windows[1], panes->SetText, "Could not start the compiled buffer in a run console.", nil);
+    return (2, 0, "");
 }

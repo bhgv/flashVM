@@ -2,6 +2,7 @@
 #include "compiler_engine.h"
 #include "frame_actions.h"
 #include "fir.h"
+#include "source_marked.h"
 #include "swl.h"
 #include "../../common/debug/avm1_source.h"
 #include <stdio.h>
@@ -128,14 +129,16 @@ static void compile(
             goto done;
         }
     }
-    else if (!fir_source_debug(input,
+    else if (!(unit ? fir_source_marked(input, fir, (FirLanguage)language, "ide_build",
+                          output->message, sizeof(output->message), &diagnostic) :
+                fir_source_debug(input,
                           fir,
                           (FirLanguage)language,
                           "ide_build",
                           output->message,
                           sizeof(output->message),
                           &diagnostic,
-                          debug))
+                          debug)))
     {
         output->kind = diagnostic.kind;
         if (diagnostic.has_location)
@@ -217,8 +220,9 @@ static void compile(
             goto done;
         }
         output->stage = DVM_COMPILE_BACKEND;
+        int (*emit)(SwlContext *, SwlWriter, void *, char *, size_t) = unit ? swl_emit_uncompressed : swl_emit;
         if (!swl_add_object(linker, swo, swo_size, output->message, sizeof(output->message)) ||
-            !swl_emit(linker, write_swf, binary, output->message, sizeof(output->message)))
+            !emit(linker, write_swf, binary, output->message, sizeof(output->message)))
         {
             goto done;
         }
@@ -294,4 +298,16 @@ void dvm_compile_debug_actions(const unsigned char *source, size_t size, unsigne
         return;
     }
     compile(FIR_AS2, DVM_COMPILER_TARGET_ACTIONS, 0, source, size, output, unit);
+}
+
+
+/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
+void dvm_compile_debug_swf(int language, const unsigned char *source, size_t size, DvmCompileOutput *output)
+{
+    compile(language, 3, 0, source, size, output, 1);
+    if (output->stage == DVM_COMPILE_OK && !dvm_link_source_symbols(source, size, output))
+    {
+        dvm_compile_dispose(output);
+        output->stage = DVM_COMPILE_BACKEND;
+    }
 }

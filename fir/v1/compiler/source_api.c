@@ -14,6 +14,8 @@ extern int fir_utf8(const unsigned char *, size_t);
 extern int source_parser_run(unsigned char *, int);
 extern Error_Func Custom_Error;
 
+#include "source_marked.inc"
+
 
 /* Borrowed only during fir_source_ex; retired on every return path. */
 static char *active_error;
@@ -387,6 +389,7 @@ int fir_source_debug(FILE *input,
     source_config(temporary, (int)language);
     Custom_Error = report;
     fputs("func @main() -> void {\n^entry:\n", temporary);
+    mark_output = marked_source ? temporary : NULL;
     if (!source_parser_run(text, (int)length))
     {
         source_error(FIR_DIAG_RESOURCE, 0, -1, 0, "scanner allocation failure");
@@ -453,6 +456,7 @@ int fir_source_debug(FILE *input,
     }
     ok = 1;
 done:
+    mark_output = NULL;
     Custom_Error = 0;
     active_debug = NULL;
     source_release();

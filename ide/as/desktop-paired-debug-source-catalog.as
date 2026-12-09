@@ -26,7 +26,13 @@ registerDesktopMovieSources = function(editor) {
             if (clip) {
                 label = "MovieClip-" + clip;
             }
-            var tab = _root.desktopDebugTab(group, unit, label + "/frame-" + frame + ".as", "as2");
+            var path = label + "/frame-" + frame + ".as";
+            var language = "as2";
+            if (editor.movieStandalone) {
+                path = editor.movieSourceLabel;
+                language = editor.movieLanguage;
+            }
+            var tab = _root.desktopDebugTab(group, unit, path, language);
         }
         at = at + 1;
     }

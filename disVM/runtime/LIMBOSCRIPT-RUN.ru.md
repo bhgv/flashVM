@@ -18,4 +18,4 @@ started := runner->run(image);
 подтверждает старт и поступает до завершения дочерней задачи. Массив
 остаётся у вызывающей стороны.
 
-[Объявление модуля](../module/limboscript.m)
+[Перенаправление стандартного ввода-вывода через Limboscript.runstdio](LIMBOSCRIPT-RUNSTDIO.ru.md) · [Объявление модуля](../module/limboscript.m)

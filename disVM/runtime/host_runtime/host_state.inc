@@ -268,7 +268,8 @@ static void runtime_debug_instruction(void); /* Owner-only hook defined by debug
  * исполнению. Отказ quota оставляет PC/REG и бросает через process guard. */
 void dvm_runtime_step(void)
 {
-    if (dvm_debug_enabled)
+    Prog *process = currun();
+    if (process && (dvm_debug_enabled || ((DVM_RuntimeProcess *)process)->local_debug_key[0]))
     {
         runtime_debug_instruction();
     }

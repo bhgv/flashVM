@@ -52,11 +52,11 @@ dissidecar(path: string): (string, array of byte)
 
 # EN: Return only source files reachable via the IDE's own VFS capabilities.
 # RU: Вернуть исходники, доступные через собственные разрешения VFS IDE.
-discatalogfiles(rows: list of string, anchor: string): list of string
+discatalogfiles(rows: list of string, anchor: string, draft: int): list of string
 {
     files: list of string;
     for (; rows != nil; rows = tl rows) {
-        path := dissymbolsource(symbolunhex(hd rows), anchor);
+        path := dissymbolsource(symbolunhex(hd rows), anchor, draft);
         if (path != nil) {
             files = path :: files;
         }
@@ -71,7 +71,7 @@ discatalogfiles(rows: list of string, anchor: string): list of string
 
 # EN: Add a copied catalog entry, consulting the exact matching local sidecar when present.
 # RU: Добавить копию записи каталога, проверив соответствие локальной карты модулю.
-discatalogimage(scripts: Limboscript, row: string, index: int): ref DisImage
+discatalogimage(scripts: Limboscript, row: string, index, draft: int): ref DisImage
 {
     pathhex := disfield(row, "pathhex");
     path := symbolunhex(pathhex);
@@ -85,14 +85,14 @@ discatalogimage(scripts: Limboscript, row: string, index: int): ref DisImage
     (nil, files) := sys->tokenize(disfield(row, "files"), ";");
     if (files != nil || size > 0) {
         return ref DisImage(pathhex, name, instructions, index, revision, size, path, nil,
-            discatalogfiles(files, path), nil);
+            discatalogfiles(files, path, draft), nil);
     }
     (anchor, bytes) := dissidecar(path);
     names: list of string;
     if (bytes != nil) {
         (nil, files) := sys->tokenize(scripts->sources(bytes, name, instructions), ";");
         if (files != nil) {
-            names = discatalogfiles(tl files, anchor);
+            names = discatalogfiles(tl files, anchor, draft);
             return ref DisImage(pathhex, name, instructions, index, revision, 0, anchor, anchor, names, nil);
         }
     }
@@ -145,7 +145,7 @@ discatalogdeclared(scripts: Limboscript, images: list of ref DisImage, root: str
         if (n != 2 || !decimal(hd tl header)) {
             continue;
         }
-        names := discatalogfiles(tl files, sidecar);
+        names := discatalogfiles(tl files, sidecar, 0);
         if (actual != nil) {
             actual.sidecar = sidecar;
             actual.anchor = sidecar;
@@ -182,7 +182,7 @@ discatalog(endpoint: ref Endpoint, commands, results: ref Sys->FD, version: stri
         if (disfield(row, "ok") != "true") {
             return nil;
         }
-        image := discatalogimage(scripts, row, index);
+        image := discatalogimage(scripts, row, index, disdraft(endpoint));
         if (image != nil) {
             images = image :: images;
             root = symbolunhex(image.path);
@@ -191,7 +191,10 @@ discatalog(endpoint: ref Endpoint, commands, results: ref Sys->FD, version: stri
     if (disfield(disrpc(endpoint, commands, results, "catalog 0"), "version") != version) {
         return nil;
     }
-    endpoint.disimages = discatalogdeclared(scripts, images, root);
+    endpoint.disimages = images;
+    if (!disdraft(endpoint)) {
+        endpoint.disimages = discatalogdeclared(scripts, images, root);
+    }
     endpoint.discatalogrev = version;
     endpoint.disrootimage = symbolhex(root);
     text := "dis:" + string endpoint.disgeneration + ":" + version + "\n";

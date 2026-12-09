@@ -24,6 +24,21 @@ int dvm_debug_start(const char *path);
 int dvm_debug_start_fds(int input, int output, int events);
 
 
+/* EN: Initialize the in-process registry before starting any VM owner.
+ * RU: Инициализировать реестр внутрипроцессной отладки до запуска задач VM. */
+int dvm_debug_start_local(void);
+
+
+/* EN: Create one private 32-character hexadecimal session key in a 33-byte buffer.
+ * RU: Создать приватный ключ сеанса из 32 hex-символов в буфере из 33 байт. */
+int dvm_debug_local_key(char key[33]);
+
+
+/* EN: Dispatch a command from a managed caller for a single authorized local run.
+ * RU: Выполнить команду managed-задачи для одного локального сеанса по его ключу. */
+void dvm_debug_local_command(const char *key, const char *line, char *output, size_t capacity);
+
+
 /* EN/RU: Wake frozen continuations and join supervisor before collector shutdown.
  * Разбудить frozen continuations и завершить supervisor до collector shutdown. */
 void dvm_debug_quiesce(void);
@@ -38,7 +53,7 @@ void dvm_debug_destroy(void);
  * RU: Привязать владельца к PID и корню независимого запуска. При отказе выделения вернуть ноль. */
 void dvm_debug_reload_configure(int argc, char **argv, int fdarg, int eventarg);
 void dvm_debug_reload_root(int pid);
-int dvm_debug_bind(int pid, int migration_job);
+int dvm_debug_bind(int pid, int migration_job, const char *key, int entry);
 
 
 /* EN: Request a root stop before its first instruction. Call before VM owners start.
@@ -51,6 +66,12 @@ void dvm_debug_pause_entry(void);
  * RU: Скопировать метаданные загруженного модуля вызывающего. При наличии перенести частные
  * байты символов из *symbols в кэш отладчика. Ссылка на модуль не сохраняется. */
 void dvm_debug_loaded_module(const struct Module *module, unsigned char **symbols, size_t size);
+
+
+/* EN: Retain a copied source map for one local launch, or retire it by key.
+ * RU: Удержать скопированную карту исходников локального запуска либо удалить её по ключу. */
+void dvm_debug_local_module(const char *key, const struct Module *module, unsigned char **symbols, size_t size);
+void dvm_debug_local_module_drop(const char *key);
 
 
 /* EN/RU: Withdraw this owner's card before its process storage disappears.

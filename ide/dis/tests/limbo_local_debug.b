@@ -1,0 +1,102 @@
+# Copyright (c) 2026 bhgv
+# EN: Run a native debugger client and two stopped targets in the same DisVM.
+# RU: Запустить клиент отладчика и две остановленные задачи в одной DisVM.
+implement LocalDebug;
+include "sys.m";
+include "uibridge.m";
+include "idecore.m";
+include "fircompiler.m";
+include "idedeskpane.m";
+include "idedebug.m";
+include "ideterminal.m";
+
+LocalDebug: module { init: fn(); };
+
+
+# EN: Exchange a command with the real IDE debugger owner.
+# RU: Обменяться командой со штатным владельцем отладчика IDE.
+send(owner: chan of Idedebug->Request, operation: int, target: ref Idedebug->Target, point: string):
+    Idedebug->Reply
+{
+    reply := chan of Idedebug->Reply;
+    owner <-= Idedebug->Request(1, 1, operation, target, point, nil, reply);
+    return <-reply;
+}
+
+
+# EN: Retire the borrowed terminal owner and its local debug run.
+# RU: Завершить заимствованное окно терминала и локальный отладочный запуск.
+close(pane: chan of Idedeskpane->Request)
+{
+    answer := chan of Idedeskpane->Reply;
+    pane <-= Idedeskpane->Request(1, Idedeskpane->Shutdown, "", nil, answer);
+    <-answer;
+}
+
+
+# EN: Read the mapped source line from an acknowledged stop.
+# RU: Прочитать исходную строку подтверждённой остановки.
+sourceline(answer: Idedebug->Reply): int
+{
+    if (answer.watch == nil) {
+        return 0;
+    }
+    return int answer.watch.symbols;
+}
+
+
+# EN: Compile a draft and exercise local attach, source breakpoints, stepping,
+# frozen inspection and scope isolation while the supervising client keeps running.
+# RU: Собрать черновик, проверить подключение, точки останова, шаг, снимок и
+# изоляцию локальных сеансов при продолжающей работу управляющей задаче.
+init()
+{
+    sys := load Sys Sys->PATH;
+    compiler := load Fircompiler Fircompiler->PATH;
+    terminal := load Ideterminal Ideterminal->PATH;
+    debugger := load Idedebug Idedebug->PATH;
+    Target: import debugger;
+    draft := "implement Draft;\ninclude \"sys.m\";\nDraft: module { init: fn(); };\n" +
+        "init() {\n    sys := load Sys Sys->PATH;\n    count := 41;\n    count++;\n" +
+        "    sys->print(\"%d\\n\", count);\n    sys->sleep(2000);\n}\n";
+    (status, image, symbols, problem, nil, nil, nil, nil, nil, nil) :=
+        compiler->compile(Fircompiler->Limbo, Fircompiler->Dis, 0, array of byte draft, "/Unwritten.b");
+    if (status != Fircompiler->Ok) {
+        raise "fail: " + problem;
+    }
+    (first, pid, key) := terminal->startdebug(nil, 1, "Debug · Draft", image, symbols);
+    (second, other, otherkey) := terminal->startdebug(nil, 2, "Debug · Other", image, symbols);
+    if (first == nil || second == nil || pid == other || key == otherkey) {
+        raise "fail: two independent local targets";
+    }
+    owner := debugger->start(1);
+    target := ref Target.Dis(nil, nil, pid, nil, key);
+    answer := send(owner, Idedebug->Attach, target, "");
+    if (answer.status != Idedebug->Ok || answer.watch == nil) {
+        raise "fail: local attach: " + answer.source;
+    }
+    refused := send(owner, Idedebug->SelectTask, nil, string other);
+    if (refused.status == Idedebug->Ok) {
+        raise "fail: another local session was selectable";
+    }
+    point := send(owner, Idedebug->Break, nil, "line 7 /Unwritten.b");
+    if (point.status != Idedebug->Ok) {
+        raise "fail: local source point: " + point.diagnostic;
+    }
+    answer = send(owner, Idedebug->Continue, nil, "");
+    for (attempt := 0; attempt < 100 && sourceline(answer) != 7; attempt++) {
+        sys->sleep(5);
+        answer = send(owner, Idedebug->Snapshot, nil, "");
+    }
+    if (sourceline(answer) != 7) {
+        raise "fail: local breakpoint: " + answer.source;
+    }
+    answer = send(owner, Idedebug->Step, nil, "instruction");
+    if (answer.status != Idedebug->Ok || sys->open("/Unwritten.b", Sys->OREAD) != nil) {
+        raise "fail: step unsaved source";
+    }
+    send(owner, Idedebug->Shutdown, nil, "");
+    close(first);
+    close(second);
+    sys->print("PASS in-process Limbo debugger: source point, stack, step, isolated tasks and shutdown\n");
+}

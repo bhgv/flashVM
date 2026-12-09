@@ -21,6 +21,7 @@
  * RU: Нативная запись каталога. Под catalog_lock поля не ссылаются на кучу гостя. */
 typedef struct DebugModule
 {
+    char key[33];                  /* Private local session key, empty for an external catalog entry. */
     char path[DVM_DIAG_PATH_BYTES]; /* Copy of the exact load path. */
     char name[DVM_DIAG_NAME_BYTES]; /* Copy of the implements name. */
     char files[2048];               /* Semicolon-separated hex source paths from embedded symbols. */
@@ -46,10 +47,11 @@ static unsigned long changed(void)
 }
 
 
-/* EN/RU: See debugger.h. / См. debugger.h. */
-void dvm_debug_loaded_module(const Module *module, unsigned char **symbols, size_t size)
+/* EN: Register the borrowed module and optional owned bytes for this catalog.
+ * RU: Зарегистрировать заимствованный модуль и байты в этом каталоге. */
+void dvm_debug_local_module(const char *key, const Module *module, unsigned char **symbols, size_t size)
 {
-    if (!dvm_debug_enabled || !module || module == H || !module->path || !module->name ||
+    if ((!key && !dvm_debug_enabled) || !module || module == H || !module->path || !module->name ||
         !module->path[0] || module->path[0] == '$' || module->nprog <= 0)
     {
         return;
@@ -94,6 +96,10 @@ void dvm_debug_loaded_module(const Module *module, unsigned char **symbols, size
     symbol_bytes -= entry->size;
     free(entry->symbols);
     memset(entry, 0, sizeof(*entry));
+    if (key)
+    {
+        memcpy(entry->key, key, sizeof(entry->key));
+    }
     strcpy(entry->path, module->path);
     strcpy(entry->name, module->name);
     entry->instructions = module->nprog;
@@ -115,6 +121,35 @@ void dvm_debug_loaded_module(const Module *module, unsigned char **symbols, size
     entry->revision = changed();
     pthread_mutex_unlock(&catalog_lock);
     dvm_debug_notice();
+}
+
+
+/* EN/RU: See debugger.h. / См. debugger.h. */
+void dvm_debug_loaded_module(const Module *module, unsigned char **symbols, size_t size)
+{
+    dvm_debug_local_module(NULL, module, symbols, size);
+}
+
+
+/* EN/RU: See debugger.h. / См. debugger.h. */
+void dvm_debug_local_module_drop(const char *key)
+{
+    pthread_mutex_lock(&catalog_lock);
+    for (unsigned index = 0; index < module_count;)
+    {
+        DebugModule *entry = catalog + index;
+        if (strcmp(entry->key, key))
+        {
+            ++index;
+            continue;
+        }
+        symbol_bytes -= entry->size;
+        free(entry->symbols);
+        memmove(entry, entry + 1, (--module_count - index) * sizeof(*entry));
+        memset(catalog + module_count, 0, sizeof(*entry));
+        changed();
+    }
+    pthread_mutex_unlock(&catalog_lock);
 }
 
 
@@ -150,17 +185,29 @@ static void symbol_page(const DebugModule *entry, const char *suffix, char *outp
 
 
 /* EN/RU: See internal.h. / См. internal.h. */
-void dvm_debug_catalog(int index, const char *suffix, int bytes, char *output, size_t capacity)
+void dvm_debug_catalog(const char *key, int index, const char *suffix, int bytes, char *output, size_t capacity)
 {
     pthread_mutex_lock(&catalog_lock);
+    unsigned count = 0;
+    const DebugModule *entry = NULL;
+    for (unsigned slot = 0; slot < module_count; slot++)
+    {
+        const DebugModule *candidate = catalog + slot;
+        if (!key || !strcmp(candidate->key, key))
+        {
+            if (++count == (unsigned)index)
+            {
+                entry = candidate;
+            }
+        }
+    }
     if (!bytes && !*suffix && index == 0)
     {
         snprintf(output, capacity, "{\"ok\":true,\"version\":%lu,\"count\":%u,\"partial\":%s}\n",
-            dvm_debug_catalog_version(), module_count, partial ? "true" : "false");
+            dvm_debug_catalog_version(), count, !key && partial ? "true" : "false");
     }
-    else if (index > 0 && (unsigned)index <= module_count)
+    else if (entry)
     {
-        const DebugModule *entry = catalog + index - 1;
         if (bytes)
         {
             symbol_page(entry, suffix, output, capacity);

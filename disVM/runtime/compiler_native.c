@@ -158,6 +158,10 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
             {
                 dvm_compile_debug_actions(source, size, unit, output);
             }
+            else if (call->target == DVM_COMPILER_TARGET_DEBUG_SWF)
+            {
+                dvm_compile_debug_swf(call->language, source, size, output);
+            }
             else
             {
                 dvm_compile(call->language, call->target, call->optimize, source, size, output);
@@ -218,10 +222,15 @@ static void capture_source(const F_Fircompiler_compile *call, DvmCompileOutput *
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
     if (call->language < 1 || call->language > 4 || call->target < 1 ||
-        call->target > DVM_COMPILER_TARGET_DEBUG_ACTIONS ||
+        call->target > DVM_COMPILER_TARGET_DEBUG_SWF ||
         (call->optimize != 0 && call->optimize != 1))
     {
         strcpy(output->message, "invalid compiler request");
+        return;
+    }
+    if (call->target == DVM_COMPILER_TARGET_DEBUG_SWF && (call->language > 3 || call->optimize))
+    {
+        strcpy(output->message, "debug movie compilation needs unoptimized ActionScript");
         return;
     }
     DVM_NamespacePlan plan;

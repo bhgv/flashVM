@@ -1,0 +1,92 @@
+# Copyright (c) 2026 bhgv
+"""Verify the paired Limbo run console. / Проверить консоль запуска Limbo."""
+
+import argparse
+import os
+from pathlib import Path
+from shutil import copy2, copytree
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[2]  # EN/RU: Source root / корень исходников.
+sys.path.insert(0, str(ROOT / "lib/styxrpc/tests/flashvm"))
+sys.path.insert(0, str(ROOT / "ide"))
+from build_paired_view import build_movie
+from run import paired_exchange
+
+SOURCE = r"""implement Console;
+include "sys.m";
+Console: module { init: fn(); };
+init() {
+    sys := load Sys Sys->PATH;
+    sys->print("stdout ready\n");
+    sys->fprint(sys->fildes(2), "stderr ready\n");
+    input := sys->fildes(0);
+    data := array[128] of byte;
+    for (;;) {
+        n := sys->read(input, data, len data);
+        if (n <= 0) {
+            break;
+        }
+        sys->print("answer %s", string data[:n]);
+    }
+    sys->print("program EOF\n");
+}
+"""  # EN/RU: Three standard descriptors and EOF / Три стандартных дескриптора и EOF.
+
+
+# EN: Run the real desktop and player with an observer in both dispatch modes.
+# RU: Запустить штатную IDE и плеер с наблюдателем в обоих режимах исполнения.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("disvm", "player", "as2", "fir", "swl"):
+        parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    args = parser.parse_args()
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    observer = Path(__file__).with_name("paired-run-console.as")
+    with TemporaryDirectory(prefix="paired-run-console-") as directory:
+        root = Path(directory)
+        assets = root / "assets"
+        assets.mkdir()
+        for module in args.disvm.glob("*.dis"):
+            copy2(module, assets / module.name)
+        copytree(ROOT / "ide/assets/fonts", assets / "fonts")
+        build_movie(assets / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=10)
+        for mode in ("--no-jit", "--jit"):
+            for name, program, marker in (
+                ("console.b", SOURCE, "PASS paired Limbo run console with input and both output streams"),
+                ("debug.b", SOURCE, "PASS paired Limbo Debug started a paused task in the IDE VM"),
+                ("test.as2", "var value = 42;\ntrace(value);\n",
+                 "PASS paired ActionScript Test produced trace output"),
+                ("debug.as1", "var value = 42;\ntrace(value);\n",
+                 "PASS paired ActionScript Debug reached a source stop"),
+                ("debug.as2", "var value = 42;\ntrace(value);\n",
+                 "PASS paired ActionScript Debug reached a source stop"),
+                ("debug.as3", "var value = 42;\ntrace(value);\n",
+                 "PASS paired ActionScript Debug reached a source stop"),
+            ):
+                workspace = root / (mode[2:] + "-" + name)
+                workspace.mkdir()
+                source = workspace / name
+                source.write_text(program, encoding="utf-8")
+
+                # EN/RU: Start the desktop over the delegated endpoint. / Запустить IDE через выданный endpoint.
+                def desktop(connection):
+                    return (args.disvm / "disvm", *connection, "--at", "/rpc", "--assets", assets,
+                            "--document", "/" + name, "--", "--native-spawn", mode,
+                            assets / "desktop-paired.dis")
+
+                # EN/RU: Use the ordinary renderer. / Запустить обычный рендерер.
+                def player(connection):
+                    return (args.player, *connection, mode, "--window")
+
+                paired_exchange(workspace, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                (marker,), timeout=30)
+                if source.read_bytes() != program.encode() or list(workspace.glob("*.dis")) or list(workspace.glob("*.swf")):
+                    raise RuntimeError(f"{mode}: the test run changed the workspace")
+                print(f"{mode} {marker}")
+
+
+if __name__ == "__main__":
+    main()

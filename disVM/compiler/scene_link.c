@@ -135,3 +135,60 @@ void dvm_link_scene(const unsigned char *plan, size_t size, int mode, DvmCompile
         output->stage = DVM_COMPILE_OK;
     }
 }
+
+
+/* EN: Save separate owned FWS and SWD buffers once the linker matches them.
+ * RU: Сохранить раздельные FWS и SWD после сопоставления линкером. */
+static int copy_source_pair(void *user, const unsigned char *fws, size_t fws_size,
+                            const unsigned char *swd, size_t swd_size)
+{
+    DvmCompileOutput *pair = user;
+    if (!swd_size || fws_size > DVM_COMPILER_MAX_RESULT || swd_size > DVM_COMPILER_MAX_RESULT ||
+        !copy_movie(pair, fws, fws_size))
+    {
+        return 0;
+    }
+    pair->debug = malloc(swd_size);
+    if (!pair->debug)
+    {
+        return 0;
+    }
+    memcpy(pair->debug, swd, swd_size);
+    pair->debug_size = swd_size;
+    return 1;
+}
+
+
+/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
+int dvm_link_source_symbols(const unsigned char *source, size_t size, DvmCompileOutput *output)
+{
+    static const char digits[] = "0123456789abcdef"; /* Hex encoding for the SWL source manifest. */
+    char *manifest = malloc(2 + size * 2);
+    if (!manifest)
+    {
+        strcpy(output->message, "could not allocate the source manifest");
+        return 0;
+    }
+    manifest[0] = '1';
+    manifest[1] = ' ';
+    for (size_t index = 0; index < size; index++)
+    {
+        manifest[2 + index * 2] = digits[source[index] >> 4];
+        manifest[3 + index * 2] = digits[source[index] & 15];
+    }
+    DvmCompileOutput pair = {0};
+    int ok = swl_build_swd(output->artifact, output->artifact_size, manifest, 2 + size * 2,
+        copy_source_pair, &pair, output->message, sizeof(output->message));
+    free(manifest);
+    if (!ok)
+    {
+        dvm_compile_dispose(&pair);
+        return 0;
+    }
+    dvm_compile_dispose(output);
+    output->artifact = pair.artifact;
+    output->artifact_size = pair.artifact_size;
+    output->debug = pair.debug;
+    output->debug_size = pair.debug_size;
+    return 1;
+}

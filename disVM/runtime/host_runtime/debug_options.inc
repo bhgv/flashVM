@@ -115,9 +115,17 @@ static int start_debug_launch(const DebugLaunch *debug, int argc, char **argv, i
             close(debug->events);
         }
     }
-    else if (debug->path && !dvm_debug_start(debug->path))
+    else if (debug->path)
     {
-        fprintf(stderr, "cannot start private debugger socket: %s\n", debug->path);
+        if (!dvm_debug_start(debug->path))
+        {
+            fprintf(stderr, "cannot start private debugger socket: %s\n", debug->path);
+            return 0;
+        }
+    }
+    else if (!dvm_debug_start_local())
+    {
+        fprintf(stderr, "cannot initialize the local debugger registry\n");
         return 0;
     }
     if (debug->at_entry)

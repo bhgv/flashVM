@@ -57,4 +57,18 @@ Limboscript: module
     # RU: Запустить Dis из копии байтов дочерней задачей. Вернуть один или ноль.
     # Дочерняя задача наследует пространство имён и ввод-вывод.
     run: fn(image: array of byte): int;
+
+    # EN: Start a child with private descriptors 0, 1 and 2. Return its PID or zero.
+    # RU: Запустить дочернюю задачу с отдельными дескрипторами 0, 1 и 2. Вернуть PID или ноль.
+    runstdio: fn(image: array of byte, input, output, errors: int): int;
+
+    # EN: Start a suspended local run with its compiled source map and stdio.
+    # Return the child's decimal PID and private session key separated by a space.
+    # RU: Запустить остановленную локальную задачу с картой исходников и stdio.
+    # Вернуть PID и приватный ключ сеанса через пробел.
+    rundebug: fn(image, symbols: array of byte, input, output, errors: int): string;
+
+    # EN: Exchange a bounded debugger command for the supplied session key.
+    # RU: Обменяться ограниченной командой отладчика по ключу сеанса.
+    debugcmd: fn(key, command: string): string;
 };

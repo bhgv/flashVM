@@ -207,6 +207,12 @@ static int initialize_process(Prog *process, Prog *parent, Modlink *module, cons
     }
     ((DVM_RuntimeProcess *)process)->parent_pid = parent ? parent->pid : 0;
     ((DVM_RuntimeProcess *)process)->migration_job = parent ? ((DVM_RuntimeProcess *)parent)->migration_job : 0;
+    if (parent)
+    {
+        process->debug_local = parent->debug_local;
+        memcpy(((DVM_RuntimeProcess *)process)->local_debug_key, ((DVM_RuntimeProcess *)parent)->local_debug_key,
+            sizeof(((DVM_RuntimeProcess *)process)->local_debug_key));
+    }
     ((DVM_RuntimeProcess *)process)->script_scope = parent ? ((DVM_RuntimeProcess *)parent)->script_scope : 0;
     process->quanta = scheduler_quantum;
     process->xec = xec;
@@ -326,16 +332,18 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
         resident->migration_ids = restored->ids;
         resident->migration_pid = restored->pid;
     }
-    if (restored && restored->files)
+    DVM_LaunchFiles *files = restored && restored->files ? restored->files :
+        completion ? completion->files : NULL;
+    if (files)
     {
-        if (!dvm_launch_files_retain(restored->files))
+        if (!dvm_launch_files_retain(files))
         {
             dvm_process_environment_destroy(process);
             free(process);
-            error("cannot retain restored descriptor view");
+            error("cannot retain child descriptor view");
         }
         dvm_launch_files_release(resident->launch_files);
-        resident->launch_files = restored->files;
+        resident->launch_files = files;
     }
     if (dvm_refcount_retain_u(&D2H(module)->ref) != DVM_REFCOUNT_LIVE)
     {
@@ -345,6 +353,12 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
     }
     if (completion)
     {
+        if (completion->debug_key)
+        {
+            process->debug_local = 1;
+            memcpy(resident->local_debug_key, completion->debug_key, sizeof(resident->local_debug_key));
+            resident->local_debug_entry = 1;
+        }
         resident->migration_group = completion->group;
         resident->report_launch_identity = completion->request_identity ?
             completion->request_identity : completion->state;
@@ -369,7 +383,7 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
             destroy(module);
             error(exHeap);
         }
-        int started = dvm_managed_workers_start_guest(process);
+        int started = dvm_managed_workers_start_guest(process, completion ? completion->pid : NULL);
         if (!dvm_runtime_root_remove(module_root))
         {
             abort();
@@ -408,6 +422,10 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
             error("cannot publish terminal movie announcement");
         }
         dvm_runtime_process_root_add(process);
+        if (completion && completion->pid)
+        {
+            *completion->pid = process->pid;
+        }
         addrun(process);
     }
     return process;

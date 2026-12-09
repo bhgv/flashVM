@@ -120,7 +120,7 @@ synchronizeDesktopEditorCommand = function(wire) {
         !!(sourceKeys.indexOf("," + keyCode + ",") + 1);
     var lifecycle = !code.indexOf("00010003");
     var action = ("0x" + wire.substr(45, 8)) * 1;
-    var sourceActions = ",1,2,3,7,8,27,32,33,34,35,47,";
+    var sourceActions = ",1,2,3,7,8,27,32,33,34,35,47,62,63,64,";
     var toolbar = !code.indexOf("0001002e") * !wire.substr(37, 8).indexOf("00000001") *
         !!(sourceActions.indexOf("," + action + ",") + 1);
     var hit = ("0x" + wire.substr(69, 8)) * 1;

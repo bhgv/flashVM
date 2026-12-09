@@ -3,6 +3,7 @@
  * Generated globals belong to fir1_source, separate from the FIR parser. */
 COMPILER Src1
 #include "lower.h"
+#include "source_marked.h"
 #include <string.h> /* Declare strcmp used by the generated asinc lookahead resolver. */
 
 /* Copy the previous scanner token into semantic storage, including its source span.
@@ -350,6 +351,7 @@ PRODUCTIONS
                                                                         (.
                                                                             int name = 0, value = 0, op = 0;
                                                                             SourceMark target;
+                                                                            fir_source_statement_line(S_NextLine);
                                                                         .)
     (
         "trace" "(" Expression<&value> ")" ";"                          (. source_trace(value); .)

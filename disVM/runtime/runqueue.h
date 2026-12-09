@@ -45,6 +45,8 @@ typedef struct DVM_RuntimeProcess
     struct DVM_ChildExit *child_exit;    /* Reserved parent completion or NULL with no wait subscriber. */
     int parent_pid;                    /* Immutable numeric identity of the spawning guest. */
     int migration_job;                 /* Stable root PID of this independent launch. */
+    char local_debug_key[33];          /* Private debug run grant inherited by spawned tasks. */
+    int local_debug_entry;             /* Stop this launch entry before its first instruction. */
     int migration_pid;                 /* Original guest PID, zero in an ordinary job. */
     struct DVM_MigrationIds *migration_ids; /* Owned identity counter shared by descendants. */
     int migration_departed;            /* Confirmed remote successor owns this retiring continuation. */

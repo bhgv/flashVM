@@ -293,7 +293,7 @@ init()
             display = "/debug-display/.state";
         }
         target = ref Target.Dis(sys->open("/.fd/8", Sys->OWRITE), sys->open("/.fd/9", Sys->OREAD), 0,
-            sys->open("/.fd/10", Sys->OREAD));
+            sys->open("/.fd/10", Sys->OREAD), "");
     }
     answer := send(Idedebug->Attach, target, display, nil);
     require(answer.attached && answer.status == Idedebug->Ok, "attach: " + answer.source);

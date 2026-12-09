@@ -2,6 +2,7 @@
 """Verify editor navigation on a failed build. / Проверить переход к ошибке сборки."""
 
 import argparse
+import os
 from pathlib import Path
 from shutil import copy2, copytree
 import sys
@@ -42,6 +43,7 @@ def main():
     for name in ("disvm", "player", "as2", "fir", "swl"):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     runtime = args.disvm.resolve()
     player_path = args.player.resolve()
     observers = tuple(Path(__file__).with_name(f"paired-build-error{suffix}.as").resolve()
@@ -72,7 +74,7 @@ def main():
 
                 # EN/RU: Use the ordinary renderer. / Запустить обычный рендерер.
                 def player(connection):
-                    return (player_path, *connection, mode)
+                    return (player_path, *connection, mode, "--window")
 
                 paired_exchange(workspace, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown", timeout=30)

@@ -17,6 +17,7 @@
 #include "vfs/native_wait.h"
 #include "vfs/launch/runtime.h"
 #include "runt.h"
+#include "launch_files.h"
 #include "shared_bytes.h"
 #include "sys_capture.h"
 #include <stdio.h>
@@ -134,6 +135,12 @@ typedef struct DraftLaunch
     unsigned char *image; /* Copied compiler output, borrowed by parsemod. */
     size_t size;          /* Exact byte length. */
     Module *module;       /* The caller's module reference. */
+    DVM_LaunchFiles *files; /* Borrowed standard streams for the child, if supplied. */
+    int pid; /* Published process identity, copied before dispatch. */
+    const char *path; /* Diagnostic module path, copied by the loader. */
+    const char *debug_key; /* Optional private debugger grant. */
+    unsigned char *symbols; /* Native copied map, transferred to the debugger catalog. */
+    size_t symbols_size; /* Exact symbol byte count. */
 } DraftLaunch;
 
 
@@ -143,40 +150,158 @@ static int launch_draft(void *state)
 {
     DraftLaunch *draft = state;
     Dir metadata = {0};
-    DVM_LaunchCompletion completion = {0};
-    draft->module = parsemod("/.ide-buffer.dis", draft->image, draft->size, &metadata);
+    DVM_LaunchCompletion completion = {.files = draft->files, .pid = &draft->pid, .debug_key = draft->debug_key};
+    draft->module = parsemod((char *)draft->path, draft->image, draft->size, &metadata);
     if (!draft->module)
     {
         return 0;
+    }
+    if (draft->debug_key)
+    {
+        SblMap *map = dvm_script_symbols_parse(draft->symbols, draft->symbols_size, NULL, 0);
+        if (!map || strcmp(sblmap_module(map), draft->module->name) ||
+            sblmap_count(map) != (size_t)draft->module->nprog)
+        {
+            dvm_script_symbols_free(map);
+            return 0;
+        }
+        draft->module->script_symbols = map;
+        dvm_debug_local_module(draft->debug_key, draft->module, &draft->symbols, draft->symbols_size);
     }
     return dvm_runtime_launch_child(draft->module, NULL, &completion) != NULL;
 }
 
 
-/* [GC:] EN: Copy the input while rooted, then launch without retaining the editor's byte array.
- * RU: Скопировать вход под корнем, затем запустить без удержания массива редактора. */
+/* [GC:] EN: Launch from a rooted image and optional borrowed streams. Return the PID
+ * or zero. Release the temporary snapshot before returning to the calling guest.
+ * RU: Запустить укоренённый образ с необязательными заимствованными потоками.
+ * Вернуть PID или ноль. Освободить временный снимок до возврата в guest. */
+static int run_image(Array *image, DraftLaunch *draft)
+{
+    if (image != H && D2H(image)->t == &Tarray && image->t && image->t != H &&
+        image->t->size == 1 && image->t->np == 0 && image->len > 0 && image->len <= 2 * 1024 * 1024)
+    {
+        draft->size = image->len;
+        draft->image = malloc(draft->size);
+        if (draft->image && !dvm_runtime_bytes_snapshot(image->data, draft->image, draft->size))
+        {
+            if (!kprotect(launch_draft, draft))
+            {
+                draft->pid = 0;
+            }
+            if (draft->module)
+            {
+                unload(draft->module);
+            }
+        }
+        free(draft->image);
+    }
+    return draft->pid;
+}
+
+
+/* [GC:] EN: Launch with inherited I/O and publish the legacy zero/one result.
+ * RU: Запустить с унаследованным I/O и вернуть прежний результат ноль/один. */
 void Limboscript_run(void *frame)
 {
     F_Limboscript_run call;
     dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_run, ret), sizeof(*call.ret));
     dvm_sys_owner(&call.image);
-    DraftLaunch draft = {0};
-    Array *image = call.image;
-    WORD started = 0;
-    if (image != H && D2H(image)->t == &Tarray && image->t && image->t != H &&
-        image->t->size == 1 && image->t->np == 0 && image->len > 0 && image->len <= 2 * 1024 * 1024)
-    {
-        draft.size = image->len;
-        draft.image = malloc(draft.size);
-        if (draft.image && !dvm_runtime_bytes_snapshot(image->data, draft.image, draft.size))
-        {
-            started = kprotect(launch_draft, &draft) != 0;
-            if (draft.module)
-            {
-                unload(draft.module);
-            }
-        }
-        free(draft.image);
-    }
+    DraftLaunch draft = {.path = "/.ide-buffer.dis"};
+    WORD started = run_image(call.image, &draft) != 0;
     dvm_sys_scalar_result(&started, call.ret, sizeof(started));
+}
+
+
+/* EN: Pin the three caller-visible numbers as a private descriptor table.
+ * RU: Удержать три видимых вызывающему номера в отдельной таблице. */
+static DVM_LaunchFiles *capture_streams(WORD input, WORD output, WORD errors)
+{
+    if (input < 0 || input >= DVM_LAUNCH_FD_COUNT || output < 0 ||
+        output >= DVM_LAUNCH_FD_COUNT || errors < 0 || errors >= DVM_LAUNCH_FD_COUNT)
+    {
+        return NULL;
+    }
+    int streams[] = {(int)input, (int)output, (int)errors};
+    return dvm_launch_files_stdio(streams);
+}
+
+
+/* [GC:] EN: Launch with private standard streams and publish the admitted PID.
+ * RU: Запустить с отдельными стандартными потоками и вернуть принятый PID. */
+void Limboscript_runstdio(void *frame)
+{
+    F_Limboscript_runstdio call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_runstdio, ret), sizeof(*call.ret));
+    dvm_sys_owner(&call.image);
+    DraftLaunch draft = {.path = "/.ide-buffer.dis", .files = capture_streams(call.input, call.output, call.errors)};
+    WORD pid = draft.files ? run_image(call.image, &draft) : 0;
+    dvm_launch_files_release(draft.files);
+    dvm_sys_scalar_result(&pid, call.ret, sizeof(pid));
+}
+
+
+/* [GC:] EN: Copy the source map and start one entry paused in a new debug scope.
+ * The native key is returned to its caller, and the diagnostic path uses a
+ * separate random label visible to the target.
+ * RU: Скопировать карту и запустить точку входа с паузой в новом сеансе.
+ * Ключ вернуть вызывающему. У видимого цели имени другой случайный идентификатор. */
+void Limboscript_rundebug(void *frame)
+{
+    F_Limboscript_rundebug call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_rundebug, ret), sizeof(*call.ret));
+    dvm_sys_owner(&call.image);
+    Array *symbols = dvm_sys_owner(&call.symbols);
+    dvm_sys_owner(call.ret);
+    char key[33];
+    char label[33];
+    char path[64];
+    char result[64] = "";
+    if (symbols != H && D2H(symbols)->t == &Tarray && symbols->t && symbols->t != H &&
+        symbols->t->size == 1 && symbols->t->np == 0 && symbols->len > 0 && symbols->len <= 2 * 1024 * 1024 &&
+        dvm_debug_local_key(key) && dvm_debug_local_key(label))
+    {
+        snprintf(path, sizeof(path), "/.ide-%s.dis", label);
+        DraftLaunch draft = {.path = path, .debug_key = key, .symbols_size = symbols->len};
+        draft.symbols = malloc(draft.symbols_size);
+        if (draft.symbols && !dvm_runtime_bytes_snapshot(symbols->data, draft.symbols, draft.symbols_size))
+        {
+            draft.files = capture_streams(call.input, call.output, call.errors);
+            if (draft.files && run_image(call.image, &draft))
+            {
+                snprintf(result, sizeof(result), "%d %s", draft.pid, key);
+            }
+            else
+            {
+                dvm_debug_local_module_drop(key);
+            }
+            dvm_launch_files_release(draft.files);
+        }
+        free(draft.symbols);
+    }
+    retstr(result[0] ? result : nil, call.ret);
+}
+
+
+/* [GC:] EN: Dispatch a local capability-scoped command and publish copied JSON.
+ * RU: Выполнить локальную команду сеанса по его ключу и вернуть копию JSON. */
+void Limboscript_debugcmd(void *frame)
+{
+    F_Limboscript_debugcmd call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_debugcmd, ret), sizeof(*call.ret));
+    String *key = dvm_sys_owner(&call.key);
+    String *command = dvm_sys_owner(&call.command);
+    dvm_sys_owner(call.ret);
+    char output[4096] = "";
+    if (key != H && D2H(key)->t == &Tstring && key->len == 32 &&
+        command != H && D2H(command)->t == &Tstring && command->len > 0 && command->len < 1152)
+    {
+        char grant[33];
+        memcpy(grant, string2c(key), sizeof(grant));
+        if (strspn(grant, "0123456789abcdef") == sizeof(grant) - 1)
+        {
+            dvm_debug_local_command(grant, string2c(command), output, sizeof(output));
+        }
+    }
+    retstr(output[0] ? output : nil, call.ret);
 }

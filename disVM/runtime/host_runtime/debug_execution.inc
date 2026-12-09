@@ -29,7 +29,8 @@ static void runtime_debug_instruction(void)
 {
     DVM_DiagnosticLocation location;
     Prog *process = currun();
-    if (!dvm_debug_bind(process->pid, ((DVM_RuntimeProcess *)process)->migration_job))
+    DVM_RuntimeProcess *resident = (DVM_RuntimeProcess *)process;
+    if (!dvm_debug_bind(process->pid, resident->migration_job, resident->local_debug_key, resident->local_debug_entry))
     {
         error(exNomem);
     }
@@ -59,11 +60,13 @@ static int runtime_debug_fault(Prog *process)
 {
     DVM_NativeContext *context = dvm_native_context_current();
     int retained;
-    if (!dvm_debug_enabled || !owner_error()[0] || (__atomic_load_n(&process->flags, __ATOMIC_ACQUIRE) & Pkilled))
+    DVM_RuntimeProcess *resident = (DVM_RuntimeProcess *)process;
+    if ((!dvm_debug_enabled && !resident->local_debug_key[0]) || !owner_error()[0] ||
+        (__atomic_load_n(&process->flags, __ATOMIC_ACQUIRE) & Pkilled))
     {
         return 0;
     }
-    if (!dvm_debug_bind(process->pid, ((DVM_RuntimeProcess *)process)->migration_job) ||
+    if (!dvm_debug_bind(process->pid, resident->migration_job, resident->local_debug_key, resident->local_debug_entry) ||
         !dvm_native_context_set_process(context, process))
     {
         return 0;
@@ -107,12 +110,14 @@ static int runtime_debug_idle_pause(Prog *process, int reconsider)
  * Повтор ожидания подтвердит штатный шлюз перед инструкцией. */
 static void runtime_debug_idle(Prog *process)
 {
-    if (!dvm_debug_enabled || !process || !dvm_native_execution()->resident_registers_valid ||
+    DVM_RuntimeProcess *resident = (DVM_RuntimeProcess *)process;
+    if (!process || (!dvm_debug_enabled && !resident->local_debug_key[0]) ||
+        !dvm_native_execution()->resident_registers_valid ||
         dvm_runqueue_is_ready(process))
     {
         return;
     }
-    if (!dvm_debug_bind(process->pid, ((DVM_RuntimeProcess *)process)->migration_job))
+    if (!dvm_debug_bind(process->pid, resident->migration_job, resident->local_debug_key, resident->local_debug_entry))
     {
         error(exNomem);
     }

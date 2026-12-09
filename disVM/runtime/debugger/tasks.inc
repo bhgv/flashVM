@@ -29,7 +29,7 @@ static char task_state(DebugTarget *target)
  * Caller holds the registry lock. Each row is sampled under the resident's own lock.
  * RU: Копировать до 64 строк с местом под selected. Счётчики охватывают реестр.
  * Вызывающий держит блокировку реестра. Строки снимаются под блокировками задач. */
-static void debug_tasks(int selected, char *output, size_t capacity)
+static void debug_tasks(const char *key, int selected, char *output, size_t capacity)
 {
     char rows[DEBUG_TASK_ROWS * 14 + 1] = "";
     size_t used = 0;
@@ -39,6 +39,10 @@ static void debug_tasks(int selected, char *output, size_t capacity)
     int first = 0;
     for (DebugTarget *target = dvm_debug_service.targets; target; target = target->next)
     {
+        if (key && strcmp(target->local_key, key))
+        {
+            continue;
+        }
         int pid = target->pid;
         char state = task_state(target);
         if (!first || pid < first)

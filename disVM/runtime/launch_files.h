@@ -95,6 +95,15 @@ int dvm_launch_fork_files(uint32_t keep);
 int dvm_launch_dup_file(int source, int number);
 
 
+/* EN: Pin the three caller-visible live FDs and return an owned private view
+ * with only these descriptors at 0, 1, 2. Inherit the variable tree. Return
+ * NULL if any FD lacks its required access or a pin cannot be acquired.
+ * RU: Удержать три видимых вызывающему FD и вернуть отдельную таблицу с ними
+ * под номерами 0, 1, 2. Унаследовать дерево переменных. Вернуть NULL при
+ * отсутствии нужного доступа или невозможности удержать ссылку. */
+DVM_LaunchFiles *dvm_launch_files_stdio(const int streams[3]);
+
+
 /* EN/RU: Return the occupied or intentionally hidden guest numbers in the current launch, or zero.
  * Вернуть маску переданных или явно скрытых номеров текущего запуска, иначе ноль. */
 uint32_t dvm_launch_file_mask(void);

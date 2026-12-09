@@ -13,6 +13,7 @@ Fircompiler: module
     Swf, # Complete SWF8 linked from the private SWO.
     Actions, # Optional AS2 View compile to a validated standard AVM1 action block.
     DebugActions: con iota + 1; # Same frontend with debugger marks, path is the numeric source unit.
+    DebugSwf: con 6; # Compile one standalone movie and return its matching SWD.
     Ok, # Complete independent artifact and debug bytes.
     Invalid, # Invalid language, target or optimization option.
     Source, # Source frontend failure; inspect the copied diagnostic kind/span.
