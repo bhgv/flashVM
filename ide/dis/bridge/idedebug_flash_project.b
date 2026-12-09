@@ -6,7 +6,7 @@
 # source once. Return its compiled SWF/SWD pair, the used workspace paths or an error.
 # RU: Заполнить план сцены с A @unit. Собрать каждый файл один раз, включить
 # его точный текст в SWD и вернуть пару образов, пути или ошибку.
-buildflashscene(tools: Fircompiler, files: Idefileops, path, manifest: string, edits: list of ref Edit):
+buildflashscene(tools: Fircompiler, files: Idefileops, path, manifest: string, edits: list of ref Edit, result: ref Reply):
     (array of byte, list of string, string)
 {
     (status, recipe) := files->readbytes(sys, path, Idefileops->MaxBytes);
@@ -64,10 +64,9 @@ buildflashscene(tools: Fircompiler, files: Idefileops, path, manifest: string, e
                 if (status != Idefileops->Ok) {
                     return (nil, nil, "Could not read Flash scene source: " + source);
                 }
-                (compiled, bytecode, nil, diagnostic, nil, line, nil, nil, nil, nil) :=
-                    tools->compile(Fircompiler->AS2, Fircompiler->DebugActions, 0, text, string unit);
-                if (compiled != Fircompiler->Ok) {
-                    return (nil, nil, sys->sprint("%s:%d %s", source, line, diagnostic));
+                (bytecode, diagnostic) := compileasreload(tools, source, string unit, text, result);
+                if (bytecode == nil) {
+                    return (nil, nil, diagnostic);
                 }
                 actions[unit] = reloadhex(bytecode);
                 used = source :: used;
@@ -139,9 +138,9 @@ flashprojectheader(path: array of byte, pair: int): array of byte
 # RU: Собрать все объявленные фильмы перед единой загрузкой. Правки должны
 # принадлежать скриптам, которые используются в настроенных сценах.
 buildflashproject(tools: Fircompiler, files: Idefileops, path, manifest: string,
-    rows: list of string, edits: list of ref Edit): (array of byte, string)
+    rows: list of string, edits: list of ref Edit, result: ref Reply): (array of byte, string)
 {
-    (root, used, diagnostic) := buildflashscene(tools, files, path, manifest, edits);
+    (root, used, diagnostic) := buildflashscene(tools, files, path, manifest, edits, result);
     if (root == nil) {
         return (nil, diagnostic);
     }
@@ -162,7 +161,7 @@ buildflashproject(tools: Fircompiler, files: Idefileops, path, manifest: string,
                 return (nil, "Duplicate Flash movie path: " + asset);
             }
         }
-        (pair, sources, error) := buildflashscene(tools, files, hd tl tl words, hd tl tl tl words, edits);
+        (pair, sources, error) := buildflashscene(tools, files, hd tl tl words, hd tl tl tl words, edits, result);
         if (pair == nil) {
             return (nil, asset + ": " + error);
         }

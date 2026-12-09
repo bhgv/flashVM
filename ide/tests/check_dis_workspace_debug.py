@@ -24,6 +24,7 @@ SOURCE = (
 ORIGINAL = "Seed: con 41;\n"  # Disk bytes must stay the same as the running value changes.
 MARKER = "PASS Dis workspace includes, synchronized SWF, saved viewport and Apply rebuild"
 DIAGNOSTIC_MARKER = "PASS unsaved Limbo include showed its diagnostic and F8 revisited the span"
+REBUILD_MARKER = "PASS refused Dis rebuild marked the exact include and kept the previous stop"
 
 
 # EN: Exercise both dispatch modes against the same paired presentation and local debug task.
@@ -65,7 +66,7 @@ def main():
             missing = str(root / "unavailable-temp")
             with patch.dict(os.environ, {"TMPDIR": missing, "TMP": missing, "TEMP": missing}):
                 paired_exchange(work, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                (DIAGNOSTIC_MARKER, MARKER), timeout=55)
+                                (DIAGNOSTIC_MARKER, REBUILD_MARKER, MARKER), timeout=55)
             state = (work / "dis.fvmdebug").read_text()
             point = "L|/workspace_debug.b|47|count >= 73"
             if not state.startswith("flashvm-debug-state 1\nK|dis\n") or point not in map(unquote, state.splitlines()):

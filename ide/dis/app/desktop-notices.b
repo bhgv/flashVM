@@ -112,9 +112,15 @@ applydesktopnotices(desktop: ref DesktopState)
             desktop.view = deskcall(desktop.layout, desktop.request);
         }
         if (desktop.debuganswer.status != desktop.debugger->Ok && desktop.debuganswer.id != 0) {
-            panecall(windows[1], panes->SetText,
-                desktop.sys->sprint("Debugger command failed (%d).", desktop.debuganswer.status) +
-                    "\n" + desktop.debuganswer.diagnostic, nil);
+            message := desktop.sys->sprint("Debugger command failed (%d).", desktop.debuganswer.status) +
+                "\n" + desktop.debuganswer.diagnostic;
+            if (desktop.debuganswer.builderror != nil) {
+                problem := revealdebugfailure(desktop, desktop.debuganswer.builderror);
+                if (problem != "") {
+                    message += "\n" + problem;
+                }
+            }
+            panecall(windows[1], panes->SetText, message, nil);
         }
         desktop.debuganswer = nil;
         desktop.refresh = 1;

@@ -135,6 +135,15 @@ init()
     if (answer.status != Idedebug->Ok || sys->open("/Untitled1.b", Sys->OREAD) != nil) {
         raise "fail: step unsaved source";
     }
+    beforefail := answer.watch.stop;
+    invalid := prefix + "sys->print(\"ab12\\n\";\n";
+    answer = replace(owner, Idedebug->Continue, draft, invalid);
+    failed := answer.builderror;
+    if (answer.status != Idedebug->Refused || answer.reloaded || answer.watch == nil ||
+        answer.watch.stop != beforefail || answer.taskid != string pid || failed == nil ||
+        failed.path != "/Untitled1.b" || failed.line != 5 || failed.offset < 0 || string failed.source != invalid) {
+        raise "fail: invalid draft did not preserve the stop and expose its source error: " + answer.source;
+    }
     newer := "# first edit\n" + draft;
     answer = replace(owner, Idedebug->Step, draft, newer);
     if (answer.status != Idedebug->Ok || !answer.reloaded || answer.taskid == string pid || answer.watch == nil ||

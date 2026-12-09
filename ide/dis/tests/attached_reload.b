@@ -5,6 +5,7 @@ implement ReloadCheck;
 include "sys.m";
 include "idedebug.m";
 include "idefileops.m";
+include "attached_reload_diagnostic.b";
 
 ReloadCheck: module {init: fn();};
 sys: Sys;
@@ -353,9 +354,19 @@ init()
     }
     (status, before) := files->read(sys, path, 8192);
     require(status == Idefileops->Ok, "fixture read");
-    edits := ref Idedebug->Edit(path, before, "var invalid = (\n", 1) :: nil;
+    stop := answer.watch.stop;
+    invalid := "var invalid = (\n";
+    edits := ref Idedebug->Edit(path, before, invalid, 1) :: nil;
     answer = send(Idedebug->Step, nil, nil, edits);
-    require(answer.status == Idedebug->Refused && !answer.reloaded && answer.watch != nil, "invalid build lost the stop");
+    checkbuilderror(answer, path, invalid, stop);
+    if (!flash) {
+        (includeok, baseline) := files->read(sys, "/values.m", 8192);
+        require(includeok == Idefileops->Ok, "read Dis include");
+        broken := "Seed: con ;\n";
+        draft := ref Idedebug->Edit("/values.m", baseline, broken, 1) :: nil;
+        answer = send(Idedebug->Continue, nil, nil, draft);
+        checkbuilderror(answer, "/values.m", broken, stop);
+    }
     comment := "# ";
     if (flash) {
         comment = "// ";
@@ -417,9 +428,10 @@ init()
         require(childstatus == Idefileops->Ok, "read external source");
         childedit := ref Idedebug->Edit("/external.as", childbefore, "var broken = (\n", 1);
         edits = childedit :: edits;
+        held := send(Idedebug->Snapshot, nil, nil, nil);
+        require(held.watch != nil, "child reload setup lost the stop");
         answer = send(Idedebug->Step, nil, nil, edits);
-        require(answer.status == Idedebug->Refused && !answer.reloaded && answer.watch != nil,
-            "invalid external source lost the original stop");
+        checkbuilderror(answer, childedit.path, childedit.after, held.watch.stop);
         childedit.after = "// insert a line\nvar externalMarker = 42;" +
             childbefore[len "var externalMarker = 1;":];
     } else {

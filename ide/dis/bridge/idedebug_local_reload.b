@@ -104,15 +104,8 @@ rebuildlocalrun(old: ref Endpoint, route: ref Target.Dis, request: Request, resu
         result.diagnostic = "The Limbo compiler is unavailable.";
         return old;
     }
-    includes := array[len tl request.edits] of (string, array of byte);
-    index := 0;
-    for (files := tl request.edits; files != nil; files = tl files) {
-        file := hd files;
-        includes[index++] = (file.path, array of byte file.after);
-    }
-    (status, image, symbols, diagnostic, nil, nil, nil, nil, nil, nil) :=
-        compiler->compileworkspace(0, array of byte edit.after, edit.path, includes);
-    if (status != Fircompiler->Ok || image == nil || symbols == nil) {
+    (image, symbols, diagnostic) := compiledisreload(compiler, edit.path, array of byte edit.after, request.edits, result);
+    if (image == nil) {
         result.diagnostic = diagnostic;
         return old;
     }

@@ -84,12 +84,11 @@ reloadhex(data: array of byte): string
 
 # EN: Build a single AS2 entry using the existing one-frame build recipe.
 # RU: Собрать один файл AS2 по существующему однокадровому рецепту.
-singleflash(tools: Fircompiler, path: string, data: array of byte): (array of byte, string)
+singleflash(tools: Fircompiler, path: string, data: array of byte, result: ref Reply): (array of byte, string)
 {
-    (status, actions, nil, diagnostic, nil, line, nil, nil, nil, nil) :=
-        tools->compile(Fircompiler->AS2, Fircompiler->DebugActions, 0, data, "1");
-    if (status != Fircompiler->Ok) {
-        return (nil, sys->sprint("%s:%d %s", path, line, diagnostic));
+    (actions, diagnostic) := compileasreload(tools, path, "1", data, result);
+    if (actions == nil) {
+        return (nil, diagnostic);
     }
     label := symbolhex(path);
     plan := "1 " + reloadhex(data) + " " + label + "\n\nSWLP1 24 1 A " + reloadhex(actions) + " F E";
@@ -251,13 +250,9 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
     if (endpoint.reloadslot < 0) {
         return "The attached DisVM was started without an authorized replacement image.";
     }
-    (status, image, symbols, diagnostic, nil, line, nil, nil, location, nil) :=
-        tools->compileworkspace(0, data, path, disrebuildoverlays(request.edits, path));
-    if (status != Fircompiler->Ok || image == nil || symbols == nil) {
-        if (location != nil) {
-            path = location;
-        }
-        return sys->sprint("%s:%d %s", path, line, diagnostic);
+    (image, symbols, diagnostic) := compiledisreload(tools, path, data, request.edits, result);
+    if (image == nil) {
+        return diagnostic;
     }
     scripts := load Limboscript Limboscript->PATH;
     points: list of (string, int, string);
@@ -427,9 +422,9 @@ rebuild(endpoint: ref Endpoint, request: Request, result: ref Reply)
                     return;
                 }
             }
-            (bundle, result.diagnostic) = singleflash(tools, path, data);
+            (bundle, result.diagnostic) = singleflash(tools, path, data, result);
         } else if (kind == "flash-scene" && count == 3) {
-            (bundle, result.diagnostic) = buildflashproject(tools, files, path, hd tl tl fields, rows, request.edits);
+            (bundle, result.diagnostic) = buildflashproject(tools, files, path, hd tl tl fields, rows, request.edits, result);
         } else {
             result.diagnostic = "Configure flash /entry.as2 or flash-scene /scene.swlp /scripts.txt.";
         }

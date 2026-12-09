@@ -73,6 +73,7 @@ list(APPEND module_headers "${root}/ide/dis/bridge/idedebug_flash.b"
   "${root}/ide/dis/bridge/idedebug_dis_display.b" "${root}/ide/dis/bridge/idedebug_dis_points.b"
   "${root}/ide/dis/bridge/idedebug_transport.b"
   "${root}/ide/dis/bridge/idedebug_rebuild.b"
+  "${root}/ide/dis/bridge/idedebug_rebuild_sources.b"
   "${root}/ide/dis/bridge/idedebug_flash_project.b"
   "${root}/ide/dis/bridge/idedebug_sources.b"
   "${root}/ide/dis/bridge/idedebug_symbols.b")

@@ -52,3 +52,55 @@ disrebuildoverlays(edits: list of ref Edit, entry: string): array of (string, ar
     }
     return includes[:index];
 }
+
+
+# EN: Compile a replacement Dis image; retain the exact failed source if it was supplied in memory.
+# RU: Собрать сменный образ Dis. При ошибке сохранить точный исходник, если он передан из памяти.
+compiledisreload(compiler: Fircompiler, path: string, data: array of byte,
+    edits: list of ref Edit, result: ref Reply): (array of byte, array of byte, string)
+{
+    includes := disrebuildoverlays(edits, path);
+    (status, image, symbols, diagnostic, nil, line, offset, length, file, note) :=
+        compiler->compileworkspace(0, data, path, includes);
+    if (status == Fircompiler->Ok && image != nil && symbols != nil) {
+        return (image, symbols, nil);
+    }
+    if (file != nil) {
+        path = file;
+        data = nil;
+        for (index := 0; index < len includes; ++index) {
+            (name, buffer) := includes[index];
+            if (name == file) {
+                data = buffer;
+                break;
+            }
+        }
+    }
+    if (line > 0) {
+        if (note == nil) {
+            note = diagnostic;
+        }
+        result.builderror = ref BuildError(path, note, line, offset, length, data);
+    }
+    return (nil, nil, sys->sprint("%s:%d %s", path, line, diagnostic));
+}
+
+
+# EN: Compile AS2 for one debug unit and report any failure against its captured bytes.
+# RU: Собрать AS2 для отладочной единицы и при ошибке вернуть координаты по переданному снимку.
+compileasreload(compiler: Fircompiler, path, unit: string, data: array of byte,
+    result: ref Reply): (array of byte, string)
+{
+    (status, actions, nil, diagnostic, nil, line, offset, length, nil, note) :=
+        compiler->compile(Fircompiler->AS2, Fircompiler->DebugActions, 0, data, unit);
+    if (status == Fircompiler->Ok) {
+        return (actions, nil);
+    }
+    if (line > 0) {
+        if (note == nil) {
+            note = diagnostic;
+        }
+        result.builderror = ref BuildError(path, note, line, offset, length, data);
+    }
+    return (nil, sys->sprint("%s:%d %s", path, line, diagnostic));
+}

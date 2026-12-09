@@ -212,7 +212,8 @@ serve(epoch: int, requests: chan of Request)
         if (request.reply == nil) {
             continue;
         }
-        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil, 0, nil, 0, nil, nil, 0, 0, nil, nil, nil);
+        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil,
+            0, nil, 0, nil, nil, 0, 0, nil, nil, nil, nil);
         previous := "";
         if (endpoint != nil) {
             previous = endpoint.stop;

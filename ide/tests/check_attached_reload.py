@@ -70,15 +70,19 @@ observer(sys: Sys)
 
 def verify_dis(args, work, mode, mounted=False):
     source = work / "reload_target.b"
+    include = work / "values.m"
+    include.write_text("Seed: con 41;\n")
     residents = DIS_RESIDENT
     if mounted:
         (work / "mounted-target").touch()
         residents = residents.replace("    spawn observer(sys);",
             '    if (sys->open("/app-mount/.state", Sys->OREAD) == nil) { raise "fail: lost mount"; }\n'
             '    sys->print("mounted application ready\\n");\n    spawn observer(sys);')
-    source.write_text(DIS.replace("for (count := 0;", "for (count := launch(sys);") + residents)
+    program = DIS.replace('include "sys.m";', 'include "sys.m"; include "values.m";')
+    program = program.replace("* => 41", "* => Seed").replace("for (count := 0;", "for (count := launch(sys);")
+    source.write_text(program + residents)
     original = work / "original.dis"
-    subprocess.run([args.limbo, "-g", "-I", ROOT / "disVM/upstream/module", "-o", original, source],
+    subprocess.run([args.limbo, "-g", "-I", work, "-I", ROOT / "disVM/upstream/module", "-o", original, source],
                    check=True, timeout=15)
     (work / ".flashvm-debug-project").write_text("dis /reload_target.b\n")
     with ExitStack() as stack:
@@ -146,6 +150,8 @@ def verify_dis(args, work, mode, mounted=False):
                 raise RuntimeError(result.stdout + result.stderr)
             if list(work.glob("replacement*")):
                 raise RuntimeError("attached Dis rebuild created a host image or symbol file")
+            if include.read_text() != "Seed: con 41;\n":
+                raise RuntimeError("attached Dis rebuild changed its VFS include")
             if mounted:
                 peer_alive = app_provider.poll() is None
                 target.kill()

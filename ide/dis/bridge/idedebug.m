@@ -84,6 +84,19 @@ Idedebug: module
         buffered: int; # An exact buffer is present, including an empty one.
     };
 
+
+    # EN: Source error from a refused rebuild, separate from the retained stop.
+    # RU: Ошибка исходника при отказе пересборки, отдельно от сохранённой остановки.
+    BuildError: adt
+    {
+        path: string; # Logical path that the compiler reported.
+        note: string; # Compiler message for the source editor.
+        line: int; # One-based physical line.
+        offset: int; # UTF-8 byte offset, or -1 for a line-only error.
+        length: int; # Width in bytes.
+        source: array of byte; # Immutable compiled buffer, nil for a VFS include.
+    };
+
     # Copied session command. The unique reply must be consumed before reuse;
     # no mutable target object, stack address or interpreter register escapes.
     Request: adt
@@ -129,6 +142,7 @@ Idedebug: module
         diagnostic: string; # Build, admission or breakpoint diagnostic.
         catalog: string; # New SWD source generation and path/offset/size rows.
         events: ref Sys->FD; # Delegated change stream confirmed by the Dis supervisor.
+        builderror: ref BuildError; # Located compile failure, independent of the target snapshot.
     };
 
     # Start a disconnected owner for this positive epoch. Shutdown acknowledges

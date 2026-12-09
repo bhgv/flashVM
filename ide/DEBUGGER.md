@@ -427,8 +427,9 @@ revision in memory. **Continue** builds it and starts the new task with the
 relocated breakpoints. **Step** and **Next** leave the new task stopped at
 entry. The previous task and its children retire after the new run is ready.
 The console, source tabs and Watch cards stay open. A build error preserves
-the previous stop. For a named Limbo build, open named include editors take
-precedence over the corresponding workspace files and SDK headers. The IDE
+the previous stop and highlights its source range in the ordinary editor while
+the buffer matches the compiled revision. For a named Limbo build, open named
+include editors take precedence over the corresponding workspace files and SDK headers. The IDE
 uses their current buffers for Compile, Build, Test, Debug and the next rebuild
 after Apply. A local Apply keeps the edited sources in memory.
 [Compiler interface](../disVM/runtime/FIRCOMPILER-COMPILEWORKSPACE.md) ·
@@ -593,7 +594,9 @@ pipe or an ordinary Styx-mounted launch, Continue or Step replaces the
 application inside the existing DisVM. A mounted launch retains its Styx
 session and namespace. The debugger stages the new root at entry and retires
 the previous root and its tasks once the new root is ready. A refused build or
-image leaves the old stop available. [Attached reload regression](tests/check_attached_reload.py)
+image leaves the old stop available. For both attached runtimes, a located
+compiler error highlights the matching editor range, including an edited Limbo
+include or a script in a loaded child SWF. [Attached reload regression](tests/check_attached_reload.py)
 
 Flash workers and Dis socket attachments use the ordinary run controls.
 
