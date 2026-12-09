@@ -15,6 +15,7 @@
 static unsigned char fir_text[AVM1_VIEW_FIR_CAPACITY]; /* Private FIR staging buffer. */
 static int source_as1;                            /* True when emitting provenance for AS1. */
 static int source_debug;                          /* Emit statement metadata only on a debug build. */
+static int last_trace_line;                       /* Last physical line marked in the current body. */
 static size_t used;                               /* Number of staged FIR bytes. */
 static int failed;                                /* Sticky host, parser or emission failure. */
 static int values;                                /* Next unique SSA value identity. */
@@ -54,9 +55,11 @@ void emit_debug_line(int consumed)
     if (source_debug)
     {
         const int line = consumed ? S_Line : S_NextLine;
-        if (line > 0)
+        if (line > 0 && (source_debug == 1 || !last_trace_line ||
+            (source_debug == 2 && line - last_trace_line >= 4)))
         {
             append("    %s%d: string = const.string \"%d\"\n", FVM_FIR_SOURCE_VALUE, values++, line);
+            last_trace_line = line;
         }
     }
 }
@@ -436,6 +439,7 @@ int avm1_view_emit(int as1, const void *bytes, size_t size, unsigned char *outpu
     source[size++] = '\n';
     source_as1 = as1;
     source_debug = debug;
+    last_trace_line = 0;
     used = 0;
     values = 0;
     labels = 0;

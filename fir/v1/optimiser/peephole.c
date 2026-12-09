@@ -4,6 +4,7 @@
  * integer wrap without signed overflow in the compiler itself. */
 #include "fir.h"
 #include "locality.h"
+#include "../../../common/debug/avm1_source.h"
 #include <stdint.h>
 #include <string.h>
 
@@ -489,6 +490,11 @@ static int scalar_is_total_for_dce(const FirModule *m, const FirInstruction *in,
     unsigned effects = fir_effects(in->op);
     if (effects == 0)
     {
+        if (in->op == O_STRING && in->result >= 0 &&
+            !strncmp(m->values[in->result].name, FVM_FIR_SOURCE_VALUE, sizeof(FVM_FIR_SOURCE_VALUE) - 1))
+        {
+            return 0;
+        }
         return 1;
     }
     if (effects != FIR_MAY_THROW || in->b < 0)

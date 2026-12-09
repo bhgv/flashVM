@@ -93,6 +93,9 @@ socket=$session/styx
 if [ -n "$capture" ]; then
     set -- --capture "$session/final.ppm"
 fi
+if [ -f "$SCRIPT_DIR/desktop-view.swd" ]; then
+    set -- --symbols "$SCRIPT_DIR/desktop-view.swd" "$@"
+fi
 daemon=
 client=
 clean()

@@ -1,6 +1,7 @@
 /* One explicit subcommand per operation keeps verification separate from
  * bytecode emission. Output is opened only after the input verifies. */
 #include "fir.h"
+#include "../../../common/debug/avm1_source.h"
 
 #ifdef FIR_HAS_SYNTAX_FRONTEND
 #include "firsyn.h"
@@ -12,6 +13,22 @@
 
 /* Validate CLI arguments, run the selected pipeline, and stage output on success. */
 extern FILE *fir_temporary(void);
+
+
+/* EN: Lower one checked FIR module with its selected SWD source unit.
+ * RU: Понизить один проверенный модуль FIR с заданным номером исходника SWD. */
+static int debug_object(FILE *input, FILE *output, unsigned unit, char *error, size_t capacity)
+{
+    FirModule *module = malloc(sizeof(*module));
+    if (!module)
+    {
+        return 0;
+    }
+    int ok = fir_parse(input, module, error, capacity) && fir_verify(module, error, capacity) &&
+        fir_object_debug(output, module, unit, error, capacity);
+    free(module);
+    return ok;
+}
 
 
 int main(int argc, char **argv)
@@ -32,6 +49,7 @@ int main(int argc, char **argv)
              "       fir1 syntax INPUT.fir (structural syntax only; no lowering)\n"
 #endif
              "       fir1 print|opt|object|dis INPUT.fir OUTPUT\n"
+             "       fir1 object INPUT.fir OUTPUT SOURCE_UNIT\n"
              "check: syntax, SSA dominance, types and CFG; no output\n"
              "print: canonical FIR; opt: conservative FIR peephole\n"
              "object: SWO1 object; use swl to link SWF\n"
@@ -83,7 +101,17 @@ int main(int argc, char **argv)
     optimise = !strcmp(argv[1], "opt");
     compile = !strcmp(argv[1], "object");
     dis = !strcmp(argv[1], "dis");
-    if ((!check && !optimise && !compile && !dis && strcmp(argv[1], "print")) || argc != (check ? 3 : 4))
+    unsigned long unit = 0;
+    if (compile && argc == 5)
+    {
+        char *end;
+        unit = strtoul(argv[4], &end, 10);
+        if (*end || !unit || unit > FVM_AVM1_SOURCE_UNIT_MAX)
+        {
+            goto usage;
+        }
+    }
+    if ((!check && !optimise && !compile && !dis && strcmp(argv[1], "print")) || argc != (check ? 3 : unit ? 5 : 4))
     {
         goto usage;
     }
@@ -116,7 +144,7 @@ int main(int argc, char **argv)
         fclose(input);
         return 2;
     }
-    ok = fir_run(compile    ? FIR_OBJECT
+    ok = unit ? debug_object(input, output, (unsigned)unit, error, sizeof(error)) : fir_run(compile    ? FIR_OBJECT
                  : dis      ? FIR_DIS
                  : optimise ? FIR_OPT
                             : FIR_PRINT,

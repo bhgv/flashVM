@@ -605,6 +605,9 @@ FVM_Result fvm_avm1_call_script(FVM_Context *c,
         if (c->crash.active && !c->crash.busy && !c->execution_mode.replay_depth)
         {
             c->crash.active->function = &snapshot;
+            c->crash.active->callee = callee;
+            c->crash.active->receiver = receiver;
+            c->crash.active->base_clip = target;
             c->crash.active->registers =
                 execution.global_registers ? c->avm1_global_registers : execution.registers.begin();
             c->crash.active->register_count =

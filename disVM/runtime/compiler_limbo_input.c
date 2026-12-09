@@ -47,11 +47,11 @@ static FVM_Result open_include(DVM_ResourcePlan *plan, DVM_VfsHandle *handle)
  * reason, closing this call's handle and plan. Inherited cancellation is native.
  * RU: Заполнить limit+1 из namespace/path. Вернуть длину или причину,
  * закрыть handle и plan этого вызова. Отмена наследуется через native scope. */
-static uint32_t snapshot(DVM_Namespace *group, const char *path, unsigned char *bytes)
+static uint32_t snapshot(DVM_Namespace *group, const char *path, int module, unsigned char *bytes)
 {
     DVM_ResourcePlan plan;
     DVM_VfsHandle handle = {0};
-    if (!dvm_resource_plan(group, path, 0, &plan))
+    if (!dvm_resource_plan(group, path, module, &plan))
     {
         return LIMBO_WORKSPACE_ERROR;
     }
@@ -96,14 +96,14 @@ static uint32_t snapshot(DVM_Namespace *group, const char *path, unsigned char *
 
 
 /* EN/RU: See compiler_limbo.h. / См. compiler_limbo.h. */
-int dvm_limbo_source(DVM_Namespace *group, const char *path, unsigned char **bytes, size_t *size)
+int dvm_limbo_source(DVM_Namespace *group, const char *path, int module, unsigned char **bytes, size_t *size)
 {
     unsigned char *data = malloc(LIMBO_WORKSPACE_FILE + 1U);
     if (!data)
     {
         return -1;
     }
-    uint32_t length = snapshot(group, path, data);
+    uint32_t length = snapshot(group, path, module, data);
     if (length > LIMBO_WORKSPACE_FILE)
     {
         free(data);
@@ -159,6 +159,6 @@ uint32_t dvm_compile_limbo_read(void *owner, const char *path, unsigned char *by
         }
         return (uint32_t)editor->size;
     }
-    uint32_t length = snapshot(inputs->group, plan.path, bytes);
+    uint32_t length = snapshot(inputs->group, plan.path, 0, bytes);
     return length == LIMBO_WORKSPACE_ABSENT ? dvm_compiler_sdk_read(plan.path, bytes) : length;
 }

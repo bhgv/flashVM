@@ -65,7 +65,7 @@ Module *dvm_script_load(char *path)
     }
     unsigned char *source = NULL;
     size_t size = 0;
-    int opened = dvm_limbo_source(group, plan.path, &source, &size);
+    int opened = dvm_limbo_source(group, plan.path, 0, &source, &size);
     DvmCompileOutput output = {0};
     SblMap *symbols = NULL;
     char symbol_error[192] = "";

@@ -20,6 +20,9 @@ struct FVM_CrashActivation
     unsigned int argc;                  /* Supplied arguments, independent of parameter binding mutation. */
     const FVM_Value *argv;              /* [GC:] Existing rooted invocation arguments. */
     FVM_Object *activation;             /* [GC:] Existing rooted local activation, if available. */
+    const FVM_Object *callee;           /* [GC:] Rooted script Function for an anonymous binding lookup. */
+    const FVM_Object *receiver;         /* [GC:] Rooted call receiver, if supplied. */
+    const FVM_Object *base_clip;        /* [GC:] Rooted AVM1 target for this invocation. */
     const FVM_Value *registers;         /* [GC:] Borrowed rooted register bank. */
     unsigned int register_count;        /* Existing register-bank size. */
     const void *machine;                /* Borrowed RX mapping while active. */

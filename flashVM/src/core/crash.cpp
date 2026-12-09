@@ -1,6 +1,7 @@
 /* FlashVM: best-effort raw fault snapshots, ZIP32 storage and live debugger queries. */
 #include "crash_constants.h"
 #include "crash_internal.hpp"
+#include "function_profile.hpp"
 #include "source_origin.hpp"
 #include "source_debug_constants.h"
 #include "flashvm/jit.h"
@@ -223,6 +224,14 @@ struct Archive
 void location(FVM_Context *c, const FVM_CrashActivation &a, SavedFrame &out)
 {
     out.name = a.name ? *a.name : fvm_detail::string("<root>");
+    if (a.callee && out.name == "<function>")
+    {
+        const char *binding = fvm_script_call_name(c, out.name, a.callee, a.receiver, a.base_clip);
+        if (*binding)
+        {
+            out.name = fvm_detail::string(binding);
+        }
+    }
     unsigned long nearest = 0;
     bool found = false;
     for (size_t i = 0; i < c->debug_locations.size(); ++i)
@@ -438,6 +447,9 @@ FVM_CrashScope::FVM_CrashScope(FVM_Context *c,
     frame_.argc = argc;
     frame_.argv = argv;
     frame_.activation = activation;
+    frame_.callee = 0;
+    frame_.receiver = 0;
+    frame_.base_clip = 0;
     frame_.registers = 0;
     frame_.register_count = 0;
     frame_.machine = 0;

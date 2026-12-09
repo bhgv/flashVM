@@ -156,6 +156,7 @@ static int runtime_execute_inner(const RuntimeEntry *argument)
     dvm_srv_initialize();
     srvmodinit();
     entry = entry_resource((char *)argument->path);
+    dvm_script_ide_trace_start(entry);
     if (!dvm_namespace_boot_initialize(module_directory))
     {
         error("cannot initialize startup namespace");

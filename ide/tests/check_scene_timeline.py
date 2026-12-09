@@ -83,6 +83,9 @@ def run_grid(args, root, movie, mode, contents, fixture, traces, extra_files=(),
 
     def player(connection):
         command = [args.player, *connection, mode, "--window"]
+        symbols = movie.with_suffix(".swd")
+        if symbols.is_file():
+            command += ["--symbols", symbols]
         if capture:
             command += ["--capture", root / "final.ppm"]
         if args.native_events:

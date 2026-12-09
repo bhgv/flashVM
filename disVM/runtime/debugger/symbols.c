@@ -11,6 +11,7 @@
 #include "../vfs/guest.h"
 #include "../vfs/native_wait.h"
 #include "../compiler_limbo.h"
+#include "../script.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -30,7 +31,8 @@ const SblMap *dvm_debug_module_symbols(const Module *module)
 /* EN/RU: See symbols.h. / См. symbols.h. */
 void dvm_debug_module_file(Module *module, DVM_Namespace *group, const char *path)
 {
-    if (!dvm_debug_enabled || !module || module == H)
+    const int ide = dvm_script_ide_trace_enabled();
+    if ((!dvm_debug_enabled && !ide) || !module || module == H)
     {
         return;
     }
@@ -48,7 +50,7 @@ void dvm_debug_module_file(Module *module, DVM_Namespace *group, const char *pat
         if (released >= 0)
         {
             SblMap *map = NULL;
-            if (dvm_limbo_source(group, sidecar, &bytes, &size) == 1)
+            if (dvm_limbo_source(group, sidecar, ide, &bytes, &size) == 1)
             {
                 map = dvm_script_symbols_parse(bytes, size, NULL, 0);
             }
@@ -65,6 +67,9 @@ void dvm_debug_module_file(Module *module, DVM_Namespace *group, const char *pat
             }
         }
     }
-    dvm_debug_loaded_module(module, &bytes, size);
+    if (dvm_debug_enabled)
+    {
+        dvm_debug_loaded_module(module, &bytes, size);
+    }
     free(bytes);
 }

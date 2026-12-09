@@ -36,4 +36,9 @@ int as1_view_compile(const void *bytes, size_t size, unsigned char *output,
  * Драйвер инициализирует written/diagnostic и сериализует вызовы. */
 int avm1_view_emit(int as1, const void *bytes, size_t size, unsigned char *output,
                    size_t capacity, size_t *written, Avm1ViewDiagnostic *diagnostic, int debug);
+
+
+/* EN: Same inputs as as2_view_compile_debug, with sparse or entry-only traceback marks.
+ * RU: Те же входы, что у as2_view_compile_debug, с редкими метками или только на входе. */
+int as2_view_compile_trace(const void *, size_t, unsigned char *, size_t, size_t *, As2ViewDiagnostic *, int entry_only);
 #endif

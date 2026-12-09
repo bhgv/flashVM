@@ -21,7 +21,7 @@
 #define SWD_UNIT_STRIDE 128U           /* Frame slots reserved per authored MovieClip. */
 #define SWD_RECORD_MAX 65536U          /* Maximum number of emitted records. */
 #define SWD_BYTES_MAX (16U * 1024U * 1024U) /* FlashVM SWD reader's byte limit. */
-#define SWD_MANIFEST_MAX (2U * 1024U * 1024U) /* Maximum counted source hex from the scene. */
+#define SWD_MANIFEST_MAX (8U * 1024U * 1024U) /* Counted source hex for scenes and the paired desktop. */
 #define SWD_VERSION 8U                 /* AVM1-compatible FWD version written by SWL. */
 #define SWD_SCRIPT 0U                  /* Source unit record. */
 #define SWD_OFFSET 1U                  /* Source line and absolute FWS offset. */
@@ -437,7 +437,7 @@ static int timeline(Map *map, size_t at, size_t end, unsigned depth)
  * RU: Проверить собранный FWS и найти его первый тег. */
 static size_t first_tag(const unsigned char *movie, size_t size)
 {
-    if (size <= SWD_SWF_PREFIX || size > SWL_SCENE_MOVIE_LIMIT ||
+    if (size <= SWD_SWF_PREFIX || size > SWL_LIMIT ||
         memcmp(movie, "FWS", 3) || swl_u32(movie + SWD_DWORD_BYTES) != size)
     {
         return 0;
@@ -503,7 +503,7 @@ int swl_build_swd(const void *fws, size_t size, const char *manifest, size_t sou
         swl_bytes(&linked, movie, size - SWD_WORD_BYTES);
         swl_tag(&linked, SWD_TAG_DEBUG_ID, id, sizeof(id));
         swl_word(&linked, SWD_TAG_END);
-        if (!linked.failed && linked.size <= SWL_SCENE_MOVIE_LIMIT)
+        if (!linked.failed && linked.size <= SWL_LIMIT)
         {
             write_le(linked.data + SWD_DWORD_BYTES, SWD_DWORD_BYTES, (uint32_t)linked.size);
             valid = writer(user, linked.data, linked.size, swd.data, swd.size);

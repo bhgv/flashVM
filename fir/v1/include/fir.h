@@ -282,7 +282,7 @@ typedef struct
 } FirAvm1Worker;
 
 #define FIR_AVM1_WORKERS 8U       /* Inline function definitions in one FIR unit. */
-#define FIR_AVM1_WORKER_TEXT 49152U /* Combined decoded source of inline function definitions. */
+#define FIR_AVM1_WORKER_TEXT 65536U /* Combined decoded inline FIR, including debug marks. */
 #define FIR_AVM1_CAPTURES 16U     /* Free variables in one detached function. */
 
 typedef struct

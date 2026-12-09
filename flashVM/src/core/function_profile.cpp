@@ -6,6 +6,7 @@
 #include "instruction_profile.h"
 #include "../../ports/channel_sync.h"
 #include "../../ports/monotonic_port.h"
+#include <cstring>
 
 #define FVM_FUNCTION_PROFILE_FNV_OFFSET ((static_cast<uint64_t>(0xcbf29ce4UL) << 32) | 0x84222325UL)
 #define FVM_FUNCTION_PROFILE_FNV_PRIME ((static_cast<uint64_t>(0x100UL) << 32) | 0x1b3UL)
@@ -56,12 +57,14 @@ static uint64_t body_identity(const FVM_ScriptFunction &function)
  * Наблюдение не исполняет аксессоры. */
 static const char *profile_binding(const FVM_Object *value, const FVM_Object *callee)
 {
+    static const char temporary[] = "__fir1$"; /* Compiler-private aliases of the same Function. */
     if (value && callee)
     {
         for (fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator property =
                  value->properties.begin(); property != value->properties.end(); ++property)
         {
-            if (property->second.type == FVM_VALUE_OBJECT && property->second.object == callee)
+            if (property->second.type == FVM_VALUE_OBJECT && property->second.object == callee &&
+                std::strncmp(property->first.c_str(), temporary, sizeof(temporary) - 1) != 0)
             {
                 return property->first.c_str();
             }
@@ -73,7 +76,7 @@ static const char *profile_binding(const FVM_Object *value, const FVM_Object *ca
 
 /* EN: Resolve an anonymous bytecode definition through the ordinary owning scopes.
  * RU: Найти имя анонимного определения байткода в областях объектов владельца. */
-static const char *profile_name(FVM_Context *context, const fvm_detail::string &name,
+const char *fvm_script_call_name(FVM_Context *context, const fvm_detail::string &name,
     const FVM_Object *callee, const FVM_Object *receiver, const FVM_Object *base_clip)
 {
     if (name == "<function>")
@@ -101,7 +104,7 @@ FVM_FunctionProfileScope::FVM_FunctionProfileScope(FVM_Context *context, const f
     if (fvm_function_profiling)
     {
         uint64_t site = body_identity(function);
-        const char *label = profile_name(context, name, callee, receiver, base_clip);
+        const char *label = fvm_script_call_name(context, name, callee, receiver, base_clip);
         fvm_port_sync_lock(profile_lock);
         slot_ = fvm_function_profile_site(&profile, "avm1", label, site);
         fvm_port_sync_unlock(profile_lock);

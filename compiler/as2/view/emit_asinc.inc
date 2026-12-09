@@ -19,6 +19,7 @@ typedef struct
     unsigned locals;       /* Saved count of enclosing local declarations. */
     unsigned free_names;   /* Saved count of enclosing free uses. */
     int mode;              /* Emit a wrapper, a running task, or a regular Function. */
+    int trace_line;        /* Last line marked in the enclosing function. */
     int lexical;           /* Enclosing free-variable analysis is active. */
     int detached;          /* Enclosing body executes outside its launching context. */
     int next_value;        /* First unused enclosing SSA index. */
@@ -165,6 +166,7 @@ void emit_inline_begin(int mode)
     frame->worker_count = worker_count;
     frame->serial = ++next_worker;
     frame->mode = mode;
+    frame->trace_line = last_trace_line;
     frame->lexical = inline_body;
     frame->detached = detached_method;
     frame->formals = parameter_count;
@@ -180,6 +182,7 @@ void emit_inline_begin(int mode)
     memcpy(frame->captures, captures, capture_count * sizeof(*captures));
     snprintf(method, sizeof(method), "_inline%u", frame->serial);
     inline_body = 1;
+    last_trace_line = 0;
     detached_method = mode != AS2_INLINE_FUNCTION;
     values = labels = depth = 0;
     parameter_count = asinc_locals_count = capture_count = worker_count = 0;
@@ -305,6 +308,7 @@ void emit_inline_end(void)
     function_head = frame->head;
     worker_count = frame->worker_count + 1;
     detached_method = frame->detached;
+    last_trace_line = frame->trace_line;
     inline_body = frame->lexical;
     parameter_count = frame->formals;
     asinc_locals_count = frame->locals;

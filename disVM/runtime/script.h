@@ -46,6 +46,13 @@ struct Module *dvm_script_load(char *path);
  * Стек и корни модуля заимствует только активная задача. */
 void dvm_script_capture(const char *error, const void *target);
 
+/* EN: Set the hosted IDE's unhandled traceback policy before loading its entry.
+ * RU: Настроить вывод необработанных ошибок IDE до загрузки её точки входа. */
+void dvm_script_ide_trace_start(const char *entry);
+
+/* EN: Read that immutable policy after startup. / Прочитать неизменяемую настройку после запуска. */
+int dvm_script_ide_trace_enabled(void);
+
 /* EN: Publish and print the active owner's captured traceback once. Return
  * one if the failure belonged to script code and may retire independently.
  * RU: Опубликовать и напечатать стек активной задачи один раз. Вернуть

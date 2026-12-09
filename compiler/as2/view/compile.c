@@ -70,4 +70,12 @@ int as2_view_compile_debug(const void *bytes, size_t size, unsigned char *output
 {
     return compile(bytes, size, output, capacity, written, diagnostic, 1);
 }
+
+
+/* EN/RU: See backend.h. / См. backend.h. */
+int as2_view_compile_trace(const void *bytes, size_t size, unsigned char *output,
+                          size_t capacity, size_t *written, As2ViewDiagnostic *diagnostic, int entry_only)
+{
+    return compile(bytes, size, output, capacity, written, diagnostic, entry_only ? 3 : 2);
+}
 #endif

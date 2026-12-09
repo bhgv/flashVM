@@ -3,6 +3,7 @@
  * RU: Командная строка исполняемых профилей AS1 и AS2 для AVM1.
  */
 #include <stdio.h>
+#include <string.h>
 #include "backend.h"
 
 
@@ -20,15 +21,24 @@ int main(int argc, char **argv)
     Avm1ViewDiagnostic diagnostic;
     FILE *input;
     FILE *output;
-    if (argc != 3)
+    int debug = 0;
+#ifndef AVM1_VIEW_AS1
+    int entry_only = argc == 4 && !strcmp(argv[1], "--trace-entry");
+    debug = entry_only || (argc == 4 && !strcmp(argv[1], "--trace"));
+#endif
+    if (argc != 3 + debug)
     {
+#ifdef AVM1_VIEW_AS1
         fprintf(stderr, "usage: " AVM1_VIEW_PROGRAM " source.as output.fir\n");
+#else
+        fprintf(stderr, "usage: " AVM1_VIEW_PROGRAM " [--trace|--trace-entry] source.as output.fir\n");
+#endif
         return 2;
     }
-    input = fopen(argv[1], "rb");
+    input = fopen(argv[1 + debug], "rb");
     if (!input)
     {
-        perror(argv[1]);
+        perror(argv[1 + debug]);
         return 1;
     }
     size = fread(source, 1, sizeof(source), input);
@@ -43,7 +53,18 @@ int main(int argc, char **argv)
                 AVM1_VIEW_SOURCE_MAX);
         return 1;
     }
-    if (!AVM1_VIEW_COMPILE(source, size, fir_text, sizeof(fir_text), &used, &diagnostic))
+    int compiled;
+#ifndef AVM1_VIEW_AS1
+    if (debug)
+    {
+        compiled = as2_view_compile_trace(source, size, fir_text, sizeof(fir_text), &used, &diagnostic, entry_only);
+    }
+    else
+#endif
+    {
+        compiled = AVM1_VIEW_COMPILE(source, size, fir_text, sizeof(fir_text), &used, &diagnostic);
+    }
+    if (!compiled)
     {
         if (diagnostic.code == AVM1_VIEW_ASINC_BINDING && diagnostic.line > 0)
         {
@@ -59,16 +80,17 @@ int main(int argc, char **argv)
                 diagnostic.offset);
         return 1;
     }
-    output = fopen(argv[2], "wb");
+    const char *path = argv[2 + debug];
+    output = fopen(path, "wb");
     if (!output)
     {
-        perror(argv[2]);
+        perror(path);
         return 1;
     }
     if (fwrite(fir_text, 1, used, output) != used)
     {
         fclose(output);
-        remove(argv[2]);
+        remove(path);
         return 1;
     }
     failed = ferror(output);
@@ -78,7 +100,7 @@ int main(int argc, char **argv)
     }
     if (failed)
     {
-        remove(argv[2]);
+        remove(path);
     }
     return failed ? 1 : 0;
 }

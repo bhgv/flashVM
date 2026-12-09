@@ -59,9 +59,9 @@ if(DVM_DESKTOP_BYTECODE)
         "${root}/ide/tutorials/catalog.json")
     file(GLOB_RECURSE paired_reference "${root}/ide/reference/*.md" "${root}/ide/reference/*.tsv"
         "${root}/ide/reference/*.svg" "${root}/flashVM/doc/*.md")
-    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
+    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swd"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_paired_view.py" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
-            --as2 "${DVM_AS_VIEW_COMPILER}" --fir "${paired_fir_directory}" --swl "${DVM_SWF_LINKER}"
+            --as2 "${DVM_AS_VIEW_COMPILER}" --fir "${paired_fir_directory}" --swl "${DVM_SWF_LINKER}" --symbols
         DEPENDS ${paired_as_sources} "${root}/ide/build_paired_view.py" "${root}/ide/build_tutorials.py"
             "${root}/ide/assets/fvm-welcome.svg" "${DVM_AS_VIEW_COMPILER}"
             "${DVM_FIR_COMPILER}" "${DVM_FIR_OPTIMIZER}" "${DVM_SWF_LINKER}" VERBATIM)
@@ -74,7 +74,8 @@ if(DVM_DESKTOP_BYTECODE)
             "${root}/flashVM/VERSION.txt" "${root}/ide/syntax/limbolex.atg"
             "${root}/compiler/as1/frontend/as1.atg" "${root}/compiler/as2/frontend/as2.atg"
             "${root}/compiler/as3/frontend/as3.atg" ${module_headers} VERBATIM)
-    add_custom_target(disvm_desktop_paired_movie ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf")
+    add_custom_target(disvm_desktop_paired_movie ALL DEPENDS
+        "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swd")
     add_custom_target(disvm_desktop_help ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/help-volumes/.manifest")
     add_dependencies(disvm_desktop_paired disvm_desktop_paired_movie disvm_desktop_help)
 endif()

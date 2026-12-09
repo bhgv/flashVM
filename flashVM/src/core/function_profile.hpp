@@ -10,6 +10,12 @@
 extern bool fvm_function_profiling; /* Frozen before guest threads start. */
 
 
+/* [GC:] EN: Borrow the script label or resolve its existing binding without running getters.
+ * RU: Заимствовать имя скрипта или его имеющуюся привязку без запуска аксессоров. */
+const char *fvm_script_call_name(FVM_Context *, const fvm_detail::string &,
+    const FVM_Object *callee, const FVM_Object *receiver, const FVM_Object *base_clip);
+
+
 /* EN: Measure a borrowed script call and finish the sample on every exit path.
  * RU: Измерить заимствованную активацию и завершить замер при любом выходе. */
 class FVM_FunctionProfileScope

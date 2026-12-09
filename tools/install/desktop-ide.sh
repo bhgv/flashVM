@@ -10,6 +10,7 @@
 install_desktop_ide() {
     local base=$1 destination=$2 module
     copy_file "$base/desktop-view.swf" "$destination/desktop-view.swf"
+    copy_file "$base/desktop-view.swd" "$destination/desktop-view.swd"
     [[ -f "$base/desktop-paired.dis" ]] || fail "Missing DesktopIDE entry module: $base/desktop-paired.dis"
     for module in "$base"/*.dis "$base"/*.sbl; do
         copy_file "$module" "$destination/$(basename -- "$module")"

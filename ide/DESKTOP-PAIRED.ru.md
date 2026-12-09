@@ -105,6 +105,18 @@ edit 'src/main file.b'
 построчный ввод и текстовый вывод. Закройте его и снова выберите **Term**,
 чтобы запустить новый shell.
 
+## Сбои самой IDE
+
+Если необработанное исключение выходит из рабочего стола Limbo или
+представления ActionScript, соответствующая VM печатает ошибку и стек в
+терминале запуска. Скрипт запуска подключает `desktop-view.swd` к FlashVM,
+а DisVM ищет карты `.sbl` рядом с модулями приложения. В кадрах видны
+имена функций, где они доступны, координаты исходника и смещение команды.
+FlashVM показывает ближайшую размеченную строку. В большой функции это
+может быть первый оператор. При отсутствии символов остаются доступные
+имена модулей или функций и смещения.
+[Проверка бэктрейсов](tests/check_ide_backtrace.py)
+
 ## Отдельный запуск демона
 
 Из корня проекта запустите штатный плеер FlashVM в одном терминале.
@@ -112,7 +124,8 @@ edit 'src/main file.b'
 ```sh
 umask 077
 session=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/flashvm.XXXXXXXX")
-out/flashvm/flashvm_styx_player --daemon "$session/styx" --jit --window
+out/flashvm/flashvm_styx_player --daemon "$session/styx" --jit --window \
+  --symbols out/desktop-ide/desktop-view.swd
 ```
 
 После сообщения `styx listening` выполните во втором терминале команду с

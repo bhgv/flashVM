@@ -9,6 +9,7 @@
 #include "session_methods.h"
 #include "player_peer.h"
 #include "msize_config.h"
+#include "flashvm/crash.h"
 #include "flashvm/swf.h"
 #include "styxrpc/diagnostics.h"
 #include "../core/instruction_profile.h"
@@ -93,6 +94,10 @@ static FVM_Result setup(void *state, FVM_Context *context)
 {
     PlayerHost *host = state;
     FVM_Result result = attach_symbol_files(context, host->symbols);
+    if (result == FVM_OK)
+    {
+        result = fvm_crash_configure(context, FVM_CRASH_BACKTRACE, NULL, NULL, NULL);
+    }
     if (result == FVM_OK)
     {
         result = fvm_styxrpc_player_terminal(context, &host->terminal);

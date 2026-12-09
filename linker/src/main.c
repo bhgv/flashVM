@@ -54,6 +54,36 @@ static unsigned char *read_file(const char *path, size_t *size)
 }
 
 
+/* EN: Store both matched outputs while the linker owns their bytes.
+ * RU: Записать оба согласованных результата, пока линкер владеет их байтами. */
+static int write_symbols(void *output, const unsigned char *fws, size_t fws_size,
+    const unsigned char *swd, size_t swd_size)
+{
+    char *const *paths = output;
+    return swd_size && publish(paths[0], fws, fws_size) && publish(paths[1], swd, swd_size);
+}
+
+
+/* EN: Read argv's linked FWS and source manifest, then publish the matched pair.
+ * RU: Прочитать собранный FWS и список исходников из argv, затем записать пару. */
+static int symbols(char **argv)
+{
+    size_t movie_size = 0, sources_size = 0;
+    unsigned char *movie = read_file(argv[2], &movie_size);
+    unsigned char *sources = read_file(argv[3], &sources_size);
+    char error[256] = "could not read movie or source manifest";
+    int ok = movie && sources && swl_build_swd(movie, movie_size, (const char *)sources,
+        sources_size, write_symbols, argv + 4, error, sizeof(error));
+    free(sources);
+    free(movie);
+    if (!ok)
+    {
+        fprintf(stderr, "swl: %s\n", error);
+    }
+    return !ok;
+}
+
+
 /* Console formatting is policy; validation and visitation stay in swl_core. */
 static int describe_module(void *user, const SwlModuleInfo *module)
 {
@@ -196,6 +226,7 @@ int main(int argc, char **argv)
         puts("usage: swl link OUTPUT.swf [--extensions] [--uncompressed] INPUT.swo|INPUT.swa ...\n"
              "       swl archive OUTPUT.swa INPUT.swo ...\n"
              "       swl inspect INPUT.swo|INPUT.swa\n"
+             "       swl symbols INPUT.fws SOURCES OUTPUT.fws OUTPUT.swd\n"
              "Stage: --size WIDTH HEIGHT (1..3276 pixels) --fps RATE (1..255)\n"
              "Resources: --svg NAME FILE --jpeg NAME FILE --wav NAME FILE\n"
              "Events (after resources): --place NAME X Y DEPTH --play NAME\n"
@@ -210,6 +241,10 @@ int main(int argc, char **argv)
     if (argc >= 2 && !strcmp(argv[1], "inspect"))
     {
         return argc == 3 ? inspect_file(argv[2]) : 2;
+    }
+    if (argc >= 2 && !strcmp(argv[1], "symbols"))
+    {
+        return argc == 6 ? symbols(argv) : 2;
     }
     if (argc < 4 || (strcmp(argv[1], "link") && strcmp(argv[1], "archive")))
     {

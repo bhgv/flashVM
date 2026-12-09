@@ -7,12 +7,35 @@
 #include "script.h"
 #include "sblmap.h"
 #include "diagnostics/location.h"
+#include "debugger/symbols.h"
 #include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 
+enum TraceKind
+{
+    TRACE_NONE,    /* No report completed by handler search. */
+    TRACE_SCRIPT,  /* A source script crossed its shell boundary. */
+    TRACE_IDE      /* A Limbo exception escaped a hosted IDE task. */
+};
+
 static __thread DvmScriptError pending; /* Owner's native copy until handler search completes. */
-static __thread int captured;           /* One crossing per completed handler search. */
+static __thread enum TraceKind captured; /* One report per completed handler search. */
+static int ide_trace;                   /* Immutable once the hosted IDE's entry loads. */
+
+
+/* EN/RU: See script.h. / См. script.h. */
+void dvm_script_ide_trace_start(const char *entry)
+{
+    ide_trace = !strcmp(entry, "desktop-paired.dis") || !strcmp(entry, "desktop-ide.dis");
+}
+
+
+/* EN/RU: See script.h. / См. script.h. */
+int dvm_script_ide_trace_enabled(void)
+{
+    return ide_trace;
+}
 
 /* EN: Write borrowed bytes to this owner's inherited stderr.
  * RU: Записать заимствованные байты в унаследованный stderr этой задачи. */
@@ -40,7 +63,7 @@ static void frame_location(DvmScriptError *report, Modlink *link, const void *ne
     DVM_DiagnosticLocation position;
     dvm_diagnostic_location_copy(&position, link, next);
     int pc = position.next_pc > 0 ? position.next_pc - 1 : 0;
-    SblMap *symbols = link->m->script_symbols;
+    const SblMap *symbols = dvm_debug_module_symbols(link->m);
     SblEntry entry;
     if (symbols && (position.flags & DVM_LOCATION_VALID) && sblmap_entry(symbols, pc, &entry) == SBL_OK)
     {
@@ -80,7 +103,7 @@ static void frame_location(DvmScriptError *report, Modlink *link, const void *ne
 /* EN/RU: See script.h. / См. script.h. */
 void dvm_script_capture(const char *error, const void *target)
 {
-    captured = 0;
+    captured = TRACE_NONE;
     if (!*error)
     {
         return;
@@ -103,7 +126,8 @@ void dvm_script_capture(const char *error, const void *target)
             link = frame.mr;
         }
     }
-    if (!script || (target && fp == target && link && link != H && link->m && link->m->script_symbols))
+    if ((!script && (!ide_trace || target)) ||
+        (target && fp == target && link && link != H && link->m && link->m->script_symbols))
     {
         return;
     }
@@ -112,8 +136,16 @@ void dvm_script_capture(const char *error, const void *target)
     pending.column = -1;
     pending.end_column = -1;
     snprintf(pending.note, sizeof(pending.note), "%s", error);
-    snprintf(pending.path, sizeof(pending.path), "%s", script->path);
-    trace(&pending, "Limbo script: %s\nBacktrace:\n", error);
+    if (script)
+    {
+        snprintf(pending.path, sizeof(pending.path), "%s", script->path);
+        trace(&pending, "Limbo script: %s\nBacktrace:\n", error);
+    }
+    else
+    {
+        Prog *owner = currun();
+        trace(&pending, "Dis IDE: uncaught Limbo error in task %d: %s\nBacktrace:\n", owner ? owner->pid : 0, error);
+    }
     fp = DVM_R.FP;
     link = DVM_R.M;
     const void *pc = DVM_R.PC;
@@ -145,18 +177,25 @@ void dvm_script_capture(const char *error, const void *target)
     {
         trace(&pending, "  ...\n");
     }
-    captured = 1;
+    captured = script ? TRACE_SCRIPT : TRACE_IDE;
 }
 
 
 /* EN/RU: See script.h. / См. script.h. */
 int dvm_script_report(void)
 {
-    if (!captured)
+    if (captured == TRACE_NONE)
     {
         return 0;
     }
-    captured = 0;
+    enum TraceKind kind = captured;
+    captured = TRACE_NONE;
+    if (kind == TRACE_IDE)
+    {
+        fputs(pending.trace, stderr);
+        fflush(stderr);
+        return 0;
+    }
     dvm_script_publish(&pending);
     dvm_script_stderr(pending.trace, strlen(pending.trace));
     return 1;

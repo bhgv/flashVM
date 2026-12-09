@@ -5,6 +5,8 @@
 #include "player_loop.h"
 #include "playback_clock.h"
 #include "flashvm/gc.h"
+#include "flashvm/crash.h"
+#include "flashvm/exception.h"
 #include "flashvm/timers.h"
 #include "../gc/background/background.h"
 #include "../standard/async_worker.h"
@@ -30,6 +32,107 @@ typedef struct PlayerEvents
     int writable;                /* Last observed send credit after the script ran. */
     double due;                  /* AS deadline, or negative until new work arrives. */
 } PlayerEvents;
+
+
+#define PLAYER_TRACE_TEXT 512U /* Limit a borrowed text field in a diagnostic. */
+#define PLAYER_TRACE_FRAMES 32U /* Limit the terminal report, independently of retained data. */
+
+
+/* EN: Print bounded text borrowed from the VM without evaluating AS properties.
+ * RU: Напечатать ограниченную строку VM без вычисления свойств AS. */
+static void fault_text(const char *text, size_t size)
+{
+    size_t i;
+    for (i = 0; i < size && i < PLAYER_TRACE_TEXT; ++i)
+    {
+        const unsigned char value = (unsigned char)text[i];
+        fputc(value >= 32 && value != 127 ? value : ' ', stderr);
+    }
+    if (i < size)
+    {
+        fputs("…", stderr);
+    }
+}
+
+
+/* EN: Name the status without invoking conversions in the failing context.
+ * RU: Дать имя статусу без преобразований в ошибочном контексте. */
+static const char *fault_status(FVM_Result result)
+{
+    switch (result)
+    {
+    case FVM_INVALID_ARGUMENT:
+        return "invalid argument";
+    case FVM_NOT_FOUND:
+        return "entry not found";
+    case FVM_OUT_OF_MEMORY:
+        return "out of memory";
+    case FVM_UNSUPPORTED:
+        return "unsupported operation";
+    case FVM_EXCEPTION:
+        return "exception";
+    default:
+        return "execution failed";
+    }
+}
+
+
+/* EN: Print the current failure's copied frames after it escapes the AS owner.
+ * RU: Напечатать копии кадров ошибки, вышедшей из владельца AS. */
+static void action_backtrace(FVM_Context *context)
+{
+    size_t count, i;
+    FVM_Result result, diagnostic;
+    FVM_ExceptionInfo info;
+    FVM_Value thrown;
+    if (fvm_crash_info(context, &count, &result, &diagnostic) != FVM_OK)
+    {
+        return;
+    }
+    fprintf(stderr, "FlashVM: uncaught ActionScript error (%s, status %d)", fault_status(result), (int)result);
+    if (fvm_exception_info(context, &info) == FVM_OK && info.message[0])
+    {
+        fputs(": ", stderr);
+        fault_text(info.message, strlen(info.message));
+    }
+    else if (fvm_exception_get(context, &thrown) == FVM_OK && thrown.type == FVM_VALUE_STRING)
+    {
+        fputs(": ", stderr);
+        fault_text(thrown.string, fvm_value_string_size(&thrown));
+    }
+    fputs("\nBacktrace:\n", stderr);
+    for (i = 0; i < count && i < PLAYER_TRACE_FRAMES; ++i)
+    {
+        FVM_CrashFrame frame;
+        FVM_CrashEngine engine = FVM_CRASH_ENGINE_INTERPRETER;
+        const char *mode;
+        if (fvm_crash_frame(context, i, &frame) != FVM_OK)
+        {
+            break;
+        }
+        fputs("  at ", stderr);
+        fault_text(frame.function, frame.function_size);
+        if (frame.source_size)
+        {
+            fputs(" in ", stderr);
+            fault_text(frame.source, frame.source_size);
+            if (frame.line)
+            {
+                fprintf(stderr, ":%lu", frame.line);
+            }
+        }
+        fvm_crash_frame_engine(context, i, &engine);
+        mode = engine == FVM_CRASH_ENGINE_JIT ? "JIT" :
+            engine == FVM_CRASH_ENGINE_NATIVE ? "native attachment" : "interpreted";
+        fprintf(stderr, " (AVM1 +%lu, %s)\n", frame.offset, mode);
+    }
+    if (i < count)
+    {
+        fputs("  ...\n", stderr);
+    }
+    fflush(stderr);
+    fvm_crash_clear(context);
+}
 
 
 /* [GC:] EN: Opt the hosted window script into reclaimable temporary strings.
@@ -168,7 +271,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
 static int advance(FVM_StyxRpcPlayback *playback, double *deadline, unsigned long *previous,
     int *wait_ms, int *advanced)
 {
-    FVM_Context *context;
+    FVM_Context *context = NULL;
     FVM_Object *root;
     double period, now, remaining;
     unsigned long schedule;
@@ -190,10 +293,19 @@ static int advance(FVM_StyxRpcPlayback *playback, double *deadline, unsigned lon
     }
     if (now >= *deadline)
     {
-        FVM_Result result = fvm_styxrpc_playback_tick(playback, 1);
+        FVM_Result result;
+        if (context)
+        {
+            fvm_crash_clear(context);
+        }
+        result = fvm_styxrpc_playback_tick(playback, 1);
         *advanced = 1;
         if (result != FVM_OK)
         {
+            if (fvm_styxrpc_playback_scene(playback, &context, &root))
+            {
+                action_backtrace(context);
+            }
             fprintf(stderr, "flashvm_styx_player: movie tick failed with status %d\n", (int)result);
         }
         if (fvm_styxrpc_playback_scene(playback, &context, &root) &&
@@ -236,6 +348,8 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
         int advanced = 0;
         int presentation;
         double period;
+        FVM_Context *context;
+        FVM_Object *root;
         if (stopping && __atomic_load_n(stopping, __ATOMIC_ACQUIRE))
         {
             return 0;
@@ -246,11 +360,19 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
         }
         fvm_styxrpc_playback_clock(playback, &period, &events.schedule);
         events.wait = &wait_ms;
+        if (fvm_styxrpc_playback_scene(playback, &context, &root))
+        {
+            fvm_crash_clear(context);
+        }
         presentation = fvm_paired_view_step(view, playback, dispatch, &events, advanced, &wait_ms);
         if (presentation <= 0)
         {
             if (presentation < 0)
             {
+                if (fvm_styxrpc_playback_scene(playback, &context, &root))
+                {
+                    action_backtrace(context);
+                }
                 fputs("flashvm_styx_player: owner dispatch failed\n", stderr);
             }
             return presentation < 0;

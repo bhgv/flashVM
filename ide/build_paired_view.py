@@ -7,10 +7,12 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
+import zlib
 
 from build_tutorials import SVG, path_commands
 
 SOURCES = Path(__file__).resolve().with_name("as")  # EN/RU: Application sources / исходники приложения.
+ROOT = SOURCES.parents[1]  # Prefix for stable source names in SWD.
 WELCOME_ART = SOURCES.parent / "assets" / "fvm-welcome.svg"  # Original provided monogram / предоставленный вензель.
 
 
@@ -74,7 +76,7 @@ def welcome_sources(work):
 
 # EN: Lower each AS module independently, link and replace output only after success.
 # RU: Собрать каждый модуль AS, связать и заменить выход только после успешной сборки.
-def build_movie(output, as2, fir, swl, observers=(), fps=60):
+def build_movie(output, as2, fir, swl, observers=(), fps=60, *, symbols=False):
     output = output.resolve()
     parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "viewport-preview", "pointer", "menu-pointer", "pointer-queue",
              "drag", "drag-finish", "drag-placement", "drag-replay", "drag-poll", "gesture-offer", "raise", "window-placement", "window-bounds",
@@ -157,17 +159,24 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
         work = Path(temporary)
         objects = []
+        manifest = []
         for index, source in enumerate(tuple(chrome_sources(work)) + tuple(welcome_sources(work)) + sources):
             ir = work / f"{index}.fir"
             optimized = work / f"{index}.opt.fir"
             obj = work / f"{index}.swo"
-            subprocess.run((as2, source, ir), check=True, timeout=20)
-            # EN/RU: Give multi-method units distinct names / Имена модулей с несколькими методами.
-            module = source.stem.replace("-", "_").encode("ascii")
-            ir.write_bytes(ir.read_bytes().replace(b"module @ide_view\n", b"module @" + module + b"\n", 1))
-            for command in ((fir / "fir1", "check", ir),
-                            (fir / "fir1_opt", ir, optimized), (fir / "fir1", "object", optimized, obj)):
-                subprocess.run(command, check=True, timeout=20)
+            unit = 0
+            if symbols:
+                # Source unit multiples of 128 are reserved by the scene linker.
+                unit = index + 1 + index // 127
+                if source.parent == work:
+                    path = "ide/as/generated/" + source.name
+                else:
+                    try:
+                        path = source.resolve().relative_to(ROOT).as_posix()
+                    except ValueError:
+                        path = source.name
+                manifest.append(f"{unit} {source.read_bytes().hex()} {path.encode().hex()}\n")
+            compile_view_object(source, ir, optimized, obj, unit, as2, fir)
             # EN/RU: One DoAction per object / Одна запись DoAction на объект.
             with obj.open("rb") as object_file:
                 header = object_file.read(24)
@@ -175,10 +184,45 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
                 raise RuntimeError(f"{source.name} exceeds the FlashVM DoAction limit of 65536 bytes")
             objects.append(obj)
         movie = work / "desktop-view.swf"
-        subprocess.run((swl, "link", movie, *objects, "--size", "960", "640", "--fps", str(fps)),
+        link_options = ("--uncompressed",) if symbols else ()
+        subprocess.run((swl, "link", movie, *objects, "--size", "960", "640", "--fps", str(fps), *link_options),
                        check=True, timeout=20)
+        if symbols:
+            write_movie_symbols(work, movie, output, swl, manifest)
         movie.replace(output)
     return output
+
+
+# EN: Compile a distinct View object, reducing dense source marks if relative jumps would overflow.
+# RU: Собрать отдельный объект View, проредив метки при выходе перехода за допустимый диапазон.
+def compile_view_object(source, ir, optimized, obj, unit, as2, fir):
+    choices = (("--trace",), ("--trace-entry",)) if unit else ((),)
+    unit_options = (str(unit),) if unit else ()
+    for options in choices:
+        subprocess.run((as2, *options, source, ir), check=True, timeout=20)
+        module = source.stem.replace("-", "_").encode("ascii")
+        ir.write_bytes(ir.read_bytes().replace(b"module @ide_view\n", b"module @" + module + b"\n", 1))
+        subprocess.run((fir / "fir1", "check", ir), check=True, timeout=20)
+        subprocess.run((fir / "fir1_opt", ir, optimized), check=True, timeout=20)
+        result = subprocess.run((fir / "fir1", "object", optimized, obj, *unit_options),
+                                capture_output=True, text=True, timeout=20)
+        if result.returncode == 0:
+            return
+        if options != ("--trace",) or "AVM1 branch exceeds signed 16-bit range" not in result.stderr:
+            raise RuntimeError(f"{source.name}: {result.stderr}")
+
+
+# EN: Ask the linker for the matched pair, then repack the tagged FWS as the installed CWS.
+# RU: Получить согласованную пару от линкера и упаковать размеченный FWS в поставляемый CWS.
+def write_movie_symbols(work, movie, output, swl, manifest):
+    sources = work / "sources.txt"
+    sources.write_text("".join(manifest), encoding="ascii")
+    tagged = work / "tagged.fws"
+    sidecar = work / "desktop-view.swd"
+    subprocess.run((swl, "symbols", movie, sources, tagged, sidecar), check=True, timeout=20)
+    data = tagged.read_bytes()
+    movie.write_bytes(b"CWS" + data[3:8] + zlib.compress(data[8:]))
+    sidecar.replace(output.with_suffix(".swd"))
 
 
 # EN: Parse paths to explicit project tools. / RU: Принять пути к инструментам проекта.
@@ -189,8 +233,9 @@ def main():
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     parser.add_argument("--script", type=Path, action="append", default=[],
                         help="link an additional AS2 source into the desktop's owner context")
+    parser.add_argument("--symbols", action="store_true", help="write a matching SWD beside the SWF")
     args = parser.parse_args()
-    build_movie(args.output, args.as2, args.fir, args.swl, args.script)
+    build_movie(args.output, args.as2, args.fir, args.swl, args.script, symbols=args.symbols)
 
 
 if __name__ == "__main__":

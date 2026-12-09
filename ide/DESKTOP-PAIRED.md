@@ -100,6 +100,18 @@ Run a workspace command with `./program.dis` if it exports the standard
 Inferno `Command.init` entry point. The terminal supports line input and
 text output. Closing its window and opening **Term** again starts a new shell.
 
+## DesktopIDE crashes
+
+If an unhandled exception escapes the Limbo desktop or the ActionScript
+presentation, the corresponding VM writes the error and its stack to the
+terminal that launched it. The launcher connects `desktop-view.swd` to
+FlashVM. DisVM looks up the `.sbl` files next to its application modules.
+Frames include function names where available, source positions and the
+execution offset. FlashVM shows the nearest marked source line, which can
+be the first statement of a large function. When symbols are unavailable,
+the report still uses the available module or function name and offset.
+[Backtrace regression](tests/check_ide_backtrace.py)
+
 ## Starting the daemon separately
 
 Start the installed FlashVM Styx player from the workspace.
@@ -107,7 +119,8 @@ Start the installed FlashVM Styx player from the workspace.
 ```sh
 umask 077
 session=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/flashvm.XXXXXXXX")
-out/flashvm/flashvm_styx_player --daemon "$session/styx" --jit --window
+out/flashvm/flashvm_styx_player --daemon "$session/styx" --jit --window \
+  --symbols out/desktop-ide/desktop-view.swd
 ```
 
 After the `styx listening` message, run the client in a second terminal
