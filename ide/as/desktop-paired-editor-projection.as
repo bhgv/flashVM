@@ -72,8 +72,12 @@ projectDesktopEditor = function(model, sequence, visibleRows) {
     }
     var start = Math.max(first, rowStart);
     var column = caret;
-    if (start != first || model.caret < first || model.caret > end) {
+    if (model.caret < first || model.caret > end) {
         column = model.scalars(model.text, start, model.caret);
+    } else {
+        if (start != first) {
+            column = model.scalars(text, start - first, model.caret - first);
+        }
     }
     var point = caret;
     if (model.caret < first || model.caret > end) {

@@ -93,8 +93,15 @@ setDesktopEditorCoordinates = function(model) {
         }
         var end = model.top;
         var lines = 1;
-        while (Math.max(0, row - end)) {
-            end = model.text.indexOf("\n", end) + 1;
+        var text = model.text;
+        var page = model.projectedRows;
+        if (page && page[0] == model.change && page[1] == end && row < page[5]) {
+            text = page[3];
+            row = row - end;
+            end = 0;
+        }
+        while (row > end) {
+            end = text.indexOf("\n", end) + 1;
             lines = lines + 1;
         }
         while (Math.max(0, lines - model.rows) +

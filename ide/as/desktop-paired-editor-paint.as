@@ -13,10 +13,16 @@ desktopEditorError = function(editor, message) {
 };
 
 
-// EN: Copy text and syntax runs only when the worker supplied a different viewport.
-// RU: Копировать текст и синтаксическую раскраску при изменении вида.
-paintDesktopEditorText = function(body, view) {
-    var changed = body.text != view[2];
+// EN: Update the text and syntax runs, using old when this body already shows it.
+// RU: Обновить текст и подсветку, используя old, когда он уже показан в body.
+paintDesktopEditorText = function(body, view, old) {
+    var prior = "";
+    if (old) {
+        prior = old[2];
+    } else {
+        prior = body.text;
+    }
+    var changed = prior != view[2];
     if (changed) {
         body.text = view[2];
     }
@@ -106,7 +112,7 @@ updateDesktopEditorViewport = function(editor, old, view) {
         old[5][6] == view[5][6] && old[5][7] == view[5][7] && old[3] == view[3];
     if (updated) {
         var horizontal = body.hscroll;
-        var changed = _root.paintDesktopEditorText(body, view);
+        var changed = _root.paintDesktopEditorText(body, view, old);
         var labels = _root.paintDesktopEditorLabel(editor, pane, body, view);
         if (changed || body.hscroll != horizontal) {
             var bars = _root.paintDesktopSourceScrollbars(editor);

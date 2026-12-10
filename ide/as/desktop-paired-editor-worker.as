@@ -27,6 +27,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         var caretLine = behavior[4];
         var sourceNavigation = behavior[5];
         var attachedEdit = behavior[6];
+        var insertion = behavior[7];
         var model = makeModel(initial[0], initial[1], initial[2]);
         scalars(model);
         coordinates(model);
@@ -47,6 +48,9 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             if (editorCommand > handled) {
                 var next = requests.recv();
                 handled = next[0];
+                // EN: The owner has accepted the previous reply before offering this command.
+                // RU: Владелец уже принял прежний ответ перед отправкой этой команды.
+                editorResponse = 0;
                 var response = false;
                 if (next[1].indexOf("breakPoint") == 0) {
                     response = [handled, "breakPoint", caretLine(model)];
@@ -62,7 +66,9 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
                     }
                 }
                 var payload = response;
+                var compact = false;
                 if (response[1] == "view") {
+                    compact = insertion(next, sentView, response);
                     // EN: Reuse the last delivered viewport when only the selection changes.
                     // RU: Использовать последний переданный фрагмент, если меняется лишь выделение.
                     if (sentView && response[6] == sentView[6] && response[7] == sentView[7] &&
@@ -72,8 +78,12 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
                     }
                     sentView = response;
                 }
-                var queued = responses.send(payload);
-                editorResponse = handled;
+                if (compact) {
+                    editorResponse = compact;
+                } else {
+                    var queued = responses.send(payload);
+                    editorResponse = handled;
+                }
             } else {
                 var wake = Async.wait();
             }
@@ -84,11 +94,27 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         var queued = commands.send(message);
         editorCommand = message[0];
     };
-    var subscribed = editorResponse.onChangeVarAsinc(function(previous, sequence) {
+    var subscribed = editorResponse.onChangeVarAsinc(function(previous, notice) {
+        var fields = ("" + notice).split("\n");
+        var sequence = Number(fields[0]);
         if (!editor.closed && editor.pending && editor.sequence == sequence) {
-            // EN: The worker sends the reply before publishing its sequence.
-            // RU: Поток редактора отправляет ответ перед публикацией номера.
-            var current = replies.recv();
+            var current = false;
+            if (fields.length == 5) {
+                var offset = Number(fields[2]);
+                var oldText = receivedView[0];
+                var text = oldText.substring(0, offset) + fields[4] + oldText.substr(offset);
+                var coordinates = fields[3].split(",");
+                var at = 0;
+                while (at < coordinates.length) {
+                    coordinates[at] = Number(coordinates[at]);
+                    at = at + 1;
+                }
+                current = [sequence, "view", text, receivedView[1], "", coordinates, Number(fields[1]), receivedView[3]];
+            } else {
+                // EN: The worker sends a full reply before publishing its sequence.
+                // RU: Поток редактора отправляет полный ответ перед публикацией номера.
+                current = replies.recv();
+            }
             if (current[1] == "selection") {
                 current = [current[0], "view", receivedView[0], receivedView[1], "",
                     current[2], receivedView[2], receivedView[3]];
@@ -114,7 +140,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         [_root.makeDesktopEditorModel, _root.setDesktopEditorScalars, _root.setDesktopEditorCoordinates,
             _root.setDesktopEditorHistory],
         [_root.makeDesktopEditorKeys, _root.makeDesktopEditorNavigation, _root.runDesktopEditorCommand,
-            _root.searchDesktopEditor, _root.desktopEditorCaretLine, _root.navigateDesktopDebugEditor, _root.editDesktopAttachedSource],
+            _root.searchDesktopEditor, _root.desktopEditorCaretLine, _root.navigateDesktopDebugEditor, _root.editDesktopAttachedSource, _root.packDesktopEditorInsertion],
         [_root.projectDesktopEditor, _root.desktopEditorVisibleRows]);
     var watched = editor.task.onDone(function(result) {
         var removed = editorResponse.onChangeVarAsinc(null);

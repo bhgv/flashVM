@@ -47,8 +47,13 @@ setDesktopEditorScalars = function(model) {
     // RU: Найти границы логической строки LF/CRLF для позиции вставки.
     model.lineStart = function(position) {
         var first = 0;
-        if (position) {
-            first = model.text.lastIndexOf("\n", position - 1) + 1;
+        var edit = model.editedRow;
+        if (edit && edit[0] == position) {
+            first = edit[1];
+        } else {
+            if (position) {
+                first = model.text.lastIndexOf("\n", position - 1) + 1;
+            }
         }
         return first;
     };

@@ -10,18 +10,25 @@ runDesktopEditorCommand = function(model, next, edit, navigation, project, searc
     var result = [];
     var action = next[1];
     var view = true;
-    if (!action.indexOf("key") * !(action.length - 3)) {
+    if (action == "key") {
         edit(next[2], next[3], next[4], next[5]);
         navigation(next[2], next[3], next[4]);
     }
-    if (!action.indexOf("keys")) {
+    if (action == "keys") {
         var operations = next[2];
         var index = 0;
-        while (Math.max(0, operations.length - index)) {
+        while (index < operations.length) {
             var key = operations[index];
-            edit(key[1], key[2], key[3], key[4]);
-            navigation(key[1], key[2], key[3]);
-            index = index + 1;
+            var nextKey = index;
+            if (key[1] == 0 && model.anchor == model.caret && index + 1 < operations.length) {
+                nextKey = model.insertKeys(operations, index);
+            }
+            if (nextKey == index) {
+                edit(key[1], key[2], key[3], key[4]);
+                navigation(key[1], key[2], key[3]);
+                nextKey = index + 1;
+            }
+            index = nextKey;
         }
     }
     if (!action.indexOf("rows")) {
