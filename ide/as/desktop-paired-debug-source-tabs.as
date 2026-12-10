@@ -14,8 +14,10 @@ makeDesktopDebugTabs = function(owner, remote) {
     group.history = [];
     group.cursor = 0 - 1;
     group.first = 0;
-    var point = _root.desktopCodeLocal(desktopFront.windows.floatingCode, 94, 56);
-    group.geometry = [point.x, point.y, Math.min(640, desktopFrontWidth - 8), 340, false, false];
+    var wide = Math.min(640, desktopFrontWidth - 8);
+    var high = Math.min(340, desktopFrontHeight - 8);
+    var point = _root.placeNewDesktopFloating(owner.pane, 94, 56, wide, high);
+    group.geometry = [point[0], point[1], wide, high, false, false];
     return group;
 };
 

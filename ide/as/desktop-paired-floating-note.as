@@ -170,9 +170,6 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, con
         note.id = index;
         note.title = title;
         note.text = text;
-        var position = _root.desktopCodeLocal(desktopFront.windows.floatingCode, x, y);
-        note.x = position.x;
-        note.y = position.y;
         note.width = 380;
         note.height = 195;
         note.follow = follow;
@@ -193,6 +190,10 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, con
             note.width = 574;
             note.height = 372;
         }
+        var position = _root.placeNewDesktopFloating(preview.pane, x, y,
+            Math.min(note.width, desktopFrontWidth - 8), Math.min(note.height, desktopFrontHeight - 8));
+        note.x = position[0];
+        note.y = position[1];
         desktopNotes[index] = note;
     }
     var bound = _root.bindDesktopFloatingNote(note, desktopFrontWidth, desktopFrontHeight);

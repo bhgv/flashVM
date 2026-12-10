@@ -85,6 +85,11 @@ refreshpanes(desktop: ref DesktopState)
         desktop.dirty += snapshot.revision != snapshot.saved;
         desktop.request.operation = desktop.desk->Update;
         desktop.request.phase = 0;
+        desktop.request.x = desktop.buildsource;
+        if (desktop.request.x == 0) {
+            desktop.request.x = desktop.view.focus;
+        }
+        desktop.request.y = desktop.paired;
         if (desktop.startpage && (index == 1 || index == 2)) {
             desktop.request.phase = desktop.desk->Parked;
         }

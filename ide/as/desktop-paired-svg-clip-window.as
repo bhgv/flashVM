@@ -30,9 +30,9 @@ bindDesktopClipWindow = function(draft, width, height) {
     }
     var layer = desktopFront.windows.floatingCode;
     if (!draft.worldPosition) {
-        var position = _root.desktopCodeLocal(layer, draft.x, draft.y);
-        draft.x = position.x;
-        draft.y = position.y;
+        var position = _root.placeNewDesktopFloating(draft.editor.pane, draft.x, draft.y, wide, tall);
+        draft.x = position[0];
+        draft.y = position[1];
         draft.worldPosition = true;
     }
     var pane = draft.pane;

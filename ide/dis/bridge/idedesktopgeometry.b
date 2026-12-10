@@ -71,3 +71,97 @@ windowstyle(window: ref Window): int
     }
     return style;
 }
+
+
+# EN: Clamp one coordinate. A small viewport pins it to its near edge.
+# RU: Ограничить координату. В тесной области закрепить у ближней границы.
+placeclamp(value, first, last: int): int
+{
+    if (value < first || last < first) {
+        return first;
+    }
+    if (value > last) {
+        return last;
+    }
+    return value;
+}
+
+
+# EN: Sum covered pixels for a proposed rectangle against borrowed table roots.
+# RU: Сложить площади перекрытия предложенного прямоугольника с окнами стола.
+placecover(rectangles: list of (int, int, int, int), x, y, wide, high: int): int
+{
+    area := 0;
+    for (; rectangles != nil; rectangles = tl rectangles) {
+        (left, top, w, h) := hd rectangles;
+        if (x + wide <= left || left + w <= x || y + high <= top || top + h <= y) {
+            continue;
+        }
+        l := placeclamp(left, x, x + wide);
+        r := placeclamp(left + w, x, x + wide);
+        t := placeclamp(top, y, y + high);
+        b := placeclamp(top + h, y, y + high);
+        area += (r - l) * (b - t);
+    }
+    return area;
+}
+
+
+# EN: Place a new pane once, favoring uncovered space then proximity to the active document.
+# Keep its title in the current viewport when the full pane does not fit.
+# RU: Разместить новое окно один раз, предпочесть свободное место рядом с документом.
+# Оставить заголовок во видимой области, если целое окно не помещается.
+placenewwindow(windows, containers: array of ref Window, index, target, width, height, zoom, pan, scroll: int)
+{
+    (gridx, gridy, wide, high) := geometry(index, width);
+    left := placeclamp(84 - pan * 100 / zoom, -2048, width - 128);
+    right := placeclamp(left + (width - tools->RightWidth - 84) * 100 / zoom - wide, left, width - 128);
+    (nil, tapeheight) := atlas->extent(width, height);
+    top := placeclamp(scroll * 100 / zoom, 0, tapeheight - high);
+    bottom := placeclamp(top + (height - 32) * 100 / zoom, top, tapeheight - high);
+    originx := placeclamp(gridx, left, right);
+    originy := placeclamp(gridy, top, bottom);
+    if (target >= 1 && target <= len windows && target != index + 1 &&
+        windows[target - 1] != nil && !windows[target - 1].hidden) {
+        (activex, activey, nil, nil) := position(target - 1, width, height, windows[target - 1]);
+        originx = placeclamp(activex, left, right);
+        originy = placeclamp(activey, top, bottom);
+    }
+    rectangles: list of (int, int, int, int);
+    for (slot := 0; slot < len windows + len containers; slot++) {
+        root := stackwindow(windows, containers, slot);
+        if (root == nil || root.hidden || slot == index || viewportfixed(root)) {
+            continue;
+        }
+        (x, y, w, h) := position(slot, width, height, root);
+        if (x < right + wide && x + w > left && y < bottom + high && y + h > top) {
+            rectangles = (x, y, w, h) :: rectangles;
+        }
+    }
+    bestx := originx;
+    besty := originy;
+    covered := placecover(rectangles, bestx, besty, wide, high);
+    distance := 0;
+    if (covered != 0) {
+        for (roots := rectangles; roots != nil; roots = tl roots) {
+            (x, y, w, h) := hd roots;
+            xs := array[] of {x - wide - 12, x + w + 12, x, x, originx, originx};
+            ys := array[] of {originy, originy, y - high - 12, y + h + 12, y - high - 12, y + h + 12};
+            for (edge := 0; edge < len xs; edge++) {
+                px := placeclamp(xs[edge], left, right);
+                py := placeclamp(ys[edge], top, bottom);
+                area := placecover(rectangles, px, py, wide, high);
+                dx := px - originx;
+                dy := py - originy;
+                travel := dx * dx + dy * dy;
+                if (area < covered || (area == covered && travel < distance)) {
+                    bestx = px;
+                    besty = py;
+                    covered = area;
+                    distance = travel;
+                }
+            }
+        }
+    }
+    move(windows[index], bestx - gridx, besty - gridy);
+}

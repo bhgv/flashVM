@@ -90,6 +90,9 @@ def main():
         verify_editor_scenario(args, root, assets, "paired-dis-short-debug.as",
                                "PASS paired Limbo Test then Debug stopped and stepped through the print-only draft")
         verify_local_reload(args, root, assets)
+        verify_editor_scenario(
+            args, root, assets, "paired-editor-placement.as",
+            "PASS paired caret move reused the source paint and the new editor avoided the active pane")
         verify_draft_language(args, root, assets)
 
 

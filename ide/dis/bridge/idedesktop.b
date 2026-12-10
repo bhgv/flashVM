@@ -820,6 +820,8 @@ serve(requests: chan of Request)
                     current.maxleft = old.maxleft;
                     current.manualwide = old.manualwide;
                     current.manualhigh = old.manualhigh;
+                } else if (request.y == 1 && request.phase != Parked) {
+                    placenewwindow(windows, containers, request.window - 1, request.x, width, height, deskzoom, deskpan, scroll);
                 }
                 status = Ok;
             } else if (request.operation == Remove && request.window >= 1 && request.window <= MaxWindows &&

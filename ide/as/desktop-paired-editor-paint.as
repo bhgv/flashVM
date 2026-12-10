@@ -13,6 +13,26 @@ desktopEditorError = function(editor, message) {
 };
 
 
+// EN: Copy text and syntax runs only when the worker supplied a different viewport.
+// RU: Копировать текст и синтаксическую раскраску при изменении вида.
+paintDesktopEditorText = function(body, view) {
+    var changed = body.text != view[2];
+    if (changed) {
+        body.text = view[2];
+    }
+    var ink = body._desktopEditorColors || "";
+    if (changed || ink != view[4]) {
+        var palette = false;
+        if (view[4]) {
+            palette = [view[4], 2107702, 2563497, 9840911, 7742883, 3768645];
+        }
+        body.colorRuns = palette;
+        body._desktopEditorColors = view[4];
+    }
+    return changed;
+};
+
+
 // EN: Derive the number of logical rows that fit the current clip's body.
 // RU: Вычислить число логических строк, помещающихся в тело текущего клипа.
 resizeDesktopEditor = function(editor) {
@@ -35,10 +55,11 @@ paintDesktopEditor = function(editor) {
     var pane = editor.pane;
     var view = editor.frame;
     var tip = desktopDebugTip;
-    if (!!tip * !(tip.pane._dragRasterKey - editor.pane._dragRasterKey) * (!!(tip.base - view[5][0]) + !!(tip.revision - view[6]))) {
+    if (view && tip && tip.pane._dragRasterKey == pane._dragRasterKey &&
+        (tip.base != view[5][0] || tip.revision != view[6])) {
         var cleared = _root.clearDesktopDebugTip();
     }
-    if (!editor.closed * !(!pane.body)) {
+    if (!editor.closed && pane.body && view) {
         var body = pane.body;
         var space = _root.reserveDesktopSourceScrollbars(pane);
         var attached = _root.layoutDesktopAttachedEdit(editor);
@@ -64,27 +85,34 @@ paintDesktopEditor = function(editor) {
             gutter.text = view[3];
         }
         var points = _root.paintDesktopBreakpoints(editor);
-        var changed = Math.abs(body.text.length - view[2].length) + !!body.text.indexOf(view[2]);
-        if (changed) {
-            body.text = view[2];
-        }
-        var ink = body._desktopEditorColors;
-        if (!ink) {
-            ink = "";
-        }
-        if (changed + Math.abs(ink.length - view[4].length) + !!ink.indexOf(view[4])) {
-            var palette = false;
-            if (view[4]) {
-                palette = [view[4], 2107702, 2563497, 9840911, 7742883, 3768645];
-            }
-            body.colorRuns = palette;
-            body._desktopEditorColors = view[4];
-        }
+        var text = _root.paintDesktopEditorText(body, view);
         var labels = _root.paintDesktopEditorLabel(editor, pane, body, view);
         var diagnostic = _root.paintDesktopCompilerMark(editor);
         var bars = _root.paintDesktopSourceScrollbars(editor);
         var footer = _root.paintDesktopAttachedEdit(editor);
+        editor.paintedPane = pane;
     }
+};
+
+
+// EN: Reuse the pane layout for cursor moves and edits within the same visible lines.
+// RU: Переиспользовать разметку при движении каретки и правках в тех же видимых строках.
+updateDesktopEditorViewport = function(editor, old, view) {
+    var pane = editor.pane;
+    var body = pane.body;
+    var updated = old && body && editor.paintedPane == pane && !desktopDebugWorkspaceJump &&
+        !editor.attachedEdit && !pane._desktopCompileMark && !desktopDebugTip && !old[9] && !view[9] &&
+        old[7] == view[7] && old[5][0] == view[5][0] &&
+        old[5][6] == view[5][6] && old[5][7] == view[5][7] && old[3] == view[3];
+    if (updated) {
+        var horizontal = body.hscroll;
+        var changed = _root.paintDesktopEditorText(body, view);
+        var labels = _root.paintDesktopEditorLabel(editor, pane, body, view);
+        if (changed || body.hscroll != horizontal) {
+            var bars = _root.paintDesktopSourceScrollbars(editor);
+        }
+    }
+    return updated;
 };
 
 
@@ -123,20 +151,24 @@ applyDesktopEditorReply = function(editor, reply) {
                 reply = reply[3];
             }
             var old = editor.frame;
-            if (!!editor.codePopup * (Math.abs(old[6] - reply[6]) + Math.abs(old[5][4] - reply[5][4]) +
-                Math.abs(old[5][0] - reply[5][0]))) {
+            if (editor.codePopup && (old[6] != reply[6] || old[5][4] != reply[5][4] ||
+                old[5][0] != reply[5][0])) {
                 var closed = _root.closeDesktopCodeCompletion(editor, false);
             }
-            if (!!old * !(old[6] - reply[6]) * !(old[5][0] - reply[5][0]) *
-                !(old[2].length - reply[2].length) * !old[2].indexOf(reply[2])) {
+            if (old && old[6] == reply[6] && old[5][0] == reply[5][0] && old[2] == reply[2]) {
                 reply[4] = old[4];
             }
             editor.frame = reply;
-            var attached = _root.beginDesktopAttachedEdit(editor);
-            var updated = _root.paintDesktopEditor(editor);
+            var reused = _root.updateDesktopEditorViewport(editor, old, reply);
+            if (!reused) {
+                var attached = _root.beginDesktopAttachedEdit(editor);
+                var updated = _root.paintDesktopEditor(editor);
+            }
+            if (!reused || old[6] != reply[6]) {
+                var analysis = _root.scheduleDesktopEditorAnalysis(editor);
+            }
             var shown = _root.presentDesktopEditor(editor.pane);
             var watched = _root.followDesktopDebugCaret(editor);
-            var analysis = _root.scheduleDesktopEditorAnalysis(editor);
         }
     }
 };

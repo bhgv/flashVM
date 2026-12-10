@@ -86,8 +86,8 @@ Idedesktop: module
         operation: int; # Operation above.
         ticket: int; # Exact view for Pointer/Scroll/TextHit/PaneHit; zero for controller updates.
         window: int; # Update/Select/Activate/Remove/TextHit/PaneHit: 1..8 ID; Tool: action.
-        x: int; # Pointer pixel X; Scroll delta in pixels; Resize width.
-        y: int; # Pointer pixel Y; Resize height.
+        x: int; # Pointer pixel X; Scroll delta in pixels; Resize width; Update placement neighbor.
+        y: int; # Pointer pixel Y; Resize height; Update 1 enables adaptive placement.
         phase: int; # Pointer 1/2/3 mouse, 4/5 window/table zoom, 6 native double-click/tap, 9/10/11 two contacts, 13/14/15 three contacts, 16 palette press.
         title: string; # Update: at most 32 Unicode scalars.
         body: string; # Update: at most 200 Unicode scalars.
