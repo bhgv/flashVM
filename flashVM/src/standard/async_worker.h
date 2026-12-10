@@ -16,6 +16,7 @@ extern "C" {
 #endif
 
 struct FVM_WorkerRecordCodec; /* Optional codec for session-backed worker values. */
+struct FVM_WorkerValue; /* Detached object returned by a worker. */
 struct FVM_DebugSourceSet; /* Native SWD catalog independent of the launching VM heap. */
 
 
@@ -41,6 +42,7 @@ typedef struct FVM_AsyncWorkerSetup
     void *input_holds;               /* Retained local input handles until the worker joins. */
     void *program;                   /* Optional detached code and input owned by this launch. */
     void (*release_program)(void *); /* Retire program on the owner after join or launch failure. */
+    struct FVM_WorkerValue **object_result; /* Worker writes once. Owner reads only after completion. */
     int discard_result;              /* Statement launches keep effects and discard the return value. */
     FVM_DebugOrigin entry_origin;   /* Native provenance of this launch, outside serialized AS values. */
     const struct FVM_WorkerRecordCodec *record_codec; /* Static codec supplied by the session host. */

@@ -130,6 +130,32 @@ bool fvm_is_variable_ref(const FVM_Value *value)
 
 
 /* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
+FVM_Result fvm_variable_ref_get(FVM_Context *context, FVM_Object *ref, FVM_Value *out)
+{
+    if (!ref || ref->owner != context || ref->resource_kind != FVM_RESOURCE_VARIABLE_REF || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ObjectRootScope keep(context, ref);
+    return read_ref(context, 0, 0, 0, out, ref);
+}
+
+
+/* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
+FVM_Result fvm_variable_ref_set(FVM_Context *context, FVM_Object *ref, const FVM_Value *value)
+{
+    if (!ref || ref->owner != context || ref->resource_kind != FVM_RESOURCE_VARIABLE_REF ||
+        fvm_validate_value(context, value) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ObjectRootScope keep(context, ref);
+    FVM_Value ignored;
+    return write_ref(context, 0, 1, value, &ignored, ref);
+}
+
+
+/* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
 FVM_Object *fvm_variable_ref_accessor(const FVM_AccessorEntry &entry)
 {
     return entry.getter == read_ref && entry.root == entry.userdata ? entry.root : NULL;

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 bhgv
+# EN: Run the AVM2 live-cell test against the production FlashVM and DisVM hosts.
+# RU: Проверить живые ячейки AVM2 на штатных хостах FlashVM и DisVM.
+import argparse
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+from run import compile_image, paired_exchange
+
+
+# EN: Build the Limbo module and load the generated ABC movie via the paired VFS.
+# RU: Собрать модуль Limbo и загрузить фильм с ABC через парную VFS.
+def main():
+    parser = argparse.ArgumentParser()
+    for field in ("source", "runtime", "limbo", "player", "generator"):
+        parser.add_argument("--" + field, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--jit", action="store_true")
+    parser.add_argument("--tcp", action="store_true")
+    args = parser.parse_args()
+    tests = Path(__file__).resolve().parent
+    mode = "--jit" if args.jit else "--no-jit"
+
+    with TemporaryDirectory(prefix="styxrpc-avm2-cells-") as scratch:
+        directory = Path(scratch)
+        subprocess.run([args.generator, "--paired-swf", directory / "avm2-cells.swf"], check=True, timeout=15)
+        for module in ("styxvalue", "styxnamed"):
+            compile_image(args, directory, args.source / "limbo" / (module + ".b"), module + ".dis")
+        image = compile_image(args, directory, tests / "avm2_cells.b", "avm2-cells.dis")
+        paired_exchange(
+            directory,
+            lambda connection: [args.player, *connection, mode],
+            lambda connection: [args.runtime, *connection, "--at", "/peer", "--",
+                                "--native-spawn", mode, image.name],
+            "PASS AVM2 live cells with DisVM",
+            tcp=args.tcp,
+        )
+
+
+if __name__ == "__main__":
+    main()

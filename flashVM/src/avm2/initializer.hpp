@@ -94,6 +94,7 @@ enum Opcode
     Add = 0xa0,           /* Add two numbers in the numeric subset. */
     Subtract = 0xa1,      /* Subtract two numbers in the numeric subset. */
     Multiply = 0xa2,      /* Multiply two numbers in the numeric subset. */
+    StrictEquals = 0xac,  /* Compare exact values and object identities without coercion. */
     IncrementInt = 0xc0,  /* Increment with signed 32-bit wrap. */
     DecrementInt = 0xc1,  /* Decrement with signed 32-bit wrap. */
     AddInt = 0xc5,        /* Add with signed 32-bit wrap. */

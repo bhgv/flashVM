@@ -14,14 +14,14 @@ namespace fvm_avm2
 class Script; /* Current AVM2 script and its movie. */
 
 
-/* [GC:] EN: Get a stable per-domain class token for a supported loader class.
- * RU: Получить постоянный токен класса загрузчика в данном домене. */
-FVM_Result loader_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out);
+/* [GC:] EN: Get the domain's stable class token for a loader class or Ref.
+ * RU: Получить постоянный токен домена для класса загрузчика или Ref. */
+FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out);
 
 
-/* EN: Identify a built-in loader class token by managed kind and exact class ID.
+/* EN: Identify a built-in class token by managed kind and exact class ID.
  * RU: Распознать токен класса по типу ресурса и идентификатору класса. */
-GlobalNative loader_class_id(FVM_Context *context, const FVM_Value &value);
+GlobalNative builtin_class_id(FVM_Context *context, const FVM_Value &value);
 
 
 /* [GC:] EN: Construct a Loader or URLRequest in script's domain with rooted arguments.

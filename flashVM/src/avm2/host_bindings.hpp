@@ -28,6 +28,11 @@ FVM_Result construct_native(FVM_Context *context, const FVM_Value &klass,
                             unsigned int count, const FVM_Value *args, FVM_Value &out);
 
 
+/* [GC:] EN: Capture a private cell or an own data member from rooted arguments.
+ * RU: Захватить приватную ячейку или собственный член из удерживаемых аргументов. */
+FVM_Result construct_reference(FVM_Context *context, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
 /* [GC:] EN: Read a public member from an approved native receiver.
  * RU: Прочитать публичное свойство поддерживаемого нативного получателя. */
 FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, FVM_Value &out);

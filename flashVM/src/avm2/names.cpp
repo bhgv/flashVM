@@ -294,6 +294,11 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
     {
         out.type = TaskResultType;
     }
+    else if (matches(text, "Ref", 3))
+    {
+        out.native = NativeRef;
+        out.type = RefType;
+    }
     out.builtin_type = out.type != AnyType;
 }
 

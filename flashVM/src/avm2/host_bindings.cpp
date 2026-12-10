@@ -3,6 +3,7 @@
  * RU: Направлять поддерживаемые имена AS3 в существующие реализации Channel, Mutex, Table и trace.
  */
 #include "host_bindings.hpp"
+#include "../capi/variable_refs.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/async_tasks.hpp"
 #include "../standard/limbo_values.hpp"
@@ -111,6 +112,16 @@ bool is_table(FVM_Context *context, const FVM_Object *object)
 }
 
 
+/* EN: Test whether the receiver has native data members or a shared cell path.
+ * RU: Проверить, есть ли у получателя нативные поля или путь к общей ячейке. */
+bool data_object(FVM_Context *context, const FVM_Object *object)
+{
+    const unsigned int kind = object->resource_kind;
+    return kind == FVM_RESOURCE_STYXRPC_CELL_VIEW || kind == FVM_RESOURCE_ARRAY ||
+        kind == FVM_RESOURCE_OBJECT || is_table(context, object);
+}
+
+
 /* EN: Authenticate the installed Async namespace by its native run entry.
  * RU: Удостоверить установленный Async по нативной функции run. */
 bool is_async(FVM_Context *context, const FVM_Object *object)
@@ -182,7 +193,7 @@ FVM_Result native_class(FVM_Context *context, GlobalNative id, FVM_Value &out)
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
 {
-    if (value.type != FVM_VALUE_OBJECT || value.object->owner != context)
+    if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != context)
     {
         return false;
     }
@@ -198,6 +209,10 @@ bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
     {
         const unsigned int kind = type == TaskType ? FVM_RESOURCE_AVM2_ASYNC_TASK : FVM_RESOURCE_AVM2_ASYNC_RESULT;
         return value.object->resource_kind == kind;
+    }
+    if (type == RefType)
+    {
+        return fvm_is_variable_ref(&value);
     }
     return type == TableType && is_table(context, value.object);
 }
@@ -252,6 +267,18 @@ FVM_Result construct_native(FVM_Context *context, const FVM_Value &klass,
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result construct_reference(FVM_Context *context, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (count == 1 || (count == 2 && args[0].type == FVM_VALUE_OBJECT &&
+                      args[0].object && data_object(context, args[0].object)))
+    {
+        return fvm_capture_variable_ref(context, 0, static_cast<unsigned int>(count), args, &out, 0);
+    }
+    return FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, FVM_Value &out)
 {
     if (receiver.type != FVM_VALUE_OBJECT || name.type != FVM_VALUE_STRING)
@@ -259,6 +286,10 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
         return FVM_ERROR;
     }
     FVM_Object *object = receiver.object;
+    if (fvm_is_variable_ref(&receiver) && matches(name, "value"))
+    {
+        return fvm_variable_ref_get(context, object, &out);
+    }
     const char *const channel_properties[] = {"NOWAIT", "COPY", "SRECORD", "SRECORD_DATA"};
     const char *const mutex_properties[] = {"state", "origin"};
     const char *const task_result_properties[] = {"done", "status", "value"};
@@ -273,7 +304,7 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
         const fvm_detail::string key(name.string, fvm_value_string_size(&name));
         return own_value(object, key.c_str(), out);
     }
-    if (is_table(context, object))
+    if (data_object(context, object))
     {
         return fvm_object_get_bytes(context, object, name.string, fvm_value_string_size(&name), &out);
     }
@@ -284,11 +315,17 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, const FVM_Value &value)
 {
-    if (receiver.type != FVM_VALUE_OBJECT || name.type != FVM_VALUE_STRING || !is_table(context, receiver.object))
+    if (receiver.type != FVM_VALUE_OBJECT || name.type != FVM_VALUE_STRING)
     {
         return FVM_UNSUPPORTED;
     }
-    return fvm_object_set_bytes(context, receiver.object, name.string, fvm_value_string_size(&name), &value);
+    if (fvm_is_variable_ref(&receiver) && matches(name, "value"))
+    {
+        return fvm_variable_ref_set(context, receiver.object, &value);
+    }
+    return data_object(context, receiver.object) ?
+        fvm_object_set_bytes(context, receiver.object, name.string, fvm_value_string_size(&name), &value) :
+        FVM_UNSUPPORTED;
 }
 
 
@@ -307,6 +344,12 @@ FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FV
     const char *const async[] = {"post", "cancel", "run"};
     const char *const task[] = {"poll", "cancel", "onDone"};
     FVM_Object *object = receiver.object;
+#ifdef FVM_STYXRPC_CHANNEL_IDENTITY
+    if (matches(name, "open") && installed_class(context, object) == NativeChannel)
+    {
+        return fvm_styxrpc_channel_open(context, count, args, &out);
+    }
+#endif
     if ((is_channel(context, object) && member(name, channel)) ||
         (object->resource_kind == FVM_RESOURCE_MUTEX && member(name, mutex)) ||
         (is_table(context, object) && member(name, table)) ||

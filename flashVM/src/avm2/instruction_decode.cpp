@@ -281,6 +281,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case MultiplyInt:
     case Subtract:
     case Multiply:
+    case StrictEquals:
     case LessThan:
         record.pops = 2;
         record.pushes = 1;

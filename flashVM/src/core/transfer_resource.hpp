@@ -64,4 +64,26 @@ FVM_Result fvm_worker_record_read(FVM_Context *, const FVM_WorkerRecord *, FVM_V
  * RU: Освободить запись и удержания её ресурсов. Допускается NULL. */
 void fvm_worker_record_free(FVM_WorkerRecord *);
 
+
+struct FVM_WorkerValue; /* Detached graph or explicit session-backed reference. */
+
+
+/* [GC:] EN: Copy value in the sending context. Output belongs to its caller.
+ * An explicit variable reference uses the existing named-cell codec.
+ * RU: Скопировать value в контексте отправителя. Результат принадлежит вызывающему.
+ * Явная ссылка на переменную использует существующий кодек именованных ячеек. */
+FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, FVM_WorkerValue **out);
+
+
+/* [GC:] EN: Read once in the receiving context, then release the record.
+ * Session failures can raise an exception in the receiver.
+ * RU: Прочитать один раз в контексте получателя, затем освободить запись.
+ * Ошибка сессии может вызвать исключение у получателя. */
+FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *record, FVM_Value *out);
+
+
+/* EN: Free the graph or release its session enrollment. Null is accepted.
+ * RU: Освободить граф либо регистрацию в сессии. Допускается null. */
+void fvm_worker_value_free(FVM_WorkerValue *record);
+
 #endif

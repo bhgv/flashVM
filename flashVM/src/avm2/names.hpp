@@ -31,7 +31,8 @@ enum GlobalNative
     NativeURLRequest,          /* flash.net.URLRequest. */
     NativeEvent,               /* flash.events.Event. */
     NativeIOErrorEvent,        /* flash.events.IOErrorEvent. */
-    NativeProgressEvent        /* flash.events.ProgressEvent. */
+    NativeProgressEvent,       /* flash.events.ProgressEvent. */
+    NativeRef                  /* flashvm.Ref for an explicit live cell reference. */
 };
 
 

@@ -6,6 +6,7 @@
 #include "flashvm/exception.h"
 #include "../avm1/encoding_constants.h"
 #include "../core/numeric_words.hpp"
+#include "../core/value_compare.hpp"
 #include "../gc/background/background.h"
 #include <limits>
 
@@ -40,7 +41,11 @@ FVM_Result Activation::numeric(const Instruction &ins)
     }
     FVM_Value &left = stack_[stack_.size() - 2];
     const FVM_Value &right = stack_.back();
-    if (opcode == AddInt || opcode == SubtractInt || opcode == MultiplyInt)
+    if (opcode == StrictEquals)
+    {
+        fvm_value_boolean(&left, fvm_values_strict_equal(left, right));
+    }
+    else if (opcode == AddInt || opcode == SubtractInt || opcode == MultiplyInt)
     {
         FVM_Value a = left;
         FVM_Value b = right;

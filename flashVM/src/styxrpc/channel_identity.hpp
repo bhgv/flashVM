@@ -11,4 +11,9 @@
  * RU: Распознать канал контекста, включая объект с уже закрытым fid. */
 bool fvm_styxrpc_channel_instance(FVM_Context *context, FVM_Object *object);
 
+
+/* [GC:] EN: Open a named channel with the current movie's ordinary mount and cwd.
+ * RU: Открыть именованный канал через обычное монтирование и cwd фильма. */
+FVM_Result fvm_styxrpc_channel_open(FVM_Context *context, unsigned int argc, const FVM_Value *args, FVM_Value *out);
+
 #endif

@@ -160,7 +160,7 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc \
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
   flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
-  flashvm_tests_avm2_closures flashvm_tests_avm2_async
+  flashvm_tests_avm2_closures flashvm_tests_avm2_async flashvm_tests_avm2_worker_values
 (cd build-avm2-rv32 && ctest -V -R '^flashvm_tests_avm2_')
 ```
 
@@ -183,6 +183,11 @@ In v0.2087 the AS3 task test checked interpreter and native worker entries on
 the same six ABIs. It covers copying a closure and Table, sharing a local
 queue, returning a result or exception, cancellation and movie replacement.
 [Task test](../tests/avm2_async.cpp)
+In v0.2088 the worker value test passed on all six ABIs. It checks a
+cyclic graph with shared objects and a local queue, and retains the
+restored result across GC. The headless cross builds use local resources.
+The live-reference cases also ran on native Linux x86-64 with StyxRPC.
+[Worker value test](../tests/avm2_worker_values.cpp)
 The [document fixtures](../tests/fixtures/avm2/README.md) describe their SWF
 inputs. These are headless tests of the current ABC profile.
 

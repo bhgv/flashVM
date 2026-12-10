@@ -1,18 +1,21 @@
 /* Copyright (c) 2026 bhgv
- * EN: Own script-visible handles to detached AVM1 workers in the launching context.
- * RU: Хранить объекты задач отделённых потоков AVM1 в контексте запуска.
+ * EN: Own script-visible handles to detached ActionScript workers in the launching context.
+ * RU: Хранить объекты задач отделённых потоков ActionScript в контексте запуска.
  */
 #include "async_tasks.hpp"
 #include "async_capture.hpp"
 #include "../avm2/bound_method.hpp"
 #include "../avm2/loader_scope.hpp"
 #include "../avm2/worker.hpp"
+#include "../capi/variable_refs.hpp"
 #include "../core/crash_internal.hpp"
 #include "../core/function_profile.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../core/source_debug_view.h"
 #include "../core/worker_context.h"
 #include "../core/transfer_resource.hpp"
 #include "flashvm/async.h"
+#include "flashvm/exception.h"
 #include "../avm1/action_codes.h"
 #include "../avm1/handlers/support.hpp"
 #include "movieclip_storage.hpp"
@@ -33,7 +36,8 @@ struct FVM_AsyncTask
     FVM_AsyncWorkerSetup setup;  /* Immutable native setup, borrowed by the worker until join. */
     FVM_Worker *worker;          /* Owned join handle after launch. */
     FVM_AsyncTask *next;         /* Next active or subscribed record in the launching context. */
-    FVM_Value output;           /* Detached primitive result after native retirement. */
+    FVM_Value output;           /* Detached primitive or object rooted by the task wrapper. */
+    FVM_WorkerValue *object_result; /* Worker-owned until completion, then owned by this task. */
     FVM_Result output_status;   /* Native status after joining the worker. */
     FVM_Object *handle;         /* Borrowed wrapper while its userdata is still alive. */
     FVM_Object *retained;       /* Reached block retained through completion. */
@@ -140,72 +144,7 @@ extern "C" int fvm_async_owner_ready(const FVM_Context *owner)
 }
 
 
-/* [GC:] EN: Copy one status snapshot into an owner-heap object in out. No wait or callback.
- * RU: Скопировать снимок состояния в объект кучи владельца в out. Без ожидания и колбэков. */
-static FVM_Result poll_task(FVM_Context *context, FVM_Object *, unsigned count,
-                            const FVM_Value *, FVM_Value *out, void *userdata)
-{
-    if (count)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_AsyncTask *task = static_cast<FVM_AsyncTask *>(userdata);
-    const bool done = !worker_running(task);
-    FVM_Value result = task->output;
-    FVM_Result completed = task->exchange_status;
-    if (completed == FVM_OK)
-    {
-        if (done)
-        {
-            completed = task->worker ? fvm_worker_result(task->worker, &result) : task->output_status;
-        }
-        else
-        {
-            completed = FVM_NOT_FOUND;
-        }
-    }
-    if (completed != FVM_OK)
-    {
-        fvm_value_undefined(&result);
-    }
-    FVM_Object *snapshot = 0;
-    FVM_Result status = fvm_object_create(context, &snapshot);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (task->handle->resource_kind == FVM_RESOURCE_AVM2_ASYNC_TASK)
-    {
-        snapshot->resource_kind = FVM_RESOURCE_AVM2_ASYNC_RESULT;
-    }
-    status = fvm_gc_pin(context, snapshot);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    FVM_Value field;
-    fvm_value_boolean(&field, done);
-    status = fvm_object_set(context, snapshot, "done", &field);
-    if (status == FVM_OK)
-    {
-        fvm_value_number(&field, completed);
-        status = fvm_object_set(context, snapshot, "status", &field);
-    }
-    if (status == FVM_OK)
-    {
-        status = fvm_object_set(context, snapshot, "value", &result);
-    }
-    if (status == FVM_OK)
-    {
-        fvm_value_undefined(out);
-        out->type = FVM_VALUE_OBJECT;
-        out->object = snapshot;
-    }
-    fvm_gc_unpin(context, snapshot);
-    return status;
-}
-
-
+#include "async_task_result.inc"
 #include "async_task_completion.inc"
 
 
@@ -287,6 +226,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
             wrapper->resource_kind = FVM_RESOURCE_AVM2_ASYNC_TASK;
             wrapper->resource_result = fvm_movieclip_storage::object(fvm_avm2::function_domain(function));
             wrapper->resource_result_valid = true;
+            task->setup.object_result = &task->object_result;
             status = fvm_avm2::run_worker(context, &config, function, count, args, &task->setup, &task->worker);
         }
         else if (status == FVM_OK)

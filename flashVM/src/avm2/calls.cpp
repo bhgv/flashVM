@@ -53,7 +53,11 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
     const size_t index = class_index(script_.movie, value);
     if (index == FVM_AVM2_NO_CLASS)
     {
-        const GlobalNative builtin = loader_class_id(script_.context, value);
+        const GlobalNative builtin = builtin_class_id(script_.context, value);
+        if (builtin == NativeRef)
+        {
+            return construct_reference(script_.context, count, args, out);
+        }
         return builtin != NoNative ? construct_loader(script_, builtin, count, args, out) :
             construct_native(script_.context, value, static_cast<unsigned int>(count), args, out);
     }

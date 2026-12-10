@@ -156,9 +156,9 @@ const char *loader_event_name(LoaderEvent event)
 
 
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
-FVM_Result loader_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
+FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    if (id < NativeLoader || id > NativeProgressEvent)
+    if ((id < NativeLoader || id > NativeProgressEvent) && id != NativeRef)
     {
         return FVM_UNSUPPORTED;
     }
@@ -182,7 +182,7 @@ FVM_Result loader_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 
 
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
-GlobalNative loader_class_id(FVM_Context *context, const FVM_Value &value)
+GlobalNative builtin_class_id(FVM_Context *context, const FVM_Value &value)
 {
     if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != context ||
         value.object->resource_kind != FVM_RESOURCE_AVM2_BUILTIN_CLASS)
@@ -282,7 +282,7 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
     if (value->resource_kind == FVM_RESOURCE_AVM2_BUILTIN_CLASS)
     {
         const LoaderEvent event = loader_event_id(name, true);
-        return event != LoadUnknown && loader_class_id(context, receiver) == event_class(event) ?
+        return event != LoadUnknown && builtin_class_id(context, receiver) == event_class(event) ?
             event_string(context, out, loader_event_name(event)) : FVM_NOT_FOUND;
     }
     if (value->resource_kind == FVM_RESOURCE_AVM2_LOAD_EVENT)

@@ -1,5 +1,6 @@
 /* FlashVM: dynamic addition, equality and ordering with all supported SWF policies. */
 #include "support.hpp"
+#include "../../core/value_compare.hpp"
 #include "execution_roots.h"
 #include "../../standard/string_order.hpp"
 #include "../../standard/primitive_state.hpp"
@@ -61,34 +62,6 @@ static FVM_Result own_string(FVM_Context *context, const char *text, FVM_Value *
 static bool date_hint(const FVM_Value &value)
 {
     return value.type == FVM_VALUE_OBJECT && value.object->resource_kind == FVM_RESOURCE_DATE;
-}
-
-
-/* Compute and return strict equal. */
-static bool strict_equal(const FVM_Value &a, const FVM_Value &b)
-{
-    if (a.type != b.type)
-    {
-        return false;
-    }
-    switch (a.type)
-    {
-    case FVM_VALUE_UNDEFINED:
-    case FVM_VALUE_NULL:
-        return true;
-    case FVM_VALUE_BOOLEAN:
-        return !!a.boolean == !!b.boolean;
-    case FVM_VALUE_NUMBER:
-        return a.number == b.number;
-    case FVM_VALUE_STRING:
-    {
-        int order = 0;
-        return fvm_string_order(a, b, order) == FVM_OK && order == 0;
-    }
-    case FVM_VALUE_OBJECT:
-        return a.object == b.object;
-    }
-    return false;
 }
 
 
@@ -156,7 +129,7 @@ static FVM_Result equal(FVM_Context *c, FVM_Value input_a, FVM_Value input_b, bo
     }
     if (a.type == b.type)
     { /* Loaded AVM1 targets the Flash Player 7/8 NaN rule; StrictEquals remains distinct. */
-        result = strict_equal(a, b) ||
+        result = fvm_values_strict_equal(a, b) ||
                  (c->swf_loaded && a.type == FVM_VALUE_NUMBER && a.number != a.number && b.number != b.number);
         return FVM_OK;
     }
@@ -229,7 +202,7 @@ extern "C" FVM_Result fvm_exec_compare(FVM_Context *c,
     {
         if (operation == FVM_EXEC_STRICT_EQUAL)
         {
-            bool matches = strict_equal(*left_value, *right_value);
+            bool matches = fvm_values_strict_equal(*left_value, *right_value);
             /* Loaded AVM1 strict equality uses the player's same-type NaN pair rule. */
             if (c->swf_loaded && left_value->type == FVM_VALUE_NUMBER && right_value->type == FVM_VALUE_NUMBER &&
                 left_value->number != left_value->number && right_value->number != right_value->number)

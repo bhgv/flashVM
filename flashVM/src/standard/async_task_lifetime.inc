@@ -121,6 +121,7 @@ static void unlink_task(FVM_Context *context, FVM_AsyncTask **link)
  * RU: Освободить снятую нативную запись вместе с отделённым результатом. */
 static void destroy_task(FVM_AsyncTask *task)
 {
+    fvm_worker_value_free(task->object_result);
     if (task->output.type == FVM_VALUE_STRING)
     {
         std::free(const_cast<char *>(task->output.string));

@@ -52,7 +52,7 @@ function(fvm_add_program source)
     endif()
     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
     target_link_libraries(${target} PRIVATE flashvm)
-    if(target STREQUAL "flashvm_tests_avm2_async" AND FVM_HAS_LOCAL_STYX_CHANNELS)
+    if(target MATCHES "^flashvm_tests_avm2_(async|worker_values)$" AND FVM_HAS_LOCAL_STYX_CHANNELS)
         target_compile_definitions(${target} PRIVATE FVM_TEST_ASYNC_STYX)
     endif()
     # Keep assertions active in test/example executables, including Release.

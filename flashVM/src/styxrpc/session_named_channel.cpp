@@ -289,6 +289,20 @@ bool fvm_styxrpc_channel_instance(FVM_Context *context, FVM_Object *object)
 }
 
 
+/* EN/RU: See channel_identity.hpp. / См. channel_identity.hpp. */
+FVM_Result fvm_styxrpc_channel_open(FVM_Context *context, unsigned int argc, const FVM_Value *args, FVM_Value *out)
+{
+    const FVM_StyxRpcMovies *movies = context->styxrpc_movies;
+    if (!movies || !movies->binding)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    const FVM_NamedRoute route = {movies->binding, movies->named ? movies->named : movies->binding->client,
+        movies->named ? movies->refs : NULL};
+    return open_channel(context, route, argc, args, out);
+}
+
+
 /* EN/RU: See session_methods.h. / См. session_methods.h. */
 extern "C" void fvm_styxrpc_private_channel_bind(FVM_Context *context, int available)
 {

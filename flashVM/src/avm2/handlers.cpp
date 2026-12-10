@@ -153,6 +153,7 @@ FVM_JitStep instruction_handler(Opcode opcode)
     case AddInt:
     case SubtractInt:
     case MultiplyInt:
+    case StrictEquals:
     case LessThan:
         return fvm_abc_numeric;
     case Not:

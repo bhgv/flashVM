@@ -3,6 +3,7 @@
 [Русский](STYX_RPC_NAMED_CHANNEL.ru.md) · [Default session](STYX_RPC_DEFAULT.md) · [FlashVM implementation](../src/styxrpc/session_named_channel.cpp) · [Wire protocol and Limbo](../../lib/styxrpc/reference/named_channel.md)
 
 Named channels use the [unified S-record format](UNIBUS_SRECORD.md#opening-a-port) with nested records.
+For AS3 in SWF 9, use [`flashvm.Channel.open`](AS3_CHANNEL_OPEN.md).
 
 `vfs.chan(path [, slots [, mode]])` opens a named channel on the paired session. `os.chan(path [, slots [, mode]])`
 uses the same session. An absolute path starts at the session root. A relative path starts at

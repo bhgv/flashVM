@@ -7,13 +7,14 @@
 #include "bound_method.hpp"
 #include "domain_resource.hpp"
 #include "loader_scope.hpp"
+#include "worker_input.hpp"
+#include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/transfer_resource.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/table.h"
-#include <cstdlib>
 #include <new>
 
 namespace fvm_avm2
@@ -53,24 +54,17 @@ struct Program
     fvm_detail::vector<size_t> captures;           /* Domain field indices parallel to captured values. */
     fvm_detail::vector<size_t> globals;            /* Script entries initialized in the owner. */
     fvm_detail::vector<unsigned char> flags;       /* Global slot flags in argument-packet order. */
-    unsigned char *values;                        /* Serialized arguments, captures and globals. */
-    size_t size;                                  /* Bytes of values. */
+    WorkerInput input;                            /* Serialized arguments, captures and globals. */
     size_t visible;                               /* First unavailable script entry. */
     size_t method;                                /* Worker entry point. */
     unsigned int arguments;                       /* Argument count preceding snapshot values. */
 
 
     /* EN: Prepare empty owned buffers. RU: Подготовить пустые собственные буферы. */
-    Program() : values(0), size(0), visible(0), method(0), arguments(0)
+    Program() : visible(0), method(0), arguments(0)
     {
     }
 
-
-    /* EN: Release the serialized values. RU: Освободить сериализованные значения. */
-    ~Program()
-    {
-        std::free(values);
-    }
 
   private:
     Program(const Program &); /* Unique ownership of serialized values. */
@@ -388,15 +382,11 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
         FVM_Value packet;
         if (result == FVM_OK)
         {
-            result = fvm_worker_input_read(context, program.values, program.size, setup->input_holds, &packet);
+            result = program.input.read(context, packet);
         }
         if (result != FVM_OK)
         {
             return result;
-        }
-        if (packet.type != FVM_VALUE_OBJECT || !packet.object || packet.object->resource_kind != FVM_RESOURCE_ARRAY)
-        {
-            return FVM_INVALID_ARGUMENT;
         }
         FVM_ObjectRootScope packet_root(context, packet.object);
         FVM_AVM2Movie &movie = *fvm_avm2_domain_plan(domain);
@@ -414,6 +404,17 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
             context->avm2_running = true;
             result = invoke(movie, root, program, packet.object, available, work, *out);
             context->avm2_running = false;
+        }
+        if (result == FVM_OK && out->type == FVM_VALUE_OBJECT)
+        {
+            /* A result lease must belong to the inherited session, which outlives this worker. */
+            if (fvm_is_variable_ref(out) &&
+                (!setup->record_codec || context->async_setup.record_codec != setup->record_codec))
+            {
+                return FVM_UNSUPPORTED;
+            }
+            result = fvm_worker_value_write(context, out, setup->object_result);
+            fvm_value_undefined(out);
         }
         return result;
     }
@@ -467,15 +468,9 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
         {
             result = snapshot_globals(movie, *program, values, work);
         }
-        FVM_Value packet;
         if (result == FVM_OK)
         {
-            result = fvm_exec_literal_array(owner, static_cast<unsigned int>(values.size()), values.begin(), &packet);
-        }
-        if (result == FVM_OK)
-        {
-            FVM_ObjectRootScope packet_root(owner, packet.object);
-            result = fvm_worker_input_write(owner, &packet, &program->values, &program->size, 0, &setup->input_holds);
+            result = program->input.write(owner, values);
         }
         if (result != FVM_OK)
         {

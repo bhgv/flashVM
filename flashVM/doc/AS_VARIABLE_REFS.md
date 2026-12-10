@@ -69,3 +69,36 @@ arrays, and objects as well. Use `ref` to forward a live slot itself.
 [Paired AS](../../lib/styxrpc/tests/flashvm/named_exchange.as) ·
 [Rebinding test](../../lib/styxrpc/tests/flashvm/named_ref_bindings.as) · [Paired Limbo](../../lib/styxrpc/tests/flashvm/named_pair.b) ·
 [C table API](../include/flashvm/table.h).
+
+## AS3 in SWF 9
+
+Import `flashvm.Ref` for ABC running on AVM2. `new Ref(value)` creates a
+private writable cell and initializes it with the supplied value.
+`new Ref(owner, key)` captures one own slot of a native Table, Array,
+Object or a shared cell view. The key is evaluated at construction.
+Use `ref.value` to read or replace the current value. A slot of type
+`Ref` holds the reference object and can be reassigned to another cell.
+
+```actionscript
+import flashvm.Ref;
+import flashvm.Table;
+
+var table:Table = new Table();
+table.amount = 7;
+var amount:Ref = new Ref(table, "amount");
+amount.value = 42;
+trace(table.amount);
+```
+
+In the same context the cell works without a StyxRPC session. To pass a
+direct `Ref` to an AS3 task, return one from a task, or exchange one with
+Limbo through a named channel, attach a StyxRPC session. The transport
+retains the existing live slot and its rights for each recipient.
+The cell lease can outlive the worker, the sender or the channel as long
+as the issuing session is active. Each read and write is a separate
+operation. Limbo can use the cell's revision to detect conflicting edits.
+
+Automatic binding of ABC lexical slots and typed instance fields, and
+compilation of the AS3 source form, are tracked in the roadmap.
+[Tasks](ASINC_RUN.md#as3-in-swf-9) · [Named channels](AS3_CHANNEL_OPEN.md) ·
+[Paired Limbo test](../../lib/styxrpc/tests/flashvm/avm2_cells.b) · [AVM2 roadmap](AVM2_ROADMAP.md#5-flashvm-extension-parity)

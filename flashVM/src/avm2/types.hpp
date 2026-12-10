@@ -23,6 +23,7 @@ enum Type
     TableType,   /* Managed flashvm.Table or null. */
     TaskType,    /* Managed flashvm.Task or null. */
     TaskResultType, /* Managed flashvm.TaskResult or null. */
+    RefType,     /* Managed flashvm.Ref or null. */
     FunctionType,      /* AVM2 function, bound method or null. */
     DisplayObjectType, /* Native clip or null. */
     LoaderType,        /* Native Loader container or null. */

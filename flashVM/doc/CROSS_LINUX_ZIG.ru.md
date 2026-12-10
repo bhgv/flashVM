@@ -159,7 +159,7 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc \
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
   flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
-  flashvm_tests_avm2_closures flashvm_tests_avm2_async
+  flashvm_tests_avm2_closures flashvm_tests_avm2_async flashvm_tests_avm2_worker_values
 (cd build-avm2-rv32 && ctest -V -R '^flashvm_tests_avm2_')
 ```
 
@@ -182,6 +182,11 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc \
 коде на тех же шести ABI. Он охватывает копирование замыкания и Table,
 обмен через локальную очередь, результат и исключение, отмену и замену фильма.
 [Тест задач](../tests/avm2_async.cpp)
+В v0.2088 тест результатов задач прошёл на всех шести ABI. Он проверяет
+граф с циклами, общими объектами и локальной очередью, а также сохранение
+восстановленного результата при GC. Кросс-сборки используют локальные
+ресурсы. Обмен живыми ссылками проверен на нативном Linux x86-64 со StyxRPC.
+[Тест значений задач](../tests/avm2_worker_values.cpp)
 [Исходники тестовых SWF](../tests/fixtures/avm2/README.ru.md)
 документируют входные файлы. Проверки выполнены в headless-профиле.
 

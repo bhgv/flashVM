@@ -13,6 +13,7 @@ extern "C" void fvm_async_worker_setup(FVM_Context *owner, const FVM_AsyncWorker
     owner->async_setup.input_holds = 0;
     owner->async_setup.program = 0;
     owner->async_setup.release_program = 0;
+    owner->async_setup.object_result = 0;
     owner->async_setup.report_fault = reporter;
     owner->async_setup.fault_sources = 0;
     owner->async_setup.fault_entry[0] = 0;

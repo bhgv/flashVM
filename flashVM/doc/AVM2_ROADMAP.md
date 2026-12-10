@@ -93,12 +93,20 @@ through `poll` and `onDone`. Cancellation and movie replacement stop work that
 is waiting on a channel. `Async.post` and `Async.cancel` use the owner scheduler.
 [AS3 task reference](ASINC_RUN.md#as3-in-swf-9) · [Worker regression](../tests/avm2_async.cpp)
 
+**Delivered in v0.2088.** An AS3 task can return a graph with shared nodes,
+cycles and local queue handles. Direct `Ref` arguments, captures and results
+hold live cell leases in a StyxRPC session. AS3 `Channel.open` opens a named
+channel on the same session. FlashVM and DisVM exchange references in both
+directions and detect a stale cell revision after an AVM2 write.
+[Live references](AS_VARIABLE_REFS.md#as3-in-swf-9) · [Named channels](AS3_CHANNEL_OPEN.md) ·
+[Worker regression](../tests/avm2_worker_values.cpp) · [Paired regression](../../lib/styxrpc/tests/flashvm/avm2_cells.py)
+
 | Area | Reuse and acceptance |
 | --- | --- |
-| Tasks and async calls | Lower AS3 `asinc` to ABC using the native worker entry. Extend result transfer to supported object graphs and test the behavior of tasks with live captures. |
-| Live variables | Adapt AVM2 slots and fields to existing shared cells and revision checking. Verify writes from other tasks or DisVM, conflicting writes, target deletion and reference lifetimes. Context heap pointers stay local. |
-| Tables, channels and mutexes | Complete bindings and structured transfer, queues, `NOWAIT`, tokens and cancellation of waits. Test exchange among AVM1, AVM2 and Limbo/Dis, channel close and mutex cleanup on task exit. |
-| StyxRPC, VFS and remote launch | Reuse existing mounts, call exports, permissions and codecs. Test launching AVM2 from Dis, invoking an existing Dis service from AVM2, denial, cancellation and disconnect. Protocol changes require both directions with DisVM and the standalone libstyxrpc SDK. |
+| Tasks and async calls | Lower AS3 `asinc` to ABC using the native worker entry. Verify compiled closures and capture declarations. |
+| Live variables | Adapt lexically scoped AVM2 slots and typed instance fields to existing shared cells. Verify deletion and target lifetimes. Provide cross-task live references in a standalone runtime using existing local resources. |
+| Tables, channels and mutexes | Complete structured transfer with nested live references. Test `NOWAIT`, tokens, cancellation of waits and mutex cleanup on task exit in exchanges among AVM1, AVM2 and Limbo/Dis. |
+| StyxRPC, VFS and remote launch | Reuse existing mounts, exports, permissions and codecs for calls from AVM2 to Dis services. Extend the tested Dis-to-AVM2 launch to remote tasks, denial, cancellation and disconnect. Verify protocol changes with DisVM and the standalone libstyxrpc SDK. |
 
 [`asinc` tasks](ASINC_TASK.md) · [Task VFS](ASINC_VFS.md) · [Live references](AS_VARIABLE_REFS.md) · [StyxRPC SDK](../../lib/styxrpc/README.md)
 

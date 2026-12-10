@@ -13,6 +13,14 @@ struct FVM_AccessorEntry;
 bool fvm_is_variable_ref(const FVM_Value *);
 
 
+/* [GC:] EN: Read or replace the captured value in the owner context. A remote
+ * reference uses its existing cell lease. Both calls keep ref rooted.
+ * RU: Прочитать или заменить захваченное значение у владельца. Удалённая
+ * ссылка использует существующую аренду ячейки. Оба вызова удерживают ref. */
+FVM_Result fvm_variable_ref_get(FVM_Context *context, FVM_Object *ref, FVM_Value *out);
+FVM_Result fvm_variable_ref_set(FVM_Context *context, FVM_Object *ref, const FVM_Value *value);
+
+
 /* EN/RU: Bind a new name to a reference operand. / Привязать новое имя к ссылке. */
 FVM_Result fvm_bind_variable_ref(FVM_Context *, FVM_Object *, const char *, size_t, const FVM_Value *);
 

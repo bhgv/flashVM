@@ -42,9 +42,9 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
 {
-    if (id >= NativeLoader && id <= NativeProgressEvent)
+    if ((id >= NativeLoader && id <= NativeProgressEvent) || id == NativeRef)
     {
-        return loader_class(movie, id, out);
+        return builtin_class(movie, id, out);
     }
     if (id < NativeObject || id > NativeMovieClip)
     {
