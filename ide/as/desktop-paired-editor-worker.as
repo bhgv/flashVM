@@ -57,7 +57,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         editorCommand = message;
     };
     var subscribed = editorResponse.onChangeVarAsinc(function(previous, current) {
-        if (current && editor.pending && editor.sequence == current[0]) {
+        if (!editor.closed && current && editor.pending && editor.sequence == current[0]) {
             // EN: Keep a single writer for each capture. Sequence numbers retire old messages.
             // RU: У каждого захвата один писатель. Номера команд отсеивают старые сообщения.
             var job = editor.pending;
@@ -78,11 +78,13 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             _root.searchDesktopEditor, _root.desktopEditorCaretLine, _root.navigateDesktopDebugEditor, _root.editDesktopAttachedSource],
         _root.projectDesktopEditor);
     var watched = editor.task.onDone(function(result) {
-        editor.task = false;
-        editor.pending = false;
         var removed = editorResponse.onChangeVarAsinc(null);
+        var finished = _root.finishDesktopEditorWorker(editor);
         if (!editor.closed) {
-            var failed = _root.desktopEditorError(editor, "Editor task stopped");
+            var analysis = _root.stopDesktopEditorAnalysis(editor);
+            var symbols = _root.stopDesktopCodeIndex(editor);
+            var completion = _root.closeDesktopCodeCompletion(editor, false);
+            var failed = _root.desktopEditorError(editor, "Editor task stopped (status " + result.status + ")");
         }
     });
 };

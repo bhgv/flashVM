@@ -37,4 +37,10 @@ The [source index](as/desktop-paired-editor-symbol-index.as) uses the current bu
 
 The [input worker](as/desktop-paired-editor-worker.as) publishes text and caret before starting [delayed coloring](as/desktop-paired-editor-analysis.as) and indexing in separate native AS tasks. The display owner checks revision and viewport before applying a result. The terminal keeps the current command line in its own TextField so typing leaves the wrapped output layout intact. A MovieClip source window uses cached native drag planes. Motion translates the cached content and release commits the final position.
 
+If an editor worker exits during source synchronization, the desktop releases
+the waiting command. Close still asks for explicit discard if a local revision
+could not be transferred. Cancel keeps the pane visible. Source commands such as
+Build require a current snapshot. [Close regression](tests/check_editor_close.py) ·
+[Synchronization](as/desktop-paired-editor-sync.as)
+
 [Code tools regression](tests/check_code_tools.py) opens actual paired windows for all six suffixes. The [reference regression](tests/check_reference_help.py) checks link clicks, code copying and SQLite history across two player processes. The [SDL editor fixture](tests/paired-sdl-editor.inc) exercises editing while DisVM is suspended. [Coco/R for ActionScript](../tools/coco-r-as/README.md) provides the standalone parser generator and a working attributed-grammar example.

@@ -188,12 +188,19 @@ static void import_directory(void)
     require(!strcmp(plan.native, "/native/package/provider.dis"), "initial import base changed");
     DVM_Namespace *copy = dvm_namespace_copy(group);
     require(copy != NULL, "import group copy");
+    DVM_Namespace *workspace = dvm_namespace_copy_workspace(group);
+    require(workspace && dvm_namespace_module_plan(workspace, "lib/implementation", &plan),
+            "workspace import plan");
+    require(!strcmp(plan.native, "/native/cwd/lib/implementation"), "workspace uses package import base");
     require(dvm_namespace_plan(group, "/second", &plan), "import chdir plan");
     require(dvm_namespace_chdir(group, &plan) == 1, "import chdir commit");
     require(dvm_namespace_module_plan(group, "provider.dis", &plan), "changed import plan");
     require(!strcmp(plan.native, "/native/second/provider.dis"), "chdir left old import directory");
     require(dvm_namespace_module_plan(copy, "provider.dis", &plan), "copied import plan");
     require(!strcmp(plan.native, "/native/package/provider.dis"), "import copy followed source change");
+    require(dvm_namespace_module_plan(workspace, "lib/implementation", &plan), "copied workspace import plan");
+    require(!strcmp(plan.native, "/native/cwd/lib/implementation"), "workspace import followed parent change");
+    dvm_namespace_release(workspace);
     dvm_namespace_release(copy);
     dvm_namespace_release(group);
     group = dvm_namespace_create("/native/package", "/", NULL);

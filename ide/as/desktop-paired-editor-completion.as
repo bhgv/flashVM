@@ -10,18 +10,23 @@ desktopCodePrefix = function(frame) {
     var text = frame[2];
     var end = view[4] - view[0];
     var start = end;
-    while (Math.max(0, start) * _root.desktopCodeName(text.charCodeAt(start - 1), false)) {
+    while (start > 0 && _root.desktopCodeName(text.charCodeAt(start - 1), false)) {
         start = start - 1;
     }
     var owner = "";
     var before = start;
     var pair = text.substr(Math.max(0, before - 2), 2);
-    var memberOps = "|->|::|";
-    before = before - 2 * !!(memberOps.indexOf("|" + pair + "|") + 1) - !(text.charCodeAt(before - 1) - 46);
-    if (Math.max(0, start - before)) {
+    if (pair == "->" || pair == "::") {
+        before = before - 2;
+    } else {
+        if (text.charAt(before - 1) == ".") {
+            before = before - 1;
+        }
+    }
+    if (before < start) {
         var first = before;
-        while (Math.max(0, first) * (_root.desktopCodeName(text.charCodeAt(first - 1), false) +
-            !(text.charCodeAt(first - 1) - 46))) {
+        while (first > 0 && (_root.desktopCodeName(text.charCodeAt(first - 1), false) ||
+            text.charAt(first - 1) == ".")) {
             first = first - 1;
         }
         owner = text.substring(first, before);
@@ -36,18 +41,16 @@ desktopCodeResolveOwner = function(name, tags, position, language) {
     var owner = name;
     var best = 0 - 1;
     var at = 0;
-    while (Math.max(0, tags.length - at)) {
+    while (at < tags.length) {
         var row = tags[at];
-        if (!!row[7] * !(name.length - row[0].length) * !name.indexOf(row[0]) *
-            !Math.max(0, row[5] - position) * !Math.max(0, position - row[6]) *
-            !Math.max(0, best - row[5])) {
+        if (row[7] && name == row[0] && row[5] <= position && position <= row[6] && best <= row[5]) {
             owner = row[7];
             best = row[5];
         }
         at = at + 1;
     }
     var receiver = "|this|_root|_parent|";
-    if (!language.indexOf("as") * (receiver.indexOf("|" + name + "|") + 1)) {
+    if (language.indexOf("as") == 0 && receiver.indexOf("|" + name + "|") >= 0) {
         owner = "MovieClip";
     }
     return owner;
@@ -57,9 +60,7 @@ desktopCodeResolveOwner = function(name, tags, position, language) {
 // EN: Match an explicit owner against a qualified name or its final component.
 // RU: Сопоставить владельца с полным именем либо его последним компонентом.
 desktopCodeMatchesOwner = function(owner, candidate) {
-    var last = candidate.substr(candidate.lastIndexOf(".") + 1);
-    return !owner + !!owner * (!(owner.length - candidate.length) * !owner.indexOf(candidate) +
-        !(owner.length - last.length) * !owner.indexOf(last));
+    return !owner || owner == candidate || owner == candidate.substr(candidate.lastIndexOf(".") + 1);
 };
 
 
@@ -89,17 +90,16 @@ asinc function findDesktopCodeCompletions(prefix, data, helpers, language) {
     var files = [[data[3], source]];
     files = files.concat(data[1]);
     var i = 0;
-    while (Math.max(0, files.length - i) * Math.max(0, 256 - query.rows.length)) {
+    while (i < files.length && query.rows.length < 256) {
         var file = files[i];
         var rows = file[1];
         var j = rows.length - 1;
-        while (!Math.max(0, 0 - j) * Math.max(0, 256 - query.rows.length)) {
+        while (j >= 0 && query.rows.length < 256) {
             var row = rows[j];
-            var scoped = !Math.max(0, row[5] - prefix[3]) * !Math.max(0, prefix[3] - row[6]);
-            if (!row[0].indexOf(prefix[0]) * matches(owner, row[2]) *
-                (owner.length + scoped * !i + !!i)) {
+            var visible = i > 0 || owner || (row[5] <= prefix[3] && prefix[3] <= row[6]);
+            if (visible && row[0].indexOf(prefix[0]) == 0 && matches(owner, row[2])) {
                 var origin = file[0];
-                if (!i) {
+                if (i == 0) {
                     origin = "This file";
                 }
                 var appended = append(query, row, origin, row[0]);
@@ -110,11 +110,11 @@ asinc function findDesktopCodeCompletions(prefix, data, helpers, language) {
     }
     var builtins = data[2];
     var at = 0;
-    while (Math.max(0, builtins.length - at) * Math.max(0, 256 - query.rows.length)) {
+    while (at < builtins.length && query.rows.length < 256) {
         var record = builtins[at];
-        if (!record[0].indexOf(prefix[0]) * matches(owner, record[2])) {
+        if (record[0].indexOf(prefix[0]) == 0 && matches(owner, record[2])) {
             var insertion = record[0];
-            if (!owner * !!record[2] * !language.indexOf("as")) {
+            if (!owner && record[2] && language.indexOf("as") == 0) {
                 insertion = record[5];
             }
             var appended = append(query, record, "Standard", insertion);

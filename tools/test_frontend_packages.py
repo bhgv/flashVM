@@ -18,7 +18,7 @@ class FrontendTests(unittest.TestCase):
 
     # EN: Run project and options with an optional simulated compiler failure. Return process and argv logs.
     # RU: Вызвать project с options и, при необходимости, имитацией ошибки компилятора. Вернуть процесс и журнал аргументов.
-    def probe_builder(self, options, project="vm", build_failure=""):
+    def probe_builder(self, options, project="vm", build_failure="", cmake_version="3.10.2", sdl3_sdk=""):
         with tempfile.TemporaryDirectory(prefix="GUI selection ") as directory:
             root = Path(directory)
             (root / "flashVM").mkdir()
@@ -36,7 +36,7 @@ class FrontendTests(unittest.TestCase):
             log = root / "calls"
             cmake = root / "cmake"
             cmake.write_text(
-                '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "cmake version 3.10.2"; exit 0; fi\n'
+                f'#!/bin/sh\nif [ "$1" = "--version" ]; then echo "cmake version {cmake_version}"; exit 0; fi\n'
                 'printf "%s\\n" "$@" >> "$PROBE_LOG"\n'
                 'if [ "$2" = "-DSDL_WAYLAND=OFF" ]; then touch .wayland-disabled; exit 0; fi\n'
                 'if [ "$1" = "--build" ] && [ -n "$PROBE_BUILD_FAILURE" ]; then\n'
@@ -73,7 +73,7 @@ class FrontendTests(unittest.TestCase):
                 )
             environment = dict(
                 os.environ, CMAKE=str(cmake), PROBE_LOG=str(log), PROBE_BUILD_FAILURE=build_failure,
-                SDL2_DIR="", FVM_CLUTTER3D_SDK="",
+                SDL2_DIR="", SDL3_DIR=sdl3_sdk, FVM_CLUTTER3D_SDK="",
             )
             result = subprocess.run(
                 [
@@ -148,7 +148,8 @@ class FrontendTests(unittest.TestCase):
         )
         for frontend, options, clutter, framebuffer in cases:
             with self.subTest(frontend=frontend):
-                result, log = self.probe_builder(["--frontend", frontend, *options])
+                version = "3.16.0" if frontend == "sdl3-gpu" else "3.10.2"
+                result, log = self.probe_builder(["--frontend", frontend, *options], cmake_version=version)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("-DFVM_BUILD_DESKTOP_FRONTEND=OFF", log)
                 self.assertIn("-DFVM_ENABLE_SDL_AUDIO=OFF", log)
@@ -158,6 +159,19 @@ class FrontendTests(unittest.TestCase):
                 self.assertIn(f"-DFVM_EXAMPLE_LINUX_FB={framebuffer}", log)
                 if frontend != "none":
                     self.assertIn(f"/output/vm-{frontend}\n", log)
+
+    # EN: Check both old-CMake outcomes before configuring the selected frontend.
+    # RU: Проверить оба случая со старым CMake перед конфигурированием фронтенда.
+    def test_sdl3_source_needs_newer_cmake_or_installed_sdk(self):
+        options = ["--frontend", "sdl3-gpu"]
+        result, log = self.probe_builder(options)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("requires CMake 3.16 or newer", result.stderr)
+        self.assertIn("SDL3_DIR=", result.stderr)
+        self.assertEqual(log, "")
+        result, log = self.probe_builder(options, sdl3_sdk="/installed/SDL3/lib/cmake/SDL3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("-DSDL3_DIR=/installed/SDL3/lib/cmake/SDL3", log)
 
     # EN: Check that the selected renderer reaches the bootstrap and its independent build directory.
     # RU: Проверить передачу рендерера сборщику SDK и выбор отдельного каталога сборки.

@@ -30,7 +30,7 @@ static int prepare_spawn_storage(void *argument)
     request->initial->R.MP = request->module->MP;
     request->initial->R.PC = request->entry;
     newstack(request->initial);
-    if (!initialize_process(request->storage, request->parent, request->module, &request->initial->R))
+    if (!initialize_process(request->storage, request->parent, request->module, &request->initial->R, 0))
     {
         error("cannot initialize process namespace");
     }

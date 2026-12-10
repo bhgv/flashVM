@@ -76,9 +76,8 @@ startDesktopSVG = function(editor, source) {
                 _root.desktopSVGGroups, _root.desktopSVGAssetOrder, _root.desktopSVGFrameModel,
                 [_root.desktopSVGSceneRead, _root.desktopSVGSceneRecordRead], _root.desktopSVGFrameLabels]]);
     var watched = editor.task.onDone(function(result) {
-        editor.task = false;
-        editor.pending = false;
         var removed = response.onChangeVarAsinc(null);
+        var finished = _root.finishDesktopEditorWorker(editor);
         if (!editor.closed) {
             var failed = _root.desktopEditorError(editor, "SVG editor stopped");
         }

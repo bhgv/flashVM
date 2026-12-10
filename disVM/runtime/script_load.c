@@ -150,7 +150,12 @@ static int launch_draft(void *state)
 {
     DraftLaunch *draft = state;
     Dir metadata = {0};
-    DVM_LaunchCompletion completion = {.files = draft->files, .pid = &draft->pid, .debug_key = draft->debug_key};
+    DVM_LaunchCompletion completion = {
+        .files = draft->files,
+        .pid = &draft->pid,
+        .debug_key = draft->debug_key,
+        .workspace_imports = 1
+    };
     draft->module = parsemod((char *)draft->path, draft->image, draft->size, &metadata);
     if (!draft->module)
     {

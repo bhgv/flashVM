@@ -8,13 +8,13 @@
 // RU: Передать команду после предыдущего ответа. Смена инструмента может
 // обойти расчёт мазка. Правки документа и файловые операции сохраняют порядок.
 sendDesktopEditorJob = function(editor) {
-    if (!editor.pending * editor.queue.length * !(!editor.task)) {
+    if (!editor.closed && !editor.pending && editor.queue.length && editor.task) {
         var index = 0;
-        while (Math.max(0, editor.queue.length - index) * editor.queue[index].fitting) {
+        while (index < editor.queue.length && editor.queue[index].fitting) {
             index = index + 1;
         }
         var next = editor.queue[index];
-        if (!!next * (!index + !!next.independent)) {
+        if (next && (index == 0 || next.independent)) {
             if (index) {
                 editor.pending = editor.queue.splice(index, 1)[0];
             } else {
@@ -22,7 +22,7 @@ sendDesktopEditorJob = function(editor) {
             }
             editor.sequence = editor.sequence + 1;
             var message = editor.pending[0];
-            if (!message[0].indexOf("paste")) {
+            if (message[0] == "paste") {
                 // EN/RU: Read clipboard after preceding queued edits / Прочитать буфер после предыдущих правок.
                 if (editor.isVector) {
                     message = ["paste", desktopSVGClipboard];
@@ -30,10 +30,10 @@ sendDesktopEditorJob = function(editor) {
                     message = ["key", 0, false, false, desktopEditorClipboard];
                 }
             } else {
-                if (!message[0].indexOf("key") * !editor.pending[1]) {
+                if (message[0] == "key" && !editor.pending[1]) {
                     var batch = [message];
-                    while (editor.queue.length * Math.max(0, 32 - batch.length) *
-                        !editor.queue[0][0][0].indexOf("key") * !editor.queue[0][1]) {
+                    while (editor.queue.length && batch.length < 32 &&
+                        editor.queue[0][0][0] == "key" && !editor.queue[0][1]) {
                         var key = editor.queue.shift();
                         var added = batch.push(key[0]);
                     }
@@ -50,10 +50,23 @@ sendDesktopEditorJob = function(editor) {
 // EN: Retain a copied command until its worker wakes. Callback stays on the owner.
 // RU: Удержать копию команды до пробуждения. Колбэк остаётся у владельца.
 queueDesktopEditorJob = function(editor, message, done, independent) {
-    var entry = [message, done];
-    if (independent) {
-        entry.independent = true;
+    if (!editor.closed && !editor.stopped) {
+        var entry = [message, done];
+        if (independent) {
+            entry.independent = true;
+        }
+        var queued = editor.queue.push(entry);
+        var sent = _root.sendDesktopEditorJob(editor);
     }
-    var queued = editor.queue.push(entry);
-    var sent = _root.sendDesktopEditorJob(editor);
+};
+
+
+// EN: Retire an exited editor queue and release any command still waiting for its snapshot.
+// RU: Снять очередь завершившегося редактора и освободить команду, ожидающую его снимок.
+finishDesktopEditorWorker = function(editor) {
+    editor.stopped = true;
+    editor.task = false;
+    editor.pending = false;
+    editor.queue = [];
+    var released = _root.stopDesktopEditorSync(editor);
 };

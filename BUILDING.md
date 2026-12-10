@@ -42,6 +42,12 @@ its native release reporter requires CMake/CTest 3.26+. Examples below use a
 single-configuration generator. With Visual Studio/Xcode use `--config Release`
 and `ctest -C Release`; executables may be inside `Release/` and end in `.exe`.
 
+The SDL3 GPU demo builds the pinned SDL3 sources with CMake 3.16 or newer.
+The workspace builder can use an installed `cmake3` if the default executable
+is older. Set `CMAKE` to choose another executable, or set `SDL3_DIR` to the
+CMake configuration directory of an installed SDL3 3.4+ static SDK.
+[SDL3 build configuration](external/sdl3/CMakeLists.txt)
+
 From repository root:
 
 ```sh

@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tarfile
 import tempfile
 
 from prepare_sources import REPOSITORY, REVISION, prepare
@@ -67,8 +66,6 @@ def build_sdk(cache, renderer, jobs):
         manifest = prefix / "clutter3d-source.json"
         if manifest.is_file():
             return prefix
-        if not hasattr(tarfile, "data_filter"):
-            raise RuntimeError("Python with tarfile.data_filter is required to extract the source archive")
         if any(character.isspace() for character in str(cache)):
             raise RuntimeError("the managed SDK build directory must have no whitespace (upstream Autotools)")
         profile.mkdir(exist_ok=True)

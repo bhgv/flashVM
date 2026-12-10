@@ -106,7 +106,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60, *, symbols=False):
              "reference-index", "reference-search", "reference-query",
              "editor-scrollbar", "editor-scroll-input", "content-pan",
              "editor-transport", "editor-scene", "editor-paint", "debug-breakpoint-data", "editor-breakpoints", "editor-label",
-             "editor-sync", "editor-input", "editor-focus-input", "editor-pointer", "editor-tool", "editor-search", "field",
+             "editor-snapshot", "editor-sync", "editor-input", "editor-focus-input", "editor-pointer", "editor-tool", "editor-search", "field",
              "file-browser", "file-dialog", "file-view", "file-input", "file-keys", "file-edit", "focus-marker",
              "scrollbar", "shell-model", "shell-worker", "shell-paint", "shell-scene", "shell-input", "shell-scroll",
              "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",

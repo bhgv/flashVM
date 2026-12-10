@@ -31,12 +31,13 @@
 
 /* EN: Initialize private process before publication; parent is borrowed from
  * the calling owner. Share namespace reference, copy error/FP state and retain inherited terminal grant.
- * Initial resident retains startup group; zero on missing/overflowed reference.
+ * For workspace_imports, the private copy uses its working directory for load.
+ * The initial resident normally retains the boot group. Return zero on failure.
  * RU: Инициализировать приватный process до публикации; parent заимствован
  * своим owner. Разделить namespace, скопировать error/FP state и удержать inherited terminal grant.
- * Начальный resident удерживает startup group; ноль при missing/overflowed
- * reference, без публикации. */
-int dvm_process_environment_init(Prog *process, Prog *parent)
+ * При workspace_imports для load берётся рабочий каталог приватной копии.
+ * Начальный resident обычно удерживает boot group. Ноль при ошибке. */
+int dvm_process_environment_init(Prog *process, Prog *parent, int workspace_imports)
 {
     DVM_RuntimeProcess *owner = (DVM_RuntimeProcess *)process;
     Osenv *environment = &((DVM_RuntimeProcess *)process)->environment;
@@ -60,7 +61,15 @@ int dvm_process_environment_init(Prog *process, Prog *parent)
     owner->migration_ids = source_owner ? source_owner->migration_ids : NULL;
     DVM_Namespace *group = parent ? (parent == currun() && source_owner->remote_call_handoff != 1 ?
         dvm_namespace_current_group() : source_owner->namespace_group) : dvm_namespace_boot_group();
-    if (!group || !dvm_namespace_retain(group))
+    if (group && workspace_imports)
+    {
+        group = dvm_namespace_copy_workspace(group);
+    }
+    else if (!group || !dvm_namespace_retain(group))
+    {
+        return 0;
+    }
+    if (!group)
     {
         return 0;
     }

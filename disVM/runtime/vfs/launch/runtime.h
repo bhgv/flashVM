@@ -47,6 +47,7 @@ typedef struct DVM_LaunchCompletion
     int *pid; /* Optional caller-owned result written before the child can run. */
     const char *debug_key; /* Optional 33-byte local debugger key borrowed during admission. */
     int stop_at_entry; /* Stop a replacement before its first Dis instruction. */
+    int workspace_imports; /* Start with a private namespace whose import base is its working directory. */
 } DVM_LaunchCompletion;
 
 /* EN/RU: Stop the registered child matching the native launch identity. / Остановить потомка данного запуска. */

@@ -7,12 +7,14 @@
 
 
 /* EN: Initialize private runtime process, borrowing parent (NULL at startup).
- * Share its namespace, copy error/FP bytes. Return one/zero; failure publishes
- * nothing. Native allocation only; caller owns parent during preparation.
+ * Share its namespace or make a private working-directory import context when
+ * workspace_imports is set. Copy error/FP bytes. Return one/zero; failure
+ * publishes nothing. Native allocation only; caller owns parent during preparation.
  * RU: Инициализировать приватный process с parent (NULL при startup).
- * Разделить namespace, скопировать error/FP. Один/ноль; отказ без публикации.
+ * Разделить namespace, либо при workspace_imports скопировать его с рабочим
+ * каталогом для load. Скопировать error/FP. Один/ноль; отказ без публикации.
  * Только native allocation; caller владеет parent при подготовке. */
-int dvm_process_environment_init(Prog *process, Prog *parent);
+int dvm_process_environment_init(Prog *process, Prog *parent, int workspace_imports);
 
 
 /* EN/RU: Release native group on setup failure/final retirement; NULL allowed.

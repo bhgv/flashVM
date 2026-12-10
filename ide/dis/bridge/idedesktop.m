@@ -39,6 +39,7 @@ Idedesktop: module
     PalettePhase: con 16; # Layout validates the shown toolbar cell before opening its palette.
     ContactCancel: con 11; # Native pointer subcode: added contacts cancel a provisional one-finger tap.
     PointerEvent: con 65572; # Pixel/phase proposal carrying the completed view ticket.
+    UnflushedClose: con 2; # Paired close request ID or Ctrl+W second argument: local edits could not be uploaded.
     AnimationClock: con 65574; # Bounded replay visual-clock acknowledgement; no layout/source mutation.
     ResizeEvent: con 65573; # Ticket-bound native canvas proposal.
     Parked: con 2; # Initial utility pane: no window or shelf card until first reveal.

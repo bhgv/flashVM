@@ -3,43 +3,34 @@
 // RU: Фиксировать ввод редактора на границе файловой команды рабочего стола.
 
 
-// EN: Wait for the next immutable fragment of a frozen buffer, or submit its
-// completed snapshot to the independent transport. New input can continue.
-// RU: Запросить следующую часть фиксированного буфера либо передать готовый
-// снимок отдельному транспорту. Новый ввод может продолжаться.
-collectDesktopEditorSnapshot = function(job) {
-    var editor = job.editor;
-    if (job.offset < job.header[2] && !job.selection) {
-        var part = _root.queueDesktopEditorJob(editor, ["part", job.offset], function(result) {
-            var copied = job.parts.push(result[2]);
-            job.offset = result[3];
-            var more = _root.collectDesktopEditorSnapshot(job);
-        });
+// EN: Finish a failed source wait. A close can ask for discard through the
+// ordinary confirmation even if a local revision could not be uploaded.
+// RU: Завершить ожидание при сбое. Закрытие запрашивает штатное подтверждение
+// сброса, даже если локальная ревизия не передалась.
+failDesktopEditorSync = function(batch, editor) {
+    if (batch.closing) {
+        batch.unflushed = true;
+        var next = _root.continueDesktopEditorSync(batch);
     } else {
-        var opcode = "s";
-        if (job.selection) {
-            opcode = "p";
+        desktopEditorBarrier = false;
+        desktopEditorInputHeld = false;
+        if (batch.failed) {
+            var failed = batch.failed();
+        } else {
+            var shown = _root.desktopEditorError(editor, "Source sync failed. Local changes were kept.");
         }
-        var sent = _root.queueDesktopEditorExchange(editor, opcode, job.parts, job.header[3], job.header[4],
-            function(result) {
-                if (!result.status && result.value && result.value.indexOf("k") == 0) {
-                    editor.base = ("0x" + result.value.substr(1, 8)) * 1;
-                    editor.saved = ("0x" + result.value.substr(9, 8)) * 1;
-                    editor.synced = job.header[5];
-                    if (editor.isVector) {
-                        var shown = _root.queueDesktopEditorJob(editor, ["view"], false);
-                    }
-                    var more = _root.continueDesktopEditorSync(job.batch);
-                } else {
-                    desktopEditorBarrier = false;
-                    desktopEditorInputHeld = false;
-                    if (job.batch.failed) {
-                        var failed = job.batch.failed();
-                    } else {
-                        var failed = _root.desktopEditorError(editor, "Source sync failed. Local changes were kept.");
-                    }
-                }
-            });
+    }
+};
+
+
+// EN: Release a batch waiting for this editor's private snapshot. A snapshot
+// already copied to the transport can finish after the worker exits.
+// RU: Снять ожидание снимка этого редактора. Уже скопированный в транспорт
+// снимок может передаться после остановки потока.
+stopDesktopEditorSync = function(editor) {
+    var batch = desktopEditorBarrier;
+    if (batch && batch.job.reading && batch.job.editor == editor) {
+        var failed = _root.failDesktopEditorSync(batch, editor);
     }
 };
 
@@ -47,31 +38,49 @@ collectDesktopEditorSnapshot = function(job) {
 // EN: Synchronize pending editors in order, then release the original command.
 // RU: Синхронизировать ожидающие редакторы, затем пропустить исходную команду.
 continueDesktopEditorSync = function(batch) {
+    batch.job = false;
     if (batch.editors.length) {
         var editor = batch.editors.shift();
-        var job = [];
-        job.editor = editor;
-        job.batch = batch;
-        job.parts = [];
-        job.offset = 0;
-        var freeze = batch.freeze || "freeze";
-        if (batch.applyEditor && batch.applyEditor != editor) {
-            freeze = "freeze";
-        }
-        var queued = _root.queueDesktopEditorJob(editor, [freeze], function(result) {
-            job.header = result;
-            job.selection = result[5] == editor.synced;
-            if (editor.isVector && job.selection) {
-                var next = _root.continueDesktopEditorSync(batch);
-            } else {
-                var transfer = _root.collectDesktopEditorSnapshot(job);
+        if (editor.task && !editor.closed) {
+            var job = [];
+            job.editor = editor;
+            job.batch = batch;
+            job.parts = [];
+            job.offset = 0;
+            job.reading = true;
+            batch.job = job;
+            var freeze = batch.freeze || "freeze";
+            if (batch.applyEditor && batch.applyEditor != editor) {
+                freeze = "freeze";
             }
-        });
+            var queued = _root.queueDesktopEditorJob(editor, [freeze], function(result) {
+                if (desktopEditorBarrier == batch && batch.job == job) {
+                    job.header = result;
+                    job.selection = result[5] == editor.synced;
+                    if (editor.isVector && job.selection) {
+                        var next = _root.continueDesktopEditorSync(batch);
+                    } else {
+                        var transfer = _root.collectDesktopEditorSnapshot(job);
+                    }
+                }
+            });
+        } else {
+            var failed = _root.failDesktopEditorSync(batch, editor);
+        }
     } else {
         if (batch.done) {
             var done = batch.done();
         } else {
             desktopEditorResume = batch.wire;
+            if (batch.unflushed) {
+                // EN: Key events must keep their ID zero. Use their spare second argument.
+                // RU: ID клавиш всегда ноль. Используем свободный второй аргумент.
+                var field = 13;
+                if (batch.wire.substr(5, 8) == "00000004") {
+                    field = 45;
+                }
+                desktopEditorResume = batch.wire.substr(0, field) + "00000002" + batch.wire.substr(field + 8);
+            }
             desktopEditorBarrier = false;
         }
     }
@@ -115,7 +124,7 @@ pendingDesktopEditorOwners = function(target) {
         if (drawing.frame) {
             changed = Math.abs(drawing.frame[6] - drawing.synced);
         }
-        if (included && drawing.task && (changed || drawing.pending || drawing.queue.length)) {
+        if (included && drawing && (changed || drawing.pending || drawing.queue.length)) {
             var added = editors.push(drawing);
         }
         slot = slot + 1;
@@ -165,8 +174,9 @@ synchronizeDesktopEditorCommand = function(wire) {
             target = 0;
         }
         var editors = _root.pendingDesktopEditorOwners(target);
-        var retiring = (key && shortcut && keyCode == 87) ||
-            (desktopRequest && (lifecycle || pointer || (toolbar && (action == 7 || action == 8 || action == 47))));
+        var closing = (key && shortcut && keyCode == 87) ||
+            (desktopRequest && (lifecycle || pointer || (toolbar && (action == 7 || action == 8))));
+        var retiring = closing || (toolbar && action == 47);
         if (retiring) {
             paused = _root.guardDesktopClipRetirement(target, wire);
         }
@@ -174,6 +184,7 @@ synchronizeDesktopEditorCommand = function(wire) {
             var batch = [];
             batch.wire = wire;
             batch.editors = editors;
+            batch.closing = closing;
             desktopEditorBarrier = batch;
             var paused = _root.continueDesktopEditorSync(batch);
             paused = true;

@@ -26,8 +26,7 @@ Cogl handles transforms, blending, depth testing and shader execution. Mesa
 can execute the same GL paths on the CPU. The Linux framebuffer output
 copies rasterized pixels and has no GL or independent software 3D renderer.
 
-Build prerequisites are Git, patch, Python with `tarfile.data_filter`
-(for example Python 3.12), a C/C++ toolchain, make, pkg-config, autoconf,
+Build prerequisites are Git, patch, Python 3.6+, a C/C++ toolchain, make, pkg-config, autoconf,
 automake, libtool, gettext/autopoint, gtk-doc-tools, autotools-dev, and
 development files for GLib, Pango, Cairo-GObject, JSON-GLib and X11
 (including Xext, Xfixes, Xdamage, Xcomposite, Xrandr and Xi). Install OpenGL/GLX
@@ -51,16 +50,16 @@ examples below also list ATK and GdkPixbuf for the full SDK.
 тот же GL-код на CPU. Прямой вывод в Linux framebuffer копирует готовые
 пиксели, без GL и отдельного программного 3D-растеризатора.
 
-Для сборки нужны Git, patch, Python с `tarfile.data_filter` (например Python
-3.12), инструменты C/C++, make, pkg-config, autoconf, automake, libtool,
+Для сборки нужны Git, patch, Python 3.6+, инструменты C/C++, make, pkg-config, autoconf, automake, libtool,
 gettext/autopoint, gtk-doc-tools, autotools-dev и пакеты разработки GLib,
 Pango, Cairo-GObject, JSON-GLib, X11 с перечисленными выше расширениями и
 OpenGL/GLX или EGL/GLES2. ATK и GdkPixbuf из списка ниже нужны полному SDK.
 
 ## Prepare the full SDK manually / Ручная подготовка полного SDK
 
-Needs Git, patch and Python with `tarfile.data_filter` for safe tar extraction. The explicit local
-Git repository can be a no-checkout partial clone; the exporter reads only the
+Needs Git, patch and Python 3.6+. The exporter copies regular files and
+directories and preserves executable bits. The explicit local Git repository
+can be a no-checkout partial clone; the exporter reads only the
 pinned library/glue paths and root license files. It refuses a nonempty output.
 
 ```sh

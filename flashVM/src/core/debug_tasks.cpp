@@ -78,6 +78,13 @@ void fvm_debug_tasks_cancel(FVM_DebugTasks *tasks)
     if (tasks)
     {
         fvm_port_sync_lock(tasks->sync);
+        for (unsigned int slot = 0; slot < FVM_ASYNC_MAX_TASKS; ++slot)
+        {
+            if (tasks->workers[slot])
+            {
+                fvm_worker_stop(tasks->workers[slot]->worker);
+            }
+        }
         tasks->closing = true;
         fvm_port_sync_signal_all(tasks->sync);
         fvm_port_sync_unlock(tasks->sync);

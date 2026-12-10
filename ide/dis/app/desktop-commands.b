@@ -145,7 +145,9 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
             current.kind != panes->Debugger && current.kind != panes->Terminal) {
             panecall(windows[1], panes->SetText, "Help and build console stay open. Select an editor to close.",
                 nil);
-        } else if (current.revision != current.saved && desktop.closing == 0 && !command.approved) {
+        } else if ((current.revision != current.saved || (desktop.paired &&
+            (event.id == desk->UnflushedClose || (event.kind == codec->Key && event.second == desk->UnflushedClose)))) &&
+            desktop.closing == 0 && !command.approved) {
             desktop.closing = desktop.active;
             panefocuslost(windows[desktop.active - 1], panes, codec);
             desktop.request.operation = desk->Tool;

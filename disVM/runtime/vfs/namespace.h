@@ -49,6 +49,13 @@ void dvm_namespace_release(DVM_Namespace *group);
 DVM_Namespace *dvm_namespace_copy(DVM_Namespace *group);
 
 
+/* EN: Copy a borrowed namespace for an in-memory program. Its working
+ * directory becomes its import base, with the same mounts and path policy.
+ * RU: Скопировать заимствованный namespace для программы из памяти. Для load
+ * использовать рабочий каталог с теми же монтированиями и правилами доступа. */
+DVM_Namespace *dvm_namespace_copy_workspace(DVM_Namespace *group);
+
+
 /* EN: Resolve borrowed path into caller-owned plan under group mutex. Return
  * one, or zero for empty/oversized paths. No I/O; caller retains group.
  * RU: Разрешить path в план caller под mutex группы. Один либо ноль для

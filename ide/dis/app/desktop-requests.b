@@ -110,7 +110,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         return 1;
     }
     if (event.kind == codec->Request && event.code == desktop.host->Quit) {
-        if (!desktop.dirty || event.flags == 1) {
+        unsynced := desktop.paired && event.id == desk->UnflushedClose;
+        if ((!desktop.dirty && !unsynced) || event.flags == 1) {
             desktop.finished = 1;
             return 1;
         }

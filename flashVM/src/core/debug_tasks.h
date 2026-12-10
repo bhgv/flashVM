@@ -34,8 +34,10 @@ FVM_DebugTasks *fvm_debug_tasks_create(void);
 /* Retire it after every registered worker has left its context. */
 void fvm_debug_tasks_destroy(FVM_DebugTasks *);
 
-/* EN: Wake every held worker before retiring a local target. The owner still joins them.
- * RU: Разбудить все остановленные потоки локальной цели. Затем владелец ждёт их выхода. */
+/* EN: Request cancellation before waking registered workers of a retiring
+ * target. The caller retains the registry and joins workers after this call.
+ * RU: Запросить отмену перед пробуждением потоков закрываемой цели.
+ * Вызывающий сохраняет реестр и затем дожидается выхода потоков. */
 void fvm_debug_tasks_cancel(FVM_DebugTasks *);
 
 /* EN: Set the owner-local image for future workers and select the timeline.

@@ -95,28 +95,33 @@ void dvm_namespace_release(DVM_Namespace *group)
 }
 
 
-/* EN/RU: See namespace.h. Copy only native data; discard partial copy on OOM.
- * См. namespace.h. Копировать native data; при OOM удалить неполную копию. */
-DVM_Namespace *dvm_namespace_copy(DVM_Namespace *group)
+/* EN: Copy the namespace and optionally use its retained working directory
+ * as the new import base. Borrow group and return an owned copy, or NULL on failure.
+ * RU: Скопировать namespace и при необходимости взять его рабочий каталог
+ * за основу для load. Группа заимствована. Результат принадлежит вызывающему. */
+static DVM_Namespace *copy_namespace(DVM_Namespace *group, int workspace_imports)
 {
     DVM_Namespace *copy;
     DVM_NamespaceBinding *binding;
     fvm_port_sync_lock(group->lock);
-    copy = dvm_namespace_create(group->root, group->cwd, group->load_directory);
+    copy = dvm_namespace_create(group->root, group->cwd, workspace_imports ? group->cwd : group->load_directory);
     if (copy)
     {
         copy->no_native_fallback = group->no_native_fallback;
         copy->absence_only = group->absence_only;
         copy->module_stack_order = group->module_stack_order;
         copy->cwd_origin = group->cwd_origin;
-        copy->load_origin = group->load_origin;
+        copy->load_origin = workspace_imports ? group->cwd_origin : group->load_origin;
         copy->next_binding = group->next_binding;
         copy->cwd_identity = group->cwd_identity;
         memcpy(copy->cwd_source, group->cwd_source, sizeof(copy->cwd_source));
-        memcpy(copy->load_source, group->load_source, sizeof(copy->load_source));
+        memcpy(copy->load_source, workspace_imports ? group->cwd_source : group->load_source,
+            sizeof(copy->load_source));
         memcpy(copy->cwd_component, group->cwd_component, sizeof(copy->cwd_component));
-        memcpy(copy->load_component, group->load_component, sizeof(copy->load_component));
-        DVM_Anchor *anchors[] = {group->root_anchor, group->cwd_anchor, group->load_anchor};
+        memcpy(copy->load_component, workspace_imports ? group->cwd_component : group->load_component,
+            sizeof(copy->load_component));
+        DVM_Anchor *anchors[] = {group->root_anchor, group->cwd_anchor,
+            workspace_imports ? group->cwd_anchor : group->load_anchor};
         DVM_Anchor **destinations[] = {&copy->root_anchor, &copy->cwd_anchor, &copy->load_anchor};
         size_t index;
         for (index = 0; index < 3; index++)
@@ -132,12 +137,13 @@ DVM_Namespace *dvm_namespace_copy(DVM_Namespace *group)
     }
     if (copy)
     {
+        DVM_Provider *imports = workspace_imports ? group->cwd_provider : group->load_provider;
         if (dvm_provider_retain(group->cwd_provider))
         {
             copy->cwd_provider = group->cwd_provider;
-            if (dvm_provider_retain(group->load_provider))
+            if (dvm_provider_retain(imports))
             {
-                copy->load_provider = group->load_provider;
+                copy->load_provider = imports;
             }
             else
             {
@@ -186,6 +192,20 @@ DVM_Namespace *dvm_namespace_copy(DVM_Namespace *group)
     }
     fvm_port_sync_unlock(group->lock);
     return copy;
+}
+
+
+/* EN/RU: See namespace.h. / См. namespace.h. */
+DVM_Namespace *dvm_namespace_copy(DVM_Namespace *group)
+{
+    return copy_namespace(group, 0);
+}
+
+
+/* EN/RU: See namespace.h. / См. namespace.h. */
+DVM_Namespace *dvm_namespace_copy_workspace(DVM_Namespace *group)
+{
+    return copy_namespace(group, 1);
 }
 
 

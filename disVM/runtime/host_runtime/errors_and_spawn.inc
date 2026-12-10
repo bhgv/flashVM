@@ -199,9 +199,9 @@ static void drop_guest_messages(Prog *guest)
  * image. Return one/zero; namespace failure leaves private storage unpublished.
  * RU: Инициализировать приватный process с borrowed parent/module/optional
  * initial image. Один/ноль; отказ namespace не публикует приватную память. */
-static int initialize_process(Prog *process, Prog *parent, Modlink *module, const REG *initial)
+static int initialize_process(Prog *process, Prog *parent, Modlink *module, const REG *initial, int workspace_imports)
 {
-    if (!dvm_process_environment_init(process, parent))
+    if (!dvm_process_environment_init(process, parent, workspace_imports))
     {
         return 0;
     }
@@ -295,7 +295,7 @@ static Prog *create_process(Prog *parent, Modlink *module, const REG *initial, P
         {
             error(exNomem);
         }
-        if (!initialize_process(process, parent, module, initial))
+        if (!initialize_process(process, parent, module, initial, completion && completion->workspace_imports))
         {
             dvm_process_environment_destroy(process);
             free(process);

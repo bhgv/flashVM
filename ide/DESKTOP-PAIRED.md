@@ -100,6 +100,13 @@ Run a workspace command with `./program.dis` if it exports the standard
 Inferno `Command.init` entry point. The terminal supports line input and
 text output. Closing its window and opening **Term** again starts a new shell.
 
+Limbo **Test** and **Debug** launch the compiled buffer in memory. Relative
+`load` paths start in the workspace's VFS working directory with its mounts.
+`include "api/contract.m"` supplies the type declaration. An expression such as
+`load Service (folder + filename)` chooses the implementation at runtime.
+[In-memory launch](../disVM/runtime/script_load.c) ·
+[Namespace copy](../disVM/runtime/vfs/group.c)
+
 ## DesktopIDE crashes
 
 If an unhandled exception escapes the Limbo desktop or the ActionScript

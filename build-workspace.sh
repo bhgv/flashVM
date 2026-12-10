@@ -357,6 +357,19 @@ if [[ "$player" != OFF ]] && has vm; then
         player=OFF
     fi
 fi
+if [[ "$graphical_vm" == 1 && "$vm_frontend" == sdl3-gpu && -z "${SDL3_DIR:-}" ]] &&
+   ! version_at_least "$cmake" cmake 3 16; then
+    if [[ -z "${CMAKE:-}" ]] && version_at_least cmake3 cmake 3 16; then
+        cmake=cmake3
+        if [[ -z "${CTEST:-}" ]] && command -v ctest3 >/dev/null; then
+            ctest=ctest3
+        fi
+        printf 'SDL3 GPU source build: using %s\n' "$(command -v "$cmake")"
+    else
+        fail "The SDL3 GPU source build requires CMake 3.16 or newer (selected: $cmake).
+Set CMAKE=/path/to/newer/cmake or SDL3_DIR=/path/to/SDL3/lib/cmake/SDL3 for an installed SDL3 3.4+ static SDK."
+    fi
+fi
 if [[ "$graphical_vm" == 1 && "$vm_frontend" == clutter3d ]]; then
     if [[ -n "$clutter_sdk" ]]; then
         clutter_sdk=$(absolute "$clutter_sdk")
