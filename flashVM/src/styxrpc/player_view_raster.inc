@@ -9,6 +9,7 @@ typedef struct PairedRasterFrame
     FVM_MovieRaster *recording;
     FVM_RasterSurface surface;
     unsigned long owner, revision, scene;
+    int patch;                          /* Surface starts with the admitted overlay's base pixels. */
     unsigned drag_key;                  /* Zero for a full scene capture. */
     unsigned long drag_epoch;           /* Native capture generation copied on submission. */
     int dx;                             /* Shift of the pane bitmap in stage pixels. */
@@ -59,6 +60,10 @@ static FVM_Result execute_raster(void *job)
         }
         return fvm_movie_drag_draw(frame->drag_layers, frame->dx, frame->dy, frame->hidden, &frame->surface);
     }
+    if (frame->patch)
+    {
+        return fvm_movie_raster_patch_desktop(frame->recording, &frame->surface);
+    }
     return fvm_movie_raster_draw_desktop(frame->recording, &frame->surface);
 }
 
@@ -101,6 +106,7 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     FVM_Affine viewport;
     FVM_RasterColor background = {255, 255, 255, 255};
     FVM_Result result = fvm_stage_get_background(context, &background);
+    int overlay;
     PairedRasterFrame *frame;
     if ((result != FVM_OK && result != FVM_NOT_FOUND) || !stage_surface(view, context, &viewport))
     {
@@ -115,10 +121,23 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     frame->revision = revision;
     frame->scene = scene;
     frame->surface = view->surface;
-    frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
-    if (!frame->surface.pixels || (!capture_overlay(view, context, &viewport, frame, background) &&
-        fvm_movie_raster_capture(context, root, &viewport, frame->surface.width, frame->surface.height,
-            background, &frame->recording) != FVM_OK))
+    frame->surface.pixels = NULL;
+    overlay = capture_overlay(view, context, &viewport, frame, background);
+    if (view->retained_pixels.pixels && view->retained_pixels.width == frame->surface.width &&
+        view->retained_pixels.height == frame->surface.height &&
+        view->retained_pixels.stride == frame->surface.stride)
+    {
+        frame->surface.pixels = view->retained_pixels.pixels;
+        view->retained_pixels.pixels = NULL;
+        frame->patch = overlay && view->retained_revision == view->painted_revision &&
+            view->retained_owner == view->input_serial;
+    }
+    else
+    {
+        frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
+    }
+    if (!frame->surface.pixels || (!overlay && fvm_movie_raster_capture(context, root, &viewport,
+        frame->surface.width, frame->surface.height, background, &frame->recording) != FVM_OK))
     {
         release_raster(frame);
         return 0;
@@ -272,6 +291,11 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
             fvm_movie_raster_destroy(view->displayed_recording);
             view->displayed_recording = frame->recording;
             frame->recording = NULL;
+            free(view->retained_pixels.pixels);
+            view->retained_pixels = frame->surface;
+            view->retained_revision = frame->revision;
+            view->retained_owner = frame->owner;
+            frame->surface.pixels = NULL;
         }
     }
     release_raster(frame);

@@ -149,6 +149,8 @@ void table_camera(FVM_Context *context, bool tiles)
     number(context, first.object, "_dragRasterKey", 1);
     number(context, first.object, "_dragRasterWidth", 21);
     number(context, first.object, "_dragRasterHeight", 6);
+    number(context, first.object, "_x", 4);
+    number(context, first.object, "_y", 2);
     number(context, entered.object, "_dragRasterKey", 2);
     number(context, entered.object, "_dragRasterWidth", 10);
     number(context, entered.object, "_dragRasterHeight", 6);
@@ -170,8 +172,24 @@ void table_camera(FVM_Context *context, bool tiles)
         fvm_movie_camera_usable(base), "capture the stationary and moving painter ranges");
     if (tiles)
     {
+        std::memset(expected, 0, sizeof(expected));
         expect(fvm_movie_raster_draw_desktop(base, &full) == FVM_OK,
             "prepare the original pane tile cache");
+        // EN: Change the pane beneath a translucent shelf and compare padded surfaces.
+        // RU: Изменить панель под полупрозрачной полкой и сравнить растры с отступами.
+        std::memcpy(actual, expected, sizeof(actual));
+        number(context, first.object, "_alpha", 50);
+        FVM_MovieRaster *overlay = 0, *live = 0;
+        expect(fvm_movie_raster_capture(context, first.object, &transform, width, height, background, &overlay) == FVM_OK &&
+            fvm_movie_raster_overlay_backdrop(overlay, base, 1, 1) &&
+            fvm_movie_raster_patch_desktop(overlay, &preview) == FVM_OK &&
+            fvm_movie_raster_capture(context, root, &transform, width, height, background, &live) == FVM_OK &&
+            fvm_movie_raster_draw_desktop(live, &full) == FVM_OK, "redraw the changed pane into the retained desktop");
+        expect(!std::memcmp(actual, expected, sizeof(actual)),
+            "match clipped pixels, overlapping shelf and row padding");
+        fvm_movie_raster_destroy(live);
+        fvm_movie_raster_destroy(overlay);
+        number(context, first.object, "_alpha", 100);
     }
     const int offsets[][2] = {{0, 0}, {3, -5}, {-4, -10}, {0, 0}, {-2, -24}, {-2, -24}};
     for (size_t step = 0; step < sizeof(offsets) / sizeof(*offsets); ++step)

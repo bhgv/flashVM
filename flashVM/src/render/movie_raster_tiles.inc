@@ -142,18 +142,18 @@ void copy_desktop_base(const FVM_RasterSurface &base, FVM_RasterSurface *target)
 
 
 /* EN: Draw the currently visible tiles in order. A nonzero omitted key is the
- * pane being dragged, which the preview will composite at its new position.
+ * pane being dragged. left and top locate a cropped target in stage pixels.
  * RU: Собрать видимые плитки в порядке глубины. Ненулевой ключ исключает
- * захваченную панель, которую предпросмотр наложит в новом положении. */
+ * захваченную панель. left и top задают начало обрезанного растра на сцене. */
 void compose_desktop_panes(const FVM_MovieRaster &job, size_t first, size_t end,
-    unsigned omitted, FVM_RasterSurface *target)
+    unsigned omitted, FVM_RasterSurface *target, int left = 0, int top = 0)
 {
     for (size_t i = first; i < end; ++i)
     {
         const PaneTile &tile = *job.panes[i];
         if (!tile.hidden && (unsigned)tile.mark.key != omitted)
         {
-            fvm_raster_over(target, &tile.plane.surface, tile.mark.x, tile.mark.y);
+            fvm_raster_over(target, &tile.plane.surface, tile.mark.x - left, tile.mark.y - top);
         }
     }
 }

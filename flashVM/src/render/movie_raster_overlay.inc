@@ -4,9 +4,40 @@
  */
 
 
-/* EN: Paint one updated pane tile and compose it with the unchanged planes.
- * RU: Нарисовать одну изменённую плитку панели поверх сохранённых слоёв. */
-static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *surface)
+/* EN: Restore the pane rectangle from the frozen stage and composite intersecting
+ * layers in painter order. Pixels outside the rectangle already match the base.
+ * RU: Восстановить прямоугольник панели из фона и наложить пересекающиеся слои
+ * в порядке рисования. Пиксели снаружи уже соответствуют базовому кадру. */
+static void patch_desktop_overlay(const FVM_MovieRaster &job, const RasterMark &mark, FVM_RasterSurface *surface)
+{
+    const int left = std::max(0, mark.x);
+    const int top = std::max(0, mark.y);
+    const int right = std::min((int)surface->width, mark.x + (int)mark.w);
+    const int bottom = std::min((int)surface->height, mark.y + (int)mark.h);
+    if (left >= right || top >= bottom)
+    {
+        return;
+    }
+    FVM_RasterSurface region = *surface;
+    region.pixels += (size_t)top * surface->stride + (size_t)left * 4;
+    region.width = (unsigned)(right - left);
+    region.height = (unsigned)(bottom - top);
+    const FVM_RasterSurface &stage = job.desktop->stage.surface;
+    for (unsigned row = 0; row < region.height; ++row)
+    {
+        std::memcpy(region.pixels + row * region.stride,
+            stage.pixels + (row + (unsigned)top) * stage.stride + (size_t)left * 4, (size_t)region.width * 4);
+    }
+    compose_desktop_panes(job, 0, job.panes.size(), 0, &region, left, top);
+    fvm_raster_over(&region, &job.desktop->front.surface, -left, -top);
+}
+
+
+/* EN: Paint one changed tile. Recompose its rectangle if the surface still
+ * contains matching desktop pixels, or compose the whole desktop otherwise.
+ * RU: Нарисовать изменённую плитку. При совпадении предыдущего кадра обновить
+ * только её прямоугольник, иначе собрать весь рабочий стол. */
+static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *surface, bool retained = false)
 {
     PaneTile &tile = *job.panes[job.preview_tile - 1];
     tile.plane.allocate(tile.mark.w, tile.mark.h);
@@ -22,10 +53,36 @@ static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *
             return result;
         }
     }
-    copy_desktop_base(job.desktop->stage.surface, surface);
-    compose_desktop_panes(job, 0, job.panes.size(), 0, surface);
-    fvm_raster_over(surface, &job.desktop->front.surface, 0, 0);
+    if (retained)
+    {
+        patch_desktop_overlay(job, tile.mark, surface);
+    }
+    else
+    {
+        copy_desktop_base(job.desktop->stage.surface, surface);
+        compose_desktop_panes(job, 0, job.panes.size(), 0, surface);
+        fvm_raster_over(surface, &job.desktop->front.surface, 0, 0);
+    }
     return FVM_OK;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" FVM_Result fvm_movie_raster_patch_desktop(FVM_MovieRaster *job, FVM_RasterSurface *surface)
+{
+    if (!job || !job->preview_tile || !surface || !surface->pixels || surface->width != job->width ||
+        surface->height != job->height || surface->stride < (size_t)surface->width * 4)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        return draw_desktop_overlay(*job, surface, true);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
 }
 
 

@@ -80,6 +80,9 @@ struct FVM_PairedView
     FVM_RenderQueue *drag_queue; /* Independent worker for compositing the displayed scene. */
     unsigned char *drag_pixels; /* Owner's spare output buffer between preview jobs. */
     size_t drag_bytes;          /* Exact byte capacity of the spare buffer. */
+    FVM_RasterSurface retained_pixels; /* Last complete raster, moved to the next job. */
+    unsigned long retained_revision;  /* Revision whose pixels are in the retained buffer. */
+    unsigned long retained_owner;     /* Movie identity of those pixels. */
     int raster_pending; /* One complete-scene job is outstanding. */
     int drag_pending;   /* One preview job borrows the displayed recording or layers. */
     unsigned dirty_pane;        /* Only this pane changed since the paint fence. */
@@ -458,6 +461,7 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
         fvm_render_queue_destroy(view->drag_queue);
         fvm_render_queue_destroy(view->raster_queue);
         free(view->drag_pixels);
+        free(view->retained_pixels.pixels);
         fvm_movie_camera_destroy(view->camera);
         fvm_movie_raster_destroy(view->camera_source);
         fvm_movie_drag_destroy(view->drag_layers);

@@ -90,6 +90,14 @@ int fvm_movie_raster_overlay_backdrop(FVM_MovieRaster *overlay, const FVM_MovieR
  * RU: Отрисовать desktop и сохранить переиспользуемые растры панелей в записи. */
 FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *, FVM_RasterSurface *);
 
+/* EN: Draw one admitted overlay over the caller's previous, matching desktop
+ * pixels. The worker exclusively owns the recording and surface for this call.
+ * Return INVALID_ARGUMENT if the recording is not an overlay or bounds differ.
+ * RU: Нарисовать допущенное обновление поверх совпадающего предыдущего кадра.
+ * На время вызова растр и запись принадлежат рабочему потоку.
+ * Вернуть INVALID_ARGUMENT без совместимого обновления или при иных размерах. */
+FVM_Result fvm_movie_raster_patch_desktop(FVM_MovieRaster *, FVM_RasterSurface *);
+
 /* EN: Release the job and its captured data on either thread.
  * RU: Освободить задачу и её данные в любом из потоков. */
 void fvm_movie_raster_destroy(FVM_MovieRaster *);
