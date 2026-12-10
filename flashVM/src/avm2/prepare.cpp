@@ -11,7 +11,7 @@ namespace fvm_avm2
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
 Linker::Linker(FVM_AVM2Movie &plan, size_t allowance)
-    : movie(plan), limit(allowance), lookup_budget(allowance)
+    : movie(plan), limit(allowance), lookup_budget(allowance), next_namespace(1)
 {
 }
 
@@ -61,7 +61,7 @@ namespace
  * RU: Один раз назначить владельца инициализатора до проверки. */
 FVM_Result declare_initializer(FVM_AVM2Movie &movie, size_t method, size_t entry)
 {
-    if (movie.methods[method].entry != FVM_AVM2_NO_ENTRY)
+    if (movie.methods[method].entry != FVM_AVM2_NO_ENTRY || movie.methods[method].klass != FVM_AVM2_NO_CLASS)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -89,6 +89,7 @@ FVM_Result declare_scripts(Linker &linker, Block &block, size_t block_id)
         }
         ScriptLink &script = block.scripts[i];
         script.entry = movie.entries.size();
+        script.has_classes = false;
         const size_t method = block.base + initializer;
         const FVM_Result declared = declare_initializer(movie, method, script.entry);
         if (declared != FVM_OK)
@@ -109,22 +110,28 @@ FVM_Result declare_scripts(Linker &linker, Block &block, size_t block_id)
         entry.slots = first_slot;
         entry.slot_count = movie.slots.size() - first_slot;
         entry.eager = !abc.lazy && i + 1 == block.scripts.size();
+        entry.has_classes = script.has_classes;
         if (sizeof(Entry) > linker.limit - plan_size(movie))
         {
             return FVM_OUT_OF_MEMORY;
         }
         movie.entries.push_back(entry);
     }
-    if (!block.class_name)
+    for (size_t i = 0; i < block.class_names.size(); ++i)
     {
-        return FVM_OK;
+        const Class &klass = movie.classes[block.first_class + i];
+        if (klass.entry < block.first_entry || klass.entry >= end)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
     }
-    const DocumentClass &document = movie.document_class;
-    if (document.entry < block.first_entry || document.entry >= end ||
-        declare_initializer(movie, document.static_init, document.entry) != FVM_OK ||
-        declare_initializer(movie, document.instance_init, document.entry) != FVM_OK)
+    for (size_t i = block.base; i < block.base + block.bodies.size(); ++i)
     {
-        return FVM_INVALID_ARGUMENT;
+        Method &method = movie.methods[i];
+        if (method.klass != FVM_AVM2_NO_CLASS)
+        {
+            method.entry = movie.classes[method.klass].entry;
+        }
     }
     return FVM_OK;
 }
@@ -132,18 +139,13 @@ FVM_Result declare_scripts(Linker &linker, Block &block, size_t block_id)
 
 /* EN: Index one copied block and account for all temporary tables it retains.
  * RU: Индексировать скопированный блок и учесть память его временных таблиц. */
-FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t block_id, const char *root_name)
+FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t block_id)
 {
     FVM_AVM2Movie &movie = linker.movie;
     const FVM_ABCLayout &layout = abc.layout;
-    if (!layout.script_count || layout.method_count != layout.body_count ||
-        (layout.class_count && (layout.class_count != 1 || !root_name || abc.frame != 1)))
+    if (!layout.script_count || layout.method_count != layout.body_count)
     {
         return FVM_UNSUPPORTED;
-    }
-    if (layout.class_count && movie.document_class.entry != FVM_AVM2_NO_ENTRY)
-    {
-        return FVM_INVALID_ARGUMENT;
     }
     const size_t method_width = sizeof(FVM_ABCBody) + sizeof(FVM_ABCMethod) + sizeof(Method) +
         sizeof(size_t) + sizeof(unsigned char);
@@ -157,7 +159,7 @@ FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t 
     {
         return FVM_OUT_OF_MEMORY;
     }
-    linker.blocks[block_id] = new Block(abc, movie.methods.size(), movie.entries.size());
+    linker.blocks[block_id] = new Block(abc, movie.methods.size(), movie.entries.size(), movie.classes.size());
     Block &block = *linker.blocks[block_id];
     movie.methods.resize(block.base + layout.method_count);
     size_t available = linker.limit - plan_size(movie);
@@ -185,10 +187,11 @@ FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t 
         }
         block.bodies[body.method] = body;
         movie.methods[block.base + i].entry = FVM_AVM2_NO_ENTRY;
+        movie.methods[block.base + i].klass = FVM_AVM2_NO_CLASS;
     }
     if (layout.class_count)
     {
-        result = read_document_class(block, root_name, movie.document_class);
+        result = read_classes(linker, block);
         if (result != FVM_OK)
         {
             return result;
@@ -209,11 +212,12 @@ FVM_Result verify_scripts(Linker &linker)
     {
         linker.enqueue(movie.entries[i].method, i);
     }
-    const DocumentClass &document = movie.document_class;
-    if (document.entry != FVM_AVM2_NO_ENTRY)
+    for (size_t i = 0; i < movie.methods.size(); ++i)
     {
-        linker.enqueue(document.static_init, document.entry);
-        linker.enqueue(document.instance_init, document.entry);
+        if (movie.methods[i].klass != FVM_AVM2_NO_CLASS)
+        {
+            linker.enqueue(i, movie.methods[i].entry);
+        }
     }
     for (size_t i = 0; i < linker.pending.size(); ++i)
     {
@@ -239,7 +243,7 @@ FVM_Result verify_scripts(Linker &linker)
 
 /* EN/RU: See initializer.hpp. / См. initializer.hpp. */
 FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_AVM2BlockSource> &sources,
-                           const char *root_name, size_t limit)
+                           const fvm_detail::vector<FVM_AVM2SymbolSource> &symbols, size_t limit)
 {
     size_t copied = 0;
     for (size_t i = 0; i < sources.size(); ++i)
@@ -265,16 +269,13 @@ FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_A
         unsigned char *destination = movie.abc_bytes.begin() + offset;
         std::memcpy(destination, abc.data, abc.size);
         abc.data = destination;
-        const FVM_Result result = fvm_avm2::declare_block(linker, abc, i, root_name);
+        const FVM_Result result = fvm_avm2::declare_block(linker, abc, i);
         if (result != FVM_OK)
         {
             return result;
         }
         offset += abc.size;
     }
-    if (root_name && movie.document_class.entry == FVM_AVM2_NO_ENTRY)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    return fvm_avm2::verify_scripts(linker);
+    const FVM_Result result = fvm_avm2::link_symbols(linker, symbols);
+    return result == FVM_OK ? fvm_avm2::verify_scripts(linker) : result;
 }

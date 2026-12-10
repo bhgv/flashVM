@@ -59,11 +59,6 @@ class Script
     bool owns_entry(size_t entry, const FVM_Value &receiver) const;
 
 
-    /* EN: Recognize the native timeline object in the document class's script.
-     * RU: Распознать нативный объект таймлайна в скрипте класса документа. */
-    bool is_root(const FVM_Value &receiver) const;
-
-
     /* EN: Check whether this profile can use receiver as a lexical scope.
      * RU: Проверить, поддерживается ли receiver как лексическая область. */
     bool scope_receiver(const FVM_Value &receiver) const;
@@ -78,14 +73,9 @@ class Script
      * the static initializer under available bytes at depth. Publish the class in out on success.
      * RU: Проверить base, скопировать внешние и локальные области и выполнить
      * статический инициализатор с бюджетом available на глубине depth. При успехе записать класс в out. */
-    FVM_Result new_class(const FVM_Value &base, const FVM_Value *outer, size_t outer_count,
+    FVM_Result new_class(size_t index, const FVM_Value &base, const FVM_Value *outer, size_t outer_count,
                          const fvm_detail::vector<FVM_Value> &local, size_t available, unsigned int depth,
                          FVM_Value &out);
-
-
-    /* EN: Complete the zero-argument native base constructor on receiver once.
-     * RU: Один раз завершить базовый конструктор без аргументов для receiver. */
-    FVM_Result construct_super(const FVM_Value &receiver);
 
 
     /* EN: Read a verified script-relative slot number.
@@ -96,17 +86,6 @@ class Script
     /* [GC:] EN: Convert and publish value to a verified slot. init permits a const's first write.
      * RU: Преобразовать и записать value в слот. init разрешает первую запись const. */
     FVM_Result set(size_t slot, const FVM_Value &value, bool init);
-
-    /* EN: Construct the root after its frame's ABC registrations and script initialization.
-     * RU: Вызвать конструктор корня после регистрации ABC кадра и инициализации скрипта. */
-    FVM_Result run_document(size_t available);
-
-  private:
-
-    /* EN: Return the descriptor when this entry declares the document class.
-     * RU: Вернуть описание, если текущая точка входа объявляет класс документа. */
-    const DocumentClass *document() const;
-
 
 };
 
@@ -152,6 +131,11 @@ class Activation
      * RU: Вызвать проверенный метод в скрипте-владельце с удерживаемыми аргументами. */
     FVM_Result call_script(size_t method, const FVM_Value &receiver, size_t count,
                            const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Construct an authored instance or delegate to the existing native constructors.
+     * RU: Создать экземпляр авторского класса или вызвать существующий нативный конструктор. */
+    FVM_Result construct(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
   public:

@@ -129,7 +129,8 @@ bool playback()
     const unsigned char bad_merge[] = {0x26, 0x11, 2, 0, 0, 0x24, 1, 0x47};
     const unsigned char bad_local[] = {0xd3, 0x29, 0x47};
     const unsigned char bad_constant[] = {0x2c, 5, 0x29, 0x47};
-    const unsigned char unsupported[] = {0x58, 0, 0x47};
+    const unsigned char bad_class[] = {0xd0, 0x58, 0, 0x29, 0x47}; /* newclass without a class declaration. */
+    const unsigned char unsupported[] = {0x56, 0, 0x29, 0x47}; /* newarray is outside this profile. */
     const unsigned char runaway[] = {0x10, 0xfc, 0xff, 0xff};
     const Bytes entry = initializer_abc(loop, sizeof(loop), true);
     const Bytes second = initializer_abc(next, sizeof(next), false);
@@ -139,7 +140,8 @@ bool playback()
         movie(initializer_abc(bad_target, sizeof(bad_target), false), 0),
         movie(initializer_abc(bad_merge, sizeof(bad_merge), false), 0),
         movie(initializer_abc(bad_local, sizeof(bad_local), false), 0),
-        movie(initializer_abc(bad_constant, sizeof(bad_constant), false), 0)
+        movie(initializer_abc(bad_constant, sizeof(bad_constant), false), 0),
+        movie(initializer_abc(bad_class, sizeof(bad_class), false), 0)
     };
     const Bytes wrong = movie(initializer_abc(unsupported, sizeof(unsupported), false), 0);
     const Bytes mixed = movie(entry, 0, true);
@@ -388,7 +390,7 @@ int main()
         document.root_class ||
         fvm_swf_symbol_classes(symbols, sizeof(symbols), document) != FVM_OK ||
         !document.root_class || std::strcmp(document.root_class, "demo.M") != 0 ||
-        inspect(82, 8, 1, sizeof(program), symbols, sizeof(symbols)) != FVM_UNSUPPORTED ||
+        inspect(82, 8, 1, sizeof(program), symbols, sizeof(symbols)) != FVM_INVALID_ARGUMENT ||
         inspect(82, 8, 1, sizeof(program), symbols, sizeof(symbols) - 1) != FVM_INVALID_ARGUMENT)
     {
         std::fputs("Incorrect SymbolClass parsing or SWF admission result\n", stderr);

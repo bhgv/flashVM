@@ -1,4 +1,4 @@
-# Служебные теги SWF / SWF document tags — v0.2064
+# Служебные теги SWF / SWF document tags — v0.2065
 
 FileAttributes (69) принимается первым тегом с ровно четырьмя байтами:
 поддержаны HasMetadata (0x10) и UseNetwork (0x01). Metadata (77) принимается один раз
@@ -70,21 +70,30 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 переходы, индексы и глубины стеков. У каждого вызова свой кадр с корнями GC.
 Бюджет исполнения общий для кадров вызова и шкалы.
 
-### Класс документа
+### Классы документа и символов
 
-Символ 0 в `SymbolClass` связывает публичное имя класса с парой записей
-ABC и его объявлением в скрипте. Слот класса разрешается по точным именам
-пакета и класса. Поддержан один класс в первом кадре с непосредственным
-базовым классом `Sprite` или `MovieClip`. Его ABC может быть ленивым.
-`newclass` вызывает статический инициализатор с захваченной областью
-видимости. После регистрации ABC первого кадра инициализатор экземпляра
-получает существующий корень таймлайна. Вызов `super()` завершает создание нативного
-объекта. Для корня доступны `x`, `y`, `rotation`, а для `MovieClip`
-также чтение `currentFrame` и `totalFrames`. Служебный тег ProductInfo
-компилятора проверяется по длине.
+Символ 0 в `SymbolClass` привязывает класс документа первого кадра к корню.
+Ненулевой ID связывает `DefineSprite` с классом из ранее объявленного ABC
+этого фильма. Профиль поддерживает несколько классов с непосредственной
+базой `Sprite` или `MovieClip` и связывает их по точным именам пакета и
+класса. ABC может быть ленивым. `newclass` вызывает статический
+инициализатор с захваченной областью видимости.
 
-Конструктор выполняется один раз на загрузку. Отсутствующий класс документа
-отклоняется до замены текущего фильма. Значение необработанного `throw`
+Размещение и `new` берут кадры из общего словаря. Каждый экземпляр получает
+собственную шкалу и собственные поля с типами и значениями по умолчанию из
+ABC. Методы работают с полями получателя, включая закрытые члены его класса.
+У нативного клипа доступны `x`, `y`, `rotation` и `getChildByName`.
+`MovieClip` также даёт читать `currentFrame` и `totalFrames`.
+
+На первом кадре сначала подготавливаются вложенные клипы. Конструктор
+получает уже размещённый объект с его координатами и завершает создание
+нативной базы через `super()`. Таймлайн вызывает конструктор без аргументов
+один раз для каждого экземпляра. Перемещение сохраняет экземпляр и его поля.
+Замена символа создаёт новый. Для `DefineSprite`, состоящего из End, при
+размещении используется один пустой кадр.
+
+Неизвестный класс, повторное связывание и отсутствующий ID символа
+отклоняются до замены текущего фильма. Значение необработанного `throw`
 доступно через [`fvm_exception_get`](../include/flashvm/exception.h#L66). Следующие такты возвращают результат
 ошибки до замены фильма, без повторного вызова конструктора.
 
@@ -100,7 +109,7 @@ ABC и его объявлением в скрипте. Слот класса р
 
 AVM2 использует тот же фоновый GC, что AVM1. В безопасных точках владелец
 снимает порции графа, включая регистры, операнды, захваченные области и
-постоянные слоты домена AVM2.
+постоянные слоты домена и поля живых экземпляров AVM2.
 Потоки GC обходят снимок и освобождают отсоединённую память параллельно с
 исполнением. Владелец проверяет и принимает готовый результат и вызывает
 финализаторы в штатных точках. [Фоновый сборщик](../src/gc/background/background.cpp) ·
@@ -119,11 +128,11 @@ AVM2 использует тот же фоновый GC, что AVM1. В без�
 без ожидания. Доступность транспорта определяется сборкой и настройками хоста.
 Публичный `trace` использует существующий обработчик FlashVM.
 
-Профиль классов покрывает класс документа с конструктором без аргументов.
-Классы ресурсов, AS3 `Loader`, члены классов, замыкания и обработчики
-исключений описаны в [оставшихся этапах](AVM2_ROADMAP.ru.md#2-загрузка-abc-и-swf-в-одной-сессии).
+Дальнейшие этапы охватывают AS3 `Loader`, другие типы ресурсов, авторское
+наследование, статические члены, аксессоры, замыкания и обработчики
+исключений. [Роадмап](AVM2_ROADMAP.ru.md#2-загрузка-abc-и-swf-в-одной-сессии)
 
-Проверки [базовый ABC](../tests/avm2_abc.cpp), [домены фильмов](../tests/avm2_movie_domains.cpp), [типы и члены скрипта](../tests/avm2_script_traits.cpp)
+Проверки [базовый ABC](../tests/avm2_abc.cpp), [домены фильмов](../tests/avm2_movie_domains.cpp), [связанные клипы](../tests/avm2_linked_symbols.cpp), [типы и члены скрипта](../tests/avm2_script_traits.cpp)
 и [обмен через частный StyxRPC-канал](../tests/avm2_styx_channels.cpp).
 У [фильмов Flex](../tests/fixtures/avm2/README.ru.md) есть исходники и команды сборки.
 
@@ -187,20 +196,29 @@ operands. `add_i`, `subtract_i` and `multiply_i` wrap modulo 2³².
 The verifier checks instruction boundaries, targets, indices and stack depths.
 Each activation roots its values. Calls and timeline work share the execution budget.
 
-#### Document class
+#### Document and symbol classes
 
-Symbol 0 in `SymbolClass` resolves the public package and class name to the
-paired ABC records and the script's class trait. The first frame can declare
-one document class with `Sprite` or `MovieClip` as its immediate base. Its ABC
-may be lazy. `newclass` runs the static initializer with the captured scopes.
-The instance initializer receives the existing root after first-frame ABC registration. Its
-`super()` completes initialization of the already prepared native object.
-The root exposes `x`, `y` and `rotation`. A `MovieClip` also exposes
-read-only `currentFrame` and `totalFrames`. The loader checks the size of the
-compiler's ProductInfo tag.
+Symbol 0 in `SymbolClass` binds the first frame's document class to the root.
+A nonzero ID binds a `DefineSprite` to an earlier ABC class in the same movie.
+Several classes can use `Sprite` or `MovieClip` as their immediate base. Linking
+uses the exact package and class names. The ABC may be lazy. `newclass` calls
+the static initializer with its captured scope.
 
-The constructor runs once per load. An unresolved document class fails before
-replacing the active movie. An uncaught `throw` exposes its value through
+Timeline placement and `new` take their frames from the same dictionary.
+Each instance has its own timeline and fields with ABC types and defaults.
+Methods access their receiver's fields, including the class's private members.
+Native clips expose `x`, `y`, `rotation` and `getChildByName`. A `MovieClip` also
+exposes read-only `currentFrame` and `totalFrames`.
+
+First-frame construction prepares nested clips before calling their parent's
+constructor. The constructor receives the native instance with its authored
+position and completes native base initialization with `super()`. The timeline
+invokes it once per instance without arguments. Moving a clip preserves its
+fields. Replacement creates a new instance. Placing an End-only `DefineSprite`
+uses one blank frame.
+
+An unknown class, duplicate linkage or missing character fails before replacing
+the active movie. An uncaught `throw` exposes its value through
 [`fvm_exception_get`](../include/flashvm/exception.h#L66). Later ticks return the failure until movie replacement
 and do not reinvoke the constructor.
 
@@ -215,7 +233,7 @@ before execution. [`fvm_execution_get_stats`](../include/flashvm/execution_mode.
 
 AVM2 uses the same background collector as AVM1. At safe points the owner
 captures graph slices including AVM2 registers, operands, captured scopes and
-persistent movie domain slots.
+persistent movie domain slots and live instance fields.
 Collector threads trace the snapshot and release detached storage while the
 VM runs. The owner validates and commits completed work and calls finalizers
 at safe points. [Background collector](../src/gc/background/background.cpp) ·
@@ -233,12 +251,11 @@ second handle on the same queue. `send` and `recv` preserve the existing
 `Channel.NOWAIT` behavior. The build and host configuration determine which
 transports are available. Public `trace` uses the existing FlashVM host sink.
 
-The class profile covers the document class with a zero-argument constructor.
-Resource classes, AS3 `Loader`, class members, closures and exception handlers
-are covered by the
-[remaining stages](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session).
+The remaining stages cover AS3 `Loader`, other resource types, authored
+inheritance, static members, accessors, closures and exception handlers.
+[Roadmap](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session)
 
-Tests cover [basic ABC](../tests/avm2_abc.cpp), [movie domains](../tests/avm2_movie_domains.cpp), [types and script members](../tests/avm2_script_traits.cpp)
+Tests cover [basic ABC](../tests/avm2_abc.cpp), [movie domains](../tests/avm2_movie_domains.cpp), [linked clips](../tests/avm2_linked_symbols.cpp), [types and script members](../tests/avm2_script_traits.cpp)
 and [private StyxRPC channel exchange](../tests/avm2_styx_channels.cpp).
 The [Flex document fixtures](../tests/fixtures/avm2/README.md) include source and regeneration commands.
 

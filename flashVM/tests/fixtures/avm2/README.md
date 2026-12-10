@@ -18,6 +18,14 @@ loads both original files as roots and as nested movies with independent
 state. The [Styx VFS test](../../styxrpc/avm2-movies.c) runs AVM1 load requests
 for those bytes in a memory filesystem and checks error recovery and unload.
 
+[SymbolMovie.as](demo/SymbolMovie.as) instantiates [Badge.as](demo/Badge.as)
+and calls a method on a badge placed on the timeline. Flex emits the class
+scripts in one `DoABC` with default optimization and in two with optimization
+disabled. The [linked-symbol test](../../avm2_linked_symbols.cpp) adds a
+two-frame library sprite and timeline placements in memory. It checks that
+the placements have independent fields, that `new Badge()` uses the same
+library frames, and that an instance field keeps a removed child alive.
+
 Use the Apache Flex SDK with the Flash Player 9 `playerglobal.swc` available at
 `$PLAYERGLOBAL_HOME/9.0/playerglobal.swc`. Run from this directory. The explicit
 trace option keeps the observables in the output, and `-compiler.compress=false`
@@ -37,6 +45,12 @@ export PLAYERGLOBAL_HOME="/path/to/sdk/frameworks/libs/player"
 /path/to/sdk/bin/mxmlc -compiler.source-path=. -compiler.optimize=false -target-player=9.0.0 -swf-version=9 \
   -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
   -static-link-runtime-shared-libraries=true -output=DomainSeparate.swf demo/DomainMain.as
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=SymbolMovie.swf demo/SymbolMovie.as
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -compiler.optimize=false -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=SymbolMovieSeparate.swf demo/SymbolMovie.as
 ```
 
 Compiler date fields can differ on regeneration. The test uses both actual
@@ -49,3 +63,7 @@ Build `flashvm_tests_avm2_movie_domains` and run
 `ctest -R avm2_movie_domains --output-on-failure` to check domain resolution. On a Unix host with the Styx
 SDK enabled, build `flashvm_tests_styxrpc_avm2_movies` and run
 `ctest -R styxrpc_avm2_movies --output-on-failure` for VFS playback.
+Build `flashvm_tests_avm2_linked_symbols` and run
+`ctest -R avm2_linked_symbols --output-on-failure` to check class-bound sprites.
+The first frame includes `placed 15 5` and `badge 0 2 4 3`. The second frame
+constructs the replacement and prints `badge 30 2 4 3`.

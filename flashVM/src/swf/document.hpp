@@ -98,6 +98,37 @@ inline bool fvm_swf_metadata_utf8(const unsigned char *p, size_t size)
 }
 
 
+/* EN: One checked SymbolClass pair borrowing its encoded class name.
+ * RU: Проверенная пара SymbolClass с заимствованным именем. */
+struct FVM_SWFSymbolClass
+{
+    unsigned int id;   /* Character ID, including zero for the root. */
+    const char *name;  /* NUL-terminated UTF-8 class name. */
+};
+
+
+/* EN: Read a pair at cursor, leaving cursor and out unchanged on failure.
+ * RU: Прочитать пару с позиции cursor, сохранив cursor и out при ошибке. */
+inline FVM_Result fvm_swf_next_symbol_class(const unsigned char *p, size_t size, size_t &cursor,
+                                           FVM_SWFSymbolClass &out)
+{
+    if (cursor > size || size - cursor < 3)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t name = cursor + 2;
+    const unsigned char *end = static_cast<const unsigned char *>(std::memchr(p + name, 0, size - name));
+    if (!end || end == p + name || !fvm_swf_metadata_utf8(p + name, static_cast<size_t>(end - p - name)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    out.id = p[cursor] | (static_cast<unsigned int>(p[cursor + 1]) << 8);
+    out.name = reinterpret_cast<const char *>(p + name);
+    cursor = static_cast<size_t>(end - p) + 1;
+    return FVM_OK;
+}
+
+
 /* EN: Validate all SymbolClass records and retain the root class on success.
  * RU: Проверить все записи SymbolClass и при успехе сохранить класс корня. */
 inline FVM_Result fvm_swf_symbol_classes(const unsigned char *p, size_t size, FVM_SWFDocument &document)
@@ -112,30 +143,23 @@ inline FVM_Result fvm_swf_symbol_classes(const unsigned char *p, size_t size, FV
     bool characters = document.character_classes;
     for (unsigned int i = 0; i < count; ++i)
     {
-        if (size - at < 3)
+        FVM_SWFSymbolClass binding;
+        if (fvm_swf_next_symbol_class(p, size, at, binding) != FVM_OK)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const unsigned int id = p[at] | ((unsigned int)p[at + 1] << 8);
-        at += 2;
-        const unsigned char *end = static_cast<const unsigned char *>(std::memchr(p + at, 0, size - at));
-        if (!end || end == p + at || !fvm_swf_metadata_utf8(p + at, (size_t)(end - p - at)))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (!id)
+        if (!binding.id)
         {
             if (root)
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            root = reinterpret_cast<const char *>(p + at);
+            root = binding.name;
         }
         else
         {
             characters = true;
         }
-        at = (size_t)(end - p) + 1;
     }
     if (at != size)
     {

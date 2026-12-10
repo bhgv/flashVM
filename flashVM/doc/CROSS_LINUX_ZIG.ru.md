@@ -152,15 +152,18 @@ cmake -S . -B build-avm2-rv32 \
   -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-riscv32
 cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
-  flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits
-(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits)')
+  flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
+  flashvm_tests_avm2_linked_symbols
+(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits|linked_symbols)')
 ```
 
-В v0.2064 эти тесты прошли с Zig 0.15.2 и QEMU 10.0.13 для пяти
+В v0.2065 эти тесты прошли с Zig 0.15.2 и QEMU 10.0.13 для пяти
 гостевых ABI, а также на нативном Linux x86-64. Тестовые программы FlashVM
 работали в интерпретаторе и входили в сгенерированный машинный код AVM2.
 Тест GC проверил фоновый обход и завершение порции в корневом и вложенном
 фильмах AVM2. Скрипт удерживал объекты на стеке, в регистрах и слотах домена.
+Тест связанных символов проверил поля экземпляра, включая ссылку на потомка,
+снятого с таймлайна до запуска GC.
 [Исходники тестовых SWF](../tests/fixtures/avm2/README.ru.md)
 документируют входные файлы. Проверки выполнены в headless-профиле.
 

@@ -19,6 +19,13 @@
 [Тест VFS Styx](../../styxrpc/avm2-movies.c) проверяет загрузку из AVM1 тех же
 байтов из файловой системы в памяти, восстановление после ошибки и выгрузку.
 
+[SymbolMovie.as](demo/SymbolMovie.as) создаёт [Badge.as](demo/Badge.as) и
+вызывает метод у экземпляра на таймлайне. Flex выпускает один `DoABC` при
+штатной оптимизации и два при выключенной. [Тест символов](../../avm2_linked_symbols.cpp)
+в памяти добавляет двухкадровый библиотечный спрайт и размещает его на таймлайне.
+Тест проверяет независимые поля экземпляров, те же кадры у `new Badge()` и
+сохранение снятого с таймлайна потомка через поле экземпляра.
+
 Нужен Apache Flex SDK с файлом Flash Player 9 в
 `$PLAYERGLOBAL_HOME/9.0/playerglobal.swc`. Команды выполняются из этого
 каталога. Явная настройка `trace` сохраняет сообщения, а
@@ -38,6 +45,12 @@ export PLAYERGLOBAL_HOME="/path/to/sdk/frameworks/libs/player"
 /path/to/sdk/bin/mxmlc -compiler.source-path=. -compiler.optimize=false -target-player=9.0.0 -swf-version=9 \
   -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
   -static-link-runtime-shared-libraries=true -output=DomainSeparate.swf demo/DomainMain.as
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=SymbolMovie.swf demo/SymbolMovie.as
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -compiler.optimize=false -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=SymbolMovieSeparate.swf demo/SymbolMovie.as
 ```
 
 При повторной сборке дата компиляции может измениться. Тест запускает оба
@@ -51,3 +64,7 @@ export PLAYERGLOBAL_HOME="/path/to/sdk/frameworks/libs/player"
 `ctest -R avm2_movie_domains --output-on-failure`. На Unix с подключённым SDK
 Styx соберите `flashvm_tests_styxrpc_avm2_movies` и выполните
 `ctest -R styxrpc_avm2_movies --output-on-failure` для проверки загрузки из VFS.
+Для проверки связанных с классами спрайтов соберите `flashvm_tests_avm2_linked_symbols`
+и выполните `ctest -R avm2_linked_symbols --output-on-failure`. Первый кадр
+выводит, среди прочего, `placed 15 5` и `badge 0 2 4 3`. На втором новый
+экземпляр при замене выводит `badge 30 2 4 3`.

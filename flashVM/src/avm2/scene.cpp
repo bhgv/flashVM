@@ -1,0 +1,178 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Initialize authored MovieClip children in native depth order.
+ * RU: Инициализировать авторские MovieClip в порядке нативных глубин.
+ */
+#include "scene.hpp"
+#include "instance.hpp"
+#include "../avm1/encoding_constants.h"
+#include "../core/depth_order.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_scene.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include "../standard/scene_constants.h"
+
+namespace
+{
+using namespace fvm_avm2;
+using namespace fvm_movieclip_storage;
+
+const char Primed[] = "__avm2_first_scene"; /* A newly placed clip's first frame was prepared. */
+
+
+/* EN: Identify a fresh authored sprite in the same dictionary and copy its character ID.
+ * RU: Найти новый авторский клип того же словаря и получить ID его символа. */
+unsigned long pending_symbol(const FVM_AVM2Movie &movie, FVM_Object *clip)
+{
+    FVM_Object *data = 0, *definition = 0;
+    if (!display_node(movie, object(clip)) || state(clip, data) != FVM_OK ||
+        data->properties.find(Primed) != data->properties.end() ||
+        data->properties.find("static_art") != data->properties.end() ||
+        private_object(data, "scene_symbol", definition) != FVM_OK)
+    {
+        return 0;
+    }
+    unsigned long id = 0;
+    return integer_field(definition, "id", FVM_SCENE_MAX_CHARACTER_ID, id) == FVM_OK ? id : 0;
+}
+
+
+/* [GC:] EN: Materialize one authored child and construct its same-domain subtree.
+ * RU: Подготовить авторский клип и вызвать конструкторы его поддерева в данном домене. */
+FVM_Result construct_child(Script &script, FVM_Object *clip, unsigned long symbol, size_t available, unsigned int depth)
+{
+    FVM_Object *data = clip->resource_result.object;
+    FVM_ObjectRootScope retained(script.context, data);
+    const FVM_Result staged = prepare_scene(script.context, clip);
+    if (staged != FVM_OK)
+    {
+        return staged;
+    }
+    const fvm_detail::map<unsigned long, size_t>::const_iterator match = script.movie.symbols.find(symbol);
+    if (match != script.movie.symbols.end() && script.movie.classes[match->second].symbol_frame <= script.movie.registered_frame)
+    {
+        return construct_instance(script, clip, match->second, 0, 0, available, depth);
+    }
+    return construct_children(script, clip, available, depth);
+}
+}
+
+
+/* EN/RU: See scene.hpp. / См. scene.hpp. */
+bool fvm_avm2_scene_prepared(FVM_Object *content, unsigned long frame)
+{
+    unsigned long projected = 0;
+    return content->properties.find(Primed) != content->properties.end() &&
+        integer_field(content, "scene_frame", FVM_MOVIECLIP_MAX_FRAMES, projected) == FVM_OK && projected == frame;
+}
+
+namespace fvm_avm2
+{
+
+
+/* EN/RU: See scene.hpp. / См. scene.hpp. */
+FVM_Result prepare_scene(FVM_Context *context, FVM_Object *clip)
+{
+    const FVM_Result result = fvm_movieclip_scene_run(context, clip, 1, false);
+    if (result == FVM_OK)
+    {
+        clip->resource_result.object->properties[Primed] = number(1);
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See scene.hpp. / См. scene.hpp. */
+FVM_Result construct_children(Script &script, FVM_Object *clip, size_t available, unsigned int depth)
+{
+    if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH)
+    {
+        return FVM_ERROR;
+    }
+    FVM_Object *children = 0;
+    FVM_Result result = fvm_movieclip_scene_children(clip, &children);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    fvm_detail::vector<unsigned long> order;
+    for (Slots::const_iterator i = children->indexed.begin(); i != children->indexed.end(); ++i)
+    {
+        result = script.work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (i->second.type == FVM_VALUE_OBJECT && pending_symbol(script.movie, i->second.object))
+        {
+            order.push_back(i->first);
+        }
+    }
+    result = fvm_depth_order::sort(order, script.work);
+    if (result != FVM_OK || order.empty())
+    {
+        return result;
+    }
+    /* [GC:] A constructor can service collection before its later siblings are visited. */
+    fvm_detail::vector<FVM_Value> pending;
+    pending.reserve(order.size());
+    for (size_t i = 0; i < order.size(); ++i)
+    {
+        pending.push_back(children->indexed.find(order[i])->second);
+    }
+    FVM_ValueVectorRootScope retained(script.context, pending);
+    for (size_t i = 0; i < pending.size(); ++i)
+    {
+        FVM_Object *child = pending[i].object;
+        const unsigned long symbol = parent(child) == clip ? pending_symbol(script.movie, child) : 0;
+        if (symbol)
+        {
+            result = construct_child(script, child, symbol, available, depth + 1);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See scene.hpp. / См. scene.hpp. */
+FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, size_t count, const FVM_Value *args,
+                              size_t available, unsigned int depth)
+{
+    if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH)
+    {
+        return FVM_ERROR;
+    }
+    const Class &klass = script.movie.classes[index];
+    if (klass.entry >= script.movie.visible)
+    {
+        return FVM_NOT_FOUND;
+    }
+    Script declaring(script.context, script.movie, klass.entry, script.root, script.work);
+    FVM_Result result = declaring.initialize(available, depth);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (klass.scope.empty() || class_index(script.movie, declaring.get(klass.slot)) != index)
+    {
+        return FVM_ERROR;
+    }
+    result = init_instance(script.movie, clip, index, script.work);
+    if (result == FVM_OK)
+    {
+        result = construct_children(declaring, clip, available, depth);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Value ignored;
+    const FVM_Value receiver = object(clip);
+    result = Activation::invoke(declaring, klass.instance_init, receiver, count, args, available, depth,
+                                ignored, klass.scope.begin());
+    return result == FVM_OK && !base_constructed(instance(script.movie, receiver)) ? FVM_ERROR : result;
+}
+}

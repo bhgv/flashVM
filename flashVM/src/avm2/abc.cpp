@@ -158,7 +158,7 @@ bool instance(FVM_ABCReader &reader, FVM_ABCInstance &out)
     return reader.number(out.name) && reader.number(out.base) && reader.byte(out.flags) &&
         (!(out.flags & FVM_ABC_INSTANCE_PROTECTED) || reader.number(out.protected_ns)) &&
         reader.number(out.interfaces) && reader.numbers(out.interfaces) &&
-        reader.number(out.initializer) && traits(reader, &out.trait_count);
+        reader.number(out.initializer) && traits(reader, &out.trait_count, &out.traits);
 }
 
 

@@ -12,15 +12,15 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 
 The [AVM2 roadmap](AVM2_ROADMAP.md) tracks document class startup, ABC and SWF
 loading, language semantics, display and events, extension parity, the
-compiler and IDE, and SWF 9 acceptance. v0.2064 links definitions across ABC
-blocks and loads independent AVM2 movies through the existing playback and
-Styx VFS path. Resource class bindings and AS3 `Loader` remain in stage 2.
+compiler and IDE, and SWF 9 acceptance. v0.2065 binds library sprites to AS3
+classes with per-instance fields and methods. Timeline placement and `new`
+use the existing SWF dictionary. AS3 `Loader` and its events remain in stage 2.
 
 В [роадмапе AVM2](AVM2_ROADMAP.ru.md) описаны запуск класса документа,
 загрузка ABC и SWF, семантика языка, сцена и события, паритет расширений,
-компилятор и IDE, а также приёмка SWF 9. В v0.2064 объявления связываются
-между блоками ABC, а независимые фильмы AVM2 загружаются через существующий
-плеер и VFS Styx. На этапе 2 остаются классы ресурсов и AS3 `Loader`.
+компилятор и IDE, а также приёмка SWF 9. В v0.2065 библиотечные клипы связаны
+с классами AS3 и получают собственные поля и методы. Для таймлайна и `new`
+работает существующий словарь SWF. На этапе 2 остаются AS3 `Loader` и его события.
 
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 

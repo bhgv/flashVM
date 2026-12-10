@@ -3,6 +3,7 @@
  * RU: Инициализировать и разрешать постоянные глобалы удерживаемого домена AVM2.
  */
 #include "activation.hpp"
+#include "instance.hpp"
 #include "../avm1/encoding_constants.h"
 
 namespace fvm_avm2
@@ -29,10 +30,8 @@ FVM_Result Script::initialize(size_t available, unsigned int depth)
     {
         return FVM_ERROR;
     }
-    const DocumentClass *link = document();
-    const size_t base_count = link ? NativeMovieClip - NativeObject + 1 : 0;
-    const size_t enclosing = link ? movie.methods[link->instance_init].outer : 0;
-    const size_t used = (entry_.slot_count + 1 + base_count + enclosing) * sizeof(FVM_Value);
+    const size_t base_count = entry_.has_classes ? NativeMovieClip - NativeObject + 1 : 0;
+    const size_t used = (entry_.slot_count + 1 + base_count) * sizeof(FVM_Value);
     if (movie.state_bytes > available || used > available - movie.state_bytes)
     {
         return FVM_OUT_OF_MEMORY;
@@ -136,10 +135,7 @@ FVM_Result Script::set(size_t index, const FVM_Value &value, bool init)
     {
         return FVM_ERROR;
     }
-    const DocumentClass *link = document();
-    const fvm_detail::vector<FVM_Value> &scope = entry_.state.class_scope;
-    if (link && index == link->slot && (scope.empty() || value.type != FVM_VALUE_OBJECT ||
-        value.object != scope.back().object))
+    if (slot.klass != FVM_AVM2_NO_CLASS && class_index(movie, value) != slot.klass)
     {
         return FVM_ERROR;
     }

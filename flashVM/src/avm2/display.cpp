@@ -5,6 +5,9 @@
 #include "host_bindings.hpp"
 #include "../avm1/display_property_ids.h"
 #include "../standard/movieclip_state.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include "../standard/movieclip_scene.hpp"
+#include "../core/execution_work_scope.hpp"
 #include <cstring>
 
 namespace fvm_avm2
@@ -21,7 +24,7 @@ unsigned int display_property(const FVM_Value &name, bool movieclip)
     {
         const char *name;  /* Public AS3 property name. */
         unsigned int id;   /* Existing native clip storage property. */
-        bool timeline;     /* Requires a MovieClip document base. */
+        bool timeline;     /* Requires a MovieClip display base. */
     };
     const Member members[] = {
         {"x", FVM_AVM1_PROPERTY_X, false},
@@ -48,14 +51,14 @@ unsigned int display_property(const FVM_Value &name, bool movieclip)
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-bool has_document_property(const FVM_Value &name, bool movieclip)
+bool has_display_property(const FVM_Value &name, bool movieclip)
 {
     return display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-FVM_Result get_document_property(FVM_Context *context, FVM_Object *root, const FVM_Value &name, bool movieclip,
+FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_Value &out)
 {
     const unsigned int id = display_property(name, movieclip);
@@ -63,12 +66,12 @@ FVM_Result get_document_property(FVM_Context *context, FVM_Object *root, const F
     {
         return FVM_UNSUPPORTED;
     }
-    return fvm_movieclip_get_action_property(context, root, id, &out);
+    return fvm_movieclip_get_action_property(context, clip, id, &out);
 }
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-FVM_Result set_document_property(FVM_Context *context, FVM_Object *root, const FVM_Value &name, bool movieclip,
+FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value)
 {
     const unsigned int id = display_property(name, movieclip);
@@ -79,6 +82,62 @@ FVM_Result set_document_property(FVM_Context *context, FVM_Object *root, const F
     }
     FVM_Value number = value;
     const FVM_Result result = coerce(context, number, NumberType);
-    return result == FVM_OK ? fvm_movieclip_set_action_property(context, root, id, number) : result;
+    return result == FVM_OK ? fvm_movieclip_set_action_property(context, clip, id, number) : result;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+bool has_display_method(const FVM_Value &name)
+{
+    const char member[] = "getChildByName";
+    return name.type == FVM_VALUE_STRING && fvm_value_string_size(&name) == sizeof(member) - 1 &&
+        std::memcmp(name.string, member, sizeof(member) - 1) == 0;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result call_display(FVM_Object *clip, const FVM_Value &name, size_t count, const FVM_Value *args,
+                        FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    using namespace fvm_movieclip_storage;
+    if (!has_display_method(name))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (count != 1 || args[0].type != FVM_VALUE_STRING)
+    {
+        return FVM_ERROR;
+    }
+    FVM_Object *children = 0;
+    FVM_Result result = fvm_movieclip_scene_children(clip, &children);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const size_t length = fvm_value_string_size(args);
+    FVM_Object *selected = 0;
+    unsigned long depth = 0;
+    for (Slots::const_iterator i = children->indexed.begin(); i != children->indexed.end(); ++i)
+    {
+        result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (selected && i->first >= depth)
+        {
+            continue;
+        }
+        FVM_Value child;
+        if (i->second.type == FVM_VALUE_OBJECT && i->second.object &&
+            field(i->second.object, "_name", child) == FVM_OK && child.type == FVM_VALUE_STRING &&
+            fvm_value_string_size(&child) == length && !std::memcmp(child.string, args[0].string, length))
+        {
+            selected = i->second.object;
+            depth = i->first;
+        }
+    }
+    out = object(selected);
+    return FVM_OK;
 }
 }

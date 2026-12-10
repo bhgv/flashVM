@@ -16,12 +16,17 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
 
 /* [GC:] EN: Retain the same-context domain in private clip content.
  * RU: Удержать ресурс домена того же контекста в закрытом содержимом клипа. */
-void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *domain);
+void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *library, FVM_Object *domain);
 
 
 /* EN: Read private clip content's domain without invoking script.
  * RU: Получить домен закрытого содержимого клипа без вызова скрипта. */
 FVM_Object *fvm_avm2_bound_domain(const FVM_Object *content);
+
+
+/* EN: Get the timeline domain of a root or a clip from its native dictionary.
+ * RU: Получить домен шкалы корня или клипа из его нативного словаря. */
+FVM_Object *fvm_avm2_timeline_domain(const FVM_Object *content);
 
 
 /* EN: Access an owner-thread domain plan from its managed resource.

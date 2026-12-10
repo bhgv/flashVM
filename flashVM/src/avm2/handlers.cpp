@@ -145,6 +145,8 @@ FVM_JitStep instruction_handler(Opcode opcode)
     case ReturnValue:
     case Throw:
         return fvm_abc_control;
+    case IncrementInt:
+    case DecrementInt:
     case Add:
     case Subtract:
     case Multiply:

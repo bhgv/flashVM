@@ -27,6 +27,17 @@ Activation::Activation(Script &script, Method &method, const FVM_Value *outer, s
 FVM_Result Activation::numeric(const Instruction &ins)
 {
     const Opcode opcode = ins.opcode;
+    if (opcode == IncrementInt || opcode == DecrementInt)
+    {
+        FVM_Value &operand = stack_.back();
+        const FVM_Result result = coerce(script_.context, operand, UIntType);
+        if (result == FVM_OK)
+        {
+            const unsigned long word = static_cast<unsigned long>(operand.number);
+            fvm_value_number(&operand, fvm_numeric_signed_word(opcode == IncrementInt ? word + 1 : word - 1));
+        }
+        return result;
+    }
     FVM_Value &left = stack_[stack_.size() - 2];
     const FVM_Value &right = stack_.back();
     if (opcode == AddInt || opcode == SubtractInt || opcode == MultiplyInt)

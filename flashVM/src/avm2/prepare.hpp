@@ -4,30 +4,13 @@
  */
 #ifndef FVM_AVM2_PREPARE_HPP
 #define FVM_AVM2_PREPARE_HPP
+#include "initializer.hpp"
 #include "constants.hpp"
 #include "../details/hash_table.hpp"
 #include "../details/string.hpp"
 
 namespace fvm_avm2
 {
-
-
-/* EN: Key a trait by an interned namespace and counted spelling.
- * RU: Ключ члена по номеру пространства имён и имени с длиной. */
-struct TraitKey
-{
-    size_t space;      /* Namespace identity within the owning map. */
-    const char *text;  /* Borrowed local name. */
-    size_t length;     /* Counted name byte length. */
-
-
-    /* EN: Compare keys, including embedded NUL. RU: Сравнить ключи с учётом нулевых байтов. */
-    bool operator==(const TraitKey &other) const;
-};
-
-
-/* EN: Hash the namespace and counted spelling. RU: Хешировать пространство и имя с длиной. */
-unsigned long hash_key(const TraitKey &key);
 
 
 /* EN: Keep one script's numeric slots and sparse instruction links.
@@ -37,6 +20,7 @@ struct ScriptLink
     fvm_detail::map<unsigned long, size_t> slot_ids;  /* Authored slot ID to script-relative ordinal. */
     fvm_detail::map<unsigned long, size_t> names;     /* Used multiname indices to linked properties. */
     size_t entry;                                    /* Script's stable movie entry number. */
+    bool has_classes;                               /* Script declares a class slot. */
 };
 
 
@@ -52,14 +36,15 @@ struct Block
     fvm_detail::map<TraitKey, Property> traits;      /* QName declarations in the local ABC pool. */
     size_t base;                                   /* First slot in the movie's method table. */
     size_t first_entry;                            /* First script entry owned by this block. */
-    size_t class_name;                             /* Multiname index of the document class, or zero. */
+    size_t first_class;                            /* First class index in the domain. */
+    fvm_detail::vector<unsigned long> class_names; /* ABC name pool indices of paired class records. */
 
 
     /* EN: Start a declaration scope at the given movie table offsets.
      * RU: Создать область объявлений по указанным смещениям таблиц фильма. */
-    Block(const FVM_AVM2BlockSource &abc, size_t base_index, size_t entry_index)
+    Block(const FVM_AVM2BlockSource &abc, size_t base_index, size_t entry_index, size_t class_index)
         : source(abc), bodies(abc.layout.method_count), signatures(abc.layout.method_count),
-          scripts(abc.layout.script_count), base(base_index), first_entry(entry_index), class_name(0)
+          scripts(abc.layout.script_count), base(base_index), first_entry(entry_index), first_class(class_index)
     {
     }
 };
@@ -77,6 +62,8 @@ struct Linker
     fvm_detail::vector<unsigned char> queued;           /* Whether each method has entered the worklist. */
     size_t limit;                                      /* Memory available for the plan after linker storage. */
     size_t lookup_budget;                              /* Remaining work for counted namespace lookup. */
+    size_t next_namespace;                             /* Next available movie-local namespace identity. */
+    fvm_detail::map<fvm_detail::string, size_t> class_names; /* Public dotted class name to domain index. */
 
 
     /* EN: Prepare a linker for the unpublished domain with a shared allocation allowance.
@@ -110,9 +97,19 @@ struct Linker
 FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, size_t at, unsigned long count);
 
 
-/* EN: Validate the paired class records, resolve root_name, and enqueue its initializers.
- * RU: Проверить парные записи класса, сопоставить root_name и поставить инициализаторы в очередь. */
-FVM_Result read_document_class(Block &block, const char *root_name, DocumentClass &document);
+/* EN: Read paired display class records and their instance trait tables.
+ * RU: Прочитать парные записи классов сцены и таблицы членов экземпляров. */
+FVM_Result read_classes(Linker &linker, Block &block);
+
+
+/* EN: Match SymbolClass records to previously registered classes in this movie.
+ * RU: Сопоставить записи SymbolClass с ранее объявленными классами фильма. */
+FVM_Result link_symbols(Linker &linker, const fvm_detail::vector<FVM_AVM2SymbolSource> &symbols);
+
+
+/* EN: Interpret a field's scalar type, default and mutability.
+ * RU: Прочитать скалярный тип, значение по умолчанию и изменяемость поля. */
+FVM_Result read_slot(const Constants &constants, const FVM_ABCTrait &trait, Slot &out);
 
 
 /* EN: Resolve one static property and cache its stable plan index.

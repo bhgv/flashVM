@@ -9,6 +9,7 @@
 #include "names.hpp"
 #include "flashvm/value.h"
 #include "../details/vector.hpp"
+#include "../details/hash_table.hpp"
 
 
 class FVM_ExecutionWorkScope; /* Shared budget and worker cancellation. */
@@ -84,6 +85,8 @@ enum Opcode
     Add = 0xa0,           /* Add two numbers in the numeric subset. */
     Subtract = 0xa1,      /* Subtract two numbers in the numeric subset. */
     Multiply = 0xa2,      /* Multiply two numbers in the numeric subset. */
+    IncrementInt = 0xc0,  /* Increment with signed 32-bit wrap. */
+    DecrementInt = 0xc1,  /* Decrement with signed 32-bit wrap. */
     AddInt = 0xc5,        /* Add with signed 32-bit wrap. */
     SubtractInt = 0xc6,   /* Subtract with signed 32-bit wrap. */
     MultiplyInt = 0xc7,   /* Multiply with signed 32-bit wrap. */
@@ -113,6 +116,7 @@ struct Instruction
 struct Method
 {
     size_t entry;          /* Lexical script owner selected at link time. */
+    size_t klass;          /* Declaring class, or FVM_AVM2_NO_CLASS for script methods. */
     size_t first;          /* First instruction in the movie's stream. */
     size_t length;         /* Verified instruction count. */
     size_t locals;         /* Number of local registers, including the receiver. */
@@ -128,20 +132,18 @@ struct Method
 };
 
 
-/* EN: Persistent script globals and class scopes. The movie resource traces their values.
- * RU: Постоянные глобалы и области класса. Ресурс фильма обходит их значения. */
+/* EN: Persistent script globals and native base handles traced by the movie resource.
+ * RU: Постоянные глобалы и нативные базы, которые обходит ресурс фильма. */
 struct ScriptState
 {
     fvm_detail::vector<FVM_Value> values;      /* Global receiver followed by the fixed slots. */
     fvm_detail::vector<FVM_Value> display;     /* Native base class identities. */
-    fvm_detail::vector<FVM_Value> class_scope; /* Captured document scope. */
     bool initializing;                        /* An initializer is already on the call stack. */
     bool ready;                               /* Its scope was initialized successfully. */
-    bool base_constructed;                    /* Its root constructor completed super(). */
 
 
     /* EN: Prepare an uninitialized script. RU: Подготовить новый скрипт. */
-    ScriptState() : initializing(false), ready(false), base_constructed(false)
+    ScriptState() : initializing(false), ready(false)
     {
     }
 };
@@ -158,20 +160,27 @@ struct Entry
     size_t slots;       /* First slot descriptor owned by this script. */
     size_t slot_count;  /* Number of fixed script slots. */
     bool eager;        /* The last script of an ABC without its lazy flag. */
+    bool has_classes;  /* Native base handles can be needed to create its classes. */
     ScriptState state; /* Allocated on demand and retained until domain release. */
 };
 
 
-/* EN: Binding of the one supported AS3 document class to its owning script.
- * RU: Привязка поддерживаемого класса документа AS3 к его скрипту. */
-struct DocumentClass
+/* EN: Key a trait by its namespace and counted spelling.
+ * RU: Ключ члена по номеру пространства и имени с длиной. */
+struct TraitKey
 {
-    size_t entry;           /* Owning entry, or an invalid index if absent. */
-    size_t static_init;     /* Verified static initializer method. */
-    size_t instance_init;   /* Verified instance initializer method. */
-    size_t slot;            /* Owning script's class slot. */
-    GlobalNative base;      /* Exact built-in base class. */
+    size_t space;      /* Namespace identity within the owning map. */
+    const char *text;  /* Borrowed local name. */
+    size_t length;     /* Counted name byte length. */
+
+
+    /* EN: Compare counted names and namespaces. RU: Сравнить имена с длиной и пространства. */
+    bool operator==(const TraitKey &other) const;
 };
+
+
+/* EN: Hash the namespace and name bytes. RU: Хешировать пространство и байты имени. */
+unsigned long hash_key(const TraitKey &key);
 
 
 /* EN: One formal argument and its trailing optional default.
@@ -188,6 +197,7 @@ struct Parameter
 struct Slot
 {
     Type type;         /* Conversion applied when the slot is written. */
+    size_t klass;      /* Required class identity for a class definition slot, otherwise no class. */
     bool constant;     /* Only the first initproperty may set a const. */
     bool initialized;  /* Explicit default already initialized a const. */
     FVM_Value initial; /* Borrowed scalar constant or implicit type default. */
@@ -199,7 +209,7 @@ enum BindingKind
     NoBinding,    /* No script member was declared for this name. */
     SlotBinding,  /* Script-global variable or constant. */
     MethodBinding,/* Script-global callable method. */
-    ClassBinding  /* Script-global document class slot. */
+    ClassBinding  /* Script-global class definition slot. */
 };
 
 
@@ -213,6 +223,35 @@ struct Property
     GlobalNative native; /* Explicit native lookup for a script-global receiver. */
     FVM_Value member;    /* Counted public name for a native receiver, or undefined. */
     bool exported;       /* The matched declaration is visible to domain-only lookup. */
+    size_t names;        /* First candidate QName for instance dispatch. */
+    size_t name_count;   /* Number of candidate QNames. */
+};
+
+
+/* EN: An addressable instance field or method.
+ * RU: Адресуемое поле или метод экземпляра. */
+struct InstanceMember
+{
+    BindingKind binding; /* SlotBinding or MethodBinding. */
+    size_t target;       /* Instance slot ordinal or absolute method index. */
+};
+
+
+/* [GC:] EN: A display-backed class declaration and its captured static scope.
+ * RU: Объявление класса сцены и захваченная статическая область. */
+struct Class
+{
+    size_t entry;                                      /* Script that publishes this class. */
+    size_t static_init;                                /* Static initializer method. */
+    size_t instance_init;                              /* Constructor method. */
+    size_t slot;                                       /* Owning script's class slot. */
+    GlobalNative base;                                 /* Immediate native Sprite or MovieClip base. */
+    unsigned int symbol;                               /* SWF character ID, zero for the document. */
+    unsigned int symbol_frame;                         /* First linked frame, zero without linkage. */
+    fvm_detail::vector<Slot> fields;                    /* Immutable typed defaults for instance slots. */
+    fvm_detail::map<unsigned long, size_t> slot_ids;    /* Authored slot ID to field ordinal. */
+    fvm_detail::map<TraitKey, InstanceMember> members;  /* Fields and methods by exact QName. */
+    fvm_detail::vector<FVM_Value> scope;                /* Captured scope ending with the class value. */
 };
 }
 
@@ -228,7 +267,12 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::Method> methods;          /* Method slots grouped by ABC block. */
     fvm_detail::vector<fvm_avm2::Entry> entries;            /* Initializers in frame and script order. */
     fvm_detail::vector<fvm_avm2::Instruction> instructions;/* Contiguous verified instructions. */
-    fvm_avm2::DocumentClass document_class;                 /* Verified root linkage, if declared. */
+    fvm_detail::vector<fvm_avm2::Class> classes;             /* Authored display-backed classes. */
+    fvm_detail::vector<fvm_avm2::TraitKey> member_names;     /* Instance name candidates used by properties. */
+    fvm_detail::map<unsigned long, size_t> symbols;         /* SWF resource ID to authored class. */
+    size_t document_class;                                 /* Class linked to the root, or no class. */
+    size_t class_bytes;                                    /* Retained instance trait and slot table storage. */
+    unsigned int registered_frame;                         /* Highest frame whose ABC has been registered. */
     size_t native_bytes;                                  /* Bytes of mapped native method code. */
     size_t native_methods;                                /* Count of cached native method mappings. */
     size_t visible;                                       /* First entry whose ABC has not yet been registered. */
@@ -238,17 +282,14 @@ struct FVM_AVM2Movie
     bool enabled;                                         /* FileAttributes selects AVM2. */
     bool constructed;                                     /* Document instance was constructed. */
     FVM_Context *owner;                                   /* Owner for resource lifetime accounting. */
+    FVM_Object *resource;                                 /* [GC:] Managed anchor for authored class values. */
+    FVM_Object *library;                                  /* [GC:] Native dictionary for instances. */
 
 
     /* EN: Prepare an empty unpublished plan. RU: Подготовить пустой план до публикации. */
-    FVM_AVM2Movie() : native_bytes(0), native_methods(0), visible(0), state_bytes(0), next(0), fault(FVM_OK),
-        enabled(false), constructed(false), owner(0)
+    FVM_AVM2Movie() : document_class(FVM_AVM2_NO_CLASS), class_bytes(0), registered_frame(0), native_bytes(0), native_methods(0),
+        visible(0), state_bytes(0), next(0), fault(FVM_OK), enabled(false), constructed(false), owner(0), resource(0), library(0)
     {
-        document_class.entry = FVM_AVM2_NO_ENTRY;
-        document_class.static_init = 0;
-        document_class.instance_init = 0;
-        document_class.slot = 0;
-        document_class.base = fvm_avm2::NoNative;
     }
 
 
@@ -277,17 +318,28 @@ struct FVM_AVM2BlockSource
 };
 
 
+/* EN: One validated SymbolClass record borrowing its spelling from the SWF.
+ * RU: Проверенная запись SymbolClass с заимствованным именем из SWF. */
+struct FVM_AVM2SymbolSource
+{
+    unsigned int id;      /* Dictionary character ID, zero for the document. */
+    const char *name;     /* NUL-terminated fully qualified class name. */
+    unsigned int frame;   /* Frame that declares the binding. */
+    size_t blocks;        /* Number of ABC tags seen before the binding. */
+};
+
+
 /* EN: Index declarations across sources, then verify reachable methods. Copy ABC
  * data into movie. Discard movie on failure. limit bounds retained and temporary data.
  * RU: Индексировать объявления sources и проверить достижимые методы. Скопировать
  * ABC в movie. При ошибке отбросить movie. limit ограничивает общую память. */
 FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_AVM2BlockSource> &sources,
-                           const char *root_name, size_t limit);
+                           const fvm_detail::vector<FVM_AVM2SymbolSource> &symbols, size_t limit);
 
 
-/* EN: Advance the optional domain of root through frame with shared work accounting.
- * RU: Продвинуть необязательный домен root до frame с общим бюджетом работы. */
-FVM_Result fvm_avm2_enter_frame(FVM_Context *context, FVM_Object *root, FVM_Object *domain,
+/* EN: Enter the clip's AVM2 frame in domain, using the existing traversal budget.
+ * RU: Войти на кадр клипа AVM2 в domain, используя существующий бюджет обхода. */
+FVM_Result fvm_avm2_enter_frame(FVM_Context *context, FVM_Object *clip, FVM_Object *domain,
                                unsigned long frame, FVM_ExecutionWorkScope &work);
 
 #endif

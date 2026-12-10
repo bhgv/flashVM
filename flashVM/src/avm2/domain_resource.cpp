@@ -6,6 +6,7 @@
 #include "prepare.hpp"
 #include "../core/runtime.hpp"
 #include "../gc/common/edges.hpp"
+#include "../standard/movieclip_storage.hpp"
 #include <new>
 
 namespace
@@ -57,8 +58,10 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
         return result;
     }
     movie->owner = context;
+    movie->resource = resource;
     movie->enabled = true;
     movie->document_class = plan.document_class;
+    movie->class_bytes = plan.class_bytes;
     movie->abc_bytes.swap(plan.abc_bytes);
     movie->entries.swap(plan.entries);
     movie->parameters.swap(plan.parameters);
@@ -66,6 +69,9 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->slots.swap(plan.slots);
     movie->methods.swap(plan.methods);
     movie->instructions.swap(plan.instructions);
+    movie->classes.swap(plan.classes);
+    movie->member_names.swap(plan.member_names);
+    movie->symbols.swap(plan.symbols);
     resource->resource_kind = FVM_RESOURCE_AVM2_DOMAIN;
     resource->resource = movie;
     resource->release_resource = release_domain;
@@ -76,13 +82,13 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
 
 
 /* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
-void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *domain)
+void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *library, FVM_Object *domain)
 {
-    FVM_Value value;
-    fvm_value_undefined(&value);
-    value.type = FVM_VALUE_OBJECT;
-    value.object = domain;
+    FVM_AVM2Movie &movie = *fvm_avm2_domain_plan(domain);
+    const FVM_Value value = fvm_movieclip_storage::object(domain);
     content->properties[DomainProperty] = value;
+    library->properties[DomainProperty] = value;
+    movie.library = library;
 }
 
 
@@ -91,6 +97,24 @@ FVM_Object *fvm_avm2_bound_domain(const FVM_Object *content)
 {
     fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator match = content->properties.find(DomainProperty);
     return match != content->properties.end() && match->second.type == FVM_VALUE_OBJECT ? match->second.object : 0;
+}
+
+
+/* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
+FVM_Object *fvm_avm2_timeline_domain(const FVM_Object *content)
+{
+    FVM_Object *domain = fvm_avm2_bound_domain(content);
+    if (domain)
+    {
+        return domain;
+    }
+    typedef fvm_movieclip_storage::Properties Properties;
+    const Properties::const_iterator library = content->properties.find("library");
+    if (library != content->properties.end() && library->second.type == FVM_VALUE_OBJECT && library->second.object)
+    {
+        domain = fvm_avm2_bound_domain(library->second.object);
+    }
+    return domain;
 }
 
 
@@ -113,7 +137,7 @@ size_t fvm_avm2_domain_bytes(const FVM_AVM2Movie &movie)
 size_t fvm_avm2_domain_edges(const FVM_Object *domain)
 {
     const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
-    return movie ? movie->state_bytes / sizeof(FVM_Value) : 0;
+    return movie ? 1 + movie->state_bytes / sizeof(FVM_Value) : 0;
 }
 
 
@@ -125,11 +149,15 @@ void fvm_avm2_visit_domain(const FVM_Object *domain, const FVM_GCVisitor &visito
     {
         return;
     }
+    visitor.value(fvm_movieclip_storage::object(movie->library));
     for (size_t i = 0; i < movie->entries.size(); ++i)
     {
         const fvm_avm2::ScriptState &state = movie->entries[i].state;
         visit(state.values, visitor);
         visit(state.display, visitor);
-        visit(state.class_scope, visitor);
+    }
+    for (size_t i = 0; i < movie->classes.size(); ++i)
+    {
+        visit(movie->classes[i].scope, visitor);
     }
 }

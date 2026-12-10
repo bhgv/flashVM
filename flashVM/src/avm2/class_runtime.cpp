@@ -1,0 +1,140 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Materialize authored AVM2 classes and execute their initializers.
+ * RU: Создавать классы AVM2 и выполнять их инициализаторы.
+ */
+#include "activation.hpp"
+#include "instance.hpp"
+#include "host_bindings.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_storage.hpp"
+
+namespace fvm_avm2
+{
+using namespace fvm_movieclip_storage;
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+bool Script::scope_receiver(const FVM_Value &receiver) const
+{
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object)
+    {
+        return false;
+    }
+    if (owns(receiver) || display_node(movie, receiver) || class_index(movie, receiver) != FVM_AVM2_NO_CLASS)
+    {
+        return true;
+    }
+    for (size_t i = 0; i < entry_.state.display.size(); ++i)
+    {
+        const FVM_Value &base = entry_.state.display[i];
+        if (base.type == FVM_VALUE_OBJECT && base.object == receiver.object)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
+{
+    if (id < NativeObject || id > NativeMovieClip)
+    {
+        return native_class(context, id, out);
+    }
+    if (entry_.state.display.empty())
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Value &value = entry_.state.display[id - NativeObject];
+    if (value.type != FVM_VALUE_OBJECT)
+    {
+        FVM_Object *base = 0;
+        const FVM_Result result = fvm_object_create(context, &base);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        value = object(base);
+    }
+    out = value;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Value *outer, size_t outer_count,
+                            const fvm_detail::vector<FVM_Value> &local, size_t available, unsigned int depth,
+                            FVM_Value &out)
+{
+    Class &klass = movie.classes[index];
+    if (klass.entry != this->index || !klass.scope.empty() || base.type != FVM_VALUE_OBJECT ||
+        base.object != entry_.state.display[klass.base - NativeObject].object)
+    {
+        return FVM_ERROR;
+    }
+    const size_t captured = outer_count + local.size() + 1;
+    if (captured > FVM_AVM2_CLASS_SCOPES || movie.methods[klass.static_init].outer > captured ||
+        movie.methods[klass.instance_init].outer > captured)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (movie.state_bytes > available || captured > (available - movie.state_bytes) / sizeof(FVM_Value))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    movie.state_bytes += captured * sizeof(FVM_Value);
+    klass.scope.resize(captured);
+    for (size_t i = 0; i < outer_count; ++i)
+    {
+        klass.scope[i] = outer[i];
+    }
+    for (size_t i = 0; i < local.size(); ++i)
+    {
+        klass.scope[outer_count + i] = local[i];
+    }
+    FVM_Object *value = 0;
+    const FVM_Result allocated = fvm_object_create(context, &value);
+    if (allocated != FVM_OK)
+    {
+        return allocated;
+    }
+    klass.scope.back() = object(value);
+    value->resource_kind = FVM_RESOURCE_AVM2_CLASS;
+    value->resource_result = object(movie.resource);
+    value->resource_result_valid = true;
+    value->indexed[FVM_AVM2_CLASS_INDEX_SLOT] = number(static_cast<double>(index));
+    FVM_Value ignored;
+    const FVM_Result initialized = Activation::invoke(*this, klass.static_init, klass.scope.back(), 0, 0, available,
+                                                      depth, ignored, klass.scope.begin());
+    if (initialized == FVM_OK)
+    {
+        out = klass.scope.back();
+    }
+    return initialized;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::class_operation(const Instruction &ins)
+{
+    if (ins.opcode == ConstructSuper)
+    {
+        const FVM_Result result = construct_base(script_.movie, method_.klass, stack_.back());
+        if (result == FVM_OK)
+        {
+            stack_.pop_back();
+        }
+        return result;
+    }
+    FVM_Value klass;
+    const FVM_Result result = script_.new_class(ins.index, stack_.back(), outer_, method_.outer, scopes_,
+                                               available_, depth_ + 1, klass);
+    if (result == FVM_OK)
+    {
+        stack_.back() = klass;
+    }
+    return result;
+}
+}

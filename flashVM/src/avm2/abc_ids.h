@@ -40,6 +40,7 @@
 #define FVM_ABC_TRAIT_FUNCTION 5U    /* Slot containing a function. */
 #define FVM_ABC_TRAIT_CONST 6U       /* Read-only fixed slot. */
 #define FVM_ABC_TRAIT_KIND_MASK 0x0fU /* Low nibble holding the trait kind. */
+#define FVM_ABC_TRAIT_FINAL 0x10U    /* This declared method cannot be overridden. */
 #define FVM_ABC_TRAIT_METADATA 0x40U /* A metadata index list follows the trait. */
 #define FVM_ABC_METHOD_OPTIONAL 0x08U /* The signature supplies trailing defaults. */
 #define FVM_ABC_METHOD_NAMES 0x80U   /* Debug parameter names follow the signature. */
@@ -48,7 +49,10 @@
 #define FVM_ABC_INSTANCE_FINAL 0x02U     /* No further subclass is allowed. */
 #define FVM_ABC_INSTANCE_INTERFACE 0x04U /* Declares an interface rather than a class. */
 #define FVM_ABC_INSTANCE_PROTECTED 0x08U /* A protected namespace index follows. */
-#define FVM_AVM2_DOCUMENT_SCOPES 32U /* Maximum captured scope depth for document initializers. */
+#define FVM_AVM2_CLASS_SCOPES 32U /* Maximum captured scope depth of a class. */
+#define FVM_AVM2_NO_CLASS ((size_t)-1) /* This declaration or receiver has no authored class. */
+#define FVM_AVM2_NO_SLOT ((size_t)-1) /* No matching slot in the lexical script. */
+#define FVM_AVM2_CLASS_INDEX_SLOT 0U /* Private class value's numeric index in the domain. */
 #define FVM_AVM2_NO_ENTRY ((size_t)-1) /* A method or binding has no script owner. */
 
 #endif

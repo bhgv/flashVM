@@ -68,6 +68,7 @@
 #include "../core/value_vector_root_scope.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../avm2/domain_resource.hpp"
+#include "../avm2/scene.hpp"
 #include "flashvm/property.h"
 #include "flashvm/serialization.h"
 #include "flashvm/movieclip.h"
@@ -949,20 +950,17 @@ FVM_Result attach_movie(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM
     {
         return r;
     }
-    FVM_Object *child = 0, *child_frames = 0;
+    FVM_Object *child = 0;
     r = make(c, name.string, (unsigned int)total, proto, &child);
     if (r != FVM_OK)
     {
         return r;
     }
-    r = private_object(child->resource_result.object, "frames", child_frames);
+    r = fvm_movieclip_copy_symbol_frames(child, frames);
     if (r != FVM_OK)
     {
         return r;
     }
-    /* [GC:] Only immutable frame records are shared; each child owns its mutable frame table. */
-    child_frames->indexed = frames->indexed;
-    fvm_movieclip_sound_copy_binding(frames, child_frames);
     child->resource_result.object->properties["library"] = object(library);
     if (origin.type == FVM_VALUE_STRING)
     {
@@ -996,7 +994,7 @@ FVM_Result duplicate_instance(FVM_Context *c, FVM_Object *o, unsigned int n, con
     {
         return r;
     }
-    if (c->avm2_domains && fvm_avm2_bound_domain(data))
+    if (c->avm2_domains && fvm_avm2_timeline_domain(data))
     {
         return FVM_UNSUPPORTED;
     }
@@ -4063,7 +4061,7 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_Object *domain = c->avm2_domains ? fvm_avm2_bound_domain(data) : 0;
+    FVM_Object *domain = c->avm2_domains ? fvm_avm2_timeline_domain(data) : 0;
     FVM_AVM2Movie *movie = domain ? fvm_avm2_domain_plan(domain) : 0;
     if (movie && movie->fault != FVM_OK)
     {
@@ -4088,7 +4086,10 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
             data->properties["frame"] = number(current);
         }
         bool loop = entered.number && current == 1;
-        r = fvm_movieclip_scene_run(c, o, current, loop);
+        if (entered.number || !movie || !fvm_avm2_scene_prepared(data, current))
+        {
+            r = fvm_movieclip_scene_run(c, o, current, loop);
+        }
         if (r != FVM_OK)
         {
             return r;
@@ -4852,6 +4853,11 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
     {
         r = integer_field(placement, "token", 0xffffffffUL, token);
     }
+    if (r == FVM_OK && !total && c->avm2_domains && fvm_avm2_bound_domain(library))
+    {
+        /* An End-only AVM2 sprite presents one blank frame when instantiated. */
+        total = 1;
+    }
     if (r != FVM_OK || !total || !depth || !token)
     {
         return FVM_INVALID_ARGUMENT;
@@ -4917,19 +4923,16 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
             return r;
         }
     }
-    FVM_Object *child = 0, *child_frames = 0;
+    FVM_Object *child = 0;
     r = make(c, name.string, (unsigned int)total, art ? 0 : proto, &child);
     if (r == FVM_OK)
     {
-        r = private_object(child->resource_result.object, "frames", child_frames);
+        r = fvm_movieclip_copy_symbol_frames(child, frames);
     }
     if (r != FVM_OK)
     {
         return r;
     }
-    /* [GC:] The instance owns its frame table and retains its source library/definition. */
-    child_frames->indexed = frames->indexed;
-    fvm_movieclip_sound_copy_binding(frames, child_frames);
     FVM_Object *data = child->resource_result.object;
     data->properties["library"] = object(library);
     if (origin.type == FVM_VALUE_STRING)
@@ -5586,6 +5589,14 @@ fvm_movieclip_image_content(FVM_Context *c, const FVM_Value &bitmap, unsigned wi
         }
     }
     return end_fill(c, *out, 0, 0, &result, 0);
+}
+
+
+/* [GC:] EN/RU: See movieclip_construction.hpp. / См. movieclip_construction.hpp. */
+FVM_Result fvm_movieclip_make_intrinsic(FVM_Context *context, const char *name, unsigned int frames,
+                                       FVM_Object *prototype, FVM_Object **out)
+{
+    return make(context, name, frames, prototype, out);
 }
 
 

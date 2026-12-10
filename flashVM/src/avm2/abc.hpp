@@ -60,6 +60,7 @@ struct FVM_ABCInstance
     unsigned long interfaces;    /* Number of implemented interfaces. */
     unsigned long initializer;   /* Instance constructor method index. */
     unsigned long trait_count;   /* Number of instance traits. */
+    size_t traits;               /* Offset of the first instance trait. */
 };
 
 

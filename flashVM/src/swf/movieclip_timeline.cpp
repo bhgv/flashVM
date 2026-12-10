@@ -387,7 +387,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         }
         if (domain)
         {
-            fvm_avm2_bind_domain(clip->resource_result.object, domain);
+            fvm_avm2_bind_domain(clip->resource_result.object, library, domain);
         }
         *out = clip;
         return FVM_OK;

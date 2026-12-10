@@ -150,10 +150,10 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     const size_t method_index = block.base + index;
     Method &method = movie.methods[method_index];
     ScriptLink &script = block.scripts[method.entry - block.first_entry];
-    const bool document = script.entry == movie.document_class.entry;
-    const bool constructor = document && method_index == movie.document_class.instance_init;
-    const bool static_init = document && method_index == movie.document_class.static_init;
-    const size_t outer_limit = constructor || static_init ? FVM_AVM2_DOCUMENT_SCOPES : 1;
+    const Class *klass = method.klass == FVM_AVM2_NO_CLASS ? 0 : &movie.classes[method.klass];
+    const bool constructor = klass && method_index == klass->instance_init;
+    const bool static_init = klass && method_index == klass->static_init;
+    const size_t outer_limit = klass ? FVM_AVM2_CLASS_SCOPES : 1;
     if (body.initial_scope > outer_limit || body.exception_count || body.trait_count)
     {
         return FVM_UNSUPPORTED;

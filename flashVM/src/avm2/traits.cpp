@@ -29,19 +29,15 @@ unsigned long hash_key(const TraitKey &key)
 }
 
 
-namespace
-{
-
-
-/* EN: Parse a fixed slot, preserving its declared default and mutability.
- * RU: Прочитать фиксированный слот, сохраняя значение по умолчанию и изменяемость. */
-FVM_Result make_slot(const Constants &constants, const FVM_ABCTrait &trait, Slot &out)
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+FVM_Result read_slot(const Constants &constants, const FVM_ABCTrait &trait, Slot &out)
 {
     FVM_Result result = type_at(constants.names, trait.target, out.type);
     if (result != FVM_OK || out.type == VoidType)
     {
         return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
     }
+    out.klass = FVM_AVM2_NO_CLASS;
     out.constant = (trait.flags & FVM_ABC_TRAIT_KIND_MASK) == FVM_ABC_TRAIT_CONST;
     out.initialized = trait.value != 0;
     if (trait.value)
@@ -54,6 +50,9 @@ FVM_Result make_slot(const Constants &constants, const FVM_ABCTrait &trait, Slot
     }
     return result;
 }
+
+namespace
+{
 
 
 /* EN: Install one QName, refusing duplicates even if encoded with different pool entries.
@@ -102,15 +101,15 @@ FVM_Result install(Linker &linker, Block &block, const FVM_ABCTrait &trait, cons
 
 /* EN: Match an authored class trait with the already validated instance QName.
  * RU: Сопоставить член класса с проверенным QName записи экземпляра. */
-bool declares_document(const Block &block, const FVM_ABCTrait &trait)
+bool declares_class(const Block &block, const FVM_ABCTrait &trait)
 {
     const Names &names = block.constants.names;
-    if (trait.target || !trait.name || trait.name >= names.values.size())
+    if (trait.target >= block.class_names.size() || !trait.name || trait.name >= names.values.size())
     {
         return false;
     }
     const Name &actual = names.values[trait.name];
-    const Name &expected = names.values[block.class_name];
+    const Name &expected = names.values[block.class_names[trait.target]];
     if (!actual.qualified || !actual.text || actual.space != expected.space)
     {
         return false;
@@ -150,7 +149,7 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
         const unsigned int kind = record.flags & FVM_ABC_TRAIT_KIND_MASK;
         if (kind == FVM_ABC_TRAIT_SLOT || kind == FVM_ABC_TRAIT_CONST || kind == FVM_ABC_TRAIT_CLASS)
         {
-            if (kind == FVM_ABC_TRAIT_CLASS && (!block.class_name || !declares_document(block, record)))
+            if (kind == FVM_ABC_TRAIT_CLASS && !declares_class(block, record))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -183,6 +182,7 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
         binding.entry = script.entry;
         binding.exported = false;
         binding.native = NoNative;
+        binding.names = binding.name_count = 0;
         fvm_value_undefined(&binding.member);
         if ((record.flags & FVM_ABC_TRAIT_KIND_MASK) == FVM_ABC_TRAIT_METHOD)
         {
@@ -193,7 +193,8 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
             binding.binding = MethodBinding;
             binding.target = block.base + record.target;
             Method &method = movie.methods[binding.target];
-            if (method.entry != FVM_AVM2_NO_ENTRY && method.entry != script.entry)
+            if (method.klass != FVM_AVM2_NO_CLASS ||
+                (method.entry != FVM_AVM2_NO_ENTRY && method.entry != script.entry))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -212,13 +213,17 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
             Slot slot;
             if ((record.flags & FVM_ABC_TRAIT_KIND_MASK) == FVM_ABC_TRAIT_CLASS)
             {
-                if (movie.document_class.entry != FVM_AVM2_NO_ENTRY)
+                const size_t index = block.first_class + record.target;
+                Class &klass = movie.classes[index];
+                if (klass.entry != FVM_AVM2_NO_ENTRY)
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
-                movie.document_class.slot = ordinal;
-                movie.document_class.entry = script.entry;
+                klass.slot = ordinal;
+                klass.entry = script.entry;
+                script.has_classes = true;
                 slot.type = ObjectType;
+                slot.klass = index;
                 slot.constant = true;
                 slot.initialized = false;
                 default_value(slot.type, slot.initial);
@@ -226,7 +231,7 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
             }
             else
             {
-                const FVM_Result result = make_slot(block.constants, record, slot);
+                const FVM_Result result = read_slot(block.constants, record, slot);
                 if (result != FVM_OK)
                 {
                     return result;
@@ -284,6 +289,11 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
     link.binding = NoBinding;
     link.target = 0;
     link.native = name.native;
+    link.names = movie.member_names.size();
+    const NamespaceSet qname = {0, 1};
+    const NamespaceSet &set = name.qualified ? qname : names.sets[name.space];
+    const size_t count = set.count;
+    link.name_count = movie.classes.empty() ? 0 : count;
     fvm_value_undefined(&link.member);
     if (name.public_member)
     {
@@ -291,9 +301,6 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
     }
     if (block.traits.size() || linker.exports.size())
     {
-        const NamespaceSet qname = {0, 1};
-        const NamespaceSet &set = name.qualified ? qname : names.sets[name.space];
-        const size_t count = set.count;
         if (length == (size_t)-1 || count > linker.lookup_budget / (length + 1))
         {
             return FVM_OUT_OF_MEMORY;
@@ -336,11 +343,18 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
     const size_t retained = plan_size(movie);
     const size_t width = sizeof(Property) + sizeof(fvm_detail::map<unsigned long, size_t>::entry);
     if (retained > linker.limit || temporary > linker.limit - retained ||
-        width > linker.limit - retained - temporary)
+        width > linker.limit - retained - temporary ||
+        link.name_count > (linker.limit - retained - temporary - width) / sizeof(TraitKey))
     {
         return FVM_OUT_OF_MEMORY;
     }
     index = movie.properties.size();
+    for (size_t i = 0; i < link.name_count; ++i)
+    {
+        const size_t space = name.qualified ? name.space : names.namespace_members[set.first + i];
+        const TraitKey key = {names.spaces[space].id, text.string, length};
+        movie.member_names.push_back(key);
+    }
     movie.properties.push_back(link);
     script.names[name_id] = index;
     linker.limit -= sizeof(fvm_detail::map<unsigned long, size_t>::entry);
@@ -358,6 +372,7 @@ FVM_Result link_packages(Linker &linker, Block &block)
         if (space.identity != i)
         {
             space.package = names.spaces[space.identity].package;
+            space.id = names.spaces[space.identity].id;
             continue;
         }
         const FVM_Value *uri = space.uri ? &block.constants.strings[space.uri] : 0;
@@ -365,6 +380,7 @@ FVM_Result link_packages(Linker &linker, Block &block)
         if (space.kind != FVM_ABC_PACKAGE_NS && space.kind != FVM_ABC_PACKAGE_INTERNAL &&
             (space.kind != FVM_ABC_NAMESPACE || length))
         {
+            space.id = linker.next_namespace++;
             continue;
         }
         if (length >= linker.lookup_budget)
@@ -379,13 +395,15 @@ FVM_Result link_packages(Linker &linker, Block &block)
         if (prior != linker.packages.end())
         {
             space.package = prior->second;
+            space.id = prior->second;
             continue;
         }
         if (!linker.charge(sizeof(Packages::entry)))
         {
             return FVM_OUT_OF_MEMORY;
         }
-        space.package = linker.packages.size() + 1;
+        space.package = linker.next_namespace++;
+        space.id = space.package;
         linker.packages[spelling] = space.package;
     }
     return FVM_OK;

@@ -125,4 +125,5 @@
 #define FVM_RESOURCE_AVM1_CAMERA 75 /* Owner-local camera stream and retained Video attachments. */
 #define FVM_RESOURCE_AVM1_MICROPHONE 76 /* Owner-local microphone controls and host authorization. */
 #define FVM_RESOURCE_AVM2_DOMAIN 77 /* Owner-local ABC, native code and traced script state. */
+#define FVM_RESOURCE_AVM2_CLASS 78 /* Owner-local authored class value with a managed domain edge. */
 #endif

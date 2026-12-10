@@ -15,6 +15,22 @@ FVM_Result fvm_movieclip_sprite_class(
     FVM_Context *, FVM_Object *library, const char *linkage, FVM_Object *&prototype, FVM_Object *&constructor);
 
 
+/* [GC:] EN: Allocate intrinsic clip storage with the supplied retained native prototype.
+ * RU: Выделить хранилище клипа с переданным удерживаемым нативным прототипом. */
+FVM_Result fvm_movieclip_make_intrinsic(FVM_Context *, const char *name, unsigned int frames,
+                                       FVM_Object *prototype, FVM_Object **out);
+
+
+/* [GC:] EN: Give a fresh clip its own frame table sharing the source definitions and sound bindings.
+ * RU: Создать собственную таблицу кадров клипа с общими определениями и привязками звука. */
+FVM_Result fvm_movieclip_copy_symbol_frames(FVM_Object *clip, FVM_Object *frames);
+
+
+/* [GC:] EN: Allocate a detached instance of the library sprite. Zero creates an empty clip.
+ * RU: Создать отдельный экземпляр библиотечного клипа. Ноль создаёт пустой клип. */
+FVM_Result fvm_movieclip_create_symbol(FVM_Context *, FVM_Object *library, unsigned long id, FVM_Object **out);
+
+
 /* [GC:] Create a temporary one-frame empty clip with no prototype/global/script lookup.
  * Only its private content state is published by unload; the target prototype stays intact. */
 FVM_Result fvm_movieclip_empty_content(FVM_Context *, FVM_Object **out);

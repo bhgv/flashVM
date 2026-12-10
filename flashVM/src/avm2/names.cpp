@@ -136,6 +136,7 @@ FVM_Result namespaces(const unsigned char *data, size_t size, const FVM_ABCPool 
         const size_t length = uri ? fvm_value_string_size(&strings[uri]) : 0;
         entry.identity = i;
         entry.package = 0;
+        entry.id = 0;
         entry.uri = uri;
         entry.kind = kind;
         entry.packages = uri ? package_flags(kind, strings[uri]) :

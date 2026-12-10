@@ -1,0 +1,201 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Admit SWF 9 display controls without allowing embedded AVM1 actions.
+ * RU: Допускать действия сцены SWF 9, исключая вложенный код AVM1.
+ */
+#include "avm2_profile.hpp"
+#include "document.hpp"
+#include "clip_action_constants.h"
+
+namespace
+{
+
+
+/* EN: Read a little-endian tag or character field whose extent was checked by the caller.
+ * RU: Прочитать поле тега или символа в порядке little-endian после проверки границ. */
+unsigned long little(const unsigned char *bytes, size_t count)
+{
+    unsigned long value = 0;
+    for (size_t i = 0; i < count; ++i)
+    {
+        value |= static_cast<unsigned long>(bytes[i]) << (8 * i);
+    }
+    return value;
+}
+
+
+/* EN: Admit display-list controls without clip-action records, including nested placement.
+ * RU: Допустить действия списка сцены без ClipActions, включая вложенные размещения. */
+bool display_control(unsigned int tag, const unsigned char *bytes, size_t size)
+{
+    switch (tag)
+    {
+    case FVM_SWF_TAG_SHOW_FRAME:
+    case FVM_SWF_TAG_FRAME_LABEL:
+    case FVM_SWF_TAG_PLACE_OBJECT:
+    case FVM_SWF_TAG_REMOVE_OBJECT:
+    case FVM_SWF_TAG_REMOVE_OBJECT2:
+        return true;
+    case FVM_SWF_TAG_PLACE_OBJECT2:
+    case FVM_SWF_TAG_PLACE_OBJECT3:
+        return size && !(bytes[0] & FVM_SWF_PLACE_HAS_CLIP_ACTIONS);
+    default:
+        return false;
+    }
+}
+
+
+/* EN: Validate the bounded control stream inside DefineSprite, retaining its original frame count.
+ * RU: Проверить ограниченный поток действий DefineSprite с исходным числом кадров. */
+FVM_Result sprite(const unsigned char *data, size_t size)
+{
+    if (size < 6)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    size_t cursor = 4; /* Sprite ID and frame count precede the nested stream. */
+    unsigned int frames = 0;
+    while (size - cursor >= 2)
+    {
+        const unsigned long header = little(data + cursor, 2);
+        cursor += 2;
+        const unsigned int tag = header >> FVM_SWF_TAG_CODE_SHIFT;
+        unsigned long bytes = header & FVM_SWF_TAG_LENGTH_MASK;
+        if (bytes == FVM_SWF_TAG_LENGTH_MASK)
+        {
+            if (size - cursor < 4)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            bytes = little(data + cursor, 4);
+            cursor += 4;
+        }
+        if (bytes > size - cursor)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (tag == FVM_SWF_TAG_END)
+        {
+            if (bytes || (frames && frames != little(data + 2, 2)))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            for (; cursor < size; ++cursor)
+            {
+                if (data[cursor])
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+            }
+            return FVM_OK;
+        }
+        if (!display_control(tag, data + cursor, bytes))
+        {
+            return FVM_UNSUPPORTED;
+        }
+        if (tag == FVM_SWF_TAG_SHOW_FRAME)
+        {
+            if (bytes || ++frames > little(data + 2, 2))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+        cursor += bytes;
+    }
+    return FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN: Record a supported definition ID for subsequent SymbolClass resolution.
+ * RU: Сохранить ID поддерживаемого определения для последующего SymbolClass. */
+FVM_Result define(FVM_SWFAVM2Profile &profile, unsigned int tag, const unsigned char *bytes, size_t size, size_t &limit)
+{
+    if (size < 2)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const unsigned long id = little(bytes, 2);
+    if (!id || profile.characters.find(id) != profile.characters.end())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t cost = sizeof(fvm_detail::map<unsigned long, unsigned int>::entry);
+    if (limit < cost)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    limit -= cost;
+    profile.characters[id] = tag;
+    return tag == FVM_SWF_TAG_DEFINE_SPRITE ? sprite(bytes, size) : FVM_OK;
+}
+
+
+/* EN: Borrow validated class names and keep the tag position for ordering checks.
+ * RU: Заимствовать проверенные имена классов и сохранить позицию тега для проверки порядка. */
+FVM_Result bindings(FVM_SWFAVM2Profile &profile, const unsigned char *bytes, size_t size,
+                    unsigned int frame, size_t blocks, size_t &limit)
+{
+    const unsigned long count = little(bytes, 2); /* The document reader validated the tag. */
+    if (count > limit / sizeof(FVM_AVM2SymbolSource))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    limit -= count * sizeof(FVM_AVM2SymbolSource);
+    size_t cursor = 2;
+    for (unsigned long i = 0; i < count; ++i)
+    {
+        FVM_SWFSymbolClass binding;
+        const FVM_Result result = fvm_swf_next_symbol_class(bytes, size, cursor, binding);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (binding.id)
+        {
+            const fvm_detail::map<unsigned long, unsigned int>::const_iterator match = profile.characters.find(binding.id);
+            if (match == profile.characters.end())
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            if (match->second != FVM_SWF_TAG_DEFINE_SPRITE)
+            {
+                return FVM_UNSUPPORTED;
+            }
+        }
+        const FVM_AVM2SymbolSource source = {binding.id, binding.name, frame, blocks};
+        profile.symbols.push_back(source);
+    }
+    return FVM_OK;
+}
+}
+
+
+/* EN/RU: See avm2_profile.hpp. / См. avm2_profile.hpp. */
+FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *data, size_t size,
+                                      unsigned int frame, size_t blocks, size_t &limit)
+{
+    switch (tag)
+    {
+    case FVM_SWF_TAG_END:
+    case FVM_SWF_TAG_FILE_ATTRIBUTES:
+    case FVM_SWF_TAG_DO_ABC:
+    case FVM_SWF_TAG_DO_ABC_DEFINE:
+    case FVM_SWF_TAG_PRODUCT_INFO:
+    case FVM_SWF_TAG_SET_BACKGROUND_COLOR:
+    case FVM_SWF_TAG_SCRIPT_LIMITS:
+    case FVM_SWF_TAG_METADATA:
+    case FVM_SWF_TAG_DEBUG_ID:
+    case FVM_SWF_TAG_ENABLE_DEBUGGER2:
+    case FVM_SWF_TAG_PROTECT:
+        return FVM_OK;
+    case FVM_SWF_TAG_SYMBOL_CLASS:
+        return bindings(*this, data, size, frame, blocks, limit);
+    case FVM_SWF_TAG_DEFINE_SPRITE:
+    case FVM_SWF_TAG_DEFINE_SHAPE:
+    case FVM_SWF_TAG_DEFINE_SHAPE2:
+    case FVM_SWF_TAG_DEFINE_SHAPE3:
+    case FVM_SWF_TAG_DEFINE_SHAPE4:
+        return define(*this, tag, data, size, limit);
+    default:
+        return display_control(tag, data, size) ? FVM_OK : FVM_UNSUPPORTED;
+    }
+}

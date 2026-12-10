@@ -34,6 +34,7 @@ struct Namespace
 {
     size_t identity;           /* Canonical pool index; private entries keep their own index. */
     size_t package;            /* Interned package namespace in the movie domain, or zero. */
+    size_t id;                 /* Unique movie-local identity for instance lookup. */
     unsigned long uri;         /* String index of the exact namespace URI. */
     unsigned int kind;         /* Encoded namespace kind. */
     unsigned int packages;     /* Approved host package flags; zero for other namespaces. */

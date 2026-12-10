@@ -4,6 +4,7 @@
  */
 #include "instruction_decode.hpp"
 #include "host_bindings.hpp"
+#include "instance.hpp"
 
 namespace fvm_avm2
 {
@@ -83,22 +84,23 @@ void conversion(Record &record)
 
 /* EN: Resolve an explicit slot ID inherited from this script's fixed address space.
  * RU: Разрешить номер слота в фиксированном пространстве слотов скрипта. */
-FVM_Result slot(FVM_ABCReader &reader, const ScriptLink &script, Record &record)
+FVM_Result slot(FVM_ABCReader &reader, const ScriptLink &script, bool instance_slots, Record &record)
 {
     unsigned long slot_id;
-    if (!reader.number(slot_id))
+    if (!reader.number(slot_id) || !slot_id)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    fvm_detail::map<unsigned long, size_t>::const_iterator found = script.slot_ids.find(slot_id);
-    if (found == script.slot_ids.end())
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    record.op.index = found->second;
     const Opcode opcode = record.op.opcode;
-    const bool read = opcode == GetSlot || opcode == GetGlobalSlot;
     const bool explicit_receiver = opcode == GetSlot || opcode == SetSlot;
+    const fvm_detail::map<unsigned long, size_t>::const_iterator found = script.slot_ids.find(slot_id);
+    if (found == script.slot_ids.end() && (!explicit_receiver || !instance_slots))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    record.op.arguments = found == script.slot_ids.end() ? FVM_AVM2_NO_SLOT : found->second;
+    record.op.index = explicit_receiver ? slot_id : found->second;
+    const bool read = opcode == GetSlot || opcode == GetGlobalSlot;
     record.pops = (unsigned int)explicit_receiver + (unsigned int)!read;
     record.pushes = (unsigned int)read;
     return FVM_OK;
@@ -145,18 +147,36 @@ FVM_Result property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &link
     case FindPropStrict:
     case FindDefinition:
     case GetLex:
-        if (opcode == FindDefinition && binding.binding != NoBinding && !binding.exported)
+    {
+        const size_t klass = movie.methods[block.base + body.method].klass;
+        if (opcode == FindDefinition)
         {
-            return FVM_UNSUPPORTED;
+            if ((binding.binding != NoBinding && !binding.exported) ||
+                (binding.binding == NoBinding && binding.native == NoNative))
+            {
+                return FVM_UNSUPPORTED;
+            }
         }
-        if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative &&
-            !(script.entry == movie.document_class.entry && block.base + body.method == movie.document_class.instance_init &&
-                has_document_property(binding.member, movie.document_class.base == NativeMovieClip)))
+        else if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative)
         {
-            return FVM_UNSUPPORTED;
+            if (klass == FVM_AVM2_NO_CLASS)
+            {
+                return FVM_UNSUPPORTED;
+            }
+            const Class &owner = movie.classes[klass];
+            const InstanceMember *member = 0;
+            if (find_member(movie, owner, binding, member) != FVM_OK)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            if (!member && !has_display_property(binding.member, owner.base == NativeMovieClip) && !has_display_method(binding.member))
+            {
+                return FVM_UNSUPPORTED;
+            }
         }
         record.pushes = 1;
         return FVM_OK;
+    }
     case GetProperty:
         record.pops = record.pushes = 1;
         return FVM_OK;
@@ -177,7 +197,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
                               size_t temporary, Record &record)
 {
     const Constants &constants = block.constants;
-    const DocumentClass &document = linker.movie.document_class;
+    const Method &method = linker.movie.methods[block.base + body.method];
     unsigned int opcode;
     record.offset = reader.offset();
     if (!reader.byte(opcode))
@@ -336,6 +356,10 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         record.pops = opcode == SetLocal;
         record.pushes = opcode == GetLocal;
         return FVM_OK;
+    case IncrementInt:
+    case DecrementInt:
+        record.pops = record.pushes = 1;
+        return FVM_OK;
     case Add:
     case AddInt:
     case SubtractInt:
@@ -379,11 +403,11 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case SetSlot:
     case GetGlobalSlot:
     case SetGlobalSlot:
-        return slot(reader, script, record);
+        return slot(reader, script, !linker.movie.classes.empty(), record);
     case Construct:
         return arguments(reader, body, record);
     case ConstructSuper:
-        if (script.entry != document.entry || block.base + body.method != document.instance_init)
+        if (method.klass == FVM_AVM2_NO_CLASS || block.base + body.method != linker.movie.classes[method.klass].instance_init)
         {
             return FVM_UNSUPPORTED;
         }
@@ -397,14 +421,12 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (script.entry != document.entry || block.base + body.method != linker.movie.entries[script.entry].method)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        if (value)
+        if (value >= block.class_names.size() || linker.movie.classes[block.first_class + value].entry != script.entry ||
+            block.base + body.method != linker.movie.entries[script.entry].method)
         {
             return FVM_INVALID_ARGUMENT;
         }
+        record.op.index = block.first_class + value;
         record.pops = record.pushes = 1;
         return FVM_OK;
     case FindProperty:

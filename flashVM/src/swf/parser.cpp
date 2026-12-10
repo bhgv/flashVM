@@ -5,8 +5,7 @@
 #include "format_constants.h"
 #include "decode.hpp"
 #include "document.hpp"
-#include "clip_action_constants.h"
-#include "../avm2/initializer.hpp"
+#include "avm2_profile.hpp"
 #include <cstring>
 #include <climits>
 #include "zlib.h"
@@ -26,43 +25,6 @@ unsigned int read16(const unsigned char *p)
 unsigned long read32(const unsigned char *p)
 {
     return (unsigned long)p[0] | ((unsigned long)p[1] << 8) | ((unsigned long)p[2] << 16) | ((unsigned long)p[3] << 24);
-}
-
-
-/* EN: Allow static display and metadata tags that cannot attach AVM1 code.
- * RU: Разрешить статические ресурсы и метаданные без возможности подключения AVM1. */
-bool avm2_tag(unsigned int tag, const unsigned char *data, size_t size)
-{
-    switch (tag)
-    {
-    case FVM_SWF_TAG_END:
-    case FVM_SWF_TAG_SHOW_FRAME:
-    case FVM_SWF_TAG_FILE_ATTRIBUTES:
-    case FVM_SWF_TAG_DO_ABC:
-    case FVM_SWF_TAG_DO_ABC_DEFINE:
-    case FVM_SWF_TAG_SYMBOL_CLASS:
-    case FVM_SWF_TAG_PRODUCT_INFO:
-    case FVM_SWF_TAG_DEFINE_SHAPE:
-    case FVM_SWF_TAG_DEFINE_SHAPE2:
-    case FVM_SWF_TAG_DEFINE_SHAPE3:
-    case FVM_SWF_TAG_DEFINE_SHAPE4:
-    case FVM_SWF_TAG_PLACE_OBJECT:
-    case FVM_SWF_TAG_REMOVE_OBJECT:
-    case FVM_SWF_TAG_REMOVE_OBJECT2:
-    case FVM_SWF_TAG_SET_BACKGROUND_COLOR:
-    case FVM_SWF_TAG_FRAME_LABEL:
-    case FVM_SWF_TAG_SCRIPT_LIMITS:
-    case FVM_SWF_TAG_METADATA:
-    case FVM_SWF_TAG_DEBUG_ID:
-    case FVM_SWF_TAG_ENABLE_DEBUGGER2:
-    case FVM_SWF_TAG_PROTECT:
-        return true;
-    case FVM_SWF_TAG_PLACE_OBJECT2:
-    case FVM_SWF_TAG_PLACE_OBJECT3:
-        return size && !(data[0] & FVM_SWF_PLACE_HAS_CLIP_ACTIONS);
-    default:
-        return false;
-    }
 }
 
 
@@ -92,7 +54,8 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
     FVM_SWFDocument document;
     fvm_detail::vector<FVM_AVM2BlockSource> scripts;
     unsigned int frame = 1;
-    FVM_Result profile = FVM_OK;
+    FVM_SWFAVM2Profile profile;
+    FVM_Result admission = FVM_OK;
     while (pos < size)
     {
         if (size - pos < 2)
@@ -127,15 +90,20 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
         if (avm2 && (document.attributes & FVM_SWF_FILE_ATTRIBUTES_AS3))
         {
             avm2->enabled = true;
-            if (abc.data && frame > parsed.frame_count)
+            if ((abc.data || code == FVM_SWF_TAG_SYMBOL_CLASS) && frame > parsed.frame_count)
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            if (parsed.version != FVM_SWF_VERSION_9 || !avm2_tag(code, p + pos, (size_t)length))
+            if (admission == FVM_OK)
             {
-                profile = FVM_UNSUPPORTED;
+                admission = parsed.version == FVM_SWF_VERSION_9 ?
+                    profile.accept(code, p + pos, length, frame, scripts.size(), limit) : FVM_UNSUPPORTED;
+                if (admission != FVM_OK && admission != FVM_UNSUPPORTED)
+                {
+                    return admission;
+                }
             }
-            if (abc.data && profile == FVM_OK)
+            if (abc.data && admission == FVM_OK)
             {
                 if (limit < sizeof(FVM_AVM2BlockSource))
                 {
@@ -171,16 +139,15 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            if (avm2 && avm2->enabled && profile == FVM_OK)
+            if (avm2 && avm2->enabled && admission == FVM_OK)
             {
-                profile = document.character_classes ? FVM_UNSUPPORTED :
-                    fvm_avm2_prepare(*avm2, scripts, document.root_class, limit);
+                admission = fvm_avm2_prepare(*avm2, scripts, profile.symbols, limit);
             }
-            if (profile == FVM_OK)
+            if (admission == FVM_OK)
             {
                 *info = parsed;
             }
-            return profile;
+            return admission;
         }
         if (code == FVM_SWF_TAG_SHOW_FRAME)
         {

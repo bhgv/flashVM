@@ -6,6 +6,8 @@
 #define FVM_AVM2_HOST_BINDINGS_HPP
 #include "names.hpp"
 
+class FVM_ExecutionWorkScope; /* Shared budget for native scene queries. */
+
 namespace fvm_avm2
 {
 
@@ -36,23 +38,34 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
 FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, const FVM_Value &value);
 
 
-/* EN: Report whether the root base exposes the exact public name.
- * RU: Проверить, есть ли точное публичное имя у базового класса корня. */
-bool has_document_property(const FVM_Value &name, bool movieclip);
+/* EN: Report whether a native display base exposes the exact public property.
+ * RU: Проверить, есть ли точное публичное свойство у нативной базы сцены. */
+bool has_display_property(const FVM_Value &name, bool movieclip);
 
 
-/* EN: Read the public scalar name on the live root owned by context.
+/* EN: Read the public scalar name on a live display object owned by context.
  * movieclip permits the read-only timeline fields. Write out only on success.
- * RU: Прочитать публичное свойство name корня context. movieclip разрешает
+ * RU: Прочитать публичное свойство name объекта сцены context. movieclip разрешает
  * поля таймлайна. Записать out только при успехе. */
-FVM_Result get_document_property(FVM_Context *context, FVM_Object *root, const FVM_Value &name, bool movieclip,
+FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_Value &out);
 
 
-/* EN: Coerce and write a supported public transform property on the authenticated root.
- * RU: Преобразовать и записать публичное свойство преобразования проверенного корня. */
-FVM_Result set_document_property(FVM_Context *context, FVM_Object *root, const FVM_Value &name, bool movieclip,
+/* EN: Coerce and write a supported transform of the authenticated display object.
+ * RU: Преобразовать и записать свойство преобразования проверенного объекта сцены. */
+FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value);
+
+
+/* EN: Match an allowed native display method by its counted public name.
+ * RU: Сопоставить допустимый нативный метод сцены по публичному имени с длиной. */
+bool has_display_method(const FVM_Value &name);
+
+
+/* EN: Apply an allowed display method using the native scene, charging work to the caller.
+ * RU: Выполнить допустимый метод через нативную сцену с бюджетом вызывающего. */
+FVM_Result call_display(FVM_Object *clip, const FVM_Value &name, size_t count, const FVM_Value *args,
+                        FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
 /* [GC:] EN: Call an allowed method on a Channel, Mutex or Table.
