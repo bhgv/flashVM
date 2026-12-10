@@ -89,11 +89,13 @@ The last close releases the queue and its unread leases. Local and remote
 participants use the same FIFO. Use [vfs.chan](STYX_RPC_NAMED_CHANNEL.md)
 to open by path.
 
-FlashVM 0.2015 uses this transport for every anonymous channel. A native
+Since FlashVM 0.2015, the default anonymous constructor uses Styx. A native
 Linux64 build uses the service from the workspace by default. A build
 without the service reports [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48)
 for anonymous channel construction. `Styxnamed.open` accepts the same token
 in Limbo. [ActionScript and Limbo example](../../lib/styxrpc/tests/flashvm/PRIVATE_CHANNEL.md).
+
+Use `new Channel("local", capacity)` for a FIFO shared by AVM contexts in one FlashVM process. The capacity is a nonnegative integer. Zero leaves the queue unbounded. Pass the channel object as an argument to an `asinc` function to share the same queue. Each VM gets its own wrapper, and values are copied through the native queue. Closing either wrapper closes the shared queue. The queue has no Styx token.
 
 UniBus permits an encoded `L` of up to 16 MiB per S-record. Styx carries the
 record in chunks up to the negotiated message size.

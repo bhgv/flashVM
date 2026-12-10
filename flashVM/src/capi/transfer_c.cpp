@@ -10,6 +10,7 @@
 #include "../core/runtime.hpp"
 #include "../core/string_internal.hpp"
 #include "../core/transfer_resource.hpp"
+#include "graph_slot_reader.hpp"
 #include "flashvm/debug.h"
 #include "flashvm/extensions.h"
 #include "flashvm/mutex.h"
@@ -49,10 +50,11 @@ struct Packet
     unsigned long references;
     unsigned char *data;
     size_t size;
+    bool worker_input; /* Worker graph carries only local queues by handle. */
 
 
     /* Initialize Packet and its owned state. */
-    Packet() : next(0), target(0), references(1), data(0), size(0)
+    Packet() : next(0), target(0), references(1), data(0), size(0), worker_input(false)
     {
     }
 
@@ -238,6 +240,9 @@ struct ResourceScope
 
 
 #include "worker_records.inc"
+
+
+#include "worker_local_input.inc"
 
 
 /* Capture transfer resource. */

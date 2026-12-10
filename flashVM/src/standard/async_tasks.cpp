@@ -8,6 +8,7 @@
 #include "../core/function_profile.hpp"
 #include "../core/source_debug_view.h"
 #include "../core/worker_context.h"
+#include "../core/transfer_resource.hpp"
 #include "flashvm/async.h"
 #include "../avm1/action_codes.h"
 #include "../avm1/handlers/support.hpp"

@@ -14,6 +14,7 @@
 #include "flashvm/standard.h"
 #include "flashvm/async.h"
 #include "../core/capability_internal.hpp"
+#include "../core/transfer_resource.hpp"
 #include "../core/source_debug_view.h"
 #include "graph_slot_reader.hpp"
 
@@ -174,7 +175,7 @@ static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
         unsigned int low = (unsigned int)(input->string[FVM_WORKER_BYTE_LETTERS * i + 1] - 'a');
         bytes[i] = (unsigned char)((high << FVM_WORKER_NIBBLE_BITS) | low);
     }
-    result = fvm_value_deserialize(context, bytes, size, &function);
+    result = fvm_worker_input_read(context, bytes, size, setup ? setup->input_holds : NULL, &function);
     free(bytes);
     if (result != FVM_OK)
     {
@@ -255,7 +256,14 @@ extern "C" FVM_Result fvm_worker_run_prepared(FVM_Context *owner, const FVM_Conf
         }
         /* [GC:] Code arguments may carry compiler-declared stateless helpers. */
         const FVM_GraphSlotReader reader = {NULL, NULL, NULL, setup != NULL};
-        result = fvm_serialize_graph_slots(owner, &value, &bytes, &size, &reader);
+        if (setup)
+        {
+            result = fvm_worker_input_write(owner, &value, &bytes, &size, &reader, &setup->input_holds);
+        }
+        else
+        {
+            result = fvm_serialize_graph_slots(owner, &value, &bytes, &size, &reader);
+        }
         fvm_gc_unpin(owner, value.object);
     }
     else
@@ -266,15 +274,19 @@ extern "C" FVM_Result fvm_worker_run_prepared(FVM_Context *owner, const FVM_Conf
     {
         if (size > ((size_t)-1 - 1) / FVM_WORKER_BYTE_LETTERS)
         {
-            fvm_serialized_free(bytes);
-            return FVM_OUT_OF_MEMORY;
+            result = FVM_OUT_OF_MEMORY;
         }
-        encoded = (char *)malloc(FVM_WORKER_BYTE_LETTERS * size + 1);
-        if (!encoded)
+        else
         {
-            fvm_serialized_free(bytes);
-            return FVM_OUT_OF_MEMORY;
+            encoded = (char *)malloc(FVM_WORKER_BYTE_LETTERS * size + 1);
+            if (!encoded)
+            {
+                result = FVM_OUT_OF_MEMORY;
+            }
         }
+    }
+    if (result == FVM_OK)
+    {
         for (i = 0; i < size; ++i)
         {
             encoded[FVM_WORKER_BYTE_LETTERS * i] = (char)('a' + (bytes[i] >> FVM_WORKER_NIBBLE_BITS));
@@ -290,6 +302,11 @@ extern "C" FVM_Result fvm_worker_run_prepared(FVM_Context *owner, const FVM_Conf
             }
             result = fvm_worker_run(config, invoke_snapshot, &input, setup, out);
         }
+    }
+    if (result != FVM_OK && setup)
+    {
+        fvm_worker_input_free(setup->input_holds);
+        setup->input_holds = NULL;
     }
     free(encoded);
     fvm_serialized_free(bytes);

@@ -10,6 +10,24 @@
 /* These tokens are scoped to one retained in-process packet, never durable IDs. */
 
 
+struct FVM_GraphSlotReader;
+
+/* EN/RU: Select the in-process capability table / Выбрать таблицу ресурсов процесса. */
+bool fvm_transfer_uses_local_resource(FVM_Context *, FVM_Object *);
+
+/* EN: Serialize a worker entry using a retained local capability table. Receive
+ * the table in holds and release it after worker join, or after a failed launch.
+ * RU: Снять граф входа потока с таблицей ресурсов процесса. Освободить holds
+ * после join или при ошибке запуска. */
+FVM_Result fvm_worker_input_write(FVM_Context *, const FVM_Value *, unsigned char **,
+    size_t *, const FVM_GraphSlotReader *, void **holds);
+
+/* EN/RU: Borrow holds while restoring / Заимствовать holds при восстановлении. */
+FVM_Result fvm_worker_input_read(FVM_Context *, const unsigned char *, size_t, void *holds, FVM_Value *);
+
+/* EN/RU: Release holds, including NULL / Освободить holds, включая NULL. */
+void fvm_worker_input_free(void *holds);
+
 /* Capture transfer resource. */
 FVM_Result fvm_transfer_capture_resource(FVM_Context *, FVM_Object *, unsigned long *);
 

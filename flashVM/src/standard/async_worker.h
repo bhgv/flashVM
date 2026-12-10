@@ -38,6 +38,7 @@ typedef struct FVM_AsyncWorkerSetup
     struct FVM_AsyncCapture *capture; /* Private publication state, borrowed until join. */
     FVM_ExecutionMode mode;          /* Owner's copied execution policy at script launch. */
     unsigned int movie_version;      /* Active SWF language profile, or zero for a raw context. */
+    void *input_holds;               /* Retained local input handles until the worker joins. */
     int discard_result;              /* Statement launches keep effects and discard the return value. */
     FVM_DebugOrigin entry_origin;   /* Native provenance of this launch, outside serialized AS values. */
     const struct FVM_WorkerRecordCodec *record_codec; /* Static codec supplied by the session host. */

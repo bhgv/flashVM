@@ -4,18 +4,18 @@
 
 
 // EN: Start the worker for editor with source, selection anchor and caret.
-// Command and reply channels carry payloads; the captures wake the two owners.
+// Process-local FIFOs carry payloads; the captures wake the two owners.
 // RU: Запустить поток редактора с исходником, началом выделения и кареткой.
-// Каналы несут данные, захваты будят получателей команд и ответов.
+// Очереди процесса несут данные, захваты будят получателей команд и ответов.
 startDesktopEditorWorker = function(editor, source, anchor, caret) {
-    var commands = new Channel(1);
-    var replies = new Channel(1);
+    var commands = new Channel("local", 1);
+    var replies = new Channel("local", 1);
     var editorCommand = 0;
     var editorResponse = 0;
     var receivedView = false;
     var work = asinc function(initial, builders, behavior, projection) {
-        var requests = new Channel(initial[3]);
-        var responses = new Channel(initial[4]);
+        var requests = initial[3];
+        var responses = initial[4];
         var makeModel = builders[0];
         var scalars = builders[1];
         var coordinates = builders[2];
@@ -136,7 +136,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             var next = _root.sendDesktopEditorJob(editor);
         }
     });
-    editor.task = work([source, anchor, caret, commands.token, replies.token],
+    editor.task = work([source, anchor, caret, commands, replies],
         [_root.makeDesktopEditorModel, _root.setDesktopEditorScalars, _root.setDesktopEditorCoordinates,
             _root.setDesktopEditorHistory],
         [_root.makeDesktopEditorKeys, _root.makeDesktopEditorNavigation, _root.runDesktopEditorCommand,

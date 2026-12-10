@@ -496,7 +496,7 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
         {
             require(src->watchers.empty(), FVM_UNSUPPORTED);
             FVM_Result result;
-            if (c->transfer_resources)
+            if (fvm_transfer_uses_local_resource(c, src))
             {
                 unsigned long token = 0;
                 result = fvm_transfer_capture_resource(c, src, &token);

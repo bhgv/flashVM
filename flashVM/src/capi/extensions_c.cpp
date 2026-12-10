@@ -514,8 +514,12 @@ static FVM_Result prepare_channels(FVM_Context *context)
 }
 
 
-/* EN: Construct a Styx queue, or open a resource when given an explicit file or network mode.
- * RU: Создать очередь Styx либо открыть ресурс с явным режимом файла или сети. */
+/* EN: Create a Styx queue by default, or select a process-local FIFO, file or network resource.
+ * The current context c owns the resulting wrapper in out. Arguments a describe the
+ * mode and its parameters; a local queue has a nonnegative integral capacity.
+ * RU: Создать очередь Styx по умолчанию либо выбрать очередь процесса, файл или сеть.
+ * Контекст c владеет обёрткой в out. Аргументы a задают режим и его параметры.
+ * Ёмкость локальной очереди — неотрицательное целое число. */
 static FVM_Result
 create_channel(FVM_Context *c, FVM_Object *, unsigned int n, const FVM_Value *a, FVM_Value *out, void *)
 {
@@ -536,7 +540,30 @@ create_channel(FVM_Context *c, FVM_Object *, unsigned int n, const FVM_Value *a,
         }
         return c->channel_constructor(c, 0, n, a, out, 0);
     }
-    if (n >= 1 && a[0].type == FVM_VALUE_STRING && a[0].string &&
+    if (n == 2 && a[0].type == FVM_VALUE_STRING && a[0].string &&
+        fvm_value_string_size(a) == sizeof("local") - 1 &&
+        !std::memcmp(a[0].string, "local", sizeof("local") - 1))
+    {
+        if (a[1].type != FVM_VALUE_NUMBER || !(a[1].number >= 0 && a[1].number <= UINT_MAX))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const unsigned int capacity = static_cast<unsigned int>(a[1].number);
+        if (capacity != a[1].number)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        r = fvm_channel_create(&ch);
+        if (r == FVM_OK)
+        {
+            r = fvm_channel_set_capacity(ch, capacity);
+            if (r != FVM_OK)
+            {
+                fvm_channel_release(ch);
+            }
+        }
+    }
+    else if (n >= 1 && a[0].type == FVM_VALUE_STRING && a[0].string &&
         fvm_value_string_size(a) == sizeof("file") - 1 && !std::memcmp(a[0].string, "file", sizeof("file") - 1))
     {
         if ((n != 2 && n != 3) || a[1].type != FVM_VALUE_STRING || !a[1].string ||
