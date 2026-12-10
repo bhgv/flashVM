@@ -720,13 +720,7 @@ constructor(FVM_Context *c, FVM_Object *, unsigned int count, const FVM_Value *a
     FVM_ObjectRootScope object_root(c, object);
     if (count && args[0].type == FVM_VALUE_STRING)
     {
-        // [GC:] Boxing may share an immutable VM string. Foreign input still gets a snapshot.
-        // [GC:] Обёртка может разделять неизменяемую строку VM. Внешний буфер копируется.
-        result = fvm_value_string_bytes(&text, args[0].string, fvm_string_size(args[0]));
-        if (result == FVM_OK)
-        {
-            result = fvm_native_result(c, result, &text);
-        }
+        result = indexed_box_text(c, args[0], text);
     }
     else if (count)
     {

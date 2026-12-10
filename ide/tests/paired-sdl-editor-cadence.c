@@ -182,7 +182,8 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         while (last < step)
         {
             ++last;
-            fprintf(out, "%d\t%.2f\t%d\n", last, (double)(now - sent[last]) * unit, step);
+            fprintf(out, "%d\t%.2f\t%d\t%.2f\n", last, (double)(now - sent[last]) * unit,
+                step, (double)(now - sent[1]) * unit);
         }
         if (fclose(out))
         {

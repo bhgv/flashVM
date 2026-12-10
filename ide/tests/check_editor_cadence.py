@@ -36,12 +36,14 @@ def verify(args, package, workspace, mode):
     for start, end in ((0, 96), (96, 160), (160, 224), (224, 240)):
         samples = records[start:end]
         latencies = sorted(float(record[1]) for record in samples)
-        count = len({record[2] for record in samples})
+        presentations = list({record[2]: float(record[3]) for record in samples}.values())
+        count = len(presentations)
+        gap = max((after - before for before, after in zip(presentations, presentations[1:])), default=0)
         if count < (end - start) // 4:
             raise RuntimeError(f"{mode}: only {count} caret frames for {end - start} events")
         print(f"{mode} inputs {start + 1}–{end}: {count} frames, "
               f"p95 {latencies[(len(latencies) * 95 + 99) // 100 - 1]:.1f} ms, "
-              f"max {latencies[-1]:.1f} ms", flush=True)
+              f"max {latencies[-1]:.1f} ms, longest gap {gap:.1f} ms", flush=True)
 
 
 # EN: Build the movie with the visual probe and check both dispatch modes.

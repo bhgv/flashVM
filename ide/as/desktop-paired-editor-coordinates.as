@@ -95,19 +95,24 @@ setDesktopEditorCoordinates = function(model) {
         var lines = 1;
         var text = model.text;
         var page = model.projectedRows;
-        if (page && page[0] == model.change && page[1] == end && row < page[5]) {
-            text = page[3];
-            row = row - end;
-            end = 0;
-        }
-        while (row > end) {
-            end = text.indexOf("\n", end) + 1;
-            lines = lines + 1;
-        }
-        while (Math.max(0, lines - model.rows) +
-            Math.max(0, model.caret - model.top - 4095) * Math.max(0, lines - 1)) {
-            var applied = model.scroll(1);
-            lines = lines - 1;
+        var onPage = page && page[0] == model.change && page[1] == end && row < page[5];
+        // EN: The cached page bounds both visible rows and the UTF-16 span.
+        // RU: Страница в кэше ограничивает видимые строки и диапазон UTF-16.
+        var visible = onPage && page[2] == model.rows && model.caret - end <= 4095;
+        if (!visible) {
+            if (onPage) {
+                text = page[3];
+                row = row - end;
+                end = 0;
+            }
+            while (row > end) {
+                end = text.indexOf("\n", end) + 1;
+                lines = lines + 1;
+            }
+            while (lines > model.rows || (model.caret - model.top > 4095 && lines > 1)) {
+                var applied = model.scroll(1);
+                lines = lines - 1;
+            }
         }
     };
 

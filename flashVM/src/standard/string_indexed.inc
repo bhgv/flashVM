@@ -18,6 +18,34 @@ FVM_Result indexed_length(FVM_Context *context, const FVM_Value &text, size_t &c
 }
 
 
+/* [GC:] EN: Prepare the string payload of a new String box. Its caller roots
+ * the input and measures the UTF-16 length with indexed_length before storing it.
+ * The context keeps a full arena buffer or takes a validated copy of foreign bytes.
+ * RU: Подготовить строку новой обёртки String. Вызывающий удерживает input и
+ * проверяет длину UTF-16 через indexed_length перед сохранением. Контекст
+ * сохраняет полный буфер своей арены либо копирует проверенные внешние байты. */
+FVM_Result indexed_box_text(FVM_Context *context, const FVM_Value &input, FVM_Value &text)
+{
+    const size_t size = fvm_string_size(input);
+    const size_t address = reinterpret_cast<size_t>(input.string);
+    const fvm_detail::map<size_t, size_t>::const_iterator owned = context->string_allocations.find(address);
+    if (owned != context->string_allocations.end() && owned->second < context->strings.size())
+    {
+        const FVM_ContextString &storage = context->strings[owned->second];
+        if (storage.data == input.string && storage.length == size)
+        {
+            fvm_value_undefined(&text);
+            text.type = FVM_VALUE_STRING;
+            text.string = input.string;
+            text.string_size = size;
+            return FVM_OK;
+        }
+    }
+    const FVM_Result status = fvm_value_string_bytes(&text, input.string, size);
+    return status == FVM_OK ? fvm_native_result(context, status, &text) : status;
+}
+
+
 /* EN: Borrow an owned String's UTF-16 units if its used arguments cannot invoke
  * callbacks. Otherwise take an independent snapshot before any coercion.
  * RU: Заимствовать единицы UTF-16 строки владельца, если используемые аргументы
