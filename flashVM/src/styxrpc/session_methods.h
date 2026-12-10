@@ -46,6 +46,13 @@ FVM_Result fvm_styxrpc_path_members(FVM_Context *context, FVM_Object *object, FV
 FVM_Result fvm_styxrpc_vfs_members(FVM_Context *context, FVM_Object *object, FVM_StyxRpcSession *binding);
 
 
+/* [ASINC] [GC:] EN: Install readText on a rooted object with a borrowed session
+ * binding that outlives the object's native methods. Return installation status.
+ * RU: Установить readText на удержанный объект. Заимствованная сессия живёт
+ * не меньше нативных методов. Вернуть статус установки. */
+FVM_Result fvm_styxrpc_vfs_text_member(FVM_Context *context, FVM_Object *object, FVM_StyxRpcSession *binding);
+
+
 /* [ASINC] [GC:] EN: Define exec on the rooted session; borrow binding through teardown.
  * RU: Установить exec на удержанную сессию; binding живёт до закрытия контекста. */
 FVM_Result fvm_styxrpc_exec_member(FVM_Context *context, FVM_Object *object, FVM_StyxRpcSession *binding);

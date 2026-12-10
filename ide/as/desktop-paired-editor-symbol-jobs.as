@@ -10,7 +10,7 @@ stopDesktopCodeIndex = function(editor) {
         editor.symbolSerial = 0;
     }
     editor.symbolSerial = editor.symbolSerial + 1;
-    if (editor.symbolJob.task) {
+    if (editor.symbolJob && editor.symbolJob.task) {
         var canceled = editor.symbolJob.task.cancel();
     }
     editor.symbolJob = false;
@@ -21,13 +21,13 @@ stopDesktopCodeIndex = function(editor) {
 // RU: Добавить скопированные имена включений в очередь VFS этого поколения без повторов.
 addDesktopCodeIncludes = function(job, path, references) {
     var at = 0;
-    while (Math.max(0, references.length - at) * Math.max(0, 40 - job.admitted)) {
-        var reference = references[at];
-        var full = _root.desktopCodeIncludePath(path, reference);
-        if (!job.seen[full] * Math.max(0, full.length - 1)) {
+    while (at < references.length && job.admitted < 40) {
+        var candidates = _root.desktopCodeIncludePaths(path, references[at], job.language);
+        var full = candidates[0];
+        if (full.length > 1 && !job.seen[full]) {
             job.seen[full] = true;
             job.admitted = job.admitted + 1;
-            var added = job.pending.push(full);
+            var added = job.pending.push(candidates);
         }
         at = at + 1;
     }
@@ -37,24 +37,28 @@ addDesktopCodeIncludes = function(job, path, references) {
 // EN: Apply only the current generation, then read the next unresolved source.
 // RU: Принять только текущее поколение, затем прочитать следующий исходник.
 nextDesktopCodeInclude = function(editor, job) {
-    if (!editor.closed * !(editor.symbolSerial - job.id) * !(editor.frame[6] - job.revision)) {
-        if (job.pending.length) {
-            var path = job.pending.shift();
-            var task = _root.indexDesktopInclude(path, job.language, job.frontend, _root.desktopFrameUTF8Text);
-            job.task = task;
-            var watched = task.onDone(function(reply) {
-                if (!editor.closed * !(editor.symbolSerial - job.id) * !(editor.frame[6] - job.revision)) {
-                    job.task = false;
-                    if (!reply.status * !!reply.value) {
-                        var decoded = _root.desktopCodeDecodeIndex(reply.value);
+    if (!editor.closed && editor.symbolSerial == job.id && editor.frame[6] == job.revision && job.pending.length) {
+        var paths = job.pending.shift();
+        var task = _root.indexDesktopInclude(paths, job.language, job.frontend);
+        job.task = task;
+        var watched = task.onDone(function(reply) {
+            if (!editor.closed && editor.symbolSerial == job.id && editor.frame[6] == job.revision) {
+                job.task = false;
+                if (reply.status == 0 && reply.value) {
+                    var separator = reply.value.indexOf(":");
+                    var end = separator + 1 + Number(reply.value.substring(0, separator));
+                    var path = reply.value.substring(separator + 1, end);
+                    if (!job.indexed[path]) {
+                        job.indexed[path] = true;
+                        var decoded = _root.desktopCodeDecodeIndex(reply.value.substr(end));
                         var copied = editor.codeIncludes.push([path, decoded[0]]);
                         var queued = _root.addDesktopCodeIncludes(job, path, decoded[1]);
                         var updated = _root.refreshDesktopCodeCompletion(editor, false);
                     }
-                    var more = _root.nextDesktopCodeInclude(editor, job);
                 }
-            });
-        }
+                var more = _root.nextDesktopCodeInclude(editor, job);
+            }
+        });
     }
 };
 
@@ -67,11 +71,7 @@ updateDesktopCodeIndex = function(editor, ticket, source) {
     if (!path) {
         path = "/";
     }
-    var changed = true;
-    if (prior) {
-        changed = Math.abs(prior.revision - ticket.revision) + !!prior.language.indexOf(ticket.language) +
-            !!(prior.path.indexOf(path) + path.indexOf(prior.path));
-    }
+    var changed = !prior || prior.revision != ticket.revision || prior.language != ticket.language || prior.path != path;
     if (changed) {
         var stopped = _root.stopDesktopCodeIndex(editor);
         var job = [];
@@ -83,14 +83,16 @@ updateDesktopCodeIndex = function(editor, ticket, source) {
         job.pending = [];
         job.seen = [];
         job.seen[path] = true;
+        job.indexed = [];
+        job.indexed[path] = true;
         job.admitted = 0;
         editor.symbolJob = job;
         var task = _root.indexDesktopSource(source, job.language, job.frontend);
         job.task = task;
         var watched = task.onDone(function(reply) {
-            if (!editor.closed * !(editor.symbolSerial - job.id) * !(editor.frame[6] - job.revision)) {
+            if (!editor.closed && editor.symbolSerial == job.id && editor.frame[6] == job.revision) {
                 job.task = false;
-                if (!reply.status * !!reply.value) {
+                if (reply.status == 0 && reply.value) {
                     var decoded = _root.desktopCodeDecodeIndex(reply.value);
                     editor.codeTags = decoded[0];
                     editor.codeTagRevision = job.revision;

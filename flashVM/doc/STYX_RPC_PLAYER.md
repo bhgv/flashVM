@@ -57,6 +57,12 @@ Applications can prepare their resources before starting the movie.
 
 Uploaded movies receive their attached session as `vfs`. For example,
 `vfs.read("project.txt", 0, 32)` returns a status and a byte array.
+`vfs.readText("project.txt", 262144)` returns a pair with a status and a complete
+UTF-8 string read through one fid. The limit is in bytes and must be between
+1 and 262144. Status 0 includes the text, including an empty string for an empty
+file. Status 1 means an unavailable path. Status 2 means an incomplete read or
+invalid text. In an `asinc` worker, `readText` can be cancelled during lookup,
+open and read. [VFS implementation](../src/styxrpc/session_vfs.c)
 [`new Channel()`](ACTIONSCRIPT_EXTENSIONS.md#channels) creates an anonymous
 channel. Each movie owns its session object. Replacement closes the old
 movie's launch fids.

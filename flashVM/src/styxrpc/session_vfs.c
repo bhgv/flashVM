@@ -4,8 +4,11 @@
  */
 #include "session_methods.h"
 #include "channel_carrier.h"
+#include "movie_load.h"
 #include "wire_wait.h"
 #include "flashvm/execution.h"
+#include "flashvm/standard.h"
+#include "flashvm/utf8.h"
 #include "styxrpc/vfs_client.h"
 #include <limits.h>
 #include <stdio.h>
@@ -15,6 +18,7 @@
 #define FVM_STYXRPC_EXACT_OFFSET UINT64_C(9007199254740991) /* Largest uniformly exact AS integer. */
 #define FVM_STYXRPC_INDEX_BYTES 11U /* Decimal uint32 index including terminating zero. */
 #define FVM_STYXRPC_U32_BITS 32U /* Limb width of the AS length result. */
+#define FVM_STYXRPC_TEXT_LIMIT 262144U /* Maximum complete source read in bytes. */
 
 
 /* EN: Return a status and a scalar or Array as a single AS result.
@@ -249,6 +253,62 @@ static FVM_Result stat_file(FVM_Context *context, FVM_Object *self, unsigned arg
 }
 
 
+/* [ASINC] [GC:] EN: Read args[0] up to args[1] bytes on one temporary fid.
+ * Return the I/O status with owned UTF-8 text on success. Use an undefined
+ * payload on a miss or invalid source. Propagate allocation failures.
+ * RU: Прочитать args[0] до args[1] байт через временный fid. Вернуть статус
+ * I/O и собственную строку UTF-8 при успехе. При ошибке данных вернуть
+ * undefined как полезную нагрузку. Ошибку выделения памяти передать в VM. */
+static FVM_Result read_text(FVM_Context *context, FVM_Object *self, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    const FVM_StyxRpcSession *binding = state;
+    char path[FVM_STYXRPC_ABSOLUTE_PATH];
+    unsigned char *bytes;
+    size_t size, characters;
+    uint64_t limit;
+    FVM_Value text, value;
+    FVM_Worker *worker = NULL;
+    FVM_Result status;
+    (void)self;
+    fvm_value_undefined(&value);
+    if (argc != 2 || !fvm_styxrpc_number(args + 1, FVM_STYXRPC_TEXT_LIMIT, &limit) ||
+        !limit || !fvm_styxrpc_resolve_path(binding, args, path) || !path[1])
+    {
+        return pair(context, STYXRPC_IO_NOT_OPEN, &value, out);
+    }
+    fvm_worker_current(context, &worker);
+    status = fvm_styxrpc_read_asset_until(binding->client, path + 1, (size_t)limit, &bytes, &size, 1,
+        worker ? fvm_styxrpc_worker_stopped : NULL, worker);
+    if (status == FVM_OUT_OF_MEMORY)
+    {
+        return status;
+    }
+    if (status != FVM_OK)
+    {
+        return pair(context, status == FVM_NOT_FOUND ? STYXRPC_IO_NOT_OPEN : STYXRPC_IO_FAILED, &value, out);
+    }
+    if (!memchr(bytes, 0, size) && fvm_utf8_validate((const char *)bytes, size, &characters) == FVM_UTF8_OK &&
+        fvm_value_string_bytes(&text, (const char *)bytes, size) == FVM_OK)
+    {
+        status = fvm_value_to_string(context, &text, &value);
+    }
+    free(bytes);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    return pair(context, value.type == FVM_VALUE_STRING ? STYXRPC_IO_OK : STYXRPC_IO_FAILED, &value, out);
+}
+
+
+/* EN/RU: See session_methods.h. / См. session_methods.h. */
+FVM_Result fvm_styxrpc_vfs_text_member(FVM_Context *context, FVM_Object *object, FVM_StyxRpcSession *binding)
+{
+    return fvm_object_define_method_rooted(context, object, "readText", read_text, binding, NULL);
+}
+
+
 /* EN/RU: See session_methods.h. / См. session_methods.h. */
 FVM_Result fvm_styxrpc_vfs_members(FVM_Context *context, FVM_Object *object, FVM_StyxRpcSession *binding)
 {
@@ -260,6 +320,10 @@ FVM_Result fvm_styxrpc_vfs_members(FVM_Context *context, FVM_Object *object, FVM
     if (result == FVM_OK)
     {
         result = fvm_object_define_method_rooted(context, object, "stat", stat_file, binding, NULL);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_styxrpc_vfs_text_member(context, object, binding);
     }
     return result;
 }

@@ -247,16 +247,23 @@ DVM_Provider *dvm_module_adapter(const void *bytes, size_t size)
 
 
 /* EN/RU: See module_adapter.h. / См. module_adapter.h. */
+DVM_Provider *dvm_readonly_image_file(const void *bytes, size_t size, const char *name)
+{
+    return image_provider(bytes, size, name, 0444);
+}
+
+
+/* EN/RU: See module_adapter.h. / См. module_adapter.h. */
 DVM_Provider *dvm_module_ref_names_file(const void *bytes, size_t size)
 {
-    return image_provider(bytes, size, STYXRPC_REF_NAMES_FILE, 0444);
+    return dvm_readonly_image_file(bytes, size, STYXRPC_REF_NAMES_FILE);
 }
 
 
 /* EN/RU: See module_adapter.h. / См. module_adapter.h. */
 DVM_Provider *dvm_module_description_file(const void *bytes, size_t size)
 {
-    return image_provider(bytes, size, STYXRPC_DIS_INFO_FILE, 0444);
+    return dvm_readonly_image_file(bytes, size, STYXRPC_DIS_INFO_FILE);
 }
 
 

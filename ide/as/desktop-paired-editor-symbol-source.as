@@ -12,37 +12,29 @@ asinc function indexDesktopSource(source, language, frontend) {
 }
 
 
-// EN: Open only an explicitly named source through VFS, read it and close the fid.
-// Individual failures are returned by the worker and leave the main index available.
-// RU: Открыть явно названный исходник через VFS, прочитать и закрыть fid.
-// Сбой отдельного включения возвращает поток, основной индекс остаётся доступен.
-asinc function indexDesktopInclude(path, language, frontend, decode) {
-    var file = vfs.open(path);
-    var size = file.len();
-    var offset = 0;
-    var data = [];
-    var result = false;
-    if (!Math.max(0, size - 262144)) {
-        var reading = true;
-        while (reading * Math.max(0, size - offset)) {
-            var bytes = file.read(Math.min(2048, size - offset));
-            reading = !!bytes.length;
-            var at = 0;
-            while (Math.max(0, bytes.length - at)) {
-                data[offset + at] = bytes[at];
-                at = at + 1;
-            }
-            offset = offset + bytes.length;
-        }
+// EN: Read the first available path from VFS and return its path and detached index.
+// Ordinary lookup or read failures return false so other includes can be indexed.
+// RU: Прочитать первый доступный путь из VFS и вернуть путь и отдельный индекс.
+// При сбое поиска или чтения вернуть false, чтобы обработать остальные включения.
+asinc function indexDesktopInclude(paths, language, frontend) {
+    var file = 0;
+    var path = "";
+    var status = 1;
+    var text = false;
+    while (file < paths.length && status == 1) {
+        path = paths[file];
+        var read = vfs.readText(path, 262144);
+        status = read[0];
+        text = read[1];
+        file = file + 1;
     }
-    var closed = file.close();
-    if (!(offset - size)) {
-        var decoded = decode(data, String);
-        if (!decoded.indexOf("k")) {
-            var analyze = frontend[0];
-            var copy = frontend[4];
-            result = copy(analyze(decoded.substr(1), language, frontend[1], frontend[2], frontend[3]), frontend[5]);
-        }
+    var result = false;
+    if (status == 0) {
+        var analyze = frontend[0];
+        var copy = frontend[4];
+        // EN/RU: Worker results are scalars. / Результат потока имеет скалярный тип.
+        result = path.length + ":" + path +
+            copy(analyze(text, language, frontend[1], frontend[2], frontend[3]), frontend[5]);
     }
     return result;
 }
@@ -65,7 +57,7 @@ desktopCodeFrontend = function() {
 // RU: Нормализовать имя VFS относительно документа. Импорт берётся от корня проекта.
 desktopCodeIncludePath = function(document, reference) {
     var path = reference[0];
-    if (path.indexOf("/")) {
+    if (path.indexOf("/") != 0) {
         var folder = document.substr(0, document.lastIndexOf("/") + 1);
         if (reference[1]) {
             folder = "/";
@@ -75,19 +67,44 @@ desktopCodeIncludePath = function(document, reference) {
     var parts = path.split("/");
     var result = [];
     var at = 0;
-    while (Math.max(0, parts.length - at)) {
+    while (at < parts.length) {
         var item = parts[at];
-        if (!(item.length - 1) * !item.indexOf(".")) {
-            item = "";
-        }
-        if (item.length) {
-            if (!item.indexOf("..") * !(item.length - 2)) {
-                var previous = result.pop();
-            } else {
+        if (item == "..") {
+            var previous = result.pop();
+        } else {
+            if (item.length && item != ".") {
                 var added = result.push(item);
             }
         }
         at = at + 1;
     }
     return "/" + result.join("/");
+};
+
+
+// EN: Use the compiler's Limbo search order. The paired assets expose the
+// same embedded SDK as a read-only VFS tree for the editor.
+// RU: Использовать порядок поиска компилятора Limbo. VFS ресурсов IDE
+// предоставляет редактору тот же встроенный SDK только для чтения.
+desktopCodeIncludePaths = function(document, reference, language) {
+    var sdk = "/include/limbo/";
+    var bundled = "/ide-assets/limbo-sdk/";
+    if (language == "limbo" && document.indexOf(bundled) == 0) {
+        document = sdk + document.substr(bundled.length);
+    }
+    var primary = _root.desktopCodeIncludePath(document, reference);
+    var paths = [primary];
+    if (language == "limbo") {
+        var logical = primary;
+        if (reference[0].indexOf("/") != 0) {
+            logical = _root.desktopCodeIncludePath(sdk, reference);
+            if (logical != primary) {
+                var searched = paths.push(logical);
+            }
+        }
+        if (logical.indexOf(sdk) == 0) {
+            var standard = paths.push(bundled + logical.substr(sdk.length));
+        }
+    }
+    return paths;
 };

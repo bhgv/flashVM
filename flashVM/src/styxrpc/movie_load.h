@@ -82,6 +82,14 @@ FVM_Result fvm_styxrpc_read_asset(struct StyxClient *session, const char *path, 
     unsigned char **bytes, size_t *length);
 
 
+/* EN: Read one complete file on a single fid, watching stop(state) during I/O.
+ * With allow_empty, a successful empty file still returns owned storage.
+ * RU: Прочитать файл через один fid с проверкой stop(state) во время I/O.
+ * При allow_empty результат пустого файла также содержит собственный буфер. */
+FVM_Result fvm_styxrpc_read_asset_until(struct StyxClient *session, const char *path, size_t limit,
+    unsigned char **bytes, size_t *length, int allow_empty, StyxRpcVfsStop stop, void *state);
+
+
 /* [GC:] EN: Release or apply pending requests in order on the owner after a timeline call.
  * RU: Освободить либо применить запросы по порядку у владельца после выполнения кадра. */
 void fvm_styxrpc_movies_finish(FVM_StyxRpcMovies *movies, int apply);

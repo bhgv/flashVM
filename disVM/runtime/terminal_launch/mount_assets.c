@@ -4,6 +4,7 @@
  */
 #define _XOPEN_SOURCE 700 /* realpath for the installed bootstrap path. */
 #include "mount_assets.h"
+#include "../compiler_limbo.h"
 #include "../vfs/boot.h"
 #include "../vfs/export.h"
 #include "../vfs/internal.h"
@@ -168,13 +169,16 @@ static int map_package_volumes(DVM_View *view, DVM_Provider *package)
 }
 
 
-/* EN: Give the ordinary package root and its extra volumes one read-only view.
- * RU: Представить каталог пакета и дополнительные тома единым деревом для чтения. */
+/* EN: Compose one owned read-only tree from borrowed package assets and the SDK.
+ * RU: Собрать собственное дерево для чтения из ресурсов пакета и SDK. */
 static DVM_Provider *package_view(DVM_Provider *base)
 {
     DVM_View *view = dvm_view_create(allow_read, NULL, NULL);
-    if (!view || !dvm_view_map(view, "/", base, ".", ASSET_ACCESS, DVM_VIEW_TREE) ||
-        !map_package_volumes(view, base))
+    DVM_Provider *sdk = view ? dvm_compiler_sdk_view() : NULL;
+    int mapped = sdk && dvm_view_map(view, "/", base, ".", ASSET_ACCESS, DVM_VIEW_TREE) &&
+        map_package_volumes(view, base) && dvm_view_map(view, "/limbo-sdk", sdk, ".", ASSET_ACCESS, DVM_VIEW_TREE);
+    dvm_provider_release(sdk);
+    if (!mapped)
     {
         dvm_view_discard(view);
         return NULL;

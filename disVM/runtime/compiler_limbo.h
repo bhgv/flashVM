@@ -68,4 +68,12 @@ uint32_t dvm_compile_limbo_read(void *owner, const char *path, unsigned char *by
 /* EN: Resolve one virtual standard include from the read-only packaged image.
  * RU: Разрешить виртуальный стандартный include из неизменяемого образа пакета. */
 uint32_t dvm_compiler_sdk_read(const char *path, unsigned char *bytes);
+
+struct DVM_Provider; /* Opaque owned directory returned by the SDK view. */
+
+/* EN: Build an owned read-only directory from the same embedded SDK as the
+ * compiler, with no host file opens. Return NULL on allocation or view failure.
+ * RU: Собрать собственный каталог для чтения из того же встроенного SDK,
+ * что использует компилятор, без открытия файлов ОС. При сбое вернуть NULL. */
+struct DVM_Provider *dvm_compiler_sdk_view(void);
 #endif

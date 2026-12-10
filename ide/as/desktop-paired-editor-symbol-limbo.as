@@ -74,13 +74,13 @@ desktopCodeLimboDeclaration = function(index, at, scope, hooks) {
     var reference = hooks[5];
     var typed = hooks[6];
     var operators = "|:|:=|";
-    if (!(word.length - 7) * !word.indexOf("include")) {
+    if (word == "include") {
         var included = reference(index, at + 1, true);
     }
-    if (operators.indexOf("|" + next + "|") + 1) {
+    if (operators.indexOf("|" + next + "|") >= 0) {
         var declared = typed(index, at, scope, hooks);
     }
-    if (!scope[0] * !next.indexOf("(") * (at * !!tokens[Math.max(0, at - 1)][0].indexOf("fn") + !at)) {
+    if (!scope[0] && next == "(" && (at == 0 || tokens[at - 1][0] != "fn")) {
         var found = func(index, at, at + 1, scope, hooks);
     }
 };

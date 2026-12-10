@@ -40,20 +40,20 @@ desktopCodeASVariables = function(index, at, scope, kind, tag) {
 desktopCodeASReference = function(index, at, include) {
     var tokens = index.tokens;
     var first = tokens[at];
-    if (include * !(first[1] - 2)) {
+    if (include && first[1] == 2) {
         var word = first[0];
-        if (Math.max(0, word.length - 2) * !(word.charCodeAt(0) - word.charCodeAt(word.length - 1))) {
+        if (word.length > 2 && word.charCodeAt(0) == word.charCodeAt(word.length - 1)) {
             var stored = index.includes.push([word.substring(1, word.length - 1), 0]);
         }
     }
-    if (!include * !(first[1] - 1)) {
+    if (!include && first[1] == 1) {
         var name = first[0];
         var next = at + 1;
-        while (!tokens[next][0].indexOf(".") * !(tokens[next + 1][1] - 1)) {
+        while (tokens[next][0] == "." && tokens[next + 1][1] == 1) {
             name = name + "/" + tokens[next + 1][0];
             next = next + 2;
         }
-        if (!!name * !!tokens[next][0].indexOf(".")) {
+        if (name && tokens[next][0] != ".") {
             var stored = index.includes.push([name + ".as", 1]);
         }
     }

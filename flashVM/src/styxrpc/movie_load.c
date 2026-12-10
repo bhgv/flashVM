@@ -150,9 +150,12 @@ FVM_Result fvm_styxrpc_movie_queue(FVM_StyxRpcMovies *movies, FVM_Object *origin
 }
 
 
-/* EN: Read exactly the recorded extent on a held fid, checking EOF and confirmed progress.
- * RU: Прочитать точную длину с удерживаемого fid, проверив EOF и подтверждённый прогресс. */
-static FVM_Result read_extent(StyxRpcVfsFile *file, unsigned char *bytes, size_t length)
+/* EN: Read length bytes into caller's buffer and confirm EOF on the held fid.
+ * Poll optional stop(state) throughout. Return an error for an incomplete extent.
+ * RU: Прочитать length байтов в буфер вызывающего и подтвердить EOF на fid.
+ * Проверять необязательный stop(state). Вернуть ошибку при неполном чтении. */
+static FVM_Result read_extent(StyxRpcVfsFile *file, unsigned char *bytes, size_t length,
+    StyxRpcVfsStop stop, void *state)
 {
     size_t offset = 0, received;
     unsigned char extra;
@@ -163,35 +166,39 @@ static FVM_Result read_extent(StyxRpcVfsFile *file, unsigned char *bytes, size_t
         {
             chunk = STYXRPC_VFS_TRANSFER_MAX;
         }
-        if (styxrpc_vfs_file_read(file, offset, bytes + offset, chunk, &received) != STYXRPC_IO_OK ||
+        if (styxrpc_vfs_file_read_until(file, offset, bytes + offset, chunk, &received, stop, state) != STYXRPC_IO_OK ||
             received != chunk)
         {
             return FVM_ERROR;
         }
         offset += received;
     }
-    return styxrpc_vfs_file_read(file, offset, &extra, sizeof(extra), &received) == STYXRPC_IO_OK && !received
+    return styxrpc_vfs_file_read_until(file, offset, &extra, sizeof(extra), &received, stop, state) == STYXRPC_IO_OK && !received
         ? FVM_OK : FVM_ERROR;
 }
 
 
-/* EN/RU: See movie_load.h. / См. movie_load.h. */
-FVM_Result fvm_styxrpc_read_open_asset(StyxRpcVfsFile *file, size_t limit, unsigned char **out, size_t *length)
+/* EN: Verify a held fid's length, then allocate and fill out up to limit bytes.
+ * Honor allow_empty and optional stop(state). Only a success publishes a buffer.
+ * RU: Проверить длину на удерживаемом fid, выделить и заполнить out до limit байт.
+ * Учитывать allow_empty и stop(state). Буфер передаётся только при успехе. */
+static FVM_Result read_open_asset(StyxRpcVfsFile *file, size_t limit, unsigned char **out, size_t *length,
+    int allow_empty, StyxRpcVfsStop stop, void *state)
 {
     StyxRpcFileInfo info;
     *out = NULL;
     *length = 0;
-    if (styxrpc_vfs_file_stat(file, &info) != STYXRPC_IO_OK)
+    if (styxrpc_vfs_file_stat_until(file, &info, stop, state) != STYXRPC_IO_OK || info.directory)
     {
         return FVM_ERROR;
     }
-    if (!info.length || info.length > limit)
+    if ((!info.length && !allow_empty) || info.length > limit)
     {
         return info.length ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT;
     }
     {
-        unsigned char *bytes = malloc((size_t)info.length);
-        FVM_Result result = bytes ? read_extent(file, bytes, (size_t)info.length) : FVM_OUT_OF_MEMORY;
+        unsigned char *bytes = malloc(info.length ? (size_t)info.length : 1U);
+        FVM_Result result = bytes ? read_extent(file, bytes, (size_t)info.length, stop, state) : FVM_OUT_OF_MEMORY;
         if (result != FVM_OK)
         {
             free(bytes);
@@ -205,20 +212,35 @@ FVM_Result fvm_styxrpc_read_open_asset(StyxRpcVfsFile *file, size_t limit, unsig
 
 
 /* EN/RU: See movie_load.h. / См. movie_load.h. */
-FVM_Result fvm_styxrpc_read_asset(struct StyxClient *session, const char *path, size_t limit,
-    unsigned char **out, size_t *length)
+FVM_Result fvm_styxrpc_read_open_asset(StyxRpcVfsFile *file, size_t limit, unsigned char **out, size_t *length)
+{
+    return read_open_asset(file, limit, out, length, 0, NULL, NULL);
+}
+
+
+/* EN/RU: See movie_load.h. / См. movie_load.h. */
+FVM_Result fvm_styxrpc_read_asset_until(struct StyxClient *session, const char *path, size_t limit,
+    unsigned char **out, size_t *length, int allow_empty, StyxRpcVfsStop stop, void *state)
 {
     StyxRpcVfsFile *file = NULL;
     FVM_Result result;
     *out = NULL;
     *length = 0;
-    if (styxrpc_vfs_open(session, path, STYXRPC_FILE_READ, &file) != STYXRPC_IO_OK)
+    if (styxrpc_vfs_open_until(session, path, STYXRPC_FILE_READ, &file, stop, state) != STYXRPC_IO_OK)
     {
         return FVM_NOT_FOUND;
     }
-    result = fvm_styxrpc_read_open_asset(file, limit, out, length);
-    styxrpc_vfs_close(file, 0);
+    result = read_open_asset(file, limit, out, length, allow_empty, stop, state);
+    styxrpc_vfs_close(file, stop && stop(state));
     return result;
+}
+
+
+/* EN/RU: See movie_load.h. / См. movie_load.h. */
+FVM_Result fvm_styxrpc_read_asset(struct StyxClient *session, const char *path, size_t limit,
+    unsigned char **out, size_t *length)
+{
+    return fvm_styxrpc_read_asset_until(session, path, limit, out, length, 0, NULL, NULL);
 }
 
 

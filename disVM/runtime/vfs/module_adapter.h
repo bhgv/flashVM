@@ -38,6 +38,12 @@ DVM_Provider *dvm_module_publish_scalar_files(DVM_Provider *original, DVM_Provid
     unsigned long profile_tag, DVM_Provider *request, unsigned long request_tag,
     DVM_Provider *reply, unsigned long reply_tag);
 
+/* EN: Copy counted bytes into an owned read-only file. The basename must live
+ * as long as the provider. Return NULL if size is invalid or allocation fails.
+ * RU: Скопировать байты в собственный файл для чтения. Имя живёт столько же,
+ * сколько провайдер. Вернуть NULL при неверном размере или нехватке памяти. */
+DVM_Provider *dvm_readonly_image_file(const void *bytes, size_t size, const char *name);
+
 /* EN: Copy verified .ref-names bytes into an owned read-only, non-executable file.
  * RU: Скопировать проверенные .ref-names в собственный файл только для чтения. */
 DVM_Provider *dvm_module_ref_names_file(const void *bytes, size_t size);

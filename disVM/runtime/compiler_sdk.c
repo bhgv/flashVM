@@ -4,6 +4,9 @@
  */
 #include "compiler_limbo.h"
 #include "../../tools/limbo-bootstrap/host/workspace_io.h"
+#include "vfs/export.h"
+#include "vfs/module_adapter.h"
+#include <stdio.h>
 #include <string.h>
 
 typedef struct CompilerHeader
@@ -50,4 +53,31 @@ uint32_t dvm_compiler_sdk_read(const char *path, unsigned char *data)
         }
     }
     return LIMBO_WORKSPACE_ABSENT;
+}
+
+
+/* EN/RU: See compiler_limbo.h. / См. compiler_limbo.h. */
+DVM_Provider *dvm_compiler_sdk_view(void)
+{
+    DVM_View *view = dvm_view_create(NULL, NULL, NULL);
+    if (!view)
+    {
+        return NULL;
+    }
+    for (size_t i = 0; i < sizeof(compiler_sdk_headers) / sizeof(*compiler_sdk_headers); ++i)
+    {
+        const CompilerHeader *header = compiler_sdk_headers + i;
+        char path[DVM_NS_PATH_LIMIT];
+        int length = snprintf(path, sizeof(path), "/%s", header->name);
+        DVM_Provider *file = length > 0 && (size_t)length < sizeof(path) ?
+            dvm_readonly_image_file(compiler_sdk_bytes + header->offset, header->size, header->name) : NULL;
+        int mapped = file && dvm_view_map(view, path, file, ".", FVM_ACCESS_READ, 0);
+        dvm_provider_release(file);
+        if (!mapped)
+        {
+            dvm_view_discard(view);
+            return NULL;
+        }
+    }
+    return dvm_view_freeze(view);
 }
