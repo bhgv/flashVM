@@ -67,6 +67,16 @@ function(fvm_adapt_sdl3_cmake310 output contents)
   if(LibUSB_API_LENGTH LESS LibUSB_MIN_API_LENGTH OR
      (LibUSB_API_LENGTH EQUAL LibUSB_MIN_API_LENGTH AND LibUSB_API_DIGITS STRLESS LibUSB_MIN_API_DIGITS))]=]
         contents "${contents}")
+    # EN: Publish the imported target missing from older FindALSA modules.
+    # RU: Создать импортированную цель для старых модулей FindALSA.
+    string(REPLACE [=[find_package(ALSA MODULE)]=]
+        [=[find_package(ALSA MODULE)
+    if(ALSA_FOUND AND NOT TARGET ALSA::ALSA)
+      add_library(ALSA::ALSA UNKNOWN IMPORTED)
+      set_target_properties(ALSA::ALSA PROPERTIES
+        IMPORTED_LOCATION "${ALSA_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${ALSA_INCLUDE_DIRS}")
+    endif()]=] contents "${contents}")
     set("${output}" "${contents}" PARENT_SCOPE)
 endfunction()
 
