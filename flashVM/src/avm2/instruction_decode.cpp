@@ -141,6 +141,21 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         record.pops = 1;
         return record.op.index < body.local_count ? FVM_OK : FVM_INVALID_ARGUMENT;
     }
+    if (is_relative_branch(record.op.opcode))
+    {
+        if (opcode != Jump)
+        {
+            record.pops = opcode == IfTrue || opcode == IfFalse ? 1 : 2;
+        }
+        return branch(reader, body.code_size, record.op.index) ? FVM_OK : FVM_INVALID_ARGUMENT;
+    }
+    const unsigned int arity = scalar_arity(record.op.opcode);
+    if (arity)
+    {
+        record.pops = arity;
+        record.pushes = 1;
+        return FVM_OK;
+    }
     unsigned int byte;
     unsigned long value;
     switch (opcode)
@@ -165,11 +180,6 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case Not:
         record.pops = record.pushes = 1;
         return FVM_OK;
-    case Jump:
-    case IfTrue:
-    case IfFalse:
-        record.pops = opcode != Jump;
-        return branch(reader, body.code_size, record.op.index) ? FVM_OK : FVM_INVALID_ARGUMENT;
     case PopScope:
         record.scope_delta = -1;
         return FVM_OK;
@@ -264,6 +274,10 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case GetLocal:
     case SetLocal:
     case Kill:
+    case IncLocal:
+    case DecLocal:
+    case IncLocalInt:
+    case DecLocalInt:
         if (!reader.number(value) || value >= body.local_count)
         {
             return FVM_INVALID_ARGUMENT;
@@ -271,21 +285,6 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         record.op.index = (size_t)value;
         record.pops = opcode == SetLocal;
         record.pushes = opcode == GetLocal;
-        return FVM_OK;
-    case IncrementInt:
-    case DecrementInt:
-        record.pops = record.pushes = 1;
-        return FVM_OK;
-    case Add:
-    case AddInt:
-    case SubtractInt:
-    case MultiplyInt:
-    case Subtract:
-    case Multiply:
-    case StrictEquals:
-    case LessThan:
-        record.pops = 2;
-        record.pushes = 1;
         return FVM_OK;
     case Coerce:
     case AsType:

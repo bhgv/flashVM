@@ -5,10 +5,7 @@
 #include "handlers.hpp"
 #include "flashvm/exception.h"
 #include "../avm1/encoding_constants.h"
-#include "../core/numeric_words.hpp"
-#include "../core/value_compare.hpp"
 #include "../gc/background/background.h"
-#include <limits>
 
 namespace fvm_avm2
 {
@@ -21,73 +18,6 @@ Activation::Activation(Script &script, Method &method, const FVM_Value *outer, s
 {
     stack_.reserve(method.stack);
     scopes_.reserve(method.scopes);
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::numeric(const Instruction &ins)
-{
-    const Opcode opcode = ins.opcode;
-    if (opcode == IncrementInt || opcode == DecrementInt)
-    {
-        FVM_Value &operand = stack_.back();
-        const FVM_Result result = coerce(script_.context, operand, UIntType);
-        if (result == FVM_OK)
-        {
-            const unsigned long word = static_cast<unsigned long>(operand.number);
-            fvm_value_number(&operand, fvm_numeric_signed_word(opcode == IncrementInt ? word + 1 : word - 1));
-        }
-        return result;
-    }
-    FVM_Value &left = stack_[stack_.size() - 2];
-    const FVM_Value &right = stack_.back();
-    if (opcode == StrictEquals)
-    {
-        fvm_value_boolean(&left, fvm_values_strict_equal(left, right));
-    }
-    else if (opcode == AddInt || opcode == SubtractInt || opcode == MultiplyInt)
-    {
-        FVM_Value a = left;
-        FVM_Value b = right;
-        FVM_Result result = coerce(script_.context, a, UIntType);
-        if (result == FVM_OK)
-        {
-            result = coerce(script_.context, b, UIntType);
-        }
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        const unsigned long first = (unsigned long)a.number;
-        const unsigned long second = (unsigned long)b.number;
-        const unsigned long word = opcode == AddInt ? first + second :
-            opcode == SubtractInt ? first - second : first * second;
-        fvm_value_number(&left, fvm_numeric_signed_word(word));
-    }
-    else
-    {
-        if (left.type != FVM_VALUE_NUMBER || right.type != FVM_VALUE_NUMBER)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        switch (opcode)
-        {
-        case Add:
-            fvm_value_number(&left, left.number + right.number);
-            break;
-        case Subtract:
-            fvm_value_number(&left, left.number - right.number);
-            break;
-        case Multiply:
-            fvm_value_number(&left, left.number * right.number);
-            break;
-        default:
-            fvm_value_boolean(&left, left.number < right.number);
-            break;
-        }
-    }
-    stack_.pop_back();
-    return FVM_OK;
 }
 
 
@@ -241,21 +171,6 @@ FVM_Result Activation::control(const Instruction &ins, Invocation &state)
     case Jump:
         state.next = ins.index;
         return FVM_OK;
-    case IfTrue:
-    case IfFalse:
-    {
-        const FVM_Result result = coerce(script_.context, stack_.back(), BooleanType);
-        if (result == FVM_OK)
-        {
-            state.condition = (stack_.back().boolean != 0) == (ins.opcode == IfTrue);
-            if (state.condition)
-            {
-                state.next = ins.index;
-            }
-            stack_.pop_back();
-        }
-        return result;
-    }
     case ReturnVoid:
         fvm_value_undefined(&state.result);
         state.returned = true;
@@ -273,7 +188,7 @@ FVM_Result Activation::control(const Instruction &ins, Invocation &state)
     case Throw:
         return fvm_exception_raise(script_.context, &stack_.back());
     default:
-        return FVM_ERROR;
+        return conditional(ins, state);
     }
 }
 

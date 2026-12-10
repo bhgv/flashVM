@@ -182,9 +182,14 @@ class Activation
     FVM_Result convert(const Instruction &ins);
 
 
-    /* EN: Apply an arithmetic or comparison opcode on the top two operands.
-     * RU: Выполнить арифметику или сравнение над двумя верхними операндами. */
+    /* EN: Apply the scalar operator in ins to stack operands or an indexed local.
+     * RU: Выполнить скалярную операцию ins над стеком или локальной переменной. */
     FVM_Result numeric(const Instruction &ins);
+
+
+    /* EN: Consume the verified branch operands in ins and set condition and next on state.
+     * RU: Снять со стека проверенные операнды перехода ins, записать условие и адрес в state. */
+    FVM_Result conditional(const Instruction &ins, Invocation &state);
 
 
     /* EN: Read or write a fixed slot on the current script global.

@@ -35,24 +35,14 @@ FVM_Result lower_native(const Instruction *operations, size_t count, FVM_JitCode
         FVM_JitAction &action = code.actions[i];
         action.offset = i;
         action.calls.push_back(FVM_JitCall(instruction_handler(ins.opcode), (unsigned int)i));
-        switch (ins.opcode)
+        if (is_relative_branch(ins.opcode))
         {
-        case Jump:
-            action.branch = FVM_JIT_JUMP;
+            action.branch = ins.opcode == Jump ? FVM_JIT_JUMP : FVM_JIT_CONDITIONAL;
             action.target = ins.index;
-            break;
-        case IfTrue:
-        case IfFalse:
-            action.branch = FVM_JIT_CONDITIONAL;
-            action.target = ins.index;
-            break;
-        case ReturnVoid:
-        case ReturnValue:
-        case Throw:
+        }
+        else if (ins.opcode == ReturnVoid || ins.opcode == ReturnValue || ins.opcode == Throw)
+        {
             action.branch = FVM_JIT_EXIT;
-            break;
-        default:
-            break;
         }
     }
     return FVM_OK;

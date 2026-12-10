@@ -83,7 +83,16 @@ The verifier rejects an operand underflow in a literal and a member access
 whose stack shape disagrees with its runtime key.
 [ABC regression](../tests/avm2_abc.cpp) · [Data and worker regression](../tests/avm2_worker_values.cpp)
 
-- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, interfaces, static members, dynamic properties on authored instances, Array constructors and methods, conversions, comparisons, arithmetic and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
+**In v0.2090**, scalar arithmetic includes division and remainder, signed
+and unsigned shifts, bitwise operations and increments of locals. The
+interpreter and JIT share the comparison rules for values and all binary
+conditional branches. Tests cover unordered comparisons with NaN, counted
+strings and both edges of each branch. The verifier checks binary operand
+depth, branch boundaries and local indices. The paired StyxRPC test writes
+a division result through an imported live cell and reads it in DisVM.
+[Paired test](../../lib/styxrpc/tests/flashvm/avm2_cells.py) · [Scalar ABC regression](../tests/avm2_scalar.cpp) · [Opcode IDs](../src/avm2/opcodes.hpp)
+
+- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, interfaces, static members, dynamic properties on authored instances, Array constructors and methods, authored object-to-primitive conversion and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
 

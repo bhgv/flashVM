@@ -155,7 +155,7 @@ mkdir -p build-avm2-rv32
     -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON \
     -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-riscv32
 )
-cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc \
+cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc flashvm_tests_avm2_scalar \
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
   flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
@@ -194,6 +194,11 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc \
 мьютекса после завершения. В режиме JIT он проверяет фактический вход рабочего
 потока в машинный код.
 [Тест значений задач](../tests/avm2_worker_values.cpp) · [Локальные ячейки](../tests/local_ref_cells.cpp)
+
+В v0.2090 `flashvm_tests_avm2_scalar` сверил 86 значений trace и отклонил
+шесть некорректных программ. Тест подтвердил вход в машинный код без отката
+на нативном Linux x86-64 и на пяти гостевых ABI с Zig 0.15.2 и QEMU 10.0.13.
+[Тест скалярных операций SWF 9](../tests/avm2_scalar.cpp)
 [Исходники тестовых SWF](../tests/fixtures/avm2/README.ru.md)
 документируют входные файлы. Проверки выполнены в headless-профиле.
 

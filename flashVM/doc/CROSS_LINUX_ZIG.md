@@ -156,7 +156,7 @@ mkdir -p build-avm2-rv32
     -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON \
     -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-riscv32
 )
-cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc \
+cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc flashvm_tests_avm2_scalar \
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
   flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
@@ -196,6 +196,12 @@ release after execution. It verifies an actual native worker entry in JIT mode.
 [Worker value test](../tests/avm2_worker_values.cpp) · [Local cells](../tests/local_ref_cells.cpp)
 The [document fixtures](../tests/fixtures/avm2/README.md) describe their SWF
 inputs. These are headless tests of the current ABC profile.
+
+In v0.2090, `flashvm_tests_avm2_scalar` checked 86 expected trace values
+and rejected six invalid programs. The test confirmed actual machine-code
+entry without fallback on native Linux x86-64 and on each of the five
+guest ABIs with Zig 0.15.2 and QEMU 10.0.13.
+[Scalar SWF 9 test](../tests/avm2_scalar.cpp)
 
 ## Evidence and remaining work
 

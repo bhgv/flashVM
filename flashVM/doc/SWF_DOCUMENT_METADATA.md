@@ -64,11 +64,20 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 `*`, `Object`, `Array`, `Boolean`, `Number`, `int`, `uint`, `String` и авторские
 ссылочные типы, а также `void` для возвращаемого значения. Необязательные аргументы в конце списка
 заполняются скалярными константами ABC. Приведение типов применяется к
-аргументам, результатам и записям в слоты. Обычная арифметика этого профиля
-принимает числа. Целочисленные `add_i`, `subtract_i` и `multiply_i`
-заворачиваются по модулю 2³². Верификатор проверяет границы инструкций,
-переходы, индексы и глубины стеков. У каждого вызова свой кадр с корнями GC.
-Бюджет исполнения общий для кадров вызова и шкалы.
+аргументам, результатам и записям в слоты. Верификатор проверяет границы
+инструкций, переходы, индексы и глубины стеков. У каждого вызова свой кадр
+с корнями GC. Бюджет исполнения общий для кадров вызова и шкалы.
+
+Арифметика преобразует скалярные операнды в `Number`. Если один из двух
+скаляров строка, `add` соединяет их как строки. Целочисленные операции
+заворачиваются по модулю 2³². Сдвиги используют младшие пять битов счётчика,
+а `urshift` возвращает беззнаковый результат. Две строки сравниваются по
+кодовым единицам UTF-16 с учётом встроенных нулей. При NaN обычные
+сравнения порядка дают false, а отрицательные переходы `ifnlt`, `ifnle`,
+`ifngt` и `ifnge` срабатывают. Равенство двух объектов проверяет их
+идентичность. Операции, которым нужно вызвать AVM2-преобразование объекта
+в примитив, пока не поддерживаются.
+[Обработчики операций](../src/avm2/scalar.cpp) · [Тест SWF 9](../tests/avm2_scalar.cpp)
 
 `newarray` создаёт плотный `Array`, а `newobject` записывает собственные
 публичные свойства из пар «имя, значение». `getproperty`, `setproperty` и
@@ -214,10 +223,19 @@ Methods can be called by index with `callstatic` or by name with
 include `*`, `Object`, `Array`, `Boolean`, `Number`, `int`, `uint`, `String` and authored
 references, with `void` for a return type. Trailing optional parameters use scalar ABC
 defaults. Arguments, return values and writes to fixed slots are coerced to
-their declared types. Ordinary arithmetic in this profile uses numeric
-operands. `add_i`, `subtract_i` and `multiply_i` wrap modulo 2³².
-The verifier checks instruction boundaries, targets, indices and stack depths.
-Each activation roots its values. Calls and timeline work share the execution budget.
+their declared types. The verifier checks instruction boundaries, targets,
+indices and stack depths. Each activation roots its values. Calls and
+timeline work share the execution budget.
+
+Arithmetic converts scalar operands to `Number`. If either scalar argument is
+a string, `add` concatenates them as strings. Integer arithmetic wraps modulo
+2³². Shifts use the low five bits of the count, and `urshift` returns an
+unsigned result. String pairs compare by UTF-16 code units, including embedded
+zeroes. With NaN, ordered comparisons are false and the negated branches
+`ifnlt`, `ifnle`, `ifngt` and `ifnge` are taken. Equality between two objects
+uses identity. Operations that require invoking an AVM2 object-to-primitive
+conversion are outside the current profile.
+[Operator handlers](../src/avm2/scalar.cpp) · [SWF 9 test](../tests/avm2_scalar.cpp)
 
 `newarray` creates a dense `Array` and `newobject` stores own public
 properties from name and value pairs. `getproperty`, `setproperty` and

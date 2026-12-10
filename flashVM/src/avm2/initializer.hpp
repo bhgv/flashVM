@@ -7,6 +7,7 @@
 #include "abc.hpp"
 #include "abc_ids.h"
 #include "names.hpp"
+#include "opcodes.hpp"
 #include "flashvm/value.h"
 #include "../details/vector.hpp"
 #include "../details/hash_table.hpp"
@@ -17,103 +18,6 @@ struct FVM_JitCode;           /* Owned executable mapping for a verified method.
 struct FVM_GCVisitor;         /* Owner-thread managed value traversal. */
 namespace fvm_avm2
 {
-enum Opcode
-{
-    Nop = 0x02,           /* No operation. */
-    Throw = 0x03,         /* Raise the top operand through the existing exception API. */
-    GetSuper = 0x04,      /* Read a property starting at the lexical base class. */
-    SetSuper = 0x05,      /* Write a property starting at the lexical base class. */
-    Label = 0x09,         /* Explicit instruction boundary. */
-    Jump = 0x10,          /* Unconditional relative branch. */
-    IfTrue = 0x11,        /* Branch on a truthy value. */
-    IfFalse = 0x12,       /* Branch on a falsy value. */
-    Kill = 0x08,          /* Reset a local register to undefined. */
-    PopScope = 0x1d,      /* Remove the innermost scope. */
-    PushNull = 0x20,      /* Push null. */
-    PushUndefined = 0x21, /* Push undefined. */
-    PushByte = 0x24,      /* Push a sign-extended byte. */
-    PushShort = 0x25,     /* Push a sign-extended short from U30. */
-    PushTrue = 0x26,      /* Push boolean true. */
-    PushFalse = 0x27,     /* Push boolean false. */
-    PushNaN = 0x28,       /* Push Not-a-Number. */
-    Pop = 0x29,           /* Discard a value. */
-    Dup = 0x2a,           /* Duplicate the top value. */
-    Swap = 0x2b,          /* Swap the top two values. */
-    PushString = 0x2c,    /* Push a counted ABC string constant. */
-    PushInt = 0x2d,       /* Push an ABC Int32 constant. */
-    PushUInt = 0x2e,      /* Push an ABC UInt32 constant. */
-    PushDouble = 0x2f,    /* Push an ABC binary64 constant. */
-    PushScope = 0x30,     /* Push an operand onto the scope stack. */
-    NewFunction = 0x40,   /* Create a function with the current lexical scopes. */
-    Call = 0x41,          /* Invoke a function value with an explicit receiver. */
-    Construct = 0x42,     /* Construct a supported native class value. */
-    CallStatic = 0x44,    /* Invoke a method by index in this ABC block. */
-    CallSuper = 0x45,     /* Call a method starting at the lexical base class. */
-    CallProperty = 0x46,  /* Invoke a bound property and retain the result. */
-    ReturnVoid = 0x47,    /* Return undefined to the caller. */
-    ReturnValue = 0x48,   /* Return the top operand to the caller. */
-    ConstructSuper = 0x49, /* Construct the lexical base on the same instance. */
-    ConstructProp = 0x4a,/* Construct the class resolved by a static name. */
-    CallPropLex = 0x4c,   /* Invoke a lexically resolved bound property. */
-    CallSuperVoid = 0x4e,/* Call the lexical base and discard its result. */
-    CallPropVoid = 0x4f,  /* Invoke and discard the result of a bound property. */
-    NewObject = 0x55,    /* Construct own public properties from name/value pairs. */
-    NewArray = 0x56,     /* Construct dense array elements in operand order. */
-    NewActivation = 0x57,/* Allocate the managed slots of this method activation. */
-    NewClass = 0x58,      /* Create the linked class and initialize its static scope. */
-    FindPropStrict = 0x5d,/* Resolve the object declaring a bound property. */
-    FindProperty = 0x5e,  /* Find a declaring scope, with global fallback. */
-    FindDefinition = 0x5f,/* Find a definition in the current movie domain. */
-    GetLex = 0x60,        /* Read a property in the lexical scope. */
-    SetProperty = 0x61,  /* Write a property by static name. */
-    GetLocal = 0x62,      /* Push a local register. */
-    SetLocal = 0x63,      /* Store a local register. */
-    GetGlobalScope = 0x64, /* Get the outermost scope object. */
-    GetScopeObject = 0x65,/* Read a scope entry by its index from the bottom. */
-    GetProperty = 0x66,   /* Read a property by static name. */
-    GetOuterScope = 0x67, /* Read a captured outer scope object. */
-    InitProperty = 0x68,  /* Initialize a slot, including an uninitialized const. */
-    GetSlot = 0x6c,       /* Read a fixed slot from the receiver. */
-    SetSlot = 0x6d,       /* Write a fixed slot on the receiver. */
-    GetGlobalSlot = 0x6e, /* Read a fixed slot on the script global. */
-    SetGlobalSlot = 0x6f, /* Write a fixed slot on the script global. */
-    ConvertString = 0x70, /* Explicitly stringify null and undefined as well. */
-    ConvertInt = 0x73,    /* Convert to signed 32-bit. */
-    ConvertUInt = 0x74,   /* Convert to unsigned 32-bit. */
-    ConvertNumber = 0x75,/* Convert to Number. */
-    ConvertBoolean = 0x76, /* Convert to Boolean. */
-    Coerce = 0x80,        /* Apply a resolved type conversion. */
-    CoerceBoolean = 0x81, /* Deprecated Boolean coercion. */
-    CoerceAny = 0x82,     /* Preserve a value as type *. */
-    CoerceInt = 0x83,     /* Deprecated signed integer coercion. */
-    CoerceNumber = 0x84,  /* Deprecated Number coercion. */
-    CoerceString = 0x85,  /* Coerce to String, preserving null. */
-    AsType = 0x86,        /* Keep a value of the named reference type, or return null. */
-    AsTypeLate = 0x87,    /* Use the authored class value supplied on the stack. */
-    CoerceUInt = 0x88,    /* Deprecated unsigned integer coercion. */
-    CoerceObject = 0x89,  /* Coerce undefined to null. */
-    Not = 0x96,           /* Convert to Boolean and invert. */
-    Add = 0xa0,           /* Add two numbers in the numeric subset. */
-    Subtract = 0xa1,      /* Subtract two numbers in the numeric subset. */
-    Multiply = 0xa2,      /* Multiply two numbers in the numeric subset. */
-    StrictEquals = 0xac,  /* Compare exact values and object identities without coercion. */
-    IncrementInt = 0xc0,  /* Increment with signed 32-bit wrap. */
-    DecrementInt = 0xc1,  /* Decrement with signed 32-bit wrap. */
-    AddInt = 0xc5,        /* Add with signed 32-bit wrap. */
-    SubtractInt = 0xc6,   /* Subtract with signed 32-bit wrap. */
-    MultiplyInt = 0xc7,   /* Multiply with signed 32-bit wrap. */
-    LessThan = 0xad,      /* Compare two numbers in the numeric subset. */
-    IsType = 0xb2,        /* Test for membership in a named reference type. */
-    IsTypeLate = 0xb3,    /* Use the authored class value supplied on the stack. */
-    GetLocal0 = 0xd0,     /* First fixed local read opcode. */
-    GetLocal3 = 0xd3,     /* Last fixed local read opcode. */
-    SetLocal0 = 0xd4,     /* First fixed local write opcode. */
-    SetLocal3 = 0xd7,     /* Last fixed local write opcode. */
-    DebugLine = 0xf0,     /* Source line marker. */
-    DebugFile = 0xf1,     /* Source file marker. */
-    GetPublicLate = 0x100, /* Verified public MultinameL read, outside the ABC opcode range. */
-    SetPublicLate = 0x101  /* Verified public MultinameL write, outside the ABC opcode range. */
-};
 
 
 /* EN: One decoded operation. Scalar literals can borrow the canonical SWF.
@@ -125,7 +29,6 @@ struct Instruction
     size_t arguments;  /* Argument count, or linked class index for reference coercion. */
     FVM_Value literal; /* Scalar constant; string bytes are borrowed. */
 };
-
 
 /* EN: Verified method in the flat instruction stream.
  * RU: Проверенный метод в общем потоке инструкций. */

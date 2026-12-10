@@ -32,14 +32,6 @@ size_t instruction_at(const fvm_detail::vector<Record> &records, size_t offset)
 }
 
 
-/* EN: Return whether the instruction has a relative target.
- * RU: Проверить, есть ли у инструкции относительная цель. */
-bool branches(Opcode opcode)
-{
-    return opcode == Jump || opcode == IfTrue || opcode == IfFalse;
-}
-
-
 /* EN: Stack heights at an instruction entry, or unseen for an unreached entry.
  * RU: Глубины стеков на входе в инструкцию либо признак непосещённого входа. */
 struct Depth
@@ -125,7 +117,7 @@ FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Recor
             }
             continue;
         }
-        if ((branches(opcode) && !join(record.op.index, next, depths, pending)) ||
+        if ((is_relative_branch(opcode) && !join(record.op.index, next, depths, pending)) ||
             (opcode != Jump && !join(index + 1, next, depths, pending)))
         {
             return FVM_INVALID_ARGUMENT;
@@ -219,7 +211,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     for (size_t i = 0; i < records.size(); ++i)
     {
         Instruction &ins = records[i].op;
-        if (branches(ins.opcode))
+        if (is_relative_branch(ins.opcode))
         {
             ins.index = instruction_at(records, ins.index);
             if (ins.index == records.size())

@@ -136,26 +136,20 @@ extern "C" FVM_Result fvm_abc_class(FVM_JitInvocation *frame, unsigned int index
 /* EN/RU: See handlers.hpp. / См. handlers.hpp. */
 FVM_JitStep instruction_handler(Opcode opcode)
 {
+    if (is_relative_branch(opcode))
+    {
+        return fvm_abc_control;
+    }
+    if (scalar_arity(opcode) || is_local_numeric(opcode))
+    {
+        return fvm_abc_numeric;
+    }
     switch (opcode)
     {
-    case Jump:
-    case IfTrue:
-    case IfFalse:
     case ReturnVoid:
     case ReturnValue:
     case Throw:
         return fvm_abc_control;
-    case IncrementInt:
-    case DecrementInt:
-    case Add:
-    case Subtract:
-    case Multiply:
-    case AddInt:
-    case SubtractInt:
-    case MultiplyInt:
-    case StrictEquals:
-    case LessThan:
-        return fvm_abc_numeric;
     case Not:
     case Coerce:
     case AsType:
