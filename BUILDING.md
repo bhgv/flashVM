@@ -49,7 +49,9 @@ sources. The build checks the archive's SHA-256 and adapts SDL3's scripts in the
 build directory when using CMake 3.10–3.15. It tries the GitHub release and the
 SDL download server. For offline use, place the pinned archive in the cache
 path printed by CMake. The bundled Linux build enables optional X11 extensions
-such as XScreenSaver only when their development files are available.
+such as XScreenSaver only when their development files are available. With
+CMake 3.10–3.15, the bundled finder also checks hexadecimal LibUSB API versions
+when SDL3 probes HIDAPI.
 Set `SDL3_DIR` to the configuration
 directory of an installed SDL3 3.4+ static SDK to use it.
 [SDL3 build configuration](external/sdl3/CMakeLists.txt)

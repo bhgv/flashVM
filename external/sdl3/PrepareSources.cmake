@@ -54,6 +54,19 @@ function(fvm_adapt_sdl3_cmake310 output contents)
         [=[if(${_link_libraries})
     list(REMOVE_AT "${_link_libraries}" 0)
   endif()]=] contents "${contents}")
+    # EN: Compare normalized hex digits because CMake 3.10 math accepts decimal literals.
+    # RU: Сравнить нормализованные шестнадцатеричные цифры, поскольку math в CMake 3.10 принимает десятичные литералы.
+    string(REPLACE [=[math(EXPR LibUSB_MIN_API_VERSION_decimal "${LibUSB_MIN_API_VERSION}")
+  math(EXPR LibUSB_API_VERSION_decimal "${LibUSB_API_VERSION}")
+  if(NOT LibUSB_MIN_API_VERSION_decimal LESS_EQUAL LibUSB_API_VERSION_decimal)]=]
+        [=[string(REGEX REPLACE "^0x0*" "" LibUSB_MIN_API_DIGITS "${LibUSB_MIN_API_VERSION}")
+  string(REGEX REPLACE "^0x0*" "" LibUSB_API_DIGITS "${LibUSB_API_VERSION}")
+  string(TOLOWER "${LibUSB_API_DIGITS}" LibUSB_API_DIGITS)
+  string(LENGTH "${LibUSB_MIN_API_DIGITS}" LibUSB_MIN_API_LENGTH)
+  string(LENGTH "${LibUSB_API_DIGITS}" LibUSB_API_LENGTH)
+  if(LibUSB_API_LENGTH LESS LibUSB_MIN_API_LENGTH OR
+     (LibUSB_API_LENGTH EQUAL LibUSB_MIN_API_LENGTH AND LibUSB_API_DIGITS STRLESS LibUSB_MIN_API_DIGITS))]=]
+        contents "${contents}")
     set("${output}" "${contents}" PARENT_SCOPE)
 endfunction()
 
@@ -73,10 +86,11 @@ function(fvm_prepare_sdl3_sources output source)
         PATTERN "sdlcompilers.cmake" EXCLUDE
         PATTERN "sdlchecks.cmake" EXCLUDE
         PATTERN "macros.cmake" EXCLUDE
-        PATTERN "PkgConfigHelper.cmake" EXCLUDE)
+        PATTERN "PkgConfigHelper.cmake" EXCLUDE
+        PATTERN "FindLibUSB.cmake" EXCLUDE)
 
     foreach(manifest CMakeLists.txt cmake/sdlcommands.cmake cmake/sdlcompilers.cmake cmake/sdlchecks.cmake
-            cmake/macros.cmake cmake/PkgConfigHelper.cmake)
+            cmake/macros.cmake cmake/PkgConfigHelper.cmake cmake/FindLibUSB.cmake)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}/${manifest}")
         file(READ "${source}/${manifest}" contents)
         if(CMAKE_VERSION VERSION_LESS 3.16)
