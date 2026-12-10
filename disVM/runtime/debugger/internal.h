@@ -49,6 +49,7 @@ typedef struct DebugTarget
     int pid;                         /* VM-lifetime PID, not a cross-VM capability. */
     int migration_job;               /* Immutable root PID of this launch. */
     char local_key[33];              /* Private local run capability, empty for an ordinary resident. */
+    int entry_pending;              /* Local launch still owes its first authored stop. */
     int requested;                   /* Cooperative pause request, never pthread suspension. */
     int migration_requested;          /* Advance transient waits to an instruction boundary for capture. */
     int migration_sealed;             /* Remote publication may be in flight, forbidding local resume. */

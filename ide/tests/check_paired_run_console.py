@@ -86,6 +86,8 @@ def main():
                 if source.read_bytes() != program.encode() or list(workspace.glob("*.dis")) or list(workspace.glob("*.swf")):
                     raise RuntimeError(f"{mode}: the test run changed the workspace")
                 print(f"{mode} {marker}")
+        verify_editor_scenario(args, root, assets, "paired-dis-short-debug.as",
+                               "PASS paired Limbo Test then Debug stopped and stepped through the print-only draft")
         verify_local_reload(args, root, assets)
         verify_draft_language(args, root, assets)
 

@@ -6,6 +6,10 @@
 #define DVM_SCRIPT_SYMBOLS_H
 #include "sblmap.h"
 
+/* EN: Test whether a borrowed symbol path names the generated script wrapper.
+ * RU: Проверить, обозначает ли путь из символов служебную обвязку скрипта. */
+int dvm_script_symbol_is_generated(const char *path);
+
 #define DVM_SCRIPT_SYMBOL_VIEW 3584 /* Bytes for a bounded ASCII projection, including NUL. */
 
 

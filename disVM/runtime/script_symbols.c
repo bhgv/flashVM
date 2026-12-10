@@ -11,8 +11,17 @@
 #include "script_symbols.h"
 #include <pthread.h>
 #include <stdio.h>
+#include <string.h>
 
 static pthread_mutex_t symbols_parser = PTHREAD_MUTEX_INITIALIZER; /* Shared generated parser. */
+
+
+/* EN/RU: See script_symbols.h. / См. script_symbols.h. */
+int dvm_script_symbol_is_generated(const char *path)
+{
+    const char *leaf = path ? strrchr(path, '/') : NULL;
+    return path && !strcmp(leaf ? leaf + 1 : path, "__limbo_script_generated");
+}
 
 
 /* EN: Match an instruction to the same original start line and file.

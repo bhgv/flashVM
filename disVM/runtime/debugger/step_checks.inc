@@ -37,3 +37,45 @@ static int step_at(DebugTarget *target, const REG *registers, const DVM_Diagnost
     }
     return 1;
 }
+
+
+/* EN: Defer a local entry stop only across the compiler's synthetic prelude.
+ * The borrowed map belongs to the executing module. Empty bodies and modules
+ * without symbols keep their instruction-boundary stop.
+ * RU: Отложить локальную остановку только на время служебного пролога.
+ * Карта принадлежит исполняемому модулю. Пустое тело и модуль без символов
+ * сохраняют остановку на границе инструкции. */
+static int local_entry_at(DebugTarget *target, const REG *registers, const DVM_DiagnosticLocation *location)
+{
+    if (!target->entry_pending)
+    {
+        return 0;
+    }
+    const SblMap *map = dvm_debug_module_symbols(registers->M->m);
+    int pc = location->next_pc;
+    SblEntry entry;
+    const char *path = NULL;
+    if (map && sblmap_entry(map, pc, &entry) == SBL_OK)
+    {
+        path = sblmap_file(map, entry.start_file);
+    }
+    if (dvm_script_symbol_is_generated(path))
+    {
+        const char *function = sblmap_function(map, pc);
+        for (++pc; function && pc < location->nprog; ++pc)
+        {
+            const char *next = sblmap_function(map, pc);
+            if (!next || strcmp(next, function) || sblmap_entry(map, pc, &entry) != SBL_OK)
+            {
+                break;
+            }
+            const char *source = sblmap_file(map, entry.start_file);
+            if (source && entry.start_line && !dvm_script_symbol_is_generated(source))
+            {
+                return 0;
+            }
+        }
+    }
+    target->entry_pending = 0;
+    return 1;
+}

@@ -91,7 +91,8 @@ int dvm_debug_bind(int pid, int migration_job, const char *key, int entry)
     target->migration_job = migration_job;
     target->last_engine = -1;
     memcpy(target->local_key, key, sizeof(target->local_key));
-    target->requested = entry || dvm_debug_reload_initial_stop(pid);
+    target->entry_pending = entry && key[0];
+    target->requested = (entry && !key[0]) || dvm_debug_reload_initial_stop(pid);
     fvm_port_sync_lock(dvm_debug_service.lock);
     target->next = dvm_debug_service.targets;
     dvm_debug_service.targets = target;
@@ -155,7 +156,7 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
     current->fault = 0;
     current->guard_error = 0;
     current->error[0] = 0;
-    if (step_at(current, registers, location))
+    if (local_entry_at(current, registers, location) || step_at(current, registers, location))
     {
         dvm_debug_clear_step(current);
         current->requested = 1;
@@ -200,6 +201,7 @@ void dvm_debug_fault(const char *message)
         snprintf(current->error, sizeof(current->error), "%s", message);
         dvm_jit_fault_copy(&current->native_fault);
         current->fault = 1;
+        current->entry_pending = 0;
         current->guard_error = 0;
         dvm_debug_clear_step(current);
         current->requested = 1;

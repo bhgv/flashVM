@@ -69,9 +69,7 @@ static void frame_location(DvmScriptError *report, Modlink *link, const void *ne
     if (symbols && (position.flags & DVM_LOCATION_VALID) && sblmap_entry(symbols, pc, &entry) == SBL_OK)
     {
         const char *path = sblmap_file(symbols, entry.start_file);
-        const char *leaf = path ? strrchr(path, '/') : NULL;
-        if (path && entry.start_line && entry.start_line <= INT_MAX &&
-            strcmp(leaf ? leaf + 1 : path, "__limbo_script_generated"))
+        if (path && entry.start_line && entry.start_line <= INT_MAX && !dvm_script_symbol_is_generated(path))
         {
             int column = entry.start_column < INT_MAX ? (int)entry.start_column : 0;
             if (!report->line)

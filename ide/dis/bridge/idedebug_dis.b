@@ -132,9 +132,12 @@ disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
         pick route := endpoint.target {
         Dis =>
             if (route.localkey != "") {
-                for (wait := 0; wait < 30 && disfield(verified, "ok") != "true"; wait++) {
-                    sys->sleep(2);
+                for (wait := 0; wait < 100 && disfield(verified, "retained") != "true"; wait++) {
+                    sys->sleep(10);
                     verified = disrpc(endpoint, commands, results, status);
+                }
+                if (disfield(verified, "retained") != "true") {
+                    verified = nil;
                 }
             }
         }
@@ -163,8 +166,8 @@ disinspect(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Rep
     }
     if (disfield(status, "ok") != "true") {
         view.capabilities = 0;
-        if (endpoint.distasks && busy >= 0 && endpoint.disclockpid > 0 && disfield(status, "error") == "gone") {
-            display := disdisplayfollow(endpoint, busy != 0);
+        if (endpoint.distasks && busy >= 0 && disfield(status, "error") == "gone") {
+            display := disdisplayfollow(endpoint, endpoint.disclockpid == 0 || busy != 0);
             view.source = "DisVM PID " + pid + " finished.\n" + display;
             observed := "gone/" + display + "/" + string view.taskflags;
             view.changed = !poll || endpoint.observed != observed || endpoint.tasks != view.tasks;
