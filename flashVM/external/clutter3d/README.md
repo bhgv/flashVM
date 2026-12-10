@@ -106,11 +106,17 @@ cmake --build build-clutter --target flashvm_example_clutter3d
 ```
 
 The script builds **fork Cogl, fork Clutter and bundled JSON-GLib statically**,
-using these SDK copies to link the demos. Other SDK
-libraries may remain shared in this validation profile. The default is a Linux
+using these SDK copies to link the demos. Host libraries such as GLib and GIO
+use their ordinary pkg-config link flags. If the host's shared GIO uses
+libmount or libselinux, the system loader resolves those runtime dependencies.
+The default is a Linux
 X11/OpenGL/GLX profile; v0.601 also adds the separate EGL/GLES2 profile below.
 Neither is a certified static-all-dependencies release or Android build. Failure aborts immediately; only a successful pair gets the
 SDK provenance marker accepted by the example's default CMake route.
+
+Демо связывается со статическими Cogl, Clutter и JSON-GLib из SDK. Для системных
+GLib и GIO используются обычные флаги pkg-config. Если системная динамическая
+GIO использует libmount или libselinux, их загружает системный загрузчик.
 
 For an explicitly auxiliary system-SDK compatibility test only, set
 FVM_CLUTTER3D_SYSTEM_TEST_SDK=ON without FVM_CLUTTER3D_SDK. It is OFF by default.

@@ -63,7 +63,22 @@ if(FVM_EXAMPLE_CLUTTER3D)
     endforeach()
   endif()
   find_package(PkgConfig REQUIRED)
-  pkg_check_modules(FVM_CLUTTER REQUIRED IMPORTED_TARGET clutter-1.0>=1.12)
+  set(clutter_private_packages)
+  if(FVM_CLUTTER3D_SDK)
+    # Read the fork archive's direct private dependencies (e.g. pangoft2).
+    # Use ordinary link flags for those host libraries and their dependencies.
+    # Прочитать прямые частные зависимости архива форка и подключить
+    # системные библиотеки с обычными флагами линковки.
+    execute_process(COMMAND "${PKG_CONFIG_EXECUTABLE}" ${PKG_CONFIG_ARGN}
+      --print-requires-private "clutter-1.0 >= 1.12"
+      RESULT_VARIABLE clutter_pkg_status OUTPUT_VARIABLE clutter_private_requires
+      OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT clutter_pkg_status STREQUAL "0")
+      message(FATAL_ERROR "Cannot read the Clutter SDK pkg-config dependencies")
+    endif()
+    string(REPLACE "\n" ";" clutter_private_packages "${clutter_private_requires}")
+  endif()
+  pkg_check_modules(FVM_CLUTTER REQUIRED IMPORTED_TARGET clutter-1.0>=1.12 ${clutter_private_packages})
   if(FVM_CLUTTER3D_SDK)
     pkg_get_variable(clutter_actual_prefix clutter-1.0 prefix)
     get_filename_component(clutter_actual_prefix "${clutter_actual_prefix}" REALPATH)
@@ -89,10 +104,10 @@ if(FVM_EXAMPLE_CLUTTER3D)
   add_library(fvm_clutter_sdk INTERFACE)
   if(FVM_CLUTTER3D_SDK)
     # Bare -l flags can select a system .so ahead of the fork's static archive.
-    # Preserve pkg-config's static link order, pinning the three fork libraries.
+    # Preserve pkg-config's link order and pin only the SDK archives.
     set(clutter_link_items)
     set(clutter_json_archive "${FVM_CLUTTER3D_SDK}/lib/libjson-glib-1.0.a")
-    foreach(clutter_flag IN LISTS FVM_CLUTTER_STATIC_LDFLAGS)
+    foreach(clutter_flag IN LISTS FVM_CLUTTER_LDFLAGS)
       if(clutter_flag MATCHES "^-l(clutter-1[.]0|cogl|cogl-pango)$")
         set(clutter_flag "${FVM_CLUTTER3D_SDK}/lib/lib${CMAKE_MATCH_1}.a")
         if(NOT EXISTS "${clutter_flag}")
