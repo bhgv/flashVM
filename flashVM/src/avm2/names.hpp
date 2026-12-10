@@ -68,6 +68,7 @@ struct Name
     GlobalNative native; /* Recognized global name, independent of user traits. */
     bool qualified;      /* Named QName rather than namespace-set Multiname. */
     bool public_member;  /* The lookup includes the empty public namespace. */
+    bool late_member;    /* Supported MultinameL lookup with its key on the operand stack. */
     bool builtin_type;   /* The name denotes a recognized scalar type. */
 };
 

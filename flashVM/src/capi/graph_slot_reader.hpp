@@ -32,6 +32,7 @@ struct FVM_GraphSlotReader
     FVM_GraphValueRead value; /* Optional substitution before recording graph identities. */
     void *state;           /* Borrowed reader state valid until serialization finishes. */
     bool detached_code;    /* Permit compiler-marked stateless functions without a timeline. */
+    bool data_only;        /* Disallow retained or exported capabilities. */
 };
 
 

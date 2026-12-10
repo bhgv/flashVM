@@ -3,6 +3,7 @@
  * RU: Направлять поддерживаемые имена AS3 в существующие реализации Channel, Mutex, Table и trace.
  */
 #include "host_bindings.hpp"
+#include "../avm1/member_key.hpp"
 #include "../capi/variable_refs.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/async_tasks.hpp"
@@ -11,6 +12,7 @@
 #include "flashvm/async.h"
 #include "flashvm/extensions.h"
 #include "flashvm/standard.h"
+#include "flashvm/table.h"
 #include <cstring>
 
 #ifdef FVM_STYXRPC_CHANNEL_IDENTITY
@@ -214,6 +216,10 @@ bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
     {
         return fvm_is_variable_ref(&value);
     }
+    if (type == ArrayType)
+    {
+        return value.object->resource_kind == FVM_RESOURCE_ARRAY;
+    }
     return type == TableType && is_table(context, value.object);
 }
 
@@ -326,6 +332,31 @@ FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     return data_object(context, receiver.object) ?
         fvm_object_set_bytes(context, receiver.object, name.string, fvm_value_string_size(&name), &value) :
         FVM_UNSUPPORTED;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result late_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key,
+                      const FVM_Value *assigned, FVM_Value &out)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if ((is_table(context, receiver.object) && fvm_avm1_raw_table_key(context, receiver, key)) ||
+        fvm_avm1_cell_index(receiver, key))
+    {
+        const unsigned long index = static_cast<unsigned long>(key.number);
+        return assigned ? fvm_table_set_index(context, receiver.object, index, assigned) :
+            fvm_table_get_index(context, receiver.object, index, &out);
+    }
+    FVM_Value name = key;
+    const FVM_Result status = coerce(context, name, StringType, true);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    return assigned ? set_native(context, receiver, name, *assigned) : get_native(context, receiver, name, out);
 }
 
 

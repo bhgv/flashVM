@@ -261,7 +261,7 @@ extern "C" FVM_Result fvm_worker_run_prepared(FVM_Context *owner, const FVM_Conf
             return result;
         }
         /* [GC:] Code arguments may carry compiler-declared stateless helpers. */
-        const FVM_GraphSlotReader reader = {NULL, NULL, NULL, setup != NULL};
+        const FVM_GraphSlotReader reader = {NULL, NULL, NULL, setup != NULL, false};
         if (setup)
         {
             result = fvm_worker_input_write(owner, &value, &bytes, &size, &reader, &setup->input_holds);

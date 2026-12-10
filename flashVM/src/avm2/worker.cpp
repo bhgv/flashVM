@@ -8,7 +8,6 @@
 #include "domain_resource.hpp"
 #include "loader_scope.hpp"
 #include "worker_input.hpp"
-#include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/transfer_resource.hpp"
 #include "../core/value_vector_root_scope.hpp"
@@ -407,13 +406,9 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
         }
         if (result == FVM_OK && out->type == FVM_VALUE_OBJECT)
         {
-            /* A result lease must belong to the inherited session, which outlives this worker. */
-            if (fvm_is_variable_ref(out) &&
-                (!setup->record_codec || context->async_setup.record_codec != setup->record_codec))
-            {
-                return FVM_UNSUPPORTED;
-            }
-            result = fvm_worker_value_write(context, out, setup->object_result);
+            /* A session lease can travel back only through the inherited route. */
+            const bool inherited = context->async_setup.record_codec == setup->record_codec;
+            result = fvm_worker_value_write(context, out, setup->object_result, inherited);
             fvm_value_undefined(out);
         }
         return result;

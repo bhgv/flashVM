@@ -49,10 +49,6 @@ FVM_Result WorkerInput::write(FVM_Context *owner, const fvm_detail::vector<FVM_V
         {
             continue;
         }
-        if (!owner->async_setup.record_codec)
-        {
-            return FVM_UNSUPPORTED;
-        }
         const size_t ref = reinterpret_cast<size_t>(values[i].object);
         const FirstSlot::const_iterator prior = references.find(ref);
         const Reference slot = {i, prior == references.end() ? i : prior->second, 0};

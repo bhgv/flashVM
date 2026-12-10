@@ -95,7 +95,7 @@ without the service reports [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48
 for anonymous channel construction. `Styxnamed.open` accepts the same token
 in Limbo. [ActionScript and Limbo example](../../lib/styxrpc/tests/flashvm/PRIVATE_CHANNEL.md).
 
-Use `new Channel("local", capacity)` for a FIFO shared by AVM contexts in one FlashVM process. The capacity is a nonnegative integer. Zero leaves the queue unbounded. Pass the channel object as an argument to an `asinc` function to share the same queue. Each VM gets its own wrapper, and values are copied through the native queue. Closing either wrapper closes the shared queue. The queue has no Styx token.
+Use `new Channel("local", capacity)` for a FIFO shared by AVM contexts in one FlashVM process. The capacity is a nonnegative integer. Zero leaves the queue unbounded. Pass the channel object to an `asinc` function or an AS3 `Async.run` task. Each context gets its own wrapper. Ordinary graphs are copied and a direct `Ref` message retains a local cell. Closing any wrapper closes the shared queue. Received references retain their own cell leases. [AS3 live references](AS_VARIABLE_REFS.md#as3-in-swf-9)
 
 UniBus permits an encoded `L` of up to 16 MiB per S-record. Styx carries the
 record in chunks up to the negotiated message size.

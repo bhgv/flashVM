@@ -130,7 +130,8 @@ bool playback()
     const unsigned char bad_local[] = {0xd3, 0x29, 0x47};
     const unsigned char bad_constant[] = {0x2c, 5, 0x29, 0x47};
     const unsigned char bad_class[] = {0xd0, 0x58, 0, 0x29, 0x47}; /* newclass without a class declaration. */
-    const unsigned char unsupported[] = {0x56, 0, 0x29, 0x47}; /* newarray is outside this profile. */
+    const unsigned char empty_literals[] = {0x56, 0, 0x29, 0x55, 0, 0x29, 0x47};
+    const unsigned char unsupported[] = {0x24, 2, 0x24, 1, 0xa3, 0x29, 0x47}; /* divide. */
     const unsigned char runaway[] = {0x10, 0xfc, 0xff, 0xff};
     const Bytes entry = initializer_abc(loop, sizeof(loop), true);
     const Bytes second = initializer_abc(next, sizeof(next), false);
@@ -144,6 +145,7 @@ bool playback()
         movie(initializer_abc(bad_class, sizeof(bad_class), false), 0)
     };
     const Bytes wrong = movie(initializer_abc(unsupported, sizeof(unsupported), false), 0);
+    const Bytes empty = movie(initializer_abc(empty_literals, sizeof(empty_literals), false), 0);
     const Bytes mixed = movie(entry, 0, true);
     const Bytes infinite = movie(initializer_abc(runaway, sizeof(runaway), false), 0);
     FVM_SWFInfo info;
@@ -158,6 +160,7 @@ bool playback()
     }
     if (fvm_swf_inspect(&wrong[0], wrong.size(), &info) != FVM_UNSUPPORTED ||
         fvm_swf_inspect(&mixed[0], mixed.size(), &info) != FVM_UNSUPPORTED ||
+        fvm_swf_inspect(&empty[0], empty.size(), &info) != FVM_OK ||
         fvm_swf_inspect(&image[0], image.size(), &info) != FVM_OK)
     {
         std::fputs("Wrong ABC admission result\n", stderr);
@@ -266,6 +269,8 @@ bool method_calls(FVM_ExecutionMode mode)
     const unsigned char unknown[] = {0xd0, 0x24, 5, 0x44, 2, 1, 0x29, 0x47};
     const unsigned char missing[] = {0xd0, 0x44, 0, 0, 0x29, 0x47};
     const unsigned char scope[] = {0x65, 0, 0x29, 0x47};
+    const unsigned char missing_elements[] = {0x56, 1, 0x29, 0x47};
+    const unsigned char excessive_pairs[] = {0x55, 3, 0x29, 0x47};
     const Bytes compute = method_abc(factorial, sizeof(factorial), code, sizeof(code));
     const Bytes second = method_abc(echo, sizeof(echo), code, sizeof(code));
     const Bytes image = movie(compute, &second);
@@ -275,6 +280,8 @@ bool method_calls(FVM_ExecutionMode mode)
         movie(method_abc(echo, sizeof(echo), unknown, sizeof(unknown)), 0),
         movie(method_abc(echo, sizeof(echo), missing, sizeof(missing)), 0),
         movie(method_abc(echo, sizeof(echo), scope, sizeof(scope)), 0),
+        movie(method_abc(echo, sizeof(echo), missing_elements, sizeof(missing_elements)), 0),
+        movie(method_abc(echo, sizeof(echo), excessive_pairs, sizeof(excessive_pairs)), 0),
         movie(method_abc(echo, sizeof(echo), code, sizeof(code), 1), 0)
     };
     FVM_SWFInfo info;

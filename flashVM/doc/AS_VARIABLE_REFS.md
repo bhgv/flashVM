@@ -90,15 +90,23 @@ amount.value = 42;
 trace(table.amount);
 ```
 
-In the same context the cell works without a StyxRPC session. To pass a
-direct `Ref` to an AS3 task, return one from a task, or exchange one with
-Limbo through a named channel, attach a StyxRPC session. The transport
-retains the existing live slot and its rights for each recipient.
-The cell lease can outlive the worker, the sender or the channel as long
-as the issuing session is active. Each read and write is a separate
-operation. Limbo can use the cell's revision to detect conflicting edits.
+In a standalone FlashVM, pass a direct `Ref` to a task, return one from a
+task or send one through `new Channel("local", capacity)`. The first
+transfer attaches the source's writable data slot to a native cell.
+The receiving `Ref` has its own lease. It can outlive the source slot,
+the source context and the channel. The cell stores a primitive or a
+portable graph without live capabilities. Reading a graph yields a
+snapshot. After editing a snapshot, assign it to `ref.value` to publish
+the replacement. Each read or write is a separate operation. Use a
+shared `Mutex` when a read and a write belong to one critical section.
+
+An attached StyxRPC session carries named-cell leases for exchanges
+with Limbo and for task references issued by that session. Limbo uses
+the cell's revision to detect conflicting edits. A lease is valid while
+its issuing session is active.
 
 Automatic binding of ABC lexical slots and typed instance fields, and
 compilation of the AS3 source form, are tracked in the roadmap.
 [Tasks](ASINC_RUN.md#as3-in-swf-9) · [Named channels](AS3_CHANNEL_OPEN.md) ·
+[Local lease test](../tests/local_ref_cells.cpp) ·
 [Paired Limbo test](../../lib/styxrpc/tests/flashvm/avm2_cells.b) · [AVM2 roadmap](AVM2_ROADMAP.md#5-flashvm-extension-parity)

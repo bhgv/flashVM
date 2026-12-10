@@ -43,6 +43,14 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
 FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, const FVM_Value &value);
 
 
+/* [GC:] EN: Resolve an evaluated public key on an approved native receiver.
+ * If assigned is present, store that value. Otherwise return the member in out.
+ * RU: Разрешить вычисленный публичный ключ поддерживаемого получателя.
+ * При наличии assigned записать значение. Иначе вернуть член в out. */
+FVM_Result late_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key,
+    const FVM_Value *assigned, FVM_Value &out);
+
+
 /* EN: Report whether a native display base exposes the exact public property.
  * RU: Проверить, есть ли точное публичное свойство у нативной базы сцены. */
 bool has_display_property(const FVM_Value &name, bool movieclip);

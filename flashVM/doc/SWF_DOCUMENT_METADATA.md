@@ -61,7 +61,7 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 
 Методы вызываются по индексу через `callstatic` и по имени через
 `callproperty`, `callproplex` или `callpropvoid`. Поддержаны типы
-`*`, `Object`, `Boolean`, `Number`, `int`, `uint`, `String` и авторские
+`*`, `Object`, `Array`, `Boolean`, `Number`, `int`, `uint`, `String` и авторские
 ссылочные типы, а также `void` для возвращаемого значения. Необязательные аргументы в конце списка
 заполняются скалярными константами ABC. Приведение типов применяется к
 аргументам, результатам и записям в слоты. Обычная арифметика этого профиля
@@ -69,6 +69,13 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 заворачиваются по модулю 2³². Верификатор проверяет границы инструкций,
 переходы, индексы и глубины стеков. У каждого вызова свой кадр с корнями GC.
 Бюджет исполнения общий для кадров вызова и шкалы.
+
+`newarray` создаёт плотный `Array`, а `newobject` записывает собственные
+публичные свойства из пар «имя, значение». `getproperty`, `setproperty` и
+`initproperty` с публичным `MultinameL` берут ключ со стека для нативных
+контейнеров. Литералы и доступ по ключу используют общие обработчики
+интерпретатора и JIT. [Тест байткода](../tests/avm2_abc.cpp) ·
+[Литералы в рабочем потоке](../tests/avm2_worker_values.cpp)
 
 ### Классы документа и символов
 
@@ -204,13 +211,19 @@ release the old domain when it becomes unreachable. [VFS test](../tests/styxrpc/
 
 Methods can be called by index with `callstatic` or by name with
 `callproperty`, `callproplex` and `callpropvoid`. Supported signature types
-include `*`, `Object`, `Boolean`, `Number`, `int`, `uint`, `String` and authored
+include `*`, `Object`, `Array`, `Boolean`, `Number`, `int`, `uint`, `String` and authored
 references, with `void` for a return type. Trailing optional parameters use scalar ABC
 defaults. Arguments, return values and writes to fixed slots are coerced to
 their declared types. Ordinary arithmetic in this profile uses numeric
 operands. `add_i`, `subtract_i` and `multiply_i` wrap modulo 2³².
 The verifier checks instruction boundaries, targets, indices and stack depths.
 Each activation roots its values. Calls and timeline work share the execution budget.
+
+`newarray` creates a dense `Array` and `newobject` stores own public
+properties from name and value pairs. `getproperty`, `setproperty` and
+`initproperty` with public `MultinameL` take a key from the stack for
+native data containers. Both interpreter and JIT use the same handlers.
+[ABC regression](../tests/avm2_abc.cpp) · [Literals in a worker](../tests/avm2_worker_values.cpp)
 
 #### Document and symbol classes
 

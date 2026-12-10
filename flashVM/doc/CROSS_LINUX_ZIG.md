@@ -160,8 +160,9 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc \
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
   flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
-  flashvm_tests_avm2_closures flashvm_tests_avm2_async flashvm_tests_avm2_worker_values
-(cd build-avm2-rv32 && ctest -V -R '^flashvm_tests_avm2_')
+  flashvm_tests_avm2_closures flashvm_tests_avm2_async flashvm_tests_avm2_worker_values \
+  flashvm_tests_local_ref_cells
+(cd build-avm2-rv32 && ctest -V -R '^flashvm_tests_(avm2_|local_ref_cells$)')
 ```
 
 In v0.2067 these tests passed with Zig 0.15.2 and QEMU 10.0.13 on the five
@@ -188,6 +189,11 @@ cyclic graph with shared objects and a local queue, and retains the
 restored result across GC. The headless cross builds use local resources.
 The live-reference cases also ran on native Linux x86-64 with StyxRPC.
 [Worker value test](../tests/avm2_worker_values.cpp)
+In v0.2089 all six ABIs passed the standalone cell tests. The AVM2
+fixture creates Object and Array literals, updates a computed index
+in a worker, publishes the graph through a local Ref and checks mutex
+release after execution. It verifies an actual native worker entry in JIT mode.
+[Worker value test](../tests/avm2_worker_values.cpp) · [Local cells](../tests/local_ref_cells.cpp)
 The [document fixtures](../tests/fixtures/avm2/README.md) describe their SWF
 inputs. These are headless tests of the current ABC profile.
 

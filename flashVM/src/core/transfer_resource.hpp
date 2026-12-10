@@ -65,14 +65,17 @@ FVM_Result fvm_worker_record_read(FVM_Context *, const FVM_WorkerRecord *, FVM_V
 void fvm_worker_record_free(FVM_WorkerRecord *);
 
 
-struct FVM_WorkerValue; /* Detached graph or explicit session-backed reference. */
+struct FVM_WorkerValue; /* Detached graph, local cell lease or session-backed reference. */
 
 
 /* [GC:] EN: Copy value in the sending context. Output belongs to its caller.
- * An explicit variable reference uses the existing named-cell codec.
+ * An explicit Ref retains a local cell or uses the named-cell codec when
+ * use_session permits the installed route to outlive the sender.
  * RU: Скопировать value в контексте отправителя. Результат принадлежит вызывающему.
- * Явная ссылка на переменную использует существующий кодек именованных ячеек. */
-FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, FVM_WorkerValue **out);
+ * Явная Ref удерживает локальную ячейку или использует кодек именованных
+ * ячеек, если use_session разрешает маршрут с достаточным сроком жизни. */
+FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value,
+    FVM_WorkerValue **out, bool use_session = true);
 
 
 /* [GC:] EN: Read once in the receiving context, then release the record.
@@ -82,8 +85,8 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
 FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *record, FVM_Value *out);
 
 
-/* EN: Free the graph or release its session enrollment. Null is accepted.
- * RU: Освободить граф либо регистрацию в сессии. Допускается null. */
+/* EN: Free the graph or release its cell lease. Null is accepted.
+ * RU: Освободить граф либо аренду ячейки. Допускается null. */
 void fvm_worker_value_free(FVM_WorkerValue *record);
 
 #endif

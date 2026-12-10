@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Resolve the static QName and Multiname subset of an ABC name pool.
- * RU: Разрешать статические QName и Multiname из пула имён ABC.
+ * EN: Resolve static ABC names and recognize public runtime member keys.
+ * RU: Разрешать статические имена ABC и распознавать публичные динамические ключи.
  */
 #include "names.hpp"
 #include "abc.hpp"
@@ -212,7 +212,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         };
         const TypeName types[] = {{"void", VoidType}, {"Boolean", BooleanType}, {"Number", NumberType},
                                   {"int", IntType}, {"uint", UIntType}, {"String", StringType}, {"Object", ObjectType},
-                                  {"Function", FunctionType}};
+                                  {"Function", FunctionType}, {"Array", ArrayType}};
         for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i)
         {
             if (matches(text, types[i].name, std::strlen(types[i].name)))
@@ -349,6 +349,15 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
             name.space = raw.second;
             name.text = raw.first;
             packages = set_kinds[raw.second];
+        }
+        else if (raw.kind == FVM_ABC_MULTINAME_L)
+        {
+            if (!raw.first || raw.first >= out.sets.size())
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            name.late_member = (set_kinds[raw.first] & PublicPackage) != 0;
+            continue;
         }
         else
         {

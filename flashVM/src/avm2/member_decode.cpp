@@ -28,15 +28,33 @@ FVM_Result decode_arguments(FVM_ABCReader &reader, const FVM_ABCBody &body, Reco
 }
 
 
-/* EN: Resolve a static property and determine its operand stack effect.
- * RU: Разрешить статическое свойство и определить изменение стека операндов. */
+/* EN: Resolve a static property or verify a public runtime key on the stack.
+ * RU: Разрешить имя статического свойства либо проверить публичный ключ на стеке. */
 FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &linker, const Block &block,
                     ScriptLink &script, Record &record, size_t temporary)
 {
     unsigned long name;
-    if (!reader.number(name))
+    if (!reader.number(name) || !name || name >= block.constants.names.values.size())
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (block.constants.names.values[name].late_member)
+    {
+        switch (record.op.opcode)
+        {
+        case GetProperty:
+            record.op.opcode = GetPublicLate;
+            record.pops = 2;
+            record.pushes = 1;
+            return FVM_OK;
+        case SetProperty:
+        case InitProperty:
+            record.op.opcode = SetPublicLate;
+            record.pops = 3;
+            return FVM_OK;
+        default:
+            return FVM_UNSUPPORTED;
+        }
     }
     const FVM_Result result = link_property(linker, block, script, name, record.op.index, temporary);
     if (result != FVM_OK)

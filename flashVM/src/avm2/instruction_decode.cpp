@@ -3,6 +3,7 @@
  * RU: Читать проверенные операнды ABC и определять изменения стеков.
  */
 #include "instruction_decode.hpp"
+#include "flashvm/execution.h"
 
 namespace fvm_avm2
 {
@@ -348,6 +349,19 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         }
         record.pushes = 1;
         return FVM_OK;
+    case NewObject:
+    case NewArray:
+    {
+        const unsigned int width = opcode == NewObject ? 2 : 1;
+        if (!reader.number(value) || value > FVM_EXEC_MAX_LITERAL_ENTRIES || value > body.max_stack / width)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        record.op.arguments = value;
+        record.pops = static_cast<unsigned int>(value) * width;
+        record.pushes = 1;
+        return FVM_OK;
+    }
     case Call:
     case Construct:
         return decode_arguments(reader, body, record);

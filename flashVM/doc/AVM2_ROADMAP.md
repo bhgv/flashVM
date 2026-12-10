@@ -76,7 +76,14 @@ property calls accept these `Function` values. Extracted methods retain their
 receiver. Slot and QName access share the same managed storage and work budget
 in the interpreter and JIT. [Closure test](../tests/avm2_closures.cpp)
 
-- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, interfaces, static members, dynamic properties, arrays, conversions, comparisons, arithmetic and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
+**In v0.2089**, `newarray` and `newobject` build native data literals.
+Typed `Array` values use the native Array representation. Public
+`MultinameL` reads and writes accept runtime keys on native data objects.
+The verifier rejects an operand underflow in a literal and a member access
+whose stack shape disagrees with its runtime key.
+[ABC regression](../tests/avm2_abc.cpp) · [Data and worker regression](../tests/avm2_worker_values.cpp)
+
+- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, interfaces, static members, dynamic properties on authored instances, Array constructors and methods, conversions, comparisons, arithmetic and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
 
@@ -101,10 +108,16 @@ directions and detect a stale cell revision after an AVM2 write.
 [Live references](AS_VARIABLE_REFS.md#as3-in-swf-9) · [Named channels](AS3_CHANNEL_OPEN.md) ·
 [Worker regression](../tests/avm2_worker_values.cpp) · [Paired regression](../../lib/styxrpc/tests/flashvm/avm2_cells.py)
 
+**Delivered in v0.2089.** AS3 tasks and native queues exchange live references
+in a standalone process. A worker can share a native `Mutex` with its owner,
+and context cleanup releases an acquired mutex on exit. Local cells hold
+detached snapshots of graphs and can outlive the issuing context and queue.
+[Local cells](AS_VARIABLE_REFS.md#as3-in-swf-9) · [Lease test](../tests/local_ref_cells.cpp)
+
 | Area | Reuse and acceptance |
 | --- | --- |
 | Tasks and async calls | Lower AS3 `asinc` to ABC using the native worker entry. Verify compiled closures and capture declarations. |
-| Live variables | Adapt lexically scoped AVM2 slots and typed instance fields to existing shared cells. Verify deletion and target lifetimes. Provide cross-task live references in a standalone runtime using existing local resources. |
+| Live variables | Adapt lexically scoped AVM2 slots and typed instance fields to existing shared cells. Verify deletion and rebinding of those targets. |
 | Tables, channels and mutexes | Complete structured transfer with nested live references. Test `NOWAIT`, tokens, cancellation of waits and mutex cleanup on task exit in exchanges among AVM1, AVM2 and Limbo/Dis. |
 | StyxRPC, VFS and remote launch | Reuse existing mounts, exports, permissions and codecs for calls from AVM2 to Dis services. Extend the tested Dis-to-AVM2 launch to remote tasks, denial, cancellation and disconnect. Verify protocol changes with DisVM and the standalone libstyxrpc SDK. |
 
@@ -112,7 +125,7 @@ directions and detect a stale cell revision after an AVM2 write.
 
 ## 6. Compiler, linker and Dis IDE
 
-- Develop the current AS3 frontend into a checked program representation and ABC emitter. Reuse its grammar, diagnostics and applicable passes while preserving AS3 semantics. The linker packages SWF 9 with `DoABC`, `SymbolClass` and resource linkage.
+- Generate the AS3 scanner and parser with Coco/R from the existing [.atg grammar](../../compiler/as3/frontend/as3.atg). Build the checked program representation and ABC emitter on that frontend. The linker packages SWF 9 with `DoABC`, `SymbolClass` and resource linkage.
 - Connect IDE Compile, Test and Debug to buffers and VFS. Feed ABC source locations to the existing source tabs, breakpoints, stepping, stack, Watch and console. Apply rebuilds and restarts the application while retaining breakpoints, open sources and watches.
 - **Acceptance.** An unsaved AS3 project builds in memory and runs in the IDE. Debug stops in the constructor and a task, lists locals for the selected frame, and stops in changed source after Apply. Check extension syntax and the same workflow with an attached player.
 

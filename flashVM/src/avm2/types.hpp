@@ -18,6 +18,7 @@ enum Type
     UIntType,    /* Unsigned 32-bit value stored as an exact Number. */
     StringType,  /* String or null under implicit coercion. */
     ObjectType,  /* Object and scalar values, with undefined coerced to null. */
+    ArrayType,   /* Native Array or null. */
     ChannelType, /* Managed flashvm.Channel or null. */
     MutexType,   /* Managed flashvm.Mutex or null. */
     TableType,   /* Managed flashvm.Table or null. */

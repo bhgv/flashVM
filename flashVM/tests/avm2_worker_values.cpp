@@ -24,15 +24,16 @@ enum Variant
     Graph,      /* Return a modified copy with aliases, a cycle and a local queue. */
     Shared,     /* Use the same live reference in a worker argument and a capture. */
     Created,    /* Return a live reference created entirely in the worker. */
-    Paired,     /* Exchange cell leases directly with a real DisVM program. */
-    Unmounted   /* Reject a worker's live arguments when no session is attached. */
+    Queued,     /* Pass a Ref through a native queue and exercise a shared mutex. */
+    Paired      /* Exchange cell leases directly with a real DisVM program. */
 };
 
 enum Name
 {
-    TraceName = 1, Async, Task, TaskResult, Ref, Table, Channel,
+    TraceName = 1, Async, Task, TaskResult, Ref, Table, Channel, Mutex,
     Run, OnDone, Poll, Post, Value, Done, Status, Work, Arrived, Recheck,
-    Source, Handle, Amount, Link, Alias, Queue, Send, Recv, Open, Close, Count
+    Source, Handle, Amount, Link, Alias, Queue, Send, Recv, Open, Close,
+    Gate, Set, Touch, Array, Late, Count
 };
 
 enum Text
@@ -79,7 +80,7 @@ Bytes initializer(Variant variant)
         append(code, exchange);
         return code;
     }
-    if (variant == Shared || variant == Unmounted)
+    if (variant == Shared)
     {
         const unsigned char start[] = {
             0x57, 0x2a, 0x30, 0xd2, 0x61, Alias, /* Capture the same Ref that will be passed explicitly. */
@@ -87,6 +88,18 @@ Bytes initializer(Variant variant)
             0x60, Async, 0x40, 1, 0xd2, 0xd3, 0x46, Run, 3, 0x80, Task, 0x63, 4,
             0xd1, 0x24, 41, 0x61, Amount,
             0xd3, 0x26, 0x4f, Send, 1
+        };
+        append(code, start);
+    }
+    else if (variant == Queued)
+    {
+        const unsigned char start[] = {
+            0xd1, 0x2c, Link, 0x24, 41, 0x56, 1, 0x80, Array, 0x55, 1, 0x61, Amount,
+            0x5d, Channel, 0x2c, LocalMode, 0x24, 1, 0x4a, Channel, 2, 0xd7,
+            0xd3, 0xd2, 0x4f, Send, 1,
+            0x5d, Mutex, 0x4a, Mutex, 0, 0xd6,
+            0xd0, 0xd2, 0x6d, 3,
+            0x60, Async, 0x60, Work, 0xd3, 0xd2, 0x46, Run, 3, 0x80, Task, 0x63, 4
         };
         append(code, start);
     }
@@ -126,7 +139,7 @@ Bytes worker_body(Variant variant)
         };
         append(code, graph);
     }
-    else if (variant == Shared || variant == Unmounted)
+    else if (variant == Shared)
     {
         const unsigned char shared[] = {
             0xd2, 0x4f, Recv, 0,
@@ -134,6 +147,20 @@ Bytes worker_body(Variant variant)
             0xd1, 0xd1, 0x66, Value, 0x73, 0xc0, 0x61, Value, 0xd1, 0x48
         };
         append(code, shared);
+    }
+    else if (variant == Queued)
+    {
+        const unsigned char queued[] = {
+            0xd1, 0x46, Recv, 0, 0x80, Ref, 0xd7,
+            0xd2, 0x46, Set, 0, 0x11, 3, 0, 0, 0x24, 8, 0x03,
+            0xd3, 0x66, Value, 0x63, 4,
+            0x62, 4, 0x66, Link, 0x24, 0, 0x24, 42, 0x61, Late,
+            /* A read before replacement still returns the published snapshot. */
+            0xd3, 0x66, Value, 0x66, Link, 0x24, 0, 0x66, Late, 0x24, 41, 0xac,
+            0x11, 3, 0, 0, 0x24, 9, 0x03,
+            0xd3, 0x62, 4, 0x61, Value, 0xd3, 0x48
+        };
+        append(code, queued);
     }
     else
     {
@@ -166,11 +193,24 @@ Bytes arrived_body(Variant variant)
     }
     else
     {
-        const unsigned char inspect[] = {
-            0xd2, 0x80, Ref, 0x66, Value, 0x60, Source, 0x66, Amount, 0x4f, TraceName, 4,
-            0xd2, 0x24, 48, 0x61, Value
-        };
+        const unsigned char inspect[] = {0xd2, 0x80, Ref, 0x66, Value};
         append(code, inspect);
+        const unsigned char element[] = {0x66, Link, 0x24, 0, 0x66, Late};
+        if (variant == Queued)
+        {
+            append(code, element);
+        }
+        const unsigned char source[] = {0x60, Source, 0x66, Amount};
+        append(code, source);
+        if (variant == Queued)
+        {
+            append(code, element);
+            const unsigned char lock[] = {0x60, Gate, 0x46, Touch, 0};
+            append(code, lock);
+        }
+        const unsigned char fields = variant == Queued ? 5 : 4;
+        const unsigned char update[] = {0x4f, TraceName, fields, 0xd2, 0x24, 48, 0x61, Value};
+        append(code, update);
     }
     const unsigned char next[] = {0x60, Async, 0x60, Recheck, 0x4f, Post, 1, 0x47};
     append(code, next);
@@ -184,24 +224,27 @@ Bytes script(Variant variant)
 {
     const unsigned char header[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(header, header + sizeof(header));
-    const char *names[] = {"trace", "Async", "Task", "TaskResult", "Ref", "Table", "Channel",
+    const char *names[] = {"trace", "Async", "Task", "TaskResult", "Ref", "Table", "Channel", "Mutex",
         "run", "onDone", "poll", "post", "value", "done", "status", "work", "arrived", "recheck",
-        "source", "handle", "amount", "link", "alias", "queue", "send", "recv", "open", "close", "flashvm",
+        "source", "handle", "amount", "link", "alias", "queue", "send", "recv", "open", "close",
+        "gate", "set", "touch", "Array", "late", "flashvm",
         "local", "worker", "payload", "/avm2-cells"};
     u30(abc, sizeof(names) / sizeof(*names) + 1);
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         string(abc, names[i]);
     }
-    const unsigned char spaces[] = {3, 0x16, 0, 0x16, Flashvm, 0, Count};
+    const unsigned char spaces[] = {3, 0x16, 0, 0x16, Flashvm, 2, 1, 1, Count};
     append(abc, spaces);
-    for (unsigned char i = TraceName; i < Count; ++i)
+    for (unsigned char i = TraceName; i < Late; ++i)
     {
-        const unsigned char space = i >= Async && i <= Channel ? 2 : 1;
+        const unsigned char space = i >= Async && i <= Mutex ? 2 : 1;
         const unsigned char name[] = {0x07, space, i};
         append(abc, name);
     }
-    const bool closure = variant == Shared || variant == Unmounted;
+    const unsigned char key[] = {0x1b, 1}; /* MultinameL with the public namespace set. */
+    append(abc, key);
+    const bool closure = variant == Shared;
     const unsigned char flags = closure ? 0x02 : 0; /* NEED_ACTIVATION. */
     const unsigned char signatures[] = {4, 0, 0, 0, flags};
     append(abc, signatures);
@@ -215,12 +258,17 @@ Bytes script(Variant variant)
         const unsigned char shared[] = {2, Ref, Ref, Channel, 0, 0};
         append(abc, shared);
     }
+    else if (variant == Queued)
+    {
+        const unsigned char queued[] = {2, Ref, Channel, Mutex, 0, 0};
+        append(abc, queued);
+    }
     else
     {
         const unsigned char created[] = {0, Ref, 0, 0};
         append(abc, created);
     }
-    const unsigned char script_traits = closure ? 4 : 5;
+    const unsigned char script_traits = closure ? 4 : (variant == Queued ? 6 : 5);
     const unsigned char declarations[] = {
         1, 0, TaskResult, 0, 0, 0, 0, 0, 0, 0, 0,
         1, 0, script_traits, Source, 0, 1, Table, 0, Handle, 0, 2, Task, 0,
@@ -231,6 +279,11 @@ Bytes script(Variant variant)
     {
         const unsigned char package_method[] = {Work, 1, 0, 1};
         append(abc, package_method);
+    }
+    if (variant == Queued)
+    {
+        const unsigned char gate[] = {Gate, 0, 3, Mutex, 0};
+        append(abc, gate);
     }
     abc.push_back(4);
     const unsigned char scope_depth = closure ? 2 : 1;
@@ -243,7 +296,7 @@ Bytes script(Variant variant)
         append(abc, captured);
     }
     const Bytes worker = worker_body(variant);
-    body(abc, 1, 3, 4, scope_depth, scope_depth, &worker[0], worker.size());
+    body(abc, 1, 3, 5, scope_depth, scope_depth, &worker[0], worker.size());
     const Bytes arrived = arrived_body(variant);
     body(abc, 2, 9, 3, 1, 1, &arrived[0], arrived.size());
     const unsigned char member = variant == Graph ? Amount : Value;
@@ -308,7 +361,7 @@ FVM_Result observe_owner(FVM_Context *context, FVM_Object *, unsigned count, con
  * callback gets the result solely through the original Task's poll method.
  * RU: Доставить оба обработчика со сборкой у владельца между ними. Второй
  * обработчик получает результат только через poll исходной задачи. */
-bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant)
+bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant, bool session = false)
 {
     const Bytes image = movie(script(variant), 0);
     Probe probe;
@@ -322,7 +375,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant)
         fvm_avm1_set_trace_rooted(probe.owner, observe_owner, &probe, 0) == FVM_OK;
     FVM_Result result = ready ? FVM_OK : FVM_ERROR;
 #ifdef FVM_TEST_ASYNC_STYX
-    if (result == FVM_OK && (variant == Shared || variant == Created))
+    if (result == FVM_OK && session)
     {
         result = fvm_styxrpc_local_channels(probe.owner);
     }
@@ -335,16 +388,6 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant)
         setup.state = &probe;
         fvm_async_worker_setup(probe.owner, &setup);
         result = fvm_movieclip_advance(probe.owner, root, 1);
-    }
-    if (variant == Unmounted)
-    {
-        const bool rejected = result == FVM_UNSUPPORTED && !probe.owner->async_tasks && probe.lines.empty();
-        if (!rejected)
-        {
-            std::fprintf(stderr, "AS3 live reference without a session returned %d in mode %d\n", result, mode);
-        }
-        fvm_context_destroy(probe.owner);
-        return rejected;
     }
     bool collected = false;
     for (unsigned int attempt = 0; result == FVM_OK && probe.lines.size() < 2 && attempt < 5000; ++attempt)
@@ -363,8 +406,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant)
         fvm_port_thread_sleep_us(1000);
     }
     const char *expected = variant == Graph ? "true 0 30 true true 4 payload" :
-        (variant == Shared ? "true 0 42 42" : "true 0 77 4");
-    const char *again = variant == Graph ? "50 4" : (variant == Shared ? "48 48" : "48 4");
+        (variant == Shared ? "true 0 42 42" : (variant == Queued ? "true 0 42 42 false" : "true 0 77 4"));
+    const char *again = variant == Graph ? "50 4" : (variant == Created ? "48 4" : "48 48");
     const bool passed = result == FVM_OK && collected && probe.lines.size() == 2 &&
         probe.lines[0] == expected && probe.lines[1] == again;
     if (!passed)
@@ -383,8 +426,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant)
     }
     else
     {
-        std::printf("AS3 worker value variant %d passed in %s\n", variant,
-            probe.native ? "native AVM2 code" : "the AVM2 interpreter");
+        std::printf("AS3 worker value variant %d (%s) passed in %s\n", variant,
+            session ? "StyxRPC" : "local transport", probe.native ? "native AVM2 code" : "the AVM2 interpreter");
     }
     fvm_context_destroy(probe.owner);
     return passed;
@@ -425,11 +468,15 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    bool passed = run(runtime, FVM_EXECUTION_INTERPRETER, Graph) && run(runtime, FVM_EXECUTION_JIT, Graph) &&
-        run(runtime, FVM_EXECUTION_INTERPRETER, Unmounted) && run(runtime, FVM_EXECUTION_JIT, Unmounted);
+    bool passed = true;
+    for (Variant variant = Graph; passed && variant < Paired; variant = static_cast<Variant>(variant + 1))
+    {
+        passed = run(runtime, FVM_EXECUTION_INTERPRETER, variant) && run(runtime, FVM_EXECUTION_JIT, variant);
+    }
 #ifdef FVM_TEST_ASYNC_STYX
-    passed = passed && run(runtime, FVM_EXECUTION_INTERPRETER, Shared) && run(runtime, FVM_EXECUTION_JIT, Shared) &&
-        run(runtime, FVM_EXECUTION_INTERPRETER, Created) && run(runtime, FVM_EXECUTION_JIT, Created);
+    passed = passed && run(runtime, FVM_EXECUTION_INTERPRETER, Shared, true) &&
+        run(runtime, FVM_EXECUTION_JIT, Shared, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Created, true) &&
+        run(runtime, FVM_EXECUTION_JIT, Created, true);
 #endif
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;

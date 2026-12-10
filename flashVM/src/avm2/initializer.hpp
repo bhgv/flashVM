@@ -57,6 +57,8 @@ enum Opcode
     CallPropLex = 0x4c,   /* Invoke a lexically resolved bound property. */
     CallSuperVoid = 0x4e,/* Call the lexical base and discard its result. */
     CallPropVoid = 0x4f,  /* Invoke and discard the result of a bound property. */
+    NewObject = 0x55,    /* Construct own public properties from name/value pairs. */
+    NewArray = 0x56,     /* Construct dense array elements in operand order. */
     NewActivation = 0x57,/* Allocate the managed slots of this method activation. */
     NewClass = 0x58,      /* Create the linked class and initialize its static scope. */
     FindPropStrict = 0x5d,/* Resolve the object declaring a bound property. */
@@ -108,7 +110,9 @@ enum Opcode
     SetLocal0 = 0xd4,     /* First fixed local write opcode. */
     SetLocal3 = 0xd7,     /* Last fixed local write opcode. */
     DebugLine = 0xf0,     /* Source line marker. */
-    DebugFile = 0xf1      /* Source file marker. */
+    DebugFile = 0xf1,     /* Source file marker. */
+    GetPublicLate = 0x100, /* Verified public MultinameL read, outside the ABC opcode range. */
+    SetPublicLate = 0x101  /* Verified public MultinameL write, outside the ABC opcode range. */
 };
 
 

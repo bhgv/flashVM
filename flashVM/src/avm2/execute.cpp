@@ -161,6 +161,12 @@ FVM_Result Activation::stack(const Instruction &ins)
         return new_function(ins);
     case NewActivation:
         return new_activation();
+    case NewObject:
+    case NewArray:
+        return data_literal(ins);
+    case GetPublicLate:
+    case SetPublicLate:
+        return late_property(ins);
     case GetOuterScope:
         stack_.push_back(outer_[ins.index]);
         break;

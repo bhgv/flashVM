@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Retain native local queues while copying arguments to a new worker context.
- * RU: Удерживать локальные очереди при копировании аргументов в контекст потока.
+ * EN: Retain native local queues and mutexes in worker snapshots.
+ * RU: Удерживать локальные очереди и мьютексы в снимках потоков.
  */
 
 
@@ -11,6 +11,10 @@ bool fvm_transfer_uses_local_resource(FVM_Context *context, FVM_Object *object)
     if (!packet || !packet->worker_input)
     {
         return packet != NULL;
+    }
+    if (object->resource_kind == FVM_RESOURCE_MUTEX && object->resource)
+    {
+        return !fvm_mutex_remote_address(static_cast<FVM_Mutex *>(object->resource));
     }
     if (object->resource_kind != FVM_RESOURCE_CHANNEL || !object->resource)
     {
@@ -36,7 +40,8 @@ FVM_Result fvm_worker_input_write(FVM_Context *context, const FVM_Value *value, 
     FVM_Result result;
     {
         ResourceScope scope(context, packet);
-        result = fvm_serialize_graph_slots(context, value, bytes, size, reader);
+        result = reader ? fvm_serialize_graph_slots(context, value, bytes, size, reader) :
+            fvm_local_snapshot(context, value, bytes, size, false);
     }
     if (result != FVM_OK || packet->resources.empty())
     {

@@ -31,6 +31,7 @@ void default_value(Type type, FVM_Value &out)
         fvm_value_boolean(&out, 0);
         break;
     case ObjectType:
+    case ArrayType:
     case StringType:
     case ChannelType:
     case MutexType:
@@ -68,6 +69,7 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
             value.type = FVM_VALUE_NULL;
         }
         return FVM_OK;
+    case ArrayType:
     case ChannelType:
     case MutexType:
     case TableType:

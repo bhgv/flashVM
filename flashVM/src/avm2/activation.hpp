@@ -197,6 +197,16 @@ class Activation
     FVM_Result property(const Instruction &ins);
 
 
+    /* [GC:] EN: Build verified data literals while their inputs stay on the operand stack.
+     * RU: Построить проверенный литерал данных, удерживая аргументы на стеке. */
+    FVM_Result data_literal(const Instruction &ins);
+
+
+    /* [GC:] EN: Read or write an approved public member using the rooted stack key.
+     * RU: Прочитать либо записать публичный член с удерживаемым ключом со стека. */
+    FVM_Result late_property(const Instruction &ins);
+
+
     /* EN: Call or construct using the already verified call operands.
      * RU: Вызвать метод или конструктор по проверенным операндам. */
     FVM_Result call(const Instruction &ins);
