@@ -20,6 +20,13 @@ FVM_Result bind_method(Script &script, size_t index, const FVM_Value &receiver, 
 bool same_method(const FVM_Object *first, const FVM_Object *second);
 
 
+/* [GC:] EN: Borrow the verified code and captured scopes of a rooted function.
+ * RU: Заимствовать план и захваченные области удерживаемой функции. */
+FVM_Object *function_domain(const FVM_Object *function);
+size_t function_index(const FVM_Object *function);
+FVM_Value function_scope(const FVM_Object *function, size_t slot);
+
+
 /* [GC:] EN: Invoke a same-context function value with rooted receiver and args.
  * Count, depth and available bytes follow Activation::invoke. Share work with the caller.
  * RU: Вызвать функцию текущего контекста с удерживаемыми receiver и args.
@@ -32,6 +39,11 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
 /* [GC:] EN: Invoke a rooted bound method from the owner event pump with event as sole argument.
  * RU: Вызвать удерживаемый метод из цикла событий владельца с аргументом event. */
 FVM_Result deliver_method(FVM_Object *bound, const FVM_Value &event, FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Invoke an owner-loop callback with arguments. Ignore a retired movie domain.
+ * RU: Вызвать обработчик с аргументами в цикле владельца. Пропустить выгруженный домен. */
+FVM_Result deliver_function(FVM_Object *bound, size_t count, const FVM_Value *args, FVM_ExecutionWorkScope &work);
 
 
 }

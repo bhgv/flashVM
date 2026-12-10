@@ -18,6 +18,12 @@ static FVM_Result post_completion(FVM_Context *context, FVM_AsyncTask *task)
     {
         return FVM_OK;
     }
+    if (task->handle->resource_kind == FVM_RESOURCE_AVM2_ASYNC_TASK &&
+        !fvm_avm2::loader_scope_active(task->handle->resource_result.object))
+    {
+        task->handle->properties.erase(completion_key);
+        return FVM_OK;
+    }
     FVM_Value snapshot;
     FVM_Result status = poll_task(context, task->handle, 0, 0, &snapshot, task);
     if (status == FVM_OK)
@@ -52,7 +58,8 @@ static FVM_Result on_done(FVM_Context *context, FVM_Object *, unsigned count,
     }
     if (args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
         (args[0].object->resource_kind != FVM_RESOURCE_SCRIPT_FUNCTION &&
-         args[0].object->resource_kind != FVM_RESOURCE_NATIVE_FUNCTION))
+         args[0].object->resource_kind != FVM_RESOURCE_NATIVE_FUNCTION &&
+         args[0].object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION))
     {
         return FVM_INVALID_ARGUMENT;
     }

@@ -41,6 +41,11 @@ class Script
     FVM_Result initialize(size_t available, unsigned int depth);
 
 
+    /* [GC:] EN: Allocate the global receiver and linked defaults before restoring slots.
+     * RU: Создать глобальный объект и значения по умолчанию перед восстановлением слотов. */
+    FVM_Result prepare_global(size_t available);
+
+
     /* EN: Resolve and initialize entry on first reference. Return its rooted global in out.
      * RU: Разрешить и при первом обращении инициализировать entry. Вернуть глобал в out. */
     FVM_Result resolve(size_t entry, size_t available, unsigned int depth, FVM_Value &out);
@@ -82,7 +87,7 @@ class Script
 
     /* EN: Read a verified script-relative slot number.
      * RU: Прочитать проверенный слот по номеру в скрипте. */
-    const FVM_Value &get(size_t slot) const;
+    FVM_Result get(size_t slot, FVM_Value &out) const;
 
 
     /* [GC:] EN: Convert and publish value to a verified slot. init permits a const's first write.

@@ -87,9 +87,15 @@ in the interpreter and JIT. [Closure test](../tests/avm2_closures.cpp)
 
 ## 5. FlashVM extension parity
 
+**Delivered in v0.2087.** `flashvm.Async.run` starts a function or closure
+on the standard native worker. `Task` exposes its status and primitive result
+through `poll` and `onDone`. Cancellation and movie replacement stop work that
+is waiting on a channel. `Async.post` and `Async.cancel` use the owner scheduler.
+[AS3 task reference](ASINC_RUN.md#as3-in-swf-9) · [Worker regression](../tests/avm2_async.cpp)
+
 | Area | Reuse and acceptance |
 | --- | --- |
-| Tasks and async calls | Connect AVM2 closures to the existing `Async.run`, `asinc` and native worker threads. Verify by-value captures, results, errors, cancellation, waiting and termination on movie unload. |
+| Tasks and async calls | Lower AS3 `asinc` to ABC using the native worker entry. Extend result transfer to supported object graphs and test the behavior of tasks with live captures. |
 | Live variables | Adapt AVM2 slots and fields to existing shared cells and revision checking. Verify writes from other tasks or DisVM, conflicting writes, target deletion and reference lifetimes. Context heap pointers stay local. |
 | Tables, channels and mutexes | Complete bindings and structured transfer, queues, `NOWAIT`, tokens and cancellation of waits. Test exchange among AVM1, AVM2 and Limbo/Dis, channel close and mutex cleanup on task exit. |
 | StyxRPC, VFS and remote launch | Reuse existing mounts, call exports, permissions and codecs. Test launching AVM2 from Dis, invoking an existing Dis service from AVM2, denial, cancellation and disconnect. Protocol changes require both directions with DisVM and the standalone libstyxrpc SDK. |
@@ -111,5 +117,5 @@ in the interpreter and JIT. [Closure test](../tests/avm2_closures.cpp)
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
 
 The next language work covers interfaces. The next extension work connects
-AVM2 functions to the existing native worker and value-transfer services.
-The next display work uses the event machinery for scene events.
+live variables and expands value transfer. Scene events can use the existing
+dispatcher.

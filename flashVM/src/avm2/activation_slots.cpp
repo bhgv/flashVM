@@ -126,20 +126,56 @@ bool activation_scope(const FVM_AVM2Movie &movie, const FVM_Value &value)
 }
 
 
+/* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+size_t capture_method(const FVM_Object *scope)
+{
+    return static_cast<size_t>(scope->indexed.find(CaptureMethod)->second.number);
+}
+
+
+/* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+const FVM_Value *stored_capture(const FVM_Object *scope, size_t slot)
+{
+    const Slots::const_iterator stored = scope->indexed.find(CaptureFirst + slot);
+    return stored == scope->indexed.end() ? 0 : &stored->second;
+}
+
+
+/* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+void store_capture(FVM_Object *scope, size_t slot, const FVM_Value &value)
+{
+    scope->indexed[CaptureFirst + slot] = value;
+}
+
+
+/* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+FVM_Result create_activation_scope(FVM_AVM2Movie &movie, size_t method, FVM_Object *&out)
+{
+    FVM_Object *scope = 0;
+    const FVM_Result result = fvm_object_create(movie.owner, &scope);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    scope->resource_kind = FVM_RESOURCE_AVM2_ACTIVATION;
+    scope->resource_result = object(movie.resource);
+    scope->resource_result_valid = true;
+    scope->indexed[CaptureMethod] = number(static_cast<double>(method));
+    out = scope;
+    return FVM_OK;
+}
+
+
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::new_activation()
 {
     FVM_Object *scope = 0;
-    const FVM_Result result = fvm_object_create(script_.context, &scope);
+    const FVM_Result result = create_activation_scope(script_.movie, &method_ - script_.movie.methods.begin(), scope);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_ObjectRootScope retained(script_.context, scope);
-    scope->resource_kind = FVM_RESOURCE_AVM2_ACTIVATION;
-    scope->resource_result = object(script_.movie.resource);
-    scope->resource_result_valid = true;
-    scope->indexed[CaptureMethod] = number(static_cast<double>(&method_ - script_.movie.methods.begin()));
     for (size_t i = method_.activation; i < method_.activation + method_.activation_count; ++i)
     {
         const FVM_Result cost = script_.work.step();
@@ -157,7 +193,7 @@ FVM_Result Activation::new_activation()
             {
                 return initialized;
             }
-            scope->indexed[CaptureFirst + i] = value;
+            store_capture(scope, i, value);
         }
     }
     stack_.push_back(object(scope));
@@ -169,7 +205,7 @@ FVM_Result Activation::new_activation()
 FVM_Result activation_slot(Script &script, FVM_Object *scope, size_t id, const Property *name, size_t &slot)
 {
     const FVM_AVM2Movie &movie = script.movie;
-    const Method &method = movie.methods[static_cast<size_t>(scope->indexed.find(CaptureMethod)->second.number)];
+    const Method &method = movie.methods[capture_method(scope)];
     slot = FVM_AVM2_NO_SLOT;
     for (size_t i = method.activation; i < method.activation + method.activation_count; ++i)
     {
@@ -208,8 +244,8 @@ FVM_Result activation_slot(Script &script, FVM_Object *scope, size_t id, const P
 /* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
 FVM_Value read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot)
 {
-    const fvm_detail::map<unsigned long, FVM_Value>::const_iterator stored = scope->indexed.find(CaptureFirst + slot);
-    return stored == scope->indexed.end() ? movie.activation_slots[slot].slot.initial : stored->second;
+    const FVM_Value *stored = stored_capture(scope, slot);
+    return stored ? *stored : movie.activation_slots[slot].slot.initial;
 }
 
 
@@ -226,7 +262,7 @@ FVM_Result write_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t s
     const FVM_Result result = fvm_native_result(movie.owner, coerce_linked(movie, converted, field.type, field.value_class), &converted);
     if (result == FVM_OK)
     {
-        scope->indexed[key] = converted;
+        store_capture(scope, slot, converted);
     }
     return result;
 }

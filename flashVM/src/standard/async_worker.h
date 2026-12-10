@@ -39,6 +39,8 @@ typedef struct FVM_AsyncWorkerSetup
     FVM_ExecutionMode mode;          /* Owner's copied execution policy at script launch. */
     unsigned int movie_version;      /* Active SWF language profile, or zero for a raw context. */
     void *input_holds;               /* Retained local input handles until the worker joins. */
+    void *program;                   /* Optional detached code and input owned by this launch. */
+    void (*release_program)(void *); /* Retire program on the owner after join or launch failure. */
     int discard_result;              /* Statement launches keep effects and discard the return value. */
     FVM_DebugOrigin entry_origin;   /* Native provenance of this launch, outside serialized AS values. */
     const struct FVM_WorkerRecordCodec *record_codec; /* Static codec supplied by the session host. */
@@ -60,6 +62,11 @@ void fvm_async_worker_setup(FVM_Context *owner, const FVM_AsyncWorkerSetup *setu
  * RU: Выбрать обработчик будущих задач у бездействующего владельца. NULL
  * выключает диагностику. Действующие задачи могут вызвать обработчик до join. */
 void fvm_async_worker_fault_reporter(FVM_Context *owner, FVM_AsyncFaultReporter reporter);
+
+
+/* EN: Install the common standard library and inherited host services on a fresh worker.
+ * RU: Установить общую библиотеку и унаследованные службы хоста в новом потоке. */
+FVM_Result fvm_async_worker_context(FVM_Context *context, const FVM_AsyncWorkerSetup *setup);
 
 /* EN: Read accepted binding changes or publish current owner changes at a safe point.
  * RU: Прочитать число принятых изменений или выдать изменения владельца в безопасной точке. */

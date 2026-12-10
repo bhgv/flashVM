@@ -144,18 +144,23 @@ Python-тесты, самостоятельно запускающие проц�
 сборки и выбирайте эмулятор соответствующей архитектуры.
 
 ```sh
-cmake -S . -B build-avm2-rv32 \
-  -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/zig-linux.cmake \
-  -DFVM_ZIG_EXECUTABLE=/opt/zig/zig -DFVM_ZIG_TARGET=riscv32-linux-musl \
-  -DFVM_DEFS_FILE="$PWD/cmake/profiles/minimal.defs" \
-  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON \
-  -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-riscv32
-cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
+fvm_component="$PWD"
+mkdir -p build-avm2-rv32
+(
+  cd build-avm2-rv32
+  cmake "$fvm_component" \
+    -DCMAKE_TOOLCHAIN_FILE="$fvm_component/cmake/toolchains/zig-linux.cmake" \
+    -DFVM_ZIG_EXECUTABLE=/opt/zig/zig -DFVM_ZIG_TARGET=riscv32-linux-musl \
+    -DFVM_DEFS_FILE="$fvm_component/cmake/profiles/minimal-jit.defs" \
+    -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON \
+    -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-riscv32
+)
+cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc \
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
   flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
-  flashvm_tests_avm2_closures
-(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits|linked_symbols|loader|inheritance|closures)')
+  flashvm_tests_avm2_closures flashvm_tests_avm2_async
+(cd build-avm2-rv32 && ctest -V -R '^flashvm_tests_avm2_')
 ```
 
 В v0.2067 эти тесты прошли с Zig 0.15.2 и QEMU 10.0.13 для пяти
@@ -173,6 +178,10 @@ cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
 Тест замыканий зафиксировал восемь входов в машинный код в режиме JIT
 и завершение фоновой сборки, пока активацию удерживало только значение функции.
 [Тест замыканий](../tests/avm2_closures.cpp)
+В v0.2087 тест задач AS3 проверил исполнение в интерпретаторе и машинном
+коде на тех же шести ABI. Он охватывает копирование замыкания и Table,
+обмен через локальную очередь, результат и исключение, отмену и замену фильма.
+[Тест задач](../tests/avm2_async.cpp)
 [Исходники тестовых SWF](../tests/fixtures/avm2/README.ru.md)
 документируют входные файлы. Проверки выполнены в headless-профиле.
 

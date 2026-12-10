@@ -108,6 +108,27 @@ bool same_method(const FVM_Object *first, const FVM_Object *second)
 }
 
 
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+FVM_Object *function_domain(const FVM_Object *function)
+{
+    return load_object(function, MethodDomain);
+}
+
+
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+size_t function_index(const FVM_Object *function)
+{
+    return static_cast<size_t>(load_slot(function, MethodIndex).number);
+}
+
+
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+FVM_Value function_scope(const FVM_Object *function, size_t slot)
+{
+    return load_slot(function, MethodScope + slot);
+}
+
+
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::new_function(const Instruction &ins)
 {
@@ -145,9 +166,9 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
         return FVM_ERROR;
     }
     FVM_ObjectRootScope retained(context, function);
-    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(load_object(function, MethodDomain));
+    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(function_domain(function));
     FVM_Object *root = 0;
-    const size_t index = static_cast<size_t>(load_slot(function, MethodIndex).number);
+    const size_t index = function_index(function);
     if (!movie || movie->fault != FVM_OK || index >= movie->methods.size() ||
         private_object(movie->library, "root", root) != FVM_OK)
     {
@@ -168,7 +189,7 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
     FVM_Value outer[FVM_AVM2_CLASS_SCOPES];
     for (size_t i = 0; i < method.outer; ++i)
     {
-        outer[i] = load_slot(function, MethodScope + i);
+        outer[i] = function_scope(function, i);
     }
     const FVM_Value &target = receiver.type == FVM_VALUE_NULL || receiver.type == FVM_VALUE_UNDEFINED ?
         script.global() : receiver;
@@ -179,7 +200,14 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 FVM_Result deliver_method(FVM_Object *bound, const FVM_Value &event, FVM_ExecutionWorkScope &work)
 {
-    FVM_Object *domain = load_object(bound, MethodDomain);
+    return deliver_function(bound, 1, &event, work);
+}
+
+
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+FVM_Result deliver_function(FVM_Object *bound, size_t count, const FVM_Value *args, FVM_ExecutionWorkScope &work)
+{
+    FVM_Object *domain = function_domain(bound);
     FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
     if (!movie || movie->fault != FVM_OK || !loader_scope_active(domain))
     {
@@ -196,6 +224,6 @@ FVM_Result deliver_method(FVM_Object *bound, const FVM_Value &event, FVM_Executi
     FVM_Value receiver;
     default_value(ObjectType, receiver);
     CallbackEntry active(context);
-    return invoke_function(context, bound, receiver, 1, &event, limit, 0, work, ignored);
+    return invoke_function(context, bound, receiver, count, args, limit, 0, work, ignored);
 }
 }

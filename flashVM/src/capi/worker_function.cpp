@@ -112,21 +112,10 @@ static FVM_Result invoke_arguments(FVM_Context *context, FVM_Object *packet, FVM
 }
 
 
-/* Restore the copied closure or argument packet in the worker context.
- * RU: Восстановить замыкание либо пакет аргументов в контексте потока.
- * context/input/output are worker-owned; state borrows immutable native setup. Return the
- * first restoration/execution failure. The worker layer copies primitive output
- * before destroying its context and rejects object results. No owner dispatch. */
-static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
-                                  FVM_Value *output, void *state)
+/* EN/RU: See async_worker.h. / См. async_worker.h. */
+extern "C" FVM_Result fvm_async_worker_context(FVM_Context *context, const FVM_AsyncWorkerSetup *setup)
 {
-    FVM_Value function;
-    FVM_Result result;
-    size_t size = fvm_value_string_size(input) / FVM_WORKER_BYTE_LETTERS;
-    unsigned char *bytes;
-    size_t i;
-    const FVM_AsyncWorkerSetup *setup = static_cast<const FVM_AsyncWorkerSetup *>(state);
-    result = fvm_standard_install(context);
+    FVM_Result result = fvm_standard_install(context);
     if (result == FVM_OK && setup)
     {
         result = fvm_execution_set_mode(context, setup->mode, 0);
@@ -154,22 +143,39 @@ static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
         fvm_debug_install_sources(context, setup->fault_sources);
         fvm_async_worker_fault_reporter(context, setup->report_fault);
     }
-    if (result == FVM_OK && setup && setup->install)
+    if (result == FVM_OK && setup)
     {
         fvm_async_worker_setup(context, setup);
-        result = setup->install(context, setup->state);
+        if (setup->install)
+        {
+            result = setup->install(context, setup->state);
+        }
     }
+    return result;
+}
+
+
+/* Restore the copied closure or argument packet in the worker context.
+ * RU: Восстановить замыкание либо пакет аргументов в контексте потока.
+ * context/input/output are worker-owned; state borrows immutable native setup. */
+static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
+                                  FVM_Value *output, void *state)
+{
+    FVM_Value function;
+    const FVM_AsyncWorkerSetup *setup = static_cast<const FVM_AsyncWorkerSetup *>(state);
+    FVM_Result result = fvm_async_worker_context(context, setup);
     if (result != FVM_OK)
     {
         return result;
     }
-    bytes = (unsigned char *)malloc(size);
+    const size_t size = fvm_value_string_size(input) / FVM_WORKER_BYTE_LETTERS;
+    unsigned char *bytes = (unsigned char *)malloc(size);
     if (!bytes)
     {
         return FVM_OUT_OF_MEMORY;
     }
     /* Launch encodes each byte as two letters a..p, a counted UTF-8 string. */
-    for (i = 0; i < size; ++i)
+    for (size_t i = 0; i < size; ++i)
     {
         unsigned int high = (unsigned int)(input->string[FVM_WORKER_BYTE_LETTERS * i] - 'a');
         unsigned int low = (unsigned int)(input->string[FVM_WORKER_BYTE_LETTERS * i + 1] - 'a');

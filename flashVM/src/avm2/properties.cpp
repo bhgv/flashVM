@@ -22,8 +22,7 @@ FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out)
 {
     if (binding.binding == SlotBinding || binding.binding == ClassBinding)
     {
-        out = script.get(binding.target);
-        return FVM_OK;
+        return script.get(binding.target, out);
     }
     if (binding.binding == NoBinding)
     {
@@ -122,7 +121,7 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
         }
         if (read)
         {
-            value = script_.get(slot);
+            result = script_.get(slot, value);
         }
         else
         {

@@ -4,7 +4,10 @@
  */
 #include "host_bindings.hpp"
 #include "../core/value_vector_root_scope.hpp"
+#include "../standard/async_tasks.hpp"
 #include "../standard/limbo_values.hpp"
+#include "../standard/table_methods.hpp"
+#include "flashvm/async.h"
 #include "flashvm/extensions.h"
 #include "flashvm/standard.h"
 #include <cstring>
@@ -95,8 +98,8 @@ bool is_channel(FVM_Context *context, FVM_Object *object)
 }
 
 
-/* EN: Compare an object's prototype with the installed Table prototype.
- * RU: Сравнить прототип объекта с установленным прототипом Table. */
+/* EN: Match the installed Table prototype or a copy restored from a value graph.
+ * RU: Распознать установленный прототип Table либо его копию из графа значений. */
 bool is_table(FVM_Context *context, const FVM_Object *object)
 {
     FVM_Value table, prototype;
@@ -104,7 +107,18 @@ bool is_table(FVM_Context *context, const FVM_Object *object)
         own_value(context->global, "Table", table) == FVM_OK && table.type == FVM_VALUE_OBJECT &&
         table.object->constructable.callback == fvm_limbo_new_table &&
         own_value(table.object, "prototype", prototype) == FVM_OK && prototype.type == FVM_VALUE_OBJECT &&
-        object->prototype == prototype.object;
+        (object->prototype == prototype.object || fvm_table_prototype(object->prototype));
+}
+
+
+/* EN: Authenticate the installed Async namespace by its native run entry.
+ * RU: Удостоверить установленный Async по нативной функции run. */
+bool is_async(FVM_Context *context, const FVM_Object *object)
+{
+    const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator run = object->methods.find("run");
+    FVM_Value space;
+    return own_value(context->global, "Async", space) == FVM_OK && space.type == FVM_VALUE_OBJECT &&
+        space.object == object && run != object->methods.end() && run->second.callback == fvm_builtin_async_run;
 }
 }
 
@@ -112,6 +126,23 @@ bool is_table(FVM_Context *context, const FVM_Object *object)
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result native_class(FVM_Context *context, GlobalNative id, FVM_Value &out)
 {
+    if (id == NativeAsync)
+    {
+        FVM_Result result = own_value(context->global, "Async", out);
+        if (result == FVM_NOT_FOUND)
+        {
+            result = fvm_async_install(context);
+            if (result == FVM_OK)
+            {
+                result = own_value(context->global, "Async", out);
+            }
+        }
+        if (result == FVM_OK && (out.type != FVM_VALUE_OBJECT || !is_async(context, out.object)))
+        {
+            return FVM_UNSUPPORTED;
+        }
+        return result;
+    }
     const char *name;
     if (id == NativeTable)
     {
@@ -162,6 +193,11 @@ bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
     if (type == MutexType)
     {
         return value.object->resource_kind == FVM_RESOURCE_MUTEX && value.object->resource;
+    }
+    if (type == TaskType || type == TaskResultType)
+    {
+        const unsigned int kind = type == TaskType ? FVM_RESOURCE_AVM2_ASYNC_TASK : FVM_RESOURCE_AVM2_ASYNC_RESULT;
+        return value.object->resource_kind == kind;
     }
     return type == TableType && is_table(context, value.object);
 }
@@ -225,8 +261,10 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     FVM_Object *object = receiver.object;
     const char *const channel_properties[] = {"NOWAIT", "COPY", "SRECORD", "SRECORD_DATA"};
     const char *const mutex_properties[] = {"state", "origin"};
+    const char *const task_result_properties[] = {"done", "status", "value"};
     if ((object->resource_kind == FVM_RESOURCE_MUTEX && member(name, mutex_properties)) ||
-        (is_channel(context, object) && matches(name, "token")))
+        (is_channel(context, object) && matches(name, "token")) ||
+        (object->resource_kind == FVM_RESOURCE_AVM2_ASYNC_RESULT && member(name, task_result_properties)))
     {
         return fvm_object_get_bytes(context, object, name.string, fvm_value_string_size(&name), &out);
     }
@@ -266,10 +304,14 @@ FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FV
                                    "waitingSenders", "waitingRecvs", "waitDirections"};
     const char *const mutex[] = {"set", "reset", "touch", "close"};
     const char *const table[] = {"isKey", "keys", "slice"};
+    const char *const async[] = {"post", "cancel", "run"};
+    const char *const task[] = {"poll", "cancel", "onDone"};
     FVM_Object *object = receiver.object;
     if ((is_channel(context, object) && member(name, channel)) ||
         (object->resource_kind == FVM_RESOURCE_MUTEX && member(name, mutex)) ||
-        (is_table(context, object) && member(name, table)))
+        (is_table(context, object) && member(name, table)) ||
+        (object->resource_kind == FVM_RESOURCE_AVM2_ASYNC_TASK && member(name, task)) ||
+        (member(name, async) && is_async(context, object)))
     {
         return fvm_object_call_bytes(context, object, name.string, fvm_value_string_size(&name), count, args, &out);
     }

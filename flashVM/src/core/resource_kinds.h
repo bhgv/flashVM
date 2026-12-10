@@ -133,4 +133,6 @@
 #define FVM_RESOURCE_AVM2_LOAD_EVENT 83 /* Managed AS3 event with LoaderInfo target and payload. */
 #define FVM_RESOURCE_AVM2_INSTANCE 84 /* Ordinary authored AVM2 object with fixed managed fields. */
 #define FVM_RESOURCE_AVM2_ACTIVATION 85 /* Captured AVM2 scope with mutable managed slots. */
+#define FVM_RESOURCE_AVM2_ASYNC_TASK 86 /* Script facade for a shared native asynchronous task. */
+#define FVM_RESOURCE_AVM2_ASYNC_RESULT 87 /* Immutable view of an AS3 task's status and value. */
 #endif

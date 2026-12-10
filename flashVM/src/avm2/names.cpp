@@ -282,10 +282,19 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         out.native = NativeTable;
         out.type = TableType;
     }
-    if (out.native == NativeChannel || out.native == NativeMutex || out.native == NativeTable)
+    else if (matches(text, "Async", 5))
     {
-        out.builtin_type = true;
+        out.native = NativeAsync;
     }
+    else if (matches(text, "Task", 4))
+    {
+        out.type = TaskType;
+    }
+    else if (matches(text, "TaskResult", 10))
+    {
+        out.type = TaskResultType;
+    }
+    out.builtin_type = out.type != AnyType;
 }
 
 

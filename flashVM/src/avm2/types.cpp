@@ -35,6 +35,8 @@ void default_value(Type type, FVM_Value &out)
     case ChannelType:
     case MutexType:
     case TableType:
+    case TaskType:
+    case TaskResultType:
     case FunctionType:
     case DisplayObjectType:
     case LoaderType:
@@ -68,6 +70,8 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case ChannelType:
     case MutexType:
     case TableType:
+    case TaskType:
+    case TaskResultType:
         if (value.type == FVM_VALUE_UNDEFINED || value.type == FVM_VALUE_NULL)
         {
             default_value(type, value);

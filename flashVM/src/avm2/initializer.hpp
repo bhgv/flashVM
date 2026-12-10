@@ -154,6 +154,7 @@ struct ScriptState
 {
     fvm_detail::vector<FVM_Value> values;      /* Global receiver followed by the fixed slots. */
     fvm_detail::vector<FVM_Value> display;     /* Native base class identities. */
+    fvm_detail::vector<unsigned char> isolated; /* Worker globals whose owner object could not be copied. */
     bool initializing;                        /* An initializer is already on the call stack. */
     bool ready;                               /* Its scope was initialized successfully. */
 
@@ -313,11 +314,22 @@ struct Class
 }
 
 
+/* EN: Locate one verified ABC payload in the plan's owned byte storage.
+ * RU: Положение проверенного блока ABC в памяти плана. */
+struct FVM_AVM2BlockImage
+{
+    size_t size;         /* Bytes from the previous block end. */
+    unsigned int frame;  /* One-based frame. */
+    bool lazy;           /* Initialize on first use. */
+};
+
+
 /* EN: Plan and script state, owned by a movie resource. The plan owns ABC strings.
  * RU: План и состояние скриптов принадлежат ресурсу фильма. Строки ABC принадлежат плану. */
 struct FVM_AVM2Movie
 {
     fvm_detail::vector<unsigned char> abc_bytes;             /* Stable storage of all verified ABC payloads. */
+    fvm_detail::vector<FVM_AVM2BlockImage> abc_blocks;        /* Layout for recreating the plan on a worker. */
     fvm_detail::vector<fvm_avm2::Parameter> parameters;    /* Flattened method argument descriptions. */
     fvm_detail::vector<fvm_avm2::Slot> slots;              /* Per-script fixed slots, concatenated. */
     fvm_detail::vector<fvm_avm2::ActivationSlot> activation_slots; /* Fixed slots, grouped by method. */

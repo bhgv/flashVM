@@ -17,6 +17,11 @@ FVM_Result fvm_table_class(FVM_Context *, FVM_Object *function_prototype, FVM_Va
 FVM_Result fvm_table_new(FVM_Context *, FVM_Object **);
 
 
+/* EN: Recognize the built-in prototype shape after the graph codec copies it.
+ * RU: Распознать встроенный прототип после копирования кодеком графов. */
+bool fvm_table_prototype(const FVM_Object *object);
+
+
 /* EN: Convert known Table callbacks to and from stable worker graph IDs.
  * RU: Преобразовать обработчики Table в устойчивые ID графа потока и обратно. */
 unsigned long fvm_table_callback_id(FVM_NativeFunction);

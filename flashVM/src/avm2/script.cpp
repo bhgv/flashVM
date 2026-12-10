@@ -30,6 +30,25 @@ FVM_Result Script::initialize(size_t available, unsigned int depth)
     {
         return FVM_ERROR;
     }
+    FVM_Result result = prepare_global(available);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    /* A dependency can refer back to this global after all declared slots exist. */
+    state.initializing = true;
+    FVM_Value ignored;
+    result = Activation::invoke(*this, entry_.method, global(), 0, 0, available, depth, ignored);
+    state.initializing = false;
+    state.ready = result == FVM_OK;
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Script::prepare_global(size_t available)
+{
+    ScriptState &state = entry_.state;
     const size_t base_count = entry_.has_classes ? NativeMovieClip - NativeObject + 1 : 0;
     const size_t used = (entry_.slot_count + 1 + base_count) * sizeof(FVM_Value);
     if (movie.state_bytes > available || used > available - movie.state_bytes)
@@ -61,13 +80,7 @@ FVM_Result Script::initialize(size_t available, unsigned int depth)
             }
         }
     }
-    /* A dependency can refer back to this global after all declared slots exist. */
-    state.initializing = true;
-    FVM_Value ignored;
-    result = Activation::invoke(*this, entry_.method, global(), 0, 0, available, depth, ignored);
-    state.initializing = false;
-    state.ready = result == FVM_OK;
-    return result;
+    return FVM_OK;
 }
 
 
@@ -121,9 +134,14 @@ bool Script::owns_entry(size_t entry, const FVM_Value &receiver) const
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-const FVM_Value &Script::get(size_t slot) const
+FVM_Result Script::get(size_t slot, FVM_Value &out) const
 {
-    return entry_.state.values[slot + 1];
+    if (!entry_.state.isolated.empty() && entry_.state.isolated[slot])
+    {
+        return FVM_UNSUPPORTED;
+    }
+    out = entry_.state.values[slot + 1];
+    return FVM_OK;
 }
 
 
@@ -144,6 +162,10 @@ FVM_Result Script::set(size_t index, const FVM_Value &value, bool init)
     if (result == FVM_OK)
     {
         entry_.state.values[index + 1] = converted;
+        if (!entry_.state.isolated.empty())
+        {
+            entry_.state.isolated[index] = false;
+        }
         slot.initialized = true;
     }
     return result;

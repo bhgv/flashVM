@@ -18,6 +18,7 @@ enum GlobalNative
     NativeChannel, /* flashvm.Channel class. */
     NativeMutex,   /* flashvm.Mutex class. */
     NativeTable,               /* flashvm.Table class. */
+    NativeAsync,               /* flashvm.Async namespace. */
     NativeObject,              /* Object base class of the display hierarchy. */
     NativeEventDispatcher,     /* flash.events.EventDispatcher. */
     NativeDisplayObject,       /* flash.display.DisplayObject. */

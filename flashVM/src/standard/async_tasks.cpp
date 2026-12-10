@@ -4,6 +4,9 @@
  */
 #include "async_tasks.hpp"
 #include "async_capture.hpp"
+#include "../avm2/bound_method.hpp"
+#include "../avm2/loader_scope.hpp"
+#include "../avm2/worker.hpp"
 #include "../core/crash_internal.hpp"
 #include "../core/function_profile.hpp"
 #include "../core/source_debug_view.h"
@@ -12,6 +15,7 @@
 #include "flashvm/async.h"
 #include "../avm1/action_codes.h"
 #include "../avm1/handlers/support.hpp"
+#include "movieclip_storage.hpp"
 #include "flashvm/function.h"
 #include "flashvm/gc.h"
 #include "flashvm/table.h"
@@ -170,6 +174,10 @@ static FVM_Result poll_task(FVM_Context *context, FVM_Object *, unsigned count,
     {
         return status;
     }
+    if (task->handle->resource_kind == FVM_RESOURCE_AVM2_ASYNC_TASK)
+    {
+        snapshot->resource_kind = FVM_RESOURCE_AVM2_ASYNC_RESULT;
+    }
     status = fvm_gc_pin(context, snapshot);
     if (status != FVM_OK)
     {
@@ -201,21 +209,6 @@ static FVM_Result poll_task(FVM_Context *context, FVM_Object *, unsigned count,
 #include "async_task_completion.inc"
 
 
-/* EN: Request cooperative cancellation of this task without blocking its caller.
- * RU: Запросить кооперативную остановку задачи без блокировки вызывающего. */
-static FVM_Result cancel_task(FVM_Context *, FVM_Object *, unsigned count,
-                              const FVM_Value *, FVM_Value *out, void *userdata)
-{
-    if (count)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_AsyncTask *task = static_cast<FVM_AsyncTask *>(userdata);
-    fvm_value_undefined(out);
-    return stop_task(task);
-}
-
-
 #include "async_task_setup.inc"
 
 
@@ -225,7 +218,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
                              const FVM_Value *args, FVM_Value *out, FVM_Object *binding, bool retain,
                              bool discard_result = false)
 {
-    if (!context || !out || !function || count > FVM_WORKER_FUNCTION_INPUTS ||
+    if (!context || !out || !function || function->owner != context || count > FVM_WORKER_FUNCTION_INPUTS ||
         context->destroying || context->gc_collecting || context->gc_releasing)
     {
         return FVM_INVALID_ARGUMENT;
@@ -278,6 +271,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         task->setup.mode = context->execution_mode.mode;
         task->setup.movie_version = context->swf_loaded ? context->swf_info.version : 0;
         task->setup.discard_result = discard_result;
+        const bool avm2 = function->resource_kind == FVM_RESOURCE_AVM2_FUNCTION;
         FVM_Object *descriptor = binding ? function->resource_result.object : 0;
         if (descriptor)
         {
@@ -288,7 +282,14 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
                 status = fvm_object_set(context, descriptor, "closure", &roots.values[0]);
             }
         }
-        if (status == FVM_OK)
+        if (status == FVM_OK && avm2)
+        {
+            wrapper->resource_kind = FVM_RESOURCE_AVM2_ASYNC_TASK;
+            wrapper->resource_result = fvm_movieclip_storage::object(fvm_avm2::function_domain(function));
+            wrapper->resource_result_valid = true;
+            status = fvm_avm2::run_worker(context, &config, function, count, args, &task->setup, &task->worker);
+        }
+        else if (status == FVM_OK)
         {
             prepare_fault_context(context, function, binding, &task->setup);
             status = fvm_worker_run_prepared(context, &config, function, count, args, &task->setup, &task->worker);
@@ -299,8 +300,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         }
         if (status != FVM_OK)
         {
-            fvm_debug_release_sources(task->setup.fault_sources);
-            task->setup.fault_sources = 0;
+            release_worker_setup(task->setup);
             fvm_async_capture_destroy(context, task->setup.capture);
             task->setup.capture = 0;
         }

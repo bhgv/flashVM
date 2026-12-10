@@ -256,17 +256,20 @@ FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_A
         copied += sources[i].size;
     }
     limit -= copied;
-    if (sources.size() > limit / sizeof(fvm_avm2::Block *))
+    if (sources.size() > limit / (sizeof(fvm_avm2::Block *) + sizeof(FVM_AVM2BlockImage)))
     {
         return FVM_OUT_OF_MEMORY;
     }
     movie.abc_bytes.resize(copied);
+    movie.abc_blocks.reserve(sources.size());
     fvm_avm2::Linker linker(movie, limit - sources.size() * sizeof(fvm_avm2::Block *));
     linker.blocks.resize(sources.size());
     size_t offset = 0;
     for (size_t i = 0; i < sources.size(); ++i)
     {
         FVM_AVM2BlockSource abc = sources[i];
+        const FVM_AVM2BlockImage image = {abc.size, abc.frame, abc.lazy};
+        movie.abc_blocks.push_back(image);
         unsigned char *destination = movie.abc_bytes.begin() + offset;
         std::memcpy(destination, abc.data, abc.size);
         abc.data = destination;

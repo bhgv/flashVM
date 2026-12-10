@@ -12,7 +12,8 @@ namespace fvm_avm2
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
 size_t plan_size(const FVM_AVM2Movie &movie)
 {
-    return movie.entries.size() * sizeof(Entry) + movie.methods.size() * sizeof(Method) +
+    return movie.abc_blocks.size() * sizeof(FVM_AVM2BlockImage) +
+        movie.entries.size() * sizeof(Entry) + movie.methods.size() * sizeof(Method) +
         movie.instructions.size() * sizeof(Instruction) + movie.parameters.size() * sizeof(Parameter) +
         movie.slots.size() * sizeof(Slot) + movie.properties.size() * sizeof(Property) +
         movie.classes.size() * sizeof(Class) + movie.class_bytes + movie.member_names.size() * sizeof(TraitKey) +

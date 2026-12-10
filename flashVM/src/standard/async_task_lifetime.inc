@@ -30,10 +30,54 @@ static FVM_Result stop_task(FVM_AsyncTask *task)
 }
 
 
-/* EN: Join a finished worker and move its counted result into the script handle's
- * record. At owner teardown the caller may explicitly join a stopped live worker.
- * RU: Дождаться выхода завершившегося потока и перенести результат с длиной в
- * запись обёртки. При закрытии допустимо дождаться остановленного потока. */
+/* EN/RU: See async_tasks.hpp. / См. async_tasks.hpp. */
+void fvm_async_cancel_retired_movies(FVM_Context *context)
+{
+    for (FVM_AsyncTask *task = context->async_tasks; task; task = task->next)
+    {
+        if (task->worker && !task->released && task->handle->resource_kind == FVM_RESOURCE_AVM2_ASYNC_TASK &&
+            !fvm_avm2::loader_scope_active(task->handle->resource_result.object))
+        {
+            stop_task(task);
+        }
+    }
+}
+
+
+/* EN: Request cooperative cancellation of this task without blocking its caller.
+ * RU: Запросить кооперативную остановку задачи без блокировки вызывающего. */
+static FVM_Result cancel_task(FVM_Context *, FVM_Object *, unsigned count,
+                              const FVM_Value *, FVM_Value *out, void *userdata)
+{
+    if (count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_AsyncTask *task = static_cast<FVM_AsyncTask *>(userdata);
+    fvm_value_undefined(out);
+    return stop_task(task);
+}
+
+
+/* EN: Release launch inputs and diagnostics when no worker can use them.
+ * RU: Освободить входные данные и диагностику, когда поток уже их не использует. */
+static void release_worker_setup(FVM_AsyncWorkerSetup &setup)
+{
+    fvm_worker_input_free(setup.input_holds);
+    setup.input_holds = 0;
+    fvm_debug_release_sources(setup.fault_sources);
+    setup.fault_sources = 0;
+    if (setup.release_program)
+    {
+        setup.release_program(setup.program);
+        setup.program = 0;
+        setup.release_program = 0;
+    }
+}
+
+
+/* EN: Join and transfer the final result before freeing the detached program.
+ * RU: Дождаться выхода потока и перенести результат перед освобождением программы. */
 static void collect_worker(FVM_AsyncTask *task)
 {
     if (task->worker)
@@ -42,10 +86,7 @@ static void collect_worker(FVM_AsyncTask *task)
         task->output_status = fvm_worker_take_output(task->worker, &task->output);
         fvm_worker_destroy(task->worker);
         task->worker = 0;
-        fvm_worker_input_free(task->setup.input_holds);
-        task->setup.input_holds = 0;
-        fvm_debug_release_sources(task->setup.fault_sources);
-        task->setup.fault_sources = 0;
+        release_worker_setup(task->setup);
     }
 }
 

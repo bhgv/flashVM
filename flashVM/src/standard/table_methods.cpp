@@ -334,6 +334,28 @@ FVM_Result fvm_table_new(FVM_Context *context, FVM_Object **out)
 
 
 /* EN/RU: See table_methods.hpp / См. table_methods.hpp. */
+bool fvm_table_prototype(const FVM_Object *object)
+{
+    const size_t count = sizeof(methods) / sizeof(*methods);
+    if (!object || object->resource_kind != FVM_RESOURCE_PLAIN_OBJECT || object->methods.size() != count)
+    {
+        return false;
+    }
+    for (size_t i = 0; i < count; ++i)
+    {
+        const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator match =
+            object->methods.find(methods[i].name);
+        if (match == object->methods.end() || match->second.callback != methods[i].callback ||
+            match->second.userdata || match->second.root)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+/* EN/RU: See table_methods.hpp / См. table_methods.hpp. */
 unsigned long fvm_table_callback_id(FVM_NativeFunction callback)
 {
     for (unsigned long i = 0; i < sizeof(methods) / sizeof(*methods); ++i)

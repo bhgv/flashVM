@@ -12,6 +12,7 @@
 #include "../core/value_vector_root_scope.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../avm1/coercion.hpp"
+#include "../avm2/bound_method.hpp"
 #include <cmath>
 #include <new>
 #include <limits>
@@ -84,7 +85,8 @@ FVM_Result schedule(FVM_Context *c, unsigned count, const FVM_Value *args, FVM_V
     {
         return FVM_INVALID_ARGUMENT;
     }
-    bool method = !args[0].object->invocable.callback;
+    const bool avm2 = posted && args[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION;
+    const bool method = !avm2 && !args[0].object->invocable.callback;
     unsigned offset = FVM_TIMERS_ARGUMENT_OFFSET;
     if (method)
     {
@@ -388,7 +390,7 @@ fvm_timers_next_delay(FVM_Context *c, unsigned long max_wait_ms, unsigned long *
 /* Snapshot eligibility once, then consume/rearm each still-live call before invoking user code. */
 extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
 {
-    if (!usable(c) || !delivered || c->timers_dispatching)
+    if (!usable(c) || !delivered || c->timers_dispatching || c->avm2_running)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -493,6 +495,10 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
             if (active.method)
             {
                 result = fvm_exec_call_method(c, 0, &active.values[0], &active.values[1], 0, argc, argv, &ignored);
+            }
+            else if (active.posted && active.values[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION)
+            {
+                result = fvm_avm2::deliver_function(active.values[0].object, argc, argv, work);
             }
             else
             {

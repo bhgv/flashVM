@@ -19,6 +19,32 @@
 Встраивающая программа устанавливает API через
 [`fvm_async_install`](../include/flashvm/async.h#L15).
 
+## AS3 в SWF 9
+
+`flashvm.Async.run(entry, ...args)` принимает функцию пакета или замыкание,
+захватывающее лексические слоты активации. Вызов возвращает `flashvm.Task`.
+Его `poll()` и `onDone(callback)` используют `flashvm.TaskResult` с полями
+`done`, `status` и `value`. Успешная задача возвращает примитивное значение.
+`Task.cancel()` запрашивает кооперативную остановку.
+`flashvm.Async.post(callback, ...args)` ставит вызов в очередь владельца и
+возвращает идентификатор для `flashvm.Async.cancel(id)`. Обработчики выполняются
+в цикле событий владельца. Выгрузка фильма останавливает его потоки и удаляет
+их ожидающие обработчики.
+
+Поток наследует режим интерпретатора или JIT и получает собственную кучу,
+домен ABC и фоновый GC. Аргументы и захваты проходят через существующий
+кодек графов. Локальная очередь сохраняет нативный дескриптор канала.
+При подключённой сессии StyxRPC передайте `token` частного канала и откройте
+`Channel(token)` в потоке, пока исходный дескриптор действует.
+Скалярные глобалы пакета копируются в момент запуска.
+Переносимые объекты передавайте аргументами или захватывайте в замыкании.
+При чтении слота с объектом владельца поток получает [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48).
+Привязанному методу экземпляра нужен объект владельца, поэтому такой вход
+рабочего потока отклоняется.
+
+[Реализация потока AS3](../src/avm2/worker.cpp) ·
+[Тест запуска и отмены](../tests/avm2_async.cpp) · [План AVM2](AVM2_ROADMAP.ru.md#5-паритет-расширений-flashvm)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -29,4 +55,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_async_install` | function | [include/flashvm/async.h:15](../include/flashvm/async.h#L15) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

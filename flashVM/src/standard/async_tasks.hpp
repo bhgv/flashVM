@@ -34,4 +34,9 @@ FVM_Result fvm_async_tasks_exchange(FVM_Context *, bool receive);
 /* [GC:] EN: Reclaim released tasks on the owner. Join unfinished ones only at teardown.
  * RU: Освободить снятые задачи у владельца. Ждать незавершённые только при закрытии. */
 unsigned fvm_async_tasks_reap(FVM_Context *context, bool teardown);
+
+
+/* EN: Stop workers of unloaded AVM2 movies, including detached descendants.
+ * RU: Остановить потоки выгруженных фильмов AVM2, включая их потомков. */
+void fvm_async_cancel_retired_movies(FVM_Context *context);
 #endif

@@ -156,7 +156,13 @@ FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, si
     {
         return result;
     }
-    if (klass.scope.empty() || class_index(script.movie, declaring.get(klass.slot)) != index)
+    FVM_Value definition;
+    result = declaring.get(klass.slot, definition);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (klass.scope.empty() || class_index(script.movie, definition) != index)
     {
         return FVM_ERROR;
     }

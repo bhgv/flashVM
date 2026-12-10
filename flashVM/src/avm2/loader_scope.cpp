@@ -7,6 +7,7 @@
 #include "domain_resource.hpp"
 #include "initializer.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../standard/async_tasks.hpp"
 
 namespace fvm_avm2
 {
@@ -114,6 +115,10 @@ void retire_load_scope(FVM_Object *clip)
         if (token)
         {
             token->indexed[ScopeLive] = number(0);
+        }
+        if (movie)
+        {
+            fvm_async_cancel_retired_movies(clip->owner);
         }
     }
 }

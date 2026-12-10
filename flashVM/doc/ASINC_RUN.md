@@ -18,6 +18,32 @@ The owner can read primitive results through [poll](ASINC_POLL.md) and
 request [cancellation](ASINC_CANCEL.md). If a worker returns an object,
 its completion fails. The paired player provides [ordinary VFS](ASINC_VFS.md) with a private working directory. The worker has no movie timeline. Embed with [`fvm_async_install`](../include/flashvm/async.h#L15).
 
+## AS3 in SWF 9
+
+Use `flashvm.Async.run(entry, ...args)` with a package function or a closure
+over lexical activation slots. The return type is `flashvm.Task`, and
+its `poll()` and `onDone(callback)` use `flashvm.TaskResult`.
+The result contains `done`, `status` and `value`. A successful task returns
+a primitive value. `Task.cancel()` requests cooperative cancellation.
+`flashvm.Async.post(callback, ...args)` schedules work on the owner and
+returns an ID for `flashvm.Async.cancel(id)`. Callbacks run during the
+owner's event pump. Unloading the movie stops its workers and drops their
+pending callbacks.
+
+The worker inherits the interpreter or JIT mode and receives its own heap,
+ABC domain and background collector. Arguments and captured values use the
+existing graph codec. Local queues retain the native channel handle. With an
+attached StyxRPC session, pass the private channel's `token` and open
+`Channel(token)` in the worker while the issuing channel is alive.
+The worker sees scalar package globals as of launch.
+Pass portable object values explicitly or capture them in the closure.
+Owner-only package object slots report [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) when read in a worker.
+Bound instance methods require the owner's object and are unsupported as
+worker entry points.
+
+[AS3 worker implementation](../src/avm2/worker.cpp) ·
+[Playback and cancellation test](../tests/avm2_async.cpp) · [AVM2 roadmap](AVM2_ROADMAP.md#5-flashvm-extension-parity)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -28,4 +54,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_async_install` | function | [include/flashvm/async.h:15](../include/flashvm/async.h#L15) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->
