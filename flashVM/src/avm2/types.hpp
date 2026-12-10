@@ -20,7 +20,15 @@ enum Type
     ObjectType,  /* Object and scalar values, with undefined coerced to null. */
     ChannelType, /* Managed flashvm.Channel or null. */
     MutexType,   /* Managed flashvm.Mutex or null. */
-    TableType    /* Managed flashvm.Table or null. */
+    TableType,   /* Managed flashvm.Table or null. */
+    FunctionType,      /* Bound AVM2 method or null. */
+    DisplayObjectType, /* Native clip or null. */
+    LoaderType,        /* Native Loader container or null. */
+    LoaderInfoType,    /* LoaderInfo state or null. */
+    URLRequestType,    /* Native URLRequest or null. */
+    EventType,         /* Native event including its subclasses, or null. */
+    IOErrorEventType,  /* Native loader I/O error event or null. */
+    ProgressEventType  /* Native loader progress event or null. */
 };
 
 

@@ -67,3 +67,26 @@ Build `flashvm_tests_avm2_linked_symbols` and run
 `ctest -R avm2_linked_symbols --output-on-failure` to check class-bound sprites.
 The first frame includes `placed 15 5` and `badge 0 2 4 3`. The second frame
 constructs the replacement and prints `badge 30 2 4 3`.
+
+## Build Loader fixtures
+
+[LoadMain.as](demo/LoadMain.as) drives `LoaderInfo` events through requests to
+the memory mount. [LoadChild.as](demo/LoadChild.as) opens a path relative to
+its own SWF and records completion. Both original SWF 9 files come from the
+same Flex SDK. Use the `PLAYERGLOBAL_HOME` setting above.
+
+```sh
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=LoadMain.swf demo/LoadMain.as
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=LoadChild.swf demo/LoadChild.as
+```
+
+Run `ctest -R avm2_loader --output-on-failure` after building
+`flashvm_tests_avm2_loader`. The test observes `init 17 /project/sub/child.swf 1`,
+`nested ready /project/sub/leaf.swf` and `former 17 null`, followed by the
+recovery and unload events. `Main.swf` supplies the successful recovery image.
+The Unix Styx test uses the same documents in a real attached session.
+[Loader usage and event contracts](../../../doc/AVM2_SWF_LOADER.md)

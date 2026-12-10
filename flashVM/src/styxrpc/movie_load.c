@@ -222,26 +222,85 @@ FVM_Result fvm_styxrpc_read_asset(struct StyxClient *session, const char *path, 
 }
 
 
+/* EN: Retain both the canonical path and optional owned bytes for an SWF lease.
+ * RU: Удерживать канонический путь и при необходимости байты заимствованного SWF. */
+typedef struct MovieSource
+{
+    unsigned char *owned;               /* VFS bytes allocated by read_asset if applicable. */
+    char path[FVM_STYXRPC_MOVIE_PATH];  /* Canonical absolute source location. */
+} MovieSource;
+
+
+/* EN: Release the reader lease on its owner after import.
+ * RU: Освободить заимствованный ресурс у владельца после импорта. */
+static void release_source(void *state)
+{
+    MovieSource *source = state;
+    free(source->owned);
+    free(source);
+}
+
+
+/* EN: Read a canonical path from the in-memory overlay or the existing Styx file route.
+ * RU: Прочитать канонический путь из памяти проекта либо по существующему маршруту Styx. */
+static FVM_Result read_movie_source(FVM_StyxRpcMovies *movies, const char *path, unsigned char **owned,
+                                    FVM_SWFLibrarySource *out)
+{
+    const FVM_PlaybackImage *asset = fvm_playback_project_asset(movies->project, path);
+    FVM_Result result;
+    out->location = path;
+    if (asset)
+    {
+        out->bytes = asset->swf;
+        out->size = asset->swf_size;
+        return FVM_OK;
+    }
+    result = fvm_styxrpc_read_asset(movies->session, path + 1, movies->limit, owned, &out->size);
+    out->bytes = *owned;
+    return result;
+}
+
+
+/* EN/RU: See movie_load.h. / См. movie_load.h. */
+FVM_Result fvm_styxrpc_movie_source(const char *base, const char *reference, FVM_SWFLibrarySource *out,
+                                    void *state)
+{
+    FVM_StyxRpcMovies *movies = state;
+    FVM_Value origin;
+    FVM_Result result = fvm_value_string(&origin, base);
+    MovieSource *source;
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    source = calloc(1, sizeof(*source));
+    if (!source)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    out->release = release_source;
+    out->release_userdata = source;
+    if (!resolve(&origin, reference, strlen(reference), source->path))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return read_movie_source(movies, source->path, &source->owned, out);
+}
+
+
 /* EN: Stage one bounded SWF and publish only after complete validation.
  * RU: Получить SWF ограниченного размера и опубликовать после полной проверки. */
 static FVM_Result replace_movie(FVM_StyxRpcMovies *movies, const FVM_StyxRpcMovieRequest *request)
 {
-    const FVM_PlaybackImage *asset = fvm_playback_project_asset(movies->project, request->path);
-    unsigned char *bytes;
-    size_t length;
-    FVM_Result result;
-    if (asset)
-    {
-        return fvm_movieclip_replace_swf(movies->context, request->target, asset->swf, asset->swf_size,
-            request->path, strlen(request->path));
-    }
-    result = fvm_styxrpc_read_asset(movies->session, request->path + 1, movies->limit, &bytes, &length);
+    unsigned char *owned = NULL;
+    FVM_SWFLibrarySource source = {0};
+    FVM_Result result = read_movie_source(movies, request->path, &owned, &source);
     if (result == FVM_OK)
     {
-        result = fvm_movieclip_replace_swf(movies->context, request->target, bytes, length,
-            request->path, strlen(request->path));
+        result = fvm_movieclip_replace_swf(movies->context, request->target, source.bytes, source.size,
+            source.location, strlen(source.location));
     }
-    free(bytes);
+    free(owned);
     return result;
 }
 

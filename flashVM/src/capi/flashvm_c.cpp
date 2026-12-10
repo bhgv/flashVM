@@ -15,6 +15,7 @@
 #include "../core/timer.hpp"
 #include "../core/capability_internal.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../avm2/loader.hpp"
 #include "../swf/decode.hpp"
 #include "../avm2/domain_resource.hpp"
 #include "../standard/primitive_state.hpp"
@@ -211,6 +212,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->avm2_pending = 0;
     context->avm2_domains = 0;
     context->avm2_running = false;
+    context->avm2_loading = false;
     context->swf_is_avm2 = false;
     context->swf_loaded = false;
     context->swf_source_size = 0;
@@ -351,7 +353,7 @@ void fvm_context_destroy(FVM_Context *context)
     if (!context || context->destroying || context->gc_collecting || context->gc_native_depth ||
         context->clip_input_dispatching || context->keyboard_dispatching || context->mouse_dispatching ||
         context->pumping_input || context->timers_dispatching || context->async_exchanging || context->swf_advancing ||
-        context->avm2_running)
+        context->avm2_running || context->avm2_loading)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return;
     }
@@ -364,6 +366,7 @@ void fvm_context_destroy(FVM_Context *context)
     fvm_connections::close_local_connections(context);
     fvm_connections::close_xml_sockets(context);
     fvm_linked_sound_clear(context);
+    fvm_avm2::reset_loader(context);
     context->destroying = true;
     /* [GC:] Cancel its copied result and native wake before tearing down the heap. */
     fvm_gc_background_cancel(context);
@@ -426,7 +429,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
 {
     if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->swf_importing ||
         context->destroying || context->gc_collecting || context->gc_releasing ||
-        context->avm2_running)
+        context->avm2_running || context->avm2_loading)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -463,6 +466,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     fvm_linked_sound_clear(context);
     context->avm2_pending = domain;
     context->swf_is_avm2 = domain != 0;
+    fvm_avm2::reset_loader(context);
     context->swf_bytes.swap(decoded);
     fvm_debug_movie_replaced(context);
     context->swf_info = info;

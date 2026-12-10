@@ -92,6 +92,7 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     object_edge(visitor, context->avm1_target_clip);
     object_edge(visitor, context->swf_root);
     object_edge(visitor, context->avm2_pending);
+    objects(context->avm2_loads, visitor);
     object_edge(visitor, context->swf_levels);
     object_edge(visitor, context->drag_clip);
     object_edge(visitor, context->keyboard_focus);

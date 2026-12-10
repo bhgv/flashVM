@@ -78,6 +78,11 @@ function(fvm_add_program source)
             add_test(NAME ${target} COMMAND ${target}
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/SymbolMovie.swf
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/SymbolMovieSeparate.swf)
+        elseif(target STREQUAL "flashvm_tests_avm2_loader")
+            add_test(NAME ${target} COMMAND ${target}
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadMain.swf
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadChild.swf
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf)
         else()
             add_test(NAME ${target} COMMAND ${target})
         endif()

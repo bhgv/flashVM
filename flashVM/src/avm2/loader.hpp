@@ -1,0 +1,68 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Interpose AS3 Loader values and run requests at the movie owner's safe point.
+ * RU: Подключать значения AS3 Loader и исполнять запросы в безопасной точке владельца фильма.
+ */
+#ifndef FVM_AVM2_LOADER_HPP
+#define FVM_AVM2_LOADER_HPP
+#include "names.hpp"
+
+struct FVM_AVM2Movie; /* Managed, verified movie domain. */
+class FVM_ExecutionWorkScope; /* Shared budget of the current tick. */
+
+namespace fvm_avm2
+{
+class Script; /* Current AVM2 script and its movie. */
+
+
+/* [GC:] EN: Get a stable per-domain class token for a supported loader class.
+ * RU: Получить постоянный токен класса загрузчика в данном домене. */
+FVM_Result loader_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out);
+
+
+/* EN: Identify a built-in loader class token by managed kind and exact class ID.
+ * RU: Распознать токен класса по типу ресурса и идентификатору класса. */
+GlobalNative loader_class_id(FVM_Context *context, const FVM_Value &value);
+
+
+/* [GC:] EN: Construct a Loader or URLRequest in script's domain with rooted arguments.
+ * RU: Создать Loader или URLRequest в домене script с удерживаемыми аргументами. */
+FVM_Result construct_loader(Script &script, GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+/* [GC:] EN: Return the stable LoaderInfo of a native Loader, or null for other clips.
+ * RU: Вернуть постоянный LoaderInfo нативного Loader либо null для другого клипа. */
+FVM_Object *loader_info(FVM_Object *clip);
+
+
+/* EN: Test whether a same-context reference satisfies a supported AS3 loader or event type.
+ * RU: Проверить соответствие ссылки из контекста типу загрузчика или события. */
+bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value);
+
+
+/* [GC:] EN: Read a public loader/event property. NOT_FOUND leaves other property dispatch available.
+ * RU: Прочитать публичное поле загрузчика или события. NOT_FOUND разрешает обычный поиск. */
+FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, FVM_Value &out);
+
+
+/* [GC:] EN: Write URLRequest.url; NOT_FOUND means another receiver/property.
+ * RU: Записать URLRequest.url. NOT_FOUND означает другого получателя или поле. */
+FVM_Result write_loader(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name,
+                        const FVM_Value &value);
+
+
+/* [GC:] EN: Enqueue loader work or edit the listener set. NOT_FOUND allows normal dispatch.
+ * RU: Поставить запрос загрузчика в очередь или обновить слушателей. NOT_FOUND разрешает обычный вызов. */
+FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Value &name, size_t count,
+                       const FVM_Value *args, FVM_Value &out);
+
+
+/* [GC:] EN: Process the current bounded batch outside AVM2 activation. New jobs wait for the next tick.
+ * RU: Обработать ограниченную порцию вне активации AVM2. Новые запросы ждут следующего такта. */
+FVM_Result pump_loader(FVM_Context *context, FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Invalidate the old movie's loader work after a canonical root switch.
+ * RU: Снять запросы старого фильма после смены главного корня. */
+void reset_loader(FVM_Context *context);
+}
+#endif

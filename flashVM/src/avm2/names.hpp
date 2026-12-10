@@ -24,7 +24,13 @@ enum GlobalNative
     NativeInteractiveObject,   /* flash.display.InteractiveObject. */
     NativeDisplayContainer,    /* flash.display.DisplayObjectContainer. */
     NativeSprite,              /* flash.display.Sprite. */
-    NativeMovieClip            /* flash.display.MovieClip. */
+    NativeMovieClip,           /* flash.display.MovieClip. */
+    NativeLoader,              /* flash.display.Loader. */
+    NativeLoaderInfo,          /* flash.display.LoaderInfo. */
+    NativeURLRequest,          /* flash.net.URLRequest. */
+    NativeEvent,               /* flash.events.Event. */
+    NativeIOErrorEvent,        /* flash.events.IOErrorEvent. */
+    NativeProgressEvent        /* flash.events.ProgressEvent. */
 };
 
 

@@ -461,6 +461,8 @@ struct FVM_Context
     FVM_Object *avm2_pending;                    /* [GC:] Canonical AVM2 domain until the root is imported. */
     size_t avm2_domains;                         /* Live native domains in this heap. */
     bool avm2_running;                           /* One of this context's AVM2 movies is executing. */
+    bool avm2_loading;                           /* Owner is applying a deferred Loader batch. */
+    fvm_detail::vector<FVM_Object *> avm2_loads;    /* [GC:] Pending managed Loader operations in call order. */
     bool swf_is_avm2;                            /* Language of the canonical SWF bytes. */
     FVM_SWFInfo swf_info;                        /* Parsed movie metadata, or the copied language version on a worker. */
     bool swf_loaded;                             /* SWF language profile is active. Only swf_bytes stores a movie. */

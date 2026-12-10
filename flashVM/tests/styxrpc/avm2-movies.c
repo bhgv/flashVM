@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Exercise AVM1 loadMovie of independent AVM2 movies from a memory Styx filesystem.
- * RU: Проверить AVM1 loadMovie двух независимых фильмов AVM2 из VFS Styx в памяти.
+ * EN: Exercise AVM1 loadMovie and AS3 Loader with independent domains in a memory Styx filesystem.
+ * RU: Проверить AVM1 loadMovie и AS3 Loader с отдельными доменами в VFS Styx в памяти.
  */
 #include "movie-assets.h"
 #include "../../src/styxrpc/movie_load.h"
@@ -21,17 +21,51 @@ typedef struct Image
     size_t size;                      /* Exact VFS extent, or zero for the mount root. */
 } Image;
 
+enum MovieNode
+{
+    MountRoot,   /* Root directory. */
+    DomainOne,   /* First AVM1-to-AVM2 fixture. */
+    DomainTwo,   /* Alternate ABC layout. */
+    Invalid,     /* Truncated data shared by both tests. */
+    Subfolder,   /* Relative load directory for AS3. */
+    Nested,      /* Initial child of the AS3 Loader. */
+    Leaf,        /* Second instance of the same child in a new domain. */
+    Replacement  /* Successful recovery from invalid.swf. */
+};
+
 static const StyxRpcEntry entries[] = {
-    {0, "/", 0555, 1}, {1, "one.swf", 0444, 0}, {2, "two.swf", 0444, 0}, {3, "invalid.swf", 0444, 0}
+    {MountRoot, "/", 0555, 1}, {DomainOne, "one.swf", 0444, 0}, {DomainTwo, "two.swf", 0444, 0},
+    {Invalid, "invalid.swf", 0444, 0}, {Subfolder, "sub", 0555, 1}, {Nested, "child.swf", 0444, 0},
+    {Leaf, "leaf.swf", 0444, 0}, {Replacement, "replacement.swf", 0444, 0}
 }; /* Stable node identities in the in-memory mount. */
 
 
-/* EN: Enumerate image nodes below the mount root.
- * RU: Перечислить файлы образов под корнем монтирования. */
+/* EN: Return the physical parent of one nonroot fixture node.
+ * RU: Вернуть физического родителя одного некорневого узла. */
+static uint64_t parent_node(uint64_t id)
+{
+    return id == Nested || id == Leaf ? Subfolder : MountRoot;
+}
+
+
+/* EN: Enumerate image nodes below the requested directory.
+ * RU: Перечислить образы под указанным каталогом. */
 static const StyxRpcEntry *list(void *state, uint64_t parent, size_t index)
 {
     (void)state;
-    return !parent && index < sizeof(entries) / sizeof(*entries) - 1 ? entries + index + 1 : NULL;
+    for (size_t i = 1; i < sizeof(entries) / sizeof(*entries); ++i)
+    {
+        if (parent_node(i) != parent)
+        {
+            continue;
+        }
+        if (!index)
+        {
+            return entries + i;
+        }
+        --index;
+    }
+    return NULL;
 }
 
 
@@ -44,7 +78,7 @@ static int describe(void *state, uint64_t id, StyxRpcNode *out)
         return 0;
     }
     Image *images = state;
-    *out = (StyxRpcNode){.entry = entries[id], .parent = 0, .length = images[id].size};
+    *out = (StyxRpcNode){.entry = entries[id], .parent = parent_node(id), .length = images[id].size};
     return 1;
 }
 
@@ -53,7 +87,7 @@ static int describe(void *state, uint64_t id, StyxRpcNode *out)
  * RU: Заимствовать неизменяемый образ для одного дескриптора на чтение. */
 static int open_image(void *state, uint64_t id, unsigned mode, void **cookie)
 {
-    if (!id || id >= sizeof(entries) / sizeof(*entries) || mode != STYXRPC_READ)
+    if (!id || id == Subfolder || id >= sizeof(entries) / sizeof(*entries) || mode != STYXRPC_READ)
     {
         return 0;
     }
@@ -191,24 +225,86 @@ static int playback(FVM_Runtime *runtime, StyxClient *session, FVM_ExecutionMode
 }
 
 
+/* EN: Count complete, nested, I/O error, unload and cancel events from AS3.
+ * RU: Подсчитать complete, вложенную загрузку, ошибку, выгрузку и отмену из AS3. */
+static FVM_Result loader_trace(FVM_Context *context, FVM_Object *receiver, unsigned int argc,
+    const FVM_Value *args, FVM_Value *result, void *state)
+{
+    (void)context;
+    (void)receiver;
+    (void)result;
+    static const char *const prefixes[] = {"complete ", "nested ready /sub/leaf.swf", "ioError ", "unload null 0", "cancel open"};
+    unsigned int *events = state;
+    if (argc != 1 || args[0].type != FVM_VALUE_STRING)
+    {
+        return FVM_ERROR;
+    }
+    for (size_t i = 0; i < sizeof(prefixes) / sizeof(*prefixes); ++i)
+    {
+        size_t length = strlen(prefixes[i]);
+        if (fvm_value_string_size(args) >= length && !memcmp(args[0].string, prefixes[i], length))
+        {
+            ++events[i];
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Run the compiled Loader document on the attached Styx session.
+ * RU: Запустить скомпилированный документ Loader в подключённой сессии Styx. */
+static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Image *main, FVM_ExecutionMode mode)
+{
+    FVM_StyxRpcMovies movies = {0};
+    unsigned int events[5] = {0};
+    const unsigned int expected[] = {2, 1, 1, 2, 1};
+    movies.session = session;
+    movies.limit = MOVIE_LIMIT;
+    int ok = fvm_context_create(runtime, &movies.context) == FVM_OK;
+    if (ok)
+    {
+        FVM_Context *context = movies.context;
+        ok = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+            fvm_load_memory(context, main->bytes, main->size) == FVM_OK && fvm_standard_install(context) == FVM_OK &&
+            fvm_swf_root(context, &movies.root) == FVM_OK && fvm_styxrpc_movies_bind(&movies) == FVM_OK &&
+            fvm_avm1_set_trace_rooted(context, loader_trace, events, NULL) == FVM_OK;
+        ok = ok && fvm_advance(context, 1000.0) == FVM_OK && !movies.pending;
+        fvm_context_destroy(context);
+    }
+    if (!ok || memcmp(events, expected, sizeof(expected)))
+    {
+        fprintf(stderr, "Styx Loader mode %d: complete=%u nested=%u error=%u unload=%u cancel=%u\n",
+            mode, events[0], events[1], events[2], events[3], events[4]);
+        return 0;
+    }
+    return 1;
+}
+
+
 /* EN: Mount one in-memory Styx provider and reuse it in both execution modes.
  * RU: Смонтировать VFS Styx в памяти и использовать её в обоих режимах исполнения. */
 int main(int argc, char **argv)
 {
     Image images[sizeof(entries) / sizeof(*entries)] = {0};
-    if (argc != 3 || !read_fixture(images + 1, argv[1]) || !read_fixture(images + 2, argv[2]))
+    Image loader_main = {0};
+    if (argc != 6 || !read_fixture(images + DomainOne, argv[1]) || !read_fixture(images + DomainTwo, argv[2]) ||
+        !read_fixture(&loader_main, argv[3]) || !read_fixture(images + Nested, argv[4]) ||
+        !read_fixture(images + Replacement, argv[5]))
     {
         return EXIT_FAILURE;
     }
-    images[3] = images[2];
-    --images[3].size;
+    images[Invalid] = images[DomainTwo];
+    --images[Invalid].size;
+    images[Leaf] = images[Nested];
     const StyxRpcTree tree = {{list, open_image, read_image, NULL, NULL}, describe};
     MovieAssets provider = {0};
     FVM_Config config;
     FVM_Runtime *runtime = NULL;
     const int ok = test_movie_assets_mount(&provider, &tree, images) && fvm_config_init(&config) == FVM_OK &&
         fvm_runtime_create(&config, &runtime) == FVM_OK && playback(runtime, provider.client, FVM_EXECUTION_INTERPRETER) &&
-        playback(runtime, provider.client, FVM_EXECUTION_JIT);
+        playback(runtime, provider.client, FVM_EXECUTION_JIT) &&
+        loader_playback(runtime, provider.client, &loader_main, FVM_EXECUTION_INTERPRETER) &&
+        loader_playback(runtime, provider.client, &loader_main, FVM_EXECUTION_JIT);
     fvm_runtime_destroy(runtime);
     test_movie_assets_stop(&provider);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

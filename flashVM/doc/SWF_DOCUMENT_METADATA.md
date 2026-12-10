@@ -1,4 +1,4 @@
-# Служебные теги SWF / SWF document tags — v0.2065
+# Служебные теги SWF / SWF document tags — v0.2066
 
 FileAttributes (69) принимается первым тегом с ровно четырьмя байтами:
 поддержаны HasMetadata (0x10) и UseNetwork (0x01). Metadata (77) принимается один раз
@@ -128,9 +128,14 @@ AVM2 использует тот же фоновый GC, что AVM1. В без�
 без ожидания. Доступность транспорта определяется сборкой и настройками хоста.
 Публичный `trace` использует существующий обработчик FlashVM.
 
-Дальнейшие этапы охватывают AS3 `Loader`, другие типы ресурсов, авторское
-наследование, статические члены, аксессоры, замыкания и обработчики
-исключений. [Роадмап](AVM2_ROADMAP.ru.md#2-загрузка-abc-и-swf-в-одной-сессии)
+AS3 `Loader` через `URLRequest` загружает отдельный фильм из VFS. События
+`LoaderInfo` доставляются связанным методам по общему пути исполнения ABC.
+Выгрузка отменяет отложенные запросы из фильма и убирает его с таймлайна.
+[Профиль Loader](AVM2_SWF_LOADER.ru.md)
+
+Дальнейшие этапы охватывают другие типы ресурсов, авторское наследование,
+статические члены, аксессоры, замыкания и обработчики исключений.
+[Роадмап](AVM2_ROADMAP.ru.md#2-загрузка-abc-и-swf-в-одной-сессии)
 
 Проверки [базовый ABC](../tests/avm2_abc.cpp), [домены фильмов](../tests/avm2_movie_domains.cpp), [связанные клипы](../tests/avm2_linked_symbols.cpp), [типы и члены скрипта](../tests/avm2_script_traits.cpp)
 и [обмен через частный StyxRPC-канал](../tests/avm2_styx_channels.cpp).
@@ -251,8 +256,13 @@ second handle on the same queue. `send` and `recv` preserve the existing
 `Channel.NOWAIT` behavior. The build and host configuration determine which
 transports are available. Public `trace` uses the existing FlashVM host sink.
 
-The remaining stages cover AS3 `Loader`, other resource types, authored
-inheritance, static members, accessors, closures and exception handlers.
+AS3 `Loader` imports a separate movie from VFS with a `URLRequest`.
+`LoaderInfo` events use the same ABC execution path for bound listeners.
+Unloading cancels deferred work from the movie and takes it off the display list.
+[Loader profile](AVM2_SWF_LOADER.md)
+
+The remaining stages cover other resource types, authored inheritance,
+static members, accessors, closures and exception handlers.
 [Roadmap](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session)
 
 Tests cover [basic ABC](../tests/avm2_abc.cpp), [movie domains](../tests/avm2_movie_domains.cpp), [linked clips](../tests/avm2_linked_symbols.cpp), [types and script members](../tests/avm2_script_traits.cpp)

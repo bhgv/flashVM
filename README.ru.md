@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2065**. [English](README.md).
+Версия разработки **0.2066**. [English](README.md).
 
 [Сборка с SDL, Clutter3D или framebuffer](docs/VM-FRONTENDS.ru.md)
 
@@ -27,7 +27,7 @@
 
 [Локальная кисть и объединение одноцветных заливок](ide/DESKTOP-PAIRED.ru.md#локальный-предпросмотр-кисти-и-пера)
 
-[Совместимость SWF 1–8](flashVM/doc/SWF8_ROADMAP.ru.md) · [Кнопки и Scale9](flashVM/doc/SWF_BUTTON_GRID.ru.md) · [Текст и ввод](flashVM/doc/SWF_AUTHORED_TEXT.ru.md) · [Роадмап SWF 9 и AVM2](flashVM/doc/AVM2_ROADMAP.ru.md)
+[Совместимость SWF 1–8](flashVM/doc/SWF8_ROADMAP.ru.md) · [Кнопки и Scale9](flashVM/doc/SWF_BUTTON_GRID.ru.md) · [Текст и ввод](flashVM/doc/SWF_AUTHORED_TEXT.ru.md) · [Роадмап SWF 9 и AVM2](flashVM/doc/AVM2_ROADMAP.ru.md) · [Загрузка SWF из AS3](flashVM/doc/AVM2_SWF_LOADER.ru.md)
 
 [Общие библиотеки SWF](flashVM/doc/SWF_IMPORT_ASSETS.ru.md)
 

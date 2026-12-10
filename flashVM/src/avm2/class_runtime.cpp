@@ -3,6 +3,7 @@
  * RU: Создавать классы AVM2 и выполнять их инициализаторы.
  */
 #include "activation.hpp"
+#include "loader.hpp"
 #include "instance.hpp"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
@@ -39,6 +40,10 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
 {
+    if (id >= NativeLoader && id <= NativeProgressEvent)
+    {
+        return loader_class(movie, id, out);
+    }
     if (id < NativeObject || id > NativeMovieClip)
     {
         return native_class(context, id, out);

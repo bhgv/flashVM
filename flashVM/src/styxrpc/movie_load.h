@@ -7,6 +7,7 @@
 #include "flashvm/flashvm.h"
 #include "flashvm/value.h"
 #include "flashvm/styxrpc_session.h"
+#include "flashvm/swf.h"
 #include "styxrpc/vfs_client.h"
 #include "styxrpc/channel_arguments.h"
 #include "styxrpc/serve.h"
@@ -47,6 +48,12 @@ typedef struct FVM_StyxRpcMovies
 /* [GC:] EN: Bind AVM1 movie requests to this owner before the first timeline activation.
  * RU: Подключить запросы AVM1 к владельцу до первого выполнения кадра. */
 FVM_Result fvm_styxrpc_movies_bind(FVM_StyxRpcMovies *movies);
+
+
+/* EN: Resolve an SWF reference on the same attached VFS or project overlay.
+ * RU: Разрешить ссылку SWF в той же подключённой VFS или наложении проекта. */
+FVM_Result fvm_styxrpc_movie_source(const char *base, const char *reference, FVM_SWFLibrarySource *out,
+                                    void *state);
 
 
 /* EN: Check that the counted absolute path already matches the movie loader's canonical spelling.

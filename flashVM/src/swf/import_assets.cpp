@@ -60,6 +60,7 @@ extern "C" FVM_Result fvm_swf_set_library_reader(FVM_Context *context, const cha
     void *userdata)
 {
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing || context->swf_importing ||
+        context->avm2_loading ||
         (reader && (!base || std::strlen(base) > FVM_SWF_IMPORT_LOCATION_MAX)))
     {
         return FVM_INVALID_ARGUMENT;

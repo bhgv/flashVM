@@ -226,5 +226,9 @@ FVM_Result fvm_styxrpc_movies_bind(FVM_StyxRpcMovies *movies)
     {
         status = fvm_avm1_set_url_rooted(context, request_url, movies, NULL);
     }
+    if (status == FVM_OK)
+    {
+        status = fvm_swf_set_library_reader(context, "/", fvm_styxrpc_movie_source, movies);
+    }
     return status;
 }

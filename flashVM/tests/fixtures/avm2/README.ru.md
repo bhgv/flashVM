@@ -68,3 +68,26 @@ Styx соберите `flashvm_tests_styxrpc_avm2_movies` и выполните
 и выполните `ctest -R avm2_linked_symbols --output-on-failure`. Первый кадр
 выводит, среди прочего, `placed 15 5` и `badge 0 2 4 3`. На втором новый
 экземпляр при замене выводит `badge 30 2 4 3`.
+
+## Сборка тестов Loader
+
+[LoadMain.as](demo/LoadMain.as) проверяет события `LoaderInfo` на запросах к
+VFS в памяти. [LoadChild.as](demo/LoadChild.as) загружает SWF относительно
+своего каталога и регистрирует завершение. Оба исходных файла SWF 9 собираются
+тем же Flex SDK и используют настройку `PLAYERGLOBAL_HOME` выше.
+
+```sh
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=LoadMain.swf demo/LoadMain.as
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=LoadChild.swf demo/LoadChild.as
+```
+
+Соберите `flashvm_tests_avm2_loader` и выполните
+`ctest -R avm2_loader --output-on-failure`. Тест получает `init 17 /project/sub/child.swf 1`,
+`nested ready /project/sub/leaf.swf` и `former 17 null`, затем события восстановления
+и выгрузки. Исправный фильм для восстановления берётся из `Main.swf`.
+Тест Styx на Unix запускает сценарий в подключённой сессии.
+[Использование Loader и контракты событий](../../../doc/AVM2_SWF_LOADER.ru.md)

@@ -1,6 +1,6 @@
 [Authored SWF text](doc/SWF_AUTHORED_TEXT.md) · [Buttons and Scale9](doc/SWF_BUTTON_GRID.md) · [Scene controls, masks and effects](doc/SWF_SCENE_CONTROLS.md) · [Embedded video](../examples/firststeps/video/README.md)
 
-[ActionScript XML and LoadVars](doc/AVM1_XML_DATA.md) · [XMLSocket and LocalConnection](doc/AVM1_CONNECTIONS.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.md) · [Local SharedObject](doc/AVM1_SHARED_OBJECT.md) · [Display filters](doc/AVM1_DISPLAY_FILTERS.md) · [SWF 1–8 compatibility](doc/SWF8_ROADMAP.md) · [SWF 8 container services](doc/AVM1_HOST_SERVICES.md) · [SWF 9 and AVM2 roadmap](doc/AVM2_ROADMAP.md)
+[ActionScript XML and LoadVars](doc/AVM1_XML_DATA.md) · [XMLSocket and LocalConnection](doc/AVM1_CONNECTIONS.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.md) · [Local SharedObject](doc/AVM1_SHARED_OBJECT.md) · [Display filters](doc/AVM1_DISPLAY_FILTERS.md) · [SWF 1–8 compatibility](doc/SWF8_ROADMAP.md) · [SWF 8 container services](doc/AVM1_HOST_SERVICES.md) · [SWF 9 and AVM2 roadmap](doc/AVM2_ROADMAP.md) · [Load SWF from AS3](doc/AVM2_SWF_LOADER.md)
 
 [Detached AVM1 workers / Отдельные AVM1-потоки](doc/WORKER_FUNCTION.md) · [RU](doc/WORKER_FUNCTION.ru.md)
 
@@ -10,7 +10,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version **0.2065** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2066** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

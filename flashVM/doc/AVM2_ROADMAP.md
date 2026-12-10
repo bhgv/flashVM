@@ -6,12 +6,13 @@ The goal is to play ordinary AS3 SWF 9 movies, build and debug them in Dis IDE, 
 
 ## Starting point
 
-| Area | Verified in v0.2065 |
+| Area | Verified in v0.2066 |
 | --- | --- |
 | SWF 9 with AS1/AS2 | FWS and CWS loading and AVM1 frame actions. |
 | SWF 9 with AS3 | Per-movie domains with eager and lazy scripts, named methods and slots shared across ABC blocks, scalar signatures, optional parameters, recursion and `trace`. Flex document constructors can resolve definitions in other scripts and ABC blocks. |
 | Mixed playback | A parent and a loaded SWF can use different VMs. The Styx VFS loader can replace AVM2 on the same clip, and unloading releases its domain through the collector. |
 | Linked symbols | `SymbolClass` binds `DefineSprite` resources to classes based directly on `Sprite` or `MovieClip`. Timeline placement and script construction use the same dictionary. Each instance has its own typed fields, including private fields. |
+| AS3 Loader | SWFs load through the VFS with `open`, `progress`, `init`, `complete`, `ioError` and `unload` on `LoaderInfo`. Bound methods run through the existing interpreter or JIT. |
 | Execution and GC | Verified AVM2 methods use the existing JIT emitters and the same C ABI instruction handlers as the interpreter. Both modes use FlashVM's background collector. |
 | Extensions | `flashvm.Channel`, `flashvm.Mutex` and `flashvm.Table` use the existing resources. A private StyxRPC channel has been exercised through two handles enrolled by token. Basic ABC execution, typed members, Table and Mutex were also tested without StyxRPC. |
 | Source build | The AS3 frontend checks syntax. ABC generation is pending. |
@@ -51,8 +52,13 @@ can update its own fields. Tests also move a clip, replace another one, and keep
 a removed display child alive through an instance field. [Linked-symbol tests](../tests/avm2_linked_symbols.cpp) ·
 [Flex source and build commands](../tests/fixtures/avm2/README.md)
 
-- Bind the AS3 `Loader` API to the existing VFS loader with load, completion and error events. Tear down an unloaded movie's future event subscriptions and tasks with its display tree.
-- **Remaining acceptance.** An AS3 parent loads another SWF and receives the documented events. After unload, pending events and tasks from the retired movie are released.
+**In v0.2066**, AS3 `Loader` imports a separate child from a complete VFS
+buffer. Tests cover a relative request from the child, errors and recovery,
+superseding a queued request, cancelling during `open`, unloading and replacing
+the canonical root. Pending loads from a retired domain or its loaded descendants
+are cancelled. [Loader API](AVM2_SWF_LOADER.md) · [Memory VFS test](../tests/avm2_loader.cpp)
+
+- Extend Loader coverage to image sources and additional API options. Cover teardown of general event subscriptions and running tasks together with those features in stages 4 and 5.
 
 ## 3. Language semantics and bytecode verification
 
@@ -90,6 +96,6 @@ a removed display child alive through an instance field. [Linked-symbol tests](.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
 
-The next work connects AS3 `Loader` and its events to the existing VFS path.
-The language stage extends the current instance traits to authored inheritance,
-accessors and callable values.
+The next language work extends instance traits to authored inheritance,
+accessors and more callable values. The next display work uses the event
+machinery for scene events.

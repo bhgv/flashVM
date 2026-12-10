@@ -3,6 +3,8 @@
  * RU: Предоставить поддерживаемые свойства AS3 у существующего корневого клипа.
  */
 #include "host_bindings.hpp"
+#include "loader.hpp"
+#include "loader_state.hpp"
 #include "../avm1/display_property_ids.h"
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -53,7 +55,8 @@ unsigned int display_property(const FVM_Value &name, bool movieclip)
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 bool has_display_property(const FVM_Value &name, bool movieclip)
 {
-    return display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
+    return load_name(name, "parent") || load_name(name, "numChildren") || load_name(name, "loaderInfo") ||
+        display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
 
 
@@ -61,6 +64,21 @@ bool has_display_property(const FVM_Value &name, bool movieclip)
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_Value &out)
 {
+    if (load_name(name, "parent"))
+    {
+        out = fvm_movieclip_storage::object(fvm_movieclip_storage::parent(clip));
+        return FVM_OK;
+    }
+    if (load_name(name, "numChildren"))
+    {
+        FVM_Object *children = 0;
+        const FVM_Result result = fvm_movieclip_scene_children(clip, &children);
+        if (result == FVM_OK)
+        {
+            fvm_value_number(&out, static_cast<double>(children->indexed.size()));
+        }
+        return result;
+    }
     const unsigned int id = display_property(name, movieclip);
     if (id == FVM_AVM1_PROPERTY_COUNT)
     {
@@ -89,9 +107,7 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 bool has_display_method(const FVM_Value &name)
 {
-    const char member[] = "getChildByName";
-    return name.type == FVM_VALUE_STRING && fvm_value_string_size(&name) == sizeof(member) - 1 &&
-        std::memcmp(name.string, member, sizeof(member) - 1) == 0;
+    return load_name(name, "getChildByName") || load_name(name, "addChild") || load_name(name, "removeChild");
 }
 
 
@@ -100,7 +116,24 @@ FVM_Result call_display(FVM_Object *clip, const FVM_Value &name, size_t count, c
                         FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     using namespace fvm_movieclip_storage;
-    if (!has_display_method(name))
+    const bool add = load_name(name, "addChild");
+    if (add || load_name(name, "removeChild"))
+    {
+        FVM_Context *context = clip->owner;
+        if (loader_info(clip) || count != 1 || !loader_instance(context, DisplayObjectType, args[0]))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        FVM_Object *child = args[0].object;
+        const FVM_Result result = add ? fvm_movieclip_scene_add(context, clip, child) :
+            parent(child) == clip ? fvm_movieclip_scene_remove(context, child) : FVM_NOT_FOUND;
+        if (result == FVM_OK)
+        {
+            out = args[0];
+        }
+        return result;
+    }
+    if (!load_name(name, "getChildByName"))
     {
         return FVM_UNSUPPORTED;
     }

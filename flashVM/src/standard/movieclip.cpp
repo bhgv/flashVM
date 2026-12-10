@@ -68,6 +68,7 @@
 #include "../core/value_vector_root_scope.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../avm2/domain_resource.hpp"
+#include "../avm2/loader.hpp"
 #include "../avm2/scene.hpp"
 #include "flashvm/property.h"
 #include "flashvm/serialization.h"
@@ -652,9 +653,22 @@ FVM_Result publish_child(FVM_Context *c, FVM_Object *o, FVM_Object *child, const
     }
     FVM_Object *child_data = child->resource_result.object;
 
-    /* Computation / Вычисление и обновление состояния. */
-    child_data->properties["parent"] = object(o);
-    child_data->properties["depth"] = number(depth);
+    /* [GC:] Native clips already have these slots. Stage a copy only for older objects. */
+    Properties attached;
+    Properties &child_fields = child_data->properties;
+    Properties::iterator child_parent = child_fields.find("parent");
+    Properties::iterator child_depth = child_fields.find("depth");
+    Properties::iterator child_detached = child_fields.find("detached");
+    if (child_parent == child_fields.end() || child_depth == child_fields.end() || child_detached == child_fields.end())
+    {
+        attached = child_fields;
+        attached["parent"] = object(0);
+        attached["depth"] = number(0);
+        attached["detached"] = number(FVM_MOVIECLIP_ATTACHED_STATE);
+        child_parent = attached.find("parent");
+        child_depth = attached.find("depth");
+        child_detached = attached.find("detached");
+    }
 
     /* Initialization / Инициализация локального состояния. */
     Slots next = children->indexed;
@@ -688,7 +702,7 @@ FVM_Result publish_child(FVM_Context *c, FVM_Object *o, FVM_Object *child, const
     /* [GC:] Stage detachment before publishing anything; OOM must preserve the old child graph. */
     FVM_Object *old_data = 0;
     Properties detached;
-    if (replaced && state(replaced, old_data) == FVM_OK)
+    if (replaced && replaced != child && state(replaced, old_data) == FVM_OK)
     { /* [GC:] Copy the previous node's retained links before dropping its parent edge. */
         detached = old_data->properties;
         /* [GC:] Preserve the loaded old instance's ancestry in the same atomic replacement. */
@@ -707,6 +721,13 @@ FVM_Result publish_child(FVM_Context *c, FVM_Object *o, FVM_Object *child, const
     {
         old_data->properties.swap(detached);
         fvm_movieclip_forget_mask(replaced);
+    }
+    child_parent->second = object(o);
+    child_depth->second = number(depth);
+    child_detached->second = number(FVM_MOVIECLIP_ATTACHED_STATE);
+    if (!attached.empty())
+    {
+        child_data->properties.swap(attached);
     }
     children->indexed.swap(next);
     o->properties.swap(props);
@@ -4424,6 +4445,45 @@ const Method methods[] = {{"toString", clip_string},
 } // namespace
 
 
+/* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
+FVM_Result fvm_movieclip_scene_add(FVM_Context *context, FVM_Object *container, FVM_Object *child)
+{
+    FVM_Object *child_data = 0;
+    if (!container || !child || container->owner != context || child->owner != context ||
+        state(child, child_data) != FVM_OK || fvm_movieclip_is_class_prototype(child) || static_art(child))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (parent(child))
+    {
+        return parent(child) == container ? FVM_OK : FVM_UNSUPPORTED;
+    }
+    unsigned int distance = 0;
+    for (FVM_Object *ancestor = container; ancestor; ancestor = parent(ancestor))
+    {
+        if (ancestor == child || ancestor->owner != context || distance++ >= FVM_MOVIECLIP_QUERY_MAX_DEPTH)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    FVM_Value depth;
+    const FVM_Result result = next_depth(context, container, 0, 0, &depth, 0);
+    if (result != FVM_OK || depth.number > FVM_MOVIECLIP_MAX_PUBLIC_DEPTH)
+    {
+        return result != FVM_OK ? result : FVM_UNSUPPORTED;
+    }
+    return publish_child(context, container, child, "", static_cast<long>(depth.number));
+}
+
+
+/* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
+FVM_Result fvm_movieclip_scene_enter_loaded(FVM_Context *context, FVM_Object *clip, FVM_ExecutionWorkScope &work)
+{
+    FVM_NativeCallGuard guard(context);
+    return advance(context, clip, 0, work, context->avm2_domains ? &guard : 0);
+}
+
+
 /* [GC:] EN/RU: See movieclip.h. / См. movieclip.h. */
 extern "C" FVM_Result fvm_movieclip_load_child_swf(FVM_Context *c, FVM_Object *parent_clip,
     const void *bytes, size_t size, const char *source, FVM_Object **out)
@@ -5974,7 +6034,7 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 { /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (!c || !o || o->owner != c || c->destroying || c->gc_collecting || c->gc_releasing || c->movieclip_sound_busy ||
-        c->avm2_running ||
+        c->avm2_running || c->avm2_loading ||
         ticks > FVM_MOVIECLIP_MAX_TICKS_PER_CALL)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return FVM_INVALID_ARGUMENT;
@@ -6030,6 +6090,16 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             if (r != FVM_OK)
             {
                 return r;
+            }
+            if (!c->avm2_loads.empty())
+            {
+                FVM_ObjectRootScope retained(c, o);
+                FVM_NativeCallGuard::RootedRegion rooted(guard);
+                r = fvm_avm2::pump_loader(c, work);
+                if (r != FVM_OK)
+                {
+                    return r;
+                }
             }
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         }

@@ -12,7 +12,7 @@
 namespace
 {
 
-const char DomainProperty[] = "__avm2_domain"; /* Private content edge, never a public clip property. */
+const unsigned long DomainSlot = 0; /* Domain edge in private clip content or dictionary. */
 
 
 /* [GC:] EN: Release plan and code on the heap owner before the resource object is retired.
@@ -86,8 +86,8 @@ void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *library, FVM_Object *
 {
     FVM_AVM2Movie &movie = *fvm_avm2_domain_plan(domain);
     const FVM_Value value = fvm_movieclip_storage::object(domain);
-    content->properties[DomainProperty] = value;
-    library->properties[DomainProperty] = value;
+    content->indexed[DomainSlot] = value;
+    library->indexed[DomainSlot] = value;
     movie.library = library;
 }
 
@@ -95,8 +95,8 @@ void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *library, FVM_Object *
 /* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
 FVM_Object *fvm_avm2_bound_domain(const FVM_Object *content)
 {
-    fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator match = content->properties.find(DomainProperty);
-    return match != content->properties.end() && match->second.type == FVM_VALUE_OBJECT ? match->second.object : 0;
+    const fvm_movieclip_storage::Slots::const_iterator match = content->indexed.find(DomainSlot);
+    return match != content->indexed.end() && match->second.type == FVM_VALUE_OBJECT ? match->second.object : 0;
 }
 
 

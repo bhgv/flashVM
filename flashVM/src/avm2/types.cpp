@@ -4,6 +4,7 @@
  */
 #include "types.hpp"
 #include "host_bindings.hpp"
+#include "loader.hpp"
 #include "../core/numeric_words.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/standard.h"
@@ -34,6 +35,14 @@ void default_value(Type type, FVM_Value &out)
     case ChannelType:
     case MutexType:
     case TableType:
+    case FunctionType:
+    case DisplayObjectType:
+    case LoaderType:
+    case LoaderInfoType:
+    case URLRequestType:
+    case EventType:
+    case IOErrorEventType:
+    case ProgressEventType:
         out.type = FVM_VALUE_NULL;
         break;
     default:
@@ -64,6 +73,20 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
             return FVM_OK;
         }
         return native_instance(context, type, value) ? FVM_OK : FVM_ERROR;
+    case FunctionType:
+    case DisplayObjectType:
+    case LoaderType:
+    case LoaderInfoType:
+    case URLRequestType:
+    case EventType:
+    case IOErrorEventType:
+    case ProgressEventType:
+        if (value.type == FVM_VALUE_UNDEFINED || value.type == FVM_VALUE_NULL)
+        {
+            default_value(type, value);
+            return FVM_OK;
+        }
+        return loader_instance(context, type, value) ? FVM_OK : FVM_ERROR;
     case VoidType:
         fvm_value_undefined(&value);
         return FVM_OK;

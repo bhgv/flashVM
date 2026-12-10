@@ -1,0 +1,356 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Construct and read AS3 Loader, URLRequest, LoaderInfo and event values.
+ * RU: Создавать и читать значения AS3 Loader, URLRequest, LoaderInfo и событий.
+ */
+#include "loader.hpp"
+#include "loader_state.hpp"
+#include "activation.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_construction.hpp"
+
+namespace fvm_avm2
+{
+using namespace fvm_movieclip_storage;
+const char LoaderInfoKey[] = "__avm2_loader_info";
+const char ContentInfoKey[] = "__avm2_content_info";
+
+namespace
+{
+const char URLKey[] = "url"; /* Counted string managed by the regular VM value layer. */
+const unsigned long ClassIdSlot = 0; /* Exact identity inside a built-in class token. */
+
+struct EventName
+{
+    const char *name;     /* Runtime event spelling. */
+    const char *constant; /* Static class member spelling. */
+};
+
+const EventName Events[] = {
+    {"open", "OPEN"}, {"progress", "PROGRESS"}, {"init", "INIT"}, {"complete", "COMPLETE"},
+    {"ioError", "IO_ERROR"}, {"unload", "UNLOAD"}
+}; /* Same order as LoaderEvent. */
+
+
+/* EN: Return the concrete AS3 loader event class for an event identifier.
+ * RU: Вернуть конкретный класс AS3 для идентификатора события. */
+GlobalNative event_class(LoaderEvent event)
+{
+    if (event == LoadProgress)
+    {
+        return NativeProgressEvent;
+    }
+    return event == LoadError ? NativeIOErrorEvent : NativeEvent;
+}
+
+
+/* [GC:] EN: Copy text to the VM's managed string pool before publishing it.
+ * RU: Перед публикацией скопировать строку в управляемый пул VM. */
+FVM_Result event_string(FVM_Context *context, FVM_Value &out, const char *text)
+{
+    return fvm_native_result(context, fvm_value_string(&out, text), &out);
+}
+
+
+/* [GC:] EN: Store a coerced URL on a rooted request using ordinary string ownership.
+ * RU: Хранить преобразованный адрес у удерживаемого запроса по обычным правилам владения строками. */
+FVM_Result set_url(FVM_Context *context, FVM_Object *request, const FVM_Value &value)
+{
+    FVM_Value url = value;
+    const FVM_Result result = coerce(context, url, StringType);
+    return result == FVM_OK ? fvm_object_set(context, request, URLKey, &url) : result;
+}
+
+
+/* [GC:] EN: Make a native shell and its stable LoaderInfo with initialized managed slots.
+ * RU: Создать нативный контейнер и постоянный LoaderInfo с начальными слотами. */
+FVM_Result new_loader(Script &script, FVM_Value &out)
+{
+    FVM_Context *context = script.context;
+    FVM_Object *clip = 0;
+    FVM_Result result = fvm_movieclip_create_symbol(context, script.movie.library, 0, &clip);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(context, clip);
+    FVM_Object *info = 0;
+    result = fvm_object_create(context, &info);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope info_root(context, info);
+    FVM_Object *listeners = 0;
+    result = fvm_object_create(context, &listeners);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    info->resource_kind = FVM_RESOURCE_AVM2_LOADER_INFO;
+    info->indexed[InfoLoader] = object(clip);
+    info->indexed[InfoContent] = object(0);
+    info->indexed[InfoJob] = object(0);
+    info->indexed[InfoListeners] = object(listeners);
+    info->indexed[InfoSequence] = number(0);
+    info->indexed[InfoURL] = object(0);
+    info->indexed[InfoBytes] = number(0);
+    clip->resource_result.object->properties[LoaderInfoKey] = object(info);
+    out = object(clip);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Read event fields using the immutable payload and its retained target.
+ * RU: Прочитать поля события из неизменяемого снимка и удерживаемого получателя. */
+FVM_Result read_event(FVM_Context *context, FVM_Object *event, const FVM_Value &name, FVM_Value &out)
+{
+    const LoaderEvent id = static_cast<LoaderEvent>(load_slot(event, EventId).number);
+    if (load_name(name, "type"))
+    {
+        return event_string(context, out, loader_event_name(id));
+    }
+    if (load_name(name, "target") || load_name(name, "currentTarget"))
+    {
+        out = load_slot(event, EventTarget);
+    }
+    else if (load_name(name, "bubbles") || load_name(name, "cancelable"))
+    {
+        fvm_value_boolean(&out, 0);
+    }
+    else if (id == LoadProgress && (load_name(name, "bytesLoaded") || load_name(name, "bytesTotal")))
+    {
+        out = load_slot(event, EventBytes);
+    }
+    else if (id == LoadError && load_name(name, "text"))
+    {
+        out = load_slot(event, EventText);
+    }
+    else
+    {
+        return FVM_NOT_FOUND;
+    }
+    return FVM_OK;
+}
+}
+
+
+/* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+LoaderEvent loader_event_id(const FVM_Value &name, bool constant)
+{
+    for (size_t i = 0; i < sizeof(Events) / sizeof(Events[0]); ++i)
+    {
+        if (load_name(name, constant ? Events[i].constant : Events[i].name))
+        {
+            return static_cast<LoaderEvent>(i);
+        }
+    }
+    return LoadUnknown;
+}
+
+
+/* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+const char *loader_event_name(LoaderEvent event)
+{
+    return event < LoadUnknown ? Events[event].name : "";
+}
+
+
+/* EN/RU: See loader.hpp. / См. loader.hpp. */
+FVM_Result loader_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
+{
+    if (id < NativeLoader || id > NativeProgressEvent)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Value current = load_slot(movie.resource, id);
+    if (current.type != FVM_VALUE_OBJECT)
+    {
+        FVM_Object *value = 0;
+        const FVM_Result result = fvm_object_create(movie.owner, &value);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        value->resource_kind = FVM_RESOURCE_AVM2_BUILTIN_CLASS;
+        value->indexed[ClassIdSlot] = number(id);
+        current = object(value);
+        movie.resource->indexed[id] = current;
+    }
+    out = current;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See loader.hpp. / См. loader.hpp. */
+GlobalNative loader_class_id(FVM_Context *context, const FVM_Value &value)
+{
+    if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != context ||
+        value.object->resource_kind != FVM_RESOURCE_AVM2_BUILTIN_CLASS)
+    {
+        return NoNative;
+    }
+    return static_cast<GlobalNative>(load_slot(value.object, ClassIdSlot).number);
+}
+
+
+/* EN/RU: See loader.hpp. / См. loader.hpp. */
+FVM_Result construct_loader(Script &script, GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (id == NativeLoader)
+    {
+        return count == 0 ? new_loader(script, out) : FVM_INVALID_ARGUMENT;
+    }
+    if (id != NativeURLRequest || count > 1)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Context *context = script.context;
+    FVM_Object *request = 0;
+    FVM_Result result = fvm_object_create(context, &request);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(context, request);
+    request->resource_kind = FVM_RESOURCE_AVM2_URL_REQUEST;
+    result = set_url(context, request, count ? args[0] : object(0));
+    if (result == FVM_OK)
+    {
+        out = object(request);
+    }
+    return result;
+}
+
+
+/* EN/RU: See loader.hpp. / См. loader.hpp. */
+FVM_Object *loader_info(FVM_Object *clip)
+{
+    FVM_Object *state_object = 0, *info = 0;
+    if (state(clip, state_object) != FVM_OK || private_object(state_object, LoaderInfoKey, info) != FVM_OK ||
+        info->resource_kind != FVM_RESOURCE_AVM2_LOADER_INFO || load_object(info, InfoLoader) != clip)
+    {
+        return 0;
+    }
+    return info;
+}
+
+
+/* EN/RU: See loader.hpp. / См. loader.hpp. */
+bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
+{
+    if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != context)
+    {
+        return false;
+    }
+    FVM_Object *object = value.object;
+    const int kind = object->resource_kind;
+    switch (type)
+    {
+    case FunctionType:
+        return kind == FVM_RESOURCE_AVM2_BOUND_METHOD;
+    case DisplayObjectType:
+    {
+        FVM_Object *data = 0;
+        return state(object, data) == FVM_OK;
+    }
+    case LoaderType:
+        return loader_info(object) != 0;
+    case LoaderInfoType:
+        return kind == FVM_RESOURCE_AVM2_LOADER_INFO;
+    case URLRequestType:
+        return kind == FVM_RESOURCE_AVM2_URL_REQUEST;
+    case EventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT;
+    case ProgressEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventId).number == LoadProgress;
+    case IOErrorEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventId).number == LoadError;
+    default:
+        return false;
+    }
+}
+
+
+/* EN/RU: See loader.hpp. / См. loader.hpp. */
+FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, FVM_Value &out)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Object *value = receiver.object;
+    if (value->resource_kind == FVM_RESOURCE_AVM2_BUILTIN_CLASS)
+    {
+        const LoaderEvent event = loader_event_id(name, true);
+        return event != LoadUnknown && loader_class_id(context, receiver) == event_class(event) ?
+            event_string(context, out, loader_event_name(event)) : FVM_NOT_FOUND;
+    }
+    if (value->resource_kind == FVM_RESOURCE_AVM2_LOAD_EVENT)
+    {
+        return read_event(context, value, name, out);
+    }
+    if (value->resource_kind == FVM_RESOURCE_AVM2_URL_REQUEST && load_name(name, "url"))
+    {
+        return field(value, URLKey, out);
+    }
+    if (value->resource_kind == FVM_RESOURCE_AVM2_LOADER_INFO)
+    {
+        if (load_name(name, "loader"))
+        {
+            out = load_slot(value, InfoLoader);
+        }
+        else if (load_name(name, "content"))
+        {
+            out = load_slot(value, InfoContent);
+        }
+        else if (load_name(name, "url"))
+        {
+            out = load_slot(value, InfoURL);
+        }
+        else if (load_name(name, "bytesLoaded") || load_name(name, "bytesTotal"))
+        {
+            out = load_slot(value, InfoBytes);
+        }
+        else
+        {
+            return FVM_NOT_FOUND;
+        }
+        return FVM_OK;
+    }
+    FVM_Object *info = loader_info(value);
+    if (info && load_name(name, "contentLoaderInfo"))
+    {
+        out = object(info);
+    }
+    else if (info && load_name(name, "content"))
+    {
+        out = load_slot(info, InfoContent);
+    }
+    else if (load_name(name, "loaderInfo"))
+    {
+        FVM_Object *data = 0;
+        if (state(value, data) != FVM_OK)
+        {
+            return FVM_NOT_FOUND;
+        }
+        out = private_object(data, ContentInfoKey, info) == FVM_OK ? object(info) : object(0);
+    }
+    else
+    {
+        return FVM_NOT_FOUND;
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: See loader.hpp. / См. loader.hpp. */
+FVM_Result write_loader(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name,
+                        const FVM_Value &value)
+{
+    if (!loader_instance(context, URLRequestType, receiver) || !load_name(name, "url"))
+    {
+        return FVM_NOT_FOUND;
+    }
+    return set_url(context, receiver.object, value);
+}
+}

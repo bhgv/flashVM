@@ -281,6 +281,7 @@ struct FVM_AVM2Movie
     FVM_Result fault;                                     /* Sticky error from an attempted initializer. */
     bool enabled;                                         /* FileAttributes selects AVM2. */
     bool constructed;                                     /* Document instance was constructed. */
+    bool unloaded;                                        /* Loader or canonical root retired this movie. */
     FVM_Context *owner;                                   /* Owner for resource lifetime accounting. */
     FVM_Object *resource;                                 /* [GC:] Managed anchor for authored class values. */
     FVM_Object *library;                                  /* [GC:] Native dictionary for instances. */
@@ -288,7 +289,8 @@ struct FVM_AVM2Movie
 
     /* EN: Prepare an empty unpublished plan. RU: Подготовить пустой план до публикации. */
     FVM_AVM2Movie() : document_class(FVM_AVM2_NO_CLASS), class_bytes(0), registered_frame(0), native_bytes(0), native_methods(0),
-        visible(0), state_bytes(0), next(0), fault(FVM_OK), enabled(false), constructed(false), owner(0), resource(0), library(0)
+        visible(0), state_bytes(0), next(0), fault(FVM_OK), enabled(false), constructed(false), unloaded(false),
+        owner(0), resource(0), library(0)
     {
     }
 

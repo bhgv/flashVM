@@ -3,8 +3,10 @@
  * RU: Исполнять проверенный доступ к членам скрипта и экземпляра и их вызовы.
  */
 #include "activation.hpp"
+#include "bound_method.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
+#include "loader.hpp"
 #include "scene.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
@@ -16,8 +18,8 @@ namespace
 {
 
 
-/* EN: Read a linked global slot or class. Methods are called through their declaration.
- * RU: Прочитать глобальный слот или класс. Методы вызываются по их объявлению. */
+/* EN: Read a linked slot, class or method bound to its script global.
+ * RU: Прочитать связанный слот, класс или метод, связанный с глобалом скрипта. */
 FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out)
 {
     if (binding.binding == SlotBinding || binding.binding == ClassBinding)
@@ -28,6 +30,10 @@ FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out)
     if (binding.binding == NoBinding)
     {
         return script.read_class(binding.native, out);
+    }
+    if (binding.binding == MethodBinding)
+    {
+        return bind_method(script, binding.target, script.global(), out);
     }
     return FVM_UNSUPPORTED;
 }
@@ -165,9 +171,10 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     {
         return read_global(script_, binding, out);
     }
-    if (display_node(script_.movie, receiver))
+    const bool display = loader_instance(script_.context, DisplayObjectType, receiver);
+    const Instance target = display ? instance(script_.movie, receiver) : Instance();
+    if (target.storage)
     {
-        const Instance target = instance(script_.movie, receiver);
         const InstanceMember *member;
         const FVM_Result result = instance_member(script_.movie, target, binding, member);
         if (result != FVM_OK)
@@ -176,17 +183,22 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
         }
         if (member)
         {
-            if (member->binding != SlotBinding)
+            if (member->binding == MethodBinding)
             {
-                return FVM_UNSUPPORTED;
+                return bind_method(script_, member->target, receiver, out);
             }
             out = get_field(script_.movie, target, member->target);
             return FVM_OK;
         }
-        return get_display_property(script_.context, receiver.object, binding.member,
-                                    movieclip_base(script_.movie, target), out);
     }
-    return get_native(script_.context, receiver, binding.member, out);
+    const FVM_Result builtin = read_loader(script_.context, receiver, binding.member, out);
+    if (builtin != FVM_NOT_FOUND)
+    {
+        return builtin;
+    }
+    return display ? get_display_property(script_.context, receiver.object, binding.member,
+                                         !loader_info(receiver.object) && movieclip_base(script_.movie, target), out) :
+        get_native(script_.context, receiver, binding.member, out);
 }
 
 
@@ -237,7 +249,7 @@ FVM_Result Activation::property(const Instruction &ins)
         Script owner(script_.context, script_.movie, binding.entry, script_.root, script_.work);
         result = owner.set(binding.target, value, init);
     }
-    else if (display_node(script_.movie, receiver))
+    else if (loader_instance(script_.context, DisplayObjectType, receiver))
     {
         const Instance target = instance(script_.movie, receiver);
         const InstanceMember *member;
@@ -258,7 +270,11 @@ FVM_Result Activation::property(const Instruction &ins)
     }
     else
     {
-        result = set_native(script_.context, receiver, binding.member, value);
+        result = write_loader(script_.context, receiver, binding.member, value);
+        if (result == FVM_NOT_FOUND)
+        {
+            result = set_native(script_.context, receiver, binding.member, value);
+        }
     }
     if (result == FVM_OK)
     {
@@ -305,7 +321,9 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
     const size_t index = class_index(script_.movie, value);
     if (index == FVM_AVM2_NO_CLASS)
     {
-        return construct_native(script_.context, value, static_cast<unsigned int>(count), args, out);
+        const GlobalNative builtin = loader_class_id(script_.context, value);
+        return builtin != NoNative ? construct_loader(script_, builtin, count, args, out) :
+            construct_native(script_.context, value, static_cast<unsigned int>(count), args, out);
     }
     const Class &klass = script_.movie.classes[index];
     const unsigned long symbol = klass.symbol_frame <= script_.movie.registered_frame ? klass.symbol : 0;
@@ -368,7 +386,7 @@ FVM_Result Activation::call(const Instruction &ins)
         {
             result = trace_native(script_.context, ins.arguments, args);
         }
-        else if (display_node(script_.movie, receiver))
+        else if (loader_instance(script_.context, DisplayObjectType, receiver))
         {
             const Instance target = instance(script_.movie, receiver);
             const InstanceMember *member;
@@ -383,12 +401,20 @@ FVM_Result Activation::call(const Instruction &ins)
             }
             else
             {
-                result = call_display(receiver.object, binding.member, ins.arguments, args, script_.work, value);
+                result = call_loader(script_, receiver, binding.member, ins.arguments, args, value);
+                if (result == FVM_NOT_FOUND)
+                {
+                    result = call_display(receiver.object, binding.member, ins.arguments, args, script_.work, value);
+                }
             }
         }
         else if (!native_global)
         {
-            result = call_native(script_.context, receiver, binding.member, static_cast<unsigned int>(ins.arguments), args, value);
+            result = call_loader(script_, receiver, binding.member, ins.arguments, args, value);
+            if (result == FVM_NOT_FOUND)
+            {
+                result = call_native(script_.context, receiver, binding.member, static_cast<unsigned int>(ins.arguments), args, value);
+            }
         }
         else
         {

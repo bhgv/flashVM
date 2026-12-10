@@ -1,0 +1,88 @@
+# Load SWF through a VFS from AS3
+
+[Русский](AVM2_SWF_LOADER.ru.md) · [AVM2 roadmap](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session)
+
+In FlashVM v0.2066, a `Loader` is a native display container that can hold
+one separately imported SWF. Add the container to the display list with
+`addChild`, register listeners on `contentLoaderInfo`, and pass a
+`URLRequest` to `load`. The loader inherits the native display transforms
+of its ancestors. Each loaded AS3 movie starts with its own dictionary,
+ABC domain and instance state. [Native display binding](../src/avm2/loader_values.cpp)
+
+## Requests and content
+
+| API | Supported behavior |
+| --- | --- |
+| `new Loader()` | Creates an empty display container and one stable `LoaderInfo`. Loading can start while the container is off stage. |
+| `new URLRequest(url)` | Stores a string URL. The optional argument defaults to null. Assign `request.url` before using a request constructed without a URL. |
+| `load(request, context = null)` | Copies the request URL into a queued operation and returns void. The optional context accepts null. A newer operation on the same Loader supersedes a pending one. |
+| `close()` | Cancels a pending load and returns void. It keeps existing content if the replacement has yet to run. Call it from an `open` listener to cancel before reading. An already complete load needs no cancellation. |
+| `unload()` | Queues removal and returns void. It supersedes any pending load. The content is detached at the owner's next opportunity to handle the operation. |
+| `content`, `contentLoaderInfo` | Read the loaded display object or null, and the stable LoaderInfo. A loaded root's `loaderInfo` points to the same dispatcher while loaded. |
+| `LoaderInfo.content`, `loader`, `url`, `bytesLoaded`, `bytesTotal` | Read the current display object, the owning Loader, the requested or resolved path, and the two counts. A complete VFS buffer gives both counters its size. |
+
+Property and call dispatch runs through the same AVM2 handlers in the
+interpreter and JIT. `addChild` accepts a detached native clip. Loaded
+content uses the Loader's own load and unload operations.
+[Request handling](../src/avm2/loader.cpp) · [Display bindings](../src/avm2/display.cpp)
+
+## Events
+
+| Type | When it is delivered |
+| --- | --- |
+| `Event.OPEN` | The request is about to consult the VFS. |
+| `ProgressEvent.PROGRESS` | The complete buffer has arrived. Both counts describe this buffer. |
+| `Event.INIT` | The SWF has been imported as the Loader's child and its first frame has executed. |
+| `Event.COMPLETE` | Initialization succeeded and listeners have left the load active. |
+| `IOErrorEvent.IO_ERROR` | The provider rejected the resource or FlashVM rejected its SWF data or native initialization. Read `text` for the diagnostic. An uncaught script exception follows the VM's host exception path. |
+| `Event.UNLOAD` | The previous content was removed by `unload` or before a replacement starts. At this point `content` is null. |
+
+`addEventListener(type, listener, useCapture = false, priority = 0, useWeakReference = false)`
+accepts a bound AS3 method. It retains the listener, orders calls by signed
+priority and registration order, and ignores duplicate registrations.
+`removeEventListener(type, listener, useCapture = false)` uses the method's
+domain, receiver and method identity. `hasEventListener(type)` reports a
+matching registration. The profile uses target dispatch with strong
+listeners and a snapshot of the current event's registrations.
+[Listener registration and delivery](../src/avm2/loader_events.cpp)
+
+Read `type`, `target` and `currentTarget` on an event. Both targets are its
+LoaderInfo, and `bubbles` and `cancelable` are false. A progress event retains
+its byte counts and an I/O error retains its text. A request made by a
+listener runs on a subsequent tick. Cancelling during an event suppresses
+later events for that request. A loaded movie and the movies it loaded lose
+pending work when their loader lifetime ends. Detached content remains
+reachable while code explicitly references it. [Lifetime tokens](../src/avm2/loader_scope.cpp)
+
+## VFS and execution
+
+On Styx playback, the reader uses the existing mount and exact-path project
+overlay. An embedding supplies the same borrowed reader interface used for
+SWF library imports. It receives the base of the originating movie and a
+relative or absolute VFS path, and returns a canonical location and complete
+bytes. The core invokes the reader synchronously on the context owner at
+the end of a timeline tick. The optional release hook retires that lease
+on the same thread. Requesting, cancelling, dispatching and replacing content
+take place on that owner. Pending requests, callbacks and fields are strong
+edges for the existing background collector.
+[SWF reader contract](../include/flashvm/swf.h) · [Styx adapter](../src/styxrpc/movie_load.c)
+
+This profile covers complete SWF buffers, target listener methods and VFS
+paths. The next steps cover additional Loader media and application-domain
+options, general display events and AS3 worker tasks.
+[AVM2 roadmap](AVM2_ROADMAP.md)
+
+## Reproduce the playback test
+
+The Flex document queues two requests for one Loader, changes the request
+object again, and cancels another Loader from its `open` callback. Its first
+child requests a SWF from its own directory. The document replaces its
+content, receives an `ioError` on failure, loads a good replacement and
+then unloads it. The fixture collects between ticks and also replaces the
+entire main document with pending work in the old one.
+[AS3 sources and build commands](../tests/fixtures/avm2/README.md#build-loader-fixtures)
+
+Build `flashvm_tests_avm2_loader` with `FVM_BUILD_TESTS=ON`. Run
+`ctest -R avm2_loader --output-on-failure` in the build directory. The Styx
+case runs within `flashvm_tests_styxrpc_avm2_movies` on Unix with the SDK.
+[Memory provider test](../tests/avm2_loader.cpp) · [Styx VFS test](../tests/styxrpc/avm2-movies.c)

@@ -71,7 +71,8 @@ enum PackageFlag
     PublicPackage = 1U,    /* Empty public namespace. */
     ExtensionPackage = 2U, /* flashvm. */
     DisplayPackage = 4U,   /* flash.display. */
-    EventsPackage = 8U     /* flash.events. */
+    EventsPackage = 8U,    /* flash.events. */
+    NetPackage = 16U       /* flash.net. */
 };
 
 
@@ -96,6 +97,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         if (matches(uri, "flash.events", sizeof("flash.events") - 1))
         {
             return EventsPackage;
+        }
+        if (matches(uri, "flash.net", sizeof("flash.net") - 1))
+        {
+            return NetPackage;
         }
     }
     return 0;
@@ -206,7 +211,8 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
             Type type;       /* Matching scalar type. */
         };
         const TypeName types[] = {{"void", VoidType}, {"Boolean", BooleanType}, {"Number", NumberType},
-                                  {"int", IntType}, {"uint", UIntType}, {"String", StringType}, {"Object", ObjectType}};
+                                  {"int", IntType}, {"uint", UIntType}, {"String", StringType}, {"Object", ObjectType},
+                                  {"Function", FunctionType}};
         for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i)
         {
             if (matches(text, types[i].name, std::strlen(types[i].name)))
@@ -225,25 +231,35 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
             out.native = NativeObject;
         }
     }
-    struct DisplayName
+    struct ClassName
     {
         unsigned int package; /* Approved namespace mask. */
         const char *text;     /* Exact counted class spelling. */
-        GlobalNative native; /* Runtime class identity. */
+        GlobalNative native;  /* Runtime class identity. */
+        Type type;           /* Reference coercion, or AnyType for an unimplemented type. */
     };
-    const DisplayName display[] = {
-        {EventsPackage, "EventDispatcher", NativeEventDispatcher},
-        {DisplayPackage, "DisplayObject", NativeDisplayObject},
-        {DisplayPackage, "InteractiveObject", NativeInteractiveObject},
-        {DisplayPackage, "DisplayObjectContainer", NativeDisplayContainer},
-        {DisplayPackage, "Sprite", NativeSprite},
-        {DisplayPackage, "MovieClip", NativeMovieClip}
+    const ClassName classes[] = {
+        {EventsPackage, "EventDispatcher", NativeEventDispatcher, AnyType},
+        {DisplayPackage, "DisplayObject", NativeDisplayObject, DisplayObjectType},
+        {DisplayPackage, "InteractiveObject", NativeInteractiveObject, AnyType},
+        {DisplayPackage, "DisplayObjectContainer", NativeDisplayContainer, AnyType},
+        {DisplayPackage, "Sprite", NativeSprite, AnyType},
+        {DisplayPackage, "MovieClip", NativeMovieClip, AnyType},
+        {DisplayPackage, "Loader", NativeLoader, LoaderType},
+        {DisplayPackage, "LoaderInfo", NativeLoaderInfo, LoaderInfoType},
+        {NetPackage, "URLRequest", NativeURLRequest, URLRequestType},
+        {EventsPackage, "Event", NativeEvent, EventType},
+        {EventsPackage, "IOErrorEvent", NativeIOErrorEvent, IOErrorEventType},
+        {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType}
     };
-    for (size_t i = 0; i < sizeof(display) / sizeof(display[0]); ++i)
+    for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); ++i)
     {
-        if ((packages & display[i].package) && matches(text, display[i].text, std::strlen(display[i].text)))
+        const ClassName &klass = classes[i];
+        if ((packages & klass.package) && matches(text, klass.text, std::strlen(klass.text)))
         {
-            out.native = display[i].native;
+            out.native = klass.native;
+            out.type = klass.type;
+            out.builtin_type = klass.type != AnyType;
             return;
         }
     }

@@ -1,6 +1,7 @@
 /* Same-context clip content replacement, retained source bases and form-variable assignment. */
 #include "../core/runtime.hpp"
 #include "movieclip_storage.hpp"
+#include "../avm2/loader_scope.hpp"
 #include "camera.hpp"
 #include "movieclip_levels.hpp"
 #include "movieclip_construction.hpp"
@@ -139,6 +140,7 @@ FVM_Result publish_content(FVM_Context *c, FVM_Object *target, FVM_Object *old, 
         library->second.object->properties["root"] = object(target);
     }
     /* [GC:] No allocation/callback remains: old graph edges change together. */
+    fvm_avm2::retire_load_scope(target);
     for (size_t i = 0; i < detach.size(); ++i)
     {
         detach[i].data->properties.swap(detach[i].next);

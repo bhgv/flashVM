@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2065**. [Русская версия](README.ru.md).
+Development version **0.2066**. [Русская версия](README.ru.md).
 
 [Build with SDL, Clutter3D or framebuffer](docs/VM-FRONTENDS.md)
 
@@ -27,7 +27,7 @@ Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 
 [Author and script MovieClip definitions](ide/MOVIECLIP-AUTHORING.md)
 
-[SWF 1–8 compatibility](flashVM/doc/SWF8_ROADMAP.md) · [Buttons and Scale9](flashVM/doc/SWF_BUTTON_GRID.md) · [Authored text and input](flashVM/doc/SWF_AUTHORED_TEXT.md) · [SWF 9 and AVM2 roadmap](flashVM/doc/AVM2_ROADMAP.md)
+[SWF 1–8 compatibility](flashVM/doc/SWF8_ROADMAP.md) · [Buttons and Scale9](flashVM/doc/SWF_BUTTON_GRID.md) · [Authored text and input](flashVM/doc/SWF_AUTHORED_TEXT.md) · [SWF 9 and AVM2 roadmap](flashVM/doc/AVM2_ROADMAP.md) · [Load SWF from AS3](flashVM/doc/AVM2_SWF_LOADER.md)
 
 [Shared SWF libraries](flashVM/doc/SWF_IMPORT_ASSETS.md)
 

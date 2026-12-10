@@ -46,7 +46,7 @@ extern "C" FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
 {
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
         context->movieclip_sound_busy || context->swf_advancing ||
-        context->avm2_running || !(milliseconds >= 0.0 && milliseconds <= DBL_MAX))
+        context->avm2_running || context->avm2_loading || !(milliseconds >= 0.0 && milliseconds <= DBL_MAX))
     {
         return FVM_INVALID_ARGUMENT;
     }
