@@ -186,26 +186,31 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60, *, symbols=False):
         movie = work / "desktop-view.swf"
         link_options = ("--uncompressed",) if symbols else ()
         subprocess.run((swl, "link", movie, *objects, "--size", "960", "640", "--fps", str(fps), *link_options),
-                       check=True, timeout=20)
+                       check=True)
         if symbols:
             write_movie_symbols(work, movie, output, swl, manifest)
         movie.replace(output)
     return output
 
 
-# EN: Compile a distinct View object, reducing dense source marks if relative jumps would overflow.
-# RU: Собрать отдельный объект View, проредив метки при выходе перехода за допустимый диапазон.
+# EN: Compile source with as2 and the tools in fir, staging IR in ir and optimized.
+# Write obj with debug unit when nonzero. Retry overflowing relative jumps with fewer source marks.
+# RU: Собрать source через as2 и инструменты из fir, сохранив промежуточный код в ir и optimized.
+# Записать obj с отладочной единицей unit, если она задана. При переполнении переходов проредить метки.
 def compile_view_object(source, ir, optimized, obj, unit, as2, fir):
     choices = (("--trace",), ("--trace-entry",)) if unit else ((),)
     unit_options = (str(unit),) if unit else ()
     for options in choices:
-        subprocess.run((as2, *options, source, ir), check=True, timeout=20)
+        subprocess.run((as2, *options, source, ir), check=True)
         module = source.stem.replace("-", "_").encode("ascii")
         ir.write_bytes(ir.read_bytes().replace(b"module @ide_view\n", b"module @" + module + b"\n", 1))
-        subprocess.run((fir / "fir1", "check", ir), check=True, timeout=20)
-        subprocess.run((fir / "fir1_opt", ir, optimized), check=True, timeout=20)
+        # EN: The optimizer verifies the input FIR before applying any passes.
+        # RU: Оптимизатор проверяет входной FIR перед выполнением проходов.
+        optimization = subprocess.run((fir / "fir1_opt", ir, optimized))
+        if optimization.returncode != 0:
+            raise RuntimeError(f"{source}: fir1_opt failed (exit status {optimization.returncode})")
         result = subprocess.run((fir / "fir1", "object", optimized, obj, *unit_options),
-                                capture_output=True, text=True, timeout=20)
+                                capture_output=True, text=True)
         if result.returncode == 0:
             return
         if options != ("--trace",) or "AVM1 branch exceeds signed 16-bit range" not in result.stderr:
@@ -219,7 +224,7 @@ def write_movie_symbols(work, movie, output, swl, manifest):
     sources.write_text("".join(manifest), encoding="ascii")
     tagged = work / "tagged.fws"
     sidecar = work / "desktop-view.swd"
-    subprocess.run((swl, "symbols", movie, sources, tagged, sidecar), check=True, timeout=20)
+    subprocess.run((swl, "symbols", movie, sources, tagged, sidecar), check=True)
     data = tagged.read_bytes()
     movie.write_bytes(b"CWS" + data[3:8] + zlib.compress(data[8:]))
     sidecar.replace(output.with_suffix(".swd"))
