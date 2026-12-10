@@ -3,6 +3,8 @@
 
 import argparse
 import os
+import subprocess
+import sys
 from pathlib import Path
 from shutil import copy2, copytree
 from tempfile import TemporaryDirectory
@@ -21,7 +23,10 @@ def build_package(args, package, *observers):
     for module in args.disvm.glob("*.dis"):
         copy2(module, package / module.name)
     copytree(ROOT / "ide/assets/fonts", package / "fonts")
-    copytree(args.disvm / "help", package / "help")
+    subprocess.run(
+        (sys.executable, ROOT / "ide/build_desktop_help.py", package / "help",
+         "--install", args.disvm / "help-volumes"), check=True, timeout=30
+    )
     scripts = tuple(Path(__file__).with_name(name) for name in observers)
     build_movie(package / "desktop-view.swf", args.as2, args.fir, args.swl, scripts)
 

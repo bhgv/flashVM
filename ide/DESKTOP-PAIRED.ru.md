@@ -504,6 +504,20 @@ SDL_VIDEODRIVER=dummy python3 ide/tests/check_paired_desktop.py \
   --native-events build/paired-sdl-input.so
 ```
 
+Проверка темпа редактора подаёт текст и повторы стрелок в SDL2 из отдельного
+потока. Она проверяет порядок символов и выделение с Shift на 456 строках,
+затем выводит задержки от ввода до кадра в JIT и интерпретаторе. Плеер
+должен использовать динамическую SDL2, чтобы `LD_PRELOAD` мог наблюдать
+кадры. Для запуска без дисплея X11 выберите `SDL_VIDEODRIVER=offscreen`.
+
+```sh
+cc -std=c99 -shared -fPIC $(pkg-config --cflags sdl2) ide/tests/paired-sdl-editor-cadence.c -ldl -o build/paired-editor-cadence.so
+SDL_VIDEODRIVER=x11 python3 ide/tests/check_editor_cadence.py \
+  --disvm build/disvm-runtime --player build/flashvm/flashvm_styx_player \
+  --as2 build/as2/view/as2_viewc --fir build/fir --swl build/linker/swl \
+  --native-events build/paired-editor-cadence.so
+```
+
 Чтобы проверить установленные SWF, шрифт и исполняемые файлы, запустите тот же
 SDL2-адаптер с путём к пакету. Тест проходит в режимах JIT и интерпретатора.
 Ключ `--tcp` включает штатные команды TCP на loopback.

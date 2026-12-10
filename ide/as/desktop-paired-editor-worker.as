@@ -12,7 +12,8 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
     var replies = new Channel(1);
     var editorCommand = 0;
     var editorResponse = 0;
-    var work = asinc function(initial, builders, behavior, project) {
+    var receivedView = false;
+    var work = asinc function(initial, builders, behavior, projection) {
         var requests = new Channel(initial[3]);
         var responses = new Channel(initial[4]);
         var makeModel = builders[0];
@@ -32,7 +33,15 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         history(model);
         var edit = makeKeys(model);
         var navigation = makeNavigation(model);
+        var draw = projection[0];
+        var visibleRows = projection[1];
+        // EN: Bind the two detached projection functions to this worker.
+        // RU: Связать две функции проекции в этом потоке.
+        var project = function(model, sequence) {
+            return draw(model, sequence, visibleRows);
+        };
         var handled = 0;
+        var sentView = false;
         model.frozen = "";
         while (true) {
             if (editorCommand > handled) {
@@ -52,7 +61,18 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
                         }
                     }
                 }
-                var queued = responses.send(response);
+                var payload = response;
+                if (response[1] == "view") {
+                    // EN: Reuse the last delivered viewport when only the selection changes.
+                    // RU: Использовать последний переданный фрагмент, если меняется лишь выделение.
+                    if (sentView && response[6] == sentView[6] && response[7] == sentView[7] &&
+                        response[5][0] == sentView[5][0] && response[5][7] == sentView[5][7] &&
+                        !response[9] && !sentView[9]) {
+                        payload = [handled, "selection", response[5]];
+                    }
+                    sentView = response;
+                }
+                var queued = responses.send(payload);
                 editorResponse = handled;
             } else {
                 var wake = Async.wait();
@@ -69,6 +89,16 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             // EN: The worker sends the reply before publishing its sequence.
             // RU: Поток редактора отправляет ответ перед публикацией номера.
             var current = replies.recv();
+            if (current[1] == "selection") {
+                current = [current[0], "view", receivedView[0], receivedView[1], "",
+                    current[2], receivedView[2], receivedView[3]];
+            } else {
+                if (current[1] == "view") {
+                    // EN: Keep the reusable fields separate from frames that callbacks may color.
+                    // RU: Хранить поля отдельно от кадров, которые колбэки могут раскрасить.
+                    receivedView = [current[2], current[3], current[6], current[7]];
+                }
+            }
             var job = editor.pending;
             editor.pending = false;
             if (job[1]) {
@@ -85,7 +115,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             _root.setDesktopEditorHistory],
         [_root.makeDesktopEditorKeys, _root.makeDesktopEditorNavigation, _root.runDesktopEditorCommand,
             _root.searchDesktopEditor, _root.desktopEditorCaretLine, _root.navigateDesktopDebugEditor, _root.editDesktopAttachedSource],
-        _root.projectDesktopEditor);
+        [_root.projectDesktopEditor, _root.desktopEditorVisibleRows]);
     var watched = editor.task.onDone(function(result) {
         var removed = editorResponse.onChangeVarAsinc(null);
         var commandsClosed = commands.close();

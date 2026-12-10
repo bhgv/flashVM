@@ -498,6 +498,20 @@ SDL_VIDEODRIVER=dummy python3 ide/tests/check_paired_desktop.py \
   --native-events build/paired-sdl-input.so
 ```
 
+The editor cadence check posts text and held arrow keys into SDL2 from a
+separate thread. It verifies ordered text and a Shift selection in a 456-line
+source file, then reports event-to-frame timings in JIT and interpreter.
+Use a player linked against shared SDL2 so `LD_PRELOAD` can observe its
+frames. Without an X11 display, select `SDL_VIDEODRIVER=offscreen`.
+
+```sh
+cc -std=c99 -shared -fPIC $(pkg-config --cflags sdl2) ide/tests/paired-sdl-editor-cadence.c -ldl -o build/paired-editor-cadence.so
+SDL_VIDEODRIVER=x11 python3 ide/tests/check_editor_cadence.py \
+  --disvm build/disvm-runtime --player build/flashvm/flashvm_styx_player \
+  --as2 build/as2/view/as2_viewc --fir build/fir --swl build/linker/swl \
+  --native-events build/paired-editor-cadence.so
+```
+
 To exercise the installed SWF, font and executables, run the same SDL2 fixture
 against the package. This check runs both JIT and interpreter. Add `--tcp` to
 use the two stock TCP entry points on loopback.
