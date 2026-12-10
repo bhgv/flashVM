@@ -17,7 +17,8 @@
 GLES2 устанавливаются в разные пакеты и запускаются из отдельных пунктов меню. Для Linux framebuffer оно
 запрашивает путь framebuffer и вид ввода. Можно выбрать evdev, поток мыши или
 вывод без ввода. Для консоли меню предлагает комплектный `constant.swf`
-или путь к своему SWF. `build_menu.py` открывает то же меню.
+или путь к своему SWF. `build_menu.py` открывает то же меню. При выборе DesktopIDE
+сборка устанавливает её оконный плеер SDL2 вместе с выбранной демонстрацией.
 
 ## Команды для автоматизации
 
@@ -39,7 +40,7 @@ GLES2 устанавливаются в разные пакеты и запус�
 | Значение | Что собирается | Что требуется |
 | --- | --- | --- |
 | `sdl` | `flashvm_player` | Встроенная SDL2 или установленный SDK, указанный через `SDL2_DIR`. |
-| `sdl3-gpu` | `flashvm_example_sdl3_gpu` | SDL 3.4 с GPU-рендерером. Сборка загружает закреплённую SDL 3.4.22 и требует CMake 3.16+. Готовый статический SDK можно указать через `SDL3_DIR`. |
+| `sdl3-gpu` | `flashvm_example_sdl3_gpu` | SDL 3.4 с GPU-рендерером. В Linux CMake 3.10+ собирает закреплённые исходники SDL 3.4.22. Готовый статический SDK можно указать через `SDL3_DIR`. |
 | `clutter3d` | `flashvm_example_clutter3d`, `flashvm_example_clutter3d_layers` | Зависимости для сборки под Linux или готовый SDK форка Clutter/Cogl через `--clutter-sdk` или `FVM_CLUTTER3D_SDK`. [Сборка SDK](../flashVM/external/clutter3d/README.md). |
 | `fb` | `flashvm_example_linux_fb` | ABI framebuffer и устройств ввода ядра Linux. [Устройства и параметры](../flashVM/examples/frontends/linux_fb/README.md). |
 | `none` | `flashvm-console` | Консольный SWF-раннер и библиотека для встраивания. |

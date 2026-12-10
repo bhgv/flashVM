@@ -36,16 +36,18 @@ backend is not implemented.
 
 ## Build and test on the current machine
 
-Requirements: native C/C++ compilers, CMake 3.16+ for C99 components, Python 3.9+
-for tests and an explicitly supplied host Coco/R. The VM accepts CMake 3.10+;
-its native release reporter requires CMake/CTest 3.26+. Examples below use a
-single-configuration generator. With Visual Studio/Xcode use `--config Release`
-and `ctest -C Release`; executables may be inside `Release/` and end in `.exe`.
+The workspace build uses native C/C++ compilers and CMake 3.10 or newer. The
+standalone examples below use an explicitly supplied host Coco/R and Python
+3.9+ for tests. The native release reporter requires CMake/CTest 3.26+.
+Optional source-built SDK prerequisites are listed in [Bundled dependencies](external/README.md).
+The following examples use Unix Makefiles. With Visual Studio or Xcode, use
+`--config Release` to build and `ctest -C Release` to test. Executables may be
+inside `Release/` and end in `.exe`.
 
-The SDL3 GPU demo builds the pinned SDL3 sources with CMake 3.16 or newer.
-The workspace builder can use an installed `cmake3` if the default executable
-is older. Set `CMAKE` to choose another executable, or set `SDL3_DIR` to the
-CMake configuration directory of an installed SDL3 3.4+ static SDK.
+On Linux, CMake 3.10 or newer builds the SDL3 GPU demo from pinned SDL 3.4.22
+sources. The build checks the archive's SHA-256 and adapts SDL3's scripts in the
+build directory when using CMake 3.10–3.15. Set `SDL3_DIR` to the configuration
+directory of an installed SDL3 3.4+ static SDK to use it.
 [SDL3 build configuration](external/sdl3/CMakeLists.txt)
 
 From repository root:
@@ -53,25 +55,27 @@ From repository root:
 ```sh
 COCO_HOST=/absolute/path/to/coco-r-C
 COCO_EXE="$COCO_HOST/sources/cocor"
-cmake -S compiler -B build/native-compiler \
-  -DCOCOR_ROOT="$COCO_HOST" -DCOCOR_EXECUTABLE="$COCO_EXE"
-cmake --build build/native-compiler --parallel 2
-ctest --test-dir build/native-compiler --output-on-failure
+repo="$PWD"
+mkdir -p build/native-compiler build/native-fir build/native-linker build/native-vm
+(cd build/native-compiler && cmake "$repo/compiler" \
+  -DCOCOR_ROOT="$COCO_HOST" -DCOCOR_EXECUTABLE="$COCO_EXE")
+cmake --build build/native-compiler -- -j2
+(cd build/native-compiler && ctest --output-on-failure)
 
-cmake -S fir/v1 -B build/native-fir \
-  -DCOCOR_ROOT="$COCO_HOST" -DCOCOR_EXECUTABLE="$COCO_EXE"
-cmake --build build/native-fir --parallel 2
-ctest --test-dir build/native-fir --output-on-failure
+(cd build/native-fir && cmake "$repo/fir/v1" \
+  -DCOCOR_ROOT="$COCO_HOST" -DCOCOR_EXECUTABLE="$COCO_EXE")
+cmake --build build/native-fir -- -j2
+(cd build/native-fir && ctest --output-on-failure)
 
-cmake -S linker -B build/native-linker
-cmake --build build/native-linker --parallel 2
-ctest --test-dir build/native-linker --output-on-failure
+(cd build/native-linker && cmake "$repo/linker")
+cmake --build build/native-linker -- -j2
+(cd build/native-linker && ctest --output-on-failure)
 
-cmake -S flashVM -B build/native-vm -DCMAKE_BUILD_TYPE=Release \
-  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/minimal.defs" \
-  -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON
-cmake --build build/native-vm --parallel 2
-ctest --test-dir build/native-vm --output-on-failure
+(cd build/native-vm && cmake "$repo/flashVM" -DCMAKE_BUILD_TYPE=Release \
+  -DFVM_DEFS_FILE="$repo/flashVM/cmake/profiles/minimal.defs" \
+  -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON)
+cmake --build build/native-vm -- -j2
+(cd build/native-vm && ctest --output-on-failure)
 ```
 
 The minimal VM profile has no rasterizer, fonts, image codecs or SQLite; it keeps

@@ -17,6 +17,8 @@ Clutter3D builds have separate packages and launch entries. The framebuffer
 entry asks for the device path and offers evdev, mousedev or display without
 input. The console entry accepts the packaged `constant.swf` or your own file.
 `build_menu.py` opens the same menu.
+With DesktopIDE selected, the build packages its SDL2 window host alongside the
+selected graphical demo.
 
 ## Commands for automation
 
@@ -38,7 +40,7 @@ Wayland headers. [Wayland SDK and scanner](../external/sdl2/README.md#wayland)
 | Value | Build product | Requirements |
 | --- | --- | --- |
 | `sdl` | `flashvm_player` | Bundled SDL2 or the existing `SDL2_DIR` override. |
-| `sdl3-gpu` | `flashvm_example_sdl3_gpu` | SDL 3.4 with the GPU renderer. The source build downloads pinned SDL 3.4.22 and requires CMake 3.16+. An installed static SDK can be selected with `SDL3_DIR`. |
+| `sdl3-gpu` | `flashvm_example_sdl3_gpu` | SDL 3.4 with the GPU renderer. On Linux, CMake 3.10+ builds the pinned SDL 3.4.22 sources. `SDL3_DIR` can select an installed static SDK. |
 | `clutter3d` | `flashvm_example_clutter3d`, `flashvm_example_clutter3d_layers` | Linux build prerequisites, or a prepared Clutter/Cogl fork SDK via `--clutter-sdk` or `FVM_CLUTTER3D_SDK`. [Prepare the SDK](../flashVM/external/clutter3d/README.md). |
 | `fb` | `flashvm_example_linux_fb` | Linux framebuffer and input kernel ABI. [Device setup](../flashVM/examples/frontends/linux_fb/README.md). |
 | `none` | `flashvm-console` | Console SWF runner and embedding library. |

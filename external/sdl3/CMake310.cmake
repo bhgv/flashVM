@@ -1,0 +1,86 @@
+# Copyright (c) 2026 bhgv
+# EN: Adapt the pinned SDL 3.4.22 build scripts in the build directory.
+# RU: Адаптировать сценарии сборки SDL 3.4.22 в каталоге сборки.
+
+
+# EN: Apply the remaining linker switches to target with the given visibility.
+# RU: Передать оставшиеся ключи компоновщика цели target с областью visibility.
+function(fvm_sdl3_link_options target visibility)
+    if(ARGN)
+        target_link_libraries("${target}" "${visibility}" ${ARGN})
+    endif()
+endfunction()
+
+
+# EN: Add the remaining library directories to target with the given visibility.
+# RU: Добавить оставшиеся каталоги библиотек для target с областью visibility.
+function(fvm_sdl3_link_directories target visibility)
+    set(prefix "-L")
+    if(MSVC)
+        set(prefix "-LIBPATH:")
+    endif()
+    foreach(directory IN LISTS ARGN)
+        target_link_libraries("${target}" "${visibility}" "${prefix}\"${directory}\"")
+    endforeach()
+endfunction()
+
+
+# EN: Join the remaining package fragments with separator and return them in output.
+# RU: Соединить фрагменты конфигурации через separator и вернуть их в output.
+function(fvm_sdl3_join separator output)
+    string(REPLACE ";" "${separator}" joined "${ARGN}")
+    set("${output}" "${joined}" PARENT_SCOPE)
+endfunction()
+
+
+# EN: Copy source and adapt its CMake scripts for the embedded static SDK.
+# Return the build-local directory in output and preserve unchanged timestamps.
+# RU: Скопировать source и адаптировать сценарии CMake статического SDK.
+# Вернуть каталог сборки в output и сохранить даты неизменившихся файлов.
+function(fvm_prepare_sdl3_for_cmake310 output source)
+    get_filename_component(release "${source}" NAME)
+    set(stage "${CMAKE_CURRENT_BINARY_DIR}/${release}-cmake310")
+    file(GLOB release_files "${source}/*")
+    list(REMOVE_ITEM release_files "${source}/CMakeLists.txt")
+    file(COPY ${release_files} DESTINATION "${stage}"
+        PATTERN ".git" EXCLUDE
+        PATTERN "sdlcommands.cmake" EXCLUDE
+        PATTERN "sdlcompilers.cmake" EXCLUDE
+        PATTERN "macros.cmake" EXCLUDE
+        PATTERN "PkgConfigHelper.cmake" EXCLUDE)
+
+    foreach(manifest CMakeLists.txt cmake/sdlcommands.cmake cmake/sdlcompilers.cmake
+            cmake/macros.cmake cmake/PkgConfigHelper.cmake)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}/${manifest}")
+        file(READ "${source}/${manifest}" contents)
+        # Preserve feature discovery and translate newer CMake commands.
+        string(REPLACE "cmake_minimum_required(VERSION 3.16...4.4)"
+            "cmake_minimum_required(VERSION 3.10)" contents "${contents}")
+        string(REPLACE " CONFIGURE_DEPENDS " " " contents "${contents}")
+        string(REPLACE "target_link_options(" "fvm_sdl3_link_options(" contents "${contents}")
+        string(REPLACE "target_link_directories(" "fvm_sdl3_link_directories(" contents "${contents}")
+        string(REPLACE "SHELL:-s MAIN_COMPAT=0" "-sMAIN_COMPAT=0" contents "${contents}")
+        string(REPLACE "string(JOIN " "fvm_sdl3_join(" contents "${contents}")
+        string(REPLACE "$<COMPILE_LANGUAGE:C,CXX>"
+            "$<OR:$<STREQUAL:$<COMPILE_LANGUAGE>,C>,$<STREQUAL:$<COMPILE_LANGUAGE>,CXX>>"
+            contents "${contents}")
+        string(REPLACE [=[file(READ_SYMLINK "${PATH}" p)]=]
+            [=[get_filename_component(p "${PATH}" REALPATH)]=] contents "${contents}")
+        string(REPLACE "list(APPEND CMAKE_REQUIRED_LINK_OPTIONS "
+            "list(APPEND CMAKE_REQUIRED_LIBRARIES " contents "${contents}")
+        string(REPLACE [=[list(POP_FRONT "${_link_libraries}")]=]
+            [=[if(${_link_libraries})
+    list(REMOVE_AT "${_link_libraries}" 0)
+  endif()]=] contents "${contents}")
+
+        set(destination "${stage}/${manifest}")
+        if(EXISTS "${destination}")
+            file(READ "${destination}" previous)
+            if(previous STREQUAL contents)
+                continue()
+            endif()
+        endif()
+        file(WRITE "${destination}" "${contents}")
+    endforeach()
+    set("${output}" "${stage}" PARENT_SCOPE)
+endfunction()

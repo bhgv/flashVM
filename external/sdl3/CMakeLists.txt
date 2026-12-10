@@ -1,27 +1,27 @@
 # Copyright (c) 2026 bhgv
 # EN: Build the pinned static SDL3 SDK for the optional GPU demonstration.
 # RU: Сборка закреплённого статического SDK SDL3 для демонстрации GPU.
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.10)
 
-# SDL's source includes platform stubs that are empty on other hosts.
-# Apply FlashVM's compiler policy to its own sources only.
-get_directory_property(flashvm_compile_options COMPILE_OPTIONS)
-list(REMOVE_ITEM flashvm_compile_options -Wall -Wextra -pedantic-errors
-    "$<$<COMPILE_LANGUAGE:C>:-Werror=implicit-function-declaration>")
-set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "${flashvm_compile_options}")
+include(../cmake/ResolveSources.cmake)
+fvm_resolve_sources(sdl3_sources SDL3-3.4.22
+    https://www.libsdl.org/release/SDL3-3.4.22.tar.gz
+    60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427)
+set(fvm_upstream_file CMakeLists.txt)
+set(fvm_upstream_root "${sdl3_sources}")
+include(../Upstream.cmake)
 
-include(FetchContent)
-if(POLICY CMP0135)
-    cmake_policy(SET CMP0135 NEW)
-endif()
-FetchContent_Declare(flashvm_sdl3
-    URL https://www.libsdl.org/release/SDL3-3.4.22.tar.gz
-    URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
-)
 set(SDL_SHARED OFF)
 set(SDL_STATIC ON)
 set(SDL_TEST_LIBRARY OFF)
 set(SDL_TESTS OFF)
 set(SDL_EXAMPLES OFF)
 set(SDL_INSTALL OFF)
-FetchContent_MakeAvailable(flashvm_sdl3)
+if(CMAKE_VERSION VERSION_LESS 3.16)
+    foreach(option SDL_SHARED SDL_STATIC SDL_TEST_LIBRARY SDL_TESTS SDL_EXAMPLES SDL_INSTALL)
+        set(${option} "${${option}}" CACHE BOOL "Bundled SDL3 build option" FORCE)
+    endforeach()
+    include(CMake310.cmake)
+    fvm_prepare_sdl3_for_cmake310(sdl3_sources "${sdl3_sources}")
+endif()
+add_subdirectory("${sdl3_sources}" "${CMAKE_CURRENT_BINARY_DIR}/sdk" EXCLUDE_FROM_ALL)

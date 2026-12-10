@@ -15,7 +15,7 @@ PRESENTATIONS = {
     "4": ("none", "minimal", "Только консоль"),
     "5": ("clutter3d", "player", "Clutter3D — демо ввода и слоёв MovieClip"),
     "6": ("fb", "player", "Linux framebuffer — прямой вывод и ввод с устройства"),
-    "7": ("sdl3-gpu", "player", "SDL3 GPU — демо слоёв MovieClip (CMake 3.16+ или готовый SDL3 SDK)"),
+    "7": ("sdl3-gpu", "player", "SDL3 GPU — демо слоёв MovieClip"),
 }
 
 

@@ -86,10 +86,10 @@ build_project() {
 
 # EN: Configure one VM profile and keep build products per presentation host.
 # RU: Настроить один профиль VM и хранить результаты отдельно для каждого хоста.
-# Parameters: output name and absolute DEFS path. Build errors propagate.
-# Параметры: имя каталога сборки и абсолютный путь к DEFS. Ошибки передаются вызывающему.
+# Parameters: output name, absolute DEFS path and frontend. Build errors propagate.
+# Параметры: имя каталога сборки, абсолютный путь к DEFS и фронтенд. Ошибки передаются вызывающему.
 build_vm_profile() {
-    local output=$1 definitions=$2 frontend=$vm_frontend
+    local output=$1 definitions=$2 frontend=$3
     local sdl=OFF sdl3_gpu=OFF clutter=OFF framebuffer=OFF
     local styx_options=(-UFVM_ENABLE_STYXRPC)
     if [[ "$output" == vm && -n "$styx_sdk" ]]; then
@@ -167,18 +167,28 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
     args=()
     case "$project" in
         vm)
-            if [[ -z "$vm_profiles" ]] || has desktop-ide; then
-                build_vm_profile vm "$ROOT/flashVM/DEFS.txt"
-            fi
-            if [[ -n "$vm_profiles" ]]; then
+            if [[ -z "$vm_profiles" ]]; then
+                build_vm_profile vm "$ROOT/flashVM/DEFS.txt" "$vm_frontend"
+            else
                 for profile in "${requested_profiles[@]}"; do
                     case "$profile" in
                         default) definitions="$ROOT/flashVM/DEFS.txt" ;;
                         player) definitions="$ROOT/flashVM/cmake/profiles/player-jit.defs" ;;
                         *) definitions="$ROOT/flashVM/cmake/profiles/$profile.defs" ;;
                     esac
-                    build_vm_profile "vm-$profile" "$definitions"
+                    build_vm_profile "vm-$profile" "$definitions" "$vm_frontend"
                 done
+            fi
+            if has desktop-ide; then
+                # EN: The windowed IDE uses the ordinary SDL2 player alongside selected demos.
+                # RU: Для оконной IDE нужен штатный плеер SDL2 вместе с выбранными демо.
+                ide_frontend=$vm_frontend
+                if [[ "$player" == ON && "$vm_frontend" != none ]]; then
+                    ide_frontend=sdl
+                fi
+                if [[ -n "$vm_profiles" || "$ide_frontend" != "$vm_frontend" ]]; then
+                    build_vm_profile vm "$ROOT/flashVM/DEFS.txt" "$ide_frontend"
+                fi
             fi
             continue
             ;;

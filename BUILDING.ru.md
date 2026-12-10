@@ -36,16 +36,18 @@ LLVM backend FIR пока нет.
 
 ## Сборка и тесты на текущей машине
 
-Нужны компиляторы C/C++, CMake 3.16+ для компонентов C99, Python 3.9+ для тестов,
-внешний Coco/R для хоста. VM допускает CMake 3.10+, её отчёт нативной приёмки
-требует CMake/CTest 3.26+. Команды ниже рассчитаны на одноконфигурационный
-генератор. Для Visual Studio/Xcode добавляйте --config Release и ctest -C Release;
-исполняемые файлы могут находиться в Release/ и иметь суффикс .exe.
+Для сборки рабочего пространства нужны компиляторы C/C++ и CMake 3.10 или новее.
+Отдельные сборки ниже используют внешний Coco/R для хоста и Python 3.9+ для
+тестов. Отчёт нативной приёмки требует CMake/CTest 3.26+.
+Требования необязательных SDK описаны в [списке зависимостей](external/README.md).
+Команды ниже рассчитаны на Unix Makefiles. В Visual Studio и Xcode выбирайте
+сборку через `--config Release`, а тесты через `ctest -C Release`. Исполняемые
+файлы могут находиться в `Release/` и иметь суффикс `.exe`.
 
-Для демо SDL3 GPU сборка закреплённых исходников SDL3 требует CMake 3.16 или новее.
-Если основной CMake старее, сборщик может выбрать установленный `cmake3`.
-Переменная `CMAKE` задаёт нужный исполняемый файл, а `SDL3_DIR` указывает
-на каталог конфигурации CMake готового статического SDK SDL3 3.4+.
+В Linux CMake 3.10 и новее собирает демо SDL3 GPU из закреплённых исходников
+SDL 3.4.22. Сборка проверяет SHA-256 архива и при использовании CMake 3.10–3.15
+адаптирует сценарии SDL3 в каталоге сборки. Готовый статический SDK SDL3 3.4+
+можно подключить через `SDL3_DIR`, указав каталог его конфигурации CMake.
 [Конфигурация сборки SDL3](external/sdl3/CMakeLists.txt)
 
 Из корня репозитория:
@@ -53,25 +55,27 @@ LLVM backend FIR пока нет.
 ```sh
 COCO_HOST=/absolute/path/to/coco-r-C
 COCO_EXE="$COCO_HOST/sources/cocor"
-cmake -S compiler -B build/native-compiler \
-  -DCOCOR_ROOT="$COCO_HOST" -DCOCOR_EXECUTABLE="$COCO_EXE"
-cmake --build build/native-compiler --parallel 2
-ctest --test-dir build/native-compiler --output-on-failure
+repo="$PWD"
+mkdir -p build/native-compiler build/native-fir build/native-linker build/native-vm
+(cd build/native-compiler && cmake "$repo/compiler" \
+  -DCOCOR_ROOT="$COCO_HOST" -DCOCOR_EXECUTABLE="$COCO_EXE")
+cmake --build build/native-compiler -- -j2
+(cd build/native-compiler && ctest --output-on-failure)
 
-cmake -S fir/v1 -B build/native-fir \
-  -DCOCOR_ROOT="$COCO_HOST" -DCOCOR_EXECUTABLE="$COCO_EXE"
-cmake --build build/native-fir --parallel 2
-ctest --test-dir build/native-fir --output-on-failure
+(cd build/native-fir && cmake "$repo/fir/v1" \
+  -DCOCOR_ROOT="$COCO_HOST" -DCOCOR_EXECUTABLE="$COCO_EXE")
+cmake --build build/native-fir -- -j2
+(cd build/native-fir && ctest --output-on-failure)
 
-cmake -S linker -B build/native-linker
-cmake --build build/native-linker --parallel 2
-ctest --test-dir build/native-linker --output-on-failure
+(cd build/native-linker && cmake "$repo/linker")
+cmake --build build/native-linker -- -j2
+(cd build/native-linker && ctest --output-on-failure)
 
-cmake -S flashVM -B build/native-vm -DCMAKE_BUILD_TYPE=Release \
-  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/minimal.defs" \
-  -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON
-cmake --build build/native-vm --parallel 2
-ctest --test-dir build/native-vm --output-on-failure
+(cd build/native-vm && cmake "$repo/flashVM" -DCMAKE_BUILD_TYPE=Release \
+  -DFVM_DEFS_FILE="$repo/flashVM/cmake/profiles/minimal.defs" \
+  -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON)
+cmake --build build/native-vm -- -j2
+(cd build/native-vm && ctest --output-on-failure)
 ```
 
 Минимальный профиль VM отключает растеризатор, шрифты, image codecs и SQLite,
