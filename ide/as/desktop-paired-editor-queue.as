@@ -8,7 +8,7 @@
 // RU: Передать команду после предыдущего ответа. Смена инструмента может
 // обойти расчёт мазка. Правки документа и файловые операции сохраняют порядок.
 sendDesktopEditorJob = function(editor) {
-    if (!editor.closed && !editor.pending && editor.queue.length && editor.task) {
+    if (!desktopQuitPending && !editor.closed && !editor.pending && editor.queue.length && editor.task) {
         var index = 0;
         while (index < editor.queue.length && editor.queue[index].fitting) {
             index = index + 1;
@@ -50,7 +50,10 @@ sendDesktopEditorJob = function(editor) {
 // EN: Retain a copied command until its worker wakes. Callback stays on the owner.
 // RU: Удержать копию команды до пробуждения. Колбэк остаётся у владельца.
 queueDesktopEditorJob = function(editor, message, done, independent) {
-    if (!editor.closed && !editor.stopped) {
+    if (!desktopQuitPending && !editor.closed && !editor.stopped) {
+        if (message[0] == "key") {
+            editor.lastSourceKey = getTimer();
+        }
         if (editor.pane._desktopCompileMark || editor.pane.sourceNotice) {
             var action = message[0];
             var code = message[1];

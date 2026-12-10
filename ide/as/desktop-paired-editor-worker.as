@@ -3,14 +3,18 @@
 // RU: Владеть одним исходником и ожидающим системным потоком на каждое окно редактора.
 
 
-// EN: Attach an ordered command/response exchange. Only bounded views and one
-// fragment of an explicitly frozen snapshot cross the capture boundary at a time.
-// RU: Подключить упорядоченный обмен. Через захваты проходят ограниченные виды
-// и единственный фрагмент явно зафиксированного снимка за один ответ.
+// EN: Start the worker for editor with source, selection anchor and caret.
+// Command and reply channels carry payloads; the captures wake the two owners.
+// RU: Запустить поток редактора с исходником, началом выделения и кареткой.
+// Каналы несут данные, захваты будят получателей команд и ответов.
 startDesktopEditorWorker = function(editor, source, anchor, caret) {
-    var editorCommand = false;
-    var editorResponse = false;
+    var commands = new Channel(1);
+    var replies = new Channel(1);
+    var editorCommand = 0;
+    var editorResponse = 0;
     var work = asinc function(initial, builders, behavior, project) {
+        var requests = new Channel(initial[3]);
+        var responses = new Channel(initial[4]);
         var makeModel = builders[0];
         var scalars = builders[1];
         var coordinates = builders[2];
@@ -31,22 +35,25 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         var handled = 0;
         model.frozen = "";
         while (true) {
-            var next = editorCommand;
-            if (next && next[0] > handled) {
+            if (editorCommand > handled) {
+                var next = requests.recv();
                 handled = next[0];
-                if (!next[1].indexOf("breakPoint")) {
-                    editorResponse = [handled, "breakPoint", caretLine(model)];
+                var response = false;
+                if (next[1].indexOf("breakPoint") == 0) {
+                    response = [handled, "breakPoint", caretLine(model)];
                 } else {
                     if (next[1] == "centerLine" || next[1] == "syncDebugSource" || next[1] == "compilerDiagnostic") {
-                        editorResponse = sourceNavigation(model, next, project);
+                        response = sourceNavigation(model, next, project);
                     } else {
                         if (next[1].indexOf("AttachedEdit") > 0) {
-                            editorResponse = attachedEdit(model, next, project, sourceNavigation);
+                            response = attachedEdit(model, next, project, sourceNavigation);
                         } else {
-                            editorResponse = operate(model, next, edit, navigation, project, search);
+                            response = operate(model, next, edit, navigation, project, search);
                         }
                     }
                 }
+                var queued = responses.send(response);
+                editorResponse = handled;
             } else {
                 var wake = Async.wait();
             }
@@ -54,12 +61,14 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
     };
     editor.sequence = 0;
     editor.send = function(message) {
-        editorCommand = message;
+        var queued = commands.send(message);
+        editorCommand = message[0];
     };
-    var subscribed = editorResponse.onChangeVarAsinc(function(previous, current) {
-        if (!editor.closed && current && editor.pending && editor.sequence == current[0]) {
-            // EN: Keep a single writer for each capture. Sequence numbers retire old messages.
-            // RU: У каждого захвата один писатель. Номера команд отсеивают старые сообщения.
+    var subscribed = editorResponse.onChangeVarAsinc(function(previous, sequence) {
+        if (!editor.closed && editor.pending && editor.sequence == sequence) {
+            // EN: The worker sends the reply before publishing its sequence.
+            // RU: Поток редактора отправляет ответ перед публикацией номера.
+            var current = replies.recv();
             var job = editor.pending;
             editor.pending = false;
             if (job[1]) {
@@ -71,7 +80,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             var next = _root.sendDesktopEditorJob(editor);
         }
     });
-    editor.task = work([source, anchor, caret],
+    editor.task = work([source, anchor, caret, commands.token, replies.token],
         [_root.makeDesktopEditorModel, _root.setDesktopEditorScalars, _root.setDesktopEditorCoordinates,
             _root.setDesktopEditorHistory],
         [_root.makeDesktopEditorKeys, _root.makeDesktopEditorNavigation, _root.runDesktopEditorCommand,
@@ -79,6 +88,8 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         _root.projectDesktopEditor);
     var watched = editor.task.onDone(function(result) {
         var removed = editorResponse.onChangeVarAsinc(null);
+        var commandsClosed = commands.close();
+        var repliesClosed = replies.close();
         var finished = _root.finishDesktopEditorWorker(editor);
         if (!editor.closed) {
             var analysis = _root.stopDesktopEditorAnalysis(editor);

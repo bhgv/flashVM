@@ -46,12 +46,14 @@ runDesktopEditorAnalysis = function(editor, ticket, source) {
             _root.makeDesktopEditorColors, _root.desktopEditorToken]);
     editor.analysisTask = task;
     var listened = task.onDone(function(result) {
-        if (!editor.closed * !(editor.analysisSerial - ticket.id)) {
+        if (!editor.closed && editor.analysisSerial == ticket.id) {
             editor.analysisTask = false;
             if (!result.status) {
-                editor.frame[4] = result.value;
-                var updated = _root.paintDesktopEditor(editor);
-                var shown = _root.presentDesktopEditor(editor.pane);
+                var waiting = _root.waitDesktopEditorAnalysis(editor, ticket, 180, function() {
+                    editor.frame[4] = result.value;
+                    var updated = _root.paintDesktopEditor(editor);
+                    var shown = _root.presentDesktopEditor(editor.pane);
+                });
             }
         }
     });
@@ -61,9 +63,9 @@ runDesktopEditorAnalysis = function(editor, ticket, source) {
 // EN: Request successive bounded fragments only while the same revision is wanted.
 // RU: Запрашивать ограниченные фрагменты, пока требуется именно эта ревизия.
 collectDesktopEditorAnalysis = function(editor, ticket, parts, offset, length) {
-    if (Math.max(0, length - offset)) {
+    if (offset < length) {
         var queued = _root.queueDesktopEditorJob(editor, ["analysisPart", offset], function(reply) {
-            if (!editor.closed * !(editor.analysisSerial - ticket.id) * Math.max(0, reply[3] - offset)) {
+            if (!editor.closed && editor.analysisSerial == ticket.id && reply[3] > offset) {
                 var appended = parts.push(reply[2]);
                 var more = _root.collectDesktopEditorAnalysis(editor, ticket, parts, reply[3], length);
             }
@@ -76,21 +78,40 @@ collectDesktopEditorAnalysis = function(editor, ticket, parts, offset, length) {
 };
 
 
+// EN: Run apply for the editor ticket after quiet milliseconds without input.
+// RU: Выполнить apply для заявки редактора через quiet миллисекунд после ввода.
+waitDesktopEditorAnalysis = function(editor, ticket, quiet, apply) {
+    var elapsed = quiet;
+    if (editor.lastSourceKey) {
+        elapsed = getTimer() - editor.lastSourceKey;
+    }
+    if (desktopQuitPending) {
+        elapsed = 0;
+    }
+    if (!editor.closed && editor.analysisSerial == ticket.id) {
+        if (elapsed < quiet) {
+            editor.analysisTimer = setTimeout(function() {
+                editor.analysisTimer = false;
+                var waiting = _root.waitDesktopEditorAnalysis(editor, ticket, quiet, apply);
+            }, quiet - elapsed);
+        } else {
+            var ran = apply();
+        }
+    }
+};
+
+
 // EN: Publish plain editing first, then request analysis after input settles.
 // RU: Сразу показать правку, а после паузы ввода запросить разбор.
 scheduleDesktopEditorAnalysis = function(editor) {
     var frame = editor.frame;
     var prior = editor.analysisTicket;
     var changed = false;
-    if (!!frame * !!editor.language) {
+    if (frame && editor.language) {
         changed = !prior;
         if (prior) {
-            changed = Math.abs(prior.revision - frame[6]) + Math.abs(prior.first - frame[5][0]) +
-                Math.abs(prior.text.length - frame[2].length) + !!prior.text.indexOf(frame[2]) +
-                !!prior.language.indexOf(editor.language);
-            if (editor.path) {
-                changed = changed + !!(prior.path.indexOf(editor.path) + editor.path.indexOf(prior.path));
-            }
+            changed = prior.revision != frame[6] || prior.first != frame[5][0] ||
+                prior.text != frame[2] || prior.language != editor.language || prior.path != editor.path;
         }
     }
     if (changed) {
@@ -105,17 +126,24 @@ scheduleDesktopEditorAnalysis = function(editor) {
         editor.analysisTicket = ticket;
         editor.analysisTimer = setTimeout(function() {
             editor.analysisTimer = false;
-            if (!editor.closed * !(editor.analysisSerial - ticket.id)) {
-                if (!!editor.analysisSource * !(editor.analysisSource[0] - ticket.revision)) {
+            var cached = editor.analysisSource && editor.analysisSource[0] == ticket.revision;
+            // EN: Give edits and subsequent navigation priority over copying a new revision.
+            // RU: Дать правкам и последующей навигации приоритет перед копированием ревизии.
+            var quiet = 750;
+            if (cached) {
+                quiet = 180;
+            }
+            var waiting = _root.waitDesktopEditorAnalysis(editor, ticket, quiet, function() {
+                if (cached) {
                     var analyzed = _root.runDesktopEditorAnalysis(editor, ticket, editor.analysisSource[1]);
                 } else {
                     var queued = _root.queueDesktopEditorJob(editor, ["analysis"], function(reply) {
-                        if (!editor.closed * !(editor.analysisSerial - ticket.id) * !(ticket.revision - reply[3])) {
+                        if (!editor.closed && editor.analysisSerial == ticket.id && ticket.revision == reply[3]) {
                             var copied = _root.collectDesktopEditorAnalysis(editor, ticket, [], 0, reply[2]);
                         }
                     });
                 }
-            }
+            });
         }, 95);
     }
 };

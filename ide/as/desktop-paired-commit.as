@@ -33,6 +33,9 @@ function commitDesktopScene() {
     desktopFrontVectorCameras = desktopStagedVectorCameras;
     desktopFrontVectorSlots = desktopVectorSlots;
     desktopFrontInkStyles = desktopStagedInkStyles;
+    // EN: A new scene acknowledges that a quit request left the desktop open.
+    // RU: Новый снимок подтверждает, что после запроса выхода рабочий стол остался открыт.
+    desktopQuitPending = false;
     if (desktopInputEnabled) {
         var editors = _root.commitDesktopEditors();
         var terminals = _root.commitDesktopShells();
