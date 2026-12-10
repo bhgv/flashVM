@@ -63,8 +63,10 @@ the zoomed stage. They move the viewport without editing the drawing.
 
 Use **Build → Build** or **F7** to compile the current source revision. An
 error with a source location opens the file, scrolls to the error, highlights
-the reported range, and shows the compiler message inside the editor. This
-also works for Limbo includes. **Build → Error** or **F8** revisits that location.
+the reported range, and shows the message in a balloon with a vertical pointer.
+The balloon moves around the mouse pointer and leaves the caret row visible.
+Press **Escape** or start editing to hide it. This also works for Limbo
+includes. **Build → Error** or **F8** revisits the location and shows the message.
 **Build → Log** opens the build output and shows errors without a source
 location. The original source stays the build target when the build opens an
 include or you switch to the log or terminal.
@@ -135,16 +137,20 @@ an error during teardown cannot replace the original owner traceback.
 
 Click a frame to open its source in a read-only window with the selected line
 marked. The viewer reads installed script sources and files mounted in the
-workspace VFS. On Linux it also uses `/usr/bin/addr2line` for frames in the
-matching FlashVM or DisVM executable. Those jumps require the executable's
-line tables and accessible source files. A rebuilt executable has a different
-identity, so old offsets remain visible without a source jump.
+workspace VFS. On Linux the launcher uses `/usr/bin/addr2line` after a fatal
+exit to save function names, file names and line numbers from the matching
+FlashVM or DisVM executable. The `native-*-symbolized.txt` files retain these
+locations across rebuilds. The viewer uses a symbolized copy when it matches
+the raw report. It can also look up a clicked raw address in the exact
+executable. Source jumps require the corresponding source files.
 
 On Linux x86-64 and AArch64, both hosts save native reports for `SIGSEGV`
 and `SIGABRT`. The report records the interrupted instruction and the available
 frame-pointer chain. Addresses inferred from stack contents are marked
-`[stack candidate]`. The launcher also records the process and signal if the
-host could not save a stack.
+`[stack candidate]`, including after symbolization. The launcher also records
+the process and signal if the host could not save a stack. On an abnormal exit
+or Ctrl+C the launcher gives its VM processes two seconds to close before
+reaping any that are still running.
 
 To inspect an unresponsive desktop, run the `kill -USR2 PID` command printed by
 the installed launcher in another terminal. Use the launcher PID printed in

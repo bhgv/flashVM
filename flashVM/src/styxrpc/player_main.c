@@ -5,6 +5,7 @@
 #define _POSIX_C_SOURCE 200809L /* POSIX signal, socket and file status operations. */
 #include "player_loop.h"
 #include "player_backtrace.h"
+#include "player_crash_reports.h"
 #define IDE_REPORT_NAMES_ONLY /* State slot constants; this CLI does not write reports directly. */
 #include "../../../common/debug/ide_report.h"
 #include "../../../common/debug/ide_native_report.h"
@@ -349,6 +350,10 @@ int main(int argc, char **argv)
     int flash_peer = 0;
     int windowed = 0, mode_seen = 0;
     int fd, i, result, dial, listen_once, daemon_mode;
+    if (argc == 5 && !strcmp(argv[1], "--symbolize-ide-crash"))
+    {
+        return fvm_player_symbolize_crash(argv[2], argv[3], argv[4]);
+    }
     if (argc == 2 && !strcmp(argv[1], "--help"))
     {
         puts("usage: flashvm_styx_player (--fd FD | --listen HOST PORT | --connect HOST PORT | --daemon SOCKET)\n"

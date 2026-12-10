@@ -21,14 +21,16 @@ accessibility and Cogl file-image decoding (both GdkPixbuf and the stb_image
 fallback). FlashVM provides decoded RGBA textures. The build also disables
 Cogl's Cairo atlas debugging and skips building Cogl's examples and tests.
 Clutter still uses Cairo-GObject, Pango and JSON-GLib for canvas, text and scene
-support. FlashVM's own AGG/Cairo rasterizer supplies the pixels for SWF layers.
+support. The builder compiles [JSON-GLib from the bundled sources](../json-glib/README.md)
+and installs its static archive and pkg-config data into the same SDK.
+FlashVM's own AGG/Cairo rasterizer supplies the pixels for SWF layers.
 Cogl handles transforms, blending, depth testing and shader execution. Mesa
 can execute the same GL paths on the CPU. The Linux framebuffer output
 copies rasterized pixels and has no GL or independent software 3D renderer.
 
-Build prerequisites are Git, patch, Python 3.6+, a C/C++ toolchain, make, pkg-config, autoconf,
+Build prerequisites are Git, patch, Python 3.6+, CMake 3.10+, a C/C++ toolchain, make, pkg-config, autoconf,
 automake, libtool, gettext/autopoint, gtk-doc-tools, autotools-dev, and
-development files for GLib, Pango, Cairo-GObject, JSON-GLib and X11
+development files for GLib/GIO 2.54+ (including `glib-mkenums`), Pango, Cairo-GObject and X11
 (including Xext, Xfixes, Xdamage, Xcomposite, Xrandr and Xi). Install OpenGL/GLX
 development files for GLX, or EGL/GLES2 for the GLES profile. The package
 examples below also list ATK and GdkPixbuf for the full SDK.
@@ -45,14 +47,17 @@ examples below also list ATK and GdkPixbuf for the full SDK.
 через GdkPixbuf и stb_image. FlashVM передаёт готовые RGBA-текстуры. Сборка также
 отключает отладочную выгрузку атласов Cogl через Cairo и пропускает сборку
 примеров и тестов Cogl. Clutter использует Cairo-GObject, Pango и JSON-GLib для
-холста, текста и сцен. AGG/Cairo в FlashVM растеризует слои SWF. Cogl выполняет
+холста, текста и сцен. Сборщик готовит [статическую JSON-GLib из включённых
+исходников](../json-glib/README.ru.md) и устанавливает её вместе с данными pkg-config
+в тот же SDK. AGG/Cairo в FlashVM растеризует слои SWF. Cogl выполняет
 преобразования, смешивание, проверку глубины и шейдеры. Mesa может выполнять
 тот же GL-код на CPU. Прямой вывод в Linux framebuffer копирует готовые
 пиксели, без GL и отдельного программного 3D-растеризатора.
 
-Для сборки нужны Git, patch, Python 3.6+, инструменты C/C++, make, pkg-config, autoconf, automake, libtool,
-gettext/autopoint, gtk-doc-tools, autotools-dev и пакеты разработки GLib,
-Pango, Cairo-GObject, JSON-GLib, X11 с перечисленными выше расширениями и
+Для сборки нужны Git, patch, Python 3.6+, CMake 3.10+, инструменты C/C++, make,
+pkg-config, autoconf, automake, libtool, gettext/autopoint, gtk-doc-tools,
+autotools-dev и пакеты разработки GLib/GIO 2.54+ (включая `glib-mkenums`),
+Pango, Cairo-GObject, X11 с перечисленными выше расширениями и
 OpenGL/GLX или EGL/GLES2. ATK и GdkPixbuf из списка ниже нужны полному SDK.
 
 ## Prepare the full SDK manually / Ручная подготовка полного SDK
@@ -82,12 +87,12 @@ not relabel third-party code as FlashVM MIT or modify the source Git repository.
 ## Full Linux SDK build / Сборка полного SDK под Linux
 
 Provide a native C/C++ toolchain, make, pkg-config, autoconf, automake ≥1.11,
-libtool, gettext/autopoint, gtk-doc-tools, autotools-dev and SDKs for GLib,
-GObject/GIO, Pango/PangoFT2, Cairo, ATK, JSON-GLib, GdkPixbuf, Fontconfig/FreeType,
+libtool, gettext/autopoint, gtk-doc-tools, autotools-dev, CMake 3.10+ and SDKs for
+GLib/GObject/GIO 2.54+, Pango/PangoFT2, Cairo, ATK, GdkPixbuf, Fontconfig/FreeType,
 X11/Xext/Xfixes/Xdamage/Xcomposite/Xrandr/Xi and OpenGL/GLX. On Ubuntu/Debian,
 packages include build-essential, autoconf, automake, libtool, gettext,
 autopoint, gtk-doc-tools, autotools-dev, pkg-config, libglib2.0-dev,
-libpango1.0-dev, libcairo2-dev, libatk1.0-dev, libjson-glib-dev,
+libpango1.0-dev, libcairo2-dev, libatk1.0-dev,
 libgdk-pixbuf-2.0-dev, libgl-dev, libx11-dev, libxext-dev, libxfixes-dev,
 libxdamage-dev, libxcomposite-dev, libxrandr-dev and libxi-dev. Use your
 distribution's matching versions; no dependency is fetched implicitly by CMake.
@@ -100,8 +105,8 @@ cmake --build build-clutter --target flashvm_example_clutter3d
 ./build-clutter/examples/frontends/flashvm_example_clutter3d --smoke
 ```
 
-The script builds **both fork Cogl and fork Clutter statically**, preferring
-matching installed Cogl headers/pkg-config over system versions. Other SDK
+The script builds **fork Cogl, fork Clutter and bundled JSON-GLib statically**,
+using these SDK copies to link the demos. Other SDK
 libraries may remain shared in this validation profile. The default is a Linux
 X11/OpenGL/GLX profile; v0.601 also adds the separate EGL/GLES2 profile below.
 Neither is a certified static-all-dependencies release or Android build. Failure aborts immediately; only a successful pair gets the

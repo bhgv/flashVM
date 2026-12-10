@@ -11,6 +11,8 @@
 
 #if defined(__linux__)
 #include "../../../common/debug/ide_native_identity.h"
+#define IDE_REPORT_NAMES_ONLY
+#include "../../../common/debug/ide_report.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -20,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 #define SYMBOLIZER "/usr/bin/addr2line" /* Optional system ELF/DWARF reader. */
@@ -85,31 +88,102 @@ static const char *matching_image(uint64_t identity)
 }
 
 
-/* EN: Resolve address in binary using a bounded child with no shell or network settings.
- * bytes is the caller-owned SYMBOLIZER_LINE buffer. Return the initial line length.
- * RU: Найти address в binary отдельным процессом без shell и сетевых настроек.
- * bytes — буфер на SYMBOLIZER_LINE байтов. Вернуть длину первой строки. */
-static size_t symbolize(const char *binary, uint64_t identity, char *address, char *bytes)
+/* EN: Read a monotonic timestamp in milliseconds for the whole helper run.
+ * RU: Вернуть монотонное время в миллисекундах для общего срока работы помощника. */
+static int64_t symbol_clock(void)
+{
+    struct timespec time;
+    if (clock_gettime(CLOCK_MONOTONIC, &time))
+    {
+        return -1;
+    }
+    return (int64_t)time.tv_sec * 1000 + time.tv_nsec / 1000000;
+}
+
+
+/* EN: Drain and reap child within the symbolizer deadline. Take ownership of
+ * descriptor. Discard partial results after timeout or output overflow.
+ * RU: Прочитать и дождаться child в пределах срока. Закрыть descriptor.
+ * При превышении времени или объёма отбросить неполный результат. */
+static size_t read_symbols(pid_t child, int descriptor, char *bytes, size_t capacity)
+{
+    struct pollfd ready = {0, POLLIN, 0};
+    size_t size = 0;
+    int ended = 0;
+    int64_t started = symbol_clock();
+    ready.fd = descriptor;
+    while (started >= 0 && size < capacity - 1)
+    {
+        const int64_t now = symbol_clock();
+        const int64_t remaining = started + SYMBOLIZER_WAIT - now;
+        ssize_t got;
+        int polled;
+        if (now < 0 || remaining <= 0)
+        {
+            break;
+        }
+        polled = poll(&ready, 1, (int)remaining);
+        if (polled < 0 && errno == EINTR)
+        {
+            continue;
+        }
+        if (polled <= 0)
+        {
+            break;
+        }
+        got = read(descriptor, bytes + size, capacity - size - 1);
+        if (got < 0 && errno == EINTR)
+        {
+            continue;
+        }
+        if (got <= 0)
+        {
+            ended = got == 0;
+            break;
+        }
+        size += (size_t)got;
+    }
+    close(descriptor);
+    if (!ended)
+    {
+        kill(child, SIGKILL);
+    }
+    while (waitpid(child, NULL, 0) < 0 && errno == EINTR)
+    {
+        /* EN/RU: Reap the helper / дождаться завершения помощника. */
+    }
+    bytes[size] = 0;
+    return ended ? size : 0;
+}
+
+
+/* EN/RU: See player_native_source.h. / См. player_native_source.h. */
+size_t fvm_player_native_symbols(const char *binary, uint64_t identity,
+                                 const char *const *addresses, size_t count,
+                                 int names, char *bytes, size_t capacity)
 {
     posix_spawn_file_actions_t actions;
-    char *command[5];
+    char *command[IDE_REPORT_NATIVE_FRAMES + 7];
     struct stat status;
     char locale[] = "LC_ALL=C";
     char *environment[2];
     char image[64];
-    struct pollfd ready = {0, POLLIN, 0};
     pid_t child;
     int io[2], ok, source;
-    ssize_t size = 0;
-    char *newline;
+    size_t at, arguments = 0;
+    if (!count || count > IDE_REPORT_NATIVE_FRAMES || capacity < 2)
+    {
+        return 0;
+    }
     environment[0] = locale;
     environment[1] = NULL;
-    source = open(binary, O_RDONLY);
+    source = open(binary, O_RDONLY | O_NONBLOCK);
     if (source < 0)
     {
         return 0;
     }
-    if (fstat(source, &status) || ide_native_identity(&status) != identity || pipe2(io, O_CLOEXEC))
+    if (fstat(source, &status) || !S_ISREG(status.st_mode) ||
+        ide_native_identity(&status) != identity || pipe2(io, O_CLOEXEC))
     {
         close(source);
         return 0;
@@ -122,11 +196,20 @@ static size_t symbolize(const char *binary, uint64_t identity, char *address, ch
         return 0;
     }
     snprintf(image, sizeof(image), "/proc/self/fd/%d", source);
-    command[0] = (char *)SYMBOLIZER;
-    command[1] = (char *)"-e";
-    command[2] = image;
-    command[3] = address;
-    command[4] = NULL;
+    command[arguments++] = (char *)SYMBOLIZER;
+    if (names)
+    {
+        command[arguments++] = (char *)"-f";
+        command[arguments++] = (char *)"-C";
+        command[arguments++] = (char *)"-p";
+    }
+    command[arguments++] = (char *)"-e";
+    command[arguments++] = image;
+    for (at = 0; at < count; ++at)
+    {
+        command[arguments++] = (char *)addresses[at];
+    }
+    command[arguments] = NULL;
     ok = !posix_spawn_file_actions_adddup2(&actions, io[1], STDOUT_FILENO) &&
         !posix_spawn(&child, SYMBOLIZER, &actions, NULL, command, environment);
     posix_spawn_file_actions_destroy(&actions);
@@ -134,28 +217,10 @@ static size_t symbolize(const char *binary, uint64_t identity, char *address, ch
     close(source);
     if (ok)
     {
-        ready.fd = io[0];
-        if (poll(&ready, 1, SYMBOLIZER_WAIT) > 0)
-        {
-            size = read(io[0], bytes, SYMBOLIZER_LINE - 1);
-        }
-        if (size <= 0)
-        {
-            kill(child, SIGKILL);
-        }
-        while (waitpid(child, NULL, 0) < 0 && errno == EINTR)
-        {
-            /* EN/RU: Reap the click's helper / дождаться завершения помощника. */
-        }
+        return read_symbols(child, io[0], bytes, capacity);
     }
     close(io[0]);
-    if (size <= 0)
-    {
-        return 0;
-    }
-    bytes[size] = 0;
-    newline = strchr(bytes, '\n');
-    return newline && bytes[0] != '?' ? (size_t)(newline - bytes) : 0;
+    return 0;
 }
 
 
@@ -166,7 +231,8 @@ static FVM_Result read_native(FVM_Context *context, FVM_Object *self, unsigned c
 {
     uint64_t identity, offset;
     char address[19], bytes[SYMBOLIZER_LINE];
-    const char *image;
+    const char *image, *addresses[1];
+    const char *end;
     size_t size;
     FVM_Value value;
     (void)self;
@@ -181,8 +247,10 @@ static FVM_Result read_native(FVM_Context *context, FVM_Object *self, unsigned c
     memcpy(address, "0x", 2);
     memcpy(address + 2, args[1].string, size);
     address[2 + size] = 0;
-    size = symbolize(image, identity, address, bytes);
-    if (size && fvm_value_string_bytes(&value, bytes, size) == FVM_OK)
+    addresses[0] = address;
+    size = fvm_player_native_symbols(image, identity, addresses, 1, 0, bytes, sizeof(bytes));
+    end = size ? strchr(bytes, '\n') : NULL;
+    if (end && bytes[0] != '?' && fvm_value_string_bytes(&value, bytes, (size_t)(end - bytes)) == FVM_OK)
     {
         return fvm_value_to_string(context, &value, out);
     }

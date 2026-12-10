@@ -40,5 +40,5 @@ paintDesktopCompilerMark = function(editor) {
     } else {
         editor.compileMarkKey = false;
     }
-    var painted = _root.paintDesktopDiagnosticOverlay(pane, current, mark);
+    var painted = _root.paintDesktopDiagnosticOverlay(editor, current, mark);
 };

@@ -78,11 +78,11 @@ def main():
 
                 paired_exchange(workspace, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS compiler range and arrow overlay preserved the source viewport",), timeout=30)
+                                ("PASS diagnostic balloon moved, dismissed, and left the source viewport intact",), timeout=30)
                 for path, code in inputs.items():
                     if (workspace / path).read_bytes() != code.encode():
                         raise RuntimeError(f"{mode} {name}: build changed {path}")
-                print(f"PASS {mode} {name}: source range, arrow tooltip, full viewport and F8", flush=True)
+                print(f"PASS {mode} {name}: diagnostic balloon, pointer, Escape, F8 and typing", flush=True)
 
 
 if __name__ == "__main__":

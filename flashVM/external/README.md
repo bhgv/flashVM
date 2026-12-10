@@ -17,6 +17,7 @@ are documented in the [root external directory](../../external/README.md).
 | libunibreak | 6.1 | `FONTS` |
 | fribidi | 1.0.16 | `FONTS` |
 | [sqlite](../../external/sqlite/PROVENANCE.json) | 3.50.4 amalgamation | `SQLITE` (default) |
+| [JSON-GLib](json-glib/README.md) | 1.6.6, LGPL-2.1-or-later | Linux Clutter3D SDK, GLX and GLES2 |
 | libpng | 1.6.59 | `IMAGE_CODECS` (default) |
 | giflib | 5.2.2 | `IMAGE_CODECS` |
 | libjpeg | IJG 9f | `IMAGE_CODECS` |

@@ -26,31 +26,68 @@ function onDesktopRecord() {
 }
 
 
-// EN: Verify the drawn overlay once the worker has centered the error, then retry via F8.
-// RU: Проверить отрисованную подсказку после перехода к ошибке и повторить переход через F8.
+// EN: Move the mouse into the balloon and check the new rectangle and the source mark.
+// RU: Навести мышь на балун и проверить новое положение и отметку исходника.
+checkBuildErrorMouse = function(pane, overlay) {
+    var before = overlay._desktopDiagnosticTip;
+    var point = [];
+    var x = before[0] + before[2] / 2;
+    var y = before[1] + before[3] / 2;
+    point.x = x;
+    point.y = y;
+    var converted = pane.localToGlobal(point);
+    var moved = _root.hoverDesktopEditorDiagnostic(pane._desktopEditor, point.x, point.y);
+    var after = overlay._desktopDiagnosticTip;
+    var caret = pane._desktopEditor.diagnosticCaret;
+    var clear = after && (x < after[0] || x > after[0] + after[2] || y < after[1] || y > after[1] + after[3]);
+    var caretClear = after && (!caret || after[1] >= caret[1] || after[1] + after[3] <= caret[0]);
+    var anchorInside = after && after[4] >= after[0] + 11 && after[4] <= after[0] + after[2] - 11;
+    buildErrorPlacement = before + " -> " + after + " / caret " + caret;
+    buildErrorPlacement = buildErrorPlacement + " / " + clear + " / " + caretClear + " / " + anchorInside;
+    var away = _root.hoverDesktopEditorDiagnostic(false, 0 - 20, 0 - 20);
+    return clear && caretClear && anchorInside && pane.compileError == overlay && overlay._desktopDiagnosticRange;
+};
+
+
+// EN: Observe a built diagnostic, dismiss it with Escape, revisit with F8,
+// then make sure the first typed character hides the revisited balloon.
+// RU: Проверить диагноз сборки, скрыть по Escape, вернуть по F8 и убедиться,
+// что первый введённый символ прячет балун.
 verifyBuildErrorOverlay = function() {
     var pane = _root.desktopRootWindow(buildErrorSlot);
     var overlay = pane.compileError;
     var phase = buildErrorPhase;
     if (buildErrorObserved && desktopLocalActive == buildErrorSlot && overlay._desktopDiagnosticTip &&
-        overlay.message.text == buildErrorNote && overlay._desktopDiagnosticRange &&
+        overlay.balloon.message.text == buildErrorNote && overlay._desktopDiagnosticRange &&
         pane._hitHeight - pane.body._y - pane.body._height <= 16) {
-        if (phase == 2) {
+        if (phase == 2 && _root.checkBuildErrorMouse(pane, overlay)) {
             originalErrorSlot = buildErrorSlot;
-            buildErrorPhase = 3;
-            buildErrorObserved = false;
-            var sent = _root.sendBuildErrorTestInput("fvd1:000000040000000000000077000000010000000000000000");
+            var escaped = _root.dispatchDesktopFocusedKey(1, 27, 1, "", false);
+            if (escaped && !overlay._desktopDiagnosticTip && overlay._desktopDiagnosticRange) {
+                buildErrorPhase = 3;
+                buildErrorObserved = false;
+                var key = _root.dispatchDesktopFocusedKey(1, 119, 1, "", false);
+                if (!key) {
+                    var sent = _root.sendBuildErrorTestInput("fvd1:000000040000000000000077000000010000000000000000");
+                }
+            }
         }
         if (phase == 3 && buildErrorSlot == originalErrorSlot) {
-            buildErrorPhase = 4;
-            trace("PASS compiler range and arrow overlay preserved the source viewport");
-            var closed = _root.sendBuildErrorTestInput("fvd1:000000010000000100010003000000000000000000000000");
+            var typed = _root.dispatchDesktopFocusedKey(4, 0, 0, "x", false);
+            if (typed && !overlay._desktopDiagnosticTip) {
+                buildErrorPhase = 4;
+                trace("PASS diagnostic balloon moved, dismissed, and left the source viewport intact");
+                var closed = _root.sendBuildErrorTestInput("fvd1:000000010000000100010003000000000000000000000000");
+            }
         }
     }
     if (buildErrorPhase != 4) {
         if (getTimer() > 20000 && desktopReady && !desktopOpen) {
             trace("FAIL build overlay " + phase + " / " + buildErrorObserved + " / " + desktopLocalActive +
-                " / " + buildErrorSlot + " / " + overlay.message.text);
+                " / " + buildErrorSlot + " / " + overlay.balloon.message.text);
+            trace("Diagnostic geometry " + overlay._desktopDiagnosticTip + " / " + buildErrorPlacement);
+            trace("Diagnostic serial " + pane._desktopCompileMark[5] + " / " + pane._desktopEditor.dismissedCompileSerial);
+            trace("Diagnostic range " + pane._desktopEditor.frame[9] + " / " + overlay._desktopDiagnosticRange);
             buildErrorPhase = 4;
             var quit = desktopChromeCommands.push([1, 7, ""]);
         } else {

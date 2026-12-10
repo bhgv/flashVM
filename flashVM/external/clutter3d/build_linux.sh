@@ -46,6 +46,12 @@ export AUTOMAKE ACLOCAL
 # Preserve caller-provided dependency SDK paths, then prefer the matching fork Cogl.
 PKG_CONFIG_PATH="$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 export PKG_CONFIG_PATH
+# EN/RU: Prepare the private JSON-GLib SDK before Cogl and Clutter configure.
+# Собрать частный SDK JSON-GLib перед конфигурированием Cogl и Clutter.
+script_dir=$(cd "$(dirname "$0")" && pwd)
+"${CMAKE:-cmake}" -G 'Unix Makefiles' -H"$script_dir/../json-glib" \
+    -B"$sources/json-glib-build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix"
+"${CMAKE:-cmake}" --build "$sources/json-glib-build" --target install -- -j"$jobs"
 cogl_image_options=
 cogl_subdirs=
 clutter_image_options=

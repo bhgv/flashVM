@@ -9,7 +9,7 @@
 интерпретатором, обе сборки SDL2, консоль, Clutter3D, Linux framebuffer и SDL3 GPU.
 В меню **Clutter3D** выберите **OpenGL / GLX** (по умолчанию) или **OpenGL ES 2 / EGL**.
 При первой сборке под Linux проект загрузит закреплённые исходники Clutter/Cogl
-и соберёт компактный SDK. Можно также ввести путь к готовому SDK. Если задана
+и соберёт компактный SDK со встроенной JSON-GLib. Можно также ввести путь к готовому SDK. Если задана
 `FVM_CLUTTER3D_SDK`, клавиша Enter принимает этот путь.
 [Зависимости и сборка SDK](../flashVM/external/clutter3d/README.md)
 

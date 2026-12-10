@@ -31,7 +31,9 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
             }
             if (!handled && kind == 2 && !code && phase == 1) {
                 var picked = _root.pickDesktopPane();
-                var value = _root.hoverDesktopDebugSource(_root.desktopCodePointerEditor(), desktopPointerX, desktopPointerY);
+                var editor = _root.desktopCodePointerEditor();
+                var diagnostic = _root.hoverDesktopEditorDiagnostic(editor, desktopPointerX, desktopPointerY);
+                var value = _root.hoverDesktopDebugSource(editor, desktopPointerX, desktopPointerY);
                 var watchTip = _root.hoverDesktopWatch(desktopPointerPane, desktopPointerX, desktopPointerY);
                 var tip = _root.hoverDesktopSVGToolHint(desktopPointerPane._desktopVector, desktopPointerX, desktopPointerY);
                 if (desktopSVGMovieHover || desktopPointerPane._desktopNote.preview.sceneMovie) {

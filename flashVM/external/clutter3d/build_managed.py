@@ -15,6 +15,7 @@ from prepare_sources import REPOSITORY, REVISION, prepare
 
 
 HERE = Path(__file__).resolve().parent
+JSON_GLIB = HERE.parent / "json-glib"  # EN/RU: Private SDK recipe / Рецепт частного SDK.
 
 
 # EN: Find or fetch the pinned Git object in the locked cache. An explicit local
@@ -46,6 +47,8 @@ def build_key(renderer):
     digest = hashlib.sha256(f"{REVISION}\n{renderer}\n".encode())
     recipes = [HERE / "build_linux.sh", HERE / "prepare_sources.py",
                *sorted((HERE / "patches").glob("*.patch"))]
+    recipes.extend([JSON_GLIB / "CMakeLists.txt", *sorted(JSON_GLIB.glob("*.in"))])
+    recipes.extend(sorted(path for path in (JSON_GLIB / "upstream").rglob("*") if path.is_file()))
     for recipe in recipes:
         digest.update(hashlib.sha256(recipe.read_bytes()).digest())
     return f"{renderer}-{digest.hexdigest()[:20]}"

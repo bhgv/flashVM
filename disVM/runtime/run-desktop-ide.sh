@@ -141,18 +141,79 @@ if [ -f "$SCRIPT_DIR/desktop-view.swd" ]; then
 fi
 daemon=
 client=
+reaped_dis=
+dis_status=0
+
+
+# EN: Resolve frames for the fatal exit of a launcher-owned VM while its
+# binary is still installed. A raw report remains available on any failure.
+# RU: Расшифровать кадры аварийного процесса, пока установлен его бинарник.
+# При ошибке исходный отчёт остаётся доступен.
+symbolize_engine()
+{
+    case "$4" in
+        134|139)
+            if [ -n "$2" ] && [ -n "${FVM_IDE_CRASH_DIR:-}" ]; then
+                "$player" --symbolize-ide-crash "$1" "$2" "$3" >/dev/null 2>&1 || :
+            fi
+            ;;
+    esac
+}
+
+# EN: Check that the Linux PID still names a live child of this launcher.
+# RU: Проверить, что PID в Linux всё ещё принадлежит живому дочернему процессу.
+engine_running()
+{
+    [ -n "$1" ] && IFS= read -r engine_stat 2>/dev/null <"/proc/$1/stat" || return 1
+    fields=${engine_stat##*) }
+    case "$fields" in
+        Z\ *|X\ *) return 1 ;;
+    esac
+    parent=${fields#* }
+    [ "${parent%% *}" = "$$" ]
+}
+
+
+# EN: Stop both owned engines together. Give them time to close the shared
+# session, then reap either engine that stayed alive without losing the
+# initiating crash report.
+# RU: Остановить оба дочерних процесса одновременно. Дать им закрыть общую
+# сессию, затем завершить и дождаться зависших, сохранив исходный отчёт о сбое.
 clean()
 {
+    trap '' INT TERM HUP USR2
+    for pid in "$client" "$daemon"; do
+        if engine_running "$pid"; then
+            kill -TERM "$pid" 2>/dev/null || :
+        fi
+    done
+    attempt=0
+    while [ "$attempt" -lt 40 ]; do
+        if ! engine_running "$client" && ! engine_running "$daemon"; then
+            break
+        fi
+        attempt=$((attempt + 1))
+        sleep 0.05
+    done
     if [ -n "$client" ]; then
-        kill "$client" 2>/dev/null || :
+        if engine_running "$client"; then
+            kill -KILL "$client" 2>/dev/null || :
+        fi
         wait "$client" 2>/dev/null || :
     fi
     if [ -n "$daemon" ]; then
-        kill "$daemon" 2>/dev/null || :
+        forced=0
+        if engine_running "$daemon" && kill -KILL "$daemon" 2>/dev/null; then
+            forced=1
+        fi
         daemon_status=0
         wait "$daemon" 2>/dev/null || daemon_status=$?
-        record_process_exit FlashVM "$daemon_status"
+        if [ "$forced" -eq 0 ]; then
+            record_process_exit FlashVM "$daemon_status"
+            symbolize_engine flashvm "$daemon" "$player" "$daemon_status"
+        fi
     fi
+    symbolize_engine disvm "$reaped_dis" "$disvm" "$dis_status"
     if [ -f "$session/player.log" ]; then
         cat "$session/player.log"
     fi
@@ -200,6 +261,8 @@ while :; do
     fi
 done
 record_process_exit DisVM "$status"
+reaped_dis=$client
+dis_status=$status
 client=
 # The player completes capture and tears down the session on disconnect.
 if [ -n "$capture" ] && [ "$status" -eq 0 ]; then

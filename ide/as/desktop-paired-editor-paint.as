@@ -6,8 +6,8 @@
 // EN: Show the file/view failure inline while preserving the local buffer.
 // RU: Показать ошибку файла или вида в окне с сохранением локального буфера.
 desktopEditorError = function(editor, message) {
-    if (!editor.closed * !(!editor.pane)) {
-        var shown = _root.paintDesktopSourceNotice(editor.pane, message);
+    if (!editor.closed && editor.pane) {
+        var shown = _root.paintDesktopSourceNotice(editor, message);
         var painted = _root.presentDesktopEditor(editor.pane);
     }
 };

@@ -5,6 +5,21 @@
 desktopCrashSource = false; // EN/RU: Reusable source peek / окно просмотра исходника.
 
 
+// EN: Parse a file and an exact source line from script or native text.
+// RU: Прочитать файл и точную строку из скриптового или нативного кадра.
+desktopCrashSourceLocation = function(address) {
+    var file = false;
+    var divider = address.lastIndexOf(":");
+    if (divider > 0) {
+        var line = Number(address.substr(divider + 1));
+        if (line > 0 && line == Math.floor(line)) {
+            file = [address.substring(0, divider), line];
+        }
+    }
+    return file;
+};
+
+
 // EN: Split a rendered script frame into path and one-based source line.
 // RU: Извлечь путь и строку от единицы из отображаемого кадра скрипта.
 desktopCrashFramePosition = function(row) {
@@ -31,12 +46,13 @@ desktopCrashFramePosition = function(row) {
                 }
             }
         }
-        var divider = address.lastIndexOf(":");
-        if (divider > 0) {
-            var line = Number(address.substr(divider + 1));
-            if (line > 0 && line == Math.floor(line)) {
-                position = [address.substring(0, divider), line];
-            }
+        position = _root.desktopCrashSourceLocation(address);
+    }
+    if (!position && row.indexOf("  native #") == 0) {
+        var source = row.indexOf(" at ", 10);
+        if (source > 0) {
+            var address = row.substr(source + 4).split(" (+")[0].split(" [stack candidate]")[0];
+            position = _root.desktopCrashSourceLocation(address.split(" (discriminator ")[0]);
         }
     }
     if (!position && row.indexOf("  #") == 0) {
@@ -116,12 +132,7 @@ pressDesktopCrashFrame = function(note, x, y) {
         var symbol = hostInput.resolveCrashNativeFrame(file[0], file[2]);
         file = false;
         if (symbol) {
-            var location = symbol.split(" (")[0];
-            var divider = location.lastIndexOf(":");
-            var line = Number(location.substr(divider + 1));
-            if (divider > 0 && line > 0) {
-                file = [location.substring(0, divider), line];
-            }
+            file = _root.desktopCrashSourceLocation(symbol.split(" (discriminator ")[0]);
         }
         if (!file) {
             note.pane.caption.text = "Crash Report · Native source unavailable";

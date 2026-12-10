@@ -14,6 +14,9 @@
 #define IDE_REPORT_EXIT "exit.txt" /* Latest abnormal OS process exit. */
 #define IDE_REPORT_NATIVE_FLASH "native-flashvm.txt" /* Latest native stack from FlashVM. */
 #define IDE_REPORT_NATIVE_DIS "native-disvm.txt" /* Latest native stack from DisVM. */
+#define IDE_REPORT_SYMBOLS_FLASH "native-flashvm-symbolized.txt" /* Source frames resolved after exit. */
+#define IDE_REPORT_SYMBOLS_DIS "native-disvm-symbolized.txt" /* Source frames resolved after exit. */
+#define IDE_REPORT_NATIVE_FRAMES 24U /* Maximum native frames captured in one stack. */
 #define IDE_REPORT_THREADS_FLASH "threads-flashvm.txt" /* Latest FlashVM thread snapshot. */
 #define IDE_REPORT_THREADS_DIS "threads-disvm.txt" /* Latest DisVM thread snapshot. */
 #define IDE_REPORT_SEEN "dismissed.txt" /* Exact combined report dismissed in the UI. */

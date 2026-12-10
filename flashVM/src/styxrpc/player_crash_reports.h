@@ -13,4 +13,16 @@
  * хранилище. host удерживает вызывающий. Вернуть код VM. */
 FVM_Result fvm_player_crash_reports_install(FVM_Context *context, FVM_Object *host);
 
+
+/* EN: Read a fixed state slot into bytes with limit bytes available.
+ * RU: Прочитать фиксированный файл отчёта в bytes ёмкостью limit байт. */
+size_t fvm_player_read_report_slot(const char *slot, char *bytes, size_t limit);
+
+
+/* EN: Save a source-resolved copy after the launcher reaps engine with pid.
+ * image is the executable selected by that launcher. Return CLI status.
+ * RU: Сохранить отчёт с исходниками после выхода engine с pid. image — его
+ * исполняемый файл от лаунчера. Вернуть код завершения программы. */
+int fvm_player_symbolize_crash(const char *engine, const char *pid, const char *image);
+
 #endif

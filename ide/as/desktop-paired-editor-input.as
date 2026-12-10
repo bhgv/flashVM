@@ -74,7 +74,7 @@ queueDesktopEditorKey = function(code, phase, control, source) {
 // RU: Дать активному окну кода принять навигацию до закрытия и команд стола.
 dispatchDesktopCodeToolKey = function(terminal, svg, kind, code, phase, control) {
     var handled = false;
-    if (!terminal * !desktopField * !desktopMenuOpen * !desktopClipMenu * !desktopTutorialFocused) {
+    if (!terminal && !desktopField && !desktopMenuOpen && !desktopClipMenu && !desktopTutorialFocused) {
         var editor = _root.activeDesktopEditor();
         if (svg) {
             editor = false;
@@ -82,12 +82,20 @@ dispatchDesktopCodeToolKey = function(terminal, svg, kind, code, phase, control)
         if (desktopClipFocus) {
             editor = desktopClipFocus;
         }
-        if (!!editor * !editor.closed) {
-            if (!!editor.codeHelp * !(kind - 1) * !(code - 27) * phase) {
+        if (editor && !editor.closed) {
+            var escape = kind == 1 && code == 27 && phase;
+            var dismissed = false;
+            if (escape) {
+                dismissed = _root.dismissDesktopEditorDiagnostic(editor);
+            }
+            if (kind == 1 && code == 119 && phase) {
+                var reopened = _root.reopenDesktopEditorDiagnostic(editor);
+            }
+            if (editor.codeHelp && escape) {
                 var closed = _root.closeDesktopCodeHelp(editor, true);
                 handled = true;
             } else {
-                handled = _root.handleDesktopCodeCompletionKey(editor, kind, code, phase, control);
+                handled = _root.handleDesktopCodeCompletionKey(editor, kind, code, phase, control) || dismissed;
             }
         }
     }

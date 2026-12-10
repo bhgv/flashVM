@@ -8,6 +8,7 @@ import re
 import resource
 import select
 import signal
+from shutil import copy2
 import subprocess
 import sys
 import time
@@ -32,6 +33,26 @@ def wait_for(path, seconds=8):
 # RU: Отключить core-файлы для тестовых дочерних процессов.
 def disable_core():
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+
+# EN: Persist names/lines from the actual executable and reject another image.
+# RU: Сохранить имена и строки данного бинарника и отвергнуть другой образ.
+def check_symbolized(args, state, engine, pid, raw, env):
+    image = args.player if engine == "flashvm" else args.disvm / "disvm"
+    call = (args.player, "--symbolize-ide-crash", engine, str(pid))
+    subprocess.run((*call, image), env=env, check=True, timeout=5)
+    path = state / f"native-{engine}-symbolized.txt"
+    symbols = path.read_text()
+    if symbols.splitlines()[:3] != raw.splitlines()[:3] or not re.search(
+            r"^  native #\d+ .+ at ", symbols, flags=re.MULTILINE):
+        raise RuntimeError(f"missing named {engine} frame:\n{symbols}")
+    copy = state / "other-build"
+    copy2(image, copy)
+    if subprocess.run((*call, copy), env=env, timeout=5).returncode == 0 or path.read_text() != symbols:
+        raise RuntimeError("another executable replaced the symbolized crash")
+    if (state / f"native-{engine}.txt").read_text() != raw:
+        raise RuntimeError("symbolization changed the original native report")
+    print(f"PASS {engine}: saved named native frames for the exact executable")
 
 
 # EN: Request a live snapshot, then interrupt the same production host fatally.
@@ -70,6 +91,8 @@ def check_host(args, root, engine):
                 if child.returncode != -fatal or len(numbers) < 2 or f"native crash, signal {fatal.value}" not in stack:
                     raise RuntimeError(f"{engine} exited {child.returncode}:\n{stack}\n{errors}")
                 print(f"PASS {engine}: live thread snapshot and a native signal {fatal.value} stack")
+                if Path("/usr/bin/addr2line").is_file():
+                    check_symbolized(args, state, engine, child.pid, stack, env)
             finally:
                 if child.poll() is None:
                     child.kill()
@@ -147,6 +170,62 @@ done
                 child.terminate()
 
 
+# EN: Run the real launcher with two stubborn children. Exercise an OS crash
+# and terminal interrupt without making a listening socket or leaving cores.
+# RU: Запустить лаунчер с двумя непослушными потомками. Проверить аварийное
+# завершение и Ctrl+C без слушающего сокета и файлов core.
+def check_launcher_exit(root, crash):
+    state = root / ("launcher-crash" if crash else "launcher-interrupt")
+    state.mkdir()
+    player = state / "player"
+    dis = state / "dis"
+    for path in (player, dis):
+        path.write_text("""#!/bin/sh
+name=${0##*/}
+if [ "$1" = --symbolize-ide-crash ]; then
+    printf '%s\\n' "$2 $3 $4" > "$FVM_IDE_CRASH_DIR/symbolized"
+    exit 0
+fi
+trap '' INT TERM
+if [ "$name" = player ]; then
+    printf 'styx listening %s\\n' "$2"
+fi
+printf '%s\\n' "$$" > "$FVM_IDE_CRASH_DIR/$name.pid.tmp"
+mv "$FVM_IDE_CRASH_DIR/$name.pid.tmp" "$FVM_IDE_CRASH_DIR/$name.pid"
+if [ "$name" = dis ] && [ "$DESKTOP_LAUNCHER_TEST_CRASH" = 1 ]; then
+    kill -SEGV "$$"
+fi
+while [ ! -f "$FVM_IDE_CRASH_DIR/stop" ]; do
+    sleep 0.02
+done
+""")
+        path.chmod(0o700)
+    env = dict(os.environ, XDG_RUNTIME_DIR=str(state), FVM_IDE_CRASH_DIR=str(state),
+               FLASHVM_STYX_PLAYER=str(player), DISVM_EXECUTABLE=str(dis),
+               DESKTOP_LAUNCHER_TEST_CRASH=str(int(crash)))
+    launch = Path(__file__).resolve().parents[2] / "disVM/runtime/run-desktop-ide.sh"
+    with subprocess.Popen((launch, "--headless"), env=env, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, text=True, preexec_fn=disable_core) as child:
+        try:
+            pids = [int(wait_for(state / f"{name}.pid")) for name in ("player", "dis")]
+            if not crash:
+                child.send_signal(signal.SIGINT)
+            output, errors = child.communicate(timeout=6)
+            if child.returncode != (139 if crash else 130) or any(Path(f"/proc/{pid}").exists() for pid in pids):
+                raise RuntimeError(f"launcher exit {child.returncode}, expected both VM children reaped:\n{output}{errors}")
+            report = state / "exit.txt"
+            if crash and ("DisVM: terminated by signal 11" not in report.read_text() or
+                          (state / "symbolized").read_text().strip() != f"disvm {pids[1]} {dis}"):
+                raise RuntimeError("launcher lost the initiating crash or did not symbolize it")
+            if not crash and report.exists():
+                raise RuntimeError("interrupt produced a crash report")
+            print(f"PASS launcher stopped both VMs after {'DisVM SIGSEGV' if crash else 'Ctrl+C'}")
+        finally:
+            (state / "stop").touch()
+            if child.poll() is None:
+                child.terminate()
+
+
 # EN: Run against the binaries from the supplied two build directories.
 # RU: Проверить бинарники из двух переданных каталогов сборки.
 def main():
@@ -160,6 +239,8 @@ def main():
             check_host(args, Path(directory), engine)
         check_blocked(Path(directory), args.cc)
         check_launcher(Path(directory))
+        for crash in (True, False):
+            check_launcher_exit(Path(directory), crash)
 
 
 if __name__ == "__main__":

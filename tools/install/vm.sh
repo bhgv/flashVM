@@ -87,6 +87,10 @@ install_vm() {
     elif [[ "$display" == CLUTTER3D ]]; then
         install_program "$base" flashvm_example_clutter3d "$destination"
         install_program "$base" flashvm_example_clutter3d_layers "$destination"
+        sdk_cache=$(sed -n 's/^FVM_CLUTTER3D_SDK:PATH=//p' "$base/CMakeCache.txt")
+        if [[ -n "$sdk_cache" && -f "$sdk_cache/share/licenses/json-glib/COPYING" ]]; then
+            copy_file "$sdk_cache/share/licenses/json-glib/COPYING" "$destination/LICENSES/JSON-GLib.txt"
+        fi
     elif [[ "$display" == FB ]]; then
         install_program "$base" flashvm_example_linux_fb "$destination"
     fi

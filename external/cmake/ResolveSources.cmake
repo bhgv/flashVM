@@ -4,9 +4,9 @@
 
 
 # EN: Return the source directory in output. The release names the archive's
-# root directory and sha256 pins its bytes. An incomplete extraction is discarded.
+# root and sha256 pins its bytes at url and any additional mirror URLs.
 # RU: Вернуть путь к исходникам через output. release задаёт корень архива,
-# sha256 закрепляет его содержимое. Незавершённая распаковка не используется.
+# а sha256 закрепляет его содержимое по url и дополнительным адресам зеркал.
 function(fvm_resolve_sources output release url sha256)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/upstream/CMakeLists.txt")
         set("${output}" "${CMAKE_CURRENT_SOURCE_DIR}/upstream" PARENT_SCOPE)
@@ -24,20 +24,27 @@ function(fvm_resolve_sources output release url sha256)
             file(SHA256 "${archive}" actual)
         endif()
         if(NOT actual STREQUAL sha256)
-            message(STATUS "Downloading ${release} sources")
-            file(DOWNLOAD "${url}" "${archive}.part" TLS_VERIFY ON
-                TIMEOUT 120 INACTIVITY_TIMEOUT 30 STATUS download_status)
-            list(GET download_status 0 download_code)
-            if(NOT download_code EQUAL 0)
+            set(verified FALSE)
+            foreach(candidate IN ITEMS "${url}" ${ARGN})
+                message(STATUS "Downloading ${release} sources from ${candidate}")
+                file(DOWNLOAD "${candidate}" "${archive}.part" TLS_VERIFY ON
+                    TIMEOUT 120 INACTIVITY_TIMEOUT 30 STATUS download_status)
+                list(GET download_status 0 download_code)
+                if(download_code EQUAL 0)
+                    file(SHA256 "${archive}.part" actual)
+                    if(actual STREQUAL sha256)
+                        file(RENAME "${archive}.part" "${archive}")
+                        set(verified TRUE)
+                        break()
+                    endif()
+                    set(download_status "SHA-256 mismatch")
+                endif()
                 file(REMOVE "${archive}.part")
-                message(FATAL_ERROR "Cannot fetch ${release}: ${download_status}. Initialize the dependency submodule for an offline build.")
+                message(STATUS "Download failed from ${candidate}: ${download_status}")
+            endforeach()
+            if(NOT verified)
+                message(FATAL_ERROR "Cannot fetch ${release}. For an offline build, place the verified archive at ${archive} (SHA-256 ${sha256}).")
             endif()
-            file(SHA256 "${archive}.part" actual)
-            if(NOT actual STREQUAL sha256)
-                file(REMOVE "${archive}.part")
-                message(FATAL_ERROR "SHA-256 mismatch for ${release}. Initialize the dependency submodule for an offline build.")
-            endif()
-            file(RENAME "${archive}.part" "${archive}")
         endif()
 
         set(stage "${cache}/extract")

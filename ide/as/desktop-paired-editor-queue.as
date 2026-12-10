@@ -51,6 +51,15 @@ sendDesktopEditorJob = function(editor) {
 // RU: Удержать копию команды до пробуждения. Колбэк остаётся у владельца.
 queueDesktopEditorJob = function(editor, message, done, independent) {
     if (!editor.closed && !editor.stopped) {
+        if (editor.pane._desktopCompileMark || editor.pane.sourceNotice) {
+            var action = message[0];
+            var code = message[1];
+            if ((action == "key" && (code == 0 || code == 8 || code == 9 || code == 13 || code == 46 ||
+                (message[2] && (code == 89 || code == 90)))) ||
+                action == "paste" || action == "complete" || (action == "copy" && message[1])) {
+                var dismissed = _root.dismissDesktopEditorDiagnostic(editor);
+            }
+        }
         var entry = [message, done];
         if (independent) {
             entry.independent = true;

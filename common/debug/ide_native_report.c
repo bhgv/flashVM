@@ -55,6 +55,8 @@ void ide_native_report_fault(int number, const void *context)
         append_number(&report, (uintptr_t)now.tv_sec, 10);
         append_text(&report, ".");
         append_number(&report, (uintptr_t)now.tv_nsec, 10);
+        append_text(&report, "\nProcess ");
+        append_number(&report, (uintptr_t)getpid(), 10);
         append_text(&report, "\n");
         append_sample(&report, &sample, IDE_NATIVE_FRAMES);
         if (write(fatal_fd, report.bytes, report.size) == (ssize_t)report.size)

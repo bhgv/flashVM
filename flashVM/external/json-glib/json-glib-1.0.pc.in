@@ -1,0 +1,12 @@
+# Copyright (c) 2026 bhgv
+# EN/RU: Export the private JSON-GLib SDK / Описание частного SDK JSON-GLib.
+prefix=@CMAKE_INSTALL_PREFIX@
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: JSON-GLib
+Description: JSON parser for GLib
+Version: @PROJECT_VERSION@
+Requires: gio-2.0 >= 2.54.0
+Libs: -L${libdir} -ljson-glib-1.0
+Cflags: -I${includedir}/json-glib-1.0

@@ -1,0 +1,6 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Configure the library-only build against Linux and the GLib SDK.
+ * RU: Настроить сборку библиотеки для Linux и SDK GLib.
+ */
+#cmakedefine HAVE_UNISTD_H 1
+#define GETTEXT_PACKAGE "json-glib-1.0"

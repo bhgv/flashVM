@@ -8,7 +8,8 @@ Run `python3 build-menu.py` from the repository root and select **FlashVM**.
 Enter accepts **SDL2 with JIT**. The same list offers SDL2 with the interpreter,
 both SDL2 variants, console, Clutter3D, Linux framebuffer and SDL3 GPU. In **Clutter3D**,
 choose **OpenGL / GLX** (the default) or **OpenGL ES 2 / EGL**. The first
-Linux build fetches the pinned Clutter/Cogl sources and builds a compact SDK.
+Linux build fetches the pinned Clutter/Cogl sources and builds a compact SDK
+with the bundled JSON-GLib.
 You can also enter a prepared SDK directory. If `FVM_CLUTTER3D_SDK` is set,
 Enter accepts that path. [SDK prerequisites](../flashVM/external/clutter3d/README.md)
 

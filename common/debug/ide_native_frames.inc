@@ -6,7 +6,7 @@
 enum
 {
     IDE_NATIVE_SCAN_WORDS = 256, /* Check stack words when optimized library code omits frame pointers. */
-    IDE_NATIVE_FRAMES = 24,  /* Bound stack work and fit a sample in one pipe write. */
+    IDE_NATIVE_FRAMES = IDE_REPORT_NATIVE_FRAMES, /* Fit a sample in one pipe write. */
     IDE_NATIVE_MODULES = 192, /* Startup executable mappings available in handlers. */
     IDE_NATIVE_MODULE_PATH = 384, /* Maximum recorded absolute module path. */
     IDE_NATIVE_STACK_SPAN = 16 * 1024 * 1024 /* Maximum readable span above the interrupted SP. */

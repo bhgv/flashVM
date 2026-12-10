@@ -1,0 +1,12 @@
+{
+  "name": "json-glib",
+  "version": "1.6.6",
+  "revision": "3cf2b53667a73376c852e08dcadd197a5f8325b9",
+  "source_url": "https://codeload.github.com/GNOME/json-glib/tar.gz/refs/tags/1.6.6",
+  "archive": "json-glib-1.6.6.tar.gz",
+  "archive_sha256": "bf4d1cd6c343ce13b9258e6703a0411a3b659887b65877e85a2aa488ae18b865",
+  "license": "LGPL-2.1-or-later; see upstream/COPYING",
+  "vendored_scope": "Library C sources, headers, generation templates and COPYING",
+  "local_changes": [],
+  "offline_build": true
+}
