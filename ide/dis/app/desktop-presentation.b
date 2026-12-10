@@ -88,6 +88,11 @@ refreshpanes(desktop: ref DesktopState)
         if (desktop.startpage && (index == 1 || index == 2)) {
             desktop.request.phase = desktop.desk->Parked;
         }
+        reveal := 0;
+        if (desktop.windows[index] == desktop.localconsole) {
+            desktop.request.phase = desktop.localconsoleview;
+            reveal = desktop.request.phase == desktop.desk->RevealDocked;
+        }
         desktop.request.window = index + 1;
         desktop.request.title = caption(snapshot, index + 1);
         if (snapshot.path == "" && desktop.draftnames[index] != "") {
@@ -116,7 +121,7 @@ refreshpanes(desktop: ref DesktopState)
         }
         # An unchanged pane needs no layout call or new scene geometry.
         # Для прежнего содержимого панели пересчитывать геометрию не нужно.
-        if (desktop.paired && prior.kind == snapshot.kind &&
+        if (desktop.paired && !reveal && prior.kind == snapshot.kind &&
             desktop.publishedtitles[index] == desktop.request.title &&
             (prior.body == desktop.request.body || snapshot.kind == panes->Vector) &&
             ((snapshot.kind != panes->Editor && snapshot.kind != panes->Terminal) ||
@@ -126,6 +131,9 @@ refreshpanes(desktop: ref DesktopState)
         }
         desktop.publishedtitles[index] = desktop.request.title;
         desktop.view = deskcall(desktop.layout, desktop.request);
+        if (reveal && desktop.view.status == desktop.desk->Ok) {
+            desktop.localconsoleview = 0;
+        }
     }
     desktop.refresh = 1;
 }

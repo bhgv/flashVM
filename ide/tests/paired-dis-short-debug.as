@@ -7,6 +7,7 @@ shortDeadline = getTimer() + 23000; // Deadline for the desktop / Срок ож�
 shortSource = "include \"sys.m\";\n\ns := load Sys Sys->PATH;\n\ns->print(\"jkl\\n\");\n"; // Unsaved buffer / Черновик.
 shortEditor = false; // Editor to refocus after Test / Редактор для возврата после Test.
 shortTestSlot = 0; // Test console slot / Позиция консоли Test.
+shortDebugConsole = false; // Docked Debug console / Свёрнутая консоль Debug.
 
 
 // EN: Enter the unsaved example and run Test in the selected editor.
@@ -55,7 +56,7 @@ shortDebug = function(editor, watch, tab) {
         shortPhase = 5;
         var debugged = desktopChromeCommands.push([1, 64, ""]);
     }
-    if (shortPhase == 5 && desktopDebugMenuAttached && watch.ready && watch.line == 3 &&
+    if (shortPhase == 54 && desktopDebugMenuAttached && watch.ready && watch.line == 3 &&
         tab.frame && tab.path == desktopDisDraft[0]) {
         shortPhase = 6;
         var step = desktopChromeCommands.push([1, 42, ""]);
@@ -67,6 +68,43 @@ shortDebug = function(editor, watch, tab) {
 };
 
 
+// EN: Open the bundled interface, handle a missing source and return to the same paused draft.
+// RU: Открыть интерфейс из SDK, обработать недоступный исходник и вернуться в остановленный черновик.
+shortVisitSources = function(group, draft) {
+    var sdk = group.names["source:/include/limbo/sys.m"];
+    if (shortPhase == 5 && sdk && draft.frame && draft.path == desktopDisDraft[0] &&
+        _root.shortFindDockedConsole()) {
+        shortPhase = 51;
+        var opened = _root.pressDesktopDebugTab(draft, 5 + sdk[0] - group.first);
+    }
+    if (shortPhase == 51 && draft.tab == sdk && draft.frame && draft.debugText.indexOf("Sys: module") >= 0) {
+        shortPhase = 52;
+        var missing = _root.desktopDebugTab(group, 0, "/missing-debug-header.m", "limbo");
+        var opened = _root.visitDesktopDebugTab(group, missing, 0, 0, true);
+    }
+    if (shortPhase == 52 && draft.path == "/missing-debug-header.m" && draft.message == "Source unavailable") {
+        shortPhase = 54;
+        var source = group.names["source:" + desktopDisDraft[0]];
+        var opened = _root.pressDesktopDebugTab(draft, 5 + source[0] - group.first);
+    }
+};
+
+
+// EN: Require a separate console owner but only a shelf card while execution is stopped.
+// RU: Проверить, что до вывода консоль представлена только карточкой на полке.
+shortFindDockedConsole = function() {
+    var slot = 1;
+    while (slot < 9 && !shortDebugConsole) {
+        var terminal = desktopTerminals[slot];
+        if (slot != shortTestSlot && terminal.pane && !terminal.pane._visible) {
+            shortDebugConsole = terminal;
+        }
+        slot = slot + 1;
+    }
+    return !!shortDebugConsole;
+};
+
+
 // EN: Poll the desktop and require both output and retirement of the selected task.
 // RU: Дождаться и вывода, и завершения выбранной задачи.
 pollShortDebug = function() {
@@ -75,14 +113,17 @@ pollShortDebug = function() {
     if (desktopReady && !desktopOpen && !desktopOutgoing) {
         var started = _root.shortStart(editor);
         var debugged = _root.shortDebug(editor, watch, watch.sourceGroup.active);
+        var visited = _root.shortVisitSources(watch.sourceGroup, watch.sourceGroup.active);
         var retired = desktopDebugTaskRows[0];
-        var complete = shortPhase == 9 && retired[0] == desktopDebugTask && retired[1] == "g" && !watch.ready;
+        var complete = shortPhase == 9 && shortDebugConsole.pane._visible &&
+            retired[0] == desktopDebugTask && retired[1] == "g" && !watch.ready;
         if (complete || getTimer() > shortDeadline) {
             if (complete) {
                 trace("PASS paired Limbo Test then Debug stopped and stepped through the print-only draft");
             } else {
-                trace("FAIL short Limbo Debug phase " + shortPhase + " / " + watch.line + " / " + desktopDebugTask +
-                    " / " + watch.stateNote + " / " + desktopDisDraft[0]);
+                var draft = watch.sourceGroup.active;
+                trace("FAIL short Limbo Debug phase " + shortPhase + " / " + watch.line + " / " + draft.path +
+                    " / " + draft.message + " / " + desktopDisDraft[0]);
             }
             shortPhase = 10;
             var quit = desktopChromeCommands.push([1, 7, ""]);

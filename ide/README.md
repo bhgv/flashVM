@@ -34,7 +34,7 @@
 
 # FlashVM Limbo IDE and host build tools
 
-Version **0.7.24**. [Русский](README.ru.md).
+Version **0.7.25**. [Русский](README.ru.md).
 
 [Source editor](CODE-EDITOR.md) covers completion, declaration navigation and built-in help.
 

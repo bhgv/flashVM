@@ -53,12 +53,7 @@ refreshDesktopAttachedTab = function(group, epoch, index) {
             tab.loaded = true;
             var next = _root.refreshDesktopAttachedTab(group, epoch, index + 1);
         } else {
-            var task = false;
-            if (tab.embedded) {
-                task = _root.readDesktopAttachedSWD(tab.embedded, _root.desktopFrameUTF8Text);
-            } else {
-                task = _root.readDesktopAttachedSource(tab[2], _root.desktopFrameUTF8Text);
-            }
+            var task = _root.queueDesktopAttachedSource(tab);
             var watched = task.onDone(function(reply) {
                 if (group.reloadEpoch == epoch) {
                     if (!reply.status && reply.value && reply.value.indexOf("k") == 0) {

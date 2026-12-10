@@ -42,7 +42,9 @@ Idedesktop: module
     UnflushedClose: con 2; # Paired close request ID or Ctrl+W second argument: local edits could not be uploaded.
     AnimationClock: con 65574; # Bounded replay visual-clock acknowledgement; no layout/source mutation.
     ResizeEvent: con 65573; # Ticket-bound native canvas proposal.
+    Docked: con 1; # Initial shelf card with no table window.
     Parked: con 2; # Initial utility pane: no window or shelf card until first reveal.
+    RevealDocked: con 3; # Update: unfold a docked window without moving focus.
     RecentLabels: con 15; # Application-owned sanitized labels; body has four LF-separated lines.
     RailScroll: con 14; # Ticket-bound wheel delta x, physical y, window2/3 selects the rail.
     SetContainer: con 13; # window=document, phase=container0..8, x=tool family1/2/3; zero detaches.

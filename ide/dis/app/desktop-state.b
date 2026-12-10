@@ -82,6 +82,7 @@ DesktopState: adt
     localrevisions: list of ref Idedebug->Edit; # Exact proposed snapshots until its rebuild is acknowledged.
     localpublish: int; # Pending source snapshots for the same view cycle as the task and Watch state.
     localconsole: chan of Idedeskpane->Request; # Exact local run console owner.
+    localconsoleview: int; # Initial layout transition for the local debug console.
     localeditor: chan of Idedeskpane->Request; # Exact editor of the local entry buffer.
     localpath: string; # Compiler path of the entry, including virtual draft names.
     localsource: string; # Entry text of the admitted image.

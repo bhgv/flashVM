@@ -9,6 +9,7 @@ clearlocaldebug(desktop: ref DesktopState)
 {
     desktop.localdebug = nil;
     desktop.localconsole = nil;
+    desktop.localconsoleview = 0;
     desktop.localeditor = nil;
     desktop.localpath = nil;
     desktop.localsource = nil;

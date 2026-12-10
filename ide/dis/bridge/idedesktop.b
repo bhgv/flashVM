@@ -791,6 +791,8 @@ serve(requests: chan of Request)
                 hidden := 0;
                 if (request.phase == Parked) {
                     hidden = Parked;
+                } else if (request.phase == Docked) {
+                    hidden = Docked;
                 }
                 zoom := 100;
                 dx := 0;
@@ -800,6 +802,10 @@ serve(requests: chan of Request)
                     zoom = old.zoom;
                     dx = old.dx;
                     dy = old.dy;
+                    if (hidden == Docked && request.phase == RevealDocked) {
+                        hidden = 0;
+                        changed = 1;
+                    }
                 }
                 windows[request.window - 1] = ref Window(nil, 0, 0, 0, 0, request.title, request.body, request.caret, request.anchor, 0, 0, 0, 0, request.line, hidden, zoom, dx, dy, 0, 0, 0, 0);
                 if (old != nil) {

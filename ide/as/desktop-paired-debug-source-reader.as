@@ -3,33 +3,42 @@
 // RU: Показывать одну вкладку в редакторе, сохраняя виды остальных исходников.
 
 
-// EN: Read a bounded resolved source file through the existing VFS mount.
-// RU: Прочитать ограниченный разрешённый исходник через существующий VFS.
-asinc function readDesktopAttachedSource(path, decode) {
-    var file = vfs.open(path);
-    var size = file.len();
-    var offset = 0;
-    var data = [];
+// EN: Return one bounded UTF-8 snapshot. A missing path permits the SDK fallback.
+// Other read failures produce an unavailable tab without throwing in the worker.
+// RU: Вернуть один ограниченный снимок UTF-8. Если пути нет, проверить SDK.
+// Прочие ошибки чтения оставляют вкладку недоступной без исключения в потоке.
+asinc function readDesktopAttachedSource(paths) {
+    var status = 1;
+    var index = 0;
     var result = "";
-    if (size >= 0 && size <= 262144) {
-        var reading = true;
-        while (reading && offset < size) {
-            var bytes = file.read(Math.min(2048, size - offset));
-            reading = !!bytes.length;
-            var at = 0;
-            while (at < bytes.length) {
-                data[offset + at] = bytes[at];
-                at = at + 1;
-            }
-            offset = offset + bytes.length;
+    while (status == 1 && index < paths.length) {
+        var source = vfs.readText(paths[index], 262144);
+        status = source[0];
+        if (status == 0) {
+            result = "k" + source[1];
         }
-        if (offset == size) {
-            result = decode(data, String);
-        }
+        index = index + 1;
     }
-    var closed = file.close();
     return result;
 }
+
+
+// EN: Read a tab from the current namespace, the Limbo SDK, or its embedded SWD.
+// RU: Прочитать вкладку из текущего пространства, SDK Limbo или вложенного SWD.
+queueDesktopAttachedSource = function(tab) {
+    var task = false;
+    if (tab.embedded) {
+        task = _root.readDesktopAttachedSWD(tab.embedded, _root.desktopFrameUTF8Text);
+    } else {
+        var path = tab[2];
+        var paths = [path];
+        if (tab[4] == "limbo" && path.indexOf("/include/limbo/") == 0) {
+            paths = _root.desktopCodeIncludePaths("", [path, false], tab[4]);
+        }
+        task = _root.readDesktopAttachedSource(paths);
+    }
+    return task;
+};
 
 
 // EN: Hide the reader without forgetting the tabs, visit positions or window geometry.
@@ -98,11 +107,7 @@ loadDesktopDebugTab = function(draft) {
     } else {
         var task = false;
         if (group.remote) {
-            if (tab.embedded) {
-                task = _root.readDesktopAttachedSWD(tab.embedded, _root.desktopFrameUTF8Text);
-            } else {
-                task = _root.readDesktopAttachedSource(tab[2], _root.desktopFrameUTF8Text);
-            }
+            task = _root.queueDesktopAttachedSource(tab);
         } else {
             task = _root.readDesktopMovieDebugSource(group.owner.movieDebugManifest, tab[1],
                 _root.desktopFrameBytes, _root.desktopFrameUTF8Text);

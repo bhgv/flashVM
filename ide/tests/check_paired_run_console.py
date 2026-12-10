@@ -7,6 +7,7 @@ from pathlib import Path
 from shutil import copy2, copytree
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]  # EN/RU: Source root / корень исходников.
 sys.path.insert(0, str(ROOT / "lib/styxrpc/tests/flashvm"))
@@ -122,8 +123,13 @@ def verify_editor_scenario(args, root, assets, observer, marker):
         def player(connection):
             return (args.player, *connection, mode, "--window")
 
-        paired_exchange(workspace, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                        (marker,), timeout=40)
+        reports = root / (workspace.name + "-reports")
+        reports.mkdir()
+        with patch.dict(os.environ, {"FVM_IDE_CRASH_DIR": str(reports)}):
+            paired_exchange(workspace, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                            (marker,), timeout=40)
+        if any(reports.glob("*.txt")):
+            raise RuntimeError(f"{mode} {observer.name}: an IDE crash report was created")
         if any(path.suffix in (".b", ".dis", ".sbl") for path in workspace.iterdir()):
             raise RuntimeError(f"{mode} {observer.name}: wrote a source or build to the workspace")
         print(f"{mode} {marker}", flush=True)

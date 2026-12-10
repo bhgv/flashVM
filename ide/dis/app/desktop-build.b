@@ -138,6 +138,7 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
                 if (key != "") {
                     desktop.localdebug = ref Target.Dis(nil, nil, pid, nil, key, replacement);
                     desktop.localconsole = windows[slot - 1];
+                    desktop.localconsoleview = desktop.desk->Docked;
                     desktop.localeditor = windows[source - 1];
                     desktop.localpath = name;
                     desktop.localsource = result.launchsource;
@@ -158,6 +159,7 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
                         panecall(console, panes->SetText, "Wait for the current debugger commands to finish.", nil);
                         return (2, "");
                     }
+                    return (0, "");
                 }
                 return (slot, "");
             }
@@ -389,7 +391,10 @@ runconsole(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
         key := "";
         replacement: chan of Idedebug->LocalRequest;
         if (debug) {
-            (owner, pid, key, replacement) = terminal->startdebug(notices, free + 1, "Debug · " + name, image, symbols);
+            if (len name > 12) {
+                name = "…" + name[len name - 11:];
+            }
+            (owner, pid, key, replacement) = terminal->startdebug(notices, free + 1, "Debug console · " + name, image, symbols);
         } else {
             owner = terminal->startbuffer(notices, free + 1, "Run · " + name, image);
         }

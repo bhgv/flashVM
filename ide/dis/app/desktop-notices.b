@@ -339,15 +339,22 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
             viewchanged = 1;
         id := <-desktop.terminalnotices =>
             if (id >= 1 && id <= len windows && windows[id - 1] != nil) {
+                if (windows[id - 1] == desktop.localconsole && desktop.localconsoleview == desktop.desk->Docked) {
+                    desktop.localconsoleview = desktop.desk->RevealDocked;
+                    desktop.refresh = 1;
+                    if (stroke == nil && !desktop.pointing && !desktop.drawing) {
+                        viewchanged = 1;
+                    }
+                }
                 if (desktop.paired && desktop.textowners[id - 1] == windows[id - 1] &&
                     desktop.textloaded[id - 1] != 0 &&
                     desktop.textloaded[id - 1] == desktop.textids[id - 1]) {
                     terminaloutput(codec, desktop.output, id, desktop.textids[id - 1], windows[id - 1]);
-                    continue;
-                }
-                desktop.terminaldirty = 1;
-                if (stroke == nil && !desktop.pointing && !desktop.drawing) {
-                    viewchanged = 1;
+                } else {
+                    desktop.terminaldirty = 1;
+                    if (stroke == nil && !desktop.pointing && !desktop.drawing) {
+                        viewchanged = 1;
+                    }
                 }
             }
         id := <-pendingnotices =>
