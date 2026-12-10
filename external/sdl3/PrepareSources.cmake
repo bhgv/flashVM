@@ -33,45 +33,62 @@ function(fvm_sdl3_join separator output)
 endfunction()
 
 
+# EN: Translate newer commands in a pinned SDL script and return it through output.
+# RU: Заменить новые команды в закреплённом сценарии SDL и вернуть его через output.
+function(fvm_adapt_sdl3_cmake310 output contents)
+    string(REPLACE "cmake_minimum_required(VERSION 3.16...4.4)"
+        "cmake_minimum_required(VERSION 3.10)" contents "${contents}")
+    string(REPLACE " CONFIGURE_DEPENDS " " " contents "${contents}")
+    string(REPLACE "target_link_options(" "fvm_sdl3_link_options(" contents "${contents}")
+    string(REPLACE "target_link_directories(" "fvm_sdl3_link_directories(" contents "${contents}")
+    string(REPLACE "SHELL:-s MAIN_COMPAT=0" "-sMAIN_COMPAT=0" contents "${contents}")
+    string(REPLACE "string(JOIN " "fvm_sdl3_join(" contents "${contents}")
+    string(REPLACE "$<COMPILE_LANGUAGE:C,CXX>"
+        "$<OR:$<STREQUAL:$<COMPILE_LANGUAGE>,C>,$<STREQUAL:$<COMPILE_LANGUAGE>,CXX>>"
+        contents "${contents}")
+    string(REPLACE [=[file(READ_SYMLINK "${PATH}" p)]=]
+        [=[get_filename_component(p "${PATH}" REALPATH)]=] contents "${contents}")
+    string(REPLACE "list(APPEND CMAKE_REQUIRED_LINK_OPTIONS "
+        "list(APPEND CMAKE_REQUIRED_LIBRARIES " contents "${contents}")
+    string(REPLACE [=[list(POP_FRONT "${_link_libraries}")]=]
+        [=[if(${_link_libraries})
+    list(REMOVE_AT "${_link_libraries}" 0)
+  endif()]=] contents "${contents}")
+    set("${output}" "${contents}" PARENT_SCOPE)
+endfunction()
+
+
 # EN: Copy source and adapt its CMake scripts for the embedded static SDK.
 # Return the build-local directory in output and preserve unchanged timestamps.
 # RU: Скопировать source и адаптировать сценарии CMake статического SDK.
 # Вернуть каталог сборки в output и сохранить даты неизменившихся файлов.
-function(fvm_prepare_sdl3_for_cmake310 output source)
+function(fvm_prepare_sdl3_sources output source)
     get_filename_component(release "${source}" NAME)
-    set(stage "${CMAKE_CURRENT_BINARY_DIR}/${release}-cmake310")
+    set(stage "${CMAKE_CURRENT_BINARY_DIR}/${release}-flashvm")
     file(GLOB release_files "${source}/*")
     list(REMOVE_ITEM release_files "${source}/CMakeLists.txt")
     file(COPY ${release_files} DESTINATION "${stage}"
         PATTERN ".git" EXCLUDE
         PATTERN "sdlcommands.cmake" EXCLUDE
         PATTERN "sdlcompilers.cmake" EXCLUDE
+        PATTERN "sdlchecks.cmake" EXCLUDE
         PATTERN "macros.cmake" EXCLUDE
         PATTERN "PkgConfigHelper.cmake" EXCLUDE)
 
-    foreach(manifest CMakeLists.txt cmake/sdlcommands.cmake cmake/sdlcompilers.cmake
+    foreach(manifest CMakeLists.txt cmake/sdlcommands.cmake cmake/sdlcompilers.cmake cmake/sdlchecks.cmake
             cmake/macros.cmake cmake/PkgConfigHelper.cmake)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}/${manifest}")
         file(READ "${source}/${manifest}" contents)
-        # Preserve feature discovery and translate newer CMake commands.
-        string(REPLACE "cmake_minimum_required(VERSION 3.16...4.4)"
-            "cmake_minimum_required(VERSION 3.10)" contents "${contents}")
-        string(REPLACE " CONFIGURE_DEPENDS " " " contents "${contents}")
-        string(REPLACE "target_link_options(" "fvm_sdl3_link_options(" contents "${contents}")
-        string(REPLACE "target_link_directories(" "fvm_sdl3_link_directories(" contents "${contents}")
-        string(REPLACE "SHELL:-s MAIN_COMPAT=0" "-sMAIN_COMPAT=0" contents "${contents}")
-        string(REPLACE "string(JOIN " "fvm_sdl3_join(" contents "${contents}")
-        string(REPLACE "$<COMPILE_LANGUAGE:C,CXX>"
-            "$<OR:$<STREQUAL:$<COMPILE_LANGUAGE>,C>,$<STREQUAL:$<COMPILE_LANGUAGE>,CXX>>"
-            contents "${contents}")
-        string(REPLACE [=[file(READ_SYMLINK "${PATH}" p)]=]
-            [=[get_filename_component(p "${PATH}" REALPATH)]=] contents "${contents}")
-        string(REPLACE "list(APPEND CMAKE_REQUIRED_LINK_OPTIONS "
-            "list(APPEND CMAKE_REQUIRED_LIBRARIES " contents "${contents}")
-        string(REPLACE [=[list(POP_FRONT "${_link_libraries}")]=]
-            [=[if(${_link_libraries})
-    list(REMOVE_AT "${_link_libraries}" 0)
-  endif()]=] contents "${contents}")
+        if(CMAKE_VERSION VERSION_LESS 3.16)
+            fvm_adapt_sdl3_cmake310(contents "${contents}")
+        endif()
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND manifest STREQUAL "cmake/sdlchecks.cmake")
+            # EN: Keep SDL's feature probes and skip only the extensions they cannot enable.
+            # RU: Сохранить проверки SDL и пропускать только недоступные расширения.
+            string(REGEX REPLACE "SDL_missing_dependency\\(([A-Z0-9_]+) SDL_X11_[A-Z0-9_]+\\)"
+                "message(STATUS \"Bundled SDL3: optional X11 extension \\1 will be skipped (development files not found)\")"
+                contents "${contents}")
+        endif()
 
         set(destination "${stage}/${manifest}")
         if(EXISTS "${destination}")
