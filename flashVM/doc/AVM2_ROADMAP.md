@@ -70,7 +70,13 @@ same code runs as a document, in ordinary objects and on a symbol placed
 by the timeline. An invalid hierarchy is rejected before the film changes.
 [Inheritance profile](AVM2_INHERITANCE.md) · [Flex playback test](../tests/avm2_inheritance.cpp)
 
-- Extend verification to track types across control flow and exception handlers. Cover general calls, closures and captures, interfaces, static members, dynamic properties, arrays, conversions, comparisons, arithmetic and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
+**In v0.2086**, `newfunction` captures lexical scopes, and `newactivation`
+allocates shared typed slots for captured locals. Both `call` and static-name
+property calls accept these `Function` values. Extracted methods retain their
+receiver. Slot and QName access share the same managed storage and work budget
+in the interpreter and JIT. [Closure test](../tests/avm2_closures.cpp)
+
+- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, interfaces, static members, dynamic properties, arrays, conversions, comparisons, arithmetic and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
 
@@ -104,5 +110,6 @@ by the timeline. An invalid hierarchy is rejected before the film changes.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
 
-The next language work covers general callable values and interfaces. The
-next display work uses the event machinery for scene events.
+The next language work covers interfaces. The next extension work connects
+AVM2 functions to the existing native worker and value-transfer services.
+The next display work uses the event machinery for scene events.

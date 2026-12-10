@@ -247,7 +247,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     switch (type)
     {
     case FunctionType:
-        return kind == FVM_RESOURCE_AVM2_BOUND_METHOD;
+        return kind == FVM_RESOURCE_AVM2_FUNCTION;
     case DisplayObjectType:
     {
         FVM_Object *data = 0;

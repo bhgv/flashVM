@@ -1,0 +1,32 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Resolve typed members of managed AVM2 activation scopes.
+ * RU: Разрешать типизированные члены управляемых областей активации AVM2.
+ */
+#ifndef FVM_AVM2_ACTIVATION_SLOTS_HPP
+#define FVM_AVM2_ACTIVATION_SLOTS_HPP
+#include "activation.hpp"
+
+namespace fvm_avm2
+{
+
+
+/* EN: Check whether value holds a captured scope in movie's domain.
+ * RU: Проверить принадлежность захваченной области value домену movie. */
+bool activation_scope(const FVM_AVM2Movie &movie, const FVM_Value &value);
+
+
+/* EN: Resolve a verified scope's member by slot ID or linked QName under script's budget.
+ * RU: Разрешить член проверенной области по номеру или QName с бюджетом script. */
+FVM_Result activation_slot(Script &script, FVM_Object *scope, size_t id, const Property *name, size_t &slot);
+
+
+/* EN: Return a captured slot's value or linked default from scope in movie.
+ * RU: Вернуть значение захваченного слота scope или его значение по умолчанию из movie. */
+FVM_Value read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot);
+
+
+/* [GC:] EN: Coerce and write a rooted value to a captured slot. init permits a const's first write.
+ * RU: Преобразовать и записать удерживаемое значение в захваченный слот. init разрешает первую запись const. */
+FVM_Result write_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot, const FVM_Value &value, bool init);
+}
+#endif

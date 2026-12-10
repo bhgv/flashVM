@@ -1,0 +1,101 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Resolve static ABC member references and the operand shape of calls.
+ * RU: Разрешать статические ссылки ABC на члены и форму операндов вызова.
+ */
+#include "instruction_decode.hpp"
+#include "class_layout.hpp"
+#include "host_bindings.hpp"
+
+namespace fvm_avm2
+{
+
+
+/* EN: Read a call's argument count, including room for its target on the stack.
+ * RU: Прочитать число аргументов с учётом цели вызова на стеке. */
+FVM_Result decode_arguments(FVM_ABCReader &reader, const FVM_ABCBody &body, Record &record)
+{
+    unsigned long count;
+    const unsigned int extra = record.op.opcode == Call ? 2 : 1;
+    if (!reader.number(count) || count > body.max_stack || extra > body.max_stack - count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    record.op.arguments = count;
+    record.pops = extra + (unsigned int)count;
+    record.pushes = record.op.opcode != CallPropVoid && record.op.opcode != CallSuperVoid &&
+        record.op.opcode != ConstructSuper;
+    return FVM_OK;
+}
+
+
+/* EN: Resolve a static property and determine its operand stack effect.
+ * RU: Разрешить статическое свойство и определить изменение стека операндов. */
+FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &linker, const Block &block,
+                    ScriptLink &script, Record &record, size_t temporary)
+{
+    unsigned long name;
+    if (!reader.number(name))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_Result result = link_property(linker, block, script, name, record.op.index, temporary);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const FVM_AVM2Movie &movie = linker.movie;
+    const Property &binding = movie.properties[record.op.index];
+    const Opcode opcode = record.op.opcode;
+    switch (opcode)
+    {
+    case FindProperty:
+    case FindPropStrict:
+    case FindDefinition:
+    case GetLex:
+    {
+        const Method &method = movie.methods[block.base + body.method];
+        const size_t klass = method.klass;
+        if (opcode == FindDefinition)
+        {
+            if ((binding.binding != NoBinding && !binding.exported) ||
+                (binding.binding == NoBinding && binding.native == NoNative))
+            {
+                return FVM_UNSUPPORTED;
+            }
+        }
+        else if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative &&
+                 !body.trait_count && method.enclosing == FVM_AVM2_NO_METHOD)
+        {
+            if (klass == FVM_AVM2_NO_CLASS)
+            {
+                return FVM_UNSUPPORTED;
+            }
+            const Class &owner = movie.classes[klass];
+            const InstanceMember *member = 0;
+            if (find_member(movie, klass, klass, binding, AnyMember, member) != FVM_OK)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            if (!member && (owner.base == NativeObject ||
+                (!has_display_property(binding.member, owner.base == NativeMovieClip) && !has_display_method(binding.member))))
+            {
+                return FVM_UNSUPPORTED;
+            }
+        }
+        record.pushes = 1;
+        return FVM_OK;
+    }
+    case GetProperty:
+    case GetSuper:
+        record.pops = record.pushes = 1;
+        return FVM_OK;
+    case SetProperty:
+    case InitProperty:
+    case SetSuper:
+        record.pops = 2;
+        return FVM_OK;
+    default:
+        return decode_arguments(reader, body, record);
+    }
+}
+}

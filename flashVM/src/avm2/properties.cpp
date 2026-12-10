@@ -3,6 +3,7 @@
  * RU: Исполнять проверенный доступ к членам скрипта и экземпляра и их вызовы.
  */
 #include "activation.hpp"
+#include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -60,7 +61,7 @@ FVM_Result Activation::lookup_instance(const Instance &target, const Property &b
         }
         first = script_.movie.classes[method_.klass].base_class;
     }
-    return find_member(script_.movie, first, method_.klass, binding, access, out);
+    return find_member(script_.movie, first, method_.lexical_class, binding, access, out);
 }
 
 
@@ -77,11 +78,11 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
     const Instance target = explicit_receiver ? instance(script_.movie, stack_[first]) : Instance();
     if (target.storage)
     {
-        if (!is_subclass(script_.movie, target.index, method_.klass))
+        if (!is_subclass(script_.movie, target.index, method_.lexical_class))
         {
             return FVM_ERROR;
         }
-        const size_t slot = instance_slot(script_.movie, method_.klass, static_cast<unsigned long>(ins.index));
+        const size_t slot = instance_slot(script_.movie, method_.lexical_class, static_cast<unsigned long>(ins.index));
         if (slot == FVM_AVM2_NO_SLOT)
         {
             return FVM_ERROR;
@@ -93,6 +94,23 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
         else
         {
             result = set_field(script_.movie, target, slot, stack_.back(), false);
+        }
+    }
+    else if (explicit_receiver && activation_scope(script_.movie, stack_[first]))
+    {
+        FVM_Object *scope = stack_[first].object;
+        size_t slot;
+        result = activation_slot(script_, scope, ins.index, 0, slot);
+        if (result == FVM_OK)
+        {
+            if (read)
+            {
+                value = read_capture(script_.movie, scope, slot);
+            }
+            else
+            {
+                result = write_capture(script_.movie, scope, slot, stack_.back(), false);
+            }
         }
     }
     else
@@ -126,12 +144,24 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, FVM_Value &out)
 {
-    if (opcode != FindDefinition && method_.klass != FVM_AVM2_NO_CLASS)
+    if (opcode != FindDefinition && (method_.lexical_class != FVM_AVM2_NO_CLASS ||
+        method_.enclosing != FVM_AVM2_NO_METHOD || method_.activation_count))
     {
         for (size_t depth = method_.outer + scopes_.size(); depth > 0; --depth)
         {
             const size_t index = depth - 1;
             const FVM_Value &scope = index < method_.outer ? outer_[index] : scopes_[index - method_.outer];
+            if (activation_scope(script_.movie, scope))
+            {
+                size_t slot;
+                const FVM_Result result = activation_slot(script_, scope.object, 0, &binding, slot);
+                if (result != FVM_NOT_FOUND)
+                {
+                    out = scope;
+                    return result;
+                }
+                continue;
+            }
             const Instance target = instance(script_.movie, scope);
             const bool display = display_node(script_.movie, scope);
             if (!display && !target.storage)
@@ -168,6 +198,16 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super)
 {
+    if (!super && activation_scope(script_.movie, receiver))
+    {
+        size_t slot;
+        const FVM_Result result = activation_slot(script_, receiver.object, 0, &binding, slot);
+        if (result == FVM_OK)
+        {
+            out = read_capture(script_.movie, receiver.object, slot);
+        }
+        return result;
+    }
     if (!super && binding.entry != FVM_AVM2_NO_ENTRY && script_.owns_entry(binding.entry, receiver))
     {
         Script owner(script_.context, script_.movie, binding.entry, script_.root, script_.work);
@@ -248,7 +288,16 @@ FVM_Result Activation::property(const Instruction &ins)
     const bool init = ins.opcode == InitProperty;
     FVM_Result result;
     const bool super = ins.opcode == SetSuper;
-    if (!super && script_.owns_entry(binding.entry, receiver))
+    if (!super && activation_scope(script_.movie, receiver))
+    {
+        size_t slot;
+        result = activation_slot(script_, receiver.object, 0, &binding, slot);
+        if (result == FVM_OK)
+        {
+            result = write_capture(script_.movie, receiver.object, slot, value, init);
+        }
+    }
+    else if (!super && script_.owns_entry(binding.entry, receiver))
     {
         if (binding.binding != SlotBinding && binding.binding != ClassBinding)
         {

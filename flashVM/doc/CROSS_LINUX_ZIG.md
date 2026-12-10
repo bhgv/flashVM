@@ -154,8 +154,9 @@ cmake -S . -B build-avm2-rv32 \
 cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
-  flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance
-(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits|linked_symbols|loader|inheritance)')
+  flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
+  flashvm_tests_avm2_closures
+(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits|linked_symbols|loader|inheritance|closures)')
 ```
 
 In v0.2067 these tests passed with Zig 0.15.2 and QEMU 10.0.13 on the five
@@ -169,6 +170,10 @@ The Loader test exercises bound event methods, relative VFS paths, cancellation,
 unload and recovery with a memory reader and explicit collection between ticks.
 The inheritance test exercises cross-ABC classes, base constructors, virtual
 dispatch, accessors and typed references to ordinary objects and clips.
+In v0.2086 the closure and background GC tests passed again on these six ABIs.
+The closure test observed eight native entries in JIT mode and a completed
+background collection while the activation survived only through a function value.
+[Closure test](../tests/avm2_closures.cpp)
 The [document fixtures](../tests/fixtures/avm2/README.md) describe their SWF
 inputs. These are headless tests of the current ABC profile.
 

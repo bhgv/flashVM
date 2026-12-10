@@ -43,6 +43,7 @@
 #define FVM_ABC_TRAIT_FINAL 0x10U    /* This declared method cannot be overridden. */
 #define FVM_ABC_TRAIT_OVERRIDE 0x20U /* Override an inherited declared method or accessor. */
 #define FVM_ABC_TRAIT_METADATA 0x40U /* A metadata index list follows the trait. */
+#define FVM_ABC_METHOD_ACTIVATION 0x02U /* This body may create an activation object. */
 #define FVM_ABC_METHOD_OPTIONAL 0x08U /* The signature supplies trailing defaults. */
 #define FVM_ABC_METHOD_NAMES 0x80U   /* Debug parameter names follow the signature. */
 
@@ -57,5 +58,6 @@
 #define FVM_AVM2_NO_SLOT ((size_t)-1) /* No matching slot in the lexical script. */
 #define FVM_AVM2_CLASS_INDEX_SLOT 0U /* Private class value's numeric index in the domain. */
 #define FVM_AVM2_NO_ENTRY ((size_t)-1) /* A method or binding has no script owner. */
+#define FVM_AVM2_NO_METHOD ((size_t)-1) /* This function has no enclosing method. */
 
 #endif

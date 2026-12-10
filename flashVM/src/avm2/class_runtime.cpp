@@ -3,6 +3,7 @@
  * RU: Создавать классы AVM2 и выполнять их инициализаторы.
  */
 #include "activation.hpp"
+#include "activation_slots.hpp"
 #include "loader.hpp"
 #include "instance.hpp"
 #include "host_bindings.hpp"
@@ -22,7 +23,7 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
         return false;
     }
     if (owns(receiver) || display_node(movie, receiver) || class_index(movie, receiver) != FVM_AVM2_NO_CLASS ||
-        instance(movie, receiver).storage)
+        instance(movie, receiver).storage || activation_scope(movie, receiver))
     {
         return true;
     }

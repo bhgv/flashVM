@@ -3,8 +3,6 @@
  * RU: Читать проверенные операнды ABC и определять изменения стеков.
  */
 #include "instruction_decode.hpp"
-#include "host_bindings.hpp"
-#include "class_layout.hpp"
 
 namespace fvm_avm2
 {
@@ -82,9 +80,9 @@ void conversion(Record &record)
 }
 
 
-/* EN: Resolve an explicit slot ID inherited from this script's fixed address space.
- * RU: Разрешить номер слота в фиксированном пространстве слотов скрипта. */
-FVM_Result slot(FVM_ABCReader &reader, const ScriptLink &script, bool instance_slots, Record &record)
+/* EN: Resolve a slot ID from script, or retain it for an explicit managed receiver.
+ * RU: Разрешить номер слота script или сохранить его для явного управляемого получателя. */
+FVM_Result slot(FVM_ABCReader &reader, const ScriptLink &script, bool receiver_slots, Record &record)
 {
     unsigned long slot_id;
     if (!reader.number(slot_id) || !slot_id)
@@ -94,7 +92,7 @@ FVM_Result slot(FVM_ABCReader &reader, const ScriptLink &script, bool instance_s
     const Opcode opcode = record.op.opcode;
     const bool explicit_receiver = opcode == GetSlot || opcode == SetSlot;
     const fvm_detail::map<unsigned long, size_t>::const_iterator found = script.slot_ids.find(slot_id);
-    if (found == script.slot_ids.end() && (!explicit_receiver || !instance_slots))
+    if (found == script.slot_ids.end() && (!explicit_receiver || !receiver_slots))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -104,93 +102,6 @@ FVM_Result slot(FVM_ABCReader &reader, const ScriptLink &script, bool instance_s
     record.pops = (unsigned int)explicit_receiver + (unsigned int)!read;
     record.pushes = (unsigned int)read;
     return FVM_OK;
-}
-
-
-/* EN: Read a call's argument count, including room for its target on the stack.
- * RU: Прочитать число аргументов с учётом цели вызова на стеке. */
-FVM_Result arguments(FVM_ABCReader &reader, const FVM_ABCBody &body, Record &record)
-{
-    unsigned long count;
-    if (!reader.number(count) || count >= body.max_stack)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    record.op.arguments = count;
-    record.pops = 1 + (unsigned int)count;
-    record.pushes = record.op.opcode != CallPropVoid && record.op.opcode != CallSuperVoid &&
-        record.op.opcode != ConstructSuper;
-    return FVM_OK;
-}
-
-
-/* EN: Resolve a static property and determine its operand stack effect.
- * RU: Разрешить статическое свойство и определить изменение стека операндов. */
-FVM_Result property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &linker, const Block &block,
-                    ScriptLink &script, Record &record, size_t temporary)
-{
-    unsigned long name;
-    if (!reader.number(name))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    const FVM_Result result = link_property(linker, block, script, name, record.op.index, temporary);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    const FVM_AVM2Movie &movie = linker.movie;
-    const Property &binding = movie.properties[record.op.index];
-    const Opcode opcode = record.op.opcode;
-    switch (opcode)
-    {
-    case FindProperty:
-    case FindPropStrict:
-    case FindDefinition:
-    case GetLex:
-    {
-        const size_t klass = movie.methods[block.base + body.method].klass;
-        if (opcode == FindDefinition)
-        {
-            if ((binding.binding != NoBinding && !binding.exported) ||
-                (binding.binding == NoBinding && binding.native == NoNative))
-            {
-                return FVM_UNSUPPORTED;
-            }
-        }
-        else if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative)
-        {
-            if (klass == FVM_AVM2_NO_CLASS)
-            {
-                return FVM_UNSUPPORTED;
-            }
-            const Class &owner = movie.classes[klass];
-            const InstanceMember *member = 0;
-            if (find_member(movie, klass, klass, binding, AnyMember, member) != FVM_OK)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            if (!member && (owner.base == NativeObject ||
-                (!has_display_property(binding.member, owner.base == NativeMovieClip) && !has_display_method(binding.member))))
-            {
-                return FVM_UNSUPPORTED;
-            }
-        }
-        record.pushes = 1;
-        return FVM_OK;
-    }
-    case GetProperty:
-    case GetSuper:
-        record.pops = record.pushes = 1;
-        return FVM_OK;
-    case SetProperty:
-    case InitProperty:
-    case SetSuper:
-        record.pops = 2;
-        return FVM_OK;
-    default:
-        return arguments(reader, body, record);
-    }
 }
 }
 
@@ -418,16 +329,34 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case SetSlot:
     case GetGlobalSlot:
     case SetGlobalSlot:
-        return slot(reader, script, !linker.movie.classes.empty(), record);
+        return slot(reader, script, !linker.movie.classes.empty() || body.trait_count ||
+                    method.enclosing != FVM_AVM2_NO_METHOD, record);
+    case NewFunction:
+        if (!reader.number(value) || value >= block.bodies.size())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        record.op.index = block.base + value;
+        record.op.arguments = block.bodies[value].initial_scope;
+        record.pushes = 1;
+        return FVM_OK;
+    case NewActivation:
+        if (!(block.signatures[body.method].flags & FVM_ABC_METHOD_ACTIVATION))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        record.pushes = 1;
+        return FVM_OK;
+    case Call:
     case Construct:
-        return arguments(reader, body, record);
+        return decode_arguments(reader, body, record);
     case ConstructSuper:
     {
         if (method.klass == FVM_AVM2_NO_CLASS || block.base + body.method != linker.movie.classes[method.klass].instance_init)
         {
             return FVM_UNSUPPORTED;
         }
-        if (arguments(reader, body, record) != FVM_OK)
+        if (decode_arguments(reader, body, record) != FVM_OK)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -466,7 +395,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case CallProperty:
     case CallPropLex:
     case CallPropVoid:
-        return property(reader, body, linker, block, script, record, temporary);
+        return decode_property(reader, body, linker, block, script, record, temporary);
     case GetSuper:
     case SetSuper:
     case CallSuper:
@@ -475,7 +404,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        return property(reader, body, linker, block, script, record, temporary);
+        return decode_property(reader, body, linker, block, script, record, temporary);
     default:
         return FVM_UNSUPPORTED;
     }

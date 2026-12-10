@@ -7,6 +7,7 @@
 #include "instance.hpp"
 #include "loader_scope.hpp"
 #include "loader_state.hpp"
+#include "../core/object_root_scope.hpp"
 
 namespace fvm_avm2
 {
@@ -17,7 +18,8 @@ enum MethodSlot
 {
     MethodDomain,   /* Managed movie domain. */
     MethodReceiver, /* Original this value. */
-    MethodIndex     /* Verified method index within that domain. */
+    MethodIndex,    /* Verified method index within that domain. */
+    MethodScope     /* First captured scope of an unbound closure. */
 };
 
 
@@ -87,7 +89,7 @@ FVM_Result bind_method(Script &script, size_t index, const FVM_Value &receiver, 
     {
         return result;
     }
-    bound->resource_kind = FVM_RESOURCE_AVM2_BOUND_METHOD;
+    bound->resource_kind = FVM_RESOURCE_AVM2_FUNCTION;
     bound->indexed[MethodDomain] = object(script.movie.resource);
     bound->indexed[MethodReceiver] = receiver;
     bound->indexed[MethodIndex] = number(static_cast<double>(index));
@@ -99,9 +101,78 @@ FVM_Result bind_method(Script &script, size_t index, const FVM_Value &receiver, 
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 bool same_method(const FVM_Object *first, const FVM_Object *second)
 {
-    return load_object(first, MethodDomain) == load_object(second, MethodDomain) &&
-        load_object(first, MethodReceiver) == load_object(second, MethodReceiver) &&
-        load_slot(first, MethodIndex).number == load_slot(second, MethodIndex).number;
+    FVM_Object *receiver = load_object(first, MethodReceiver);
+    return first == second || (receiver && receiver == load_object(second, MethodReceiver) &&
+        load_object(first, MethodDomain) == load_object(second, MethodDomain) &&
+        load_slot(first, MethodIndex).number == load_slot(second, MethodIndex).number);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::new_function(const Instruction &ins)
+{
+    FVM_Object *function = 0;
+    const FVM_Result result = fvm_object_create(script_.context, &function);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(script_.context, function);
+    function->resource_kind = FVM_RESOURCE_AVM2_FUNCTION;
+    function->indexed[MethodDomain] = object(script_.movie.resource);
+    function->indexed[MethodIndex] = number(static_cast<double>(ins.index));
+    for (size_t i = 0; i < ins.arguments; ++i)
+    {
+        const FVM_Result cost = script_.work.step();
+        if (cost != FVM_OK)
+        {
+            return cost;
+        }
+        function->indexed[MethodScope + i] = i < method_.outer ? outer_[i] : scopes_[i - method_.outer];
+    }
+    stack_.push_back(object(function));
+    return FVM_OK;
+}
+
+
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM_Value &receiver,
+                           size_t count, const FVM_Value *args, size_t available, unsigned int depth,
+                           FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    if (!function || function->owner != context || function->resource_kind != FVM_RESOURCE_AVM2_FUNCTION)
+    {
+        return FVM_ERROR;
+    }
+    FVM_ObjectRootScope retained(context, function);
+    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(load_object(function, MethodDomain));
+    FVM_Object *root = 0;
+    const size_t index = static_cast<size_t>(load_slot(function, MethodIndex).number);
+    if (!movie || movie->fault != FVM_OK || index >= movie->methods.size() ||
+        private_object(movie->library, "root", root) != FVM_OK)
+    {
+        return FVM_ERROR;
+    }
+    const Method &method = movie->methods[index];
+    const FVM_Value bound = load_slot(function, MethodReceiver);
+    Script script(context, *movie, method.entry, root, work);
+    if (method.enclosing == FVM_AVM2_NO_METHOD)
+    {
+        if (!callable(*movie, index, bound))
+        {
+            return FVM_ERROR;
+        }
+        const FVM_Value *outer = method.klass == FVM_AVM2_NO_CLASS ? 0 : movie->classes[method.klass].scope.begin();
+        return fvm_native_result(context, Activation::invoke(script, index, bound, count, args, available, depth, out, outer), &out);
+    }
+    FVM_Value outer[FVM_AVM2_CLASS_SCOPES];
+    for (size_t i = 0; i < method.outer; ++i)
+    {
+        outer[i] = load_slot(function, MethodScope + i);
+    }
+    const FVM_Value &target = receiver.type == FVM_VALUE_NULL || receiver.type == FVM_VALUE_UNDEFINED ?
+        script.global() : receiver;
+    return fvm_native_result(context, Activation::invoke(script, index, target, count, args, available, depth, out, outer), &out);
 }
 
 
@@ -115,21 +186,16 @@ FVM_Result deliver_method(FVM_Object *bound, const FVM_Value &event, FVM_Executi
         return FVM_OK;
     }
     FVM_Context *context = movie->owner;
-    FVM_Object *root = 0;
-    const size_t index = static_cast<size_t>(load_slot(bound, MethodIndex).number);
-    const FVM_Value receiver = load_slot(bound, MethodReceiver);
-    if (context->avm2_running || !callable(*movie, index, receiver) ||
-        private_object(movie->library, "root", root) != FVM_OK)
+    if (context->avm2_running)
     {
         return FVM_ERROR;
     }
-    const Method &method = movie->methods[index];
-    const FVM_Value *outer = method.klass == FVM_AVM2_NO_CLASS ? 0 : movie->classes[method.klass].scope.begin();
     const unsigned long configured = context->runtime->config.memory_limit_bytes;
     const size_t limit = configured ? configured : FVM_SWF_DEFAULT_LIMIT;
-    Script script(context, *movie, method.entry, root, work);
     FVM_Value ignored;
+    FVM_Value receiver;
+    default_value(ObjectType, receiver);
     CallbackEntry active(context);
-    return Activation::invoke(script, index, receiver, 1, &event, limit, 0, ignored, outer);
+    return invoke_function(context, bound, receiver, 1, &event, limit, 0, work, ignored);
 }
 }

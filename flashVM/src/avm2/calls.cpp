@@ -3,6 +3,8 @@
  * RU: Вызывать методы и конструкторы AVM2 на удерживаемых получателях в их лексическом домене.
  */
 #include "activation.hpp"
+#include "activation_slots.hpp"
+#include "bound_method.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "scene.hpp"
@@ -83,15 +85,30 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &receiver, size_t count,
+                                  const FVM_Value *args, FVM_Value &out)
+{
+    return function.type == FVM_VALUE_OBJECT ?
+        invoke_function(script_.context, function.object, receiver, count, args, available_, depth_ + 1, script_.work, out) :
+        FVM_ERROR;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::call(const Instruction &ins)
 {
-    const size_t first = stack_.size() - ins.arguments - 1;
-    const FVM_Value &receiver = stack_[first];
-    const FVM_Value *args = ins.arguments ? stack_.begin() + first + 1 : 0;
+    const size_t receiver_at = stack_.size() - ins.arguments - 1;
+    const size_t first = ins.opcode == Call ? receiver_at - 1 : receiver_at;
+    const FVM_Value &receiver = stack_[receiver_at];
+    const FVM_Value *args = ins.arguments ? stack_.begin() + receiver_at + 1 : 0;
     FVM_Value value;
     fvm_value_undefined(&value);
     FVM_Result result;
-    if (ins.opcode == CallStatic)
+    if (ins.opcode == Call)
+    {
+        result = call_value(stack_[first], receiver, ins.arguments, args, value);
+    }
+    else if (ins.opcode == CallStatic)
     {
         result = call_script(ins.index, receiver, ins.arguments, args, value);
     }
@@ -104,6 +121,11 @@ FVM_Result Activation::call(const Instruction &ins)
         const Property &binding = script_.movie.properties[ins.index];
         const bool super = ins.opcode == CallSuper || ins.opcode == CallSuperVoid;
         const bool native_global = !super && binding.entry == FVM_AVM2_NO_ENTRY && script_.owns(receiver);
+        FVM_Value call_receiver = receiver;
+        if (ins.opcode == CallPropLex)
+        {
+            default_value(ObjectType, call_receiver);
+        }
         if (ins.opcode == ConstructProp)
         {
             FVM_Value klass;
@@ -122,6 +144,16 @@ FVM_Result Activation::call(const Instruction &ins)
         {
             result = trace_native(script_.context, ins.arguments, args);
         }
+        else if (!super && ((binding.binding == SlotBinding && script_.owns_entry(binding.entry, receiver)) ||
+                            activation_scope(script_.movie, receiver)))
+        {
+            FVM_Value function;
+            result = read_property(receiver, binding, function);
+            if (result == FVM_OK)
+            {
+                result = call_value(function, call_receiver, ins.arguments, args, value);
+            }
+        }
         else if (!native_global)
         {
             const Instance target = instance(script_.movie, receiver);
@@ -133,8 +165,19 @@ FVM_Result Activation::call(const Instruction &ins)
             }
             if (member)
             {
-                result = member->binding == MethodBinding ?
-                    call_script(member->target, receiver, ins.arguments, args, value) : FVM_ERROR;
+                if (member->binding == MethodBinding)
+                {
+                    result = call_script(member->target, receiver, ins.arguments, args, value);
+                }
+                else
+                {
+                    FVM_Value function;
+                    result = read_property(receiver, binding, function, super);
+                    if (result == FVM_OK)
+                    {
+                        result = call_value(function, call_receiver, ins.arguments, args, value);
+                    }
+                }
             }
             else
             {

@@ -98,6 +98,11 @@ struct Linker
 FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, size_t at, unsigned long count);
 
 
+/* EN: Link the activation traits of body and record their range in method.
+ * RU: Связать члены активации body и сохранить их диапазон в method. */
+FVM_Result read_activation_traits(Linker &linker, const Block &block, const FVM_ABCBody &body, Method &method);
+
+
 /* EN: Read paired display class records and their instance trait tables.
  * RU: Прочитать парные записи классов сцены и таблицы членов экземпляров. */
 FVM_Result read_classes(Linker &linker, Block &block);

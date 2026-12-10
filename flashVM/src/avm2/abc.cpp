@@ -251,7 +251,7 @@ bool body(FVM_ABCReader &reader, const unsigned char *data, unsigned long method
             return false;
         }
     }
-    return traits(reader, &out.trait_count);
+    return traits(reader, &out.trait_count, &out.traits);
 }
 }
 

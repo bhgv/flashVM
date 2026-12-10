@@ -1,0 +1,233 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Link typed activation members and allocate their shared lexical storage.
+ * RU: Связывать типизированные члены активации и создавать их общее лексическое хранилище.
+ */
+#include "activation_slots.hpp"
+#include "prepare.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_storage.hpp"
+
+namespace fvm_avm2
+{
+using namespace fvm_movieclip_storage;
+namespace
+{
+enum CaptureSlot
+{
+    CaptureMethod, /* Defining method's index in the retained movie. */
+    CaptureFirst  /* First value slot following private metadata. */
+};
+}
+
+
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+FVM_Result read_activation_traits(Linker &linker, const Block &block, const FVM_ABCBody &body, Method &method)
+{
+    typedef fvm_detail::map<TraitKey, bool> NamesSeen;
+    typedef fvm_detail::map<unsigned long, bool> IDs;
+    FVM_AVM2Movie &movie = linker.movie;
+    const size_t width = sizeof(FVM_ABCTrait) + sizeof(NamesSeen::entry) + sizeof(IDs::entry);
+    if (body.trait_count > linker.limit / width || !linker.charge(body.trait_count * width))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    const size_t retained = plan_size(movie);
+    if (body.trait_count > (linker.limit - retained) / sizeof(ActivationSlot))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    fvm_detail::vector<FVM_ABCTrait> traits(body.trait_count);
+    IDs ids;
+    size_t cursor = body.traits;
+    for (size_t i = 0; i < traits.size(); ++i)
+    {
+        FVM_ABCTrait &trait = traits[i];
+        const FVM_Result result = fvm_abc_read_trait(block.source.data, block.source.size, cursor, trait);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const unsigned int kind = trait.flags & FVM_ABC_TRAIT_KIND_MASK;
+        if ((kind != FVM_ABC_TRAIT_SLOT && kind != FVM_ABC_TRAIT_CONST) ||
+            (trait.flags & ~(FVM_ABC_TRAIT_KIND_MASK | FVM_ABC_TRAIT_METADATA)))
+        {
+            return FVM_UNSUPPORTED;
+        }
+        if (trait.id)
+        {
+            if (ids.find(trait.id) != ids.end())
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            ids[trait.id] = true;
+        }
+    }
+    NamesSeen names;
+    unsigned long automatic = 1;
+    method.activation = movie.activation_slots.size();
+    method.activation_count = traits.size();
+    for (size_t i = 0; i < traits.size(); ++i)
+    {
+        const FVM_ABCTrait &trait = traits[i];
+        const Names &pool = block.constants.names;
+        if (!trait.name || trait.name >= pool.values.size())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const Name &name = pool.values[trait.name];
+        if (!name.qualified || !name.text)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const FVM_Value &text = block.constants.strings[name.text];
+        const TraitKey key = {pool.spaces[name.space].id, text.string, fvm_value_string_size(&text)};
+        if (!key.length || key.length >= linker.lookup_budget)
+        {
+            return key.length ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT;
+        }
+        linker.lookup_budget -= key.length + 1;
+        if (names.find(key) != names.end())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        names[key] = true;
+        ActivationSlot field;
+        field.name = key;
+        if (!trait.id)
+        {
+            while (ids.find(automatic) != ids.end())
+            {
+                ++automatic;
+            }
+        }
+        field.id = trait.id ? trait.id : automatic++;
+        FVM_Result result = read_slot(block.constants, trait, field.slot);
+        if (result == FVM_OK && field.slot.type == ClassInstanceType)
+        {
+            result = resolve_type(linker, block, trait.target, field.slot.type, field.slot.value_class);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        movie.activation_slots.push_back(field);
+    }
+    linker.limit += body.trait_count * width;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+bool activation_scope(const FVM_AVM2Movie &movie, const FVM_Value &value)
+{
+    return value.type == FVM_VALUE_OBJECT && value.object && value.object->owner == movie.owner &&
+        value.object->resource_kind == FVM_RESOURCE_AVM2_ACTIVATION &&
+        value.object->resource_result.object == movie.resource;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::new_activation()
+{
+    FVM_Object *scope = 0;
+    const FVM_Result result = fvm_object_create(script_.context, &scope);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(script_.context, scope);
+    scope->resource_kind = FVM_RESOURCE_AVM2_ACTIVATION;
+    scope->resource_result = object(script_.movie.resource);
+    scope->resource_result_valid = true;
+    scope->indexed[CaptureMethod] = number(static_cast<double>(&method_ - script_.movie.methods.begin()));
+    for (size_t i = method_.activation; i < method_.activation + method_.activation_count; ++i)
+    {
+        const FVM_Result cost = script_.work.step();
+        if (cost != FVM_OK)
+        {
+            return cost;
+        }
+        const Slot &field = script_.movie.activation_slots[i].slot;
+        if (field.initialized)
+        {
+            FVM_Value value = field.initial;
+            const FVM_Result initialized = fvm_native_result(script_.context,
+                coerce_linked(script_.movie, value, field.type, field.value_class), &value);
+            if (initialized != FVM_OK)
+            {
+                return initialized;
+            }
+            scope->indexed[CaptureFirst + i] = value;
+        }
+    }
+    stack_.push_back(object(scope));
+    return FVM_OK;
+}
+
+
+/* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+FVM_Result activation_slot(Script &script, FVM_Object *scope, size_t id, const Property *name, size_t &slot)
+{
+    const FVM_AVM2Movie &movie = script.movie;
+    const Method &method = movie.methods[static_cast<size_t>(scope->indexed.find(CaptureMethod)->second.number)];
+    slot = FVM_AVM2_NO_SLOT;
+    for (size_t i = method.activation; i < method.activation + method.activation_count; ++i)
+    {
+        const ActivationSlot &field = movie.activation_slots[i];
+        const FVM_Result field_cost = script.work.step();
+        if (field_cost != FVM_OK)
+        {
+            return field_cost;
+        }
+        if (!name && field.id == id)
+        {
+            slot = i;
+            return FVM_OK;
+        }
+        for (size_t candidate = 0; name && candidate < name->name_count; ++candidate)
+        {
+            const FVM_Result name_cost = script.work.step();
+            if (name_cost != FVM_OK)
+            {
+                return name_cost;
+            }
+            if (field.name == movie.member_names[name->names + candidate])
+            {
+                if (slot != FVM_AVM2_NO_SLOT && slot != i)
+                {
+                    return FVM_ERROR;
+                }
+                slot = i;
+            }
+        }
+    }
+    return slot == FVM_AVM2_NO_SLOT ? FVM_NOT_FOUND : FVM_OK;
+}
+
+
+/* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+FVM_Value read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot)
+{
+    const fvm_detail::map<unsigned long, FVM_Value>::const_iterator stored = scope->indexed.find(CaptureFirst + slot);
+    return stored == scope->indexed.end() ? movie.activation_slots[slot].slot.initial : stored->second;
+}
+
+
+/* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+FVM_Result write_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot, const FVM_Value &value, bool init)
+{
+    const Slot &field = movie.activation_slots[slot].slot;
+    const size_t key = CaptureFirst + slot;
+    if (field.constant && (!init || field.initialized || scope->indexed.find(key) != scope->indexed.end()))
+    {
+        return FVM_ERROR;
+    }
+    FVM_Value converted = value;
+    const FVM_Result result = fvm_native_result(movie.owner, coerce_linked(movie, converted, field.type, field.value_class), &converted);
+    if (result == FVM_OK)
+    {
+        scope->indexed[key] = converted;
+    }
+    return result;
+}
+}

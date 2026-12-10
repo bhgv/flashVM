@@ -87,6 +87,7 @@ struct FVM_ABCBody
     const unsigned char *code;      /* Borrowed bytecode. */
     unsigned long exception_count;  /* Number of protected code ranges. */
     unsigned long trait_count;      /* Number of activation members. */
+    size_t traits;                  /* Offset of the first activation trait. */
     unsigned long code_size;        /* Count of bytecode bytes. */
 };
 

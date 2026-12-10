@@ -85,6 +85,7 @@ FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Recor
         Depth next = depths[index];
         if (next.stack < record.pops || (record.scope_delta < 0 && !next.scope) ||
             (record.op.opcode == GetScopeObject && record.op.index >= next.scope) ||
+            (record.op.opcode == NewFunction && record.op.arguments != body.initial_scope + next.scope) ||
             ((record.op.opcode == GetGlobalScope || record.op.opcode == GetGlobalSlot ||
                 record.op.opcode == SetGlobalSlot) && !body.initial_scope && !next.scope))
         {
@@ -151,12 +152,28 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     Method &method = movie.methods[method_index];
     ScriptLink &script = block.scripts[method.entry - block.first_entry];
     const Class *klass = method.klass == FVM_AVM2_NO_CLASS ? 0 : &movie.classes[method.klass];
+    if (method.enclosing == FVM_AVM2_NO_METHOD)
+    {
+        method.lexical_class = method.klass;
+    }
     const bool constructor = klass && method_index == klass->instance_init;
     const bool static_init = klass && method_index == klass->static_init;
-    const size_t outer_limit = klass ? FVM_AVM2_CLASS_SCOPES : 1;
-    if (body.initial_scope > outer_limit || body.exception_count || body.trait_count)
+    const size_t outer_limit = klass || method.enclosing != FVM_AVM2_NO_METHOD ? FVM_AVM2_CLASS_SCOPES : 1;
+    if (body.initial_scope > outer_limit || body.exception_count)
     {
         return FVM_UNSUPPORTED;
+    }
+    if (body.trait_count)
+    {
+        if (!(signature.flags & FVM_ABC_METHOD_ACTIVATION))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const FVM_Result result = read_activation_traits(linker, block, body, method);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     if ((constructor || static_init) && method.result != AnyType && method.result != VoidType)
     {
@@ -213,9 +230,25 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
         else if (ins.opcode == CallStatic)
         {
             ins.index += block.base;
+            if (movie.methods[ins.index].enclosing != FVM_AVM2_NO_METHOD)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
             linker.enqueue(ins.index, script.entry);
         }
-        else if (ins.opcode == CallProperty || ins.opcode == CallPropLex || ins.opcode == CallPropVoid)
+        else if (ins.opcode == NewFunction)
+        {
+            Method &target = movie.methods[ins.index];
+            if (target.enclosing != method_index && target.entry != FVM_AVM2_NO_ENTRY)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            target.enclosing = method_index;
+            target.lexical_class = method.lexical_class;
+            linker.enqueue(ins.index, script.entry);
+        }
+        else if (ins.opcode == CallProperty || ins.opcode == CallPropLex || ins.opcode == CallPropVoid ||
+                 ins.opcode == GetLex || ins.opcode == GetProperty)
         {
             const Property &property = movie.properties[ins.index];
             if (property.binding == MethodBinding)

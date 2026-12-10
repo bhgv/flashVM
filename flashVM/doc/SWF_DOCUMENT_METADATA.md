@@ -112,6 +112,12 @@ ABC. Методы работают с полями получателя, вкл�
 автоматический режим выбирает интерпретатор до начала исполнения.
 [`fvm_execution_get_stats`](../include/flashvm/execution_mode.h#L92) показывает фактические входы в машинный код.
 
+Функции, созданные через `newfunction`, удерживают внешние области. Два
+замыкания из разных вызовов фабрики получают отдельные слоты `newactivation`.
+Сохранённые функции можно вызывать через `call` или через фиксированные поля,
+а методы, извлечённые из объекта, удерживают свой `this`.
+[Тест замыканий](../tests/avm2_closures.cpp)
+
 AVM2 использует тот же фоновый GC, что AVM1. В безопасных точках владелец
 снимает порции графа, включая регистры, операнды, захваченные области и
 постоянные слоты домена и поля живых экземпляров AVM2.
@@ -244,6 +250,11 @@ emitter. Both modes use the same C handlers for values, classes and native
 objects. Generated code lives with its movie domain and is released with it.
 When native code is unavailable, automatic mode selects the interpreter
 before execution. [`fvm_execution_get_stats`](../include/flashvm/execution_mode.h#L92) counts actual machine-code entries.
+
+Functions created by `newfunction` retain their outer scopes. Closures from
+separate factory calls keep separate `newactivation` slots. A saved function
+can be invoked by `call` or through a fixed field, and a method extracted from
+an object retains its `this`. [Closure test](../tests/avm2_closures.cpp)
 
 AVM2 uses the same background collector as AVM1. At safe points the owner
 captures graph slices including AVM2 registers, operands, captured scopes and

@@ -153,8 +153,9 @@ cmake -S . -B build-avm2-rv32 \
 cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
-  flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance
-(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits|linked_symbols|loader|inheritance)')
+  flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
+  flashvm_tests_avm2_closures
+(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits|linked_symbols|loader|inheritance|closures)')
 ```
 
 В v0.2067 эти тесты прошли с Zig 0.15.2 и QEMU 10.0.13 для пяти
@@ -168,6 +169,10 @@ cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
 выгрузку и восстановление с провайдером в памяти и сборкой между тактами.
 Тест наследования проверил классы из разных ABC, конструкторы базы,
 виртуальные вызовы, аксессоры и типизированные ссылки на объекты и клипы.
+В v0.2086 тесты замыканий и фонового GC прошли на тех же шести ABI.
+Тест замыканий зафиксировал восемь входов в машинный код в режиме JIT
+и завершение фоновой сборки, пока активацию удерживало только значение функции.
+[Тест замыканий](../tests/avm2_closures.cpp)
 [Исходники тестовых SWF](../tests/fixtures/avm2/README.ru.md)
 документируют входные файлы. Проверки выполнены в headless-профиле.
 

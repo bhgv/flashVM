@@ -188,6 +188,7 @@ FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t 
         block.bodies[body.method] = body;
         movie.methods[block.base + i].entry = FVM_AVM2_NO_ENTRY;
         movie.methods[block.base + i].klass = FVM_AVM2_NO_CLASS;
+        movie.methods[block.base + i].enclosing = FVM_AVM2_NO_METHOD;
     }
     if (layout.class_count)
     {

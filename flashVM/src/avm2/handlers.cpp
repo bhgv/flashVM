@@ -178,6 +178,7 @@ FVM_JitStep instruction_handler(Opcode opcode)
     case GetSuper:
     case SetSuper:
         return fvm_abc_property;
+    case Call:
     case Construct:
     case ConstructProp:
     case CallStatic:

@@ -16,7 +16,7 @@ size_t plan_size(const FVM_AVM2Movie &movie)
         movie.instructions.size() * sizeof(Instruction) + movie.parameters.size() * sizeof(Parameter) +
         movie.slots.size() * sizeof(Slot) + movie.properties.size() * sizeof(Property) +
         movie.classes.size() * sizeof(Class) + movie.class_bytes + movie.member_names.size() * sizeof(TraitKey) +
-        movie.fields.size() * sizeof(InstanceField) +
+        movie.fields.size() * sizeof(InstanceField) + movie.activation_slots.size() * sizeof(ActivationSlot) +
         movie.protected_spaces.size() * sizeof(fvm_detail::map<size_t, size_t>::entry) +
         movie.symbols.size() * sizeof(fvm_detail::map<unsigned long, size_t>::entry);
 }
@@ -28,7 +28,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
     FVM_AVM2Movie &movie = linker.movie;
     const size_t limit = linker.limit;
     const FVM_ABCMethod &encoded = block.signatures[index];
-    if (encoded.flags & ~(FVM_ABC_METHOD_OPTIONAL | FVM_ABC_METHOD_NAMES))
+    if (encoded.flags & ~(FVM_ABC_METHOD_OPTIONAL | FVM_ABC_METHOD_NAMES | FVM_ABC_METHOD_ACTIVATION))
     {
         return FVM_UNSUPPORTED;
     }

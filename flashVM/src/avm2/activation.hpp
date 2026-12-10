@@ -142,6 +142,12 @@ class Activation
                            const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Read function from a typed field and invoke it with receiver and rooted args.
+     * RU: Прочитать функцию из типизированного поля и вызвать с receiver и удерживаемыми args. */
+    FVM_Result call_value(const FVM_Value &function, const FVM_Value &receiver, size_t count,
+                          const FVM_Value *args, FVM_Value &out);
+
+
     /* [GC:] EN: Construct an authored instance or delegate to the existing native constructors.
      * RU: Создать экземпляр авторского класса или вызвать существующий нативный конструктор. */
     FVM_Result construct(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);
@@ -189,6 +195,16 @@ class Activation
     /* EN: Call or construct using the already verified call operands.
      * RU: Вызвать метод или конструктор по проверенным операндам. */
     FVM_Result call(const Instruction &ins);
+
+
+    /* [GC:] EN: Push a new scope with this method's fixed activation layout.
+     * RU: Поместить на стек новую область с фиксированными слотами этого метода. */
+    FVM_Result new_activation();
+
+
+    /* [GC:] EN: Push a closure over the current scopes for verified newfunction ins.
+     * RU: Поместить на стек замыкание областей для проверенной инструкции newfunction ins. */
+    FVM_Result new_function(const Instruction &ins);
 
 
     /* EN: Create the declared class or initialize the native base on the receiver.

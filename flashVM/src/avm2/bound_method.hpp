@@ -20,6 +20,15 @@ FVM_Result bind_method(Script &script, size_t index, const FVM_Value &receiver, 
 bool same_method(const FVM_Object *first, const FVM_Object *second);
 
 
+/* [GC:] EN: Invoke a same-context function value with rooted receiver and args.
+ * Count, depth and available bytes follow Activation::invoke. Share work with the caller.
+ * RU: Вызвать функцию текущего контекста с удерживаемыми receiver и args.
+ * Число аргументов, глубина и лимит байтов соответствуют Activation::invoke. Бюджет work общий. */
+FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM_Value &receiver,
+                           size_t count, const FVM_Value *args, size_t available, unsigned int depth,
+                           FVM_ExecutionWorkScope &work, FVM_Value &out);
+
+
 /* [GC:] EN: Invoke a rooted bound method from the owner event pump with event as sole argument.
  * RU: Вызвать удерживаемый метод из цикла событий владельца с аргументом event. */
 FVM_Result deliver_method(FVM_Object *bound, const FVM_Value &event, FVM_ExecutionWorkScope &work);

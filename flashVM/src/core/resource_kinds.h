@@ -127,9 +127,10 @@
 #define FVM_RESOURCE_AVM2_DOMAIN 77 /* Owner-local ABC, native code and traced script state. */
 #define FVM_RESOURCE_AVM2_CLASS 78 /* Owner-local authored class value with a managed domain edge. */
 #define FVM_RESOURCE_AVM2_BUILTIN_CLASS 79 /* Owner-local built-in AS3 class token. */
-#define FVM_RESOURCE_AVM2_BOUND_METHOD 80 /* AVM2 method retaining its receiver and domain. */
+#define FVM_RESOURCE_AVM2_FUNCTION 80 /* AVM2 callable retaining its domain and receiver or scopes. */
 #define FVM_RESOURCE_AVM2_LOADER_INFO 81 /* Stable managed LoaderInfo and listener table. */
 #define FVM_RESOURCE_AVM2_URL_REQUEST 82 /* Managed AS3 URLRequest containing a counted reference. */
 #define FVM_RESOURCE_AVM2_LOAD_EVENT 83 /* Managed AS3 event with LoaderInfo target and payload. */
 #define FVM_RESOURCE_AVM2_INSTANCE 84 /* Ordinary authored AVM2 object with fixed managed fields. */
+#define FVM_RESOURCE_AVM2_ACTIVATION 85 /* Captured AVM2 scope with mutable managed slots. */
 #endif

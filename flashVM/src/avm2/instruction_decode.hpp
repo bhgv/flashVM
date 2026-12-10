@@ -23,6 +23,17 @@ struct Record
 };
 
 
+/* EN: Decode the call count from reader and bound its operand use against body.
+ * RU: Прочитать число аргументов вызова и проверить потребность в стеке body. */
+FVM_Result decode_arguments(FVM_ABCReader &reader, const FVM_ABCBody &body, Record &record);
+
+
+/* EN: Link one static member name and determine the stack effect for record.
+ * RU: Связать статическое имя члена и вычислить изменение стека в record. */
+FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &linker, const Block &block,
+                            ScriptLink &script, Record &record, size_t temporary);
+
+
 /* EN: Decode one instruction using its lexical script and memory reserve.
  * RU: Прочитать одну инструкцию и разрешить её операнды в пределах limit. */
 FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,

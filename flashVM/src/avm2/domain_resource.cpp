@@ -67,6 +67,7 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->parameters.swap(plan.parameters);
     movie->properties.swap(plan.properties);
     movie->slots.swap(plan.slots);
+    movie->activation_slots.swap(plan.activation_slots);
     movie->methods.swap(plan.methods);
     movie->instructions.swap(plan.instructions);
     movie->classes.swap(plan.classes);

@@ -44,6 +44,8 @@ enum Opcode
     PushUInt = 0x2e,      /* Push an ABC UInt32 constant. */
     PushDouble = 0x2f,    /* Push an ABC binary64 constant. */
     PushScope = 0x30,     /* Push an operand onto the scope stack. */
+    NewFunction = 0x40,   /* Create a function with the current lexical scopes. */
+    Call = 0x41,          /* Invoke a function value with an explicit receiver. */
     Construct = 0x42,     /* Construct a supported native class value. */
     CallStatic = 0x44,    /* Invoke a method by index in this ABC block. */
     CallSuper = 0x45,     /* Call a method starting at the lexical base class. */
@@ -55,6 +57,7 @@ enum Opcode
     CallPropLex = 0x4c,   /* Invoke a lexically resolved bound property. */
     CallSuperVoid = 0x4e,/* Call the lexical base and discard its result. */
     CallPropVoid = 0x4f,  /* Invoke and discard the result of a bound property. */
+    NewActivation = 0x57,/* Allocate the managed slots of this method activation. */
     NewClass = 0x58,      /* Create the linked class and initialize its static scope. */
     FindPropStrict = 0x5d,/* Resolve the object declaring a bound property. */
     FindProperty = 0x5e,  /* Find a declaring scope, with global fallback. */
@@ -131,6 +134,10 @@ struct Method
     size_t stack;          /* Maximum operand stack. */
     size_t scopes;         /* Maximum local scope depth. */
     size_t outer;          /* Number of captured outer scope entries. */
+    size_t enclosing;      /* Lexical creator of a function, or FVM_AVM2_NO_METHOD. */
+    size_t lexical_class;  /* Declaring class inherited by nested functions. */
+    size_t activation;     /* Offset into the plan's activation slots. */
+    size_t activation_count; /* Number of fixed slots retained by newactivation. */
     size_t parameters;     /* Offset into the plan's parameter descriptions. */
     size_t parameter_count;/* Total formal argument count. */
     size_t required;       /* Arguments without a default. */
@@ -212,6 +219,16 @@ struct Slot
     bool constant;     /* Only the first initproperty may set a const. */
     bool initialized;  /* Explicit default already initialized a const. */
     FVM_Value initial; /* Borrowed scalar constant or implicit type default. */
+};
+
+
+/* EN: Fixed activation member with an exact QName and declared slot number.
+ * RU: Фиксированный член активации с точным QName и объявленным номером слота. */
+struct ActivationSlot
+{
+    TraitKey name;    /* QName using the domain's namespace identity. */
+    unsigned long id; /* Slot number used by getslot and setslot. */
+    Slot slot;        /* Resolved type and default value. */
 };
 
 
@@ -303,6 +320,7 @@ struct FVM_AVM2Movie
     fvm_detail::vector<unsigned char> abc_bytes;             /* Stable storage of all verified ABC payloads. */
     fvm_detail::vector<fvm_avm2::Parameter> parameters;    /* Flattened method argument descriptions. */
     fvm_detail::vector<fvm_avm2::Slot> slots;              /* Per-script fixed slots, concatenated. */
+    fvm_detail::vector<fvm_avm2::ActivationSlot> activation_slots; /* Fixed slots, grouped by method. */
     fvm_detail::vector<fvm_avm2::Property> properties;     /* Static name bindings owned by the movie. */
     fvm_detail::vector<fvm_avm2::Method> methods;          /* Method slots grouped by ABC block. */
     fvm_detail::vector<fvm_avm2::Entry> entries;            /* Initializers in frame and script order. */

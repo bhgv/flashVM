@@ -302,7 +302,7 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
     const NamespaceSet qname = {0, 1};
     const NamespaceSet &set = name.qualified ? qname : names.sets[name.space];
     const size_t count = set.count;
-    link.name_count = movie.classes.empty() ? 0 : count;
+    link.name_count = count;
     fvm_value_undefined(&link.member);
     if (name.public_member)
     {

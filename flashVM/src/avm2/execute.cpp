@@ -152,6 +152,10 @@ FVM_Result Activation::stack(const Instruction &ins)
     case GetGlobalScope:
         stack_.push_back(outer_ ? outer_[0] : scopes_[0]);
         break;
+    case NewFunction:
+        return new_function(ins);
+    case NewActivation:
+        return new_activation();
     case GetOuterScope:
         stack_.push_back(outer_[ins.index]);
         break;
