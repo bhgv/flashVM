@@ -138,7 +138,13 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
         fvm_value_number(out, 0);
         return FVM_OK;
     }
-    if (!gesture_only)
+    /* EN: A bounded AS drain needs another turn only while input remains.
+     * RU: После ограниченной порции AS нужен повторный проход лишь при наличии ввода. */
+    if (!gesture_only && (fvm_desktop_window_has_input(view->window)
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        || view->drag_event_pending
+#endif
+        ))
     {
         ++view->activity;
     }

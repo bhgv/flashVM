@@ -48,9 +48,8 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             if (editorCommand > handled) {
                 var next = requests.recv();
                 handled = next[0];
-                // EN: The owner has accepted the previous reply before offering this command.
-                // RU: Владелец уже принял прежний ответ перед отправкой этой команды.
-                editorResponse = 0;
+                // EN: Reply sequences are unique. Publish once, after preparing the reply.
+                // RU: Номера ответов уникальны. Публиковать только готовый ответ.
                 var response = false;
                 if (next[1].indexOf("breakPoint") == 0) {
                     response = [handled, "breakPoint", caretLine(model)];

@@ -501,6 +501,13 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *view, int enabled)
 
 
 /* EN/RU: See window.h. / См. window.h. */
+int fvm_desktop_window_has_input(const FVM_DesktopWindow *view)
+{
+    return view && view->direct_input && view->event_count != 0;
+}
+
+
+/* EN/RU: See window.h. / См. window.h. */
 int fvm_desktop_window_take_input(FVM_DesktopWindow *view, unsigned kind, FVM_DesktopHostEvent *out)
 {
     const FVM_DesktopEvent *event;

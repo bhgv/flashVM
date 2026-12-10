@@ -284,7 +284,14 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
             release_camera(view);
             view->painted_revision = frame->revision;
             view->displayed_scene = frame->scene;
-            ++view->activity;
+            /* EN: A pane repaint only makes another input turn useful when input
+             * was queued behind the frame fence. Full scenes keep their wake.
+             * RU: После перерисовки панели будим обработчик только для ввода,
+             * дождавшегося кадра. Полная сцена по-прежнему будит обработчик. */
+            if (!frame->patch || view->drag_event_pending || fvm_desktop_window_has_input(view->window))
+            {
+                ++view->activity;
+            }
             fvm_movie_drag_destroy(view->drag_layers);
             view->drag_layers = NULL;
             view->drag_reuse_key = 0;

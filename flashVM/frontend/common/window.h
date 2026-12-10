@@ -105,6 +105,11 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *, int enabled);
 int fvm_desktop_window_take_input(FVM_DesktopWindow *, unsigned kind, FVM_DesktopHostEvent *out);
 
 
+/* EN: Check whether window has queued host input without consuming an event. Owner thread.
+ * RU: Проверить очередь ввода window, не снимая событие. Поток владельца окна. */
+int fvm_desktop_window_has_input(const FVM_DesktopWindow *window);
+
+
 /* EN: Replace a copied move with the last point before a button change,
  * other transition or direction reversal. x/y are the previous point of
  * the same contact. Called on the window owner.

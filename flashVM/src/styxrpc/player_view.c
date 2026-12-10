@@ -379,6 +379,22 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
                 return 1;
             }
         }
+        /* EN: Show a ready pane repaint before timer callbacks and GC can delay it.
+         * Geometry changes and frames borrowed by previews go through present_async.
+         * RU: Показать готовую перерисовку панели до таймеров и GC. Изменения
+         * геометрии и кадры, занятые предпросмотром, обрабатывает present_async. */
+        if (view->raster_pending && view->dirty_pane && !view->drag_key && !view->drag_pending)
+        {
+            unsigned long scene = input_revision(context, "sceneRevision");
+            if (scene == view->displayed_scene)
+            {
+                revision = input_revision(context, "frameRevision");
+                if (!take_raster(view, context, scene, revision, 0))
+                {
+                    return -1;
+                }
+            }
+        }
 #endif
         if (fvm_styxrpc_playback_dispatch(playback, dispatch, state) != FVM_OK)
         {
