@@ -131,4 +131,5 @@
 #define FVM_RESOURCE_AVM2_LOADER_INFO 81 /* Stable managed LoaderInfo and listener table. */
 #define FVM_RESOURCE_AVM2_URL_REQUEST 82 /* Managed AS3 URLRequest containing a counted reference. */
 #define FVM_RESOURCE_AVM2_LOAD_EVENT 83 /* Managed AS3 event with LoaderInfo target and payload. */
+#define FVM_RESOURCE_AVM2_INSTANCE 84 /* Ordinary authored AVM2 object with fixed managed fields. */
 #endif

@@ -6,12 +6,13 @@ The goal is to play ordinary AS3 SWF 9 movies, build and debug them in Dis IDE, 
 
 ## Starting point
 
-| Area | Verified in v0.2066 |
+| Area | Verified in v0.2067 |
 | --- | --- |
 | SWF 9 with AS1/AS2 | FWS and CWS loading and AVM1 frame actions. |
 | SWF 9 with AS3 | Per-movie domains with eager and lazy scripts, named methods and slots shared across ABC blocks, scalar signatures, optional parameters, recursion and `trace`. Flex document constructors can resolve definitions in other scripts and ABC blocks. |
 | Mixed playback | A parent and a loaded SWF can use different VMs. The Styx VFS loader can replace AVM2 on the same clip, and unloading releases its domain through the collector. |
-| Linked symbols | `SymbolClass` binds `DefineSprite` resources to classes based directly on `Sprite` or `MovieClip`. Timeline placement and script construction use the same dictionary. Each instance has its own typed fields, including private fields. |
+| Linked symbols | `SymbolClass` binds `DefineSprite` resources to classes with a `Sprite` or `MovieClip` native ancestor. Timeline placement and script construction use the same dictionary. Each instance keeps its own typed fields. |
+| Authored inheritance | A class can extend another authored class across ABC blocks. Ordinary and display objects have fixed fields, protected virtual calls, accessors and authored reference types. |
 | AS3 Loader | SWFs load through the VFS with `open`, `progress`, `init`, `complete`, `ioError` and `unload` on `LoaderInfo`. Bound methods run through the existing interpreter or JIT. |
 | Execution and GC | Verified AVM2 methods use the existing JIT emitters and the same C ABI instruction handlers as the interpreter. Both modes use FlashVM's background collector. |
 | Extensions | `flashvm.Channel`, `flashvm.Mutex` and `flashvm.Table` use the existing resources. A private StyxRPC channel has been exercised through two handles enrolled by token. Basic ABC execution, typed members, Table and Mutex were also tested without StyxRPC. |
@@ -62,7 +63,14 @@ are cancelled. [Loader API](AVM2_SWF_LOADER.md) · [Memory VFS test](../tests/av
 
 ## 3. Language semantics and bytecode verification
 
-- Extend verification to track types across control flow and exception handlers. Cover function calls, closures and captures, classes and interfaces, accessors, dynamic properties, arrays, conversions, comparisons, arithmetic and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
+**In v0.2067**, Flex films exercise constructor chains and virtual and base
+calls across classes. Both accessors can be overridden independently. Authored
+types work in fixed fields, signatures, coercions and membership tests. The
+same code runs as a document, in ordinary objects and on a symbol placed
+by the timeline. An invalid hierarchy is rejected before the film changes.
+[Inheritance profile](AVM2_INHERITANCE.md) · [Flex playback test](../tests/avm2_inheritance.cpp)
+
+- Extend verification to track types across control flow and exception handlers. Cover general calls, closures and captures, interfaces, static members, dynamic properties, arrays, conversions, comparisons, arithmetic and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
 
@@ -96,6 +104,5 @@ are cancelled. [Loader API](AVM2_SWF_LOADER.md) · [Memory VFS test](../tests/av
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
 
-The next language work extends instance traits to authored inheritance,
-accessors and more callable values. The next display work uses the event
-machinery for scene events.
+The next language work covers general callable values and interfaces. The
+next display work uses the event machinery for scene events.

@@ -225,7 +225,7 @@ FVM_Result verify_scripts(Linker &linker)
         const Entry &owner = movie.entries[movie.methods[method].entry];
         Block &block = *linker.blocks[owner.block];
         const size_t relative = method - block.base;
-        FVM_Result result = prepare_signature(block, movie, relative, linker.limit);
+        FVM_Result result = prepare_signature(block, linker, relative);
         if (result == FVM_OK)
         {
             result = fvm_avm2_compile(linker, block, relative);
@@ -276,6 +276,10 @@ FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_A
         }
         offset += abc.size;
     }
-    const FVM_Result result = fvm_avm2::link_symbols(linker, symbols);
+    FVM_Result result = fvm_avm2::link_classes(linker);
+    if (result == FVM_OK)
+    {
+        result = fvm_avm2::link_symbols(linker, symbols);
+    }
     return result == FVM_OK ? fvm_avm2::verify_scripts(linker) : result;
 }

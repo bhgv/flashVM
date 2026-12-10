@@ -83,6 +83,10 @@ function(fvm_add_program source)
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadMain.swf
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadChild.swf
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf)
+        elseif(target STREQUAL "flashvm_tests_avm2_inheritance")
+            add_test(NAME ${target} COMMAND ${target}
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InheritedMovie.swf
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InheritedSeparate.swf)
         else()
             add_test(NAME ${target} COMMAND ${target})
         endif()

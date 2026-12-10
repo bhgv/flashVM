@@ -1,0 +1,40 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Look up a verified class lineage, fixed slot or inherited trait.
+ * RU: Искать в проверенной иерархии классов, фиксированных слотах и унаследованных членах.
+ */
+#ifndef FVM_AVM2_CLASS_LAYOUT_HPP
+#define FVM_AVM2_CLASS_LAYOUT_HPP
+#include "initializer.hpp"
+
+namespace fvm_avm2
+{
+enum MemberAccess
+{
+    ReadMember,  /* Field, method or getter. */
+    WriteMember, /* Field or setter. */
+    AnyMember    /* Lexical name lookup without a requested side. */
+};
+
+
+/* EN: Check whether actual is expected or an authored subclass in this movie.
+ * RU: Проверить, является ли actual классом expected либо его подклассом в этом фильме. */
+bool is_subclass(const FVM_AVM2Movie &movie, size_t actual, size_t expected);
+
+
+/* EN: Find a named member from first, using lexical for private and protected access.
+ * RU: Найти член начиная с first с учётом закрытых и защищённых имён для lexical. */
+const InstanceMember *named_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
+                                   const TraitKey &key, MemberAccess access);
+
+
+/* EN: Find an unambiguous resolved name on one side of the class's traits.
+ * RU: Найти однозначное разрешённое имя для заданной стороны члена класса. */
+FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical, const Property &name,
+                        MemberAccess access, const InstanceMember *&out);
+
+
+/* EN: Map a verified numeric slot to a field reachable from the lexical class.
+ * RU: Сопоставить числовой слот с полем, доступным лексическому классу. */
+size_t instance_slot(const FVM_AVM2Movie &movie, size_t lexical, unsigned long id);
+}
+#endif

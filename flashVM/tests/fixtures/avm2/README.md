@@ -90,3 +90,26 @@ Run `ctest -R avm2_loader --output-on-failure` after building
 recovery and unload events. `Main.swf` supplies the successful recovery image.
 The Unix Styx test uses the same documents in a real attached session.
 [Loader usage and event contracts](../../../doc/AVM2_SWF_LOADER.md)
+
+## Build inheritance fixtures
+
+[InheritedMovie.as](demo/InheritedMovie.as) extends [TunedGauge.as](demo/TunedGauge.as)
+and [BaseGauge.as](demo/BaseGauge.as) along the document's MovieClip chain. It
+also creates the ordinary [Counter.as](demo/Counter.as) and [ScaledCounter.as](demo/ScaledCounter.as)
+objects. Flex emits one `DoABC` with default optimization and five with
+optimization disabled. Use the same `PLAYERGLOBAL_HOME` setting above.
+
+```sh
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=InheritedMovie.swf demo/InheritedMovie.as
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -compiler.optimize=false -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=InheritedSeparate.swf demo/InheritedMovie.as
+```
+
+Build `flashvm_tests_avm2_inheritance` and run
+`ctest -R avm2_inheritance --output-on-failure`. The test adds a two-frame
+`SymbolClass` placement and derives four rejected inputs from the optimized
+film in memory. The two compiler outputs stay available as built.
+[Inheritance and accessors](../../../doc/AVM2_INHERITANCE.md)

@@ -12,15 +12,17 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 
 The [AVM2 roadmap](AVM2_ROADMAP.md) tracks document class startup, ABC and SWF
 loading, language semantics, display and events, extension parity, the
-compiler and IDE, and SWF 9 acceptance. v0.2066 uses the existing VFS path
-to load a separate SWF from AS3. `LoaderInfo` events run in the interpreter
-and JIT. Pending jobs from unloaded domains are cancelled. [AS3 Loader](AVM2_SWF_LOADER.md)
+compiler and IDE, and SWF 9 acceptance. v0.2067 links authored inheritance
+across ABC blocks and supports base constructors, virtual methods and
+typed accessors. Display objects retain their native timelines.
+[AS3 inheritance](AVM2_INHERITANCE.md) · [AS3 Loader](AVM2_SWF_LOADER.md)
 
 В [роадмапе AVM2](AVM2_ROADMAP.ru.md) описаны запуск класса документа,
 загрузка ABC и SWF, семантика языка, сцена и события, паритет расширений,
-компилятор и IDE, а также приёмка SWF 9. В v0.2066 AS3 загружает отдельный
-SWF через существующую VFS. Слушатели `LoaderInfo` исполняются в
-интерпретаторе и JIT. Запросы выгруженных доменов отменяются. [AS3 Loader](AVM2_SWF_LOADER.ru.md)
+компилятор и IDE, а также приёмка SWF 9. В v0.2067 авторское наследование
+работает между блоками ABC. Доступны конструкторы базы, виртуальные методы
+и типизированные аксессоры. Объекты сцены используют нативные таймлайны.
+[Наследование AS3](AVM2_INHERITANCE.ru.md) · [AS3 Loader](AVM2_SWF_LOADER.ru.md)
 
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 

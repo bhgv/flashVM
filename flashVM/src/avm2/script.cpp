@@ -54,7 +54,7 @@ FVM_Result Script::initialize(size_t available, unsigned int depth)
         value = slot.initial;
         if (slot.initialized)
         {
-            result = fvm_native_result(context, coerce(context, value, slot.type), &value);
+            result = fvm_native_result(context, coerce_linked(movie, value, slot.type, slot.value_class), &value);
             if (result != FVM_OK)
             {
                 return result;
@@ -140,7 +140,7 @@ FVM_Result Script::set(size_t index, const FVM_Value &value, bool init)
         return FVM_ERROR;
     }
     FVM_Value converted = value;
-    const FVM_Result result = fvm_native_result(context, coerce(context, converted, slot.type), &converted);
+    const FVM_Result result = fvm_native_result(context, coerce_linked(movie, converted, slot.type, slot.value_class), &converted);
     if (result == FVM_OK)
     {
         entry_.state.values[index + 1] = converted;

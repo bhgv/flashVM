@@ -91,3 +91,27 @@ VFS в памяти. [LoadChild.as](demo/LoadChild.as) загружает SWF о
 и выгрузки. Исправный фильм для восстановления берётся из `Main.swf`.
 Тест Styx на Unix запускает сценарий в подключённой сессии.
 [Использование Loader и контракты событий](../../../doc/AVM2_SWF_LOADER.ru.md)
+
+## Сборка тестов наследования
+
+[InheritedMovie.as](demo/InheritedMovie.as) наследует [TunedGauge.as](demo/TunedGauge.as)
+и [BaseGauge.as](demo/BaseGauge.as) в цепочке MovieClip документа.
+Программа также создаёт обычные объекты [Counter.as](demo/Counter.as) и
+[ScaledCounter.as](demo/ScaledCounter.as). Flex выпускает один `DoABC` при
+штатной оптимизации и пять при выключенной. Используйте настройку
+`PLAYERGLOBAL_HOME` выше.
+
+```sh
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=InheritedMovie.swf demo/InheritedMovie.as
+/path/to/sdk/bin/mxmlc -compiler.source-path=. -compiler.optimize=false -target-player=9.0.0 -swf-version=9 \
+  -compiler.debug=false -compiler.omit-trace-statements=false -compiler.compress=false \
+  -static-link-runtime-shared-libraries=true -output=InheritedSeparate.swf demo/InheritedMovie.as
+```
+
+Соберите `flashvm_tests_avm2_inheritance` и выполните
+`ctest -R avm2_inheritance --output-on-failure`. Тест в памяти добавляет
+размещение двухкадрового спрайта через `SymbolClass` и получает из
+оптимизированного фильма четыре отклоняемых варианта.
+[Наследование и аксессоры](../../../doc/AVM2_INHERITANCE.ru.md)

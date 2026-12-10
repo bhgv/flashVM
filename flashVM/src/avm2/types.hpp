@@ -28,7 +28,8 @@ enum Type
     URLRequestType,    /* Native URLRequest or null. */
     EventType,         /* Native event including its subclasses, or null. */
     IOErrorEventType,  /* Native loader I/O error event or null. */
-    ProgressEventType  /* Native loader progress event or null. */
+    ProgressEventType, /* Native loader progress event or null. */
+    ClassInstanceType  /* Authored class reference identified in the movie domain. */
 };
 
 

@@ -161,7 +161,7 @@ FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, si
         return FVM_ERROR;
     }
     result = init_instance(script.movie, clip, index, script.work);
-    if (result == FVM_OK)
+    if (result == FVM_OK && klass.base != NativeObject)
     {
         result = construct_children(declaring, clip, available, depth);
     }
@@ -171,8 +171,7 @@ FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, si
     }
     FVM_Value ignored;
     const FVM_Value receiver = object(clip);
-    result = Activation::invoke(declaring, klass.instance_init, receiver, count, args, available, depth,
-                                ignored, klass.scope.begin());
-    return result == FVM_OK && !base_constructed(instance(script.movie, receiver)) ? FVM_ERROR : result;
+    return Activation::invoke(declaring, klass.instance_init, receiver, count, args, available, depth,
+                              ignored, klass.scope.begin());
 }
 }

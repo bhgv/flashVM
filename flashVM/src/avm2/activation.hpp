@@ -5,6 +5,8 @@
 #ifndef FVM_AVM2_ACTIVATION_HPP
 #define FVM_AVM2_ACTIVATION_HPP
 #include "initializer.hpp"
+#include "class_layout.hpp"
+#include "instance.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 
@@ -99,6 +101,7 @@ class Activation
     const FVM_Value *outer_;                      /* Borrowed rooted enclosing scopes. */
     size_t available_;                           /* Remaining allocation allowance for callees. */
     unsigned int depth_;                         /* Current bounded native call depth. */
+    FVM_Object *initial_receiver_;               /* Constructor receiver retained by the caller. */
     fvm_detail::vector<FVM_Value> locals_;        /* [GC:] Indexed registers. */
     fvm_detail::vector<FVM_Value> stack_;         /* [GC:] Operand stack. */
     fvm_detail::vector<FVM_Value> scopes_;        /* [GC:] Local scope entries. */
@@ -124,7 +127,13 @@ class Activation
 
     /* EN: Read binding on a known global, native root or extension receiver.
      * RU: Прочитать binding у глобального объекта, нативного корня или расширения. */
-    FVM_Result read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out);
+    FVM_Result read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super = false);
+
+
+    /* EN: Select the dynamic or lexical-base instance member for a verified access.
+     * RU: Выбрать динамический член или член лексической базы для операции. */
+    FVM_Result lookup_instance(const Instance &instance, const Property &binding, MemberAccess access,
+                               bool super, const InstanceMember *&out);
 
 
     /* EN: Invoke a verified method in its declared lexical script with rooted arguments.

@@ -4,7 +4,7 @@
  */
 #include "instruction_decode.hpp"
 #include "host_bindings.hpp"
-#include "instance.hpp"
+#include "class_layout.hpp"
 
 namespace fvm_avm2
 {
@@ -118,7 +118,8 @@ FVM_Result arguments(FVM_ABCReader &reader, const FVM_ABCBody &body, Record &rec
     }
     record.op.arguments = count;
     record.pops = 1 + (unsigned int)count;
-    record.pushes = record.op.opcode != CallPropVoid && record.op.opcode != ConstructSuper;
+    record.pushes = record.op.opcode != CallPropVoid && record.op.opcode != CallSuperVoid &&
+        record.op.opcode != ConstructSuper;
     return FVM_OK;
 }
 
@@ -165,11 +166,12 @@ FVM_Result property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &link
             }
             const Class &owner = movie.classes[klass];
             const InstanceMember *member = 0;
-            if (find_member(movie, owner, binding, member) != FVM_OK)
+            if (find_member(movie, klass, klass, binding, AnyMember, member) != FVM_OK)
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            if (!member && !has_display_property(binding.member, owner.base == NativeMovieClip) && !has_display_method(binding.member))
+            if (!member && (owner.base == NativeObject ||
+                (!has_display_property(binding.member, owner.base == NativeMovieClip) && !has_display_method(binding.member))))
             {
                 return FVM_UNSUPPORTED;
             }
@@ -178,10 +180,12 @@ FVM_Result property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &link
         return FVM_OK;
     }
     case GetProperty:
+    case GetSuper:
         record.pops = record.pushes = 1;
         return FVM_OK;
     case SetProperty:
     case InitProperty:
+    case SetSuper:
         record.pops = 2;
         return FVM_OK;
     default:
@@ -371,21 +375,32 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         record.pushes = 1;
         return FVM_OK;
     case Coerce:
+    case AsType:
+    case IsType:
     {
         Type type;
         if (!reader.number(value))
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const FVM_Result result = type_at(constants.names, value, type);
+        const FVM_Result result = resolve_type(linker, block, value, type, record.op.arguments);
         if (result != FVM_OK || type == VoidType)
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
+        }
+        if (opcode != Coerce && type != ClassInstanceType)
+        {
+            return FVM_UNSUPPORTED;
         }
         record.op.index = type;
         record.pops = record.pushes = 1;
         return FVM_OK;
     }
+    case AsTypeLate:
+    case IsTypeLate:
+        record.pops = 2;
+        record.pushes = 1;
+        return FVM_OK;
     case ConvertString:
     case ConvertInt:
     case ConvertUInt:
@@ -407,6 +422,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case Construct:
         return arguments(reader, body, record);
     case ConstructSuper:
+    {
         if (method.klass == FVM_AVM2_NO_CLASS || block.base + body.method != linker.movie.classes[method.klass].instance_init)
         {
             return FVM_UNSUPPORTED;
@@ -415,7 +431,17 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        return record.op.arguments ? FVM_UNSUPPORTED : FVM_OK;
+        const size_t parent = linker.movie.classes[method.klass].base_class;
+        if (parent == FVM_AVM2_NO_CLASS)
+        {
+            return record.op.arguments ? FVM_UNSUPPORTED : FVM_OK;
+        }
+        const Class &base = linker.movie.classes[parent];
+        const Block &declaring = *linker.blocks[linker.movie.entries[base.entry].block];
+        const FVM_ABCMethod &constructor = declaring.signatures[base.instance_init - declaring.base];
+        return record.op.arguments >= constructor.parameters - constructor.optional &&
+            record.op.arguments <= constructor.parameters ? FVM_OK : FVM_INVALID_ARGUMENT;
+    }
     case NewClass:
         if (!reader.number(value))
         {
@@ -440,6 +466,15 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case CallProperty:
     case CallPropLex:
     case CallPropVoid:
+        return property(reader, body, linker, block, script, record, temporary);
+    case GetSuper:
+    case SetSuper:
+    case CallSuper:
+    case CallSuperVoid:
+        if (method.klass == FVM_AVM2_NO_CLASS || block.base + body.method == linker.movie.classes[method.klass].static_init)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
         return property(reader, body, linker, block, script, record, temporary);
     default:
         return FVM_UNSUPPORTED;

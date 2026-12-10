@@ -70,6 +70,8 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->methods.swap(plan.methods);
     movie->instructions.swap(plan.instructions);
     movie->classes.swap(plan.classes);
+    movie->fields.swap(plan.fields);
+    movie->protected_spaces.swap(plan.protected_spaces);
     movie->member_names.swap(plan.member_names);
     movie->symbols.swap(plan.symbols);
     resource->resource_kind = FVM_RESOURCE_AVM2_DOMAIN;

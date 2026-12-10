@@ -157,6 +157,10 @@ FVM_JitStep instruction_handler(Opcode opcode)
         return fvm_abc_numeric;
     case Not:
     case Coerce:
+    case AsType:
+    case AsTypeLate:
+    case IsType:
+    case IsTypeLate:
     case ConvertString:
         return fvm_abc_convert;
     case GetSlot:
@@ -171,6 +175,8 @@ FVM_JitStep instruction_handler(Opcode opcode)
     case GetProperty:
     case SetProperty:
     case InitProperty:
+    case GetSuper:
+    case SetSuper:
         return fvm_abc_property;
     case Construct:
     case ConstructProp:
@@ -178,6 +184,8 @@ FVM_JitStep instruction_handler(Opcode opcode)
     case CallProperty:
     case CallPropLex:
     case CallPropVoid:
+    case CallSuper:
+    case CallSuperVoid:
         return fvm_abc_call;
     case NewClass:
     case ConstructSuper:

@@ -43,6 +43,7 @@ void default_value(Type type, FVM_Value &out)
     case EventType:
     case IOErrorEventType:
     case ProgressEventType:
+    case ClassInstanceType:
         out.type = FVM_VALUE_NULL;
         break;
     default:

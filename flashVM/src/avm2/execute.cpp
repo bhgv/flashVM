@@ -15,7 +15,7 @@ namespace fvm_avm2
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 Activation::Activation(Script &script, Method &method, const FVM_Value *outer, size_t available, unsigned int depth)
-    : script_(script), method_(method), outer_(outer), available_(available), depth_(depth), locals_(method.locals),
+    : script_(script), method_(method), outer_(outer), available_(available), depth_(depth), initial_receiver_(0), locals_(method.locals),
       local_roots_(script.context, locals_), operand_roots_(script.context, stack_), scope_roots_(script.context, scopes_)
 {
     stack_.reserve(method.stack);
@@ -186,7 +186,35 @@ FVM_Result Activation::convert(const Instruction &ins)
         }
         return result;
     }
-    return coerce(script_.context, stack_.back(), (Type)ins.index, ins.opcode == ConvertString);
+    if (ins.opcode == ConvertString)
+    {
+        return coerce(script_.context, stack_.back(), StringType, true);
+    }
+    if (ins.opcode == Coerce)
+    {
+        return coerce_linked(script_.movie, stack_.back(), static_cast<Type>(ins.index), ins.arguments);
+    }
+    size_t klass = ins.arguments;
+    if (ins.opcode == IsTypeLate || ins.opcode == AsTypeLate)
+    {
+        klass = class_index(script_.movie, stack_.back());
+        if (klass == FVM_AVM2_NO_CLASS)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        stack_.pop_back();
+    }
+    FVM_Value &value = stack_.back();
+    const bool compatible = is_subclass(script_.movie, instance(script_.movie, value).index, klass);
+    if (ins.opcode == IsType || ins.opcode == IsTypeLate)
+    {
+        fvm_value_boolean(&value, compatible);
+    }
+    else if (!compatible)
+    {
+        default_value(ClassInstanceType, value);
+    }
+    return FVM_OK;
 }
 
 
@@ -219,7 +247,7 @@ FVM_Result Activation::control(const Instruction &ins, Invocation &state)
         return FVM_OK;
     case ReturnValue:
     {
-        const FVM_Result result = coerce(script_.context, stack_.back(), method_.result);
+        const FVM_Result result = coerce_linked(script_.movie, stack_.back(), method_.result, method_.result_class);
         if (result == FVM_OK)
         {
             state.result = stack_.back();
@@ -259,13 +287,14 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
     available -= sizeof(Activation) + slots * sizeof(FVM_Value);
     const FVM_Value *enclosing = method.outer ? (outer ? outer : &script.global()) : 0;
     Activation activation(script, method, enclosing, available, depth);
+    activation.initial_receiver_ = receiver.type == FVM_VALUE_OBJECT ? receiver.object : 0;
     activation.locals_[0] = receiver;
     for (size_t i = 0; i < method.parameter_count; ++i)
     {
         const Parameter &parameter = script.movie.parameters[method.parameters + i];
         FVM_Value &local = activation.locals_[i + 1];
         local = i < count ? args[i] : parameter.initial;
-        const FVM_Result result = coerce(script.context, local, parameter.type);
+        const FVM_Result result = coerce_linked(script.movie, local, parameter.type, parameter.klass);
         if (result != FVM_OK)
         {
             return result;

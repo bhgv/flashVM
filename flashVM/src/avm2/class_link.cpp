@@ -65,127 +65,6 @@ FVM_Result index_class(Linker &linker, const Block &block, size_t index, const N
 }
 
 
-/* EN: Add a typed field or verified method reference, retaining its exact QName.
- * RU: Добавить типизированное поле или ссылку на метод с точным QName. */
-FVM_Result read_member(Linker &linker, const Block &block, size_t klass_index, const FVM_ABCTrait &trait,
-                       fvm_detail::vector<unsigned long> &automatic)
-{
-    const Names &names = block.constants.names;
-    if (!trait.name || trait.name >= names.values.size())
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    const Name &name = names.values[trait.name];
-    if (!name.qualified || !name.text)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (trait.flags & ~(FVM_ABC_TRAIT_KIND_MASK | FVM_ABC_TRAIT_METADATA | FVM_ABC_TRAIT_FINAL))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    const FVM_Value &text = block.constants.strings[name.text];
-    const TraitKey key = {names.spaces[name.space].id, text.string, fvm_value_string_size(&text)};
-    if (key.length >= linker.lookup_budget)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    linker.lookup_budget -= key.length + 1;
-    Class &klass = linker.movie.classes[klass_index];
-    if (!key.length || klass.members.find(key) != klass.members.end())
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    const unsigned int kind = trait.flags & FVM_ABC_TRAIT_KIND_MASK;
-    InstanceMember member;
-    if (kind == FVM_ABC_TRAIT_SLOT || kind == FVM_ABC_TRAIT_CONST)
-    {
-        Slot slot;
-        const FVM_Result result = read_slot(block.constants, trait, slot);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if (trait.id && klass.slot_ids.find(trait.id) != klass.slot_ids.end())
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        member.binding = SlotBinding;
-        member.target = klass.fields.size();
-        klass.fields.push_back(slot);
-        if (trait.id)
-        {
-            klass.slot_ids[trait.id] = member.target;
-        }
-        else
-        {
-            automatic.push_back(static_cast<unsigned long>(member.target));
-        }
-    }
-    else if (kind == FVM_ABC_TRAIT_METHOD)
-    {
-        if (trait.target >= block.signatures.size())
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        member.binding = MethodBinding;
-        member.target = block.base + trait.target;
-        const FVM_Result result = own_method(linker.movie, member.target, klass_index);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    else
-    {
-        return FVM_UNSUPPORTED;
-    }
-    klass.members[key] = member;
-    return FVM_OK;
-}
-
-
-/* EN: Retain the verified instance traits and finish explicit and automatic slot numbering.
- * RU: Сохранить члены экземпляра и завершить явную и автоматическую нумерацию слотов. */
-FVM_Result read_members(Linker &linker, const Block &block, size_t index, const FVM_ABCInstance &instance)
-{
-    const size_t width = sizeof(Slot) + sizeof(fvm_detail::map<TraitKey, InstanceMember>::entry) +
-        sizeof(fvm_detail::map<unsigned long, size_t>::entry) + sizeof(unsigned long);
-    const size_t retained = plan_size(linker.movie);
-    if (retained > linker.limit || instance.trait_count > (linker.limit - retained) / width)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    linker.movie.class_bytes += instance.trait_count * width;
-    fvm_detail::vector<unsigned long> automatic;
-    size_t cursor = instance.traits;
-    for (unsigned long i = 0; i < instance.trait_count; ++i)
-    {
-        FVM_ABCTrait trait;
-        FVM_Result result = fvm_abc_read_trait(block.source.data, block.source.size, cursor, trait);
-        if (result == FVM_OK)
-        {
-            result = read_member(linker, block, index, trait, automatic);
-        }
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    Class &klass = linker.movie.classes[index];
-    unsigned long id = 1;
-    for (size_t i = 0; i < automatic.size(); ++i)
-    {
-        while (klass.slot_ids.find(id) != klass.slot_ids.end())
-        {
-            ++id;
-        }
-        klass.slot_ids[id++] = automatic[i];
-    }
-    return FVM_OK;
-}
-
-
 /* EN: Validate a paired class declaration and reserve its constructor and static initializer.
  * RU: Проверить парное объявление класса и закрепить конструктор и статический инициализатор. */
 FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCInstance &instance,
@@ -208,7 +87,7 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!base.qualified || (base.native != NativeSprite && base.native != NativeMovieClip) ||
+    if (!base.qualified || !base.text ||
         instance.interfaces || static_traits || (instance.flags & FVM_ABC_INSTANCE_INTERFACE) ||
         block.signatures[initializer].parameters)
     {
@@ -216,17 +95,92 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
     }
     Class &klass = linker.movie.classes[index];
     klass.entry = FVM_AVM2_NO_ENTRY;
+    klass.hierarchy_depth = 0;
+    klass.linking = false;
+    klass.symbol = klass.symbol_frame = 0;
     klass.static_init = block.base + initializer;
     klass.instance_init = block.base + instance.initializer;
+    klass.base_class = FVM_AVM2_NO_CLASS;
     klass.base = base.native;
+    klass.final_class = (instance.flags & FVM_ABC_INSTANCE_FINAL) != 0;
+    klass.protected_namespace = instance.flags & FVM_ABC_INSTANCE_PROTECTED ?
+        names.spaces[instance.protected_ns].id : 0;
     if (own_method(linker.movie, klass.static_init, index) != FVM_OK ||
         own_method(linker.movie, klass.instance_init, index) != FVM_OK)
     {
         return FVM_INVALID_ARGUMENT;
     }
     block.class_names.push_back(instance.name);
-    const FVM_Result result = index_class(linker, block, index, name);
-    return result == FVM_OK ? read_members(linker, block, index, instance) : result;
+    block.instances.push_back(instance);
+    if (klass.protected_namespace)
+    {
+        if (linker.movie.protected_spaces.find(klass.protected_namespace) != linker.movie.protected_spaces.end())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const size_t retained = plan_size(linker.movie);
+        if (retained > linker.limit || sizeof(fvm_detail::map<size_t, size_t>::entry) > linker.limit - retained)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        linker.movie.protected_spaces[klass.protected_namespace] = index;
+    }
+    return index_class(linker, block, index, name);
+}
+
+
+/* EN: Link one class recursively from its base, rejecting cycles and invalid final inheritance.
+ * RU: Связать класс начиная с базы, отклоняя циклы и наследование от final. */
+FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
+{
+    Class &klass = linker.movie.classes[index];
+    if (klass.linking)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (distance >= FVM_AVM2_CLASS_DEPTH)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (klass.hierarchy_depth)
+    {
+        return klass.hierarchy_depth <= FVM_AVM2_CLASS_DEPTH - distance ? FVM_OK : FVM_UNSUPPORTED;
+    }
+    klass.linking = true;
+    const Block &block = *linker.blocks[linker.movie.entries[klass.entry].block];
+    const FVM_ABCInstance &declared = block.instances[index - block.first_class];
+    FVM_Result result = class_definition(linker, block, declared.base, klass.base_class);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    unsigned int hierarchy_depth = 1;
+    if (klass.base_class != FVM_AVM2_NO_CLASS)
+    {
+        const Class &base = linker.movie.classes[klass.base_class];
+        if (base.final_class)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        result = link_class(linker, klass.base_class, distance + 1);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        hierarchy_depth += base.hierarchy_depth;
+        klass.base = base.base;
+    }
+    if (klass.base != NativeObject && klass.base != NativeSprite && klass.base != NativeMovieClip)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    result = link_instance_members(linker, block, index, declared);
+    if (result == FVM_OK)
+    {
+        klass.hierarchy_depth = hierarchy_depth;
+        klass.linking = false;
+    }
+    return result;
 }
 }
 
@@ -237,8 +191,9 @@ FVM_Result read_classes(Linker &linker, Block &block)
     const FVM_AVM2BlockSource &abc = block.source;
     const size_t count = abc.layout.class_count;
     const size_t retained = plan_size(linker.movie);
-    if (retained > linker.limit || count > (linker.limit - retained) / (sizeof(Class) + sizeof(unsigned long)) ||
-        !linker.charge(count * sizeof(unsigned long)))
+    const size_t temporary = sizeof(FVM_ABCInstance) + sizeof(unsigned long);
+    if (retained > linker.limit || count > (linker.limit - retained) / (sizeof(Class) + temporary) ||
+        !linker.charge(count * temporary))
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -265,6 +220,34 @@ FVM_Result read_classes(Linker &linker, Block &block)
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+FVM_Result link_classes(Linker &linker)
+{
+    for (size_t i = 0; i < linker.movie.classes.size(); ++i)
+    {
+        const FVM_Result result = link_class(linker, i, 0);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    for (size_t i = 0; i < linker.movie.entries.size(); ++i)
+    {
+        const Entry &entry = linker.movie.entries[i];
+        const Block &block = *linker.blocks[entry.block];
+        for (size_t slot = 0; slot < entry.slot_count; ++slot)
+        {
+            const FVM_Result result = resolve_slot_type(linker, block, linker.movie.slots[entry.slots + slot]);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
 FVM_Result link_symbols(Linker &linker, const fvm_detail::vector<FVM_AVM2SymbolSource> &symbols)
 {
     FVM_AVM2Movie &movie = linker.movie;
@@ -277,10 +260,17 @@ FVM_Result link_symbols(Linker &linker, const fvm_detail::vector<FVM_AVM2SymbolS
             return FVM_INVALID_ARGUMENT;
         }
         Class &klass = movie.classes[match->second];
-        if (movie.entries[klass.entry].block >= symbol.blocks || klass.symbol_frame ||
-            movie.symbols.find(symbol.id) != movie.symbols.end())
+        if (klass.symbol_frame || movie.symbols.find(symbol.id) != movie.symbols.end() ||
+            (klass.base != NativeSprite && klass.base != NativeMovieClip))
         {
             return FVM_INVALID_ARGUMENT;
+        }
+        for (size_t parent = match->second; parent != FVM_AVM2_NO_CLASS; parent = movie.classes[parent].base_class)
+        {
+            if (movie.entries[movie.classes[parent].entry].block >= symbol.blocks)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
         }
         if (!symbol.id && symbol.frame != 1)
         {

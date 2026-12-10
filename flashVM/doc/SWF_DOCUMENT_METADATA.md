@@ -1,4 +1,4 @@
-# Служебные теги SWF / SWF document tags — v0.2066
+# Служебные теги SWF / SWF document tags — v0.2067
 
 FileAttributes (69) принимается первым тегом с ровно четырьмя байтами:
 поддержаны HasMetadata (0x10) и UseNetwork (0x01). Metadata (77) принимается один раз
@@ -60,9 +60,9 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 освобождают старый домен после потери достижимости. [Проверка VFS](../tests/styxrpc/avm2-movies.c)
 
 Методы вызываются по индексу через `callstatic` и по имени через
-`callproperty`, `callproplex` или `callpropvoid`. Поддержаны скалярные типы
-`*`, `Object`, `Boolean`, `Number`, `int`, `uint` и `String`, а также
-`void` для возвращаемого значения. Необязательные аргументы в конце списка
+`callproperty`, `callproplex` или `callpropvoid`. Поддержаны типы
+`*`, `Object`, `Boolean`, `Number`, `int`, `uint`, `String` и авторские
+ссылочные типы, а также `void` для возвращаемого значения. Необязательные аргументы в конце списка
 заполняются скалярными константами ABC. Приведение типов применяется к
 аргументам, результатам и записям в слоты. Обычная арифметика этого профиля
 принимает числа. Целочисленные `add_i`, `subtract_i` и `multiply_i`
@@ -74,28 +74,33 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 
 Символ 0 в `SymbolClass` привязывает класс документа первого кадра к корню.
 Ненулевой ID связывает `DefineSprite` с классом из ранее объявленного ABC
-этого фильма. Профиль поддерживает несколько классов с непосредственной
-базой `Sprite` или `MovieClip` и связывает их по точным именам пакета и
-класса. ABC может быть ленивым. `newclass` вызывает статический
-инициализатор с захваченной областью видимости.
+этого фильма. Связывание использует точные имена пакета и класса.
+Класс сцены может наследоваться через авторские классы от `Sprite` или
+`MovieClip`. Обычные авторские классы наследуются от `Object`. ABC может
+быть ленивым. `newclass` вызывает статический инициализатор с захваченной
+областью видимости.
 
 Размещение и `new` берут кадры из общего словаря. Каждый экземпляр получает
 собственную шкалу и собственные поля с типами и значениями по умолчанию из
-ABC. Методы работают с полями получателя, включая закрытые члены его класса.
+ABC. Методы работают с полями получателя, включая закрытые члены объявившего
+их класса. Обычный вызов выбирает реализацию по фактическому классу. Вызов,
+чтение и запись через `super` начинают поиск с лексической базы.
 У нативного клипа доступны `x`, `y`, `rotation` и `getChildByName`.
 `MovieClip` также даёт читать `currentFrame` и `totalFrames`.
 
 На первом кадре сначала подготавливаются вложенные клипы. Конструктор
-получает уже размещённый объект с его координатами и завершает создание
-нативной базы через `super()`. Таймлайн вызывает конструктор без аргументов
+получает уже размещённый объект с его координатами. `super()` ведёт по
+цепочке конструкторов до нативной базы. Таймлайн вызывает конструктор без аргументов
 один раз для каждого экземпляра. Перемещение сохраняет экземпляр и его поля.
 Замена символа создаёт новый. Для `DefineSprite`, состоящего из End, при
 размещении используется один пустой кадр.
 
-Неизвестный класс, повторное связывание и отсутствующий ID символа
-отклоняются до замены текущего фильма. Значение необработанного `throw`
+Неизвестный класс, ошибочное наследование, повторное связывание и
+отсутствующий ID символа отклоняются до замены текущего фильма.
+Значение необработанного `throw`
 доступно через [`fvm_exception_get`](../include/flashvm/exception.h#L66). Следующие такты возвращают результат
 ошибки до замены фильма, без повторного вызова конструктора.
+[Профиль наследования](AVM2_INHERITANCE.ru.md)
 
 ### Исполнение и фоновый GC
 
@@ -133,8 +138,8 @@ AS3 `Loader` через `URLRequest` загружает отдельный фи�
 Выгрузка отменяет отложенные запросы из фильма и убирает его с таймлайна.
 [Профиль Loader](AVM2_SWF_LOADER.ru.md)
 
-Дальнейшие этапы охватывают другие типы ресурсов, авторское наследование,
-статические члены, аксессоры, замыкания и обработчики исключений.
+Дальнейшие этапы охватывают другие типы ресурсов, интерфейсы, статические
+члены, замыкания и обработчики исключений.
 [Роадмап](AVM2_ROADMAP.ru.md#2-загрузка-abc-и-swf-в-одной-сессии)
 
 Проверки [базовый ABC](../tests/avm2_abc.cpp), [домены фильмов](../tests/avm2_movie_domains.cpp), [связанные клипы](../tests/avm2_linked_symbols.cpp), [типы и члены скрипта](../tests/avm2_script_traits.cpp)
@@ -193,8 +198,8 @@ release the old domain when it becomes unreachable. [VFS test](../tests/styxrpc/
 
 Methods can be called by index with `callstatic` or by name with
 `callproperty`, `callproplex` and `callpropvoid`. Supported signature types
-include `*`, `Object`, `Boolean`, `Number`, `int`, `uint` and `String`,
-with `void` for a return type. Trailing optional parameters use scalar ABC
+include `*`, `Object`, `Boolean`, `Number`, `int`, `uint`, `String` and authored
+references, with `void` for a return type. Trailing optional parameters use scalar ABC
 defaults. Arguments, return values and writes to fixed slots are coerced to
 their declared types. Ordinary arithmetic in this profile uses numeric
 operands. `add_i`, `subtract_i` and `multiply_i` wrap modulo 2³².
@@ -205,27 +210,31 @@ Each activation roots its values. Calls and timeline work share the execution bu
 
 Symbol 0 in `SymbolClass` binds the first frame's document class to the root.
 A nonzero ID binds a `DefineSprite` to an earlier ABC class in the same movie.
-Several classes can use `Sprite` or `MovieClip` as their immediate base. Linking
-uses the exact package and class names. The ABC may be lazy. `newclass` calls
-the static initializer with its captured scope.
+Linking uses the exact package and class names. Display classes can derive
+from an authored subclass of `Sprite` or `MovieClip`. Ordinary authored
+classes can descend from `Object`. The ABC may be lazy. `newclass` calls the
+static initializer with its captured scope.
 
 Timeline placement and `new` take their frames from the same dictionary.
 Each instance has its own timeline and fields with ABC types and defaults.
-Methods access their receiver's fields, including the class's private members.
+Methods access their receiver's fields, including private members of their
+declaring class. Normal calls dispatch by runtime class. `super` calls,
+reads and writes start lookup at the lexical base.
 Native clips expose `x`, `y`, `rotation` and `getChildByName`. A `MovieClip` also
 exposes read-only `currentFrame` and `totalFrames`.
 
 First-frame construction prepares nested clips before calling their parent's
 constructor. The constructor receives the native instance with its authored
-position and completes native base initialization with `super()`. The timeline
+position. `super()` calls the constructor chain up to the native base. The timeline
 invokes it once per instance without arguments. Moving a clip preserves its
 fields. Replacement creates a new instance. Placing an End-only `DefineSprite`
 uses one blank frame.
 
-An unknown class, duplicate linkage or missing character fails before replacing
-the active movie. An uncaught `throw` exposes its value through
+An unknown class, invalid inheritance chain, duplicate linkage or missing
+character fails before replacing the active movie. An uncaught `throw` exposes its value through
 [`fvm_exception_get`](../include/flashvm/exception.h#L66). Later ticks return the failure until movie replacement
 and do not reinvoke the constructor.
+[Inheritance profile](AVM2_INHERITANCE.md)
 
 #### Execution and background GC
 
@@ -261,8 +270,8 @@ AS3 `Loader` imports a separate movie from VFS with a `URLRequest`.
 Unloading cancels deferred work from the movie and takes it off the display list.
 [Loader profile](AVM2_SWF_LOADER.md)
 
-The remaining stages cover other resource types, authored inheritance,
-static members, accessors, closures and exception handlers.
+The remaining stages cover other resource types, interfaces, static members,
+closures and exception handlers.
 [Roadmap](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session)
 
 Tests cover [basic ABC](../tests/avm2_abc.cpp), [movie domains](../tests/avm2_movie_domains.cpp), [linked clips](../tests/avm2_linked_symbols.cpp), [types and script members](../tests/avm2_script_traits.cpp)

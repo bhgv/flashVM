@@ -21,7 +21,8 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
     {
         return false;
     }
-    if (owns(receiver) || display_node(movie, receiver) || class_index(movie, receiver) != FVM_AVM2_NO_CLASS)
+    if (owns(receiver) || display_node(movie, receiver) || class_index(movie, receiver) != FVM_AVM2_NO_CLASS ||
+        instance(movie, receiver).storage)
     {
         return true;
     }
@@ -74,8 +75,10 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
                             FVM_Value &out)
 {
     Class &klass = movie.classes[index];
-    if (klass.entry != this->index || !klass.scope.empty() || base.type != FVM_VALUE_OBJECT ||
-        base.object != entry_.state.display[klass.base - NativeObject].object)
+    const bool correct_base = klass.base_class == FVM_AVM2_NO_CLASS ?
+        base.type == FVM_VALUE_OBJECT && base.object == entry_.state.display[klass.base - NativeObject].object :
+        class_index(movie, base) == klass.base_class;
+    if (klass.entry != this->index || !klass.scope.empty() || !correct_base)
     {
         return FVM_ERROR;
     }
@@ -126,10 +129,32 @@ FVM_Result Activation::class_operation(const Instruction &ins)
 {
     if (ins.opcode == ConstructSuper)
     {
-        const FVM_Result result = construct_base(script_.movie, method_.klass, stack_.back());
+        FVM_AVM2Movie &movie = script_.movie;
+        const size_t first = stack_.size() - ins.arguments - 1;
+        const FVM_Value &receiver = stack_[first];
+        const Instance target = instance(movie, receiver);
+        if (!is_subclass(movie, target.index, method_.klass) || receiver.object != initial_receiver_)
+        {
+            return FVM_ERROR;
+        }
+        const size_t parent = movie.classes[method_.klass].base_class;
+        FVM_Result result = FVM_OK;
+        if (parent != FVM_AVM2_NO_CLASS)
+        {
+            const Class &base = movie.classes[parent];
+            if (base.scope.empty())
+            {
+                return FVM_ERROR;
+            }
+            Script owner(script_.context, movie, base.entry, script_.root, script_.work);
+            FVM_Value ignored;
+            const FVM_Value *args = ins.arguments ? stack_.begin() + first + 1 : 0;
+            result = invoke(owner, base.instance_init, receiver, ins.arguments, args, available_, depth_ + 1,
+                            ignored, base.scope.begin());
+        }
         if (result == FVM_OK)
         {
-            stack_.pop_back();
+            stack_.resize(first);
         }
         return result;
     }

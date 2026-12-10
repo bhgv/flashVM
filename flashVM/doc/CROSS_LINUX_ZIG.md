@@ -154,11 +154,11 @@ cmake -S . -B build-avm2-rv32 \
 cmake --build build-avm2-rv32 --target flashvm_tests_avm2_abc \
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
-  flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader
-(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits|linked_symbols|loader)')
+  flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance
+(cd build-avm2-rv32 && ctest -V -R 'avm2_(abc|document_class|background_gc|movie_domains|script_traits|linked_symbols|loader|inheritance)')
 ```
 
-In v0.2066 these tests passed with Zig 0.15.2 and QEMU 10.0.13 on the five
+In v0.2067 these tests passed with Zig 0.15.2 and QEMU 10.0.13 on the five
 foreign guest ABIs, and on native Linux x86-64. The FlashVM test executables
 ran through the interpreter and entered emitted AVM2 code. The collector test
 observed background tracing and a completed batch in root and nested AVM2
@@ -167,6 +167,8 @@ The linked-symbol test checks instance fields, including a reference to a
 child removed from the display list before a collection.
 The Loader test exercises bound event methods, relative VFS paths, cancellation,
 unload and recovery with a memory reader and explicit collection between ticks.
+The inheritance test exercises cross-ABC classes, base constructors, virtual
+dispatch, accessors and typed references to ordinary objects and clips.
 The [document fixtures](../tests/fixtures/avm2/README.md) describe their SWF
 inputs. These are headless tests of the current ABC profile.
 

@@ -34,15 +34,9 @@ Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value);
 bool display_node(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 
-/* [GC:] EN: Allocate and publish slots on clip before its constructor runs.
- * RU: Выделить и опубликовать слоты clip перед выполнением конструктора. */
-FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *clip, size_t index, FVM_ExecutionWorkScope &work);
-
-
-/* EN: Find a single matching QName in klass, preserving private namespace identity.
- * RU: Найти единственный подходящий QName в klass с учётом закрытых пространств. */
-FVM_Result find_member(const FVM_AVM2Movie &movie, const Class &klass, const Property &name,
-                        const InstanceMember *&out);
+/* [GC:] EN: Publish fields of every class in the lineage before the constructor runs.
+ * RU: Опубликовать поля всех классов иерархии перед выполнением конструктора. */
+FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t index, FVM_ExecutionWorkScope &work);
 
 
 /* EN: Read the current value or implicit typed default of a verified instance field.
@@ -55,13 +49,8 @@ FVM_Value get_field(const FVM_AVM2Movie &movie, const Instance &instance, size_t
 FVM_Result set_field(const FVM_AVM2Movie &movie, const Instance &instance, size_t slot, const FVM_Value &value, bool init);
 
 
-/* EN: Mark one native base construction attempt, rejecting repeated or unrelated calls.
- * RU: Учесть создание нативной базы, отклоняя повторные или посторонние вызовы. */
-FVM_Result construct_base(const FVM_AVM2Movie &movie, size_t klass, const FVM_Value &receiver);
-
-
-/* EN: Report completion of the native super call for an instance.
- * RU: Проверить завершение вызова нативной базы super у экземпляра. */
-bool base_constructed(const Instance &instance);
+/* [GC:] EN: Coerce a value to a built-in or same-domain authored reference type.
+ * RU: Преобразовать значение во встроенный или авторский ссылочный тип того же домена. */
+FVM_Result coerce_linked(const FVM_AVM2Movie &movie, FVM_Value &value, Type type, size_t klass);
 }
 #endif

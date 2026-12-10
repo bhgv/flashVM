@@ -21,6 +21,8 @@ enum Opcode
 {
     Nop = 0x02,           /* No operation. */
     Throw = 0x03,         /* Raise the top operand through the existing exception API. */
+    GetSuper = 0x04,      /* Read a property starting at the lexical base class. */
+    SetSuper = 0x05,      /* Write a property starting at the lexical base class. */
     Label = 0x09,         /* Explicit instruction boundary. */
     Jump = 0x10,          /* Unconditional relative branch. */
     IfTrue = 0x11,        /* Branch on a truthy value. */
@@ -44,12 +46,14 @@ enum Opcode
     PushScope = 0x30,     /* Push an operand onto the scope stack. */
     Construct = 0x42,     /* Construct a supported native class value. */
     CallStatic = 0x44,    /* Invoke a method by index in this ABC block. */
+    CallSuper = 0x45,     /* Call a method starting at the lexical base class. */
     CallProperty = 0x46,  /* Invoke a bound property and retain the result. */
     ReturnVoid = 0x47,    /* Return undefined to the caller. */
     ReturnValue = 0x48,   /* Return the top operand to the caller. */
-    ConstructSuper = 0x49, /* Complete native base construction on the document instance. */
+    ConstructSuper = 0x49, /* Construct the lexical base on the same instance. */
     ConstructProp = 0x4a,/* Construct the class resolved by a static name. */
     CallPropLex = 0x4c,   /* Invoke a lexically resolved bound property. */
+    CallSuperVoid = 0x4e,/* Call the lexical base and discard its result. */
     CallPropVoid = 0x4f,  /* Invoke and discard the result of a bound property. */
     NewClass = 0x58,      /* Create the linked class and initialize its static scope. */
     FindPropStrict = 0x5d,/* Resolve the object declaring a bound property. */
@@ -79,6 +83,8 @@ enum Opcode
     CoerceInt = 0x83,     /* Deprecated signed integer coercion. */
     CoerceNumber = 0x84,  /* Deprecated Number coercion. */
     CoerceString = 0x85,  /* Coerce to String, preserving null. */
+    AsType = 0x86,        /* Keep a value of the named reference type, or return null. */
+    AsTypeLate = 0x87,    /* Use the authored class value supplied on the stack. */
     CoerceUInt = 0x88,    /* Deprecated unsigned integer coercion. */
     CoerceObject = 0x89,  /* Coerce undefined to null. */
     Not = 0x96,           /* Convert to Boolean and invert. */
@@ -91,6 +97,8 @@ enum Opcode
     SubtractInt = 0xc6,   /* Subtract with signed 32-bit wrap. */
     MultiplyInt = 0xc7,   /* Multiply with signed 32-bit wrap. */
     LessThan = 0xad,      /* Compare two numbers in the numeric subset. */
+    IsType = 0xb2,        /* Test for membership in a named reference type. */
+    IsTypeLate = 0xb3,    /* Use the authored class value supplied on the stack. */
     GetLocal0 = 0xd0,     /* First fixed local read opcode. */
     GetLocal3 = 0xd3,     /* Last fixed local read opcode. */
     SetLocal0 = 0xd4,     /* First fixed local write opcode. */
@@ -106,7 +114,7 @@ struct Instruction
 {
     Opcode opcode;     /* Normalized opcode. */
     size_t index;      /* Local register, branch, method or resolved property index. */
-    size_t arguments;  /* Argument count for an ABC method call. */
+    size_t arguments;  /* Argument count, or linked class index for reference coercion. */
     FVM_Value literal; /* Scalar constant; string bytes are borrowed. */
 };
 
@@ -127,6 +135,7 @@ struct Method
     size_t parameter_count;/* Total formal argument count. */
     size_t required;       /* Arguments without a default. */
     Type result;           /* Resolved return type. */
+    size_t result_class;   /* Authored class for a reference return type. */
     FVM_JitCode *native;   /* Owned code, built on first JIT entry. */
     bool jit_attempted;    /* Positive or negative result cached by the movie. */
 };
@@ -188,6 +197,7 @@ unsigned long hash_key(const TraitKey &key);
 struct Parameter
 {
     Type type;         /* Parameter conversion applied on entry. */
+    size_t klass;      /* Authored class for a reference argument. */
     FVM_Value initial; /* Default value from the constant pool. */
 };
 
@@ -198,6 +208,7 @@ struct Slot
 {
     Type type;         /* Conversion applied when the slot is written. */
     size_t klass;      /* Required class identity for a class definition slot, otherwise no class. */
+    size_t value_class;/* Authored instance type, or no class for a built-in type. */
     bool constant;     /* Only the first initproperty may set a const. */
     bool initialized;  /* Explicit default already initialized a const. */
     FVM_Value initial; /* Borrowed scalar constant or implicit type default. */
@@ -209,7 +220,9 @@ enum BindingKind
     NoBinding,    /* No script member was declared for this name. */
     SlotBinding,  /* Script-global variable or constant. */
     MethodBinding,/* Script-global callable method. */
-    ClassBinding  /* Script-global class definition slot. */
+    ClassBinding, /* Script-global class definition slot. */
+    GetterBinding,/* Instance getter method. */
+    SetterBinding /* Instance setter method. */
 };
 
 
@@ -232,25 +245,52 @@ struct Property
  * RU: Адресуемое поле или метод экземпляра. */
 struct InstanceMember
 {
-    BindingKind binding; /* SlotBinding or MethodBinding. */
-    size_t target;       /* Instance slot ordinal or absolute method index. */
+    BindingKind binding; /* Slot, method or accessor. */
+    size_t target;       /* Fixed field ordinal or absolute method index. */
+    unsigned int flags;  /* ABC final and override attributes. */
+    bool private_name;   /* Requires the declaring class as the lexical owner. */
 };
 
 
-/* [GC:] EN: A display-backed class declaration and its captured static scope.
- * RU: Объявление класса сцены и захваченная статическая область. */
+/* EN: Read and write sides of one named instance trait.
+ * RU: Чтение и запись одного именованного члена экземпляра. */
+struct InstanceTraits
+{
+    InstanceMember read;  /* Field, method or getter, or NoBinding. */
+    InstanceMember write; /* Field or setter, or NoBinding. */
+};
+
+
+/* EN: A fixed instance field, including its access rule for numeric slots.
+ * RU: Фиксированное поле экземпляра с правилом доступа по числовому слоту. */
+struct InstanceField
+{
+    Slot slot;          /* Type and initial state. */
+    bool private_name;  /* Numeric access is restricted to that class. */
+};
+
+
+/* [GC:] EN: An authored class declaration and its captured lexical scope.
+ * RU: Объявление авторского класса и захваченная лексическая область. */
 struct Class
 {
     size_t entry;                                      /* Script that publishes this class. */
     size_t static_init;                                /* Static initializer method. */
     size_t instance_init;                              /* Constructor method. */
     size_t slot;                                       /* Owning script's class slot. */
-    GlobalNative base;                                 /* Immediate native Sprite or MovieClip base. */
+    GlobalNative base;                                 /* Ultimate supported native base. */
+    size_t base_class;                                  /* Closest authored base or FVM_AVM2_NO_CLASS. */
+    size_t protected_namespace;                         /* Canonical protected namespace or zero. */
+    size_t first_field;                                 /* First own field in the domain's fixed field table. */
+    size_t field_count;                                 /* Number of own fields in that table. */
+    unsigned long highest_slot;                        /* Highest fixed slot in the lineage. */
+    unsigned int hierarchy_depth;                      /* Number of classes in the verified chain. */
+    bool linking;                                      /* An ancestor walk is currently visiting this class. */
+    bool final_class;                                   /* Disallows an authored subclass. */
     unsigned int symbol;                               /* SWF character ID, zero for the document. */
     unsigned int symbol_frame;                         /* First linked frame, zero without linkage. */
-    fvm_detail::vector<Slot> fields;                    /* Immutable typed defaults for instance slots. */
-    fvm_detail::map<unsigned long, size_t> slot_ids;    /* Authored slot ID to field ordinal. */
-    fvm_detail::map<TraitKey, InstanceMember> members;  /* Fields and methods by exact QName. */
+    fvm_detail::map<unsigned long, size_t> slot_ids;    /* Own slot ID to domain field ordinal. */
+    fvm_detail::map<TraitKey, InstanceTraits> members;  /* Own fixed traits by exact QName. */
     fvm_detail::vector<FVM_Value> scope;                /* Captured scope ending with the class value. */
 };
 }
@@ -268,6 +308,8 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::Entry> entries;            /* Initializers in frame and script order. */
     fvm_detail::vector<fvm_avm2::Instruction> instructions;/* Contiguous verified instructions. */
     fvm_detail::vector<fvm_avm2::Class> classes;             /* Authored display-backed classes. */
+    fvm_detail::vector<fvm_avm2::InstanceField> fields;       /* Fixed fields grouped by declaring class. */
+    fvm_detail::map<size_t, size_t> protected_spaces;        /* Protected namespace to its class owner. */
     fvm_detail::vector<fvm_avm2::TraitKey> member_names;     /* Instance name candidates used by properties. */
     fvm_detail::map<unsigned long, size_t> symbols;         /* SWF resource ID to authored class. */
     size_t document_class;                                 /* Class linked to the root, or no class. */

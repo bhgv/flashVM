@@ -1,0 +1,171 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Invoke AVM2 methods and constructors on rooted receivers within their lexical domain.
+ * RU: Вызывать методы и конструкторы AVM2 на удерживаемых получателях в их лексическом домене.
+ */
+#include "activation.hpp"
+#include "host_bindings.hpp"
+#include "loader.hpp"
+#include "scene.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_construction.hpp"
+#include "../standard/movieclip_storage.hpp"
+
+namespace fvm_avm2
+{
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_script(size_t index, const FVM_Value &receiver, size_t count,
+                                   const FVM_Value *args, FVM_Value &out)
+{
+    const Method &method = script_.movie.methods[index];
+    const FVM_Value *outer = 0;
+    if (method.klass != FVM_AVM2_NO_CLASS)
+    {
+        const Class &klass = script_.movie.classes[method.klass];
+        if (!is_subclass(script_.movie, instance(script_.movie, receiver).index, method.klass) || index == klass.static_init ||
+            index == klass.instance_init || method.outer > klass.scope.size())
+        {
+            return FVM_ERROR;
+        }
+        outer = klass.scope.begin();
+    }
+    if (method.entry == script_.index)
+    {
+        return invoke(script_, index, receiver, count, args, available_, depth_ + 1, out, outer);
+    }
+    FVM_Value global;
+    const FVM_Result result = script_.resolve(method.entry, available_, depth_ + 1, global);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    Script owner(script_.context, script_.movie, method.entry, script_.root, script_.work);
+    return invoke(owner, index, receiver, count, args, available_, depth_ + 1, out, outer);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    const size_t index = class_index(script_.movie, value);
+    if (index == FVM_AVM2_NO_CLASS)
+    {
+        const GlobalNative builtin = loader_class_id(script_.context, value);
+        return builtin != NoNative ? construct_loader(script_, builtin, count, args, out) :
+            construct_native(script_.context, value, static_cast<unsigned int>(count), args, out);
+    }
+    const Class &klass = script_.movie.classes[index];
+    const unsigned long symbol = klass.symbol_frame <= script_.movie.registered_frame ? klass.symbol : 0;
+    FVM_Object *instance = 0;
+    const bool ordinary = klass.base == NativeObject;
+    FVM_Result result = ordinary ? fvm_object_create(script_.context, &instance) :
+        fvm_movieclip_create_symbol(script_.context, script_.movie.library, symbol, &instance);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(script_.context, instance);
+    if (!ordinary)
+    {
+        result = prepare_scene(script_.context, instance);
+    }
+    if (result == FVM_OK)
+    {
+        result = construct_instance(script_, instance, index, count, args, available_, depth_ + 1);
+    }
+    if (result == FVM_OK)
+    {
+        out = fvm_movieclip_storage::object(instance);
+    }
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call(const Instruction &ins)
+{
+    const size_t first = stack_.size() - ins.arguments - 1;
+    const FVM_Value &receiver = stack_[first];
+    const FVM_Value *args = ins.arguments ? stack_.begin() + first + 1 : 0;
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    FVM_Result result;
+    if (ins.opcode == CallStatic)
+    {
+        result = call_script(ins.index, receiver, ins.arguments, args, value);
+    }
+    else if (ins.opcode == Construct)
+    {
+        result = construct(receiver, ins.arguments, args, value);
+    }
+    else
+    {
+        const Property &binding = script_.movie.properties[ins.index];
+        const bool super = ins.opcode == CallSuper || ins.opcode == CallSuperVoid;
+        const bool native_global = !super && binding.entry == FVM_AVM2_NO_ENTRY && script_.owns(receiver);
+        if (ins.opcode == ConstructProp)
+        {
+            FVM_Value klass;
+            result = read_property(receiver, binding, klass);
+            if (result == FVM_OK)
+            {
+                FVM_ObjectRootScope root(script_.context, klass.type == FVM_VALUE_OBJECT ? klass.object : 0);
+                result = construct(klass, ins.arguments, args, value);
+            }
+        }
+        else if (!super && binding.binding == MethodBinding && script_.owns_entry(binding.entry, receiver))
+        {
+            result = call_script(binding.target, receiver, ins.arguments, args, value);
+        }
+        else if (native_global && binding.native == NativeTrace)
+        {
+            result = trace_native(script_.context, ins.arguments, args);
+        }
+        else if (!native_global)
+        {
+            const Instance target = instance(script_.movie, receiver);
+            const InstanceMember *member;
+            result = lookup_instance(target, binding, ReadMember, super, member);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (member)
+            {
+                result = member->binding == MethodBinding ?
+                    call_script(member->target, receiver, ins.arguments, args, value) : FVM_ERROR;
+            }
+            else
+            {
+                result = call_loader(script_, receiver, binding.member, ins.arguments, args, value);
+                if (result == FVM_NOT_FOUND)
+                {
+                    if (loader_instance(script_.context, DisplayObjectType, receiver))
+                    {
+                        result = call_display(receiver.object, binding.member, ins.arguments, args, script_.work, value);
+                    }
+                    else
+                    {
+                        result = call_native(script_.context, receiver, binding.member,
+                                             static_cast<unsigned int>(ins.arguments), args, value);
+                    }
+                }
+            }
+        }
+        else
+        {
+            result = FVM_UNSUPPORTED;
+        }
+    }
+    if (result == FVM_OK)
+    {
+        stack_.resize(first);
+        if (ins.opcode != CallPropVoid && ins.opcode != CallSuperVoid)
+        {
+            stack_.push_back(value);
+        }
+    }
+    return result;
+}
+}

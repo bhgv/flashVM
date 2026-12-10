@@ -33,6 +33,14 @@ unsigned long hash_key(const TraitKey &key)
 FVM_Result read_slot(const Constants &constants, const FVM_ABCTrait &trait, Slot &out)
 {
     FVM_Result result = type_at(constants.names, trait.target, out.type);
+    out.value_class = FVM_AVM2_NO_CLASS;
+    if (result == FVM_UNSUPPORTED && trait.target < constants.names.values.size() &&
+        constants.names.values[trait.target].qualified)
+    {
+        out.type = ClassInstanceType;
+        out.value_class = trait.target;
+        result = FVM_OK;
+    }
     if (result != FVM_OK || out.type == VoidType)
     {
         return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
@@ -224,6 +232,7 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
                 script.has_classes = true;
                 slot.type = ObjectType;
                 slot.klass = index;
+                slot.value_class = FVM_AVM2_NO_CLASS;
                 slot.constant = true;
                 slot.initialized = false;
                 default_value(slot.type, slot.initial);
@@ -377,7 +386,8 @@ FVM_Result link_packages(Linker &linker, Block &block)
         }
         const FVM_Value *uri = space.uri ? &block.constants.strings[space.uri] : 0;
         const size_t length = uri ? fvm_value_string_size(uri) : 0;
-        if (space.kind != FVM_ABC_PACKAGE_NS && space.kind != FVM_ABC_PACKAGE_INTERNAL &&
+        const bool protected_space = space.kind == FVM_ABC_PROTECTED_NS;
+        if (!protected_space && space.kind != FVM_ABC_PACKAGE_NS && space.kind != FVM_ABC_PACKAGE_INTERNAL &&
             (space.kind != FVM_ABC_NAMESPACE || length))
         {
             space.id = linker.next_namespace++;
@@ -389,22 +399,23 @@ FVM_Result link_packages(Linker &linker, Block &block)
         }
         linker.lookup_budget -= length + 1;
         typedef fvm_detail::map<TraitKey, size_t> Packages;
-        const unsigned int kind = space.kind == FVM_ABC_PACKAGE_INTERNAL ? FVM_ABC_PACKAGE_INTERNAL : FVM_ABC_PACKAGE_NS;
+        const unsigned int kind = protected_space || space.kind == FVM_ABC_PACKAGE_INTERNAL ? space.kind : FVM_ABC_PACKAGE_NS;
         const TraitKey spelling = {kind, uri ? uri->string : "", length};
         Packages::const_iterator prior = linker.packages.find(spelling);
         if (prior != linker.packages.end())
         {
-            space.package = prior->second;
             space.id = prior->second;
-            continue;
         }
-        if (!linker.charge(sizeof(Packages::entry)))
+        else
         {
-            return FVM_OUT_OF_MEMORY;
+            if (!linker.charge(sizeof(Packages::entry)))
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            space.id = linker.next_namespace++;
+            linker.packages[spelling] = space.id;
         }
-        space.package = linker.next_namespace++;
-        space.id = space.package;
-        linker.packages[spelling] = space.package;
+        space.package = protected_space ? 0 : space.id;
     }
     return FVM_OK;
 }

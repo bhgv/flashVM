@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Stage fixed scalar method signatures and optional ABC constants.
- * RU: Подготовить скалярные сигнатуры методов и необязательные константы ABC.
+ * EN: Stage fixed method signatures and verify their types across class overrides.
+ * RU: Подготовить фиксированные сигнатуры и проверить типы при переопределении методов.
  */
 #include "prepare.hpp"
 #include "reader.hpp"
@@ -16,13 +16,17 @@ size_t plan_size(const FVM_AVM2Movie &movie)
         movie.instructions.size() * sizeof(Instruction) + movie.parameters.size() * sizeof(Parameter) +
         movie.slots.size() * sizeof(Slot) + movie.properties.size() * sizeof(Property) +
         movie.classes.size() * sizeof(Class) + movie.class_bytes + movie.member_names.size() * sizeof(TraitKey) +
+        movie.fields.size() * sizeof(InstanceField) +
+        movie.protected_spaces.size() * sizeof(fvm_detail::map<size_t, size_t>::entry) +
         movie.symbols.size() * sizeof(fvm_detail::map<unsigned long, size_t>::entry);
 }
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-FVM_Result prepare_signature(const Block &block, FVM_AVM2Movie &movie, size_t index, size_t limit)
+FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
 {
+    FVM_AVM2Movie &movie = linker.movie;
+    const size_t limit = linker.limit;
     const FVM_ABCMethod &encoded = block.signatures[index];
     if (encoded.flags & ~(FVM_ABC_METHOD_OPTIONAL | FVM_ABC_METHOD_NAMES))
     {
@@ -34,7 +38,7 @@ FVM_Result prepare_signature(const Block &block, FVM_AVM2Movie &movie, size_t in
         return FVM_OUT_OF_MEMORY;
     }
     Method &method = movie.methods[block.base + index];
-    FVM_Result result = type_at(block.constants.names, encoded.return_type, method.result);
+    FVM_Result result = resolve_type(linker, block, encoded.return_type, method.result, method.result_class);
     if (result != FVM_OK)
     {
         return result;
@@ -52,7 +56,7 @@ FVM_Result prepare_signature(const Block &block, FVM_AVM2Movie &movie, size_t in
         {
             return FVM_INVALID_ARGUMENT;
         }
-        result = type_at(block.constants.names, name, param.type);
+        result = resolve_type(linker, block, name, param.type, param.klass);
         if (result != FVM_OK || param.type == VoidType)
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
@@ -73,6 +77,47 @@ FVM_Result prepare_signature(const Block &block, FVM_AVM2Movie &movie, size_t in
             }
         }
         movie.parameters.push_back(param);
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+FVM_Result verify_override(Linker &linker, size_t inherited, size_t overriding)
+{
+    const FVM_AVM2Movie &movie = linker.movie;
+    const Block &base = *linker.blocks[movie.entries[movie.methods[inherited].entry].block];
+    const Block &derived = *linker.blocks[movie.entries[movie.methods[overriding].entry].block];
+    const FVM_ABCMethod &first = base.signatures[inherited - base.base];
+    const FVM_ABCMethod &second = derived.signatures[overriding - derived.base];
+    if (first.parameters != second.parameters || first.optional != second.optional)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ABCReader base_types(base.source.data, base.source.size, first.parameter_types);
+    FVM_ABCReader derived_types(derived.source.data, derived.source.size, second.parameter_types);
+    unsigned long before = first.return_type, after = second.return_type;
+    for (unsigned long i = 0; i <= first.parameters; ++i)
+    {
+        if (i && (!base_types.number(before) || !derived_types.number(after)))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        Type first_type, second_type;
+        size_t first_class, second_class;
+        FVM_Result result = resolve_type(linker, base, before, first_type, first_class);
+        if (result == FVM_OK)
+        {
+            result = resolve_type(linker, derived, after, second_type, second_class);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (first_type != second_type || first_class != second_class)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
     }
     return FVM_OK;
 }

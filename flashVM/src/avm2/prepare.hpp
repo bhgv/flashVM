@@ -38,6 +38,7 @@ struct Block
     size_t first_entry;                            /* First script entry owned by this block. */
     size_t first_class;                            /* First class index in the domain. */
     fvm_detail::vector<unsigned long> class_names; /* ABC name pool indices of paired class records. */
+    fvm_detail::vector<FVM_ABCInstance> instances;  /* Paired instance headers until all class names are declared. */
 
 
     /* EN: Start a declaration scope at the given movie table offsets.
@@ -102,6 +103,31 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
 FVM_Result read_classes(Linker &linker, Block &block);
 
 
+/* EN: Resolve inheritance, then install fields and methods in base-first order.
+ * RU: Разрешить наследование и установить поля и методы в порядке от базы. */
+FVM_Result link_classes(Linker &linker);
+
+
+/* EN: Install the instance member layout of a class with a resolved base.
+ * RU: Установить раскладку экземпляра класса с разрешённой базой. */
+FVM_Result link_instance_members(Linker &linker, const Block &block, size_t owner, const FVM_ABCInstance &instance);
+
+
+/* EN: Find an exact class QName in this block or the domain's package definitions.
+ * RU: Найти точное имя класса в этом блоке или в пакетных определениях домена. */
+FVM_Result class_definition(Linker &linker, const Block &block, unsigned long name, size_t &klass);
+
+
+/* EN: Resolve a signature or instruction type after all blocks were declared.
+ * RU: Разрешить тип сигнатуры или инструкции после объявления всех блоков. */
+FVM_Result resolve_type(Linker &linker, const Block &block, unsigned long name, Type &type, size_t &klass);
+
+
+/* EN: Resolve an authored type previously held as a name in a fixed slot.
+ * RU: Разрешить авторский тип, сохранённый в слоте как имя. */
+FVM_Result resolve_slot_type(Linker &linker, const Block &block, Slot &slot);
+
+
 /* EN: Match SymbolClass records to previously registered classes in this movie.
  * RU: Сопоставить записи SymbolClass с ранее объявленными классами фильма. */
 FVM_Result link_symbols(Linker &linker, const fvm_detail::vector<FVM_AVM2SymbolSource> &symbols);
@@ -120,7 +146,12 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
 
 /* EN: Decode the typed signature of one reachable method into the movie plan.
  * RU: Перенести типизированную сигнатуру достижимого метода в план фильма. */
-FVM_Result prepare_signature(const Block &block, FVM_AVM2Movie &movie, size_t method, size_t limit);
+FVM_Result prepare_signature(const Block &block, Linker &linker, size_t method);
+
+
+/* EN: Check both declaring blocks for compatible override signatures.
+ * RU: Проверить совместимость сигнатур переопределения в обоих блоках. */
+FVM_Result verify_override(Linker &linker, size_t inherited, size_t overriding);
 
 
 /* EN: Logical bytes retained in the movie plan, for preparation budgets.
