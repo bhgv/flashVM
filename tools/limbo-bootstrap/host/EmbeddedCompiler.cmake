@@ -8,6 +8,8 @@ target_include_directories(limbo_embedded_objects PRIVATE "${u}/limbo"
   "${CMAKE_CURRENT_SOURCE_DIR}/host" "${limbo_token_directory}")
 target_compile_definitions(limbo_embedded_objects PRIVATE LIMBO_EMBEDDED LIMBO_FIR_LINKER
   "INCPATH=\"${u}/module\"" emit=limbo_retained_emit patch=limbo_retained_patch)
+target_compile_options(limbo_embedded_objects PRIVATE -g1 -fno-omit-frame-pointer
+  -fno-optimize-sibling-calls)
 target_link_libraries(limbo_embedded_objects PRIVATE limbo_frontend fir_nc64 swl_nc64
   limbo_bootstrap_bio limbo_bootstrap_support limbo_bootstrap_lib9 fvm_zlib)
 
@@ -30,7 +32,11 @@ foreach(archive IN LISTS capsule_libs)
   list(APPEND capsule_archives "$<TARGET_FILE:${archive}>")
 endforeach()
 add_custom_command(OUTPUT "${limbo_capsule}" BYPRODUCTS "${limbo_capsule_raw}"
-  COMMAND "${CMAKE_LINKER}" -r -u limbo_embedded_compile ${limbo_wrappers}
+  # Allocate COMMON in the partial link so older GCC's tentative definitions
+  # enter the saved state range before objcopy localizes the compiler symbols.
+  # Разместить COMMON при частичной линковке, чтобы глобальные переменные
+  # старых GCC вошли в сохраняемый диапазон до локализации символов.
+  COMMAND "${CMAKE_LINKER}" -r -d -u limbo_embedded_compile ${limbo_wrappers}
     -T "${CMAKE_CURRENT_SOURCE_DIR}/host/embedded_sections.ld" -o "${limbo_capsule_raw}"
     --start-group ${capsule_archives} --end-group
   COMMAND "${CMAKE_OBJCOPY}" --keep-global-symbol=limbo_embedded_compile

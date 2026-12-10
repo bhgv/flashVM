@@ -139,6 +139,15 @@ callbacks run after unlock and may format recursively. The build-owned
 errno. The format/error thread tests cover cold registration, callback reentry,
 private output, custom error text and ordinary OS error fallback.
 
+## Embedded compiler state
+
+The DisVM build uses a partial link to place the retained compiler's writable
+globals in the range saved for each VFS compilation. The linker allocates
+tentative definitions in `COMMON` at this step, including with older GCC
+defaults. Minimal line tables in the embedded compiler make native crash
+reports identify source lines in the compiler itself.
+[Embedded build](host/EmbeddedCompiler.cmake)
+
 ## Styx export types
 
 The hosted eight-byte target retains [resolved call types, field names and the public module declaration](STYX-TYPE-TABLE.md) in ordinary Dis images.
