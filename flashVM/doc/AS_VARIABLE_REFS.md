@@ -78,6 +78,9 @@ private writable cell and initializes it with the supplied value.
 Object or a shared cell view. The key is evaluated at construction.
 Use `ref.value` to read or replace the current value. A slot of type
 `Ref` holds the reference object and can be reassigned to another cell.
+Assigning a `Ref` to an ordinary AS3 Object property or Array element keeps
+the same reference. Read or write its cell through the stored reference's
+`.value`. Changing the container slot changes which reference it stores.
 
 ```actionscript
 import flashvm.Ref;

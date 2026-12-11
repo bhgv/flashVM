@@ -15,10 +15,8 @@ namespace
 {
 
 
-/* EN: Convert ordered operands to Number under the scalar profile. AVM2
- * object-to-primitive calls need separate dispatch and return UNSUPPORTED.
- * RU: Преобразовать операнды в Number. Для вызова преобразования объекта
- * нужна отдельная диспетчеризация AVM2, поэтому возвращается UNSUPPORTED. */
+/* EN: Convert primitive operands to Number without entering authored code.
+ * RU: Преобразовать скалярные операнды в Number без вызова кода AS3. */
 FVM_Result numbers(FVM_Context *context, const FVM_Value &left, const FVM_Value &right, double &a, double &b)
 {
     if (left.type == FVM_VALUE_OBJECT || right.type == FVM_VALUE_OBJECT)
@@ -64,10 +62,8 @@ FVM_Result concatenate(FVM_Context *context, const FVM_Value &left, const FVM_Va
 }
 
 
-/* EN: Apply strict or abstract equality to left and right, returning truth in
- * matches. Mixed object/scalar cases requiring an AVM2 call return UNSUPPORTED.
- * RU: Записать в matches строгое или нестрогое равенство left и right.
- * Сравнения, требующие вызова метода объекта AVM2, возвращают UNSUPPORTED. */
+/* EN: Compare two scalar operands or object identities without coercing objects.
+ * RU: Сравнить два скаляра либо идентичность объектов без преобразования. */
 FVM_Result equality(FVM_Context *context, Opcode opcode, const FVM_Value &left, const FVM_Value &right, bool &matches)
 {
     if (opcode == StrictEquals || left.type == right.type)
@@ -150,50 +146,33 @@ FVM_Result compare(FVM_Context *context, Opcode opcode, const FVM_Value &left, c
 }
 
 
-/* EN: Evaluate a binary branch on left and right. Invert the Boolean result
- * after comparison so negated relational branches also take unordered edges.
- * RU: Вычислить условие перехода по left и right. Отрицание применяется после
- * сравнения, чтобы переход выполнялся и при неупорядоченных числах. */
-FVM_Result branch_compare(FVM_Context *context, Opcode branch, const FVM_Value &left,
-                          const FVM_Value &right, bool &taken)
+/* EN: Select the corresponding scalar comparison for branch.
+ * RU: Выбрать скалярное сравнение для перехода branch. */
+Opcode branch_operation(Opcode branch)
 {
-    Opcode opcode;
     switch (branch)
     {
     case IfEqual:
     case IfNotEqual:
-        opcode = Equals;
-        break;
+        return Equals;
     case IfStrictEqual:
     case IfStrictNotEqual:
-        opcode = StrictEquals;
-        break;
+        return StrictEquals;
     case IfLessThan:
     case IfNotLessThan:
-        opcode = LessThan;
-        break;
+        return LessThan;
     case IfLessEqual:
     case IfNotLessEqual:
-        opcode = LessEqual;
-        break;
+        return LessEqual;
     case IfGreaterThan:
     case IfNotGreaterThan:
-        opcode = GreaterThan;
-        break;
+        return GreaterThan;
     case IfGreaterEqual:
     case IfNotGreaterEqual:
-        opcode = GreaterEqual;
-        break;
+        return GreaterEqual;
     default:
-        return FVM_ERROR;
+        return Nop;
     }
-    const FVM_Result result = compare(context, opcode, left, right, taken);
-    if (result == FVM_OK && ((branch >= IfNotLessThan && branch <= IfNotGreaterEqual) ||
-                            branch == IfNotEqual || branch == IfStrictNotEqual))
-    {
-        taken = !taken;
-    }
-    return result;
 }
 
 
@@ -340,19 +319,54 @@ FVM_Result unary(FVM_Context *context, Opcode opcode, FVM_Value &input)
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::scalar_pair(Opcode opcode, const FVM_Value &left, const FVM_Value &right, FVM_Value &out)
+{
+    const bool object_left = left.type == FVM_VALUE_OBJECT;
+    const bool object_right = right.type == FVM_VALUE_OBJECT;
+    if ((!object_left && !object_right) || opcode == StrictEquals ||
+        (opcode == Equals && ((object_left && object_right) || left.type == FVM_VALUE_NULL ||
+            right.type == FVM_VALUE_NULL || left.type == FVM_VALUE_UNDEFINED || right.type == FVM_VALUE_UNDEFINED)))
+    {
+        return binary(script_.context, opcode, left, right, out);
+    }
+
+    fvm_detail::vector<FVM_Value> values(2);
+    FVM_ValueVectorRootScope roots(script_.context, values);
+    FVM_Result status = primitive(left, false, values[0]);
+    if (status == FVM_OK)
+    {
+        status = primitive(right, false, values[1]);
+    }
+    return status == FVM_OK ? binary(script_.context, opcode, values[0], values[1], out) : status;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::numeric(const Instruction &ins)
 {
-    if (is_local_numeric(ins.opcode))
+    const bool local = is_local_numeric(ins.opcode);
+    if (local || scalar_arity(ins.opcode) == 1)
     {
-        return unary(script_.context, ins.opcode, locals_[ins.index]);
-    }
-    if (scalar_arity(ins.opcode) == 1)
-    {
-        return unary(script_.context, ins.opcode, stack_.back());
+        FVM_Value &operand = local ? locals_[ins.index] : stack_.back();
+        if (operand.type != FVM_VALUE_OBJECT)
+        {
+            return unary(script_.context, ins.opcode, operand);
+        }
+        FVM_Value number = operand;
+        FVM_Result status = coerce_operand(number, NumberType, FVM_AVM2_NO_CLASS);
+        if (status == FVM_OK)
+        {
+            status = unary(script_.context, ins.opcode, number);
+            if (status == FVM_OK)
+            {
+                operand = number;
+            }
+        }
+        return status;
     }
     FVM_Value &left = stack_[stack_.size() - 2];
     FVM_Value out;
-    const FVM_Result result = binary(script_.context, ins.opcode, left, stack_.back(), out);
+    const FVM_Result result = scalar_pair(ins.opcode, left, stack_.back(), out);
     if (result == FVM_OK)
     {
         left = out;
@@ -379,11 +393,15 @@ FVM_Result Activation::conditional(const Instruction &ins, Invocation &state)
     }
     else
     {
-        result = branch_compare(script_.context, ins.opcode, stack_[stack_.size() - 2], stack_.back(), taken);
+        FVM_Value comparison;
+        result = scalar_pair(branch_operation(ins.opcode), stack_[stack_.size() - 2], stack_.back(), comparison);
         if (result != FVM_OK)
         {
             return result;
         }
+        const bool negate = (ins.opcode >= IfNotLessThan && ins.opcode <= IfNotGreaterEqual) ||
+            ins.opcode == IfNotEqual || ins.opcode == IfStrictNotEqual;
+        taken = (comparison.boolean != 0) != negate;
         stack_.pop_back();
     }
     stack_.pop_back();

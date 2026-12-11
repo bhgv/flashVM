@@ -60,7 +60,11 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         }
         if (is_scalar_class(builtin))
         {
-            return convert_scalar_class(script_.context, builtin, count, args, out);
+            return scalar_class_call(builtin, count, args, out);
+        }
+        if (builtin == NativeObject)
+        {
+            return construct_object(count, args, out);
         }
         if (builtin == NativeRef)
         {
@@ -113,9 +117,13 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     {
         return construct_array(count, args, out);
     }
+    if (builtin == NativeObject)
+    {
+        return construct_object(count, args, out);
+    }
     if (is_scalar_class(builtin))
     {
-        return convert_scalar_class(script_.context, builtin, count, args, out);
+        return scalar_class_call(builtin, count, args, out);
     }
     return function.type == FVM_VALUE_OBJECT ?
         invoke_function(script_.context, function.object, receiver, count, args, available_, depth_ + 1, script_.work, out) :
@@ -228,15 +236,19 @@ FVM_Result Activation::call(const Instruction &ins)
         }
         else if (native_global && binding.native == NativeTrace)
         {
-            result = trace_native(script_.context, ins.arguments, args);
+            result = trace_values(ins.arguments, args);
         }
         else if (native_global && binding.native == NativeArray)
         {
             result = construct_array(ins.arguments, args, value);
         }
+        else if (native_global && binding.native == NativeObject)
+        {
+            result = construct_object(ins.arguments, args, value);
+        }
         else if (native_global && is_scalar_class(binding.native))
         {
-            result = convert_scalar_class(script_.context, binding.native, ins.arguments, args, value);
+            result = scalar_class_call(binding.native, ins.arguments, args, value);
         }
         else if (native_global && is_error_type(error_type(binding.native)))
         {

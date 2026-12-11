@@ -25,16 +25,16 @@ package bridge {
             var foreign:Ref = incoming as Ref;
             wire.send(true);
             var steps:Ref = wire.recv() as Ref;
-            var actual:Array = [foreign];
-            for each (var step:Number in steps.value) {
-                actual.push(step);
-            }
+            var actual:Array = [null, new CellDelta(steps)];
+            var envelope:Object = new Object();
+            envelope.cell = foreign;
             var returned:Ref;
             var cleaned:Boolean = false;
             try {
                 throw foreign;
             } catch (captured:Ref) {
-                if (captured !== actual[0]) {
+                actual[0] = captured;
+                if (actual[0] !== envelope.cell) {
                     throw "Ref identity was lost in the argument list";
                 }
                 returned = forward.apply(null, actual) as Ref;

@@ -20,10 +20,9 @@ bool is_scalar_class(GlobalNative id);
 Type core_class_type(GlobalNative id);
 
 
-/* EN: Convert the first of count rooted args using id, or return the no-argument value.
- * RU: Преобразовать первый из count удерживаемых args по классу id либо вернуть значение вызова без аргументов. */
-FVM_Result convert_scalar_class(FVM_Context *context, GlobalNative id, size_t count,
-                                const FVM_Value *args, FVM_Value &out);
+/* EN: Put the constructor default for a scalar class type into out.
+ * RU: Записать в out значение вызова скалярного класса type без аргументов. */
+FVM_Result scalar_class_default(Type type, FVM_Value &out);
 
 
 /* EN: Classify a supported AVM2 value for typeof as a process-lifetime string.

@@ -19,6 +19,21 @@ namespace
 {
 
 
+/* [GC:] EN: Allocate the same native Object and prototype used by object literals.
+ * RU: Выделить такой же нативный Object с прототипом, как у объектных литералов. */
+FVM_Result create_object(FVM_Context *context, FVM_Object **out)
+{
+    const FVM_Result status = fvm_object_create(context, out);
+    if (status == FVM_OK)
+    {
+        (*out)->resource_kind = FVM_RESOURCE_OBJECT;
+        (*out)->prototype = context->object_builtin_prototype;
+    }
+    return status;
+}
+
+
+
 /* [GC:] EN: Define one own member of a fresh literal. name and input remain
  * rooted on the stack. Use the existing counted string and numeric key rules.
  * RU: Задать собственный член нового литерала. name и input удерживает
@@ -115,6 +130,24 @@ FVM_Result Activation::copy_arguments(size_t count, const FVM_Value *args, FVM_V
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::construct_object(size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (count && args[0].type != FVM_VALUE_NULL && args[0].type != FVM_VALUE_UNDEFINED)
+    {
+        out = args[0];
+        return FVM_OK;
+    }
+    FVM_Object *object = 0;
+    const FVM_Result status = create_object(script_.context, &object);
+    if (status == FVM_OK)
+    {
+        out = fvm_movieclip_storage::object(object);
+    }
+    return status;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::data_literal(const Instruction &ins)
 {
     FVM_Context *context = script_.context;
@@ -124,17 +157,12 @@ FVM_Result Activation::data_literal(const Instruction &ins)
     const size_t first = stack_.size() - count * width;
     FVM_Object *object = NULL;
     FVM_Result status = array ? fvm_array_create_like(context, NULL, static_cast<unsigned long>(count), &object, true) :
-        fvm_object_create(context, &object);
+        create_object(context, &object);
     if (status != FVM_OK)
     {
         return status;
     }
     FVM_ObjectRootScope root(context, object);
-    if (!array)
-    {
-        object->resource_kind = FVM_RESOURCE_OBJECT;
-        object->prototype = context->object_builtin_prototype;
-    }
     for (size_t i = 0; i < count; ++i)
     {
         status = script_.work.step();

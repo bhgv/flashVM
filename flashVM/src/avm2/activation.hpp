@@ -153,6 +153,38 @@ class Activation
     FVM_Result run(FVM_Value &out);
 
 
+    /* [GC:] EN: Convert receiver through public valueOf/toString and write a primitive to out.
+     * RU: Преобразовать receiver публичными valueOf/toString и записать скаляр в out. */
+    FVM_Result primitive(const FVM_Value &receiver, bool string_first, FVM_Value &out);
+
+
+    /* [GC:] EN: Invoke receiver's public conversion member, marking found when dispatch starts.
+     * RU: Вызвать публичное преобразование receiver и отметить found при начале диспетчеризации. */
+    FVM_Result primitive_member(const FVM_Value &receiver, const Instance &target, const FVM_Value &name, FVM_Value &out, bool &found);
+
+
+    /* [GC:] EN: Convert a rooted operand to type, with klass for authored types.
+     * explicit_string converts null and undefined to their spelling.
+     * RU: Преобразовать удерживаемый операнд к type, для авторского типа использовать klass.
+     * explicit_string преобразует null и undefined в строки. */
+    FVM_Result coerce_operand(FVM_Value &operand, Type type, size_t klass, bool explicit_string = false);
+
+
+    /* [GC:] EN: Handle a scalar class call or construction with rooted args.
+     * RU: Выполнить вызов или конструктор скалярного класса с удерживаемыми args. */
+    FVM_Result scalar_class_call(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Emit a space-separated trace line from count rooted arguments.
+     * RU: Вывести строку trace с пробелами между count удерживаемыми аргументами. */
+    FVM_Result trace_values(size_t count, const FVM_Value *args);
+
+
+    /* [GC:] EN: Apply opcode to two rooted operands, converting objects when required.
+     * RU: Применить opcode к двум удерживаемым операндам, при необходимости преобразовать объекты. */
+    FVM_Result scalar_pair(Opcode opcode, const FVM_Value &left, const FVM_Value &right, FVM_Value &out);
+
+
     /* EN: Resolve a lexical or domain binding, triggering a visible lazy script when necessary.
      * RU: Разрешить лексическую ссылку или определение домена, при необходимости запустив скрипт. */
     FVM_Result lexical_receiver(const Property &binding, Opcode opcode, FVM_Value &out);
@@ -270,6 +302,11 @@ class Activation
     /* [GC:] Implement AS3 Array construction with sparse length or copied elements.
      * RU: Создать Array в AS3 с разреженной длиной или копиями элементов. */
     FVM_Result construct_array(size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Construct a native Object or keep its first non-null argument.
+     * RU: Создать нативный Object либо сохранить первый непустой аргумент. */
+    FVM_Result construct_object(size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* [GC:] EN: Copy count rooted values from args into an exact-length Array in out.

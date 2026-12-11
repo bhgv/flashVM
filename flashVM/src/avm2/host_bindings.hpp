@@ -126,10 +126,5 @@ FVM_Result call_display(FVM_Object *clip, const FVM_Value &name, size_t count, c
  * RU: Вызвать поддерживаемый метод Channel, Mutex или Table. */
 FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name,
                         unsigned int count, const FVM_Value *args, FVM_Value &out);
-
-
-/* [GC:] EN: Send joined, counted scalar arguments to the existing trace sink.
- * RU: Передать скалярные аргументы одной строкой с длиной в текущий вывод trace. */
-FVM_Result trace_native(FVM_Context *context, size_t count, const FVM_Value *args);
 }
 #endif

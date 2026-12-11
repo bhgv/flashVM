@@ -27,6 +27,8 @@ Type core_class_type(GlobalNative id)
     }
     switch (id)
     {
+    case NativeObject:
+        return ObjectType;
     case NativeRef:
         return RefType;
     case NativeArray:
@@ -40,15 +42,8 @@ Type core_class_type(GlobalNative id)
 
 
 /* EN/RU: See scalar_classes.hpp. / См. scalar_classes.hpp. */
-FVM_Result convert_scalar_class(FVM_Context *context, GlobalNative id, size_t count,
-                                const FVM_Value *args, FVM_Value &out)
+FVM_Result scalar_class_default(Type type, FVM_Value &out)
 {
-    const Type type = core_class_type(id);
-    if (count)
-    {
-        out = args[0];
-        return coerce(context, out, type, type == StringType);
-    }
     if (type == StringType)
     {
         return fvm_value_string(&out, "");

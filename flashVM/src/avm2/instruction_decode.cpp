@@ -195,6 +195,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     }
     case CoerceAny:
     case TypeOf:
+    case ConvertObject:
     case Not:
         record.pops = record.pushes = 1;
         return FVM_OK;

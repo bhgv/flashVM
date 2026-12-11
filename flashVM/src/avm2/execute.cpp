@@ -149,13 +149,26 @@ FVM_Result Activation::convert(const Instruction &ins)
         }
         return result;
     }
+    if (ins.opcode == ConvertObject)
+    {
+        const FVM_ValueType kind = stack_.back().type;
+        if (kind == FVM_VALUE_NULL)
+        {
+            return raise_error(script_.context, NativeTypeError, "Cannot access a null object", FVM_AVM2_NULL_PROPERTY_ERROR);
+        }
+        if (kind == FVM_VALUE_UNDEFINED)
+        {
+            return raise_error(script_.context, NativeTypeError, "Cannot access an undefined object", FVM_AVM2_UNDEFINED_PROPERTY_ERROR);
+        }
+        return FVM_OK;
+    }
     if (ins.opcode == ConvertString)
     {
-        return coerce(script_.context, stack_.back(), StringType, true);
+        return coerce_operand(stack_.back(), StringType, FVM_AVM2_NO_CLASS, true);
     }
     if (ins.opcode == Coerce)
     {
-        return coerce_linked(script_.movie, stack_.back(), static_cast<Type>(ins.index), ins.arguments);
+        return coerce_operand(stack_.back(), static_cast<Type>(ins.index), ins.arguments);
     }
     size_t klass = ins.arguments;
     Type type = static_cast<Type>(ins.index);
@@ -205,7 +218,7 @@ FVM_Result Activation::control(const Instruction &ins, Invocation &state)
         return FVM_OK;
     case ReturnValue:
     {
-        const FVM_Result result = coerce_linked(script_.movie, stack_.back(), method_.result, method_.result_class);
+        const FVM_Result result = coerce_operand(stack_.back(), method_.result, method_.result_class);
         if (result == FVM_OK)
         {
             state.result = stack_.back();
@@ -267,7 +280,7 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         const Parameter &parameter = script.movie.parameters[method.parameters + i];
         FVM_Value &local = activation.locals_[i + 1];
         local = i < count ? args[i] : parameter.initial;
-        const FVM_Result result = coerce_linked(script.movie, local, parameter.type, parameter.klass);
+        const FVM_Result result = activation.coerce_operand(local, parameter.type, parameter.klass);
         if (result != FVM_OK)
         {
             return result;

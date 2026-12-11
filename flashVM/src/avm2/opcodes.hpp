@@ -95,6 +95,7 @@ enum Opcode
     ConvertUInt = 0x74,   /* Convert to unsigned 32-bit. */
     ConvertNumber = 0x75,/* Convert to Number. */
     ConvertBoolean = 0x76, /* Convert to Boolean. */
+    ConvertObject = 0x77, /* Reject null and undefined as object receivers. */
     Coerce = 0x80,        /* Apply a resolved type conversion. */
     CoerceBoolean = 0x81, /* Deprecated Boolean coercion. */
     CoerceAny = 0x82,     /* Preserve a value as type *. */

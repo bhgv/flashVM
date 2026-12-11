@@ -242,6 +242,7 @@ struct MemberLayout
  * RU: Объявление авторского класса и захваченная лексическая область. */
 struct Class
 {
+    FVM_Value name;                                   /* Borrowed counted local name from ABC. */
     size_t entry;                                      /* Script that publishes this class. */
     size_t static_init;                                /* Static initializer method. */
     size_t instance_init;                              /* Constructor method. */

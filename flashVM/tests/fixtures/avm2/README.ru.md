@@ -252,3 +252,18 @@ Array, разреженные индексы, косвенный вызов кл
 Передайте оба фильма тесту [flashvm_tests_avm2_arguments](../../avm2_arguments.cpp).
 Тест составляет ABC в памяти и проверяет идентичность замыкания, отказ
 при несовместимых флагах и отказ при отсутствии регистра arguments.
+
+## Сборка тестов преобразования объектов
+
+[PrimitiveMovie.as](demo/PrimitiveMovie.as) проверяет порядок вызовов при
+арифметике, сравнении и преобразовании в строку. Фильм создаёт `Object`
+и ловит исключения из преобразований. Для Flex нужен `playerglobal.swc`
+Flash Player 9.
+
+```sh
+./build-primitives.sh /tmp/flashvm-primitives
+```
+
+Передайте оба фильма тесту [flashvm_tests_avm2_primitives](../../avm2_primitives.cpp).
+Он составляет ABC для проверки `convert_o` на скаляре, null и undefined
+и проверяет вход в выбранный режим исполнения.

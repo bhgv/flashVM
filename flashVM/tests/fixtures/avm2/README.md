@@ -248,3 +248,18 @@ and scalar conversion. Flex uses Flash Player 9's `playerglobal.swc`.
 Pass both movies to [flashvm_tests_avm2_arguments](../../avm2_arguments.cpp).
 The test builds ABC in memory to check closure identity and verifier errors
 for conflicting flags and a missing arguments register.
+
+## Build object conversion tests
+
+[PrimitiveMovie.as](demo/PrimitiveMovie.as) compares the callback order
+for arithmetic, ordering and string conversion. It exercises `Object`
+construction and catches errors thrown during conversion. Flex uses the
+Flash Player 9 `playerglobal.swc`.
+
+```sh
+./build-primitives.sh /tmp/flashvm-primitives
+```
+
+Pass both movies to [flashvm_tests_avm2_primitives](../../avm2_primitives.cpp).
+It assembles ABC to exercise `convert_o` on a scalar, null and undefined
+and checks that both engines actually enter their selected execution path.

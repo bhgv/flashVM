@@ -154,7 +154,15 @@ interpreter and JIT paths.
 [Source fixtures](../tests/fixtures/avm2/README.md#build-arguments-and-type-tests) ·
 [Paired live references through arguments](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
 
-- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, additional enumeration receivers and Array methods, authored object-to-primitive conversion, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
+**In v0.2106**, AVM2 calls public `valueOf` and `toString` on authored
+instances and ordinary data objects. Arithmetic and ordering request
+a numeric primitive first. String conversion and `trace` request a
+string first. A thrown exception propagates from the selected method.
+`Object` can be called or constructed. ABC `convert_o` raises the
+corresponding TypeError for null and undefined.
+[Source and bytecode tests](../tests/fixtures/avm2/README.md#build-object-conversion-tests)
+
+- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, additional enumeration receivers and Array methods, object conversions for more built-in classes, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
 
@@ -204,6 +212,13 @@ In v0.2097 a static method scheduled through `Async.post` reads its
 to DisVM over a socket pair and TCP. Static methods in `Async.run` remain
 a separate worker-domain task.
 [Static callback test](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#static-callback-fixture)
+
+**In v0.2106**, assigning a `Ref` to an ordinary AS3 Object property or
+Array element keeps the reference value. The paired test passes the
+same lease through both and calls `CellDelta.valueOf` to read another
+live Limbo record from inside a numeric conversion.
+[Ref assignment](AS_VARIABLE_REFS.md#as3-in-swf-9) ·
+[Paired fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
 
 | Area | Reuse and acceptance |
 | --- | --- |

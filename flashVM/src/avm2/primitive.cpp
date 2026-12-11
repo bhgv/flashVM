@@ -1,0 +1,202 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Convert AVM2 objects through public methods on the active call stack.
+ * RU: Преобразовывать объекты AVM2 через публичные методы активного стека вызовов.
+ */
+#include "activation.hpp"
+#include "abc_ids.h"
+#include "host_bindings.hpp"
+#include "scalar_classes.hpp"
+#include "../core/object_root_scope.hpp"
+#include "flashvm/execution.h"
+#include <cstring>
+
+namespace fvm_avm2
+{
+namespace
+{
+
+
+/* [GC:] EN: Format the intrinsic text for a same-context receiver and its authored class.
+ * RU: Сформировать встроенное строковое представление receiver и его авторского класса. */
+FVM_Result default_text(Script &script, const FVM_Value &receiver, const Instance &target,
+                        const FVM_Value &to_string, FVM_Value &out)
+{
+    FVM_Object *object = receiver.object;
+    if (object->resource_kind == FVM_RESOURCE_ARRAY)
+    {
+        return call_array_builtin(script.context, object, to_string, 0, 0, out);
+    }
+    if (object->resource_kind == FVM_RESOURCE_ERROR)
+    {
+        return error_to_string(script.context, object, out);
+    }
+    if (!target.storage)
+    {
+        return fvm_value_string(&out, "[object Object]");
+    }
+
+    const FVM_Value &name = script.movie.classes[target.index].name;
+    const size_t size = fvm_value_string_size(&name);
+    const char prefix[] = "[object ";
+    const size_t start = sizeof(prefix) - 1;
+    fvm_detail::vector<char> text(start + size + 1);
+    std::memcpy(text.begin(), prefix, start);
+    std::memcpy(text.begin() + start, name.string, size);
+    text.back() = ']';
+    const FVM_Result result = fvm_value_string_bytes(&out, text.begin(), text.size());
+    return fvm_native_result(script.context, result, &out);
+}
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::primitive_member(const FVM_Value &receiver, const Instance &target,
+                                         const FVM_Value &name, FVM_Value &out, bool &found)
+{
+    const TraitKey key = {script_.movie.public_namespace, name.string, fvm_value_string_size(&name)};
+    const ClassMember *member = named_member(script_.movie, target.index, method_.lexical_class, key, ReadMember);
+    FVM_Value callable;
+    found = member != 0;
+    if (member && member->binding == MethodBinding)
+    {
+        return call_script(member->target, receiver, 0, 0, out);
+    }
+    FVM_Result status = FVM_NOT_FOUND;
+    if (member)
+    {
+        status = read_member(*member, receiver, target.storage, callable);
+    }
+    else if (target.storage)
+    {
+        status = read_dynamic(target.storage, name, callable);
+    }
+    else if (receiver.object->resource_kind == FVM_RESOURCE_ARRAY || receiver.object->resource_kind == FVM_RESOURCE_OBJECT)
+    {
+        status = read_dynamic(receiver.object, name, callable);
+    }
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    found = true;
+    if (callable.type != FVM_VALUE_OBJECT || !callable.object ||
+        callable.object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION)
+    {
+        return raise_error(script_.context, NativeTypeError, "Conversion member is not callable", FVM_AVM2_NONCALLABLE_ERROR);
+    }
+    return call_value(callable, receiver, 0, 0, out);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::primitive(const FVM_Value &receiver, bool string_first, FVM_Value &out)
+{
+    if (receiver.type != FVM_VALUE_OBJECT)
+    {
+        out = receiver;
+        return FVM_OK;
+    }
+    if (!receiver.object || receiver.object->owner != script_.context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ObjectRootScope root(script_.context, receiver.object);
+    const Instance target = instance(script_.movie, receiver);
+    FVM_Value name[2];
+    fvm_value_string(name, "valueOf");
+    fvm_value_string(name + 1, "toString");
+    for (size_t i = 0; i < 2; ++i)
+    {
+        const bool stringify = string_first == (i == 0);
+        const FVM_Value &key = name[stringify ? 1 : 0];
+        bool found;
+        const FVM_Result status = primitive_member(receiver, target, key, out, found);
+        if (!found && status == FVM_NOT_FOUND)
+        {
+            if (stringify)
+            {
+                return default_text(script_, receiver, target, key, out);
+            }
+        }
+        else if (status != FVM_OK || out.type != FVM_VALUE_OBJECT)
+        {
+            return status;
+        }
+    }
+    return raise_error(script_.context, NativeTypeError, "Cannot convert object to primitive", FVM_AVM2_PRIMITIVE_ERROR);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::coerce_operand(FVM_Value &operand, Type type, size_t klass, bool explicit_string)
+{
+    if (operand.type == FVM_VALUE_OBJECT && type >= NumberType && type <= StringType)
+    {
+        fvm_detail::vector<FVM_Value> value(1);
+        FVM_ValueVectorRootScope root(script_.context, value);
+        FVM_Result status = primitive(operand, type == StringType, value[0]);
+        if (status == FVM_OK)
+        {
+            status = coerce(script_.context, value[0], type, type == StringType);
+        }
+        if (status == FVM_OK)
+        {
+            operand = value[0];
+        }
+        return status;
+    }
+    return explicit_string ? coerce(script_.context, operand, StringType, true) :
+        coerce_linked(script_.movie, operand, type, klass);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::scalar_class_call(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    const Type type = core_class_type(id);
+    if (!count)
+    {
+        return scalar_class_default(type, out);
+    }
+    out = args[0];
+    return coerce_operand(out, type, FVM_AVM2_NO_CLASS, type == StringType);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::trace_values(size_t count, const FVM_Value *args)
+{
+    FVM_Context *context = script_.context;
+    const unsigned long configured = context->runtime->config.memory_limit_bytes;
+    const size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
+    fvm_detail::vector<char> line;
+    for (size_t i = 0; i < count; ++i)
+    {
+        FVM_Value text = args[i];
+        FVM_Result result = coerce_operand(text, StringType, FVM_AVM2_NO_CLASS, true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const size_t length = fvm_value_string_size(&text);
+        const size_t space = i ? 1 : 0;
+        const size_t start = line.size();
+        if (space > limit - start || length > limit - start - space)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        line.resize(start + space + length);
+        if (space)
+        {
+            line[start] = ' ';
+        }
+        if (length)
+        {
+            std::memcpy(line.begin() + start + space, text.string, length);
+        }
+    }
+    FVM_Value text;
+    const FVM_Result result = fvm_value_string_bytes(&text, line.begin(), line.size());
+    return result == FVM_OK ? fvm_exec_trace(context, &text) : result;
+}
+}

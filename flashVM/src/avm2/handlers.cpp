@@ -158,6 +158,7 @@ FVM_JitStep instruction_handler(Opcode opcode)
     case IsType:
     case IsTypeLate:
     case ConvertString:
+    case ConvertObject:
         return fvm_abc_convert;
     case GetSlot:
     case SetSlot:

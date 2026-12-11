@@ -5,6 +5,8 @@
 #include "host_bindings.hpp"
 #include "../avm1/member_key.hpp"
 #include "../capi/variable_refs.hpp"
+#include "../core/property_key.hpp"
+#include "../standard/base_state.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/async_tasks.hpp"
 #include "../standard/limbo_values.hpp"
@@ -375,6 +377,29 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
 }
 
 
+/* [GC:] EN: Store an explicit AS3 Ref in an ordinary Object or Array data slot.
+ * The byte key still follows native indexed writes, watchers and readonly rules.
+ * RU: Сохранить явный AS3 Ref в слоте данных обычного Object или Array.
+ * Для ключа действуют правила индексов, наблюдателей и readonly. */
+static FVM_Result store_reference(FVM_Context *context, FVM_Object *object, const FVM_Value &name,
+                                  const FVM_Value &value)
+{
+    if (fvm_validate_value(context, &value) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_detail::string key;
+    const FVM_Result status = fvm_property_key(name.string, fvm_value_string_size(&name), key);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    unsigned long index;
+    return fvm_property_terminated(key) && fvm_as_index(key.c_str(), &index) ?
+        fvm_table_set_index(context, object, index, &value) : fvm_object_set_no_index(context, object, key, &value);
+}
+
+
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, const FVM_Value &value)
 {
@@ -392,6 +417,11 @@ FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM
         const FVM_Result result = coerce(context, text, StringType);
         return result == FVM_OK ? fvm_object_set_bytes(context, receiver.object, name.string,
             fvm_value_string_size(&name), &text) : result;
+    }
+    if ((receiver.object->resource_kind == FVM_RESOURCE_ARRAY || receiver.object->resource_kind == FVM_RESOURCE_OBJECT) &&
+        fvm_is_variable_ref(&value))
+    {
+        return store_reference(context, receiver.object, name, value);
     }
     return data_object(context, receiver.object) ?
         fvm_object_set_bytes(context, receiver.object, name.string, fvm_value_string_size(&name), &value) :
@@ -459,42 +489,5 @@ FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FV
         return fvm_object_call_bytes(context, object, name.string, fvm_value_string_size(&name), count, args, &out);
     }
     return FVM_UNSUPPORTED;
-}
-
-
-/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-FVM_Result trace_native(FVM_Context *context, size_t count, const FVM_Value *args)
-{
-    const unsigned long configured = context->runtime->config.memory_limit_bytes;
-    const size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
-    fvm_detail::vector<char> line;
-    for (size_t i = 0; i < count; ++i)
-    {
-        FVM_Value text = args[i];
-        FVM_Result result = coerce(context, text, StringType, true);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        const size_t length = fvm_value_string_size(&text);
-        const size_t space = i ? 1 : 0;
-        const size_t start = line.size();
-        if (space > limit - start || length > limit - start - space)
-        {
-            return FVM_OUT_OF_MEMORY;
-        }
-        line.resize(start + space + length);
-        if (space)
-        {
-            line[start] = ' ';
-        }
-        if (length)
-        {
-            std::memcpy(line.begin() + start + space, text.string, length);
-        }
-    }
-    FVM_Value text;
-    const FVM_Result result = fvm_value_string_bytes(&text, line.begin(), line.size());
-    return result == FVM_OK ? fvm_exec_trace(context, &text) : result;
 }
 }

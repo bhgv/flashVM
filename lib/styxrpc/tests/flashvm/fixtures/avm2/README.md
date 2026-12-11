@@ -6,11 +6,13 @@
 `Ref` values with the [Limbo peer](../../avm2_cells.b). The peer changes the
 FlashVM cell from 4 to 41. The movie calls [ICellChange](bridge/ICellChange.as)
 to raise it to 42. The movie casts, throws and catches an incoming Limbo
-`Ref` as a typed value. It requests a second live cell from Limbo and
-enumerates its two fields. `Function.apply` passes the original Limbo `Ref`
-and those two values to a bound method. The method sums its surplus
-`arguments` entries and checks that the array keeps the original `Ref` and
-the same bound callee.
+`Ref` as a typed value. It requests a second live cell from Limbo and passes that lease to
+[CellDelta](bridge/CellDelta.as). The typed catch stores the original
+`Ref` in an Object property and an Array element and compares their
+identity. `Function.apply` passes the list to a bound method. Addition
+calls `CellDelta.valueOf`, which reads and sums the fields of the live
+Limbo record. The bound method checks the original `Ref` and callee in
+its `arguments` array.
 [CellChange](bridge/CellChange.as) writes 57 through
 the lease, then the movie runs `finally`, checks identity and returns the
 same lease. The peer checks the revision conflict and reads the returned

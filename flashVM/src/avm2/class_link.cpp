@@ -100,6 +100,7 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
         return FVM_UNSUPPORTED;
     }
     Class &klass = linker.movie.classes[index];
+    klass.name = block.constants.strings[name.text];
     klass.entry = FVM_AVM2_NO_ENTRY;
     klass.hierarchy_depth = 0;
     klass.linking = false;

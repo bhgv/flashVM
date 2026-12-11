@@ -6,6 +6,7 @@
 #include "scalar_classes.hpp"
 #include "activation_slots.hpp"
 #include "loader.hpp"
+#include "loader_state.hpp"
 #include "instance.hpp"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
@@ -30,7 +31,7 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
     {
         return true;
     }
-    if (owns(receiver) || display_node(movie, receiver) || class_index(movie, receiver) != FVM_AVM2_NO_CLASS ||
+    if (owns(receiver) || receiver.object == load_object(movie.resource, NativeObject) || display_node(movie, receiver) || class_index(movie, receiver) != FVM_AVM2_NO_CLASS ||
         instance(movie, receiver).storage || activation_scope(movie, receiver))
     {
         return true;
@@ -98,10 +99,21 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
                             FVM_Value &out)
 {
     Class &klass = movie.classes[index];
-    const bool correct_base = klass.interface_type ? base.type == FVM_VALUE_NULL :
-        (klass.base_class == FVM_AVM2_NO_CLASS ?
-            base.type == FVM_VALUE_OBJECT && base.object == entry_.state.display[klass.base - NativeObject].object :
-            class_index(movie, base) == klass.base_class);
+    bool correct_base;
+    if (klass.interface_type)
+    {
+        correct_base = base.type == FVM_VALUE_NULL;
+    }
+    else if (klass.base_class != FVM_AVM2_NO_CLASS)
+    {
+        correct_base = class_index(movie, base) == klass.base_class;
+    }
+    else
+    {
+        FVM_Object *expected = klass.base == NativeObject ? load_object(movie.resource, NativeObject) :
+            entry_.state.display[klass.base - NativeObject].object;
+        correct_base = expected && base.type == FVM_VALUE_OBJECT && base.object == expected;
+    }
     if (klass.entry != this->index || !klass.scope.empty() || !correct_base)
     {
         return FVM_ERROR;
