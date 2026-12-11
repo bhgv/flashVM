@@ -50,6 +50,19 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return bytes ? ByteArrayOperation(*this).write(*bytes, name, *assigned) :
             RegexOperation(*this).write(receiver, name, *assigned);
     }
+    if (assigned && builtin == NativeByteArray)
+    {
+        FVM_Value name = key;
+        const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (core_name(name, "defaultObjectEncoding"))
+        {
+            return ByteArrayOperation(*this).write_default_encoding(*receiver.object, *assigned);
+        }
+    }
     if (!assigned && array_receiver(context, receiver))
     {
         FVM_Value name = key;
@@ -62,7 +75,8 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return core == FVM_NOT_FOUND ? get_native(context, receiver, name, out) : core;
     }
     if (!assigned && (receiver.type == FVM_VALUE_STRING || builtin == NativeMath || builtin == NativeString ||
-        builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray || builtin == NativeEndian))
+        builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray || builtin == NativeEndian ||
+        builtin == NativeByteArray || builtin == NativeObjectEncoding))
     {
         FVM_Value name = key;
         const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -222,7 +236,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = static_member(movie, klass, method_.lexical_class, public_key, AnyMember) != 0;
     }
-    else if (builtin_class_id(context, receiver) == NativeArray || builtin_class_id(context, receiver) == NativeEndian)
+    else if (builtin_class_id(context, receiver) != NoNative)
     {
         FVM_Value constant;
         present = read_core_member(context, receiver, name, constant) == FVM_OK;

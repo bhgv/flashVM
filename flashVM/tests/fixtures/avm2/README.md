@@ -326,3 +326,19 @@ the Flash Player 9 `playerglobal.swc`.
 Pass both movies to [flashvm_tests_avm2_byte_array](../../avm2_byte_array.cpp).
 The test checks exact output and AS3 errors, verifies native entry and runs
 collection after playback. With no file arguments it builds the ABC in memory.
+
+## Build AMF tests
+
+[AMFMovie.as](demo/AMFMovie.as) compares AMF0 and AMF3 bytes with independent
+wire samples. Decoding checks dense and sparse arrays, shared references,
+cycles, strings, sealed fields and nested buffers. One read consumes a
+single value. A truncated value raises `EOFError` with the cursor at the
+start of the value. Build with Flex and the Flash Player 9 `playerglobal.swc`.
+
+```sh
+./build-amf.sh /tmp/flashvm-amf
+```
+
+Pass both movies to [flashvm_tests_avm2_amf](../../avm2_amf.cpp). The test checks
+the trace and confirms native entry without fallback. With no arguments it
+runs a minimal ABC built in memory.

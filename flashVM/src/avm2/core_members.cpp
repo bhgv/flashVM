@@ -3,6 +3,7 @@
  * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
  */
 #include "activation.hpp"
+#include "amf3.hpp"
 #include "array_sort_flags.h"
 #include "bound_method.hpp"
 #include "byte_array.hpp"
@@ -88,7 +89,8 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value constant;
     if ((id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
-        (id == NativeEndian && read_endian(key, constant) == FVM_OK))
+        (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
+        (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK))
     {
         return raise_error(context, NativeReferenceError, "Cannot write a builtin constant", FVM_AVM2_READ_ONLY_ERROR);
     }
@@ -122,6 +124,15 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (id == NativeEndian)
     {
         return read_endian(key, out);
+    }
+    if (id == NativeObjectEncoding)
+    {
+        return read_object_encoding_constant(key, out);
+    }
+    if (id == NativeByteArray && core_name(key, "defaultObjectEncoding"))
+    {
+        fvm_value_number(&out, byte_array_default_encoding(*receiver.object));
+        return FVM_OK;
     }
     if (id == NativeMath)
     {

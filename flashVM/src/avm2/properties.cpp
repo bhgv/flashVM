@@ -435,6 +435,11 @@ FVM_Result Activation::property(const Instruction &ins)
         {
             result = write_member(*member, receiver, target.storage ? target.storage : receiver.object, value, init);
         }
+        else if (!super && builtin_class_id(script_.context, receiver) == NativeByteArray &&
+                 core_name(binding.member, "defaultObjectEncoding"))
+        {
+            result = ByteArrayOperation(*this).write_default_encoding(*receiver.object, value);
+        }
         else if (klass != FVM_AVM2_NO_CLASS)
         {
             result = FVM_NOT_FOUND;

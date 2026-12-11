@@ -160,7 +160,7 @@ const char *loader_event_name(LoaderEvent event)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    if (id != NativeMath && id != NativeEndian && (id < NativeLoader || id > NativeProgressEvent) && core_class_type(id) == AnyType)
+    if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && (id < NativeLoader || id > NativeProgressEvent) && core_class_type(id) == AnyType)
     {
         return FVM_UNSUPPORTED;
     }

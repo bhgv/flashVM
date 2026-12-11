@@ -19,9 +19,13 @@ struct ByteArray
     Bytes data;          /* Owned bytes, including zero-filled gaps. */
     size_t position;     /* Unsigned AS3 cursor, possibly beyond data. */
     bool little;        /* Selected order of multi-byte numbers. */
+    unsigned int encoding; /* Object encoding independent of endian. */
 
-    /* EN: Create an empty, big-endian buffer. / RU: Создать пустой буфер big-endian. */
-    ByteArray() : position(0), little(false) {}
+    /* EN: Start an empty big-endian buffer with enc as its object encoding.
+     * RU: Создать пустой буфер big-endian с кодировкой объектов enc. */
+    explicit ByteArray(unsigned int enc) : position(0), little(false), encoding(enc)
+    {
+    }
 
     /* EN: Return bytes readable from position. / RU: Вернуть число доступных байт от position. */
     size_t available() const { return position < data.size() ? data.size() - position : 0; }
@@ -30,6 +34,11 @@ struct ByteArray
 
 /* EN: Get the local buffer of value. / RU: Получить локальный буфер value. */
 ByteArray *byte_array(FVM_Context *context, const FVM_Value &value);
+
+
+/* [GC:] EN: Make an empty local ByteArray with the selected encoding.
+ * RU: Создать пустой локальный ByteArray с указанной кодировкой объектов. */
+FVM_Result new_byte_array(FVM_Context *context, unsigned int encoding, FVM_Value &out);
 
 
 /* EN: Return the named Endian constant. / RU: Вернуть именованную константу Endian. */
@@ -69,6 +78,10 @@ class ByteArrayOperation
     FVM_Result argument_number(const FVM_Value &value, bool integer, double &out);
     FVM_Result argument_text(const FVM_Value &value, FVM_Value &out);
 
+    /* EN: Coerce and validate an objectEncoding property value.
+     * RU: Преобразовать и проверить значение свойства objectEncoding. */
+    FVM_Result object_encoding(const FVM_Value &value, unsigned int &encoding);
+
     /* EN: Copy ranges, or read/write encoded text at the cursor.
      * RU: Копировать диапазоны или читать/писать кодированный текст начиная с курсора. */
     FVM_Result copy(ByteArray &bytes, bool read, size_t count, const FVM_Value *args);
@@ -87,9 +100,18 @@ class ByteArrayOperation
     /* EN: Assign a ByteArray property or byte. / RU: Записать свойство или байт ByteArray. */
     FVM_Result write(ByteArray &bytes, const FVM_Value &key, const FVM_Value &value);
 
+    /* EN: Assign ByteArray.defaultObjectEncoding on its class token.
+     * RU: Записать ByteArray.defaultObjectEncoding в объект класса. */
+    FVM_Result write_default_encoding(FVM_Object &klass, const FVM_Value &value);
+
     /* EN: Dispatch a method with checked arity. / RU: Вызвать метод с проверкой числа параметров. */
     FVM_Result method(ByteArray &bytes, const FVM_Value &key, size_t count, const FVM_Value *args, FVM_Value &out);
 };
+
+
+/* EN: Copy counted VM text to UTF-8 output, replacing lone surrogates.
+ * RU: Скопировать строку VM с известной длиной, заменяя одиночные суррогаты. */
+void store_byte_utf8(unsigned char *output, const char *input, size_t size);
 
 
 /* EN: Run a zlib transform and publish the buffer only on success.

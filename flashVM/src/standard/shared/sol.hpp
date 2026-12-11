@@ -12,6 +12,8 @@
 #define FVM_SOL_MAX_SHORT_STRING 65535U    /* Maximum UTF-8 bytes in a 16-bit string. */
 #define FVM_SOL_ARRAY_MAX 0xffffffffUL     /* Maximum stored AVM1 Array length. */
 
+class FVM_ExecutionWorkScope; /* Optional VM budget for a bare AS3 AMF0 value. */
+
 namespace fvm_sol
 {
 
@@ -117,10 +119,12 @@ FVM_Result write_arguments(FVM_Context *, unsigned int, const FVM_Value *, size_
 
 /* [GC:] EN: Snapshot one AMF0 value or one strict array of count arguments
  * for HTTP remoting. Replace output only on success and honor the byte limit.
+ * A work scope selects strict AS3 data encoding and charges value traversal.
  * RU: Скопировать значение AMF0 или строгий массив из count аргументов
- * для HTTP. Заменить выход только при успехе и соблюдать лимит байтов. */
+ * для HTTP. Заменить выход только при успехе и соблюдать лимит байтов.
+ * При work использовать строгий профиль данных AS3 и учитывать обход значений. */
 FVM_Result write_remoting(FVM_Context *, unsigned int count, const FVM_Value *, size_t limit,
-    bool arguments, Bytes &output);
+    bool arguments, Bytes &output, FVM_ExecutionWorkScope *work = 0);
 
 
 /* [GC:] EN: Decode the complete native argument buffer into values in the receiving context.
@@ -130,11 +134,13 @@ FVM_Result read_arguments(FVM_Context *, FVM_Object *factories, const Bytes &, f
 
 /* [GC:] EN: Decode one bare AMF0 value on the context owner. If consumed is set,
  * allow following bytes and report the decoded length on success. factories
- * supplies known native Date/XML constructors when present.
+ * supplies known native Date/XML constructors when present. A work scope
+ * selects AS3 read rules and distinguishes truncation as FVM_NOT_FOUND.
  * RU: Декодировать значение AMF0 в потоке-владельце. При ненулевом consumed
  * разрешить последующие байты и записать длину при успехе. factories может
- * предоставлять нативные конструкторы Date и XML. */
+ * предоставлять нативные конструкторы Date и XML. При work использовать
+ * правила AS3 и возвращать FVM_NOT_FOUND при нехватке данных. */
 FVM_Result read_value(FVM_Context *, FVM_Object *factories, const void *, size_t, FVM_Value *,
-    size_t *consumed = 0);
+    size_t *consumed = 0, FVM_ExecutionWorkScope *work = 0);
 }
 #endif

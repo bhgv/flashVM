@@ -27,10 +27,17 @@ package bridge
             var text:Ref = wire.recv() as Ref;
             var packet:ByteArray = new ByteArray();
             packet.endian = Endian.LITTLE_ENDIAN;
-            packet.writeUTF(String(text.value));
+            var record:Object = {text:String(text.value)};
+            record.self = record;
+            packet.writeObject(record);
             packet.compress();
             packet.uncompress();
-            var fields:Array = packet.readUTF().split(/:/);
+            var snapshot:Object = packet.readObject();
+            if (snapshot.self !== snapshot)
+            {
+                throw new Error("AMF lost the cyclic field");
+            }
+            var fields:Array = String(snapshot.text).split(/:/);
             // EN: Normalize the label through an AS3 replacement callback.
             // RU: Привести метку к верхнему регистру через обработчик замены AS3.
             var label:String = String(fields[0]).replace(/^[a-z]+$/, function(value:String, offset:int, input:String):String

@@ -5,6 +5,7 @@
 #include "sol.hpp"
 #include "../base_state.hpp"
 #include "../xml/xml_internal.hpp"
+#include "../../core/execution_work_scope.hpp"
 #include "../../core/native_call_guard.hpp"
 #include "flashvm/utf8.h"
 #include <cstring>
@@ -59,6 +60,7 @@ class Reader
     bool adobe_;                          /* Reserve SOL slot zero and track XML object references. */
     unsigned int version_;               /* Version of the movie that opened this record. */
     FVM_Object *registry_;                /* Stored local class aliases, borrowed during decode. */
+    FVM_ExecutionWorkScope *work_;         /* Borrowed AVM2 traversal budget for bare values. */
     Initializers *initializers_;           /* Optional record constructor work, staged until decode succeeds. */
     fvm_detail::vector<FVM_Object *> refs_; /* [GC:] Borrowed complex objects in wire order. */
 
@@ -75,7 +77,7 @@ class Reader
     /* EN: Consume exactly count bytes within the record. / RU: Прочитать count байтов в пределах записи. */
     const unsigned char *take(size_t count)
     {
-        require(count <= size_ - pos_);
+        require(count <= size_ - pos_, work_ ? FVM_NOT_FOUND : FVM_INVALID_ARGUMENT);
         const unsigned char *out = bytes_ + pos_;
         pos_ += count;
         return out;
@@ -142,6 +144,10 @@ class Reader
         FVM_Object *out = 0;
         const FVM_Result result = fvm_object_create(context_, &out);
         require(result == FVM_OK, result);
+        if (work_)
+        {
+            out->resource_kind = FVM_RESOURCE_OBJECT;
+        }
         out->prototype = context_->object_builtin_prototype;
         return out;
     }
@@ -168,14 +174,21 @@ class Reader
         {
             return; /* Keep the Array length from the AMF array header. */
         }
-        if (owner->resource_kind == FVM_RESOURCE_ARRAY && !std::memchr(key.data(), 0, key.size()) &&
-            fvm_as_index(key.c_str(), &index))
+        const bool array = owner->resource_kind == FVM_RESOURCE_ARRAY;
+        if ((array || work_) && !std::memchr(key.data(), 0, key.size()) && fvm_as_index(key.c_str(), &index))
         {
-            const FVM_Result result = fvm_array_store_own(context_, owner, index, value);
-            require(result == FVM_OK, result);
-            if ((double)index >= owner->resource_result.number)
+            if (array)
             {
-                owner->resource_result = fvm_xml::number((double)index + 1);
+                const FVM_Result result = fvm_array_store_own(context_, owner, index, value);
+                require(result == FVM_OK, result);
+                if (static_cast<double>(index) >= owner->resource_result.number)
+                {
+                    owner->resource_result = fvm_xml::number(static_cast<double>(index) + 1);
+                }
+            }
+            else
+            {
+                owner->indexed[index] = value;
             }
             return;
         }
@@ -202,7 +215,7 @@ class Reader
         else
         {
             count = integer(4);
-            require(marker != STRICT_ARRAY || count <= size_ - pos_);
+            require(marker != STRICT_ARRAY || count <= size_ - pos_, work_ ? FVM_NOT_FOUND : FVM_INVALID_ARGUMENT);
             const FVM_Result result = fvm_array_create_like(context_, 0, count, &node, true);
             require(result == FVM_OK, result);
         }
@@ -242,6 +255,11 @@ class Reader
     FVM_Value value(unsigned int depth)
     {
         require(depth <= FVM_SOL_MAX_DEPTH, FVM_UNSUPPORTED);
+        if (work_)
+        {
+            const FVM_Result status = work_->step();
+            require(status == FVM_OK, status);
+        }
         const unsigned long marker = integer(1);
         FVM_Value out;
         fvm_value_undefined(&out);
@@ -276,7 +294,7 @@ class Reader
         case XML:
         {
             const FVM_Value argument = string(4);
-            if (message_ && !fvm_xml::edge(context_->global, "XML"))
+            if (message_ && !work_ && !fvm_xml::edge(context_->global, "XML"))
             {
                 add_reference(0);
                 FVM_Object *empty = object();
@@ -307,11 +325,12 @@ class Reader
     /* EN: Borrow a complete input record for the current parse.
      * RU: Заимствовать полную запись на время разбора. */
     Reader(FVM_Context *context, FVM_Object *factories, const void *input, size_t size,
-           unsigned int version = 0, Initializers *initializers = 0, FVM_Object *registry = 0)
+           unsigned int version = 0, Initializers *initializers = 0, FVM_Object *registry = 0,
+           FVM_ExecutionWorkScope *work = 0)
         : context_(context), factories_(factories), bytes_(static_cast<const unsigned char *>(input)), size_(size),
           pos_(0), little_(little_double()), message_(!initializers),
           adobe_(initializers && context->avm1_shared.sol_format == FVM_AVM1_SHARED_SOL_ADOBE), version_(version),
-          registry_(registry), initializers_(initializers)
+          registry_(registry), work_(work), initializers_(initializers)
     {
     }
 
@@ -346,7 +365,7 @@ class Reader
     void arguments(fvm_detail::vector<FVM_Value> &out)
     {
         const unsigned long count = integer(2);
-        require(count <= size_ - pos_);
+        require(count <= size_ - pos_, work_ ? FVM_NOT_FOUND : FVM_INVALID_ARGUMENT);
         out.resize(count);
         for (unsigned long i = 0; i < count; ++i)
         {
@@ -427,7 +446,7 @@ FVM_Result read_arguments(FVM_Context *context, FVM_Object *factories, const Byt
 
 /* [GC:] EN/RU: See sol.hpp. / См. sol.hpp. */
 FVM_Result read_value(FVM_Context *context, FVM_Object *factories, const void *input, size_t size,
-    FVM_Value *out, size_t *consumed)
+    FVM_Value *out, size_t *consumed, FVM_ExecutionWorkScope *work)
 {
     if (!context || !input || !size || size > FVM_SOL_MAX_BYTES || !out)
     {
@@ -436,7 +455,7 @@ FVM_Result read_value(FVM_Context *context, FVM_Object *factories, const void *i
     try
     {
         FVM_NativeCallGuard guard(context);
-        Reader reader(context, factories, input, size);
+        Reader reader(context, factories, input, size, 0, 0, 0, work);
         *out = reader.bare(consumed);
         return FVM_OK;
     }

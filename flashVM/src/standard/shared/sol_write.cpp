@@ -5,7 +5,9 @@
 #include "sol.hpp"
 #include "../base_state.hpp"
 #include "../xml/xml_internal.hpp"
+#include "../../core/execution_work_scope.hpp"
 #include "../../core/native_call_guard.hpp"
+#include "flashvm/utf8.h"
 #include "../../core/property_lookup.hpp"
 #include "../../core/string_internal.hpp"
 #include "flashvm/property.h"
@@ -73,6 +75,7 @@ class Writer
     size_t limit_;                             /* Byte limit for this AMF0 container. */
     size_t reserved_;                          /* Geometrically grown backing capacity. */
     bool message_;                             /* Apply LocalConnection array snapshot rules. */
+    FVM_ExecutionWorkScope *work_;              /* Borrowed AVM2 budget and strict data mode. */
     bool remoting_;                            /* Apply HTTP remoting array snapshot rules. */
     bool adobe_;                               /* Reserve SOL slot zero and track XML object references. */
     unsigned int reserved_refs_;              /* Reference slots for implicit packet containers. */
@@ -122,6 +125,7 @@ class Writer
     {
         require(width == 4 || size <= FVM_SOL_MAX_SHORT_STRING, FVM_UNSUPPORTED);
         require(size <= FVM_SOL_MAX_BYTES, FVM_UNSUPPORTED);
+        require(!work_ || fvm_utf8_validate(data, size, 0) == FVM_UTF8_OK, FVM_UNSUPPORTED);
         integer((unsigned long)size, width);
         append(data, size);
     }
@@ -145,8 +149,13 @@ class Writer
      * RU: Проверить возможность записи значения в AMF0. */
     bool eligible(FVM_Object *object, const fvm_detail::string &key, const FVM_Value &value)
     {
-        return enumerable(object, key) &&
-            (value.type != FVM_VALUE_OBJECT || object_marker(context_, value.object) != UNSUPPORTED);
+        if (!enumerable(object, key))
+        {
+            return false;
+        }
+        const bool valid = value.type != FVM_VALUE_OBJECT || object_marker(context_, value.object) != UNSUPPORTED;
+        require(!work_ || valid, FVM_UNSUPPORTED);
+        return valid;
     }
 
 
@@ -279,6 +288,7 @@ class Writer
             return;
         }
         const Marker marker = object_marker(context_, object);
+        require(!work_ || marker == OBJECT || marker == ARRAY, FVM_UNSUPPORTED);
         if (marker == OBJECT || marker == ARRAY)
         {
             const fvm_detail::string *alias = marker == OBJECT ? class_alias(object, aliases_, version_) : 0;
@@ -314,6 +324,11 @@ class Writer
     void encode(const FVM_Value &value, unsigned int depth)
     {
         require(depth <= FVM_SOL_MAX_DEPTH, FVM_UNSUPPORTED);
+        if (work_)
+        {
+            const FVM_Result status = work_->step();
+            require(status == FVM_OK, status);
+        }
         switch (value.type)
         {
         case FVM_VALUE_NUMBER:
@@ -350,9 +365,10 @@ class Writer
     /* EN: Prepare an empty encoding with the current host's IEEE representation.
      * RU: Подготовить пустую запись с текущим порядком байтов IEEE. */
     explicit Writer(FVM_Context *context, size_t limit = FVM_SOL_MAX_BYTES, bool message = false,
-                    unsigned int version = 0, FVM_Object *registry = 0, bool remoting = false)
+                    unsigned int version = 0, FVM_Object *registry = 0, bool remoting = false,
+                    FVM_ExecutionWorkScope *work = 0)
         : context_(context), little_(little_double()), limit_(limit), reserved_(0), message_(message),
-          remoting_(remoting), adobe_(!message && !remoting &&
+          work_(work), remoting_(remoting), adobe_(!message && !remoting &&
               context->avm1_shared.sol_format == FVM_AVM1_SHARED_SOL_ADOBE), reserved_refs_(0), record_root_(0),
           version_(version)
     {

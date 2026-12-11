@@ -4,16 +4,17 @@
  */
 #include "activation.hpp"
 #include "abc_ids.h"
+#include "amf3.hpp"
 #include "byte_array.hpp"
 #include "byte_array_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "loader.hpp"
 #include "../core/numeric_constants.h"
 #include "../core/object_root_scope.hpp"
 #include "../core/string_internal.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/execution.h"
-#include "flashvm/swf.h"
 #include <algorithm>
 #include <memory>
 
@@ -24,7 +25,7 @@ namespace
 const char BigEndian[] = "bigEndian";        /* AS3 spelling of big-endian order. */
 const char LittleEndian[] = "littleEndian";  /* AS3 spelling of little-endian order. */
 
-enum Codec { Boolean, Signed, Unsigned, Float, Double, UTF, UTFBytes, Copy, Zlib, Text };
+enum Codec { Boolean, Signed, Unsigned, Float, Double, UTF, UTFBytes, Copy, Zlib, Text, AMF };
 
 struct Member
 {
@@ -49,6 +50,7 @@ const Member Methods[] = {
     {"writeUTF", UTF, 1, 0, false}, {"writeUTFBytes", UTFBytes, 1, 0, false},
     {"readBytes", Copy, 3, 0, true}, {"writeBytes", Copy, 3, 0, false},
     {"compress", Zlib, 0, 0, false}, {"uncompress", Zlib, 0, 0, true},
+    {"readObject", AMF, 0, 0, true}, {"writeObject", AMF, 1, 0, false},
     {"toString", Text, 0, 0, true}
 }; /* Flash Player 9 binary and UTF operations. */
 
@@ -196,6 +198,10 @@ FVM_Result read_byte_array(const ByteArray &bytes, const FVM_Value &key, FVM_Val
     {
         number = bytes.available();
     }
+    else if (core_name(key, "objectEncoding"))
+    {
+        number = bytes.encoding;
+    }
     else if (index_key(key, number))
     {
         if (number >= bytes.data.size())
@@ -228,77 +234,6 @@ size_t byte_array_arity(const FVM_Value &key)
 {
     const Member *member = find_method(key);
     return member ? member->arity : FVM_AVM2_NO_METHOD;
-}
-
-
-/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-uint64_t read_byte_word(const unsigned char *data, size_t width, bool little)
-{
-    uint64_t bits = 0;
-    for (size_t i = 0; i < width; ++i)
-    {
-        bits = (bits << FVM_AVM2_BYTE_BITS) | data[little ? width - 1 - i : i];
-    }
-    return bits;
-}
-
-
-/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-void write_byte_word(unsigned char *data, size_t width, bool little, uint64_t bits)
-{
-    for (size_t i = 0; i < width; ++i)
-    {
-        data[little ? i : width - 1 - i] = static_cast<unsigned char>(bits);
-        bits >>= FVM_AVM2_BYTE_BITS;
-    }
-}
-
-/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-size_t byte_array_limit(Script &script)
-{
-    const unsigned long configured = script.context->runtime->config.memory_limit_bytes;
-    return std::min(configured ? configured : static_cast<unsigned long>(FVM_SWF_DEFAULT_LIMIT), FVM_UINT32_MASK);
-}
-
-
-/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-FVM_Result charge_byte_array(Script &script, size_t size)
-{
-    while (size)
-    {
-        const FVM_Result status = script.work.step();
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        size -= std::min(size, static_cast<size_t>(FVM_AVM2_BYTE_WORK_CHUNK));
-    }
-    return FVM_OK;
-}
-
-
-/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-FVM_Result resize_byte_array(Script &script, Bytes &data, size_t size)
-{
-    const size_t limit = byte_array_limit(script);
-    if (size > limit)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    const size_t prior = data.size();
-    const FVM_Result status = charge_byte_array(script, size > data.capacity() ? size :
-        (size > prior ? size - prior : prior - size));
-    if (status == FVM_OK)
-    {
-        if (size > data.capacity())
-        {
-            const size_t capacity = data.capacity();
-            const size_t growth = std::min(limit - capacity, std::max(capacity / 2, static_cast<size_t>(32)));
-            data.reserve(std::max(size, capacity + growth));
-        }
-        data.resize(size);
-    }
-    return status;
 }
 
 
@@ -342,7 +277,16 @@ FVM_Result ByteArrayOperation::construct(bool cast, size_t count, const FVM_Valu
         return status == FVM_ERROR ? raise_error(context, NativeTypeError, "Cannot cast to ByteArray",
             FVM_AVM2_COERCION_ERROR) : status;
     }
-    std::auto_ptr<ByteArray> bytes(new ByteArray);
+    FVM_Value klass;
+    const FVM_Result status = builtin_class(frame_.script_.movie, NativeByteArray, klass);
+    return status == FVM_OK ? new_byte_array(context, byte_array_default_encoding(*klass.object), out) : status;
+}
+
+
+/* [GC:] EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
+FVM_Result new_byte_array(FVM_Context *context, unsigned int encoding, FVM_Value &out)
+{
+    std::auto_ptr<ByteArray> bytes(new ByteArray(encoding));
     FVM_Object *object = 0;
     const FVM_Result status = fvm_object_create(context, &object);
     if (status == FVM_OK)
@@ -374,6 +318,16 @@ FVM_Result ByteArrayOperation::write(ByteArray &bytes, const FVM_Value &key, con
         }
         bytes.little = core_name(text, LittleEndian);
         return FVM_OK;
+    }
+    if (core_name(key, "objectEncoding"))
+    {
+        unsigned int encoding;
+        const FVM_Result status = object_encoding(value, encoding);
+        if (status == FVM_OK)
+        {
+            bytes.encoding = encoding;
+        }
+        return status;
     }
     const bool length = core_name(key, "length");
     const bool position = core_name(key, "position");
@@ -439,6 +393,8 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
         return copy(bytes, member->input, count, args);
     case Zlib:
         return byte_array_zlib(script, bytes, member->input);
+    case AMF:
+        return byte_array_object(script, bytes, member->input ? 0 : args, out, frame_.available_);
     case Text:
     case UTF:
     case UTFBytes:

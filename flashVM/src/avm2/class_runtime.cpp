@@ -65,7 +65,7 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
     default:
         break;
     }
-    if (id == NativeMath || id == NativeEndian || (id >= NativeLoader && id <= NativeProgressEvent) || core_class_type(id) != AnyType)
+    if (id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || (id >= NativeLoader && id <= NativeProgressEvent) || core_class_type(id) != AnyType)
     {
         return builtin_class(movie, id, out);
     }

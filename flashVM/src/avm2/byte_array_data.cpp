@@ -91,9 +91,11 @@ FVM_Result byte_array_utf8(Script &script, const char *data, size_t size, FVM_Va
 }
 
 
-/* EN: Store counted UTF-8 bytes, replacing isolated UTF-16 surrogates.
- * RU: Записать байты UTF-8 с известной длиной, заменяя одиночные суррогаты UTF-16. */
-void store_utf8(unsigned char *output, const char *input, size_t size)
+}
+
+
+/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
+void store_byte_utf8(unsigned char *output, const char *input, size_t size)
 {
     std::memcpy(output, input, size);
     for (size_t at = 0; at < size;)
@@ -114,6 +116,10 @@ void store_utf8(unsigned char *output, const char *input, size_t size)
         at = std::max(at, start + 1);
     }
 }
+
+
+namespace
+{
 
 
 /* [GC:] EN: Consume a text range with Flash 9 BOM and NUL behavior.
@@ -290,7 +296,7 @@ FVM_Result ByteArrayOperation::write_text(ByteArray &bytes, bool prefixed, const
         }
         if (size)
         {
-            store_utf8(bytes.data.begin() + bytes.position + prefix, string.string, size);
+            store_byte_utf8(bytes.data.begin() + bytes.position + prefix, string.string, size);
         }
         bytes.position = end;
     }

@@ -27,7 +27,7 @@ FVM_Result write_arguments(FVM_Context *context, unsigned int count, const FVM_V
 
 /* [GC:] EN/RU: See sol.hpp. / См. sol.hpp. */
 FVM_Result fvm_sol::write_remoting(FVM_Context *context, unsigned int count, const FVM_Value *values, size_t limit,
-    bool arguments, Bytes &out)
+    bool arguments, Bytes &out, FVM_ExecutionWorkScope *work)
 {
     if (!context || (count && !values) || (!arguments && count != 1))
     {
@@ -36,7 +36,7 @@ FVM_Result fvm_sol::write_remoting(FVM_Context *context, unsigned int count, con
     try
     {
         FVM_NativeCallGuard guard(context);
-        Writer writer(context, limit, false, 0, 0, true);
+        Writer writer(context, limit, false, 0, 0, true, work);
         writer.remoting(count, values, arguments, out);
         return FVM_OK;
     }

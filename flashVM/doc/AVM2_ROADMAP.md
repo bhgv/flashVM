@@ -201,9 +201,17 @@ The bundled PCRE2-16 build charges matching work to the VM budget.
 I/O. It supports numeric fields in both byte orders, indexed access, the
 cursor, overlapping range copies, UTF and zlib. `ByteArray` methods can be
 called through `IDataInput` and `IDataOutput`. Reads and decompression can
-raise `EOFError` and `IOError`. AMF, additional encodings and subclasses of
+raise `EOFError` and `IOError`. Additional text encodings and subclasses of
 `ByteArray` are pending.
 [ByteArray tests](../tests/fixtures/avm2/README.md#build-bytearray-tests)
+
+**In v0.2114**, [`readObject` and `writeObject`](../src/avm2/byte_array_amf.cpp)
+round-trip plain data objects and arrays, including cycles and shared
+references. `ObjectEncoding` selects AMF3 or AMF0. AMF3 also stores
+`ByteArray` contents and uses reference tables for strings and traits.
+AMF0 uses the existing AVM1 codec. Class aliases, externalizable types,
+Date/XML and AMF3 embedded inside AMF0 are pending.
+[AMF tests](../tests/fixtures/avm2/README.md#build-amf-tests)
 
 - Extend verification to track types across control flow and exception handlers. Cover additional callable forms, additional enumeration receivers and Array methods, object conversions for more built-in classes, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.

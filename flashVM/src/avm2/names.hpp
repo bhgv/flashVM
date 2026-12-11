@@ -61,7 +61,8 @@ enum GlobalNative
     NativeByteArray,           /* flash.utils.ByteArray. */
     NativeEndian,              /* flash.utils.Endian. */
     NativeDataInput,           /* flash.utils.IDataInput. */
-    NativeDataOutput           /* flash.utils.IDataOutput. */
+    NativeDataOutput,          /* flash.utils.IDataOutput. */
+    NativeObjectEncoding       /* flash.net.ObjectEncoding. */
 };
 
 

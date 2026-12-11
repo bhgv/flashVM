@@ -14,7 +14,6 @@ namespace fvm_avm2
 namespace
 {
 
-
 /* EN: Exact counted string key for a namespace URI.
  * RU: Строковый ключ URI пространства имён с учётом длины. */
 struct NamespaceKey
@@ -309,6 +308,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {DisplayPackage, "Loader", NativeLoader, LoaderType},
         {DisplayPackage, "LoaderInfo", NativeLoaderInfo, LoaderInfoType},
         {NetPackage, "URLRequest", NativeURLRequest, URLRequestType},
+        {NetPackage, "ObjectEncoding", NativeObjectEncoding, AnyType},
         {EventsPackage, "Event", NativeEvent, EventType},
         {EventsPackage, "IOErrorEvent", NativeIOErrorEvent, IOErrorEventType},
         {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType}
