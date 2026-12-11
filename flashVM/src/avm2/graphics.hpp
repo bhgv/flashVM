@@ -1,0 +1,73 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Bind AS3 scene types and Graphics to the shared native display tree.
+ * RU: Связать типы сцены AS3 и Graphics с общим нативным деревом.
+ */
+#ifndef FVM_AVM2_GRAPHICS_HPP
+#define FVM_AVM2_GRAPHICS_HPP
+#include "names.hpp"
+
+namespace fvm_avm2
+{
+class Activation; /* Calling frame owning AS3 argument coercion. */
+class Script;     /* Owner script with the active SWF library. */
+
+
+/* EN: Record the native AS3 base of a clip before its authored constructor runs.
+ * RU: Записать нативную базу клипа AS3 до вызова авторского конструктора. */
+void mark_display(FVM_Object *clip, GlobalNative id);
+
+
+/* EN: Check a clip against the native AS3 hierarchy.
+ * RU: Проверить клип по иерархии нативных типов AS3. */
+bool display_matches(FVM_Object *clip, Type type);
+
+
+/* [GC:] EN: Allocate one empty drawable node in the current SWF library.
+ * RU: Создать пустой узел для рисования в текущем словаре SWF. */
+FVM_Result construct_display(Script &script, GlobalNative id, size_t count, FVM_Value &out);
+
+
+/* [GC:] EN: Return the stable Graphics handle of a drawable clip.
+ * RU: Вернуть постоянный объект Graphics клипа для рисования. */
+FVM_Result display_graphics(FVM_Object *clip, FVM_Value &out);
+
+
+/* EN: Borrow the same-context pen's clip or return null.
+ * RU: Заимствовать клип пера того же контекста либо вернуть ноль. */
+FVM_Object *graphics_owner(FVM_Context *context, const FVM_Value &value);
+
+
+/* EN: Return the maximum declared arity of a native Graphics method or NO_METHOD.
+ * RU: Вернуть максимальное число аргументов метода Graphics либо NO_METHOD. */
+size_t graphics_arity(const FVM_Value &key);
+
+
+/* [GC:] EN: Call a drawing entry on the native clip prototype without script lookup.
+ * RU: Вызвать операцию рисования из нативного прототипа без поиска в скрипте. */
+FVM_Result call_native_pen(FVM_Object &clip, const char *name, unsigned int count, const FVM_Value *args, FVM_Value &out);
+
+
+/* EN: Commit a primitive shape through the native path cursor.
+ * RU: Записать простую фигуру через курсор нативного контура. */
+FVM_Result draw_graphics_shape(FVM_Object &clip, const FVM_Value &key, const FVM_Value *args, FVM_Value &out);
+
+
+/* EN: Run a native pen operation with AS3 coercion and shared drawing state.
+ * RU: Выполнить операцию пера с приведением AS3 и общим состоянием рисования. */
+class GraphicsOperation
+{
+    Activation &frame_; /* Rooted call operands and shared work state. */
+
+  public:
+
+    /* EN: Borrow frame for one native pen call. / RU: Заимствовать кадр для одного вызова пера. */
+    explicit GraphicsOperation(Activation &frame) : frame_(frame)
+    {
+    }
+
+    /* EN: Translate one supported pen method into native MovieClip operations.
+     * RU: Перевести поддерживаемый метод пера в операции нативного MovieClip. */
+    FVM_Result method(FVM_Object &clip, const FVM_Value &key, size_t count, const FVM_Value *args, FVM_Value &out);
+};
+}
+#endif

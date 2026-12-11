@@ -230,7 +230,6 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
                 }
                 klass.slot = ordinal;
                 klass.entry = script.entry;
-                script.has_classes = true;
                 slot.type = ObjectType;
                 slot.klass = index;
                 slot.value_class = FVM_AVM2_NO_CLASS;

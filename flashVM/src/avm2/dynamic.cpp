@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
+#include "graphics.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -36,7 +37,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     FVM_Context *context = script_.context;
     const GlobalNative builtin = builtin_class_id(context, receiver);
     FVM_Object *date = fvm_date_calendar::native(context, receiver);
-    if (date || regex_pattern(context, receiver) || byte_array(context, receiver))
+    if (date || graphics_owner(context, receiver) || regex_pattern(context, receiver) || byte_array(context, receiver))
     {
         FVM_Value name = key;
         const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -51,6 +52,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         if (date)
         {
             return DateOperation(*this).write(*date, name, *assigned);
+        }
+        if (graphics_owner(context, receiver))
+        {
+            return raise_error(context, NativeReferenceError, "Cannot assign Graphics property", FVM_AVM2_SEALED_WRITE_ERROR);
         }
         ByteArray *bytes = byte_array(context, receiver);
         return bytes ? ByteArrayOperation(*this).write(*bytes, name, *assigned) :
@@ -92,6 +97,26 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(movie, receiver) : Instance();
     if (klass == FVM_AVM2_NO_CLASS && !target.storage)
     {
+        if (loader_instance(context, DisplayObjectType, receiver))
+        {
+            FVM_Value name = key;
+            const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+            if (converted != FVM_OK)
+            {
+                return converted;
+            }
+            const bool timeline = display_matches(receiver.object, MovieClipType);
+            if (has_display_property(name, timeline))
+            {
+                if (!assigned)
+                {
+                    const FVM_Result loader = read_loader(context, receiver, name, out);
+                    return loader != FVM_NOT_FOUND ? loader :
+                        get_display_property(context, receiver.object, name, timeline, out);
+                }
+                return set_display_property(context, receiver.object, name, timeline, *assigned);
+            }
+        }
         return late_native(context, receiver, key, assigned, out);
     }
     FVM_Value name = key;
@@ -116,7 +141,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return FVM_NOT_FOUND;
     }
     const bool display = loader_instance(context, DisplayObjectType, receiver);
-    const bool clip = movie.classes[target.index].base == NativeMovieClip;
+    const bool clip = display_matches(receiver.object, MovieClipType);
     if (display && has_display_property(name, clip))
     {
         if (!assigned)
@@ -163,7 +188,7 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
         const Instance target = instance(script_.movie, receiver);
         if (target.storage && !script_.movie.classes[target.index].sealed)
         {
-            const bool clip = script_.movie.classes[target.index].base == NativeMovieClip;
+            const bool clip = display_matches(receiver.object, MovieClipType);
             if (loader_instance(script_.context, DisplayObjectType, receiver) &&
                 (has_display_property(name, clip) || has_display_method(name)))
             {
@@ -226,7 +251,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     FVM_Result result = FVM_OK;
     if (target.storage)
     {
-        const bool clip = movie.classes[target.index].base == NativeMovieClip;
+        const bool clip = display_matches(receiver.object, MovieClipType);
         const bool display = loader_instance(context, DisplayObjectType, receiver);
         present = named_member(movie, target.index, method_.lexical_class, public_key, AnyMember) ||
             (display && (has_display_property(name, clip) || has_display_method(name)));

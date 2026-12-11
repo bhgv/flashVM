@@ -91,7 +91,6 @@ FVM_Result declare_scripts(Linker &linker, Block &block, size_t block_id)
         }
         ScriptLink &script = block.scripts[i];
         script.entry = movie.entries.size();
-        script.has_classes = false;
         const size_t method = block.base + initializer;
         const FVM_Result declared = declare_initializer(movie, method, script.entry);
         if (declared != FVM_OK)
@@ -112,7 +111,6 @@ FVM_Result declare_scripts(Linker &linker, Block &block, size_t block_id)
         entry.slots = first_slot;
         entry.slot_count = movie.slots.size() - first_slot;
         entry.eager = !abc.lazy && i + 1 == block.scripts.size();
-        entry.has_classes = script.has_classes;
         if (sizeof(Entry) > linker.limit - plan_size(movie))
         {
             return FVM_OUT_OF_MEMORY;

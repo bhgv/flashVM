@@ -1,0 +1,138 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Retain native AS3 scene roles and drawable owner identities.
+ * RU: Удерживать нативные роли AS3 и владельцев контуров.
+ */
+#include "activation.hpp"
+#include "abc_ids.h"
+#include "graphics.hpp"
+#include "host_bindings.hpp"
+#include "loader.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_construction.hpp"
+#include "../standard/movieclip_storage.hpp"
+
+namespace fvm_avm2
+{
+namespace
+{
+using namespace fvm_movieclip_storage;
+const char DisplayRole[] = "__avm2_display_role"; /* Private native display flavor. */
+const char DisplayPen[] = "__avm2_graphics";      /* Managed cached pen retained by this native node. */
+
+
+/* EN: Identify a native display flavor; unknown static art remains a leaf.
+ * RU: Определить нативный тип узла, неизвестная статическая графика остаётся листом. */
+GlobalNative role(FVM_Object *clip)
+{
+    FVM_Object *data = 0;
+    if (state(clip, data) != FVM_OK)
+    {
+        return NoNative;
+    }
+    FVM_Value value;
+    if (field(data, DisplayRole, value) == FVM_OK)
+    {
+        return static_cast<GlobalNative>(static_cast<int>(value.number));
+    }
+    if (loader_info(clip))
+    {
+        return NativeLoader;
+    }
+    if (data->properties.find("static_art") != data->properties.end())
+    {
+        return NativeDisplayObject;
+    }
+    return NativeMovieClip;
+}
+}
+
+
+/* EN/RU: See graphics.hpp. / См. graphics.hpp. */
+void mark_display(FVM_Object *clip, GlobalNative id)
+{
+    FVM_Object *data = 0;
+    if (state(clip, data) == FVM_OK)
+    {
+        data->properties[DisplayRole] = number(id);
+    }
+}
+
+
+/* EN/RU: See graphics.hpp. / См. graphics.hpp. */
+bool display_matches(FVM_Object *clip, Type type)
+{
+    const GlobalNative id = role(clip);
+    switch (type)
+    {
+    case ShapeType:
+        return id == NativeShape;
+    case SpriteType:
+        return id == NativeSprite || id == NativeMovieClip;
+    case MovieClipType:
+        return id == NativeMovieClip;
+    case DisplayContainerType:
+        return id == NativeSprite || id == NativeMovieClip || id == NativeLoader;
+    default:
+        return false;
+    }
+}
+
+
+/* [GC:] EN/RU: See graphics.hpp. / См. graphics.hpp. */
+FVM_Result construct_display(Script &script, GlobalNative id, size_t count, FVM_Value &out)
+{
+    if (count)
+    {
+        return raise_error(script.context, NativeArgumentError, "Display constructor takes no arguments",
+            FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    FVM_Object *clip = 0;
+    const FVM_Result status = fvm_movieclip_create_symbol(script.context, script.movie.library, 0, &clip);
+    if (status == FVM_OK)
+    {
+        FVM_ObjectRootScope retained(script.context, clip);
+        mark_display(clip, id);
+        out = object(clip);
+    }
+    return status;
+}
+
+
+/* [GC:] EN/RU: See graphics.hpp. / См. graphics.hpp. */
+FVM_Result display_graphics(FVM_Object *clip, FVM_Value &out)
+{
+    const GlobalNative id = role(clip);
+    if (id != NativeShape && id != NativeSprite && id != NativeMovieClip)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Object *data = clip->resource_result.object;
+    FVM_Object *pen = 0;
+    if (private_object(data, DisplayPen, pen) != FVM_OK)
+    {
+        FVM_Context *context = clip->owner;
+        FVM_ObjectRootScope retained(context, clip);
+        const FVM_Result status = fvm_object_create(context, &pen);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        FVM_ObjectRootScope retained_pen(context, pen);
+        pen->resource_kind = FVM_RESOURCE_AVM2_GRAPHICS;
+        pen->resource_result_valid = true;
+        pen->resource_result = object(clip);
+        data->properties[DisplayPen] = object(pen);
+    }
+    out = object(pen);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See graphics.hpp. / См. graphics.hpp. */
+FVM_Object *graphics_owner(FVM_Context *context, const FVM_Value &value)
+{
+    FVM_Object *pen = value.type == FVM_VALUE_OBJECT ? value.object : 0;
+    return pen && pen->owner == context && pen->resource_kind == FVM_RESOURCE_AVM2_GRAPHICS ?
+        pen->resource_result.object : 0;
+}
+}

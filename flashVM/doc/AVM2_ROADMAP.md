@@ -226,6 +226,14 @@ AMF0 and AMF3 read and write `Date`. AMF3 preserves shared date references.
 
 ## 4. Display and events
 
+**In v0.2116**, SWF 9 constructs `Sprite`, `MovieClip` and `Shape` in the
+native scene tree. These objects expose [`Graphics`](../src/avm2/graphics.hpp)
+with solid fill and stroke, lines and quadratic curves. The shape methods
+append rectangles, rounded rectangles, circles and ellipses to the same
+retained paths. `getChildAt`, `getChildIndex` and `removeChildAt` follow the
+native display order. AS3 gradients, child reordering and frame events are pending.
+[Display APIs](avm2-display/README.md) · [Pixel checks](../tests/fixtures/avm2/README.md#build-graphics-tests)
+
 - Bind AS3 `DisplayObject`, `Sprite`, `MovieClip`, `Stage` and `Graphics` to the existing scene tree, timelines, geometry and rasterization. Add frame events, input, event phases, listener registration and removal. Expand graphics, text and sound against the SWF 9 matrix.
 - **Acceptance.** A document class draws a shape, changes it on `ENTER_FRAME` and responds to a click. Compare pixels and event order. A nested clip advances its own timeline. Unloaded listeners receive no further events.
 

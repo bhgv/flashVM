@@ -4,6 +4,7 @@
  */
 #include "scene.hpp"
 #include "instance.hpp"
+#include "graphics.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../core/depth_order.hpp"
 #include "../core/object_root_scope.hpp"
@@ -172,6 +173,7 @@ FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, si
     FVM_Result result = init_instance(script.movie, clip, index, script.work);
     if (result == FVM_OK && klass.base != NativeObject)
     {
+        mark_display(clip, klass.base);
         result = construct_children(declaring, clip, available, depth);
     }
     if (result != FVM_OK)

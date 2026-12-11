@@ -69,15 +69,13 @@ FVM_Result Script::initialize(size_t available, unsigned int depth)
 FVM_Result Script::prepare_global(size_t available)
 {
     ScriptState &state = entry_.state;
-    const size_t base_count = entry_.has_classes ? NativeMovieClip - NativeObject + 1 : 0;
-    const size_t used = (entry_.slot_count + 1 + base_count) * sizeof(FVM_Value);
+    const size_t used = (entry_.slot_count + 1) * sizeof(FVM_Value);
     if (movie.state_bytes > available || used > available - movie.state_bytes)
     {
         return FVM_OUT_OF_MEMORY;
     }
     movie.state_bytes += used;
     state.values.resize(entry_.slot_count + 1);
-    state.display.resize(base_count);
     FVM_Object *object = 0;
     FVM_Result result = fvm_object_create(context, &object);
     if (result != FVM_OK)

@@ -80,7 +80,6 @@ struct ExceptionHandler
 struct ScriptState
 {
     fvm_detail::vector<FVM_Value> values;      /* Global receiver followed by the fixed slots. */
-    fvm_detail::vector<FVM_Value> display;     /* Native base class identities. */
     fvm_detail::vector<unsigned char> isolated; /* Worker globals whose owner object could not be copied. */
     FVM_Result fault;                         /* Sticky failure outside ActionScript exception handling. */
     bool initializing;                        /* An initializer is already on the call stack. */
@@ -105,7 +104,6 @@ struct Entry
     size_t slots;       /* First slot descriptor owned by this script. */
     size_t slot_count;  /* Number of fixed script slots. */
     bool eager;        /* The last script of an ABC without its lazy flag. */
-    bool has_classes;  /* Native base handles can be needed to create its classes. */
     ScriptState state; /* Allocated on demand and retained until domain release. */
 };
 

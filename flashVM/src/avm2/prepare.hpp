@@ -20,7 +20,6 @@ struct ScriptLink
     fvm_detail::map<unsigned long, size_t> slot_ids;  /* Authored slot ID to script-relative ordinal. */
     fvm_detail::map<unsigned long, size_t> names;     /* Used multiname indices to linked properties. */
     size_t entry;                                    /* Script's stable movie entry number. */
-    bool has_classes;                               /* Script declares a class slot. */
 };
 
 

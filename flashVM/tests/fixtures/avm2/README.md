@@ -360,3 +360,33 @@ interpreter and native output and runs collection after playback.
 `TZ=UTC0` checks zero offsets. `TZ=EST5EDT,M3.2.0/2,M11.1.0/2` checks
 300 minutes in winter and 240 in summer. With no arguments the test runs
 a minimal ABC built in memory.
+
+## Build Graphics tests
+
+[GraphicsMovie.as](demo/GraphicsMovie.as) draws overlapping shapes, stroked
+paths and a translucent fill. The test checks native types, child order,
+hidden and removed shapes and the effect of `clear`.
+Build with Flex and the Flash Player 9 `playerglobal.swc`.
+
+```sh
+./build-graphics.sh /tmp/flashvm-graphics
+```
+
+Pass both movies to [flashvm_tests_avm2_graphics](../../avm2_graphics.cpp).
+Build FlashVM with [`GRAPHICS_AGG`](../../../cmake/BuildDefinitions.cmake#L7) and [`JIT`](../../../cmake/BuildDefinitions.cmake#L13), such as the
+[player-jit.defs](../../../cmake/profiles/player-jit.defs) profile.
+The test checks reference pixels through the native renderer after collection.
+With no arguments it runs a minimal ABC case that checks `Graphics` identity.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
+| `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
+<!-- source-links:end -->

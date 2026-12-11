@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
+#include "graphics.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -39,13 +40,6 @@ FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out)
     return FVM_UNSUPPORTED;
 }
 
-
-/* EN: Determine the native display surface exposed by this managed receiver.
- * RU: Установить, какие нативные свойства сцены доступны получателю. */
-bool movieclip_base(const FVM_AVM2Movie &movie, const Instance &target)
-{
-    return !target.storage || movie.classes[target.index].base == NativeMovieClip;
-}
 
 
 } // namespace
@@ -197,7 +191,7 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
             {
                 return own;
             }
-            if (member || own == FVM_OK || (display && (has_display_property(binding.member, movieclip_base(script_.movie, target)) ||
+            if (member || own == FVM_OK || (display && (has_display_property(binding.member, display_matches(scope.object, MovieClipType)) ||
                 has_display_method(binding.member))))
             {
                 out = scope;
@@ -294,10 +288,10 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
         return builtin;
     }
     if (loader_instance(script_.context, DisplayObjectType, receiver) &&
-        has_display_property(binding.member, movieclip_base(script_.movie, target)))
+        has_display_property(binding.member, display_matches(receiver.object, MovieClipType)))
     {
         return get_display_property(script_.context, receiver.object, binding.member,
-            !loader_info(receiver.object) && movieclip_base(script_.movie, target), out);
+            !loader_info(receiver.object) && display_matches(receiver.object, MovieClipType), out);
     }
     if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
     {
@@ -446,10 +440,10 @@ FVM_Result Activation::property(const Instruction &ins)
             result = FVM_NOT_FOUND;
         }
         else if (loader_instance(script_.context, DisplayObjectType, receiver) &&
-                 has_display_property(binding.member, movieclip_base(script_.movie, target)))
+                 has_display_property(binding.member, display_matches(receiver.object, MovieClipType)))
         {
             result = set_display_property(script_.context, receiver.object, binding.member,
-                                          movieclip_base(script_.movie, target), value);
+                                          display_matches(receiver.object, MovieClipType), value);
         }
         else if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
         {

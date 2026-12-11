@@ -36,15 +36,8 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
     {
         return true;
     }
-    for (size_t i = 0; i < entry_.state.display.size(); ++i)
-    {
-        const FVM_Value &base = entry_.state.display[i];
-        if (base.type == FVM_VALUE_OBJECT && base.object == receiver.object)
-        {
-            return true;
-        }
-    }
-    return false;
+    const GlobalNative id = builtin_class_id(context, receiver);
+    return id >= NativeEventDispatcher && id <= NativeMovieClip;
 }
 
 
@@ -65,31 +58,12 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
     default:
         break;
     }
-    if (id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || (id >= NativeLoader && id <= NativeProgressEvent) || core_class_type(id) != AnyType)
+    if (id == NativeMath || id == NativeEndian || id == NativeObjectEncoding ||
+        (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType)
     {
         return builtin_class(movie, id, out);
     }
-    if (id < NativeObject || id > NativeMovieClip)
-    {
-        return native_class(context, id, out);
-    }
-    if (entry_.state.display.empty())
-    {
-        return FVM_UNSUPPORTED;
-    }
-    FVM_Value &value = entry_.state.display[id - NativeObject];
-    if (value.type != FVM_VALUE_OBJECT)
-    {
-        FVM_Object *base = 0;
-        const FVM_Result result = fvm_object_create(context, &base);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        value = object(base);
-    }
-    out = value;
-    return FVM_OK;
+    return native_class(context, id, out);
 }
 
 
@@ -110,8 +84,7 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
     }
     else
     {
-        FVM_Object *expected = klass.base == NativeObject ? load_object(movie.resource, NativeObject) :
-            entry_.state.display[klass.base - NativeObject].object;
+        FVM_Object *expected = load_object(movie.resource, klass.base);
         correct_base = expected && base.type == FVM_VALUE_OBJECT && base.object == expected;
     }
     if (klass.entry != this->index || !klass.scope.empty() || !correct_base)

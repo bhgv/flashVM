@@ -9,6 +9,7 @@
 #include "byte_array.hpp"
 #include "core_members.hpp"
 #include "date.hpp"
+#include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "regexp.hpp"
@@ -210,6 +211,11 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return DateOperation(*this).method(*date, key, count, args, out);
     }
+    FVM_Object *clip = graphics_owner(script_.context, receiver);
+    if (clip)
+    {
+        return GraphicsOperation(*this).method(*clip, key, count, args, out);
+    }
     if (array_receiver(script_.context, receiver))
     {
         return visit_array(receiver, key, count, args, out);
@@ -247,6 +253,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         byte_array(script_.context, receiver) ? byte_array_arity(key) :
         fvm_date_calendar::native(script_.context, receiver) ? date_arity(key, false) :
         id == NativeDate ? date_arity(key, true) :
+        graphics_owner(script_.context, receiver) ? graphics_arity(key) :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;

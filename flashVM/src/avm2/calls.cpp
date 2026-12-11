@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
+#include "graphics.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -61,6 +62,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (builtin == NativeArray)
         {
             return construct_array(count, args, out);
+        }
+        if (builtin == NativeShape || builtin == NativeSprite || builtin == NativeMovieClip)
+        {
+            return construct_display(script_, builtin, count, out);
         }
         if (builtin == NativeDate)
         {
@@ -192,7 +197,7 @@ static bool core_receiver(FVM_Context *context, const FVM_Value &receiver)
     const GlobalNative id = builtin_class_id(context, receiver);
     return receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
-        id == NativeString || id == NativeMath || id == NativeDate;
+        graphics_owner(context, receiver) || id == NativeString || id == NativeMath || id == NativeDate;
 }
 
 
@@ -224,6 +229,10 @@ FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_V
     }
     if (name.type == FVM_VALUE_STRING && (result == FVM_NOT_FOUND || result == FVM_UNSUPPORTED))
     {
+        if (has_display_method(name) && loader_instance(script_.context, DisplayObjectType, receiver))
+        {
+            return call_display(receiver.object, name, count, args, script_.work, out);
+        }
         return call_native(script_.context, receiver, name, static_cast<unsigned int>(count), args, out);
     }
     return result;

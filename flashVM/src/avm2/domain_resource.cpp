@@ -161,7 +161,6 @@ void fvm_avm2_visit_domain(const FVM_Object *domain, const FVM_GCVisitor &visito
     {
         const fvm_avm2::ScriptState &state = movie->entries[i].state;
         visit(state.values, visitor);
-        visit(state.display, visitor);
     }
     for (size_t i = 0; i < movie->classes.size(); ++i)
     {

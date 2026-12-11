@@ -366,3 +366,33 @@ zlib. Для сборки нужен Flex с `playerglobal.swc` Flash Player 9.
 мусора после запуска. При `TZ=UTC0` месячные смещения нулевые. При
 `TZ=EST5EDT,M3.2.0/2,M11.1.0/2` проверяются 300 минут зимой и 240 летом.
 Без аргументов тест выполняет минимальный ABC, собранный в памяти.
+
+## Сборка тестов Graphics
+
+[GraphicsMovie.as](demo/GraphicsMovie.as) рисует перекрывающиеся фигуры,
+контуры с обводкой и полупрозрачную заливку. Тест сверяет типы и порядок
+детей, пропуск скрытых и удалённых фигур и результаты `clear`.
+Для сборки нужен Flex с `playerglobal.swc` Flash Player 9.
+
+```sh
+./build-graphics.sh /tmp/flashvm-graphics
+```
+
+Передайте оба фильма тесту [flashvm_tests_avm2_graphics](../../avm2_graphics.cpp).
+Соберите FlashVM с [`GRAPHICS_AGG`](../../../cmake/BuildDefinitions.cmake#L7) и [`JIT`](../../../cmake/BuildDefinitions.cmake#L13), например с профилем
+[player-jit.defs](../../../cmake/profiles/player-jit.defs). После сборки мусора
+тест читает эталонные пиксели из штатного растеризатора. Без аргументов
+он выполняет минимальный ABC, проверяющий идентичность `Graphics`.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
+| `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
+<!-- source-links:end -->

@@ -53,6 +53,11 @@ void default_value(Type type, FVM_Value &out)
     case RefType:
     case FunctionType:
     case DisplayObjectType:
+    case DisplayContainerType:
+    case ShapeType:
+    case SpriteType:
+    case MovieClipType:
+    case GraphicsType:
     case LoaderType:
     case LoaderInfoType:
     case URLRequestType:
@@ -98,6 +103,11 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case DataInputType:
     case DataOutputType:
     case DisplayObjectType:
+    case DisplayContainerType:
+    case ShapeType:
+    case SpriteType:
+    case MovieClipType:
+    case GraphicsType:
     case LoaderType:
     case LoaderInfoType:
     case URLRequestType:
@@ -153,6 +163,11 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case DataInputType:
     case DataOutputType:
     case DisplayObjectType:
+    case DisplayContainerType:
+    case ShapeType:
+    case SpriteType:
+    case MovieClipType:
+    case GraphicsType:
     case LoaderType:
     case LoaderInfoType:
     case URLRequestType:

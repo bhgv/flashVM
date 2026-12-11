@@ -39,6 +39,18 @@ Type core_class_type(GlobalNative id)
         return DataInputType;
     case NativeDataOutput:
         return DataOutputType;
+    case NativeShape:
+        return ShapeType;
+    case NativeSprite:
+        return SpriteType;
+    case NativeMovieClip:
+        return MovieClipType;
+    case NativeDisplayObject:
+        return DisplayObjectType;
+    case NativeDisplayContainer:
+        return DisplayContainerType;
+    case NativeGraphics:
+        return GraphicsType;
     case NativeDate:
         return DateType;
     case NativeRegExp:

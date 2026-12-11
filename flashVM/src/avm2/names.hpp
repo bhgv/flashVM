@@ -63,7 +63,9 @@ enum GlobalNative
     NativeDataInput,           /* flash.utils.IDataInput. */
     NativeDataOutput,          /* flash.utils.IDataOutput. */
     NativeObjectEncoding,      /* flash.net.ObjectEncoding. */
-    NativeDate                 /* Global AS3 Date class. */
+    NativeDate,                /* Global AS3 Date class. */
+    NativeShape,               /* flash.display.Shape. */
+    NativeGraphics             /* flash.display.Graphics. */
 };
 
 

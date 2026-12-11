@@ -8,6 +8,7 @@
 #include "loader_state.hpp"
 #include "host_bindings.hpp"
 #include "activation.hpp"
+#include "graphics.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
 
@@ -161,7 +162,7 @@ const char *loader_event_name(LoaderEvent event)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && (id < NativeLoader || id > NativeProgressEvent) && core_class_type(id) == AnyType)
+    if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && (id < NativeEventDispatcher || id > NativeProgressEvent) && core_class_type(id) == AnyType)
     {
         return FVM_UNSUPPORTED;
     }
@@ -264,6 +265,13 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         FVM_Object *data = 0;
         return state(object, data) == FVM_OK;
     }
+    case DisplayContainerType:
+    case ShapeType:
+    case SpriteType:
+    case MovieClipType:
+        return display_matches(object, type);
+    case GraphicsType:
+        return graphics_owner(context, value) != 0;
     case LoaderType:
         return loader_info(object) != 0;
     case LoaderInfoType:

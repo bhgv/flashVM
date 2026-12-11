@@ -65,7 +65,6 @@ bool matches(const FVM_Value &text, const char *name, size_t size)
     return fvm_value_string_size(&text) == size && std::memcmp(text.string, name, size) == 0;
 }
 
-
 enum PackageFlag
 {
     PublicPackage = 1U,    /* Empty public namespace. */
@@ -78,7 +77,6 @@ enum PackageFlag
     UtilsPackage = 128U,    /* flash.utils. */
     ByteArrayInterface = 256U /* flash.utils:IDataInput or flash.utils:IDataOutput. */
 };
-
 
 /* EN: Classify namespace kind and URI for the exact built-in packages.
  * RU: Сопоставить тип и URI пространства с поддерживаемыми пакетами. */
@@ -302,9 +300,11 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {EventsPackage, "EventDispatcher", NativeEventDispatcher, AnyType},
         {DisplayPackage, "DisplayObject", NativeDisplayObject, DisplayObjectType},
         {DisplayPackage, "InteractiveObject", NativeInteractiveObject, AnyType},
-        {DisplayPackage, "DisplayObjectContainer", NativeDisplayContainer, AnyType},
-        {DisplayPackage, "Sprite", NativeSprite, AnyType},
-        {DisplayPackage, "MovieClip", NativeMovieClip, AnyType},
+        {DisplayPackage, "DisplayObjectContainer", NativeDisplayContainer, DisplayContainerType},
+        {DisplayPackage, "Shape", NativeShape, ShapeType},
+        {DisplayPackage, "Graphics", NativeGraphics, GraphicsType},
+        {DisplayPackage, "Sprite", NativeSprite, SpriteType},
+        {DisplayPackage, "MovieClip", NativeMovieClip, MovieClipType},
         {DisplayPackage, "Loader", NativeLoader, LoaderType},
         {DisplayPackage, "LoaderInfo", NativeLoaderInfo, LoaderInfoType},
         {NetPackage, "URLRequest", NativeURLRequest, URLRequestType},

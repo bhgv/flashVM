@@ -47,6 +47,11 @@ enum Type
     RefType,     /* Managed flashvm.Ref or null. */
     FunctionType,      /* AVM2 function, bound method or null. */
     DisplayObjectType, /* Native clip or null. */
+    DisplayContainerType, /* Native display container or null. */
+    ShapeType,         /* Script-created vector shape. */
+    SpriteType,        /* Native Sprite or MovieClip. */
+    MovieClipType,     /* Native timeline clip. */
+    GraphicsType,      /* Pen and retainable owner binding. */
     LoaderType,        /* Native Loader container or null. */
     LoaderInfoType,    /* LoaderInfo state or null. */
     URLRequestType,    /* Native URLRequest or null. */

@@ -4,6 +4,7 @@
 package bridge
 {
     import flash.display.MovieClip;
+    import flash.display.Shape;
     import flash.utils.ByteArray;
     import flash.utils.Endian;
     import flashvm.Channel;
@@ -39,7 +40,12 @@ package bridge
             {
                 throw new Error("AMF lost the cycle or Date identity");
             }
-            var restoredAmount:Number = receivedTick.getTime() / 1000;
+            var meter:Shape = new Shape();
+            meter.graphics.beginFill(0);
+            meter.graphics.drawRect(0, 0, receivedTick.getTime() / 1000, 1);
+            meter.graphics.endFill();
+            addChild(meter);
+            var restoredAmount:Number = meter.width;
             var fields:Array = String(snapshot.text).split(/:/);
             // EN: Normalize the label through an AS3 replacement callback.
             // RU: Привести метку к верхнему регистру через обработчик замены AS3.
