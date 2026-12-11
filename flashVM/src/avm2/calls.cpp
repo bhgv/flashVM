@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
+#include "display_list.hpp"
 #include "graphics.hpp"
 #include "matrix.hpp"
 #include "activation_slots.hpp"
@@ -237,7 +238,7 @@ FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_V
     {
         if (has_display_method(name) && loader_instance(script_.context, DisplayObjectType, receiver))
         {
-            return call_display(receiver.object, name, count, args, script_.work, out);
+            return DisplayOperation(*this).call(*receiver.object, name, count, args, out);
         }
         return call_native(script_.context, receiver, name, static_cast<unsigned int>(count), args, out);
     }
@@ -386,7 +387,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
                 }
                 else if (loader_instance(script_.context, DisplayObjectType, receiver))
                 {
-                    result = call_display(receiver.object, binding.member, ins.arguments, args, script_.work, value);
+                    result = DisplayOperation(*this).call(*receiver.object, binding.member, ins.arguments, args, value);
                 }
                 else
                 {

@@ -18,11 +18,13 @@ output=$(cd "$1" && pwd)
 cd "$(dirname "$0")"
 
 printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$output/graphics-flex.xml"
-for optimize in true false; do
-    "$sdk/bin/mxmlc" -load-config="$output/graphics-flex.xml" \
-        -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
-        -compiler.source-path=. -compiler.optimize="$optimize" \
-        -target-player=9.0.0 -swf-version=9 -compiler.debug=false -compiler.compress=false \
-        -compiler.omit-trace-statements=false -static-link-runtime-shared-libraries=true \
-        -output="$output/Graphics-$optimize.swf" demo/GraphicsMovie.as
+for movie in Graphics Order; do
+    for optimize in true false; do
+        "$sdk/bin/mxmlc" -load-config="$output/graphics-flex.xml" \
+            -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+            -compiler.source-path=. -compiler.optimize="$optimize" \
+            -target-player=9.0.0 -swf-version=9 -compiler.debug=false -compiler.compress=false \
+            -compiler.omit-trace-statements=false -static-link-runtime-shared-libraries=true \
+            -output="$output/$movie-$optimize.swf" "demo/${movie}Movie.as"
+    done
 done

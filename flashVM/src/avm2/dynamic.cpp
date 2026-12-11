@@ -113,14 +113,16 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
                 return converted;
             }
             const bool timeline = display_matches(receiver.object, MovieClipType);
-            if (has_display_property(name, timeline))
+            if (!assigned)
             {
-                if (!assigned)
+                const FVM_Result read = read_display_member(script_, receiver, name, true, out);
+                if (read != FVM_NOT_FOUND)
                 {
-                    const FVM_Result loader = read_loader(context, receiver, name, out);
-                    return loader != FVM_NOT_FOUND ? loader :
-                        get_display_property(context, receiver.object, name, timeline, out);
+                    return read;
                 }
+            }
+            else if (has_display_property(name, timeline))
+            {
                 return set_display_property(context, receiver.object, name, timeline, *assigned);
             }
         }
@@ -149,18 +151,17 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     const bool display = loader_instance(context, DisplayObjectType, receiver);
     const bool clip = display_matches(receiver.object, MovieClipType);
-    if (display && has_display_property(name, clip))
+    if (display && !assigned)
     {
-        if (!assigned)
+        status = read_display_member(script_, receiver, name, true, out);
+        if (status != FVM_NOT_FOUND)
         {
-            status = read_loader(context, receiver, name, out);
-            if (status != FVM_NOT_FOUND)
-            {
-                return status;
-            }
+            return status;
         }
-        return assigned ? set_display_property(context, receiver.object, name, clip, *assigned) :
-            get_display_property(context, receiver.object, name, clip, out);
+    }
+    else if (display && has_display_property(name, clip))
+    {
+        return set_display_property(context, receiver.object, name, clip, *assigned);
     }
     if (named_member(movie, target.index, method_.lexical_class, public_key, AnyMember))
     {
@@ -301,6 +302,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     else if (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
     {
         present = 1;
+    }
+    else if (loader_instance(context, DisplayObjectType, receiver))
+    {
+        present = has_display_property(name, display_matches(receiver.object, MovieClipType)) ||
+            (display_matches(receiver.object, DisplayContainerType) && has_display_method(name));
     }
     else if (public_data(*receiver.object))
     {

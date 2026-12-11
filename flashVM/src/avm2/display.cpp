@@ -4,6 +4,8 @@
  */
 #include "host_bindings.hpp"
 #include "abc_ids.h"
+#include "bound_method.hpp"
+#include "display_list.hpp"
 #include "graphics.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -11,9 +13,6 @@
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../standard/movieclip_scene.hpp"
-#include "../core/execution_work_scope.hpp"
-#include "../core/depth_order.hpp"
-#include "../core/object_root_scope.hpp"
 #include <cstring>
 
 namespace fvm_avm2
@@ -145,174 +144,27 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-bool has_display_method(const FVM_Value &name)
+FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const FVM_Value &name,
+                               bool methods, FVM_Value &out)
 {
-    return load_name(name, "getChildByName") || load_name(name, "addChild") ||
-        load_name(name, "removeChild") || load_name(name, "getChildAt") || load_name(name, "getChildIndex") ||
-        load_name(name, "removeChildAt") || load_name(name, "contains");
-}
-
-
-namespace
-{
-
-
-/* EN: Read a child by display order, or project a direct child's order index.
- * RU: Прочитать потомка по порядку либо вычислить индекс прямого потомка. */
-FVM_Result ordered_child(FVM_Object &clip, FVM_ExecutionWorkScope &work, const FVM_Value &arg,
-                         bool index_of, bool remove, FVM_Value &out)
-{
-    using namespace fvm_movieclip_storage;
-    FVM_Context *context = clip.owner;
-    FVM_Object *children = 0;
-    FVM_Result status = fvm_movieclip_scene_children(&clip, &children);
-    if (status != FVM_OK)
+    const FVM_Result builtin = read_loader(script.context, receiver, name, out);
+    if (builtin != FVM_NOT_FOUND || !loader_instance(script.context, DisplayObjectType, receiver))
     {
-        return status;
+        return builtin;
     }
-    fvm_detail::vector<unsigned long> order;
-    for (Slots::const_iterator i = children->indexed.begin(); i != children->indexed.end(); ++i)
+    const bool timeline = display_matches(receiver.object, MovieClipType);
+    if (has_display_property(name, timeline))
     {
-        status = work.step();
-        if (status != FVM_OK)
+        return get_display_property(script.context, receiver.object, name, timeline, out);
+    }
+    if (methods && display_matches(receiver.object, DisplayContainerType))
+    {
+        const size_t arity = display_arity(name);
+        if (arity != FVM_AVM2_NO_METHOD)
         {
-            return status;
-        }
-        order.push_back(i->first);
-    }
-    status = fvm_depth_order::sort(order, work);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (index_of)
-    {
-        if (arg.type == FVM_VALUE_OBJECT && parent(arg.object) == &clip)
-        {
-            for (size_t i = 0; i < order.size(); ++i)
-            {
-                if (children->indexed.find(order[i])->second.object == arg.object)
-                {
-                    fvm_value_number(&out, static_cast<double>(i));
-                    return FVM_OK;
-                }
-            }
-        }
-        return raise_error(context, NativeArgumentError, "DisplayObject is not a child of this container",
-            FVM_AVM2_DISPLAY_NOT_CHILD);
-    }
-    FVM_Value number = arg;
-    status = coerce(context, number, IntType);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (!(number.number >= 0 && number.number < static_cast<double>(order.size())))
-    {
-        return raise_error(context, NativeRangeError, "Display child index is out of bounds",
-            FVM_AVM2_DISPLAY_CHILD_BOUNDS);
-    }
-    out = children->indexed.find(order[static_cast<size_t>(number.number)])->second;
-    if (remove)
-    {
-        FVM_ObjectRootScope retained(context, out.object);
-        return fvm_movieclip_scene_remove(context, out.object);
-    }
-    return FVM_OK;
-}
-}
-
-
-/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-FVM_Result call_display(FVM_Object *clip, const FVM_Value &name, size_t count, const FVM_Value *args,
-                        FVM_ExecutionWorkScope &work, FVM_Value &out)
-{
-    using namespace fvm_movieclip_storage;
-    if (!has_display_method(name))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    if (!display_matches(clip, DisplayContainerType))
-    {
-        return FVM_NOT_FOUND;
-    }
-    if (count != 1)
-    {
-        return raise_error(clip->owner, NativeArgumentError, "Display list method takes one argument",
-            FVM_AVM2_ARGUMENT_COUNT_ERROR);
-    }
-    const bool index_of = load_name(name, "getChildIndex");
-    const bool remove_at = load_name(name, "removeChildAt");
-    if (index_of || remove_at || load_name(name, "getChildAt"))
-    {
-        return ordered_child(*clip, work, args[0], index_of, remove_at, out);
-    }
-    if (load_name(name, "contains"))
-    {
-        FVM_Object *object = loader_instance(clip->owner, DisplayObjectType, args[0]) ? args[0].object : 0;
-        while (object && object != clip)
-        {
-            const FVM_Result status = work.step();
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-            object = parent(object);
-        }
-        fvm_value_boolean(&out, object == clip);
-        return FVM_OK;
-    }
-    const bool add = load_name(name, "addChild");
-    if (add || load_name(name, "removeChild"))
-    {
-        FVM_Context *context = clip->owner;
-        if (loader_info(clip) || !loader_instance(context, DisplayObjectType, args[0]))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        FVM_Object *child = args[0].object;
-        const FVM_Result result = add ? fvm_movieclip_scene_add(context, clip, child) :
-            parent(child) == clip ? fvm_movieclip_scene_remove(context, child) : FVM_NOT_FOUND;
-        if (result == FVM_OK)
-        {
-            out = args[0];
-        }
-        return result;
-    }
-    if (args[0].type != FVM_VALUE_STRING)
-    {
-        return FVM_ERROR;
-    }
-    FVM_Object *children = 0;
-    FVM_Result result = fvm_movieclip_scene_children(clip, &children);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    const size_t length = fvm_value_string_size(args);
-    FVM_Object *selected = 0;
-    unsigned long depth = 0;
-    for (Slots::const_iterator i = children->indexed.begin(); i != children->indexed.end(); ++i)
-    {
-        result = work.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if (selected && i->first >= depth)
-        {
-            continue;
-        }
-        FVM_Value child;
-        if (i->second.type == FVM_VALUE_OBJECT && i->second.object &&
-            field(i->second.object, "_name", child) == FVM_OK && child.type == FVM_VALUE_STRING &&
-            fvm_value_string_size(&child) == length && !std::memcmp(child.string, args[0].string, length))
-        {
-            selected = i->second.object;
-            depth = i->first;
+            return bind_core_method(script, receiver, name, arity, out);
         }
     }
-    out = object(selected);
-    return FVM_OK;
+    return FVM_NOT_FOUND;
 }
 }

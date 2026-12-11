@@ -67,7 +67,8 @@ a live Ref and obtains a `Date` timestamp from the numeric cell. It serializes
 a cyclic object containing both values as AMF3 and compresses it with zlib.
 After decoding it checks the cycle and the identity of the repeated date.
 It draws a vector shape and places a linear gradient with a `Matrix`, both
-using the restored width. The measured width contributes to the reply for
+using the restored width. It transfers the shape from a temporary
+`Sprite` to index zero in the movie. The measured width contributes to the reply for
 the numeric cell. The movie then splits
 the text with a RegExp and finds a UTF-16 boundary with
 `scalarOffset`. A String replacement callback formats the updated text

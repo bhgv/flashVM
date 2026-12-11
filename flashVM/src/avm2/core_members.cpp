@@ -9,6 +9,7 @@
 #include "byte_array.hpp"
 #include "core_members.hpp"
 #include "date.hpp"
+#include "display_list.hpp"
 #include "graphics.hpp"
 #include "graphics_gradient.hpp"
 #include "host_bindings.hpp"
@@ -247,6 +248,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     if (id == NativeString && core_name(key, "fromCharCode"))
     {
         return string_from_codes(count, args, out);
+    }
+    if (has_display_method(key) && loader_instance(script_.context, DisplayContainerType, receiver))
+    {
+        return DisplayOperation(*this).call(*receiver.object, key, count, args, out);
     }
     return FVM_NOT_FOUND;
 }

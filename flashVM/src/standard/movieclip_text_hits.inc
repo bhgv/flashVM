@@ -70,12 +70,24 @@ FVM_Result pick_child_depth(FVM_Context *c, FVM_Object *clip, unsigned count, co
     }
     FVM_NativeCallGuard guard(c);
     fvm_value_undefined(out);
-    /* [GC:] Borrow the same stable order as the existing bounds traversal.
-     * Использовать стабильный порядок обхода, как при вычислении габаритов. */
+    /* [GC:] Capture the same ordering as the painter, then test from the front.
+     * Снять порядок отрисовки и проверить потомков начиная с переднего. */
     Slots snapshot = children->indexed;
-    for (Slots::iterator i = snapshot.begin(); i != snapshot.end(); ++i)
+    fvm_scene_order::Order order;
+    for (Slots::const_iterator i = snapshot.begin(); i != snapshot.end(); ++i)
     {
-        FVM_Object *child = i->second.type == FVM_VALUE_OBJECT ? i->second.object : 0;
+        order.push_back(i->first);
+    }
+    FVM_ExecutionWorkScope work(c);
+    result = fvm_scene_order::sort(*children, snapshot, order, work);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    for (size_t i = order.size(); i; --i)
+    {
+        const FVM_Value &value = snapshot.find(order[i - 1])->second;
+        FVM_Object *child = value.type == FVM_VALUE_OBJECT ? value.object : 0;
         if (!child || static_art(child))
         {
             continue;
@@ -109,6 +121,7 @@ FVM_Result pick_child_depth(FVM_Context *c, FVM_Object *clip, unsigned count, co
                 return result;
             }
             *out = number(depth);
+            return FVM_OK;
         }
     }
     return FVM_OK;

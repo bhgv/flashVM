@@ -10,6 +10,7 @@ class FVM_ExecutionWorkScope; /* Shared budget for native scene queries. */
 
 namespace fvm_avm2
 {
+class Script; /* Owner of a bound AVM2 method. */
 
 
 /* EN: Get the installed class object for this FlashVM extension.
@@ -116,10 +117,10 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
 bool has_display_method(const FVM_Value &name);
 
 
-/* EN: Apply an allowed display method using the native scene, charging work to the caller.
- * RU: Выполнить допустимый метод через нативную сцену с бюджетом вызывающего. */
-FVM_Result call_display(FVM_Object *clip, const FVM_Value &name, size_t count, const FVM_Value *args,
-                        FVM_ExecutionWorkScope &work, FVM_Value &out);
+/* [GC:] EN: Read a native display property or bind a display method when allowed.
+ * RU: Прочитать нативное свойство или привязать метод отображения, если это разрешено. */
+FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const FVM_Value &name,
+                               bool methods, FVM_Value &out);
 
 
 /* [GC:] EN: Call an allowed method on a Channel, Mutex or Table.

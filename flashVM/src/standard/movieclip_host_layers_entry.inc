@@ -70,7 +70,7 @@ FVM_Result fvm_movie_layers_capture(FVM_Context *context, FVM_Object *root, FVM_
         order.push_back(item->first);
     }
     FVM_ExecutionWorkScope unmetered(context, false);
-    result = fvm_depth_order::sort(order, unmetered);
+    result = fvm_scene_order::sort(*children, descendants, order, unmetered);
     if (result != FVM_OK)
     {
         return result;

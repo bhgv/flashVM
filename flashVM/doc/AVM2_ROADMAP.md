@@ -239,7 +239,13 @@ native display order.
 MovieClip paint pipeline. SWF 9 scripts can place a gradient with
 [Matrix](avm2-display/Matrix.md) and use linear or radial sampling, an interior
 radial focus, three spread modes and encoded or linear-light RGB.
-Child reordering and frame events remain pending.
+
+**In v0.2118**, [DisplayObjectContainer](avm2-display/README.md#displayobjectcontainer)
+supports indexed insertion, transfer between containers, moves and swaps.
+Painting follows the AS3 index order. Timeline move tags and ClipDepth masks
+still address the authored slots. The regression exercises both orders on
+successive frames and checks a rejected transfer under the execution budget.
+Frame events remain pending.
 
 - Bind AS3 `DisplayObject`, `Sprite`, `MovieClip`, `Stage` and `Graphics` to the existing scene tree, timelines, geometry and rasterization. Add frame events, input, event phases, listener registration and removal. Expand graphics, text and sound against the SWF 9 matrix.
 - **Acceptance.** A document class draws a shape, changes it on `ENTER_FRAME` and responds to a click. Compare pixels and event order. A nested clip advances its own timeline. Unloaded listeners receive no further events.

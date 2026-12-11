@@ -4,8 +4,8 @@
 #include "../core/optional_method.hpp"
 #include "../standard/stage_update.hpp"
 #include "../core/execution_work_scope.hpp"
-#include "../core/depth_order.hpp"
 #include "../standard/movieclip_scene.hpp"
+#include "../standard/movieclip_order.hpp"
 #include "../standard/movieclip_levels.hpp"
 #include "../standard/movieclip_button.hpp"
 #include "../standard/movieclip_control_input.hpp"
@@ -142,7 +142,7 @@ FVM_Result capture(FVM_Context *c,
         }
         order.push_back(i->first);
     }
-    result = fvm_depth_order::sort(order, work);
+    result = fvm_scene_order::sort(*children, children->indexed, order, work);
     if (result != FVM_OK)
     {
         return result;

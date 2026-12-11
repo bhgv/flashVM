@@ -35,11 +35,6 @@ FVM_Result fvm_movieclip_scene_removed(FVM_Context *, FVM_Object *, bool *out);
 FVM_Result fvm_movieclip_scene_remove(FVM_Context *, FVM_Object *);
 
 
-/* [GC:] EN: Publish a same-owner, unparented child at the top native depth.
- * RU: Разместить потомка без родителя на верхней нативной глубине этого владельца. */
-FVM_Result fvm_movieclip_scene_add(FVM_Context *, FVM_Object *parent, FVM_Object *child);
-
-
 /* [GC:] EN: Enter the fresh child on the owner's existing work budget, outside any AVM2 activation.
  * RU: Исполнить первый кадр потомка с бюджетом владельца вне активации AVM2. */
 FVM_Result fvm_movieclip_scene_enter_loaded(FVM_Context *, FVM_Object *, FVM_ExecutionWorkScope &);

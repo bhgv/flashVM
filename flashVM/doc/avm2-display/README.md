@@ -21,7 +21,14 @@ complete synchronously in the movie context.
 
 ### DisplayObjectContainer
 
-[getChildAt](getChildAt.md) · [getChildIndex](getChildIndex.md) · [removeChildAt](removeChildAt.md) · [contains](contains.md)
+[addChild](addChild.md) · [addChildAt](addChildAt.md) · [contains](contains.md) · [getChildAt](getChildAt.md) · [getChildByName](getChildByName.md) · [getChildIndex](getChildIndex.md) · [removeChild](removeChild.md) · [removeChildAt](removeChildAt.md) · [setChildIndex](setChildIndex.md) · [swapChildren](swapChildren.md) · [swapChildrenAt](swapChildrenAt.md)
+
+Index 0 is the bottommost child. Script reordering keeps placement depths
+available to the SWF timeline. ClipDepth masks follow their authored depth
+intervals when shapes move in painter order. The order and transfer methods
+run synchronously within one movie context and are available as bound AS3
+functions. Loader manages its child list directly and rejects script
+mutations with Error #2069.
 
 ### Graphics
 

@@ -64,6 +64,7 @@
 #include "../core/call_scope.hpp"
 #include "../core/optional_method.hpp"
 #include "../core/depth_order.hpp"
+#include "movieclip_order.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -4443,37 +4444,6 @@ const Method methods[] = {{"toString", clip_string},
                           {"cubicCurveTo", cubic_curve_to},
                           {"setMask", fvm_movieclip_set_mask}};
 } // namespace
-
-
-/* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
-FVM_Result fvm_movieclip_scene_add(FVM_Context *context, FVM_Object *container, FVM_Object *child)
-{
-    FVM_Object *child_data = 0;
-    if (!container || !child || container->owner != context || child->owner != context ||
-        state(child, child_data) != FVM_OK || fvm_movieclip_is_class_prototype(child) || static_art(child))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (parent(child))
-    {
-        return parent(child) == container ? FVM_OK : FVM_UNSUPPORTED;
-    }
-    unsigned int distance = 0;
-    for (FVM_Object *ancestor = container; ancestor; ancestor = parent(ancestor))
-    {
-        if (ancestor == child || ancestor->owner != context || distance++ >= FVM_MOVIECLIP_QUERY_MAX_DEPTH)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
-    FVM_Value depth;
-    const FVM_Result result = next_depth(context, container, 0, 0, &depth, 0);
-    if (result != FVM_OK || depth.number > FVM_MOVIECLIP_MAX_PUBLIC_DEPTH)
-    {
-        return result != FVM_OK ? result : FVM_UNSUPPORTED;
-    }
-    return publish_child(context, container, child, "", static_cast<long>(depth.number));
-}
 
 
 /* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */

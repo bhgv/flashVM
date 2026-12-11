@@ -381,6 +381,12 @@ Build FlashVM with [`GRAPHICS_AGG`](../../../cmake/BuildDefinitions.cmake#L7) an
 The test checks reference pixels through the native renderer after collection.
 With no arguments it runs a minimal ABC case that checks `Graphics` identity.
 
+The same build produces two versions of [OrderMovie.as](demo/OrderMovie.as).
+Pass them to [flashvm_tests_avm2_display_order](../../avm2_display_order.cpp).
+The test inserts a ClipDepth mask and two frames in memory. Pixel checks
+compare the chosen order, the mask and a move tag at the original depth.
+Without movie arguments the test checks a rejected and retried native transfer.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

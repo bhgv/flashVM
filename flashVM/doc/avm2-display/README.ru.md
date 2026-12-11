@@ -21,7 +21,13 @@
 
 ### DisplayObjectContainer
 
-[getChildAt](getChildAt.ru.md) · [getChildIndex](getChildIndex.ru.md) · [removeChildAt](removeChildAt.ru.md) · [contains](contains.ru.md)
+[addChild](addChild.ru.md) · [addChildAt](addChildAt.ru.md) · [contains](contains.ru.md) · [getChildAt](getChildAt.ru.md) · [getChildByName](getChildByName.ru.md) · [getChildIndex](getChildIndex.ru.md) · [removeChild](removeChild.ru.md) · [removeChildAt](removeChildAt.ru.md) · [setChildIndex](setChildIndex.ru.md) · [swapChildren](swapChildren.ru.md) · [swapChildrenAt](swapChildrenAt.ru.md)
+
+Индекс 0 соответствует нижнему объекту. При перестановке из скрипта
+таймлайн SWF сохраняет свои глубины, а маски ClipDepth продолжают действовать
+в авторских диапазонах. Перестановка и перенос работают синхронно в одном
+контексте фильма. Методы можно передавать как привязанные функции AS3.
+Loader управляет списком сам и отклоняет изменения из скрипта с Error № 2069.
 
 ### Graphics
 

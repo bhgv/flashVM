@@ -6,6 +6,7 @@ package bridge
     import flash.display.MovieClip;
     import flash.display.GradientType;
     import flash.display.Shape;
+    import flash.display.Sprite;
     import flash.geom.Matrix;
     import flash.utils.ByteArray;
     import flash.utils.Endian;
@@ -49,7 +50,13 @@ package bridge
             meter.graphics.beginGradientFill(GradientType.LINEAR, [0, 0xffffff], [1, 1], [0, 255], gradient);
             meter.graphics.drawRect(0, 0, width, 1);
             meter.graphics.endFill();
-            addChild(meter);
+            var staging:Sprite = new Sprite();
+            staging.addChild(meter);
+            addChildAt(meter, 0);
+            if (staging.numChildren != 0 || getChildAt(0) !== meter)
+            {
+                throw new Error("Display transfer lost the meter");
+            }
             var restoredAmount:Number = meter.width;
             var fields:Array = String(snapshot.text).split(/:/);
             // EN: Normalize the label through an AS3 replacement callback.

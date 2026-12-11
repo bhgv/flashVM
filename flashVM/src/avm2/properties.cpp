@@ -283,16 +283,10 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
             return own;
         }
     }
-    const FVM_Result builtin = read_loader(script_.context, receiver, binding.member, out);
+    const FVM_Result builtin = read_display_member(script_, receiver, binding.member, !super, out);
     if (builtin != FVM_NOT_FOUND)
     {
         return builtin;
-    }
-    if (loader_instance(script_.context, DisplayObjectType, receiver) &&
-        has_display_property(binding.member, display_matches(receiver.object, MovieClipType)))
-    {
-        return get_display_property(script_.context, receiver.object, binding.member,
-            !loader_info(receiver.object) && display_matches(receiver.object, MovieClipType), out);
     }
     if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
     {
