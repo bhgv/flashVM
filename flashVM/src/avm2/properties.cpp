@@ -6,6 +6,7 @@
 #include "byte_array.hpp"
 #include "date.hpp"
 #include "graphics.hpp"
+#include "matrix.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -429,6 +430,10 @@ FVM_Result Activation::property(const Instruction &ins)
         if (member)
         {
             result = write_member(*member, receiver, target.storage ? target.storage : receiver.object, value, init);
+        }
+        else if (!super && matrix_value(script_.context, receiver))
+        {
+            result = MatrixOperation(*this).write(*receiver.object, binding.member, value);
         }
         else if (!super && builtin_class_id(script_.context, receiver) == NativeByteArray &&
                  core_name(binding.member, "defaultObjectEncoding"))

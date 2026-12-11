@@ -51,6 +51,8 @@ Type core_class_type(GlobalNative id)
         return DisplayContainerType;
     case NativeGraphics:
         return GraphicsType;
+    case NativeMatrix:
+        return MatrixType;
     case NativeDate:
         return DateType;
     case NativeRegExp:

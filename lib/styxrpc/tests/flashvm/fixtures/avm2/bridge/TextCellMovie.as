@@ -4,7 +4,9 @@
 package bridge
 {
     import flash.display.MovieClip;
+    import flash.display.GradientType;
     import flash.display.Shape;
+    import flash.geom.Matrix;
     import flash.utils.ByteArray;
     import flash.utils.Endian;
     import flashvm.Channel;
@@ -41,8 +43,11 @@ package bridge
                 throw new Error("AMF lost the cycle or Date identity");
             }
             var meter:Shape = new Shape();
-            meter.graphics.beginFill(0);
-            meter.graphics.drawRect(0, 0, receivedTick.getTime() / 1000, 1);
+            var width:Number = receivedTick.getTime() / 1000;
+            var gradient:Matrix = new Matrix();
+            gradient.createGradientBox(width, 1);
+            meter.graphics.beginGradientFill(GradientType.LINEAR, [0, 0xffffff], [1, 1], [0, 255], gradient);
+            meter.graphics.drawRect(0, 0, width, 1);
             meter.graphics.endFill();
             addChild(meter);
             var restoredAmount:Number = meter.width;

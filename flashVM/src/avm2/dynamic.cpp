@@ -6,6 +6,8 @@
 #include "byte_array.hpp"
 #include "date.hpp"
 #include "graphics.hpp"
+#include "graphics_gradient.hpp"
+#include "matrix.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -37,7 +39,8 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     FVM_Context *context = script_.context;
     const GlobalNative builtin = builtin_class_id(context, receiver);
     FVM_Object *date = fvm_date_calendar::native(context, receiver);
-    if (date || graphics_owner(context, receiver) || regex_pattern(context, receiver) || byte_array(context, receiver))
+    FVM_Object *matrix = matrix_value(context, receiver);
+    if (date || matrix || graphics_owner(context, receiver) || regex_pattern(context, receiver) || byte_array(context, receiver))
     {
         FVM_Value name = key;
         const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -52,6 +55,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         if (date)
         {
             return DateOperation(*this).write(*date, name, *assigned);
+        }
+        if (matrix)
+        {
+            return MatrixOperation(*this).write(*matrix, name, *assigned);
         }
         if (graphics_owner(context, receiver))
         {
@@ -87,7 +94,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     if (!assigned && (receiver.type == FVM_VALUE_STRING || builtin == NativeMath || builtin == NativeString ||
         builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray || builtin == NativeEndian ||
-        builtin == NativeByteArray || builtin == NativeObjectEncoding || builtin == NativeDate))
+        builtin == NativeByteArray || builtin == NativeObjectEncoding || builtin == NativeDate || gradient_option_class(builtin)))
     {
         FVM_Value name = key;
         const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -285,6 +292,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     else if (fvm_date_calendar::native(context, receiver))
     {
         present = has_date_member(name);
+    }
+    else if (const FVM_Object *matrix = matrix_value(context, receiver))
+    {
+        FVM_Value ignored;
+        present = read_matrix(*matrix, name, ignored) == FVM_OK || matrix_arity(name) != FVM_AVM2_NO_METHOD;
     }
     else if (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
     {

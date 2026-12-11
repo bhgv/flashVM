@@ -10,8 +10,10 @@
 #include "core_members.hpp"
 #include "date.hpp"
 #include "graphics.hpp"
+#include "graphics_gradient.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
+#include "matrix.hpp"
 #include "regexp.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../core/numeric_constants.h"
@@ -92,7 +94,8 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
     FVM_Value constant;
     if ((id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
-        (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK))
+        (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
+        (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK))
     {
         return raise_error(context, NativeReferenceError, "Cannot write a builtin constant", FVM_AVM2_READ_ONLY_ERROR);
     }
@@ -103,6 +106,10 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
 {
+    if (const FVM_Object *matrix = matrix_value(context, receiver))
+    {
+        return read_matrix(*matrix, key, out);
+    }
     if (regex_pattern(context, receiver))
     {
         return read_regexp(context, receiver, key, out);
@@ -128,6 +135,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
         return status;
     }
     const GlobalNative id = builtin_class_id(context, receiver);
+    if (gradient_option_class(id))
+    {
+        return read_gradient_constant(id, key, out);
+    }
     if (id == NativeEndian)
     {
         return read_endian(key, out);
@@ -216,6 +227,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return GraphicsOperation(*this).method(*clip, key, count, args, out);
     }
+    if (FVM_Object *matrix = matrix_value(script_.context, receiver))
+    {
+        return MatrixOperation(*this).method(*matrix, key, count, args, out);
+    }
     if (array_receiver(script_.context, receiver))
     {
         return visit_array(receiver, key, count, args, out);
@@ -254,6 +269,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         fvm_date_calendar::native(script_.context, receiver) ? date_arity(key, false) :
         id == NativeDate ? date_arity(key, true) :
         graphics_owner(script_.context, receiver) ? graphics_arity(key) :
+        matrix_value(script_.context, receiver) ? matrix_arity(key) :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;

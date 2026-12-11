@@ -231,8 +231,15 @@ native scene tree. These objects expose [`Graphics`](../src/avm2/graphics.hpp)
 with solid fill and stroke, lines and quadratic curves. The shape methods
 append rectangles, rounded rectangles, circles and ellipses to the same
 retained paths. `getChildAt`, `getChildIndex` and `removeChildAt` follow the
-native display order. AS3 gradients, child reordering and frame events are pending.
+native display order.
 [Display APIs](avm2-display/README.md) · [Pixel checks](../tests/fixtures/avm2/README.md#build-graphics-tests)
+
+**In v0.2117**, [gradient fills](avm2-display/beginGradientFill.md) and
+[gradient strokes](avm2-display/lineGradientStyle.md) use the retained
+MovieClip paint pipeline. SWF 9 scripts can place a gradient with
+[Matrix](avm2-display/Matrix.md) and use linear or radial sampling, an interior
+radial focus, three spread modes and encoded or linear-light RGB.
+Child reordering and frame events remain pending.
 
 - Bind AS3 `DisplayObject`, `Sprite`, `MovieClip`, `Stage` and `Graphics` to the existing scene tree, timelines, geometry and rasterization. Add frame events, input, event phases, listener registration and removal. Expand graphics, text and sound against the SWF 9 matrix.
 - **Acceptance.** A document class draws a shape, changes it on `ENTER_FRAME` and responds to a click. Compare pixels and event order. A nested clip advances its own timeline. Unloaded listeners receive no further events.

@@ -6,6 +6,7 @@
 #include "byte_array.hpp"
 #include "date.hpp"
 #include "graphics.hpp"
+#include "matrix.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -70,6 +71,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (builtin == NativeDate)
         {
             return DateOperation(*this).construct(count, args, out);
+        }
+        if (builtin == NativeMatrix)
+        {
+            return MatrixOperation(*this).construct(count, args, out);
         }
         if (builtin == NativeByteArray)
         {
@@ -197,7 +202,8 @@ static bool core_receiver(FVM_Context *context, const FVM_Value &receiver)
     const GlobalNative id = builtin_class_id(context, receiver);
     return receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
-        graphics_owner(context, receiver) || id == NativeString || id == NativeMath || id == NativeDate;
+        matrix_value(context, receiver) || graphics_owner(context, receiver) ||
+        id == NativeString || id == NativeMath || id == NativeDate;
 }
 
 

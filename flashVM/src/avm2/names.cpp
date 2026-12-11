@@ -3,7 +3,7 @@
  * RU: Разрешать статические имена ABC и распознавать публичные динамические ключи.
  */
 #include "names.hpp"
-#include "host_bindings.hpp"
+#include "builtin_names.hpp"
 #include "abc.hpp"
 #include "reader.hpp"
 #include "../details/hash_table.hpp"
@@ -55,76 +55,6 @@ bool charge(size_t &limit, unsigned long count, size_t width)
     }
     limit -= (size_t)count * width;
     return true;
-}
-
-
-/* EN: Compare text with a terminated identifier of a known length.
- * RU: Сравнить text с идентификатором name известной длины. */
-bool matches(const FVM_Value &text, const char *name, size_t size)
-{
-    return fvm_value_string_size(&text) == size && std::memcmp(text.string, name, size) == 0;
-}
-
-enum PackageFlag
-{
-    PublicPackage = 1U,    /* Empty public namespace. */
-    ExtensionPackage = 2U, /* flashvm. */
-    DisplayPackage = 4U,   /* flash.display. */
-    EventsPackage = 8U,    /* flash.events. */
-    NetPackage = 16U,      /* flash.net. */
-    ErrorsPackage = 32U,   /* flash.errors. */
-    AS3Package = 64U,      /* Exact AS3 builtin namespace URI. */
-    UtilsPackage = 128U,    /* flash.utils. */
-    ByteArrayInterface = 256U /* flash.utils:IDataInput or flash.utils:IDataOutput. */
-};
-
-/* EN: Classify namespace kind and URI for the exact built-in packages.
- * RU: Сопоставить тип и URI пространства с поддерживаемыми пакетами. */
-unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
-{
-    if (!fvm_value_string_size(&uri) && (kind == FVM_ABC_NAMESPACE || kind == FVM_ABC_PACKAGE_NS))
-    {
-        return PublicPackage;
-    }
-    if ((kind == FVM_ABC_NAMESPACE || kind == FVM_ABC_PACKAGE_NS) &&
-        matches(uri, "http://adobe.com/AS3/2006/builtin", sizeof("http://adobe.com/AS3/2006/builtin") - 1))
-    {
-        return AS3Package;
-    }
-    if (kind == FVM_ABC_NAMESPACE &&
-        (matches(uri, "flash.utils:IDataInput", sizeof("flash.utils:IDataInput") - 1) ||
-         matches(uri, "flash.utils:IDataOutput", sizeof("flash.utils:IDataOutput") - 1)))
-    {
-        return ByteArrayInterface;
-    }
-    if (kind == FVM_ABC_PACKAGE_NS)
-    {
-        if (matches(uri, "flashvm", sizeof("flashvm") - 1))
-        {
-            return ExtensionPackage;
-        }
-        if (matches(uri, "flash.display", sizeof("flash.display") - 1))
-        {
-            return DisplayPackage;
-        }
-        if (matches(uri, "flash.events", sizeof("flash.events") - 1))
-        {
-            return EventsPackage;
-        }
-        if (matches(uri, "flash.errors", sizeof("flash.errors") - 1))
-        {
-            return ErrorsPackage;
-        }
-        if (matches(uri, "flash.net", sizeof("flash.net") - 1))
-        {
-            return NetPackage;
-        }
-        if (matches(uri, "flash.utils", sizeof("flash.utils") - 1))
-        {
-            return UtilsPackage;
-        }
-    }
-    return 0;
 }
 
 
@@ -220,164 +150,20 @@ FVM_Result namespace_sets(const unsigned char *data, size_t size, const FVM_ABCP
 }
 
 
-/* EN: Determine the host and type spellings for a static local name.
- * RU: Распознать поддерживаемые имена типов и нативных функций. */
-void builtins(const FVM_Value &text, unsigned int packages, Name &out)
-{
-    if (packages & (PublicPackage | ErrorsPackage))
-    {
-        GlobalNative error = out.public_member ? error_class(text, false) : NoNative;
-        if (error == NoNative && (packages & ErrorsPackage))
-        {
-            error = error_class(text, true);
-        }
-        if (error != NoNative)
-        {
-            out.type = error_type(error);
-            out.native = error;
-            out.builtin_type = true;
-            return;
-        }
-    }
-    if (out.public_member)
-    {
-        struct TypeName
-        {
-            const char *name; /* Empty-public spelling. */
-            Type type;       /* Matching scalar type. */
-            GlobalNative id; /* Global token when exposed at runtime. */
-        };
-        const TypeName types[] = {
-            {"void", VoidType, NoNative}, {"Boolean", BooleanType, NativeBoolean},
-            {"Number", NumberType, NativeNumber}, {"int", IntType, NativeInt},
-            {"uint", UIntType, NativeUInt}, {"String", StringType, NativeString},
-            {"Object", ObjectType, NativeObject}, {"Function", FunctionType, NativeFunction},
-            {"Array", ArrayType, NativeArray}, {"RegExp", RegExpType, NativeRegExp}, {"Date", DateType, NativeDate}
-        };
-        for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i)
-        {
-            if (matches(text, types[i].name, std::strlen(types[i].name)))
-            {
-                out.type = types[i].type;
-                out.native = types[i].id;
-                out.builtin_type = true;
-                break;
-            }
-        }
-        if (matches(text, "trace", 5))
-        {
-            out.native = NativeTrace;
-        }
-        else if (matches(text, "undefined", sizeof("undefined") - 1))
-        {
-            out.native = NativeUndefined;
-        }
-        else if (matches(text, "NaN", sizeof("NaN") - 1))
-        {
-            out.native = NativeNaN;
-        }
-        else if (matches(text, "Infinity", sizeof("Infinity") - 1))
-        {
-            out.native = NativeInfinity;
-        }
-        else if (matches(text, "Math", sizeof("Math") - 1))
-        {
-            out.native = NativeMath;
-        }
-    }
-    struct ClassName
-    {
-        unsigned int package; /* Approved namespace mask. */
-        const char *text;     /* Exact counted class spelling. */
-        GlobalNative native;  /* Runtime class identity. */
-        Type type;           /* Reference coercion, or AnyType for an unimplemented type. */
-    };
-    const ClassName classes[] = {
-        {UtilsPackage, "ByteArray", NativeByteArray, ByteArrayType},
-        {UtilsPackage, "Endian", NativeEndian, AnyType},
-        {UtilsPackage, "IDataInput", NativeDataInput, DataInputType},
-        {UtilsPackage, "IDataOutput", NativeDataOutput, DataOutputType},
-        {EventsPackage, "EventDispatcher", NativeEventDispatcher, AnyType},
-        {DisplayPackage, "DisplayObject", NativeDisplayObject, DisplayObjectType},
-        {DisplayPackage, "InteractiveObject", NativeInteractiveObject, AnyType},
-        {DisplayPackage, "DisplayObjectContainer", NativeDisplayContainer, DisplayContainerType},
-        {DisplayPackage, "Shape", NativeShape, ShapeType},
-        {DisplayPackage, "Graphics", NativeGraphics, GraphicsType},
-        {DisplayPackage, "Sprite", NativeSprite, SpriteType},
-        {DisplayPackage, "MovieClip", NativeMovieClip, MovieClipType},
-        {DisplayPackage, "Loader", NativeLoader, LoaderType},
-        {DisplayPackage, "LoaderInfo", NativeLoaderInfo, LoaderInfoType},
-        {NetPackage, "URLRequest", NativeURLRequest, URLRequestType},
-        {NetPackage, "ObjectEncoding", NativeObjectEncoding, AnyType},
-        {EventsPackage, "Event", NativeEvent, EventType},
-        {EventsPackage, "IOErrorEvent", NativeIOErrorEvent, IOErrorEventType},
-        {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType}
-    };
-    for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); ++i)
-    {
-        const ClassName &klass = classes[i];
-        if ((packages & klass.package) && matches(text, klass.text, std::strlen(klass.text)))
-        {
-            out.native = klass.native;
-            out.type = klass.type;
-            out.builtin_type = klass.type != AnyType;
-            return;
-        }
-    }
-    if (!(packages & ExtensionPackage))
-    {
-        return;
-    }
-    if (matches(text, "Channel", 7))
-    {
-        out.native = NativeChannel;
-        out.type = ChannelType;
-    }
-    else if (matches(text, "Mutex", 5))
-    {
-        out.native = NativeMutex;
-        out.type = MutexType;
-    }
-    else if (matches(text, "Table", 5))
-    {
-        out.native = NativeTable;
-        out.type = TableType;
-    }
-    else if (matches(text, "Async", 5))
-    {
-        out.native = NativeAsync;
-    }
-    else if (matches(text, "Task", 4))
-    {
-        out.type = TaskType;
-    }
-    else if (matches(text, "TaskResult", 10))
-    {
-        out.type = TaskResultType;
-    }
-    else if (matches(text, "Ref", 3))
-    {
-        out.native = NativeRef;
-        out.type = RefType;
-    }
-    out.builtin_type = out.type != AnyType;
-}
-
-
 /* EN: Load the static portions of name records and classify their namespace masks.
  * RU: Прочитать статические поля имён и распознать их пространства. */
 FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool &pool,
                        const fvm_detail::vector<FVM_Value> &strings, Names &out, size_t limit)
 {
     out.values.resize(pool.count);
-    fvm_detail::vector<unsigned char> set_kinds(out.sets.size());
+    fvm_detail::vector<unsigned short> set_kinds(out.sets.size());
     for (size_t i = 1; i < out.sets.size(); ++i)
     {
         const NamespaceSet &set = out.sets[i];
         for (size_t j = 0; j < set.count; ++j)
         {
             const Namespace &entry = out.spaces[out.namespace_members[set.first + j]];
-            set_kinds[i] |= static_cast<unsigned char>(entry.packages);
+            set_kinds[i] |= static_cast<unsigned short>(entry.packages);
         }
     }
     FVM_ABCReader reader(data, size, pool.offset);

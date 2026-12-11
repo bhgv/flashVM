@@ -3,6 +3,7 @@
  * RU: Создавать классы AVM2 и выполнять их инициализаторы.
  */
 #include "activation.hpp"
+#include "graphics_gradient.hpp"
 #include "scalar_classes.hpp"
 #include "activation_slots.hpp"
 #include "loader.hpp"
@@ -58,7 +59,7 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
     default:
         break;
     }
-    if (id == NativeMath || id == NativeEndian || id == NativeObjectEncoding ||
+    if (id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || gradient_option_class(id) ||
         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType)
     {
         return builtin_class(movie, id, out);

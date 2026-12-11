@@ -3,6 +3,7 @@
 #include "../render/quality_internal.hpp"
 
 #include "gradient.hpp"
+#include "gradient_constants.h"
 #include <cmath>
 
 namespace
@@ -164,10 +165,10 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *c,
         return r;
     }
     /* Normalize SWF's +/-16384 twips before composing shape-local and world transforms. */
-    gradient.matrix.xx = 819.2 * (world.xx * local.xx + world.xy * local.yx);
-    gradient.matrix.yx = 819.2 * (world.yx * local.xx + world.yy * local.yx);
-    gradient.matrix.xy = 819.2 * (world.xx * local.xy + world.xy * local.yy);
-    gradient.matrix.yy = 819.2 * (world.yx * local.xy + world.yy * local.yy);
+    gradient.matrix.xx = FVM_MOVIECLIP_GRADIENT_RADIUS * (world.xx * local.xx + world.xy * local.yx);
+    gradient.matrix.yx = FVM_MOVIECLIP_GRADIENT_RADIUS * (world.yx * local.xx + world.yy * local.yx);
+    gradient.matrix.xy = FVM_MOVIECLIP_GRADIENT_RADIUS * (world.xx * local.xy + world.xy * local.yy);
+    gradient.matrix.yy = FVM_MOVIECLIP_GRADIENT_RADIUS * (world.yx * local.xy + world.yy * local.yy);
     gradient.matrix.x0 = world.xx * local.x0 + world.xy * local.y0 + world.x0;
     gradient.matrix.y0 = world.yx * local.x0 + world.yy * local.y0 + world.y0;
     for (unsigned int i = 0; i < 4; ++i)

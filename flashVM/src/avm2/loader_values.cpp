@@ -9,6 +9,7 @@
 #include "host_bindings.hpp"
 #include "activation.hpp"
 #include "graphics.hpp"
+#include "graphics_gradient.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
 
@@ -162,7 +163,8 @@ const char *loader_event_name(LoaderEvent event)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && (id < NativeEventDispatcher || id > NativeProgressEvent) && core_class_type(id) == AnyType)
+    if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && !gradient_option_class(id) &&
+        (id < NativeEventDispatcher || id > NativeProgressEvent) && core_class_type(id) == AnyType)
     {
         return FVM_UNSUPPORTED;
     }
@@ -272,6 +274,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return display_matches(object, type);
     case GraphicsType:
         return graphics_owner(context, value) != 0;
+    case MatrixType:
+        return kind == FVM_RESOURCE_AVM2_MATRIX;
     case LoaderType:
         return loader_info(object) != 0;
     case LoaderInfoType:

@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_GRAPHICS_HPP
 #define FVM_AVM2_GRAPHICS_HPP
 #include "names.hpp"
+#include "flashvm/gradient.h"
 
 namespace fvm_avm2
 {
@@ -57,6 +58,16 @@ FVM_Result draw_graphics_shape(FVM_Object &clip, const FVM_Value &key, const FVM
 class GraphicsOperation
 {
     Activation &frame_; /* Rooted call operands and shared work state. */
+
+
+    /* [GC:] EN: Snapshot and publish one gradient argument set.
+     * RU: Скопировать аргументы градиента и установить готовый стиль. */
+    FVM_Result gradient(FVM_Object &clip, bool stroke, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Read colors, opacity and positions from three equally sized Arrays.
+     * RU: Прочитать цвета, непрозрачность и позиции из трёх массивов одинаковой длины. */
+    FVM_Result gradient_stops(const FVM_Value *arrays, FVM_GradientStop *stops, unsigned int &count);
 
   public:
 

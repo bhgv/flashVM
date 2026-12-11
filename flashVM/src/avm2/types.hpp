@@ -52,6 +52,7 @@ enum Type
     SpriteType,        /* Native Sprite or MovieClip. */
     MovieClipType,     /* Native timeline clip. */
     GraphicsType,      /* Pen and retainable owner binding. */
+    MatrixType,        /* Native affine Matrix or null. */
     LoaderType,        /* Native Loader container or null. */
     LoaderInfoType,    /* LoaderInfo state or null. */
     URLRequestType,    /* Native URLRequest or null. */

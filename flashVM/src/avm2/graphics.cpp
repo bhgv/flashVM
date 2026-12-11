@@ -32,8 +32,9 @@ const PenMethod Methods[] = {
     {"clear", 0, 0, false}, {"beginFill", 1, 2, false}, {"endFill", 0, 0, false},
     {"lineStyle", 0, 8, false}, {"moveTo", 2, 2, false}, {"lineTo", 2, 2, false},
     {"curveTo", 4, 4, false}, {"drawRect", 4, 4, true}, {"drawCircle", 3, 3, true},
-    {"drawEllipse", 4, 4, true}, {"drawRoundRect", 5, 6, true}
-}; /* Flash 9 solid paint and path-building methods. */
+    {"drawEllipse", 4, 4, true}, {"drawRoundRect", 5, 6, true},
+    {"beginGradientFill", 4, 8, false}, {"lineGradientStyle", 4, 8, false}
+}; /* Flash 9 paint and path-building methods. */
 
 
 /* EN: Find an exact method by its counted key.
@@ -106,6 +107,11 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
     if (count < method->minimum || count > method->maximum)
     {
         return raise_error(context, NativeArgumentError, "Wrong number of Graphics arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    const bool gradient_stroke = core_name(key, "lineGradientStyle");
+    if (gradient_stroke || core_name(key, "beginGradientFill"))
+    {
+        return gradient(clip, gradient_stroke, count, args, out);
     }
     const bool fill = core_name(key, "beginFill");
     const bool stroke = core_name(key, "lineStyle");

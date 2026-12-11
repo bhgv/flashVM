@@ -366,6 +366,9 @@ a minimal ABC built in memory.
 [GraphicsMovie.as](demo/GraphicsMovie.as) draws overlapping shapes, stroked
 paths and a translucent fill. The test checks native types, child order,
 hidden and removed shapes and the effect of `clear`.
+The gradient cases verify color stops, reflected and repeated spread, an interior
+focus and linear-light interpolation. They modify the source arrays and
+matrix, try invalid replacements, and compare the retained result.
 Build with Flex and the Flash Player 9 `playerglobal.swc`.
 
 ```sh

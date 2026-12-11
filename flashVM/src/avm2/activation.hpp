@@ -104,6 +104,7 @@ class Activation
 {
     friend class ArrayOrder;                       /* Uses regular AVM2 coercion, calls and property access. */
     friend class GraphicsOperation;                /* Uses AS3 numeric and string coercion. */
+    friend class MatrixOperation;                  /* Coerces typed coefficients and method arguments. */
     friend class DateOperation;                    /* AS3 coercion for Date methods and properties. */
     friend class ByteArrayOperation;               /* Uses regular AVM2 argument and property coercion. */
     friend class RegexOperation;                   /* Uses regular AVM2 coercion and callback invocation. */

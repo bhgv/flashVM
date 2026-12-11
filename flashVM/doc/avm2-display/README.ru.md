@@ -26,3 +26,9 @@
 ### Graphics
 
 [beginFill](beginFill.ru.md) · [endFill](endFill.ru.md) · [clear](clear.ru.md) · [lineStyle](lineStyle.ru.md) · [moveTo](moveTo.ru.md) · [lineTo](lineTo.ru.md) · [curveTo](curveTo.ru.md) · [drawRect](drawRect.ru.md) · [drawRoundRect](drawRoundRect.ru.md) · [drawCircle](drawCircle.ru.md) · [drawEllipse](drawEllipse.ru.md)
+
+[beginGradientFill](beginGradientFill.ru.md) · [lineGradientStyle](lineGradientStyle.ru.md)
+
+### Matrix
+
+[Matrix](Matrix.ru.md) · [createGradientBox](createGradientBox.ru.md) · [createBox](createBox.ru.md) · [clone](clone.ru.md) · [concat](concat.ru.md) · [identity](identity.ru.md) · [rotate](rotate.ru.md) · [scale](scale.ru.md) · [translate](translate.ru.md)

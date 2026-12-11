@@ -65,7 +65,11 @@ enum GlobalNative
     NativeObjectEncoding,      /* flash.net.ObjectEncoding. */
     NativeDate,                /* Global AS3 Date class. */
     NativeShape,               /* flash.display.Shape. */
-    NativeGraphics             /* flash.display.Graphics. */
+    NativeGraphics,            /* flash.display.Graphics. */
+    NativeMatrix,              /* flash.geom.Matrix. */
+    NativeGradientType,        /* flash.display.GradientType constants. */
+    NativeSpreadMethod,        /* flash.display.SpreadMethod constants. */
+    NativeInterpolationMethod  /* flash.display.InterpolationMethod constants. */
 };
 
 

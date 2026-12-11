@@ -7,6 +7,30 @@
 #include "flashvm/gradient.h"
 
 
+/* EN: Validated gradient values before their copy to a clip's private state.
+ * RU: Проверенные параметры градиента до копирования в состояние клипа. */
+struct FVM_ClipGradient
+{
+    FVM_Affine matrix;         /* Maps unnormalized script gradient coordinates to local pixels. */
+    FVM_GradientType type;     /* Linear or radial geometry. */
+    FVM_GradientSpread spread; /* Behavior outside the endpoints. */
+    unsigned int interpolation; /* Encoded RGB or linear-light RGB. */
+    double focal;              /* Interior radial focus, or zero. */
+    const FVM_GradientStop *stops; /* Ordered caller storage borrowed only during publication. */
+    unsigned int count;        /* Number of valid stop entries. */
+};
+
+
+/* EN: Test whether a bounded script matrix can be inverted for sampling.
+ * RU: Проверить, можно ли обратить матрицу с ограниченными значениями. */
+bool fvm_movieclip_gradient_matrix_valid(const FVM_Affine &matrix);
+
+
+/* [GC:] EN: Copy validated style into data. Preserve existing paths and publish atomically.
+ * RU: Скопировать проверенный стиль в data целиком, сохранив существующие контуры. */
+FVM_Result fvm_movieclip_publish_gradient(FVM_Object &data, const FVM_ClipGradient &style, bool stroke);
+
+
 /* [GC:] Read immutable managed gradient data and draw with its composed matrix/color transform. */
 FVM_Result fvm_movieclip_gradient_draw(FVM_Context *,
                                        FVM_Object *paint,

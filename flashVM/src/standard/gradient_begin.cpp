@@ -104,10 +104,10 @@ FVM_Result matrix(FVM_Context *c, FVM_Object *o, FVM_Affine &out)
             return r;
         }
         double cosine = std::cos(rotation), sine = std::sin(rotation);
-        out.xx = cosine * width / 1638.4;
-        out.yx = sine * height / 1638.4;
-        out.xy = -sine * width / 1638.4;
-        out.yy = cosine * height / 1638.4;
+        out.xx = cosine * width / FVM_MOVIECLIP_GRADIENT_DIAMETER;
+        out.yx = sine * height / FVM_MOVIECLIP_GRADIENT_DIAMETER;
+        out.xy = -sine * width / FVM_MOVIECLIP_GRADIENT_DIAMETER;
+        out.yy = cosine * height / FVM_MOVIECLIP_GRADIENT_DIAMETER;
         out.x0 = x + width / 2;
         out.y0 = y + height / 2;
     }
@@ -149,8 +149,7 @@ FVM_Result matrix(FVM_Context *c, FVM_Object *o, FVM_Affine &out)
             return r;
         }
     }
-    double determinant = out.xx * out.yy - out.xy * out.yx;
-    return std::fabs(determinant) * 819.2 * 819.2 >= 1e-20 ? FVM_OK : FVM_INVALID_ARGUMENT;
+    return fvm_movieclip_gradient_matrix_valid(out) ? FVM_OK : FVM_INVALID_ARGUMENT;
 }
 
 
@@ -264,71 +263,6 @@ FVM_Result stops(FVM_Context *c, const FVM_Value *args, FVM_GradientStop *out, u
 }
 
 
-/* [GC:] Allocate a copied ramp whose ownership is later transferred atomically to the clip state.
- */
-FVM_Result descriptor(FVM_Context *c,
-                      const FVM_Affine &matrix,
-                      bool radial,
-                      FVM_GradientSpread spread,
-                      unsigned int interpolation,
-                      double focal,
-                      const FVM_GradientStop *values,
-                      unsigned int count,
-                      FVM_Object **out)
-{ /* [GC:] Temporary record and stop-table edges are protected by the native barrier. */
-    FVM_Object *record = 0, *table = 0;
-    /* [GC:] Allocate the immutable matrix/type record. */
-    FVM_Result r = fvm_object_create(c, &record);
-    if (r == FVM_OK)
-    { /* [GC:] Allocate its managed ordered control-point table. */
-        r = fvm_object_create(c, &table);
-    }
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    record->properties["type"] = scalar(radial ? 1 : 0);
-    if (spread != FVM_GRADIENT_SPREAD_PAD)
-    {
-        record->properties["spread"] = scalar(spread); /* Legacy records omit the default mode. */
-    }
-    if (interpolation != FVM_GRADIENT_INTERPOLATION_RGB)
-    {
-        record->properties["interpolation"] = scalar(interpolation); /* Missing means legacy RGB. */
-    }
-    if (focal != 0)
-    {
-        record->properties["focal"] = scalar(focal); /* Legacy centered records omit the default. */
-    }
-    record->properties["xx"] = scalar(matrix.xx);
-    record->properties["yx"] = scalar(matrix.yx);
-    record->properties["xy"] = scalar(matrix.xy);
-    record->properties["yy"] = scalar(matrix.yy);
-    record->properties["x0"] = scalar(matrix.x0);
-    record->properties["y0"] = scalar(matrix.y0);
-    /* [GC:] The descriptor owns its table before any stops are constructed. */
-    record->properties["stops"] = managed(table);
-    for (unsigned int i = 0; i < count; ++i)
-    { /* [GC:] Hold one stop until its table retains the copied scalar data. */
-        FVM_Object *stop = 0;
-        /* [GC:] Allocate a managed control point without borrowing the caller's arrays. */
-        r = fvm_object_create(c, &stop);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
-        stop->properties["ratio"] = scalar(std::floor(values[i].ratio * 255 + 0.5));
-        stop->properties["r"] = scalar(values[i].color.r);
-        stop->properties["g"] = scalar(values[i].color.g);
-        stop->properties["b"] = scalar(values[i].color.b);
-        stop->properties["a"] = scalar(values[i].color.a);
-        /* [GC:] Publish the stop edge before allocating the next record. */
-        table->indexed[i] = managed(stop);
-    }
-    /* [GC:] Return the finished graph for adoption by the clip's drawing state. */
-    *out = record;
-    return FVM_OK;
-}
 } // namespace
 
 
@@ -477,33 +411,9 @@ gradient_begin(FVM_Context *c, FVM_Object *clip, unsigned int argc, const FVM_Va
     {
         return r == FVM_INVALID_ARGUMENT ? FVM_OK : r;
     }
-    /* [GC:] Hold the complete new descriptor until its drawing-state map is published. */
-    FVM_Object *record = 0;
-    r = descriptor(c, local, radial, mode, interpolation_mode, focal, values, count, &record);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    /* [GC:] Stage all drawing links before adopting the new style; OOM preserves the old style. */
-    Properties next = data->properties;
-    /* [GC:] The clip owns the copied ramp independently of the caller's arrays and matrix. */
-    next[stroke ? "lineGradient" : "gradient"] = managed(record);
-    /* [GC:] A new gradient replaces the current bitmap style, not completed path descriptors. */
-    if (!stroke)
-    {
-        next.erase("bitmap");
-    }
-    /* [GC:] A fresh path adopts this descriptor when the next geometry command is issued. */
-    next["active"] = managed(0);
-    if (!stroke)
-    {
-        next["fill"] = scalar(1);
-        next["rgb"] = scalar(0);
-        next["alpha"] = scalar(100);
-    }
-    /* [GC:] Publish the complete ownership graph; replaced temporary edges are then released. */
-    data->properties.swap(next);
-    return FVM_OK;
+    const FVM_ClipGradient style = {local, radial ? FVM_GRADIENT_RADIAL : FVM_GRADIENT_LINEAR,
+        mode, interpolation_mode, focal, values, count};
+    return fvm_movieclip_publish_gradient(*data, style, stroke);
 }
 
 

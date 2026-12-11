@@ -26,3 +26,9 @@ complete synchronously in the movie context.
 ### Graphics
 
 [beginFill](beginFill.md) · [endFill](endFill.md) · [clear](clear.md) · [lineStyle](lineStyle.md) · [moveTo](moveTo.md) · [lineTo](lineTo.md) · [curveTo](curveTo.md) · [drawRect](drawRect.md) · [drawRoundRect](drawRoundRect.md) · [drawCircle](drawCircle.md) · [drawEllipse](drawEllipse.md)
+
+[beginGradientFill](beginGradientFill.md) · [lineGradientStyle](lineGradientStyle.md)
+
+### Matrix
+
+[Matrix](Matrix.md) · [createGradientBox](createGradientBox.md) · [createBox](createBox.md) · [clone](clone.md) · [concat](concat.md) · [identity](identity.md) · [rotate](rotate.md) · [scale](scale.md) · [translate](translate.md)

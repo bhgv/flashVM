@@ -138,4 +138,5 @@
 #define FVM_RESOURCE_AVM2_REGEXP 88 /* Owner-local compiled pattern with a rooted source and mutable cursor. */
 #define FVM_RESOURCE_AVM2_BYTE_ARRAY 89 /* Owner-local binary data with a cursor and byte order. */
 #define FVM_RESOURCE_AVM2_GRAPHICS 90 /* AS3 pen retaining its native MovieClip. */
+#define FVM_RESOURCE_AVM2_MATRIX 91 /* Typed AS3 affine coefficients in a managed object. */
 #endif

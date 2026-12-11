@@ -51,11 +51,46 @@ Bytes graphics_movie()
 }
 
 
+/* EN: Compare gradient sample phases and color-space behavior using interior pixels.
+ * RU: Сверить фазы градиентов и цветовое пространство по внутренним пикселям. */
+bool verify_gradients(const unsigned char *pixels, unsigned int width)
+{
+    const unsigned char *rgb = pixels + 4 * (54 * width + 13);
+    const unsigned char *reflect_a = pixels + 4 * (54 * width + 32);
+    const unsigned char *reflect_b = pixels + 4 * (54 * width + 35);
+    const unsigned char *radial_near = pixels + 4 * (55 * width + 66);
+    const unsigned char *radial_far = pixels + 4 * (55 * width + 57);
+    const unsigned char *repeat_a = pixels + 4 * (69 * width + 7);
+    const unsigned char *repeat_b = pixels + 4 * (69 * width + 15);
+    const unsigned char *repeat_light = pixels + 4 * (69 * width + 13);
+    const unsigned char *linear = pixels + 4 * (84 * width + 11);
+    const bool rgb_mix = std::abs(static_cast<int>(rgb[0]) - 135) <= 4 && rgb[1] == 0 &&
+        std::abs(static_cast<int>(rgb[2]) - 120) <= 4 && rgb[3] == 255;
+    const bool reflected = std::abs(static_cast<int>(reflect_a[0]) - static_cast<int>(reflect_b[0])) <= 2 &&
+        reflect_a[0] >= 40 && reflect_a[0] <= 55 && reflect_a[3] == 255 && reflect_b[3] == 255;
+    const bool focal = radial_near[0] > radial_far[0] + 20 &&
+        radial_near[1] == 255 && radial_far[1] == 255 && radial_near[3] == 255 && radial_far[3] == 255;
+    const bool repeat = std::abs(static_cast<int>(repeat_a[0]) - static_cast<int>(repeat_b[0])) <= 2 &&
+        repeat_a[0] >= 40 && repeat_a[0] <= 55 && repeat_light[0] > 220 &&
+        repeat_a[3] == 255 && repeat_b[3] == 255 && repeat_light[3] == 255;
+    const bool linear_light = std::abs(static_cast<int>(linear[0]) - 182) <= 5 &&
+        linear[0] == linear[1] && linear[1] == linear[2] && linear[3] == 255;
+    if (!(rgb_mix && reflected && focal && repeat && linear_light))
+    {
+        std::fprintf(stderr, "Gradient samples: RGB %d,%d,%d,%d reflect %d/%d focal %d/%d repeat %d/%d/%d linear %d\n",
+            rgb[0], rgb[1], rgb[2], rgb[3], reflect_a[0], reflect_b[0], radial_near[0], radial_far[0],
+            repeat_a[0], repeat_b[0], repeat_light[0], linear[0]);
+        return false;
+    }
+    return true;
+}
+
+
 /* EN: Compare interior and empty pixels from the shared renderer against an independent oracle.
  * RU: Сверить внутренние и пустые пиксели общего растеризатора с эталоном. */
 bool verify_pixels(FVM_Context *context, FVM_Object *root)
 {
-    const unsigned int width = 64, height = 48;
+    const unsigned int width = 80, height = 92;
     unsigned char pixels[width * height * 4] = {0};
     FVM_RasterSurface surface = {pixels, width, height, width * 4};
     const FVM_Result rendered = fvm_movieclip_render(context, root, &surface);
@@ -70,7 +105,9 @@ bool verify_pixels(FVM_Context *context, FVM_Object *root)
         {40, 2, 0, 0, 0, 0}, {26, 4, 0, 0, 0, 0},
         {5, 33, 0, 0, 0, 0}, {28, 32, 0, 0, 0, 0},
         {47, 33, 0, 204, 204, 128}, {16, 42, 102, 0, 102, 255},
-        {28, 43, 0, 0, 0, 0}, {57, 27, 0, 0, 0, 0}
+        {28, 43, 0, 0, 0, 0}, {57, 27, 0, 0, 0, 0},
+        {3, 54, 255, 0, 0, 255}, {24, 54, 0, 0, 255, 255},
+        {35, 69, 0, 0, 0, 0}, {30, 84, 136, 170, 51, 255}
     };
     for (size_t i = 0; i < sizeof(samples) / sizeof(*samples); ++i)
     {
@@ -88,7 +125,7 @@ bool verify_pixels(FVM_Context *context, FVM_Object *root)
             return false;
         }
     }
-    return true;
+    return verify_gradients(pixels, width);
 }
 
 
@@ -146,7 +183,9 @@ int main(int argc, char **argv)
     const char *const lines[] = {
         "types true true true true true true true true",
         "list 2 2 true true true true 1 true true 2 1 12",
-        "remove true true 2 true", "styles true true 5", "bounds 2006", "coordinate 2004 12"
+        "remove true true 2 true", "styles true true 5", "bounds 2006", "coordinate 2004 12",
+        "matrix true true 2 1 0 16 -81 0 -240 3 true", "gradient length 2004", "gradient order 2004",
+        "gradient singular 2004", "gradient radial repeat rgb"
     };
     const std::vector<std::string> expected(lines, lines + sizeof(lines) / sizeof(*lines));
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
