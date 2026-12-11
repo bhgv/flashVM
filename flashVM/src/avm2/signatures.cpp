@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Stage fixed method signatures and verify their types across class overrides.
- * RU: Подготовить фиксированные сигнатуры и проверить типы при переопределении методов.
+ * EN: Stage method signatures and verify their types across class overrides.
+ * RU: Подготовить сигнатуры и проверить типы при переопределении методов.
  */
 #include "prepare.hpp"
 #include "reader.hpp"
@@ -30,7 +30,8 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
     FVM_AVM2Movie &movie = linker.movie;
     const size_t limit = linker.limit;
     const FVM_ABCMethod &encoded = block.signatures[index];
-    if (encoded.flags & ~(FVM_ABC_METHOD_OPTIONAL | FVM_ABC_METHOD_NAMES | FVM_ABC_METHOD_ACTIVATION))
+    if (encoded.flags & ~(FVM_ABC_METHOD_OPTIONAL | FVM_ABC_METHOD_NAMES |
+                          FVM_ABC_METHOD_ACTIVATION | FVM_ABC_METHOD_REST))
     {
         return FVM_UNSUPPORTED;
     }
@@ -48,6 +49,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
     method.parameters = movie.parameters.size();
     method.parameter_count = encoded.parameters;
     method.required = encoded.parameters - encoded.optional;
+    method.rest = (encoded.flags & FVM_ABC_METHOD_REST) != 0;
     FVM_ABCReader types(block.source.data, block.source.size, encoded.parameter_types);
     FVM_ABCReader defaults(block.source.data, block.source.size, encoded.option_data);
     for (size_t i = 0; i < method.parameter_count; ++i)
@@ -92,7 +94,8 @@ FVM_Result verify_override(Linker &linker, size_t inherited, size_t overriding)
     const Block &derived = *linker.blocks[movie.entries[movie.methods[overriding].entry].block];
     const FVM_ABCMethod &first = base.signatures[inherited - base.base];
     const FVM_ABCMethod &second = derived.signatures[overriding - derived.base];
-    if (first.parameters != second.parameters || first.optional != second.optional)
+    if (first.parameters != second.parameters || first.optional != second.optional ||
+        ((first.flags ^ second.flags) & FVM_ABC_METHOD_REST))
     {
         return FVM_INVALID_ARGUMENT;
     }

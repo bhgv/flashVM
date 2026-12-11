@@ -6,6 +6,7 @@
 #define FVM_AVM2_ACTIVATION_HPP
 #include "initializer.hpp"
 #include "class_layout.hpp"
+#include "function_members.hpp"
 #include "instance.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
@@ -263,6 +264,17 @@ class Activation
     /* [GC:] Implement AS3 Array construction with sparse length or copied elements.
      * RU: Создать Array в AS3 с разреженной длиной или копиями элементов. */
     FVM_Result construct_array(size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Copy count rooted values from args into an exact-length Array in out.
+     * RU: Скопировать count удерживаемых значений args в Array точной длины в out. */
+    FVM_Result copy_arguments(size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Invoke function's native call/apply member with count rooted args.
+     * RU: Вызвать встроенное свойство call/apply объекта function с count удерживаемыми args. */
+    FVM_Result call_function_member(const FVM_Value &function, FunctionMember member, size_t count,
+                                    const FVM_Value *args, FVM_Value &out);
 
 
     /* [GC:] EN: Read or write an approved public member using the rooted stack key.

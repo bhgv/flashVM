@@ -3,6 +3,7 @@
  * RU: Связывать статические члены и члены экземпляров и проверять переопределения.
  */
 #include "prepare.hpp"
+#include "abc_ids.h"
 #include "class_layout.hpp"
 
 namespace fvm_avm2
@@ -52,7 +53,7 @@ FVM_Result accessor_signature(Linker &linker, const Block &block, unsigned long 
         return FVM_OK;
     }
     const bool getter = kind == GetterBinding;
-    if (method.parameters != (getter ? 0U : 1U) || method.optional)
+    if (method.parameters != (getter ? 0U : 1U) || method.optional || (method.flags & FVM_ABC_METHOD_REST))
     {
         return FVM_INVALID_ARGUMENT;
     }

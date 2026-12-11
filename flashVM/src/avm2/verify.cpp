@@ -156,7 +156,8 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     FVM_AVM2Movie &movie = linker.movie;
     const FVM_ABCBody &body = block.bodies[index];
     const FVM_ABCMethod &signature = block.signatures[index];
-    if (!body.code_size || body.local_count <= signature.parameters)
+    if (!body.code_size ||
+        body.local_count <= signature.parameters + ((signature.flags & FVM_ABC_METHOD_REST) ? 1U : 0U))
     {
         return FVM_INVALID_ARGUMENT;
     }

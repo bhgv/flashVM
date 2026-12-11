@@ -72,14 +72,32 @@ FVM_Result Activation::construct_array(size_t count, const FVM_Value *args, FVM_
     {
         return raise_error(context, NativeRangeError, "Array index is not a positive integer", FVM_AVM2_ARRAY_LENGTH_ERROR);
     }
+    if (!length_only)
+    {
+        return copy_arguments(count, args, out);
+    }
     FVM_Object *array = 0;
-    FVM_Result status = fvm_array_create_like(context, 0, static_cast<unsigned long>(length), &array, true);
+    const FVM_Result status = fvm_array_create_like(context, 0, static_cast<unsigned long>(length), &array, true);
+    if (status == FVM_OK)
+    {
+        out = fvm_movieclip_storage::object(array);
+    }
+    return status;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::copy_arguments(size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Context *context = script_.context;
+    FVM_Object *array = 0;
+    FVM_Result status = fvm_array_create_like(context, 0, static_cast<unsigned long>(count), &array, true);
     if (status != FVM_OK)
     {
         return status;
     }
     FVM_ObjectRootScope root(context, array);
-    for (size_t i = 0; !length_only && i < count; ++i)
+    for (size_t i = 0; i < count; ++i)
     {
         status = script_.work.step();
         if (status == FVM_OK)

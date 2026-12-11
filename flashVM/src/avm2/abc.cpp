@@ -434,3 +434,11 @@ FVM_Result fvm_abc_read_trait(const unsigned char *data, size_t size, size_t &of
     out = record;
     return FVM_OK;
 }
+
+
+/* EN/RU: See abc.hpp. / См. abc.hpp. */
+bool fvm_abc_accepts_arguments(const FVM_ABCMethod &signature, size_t count)
+{
+    return count >= signature.parameters - signature.optional &&
+        (count <= signature.parameters || (signature.flags & FVM_ABC_METHOD_REST));
+}

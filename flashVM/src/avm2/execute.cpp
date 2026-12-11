@@ -3,6 +3,7 @@
  * RU: Исполнять проверенные активации ABC с общими значениями и бюджетом FlashVM.
  */
 #include "handlers.hpp"
+#include "abc_ids.h"
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "flashvm/exception.h"
@@ -239,8 +240,11 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
             outer_count = captured;
         }
     }
-    if (count < method.required || count > method.parameter_count || method.outer_required > outer_count ||
-        (!outer && outer_count > 1))
+    if (count < method.required || (!method.rest && count > method.parameter_count))
+    {
+        return raise_error(script.context, NativeArgumentError, "Argument count mismatch", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    if (method.outer_required > outer_count || (!outer && outer_count > 1))
     {
         return FVM_ERROR;
     }
@@ -261,6 +265,16 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         FVM_Value &local = activation.locals_[i + 1];
         local = i < count ? args[i] : parameter.initial;
         const FVM_Result result = coerce_linked(script.movie, local, parameter.type, parameter.klass);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (method.rest)
+    {
+        const size_t extra = count > method.parameter_count ? count - method.parameter_count : 0;
+        const FVM_Result result = activation.copy_arguments(extra, extra ? args + method.parameter_count : 0,
+            activation.locals_[1 + method.parameter_count]);
         if (result != FVM_OK)
         {
             return result;

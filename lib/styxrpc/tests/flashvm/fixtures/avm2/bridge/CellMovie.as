@@ -12,11 +12,10 @@ package bridge {
         // RU: Изменить ячейку каждой VM и вернуть ту же аренду.
         public function CellMovie() {
             var wire:Channel = Channel.open("/avm2-cells");
-            var change:ICellChange = new CellChange();
             var own:Ref = new Ref(4);
             wire.send(own);
             wire.recv();
-            wire.send(change.increase(own, 1));
+            wire.send(forwardChanges(own, 1));
             var incoming:* = wire.recv();
             var unrelated:* = {value: 7};
             if (!(incoming is Ref) || (unrelated is Ref) || (unrelated as Ref) != null) {
@@ -25,16 +24,20 @@ package bridge {
             var foreign:Ref = incoming as Ref;
             wire.send(true);
             var steps:Ref = wire.recv() as Ref;
-            var amount:Number = 0;
+            var actual:Array = [foreign];
             for each (var step:Number in steps.value) {
-                amount += step;
+                actual.push(step);
             }
+            var forward:Function = forwardChanges;
             var returned:Ref;
             var cleaned:Boolean = false;
             try {
                 throw foreign;
             } catch (captured:Ref) {
-                returned = change.increase(captured, amount);
+                if (captured !== actual[0]) {
+                    throw "Ref identity was lost in the argument list";
+                }
+                returned = forward.apply(null, actual) as Ref;
             } finally {
                 cleaned = true;
             }
@@ -43,6 +46,17 @@ package bridge {
             }
             wire.send(returned);
             trace("PASS AVM2 interface called a native Ref");
+        }
+
+        // EN: Sum remote values in a rest Array and change the same live Ref.
+        // RU: Сложить удалённые значения из rest и изменить тот же живой Ref.
+        private function forwardChanges(cell:Ref, ...steps):Ref {
+            var amount:Number = 0;
+            for each (var step:Number in steps) {
+                amount += step;
+            }
+            var change:ICellChange = new CellChange();
+            return change.increase(cell, amount);
         }
     }
 }

@@ -278,7 +278,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
             return FVM_INVALID_ARGUMENT;
         }
         const FVM_ABCMethod &callee = block.signatures[value];
-        if (arguments < callee.parameters - callee.optional || arguments > callee.parameters)
+        if (!fvm_abc_accepts_arguments(callee, arguments))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -407,8 +407,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         const Class &base = linker.movie.classes[parent];
         const Block &declaring = *linker.blocks[linker.movie.entries[base.entry].block];
         const FVM_ABCMethod &constructor = declaring.signatures[base.instance_init - declaring.base];
-        return record.op.arguments >= constructor.parameters - constructor.optional &&
-            record.op.arguments <= constructor.parameters ? FVM_OK : FVM_INVALID_ARGUMENT;
+        return fvm_abc_accepts_arguments(constructor, record.op.arguments) ? FVM_OK : FVM_INVALID_ARGUMENT;
     }
     case NewClass:
         if (!reader.number(value))

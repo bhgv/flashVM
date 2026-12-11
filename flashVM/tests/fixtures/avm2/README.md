@@ -219,3 +219,18 @@ The profile verifies ordinary compiled loop indices within their activation.
 Pass both generated movies to [flashvm_tests_avm2_enumeration](../../avm2_enumeration.cpp).
 With no arguments the test assembles SWF 9 in memory and rejects invalid register
 operands and stack underflow.
+
+## Build variadic call tests
+
+[VariadicMovie.as](demo/VariadicMovie.as) covers rest arrays, optional
+parameters, bound Function methods, sparse argument lists, typed errors
+and a variadic superclass constructor. Generate both variants with Flash
+Player 9's `playerglobal.swc` available to the Flex SDK.
+
+```sh
+./build-variadic.sh /tmp/flashvm-variadic
+```
+
+Pass both movies to [flashvm_tests_avm2_variadic](../../avm2_variadic.cpp).
+The test builds its own ABC for `callstatic`, explicit closure receivers
+and invalid frames. It compares traces and checks native entry counts.

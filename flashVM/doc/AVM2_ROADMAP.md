@@ -131,6 +131,16 @@ use the native Array implementation.
 [Playback and verifier test](../tests/avm2_enumeration.cpp) ·
 [Paired live enumeration](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
 
+**In v0.2104**, AVM2 methods and constructors can collect surplus arguments
+in a fresh `...rest` Array. The verifier checks the extra register and arity
+at fixed call sites. `Function.call` and `Function.apply` use the same verified
+call frame for closures and bound methods. Closures accept an explicit
+receiver and bound methods retain their original receiver. Sparse Array
+entries supplied to `apply` become `undefined`. `Function.length` reports
+the number of formal parameters.
+[Fixtures](../tests/fixtures/avm2/README.md#build-variadic-call-tests) ·
+[Paired live references through apply](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
+
 - Extend verification to track types across control flow and exception handlers. Cover additional callable forms, additional enumeration receivers and Array methods, authored object-to-primitive conversion, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.

@@ -217,6 +217,10 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super)
 {
+    if (!super && function_member(script_.movie, receiver, binding) == FunctionLength)
+    {
+        return function_length(receiver.object, out);
+    }
     if (!super && activation_scope(script_.movie, receiver))
     {
         size_t slot;

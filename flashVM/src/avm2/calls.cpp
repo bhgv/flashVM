@@ -156,6 +156,8 @@ FVM_Result Activation::call(const Instruction &ins)
         const Property &binding = script_.movie.properties[ins.index];
         const bool super = ins.opcode == CallSuper || ins.opcode == CallSuperVoid;
         const bool native_global = !super && binding.entry == FVM_AVM2_NO_ENTRY && script_.owns(receiver);
+        const FunctionMember native_function = super ? NoFunctionMember :
+            function_member(script_.movie, receiver, binding);
         FVM_Value call_receiver = receiver;
         if (ins.opcode == CallPropLex)
         {
@@ -170,6 +172,10 @@ FVM_Result Activation::call(const Instruction &ins)
                 FVM_ObjectRootScope root(script_.context, klass.type == FVM_VALUE_OBJECT ? klass.object : 0);
                 result = construct(klass, ins.arguments, args, value);
             }
+        }
+        else if (native_function == FunctionCall || native_function == FunctionApply)
+        {
+            result = call_function_member(receiver, native_function, ins.arguments, args, value);
         }
         else if (!super && binding.as3_member && binding.member.type != FVM_VALUE_STRING &&
                  receiver.type == FVM_VALUE_OBJECT && receiver.object &&

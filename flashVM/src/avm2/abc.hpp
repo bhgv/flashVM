@@ -148,6 +148,11 @@ struct FVM_ABCMethod
 };
 
 
+/* EN: Check whether count satisfies signature, including trailing defaults and rest.
+ * RU: Проверить число аргументов count с учётом значений по умолчанию и rest. */
+bool fvm_abc_accepts_arguments(const FVM_ABCMethod &signature, size_t count);
+
+
 /* EN: Read one method signature from the same image as layout.methods.
  * RU: Прочитать одну сигнатуру из образа, которому принадлежит layout.methods. */
 FVM_Result fvm_abc_read_method(const unsigned char *data, size_t size, size_t &offset, FVM_ABCMethod &out);
