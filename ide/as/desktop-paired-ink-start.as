@@ -18,13 +18,11 @@ function startDesktopInk() {
     desktopInkElapsed = 0;
     desktopInkPane = desktopPointerPane;
     desktopInkCamera = desktopPointerCamera;
-    desktopInkPaintKey = desktopInkPane._dragRasterKey;
     desktopInkViewport = desktopPointerPane.getInstanceAtDepth(8);
     var depth = desktopPointerPane.getNextHighestDepth();
     desktopInkClip = desktopPointerPane.createEmptyMovieClip("localInk" + depth, depth);
     desktopInkClip._x = desktopInkViewport._x;
     desktopInkClip._y = desktopInkViewport._y;
-    desktopInkPreviewRevision = desktopPresentation;
     desktopInkColor = ("0x" + desktopInkStyle.substr(8, 8)) * 1;
     desktopInkWidth = ("0x" + desktopInkStyle.substr(16, 8)) * desktopPointerScale;
     desktopInkWidth = Math.max(1, desktopInkWidth);

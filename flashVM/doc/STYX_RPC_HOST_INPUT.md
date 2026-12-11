@@ -55,6 +55,15 @@ scene or end the preview. If a compatible backdrop is unavailable, FlashVM
 records and paints the complete scene. The raster worker receives detached
 commands and retained immutable pixels.
 
+`publishFrame(revision, true, paneKey, pane, rect)` updates a growing preview
+inside the marked `pane`. Pass `rect` as `[left, top, right, bottom]` in stage
+pixels, with right and bottom excluded. Edges are integers from −65536 to
+65536. The rectangle must cover every changed pixel, including antialiasing.
+The host combines pending rectangles for this pane and can present a completed
+intermediate raster while later samples wait. To cancel or replace the preview,
+publish the changed pane without the fifth argument. Layout changes or an
+incompatible retained raster can require a complete repaint.
+
 On the asynchronous raster path, `take(true)` looks at the ordered head.
 A primary press or a two-contact press remains queued until a matching
 `hostInput.drag(key, x, y, rightInset, shelfWidth, shelfTop)` succeeds.

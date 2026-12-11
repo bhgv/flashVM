@@ -3,15 +3,24 @@
 // RU: Обновить локальный растр FlashVM с сохранением билета Dis.
 
 
-// EN: Publish a presentation-only revision on the sole MovieClip owner.
-// RU: Опубликовать ревизию отображения у единственного владельца MovieClip.
-function publishDesktopInk() {
-    var inherit = desktopInkPaintKey * !(!desktopInkClip) * !(desktopPresentation - desktopInkPreviewRevision);
+// EN: Publish a paint-only revision of the captured pane. When a stroke is
+// still growing, first and last bound the changed pixels in stage coordinates.
+// The host may also show an intermediate revision of this pane.
+// RU: Опубликовать ревизию отрисовки захваченной панели. Пока мазок растёт,
+// first и last ограничивают изменения в координатах сцены, а хост может
+// показать промежуточную ревизию панели.
+function publishDesktopInk(pane, growing, first, last) {
+    var key = pane._dragRasterKey;
     desktopPresentation = desktopPresentation + 1;
-    if (inherit) {
-        desktopInkPreviewRevision = desktopPresentation;
-        desktopInkPublished = hostInput.publishFrame(desktopPresentation, true, desktopInkPaintKey, desktopInkClip);
+    if (key && growing) {
+        var rect = [Math.floor(first.x) - 2, Math.floor(first.y) - 2,
+            Math.ceil(last.x) + 2, Math.ceil(last.y) + 2];
+        desktopInkPublished = hostInput.publishFrame(desktopPresentation, true, key, pane, rect);
     } else {
-        desktopInkPublished = hostInput.publishFrame(desktopPresentation, true);
+        if (key) {
+            desktopInkPublished = hostInput.publishFrame(desktopPresentation, true, key, pane);
+        } else {
+            desktopInkPublished = hostInput.publishFrame(desktopPresentation, true);
+        }
     }
 }

@@ -10,10 +10,14 @@
 typedef struct PairedDamage
 {
     FVM_DesktopDamage bounds; /* Cached stack position and screen bounds. */
+    unsigned long first;      /* Earliest revision of this entry and mode. */
     unsigned long serial;     /* Last invalidation published by the script owner. */
     unsigned long painted;    /* Invalidation whose clipped pixels are current. */
     int covered[4];           /* Repainted rectangle relative to the pane tile. */
+    int dirty[4];             /* Accumulated damage in pane coordinates, if bounded. */
     unsigned key;             /* Stable pane identity when the stack order changes. */
     unsigned slot;            /* Rooted clip property on this owner's HostInput. */
+    int progressive;          /* Accept intermediate revisions of a growing preview. */
+    int bounded;              /* Only dirty[] may have changed in this pane. */
 } PairedDamage;
 #endif

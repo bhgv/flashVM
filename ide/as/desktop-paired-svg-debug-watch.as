@@ -65,7 +65,7 @@ updateDesktopMovieWatch = function(editor, snapshot) {
     var window = watch.window;
     if (window && !window.closed) {
         var drawn = _root.paintDesktopWatchPane(watch, window.pane, window.pane.details, watch.tasks);
-        var shown = _root.presentDesktopEditor(window.pane, true);
+        var shown = _root.presentDesktopEditor(window.pane);
     }
 };
 

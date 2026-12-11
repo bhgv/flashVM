@@ -30,16 +30,42 @@ static unsigned long input_revision(FVM_Context *c, const char *field)
 }
 
 
+/* EN: Decode the object's four integral stage edges in the calling context.
+ * RU: Прочитать четыре целые границы сцены из объекта в контексте вызова. */
+static int frame_edges(FVM_Context *context, FVM_Object *rect, int edges[4])
+{
+    unsigned i;
+    char name[2] = {'0', '\0'};
+    for (i = 0; i < 4; ++i)
+    {
+        FVM_Value value;
+        if (fvm_object_get(context, rect, name, &value) != FVM_OK || value.type != FVM_VALUE_NUMBER ||
+            !(value.number >= -PAIRED_CAMERA_COORDINATE_MAX && value.number <= PAIRED_CAMERA_COORDINATE_MAX) ||
+            value.number != (int)value.number)
+        {
+            return 0;
+        }
+        edges[i] = (int)value.number;
+        ++name[0];
+    }
+    return edges[0] < edges[2] && edges[1] < edges[3];
+}
+
+
 /* EN: Publish copied presentation metadata. A local drop can also give its
  * snapped screen delta. A paint-only update can enqueue one pane by key,
- * preserving other queued changes and the already displayed tiles.
+ * preserving other queued changes and the displayed tiles. Its optional
+ * fifth argument specifies the stage rectangle of a growing preview and
+ * permits showing its intermediate images.
  * RU: Опубликовать метаданные показа. Перенос может передать экранный сдвиг.
  * Обновление отрисовки ставит панель по ключу в очередь, сохраняя другие
- * записи и показанные плитки. */
+ * записи и показанные плитки. Пятый аргумент задаёт область растущего
+ * предпросмотра и разрешает показ его промежуточных кадров. */
 static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned count,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
     FVM_Result result;
+    int edges[4];
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     FVM_PairedView *view = state;
     unsigned long previous;
@@ -48,12 +74,17 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
 #else
     (void)state;
 #endif
-    if (!count || count > 4 || count == 3 || !valid_frame_revision(args) ||
+    if (!count || count > 5 || count == 3 || !valid_frame_revision(args) ||
         (count > 1 && args[1].type != FVM_VALUE_BOOLEAN))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (count == 4 && ((!args[1].boolean &&
+    if (count == 5 && (!args[1].boolean || args[4].type != FVM_VALUE_OBJECT ||
+        !frame_edges(c, args[4].object, edges)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (count >= 4 && ((!args[1].boolean &&
         (args[2].type != FVM_VALUE_NUMBER || args[3].type != FVM_VALUE_NUMBER)) ||
         (args[1].boolean && (!valid_frame_revision(args + 2) || args[2].number < 1 ||
             args[2].number > PAIRED_FRAME_PANE_MAX || args[3].type != FVM_VALUE_OBJECT))))
@@ -63,7 +94,7 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     previous = input_revision(c, "sceneRevision");
     shown = input_revision(c, "frameRevision");
-    pane_only = count == 4 && args[1].boolean && shown && args[0].number > shown &&
+    pane_only = count >= 4 && args[1].boolean && shown && args[0].number > shown &&
         previous == view->displayed_scene && (view->camera_revision || view->damage_count ||
             (shown == view->painted_revision && !view->raster_pending));
 #endif
@@ -75,7 +106,8 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     if (result == FVM_OK && pane_only &&
-        queue_damage(view, c, object, (unsigned long)args[0].number, (unsigned)args[2].number, args + 3))
+        queue_damage(view, c, object, (unsigned long)args[0].number, (unsigned)args[2].number, args + 3,
+            count == 5, count == 5 && !view->camera_revision ? edges : NULL))
     {
         if (view->camera_revision)
         {

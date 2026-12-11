@@ -15,11 +15,14 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
             desktopPointerY = hostInput.get("y");
             var held = _root.observeDesktopClipHold(kind, code, phase, desktopPointerX, desktopPointerY);
             var heldCode = _root.observeDesktopCodeHold(kind, code, phase, desktopPointerX, desktopPointerY);
-            if (kind == 2 && phase == 2) {
+            if (desktopInkClip) {
+                handled = _root.takeDesktopInk(kind, code, phase);
+            }
+            if (!handled && kind == 2 && phase == 2) {
                 var cleared = _root.clearDesktopWatchTip();
                 var unfocused = _root.unfocusDesktopSymbolSearchAt(desktopPointerX, desktopPointerY);
             }
-            if (desktopDisplayDrag && _root.continueDesktopWatchDisplay(kind, code, phase, desktopPointerX, desktopPointerY)) {
+            if (!handled && desktopDisplayDrag && _root.continueDesktopWatchDisplay(kind, code, phase, desktopPointerX, desktopPointerY)) {
                 handled = hostInput.accept();
             }
             if (!handled && desktopShelfResize && _root.routeDesktopShelfResize(false, kind, code, phase, desktopPointerX, desktopPointerY)) {
@@ -46,7 +49,6 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
                 var value = _root.clearDesktopDebugTip();
                 var watchTip = _root.clearDesktopWatchTip();
                 var hint = _root.clearDesktopSVGToolHint();
-                handled = _root.takeDesktopInk(kind, code, phase);
             }
             if (!handled && desktopChromeCapture && ((kind != 8 && phase == 1) || (kind == 8 && phase == 2))) {
                 var dragged = _root.continueDesktopChrome(kind, code, false, true, false,

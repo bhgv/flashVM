@@ -3,12 +3,16 @@
 // RU: Снять временное отображение при отмене или смене снимка.
 
 
-// EN: Drop the live overlay. Any released samples belong to their own send.
-// RU: Убрать живое наложение. Уже отпущенные точки принадлежат своей отправке.
-function discardDesktopInk() {
+// EN: Drop the live overlay, optionally presenting its pane after removal.
+// RU: Убрать живое наложение и при необходимости показать панель после удаления.
+function discardDesktopInk(present) {
+    var pane = desktopInkPane;
     desktopInkRemoved = desktopInkClip.removeMovieClip();
     desktopInkClip = false;
     desktopInkSamples = false;
     desktopInkPane = false;
     desktopInkViewport = false;
+    if (present) {
+        desktopInkPresented = _root.publishDesktopInk(pane, false);
+    }
 }

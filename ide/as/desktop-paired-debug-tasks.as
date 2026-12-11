@@ -111,7 +111,7 @@ recvDesktopDebugTasks = function(text, flags) {
         var selected = _root.selectDesktopWatchSample(desktopWatch, tasks[0], tasks[1]);
     }
     if (_root.paintDesktopWatch()) {
-        var presented = _root.presentDesktopEditor(_root.desktopRootWindow(desktopWatch.slot), true);
+        var presented = _root.presentDesktopEditor(_root.desktopRootWindow(desktopWatch.slot));
     }
 };
 

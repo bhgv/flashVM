@@ -113,7 +113,7 @@ advanceDesktopSVGDebug = function(editor) {
                     watch.tasks = editor.movieTasks;
                     if (watch.window && !watch.window.closed) {
                         var drawn = _root.paintDesktopWatchPane(watch, watch.window.pane, watch.window.pane.details, watch.tasks);
-                        var shown = _root.presentDesktopEditor(watch.window.pane, true);
+                        var shown = _root.presentDesktopEditor(watch.window.pane);
                     }
                 }
             }

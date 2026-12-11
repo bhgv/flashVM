@@ -51,12 +51,39 @@ static void discard_damage(FVM_PairedView *view, FVM_Context *context, FVM_Objec
 }
 
 
+/* EN: Accumulate stage edges in the pane's local pixel grid. A missing
+ * rectangle means the entire pane can have changed.
+ * RU: Добавить границы сцены в пиксельных координатах панели. Отсутствие
+ * прямоугольника означает, что могла измениться вся панель. */
+static void extend_damage(PairedDamage *entry, const int *edges)
+{
+    unsigned i;
+    if (!edges)
+    {
+        entry->bounded = 0;
+    }
+    if (entry->bounded)
+    {
+        for (i = 0; i < 4; ++i)
+        {
+            int edge = edges[i] - (i % 2 == 0 ? entry->bounds.x : entry->bounds.y);
+            if (!entry->serial || (i < 2 && edge < entry->dirty[i]) || (i >= 2 && edge > entry->dirty[i]))
+            {
+                entry->dirty[i] = edge;
+            }
+        }
+    }
+}
+
+
 /* EN: Coalesce repeated edits to the same clip. Keep separate panes in FIFO order.
- * Return zero if a full frame is needed to cover a changed or unindexed subtree.
+ * A progressive stream may show intermediate revisions until stopped. Return
+ * zero if a full frame is needed to cover a changed or unindexed subtree.
  * RU: Объединить повторные изменения клипа и сохранить порядок разных панелей.
- * Вернуть ноль, если изменившееся или неизвестное поддерево требует полного кадра. */
+ * Разрешить промежуточные кадры в растущем предпросмотре. Вернуть ноль, если
+ * изменившееся или неизвестное поддерево требует полного кадра. */
 static int queue_damage(FVM_PairedView *view, FVM_Context *context, FVM_Object *host,
-    unsigned long revision, unsigned key, const FVM_Value *clip)
+    unsigned long revision, unsigned key, const FVM_Value *clip, int progressive, const int *edges)
 {
     PairedDamage next;
     unsigned slot, i;
@@ -73,6 +100,12 @@ static int queue_damage(FVM_PairedView *view, FVM_Context *context, FVM_Object *
             {
                 return 0;
             }
+            if (entry->progressive != progressive)
+            {
+                entry->progressive = progressive;
+                entry->first = revision;
+            }
+            extend_damage(entry, edges);
             entry->serial = revision;
             return 1;
         }
@@ -91,8 +124,12 @@ static int queue_damage(FVM_PairedView *view, FVM_Context *context, FVM_Object *
     {
     }
     next.key = key;
-    next.serial = revision;
+    next.first = revision;
     next.slot = slot;
+    next.progressive = progressive;
+    next.bounded = edges != NULL;
+    extend_damage(&next, edges);
+    next.serial = revision;
     damage_property(name, slot);
     if (fvm_object_set(context, host, name, clip) != FVM_OK)
     {

@@ -198,6 +198,31 @@ void table_camera(FVM_Context *context, bool tiles, bool varying_background)
             "match clipped pixels, overlapping shelf and row padding");
         fvm_movie_raster_destroy(live);
         fvm_movie_raster_destroy(overlay);
+        const FVM_Value nib = add_clip(context, first.object, "nib", 1, 4, 100);
+        number(context, nib.object, "_x", 12);
+        number(context, nib.object, "_y", 1);
+        const int rect[4] = {15, 2, 21, 7};
+        const unsigned char outside = 0x7f;
+        std::memset(actual, outside, sizeof(actual));
+        overlay = NULL;
+        live = NULL;
+        expect(fvm_movie_raster_capture(context, first.object, &transform, width, height, background, &overlay) == FVM_OK &&
+            fvm_movie_raster_overlay_backdrop(overlay, base, 1, 1) &&
+            fvm_movie_raster_patch_desktop_rect(overlay, &preview, rect) == FVM_OK &&
+            fvm_movie_raster_capture(context, root, &transform, width, height, background, &live) == FVM_OK &&
+            fvm_movie_raster_draw_desktop(live, &full) == FVM_OK, "paint only the supplied damage rectangle");
+        for (unsigned y = 0; y < height; ++y)
+        {
+            for (unsigned byte = 0; byte < stride; ++byte)
+            {
+                const bool inside = y >= 2 && y < 7 && byte >= 15 * 4 && byte < 21 * 4;
+                const unsigned at = y * stride + byte;
+                expect(actual[at] == (inside ? expected[at] : outside), "only bounded patch pixels are written");
+            }
+        }
+        fvm_movie_raster_destroy(live);
+        fvm_movie_raster_destroy(overlay);
+        call(context, nib.object, "removeMovieClip", 0, NULL);
         number(context, first.object, "_alpha", 100);
     }
     const int offsets[][2] = {{0, 0}, {3, -5}, {-4, -10}, {0, 0}, {-2, -80}, {-2, -81}, {0, 0}};

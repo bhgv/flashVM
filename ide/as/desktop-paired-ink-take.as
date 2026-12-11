@@ -12,8 +12,7 @@ function takeDesktopInk(kind, code, phase) {
     var local = !!desktopInkPane._desktopVector;
     var active = !!desktopInkClip * !desktopInkPreparing * !desktopInkSending * (desktopReady + local);
     if (active * !(kind - 8) * !(code - 6)) {
-        var discarded = _root.discardDesktopInk();
-        var painted = _root.publishDesktopInk();
+        var discarded = _root.discardDesktopInk(true);
         handled = true;
     }
     var follow = !(kind - 2) * !(code - 1) * !!(phase - 2);

@@ -127,6 +127,12 @@ FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *, FVM_RasterSurface *)
  * Вернуть INVALID_ARGUMENT без совместимого обновления или при иных размерах. */
 FVM_Result fvm_movie_raster_patch_desktop(FVM_MovieRaster *, FVM_RasterSurface *);
 
+/* EN: Patch only the nonempty half-open rect [left, top, right, bottom] within the surface.
+ * NULL selects the full visible pane. Other pixels remain in the cached tile.
+ * RU: Обновить непустой полуоткрытый прямоугольник [left, top, right, bottom] внутри растра.
+ * NULL выбирает видимую панель целиком. Другие пиксели остаются в плитке. */
+FVM_Result fvm_movie_raster_patch_desktop_rect(FVM_MovieRaster *, FVM_RasterSurface *, const int rect[4]);
+
 /* EN: Release the job and its captured data on either thread.
  * RU: Освободить задачу и её данные в любом из потоков. */
 void fvm_movie_raster_destroy(FVM_MovieRaster *);

@@ -16,8 +16,7 @@ function pollDesktopInput(resizeOnly) {
         }
     }
     if (desktopInputKind * (desktopInputKind - 2) * !(!desktopInkClip)) {
-        desktopInkDiscarded = _root.discardDesktopInk();
-        desktopInkPresented = _root.publishDesktopInk();
+        desktopInkDiscarded = _root.discardDesktopInk(true);
     }
     if (!(desktopInputKind - 1)) {
         var editor = _root.activeDesktopEditor();

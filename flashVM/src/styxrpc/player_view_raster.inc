@@ -13,7 +13,7 @@ typedef struct PairedRasterFrame
     unsigned long pane_serial;          /* Exact invalidation admitted to the worker. */
     int pane_edges[4];                   /* Visible intersection of the pane's tile. */
     int pane_coverage[4];                /* The same intersection relative to the tile. */
-    int pane_complete;                   /* This patch refreshes the entire tile. */
+    int pane_complete;                   /* This patch refreshes all queued damage to that revision. */
     unsigned drag_key;                  /* Zero for a full scene capture. */
     unsigned long drag_epoch;           /* Native capture generation copied on submission. */
     int dx;                             /* Shift of the pane bitmap in stage pixels. */
@@ -75,7 +75,7 @@ static FVM_Result execute_raster(void *job)
     }
     if (frame->pane_slot)
     {
-        return fvm_movie_raster_patch_desktop(frame->recording, &frame->surface);
+        return fvm_movie_raster_patch_desktop_rect(frame->recording, &frame->surface, frame->pane_edges);
     }
     return fvm_movie_raster_draw_desktop(frame->recording, &frame->surface);
 }

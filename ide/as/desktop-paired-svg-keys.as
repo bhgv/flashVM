@@ -123,8 +123,7 @@ handleDesktopSVGEditingKey = function(svg, kind, code, phase, text, control) {
                         desktopSVGRelease = desktopInkPointer;
                         desktopInkPointer = false;
                     }
-                    var discarded = _root.discardDesktopInk();
-                    var published = _root.publishDesktopInk();
+                    var discarded = _root.discardDesktopInk(true);
                 }
                 if (desktopSVGContact) {
                     desktopSVGRelease = [desktopSVGContact[1], desktopSVGContact[2]];
