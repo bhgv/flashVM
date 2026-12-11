@@ -192,6 +192,12 @@ class Activation
                           const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Invoke a public data property or native method with rooted arguments.
+     * RU: Вызвать публичное свойство данных или нативный метод с удерживаемыми аргументами. */
+    FVM_Result call_data(const FVM_Value &owner, const FVM_Value &receiver, const FVM_Value &name,
+                        size_t count, const FVM_Value *args, FVM_Value &out);
+
+
     /* [GC:] EN: Construct an authored instance or delegate to the existing native constructors.
      * RU: Создать экземпляр авторского класса или вызвать существующий нативный конструктор. */
     FVM_Result construct(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);
@@ -271,6 +277,26 @@ class Activation
     FVM_Result copy_arguments(size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Materialize the arguments local from count actuals and the active function.
+     * RU: Создать локальный arguments из count фактических аргументов и активной функции. */
+    FVM_Result make_arguments(size_t count, const FVM_Value *args, FVM_Object *active);
+
+
+    /* [GC:] EN: Resolve the active callee or reconstruct it from this verified frame.
+     * RU: Получить активный callee либо восстановить его из проверенного кадра. */
+    FVM_Result active_function(FVM_Object *active, FVM_Value &out);
+
+
+    /* EN: Borrow one live scope across the enclosing and local segments.
+     * RU: Заимствовать одну область по индексу во внешнем и локальном сегментах. */
+    const FVM_Value &scope_at(size_t index) const;
+
+
+    /* [GC:] EN: Retain count entries of this scope chain in a new closure for index.
+     * RU: Сохранить count элементов цепочки областей в новом замыкании для index. */
+    FVM_Result capture_function(size_t index, size_t count, FVM_Value &out);
+
+
     /* [GC:] EN: Invoke function's native call/apply member with count rooted args.
      * RU: Вызвать встроенное свойство call/apply объекта function с count удерживаемыми args. */
     FVM_Result call_function_member(const FVM_Value &function, FunctionMember member, size_t count,
@@ -324,13 +350,13 @@ class Activation
 
     /* [GC:] EN: Invoke a verified method with a rooted receiver and supplied args.
      * Charge the frame to available and share the script's execution budget.
-     * outer borrows the exact enclosing scope array for a class initializer.
+     * outer borrows enclosing scopes. active borrows the rooted Function when one was called.
      * RU: Вызвать проверенный метод с укоренённым получателем и аргументами.
      * Списать размер кадра из available и использовать общий бюджет скрипта.
-     * outer заимствует массив внешних областей инициализатора класса. */
+     * outer заимствует внешние области. active заимствует удерживаемый объект Function. */
     static FVM_Result invoke(Script &script, size_t index, const FVM_Value &receiver, size_t count,
                              const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out,
-                             const FVM_Value *outer = 0);
+                             const FVM_Value *outer = 0, FVM_Object *active = 0);
 };
 }
 #endif

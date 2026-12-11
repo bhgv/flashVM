@@ -31,7 +31,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
     const size_t limit = linker.limit;
     const FVM_ABCMethod &encoded = block.signatures[index];
     if (encoded.flags & ~(FVM_ABC_METHOD_OPTIONAL | FVM_ABC_METHOD_NAMES |
-                          FVM_ABC_METHOD_ACTIVATION | FVM_ABC_METHOD_REST))
+                          FVM_ABC_METHOD_ACTIVATION | FVM_ABC_METHOD_ARG_LOCAL))
     {
         return FVM_UNSUPPORTED;
     }
@@ -49,6 +49,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
     method.parameters = movie.parameters.size();
     method.parameter_count = encoded.parameters;
     method.required = encoded.parameters - encoded.optional;
+    method.arguments_object = (encoded.flags & FVM_ABC_METHOD_ARGUMENTS) != 0;
     method.rest = (encoded.flags & FVM_ABC_METHOD_REST) != 0;
     FVM_ABCReader types(block.source.data, block.source.size, encoded.parameter_types);
     FVM_ABCReader defaults(block.source.data, block.source.size, encoded.option_data);

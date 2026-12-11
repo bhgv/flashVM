@@ -141,6 +141,19 @@ the number of formal parameters.
 [Fixtures](../tests/fixtures/avm2/README.md#build-variadic-call-tests) ·
 [Paired live references through apply](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
 
+**In v0.2105**, ABC methods with `NEED_ARGUMENTS` receive a fresh Array
+of the supplied arguments and a non-enumerable `arguments.callee`. The array
+contains coerced formal values and surplus arguments and excludes omitted
+defaults. Bound methods retain their original receiver and closures retain
+their lexical scopes when called through `callee`. Flex closures from
+class methods and package functions preserve captured activation slots.
+`typeof`, late tests with the `Function` and scalar class tokens, calls and
+construction for `Boolean`, `Number`, `int`, `uint` and `String`, and the
+public constants `undefined`, `NaN` and `Infinity` share the verified
+interpreter and JIT paths.
+[Source fixtures](../tests/fixtures/avm2/README.md#build-arguments-and-type-tests) ·
+[Paired live references through arguments](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
+
 - Extend verification to track types across control flow and exception handlers. Cover additional callable forms, additional enumeration receivers and Array methods, authored object-to-primitive conversion, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.

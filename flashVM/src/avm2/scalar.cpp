@@ -3,6 +3,7 @@
  * RU: Исполнять скалярную арифметику, сравнения и условные переходы AVM2.
  */
 #include "handlers.hpp"
+#include "bound_method.hpp"
 #include "../core/numeric_words.hpp"
 #include "../core/value_compare.hpp"
 #include "flashvm/standard.h"
@@ -71,6 +72,13 @@ FVM_Result equality(FVM_Context *context, Opcode opcode, const FVM_Value &left, 
 {
     if (opcode == StrictEquals || left.type == right.type)
     {
+        if (left.type == FVM_VALUE_OBJECT && right.type == FVM_VALUE_OBJECT &&
+            left.object && right.object && left.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION &&
+            right.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION)
+        {
+            matches = same_method(left.object, right.object);
+            return FVM_OK;
+        }
         matches = fvm_values_strict_equal(left, right);
         return FVM_OK;
     }

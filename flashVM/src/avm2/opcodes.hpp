@@ -110,6 +110,7 @@ enum Opcode
     IncLocal = 0x92,      /* Add one to a local as Number. */
     Decrement = 0x93,     /* Subtract one as Number. */
     DecLocal = 0x94,      /* Subtract one from a local as Number. */
+    TypeOf = 0x95,        /* Replace one value with its ActionScript type name. */
     Not = 0x96,           /* Convert to Boolean and invert. */
     BitNot = 0x97,        /* Complement a signed 32-bit word. */
     Add = 0xa0,           /* Add Numbers or concatenate strings. */

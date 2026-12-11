@@ -28,7 +28,7 @@ int main()
         fvm_detail::vector<size_t> out;
         out.push_back(999);
         rt->config.instruction_limit = limit;
-        if (!(fvm_swf_sound_frame_ordinals(c, 1, out) == (limit && limit < 11 ? FVM_ERROR : FVM_OK)))
+        if (!(fvm_swf_sound_frame_ordinals(c, 1, 0, out) == (limit && limit < 11 ? FVM_ERROR : FVM_OK)))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -58,18 +58,18 @@ int main()
     rt->config.instruction_limit = 0;
     fvm_detail::vector<size_t> out;
     out.push_back(999);
-    if (!(fvm_swf_sound_frame_ordinals(c, 0, out) == FVM_INVALID_ARGUMENT && out.size() == 1 && out[0] == 999))
+    if (!(fvm_swf_sound_frame_ordinals(c, 0, 0, out) == FVM_INVALID_ARGUMENT && out.size() == 1 && out[0] == 999))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_swf_sound_frame_ordinals(c, 2, out) == FVM_INVALID_ARGUMENT && out.size() == 1 && out[0] == 999))
+    if (!(fvm_swf_sound_frame_ordinals(c, 2, 0, out) == FVM_INVALID_ARGUMENT && out.size() == 1 && out[0] == 999))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
     c->swf_bytes[c->swf_bytes.size() - 5] = 255;
-    if (!(fvm_swf_sound_frame_ordinals(c, 1, out) == FVM_INVALID_ARGUMENT && out.size() == 1 && out[0] == 999))
+    if (!(fvm_swf_sound_frame_ordinals(c, 1, 0, out) == FVM_INVALID_ARGUMENT && out.size() == 1 && out[0] == 999))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -87,7 +87,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_swf_sound_frame_ordinals(c, 1, out) == FVM_INVALID_ARGUMENT && out.size() == 1 && out[0] == 999))
+    if (!(fvm_swf_sound_frame_ordinals(c, 1, 0, out) == FVM_INVALID_ARGUMENT && out.size() == 1 && out[0] == 999))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

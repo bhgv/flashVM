@@ -236,15 +236,21 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {
             const char *name; /* Empty-public spelling. */
             Type type;       /* Matching scalar type. */
+            GlobalNative id; /* Global token when exposed at runtime. */
         };
-        const TypeName types[] = {{"void", VoidType}, {"Boolean", BooleanType}, {"Number", NumberType},
-                                  {"int", IntType}, {"uint", UIntType}, {"String", StringType}, {"Object", ObjectType},
-                                  {"Function", FunctionType}, {"Array", ArrayType}};
+        const TypeName types[] = {
+            {"void", VoidType, NoNative}, {"Boolean", BooleanType, NativeBoolean},
+            {"Number", NumberType, NativeNumber}, {"int", IntType, NativeInt},
+            {"uint", UIntType, NativeUInt}, {"String", StringType, NativeString},
+            {"Object", ObjectType, NativeObject}, {"Function", FunctionType, NativeFunction},
+            {"Array", ArrayType, NativeArray}
+        };
         for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i)
         {
             if (matches(text, types[i].name, std::strlen(types[i].name)))
             {
                 out.type = types[i].type;
+                out.native = types[i].id;
                 out.builtin_type = true;
                 break;
             }
@@ -253,13 +259,17 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {
             out.native = NativeTrace;
         }
-        else if (out.builtin_type && out.type == ObjectType)
+        else if (matches(text, "undefined", sizeof("undefined") - 1))
         {
-            out.native = NativeObject;
+            out.native = NativeUndefined;
         }
-        else if (out.builtin_type && out.type == ArrayType)
+        else if (matches(text, "NaN", sizeof("NaN") - 1))
         {
-            out.native = NativeArray;
+            out.native = NativeNaN;
+        }
+        else if (matches(text, "Infinity", sizeof("Infinity") - 1))
+        {
+            out.native = NativeInfinity;
         }
     }
     struct ClassName

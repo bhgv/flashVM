@@ -43,8 +43,11 @@
 #define FVM_ABC_TRAIT_FINAL 0x10U    /* This declared method cannot be overridden. */
 #define FVM_ABC_TRAIT_OVERRIDE 0x20U /* Override an inherited declared method or accessor. */
 #define FVM_ABC_TRAIT_METADATA 0x40U /* A metadata index list follows the trait. */
+#define FVM_ABC_FLEX_SCOPE_PADDING 2U /* Flex counts receiver and activation in some recorded outer depths. */
+#define FVM_ABC_METHOD_ARGUMENTS 0x01U /* Capture the actual argument list and callee. */
 #define FVM_ABC_METHOD_ACTIVATION 0x02U /* This body may create an activation object. */
 #define FVM_ABC_METHOD_REST 0x04U     /* Capture surplus arguments in the next local. */
+#define FVM_ABC_METHOD_ARG_LOCAL (FVM_ABC_METHOD_ARGUMENTS | FVM_ABC_METHOD_REST) /* One extra register. */
 #define FVM_ABC_METHOD_OPTIONAL 0x08U /* The signature supplies trailing defaults. */
 #define FVM_ABC_METHOD_NAMES 0x80U   /* Debug parameter names follow the signature. */
 

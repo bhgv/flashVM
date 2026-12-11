@@ -8,6 +8,7 @@
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "scene.hpp"
+#include "scalar_classes.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -57,6 +58,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return construct_array(count, args, out);
         }
+        if (is_scalar_class(builtin))
+        {
+            return convert_scalar_class(script_.context, builtin, count, args, out);
+        }
         if (builtin == NativeRef)
         {
             return construct_reference(script_.context, count, args, out);
@@ -103,13 +108,40 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
 FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &receiver, size_t count,
                                   const FVM_Value *args, FVM_Value &out)
 {
-    if (builtin_class_id(script_.context, function) == NativeArray)
+    const GlobalNative builtin = builtin_class_id(script_.context, function);
+    if (builtin == NativeArray)
     {
         return construct_array(count, args, out);
+    }
+    if (is_scalar_class(builtin))
+    {
+        return convert_scalar_class(script_.context, builtin, count, args, out);
     }
     return function.type == FVM_VALUE_OBJECT ?
         invoke_function(script_.context, function.object, receiver, count, args, available_, depth_ + 1, script_.work, out) :
         FVM_ERROR;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiver, const FVM_Value &name,
+                                 size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (owner.type == FVM_VALUE_OBJECT && owner.object && name.type == FVM_VALUE_STRING &&
+        (owner.object->resource_kind == FVM_RESOURCE_ARRAY || owner.object->resource_kind == FVM_RESOURCE_OBJECT))
+    {
+        FVM_Value function;
+        const FVM_Result status = read_dynamic(owner.object, name, function);
+        if (status == FVM_OK)
+        {
+            return call_value(function, receiver, count, args, out);
+        }
+        if (status != FVM_NOT_FOUND)
+        {
+            return status;
+        }
+    }
+    return call_native(script_.context, owner, name, static_cast<unsigned int>(count), args, out);
 }
 
 
@@ -202,6 +234,10 @@ FVM_Result Activation::call(const Instruction &ins)
         {
             result = construct_array(ins.arguments, args, value);
         }
+        else if (native_global && is_scalar_class(binding.native))
+        {
+            result = convert_scalar_class(script_.context, binding.native, ins.arguments, args, value);
+        }
         else if (native_global && is_error_type(error_type(binding.native)))
         {
             result = construct_error(script_.context, binding.native, ins.arguments, args, value);
@@ -268,8 +304,7 @@ FVM_Result Activation::call(const Instruction &ins)
                     }
                     else
                     {
-                        result = call_native(script_.context, receiver, binding.member,
-                                             static_cast<unsigned int>(ins.arguments), args, value);
+                        result = call_data(receiver, call_receiver, binding.member, ins.arguments, args, value);
                     }
                 }
             }

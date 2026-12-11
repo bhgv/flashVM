@@ -3,6 +3,7 @@
  * RU: Создавать и читать значения AS3 Loader, URLRequest, LoaderInfo и событий.
  */
 #include "loader.hpp"
+#include "scalar_classes.hpp"
 #include "loader_state.hpp"
 #include "host_bindings.hpp"
 #include "activation.hpp"
@@ -159,7 +160,7 @@ const char *loader_event_name(LoaderEvent event)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    if ((id < NativeLoader || id > NativeProgressEvent) && id != NativeRef && id != NativeArray && !is_error_type(error_type(id)))
+    if ((id < NativeLoader || id > NativeProgressEvent) && core_class_type(id) == AnyType)
     {
         return FVM_UNSUPPORTED;
     }

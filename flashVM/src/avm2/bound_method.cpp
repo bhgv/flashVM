@@ -47,6 +47,53 @@ bool callable(const FVM_AVM2Movie &movie, size_t index, const FVM_Value &receive
 }
 
 
+/* [GC:] EN: Allocate function storage for index in script's rooted domain.
+ * RU: Выделить хранилище функции index в удерживаемом домене script. */
+FVM_Result function_object(Script &script, size_t index, FVM_Object *&function)
+{
+    const FVM_Result result = fvm_object_create(script.context, &function);
+    if (result == FVM_OK)
+    {
+        FVM_ObjectRootScope retained(script.context, function);
+        function->resource_kind = FVM_RESOURCE_AVM2_FUNCTION;
+        function->indexed[MethodDomain] = object(script.movie.resource);
+        function->indexed[MethodIndex] = number(static_cast<double>(index));
+    }
+    return result;
+}
+
+
+/* [GC:] EN: Bind index to receiver after its call path has verified the receiver.
+ * RU: Связать index с receiver после проверки получателя на пути вызова. */
+FVM_Result store_bound(Script &script, size_t index, const FVM_Value &receiver, FVM_Value &out)
+{
+    FVM_Object *bound = 0;
+    const FVM_Result result = function_object(script, index, bound);
+    if (result == FVM_OK)
+    {
+        FVM_ObjectRootScope retained(script.context, bound);
+        bound->indexed[MethodReceiver] = receiver;
+        out = object(bound);
+    }
+    return result;
+}
+
+
+/* EN: Recognize the instance initializer capability returned by arguments.callee.
+ * RU: Распознать ссылку на инициализатор экземпляра, полученную из arguments.callee. */
+bool initializer_callee(const FVM_AVM2Movie &movie, size_t index, const FVM_Value &receiver)
+{
+    const Method &method = movie.methods[index];
+    if (!method.arguments_object || method.klass == FVM_AVM2_NO_CLASS)
+    {
+        return false;
+    }
+    const Class &klass = movie.classes[method.klass];
+    return index == klass.instance_init && !klass.scope.empty() &&
+        is_subclass(movie, instance(movie, receiver).index, method.klass);
+}
+
+
 /* EN: Guard the execution entry from host reentry until the callback has returned.
  * RU: Защитить вход от повторного вызова хостом до возврата обработчика. */
 class CallbackEntry
@@ -81,18 +128,7 @@ FVM_Result bind_method(Script &script, size_t index, const FVM_Value &receiver, 
     {
         return FVM_ERROR;
     }
-    FVM_Object *bound = 0;
-    const FVM_Result result = fvm_object_create(script.context, &bound);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    bound->resource_kind = FVM_RESOURCE_AVM2_FUNCTION;
-    bound->indexed[MethodDomain] = object(script.movie.resource);
-    bound->indexed[MethodReceiver] = receiver;
-    bound->indexed[MethodIndex] = number(static_cast<double>(index));
-    out = object(bound);
-    return FVM_OK;
+    return store_bound(script, index, receiver, out);
 }
 
 
@@ -130,27 +166,73 @@ FVM_Value function_scope(const FVM_Object *function, size_t slot)
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::new_function(const Instruction &ins)
 {
+    FVM_Value value;
+    const FVM_Result result = capture_function(ins.index, ins.arguments, value);
+    if (result == FVM_OK)
+    {
+        stack_.push_back(value);
+    }
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+const FVM_Value &Activation::scope_at(size_t index) const
+{
+    return index < outer_count_ ? outer_[index] : scopes_[index - outer_count_];
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::capture_function(size_t index, size_t count, FVM_Value &out)
+{
+    const size_t total = outer_count_ + scopes_.size();
+    size_t first = 0;
+    if (count != total)
+    {
+        // EN: A script global can be present in both segments when Flex creates a closure.
+        // RU: При создании замыкания Flex глобальный объект иногда входит в оба сегмента.
+        if (total < 2 || count != total - 1 || !script_.owns(scope_at(0)) || !script_.owns(scope_at(1)))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        first = 1;
+    }
     FVM_Object *function = 0;
-    const FVM_Result result = fvm_object_create(script_.context, &function);
+    const FVM_Result result = function_object(script_, index, function);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_ObjectRootScope retained(script_.context, function);
-    function->resource_kind = FVM_RESOURCE_AVM2_FUNCTION;
-    function->indexed[MethodDomain] = object(script_.movie.resource);
-    function->indexed[MethodIndex] = number(static_cast<double>(ins.index));
-    for (size_t i = 0; i < ins.arguments; ++i)
+    for (size_t i = 0; i < count; ++i)
     {
         const FVM_Result cost = script_.work.step();
         if (cost != FVM_OK)
         {
             return cost;
         }
-        function->indexed[MethodScope + i] = i < outer_count_ ? outer_[i] : scopes_[i - outer_count_];
+        function->indexed[MethodScope + i] = scope_at(first + i);
     }
-    stack_.push_back(object(function));
+    out = object(function);
     return FVM_OK;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::active_function(FVM_Object *active, FVM_Value &out)
+{
+    if (active)
+    {
+        out = object(active);
+        return FVM_OK;
+    }
+    const size_t index = static_cast<size_t>(&method_ - script_.movie.methods.begin());
+    if (method_.enclosing != FVM_AVM2_NO_METHOD)
+    {
+        return capture_function(index, outer_count_, out);
+    }
+    return store_bound(script_, index, locals_[0], out);
 }
 
 
@@ -177,12 +259,12 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
     Script script(context, *movie, method.entry, root, work);
     if (method.enclosing == FVM_AVM2_NO_METHOD)
     {
-        if (!callable(*movie, index, bound))
+        if (!callable(*movie, index, bound) && !initializer_callee(*movie, index, bound))
         {
             return FVM_ERROR;
         }
         const FVM_Value *outer = method.klass == FVM_AVM2_NO_CLASS ? 0 : movie->classes[method.klass].scope.begin();
-        return fvm_native_result(context, Activation::invoke(script, index, bound, count, args, available, depth, out, outer), &out);
+        return fvm_native_result(context, Activation::invoke(script, index, bound, count, args, available, depth, out, outer, function), &out);
     }
     FVM_Value outer[FVM_AVM2_CLASS_SCOPES];
     for (size_t i = 0; i < method.outer; ++i)
@@ -191,7 +273,7 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
     }
     const FVM_Value &target = receiver.type == FVM_VALUE_NULL || receiver.type == FVM_VALUE_UNDEFINED ?
         script.global() : receiver;
-    return fvm_native_result(context, Activation::invoke(script, index, target, count, args, available, depth, out, outer), &out);
+    return fvm_native_result(context, Activation::invoke(script, index, target, count, args, available, depth, out, outer, function), &out);
 }
 
 

@@ -3,6 +3,7 @@
  * RU: Создавать классы AVM2 и выполнять их инициализаторы.
  */
 #include "activation.hpp"
+#include "scalar_classes.hpp"
 #include "activation_slots.hpp"
 #include "loader.hpp"
 #include "instance.hpp"
@@ -10,6 +11,7 @@
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include <new>
+#include <limits>
 
 namespace fvm_avm2
 {
@@ -22,6 +24,11 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
     if (receiver.type != FVM_VALUE_OBJECT || !receiver.object)
     {
         return false;
+    }
+    if (receiver.object->owner == context &&
+        (receiver.object->resource_kind == FVM_RESOURCE_OBJECT || receiver.object->resource_kind == FVM_RESOURCE_ARRAY))
+    {
+        return true;
     }
     if (owns(receiver) || display_node(movie, receiver) || class_index(movie, receiver) != FVM_AVM2_NO_CLASS ||
         instance(movie, receiver).storage || activation_scope(movie, receiver))
@@ -43,8 +50,21 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
 {
-    if ((id >= NativeLoader && id <= NativeProgressEvent) || id == NativeRef || id == NativeArray ||
-        is_error_type(error_type(id)))
+    switch (id)
+    {
+    case NativeUndefined:
+        fvm_value_undefined(&out);
+        return FVM_OK;
+    case NativeNaN:
+        default_value(NumberType, out);
+        return FVM_OK;
+    case NativeInfinity:
+        fvm_value_number(&out, std::numeric_limits<double>::infinity());
+        return FVM_OK;
+    default:
+        break;
+    }
+    if ((id >= NativeLoader && id <= NativeProgressEvent) || core_class_type(id) != AnyType)
     {
         return builtin_class(movie, id, out);
     }

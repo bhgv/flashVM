@@ -55,6 +55,7 @@ struct Method
     Type result;           /* Resolved return type. */
     size_t result_class;   /* Authored class for a reference return type. */
     FVM_JitCode *native;   /* Owned code, built on first JIT entry. */
+    bool arguments_object; /* Materialize actual arguments and arguments.callee. */
     bool rest;             /* Collect surplus actual arguments in a new local Array. */
     bool jit_attempted;    /* Positive or negative result cached by the movie. */
     bool static_member;    /* The receiver is the declaring class object. */

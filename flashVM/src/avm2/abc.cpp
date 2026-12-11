@@ -75,6 +75,10 @@ bool method(FVM_ABCReader &reader, FVM_ABCMethod &out)
     {
         return false;
     }
+    if ((out.flags & FVM_ABC_METHOD_ARG_LOCAL) == FVM_ABC_METHOD_ARG_LOCAL)
+    {
+        return false;
+    }
     out.optional = 0;
     out.option_data = 0;
     if (out.flags & FVM_ABC_METHOD_OPTIONAL)
@@ -440,5 +444,5 @@ FVM_Result fvm_abc_read_trait(const unsigned char *data, size_t size, size_t &of
 bool fvm_abc_accepts_arguments(const FVM_ABCMethod &signature, size_t count)
 {
     return count >= signature.parameters - signature.optional &&
-        (count <= signature.parameters || (signature.flags & FVM_ABC_METHOD_REST));
+        (count <= signature.parameters || (signature.flags & FVM_ABC_METHOD_ARG_LOCAL));
 }

@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "host_bindings.hpp"
 #include "loader.hpp"
+#include "scalar_classes.hpp"
 #include "flashvm/exception.h"
 #include "../avm1/encoding_constants.h"
 #include "../gc/background/background.h"
@@ -80,6 +81,8 @@ FVM_Result Activation::stack(const Instruction &ins)
         default_value(NumberType, value);
         stack_.push_back(value);
         break;
+    case TypeOf:
+        return fvm_value_string(&stack_.back(), value_type_name(stack_.back()));
     case GetLocal:
         stack_.push_back(locals_[ins.index]);
         break;
@@ -164,7 +167,7 @@ FVM_Result Activation::convert(const Instruction &ins)
         if (klass == FVM_AVM2_NO_CLASS)
         {
             const GlobalNative builtin = builtin_class_id(script_.context, target);
-            type = builtin == NativeRef ? RefType : builtin == NativeArray ? ArrayType : error_type(builtin);
+            type = core_class_type(builtin);
             if (type == AnyType)
             {
                 return FVM_UNSUPPORTED;
@@ -180,7 +183,7 @@ FVM_Result Activation::convert(const Instruction &ins)
     }
     else if (!compatible)
     {
-        default_value(type, value);
+        default_value(ObjectType, value);
     }
     return FVM_OK;
 }
@@ -221,7 +224,7 @@ FVM_Result Activation::control(const Instruction &ins, Invocation &state)
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &receiver, size_t count,
                              const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out,
-                             const FVM_Value *outer)
+                             const FVM_Value *outer, FVM_Object *active)
 {
     if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH || receiver.type == FVM_VALUE_NULL ||
         receiver.type == FVM_VALUE_UNDEFINED)
@@ -240,7 +243,7 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
             outer_count = captured;
         }
     }
-    if (count < method.required || (!method.rest && count > method.parameter_count))
+    if (count < method.required || (!method.rest && !method.arguments_object && count > method.parameter_count))
     {
         return raise_error(script.context, NativeArgumentError, "Argument count mismatch", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -270,7 +273,15 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
             return result;
         }
     }
-    if (method.rest)
+    if (method.arguments_object)
+    {
+        const FVM_Result result = activation.make_arguments(count, args, active);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    else if (method.rest)
     {
         const size_t extra = count > method.parameter_count ? count - method.parameter_count : 0;
         const FVM_Result result = activation.copy_arguments(extra, extra ? args + method.parameter_count : 0,

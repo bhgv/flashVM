@@ -148,8 +148,8 @@ struct FVM_ABCMethod
 };
 
 
-/* EN: Check whether count satisfies signature, including trailing defaults and rest.
- * RU: Проверить число аргументов count с учётом значений по умолчанию и rest. */
+/* EN: Check whether count satisfies signature, including defaults and variadic flags.
+ * RU: Проверить число аргументов count с учётом значений по умолчанию и вариативных флагов. */
 bool fvm_abc_accepts_arguments(const FVM_ABCMethod &signature, size_t count);
 
 

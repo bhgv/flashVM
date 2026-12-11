@@ -1,0 +1,87 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Implement AS3 scalar class calls and runtime type names.
+ * RU: Реализовать вызовы скалярных классов AS3 и имена типов.
+ */
+#include "scalar_classes.hpp"
+#include "host_bindings.hpp"
+#include "../core/runtime.hpp"
+
+namespace fvm_avm2
+{
+
+
+/* EN/RU: See scalar_classes.hpp. / См. scalar_classes.hpp. */
+bool is_scalar_class(GlobalNative id)
+{
+    return id >= NativeBoolean && id <= NativeString;
+}
+
+
+/* EN/RU: See scalar_classes.hpp. / См. scalar_classes.hpp. */
+Type core_class_type(GlobalNative id)
+{
+    if (is_scalar_class(id))
+    {
+        static const Type Types[] = {BooleanType, NumberType, IntType, UIntType, StringType};
+        return Types[id - NativeBoolean];
+    }
+    switch (id)
+    {
+    case NativeRef:
+        return RefType;
+    case NativeArray:
+        return ArrayType;
+    case NativeFunction:
+        return FunctionType;
+    default:
+        return error_type(id);
+    }
+}
+
+
+/* EN/RU: See scalar_classes.hpp. / См. scalar_classes.hpp. */
+FVM_Result convert_scalar_class(FVM_Context *context, GlobalNative id, size_t count,
+                                const FVM_Value *args, FVM_Value &out)
+{
+    const Type type = core_class_type(id);
+    if (count)
+    {
+        out = args[0];
+        return coerce(context, out, type, type == StringType);
+    }
+    if (type == StringType)
+    {
+        return fvm_value_string(&out, "");
+    }
+    if (type == BooleanType)
+    {
+        fvm_value_boolean(&out, false);
+    }
+    else
+    {
+        fvm_value_number(&out, 0);
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: See scalar_classes.hpp. / См. scalar_classes.hpp. */
+const char *value_type_name(const FVM_Value &value)
+{
+    switch (value.type)
+    {
+    case FVM_VALUE_UNDEFINED:
+        return "undefined";
+    case FVM_VALUE_BOOLEAN:
+        return "boolean";
+    case FVM_VALUE_NUMBER:
+        return "number";
+    case FVM_VALUE_STRING:
+        return "string";
+    case FVM_VALUE_OBJECT:
+        return value.object && value.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ? "function" : "object";
+    default:
+        return "object";
+    }
+}
+}

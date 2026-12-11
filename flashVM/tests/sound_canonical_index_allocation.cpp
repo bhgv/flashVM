@@ -124,7 +124,7 @@ int main()
             out.push_back(999);
             long before = active_allocations;
             allowance = limit;
-            FVM_Result result = fvm_swf_sound_frame_ordinals(c, 1, out);
+            FVM_Result result = fvm_swf_sound_frame_ordinals(c, 1, 0, out);
             allowance = -1;
             if (!(result == FVM_OK || result == FVM_OUT_OF_MEMORY))
             {

@@ -161,7 +161,7 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
         for (size_t depth = outer_count_ + scopes_.size(); depth > 0; --depth)
         {
             const size_t index = depth - 1;
-            const FVM_Value &scope = index < outer_count_ ? outer_[index] : scopes_[index - outer_count_];
+            const FVM_Value &scope = scope_at(index);
             if (activation_scope(script_.movie, scope))
             {
                 size_t slot;

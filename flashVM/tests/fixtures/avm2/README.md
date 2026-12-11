@@ -234,3 +234,17 @@ Player 9's `playerglobal.swc` available to the Flex SDK.
 Pass both movies to [flashvm_tests_avm2_variadic](../../avm2_variadic.cpp).
 The test builds its own ABC for `callstatic`, explicit closure receivers
 and invalid frames. It compares traces and checks native entry counts.
+
+## Build arguments and type tests
+
+[ArgumentsMovie.as](demo/ArgumentsMovie.as) covers the actual argument
+array, bound callee recursion, Flex closure scopes, `typeof`, late type tests
+and scalar conversion. Flex uses Flash Player 9's `playerglobal.swc`.
+
+```sh
+./build-arguments.sh /tmp/flashvm-arguments
+```
+
+Pass both movies to [flashvm_tests_avm2_arguments](../../avm2_arguments.cpp).
+The test builds ABC in memory to check closure identity and verifier errors
+for conflicting flags and a missing arguments register.

@@ -8,7 +8,9 @@ FlashVM cell from 4 to 41. The movie calls [ICellChange](bridge/ICellChange.as)
 to raise it to 42. The movie casts, throws and catches an incoming Limbo
 `Ref` as a typed value. It requests a second live cell from Limbo and
 enumerates its two fields. `Function.apply` passes the original Limbo `Ref`
-and those two values to a bound method that sums its `...rest` arguments.
+and those two values to a bound method. The method sums its surplus
+`arguments` entries and checks that the array keeps the original `Ref` and
+the same bound callee.
 [CellChange](bridge/CellChange.as) writes 57 through
 the lease, then the movie runs `finally`, checks identity and returns the
 same lease. The peer checks the revision conflict and reads the returned

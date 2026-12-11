@@ -40,10 +40,12 @@ bool join(size_t target, const Depth &next, fvm_detail::vector<Depth> &depths, f
 }
 
 
-/* EN: Check stack and scope depths on every reachable edge, including back edges.
- * RU: Проверить глубины стеков на всех достижимых переходах, включая обратные. */
-FVM_Result verify_depths(const FVM_AVM2Movie &movie, const Method &method, const FVM_ABCBody &body,
-                         const fvm_detail::vector<Record> &records, bool constructor)
+/* EN: Verify reachable stack, scope and constructor states and record required outer scopes.
+ * flex_activation permits bounded padding from Flex's recorded initial depth.
+ * RU: Проверить стеки и состояние конструктора на достижимых переходах, учесть внешние области.
+ * flex_activation разрешает ограниченное завышение начальной глубины Flex. */
+FVM_Result verify_depths(const FVM_AVM2Movie &movie, Method &method, const FVM_ABCBody &body,
+                         const fvm_detail::vector<Record> &records, bool constructor, bool flex_activation)
 {
     fvm_detail::vector<Depth> depths(records.size());
     fvm_detail::vector<size_t> pending;
@@ -64,11 +66,27 @@ FVM_Result verify_depths(const FVM_AVM2Movie &movie, const Method &method, const
         Depth next = depths[index];
         if (next.stack < record.pops || (record.scope_delta < 0 && !next.scope) ||
             (record.op.opcode == GetScopeObject && record.op.index >= next.scope) ||
-            (record.op.opcode == NewFunction && record.op.arguments != body.initial_scope + next.scope) ||
             ((record.op.opcode == GetGlobalScope || record.op.opcode == GetGlobalSlot ||
                 record.op.opcode == SetGlobalSlot) && !body.initial_scope && !next.scope))
         {
             return FVM_INVALID_ARGUMENT;
+        }
+        if (record.op.opcode == NewFunction)
+        {
+            const size_t declared = body.initial_scope + next.scope;
+            const size_t captured = record.op.arguments;
+            // EN: Flex can count transient scopes in a named method's initial depth.
+            // RU: Flex может учитывать временные области в начальной глубине именованного метода.
+            if (captured < next.scope || captured > declared ||
+                (captured != declared && (!flex_activation || declared - captured > FVM_ABC_FLEX_SCOPE_PADDING)))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            const size_t outer_needed = captured - next.scope;
+            if (outer_needed > method.outer_required)
+            {
+                method.outer_required = outer_needed;
+            }
         }
         next.stack = next.stack - record.pops + record.pushes;
         if (record.scope_delta > 0)
@@ -157,7 +175,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     const FVM_ABCBody &body = block.bodies[index];
     const FVM_ABCMethod &signature = block.signatures[index];
     if (!body.code_size ||
-        body.local_count <= signature.parameters + ((signature.flags & FVM_ABC_METHOD_REST) ? 1U : 0U))
+        body.local_count <= signature.parameters + ((signature.flags & FVM_ABC_METHOD_ARG_LOCAL) ? 1U : 0U))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -171,7 +189,10 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     }
     const bool constructor = klass && method_index == klass->instance_init;
     const bool static_init = klass && method_index == klass->static_init;
-    const size_t outer_limit = klass || method.enclosing != FVM_AVM2_NO_METHOD ? FVM_AVM2_CLASS_SCOPES : 1;
+    const bool closure = method.enclosing != FVM_AVM2_NO_METHOD;
+    const bool flex_activation = !closure && body.initial_scope > 1 &&
+        (signature.flags & FVM_ABC_METHOD_ACTIVATION);
+    const size_t outer_limit = klass || closure ? FVM_AVM2_CLASS_SCOPES : (flex_activation ? 2 : 1);
     if (body.initial_scope > outer_limit)
     {
         return FVM_UNSUPPORTED;
@@ -227,11 +248,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (record.op.opcode == NewFunction)
-        {
-            method.outer_required = body.initial_scope;
-        }
-        else if (record.op.opcode == GetOuterScope && record.op.index >= method.outer_required)
+        if (record.op.opcode == GetOuterScope && record.op.index >= method.outer_required)
         {
             method.outer_required = record.op.index + 1;
         }
@@ -275,7 +292,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
             }
         }
     }
-    const FVM_Result result = verify_depths(movie, method, body, records, constructor);
+    const FVM_Result result = verify_depths(movie, method, body, records, constructor, flex_activation);
     if (result != FVM_OK)
     {
         return result;
@@ -290,6 +307,10 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     const bool empty_interface_init = static_init && klass->interface_type &&
         records.size() == 1 && records[0].op.opcode == ReturnVoid;
     method.outer = empty_interface_init ? 0 : body.initial_scope;
+    if (!klass && !closure && method.outer == 2)
+    {
+        method.outer = 1;
+    }
     for (size_t i = 0; i < records.size(); ++i)
     {
         Instruction &ins = records[i].op;

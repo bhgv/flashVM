@@ -3,6 +3,7 @@
  * RU: Зарегистрировать все объявления фильма и проверить достижимые методы ABC.
  */
 #include "prepare.hpp"
+#include "abc_ids.h"
 #include <cstring>
 
 namespace fvm_avm2
@@ -83,7 +84,8 @@ FVM_Result declare_scripts(Linker &linker, Block &block, size_t block_id)
         unsigned long initializer, count;
         size_t traits;
         if (fvm_abc_read_script(abc.data, abc.size, abc.layout.method_count, cursor, initializer, &count, &traits) != FVM_OK ||
-            block.signatures[initializer].parameters)
+            block.signatures[initializer].parameters ||
+            (block.signatures[initializer].flags & FVM_ABC_METHOD_ARGUMENTS))
         {
             return FVM_INVALID_ARGUMENT;
         }

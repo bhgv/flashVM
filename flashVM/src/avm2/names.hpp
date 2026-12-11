@@ -46,7 +46,16 @@ enum GlobalNative
     NativeEOFError, /* AS3 EOFError class. */
     NativeIllegalOperationError, /* AS3 IllegalOperationError class. */
     NativeRef,                 /* flashvm.Ref for an explicit live cell reference. */
-    NativeArray                /* Global Array class and conversion. */
+    NativeArray,               /* Global Array class and conversion. */
+    NativeBoolean,             /* Global Boolean class and conversion. */
+    NativeNumber,              /* Global Number class and conversion. */
+    NativeInt,                 /* Global int class and conversion. */
+    NativeUInt,                /* Global uint class and conversion. */
+    NativeString,              /* Global String class and conversion. */
+    NativeFunction,            /* Global Function type token. */
+    NativeUndefined,           /* Global missing-value constant. */
+    NativeNaN,                 /* Global quiet NaN constant. */
+    NativeInfinity             /* Global positive infinity constant. */
 };
 
 

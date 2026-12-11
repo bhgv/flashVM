@@ -93,8 +93,9 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
         return FVM_INVALID_ARGUMENT;
     }
     if ((!interface_type && (!base.qualified || !base.text)) || (interface_type && statics.trait_count) ||
-        block.signatures[initializer].parameters ||
-        (interface_type && block.signatures[instance.initializer].parameters))
+        block.signatures[initializer].parameters || (block.signatures[initializer].flags & FVM_ABC_METHOD_ARGUMENTS) ||
+        (interface_type && (block.signatures[instance.initializer].parameters ||
+                            (block.signatures[instance.initializer].flags & FVM_ABC_METHOD_ARGUMENTS))))
     {
         return FVM_UNSUPPORTED;
     }

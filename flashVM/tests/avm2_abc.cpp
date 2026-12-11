@@ -131,7 +131,7 @@ bool playback()
     const unsigned char bad_constant[] = {0x2c, 5, 0x29, 0x47};
     const unsigned char bad_class[] = {0xd0, 0x58, 0, 0x29, 0x47}; /* newclass without a class declaration. */
     const unsigned char empty_literals[] = {0x56, 0, 0x29, 0x55, 0, 0x29, 0x47};
-    const unsigned char unsupported[] = {0x24, 2, 0x95, 0x29, 0x47}; /* typeof. */
+    const unsigned char unsupported[] = {0x24, 2, 0x77, 0x29, 0x47}; /* convert_o. */
     const unsigned char runaway[] = {0x10, 0xfc, 0xff, 0xff};
     const Bytes entry = initializer_abc(loop, sizeof(loop), true);
     const Bytes second = initializer_abc(next, sizeof(next), false);

@@ -15,7 +15,8 @@ package bridge {
             var own:Ref = new Ref(4);
             wire.send(own);
             wire.recv();
-            wire.send(forwardChanges(own, 1));
+            var forward:Function = forwardChanges;
+            wire.send(forward.call(null, own, 1));
             var incoming:* = wire.recv();
             var unrelated:* = {value: 7};
             if (!(incoming is Ref) || (unrelated is Ref) || (unrelated as Ref) != null) {
@@ -28,7 +29,6 @@ package bridge {
             for each (var step:Number in steps.value) {
                 actual.push(step);
             }
-            var forward:Function = forwardChanges;
             var returned:Ref;
             var cleaned:Boolean = false;
             try {
@@ -48,12 +48,15 @@ package bridge {
             trace("PASS AVM2 interface called a native Ref");
         }
 
-        // EN: Sum remote values in a rest Array and change the same live Ref.
-        // RU: Сложить удалённые значения из rest и изменить тот же живой Ref.
-        private function forwardChanges(cell:Ref, ...steps):Ref {
+        // EN: Sum remote values from the arguments Array and change the same live Ref.
+        // RU: Сложить удалённые значения из arguments и изменить тот же живой Ref.
+        private function forwardChanges(cell:Ref):Ref {
             var amount:Number = 0;
-            for each (var step:Number in steps) {
-                amount += step;
+            for (var i:int = 1; i < arguments.length; i++) {
+                amount += arguments[i];
+            }
+            if (arguments[0] !== cell || arguments.callee !== forwardChanges) {
+                throw "The arguments array lost Ref or method identity";
             }
             var change:ICellChange = new CellChange();
             return change.increase(cell, amount);
