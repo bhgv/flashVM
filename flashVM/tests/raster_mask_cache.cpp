@@ -132,14 +132,20 @@ void number(FVM_Context *context, FVM_Object *clip, const char *name, double n)
 
 
 /* EN: Compare incremental and complete paint for overlapping, reverse and
- * disjoint translations. Test fixed translucent rails and the live outline.
+ * disjoint translations. Test fixed translucent rails, a varying stage
+ * background and the live outline, with and without a complete tile cache.
  * RU: Сравнить покадровую и полную отрисовку при сдвиге, возврате и прыжке.
- * Проверить неподвижную полупрозрачную полку и живую рамку. */
-void table_camera(FVM_Context *context, bool tiles)
+ * Проверить полупрозрачную полку, неоднородный фон и рамку с плитками и без них. */
+void table_camera(FVM_Context *context, bool tiles, bool varying_background)
 {
     FVM_Object *root = 0;
     expect(fvm_construct(context, "MovieClip", 0, 0, &root) == FVM_OK &&
         fvm_gc_pin(context, root) == FVM_OK, "create camera fixture root");
+    if (varying_background)
+    {
+        const FVM_Value stage = add_clip(context, root, "stage", 0, 137, 40);
+        number(context, stage.object, "_y", 8);
+    }
     FVM_Value args[2];
     fvm_value_string(args, "table");
     fvm_value_number(args + 1, 1);
@@ -211,9 +217,14 @@ void table_camera(FVM_Context *context, bool tiles)
             expect(damage[0] >= 0 && damage[2] - damage[0] <= 12 && damage[3] - damage[1] <= 14,
                 "empty desktop camera touches only the indicator rectangle");
         }
+        else if (tiles && step)
+        {
+            expect(damage[0] >= 0 && damage[2] < (int)width && damage[3] < (int)height,
+                "move and repaint only the window and indicator bounds");
+        }
         else
         {
-            expect(damage[0] == -1, "full camera frame required across visible panes");
+            expect(damage[0] == -1, "first or unsupported camera preview must initialize the whole frame");
         }
         for (unsigned row = 0; row < height; ++row)
         {
@@ -372,8 +383,9 @@ int main()
         fvm_context_create(runtime, &context) == FVM_OK && fvm_standard_install(context) == FVM_OK,
         "initialize VM for mask checks");
     script_mask(context);
-    table_camera(context, false);
-    table_camera(context, true);
+    table_camera(context, false, false);
+    table_camera(context, true, false);
+    table_camera(context, true, true);
     masked_layer_cache();
     deferred_cache();
     offscreen_filter();

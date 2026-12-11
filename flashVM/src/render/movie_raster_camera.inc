@@ -120,8 +120,9 @@ struct FVM_MovieCamera
     int dx;                     /* Current horizontal offset relative to the recording. */
     int dy;                     /* Current vertical offset relative to the recording. */
     bool valid;                 /* The previous plane contains table pixels. */
-    bool bounded_empty;         /* Previous frame had only fixed layers and a bounded indicator. */
-    int empty_region[4];        /* Previous indicator coverage in device pixels. */
+    bool bounded;               /* Previous output has complete recorded damage bounds. */
+    int shown_x, shown_y;       /* Last presented table translation in device pixels. */
+    int outline[4];             /* Last presented indicator coverage in device pixels. */
 };
 
 
@@ -166,7 +167,7 @@ static FVM_Result make_camera(const FVM_MovieRaster &base, FVM_MovieCamera **out
     camera->fill = transparent;
     camera->flat = false;
     camera->valid = false;
-    camera->bounded_empty = false;
+    camera->bounded = false;
     camera->dx = camera->dy = 0;
     FVM_Result status = FVM_OK;
     try
@@ -339,59 +340,7 @@ static FVM_Result shift_camera(FVM_MovieCamera &camera, int dx, int dy)
 }
 
 
-/* EN: Bound the simple minimap indicator, or keep the full-frame path for effects.
- * RU: Ограничить простой контур миникарты. Для эффектов сохранить полный кадр. */
-static bool camera_indicator_bounds(const FVM_MovieRaster &indicator, int rect[4])
-{
-    for (size_t i = 0; i < indicator.paints.size(); ++i)
-    {
-        if (indicator.paints[i]->kind != Solid)
-        {
-            return false;
-        }
-    }
-    const FVM_PathBounds box = measure_paints(indicator).coverage;
-    const double edges[] = {std::floor(box.x_min) - 2, std::floor(box.y_min) - 2,
-        std::ceil(box.x_max) + 2, std::ceil(box.y_max) + 2};
-    for (unsigned i = 0; i < 4; ++i)
-    {
-        const double limit = i % 2 ? indicator.height : indicator.width;
-        rect[i] = (int)(std::max)(0.0, (std::min)(limit, edges[i]));
-    }
-    return true;
-}
-
-
-/* EN: Restore only the old and new outline area from the fixed layers and replay the new outline.
- * RU: Восстановить из неподвижных слоёв только область старой и новой рамки и нарисовать новую. */
-static FVM_Result camera_draw_indicator(const FVM_MovieCamera &camera, const FVM_MovieRaster &indicator,
-    FVM_RasterSurface &target, const int recent[4], int damage[4])
-{
-    const int x = damage[0] = (std::min)(camera.empty_region[0], recent[0]);
-    const int y = damage[1] = (std::min)(camera.empty_region[1], recent[1]);
-    damage[2] = (std::max)(camera.empty_region[2], recent[2]);
-    damage[3] = (std::max)(camera.empty_region[3], recent[3]);
-    const unsigned w = (unsigned)(damage[2] - x);
-    const unsigned h = (unsigned)(damage[3] - y);
-    if (!w || !h)
-    {
-        return FVM_OK;
-    }
-    FVM_RasterSurface tile = {target.pixels + y * target.stride + x * camera_bytes_per_pixel, w, h, target.stride};
-    const FVM_RasterSurface &stage = camera.stage.surface;
-    for (unsigned row = 0; row < h; ++row)
-    {
-        std::memcpy(tile.pixels + row * tile.stride, stage.pixels + (row + y) * stage.stride +
-            x * camera_bytes_per_pixel, w * camera_bytes_per_pixel);
-    }
-    fvm_raster_over(&tile, &camera.rail.surface, -x, -y);
-    const FVM_Result result = replay(&indicator, &tile, -x, -y, 0);
-    if (result == FVM_OK && camera.cover.surface.pixels)
-    {
-        fvm_raster_over(&tile, &camera.cover.surface, -x, -y);
-    }
-    return result;
-}
+#include "movie_raster_camera_damage.inc"
 
 
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
@@ -431,19 +380,9 @@ extern "C" FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **cache, const FVM_M
     {
         const bool has_panes = camera_has_panes(camera, (int)dx, (int)dy);
         int indicator_region[4];
-        const bool bounded_empty = !has_panes && camera_indicator_bounds(*indicator, indicator_region);
-        if (bounded_empty && camera.bounded_empty && damage)
-        {
-            const FVM_Result status = camera_draw_indicator(camera, *indicator, *target, indicator_region, damage);
-            std::memcpy(camera.empty_region, indicator_region, sizeof(indicator_region));
-            camera.bounded_empty = status == FVM_OK;
-            return status;
-        }
-        camera.bounded_empty = false;
+        const bool bounded = camera.base->desktop && camera_indicator_bounds(*indicator, indicator_region);
         if (!has_panes)
         {
-            // The stationary stage supplies the entire exposed area.
-            // Неподвижный фон уже содержит всю открытую область.
             camera.valid = false;
         }
         else if (!camera.valid || dx != camera.dx || dy != camera.dy)
@@ -454,6 +393,17 @@ extern "C" FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **cache, const FVM_M
                 return status;
             }
         }
+        if (bounded && camera.bounded && damage)
+        {
+            const FVM_Result status = camera_patch_frame(camera, *indicator, *target,
+                has_panes, (int)dx, (int)dy, indicator_region, damage);
+            std::memcpy(camera.outline, indicator_region, sizeof(indicator_region));
+            camera.shown_x = (int)dx;
+            camera.shown_y = (int)dy;
+            camera.bounded = status == FVM_OK;
+            return status;
+        }
+        camera.bounded = false;
         if (has_panes && camera.flat)
         {
             copy_desktop_base(camera.table_pixels.surface, target);
@@ -471,10 +421,12 @@ extern "C" FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **cache, const FVM_M
         if (status == FVM_OK)
         {
             camera_over(target, camera.cover_tiles);
-            if (bounded_empty)
+            if (bounded)
             {
-                std::memcpy(camera.empty_region, indicator_region, sizeof(indicator_region));
-                camera.bounded_empty = true;
+                std::memcpy(camera.outline, indicator_region, sizeof(indicator_region));
+                camera.shown_x = (int)dx;
+                camera.shown_y = (int)dy;
+                camera.bounded = true;
             }
         }
         return status;
