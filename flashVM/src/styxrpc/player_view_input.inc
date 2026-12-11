@@ -73,6 +73,9 @@ static FVM_Result input_field(FVM_Context *c, FVM_Object *receiver, unsigned cou
 }
 
 
+#include "player_view_clipboard.inc"
+
+
 /* EN: Copy one event from the head. The resize kind accepts only resize.
  * True admits a captured release or offers a pointer event for local handling.
  * False keeps the latest adjacent move. Fields last until the next take.
@@ -93,6 +96,7 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     int gesture_only = motion_mode && args[0].boolean;
     unsigned kind = 0;
     view->reference_gesture = 0;
+    view->clipboard_gesture = 0;
     if (count && !motion_mode)
     {
         if (count != 1 || args[0].type != FVM_VALUE_NUMBER ||
@@ -205,6 +209,21 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
         view->reference_gesture = (event.kind == FVM_DESKTOP_EVENT_MOUSE && event.phase == FVM_MOUSE_EVENT_DOWN &&
             event.code == FVM_DESKTOP_BUTTON_LEFT) ||
             (event.kind == FVM_DESKTOP_EVENT_TOUCH && event.phase == 1 && event.code == 2);
+        if (view->reference_gesture)
+        {
+            view->clipboard_gesture = CLIPBOARD_READ | CLIPBOARD_WRITE;
+        }
+        else if (event.kind == FVM_DESKTOP_EVENT_KEY && event.phase && event.control)
+        {
+            if (event.code == 'V')
+            {
+                view->clipboard_gesture = CLIPBOARD_READ;
+            }
+            else if (event.code == 'C' || event.code == 'X')
+            {
+                view->clipboard_gesture = CLIPBOARD_WRITE;
+            }
+        }
     }
     return result;
 }
@@ -224,6 +243,7 @@ static FVM_Result reference_action(FVM_Context *c, unsigned count, const FVM_Val
     if (view->reference_gesture)
     {
         view->reference_gesture = 0;
+        view->clipboard_gesture = 0;
         if (open)
         {
             ok = fvm_desktop_window_open_reference(view->window, args[0].string, fvm_value_string_size(args));
@@ -273,6 +293,7 @@ static FVM_Result accept_input(FVM_Context *c, FVM_Object *receiver, unsigned co
         return FVM_INVALID_ARGUMENT;
     }
     view->reference_gesture = 0;
+    view->clipboard_gesture = 0;
     if (view->input_offered && view->drag_event_pending)
     {
         view->input_offered = 0;
@@ -313,6 +334,8 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         view->painted_revision = 0;
         view->mouse_button = 0;
         view->reference_gesture = 0;
+        view->clipboard_gesture = 0;
+        memset(view->clipboard_writes, 0, sizeof(view->clipboard_writes));
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         view->displayed_scene = 0;
         view->dirty_pane = 0;
@@ -398,6 +421,10 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         if (result == FVM_OK)
         {
             result = fvm_object_define_method_rooted(context, object.object, "openHelpURL", open_reference_url, view, NULL);
+        }
+        if (result == FVM_OK)
+        {
+            result = install_clipboard(context, object.object, view);
         }
         if (result == FVM_OK)
         {

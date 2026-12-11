@@ -144,11 +144,13 @@ presentDesktopEditor = function(pane, geometryChanged) {
 
 // EN: Handle one ordered private worker publication and repaint its live pane.
 // RU: Принять очередной ответ частного потока и перерисовать его живую панель.
-applyDesktopEditorReply = function(editor, reply) {
+applyDesktopEditorReply = function(editor, reply, clipboardTicket) {
     if (!editor.closed) {
         if (!reply[1].indexOf("copy")) {
+            var copied = _root.publishDesktopClipboard(reply[2], clipboardTicket);
             if (reply[2]) {
-                desktopEditorClipboard = reply[2];
+                editor.lastClipboardCopy = reply[2];
+                editor.clipboardRevision = desktopClipboardRevision;
                 var repaint = _root.queueDesktopEditorJob(editor, ["rows", editor.rows], false);
             }
         } else {

@@ -2,6 +2,7 @@
 #ifndef FVM_DESKTOP_WINDOW_H
 #define FVM_DESKTOP_WINDOW_H
 #include "flashvm/host.h"
+#include "flashvm/value.h"
 #include "flashvm/keyboard.h"
 #include "flashvm/mouse.h"
 #include "flashvm/input.h"
@@ -65,6 +66,10 @@ int fvm_desktop_window_file_gesture(FVM_DesktopWindow *);
 /* EN: Copy counted UTF-8 bytes to the system clipboard on the SDL owner.
  * RU: Скопировать строку UTF-8 заданной длины в системный буфер из потока SDL. */
 int fvm_desktop_window_copy_text(FVM_DesktopWindow *, const char *, size_t);
+
+/* EN: Read bounded system clipboard text into an owned VM value, including empty text.
+ * RU: Прочитать системный буфер заданного предельного размера в значение VM, включая пустой текст. */
+FVM_Result fvm_desktop_window_paste_text(FVM_DesktopWindow *, FVM_Context *, FVM_Value *);
 
 /* EN: Ask the OS to open an HTTPS documentation URL on the SDL owner.
  * RU: Попросить ОС открыть адрес документации HTTPS из потока SDL. */

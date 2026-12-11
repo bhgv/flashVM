@@ -37,6 +37,8 @@
 #define PAIRED_MAX_PIXELS 4096U      /* Limit per dimension of the existing raster backend. */
 #ifdef FVM_STYXRPC_WINDOW
 #include <SDL.h>
+
+#define PAIRED_CLIPBOARD_WRITES 64U /* Outstanding async editor copy permissions. */
 #include <pthread.h>
 
 /* EN: Translate transport and worker notifications into SDL wake events.
@@ -71,6 +73,9 @@ struct FVM_PairedView
     double mouse_y;             /* Last delivered mouse point in stage pixels. */
     unsigned mouse_button;     /* Held button at that point, or zero. */
     int reference_gesture;    /* One clipboard or reference action per admitted primary press. */
+    int clipboard_gesture;    /* Clipboard operations permitted by the admitted input. */
+    unsigned clipboard_serial; /* Last copy permission issued on this view. */
+    unsigned clipboard_writes[PAIRED_CLIPBOARD_WRITES]; /* Unused copy permissions by serial. */
     FVM_HelpHistory help_history; /* Owner-local persisted documentation history. */
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     unsigned long gesture_activity; /* Input serial already offered ahead of other work. */

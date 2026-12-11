@@ -42,6 +42,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "as2", "fir", "swl"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--clipboard-player", type=lambda path: Path(path).resolve())
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     observer = Path(__file__).with_name("paired-run-console.as")
@@ -89,6 +90,13 @@ def main():
                 print(f"{mode} {marker}")
         verify_editor_scenario(args, root, assets, "paired-dis-short-debug.as",
                                "PASS paired Limbo Test then Debug stopped and stepped through the print-only draft")
+        if args.clipboard_player:
+            ordinary_player = args.player
+            args.player = args.clipboard_player
+            verify_editor_scenario(args, root, assets, "paired-system-clipboard.as",
+                                   "PASS paired editor exchanged text with SDL clipboard",
+                                   ("PASS editor copy reached SDL", "PASS editor cut reached SDL"))
+            args.player = ordinary_player
         verify_local_reload(args, root, assets)
         verify_editor_scenario(
             args, root, assets, "paired-editor-placement.as",
@@ -112,7 +120,7 @@ def verify_draft_language(args, root, assets):
 
 # EN: Run an unnamed-buffer scenario against the ordinary desktop and test for workspace writes.
 # RU: Выполнить сценарий с черновиком в обычной IDE и проверить отсутствие записи исходника и образа.
-def verify_editor_scenario(args, root, assets, observer, marker):
+def verify_editor_scenario(args, root, assets, observer, marker, extra_markers=()):
     observer = Path(__file__).with_name(observer)
     build_movie(assets / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=10)
     for mode in ("--no-jit", "--jit"):
@@ -130,7 +138,7 @@ def verify_editor_scenario(args, root, assets, observer, marker):
         reports.mkdir()
         with patch.dict(os.environ, {"FVM_IDE_CRASH_DIR": str(reports)}):
             paired_exchange(workspace, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                            (marker,), timeout=40)
+                            (marker, *extra_markers), timeout=40)
         if any(reports.glob("*.txt")):
             raise RuntimeError(f"{mode} {observer.name}: an IDE crash report was created")
         if any(path.suffix in (".b", ".dis", ".sbl") for path in workspace.iterdir()):

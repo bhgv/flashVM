@@ -27,8 +27,7 @@ pollDesktopCrashReport = function() {
 // EN: Copy note's entire report to the system and editor clipboards on click.
 // RU: Скопировать весь отчёт note в системный буфер и буфер редактора по нажатию.
 copyDesktopCrashReport = function(note) {
-    desktopEditorClipboard = note.text;
-    var copied = hostInput.copyText(note.text);
+    var copied = _root.copyDesktopClipboard(note.text);
     if (copied) {
         note.pane.caption.text = "Crash Report · Copied";
     } else {

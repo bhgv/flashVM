@@ -20,25 +20,33 @@ activeDesktopShell = function() {
 // каждый даёт отдельный запрос канала shell. Для команд IDE вернуть false.
 handleDesktopShellKey = function(terminal, kind, code, phase, text, control) {
     var handled = true;
-    if (!(kind - 4)) {
-        var clean = text.split("\r").join("").split("\n").join("");
-        var typed = _root.queueDesktopEditorJob(terminal, ["key", 0, false, false, clean], false);
-    } else {
-        if (!(code - 16)) {
-            desktopEditorShift = !!phase;
+    if (kind == 1 && phase && control && code == 86) {
+        var pasted = _root.readDesktopClipboard();
+        if (pasted) {
+            var line = pasted.split("\r").join("").split("\n").join("");
+            var queued = _root.queueDesktopEditorJob(terminal, ["key", 0, false, false, line], false);
         }
-        if (phase * (code - 16) * (code - 17)) {
-            if (!(code - 13) + control * !(code - 68)) {
-                var submitted = _root.queueDesktopEditorJob(terminal, ["send", code, control], false);
-            } else {
-                if (!(code - 33) + !(code - 34)) {
-                    var moved = _root.scrollDesktopShell(terminal, terminal.top + terminal.pageRows * (1 - 2 * !(code - 33)));
+    } else {
+        if (!(kind - 4)) {
+            var clean = text.split("\r").join("").split("\n").join("");
+            var typed = _root.queueDesktopEditorJob(terminal, ["key", 0, false, false, clean], false);
+        } else {
+            if (!(code - 16)) {
+                desktopEditorShift = !!phase;
+            }
+            if (phase * (code - 16) * (code - 17)) {
+                if (!(code - 13) + control * !(code - 68)) {
+                    var submitted = _root.queueDesktopEditorJob(terminal, ["send", code, control], false);
                 } else {
-                    var keys = ",8,35,36,37,38,39,40,46,";
-                    if ((keys.indexOf("," + code + ",") + 1) + control * !(code - 65)) {
-                        var queued = _root.queueDesktopEditorJob(terminal, ["key", code, control, desktopEditorShift, ""], false);
+                    if (!(code - 33) + !(code - 34)) {
+                        var moved = _root.scrollDesktopShell(terminal, terminal.top + terminal.pageRows * (1 - 2 * !(code - 33)));
                     } else {
-                        handled = !(control * !(code - 87) + !(code - 27) + !(code - 112) + !(code - 118) + !(code - 119));
+                        var keys = ",8,35,36,37,38,39,40,46,";
+                        if ((keys.indexOf("," + code + ",") + 1) + control * !(code - 65)) {
+                            var queued = _root.queueDesktopEditorJob(terminal, ["key", code, control, desktopEditorShift, ""], false);
+                        } else {
+                            handled = !(control * !(code - 87) + !(code - 27) + !(code - 112) + !(code - 118) + !(code - 119));
+                        }
                     }
                 }
             }

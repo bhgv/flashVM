@@ -130,7 +130,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
                 var callback = job[1];
                 var received = callback(current);
             } else {
-                var applied = _root.applyDesktopEditorReply(editor, current);
+                var applied = _root.applyDesktopEditorReply(editor, current, job.clipboardTicket);
             }
             var next = _root.sendDesktopEditorJob(editor);
         }

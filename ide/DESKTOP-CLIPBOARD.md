@@ -3,11 +3,17 @@
 [Desktop](DESKTOP.md) · [Pointer selection](DESKTOP-POINTER.md) ·
 [Entry points](ENTRYPOINTS.md) · [Русский](DESKTOP-CLIPBOARD.ru.md)
 
-Ctrl+C copies the focused editor's selection, Ctrl+X cuts it, Ctrl+V pastes into
-its current selection/caret. The right Edit palette supplies three actual
-MovieClip buttons too. The buffer belongs to this IDE session: **it does not read
-or write the operating-system clipboard**. The separate single-editor application
-keeps its existing native clipboard integration.
+In the paired SDL desktop, Ctrl+C and Ctrl+X publish the editor selection to
+the system clipboard. Ctrl+V reads the current system text. The Edit palette
+uses the same operations. Single-line dialogs reject pasted line breaks. The
+terminal inserts pasted text into its input line without submitting a command.
+Vector objects use the scene editor's private clipboard.
+
+The SDL host admits reads on a paste gesture and uses one-use write tickets for
+delayed editor replies. System text is limited to 65,536 UTF-8 bytes. An empty
+system clipboard leaves the selection intact. Headless playback and replay can
+use the IDE's local text buffer. The original Dis desktop uses its session
+broker described below.
 
 The image below records the earlier v0.1677 layout; current controls are in
 [Edit](dis/DESKTOP-CONTROLS.md).

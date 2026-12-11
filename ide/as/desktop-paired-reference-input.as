@@ -21,8 +21,7 @@ followDesktopReference = function(note, link) {
     var russian = current[2];
     state.message = "";
     if (!target.indexOf("copy-code")) {
-        desktopEditorClipboard = link[3];
-        var copied = hostInput.copyText(link[3]);
+        var copied = _root.copyDesktopClipboard(link[3]);
         state.message = ["Copied in IDE", "В буфере IDE"][russian];
         if (copied) {
             state.message = ["Copied", "Скопировано"][russian];
@@ -31,7 +30,7 @@ followDesktopReference = function(note, link) {
         if (!target.indexOf("https://")) {
             var opened = hostInput.openHelpURL(target);
             if (!opened) {
-                desktopEditorClipboard = target;
+                var copied = _root.publishDesktopClipboard(target, 0);
                 state.message = ["Link in IDE clipboard", "Адрес в буфере IDE"][russian];
             }
         } else {

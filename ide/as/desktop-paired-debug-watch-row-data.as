@@ -44,13 +44,16 @@ copyDesktopWatchRow = function(watch, row, copyPath) {
     var data = _root.desktopWatchRowData(watch, row);
     var message = "Value copied to IDE clipboard";
     if (copyPath) {
-        desktopEditorClipboard = data[0];
+        var copied = _root.copyDesktopClipboard(data[0]);
         message = "Path copied to IDE clipboard";
     } else {
-        desktopEditorClipboard = _root.desktopWatchValueText(data[2], data[1]) || data[2][2];
+        var copied = _root.copyDesktopClipboard(_root.desktopWatchValueText(data[2], data[1]) || data[2][2]);
         if (row.removed) {
             message = "Previous value copied to IDE clipboard";
         }
+    }
+    if (copied) {
+        message = "Copied to system clipboard";
     }
     watch.sourceNote = message;
 };

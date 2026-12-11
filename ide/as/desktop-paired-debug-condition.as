@@ -137,8 +137,11 @@ handleDesktopDebugConditionKey = function(kind, code, phase, text, control) {
                     field.anchor = 0;
                     field.caret = field.text.length;
                 }
-                if (control && code == 86 && desktopEditorClipboard) {
-                    var pasted = _root.replaceDesktopField(field, first, last, desktopEditorClipboard);
+                if (control && code == 86) {
+                    var clipboard = _root.readDesktopClipboard();
+                    if (clipboard) {
+                        var pasted = _root.replaceDesktopField(field, first, last, clipboard);
+                    }
                 }
                 if (code == 35 || code == 36 || code == 37 || code == 39) {
                     var navigate = field.navigation;

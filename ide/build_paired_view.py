@@ -89,7 +89,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60, *, symbols=False):
              "chrome-window", "chrome-title-at", "chrome-tap", "chrome-root-window", "chrome-maximize",
              "welcome", "help-assets", "tutorial-art", "tutorial-layout", "tutorial", "tutorial-input",
              "chrome-replay-maximize", "chrome-show-maximize", "chrome-input", "chrome-route", "chrome-wheel", "chrome-capture", "chrome-press", "chrome-map",
-             "poll", "touch", "text", "source",
+             "poll", "touch", "text", "source", "clipboard",
              "diagnostic", "diagnostic-span", "diagnostic-overlay", "debug-watch", "debug-watch-index", "debug-watch-graph", "debug-watch-pages",
              "debug-watch-page-reply", "debug-watch-page-replay", "debug-dis-watch-array",
              "debug-remote", "debug-displays", "debug-display-paint", "debug-display-links", "debug-display-input", "debug-display-navigation", "debug-display-camera", "debug-display-search",

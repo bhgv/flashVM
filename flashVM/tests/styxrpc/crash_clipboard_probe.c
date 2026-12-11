@@ -30,6 +30,63 @@ static void click_at(int x, int y)
 }
 
 
+/* EN: Send one real Ctrl shortcut to the paired view's SDL input queue.
+ * RU: Поставить сочетание Ctrl в очередь SDL парного окна. */
+static void clipboard_key(SDL_Keycode key)
+{
+    SDL_Event event;
+    memset(&event, 0, sizeof(event));
+    event.type = SDL_KEYDOWN;
+    event.key.keysym.sym = SDLK_LCTRL;
+    event.key.keysym.mod = KMOD_LCTRL;
+    SDL_PushEvent(&event);
+    event.key.keysym.sym = key;
+    event.key.keysym.mod = KMOD_CTRL;
+    event.key.state = SDL_PRESSED;
+    SDL_PushEvent(&event);
+    event.type = SDL_KEYUP;
+    event.key.state = SDL_RELEASED;
+    SDL_PushEvent(&event);
+    event.key.keysym.sym = SDLK_LCTRL;
+    event.key.keysym.mod = KMOD_NONE;
+    SDL_PushEvent(&event);
+}
+
+
+/* EN: Act only on exact observer commands and keep ordinary application traces unchanged.
+ * RU: Обрабатывать только точные команды теста, сохраняя обычную трассировку. */
+static void editor_clipboard_command(const void *bytes, size_t count)
+{
+    static const char paste[] = "IDE_CLIP_PASTE";
+    static const char copy[] = "IDE_CLIP_COPY";
+    static const char cut[] = "IDE_CLIP_CUT";
+    static const char empty[] = "IDE_CLIP_EMPTY";
+    if (count == sizeof(paste) - 1 && !memcmp(bytes, paste, count))
+    {
+        if (__real_SDL_SetClipboardText("outside \xd0\x96\r\nline") == 0)
+        {
+            clipboard_key(SDLK_v);
+        }
+    }
+    else if (count == sizeof(copy) - 1 && !memcmp(bytes, copy, count))
+    {
+        clipboard_key(SDLK_a);
+        clipboard_key(SDLK_c);
+    }
+    else if (count == sizeof(cut) - 1 && !memcmp(bytes, cut, count))
+    {
+        clipboard_key(SDLK_x);
+    }
+    else if (count == sizeof(empty) - 1 && !memcmp(bytes, empty, count))
+    {
+        if (__real_SDL_SetClipboardText("") == 0)
+        {
+            clipboard_key(SDLK_v);
+        }
+    }
+}
+
+
 /* EN: Preserve the real trace, using only the fixture's marker as an input command.
  * RU: Сохранить штатную трассировку, используя только метку теста как команду ввода. */
 size_t __wrap_fwrite(const void *bytes, size_t width, size_t count, FILE *file)
@@ -47,6 +104,10 @@ size_t __wrap_fwrite(const void *bytes, size_t width, size_t count, FILE *file)
             click_at(x, y);
         }
     }
+    if (file == stdout && width == 1)
+    {
+        editor_clipboard_command(bytes, count);
+    }
     return __real_fwrite(bytes, width, count, file);
 }
 
@@ -56,6 +117,17 @@ size_t __wrap_fwrite(const void *bytes, size_t width, size_t count, FILE *file)
 int __wrap_SDL_SetClipboardText(const char *text)
 {
     const int result = __real_SDL_SetClipboardText(text);
+    if (!result && !strcmp(text, "outside \xd0\x96\nline"))
+    {
+        static unsigned copies = 0; /* Exact text from the copy and cut fixtures. */
+        char *copied = SDL_GetClipboardText();
+        if (copied && !strcmp(copied, text))
+        {
+            ++copies;
+            puts(copies == 1 ? "PASS editor copy reached SDL" : "PASS editor cut reached SDL");
+        }
+        SDL_free(copied);
+    }
     if (!result && strstr(text, "diagnosticLeaf") && strstr(text, "Clipboard tail probe"))
     {
         char *copied = SDL_GetClipboardText();

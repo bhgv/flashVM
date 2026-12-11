@@ -40,6 +40,52 @@ int fvm_desktop_window_copy_text(FVM_DesktopWindow *view, const char *text, size
 
 
 /* EN/RU: See window.h. / См. window.h. */
+FVM_Result fvm_desktop_window_paste_text(FVM_DesktopWindow *view, FVM_Context *context, FVM_Value *out)
+{
+    char *text;
+    unsigned short *units;
+    size_t size, used;
+    FVM_Value bytes;
+    FVM_Result result;
+    if (!view || !view->window)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    SDL_ClearError();
+    text = SDL_GetClipboardText();
+    if (!text || (!text[0] && SDL_GetError()[0]))
+    {
+        SDL_free(text);
+        return FVM_ERROR;
+    }
+    size = strlen(text);
+    if (size > FVM_DESKTOP_CLIPBOARD_MAX_BYTES)
+    {
+        SDL_free(text);
+        return FVM_INVALID_ARGUMENT;
+    }
+    units = (unsigned short *)malloc((size + 1U) * sizeof(*units));
+    if (!units)
+    {
+        SDL_free(text);
+        return FVM_OUT_OF_MEMORY;
+    }
+    result = fvm_value_string_bytes(&bytes, text, size);
+    if (result == FVM_OK)
+    {
+        result = fvm_value_get_utf16(&bytes, units, size + 1U, &used);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_value_string_utf16(context, units, used, out);
+    }
+    free(units);
+    SDL_free(text);
+    return result;
+}
+
+
+/* EN/RU: See window.h. / См. window.h. */
 int fvm_desktop_window_open_reference(FVM_DesktopWindow *view, const char *text, size_t size)
 {
 #if SDL_VERSION_ATLEAST(2, 0, 14)

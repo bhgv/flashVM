@@ -27,7 +27,15 @@ sendDesktopEditorJob = function(editor) {
                 if (editor.isVector) {
                     message = ["paste", desktopSVGClipboard];
                 } else {
-                    message = ["key", 0, false, false, desktopEditorClipboard];
+                    var text = editor.pending.clipboardText;
+                    if (editor.pending.clipboardRevision != editor.clipboardRevision) {
+                        text = editor.lastClipboardCopy;
+                    }
+                    message = ["rows", editor.rows];
+                    if (text) {
+                        text = text.split("\r\n").join("\n").split("\r").join("\n");
+                        message = ["key", 0, false, false, text];
+                    }
                 }
             } else {
                 if (message[0] == "key" && !editor.pending[1]) {
@@ -54,8 +62,8 @@ queueDesktopEditorJob = function(editor, message, done, independent) {
         if (message[0] == "key") {
             editor.lastSourceKey = getTimer();
         }
+        var action = message[0];
         if (editor.pane._desktopCompileMark || editor.pane.sourceNotice) {
-            var action = message[0];
             var code = message[1];
             if ((action == "key" && (code == 0 || code == 8 || code == 9 || code == 13 || code == 46 ||
                 (message[2] && (code == 89 || code == 90)))) ||
@@ -64,6 +72,13 @@ queueDesktopEditorJob = function(editor, message, done, independent) {
             }
         }
         var entry = [message, done];
+        if (!editor.isVector && action == "copy" && hostInput.reserveClipboardWrite) {
+            entry.clipboardTicket = hostInput.reserveClipboardWrite();
+        }
+        if (!editor.isVector && action == "paste") {
+            entry.clipboardRevision = editor.clipboardRevision;
+            entry.clipboardText = _root.readDesktopClipboard();
+        }
         if (independent) {
             entry.independent = true;
         }

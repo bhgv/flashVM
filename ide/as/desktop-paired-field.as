@@ -114,13 +114,16 @@ handleDesktopFieldKey = function(kind, code, phase, text, control) {
                     changed = true;
                 }
                 if (phase && control && (code == 67 || code == 88) && first < last) {
-                    desktopEditorClipboard = field.text.substring(first, last);
+                    var copied = _root.copyDesktopClipboard(field.text.substring(first, last));
                     if (code == 88) {
                         changed = _root.replaceDesktopField(field, first, last, "");
                     }
                 }
-                if (phase && control && code == 86 && desktopEditorClipboard) {
-                    changed = _root.replaceDesktopField(field, first, last, desktopEditorClipboard);
+                if (phase && control && code == 86) {
+                    var clipboard = _root.readDesktopClipboard();
+                    if (clipboard) {
+                        changed = _root.replaceDesktopField(field, first, last, clipboard);
+                    }
                 }
                 if (phase && (code == 35 || code == 36 || code == 37 || code == 39)) {
                     var navigate = field.navigation;
