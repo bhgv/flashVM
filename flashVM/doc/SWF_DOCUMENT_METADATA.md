@@ -95,6 +95,13 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 результат Boolean true, а `every` требует его на каждом вызове.
 [Реализация Array](../src/avm2/array_members.cpp) · [Проверка](../tests/avm2_array_members.cpp)
 
+`sort` сравнивает значения, а `sortOn` читает публичные поля и геттеры.
+Поддерживаются `CASEINSENSITIVE`, `DESCENDING`, `UNIQUESORT`,
+`RETURNINDEXEDARRAY` и `NUMERIC`. Для `sortOn` можно задать флаги по полям.
+Компаратор получает два значения. Для SWF 9 знак результата определяется после
+усечения к нулю. При сравнении снимок удерживает объекты и живые `Ref`.
+[Флаги](../src/avm2/array_sort_flags.h) · [Сортировка](../src/avm2/array_sort.cpp)
+
 `newarray` создаёт плотный `Array`, а `newobject` записывает собственные
 публичные свойства из пар «имя, значение». `getproperty`, `setproperty` и
 `initproperty` с публичным `MultinameL` берут ключ со стека для нативных
@@ -302,6 +309,14 @@ receiver to a callback. Traversal uses the initial length and supplies
 `undefined` for holes. `filter` and `some` select the Boolean result
 true, and `every` requires it from every call.
 [Array implementation](../src/avm2/array_members.cpp) · [Playback test](../tests/avm2_array_members.cpp)
+
+`sort` compares values, and `sortOn` reads public fields and getters.
+Both support `CASEINSENSITIVE`, `DESCENDING`, `UNIQUESORT`,
+`RETURNINDEXEDARRAY` and `NUMERIC`. Field sorts accept separate flags for each key.
+The comparator receives two values. In SWF 9 its numeric result is truncated
+toward zero before taking the sign. The comparison snapshot roots objects
+and live `Ref` values during callbacks.
+[Flags](../src/avm2/array_sort_flags.h) · [Sort implementation](../src/avm2/array_sort.cpp)
 
 `newarray` creates a dense `Array` and `newobject` stores own public
 properties from name and value pairs. `getproperty`, `setproperty` and

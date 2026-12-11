@@ -30,6 +30,8 @@ enum ArrayMember
     ArrayForEach,     /* Run the callback for effects. */
     ArrayFilter,      /* Collect original values selected by the callback. */
     ArrayMap,         /* Collect callback results. */
+    ArraySort,        /* Order values using flags or a callable comparator. */
+    ArraySortOn,      /* Order values by named public fields. */
     NoArrayMember    /* Unrecognized property name. */
 };
 
@@ -39,7 +41,7 @@ enum ArrayMember
 ArrayMember operation(const FVM_Value &key)
 {
     const char *const names[NoArrayMember] = {
-        "indexOf", "lastIndexOf", "every", "some", "forEach", "filter", "map"
+        "indexOf", "lastIndexOf", "every", "some", "forEach", "filter", "map", "sort", "sortOn"
     };
     for (size_t i = 0; i < NoArrayMember; ++i)
     {
@@ -82,7 +84,12 @@ bool array_receiver(FVM_Context *context, const FVM_Value &receiver)
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 size_t array_member_arity(const FVM_Value &key)
 {
-    return operation(key) == NoArrayMember ? FVM_AVM2_NO_METHOD : 2;
+    const ArrayMember member = operation(key);
+    if (member == NoArrayMember)
+    {
+        return FVM_AVM2_NO_METHOD;
+    }
+    return member == ArraySort ? 0 : 2;
 }
 
 
@@ -190,6 +197,10 @@ FVM_Result Activation::visit_array(const FVM_Value &receiver, const FVM_Value &k
     if (member == NoArrayMember)
     {
         return FVM_NOT_FOUND;
+    }
+    if (member == ArraySort || member == ArraySortOn)
+    {
+        return sort_array(receiver, member == ArraySortOn, count, args, out);
     }
     FVM_Context *context = script_.context;
     if (!count || count > 2)

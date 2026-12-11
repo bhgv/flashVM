@@ -283,7 +283,10 @@ With no file arguments the test still assembles and runs ABC in memory.
 [ArrayMembersMovie.as](demo/ArrayMembersMovie.as) covers strict search,
 callbacks on sparse arrays, edits from a callback, predicate short-circuiting,
 public shadowing, prototype functions applied to a different receiver and
-exception propagation. Use Flex with the Flash Player 9 `playerglobal.swc`.
+exception propagation. Sorting checks all five flags, a sparse receiver,
+an AS3 comparator that grows the array and typed getters in
+[ArraySortRecord.as](demo/ArraySortRecord.as). Use Flex with the Flash Player 9
+`playerglobal.swc`.
 
 ```sh
 ./build-array-members.sh /tmp/flashvm-array

@@ -131,6 +131,117 @@ package demo
             {
                 trace("caught", callbackError.message);
             }
+            sortValues();
+            sortFields();
+        }
+
+        // EN: Verify flags, the comparator's receiver, sparse entries, and failed sorts.
+        // RU: Проверить флаги, получателя компаратора, пропуски и ошибки сортировки.
+        private function sortValues():void
+        {
+            var arrayClass:* = Array;
+            trace("flags", arrayClass["CASEINSENSITIVE"], arrayClass["DESCENDING"], arrayClass["UNIQUESORT"],
+                arrayClass["RETURNINDEXEDARRAY"], arrayClass["NUMERIC"], "NUMERIC" in arrayClass);
+            try
+            {
+                arrayClass["NUMERIC"] = 0;
+            }
+            catch (readonly:ReferenceError)
+            {
+                trace("sort flag readonly", arrayClass["NUMERIC"]);
+            }
+
+            var letters:Array = ["Я", "б", "а", "А"];
+            trace("case sort", letters.sort(Array.CASEINSENSITIVE) === letters, letters.join(","));
+            var numbers:Array = [12, 2, -1, "3", NaN];
+            var indices:Array = numbers.sort(Array.NUMERIC | Array.RETURNINDEXEDARRAY);
+            trace("indices", indices.join(","), numbers.join(","));
+            numbers.sort(Array.NUMERIC | Array.DESCENDING);
+            trace("numeric sort", numbers.join(","));
+            var duplicates:Array = [7, 7, 3];
+            trace("unique", duplicates.sort(Array.NUMERIC | Array.UNIQUESORT | Array.RETURNINDEXEDARRAY),
+                duplicates.join(","));
+
+            var sparse:Array = new Array(5);
+            sparse[0] = 3;
+            sparse[2] = undefined;
+            sparse[4] = 1;
+            trace("sparse indices", sparse.sort(Array.RETURNINDEXEDARRAY).join(","));
+            sparse.sort();
+            trace("sparse sort", sparse.length, sparse[0], sparse[1], 2 in sparse, 3 in sparse);
+
+            var values:Array = [1, 3, 2];
+            var sawReceiver:Boolean = false;
+            // EN: Read the sort receiver and return descending numeric order.
+            // RU: Прочитать получателя сортировки и задать обратный числовой порядок.
+            values.sort(function(a:Number, b:Number):Number
+            {
+                sawReceiver = this === values;
+                return b - a;
+            });
+            trace("comparator", sawReceiver, values.join(","));
+            // EN: Add a tail element during comparison without including it in the sort.
+            // RU: Дописать элемент во время сравнения, сохранив исходную границу сортировки.
+            var changing:Array = [3, 1, 2];
+            changing.sort(function(a:Number, b:Number):Number
+            {
+                if (changing.length == 3)
+                {
+                    changing.push(9);
+                }
+                return a - b;
+            });
+            trace("sort growth", changing.join(","));
+            try
+            {
+                // EN: Fail before writeback from within the comparator.
+                // RU: Прервать сортировку до записи из компаратора.
+                values.sort(function(a:Number, b:Number):Number
+                {
+                    throw new ArgumentError("order");
+                });
+            }
+            catch (err:ArgumentError)
+            {
+                trace("sort caught", err.message, values.join(","));
+            }
+            try
+            {
+                var invalidNumbers:Array = ["invalid", 1];
+                invalidNumbers.sort(Array.NUMERIC);
+            }
+            catch (invalid:TypeError)
+            {
+                trace("sort type", invalid is TypeError);
+            }
+        }
+
+        // EN: Exercise typed getters, per-field options and the generic prototype method.
+        // RU: Проверить типизированные геттеры, флаги полей и общую функцию прототипа.
+        private function sortFields():void
+        {
+            var a:ArraySortRecord = new ArraySortRecord(12);
+            var b:ArraySortRecord = new ArraySortRecord(2);
+            var c:ArraySortRecord = new ArraySortRecord(4);
+            var records:Array = [a, b, c];
+            var byRank:Array = records.sortOn("rank", Array.NUMERIC | Array.RETURNINDEXEDARRAY);
+            trace("getters", byRank.join(","), a.reads, b.reads, c.reads, records[0] === a);
+
+            var rows:Array = [{group: "b", rank: 0}, {group: "a", rank: 2}, {group: "a", rank: 10}];
+            trace("fields", rows.sortOn(["group", "rank"],
+                [Array.RETURNINDEXEDARRAY, Array.NUMERIC | Array.DESCENDING]).join(","));
+            rows.sortOn(["group", "rank"], [0, Array.NUMERIC | Array.DESCENDING]);
+            trace("fields order", rows[0].rank, rows[1].rank, rows[2].rank);
+
+            var typed:Function = records.sortOn;
+            var late:* = records;
+            var prototypeSort:Function = late["sort"];
+            var data:Object = {length: 2};
+            data[0] = 8;
+            data[1] = 3;
+            prototypeSort.call(data, Array.NUMERIC);
+            trace("sort methods", typed.length, prototypeSort.length, data[0], data[1],
+                typed.call([], "rank", Array.NUMERIC | Array.RETURNINDEXEDARRAY).join(","));
         }
 
         // EN: Verify that the callback's owner and its bound receiver are both intact.

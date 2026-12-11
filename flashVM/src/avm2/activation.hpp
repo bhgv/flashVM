@@ -102,6 +102,8 @@ class Script
  * RU: Локальные ячейки и стеки метода удерживают значения между вызовами. */
 class Activation
 {
+    friend class ArrayOrder;                       /* Uses regular AVM2 coercion, calls and property access. */
+
     Script &script_;                             /* Shared lexical global and budget. */
     Method &method_;                             /* Verified signature and optional native mapping. */
     const FVM_Value *outer_;                      /* Borrowed rooted enclosing scopes. */
@@ -196,6 +198,16 @@ class Activation
      * RU: Выполнить поиск либо обход Array на удерживаемом получателе. */
     FVM_Result visit_array(const FVM_Value &receiver, const FVM_Value &key,
                            size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Sort rooted receiver using values or public fields and return it, indices, or zero.
+     * RU: Отсортировать удерживаемый receiver по значениям либо полям и вернуть его, индексы либо ноль. */
+    FVM_Result sort_array(const FVM_Value &receiver, bool fields, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* EN: Check a counted public name on a rooted object without invoking its getter.
+     * RU: Проверить публичное имя с известной длиной на удерживаемом объекте без вызова геттера. */
+    FVM_Result has_public_member(const FVM_Value &receiver, const FVM_Value &name, int &present);
 
 
     /* [GC:] EN: Search receiver for args[0], optionally starting at args[1].

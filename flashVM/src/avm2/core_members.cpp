@@ -3,6 +3,7 @@
  * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
  */
 #include "activation.hpp"
+#include "array_sort_flags.h"
 #include "bound_method.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -60,6 +61,37 @@ static FVM_Result read_math(const FVM_Value &key, FVM_Value &out)
 }
 
 
+/* EN: Match the five named Array options and set out to the corresponding flag.
+ * RU: Сопоставить пять имён параметров Array и записать их флаг в out. */
+static FVM_Result read_array_option(const FVM_Value &key, FVM_Value &out)
+{
+    const char *const names[] = {"CASEINSENSITIVE", "DESCENDING", "UNIQUESORT", "RETURNINDEXEDARRAY", "NUMERIC"};
+    const unsigned long flags[] = {FVM_AVM2_ARRAY_CASE_INSENSITIVE, FVM_AVM2_ARRAY_DESCENDING,
+        FVM_AVM2_ARRAY_UNIQUE_SORT, FVM_AVM2_ARRAY_RETURN_INDICES, FVM_AVM2_ARRAY_NUMERIC};
+    for (size_t i = 0; i < sizeof(flags) / sizeof(*flags); ++i)
+    {
+        if (core_name(key, names[i]))
+        {
+            fvm_value_number(&out, flags[i]);
+            return FVM_OK;
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: See core_members.hpp. / См. core_members.hpp. */
+FVM_Result protect_array_sort_option(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key)
+{
+    FVM_Value option;
+    if (builtin_class_id(context, receiver) == NativeArray && read_array_option(key, option) == FVM_OK)
+    {
+        return raise_error(context, NativeReferenceError, "Cannot write an Array sort constant", FVM_AVM2_READ_ONLY_ERROR);
+    }
+    return FVM_NOT_FOUND;
+}
+
+
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
 {
@@ -77,6 +109,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (id == NativeMath)
     {
         return read_math(key, out);
+    }
+    if (id == NativeArray)
+    {
+        return read_array_option(key, out);
     }
     if (id != NativeNumber && id != NativeInt && id != NativeUInt)
     {

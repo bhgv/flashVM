@@ -179,6 +179,15 @@ execution budget in both modes.
 [Array handlers](../src/avm2/array_members.cpp) ·
 [Source and bytecode tests](../tests/fixtures/avm2/README.md#build-array-method-tests)
 
+**In v0.2111**, `Array.sort` and `Array.sortOn` support AS3 comparators,
+public fields and getters, and all five Array sort flags. A stable merge
+orders original indices under the shared execution budget. Comparison
+errors propagate before writeback. Indexed results retain the source order
+in the receiver, and duplicate keys under `UNIQUESORT` return zero.
+[Sort implementation](../src/avm2/array_sort.cpp) ·
+[Comparisons](../src/avm2/array_sort_keys.cpp) ·
+[Array tests](../tests/fixtures/avm2/README.md#build-array-method-tests)
+
 - Extend verification to track types across control flow and exception handlers. Cover additional callable forms, additional enumeration receivers and Array methods, object conversions for more built-in classes, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
@@ -248,6 +257,11 @@ same typed Ref values. AS3 callbacks update two Limbo cells and send both
 leases back. The peer checks the changes and lease lifetime over socket
 pair and TCP in both engines.
 [Paired Array callbacks](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#text-cell-fixture)
+
+**In v0.2111**, an AS3 array comparator reads both Limbo cells through
+their live Ref values. The test checks the returned index permutation,
+reorders the leases in place and updates both original cells after sorting.
+[Paired Array sort](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#text-cell-fixture)
 
 | Area | Reuse and acceptance |
 | --- | --- |

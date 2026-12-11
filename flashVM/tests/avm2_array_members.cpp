@@ -22,7 +22,7 @@ Bytes array_movie(bool exhaust_budget = false)
 {
     const unsigned char header[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(header, header + sizeof(header));
-    const char *names[] = {"trace", "indexOf", "lastIndexOf", "map", "length", "7", "Array"};
+    const char *names[] = {"trace", "indexOf", "lastIndexOf", "map", "length", "7", "Array", "sort", "NUMERIC"};
     const size_t count = sizeof(names) / sizeof(*names);
     u30(abc, static_cast<unsigned long>(count + 1));
     for (size_t i = 0; i < count; ++i)
@@ -48,7 +48,9 @@ Bytes array_movie(bool exhaust_budget = false)
         0xd1, 0x24, 7, 0x46, 3, 1, /* a.lastIndexOf(7) */
         0xd1, 0x21, 0x46, 2, 1,    /* a.indexOf(undefined) */
         0xd1, 0x20, 0x46, 4, 1, 0x66, 5, /* a.map(null).length */
-        0x4f, 1, 4, 0x47
+        0x4f, 1, 4,
+        0x5d, 1, 0x24, 10, 0x24, 2, 0x56, 2,               /* [10, 2] */
+        0x60, 7, 0x66, 9, 0x46, 8, 1, 0x4f, 1, 1, 0x47     /* trace(a.sort(Array.NUMERIC)) */
     };
     const unsigned char sparse[] = {
         0xd0, 0x30, 0x60, 7, 0x25, 0xff, 0xff, 0x01, 0x42, 1, /* new Array(32767) */
@@ -111,7 +113,7 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    config.instruction_limit = 8192;
+    config.instruction_limit = 24576;
     if (fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
@@ -121,14 +123,20 @@ int main(int argc, char **argv)
         "results 5 hole,15,18,hole,33 5,11", "retained 4 null", "predicates false true 3 true 5 true false 0",
         "bound 2 hole,15,18,hole,33 2 true", "prototype 6,12 12,hole 0",
         "override own", "bound receiver true",
-        "callback type true", "arity true", "caught callback"
+        "callback type true", "arity true", "caught callback",
+        "flags 1 2 4 8 16 true", "sort flag readonly 16", "case sort true а,А,б,Я",
+        "indices 2,1,3,0,4 12,2,-1,3,NaN", "numeric sort NaN,12,3,2,-1", "unique 0 7,7,3",
+        "sparse indices 4,0,2,1,3", "sparse sort 5 1 3 true false", "comparator true 3,2,1", "sort growth 1,2,3,9",
+        "sort caught order 3,2,1", "sort type true", "getters 1,2,0 1 1 1 true",
+        "fields 2,1,0", "fields order 10 2 0", "sort methods 2 0 3 8 1,2,0"
     };
     const std::vector<std::string> expected(lines, lines + sizeof(lines) / sizeof(*lines));
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
     bool passed = true;
     for (size_t i = 0; i < sizeof(modes) / sizeof(*modes) && passed; ++i)
     {
-        passed = verify(runtime, modes[i], array_movie(), std::vector<std::string>(1, "0 2 3 0")) &&
+        const char *const raw[] = {"0 2 3 0", "2,10"};
+        passed = verify(runtime, modes[i], array_movie(), std::vector<std::string>(raw, raw + 2)) &&
             verify(runtime, modes[i], array_movie(true), std::vector<std::string>(), FVM_ERROR);
         for (int file = 1; file < argc && passed; ++file)
         {

@@ -65,7 +65,9 @@ exercise both execution engines and transports.
 [TextCellMovie.as](bridge/TextCellMovie.as) reads a Limbo-owned string through
 a live Ref, splits it, finds a UTF-16 boundary with `scalarOffset` and writes
 the updated string back to Limbo. Math computes the numeric result.
-Array search checks the identity of both references after filtering. Callbacks
+An AS3 comparator reads the live cells during sorting. The fixture checks
+the index permutation and sorts the retained leases in place.
+Array search checks that both sorted references are the original values. Callbacks
 passed to `map` and `forEach` update the values through those references and
 send the original leases back to DisVM in order.
 For the movie compilation above, use `bridge/TextCellMovie.as` as the source

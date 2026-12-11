@@ -29,10 +29,22 @@ package bridge
             var amount:Number = Number(payload.slice(splitAt));
             // EN: Type-filter both leases without dereferencing their values.
             // RU: Отобрать обе аренды по типу, сохранив ссылки.
-            var leases:Array = [false, text, number].filter(function(item:*, index:uint, source:Array):Boolean
+            var leases:Array = [false, number, text].filter(function(item:*, index:uint, source:Array):Boolean
             {
                 return item is Ref;
             });
+            // EN: Read the peer's live cells inside the AS3 comparator.
+            // RU: Читать живые ячейки партнёра прямо в компараторе AS3.
+            var textFirst:Function = function(left:Ref, right:Ref):Number
+            {
+                return Number(typeof right.value == "string") - Number(typeof left.value == "string");
+            };
+            var permutation:Array = leases.sort(textFirst, Array.RETURNINDEXEDARRAY);
+            if (permutation[0] != 1 || leases[0] !== number)
+            {
+                throw new Error("Index sort changed the original leases");
+            }
+            leases.sort(textFirst);
             if (leases.indexOf(text) != 0 || leases.lastIndexOf(number) != 1)
             {
                 throw new Error("Array did not retain the incoming leases");

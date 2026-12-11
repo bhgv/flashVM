@@ -37,5 +37,10 @@ size_t array_member_arity(const FVM_Value &key);
 /* EN: Test whether receiver is native Array storage owned by context.
  * RU: Проверить, принадлежит ли хранилище Array в receiver контексту context. */
 bool array_receiver(FVM_Context *context, const FVM_Value &receiver);
+
+
+/* EN: Reject writes to Array's static sort constants. Return NOT_FOUND for other members.
+ * RU: Отклонить запись в статические константы сортировки Array. Для остальных вернуть NOT_FOUND. */
+FVM_Result protect_array_sort_option(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key);
 }
 #endif

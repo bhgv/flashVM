@@ -3,6 +3,7 @@
  * RU: Направлять поддерживаемые имена AS3 в существующие реализации Channel, Mutex, Table и trace.
  */
 #include "host_bindings.hpp"
+#include "core_members.hpp"
 #include "../avm1/member_key.hpp"
 #include "../capi/variable_refs.hpp"
 #include "../core/property_key.hpp"
@@ -406,6 +407,11 @@ FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     if (receiver.type != FVM_VALUE_OBJECT || name.type != FVM_VALUE_STRING)
     {
         return FVM_UNSUPPORTED;
+    }
+    const FVM_Result constant = protect_array_sort_option(context, receiver, name);
+    if (constant != FVM_NOT_FOUND)
+    {
+        return constant;
     }
     if (fvm_is_variable_ref(&receiver) && matches(name, "value"))
     {

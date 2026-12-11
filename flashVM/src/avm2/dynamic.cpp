@@ -44,7 +44,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return core == FVM_NOT_FOUND ? get_native(context, receiver, name, out) : core;
     }
     if (!assigned && (receiver.type == FVM_VALUE_STRING || builtin == NativeMath || builtin == NativeString ||
-        builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber))
+        builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray))
     {
         FVM_Value name = key;
         const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -165,11 +165,27 @@ FVM_Result Activation::contains_property()
     {
         return result;
     }
+    int present = 0;
+    result = has_public_member(receiver, name, present);
+    if (result == FVM_OK)
+    {
+        stack_.pop_back();
+        fvm_value_boolean(&stack_.back(), present != 0);
+    }
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Value &name, int &present)
+{
+    FVM_Context *context = script_.context;
     const FVM_AVM2Movie &movie = script_.movie;
     const size_t klass = class_index(movie, receiver);
     const Instance target = instance(movie, receiver);
     const TraitKey public_key = {movie.public_namespace, name.string, fvm_value_string_size(&name)};
-    int present = 0;
+    present = 0;
+    FVM_Result result = FVM_OK;
     if (target.storage)
     {
         const bool clip = movie.classes[target.index].base == NativeMovieClip;
@@ -187,6 +203,11 @@ FVM_Result Activation::contains_property()
     else if (klass != FVM_AVM2_NO_CLASS)
     {
         present = static_member(movie, klass, method_.lexical_class, public_key, AnyMember) != 0;
+    }
+    else if (builtin_class_id(context, receiver) == NativeArray)
+    {
+        FVM_Value constant;
+        present = read_core_member(context, receiver, name, constant) == FVM_OK;
     }
     else if (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
     {
@@ -206,11 +227,6 @@ FVM_Result Activation::contains_property()
                 return result;
             }
         }
-    }
-    if (result == FVM_OK)
-    {
-        stack_.pop_back();
-        fvm_value_boolean(&stack_.back(), present != 0);
     }
     return result;
 }
