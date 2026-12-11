@@ -6,6 +6,7 @@
 #include "../core/styxrpc_view_hooks.h"
 #include "flashvm/metamethod.h"
 #include "../core/native_call_guard.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/array_member_order.hpp"
 #include "flashvm/property.h"
@@ -113,7 +114,8 @@ void add_array_members(FVM_Object *array,
  * Скрытые имена прототипов пропускаются. При script_order сначала идут
  * прототипы, а собственные ключи Array идут в обратном порядке вставки.
  * Записать out при успехе. Снимок владеет копиями имён. */
-FVM_Result enumerate(FVM_Context *c, FVM_Object *object, bool include_prototypes, bool script_order, FVM_Object **out)
+FVM_Result enumerate(FVM_Context *c, FVM_Object *object, bool include_prototypes, bool script_order, FVM_Object **out,
+                     bool named_only = false, FVM_ExecutionWorkScope *budget = 0)
 {
     if (!out)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
@@ -163,20 +165,40 @@ FVM_Result enumerate(FVM_Context *c, FVM_Object *object, bool include_prototypes
         while (cursor && depth++ < FVM_PROTOTYPE_MAX_DEPTH)
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         { /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
+            if (budget)
+            {
+                const size_t count = cursor->properties.size() + (named_only ? 0 :
+                    cursor->indexed.size() + cursor->methods.size() + cursor->accessors.size());
+                if (count > FVM_PROPERTY_ENUMERATE_MAX_NAMES)
+                {
+                    return FVM_OUT_OF_MEMORY;
+                }
+                for (size_t i = 0; i < count; ++i)
+                {
+                    const FVM_Result status = budget->step();
+                    if (status != FVM_OK)
+                    {
+                        return status;
+                    }
+                }
+            }
             if (script_order && cursor->resource_kind == FVM_RESOURCE_ARRAY && !fvm_array_grouped_members(cursor))
             {
                 add_array_members(cursor, seen, keys);
                 cursor = include_prototypes ? cursor->prototype : 0;
                 continue;
             }
-            for (fvm_detail::map<unsigned long, FVM_Value>::iterator i = cursor->indexed.begin();
-                 /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                 i != cursor->indexed.end();
-                 ++i)
-            /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-            { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                add_index(cursor, i->first, seen, keys);
+            if (!named_only)
+            {
+                for (fvm_detail::map<unsigned long, FVM_Value>::iterator i = cursor->indexed.begin();
+                     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+                     i != cursor->indexed.end();
+                     ++i)
                 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
+                { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+                    add_index(cursor, i->first, seen, keys);
+                    /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
+                }
             }
             /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
             for (fvm_detail::map<fvm_detail::string, FVM_Value>::iterator i =
@@ -188,6 +210,11 @@ FVM_Result enumerate(FVM_Context *c, FVM_Object *object, bool include_prototypes
                  ++i)
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                 add(cursor, i->first, seen, keys);
+            }
+            if (named_only)
+            {
+                cursor = 0;
+                continue;
             }
             if (script_order && !cursor->methods.empty() && !cursor->accessors.empty())
             {
@@ -281,4 +308,13 @@ extern "C" FVM_Result fvm_object_enumerate(FVM_Context *c, FVM_Object *object, i
 FVM_Result fvm_avm1_enumerate_object(FVM_Context *c, FVM_Object *object, FVM_Object **out)
 {
     return enumerate(c, object, true, c && c->swf_loaded, out);
+}
+
+
+/* [GC:] EN: Snapshot only own public keys for AVM2, charging materialized native entries.
+ * RU: Снять снимок только собственных публичных ключей AVM2 с учётом бюджета обхода. */
+FVM_Result fvm_avm2_enumerate_own(FVM_Context *c, FVM_Object *object, bool dynamic_storage,
+    FVM_ExecutionWorkScope &budget, FVM_Object **out)
+{
+    return enumerate(c, object, false, false, out, dynamic_storage, &budget);
 }

@@ -1,0 +1,286 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Advance activation-local AVM2 enumeration cursors over rooted public keys.
+ * RU: Продвигать курсоры AVM2 в активации по удерживаемым публичным ключам.
+ */
+#include "activation.hpp"
+#include "host_bindings.hpp"
+#include "../capi/property_enumerate_constants.h"
+#include "../core/property_key.hpp"
+#include "../core/numeric_constants.h"
+#include "../standard/movieclip_storage.hpp"
+#include "../standard/base_state.hpp"
+#include "flashvm/property.h"
+#include "flashvm/table.h"
+#include <cmath>
+
+FVM_Result fvm_avm2_enumerate_own(FVM_Context *, FVM_Object *, bool, FVM_ExecutionWorkScope &, FVM_Object **);
+
+namespace fvm_avm2
+{
+namespace
+{
+const size_t cursor_width = FVM_PROPERTY_ENUMERATE_MAX_NAMES + 1U; /* Index zero starts or ends a loop. */
+const size_t cursor_limit = 64U; /* Simultaneous enumeration sites in one activation. */
+const size_t cursor_roots = 2U; /* Current receiver and own key snapshot per slot. */
+
+
+/* EN: Read a checked nonnegative AVM2 cursor without invoking user coercions.
+ * RU: Прочитать проверенный неотрицательный курсор без пользовательских преобразований. */
+size_t cursor_index(const FVM_Value &value)
+{
+    return value.type == FVM_VALUE_NUMBER && value.number >= 0 &&
+        value.number < cursor_limit * cursor_width && value.number == std::floor(value.number) ?
+        static_cast<size_t>(value.number) : cursor_limit * cursor_width;
+}
+
+
+/* [GC:] EN: Determine if a snapshotted own key still exists, without invoking a getter.
+ * Live views use the key snapshot and resolve their current values when read.
+ * RU: Проверить, осталось ли собственное имя из снимка, без вызова геттера.
+ * Живое представление использует снимок имён, а значения получает при чтении. */
+FVM_Result still_enumerable(FVM_AVM2Movie &movie, const FVM_Value &receiver, const FVM_Value &name, int &present)
+{
+    present = 1;
+    FVM_Object *object = receiver.object;
+    if (object->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW)
+    {
+        return FVM_OK;
+    }
+    const Instance target = instance(movie, receiver);
+    if (target.storage)
+    {
+        FVM_Value ignored;
+        const FVM_Result status = read_dynamic(target.storage, name, ignored);
+        present = status == FVM_OK;
+        return status == FVM_NOT_FOUND ? FVM_OK : status;
+    }
+    const fvm_detail::string key(name.string, fvm_value_string_size(&name));
+    const fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator attributes = object->attributes.find(key);
+    if (attributes != object->attributes.end() && (attributes->second & FVM_PROPERTY_DONT_ENUM))
+    {
+        present = 0;
+        return FVM_OK;
+    }
+    unsigned long index;
+    if (object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT && fvm_property_terminated(key) &&
+        fvm_as_index(key.c_str(), &index) && object->indexed.find(index) != object->indexed.end())
+    {
+        return FVM_OK;
+    }
+    return fvm_object_has_own_bytes(movie.owner, object, name.string, key.size(), &present);
+}
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+void Activation::retire_enumeration(size_t slot)
+{
+    enumerations_[slot].length = 0;
+    fvm_value_undefined(&enumeration_roots_[cursor_roots * slot]);
+    fvm_value_undefined(&enumeration_roots_[cursor_roots * slot + 1]);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::snapshot_keys(size_t slot, const FVM_Value &receiver)
+{
+    retire_enumeration(slot);
+    enumeration_roots_[cursor_roots * slot] = receiver;
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != script_.context)
+    {
+        return FVM_OK;
+    }
+    const Instance target = instance(script_.movie, receiver);
+    FVM_Object *source = target.storage ? target.storage : receiver.object;
+    if (target.storage ? script_.movie.classes[target.index].sealed : !native_data_object(script_.context, source))
+    {
+        return FVM_OK;
+    }
+    FVM_Object *keys = 0;
+    const FVM_Result status = fvm_avm2_enumerate_own(script_.context, source, target.storage != 0, script_.work, &keys);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (!keys || keys->indexed.size() >= cursor_width)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    enumerations_[slot].length = keys->indexed.size();
+    enumeration_roots_[cursor_roots * slot + 1] = fvm_movieclip_storage::object(keys);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::advance_enumeration(const Instruction &ins, FVM_Value &receiver, size_t &cursor)
+{
+    size_t slot = cursor / cursor_width;
+    size_t offset = cursor % cursor_width;
+    FVM_Result result = FVM_OK;
+    const bool chain = ins.opcode == HasNext2;
+    if (!cursor)
+    {
+        size_t free_slot = enumerations_.size();
+        for (slot = 0; slot < enumerations_.size(); ++slot)
+        {
+            const Instruction *prior = enumerations_[slot].site;
+            if (prior == &ins || (chain && prior && prior->opcode == HasNext2 &&
+                prior->index == ins.index && prior->arguments == ins.arguments))
+            {
+                break;
+            }
+            if (free_slot == enumerations_.size() && enumeration_roots_[slot * cursor_roots].type == FVM_VALUE_UNDEFINED)
+            {
+                free_slot = slot;
+            }
+        }
+        if (slot == enumerations_.size())
+        {
+            slot = free_slot;
+            if (slot == enumerations_.size())
+            {
+                if (slot >= cursor_limit || slot >= available_ / (sizeof(Enumeration) + cursor_roots * sizeof(FVM_Value)))
+                {
+                    return FVM_OUT_OF_MEMORY;
+                }
+                const Enumeration empty = {0, 0, 0};
+                enumeration_roots_.resize((slot + 1) * cursor_roots);
+                enumerations_.push_back(empty);
+            }
+        }
+        enumerations_[slot].site = &ins;
+        enumerations_[slot].depth = 0;
+        result = snapshot_keys(slot, receiver);
+    }
+    else if (!offset || slot >= enumerations_.size() || receiver.type != FVM_VALUE_OBJECT ||
+        enumeration_roots_[cursor_roots * slot].type != FVM_VALUE_OBJECT ||
+        enumeration_roots_[cursor_roots * slot].object != receiver.object)
+    {
+        slot = enumerations_.size();
+    }
+    while (result == FVM_OK && slot < enumerations_.size())
+    {
+        const Enumeration &state = enumerations_[slot];
+        while (result == FVM_OK && offset < state.length)
+        {
+            FVM_Value key;
+            result = script_.work.step();
+            if (result == FVM_OK)
+            {
+                FVM_Object *keys = enumeration_roots_[cursor_roots * slot + 1].object;
+                result = fvm_table_get_index(script_.context, keys, static_cast<unsigned long>(offset++), &key);
+            }
+            int present = 0;
+            if (result == FVM_OK && key.type == FVM_VALUE_STRING)
+            {
+                result = still_enumerable(script_.movie, receiver, key, present);
+            }
+            if (result == FVM_OK && present)
+            {
+                cursor = slot * cursor_width + offset;
+                return FVM_OK;
+            }
+        }
+        if (result != FVM_OK)
+        {
+            break;
+        }
+        FVM_Object *next = chain && receiver.type == FVM_VALUE_OBJECT && receiver.object ?
+            receiver.object->prototype : 0;
+        if (!next)
+        {
+            break;
+        }
+        if (++enumerations_[slot].depth >= FVM_PROTOTYPE_MAX_DEPTH)
+        {
+            result = FVM_ERROR;
+            break;
+        }
+        receiver = fvm_movieclip_storage::object(next);
+        offset = 0;
+        result = script_.work.step();
+        if (result == FVM_OK)
+        {
+            result = snapshot_keys(slot, receiver);
+        }
+    }
+    if (slot < enumerations_.size())
+    {
+        retire_enumeration(slot);
+    }
+    cursor = 0;
+    if (chain)
+    {
+        default_value(ObjectType, receiver);
+    }
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::enumerate(const Instruction &ins)
+{
+    const bool local = ins.opcode == HasNext2;
+    const size_t first = local ? 0 : stack_.size() - 2;
+    FVM_Value receiver = local ? locals_[ins.index] : stack_[first];
+    FVM_Value index = local ? locals_[ins.arguments] : stack_.back();
+    size_t cursor = cursor_index(index);
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    FVM_Result result = FVM_OK;
+    if (local || ins.opcode == HasNext)
+    {
+        result = advance_enumeration(ins, receiver, cursor);
+        if (local)
+        {
+            locals_[ins.index] = receiver;
+            fvm_value_number(&locals_[ins.arguments], static_cast<double>(cursor));
+            fvm_value_boolean(&value, cursor != 0);
+        }
+        else
+        {
+            fvm_value_number(&value, static_cast<double>(cursor));
+        }
+    }
+    else
+    {
+        const size_t slot = cursor / cursor_width;
+        const size_t offset = cursor % cursor_width;
+        if (offset && slot < enumerations_.size() && offset <= enumerations_[slot].length &&
+            receiver.type == FVM_VALUE_OBJECT && enumeration_roots_[slot * cursor_roots].type == FVM_VALUE_OBJECT &&
+            enumeration_roots_[slot * cursor_roots].object == receiver.object)
+        {
+            FVM_Value key;
+            result = fvm_table_get_index(script_.context, enumeration_roots_[slot * cursor_roots + 1].object,
+                static_cast<unsigned long>(offset - 1), &key);
+            if (result == FVM_OK && key.type == FVM_VALUE_STRING)
+            {
+                if (ins.opcode == NextName)
+                {
+                    value = key;
+                }
+                else
+                {
+                    unsigned long numeric;
+                    const fvm_detail::string name(key.string, fvm_value_string_size(&key));
+                    const bool indexed = receiver.object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT &&
+                        fvm_property_terminated(name) && fvm_as_index(name.c_str(), &numeric) &&
+                        receiver.object->indexed.find(numeric) != receiver.object->indexed.end();
+                    result = indexed ? fvm_table_get_index(script_.context, receiver.object, numeric, &value) :
+                        access_late(receiver, key, 0, value);
+                }
+            }
+        }
+    }
+    if (result == FVM_OK)
+    {
+        if (!local)
+        {
+            stack_.resize(first);
+        }
+        stack_.push_back(value);
+    }
+    return result;
+}
+}

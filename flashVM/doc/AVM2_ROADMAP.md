@@ -120,7 +120,18 @@ Access to a missing public property on a sealed instance raises
 [ABC profile](SWF_DOCUMENT_METADATA.md#abc-container) ·
 [Playback test](../tests/avm2_dynamic.cpp)
 
-- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, dynamic property enumeration, Array constructors and methods, authored object-to-primitive conversion, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
+**In v0.2103**, `hasnext`, `hasnext2`, `nextname` and `nextvalue` run
+through the same handlers in the interpreter and JIT. Each loop holds its own
+rooted key snapshot. AVM2 walks prototypes, skips deleted own keys, and leaves
+authored fixed slots out of the scan. Live StyxRPC views enumerate a sampled
+set of keys and read values through the lease. `Array` construction supports
+sparse lengths and element lists. Invalid numeric lengths throw
+`RangeError #1005`. Flex calls to common Array methods in the AS3 namespace
+use the native Array implementation.
+[Playback and verifier test](../tests/avm2_enumeration.cpp) ·
+[Paired live enumeration](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
+
+- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, additional enumeration receivers and Array methods, authored object-to-primitive conversion, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
 
@@ -194,6 +205,6 @@ a separate worker-domain task.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
 
-Next language work includes property enumeration and additional constructors. The
+Next language work includes additional constructors, callable forms and enumeration receivers. The
 extension work continues with live variables and nested reference transfer. Scene events can use the existing
 dispatcher.

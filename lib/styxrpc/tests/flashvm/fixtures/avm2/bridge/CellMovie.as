@@ -23,12 +23,18 @@ package bridge {
                 throw "Ref cast is inconsistent";
             }
             var foreign:Ref = incoming as Ref;
+            wire.send(true);
+            var steps:Ref = wire.recv() as Ref;
+            var amount:Number = 0;
+            for each (var step:Number in steps.value) {
+                amount += step;
+            }
             var returned:Ref;
             var cleaned:Boolean = false;
             try {
                 throw foreign;
             } catch (captured:Ref) {
-                returned = change.increase(captured, 50);
+                returned = change.increase(captured, amount);
             } finally {
                 cleaned = true;
             }

@@ -136,6 +136,43 @@ bool is_async(FVM_Context *context, const FVM_Object *object)
 }
 
 
+/* EN: Restrict the Array bridge to supported native methods.
+ * RU: Ограничить мост Array поддерживаемыми штатными методами. */
+static bool array_method(const FVM_Value &name)
+{
+    const char *const methods[] = {"push", "pop", "shift", "unshift", "slice", "splice", "concat",
+                                   "join", "reverse", "toString"};
+    return member(name, methods);
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result call_array_builtin(FVM_Context *context, FVM_Object *owner, const FVM_Value &name,
+    unsigned int count, const FVM_Value *args, FVM_Value &out)
+{
+    if (!context->array_builtin_prototype || !array_method(name))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Value method;
+    const FVM_Result result = fvm_object_get_bytes(context, context->array_builtin_prototype,
+        name.string, fvm_value_string_size(&name), &method);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    return method.type == FVM_VALUE_OBJECT ?
+        fvm_function_invoke(context, method.object, owner, count, args, &out) : FVM_UNSUPPORTED;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+bool native_data_object(FVM_Context *context, const FVM_Object *object)
+{
+    return object && object->owner == context && data_object(context, object);
+}
+
+
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result native_class(FVM_Context *context, GlobalNative id, FVM_Value &out)
 {
@@ -415,6 +452,7 @@ FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FV
     if ((is_channel(context, object) && member(name, channel)) ||
         (object->resource_kind == FVM_RESOURCE_MUTEX && member(name, mutex)) ||
         (is_table(context, object) && member(name, table)) ||
+        (object->resource_kind == FVM_RESOURCE_ARRAY && array_method(name)) ||
         (object->resource_kind == FVM_RESOURCE_AVM2_ASYNC_TASK && member(name, task)) ||
         (member(name, async) && is_async(context, object)))
     {

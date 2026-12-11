@@ -180,6 +180,7 @@ struct Property
     GlobalNative native; /* Explicit native lookup for a script-global receiver. */
     FVM_Value member;    /* Counted public name for a native receiver, or undefined. */
     bool exported;       /* The matched declaration is visible to domain-only lookup. */
+    bool as3_member;     /* Native AS3-qualified member candidate. */
     size_t names;        /* First candidate QName for instance dispatch. */
     size_t name_count;   /* Number of candidate QNames. */
 };

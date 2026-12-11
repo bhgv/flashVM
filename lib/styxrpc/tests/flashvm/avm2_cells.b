@@ -10,7 +10,7 @@ sys: Sys; # File and console services.
 named: Styxnamed; # Paired namespace and typed channel adapter.
 values: Styxvalue; # Value codec used to publish the Limbo-owned cell.
 Cell, RecordPort, RecordMessage, Table: import named;
-Value: import values;
+Value, Node, DataGraph: import values;
 
 include "named_movie_upload.b";
 
@@ -28,6 +28,33 @@ recvref(port: ref RecordPort): ref Table
 }
 
 
+# EN: Accept the old scalar reply or supply the live enumeration operands on request.
+# RU: Принять прежний скалярный ответ или по запросу выдать живые операнды перечисления.
+recvupdated(port: ref RecordPort): ref Table
+{
+    pick msg := port.recv() {
+    Reference =>
+        return msg.target;
+    Boolval =>
+        fields := array[] of {
+            Styxvalue->Field("base", ref Value.Numeric(40.0)),
+            Styxvalue->Field("extra", ref Value.Numeric(10.0))
+        };
+        node := ref Node(Styxvalue->Objectkind, big 0, fields, nil, nil);
+        graph := values->build(ref DataGraph(ref Value.Link(0), array[] of {node}));
+        published := named->shareval(graph);
+        plan := published.view();
+        published.close();
+        port.send(ref RecordMessage.Reference(plan));
+        result := recvref(port);
+        plan.close();
+        return result;
+    * =>
+        raise "expected an AVM2 cell or an enumeration request";
+    }
+}
+
+
 # EN: Check both directions, a stale revision and the received lease after close.
 # RU: Проверить оба направления, устаревшую ревизию и жизнь ссылки после закрытия.
 init()
@@ -39,6 +66,7 @@ init()
         raise "cannot load Styxnamed or Styxvalue";
     }
     named->init();
+    values->init();
     port := named->open("/avm2-cells");
     start("avm2-cells.swf");
 
@@ -62,7 +90,7 @@ init()
     foreign := published.view();
     published.close();
     port.send(ref RecordMessage.Reference(foreign));
-    foreign_alias := recvref(port);
+    foreign_alias := recvupdated(port);
     port.close();
     if (foreign.asreal() != 57.0 || foreign_alias.asreal() != 57.0) {
         raise "the received alias did not write the Limbo cell";

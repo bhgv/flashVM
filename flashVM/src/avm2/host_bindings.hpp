@@ -73,6 +73,17 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
 FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, const FVM_Value &value);
 
 
+/* [GC:] EN: Invoke a supported AS3-qualified Array method on the actual receiver.
+ * RU: Вызвать поддерживаемый метод Array из пространства AS3 на исходном объекте. */
+FVM_Result call_array_builtin(FVM_Context *context, FVM_Object *owner, const FVM_Value &name,
+    unsigned int count, const FVM_Value *args, FVM_Value &out);
+
+
+/* EN: Recognize public native containers without exposing internal resource slots.
+ * RU: Распознать публичный контейнер без доступа к внутренним слотам ресурса. */
+bool native_data_object(FVM_Context *context, const FVM_Object *object);
+
+
 /* [GC:] EN: Resolve an evaluated public key on an approved native receiver.
  * If assigned is present, store that value. Otherwise return the member in out.
  * RU: Разрешить вычисленный публичный ключ поддерживаемого получателя.

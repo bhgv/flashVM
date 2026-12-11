@@ -7,8 +7,11 @@
 #include "instance.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/property_key.hpp"
+#include "../core/numeric_constants.h"
 #include "../standard/base_state.hpp"
+#include "../standard/movieclip_storage.hpp"
 #include "flashvm/standard.h"
+#include <cmath>
 
 namespace fvm_avm2
 {
@@ -56,6 +59,40 @@ FVM_Result literal_member(FVM_Context *context, FVM_Object *object, const FVM_Va
     }
     return FVM_OK;
 }
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::construct_array(size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Context *context = script_.context;
+    const bool length_only = count == 1 && args[0].type == FVM_VALUE_NUMBER;
+    const double length = length_only ? args[0].number : static_cast<double>(count);
+    if (!(length >= 0 && length <= FVM_UINT32_MAX_NUMBER && length == std::floor(length)))
+    {
+        return raise_error(context, NativeRangeError, "Array index is not a positive integer", FVM_AVM2_ARRAY_LENGTH_ERROR);
+    }
+    FVM_Object *array = 0;
+    FVM_Result status = fvm_array_create_like(context, 0, static_cast<unsigned long>(length), &array, true);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_ObjectRootScope root(context, array);
+    for (size_t i = 0; !length_only && i < count; ++i)
+    {
+        status = script_.work.step();
+        if (status == FVM_OK)
+        {
+            status = fvm_array_store_own(context, array, static_cast<unsigned long>(i), args[i]);
+        }
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    out = fvm_movieclip_storage::object(array);
+    return FVM_OK;
 }
 
 

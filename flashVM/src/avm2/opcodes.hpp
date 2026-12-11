@@ -36,8 +36,11 @@ enum Opcode
     IfStrictNotEqual = 0x1a, /* Branch on strict inequality. */
     LookUpSwitch = 0x1b, /* Select from a table of relative branches using an Int32. */
     PopScope = 0x1d,      /* Remove the innermost scope. */
+    NextName = 0x1e,      /* Read the current enumerable key. */
+    HasNext = 0x1f,       /* Advance an own-property cursor on the operand stack. */
     PushNull = 0x20,      /* Push null. */
     PushUndefined = 0x21, /* Push undefined. */
+    NextValue = 0x23,     /* Read the current enumerable value. */
     PushByte = 0x24,      /* Push a sign-extended byte. */
     PushShort = 0x25,     /* Push a sign-extended short from U30. */
     PushTrue = 0x26,      /* Push boolean true. */
@@ -51,6 +54,7 @@ enum Opcode
     PushUInt = 0x2e,      /* Push an ABC UInt32 constant. */
     PushDouble = 0x2f,    /* Push an ABC binary64 constant. */
     PushScope = 0x30,     /* Push an operand onto the scope stack. */
+    HasNext2 = 0x32,      /* Advance an enumeration through two local registers. */
     NewFunction = 0x40,   /* Create a function with the current lexical scopes. */
     Call = 0x41,          /* Invoke a function value with an explicit receiver. */
     Construct = 0x42,     /* Construct a supported native class value. */

@@ -173,10 +173,26 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         }
         record.op.opcode = Nop;
         return FVM_OK;
+    case HasNext:
+    case NextName:
+    case NextValue:
     case In:
         record.pops = 2;
         record.pushes = 1;
         return FVM_OK;
+    case HasNext2:
+    {
+        unsigned long cursor;
+        if (!reader.number(value) || !reader.number(cursor) || value >= body.local_count ||
+            cursor >= body.local_count || value == cursor)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        record.op.index = value;
+        record.op.arguments = cursor;
+        record.pushes = 1;
+        return FVM_OK;
+    }
     case CoerceAny:
     case Not:
         record.pops = record.pushes = 1;

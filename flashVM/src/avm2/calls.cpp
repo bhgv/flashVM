@@ -53,6 +53,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
     if (index == FVM_AVM2_NO_CLASS)
     {
         const GlobalNative builtin = builtin_class_id(script_.context, value);
+        if (builtin == NativeArray)
+        {
+            return construct_array(count, args, out);
+        }
         if (builtin == NativeRef)
         {
             return construct_reference(script_.context, count, args, out);
@@ -99,6 +103,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
 FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &receiver, size_t count,
                                   const FVM_Value *args, FVM_Value &out)
 {
+    if (builtin_class_id(script_.context, function) == NativeArray)
+    {
+        return construct_array(count, args, out);
+    }
     return function.type == FVM_VALUE_OBJECT ?
         invoke_function(script_.context, function.object, receiver, count, args, available_, depth_ + 1, script_.work, out) :
         FVM_ERROR;
@@ -163,6 +171,19 @@ FVM_Result Activation::call(const Instruction &ins)
                 result = construct(klass, ins.arguments, args, value);
             }
         }
+        else if (!super && binding.as3_member && binding.member.type != FVM_VALUE_STRING &&
+                 receiver.type == FVM_VALUE_OBJECT && receiver.object &&
+                 receiver.object->resource_kind == FVM_RESOURCE_ARRAY)
+        {
+            const TraitKey &key = script_.movie.member_names[binding.names];
+            FVM_Value name;
+            result = fvm_value_string_bytes(&name, key.text, key.length);
+            if (result == FVM_OK)
+            {
+                result = call_array_builtin(script_.context, receiver.object, name,
+                    static_cast<unsigned int>(ins.arguments), args, value);
+            }
+        }
         else if (!super && binding.binding == MethodBinding && script_.owns_entry(binding.entry, receiver))
         {
             result = call_script(binding.target, receiver, ins.arguments, args, value);
@@ -170,6 +191,10 @@ FVM_Result Activation::call(const Instruction &ins)
         else if (native_global && binding.native == NativeTrace)
         {
             result = trace_native(script_.context, ins.arguments, args);
+        }
+        else if (native_global && binding.native == NativeArray)
+        {
+            result = construct_array(ins.arguments, args, value);
         }
         else if (native_global && is_error_type(error_type(binding.native)))
         {

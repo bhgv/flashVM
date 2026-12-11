@@ -115,6 +115,31 @@ class Activation
     FVM_ValueVectorRootScope operand_roots_;       /* [GC:] Roots for stack_. */
     FVM_ValueVectorRootScope scope_roots_;         /* [GC:] Roots for scopes_. */
 
+    struct Enumeration
+    {
+        const Instruction *site;                 /* Verified loop instruction within the method. */
+        size_t length;                           /* Counted key snapshot length, or zero. */
+        unsigned int depth;                      /* Number of prototype links already traversed. */
+    };
+
+    fvm_detail::vector<Enumeration> enumerations_; /* Each active loop owns a distinct cursor. */
+    fvm_detail::vector<FVM_Value> enumeration_roots_; /* [GC:] Receiver and key snapshot per cursor slot. */
+    FVM_ValueVectorRootScope enum_roots_;         /* [GC:] Roots for enumeration_roots_. */
+
+
+    /* [GC:] Snapshot own enumerable keys for receiver and root them at slot.
+     * RU: Снять снимок собственных перечислимых ключей receiver и удержать в slot. */
+    FVM_Result snapshot_keys(size_t slot, const FVM_Value &receiver);
+
+    /* EN: Retire a cursor slot and release its snapshot and receiver roots.
+     * RU: Освободить позицию перечисления, снимок и корень получателя. */
+    void retire_enumeration(size_t slot);
+
+    /* [GC:] Step an own or prototype enumeration, updating its receiver and index.
+     * RU: Продвинуть перечисление собственных свойств или прототипов и обновить операнды. */
+    FVM_Result advance_enumeration(const Instruction &ins, FVM_Value &receiver, size_t &cursor);
+
+
 
     /* EN: Allocate one verified frame. Parameters are populated by invoke.
      * RU: Выделить проверенный кадр. Параметры заполняет invoke. */
@@ -228,6 +253,16 @@ class Activation
     /* [GC:] EN: Build verified data literals while their inputs stay on the operand stack.
      * RU: Построить проверенный литерал данных, удерживая аргументы на стеке. */
     FVM_Result data_literal(const Instruction &ins);
+
+
+    /* [GC:] Execute a verified enumeration instruction against rooted operands.
+     * RU: Выполнить проверенную инструкцию перечисления над удерживаемыми операндами. */
+    FVM_Result enumerate(const Instruction &ins);
+
+
+    /* [GC:] Implement AS3 Array construction with sparse length or copied elements.
+     * RU: Создать Array в AS3 с разреженной длиной или копиями элементов. */
+    FVM_Result construct_array(size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* [GC:] EN: Read or write an approved public member using the rooted stack key.

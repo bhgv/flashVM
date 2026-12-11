@@ -201,3 +201,21 @@ dynamic property. The test checks the trace and actual native entries.
 Pass both generated movies to [flashvm_tests_avm2_dynamic](../../avm2_dynamic.cpp).
 Running it without arguments verifies `in` and computed deletion in synthetic
 ABC and checks rejection of an insufficient operand stack.
+
+
+## Build enumeration and Array tests
+
+[EnumerationMovie.as](demo/EnumerationMovie.as) covers `for in` and nested
+`for each` cursors, deletion during iteration, a dynamic class with a fixed
+field, a prototype and a public name containing NUL. The movie also uses Array
+construction, sparse indices, an indirect class call, AS3-qualified methods and
+a caught invalid length. Keys in the AVM2 snapshot are counted strings.
+The profile verifies ordinary compiled loop indices within their activation.
+
+```sh
+./build-enumeration.sh /tmp/flashvm-enumeration
+```
+
+Pass both generated movies to [flashvm_tests_avm2_enumeration](../../avm2_enumeration.cpp).
+With no arguments the test assembles SWF 9 in memory and rejects invalid register
+operands and stack underflow.

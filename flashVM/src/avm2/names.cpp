@@ -74,7 +74,8 @@ enum PackageFlag
     DisplayPackage = 4U,   /* flash.display. */
     EventsPackage = 8U,    /* flash.events. */
     NetPackage = 16U,      /* flash.net. */
-    ErrorsPackage = 32U    /* flash.errors. */
+    ErrorsPackage = 32U,   /* flash.errors. */
+    AS3Package = 64U       /* Exact AS3 builtin namespace URI. */
 };
 
 
@@ -85,6 +86,11 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
     if (!fvm_value_string_size(&uri) && (kind == FVM_ABC_NAMESPACE || kind == FVM_ABC_PACKAGE_NS))
     {
         return PublicPackage;
+    }
+    if ((kind == FVM_ABC_NAMESPACE || kind == FVM_ABC_PACKAGE_NS) &&
+        matches(uri, "http://adobe.com/AS3/2006/builtin", sizeof("http://adobe.com/AS3/2006/builtin") - 1))
+    {
+        return AS3Package;
     }
     if (kind == FVM_ABC_PACKAGE_NS)
     {
@@ -251,6 +257,10 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {
             out.native = NativeObject;
         }
+        else if (out.builtin_type && out.type == ArrayType)
+        {
+            out.native = NativeArray;
+        }
     }
     struct ClassName
     {
@@ -389,6 +399,7 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
             return FVM_INVALID_ARGUMENT;
         }
         name.public_member = (packages & PublicPackage) != 0;
+        name.as3_member = (packages & AS3Package) != 0;
         if (raw.kind == FVM_ABC_QNAME_A || raw.kind == FVM_ABC_MULTINAME_A)
         {
             name.text = 0;

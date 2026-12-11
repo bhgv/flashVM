@@ -17,7 +17,8 @@ namespace fvm_avm2
 Activation::Activation(Script &script, Method &method, const FVM_Value *outer, size_t outer_count,
                        size_t available, unsigned int depth)
     : script_(script), method_(method), outer_(outer), outer_count_(outer_count), available_(available), depth_(depth), initial_receiver_(0), locals_(method.locals),
-      local_roots_(script.context, locals_), operand_roots_(script.context, stack_), scope_roots_(script.context, scopes_)
+      local_roots_(script.context, locals_), operand_roots_(script.context, stack_), scope_roots_(script.context, scopes_),
+      enum_roots_(script.context, enumeration_roots_)
 {
     stack_.reserve(method.stack);
     scopes_.reserve(method.scopes);
@@ -105,6 +106,11 @@ FVM_Result Activation::stack(const Instruction &ins)
         return late_property(ins);
     case In:
         return contains_property();
+    case HasNext:
+    case HasNext2:
+    case NextName:
+    case NextValue:
+        return enumerate(ins);
     case GetOuterScope:
         stack_.push_back(outer_[ins.index]);
         break;
@@ -157,7 +163,7 @@ FVM_Result Activation::convert(const Instruction &ins)
         if (klass == FVM_AVM2_NO_CLASS)
         {
             const GlobalNative builtin = builtin_class_id(script_.context, target);
-            type = builtin == NativeRef ? RefType : error_type(builtin);
+            type = builtin == NativeRef ? RefType : builtin == NativeArray ? ArrayType : error_type(builtin);
             if (type == AnyType)
             {
                 return FVM_UNSUPPORTED;
