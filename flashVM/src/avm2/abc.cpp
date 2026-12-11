@@ -155,10 +155,15 @@ bool traits(FVM_ABCReader &reader, unsigned long *seen = 0, size_t *offset = 0)
 bool instance(FVM_ABCReader &reader, FVM_ABCInstance &out)
 {
     out.protected_ns = 0;
-    return reader.number(out.name) && reader.number(out.base) && reader.byte(out.flags) &&
-        (!(out.flags & FVM_ABC_INSTANCE_PROTECTED) || reader.number(out.protected_ns)) &&
-        reader.number(out.interfaces) && reader.numbers(out.interfaces) &&
-        reader.number(out.initializer) && traits(reader, &out.trait_count, &out.traits);
+    if (!reader.number(out.name) || !reader.number(out.base) || !reader.byte(out.flags) ||
+        ((out.flags & FVM_ABC_INSTANCE_PROTECTED) && !reader.number(out.protected_ns)) ||
+        !reader.number(out.interfaces))
+    {
+        return false;
+    }
+    out.interface_names = reader.offset();
+    return reader.numbers(out.interfaces) && reader.number(out.initializer) &&
+        traits(reader, &out.trait_count, &out.traits);
 }
 
 

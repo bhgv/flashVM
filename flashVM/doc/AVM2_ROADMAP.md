@@ -92,7 +92,13 @@ depth, branch boundaries and local indices. The paired StyxRPC test writes
 a division result through an imported live cell and reads it in DisVM.
 [Paired test](../../lib/styxrpc/tests/flashvm/avm2_cells.py) · [Scalar ABC regression](../tests/avm2_scalar.cpp) · [Opcode IDs](../src/avm2/opcodes.hpp)
 
-- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, interfaces, static members, dynamic properties on authored instances, Array constructors and methods, authored object-to-primitive conversion and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
+**In v0.2095**, authored interfaces link across ABC blocks. Interface
+inheritance, method and accessor signatures, virtual dispatch, `is`,
+`as` and typed coercion share the verified class plan. Both Flex layouts
+enter machine code on all six tested Linux ABIs.
+[Interface profile](AVM2_INHERITANCE.md#interfaces) · [Playback test](../tests/avm2_interfaces.cpp)
+
+- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, static members, dynamic properties on authored instances, Array constructors and methods, authored object-to-primitive conversion and `try/catch/finally`. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
 
@@ -123,6 +129,14 @@ and context cleanup releases an acquired mutex on exit. Local cells hold
 detached snapshots of graphs and can outlive the issuing context and queue.
 [Local cells](AS_VARIABLE_REFS.md#as3-in-swf-9) · [Lease test](../tests/local_ref_cells.cpp)
 
+**In v0.2095**, `is Ref` and `as Ref` work on native live references.
+An interface method in a Flex SWF 9 reads and writes cells from both
+FlashVM and DisVM through a named channel. The paired test checks the
+cell revision and the returned lease after channel close, over both a
+socket pair and TCP.
+[Ref contract](AS_VARIABLE_REFS.md#as3-in-swf-9) ·
+[Paired fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
+
 | Area | Reuse and acceptance |
 | --- | --- |
 | Tasks and async calls | Lower AS3 `asinc` to ABC using the native worker entry. Verify compiled closures and capture declarations. |
@@ -146,6 +160,6 @@ detached snapshots of graphs and can outlive the issuing context and queue.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
 
-The next language work covers interfaces. The next extension work connects
-live variables and expands value transfer. Scene events can use the existing
+Next language work includes static members and exception handlers. The
+extension work continues with live variables and nested reference transfer. Scene events can use the existing
 dispatcher.

@@ -115,3 +115,33 @@ VFS в памяти. [LoadChild.as](demo/LoadChild.as) загружает SWF о
 размещение двухкадрового спрайта через `SymbolClass` и получает из
 оптимизированного фильма четыре отклоняемых варианта.
 [Наследование и аксессоры](../../../doc/AVM2_INHERITANCE.ru.md)
+
+## Сборка тестов интерфейсов
+
+[InterfaceMovie.as](demo/InterfaceMovie.as) проверяет [IValue](demo/IValue.as),
+унаследованный по двум путям через [IMeter](demo/IMeter.as) и
+[ICalibration](demo/ICalibration.as). [BaseMeter](demo/BaseMeter.as)
+реализует геттер, сеттер и метод. [ScaledMeter](demo/ScaledMeter.as)
+переопределяет метод и сохраняет интерфейсы базы. Используйте Flex SDK
+в `FLEX_HOME` и указанный выше `PLAYERGLOBAL_HOME` для Flash Player 9.
+Запускайте команды из этого каталога. Компилятор выдаёт один и шесть
+блоков `DoABC`.
+
+```sh
+for optimization in true false; do
+  output=InterfaceMovie.swf
+  if [ "$optimization" = false ]; then output=InterfaceSeparate.swf; fi
+  "$FLEX_HOME/bin/mxmlc" -compiler.source-path=. -compiler.optimize="$optimization" \
+    -target-player=9.0.0 -swf-version=9 -compiler.debug=false \
+    -compiler.omit-trace-statements=false -compiler.compress=false \
+    -static-link-runtime-shared-libraries=true -output="$output" demo/InterfaceMovie.as
+done
+```
+
+Соберите `flashvm_tests_avm2_interfaces` и выполните
+`ctest -R avm2_interfaces --output-on-failure`. Оба фильма выводят
+`interface 46 28 true true true false true true`. Числа получены из
+переопределённого метода, геттера и извлечённого метода. Флаги показывают
+принадлежность интерфейсам, посторонний класс и результаты приведений.
+[Тест воспроизведения](../../avm2_interfaces.cpp) ·
+[Поиск через интерфейс](../../../doc/AVM2_INHERITANCE.ru.md#интерфейсы)

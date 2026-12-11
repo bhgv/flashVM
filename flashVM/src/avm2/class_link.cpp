@@ -3,6 +3,7 @@
  * RU: Индексировать классы сцены ABC, члены экземпляров и привязки символов SWF.
  */
 #include "prepare.hpp"
+#include "reader.hpp"
 #include <cstring>
 
 namespace fvm_avm2
@@ -73,8 +74,11 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
     const Names &names = block.constants.names;
     const unsigned int flags = FVM_ABC_INSTANCE_SEALED | FVM_ABC_INSTANCE_FINAL |
         FVM_ABC_INSTANCE_INTERFACE | FVM_ABC_INSTANCE_PROTECTED;
-    if (!instance.name || instance.name >= names.values.size() || !instance.base ||
+    const bool interface_type = (instance.flags & FVM_ABC_INSTANCE_INTERFACE) != 0;
+    if (!instance.name || instance.name >= names.values.size() ||
         instance.base >= names.values.size() || (instance.flags & ~flags) ||
+        (interface_type ? instance.base != 0 : instance.base == 0) ||
+        (interface_type && (instance.flags & (FVM_ABC_INSTANCE_FINAL | FVM_ABC_INSTANCE_PROTECTED))) ||
         ((instance.flags & FVM_ABC_INSTANCE_PROTECTED) && (!instance.protected_ns ||
             instance.protected_ns >= names.spaces.size() ||
             names.spaces[instance.protected_ns].kind != FVM_ABC_PROTECTED_NS)) || initializer == instance.initializer)
@@ -87,9 +91,9 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!base.qualified || !base.text ||
-        instance.interfaces || static_traits || (instance.flags & FVM_ABC_INSTANCE_INTERFACE) ||
-        block.signatures[initializer].parameters)
+    if ((!interface_type && (!base.qualified || !base.text)) || static_traits ||
+        block.signatures[initializer].parameters ||
+        (interface_type && block.signatures[instance.initializer].parameters))
     {
         return FVM_UNSUPPORTED;
     }
@@ -101,7 +105,8 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
     klass.static_init = block.base + initializer;
     klass.instance_init = block.base + instance.initializer;
     klass.base_class = FVM_AVM2_NO_CLASS;
-    klass.base = base.native;
+    klass.base = interface_type ? NoNative : base.native;
+    klass.interface_type = interface_type;
     klass.final_class = (instance.flags & FVM_ABC_INSTANCE_FINAL) != 0;
     klass.protected_namespace = instance.flags & FVM_ABC_INSTANCE_PROTECTED ?
         names.spaces[instance.protected_ns].id : 0;
@@ -149,7 +154,11 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
     klass.linking = true;
     const Block &block = *linker.blocks[linker.movie.entries[klass.entry].block];
     const FVM_ABCInstance &declared = block.instances[index - block.first_class];
-    FVM_Result result = class_definition(linker, block, declared.base, klass.base_class);
+    FVM_Result result = FVM_OK;
+    if (!klass.interface_type)
+    {
+        result = class_definition(linker, block, declared.base, klass.base_class);
+    }
     if (result != FVM_OK)
     {
         return result;
@@ -158,7 +167,7 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
     if (klass.base_class != FVM_AVM2_NO_CLASS)
     {
         const Class &base = linker.movie.classes[klass.base_class];
-        if (base.final_class)
+        if (base.final_class || base.interface_type)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -169,12 +178,58 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
         }
         hierarchy_depth += base.hierarchy_depth;
         klass.base = base.base;
+        result = inherit_interfaces(linker, klass, klass.base_class, false);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
-    if (klass.base != NativeObject && klass.base != NativeSprite && klass.base != NativeMovieClip)
+    if (!klass.interface_type && klass.base != NativeObject && klass.base != NativeSprite &&
+        klass.base != NativeMovieClip)
     {
         return FVM_UNSUPPORTED;
     }
+    FVM_ABCReader names(block.source.data, block.source.size, declared.interface_names);
+    for (unsigned long i = 0; i < declared.interfaces; ++i)
+    {
+        unsigned long ref;
+        if (!names.number(ref) || !ref || ref >= block.constants.names.values.size() ||
+            !block.constants.names.values[ref].text)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        size_t parent;
+        result = class_definition(linker, block, ref, parent);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const FVM_AVM2Movie &movie = linker.movie;
+        if (parent == FVM_AVM2_NO_CLASS || !movie.classes[parent].interface_type ||
+            movie.entries[movie.classes[parent].entry].frame > movie.entries[klass.entry].frame)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        result = link_class(linker, parent, distance + 1);
+        if (result == FVM_OK)
+        {
+            result = inherit_interfaces(linker, klass, parent, true);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const unsigned int branch = 1 + movie.classes[parent].hierarchy_depth;
+        if (branch > hierarchy_depth)
+        {
+            hierarchy_depth = branch;
+        }
+    }
     result = link_instance_members(linker, block, index, declared);
+    if (result == FVM_OK && !klass.interface_type)
+    {
+        result = bind_interfaces(linker, index);
+    }
     if (result == FVM_OK)
     {
         klass.hierarchy_depth = hierarchy_depth;

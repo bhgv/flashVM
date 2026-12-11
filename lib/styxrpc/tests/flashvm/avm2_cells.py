@@ -3,6 +3,7 @@
 # RU: Проверить живые ячейки AVM2 на штатных хостах FlashVM и DisVM.
 import argparse
 from pathlib import Path
+from shutil import copyfile
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -13,8 +14,11 @@ from run import compile_image, paired_exchange
 # RU: Собрать модуль Limbo и загрузить фильм с ABC через парную VFS.
 def main():
     parser = argparse.ArgumentParser()
-    for field in ("source", "runtime", "limbo", "player", "generator"):
+    for field in ("source", "runtime", "limbo", "player"):
         parser.add_argument("--" + field, type=lambda path: Path(path).resolve(), required=True)
+    movie_source = parser.add_mutually_exclusive_group(required=True)
+    for field in ("generator", "interface-movie"):
+        movie_source.add_argument("--" + field, type=lambda path: Path(path).resolve())
     parser.add_argument("--jit", action="store_true")
     parser.add_argument("--tcp", action="store_true")
     args = parser.parse_args()
@@ -23,7 +27,13 @@ def main():
 
     with TemporaryDirectory(prefix="styxrpc-avm2-cells-") as scratch:
         directory = Path(scratch)
-        subprocess.run([args.generator, "--paired-swf", directory / "avm2-cells.swf"], check=True, timeout=15)
+        movie = directory / "avm2-cells.swf"
+        trace = ()
+        if args.interface_movie:
+            copyfile(args.interface_movie, movie)
+            trace = ("PASS AVM2 interface called a native Ref",)
+        else:
+            subprocess.run([args.generator, "--paired-swf", movie], check=True, timeout=15)
         for module in ("styxvalue", "styxnamed"):
             compile_image(args, directory, args.source / "limbo" / (module + ".b"), module + ".dis")
         image = compile_image(args, directory, tests / "avm2_cells.b", "avm2-cells.dis")
@@ -33,6 +43,7 @@ def main():
             lambda connection: [args.runtime, *connection, "--at", "/peer", "--",
                                 "--native-spawn", mode, image.name],
             "PASS AVM2 live cells with DisVM",
+            trace,
             tcp=args.tcp,
         )
 

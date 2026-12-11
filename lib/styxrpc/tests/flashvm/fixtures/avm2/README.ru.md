@@ -1,0 +1,33 @@
+# Вызовы через интерфейс SWF 9 и StyxRPC
+
+[English](README.md) · [Интерфейсы AVM2](../../../../../../flashVM/doc/AVM2_INHERITANCE.ru.md#интерфейсы)
+
+[CellMovie.as](bridge/CellMovie.as) открывает `/avm2-cells` и обменивается
+живыми ссылками `Ref` с [программой Limbo](../../avm2_cells.b). Limbo
+меняет ячейку FlashVM с 4 на 41. Фильм вызывает [ICellChange](bridge/ICellChange.as)
+и увеличивает значение до 42. Затем фильм приводит значение из Limbo к
+`Ref` и меняет его ячейку с 7 на 57. [CellChange](bridge/CellChange.as)
+записывает через нативную ссылку. Limbo проверяет конфликт ревизии и
+повторно читает возвращённую ссылку после закрытия канала.
+
+## Сборка и запуск
+
+Используйте Apache Flex 4.16.1 в `FLEX_HOME` и `playerglobal.swc` для
+Flash Player 9 в `$PLAYERGLOBAL_HOME/9.0`. Запускайте команды из этого
+каталога. [Channel](stubs/flashvm/Channel.as) и [Ref](stubs/flashvm/Ref.as)
+дают компилятору сигнатуры. Внешняя линковка оставляет реализацию FlashVM.
+
+```sh
+"$FLEX_HOME/bin/compc" -compiler.source-path=stubs -target-player=9.0.0 \
+  -swf-version=9 -include-classes flashvm.Channel flashvm.Ref -output=flashvm-types.swc
+"$FLEX_HOME/bin/mxmlc" -compiler.source-path=. -compiler.external-library-path+=flashvm-types.swc \
+  -target-player=9.0.0 -swf-version=9 -compiler.debug=false -compiler.omit-trace-statements=false \
+  -compiler.compress=false -static-link-runtime-shared-libraries=true -output=CellMovie.swf bridge/CellMovie.as
+```
+
+Выполните `ctest -R styxrpc-avm2-interfaces --output-on-failure` в сборке
+libstyxrpc с параметрами `STYXRPC_DISVM_SOURCE`, `STYXRPC_DISVM_BUILD` и
+`STYXRPC_FLASHVM_PLAYER`. Четыре теста используют интерпретатор и JIT,
+локальный сокет и TCP. Проверка ждёт завершения обмена в фильме и Limbo.
+[Код проверки](../../avm2_cells.py) ·
+[Интеграция StyxRPC](../../../../README.md)

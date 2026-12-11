@@ -213,10 +213,13 @@ struct Class
     unsigned int hierarchy_depth;                      /* Number of classes in the verified chain. */
     bool linking;                                      /* An ancestor walk is currently visiting this class. */
     bool final_class;                                   /* Disallows an authored subclass. */
+    bool interface_type;                                /* Abstract type, with a class value but no instances. */
     unsigned int symbol;                               /* SWF character ID, zero for the document. */
     unsigned int symbol_frame;                         /* First linked frame, zero without linkage. */
     fvm_detail::map<unsigned long, size_t> slot_ids;    /* Own slot ID to domain field ordinal. */
     fvm_detail::map<TraitKey, InstanceTraits> members;  /* Own fixed traits by exact QName. */
+    fvm_detail::map<size_t, unsigned char> interfaces;   /* All direct and inherited interface indices. */
+    fvm_detail::map<TraitKey, unsigned char> interface_aliases; /* Interface names bound to public methods. */
     fvm_detail::vector<FVM_Value> scope;                /* Captured scope ending with the class value. */
 };
 }
@@ -251,6 +254,7 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::TraitKey> member_names;     /* Instance name candidates used by properties. */
     fvm_detail::map<unsigned long, size_t> symbols;         /* SWF resource ID to authored class. */
     size_t document_class;                                 /* Class linked to the root, or no class. */
+    size_t public_namespace;                               /* Canonical empty public namespace, or zero. */
     size_t class_bytes;                                    /* Retained instance trait and slot table storage. */
     unsigned int registered_frame;                         /* Highest frame whose ABC has been registered. */
     size_t native_bytes;                                  /* Bytes of mapped native method code. */
@@ -268,7 +272,8 @@ struct FVM_AVM2Movie
 
 
     /* EN: Prepare an empty unpublished plan. RU: Подготовить пустой план до публикации. */
-    FVM_AVM2Movie() : document_class(FVM_AVM2_NO_CLASS), class_bytes(0), registered_frame(0), native_bytes(0), native_methods(0),
+    FVM_AVM2Movie() : document_class(FVM_AVM2_NO_CLASS), public_namespace(0), class_bytes(0), registered_frame(0),
+        native_bytes(0), native_methods(0),
         visible(0), state_bytes(0), next(0), fault(FVM_OK), enabled(false), constructed(false), unloaded(false),
         owner(0), resource(0), library(0)
     {

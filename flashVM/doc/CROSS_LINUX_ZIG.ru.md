@@ -159,6 +159,7 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc flashvm_tests_avm2_scala
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
   flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
+  flashvm_tests_avm2_interfaces \
   flashvm_tests_avm2_closures flashvm_tests_avm2_async flashvm_tests_avm2_worker_values \
   flashvm_tests_local_ref_cells
 (cd build-avm2-rv32 && ctest -V -R '^flashvm_tests_(avm2_|local_ref_cells$)')
@@ -201,6 +202,12 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc flashvm_tests_avm2_scala
 [Тест скалярных операций SWF 9](../tests/avm2_scalar.cpp)
 [Исходники тестовых SWF](../tests/fixtures/avm2/README.ru.md)
 документируют входные файлы. Проверки выполнены в headless-профиле.
+
+В v0.2095 фильмы с одним и шестью блоками `DoABC` прошли в интерпретаторе
+и машинном коде на всех шести ABI Linux. Тест рабочего потока также
+проверяет `is Ref` и `as Ref` после передачи ссылки через штатную
+локальную очередь в сборке без графики.
+[Тест интерфейсов](../tests/avm2_interfaces.cpp) · [Тест рабочего потока](../tests/avm2_worker_values.cpp)
 
 ## Подтверждения и оставшаяся работа
 

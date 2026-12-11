@@ -259,7 +259,11 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     method.locals = body.local_count;
     method.stack = body.max_stack;
     method.scopes = local_scopes;
-    method.outer = body.initial_scope;
+    // EN: Flex can count parent interfaces in an empty cinit's declared scope.
+    // RU: Flex может учитывать родительские интерфейсы в глубине области пустого cinit.
+    const bool empty_interface_init = static_init && klass->interface_type &&
+        records.size() == 1 && records[0].op.opcode == ReturnVoid;
+    method.outer = empty_interface_init ? 0 : body.initial_scope;
     for (size_t i = 0; i < records.size(); ++i)
     {
         movie.instructions.push_back(records[i].op);

@@ -255,7 +255,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case CallStatic:
     {
         unsigned long arguments;
-        if (!reader.number(value) || value >= block.signatures.size() ||
+        if (!reader.number(value) || value >= block.bodies.size() || !block.bodies[value].code ||
             !reader.number(arguments) || arguments >= body.max_stack)
         {
             return FVM_INVALID_ARGUMENT;
@@ -300,7 +300,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
         }
-        if (opcode != Coerce && type != ClassInstanceType)
+        if (opcode != Coerce && type != ClassInstanceType && type != RefType)
         {
             return FVM_UNSUPPORTED;
         }
@@ -333,7 +333,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         return slot(reader, script, !linker.movie.classes.empty() || body.trait_count ||
                     method.enclosing != FVM_AVM2_NO_METHOD, record);
     case NewFunction:
-        if (!reader.number(value) || value >= block.bodies.size())
+        if (!reader.number(value) || value >= block.bodies.size() || !block.bodies[value].code)
         {
             return FVM_INVALID_ARGUMENT;
         }

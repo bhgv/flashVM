@@ -8,6 +8,12 @@
 
 namespace fvm_avm2
 {
+enum InterfaceAlias
+{
+    InterfaceRead = 1U,  /* Resolve an interface method or getter via its public name. */
+    InterfaceWrite = 2U  /* Resolve an interface setter via its public name. */
+};
+
 enum MemberAccess
 {
     ReadMember,  /* Field, method or getter. */
@@ -19,6 +25,11 @@ enum MemberAccess
 /* EN: Check whether actual is expected or an authored subclass in this movie.
  * RU: Проверить, является ли actual классом expected либо его подклассом в этом фильме. */
 bool is_subclass(const FVM_AVM2Movie &movie, size_t actual, size_t expected);
+
+
+/* EN: Match an instance class to an authored class or implemented interface in movie.
+ * RU: Сопоставить класс экземпляра авторскому классу или реализованному интерфейсу в movie. */
+bool matches_instance_type(const FVM_AVM2Movie &movie, size_t actual, size_t expected);
 
 
 /* EN: Find a named member from first, using lexical for private and protected access.

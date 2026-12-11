@@ -61,6 +61,7 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->resource = resource;
     movie->enabled = true;
     movie->document_class = plan.document_class;
+    movie->public_namespace = plan.public_namespace;
     movie->class_bytes = plan.class_bytes;
     movie->abc_bytes.swap(plan.abc_bytes);
     movie->abc_blocks.swap(plan.abc_blocks);

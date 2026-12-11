@@ -76,16 +76,17 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
                             FVM_Value &out)
 {
     Class &klass = movie.classes[index];
-    const bool correct_base = klass.base_class == FVM_AVM2_NO_CLASS ?
-        base.type == FVM_VALUE_OBJECT && base.object == entry_.state.display[klass.base - NativeObject].object :
-        class_index(movie, base) == klass.base_class;
+    const bool correct_base = klass.interface_type ? base.type == FVM_VALUE_NULL :
+        (klass.base_class == FVM_AVM2_NO_CLASS ?
+            base.type == FVM_VALUE_OBJECT && base.object == entry_.state.display[klass.base - NativeObject].object :
+            class_index(movie, base) == klass.base_class);
     if (klass.entry != this->index || !klass.scope.empty() || !correct_base)
     {
         return FVM_ERROR;
     }
     const size_t captured = outer_count + local.size() + 1;
     if (captured > FVM_AVM2_CLASS_SCOPES || movie.methods[klass.static_init].outer > captured ||
-        movie.methods[klass.instance_init].outer > captured)
+        (!klass.interface_type && movie.methods[klass.instance_init].outer > captured))
     {
         return FVM_INVALID_ARGUMENT;
     }

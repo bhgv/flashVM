@@ -143,9 +143,13 @@ FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t 
 {
     FVM_AVM2Movie &movie = linker.movie;
     const FVM_ABCLayout &layout = abc.layout;
-    if (!layout.script_count || layout.method_count != layout.body_count)
+    if (!layout.script_count)
     {
         return FVM_UNSUPPORTED;
+    }
+    if (layout.body_count > layout.method_count)
+    {
+        return FVM_INVALID_ARGUMENT;
     }
     const size_t method_width = sizeof(FVM_ABCBody) + sizeof(FVM_ABCMethod) + sizeof(Method) +
         sizeof(size_t) + sizeof(unsigned char);
@@ -177,18 +181,24 @@ FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t 
     }
     size_t methods = layout.methods;
     size_t at = layout.bodies;
-    for (size_t i = 0; i < block.bodies.size(); ++i)
+    for (size_t i = 0; i < block.signatures.size(); ++i)
+    {
+        if (fvm_abc_read_method(abc.data, abc.size, methods, block.signatures[i]) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        movie.methods[block.base + i].entry = FVM_AVM2_NO_ENTRY;
+        movie.methods[block.base + i].klass = FVM_AVM2_NO_CLASS;
+        movie.methods[block.base + i].enclosing = FVM_AVM2_NO_METHOD;
+    }
+    for (size_t i = 0; i < layout.body_count; ++i)
     {
         FVM_ABCBody body;
-        if (fvm_abc_read_method(abc.data, abc.size, methods, block.signatures[i]) != FVM_OK ||
-            fvm_abc_read_body(abc.data, abc.size, layout.method_count, at, body) != FVM_OK || block.bodies[body.method].code)
+        if (fvm_abc_read_body(abc.data, abc.size, layout.method_count, at, body) != FVM_OK || block.bodies[body.method].code)
         {
             return FVM_INVALID_ARGUMENT;
         }
         block.bodies[body.method] = body;
-        movie.methods[block.base + i].entry = FVM_AVM2_NO_ENTRY;
-        movie.methods[block.base + i].klass = FVM_AVM2_NO_CLASS;
-        movie.methods[block.base + i].enclosing = FVM_AVM2_NO_METHOD;
     }
     if (layout.class_count)
     {
@@ -213,11 +223,38 @@ FVM_Result verify_scripts(Linker &linker)
     {
         linker.enqueue(movie.entries[i].method, i);
     }
-    for (size_t i = 0; i < movie.methods.size(); ++i)
+    for (size_t i = 0; i < linker.blocks.size(); ++i)
     {
-        if (movie.methods[i].klass != FVM_AVM2_NO_CLASS)
+        const Block &block = *linker.blocks[i];
+        for (size_t j = 0; j < block.bodies.size(); ++j)
         {
-            linker.enqueue(i, movie.methods[i].entry);
+            const size_t index = block.base + j;
+            const Method &method = movie.methods[index];
+            const Class *klass = method.klass == FVM_AVM2_NO_CLASS ? 0 : &movie.classes[method.klass];
+            if (klass && klass->interface_type && index != klass->static_init)
+            {
+                if (block.bodies[j].code)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                const FVM_Result result = prepare_signature(block, linker, j);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+                if (index == klass->instance_init && method.result != AnyType && method.result != VoidType)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+            }
+            else if (!block.bodies[j].code)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            else if (klass)
+            {
+                linker.enqueue(index, method.entry);
+            }
         }
     }
     for (size_t i = 0; i < linker.pending.size(); ++i)

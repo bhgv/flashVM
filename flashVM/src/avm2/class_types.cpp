@@ -18,13 +18,23 @@ FVM_Result class_definition(Linker &linker, const Block &block, unsigned long na
         return FVM_OK;
     }
     const Name &name = names.values[name_id];
-    if (!name.qualified || !name.text)
+    if (!name.text)
     {
         return FVM_OK;
     }
+    size_t space = name.space;
+    if (!name.qualified)
+    {
+        const NamespaceSet &set = names.sets[name.space];
+        if (set.count != 1)
+        {
+            return FVM_OK;
+        }
+        space = names.namespace_members[set.first];
+    }
     const FVM_Value &text = block.constants.strings[name.text];
-    const TraitKey local = {name.space, text.string, fvm_value_string_size(&text)};
-    const size_t lookups = names.spaces[name.space].package ? 2 : 1;
+    const TraitKey local = {space, text.string, fvm_value_string_size(&text)};
+    const size_t lookups = names.spaces[space].package ? 2 : 1;
     if (local.length >= linker.lookup_budget || lookups > linker.lookup_budget / (local.length + 1))
     {
         return FVM_OUT_OF_MEMORY;
@@ -32,9 +42,9 @@ FVM_Result class_definition(Linker &linker, const Block &block, unsigned long na
     linker.lookup_budget -= lookups * (local.length + 1);
     const fvm_detail::map<TraitKey, Property>::const_iterator match = block.traits.find(local);
     const Property *binding = match == block.traits.end() ? 0 : &match->second;
-    if (!binding && names.spaces[name.space].package)
+    if (!binding && names.spaces[space].package)
     {
-        const TraitKey exported = {names.spaces[name.space].package, local.text, local.length};
+        const TraitKey exported = {names.spaces[space].package, local.text, local.length};
         const fvm_detail::map<TraitKey, Property>::const_iterator found = linker.exports.find(exported);
         if (found != linker.exports.end())
         {

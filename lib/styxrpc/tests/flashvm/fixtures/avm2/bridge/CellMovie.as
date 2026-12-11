@@ -1,0 +1,30 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Exchange live cells with a Limbo peer using an interface and native Channel.
+ * RU: Обмениваться живыми ячейками с Limbo через интерфейс и нативный Channel.
+ */
+package bridge {
+    import flash.display.MovieClip;
+    import flashvm.Channel;
+    import flashvm.Ref;
+
+    public class CellMovie extends MovieClip {
+        // EN: Mutate one cell from each VM and return the same lease.
+        // RU: Изменить ячейку каждой VM и вернуть ту же аренду.
+        public function CellMovie() {
+            var wire:Channel = Channel.open("/avm2-cells");
+            var change:ICellChange = new CellChange();
+            var own:Ref = new Ref(4);
+            wire.send(own);
+            wire.recv();
+            wire.send(change.increase(own, 1));
+            var incoming:* = wire.recv();
+            var unrelated:* = {value: 7};
+            if (!(incoming is Ref) || (unrelated is Ref) || (unrelated as Ref) != null) {
+                throw "Ref cast is inconsistent";
+            }
+            var foreign:Ref = incoming as Ref;
+            wire.send(change.increase(foreign, 50));
+            trace("PASS AVM2 interface called a native Ref");
+        }
+    }
+}

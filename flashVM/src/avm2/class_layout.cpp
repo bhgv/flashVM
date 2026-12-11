@@ -24,6 +24,19 @@ bool is_subclass(const FVM_AVM2Movie &movie, size_t actual, size_t expected)
 
 
 /* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
+bool matches_instance_type(const FVM_AVM2Movie &movie, size_t actual, size_t expected)
+{
+    if (actual == FVM_AVM2_NO_CLASS || expected == FVM_AVM2_NO_CLASS)
+    {
+        return false;
+    }
+    const Class &klass = movie.classes[actual];
+    return movie.classes[expected].interface_type ? klass.interfaces.find(expected) != klass.interfaces.end() :
+        is_subclass(movie, actual, expected);
+}
+
+
+/* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
 const InstanceMember *named_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
                                    const TraitKey &key, MemberAccess access)
 {
@@ -71,7 +84,25 @@ FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
     {
         for (size_t i = 0; i < name.name_count; ++i)
         {
-            const InstanceMember *member = named_member(movie, first, lexical, movie.member_names[name.names + i], access);
+            TraitKey key = movie.member_names[name.names + i];
+            const Class &klass = movie.classes[first];
+            const InstanceMember *member = named_member(movie, first, lexical, key, access);
+            if (!member && !klass.interface_aliases.empty())
+            {
+                const fvm_detail::map<TraitKey, unsigned char>::const_iterator alias = klass.interface_aliases.find(key);
+                if (alias != klass.interface_aliases.end())
+                {
+                    key.space = movie.public_namespace;
+                    if (access != WriteMember && (alias->second & InterfaceRead))
+                    {
+                        member = named_member(movie, first, lexical, key, ReadMember);
+                    }
+                    if (!member && access != ReadMember && (alias->second & InterfaceWrite))
+                    {
+                        member = named_member(movie, first, lexical, key, WriteMember);
+                    }
+                }
+            }
             if (member)
             {
                 if (candidate && candidate != member)

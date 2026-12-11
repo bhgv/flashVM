@@ -189,6 +189,6 @@ FVM_Result coerce_linked(const FVM_AVM2Movie &movie, FVM_Value &value, Type type
         default_value(type, value);
         return FVM_OK;
     }
-    return is_subclass(movie, instance(movie, value).index, klass) ? FVM_OK : FVM_ERROR;
+    return matches_instance_type(movie, instance(movie, value).index, klass) ? FVM_OK : FVM_ERROR;
 }
 }

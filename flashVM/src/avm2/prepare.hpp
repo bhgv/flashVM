@@ -118,8 +118,18 @@ FVM_Result link_classes(Linker &linker);
 FVM_Result link_instance_members(Linker &linker, const Block &block, size_t owner, const FVM_ABCInstance &instance);
 
 
-/* EN: Find an exact class QName in this block or the domain's package definitions.
- * RU: Найти точное имя класса в этом блоке или в пакетных определениях домена. */
+/* EN: Inherit the verified interfaces of parent, optionally including parent itself.
+ * RU: Унаследовать проверенные интерфейсы parent и при необходимости сам parent. */
+FVM_Result inherit_interfaces(Linker &linker, Class &klass, size_t parent, bool direct);
+
+
+/* EN: Verify concrete interface contracts and record their public dispatch aliases.
+ * RU: Проверить реализации интерфейсов и запомнить привязки к открытым методам. */
+FVM_Result bind_interfaces(Linker &linker, size_t owner);
+
+
+/* EN: Find an exact class name, including a one-namespace Multiname, in block or its domain.
+ * RU: Найти точное имя класса, включая Multiname с одним пространством, в блоке или домене. */
 FVM_Result class_definition(Linker &linker, const Block &block, unsigned long name, size_t &klass);
 
 

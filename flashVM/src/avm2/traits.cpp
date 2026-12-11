@@ -387,8 +387,8 @@ FVM_Result link_packages(Linker &linker, Block &block)
         const FVM_Value *uri = space.uri ? &block.constants.strings[space.uri] : 0;
         const size_t length = uri ? fvm_value_string_size(uri) : 0;
         const bool protected_space = space.kind == FVM_ABC_PROTECTED_NS;
-        if (!protected_space && space.kind != FVM_ABC_PACKAGE_NS && space.kind != FVM_ABC_PACKAGE_INTERNAL &&
-            (space.kind != FVM_ABC_NAMESPACE || length))
+        if (!protected_space && space.kind != FVM_ABC_PACKAGE_NS &&
+            space.kind != FVM_ABC_PACKAGE_INTERNAL && space.kind != FVM_ABC_NAMESPACE)
         {
             space.id = linker.next_namespace++;
             continue;
@@ -399,7 +399,9 @@ FVM_Result link_packages(Linker &linker, Block &block)
         }
         linker.lookup_budget -= length + 1;
         typedef fvm_detail::map<TraitKey, size_t> Packages;
-        const unsigned int kind = protected_space || space.kind == FVM_ABC_PACKAGE_INTERNAL ? space.kind : FVM_ABC_PACKAGE_NS;
+        const bool public_space = !length && (space.kind == FVM_ABC_PACKAGE_NS ||
+            space.kind == FVM_ABC_NAMESPACE);
+        const unsigned int kind = public_space ? FVM_ABC_PACKAGE_NS : space.kind;
         const TraitKey spelling = {kind, uri ? uri->string : "", length};
         Packages::const_iterator prior = linker.packages.find(spelling);
         if (prior != linker.packages.end())
@@ -415,7 +417,12 @@ FVM_Result link_packages(Linker &linker, Block &block)
             space.id = linker.next_namespace++;
             linker.packages[spelling] = space.id;
         }
-        space.package = protected_space ? 0 : space.id;
+        if (public_space)
+        {
+            linker.movie.public_namespace = space.id;
+        }
+        space.package = public_space || space.kind == FVM_ABC_PACKAGE_NS ||
+            space.kind == FVM_ABC_PACKAGE_INTERNAL ? space.id : 0;
     }
     return FVM_OK;
 }

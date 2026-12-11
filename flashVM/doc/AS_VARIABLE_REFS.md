@@ -105,6 +105,12 @@ with Limbo and for task references issued by that session. Limbo uses
 the cell's revision to detect conflicting edits. A lease is valid while
 its issuing session is active.
 
+`value is Ref` checks for an actual live reference. `value as Ref` keeps
+the same lease on success and yields null for another value. The Flex
+SWF 9 fixture uses both on a reference received from DisVM and invokes
+a typed interface method to update its cell.
+[Paired interface fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
+
 Automatic binding of ABC lexical slots and typed instance fields, and
 compilation of the AS3 source form, are tracked in the roadmap.
 [Tasks](ASINC_RUN.md#as3-in-swf-9) · [Named channels](AS3_CHANNEL_OPEN.md) ·

@@ -71,6 +71,15 @@ foreach(mode IN ITEMS interpreter jit)
         if(transport STREQUAL "tcp")
             list(APPEND transport_args --tcp)
         endif()
+        if(STYXRPC_FLASHVM_PLAYER)
+            set(test_name "styxrpc-avm2-interfaces-${mode}-${transport}")
+            add_test(NAME "${test_name}"
+                COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/avm2_cells.py"
+                    ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}" --player "${STYXRPC_FLASHVM_PLAYER}"
+                    --interface-movie "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/fixtures/avm2/CellMovie.swf"
+                    ${mode_args} ${transport_args})
+            set_tests_properties("${test_name}" PROPERTIES TIMEOUT 60)
+        endif()
         add_test(NAME "styxrpc-disvm-deferred-${mode}-${transport}"
             COMMAND "${disvm_command}" "${disvm_examples}/deferred.py" ${disvm_common}
                 --device "$<TARGET_FILE:styxrpc-deferred-device>" --module "${disvm_upstream_modules}"

@@ -3,6 +3,8 @@
  * RU: Исполнять проверенные активации ABC с общими значениями и бюджетом FlashVM.
  */
 #include "handlers.hpp"
+#include "host_bindings.hpp"
+#include "loader.hpp"
 #include "flashvm/exception.h"
 #include "../avm1/encoding_constants.h"
 #include "../gc/background/background.h"
@@ -140,24 +142,32 @@ FVM_Result Activation::convert(const Instruction &ins)
         return coerce_linked(script_.movie, stack_.back(), static_cast<Type>(ins.index), ins.arguments);
     }
     size_t klass = ins.arguments;
+    Type type = static_cast<Type>(ins.index);
     if (ins.opcode == IsTypeLate || ins.opcode == AsTypeLate)
     {
-        klass = class_index(script_.movie, stack_.back());
+        const FVM_Value &target = stack_.back();
+        klass = class_index(script_.movie, target);
+        type = ClassInstanceType;
         if (klass == FVM_AVM2_NO_CLASS)
         {
-            return FVM_UNSUPPORTED;
+            if (builtin_class_id(script_.context, target) != NativeRef)
+            {
+                return FVM_UNSUPPORTED;
+            }
+            type = RefType;
         }
         stack_.pop_back();
     }
     FVM_Value &value = stack_.back();
-    const bool compatible = is_subclass(script_.movie, instance(script_.movie, value).index, klass);
+    const bool compatible = type == RefType ? native_instance(script_.context, type, value) :
+        matches_instance_type(script_.movie, instance(script_.movie, value).index, klass);
     if (ins.opcode == IsType || ins.opcode == IsTypeLate)
     {
         fvm_value_boolean(&value, compatible);
     }
     else if (!compatible)
     {
-        default_value(ClassInstanceType, value);
+        default_value(type, value);
     }
     return FVM_OK;
 }

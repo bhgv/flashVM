@@ -62,6 +62,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
             construct_native(script_.context, value, static_cast<unsigned int>(count), args, out);
     }
     const Class &klass = script_.movie.classes[index];
+    if (klass.interface_type)
+    {
+        return FVM_ERROR;
+    }
     const unsigned long symbol = klass.symbol_frame <= script_.movie.registered_frame ? klass.symbol : 0;
     FVM_Object *instance = 0;
     const bool ordinary = klass.base == NativeObject;

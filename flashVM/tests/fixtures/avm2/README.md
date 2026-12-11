@@ -113,3 +113,33 @@ Build `flashvm_tests_avm2_inheritance` and run
 `SymbolClass` placement and derives four rejected inputs from the optimized
 film in memory. The two compiler outputs stay available as built.
 [Inheritance and accessors](../../../doc/AVM2_INHERITANCE.md)
+
+## Build interface fixtures
+
+[InterfaceMovie.as](demo/InterfaceMovie.as) tests an [IValue](demo/IValue.as)
+inherited through two paths from [IMeter](demo/IMeter.as) and
+[ICalibration](demo/ICalibration.as). [BaseMeter](demo/BaseMeter.as) provides
+the required getter, setter and method. [ScaledMeter](demo/ScaledMeter.as)
+overrides the method and retains the interface contracts. Use the Flex SDK
+in `FLEX_HOME` and the Flash Player 9 `PLAYERGLOBAL_HOME` above.
+Run from this directory. The two compiler outputs use one and six `DoABC`
+blocks.
+
+```sh
+for optimization in true false; do
+  output=InterfaceMovie.swf
+  if [ "$optimization" = false ]; then output=InterfaceSeparate.swf; fi
+  "$FLEX_HOME/bin/mxmlc" -compiler.source-path=. -compiler.optimize="$optimization" \
+    -target-player=9.0.0 -swf-version=9 -compiler.debug=false \
+    -compiler.omit-trace-statements=false -compiler.compress=false \
+    -static-link-runtime-shared-libraries=true -output="$output" demo/InterfaceMovie.as
+done
+```
+
+Run `ctest -R avm2_interfaces --output-on-failure` after building
+`flashvm_tests_avm2_interfaces`. Both movies print
+`interface 46 28 true true true false true true`. The numbers come from
+the overridden method, getter and extracted method. The Booleans record
+interface membership, the unrelated class and failed and null casts.
+[Playback test](../../avm2_interfaces.cpp) ·
+[Interface lookup](../../../doc/AVM2_INHERITANCE.md#interfaces)

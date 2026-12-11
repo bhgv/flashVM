@@ -57,7 +57,8 @@ struct FVM_ABCInstance
     unsigned long base;          /* Name index of the superclass. */
     unsigned int flags;          /* Encoded flags including optional protected namespace. */
     unsigned long protected_ns;  /* Protected namespace index, or zero when absent. */
-    unsigned long interfaces;    /* Number of implemented interfaces. */
+    unsigned long interfaces;    /* Number of declared interface names. */
+    size_t interface_names;      /* Offset of the first interface name index. */
     unsigned long initializer;   /* Instance constructor method index. */
     unsigned long trait_count;   /* Number of instance traits. */
     size_t traits;               /* Offset of the first instance trait. */

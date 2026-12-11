@@ -116,7 +116,10 @@ ABC. Методы работают с полями получателя, вкл�
 Значение необработанного `throw`
 доступно через [`fvm_exception_get`](../include/flashvm/exception.h#L66). Следующие такты возвращают результат
 ошибки до замены фильма, без повторного вызова конструктора.
-[Профиль наследования](AVM2_INHERITANCE.ru.md)
+Авторские интерфейсы поддерживают наследование, типизированные параметры,
+`is`, `as` и вызовы методов и аксессоров через интерфейс. Линкер проверяет
+сигнатуры реализации до смены фильма.
+[Классы и интерфейсы](AVM2_INHERITANCE.ru.md#интерфейсы)
 
 ### Исполнение и фоновый GC
 
@@ -160,7 +163,7 @@ AS3 `Loader` через `URLRequest` загружает отдельный фи�
 Выгрузка отменяет отложенные запросы из фильма и убирает его с таймлайна.
 [Профиль Loader](AVM2_SWF_LOADER.ru.md)
 
-Дальнейшие этапы охватывают другие типы ресурсов, интерфейсы, статические
+Дальнейшие этапы охватывают другие типы ресурсов, статические
 члены, замыкания и обработчики исключений.
 [Роадмап](AVM2_ROADMAP.ru.md#2-загрузка-abc-и-swf-в-одной-сессии)
 
@@ -271,7 +274,10 @@ An unknown class, invalid inheritance chain, duplicate linkage or missing
 character fails before replacing the active movie. An uncaught `throw` exposes its value through
 [`fvm_exception_get`](../include/flashvm/exception.h#L66). Later ticks return the failure until movie replacement
 and do not reinvoke the constructor.
-[Inheritance profile](AVM2_INHERITANCE.md)
+Authored interfaces support inheritance, typed parameters, `is`, `as`,
+and dispatch to methods and accessors. The linker checks implementation
+signatures before replacing the movie.
+[Classes and interfaces](AVM2_INHERITANCE.md#interfaces)
 
 #### Execution and background GC
 
@@ -312,7 +318,7 @@ AS3 `Loader` imports a separate movie from VFS with a `URLRequest`.
 Unloading cancels deferred work from the movie and takes it off the display list.
 [Loader profile](AVM2_SWF_LOADER.md)
 
-The remaining stages cover other resource types, interfaces, static members,
+The remaining stages cover other resource types, static members,
 closures and exception handlers.
 [Roadmap](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session)
 

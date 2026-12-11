@@ -157,7 +157,9 @@ FVM_Result add_member(Linker &linker, const Block &block, size_t owner, const FV
     {
         return FVM_UNSUPPORTED;
     }
-    if (kind == SlotBinding && (trait.flags & attributes))
+    const Class &declaring = linker.movie.classes[owner];
+    if ((kind == SlotBinding && (trait.flags & attributes)) ||
+        (declaring.interface_type && (kind == SlotBinding || (trait.flags & attributes))))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -165,7 +167,8 @@ FVM_Result add_member(Linker &linker, const Block &block, size_t owner, const FV
     const FVM_Value &text = block.constants.strings[name.text];
     const TraitKey key = {space.id, text.string, fvm_value_string_size(&text)};
     Class &klass = linker.movie.classes[owner];
-    if (!key.length || (space.kind == FVM_ABC_PROTECTED_NS && space.id != klass.protected_namespace))
+    if (!key.length || (space.kind == FVM_ABC_PROTECTED_NS && space.id != klass.protected_namespace) ||
+        (klass.interface_type && space.kind != FVM_ABC_NAMESPACE && space.kind != FVM_ABC_PACKAGE_NS))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -199,7 +202,7 @@ FVM_Result add_member(Linker &linker, const Block &block, size_t owner, const FV
     }
     else
     {
-        if (trait.target >= block.signatures.size())
+        if (trait.target >= block.signatures.size() || (klass.interface_type && block.bodies[trait.target].code))
         {
             return FVM_INVALID_ARGUMENT;
         }

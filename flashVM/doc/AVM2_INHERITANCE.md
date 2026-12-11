@@ -41,8 +41,28 @@ the operand stack participate in FlashVM's background collector. A live
 base-typed reference keeps the derived instance reachable across collection.
 [Instruction adapters](../src/avm2/handlers.cpp) · [Domain roots](../src/avm2/domain_resource.cpp)
 
-The roadmap tracks interfaces, static members, dynamic traits and general
-callable values beyond this fixed instance profile. [Remaining AVM2 work](AVM2_ROADMAP.md)
+## Interfaces
+
+FlashVM v0.2095 resolves authored interfaces declared with `interface`,
+`extends` and `implements`, including definitions in separate `DoABC` blocks.
+A subclass keeps the interfaces of its base, and an interface can inherit
+from several interfaces. Two paths to the same parent share one membership.
+
+`is`, `as` and coercions of fields, arguments and results consult the declared
+interface set of the instance. A class with the same method names needs an
+`implements` declaration in its ancestry to match. For each required method,
+getter or setter, the linker checks the signature and resolves the exact
+interface name or its public implementation. Calls and extracted methods keep
+the original receiver and select the most-derived implementation.
+[Interface linker](../src/avm2/interface_link.cpp) ·
+[Runtime lookup](../src/avm2/class_layout.cpp)
+
+Interfaces have class values for type tests and casts. Creating an
+instance of an interface is an error. Cycles, invalid class and interface links,
+repeated direct declarations and incompatible implementations are rejected
+before replacing the movie. Interfaces supplied by the Flash Player API,
+general static members and dynamic traits are tracked in the roadmap.
+[Remaining AVM2 work](AVM2_ROADMAP.md)
 
 ## Reproduce the test
 
@@ -56,3 +76,10 @@ prints `plain 112 22 true null` after invoking an inherited setter, a
 virtual method and a typed reference test.
 [Flex sources and commands](../tests/fixtures/avm2/README.md#build-inheritance-fixtures) ·
 [Inheritance tests](../tests/avm2_inheritance.cpp)
+
+Build `flashvm_tests_avm2_interfaces` and run `ctest -R avm2_interfaces`.
+Two Flex SWF 9 movies exercise interface inheritance, a virtual call and an
+extracted method, getter and setter dispatch, typed arguments and casts.
+Five invalid declarations are rejected while the current movie stays loaded.
+[Interface fixtures](../tests/fixtures/avm2/README.md#build-interface-fixtures) ·
+[Playback test](../tests/avm2_interfaces.cpp)
