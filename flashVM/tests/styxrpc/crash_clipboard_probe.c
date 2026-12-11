@@ -87,11 +87,40 @@ static void editor_clipboard_command(const void *bytes, size_t count)
 }
 
 
+/* EN: Overscroll the top of the desktop and reverse before SDL drains the burst.
+ * RU: Прокрутить стол за верхнюю границу и развернуться до обработки очереди SDL. */
+static void desktop_wheel_burst(int x, int y)
+{
+    SDL_Event event;
+    unsigned index;
+    memset(&event, 0, sizeof(event));
+    event.type = SDL_MOUSEMOTION;
+    event.motion.x = x;
+    event.motion.y = y;
+    SDL_PushEvent(&event);
+    memset(&event, 0, sizeof(event));
+    event.type = SDL_MOUSEWHEEL;
+#if SDL_VERSION_ATLEAST(2, 26, 0)
+    event.wheel.mouseX = x;
+    event.wheel.mouseY = y;
+#endif
+    for (index = 0; index <= 96U; ++index)
+    {
+        event.wheel.y = index == 96U ? -1 : 1;
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+        event.wheel.preciseY = (float)event.wheel.y;
+#endif
+        SDL_PushEvent(&event);
+    }
+}
+
+
 /* EN: Preserve the real trace, using only the fixture's marker as an input command.
  * RU: Сохранить штатную трассировку, используя только метку теста как команду ввода. */
 size_t __wrap_fwrite(const void *bytes, size_t width, size_t count, FILE *file)
 {
     static const char prefix[] = "CRASH_CLICK ";
+    static const char wheel[] = "DESKTOP_WHEEL ";
     char command[96];
     if (file == stdout && width == 1 && count >= sizeof(prefix) && count < sizeof(command) &&
         !memcmp(bytes, prefix, sizeof(prefix) - 1))
@@ -107,6 +136,16 @@ size_t __wrap_fwrite(const void *bytes, size_t width, size_t count, FILE *file)
     if (file == stdout && width == 1)
     {
         editor_clipboard_command(bytes, count);
+        if (count >= sizeof(wheel) && count < sizeof(command) && !memcmp(bytes, wheel, sizeof(wheel) - 1))
+        {
+            int x, y;
+            memcpy(command, bytes, count);
+            command[count] = 0;
+            if (sscanf(command + sizeof(wheel) - 1, "%d %d", &x, &y) == 2)
+            {
+                desktop_wheel_burst(x, y);
+            }
+        }
     }
     return __real_fwrite(bytes, width, count, file);
 }

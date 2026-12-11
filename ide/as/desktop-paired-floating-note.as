@@ -46,8 +46,8 @@ tapDesktopFloatingTitle = function(owner, x, y) {
 bindDesktopFloatingNote = function(note, width, height) {
     var pane = note.pane;
     var layer = desktopFront.windows.floatingCode;
-    var wide = Math.min(note.width, width - 8);
-    var high = Math.min(note.height, height - 8);
+    var wide = note.width;
+    var high = note.height;
     var x = note.x;
     var y = note.y;
     if (note.maximized) {
@@ -84,7 +84,9 @@ bindDesktopFloatingNote = function(note, width, height) {
         details.wordWrap = !note.crashSource;
         var contents = _root.setDesktopFloatingContents(note);
         details.scroll = Math.max(1, Math.min(details.maxscroll, top));
-        var maximize = _root.paintDesktopSVGSceneButton(pane, 4, "□", [wide - 54, 3, 24, 19], false);
+        if (!note.debugRemote) {
+            var maximize = _root.paintDesktopSVGSceneButton(pane, 4, "□", [wide - 54, 3, 24, 19], false);
+        }
         var close = _root.paintDesktopSVGSceneButton(pane, 5, "×", [wide - 27, 3, 24, 19], false);
         if (note.crashReport) {
             title._width = wide - 198;
@@ -184,8 +186,8 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, con
         } else {
             if (content == "debugRemote") {
                 note.debugRemote = true;
-                note.width = 224;
-                note.height = 245;
+                note.width = 196;
+                note.height = 164;
             }
             if (content && !note.debugRemote) {
                 note.reference = content;
@@ -198,8 +200,11 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, con
             note.width = 574;
             note.height = 372;
         }
-        var position = _root.placeNewDesktopFloating(preview.pane, x, y,
-            Math.min(note.width, desktopFrontWidth - 8), Math.min(note.height, desktopFrontHeight - 8));
+        if (!note.debugRemote) {
+            note.width = Math.min(note.width, desktopFrontWidth - 8);
+            note.height = Math.min(note.height, desktopFrontHeight - 8);
+        }
+        var position = _root.placeNewDesktopFloating(preview.pane, x, y, note.width, note.height);
         note.x = position[0];
         note.y = position[1];
         desktopNotes[index] = note;

@@ -25,6 +25,15 @@ function configureDesktopChrome(pan, scroll) {
     var scale = desktopFrontTableScale;
     var tableLimit = Math.max(0, Math.floor(7 * height * scale) - height);
     var shelfLimit = Math.max(0, shelfEnd - height);
+    var limits = [tableLimit, shelfLimit, Math.max(0, 368 - bottom)];
+    var region = 2;
+    while (region <= 4) {
+        var lane = desktopChromeWorkers[region];
+        if (lane.bounds[2] != limits[region - 2]) {
+            lane.wheelTarget = undefined;
+        }
+        region = region + 1;
+    }
     desktopChromeWorkers[2].bounds = [width, height, tableLimit, scale, bottom];
     desktopChromeWorkers[3].bounds = [width, height, shelfLimit, scale, bottom];
     desktopChromeWorkers[4].bounds = [width, height, Math.max(0, 368 - bottom), scale, bottom];

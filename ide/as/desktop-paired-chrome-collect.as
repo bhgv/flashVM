@@ -32,6 +32,9 @@ function collectDesktopChrome() {
         desktopWord = pending[1];
         var encoded = _root.encodeDesktopWord();
         desktopOutgoing = "fvd1:00000001000000010001002e" + desktopFrontTicket + first + desktopHexWord + pending[2];
+        if (pending[0] == 9 && pending[1] == 7) {
+            desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
+        }
     }
 }
 

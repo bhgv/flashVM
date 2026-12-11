@@ -48,7 +48,7 @@ function paintDesktopTheme() {
     if (!(desktopId - 71)) {
         desktopPaint = _root.paintChromeToolPointer();
     }
-    var buttons = "|41|42|43|44|45|46|47|48|49|50|51|52|53|54|56|58|59|64|65|66|67|68|69|70|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|";
+    var buttons = "|41|42|43|44|45|46|47|48|49|50|51|52|53|54|56|58|59|64|65|66|67|68|69|70|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|152|153|";
     if (buttons.indexOf("|" + desktopId + "|") + 1) {
         desktopPaint = _root.paintChromeToolScroll();
         desktopLightLabel = !chromeSelected;

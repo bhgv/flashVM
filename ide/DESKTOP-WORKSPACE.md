@@ -36,6 +36,11 @@ for header admission. Covered headers cannot resize a window behind an overlay.
 Window size is independent of source text. This changes window extents; it does
 not change document bytes or imply a font-scale operation.
 
+Maximizing or resizing the desktop preserves existing window sizes. The debugger
+remote has compact controls at a fixed size. Wheel events beyond the table edge
+leave the view unchanged, and the next step in the opposite direction scrolls
+immediately. Closing with unsaved edits offers **Discard** and **Cancel**.
+
 The SVG canvas starts at the center of a 9,000 × 5,400 workspace around the
 1,000 × 600 stage. Resize or maximize the SVG window to reveal more workspace at
 the current zoom. The project keeps offstage geometry for editing. SVG and SWF

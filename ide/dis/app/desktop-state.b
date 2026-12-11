@@ -53,7 +53,6 @@ DesktopState: adt
     shift: int;                                      # Current Shift state / Текущее состояние Shift.
     width: int;                                      # Admitted desktop width in pixels / Принятая ширина стола в пикселях.
     height: int;                                     # Admitted desktop height in pixels / Принятая высота стола в пикселях.
-    dirty: int;                                      # Count of unsaved panes / Число окон с несохранёнными правками.
     refresh: int;                                    # Request fresh pane snapshots / Запрос свежих снимков окон.
     finished: int;                                   # Stop after the current update / Завершение после текущего обновления.
 

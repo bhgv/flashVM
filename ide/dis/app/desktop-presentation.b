@@ -46,15 +46,12 @@ caption(reply: Idedeskpane->Reply, index: int): string
 }
 
 
-# EN: Refresh desktop pane snapshots and synchronize their captions, family and dirty count. Wait for owners.
-# RU: Обновить снимки окон desktop, их заголовки, семейства и число несохранённых окон. Дождаться владельцев.
+# EN: Refresh desktop pane snapshots and synchronize their captions and family. Wait for owners.
+# RU: Обновить снимки окон desktop, их заголовки и семейства. Дождаться владельцев.
 refreshpanes(desktop: ref DesktopState)
 {
     panes := desktop.panes;
 
-    if (desktop.refresh) {
-        desktop.dirty = 0;
-    }
     for (index := 0; index < len desktop.windows; index++) {
         if (!desktop.refresh || desktop.windows[index] == nil) {
             continue;
@@ -82,7 +79,6 @@ refreshpanes(desktop: ref DesktopState)
                 desktop.view = deskcall(desktop.layout, desktop.request);
             }
         }
-        desktop.dirty += snapshot.revision != snapshot.saved;
         desktop.request.operation = desktop.desk->Update;
         desktop.request.phase = 0;
         desktop.request.x = desktop.buildsource;

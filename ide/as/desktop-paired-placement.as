@@ -9,7 +9,7 @@ function placeDesktopItem() {
     desktopOwner = false;
     desktopLayerCodes = ",0,1,2,3,4,";
     if (desktopLayerCodes.indexOf("," + desktopParent + ",") + 1) {
-        if (!(desktopId - 57) + !(desktopId - 63)) {
+        if (desktopId == 57 || desktopId == 63 || (desktopId >= 151 && desktopId <= 153)) {
             desktopOwner = desktopDialogLayer;
         } else {
             if (!(desktopParent - 4)) {

@@ -72,6 +72,7 @@ struct FVM_PairedView
     double mouse_x;             /* Last delivered mouse point in stage pixels. */
     double mouse_y;             /* Last delivered mouse point in stage pixels. */
     unsigned mouse_button;     /* Held button at that point, or zero. */
+    FVM_DesktopHostEvent wheel_event; /* Current admitted wheel, consumed by the desktop camera only. */
     int reference_gesture;    /* One clipboard or reference action per admitted primary press. */
     int clipboard_gesture;    /* Clipboard operations permitted by the admitted input. */
     unsigned clipboard_serial; /* Last copy permission issued on this view. */

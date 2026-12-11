@@ -24,11 +24,15 @@ paintDesktopLibraryRemoval = function(dialog, width, height) {
     var layer = _root.desktopScenePaletteLayer();
     var pane = layer.createEmptyMovieClip("clipRemoval", Math.max(1, layer.getNextHighestDepth()));
     dialog.pane = pane;
-    var rows = Math.max(1, Math.min(7, Math.floor((height - 110) / 19)));
-    var wide = Math.min(500, width - 8);
+    if (!dialog.width) {
+        dialog.width = Math.min(500, width - 8);
+        dialog.rows = Math.max(1, Math.min(7, Math.floor((height - 110) / 19)));
+    }
+    var rows = dialog.rows;
+    var wide = dialog.width;
     var tall = 90 + rows * 19;
-    pane._x = Math.round((width - wide) / 2);
-    pane._y = Math.round((height - tall) / 2);
+    pane._x = Math.max(4, Math.round((width - wide) / 2));
+    pane._y = Math.max(4, Math.round((height - tall) / 2));
     pane._hitWidth = wide;
     pane._hitHeight = tall;
     dialog.rows = rows;

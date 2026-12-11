@@ -89,6 +89,9 @@ dispatchDesktopChromeCommand = function(verb, value) {
             verb = 0;
         }
     }
+    if (verb == 1 && value == 7) {
+        verb = 9;
+    }
     if (verb) {
         // EN/RU: Reserve queued typing for the new pane or dialog / Сохранить ожидающий ввод для нового окна или диалога.
         var target = "|1|2|27|17|28|29|30|31|25|26|32|33|34|35|49|";

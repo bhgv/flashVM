@@ -96,6 +96,9 @@ def main():
             verify_editor_scenario(args, root, assets, "paired-system-clipboard.as",
                                    "PASS paired editor exchanged text with SDL clipboard",
                                    ("PASS editor copy reached SDL", "PASS editor cut reached SDL"))
+            verify_editor_scenario(args, root, assets, "paired-desktop-scroll.as",
+                                   "PASS desktop wheel overscroll skipped all edge work and preserved reversal",
+                                   ("PASS resize retained window geometry and Cancel kept unsaved text",))
             args.player = ordinary_player
         verify_local_reload(args, root, assets)
         verify_editor_scenario(

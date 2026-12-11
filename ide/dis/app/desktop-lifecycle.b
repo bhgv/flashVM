@@ -192,7 +192,6 @@ startdesktop(paired: int): ref DesktopState
     desktop.focusbase = 0; # Previous layout ticket for the next local focus receipt.
     desktop.refresh = 1; # Geometry-only motion reuses immutable pane snapshots.
     desktop.terminaldirty = 0; # Defer terminal repaints until the current gesture ends.
-    desktop.dirty = 0; # Last source-authoritative dirty count, refreshed after edits.
     desktop.palettebase = 0; # Ticket of the scene to retain for the next palette update, or zero.
     desktop.paletteticket = 0; # Result ticket; a later layout change instead sends the full scene.
     desktop.paletteprevious = 0; # Previous palette action whose toolbar button must be restored.

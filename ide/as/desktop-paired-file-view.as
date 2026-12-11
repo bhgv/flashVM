@@ -8,11 +8,15 @@
 paintDesktopFileDialog = function() {
     var dialog = desktopFileDialog;
     if (!!dialog * !!desktopFront) {
-        var width = Math.min(534, desktopFrontWidth - 24);
-        var height = Math.min(354, desktopFrontHeight - 24);
+        if (!dialog.width) {
+            dialog.width = Math.min(534, desktopFrontWidth - 24);
+            dialog.height = Math.min(354, desktopFrontHeight - 24);
+        }
+        var width = dialog.width;
+        var height = dialog.height;
         var panel = desktopFront.createEmptyMovieClip("fileDialog", 20);
-        panel._x = Math.floor((desktopFrontWidth - width) / 2);
-        panel._y = Math.floor((desktopFrontHeight - height) / 2);
+        panel._x = Math.max(4, Math.floor((desktopFrontWidth - width) / 2));
+        panel._y = Math.max(4, Math.floor((desktopFrontHeight - height) / 2));
         panel.box = [width, height, Math.max(4, Math.floor((height - 149 - 22 * dialog.swf) / 9))];
         var skin = _root.drawDesktopChromeItem(panel, 0, 57, [0, 0, width, height], 4, "", true);
         var paper = panel.createEmptyMovieClip("paper", 1);

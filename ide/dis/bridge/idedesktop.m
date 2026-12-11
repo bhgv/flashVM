@@ -39,6 +39,13 @@ Idedesktop: module
     PalettePhase: con 16; # Layout validates the shown toolbar cell before opening its palette.
     ContactCancel: con 11; # Native pointer subcode: added contacts cancel a provisional one-finger tap.
     PointerEvent: con 65572; # Pixel/phase proposal carrying the completed view ticket.
+    ConfirmCard: con 151; # Fixed close confirmation panel.
+    ConfirmDiscard: con 152; # Discard button.
+    ConfirmCancel: con 153; # Cancel button.
+    ConfirmInset: con 368; # Right-anchored compact close dialog, including the toolbar inset.
+    ConfirmHeight: con 91; # Close confirmation panel height.
+    ConfirmButtonY: con 67; # Absolute top of the close confirmation buttons.
+    ConfirmButtonHeight: con 24; # Close confirmation button height.
     UnflushedClose: con 2; # Paired close request ID or Ctrl+W second argument: local edits could not be uploaded.
     AnimationClock: con 65574; # Bounded replay visual-clock acknowledgement; no layout/source mutation.
     ResizeEvent: con 65573; # Ticket-bound native canvas proposal.

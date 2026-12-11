@@ -110,6 +110,10 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *, int enabled);
 int fvm_desktop_window_take_input(FVM_DesktopWindow *, unsigned kind, FVM_DesktopHostEvent *out);
 
 
+/* EN: Fold consecutive same-direction wheel entries at event's point. SDL owner only.
+ * RU: Сложить соседние события колеса в том же направлении и точке. Только поток SDL. */
+double fvm_desktop_window_coalesce_wheel(FVM_DesktopWindow *, const FVM_DesktopHostEvent *);
+
 /* EN: Check whether window has queued host input without consuming an event. Owner thread.
  * RU: Проверить очередь ввода window, не снимая событие. Поток владельца окна. */
 int fvm_desktop_window_has_input(const FVM_DesktopWindow *window);

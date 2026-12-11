@@ -13,12 +13,12 @@ moveDesktopClipWindow = function(draft, x, y, width, height) {
 // EN: Compose window chrome around the ordinary editor worker's TextFields.
 // RU: Собрать отдельное окно вокруг штатных полей редактора исходников.
 bindDesktopClipWindow = function(draft, width, height) {
-    var wide = Math.min(480, width - 8);
-    var tall = Math.min(322, height - 8);
-    if (draft.width) {
-        wide = Math.min(draft.width, width - 8);
-        tall = Math.min(draft.height, height - 8);
+    if (!draft.width) {
+        draft.width = Math.min(480, width - 8);
+        draft.height = Math.min(322, height - 8);
     }
+    var wide = draft.width;
+    var tall = draft.height;
     var extent = false;
     if (draft.maximized) {
         if (!draft.maxRect) {

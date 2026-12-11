@@ -27,7 +27,7 @@ function composeDesktopItem(owner, depth, buttonArt) {
     if (desktopPanes.indexOf("," + desktopId + ",") + 1) {
         desktopBand = true;
     }
-    if (!(desktopId - 55) * !(!desktopWire.substr(125))) {
+    if (desktopId == 151 || (desktopId == 55 && desktopWire.substr(125))) {
         desktopBand = true;
     }
     desktopTabs = ",30,31,32,33,34,35,36,37,";

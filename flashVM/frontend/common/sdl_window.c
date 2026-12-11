@@ -537,6 +537,28 @@ int fvm_desktop_window_take_input(FVM_DesktopWindow *view, unsigned kind, FVM_De
 
 
 /* EN/RU: See window.h. / См. window.h. */
+double fvm_desktop_window_coalesce_wheel(FVM_DesktopWindow *view, const FVM_DesktopHostEvent *event)
+{
+    double delta = event->wheel;
+    const int forward = delta > 0;
+    while (view->event_count)
+    {
+        const FVM_DesktopEvent *next = view->pending_events + view->event_head;
+        if (next->kind != FVM_DESKTOP_EVENT_WHEEL || next->x != event->x || next->y != event->y ||
+            next->state.down[FVM_KEY_CONTROL] != event->control || (next->wheel_delta > 0) != forward ||
+            (forward ? delta > DBL_MAX - next->wheel_delta : delta < -DBL_MAX - next->wheel_delta))
+        {
+            break;
+        }
+        delta += next->wheel_delta;
+        view->event_head = (view->event_head + 1U) % FVM_DESKTOP_PENDING_EVENTS;
+        --view->event_count;
+    }
+    return delta;
+}
+
+
+/* EN/RU: See window.h. / См. window.h. */
 void fvm_desktop_window_latest_motion(FVM_DesktopWindow *view, FVM_DesktopHostEvent *event, double x, double y)
 {
     int direction_x = (event->x > x) - (event->x < x);

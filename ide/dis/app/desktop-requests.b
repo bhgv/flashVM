@@ -110,8 +110,20 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         return 1;
     }
     if (event.kind == codec->Request && event.code == desktop.host->Quit) {
-        unsynced := desktop.paired && event.id == desk->UnflushedClose;
-        if ((!desktop.dirty && !unsynced) || event.flags == 1) {
+        if (event.flags == 1) {
+            desktop.finished = 1;
+            return 1;
+        }
+        # An editor upload may have completed before its presentation notice.
+        dirty := desktop.paired && event.id == desk->UnflushedClose;
+        for (index := 0; index < len windows && !dirty; index++) {
+            if (windows[index] != nil &&
+                (desktop.shown[index].kind == panes->Editor || desktop.shown[index].kind == panes->Vector)) {
+                current := panecall(windows[index], panes->Snapshot, desktop.snapshotmode, nil);
+                dirty = current.revision != current.saved;
+            }
+        }
+        if (!dirty) {
             desktop.finished = 1;
             return 1;
         }
@@ -119,8 +131,6 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         desktop.request.operation = desk->Tool;
         desktop.request.window = desk->Quit;
         desktop.view = deskcall(layout, desktop.request);
-        panecall(windows[1], panes->SetText,
-            "Unsaved editors remain open. Save them, or explicitly execute Quit to discard.", nil);
         return 1;
     }
     if (event.kind == codec->Request && event.code == desk->ResizeEvent && event.flags == desktop.view.ticket) {

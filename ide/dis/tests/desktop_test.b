@@ -264,7 +264,9 @@ init()
     request.operation = desk->Tool;
     request.window = desk->CloseEditor;
     view = call(layout, request);
-    view = point(layout, view.ticket, 600, 380, 1);
+    cancel := item(view, desk->ConfirmCancel);
+    check(item(view, desk->ConfirmCard).height == desk->ConfirmHeight && cancel != nil, "compact confirmation has Cancel");
+    view = point(layout, view.ticket, cancel.x + 2, cancel.y + 2, 1);
     check(view.action == desk->CancelClose && view.drawer == 0, "explicit cancel control");
     request.operation = desk->Remove;
     request.window = 1;
@@ -306,8 +308,22 @@ init()
     request.operation = desk->Tool;
     request.window = desk->CloseEditor;
     view = call(layout, request);
-    view = point(layout, view.ticket, 100, 380, 1);
+    cancel = item(view, desk->ConfirmCancel);
+    view = point(layout, view.ticket, cancel.x + 2, cancel.y + 2, 1);
     check(view.action == desk->CancelClose, "narrow scroll uses actual button bounds");
+    request.operation = desk->Tool;
+    request.window = desk->Quit;
+    view = call(layout, request);
+    cancel = item(view, desk->ConfirmCancel);
+    view = point(layout, view.ticket, cancel.x + 2, cancel.y + 2, 1);
+    check(view.action == desk->CancelClose && view.drawer == 0, "quit has a real Cancel control");
+    widened := item(view, 1);
+    request.operation = desk->Resize;
+    request.x = 1280;
+    request.y = 800;
+    view = call(layout, request);
+    check(item(view, 1).width == widened.width && item(view, 1).height == widened.height,
+          "viewport resize retains the existing pane size");
     railmetrics(desk);
     zoomanchor(desk);
     mdicontainers(desk);

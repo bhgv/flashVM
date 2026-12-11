@@ -45,6 +45,7 @@ Window: adt
     tablemax: int; # Maximized within the table instead of the legacy viewport layer.
     maxleft: int; # Table-local left edge of the maximized rectangle.
     manualwide: int; # Authored normal width at window zoom 100, or zero for the grid.
+    gridwidth: int; # Canvas width at creation, retained for the normal window geometry.
     manualhigh: int; # Authored normal height at window zoom 100, or zero for the grid.
 };
 
@@ -75,11 +76,11 @@ position(index, width, height: int, window: ref Window): (int, int, int, int)
         (x, y, wide, high) := position(parent.root - 1, width, height, parent);
         return tabs->body(x, y, wide, high);
     }
-    (x, y, wide, high) := geometry(index, width);
+    (x, y, wide, high) := geometry(index, window.gridwidth);
     if (window.root != 0) {
         x = 96;
         y = Idetools->ShelfTop + (window.root - 1) * 320;
-        wide = width - 216;
+        wide = window.gridwidth - 216;
         if (wide < 96) {
             wide = 96;
         }
@@ -292,7 +293,7 @@ raisestack(stack: array of int, slot: int)
 # RU: Отразить пакет в компоновке документов. Сохранить смещения от сетки
 # для следующего изменения размеров. Вернуть фокус и признак изменения.
 mirrorplaces(windows, containers: array of ref Window, stack: array of int,
-    positions: array of Placement, width, focus: int): (int, int)
+    positions: array of Placement, focus: int): (int, int)
 {
     changed := 0;
     for (i := 0; i < len positions; i++) {
@@ -311,7 +312,7 @@ mirrorplaces(windows, containers: array of ref Window, stack: array of int,
         if (window == nil || window.maximized) {
             continue;
         }
-        (left, top, wide, high) := geometry(slot, width);
+        (left, top, wide, high) := geometry(slot, window.gridwidth);
         if (window.root != 0) {
             left = 96;
             top = Idetools->ShelfTop + (window.root - 1) * 320;
@@ -345,7 +346,7 @@ mirrorplaces(windows, containers: array of ref Window, stack: array of int,
 panetarget(windows, containers: array of ref Window, stack: array of int,
     width, height, scroll, drawer, x, y, zoom, pan, rightscroll, mode: int): int
 {
-    if (x < 80 || x >= width - tools->RightWidth || y < 0 || y >= height) {
+    if (drawer == Quit || drawer == CloseEditor || x < 80 || x >= width - tools->RightWidth || y < 0 || y >= height) {
         return 0;
     }
     if (tools->palette(drawer)) {
@@ -556,6 +557,20 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
             text = "Replace all in file\nEnter the literal search text, then the replacement. Second Enter applies one undoable replacement. Escape cancels.";
         }
         items[used++] = ref Item(55, 4, 0, x, Idetools->ShelfTop, width - tools->RightWidth - 8 - x, 340, 0, text, -1, -1);
+    } else if (drawer == Quit || drawer == CloseEditor) {
+        x := width - ConfirmInset;
+        if (x < 84) {
+            x = 84;
+        }
+        wide := width - tools->RightWidth - 8 - x;
+        button := (wide - 24) / 2;
+        text := "Quit\nDiscard unsaved changes and quit?";
+        if (drawer == CloseEditor) {
+            text = "Close editor\nDiscard unsaved changes?";
+        }
+        items[used++] = ref Item(ConfirmCard, 4, 0, x, Idetools->ShelfTop, wide, ConfirmHeight, 0, text, -1, -1);
+        items[used++] = ref Item(ConfirmDiscard, 4, 0, x + 8, ConfirmButtonY, button, ConfirmButtonHeight, 3, "Discard", -1, -1);
+        items[used++] = ref Item(ConfirmCancel, 4, 0, x + 16 + button, ConfirmButtonY, button, ConfirmButtonHeight, 4, "Cancel", -1, -1);
     } else if (drawer != 0) {
         descriptions := array[] of {"", "Open a UTF-8 source file in the active editor. Unsaved edits are protected.",
             "Save the active editor. Choose a path for an untitled document.",
@@ -590,9 +605,6 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
             items[used++] = ref Item(59, 4, 0, x + 24 + 2 * button, 320, button, 36, 3, "Paste", -1, -1);
         } else {
             items[used++] = ref Item(56, 4, 0, x + 8, 320, wide - 16, 36, 3, label, -1, -1);
-        }
-        if (drawer == CloseEditor) {
-            items[used++] = ref Item(58, 4, 0, x + 8, 364, wide - 16, 36, 4, "Cancel", -1, -1);
         }
     }
     overview := atlasitems(windows, width, height, scroll, focus, scenezoom, scenepan);
@@ -700,7 +712,7 @@ serve(requests: chan of Request)
                             name = "ActionScript MDI";
                         }
                         containers[target] = ref Window(nil, target + 1, request.x, 0, 0,
-                            name, "", -1, -1, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0);
+                            name, "", -1, -1, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, width, 0);
                     }
                     windows[request.window - 1].container = nil;
                     if (target >= 0) {
@@ -726,7 +738,7 @@ serve(requests: chan of Request)
                 toolpress = 0;
                 status = Ok;
             } else if (request.operation == PlaceWindows && len request.placements <= MaxWindows * 2) {
-                (focus, changed) = mirrorplaces(windows, containers, stack, request.placements, width, focus);
+                (focus, changed) = mirrorplaces(windows, containers, stack, request.placements, focus);
                 mapdrag = 0;
                 dragging = 0;
                 moving = 0;
@@ -807,7 +819,7 @@ serve(requests: chan of Request)
                         changed = 1;
                     }
                 }
-                windows[request.window - 1] = ref Window(nil, 0, 0, 0, 0, request.title, request.body, request.caret, request.anchor, 0, 0, 0, 0, request.line, hidden, zoom, dx, dy, 0, 0, 0, 0);
+                windows[request.window - 1] = ref Window(nil, 0, 0, 0, 0, request.title, request.body, request.caret, request.anchor, 0, 0, 0, 0, request.line, hidden, zoom, dx, dy, 0, 0, 0, width, 0);
                 if (old != nil) {
                     current := windows[request.window - 1];
                     current.container = old.container;
@@ -820,6 +832,7 @@ serve(requests: chan of Request)
                     current.maxleft = old.maxleft;
                     current.manualwide = old.manualwide;
                     current.manualhigh = old.manualhigh;
+                    current.gridwidth = old.gridwidth;
                 } else if (request.y == 1 && request.phase != Parked) {
                     placenewwindow(windows, containers, request.window - 1, request.x, width, height, deskzoom, deskpan, scroll);
                 }
@@ -859,18 +872,6 @@ serve(requests: chan of Request)
                 toolpress = 0;
                 width = request.x;
                 height = request.y;
-                for (slot := 0; slot < len windows; slot++) {
-                    if (windows[slot] != nil && viewportfixed(windows[slot]) && windows[slot].maximized) {
-                        windows[slot].maximized = 0;
-                        maximize(windows[slot], width, height, scroll, deskzoom);
-                    }
-                }
-                for (group := 0; group < len containers; group++) {
-                    if (containers[group] != nil && viewportfixed(containers[group])) {
-                        containers[group].maximized = 0;
-                        maximize(containers[group], width, height, scroll, deskzoom);
-                    }
-                }
                 changed = 1;
                 status = Ok;
             } else if (request.operation == TextHit || request.operation == PaneHit) {
@@ -1096,6 +1097,21 @@ serve(requests: chan of Request)
                                 action = tools->command(drawer, row);
                                 drawer = 0;
                             }
+                        } else if (drawer == Quit || drawer == CloseEditor) {
+                            left := width - ConfirmInset;
+                            if (left < 84) {
+                                left = 84;
+                            }
+                            button := (width - tools->RightWidth - 8 - left - 24) / 2;
+                            if (y >= ConfirmButtonY && y < ConfirmButtonY + ConfirmButtonHeight) {
+                                if (x >= left + 8 && x < left + 8 + button) {
+                                    action = drawer;
+                                    drawer = 0;
+                                } else if (x >= left + 16 + button && x < left + 16 + 2 * button) {
+                                    action = CancelClose;
+                                    drawer = 0;
+                                }
+                            }
                         } else if (drawer == ClipboardTool && y >= 320 && y < 356) {
                             wide := width - tools->RightWidth - 8 - drawerleft;
                             button := (wide - 32) / 3;
@@ -1111,9 +1127,6 @@ serve(requests: chan of Request)
                             if (action != 0) {
                                 drawer = 0;
                             }
-                        } else if (drawer == CloseEditor && x >= drawerleft + 8 && x < width - tools->RightWidth - 16 && y >= 364 && y < 400) {
-                            action = CancelClose;
-                            drawer = 0;
                         } else if (drawer != 0 && !tools->palette(drawer) && x >= drawerleft + 8 && x < width - tools->RightWidth - 16 && y >= 320 && y < 356) {
                             action = drawer;
                             drawer = 0;

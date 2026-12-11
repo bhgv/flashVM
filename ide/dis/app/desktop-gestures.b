@@ -227,14 +227,9 @@ resolvedesktopinput(desktop: ref DesktopState, event: ref Uibridge->Message, com
             command.action = desktop.view.action;
             desktop.pointercredit = desktop.paired && code == 1 && phase >= 1 && phase <= 3 &&
                 desktop.view.status == desk->Ok && command.action == 0 && len array of byte event.text == 32;
-            left := desktop.width - 424;
-            if (left < 84) {
-                left = 84;
-            }
             command.approved = command.action == desk->CloseEditor && previousdrawer == desk->CloseEditor &&
-                phase == 1 && code == 1 && event.first >= left + 8 &&
-                    event.first < desktop.width - Idetools->RightWidth - 16 &&
-                event.second >= 320 && event.second < 356;
+                phase == 1 && code == 1 && event.second >= desk->ConfirmButtonY &&
+                event.second < desk->ConfirmButtonY + desk->ConfirmButtonHeight;
             # Native glyph geometry proposes an offset. Layout independently
             # admits its pane, and that pane checks the shown source revision.
             placed := 0;
@@ -298,6 +293,7 @@ resolvedesktopinput(desktop: ref DesktopState, event: ref Uibridge->Message, com
             return 1;
         }
         if (event.code == 27) {
+            desktop.closing = 0;
             desktop.request.operation = desk->Tool;
             desktop.request.window = 0;
             desktop.view = deskcall(layout, desktop.request);

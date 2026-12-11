@@ -6,10 +6,12 @@
 // EN: Toggle extent while preserving the previous normal geometry.
 // RU: Переключить разворот с сохранением прежней обычной геометрии.
 toggleDesktopFloatingNote = function(note) {
-    note.maximized = !note.maximized;
-    note.maxRect = _root.desktopFloatingMaxRect(desktopFrontWidth, desktopFrontHeight);
-    var bound = _root.bindDesktopFloatingNote(note, desktopFrontWidth, desktopFrontHeight);
-    var shown = _root.presentDesktopEditor(false, true);
+    if (!note.debugRemote) {
+        note.maximized = !note.maximized;
+        note.maxRect = _root.desktopFloatingMaxRect(desktopFrontWidth, desktopFrontHeight);
+        var bound = _root.bindDesktopFloatingNote(note, desktopFrontWidth, desktopFrontHeight);
+        var shown = _root.presentDesktopEditor(false, true);
+    }
 };
 
 

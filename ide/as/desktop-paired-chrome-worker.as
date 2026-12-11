@@ -23,6 +23,7 @@ function createDesktopChromeWorker(region, command, response, lane) {
             var px = input[2];
             var py = input[3];
             var hit = input[4];
+            var priorY = y;
             var limit = input[5][2];
             var verb = 0;
             var value = 0;
@@ -56,7 +57,7 @@ function createDesktopChromeWorker(region, command, response, lane) {
             x = Math.max(0 - 4096, Math.min(4096, x)) * table;
             y = Math.max(0, Math.min(limit, y));
             var finished = !(op - 3) + !(op - 4) + !(op - 10);
-            var commit = table * finished * !(!(op - 3) * !moved);
+            var commit = table && finished && (op != 3 || moved) && (op != 4 || priorY != y);
             response = [handled, x, y, 0, finished, verb, value, commit];
         }
     };

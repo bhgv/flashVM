@@ -97,6 +97,7 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     unsigned kind = 0;
     view->reference_gesture = 0;
     view->clipboard_gesture = 0;
+    view->wheel_event.kind = 0;
     if (count && !motion_mode)
     {
         if (count != 1 || args[0].type != FVM_VALUE_NUMBER ||
@@ -206,6 +207,10 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     if (result == FVM_OK)
     {
         fvm_value_number(out, event.kind);
+        if (event.kind == FVM_DESKTOP_EVENT_WHEEL)
+        {
+            view->wheel_event = event;
+        }
         view->reference_gesture = (event.kind == FVM_DESKTOP_EVENT_MOUSE && event.phase == FVM_MOUSE_EVENT_DOWN &&
             event.code == FVM_DESKTOP_BUTTON_LEFT) ||
             (event.kind == FVM_DESKTOP_EVENT_TOUCH && event.phase == 1 && event.code == 2);
@@ -226,6 +231,30 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
         }
     }
     return result;
+}
+
+
+/* EN: Merge the current camera or shelf wheel with its compatible queued successors.
+ * RU: Объединить текущее событие колеса стола или полки с совместимыми соседями. */
+static FVM_Result coalesce_wheel(FVM_Context *context, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *owner)
+{
+    FVM_PairedView *view = owner;
+    double delta = 0;
+    (void)context;
+    (void)receiver;
+    (void)args;
+    if (count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (view->wheel_event.kind == FVM_DESKTOP_EVENT_WHEEL && view->window)
+    {
+        delta = fvm_desktop_window_coalesce_wheel(view->window, &view->wheel_event);
+        view->wheel_event.kind = 0;
+    }
+    fvm_value_number(out, delta);
+    return FVM_OK;
 }
 
 
@@ -389,6 +418,10 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
             result = fvm_object_define_method_rooted(context, object.object, "accept", accept_input, view, NULL);
         }
 #endif
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, object.object, "coalesceWheel", coalesce_wheel, view, NULL);
+        }
         if (result == FVM_OK)
         {
             result = fvm_object_define_method_rooted(context, object.object, "get", input_field, view, NULL);

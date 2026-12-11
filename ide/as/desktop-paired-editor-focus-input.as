@@ -8,7 +8,11 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
     if (kind == 1 && code == 16) {
         desktopEditorShift = !!phase;
     }
-    var consumed = desktopWelcome;
+    var confirming = !!desktopFront.getInstanceAtDepth(desktopDialogLayerDepth).item151;
+    var consumed = desktopWelcome || confirming;
+    if (confirming && kind == 1 && code == 27 && phase) {
+        var cancelled = _root.queueDesktopEditorKey(code, phase, false, false);
+    }
     if (desktopWelcome && kind == 1 && code == 27 && phase) {
         var closed = _root.dismissDesktopWelcome();
     }

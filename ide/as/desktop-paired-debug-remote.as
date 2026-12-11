@@ -9,7 +9,7 @@ showDesktopDebugRemote = function() {
     var x = previous.x;
     var y = previous.y;
     if (!previous) {
-        x = Math.max(84, desktopFrontWidth - 350);
+        x = Math.max(84, desktopFrontWidth - 281);
         y = 28;
     }
     desktopDebugRemote = _root.openDesktopFloatingNote(previous, "Debugger controls", "",
@@ -17,7 +17,7 @@ showDesktopDebugRemote = function() {
 };
 
 
-// EN: Draw two columns of sufficiently large debugger controls in the note pane.
+// EN: Draw two columns of compact debugger controls in the note pane.
 // RU: Нарисовать две колонки кнопок управления в плавающем окне.
 paintDesktopDebugRemote = function(pane, width) {
     var captions = "Pause|Continue|Step in|Step over|Step out|Panels|Break|Clear break|Attach Flash|Attach Dis|Detach|Profile|StyxRPC";
@@ -29,7 +29,7 @@ paintDesktopDebugRemote = function(pane, width) {
         var row = Math.floor(at / 2);
         var column = at - 2 * row;
         var drawn = _root.paintDesktopSVGSceneButton(pane, 40 + at, labels[at],
-            [8 + column * cell, 29 + row * 30, cell - 4, 27], false);
+            [8 + column * cell, 26 + row * 19, cell - 3, 17], false);
         at = at + 1;
     }
 };

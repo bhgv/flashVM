@@ -61,13 +61,17 @@ fitDesktopScenePalette = function(editor) {
     var palette = editor.scenePalette;
     var width = palette.viewportWidth;
     var height = palette.viewportHeight;
-    var wide = Math.min(408, width - 8);
+    if (!palette.normalWidth) {
+        palette.normalWidth = Math.min(408, width - 8);
+        palette.layoutHeight = height;
+    }
+    var wide = palette.normalWidth;
     var tall = 110 + 20 * (!(editor.sceneTab - 4) + !(editor.sceneTab - 3)) + 40 * !(editor.sceneTab - 5);
     var layers = 1;
     if (editor.frame) {
         layers = editor.frame[9][2].length;
     }
-    var grid = _root.desktopSVGTimelineGrid(wide - 14, height, layers);
+    var grid = _root.desktopSVGTimelineGrid(wide - 14, palette.layoutHeight, layers);
     palette.timelineGrid = grid;
     editor.timelineOrigin = Math.min(121 - grid[1], editor.timelineOrigin);
     editor.timelineLayerTop = Math.min(layers - grid[3], editor.timelineLayerTop);
