@@ -15,48 +15,6 @@ stopDesktopEditorAnalysis = function(editor) {
         var cleared = clearTimeout(editor.analysisTimer);
         editor.analysisTimer = false;
     }
-    if (editor.analysisTask) {
-        var stopped = editor.analysisTask.cancel();
-        editor.analysisTask = false;
-    }
-};
-
-
-// EN: Color only the requested viewport. Prefix scanning recovers incoming lexical state.
-// RU: Раскрасить запрошенный фрагмент, восстановив лексическое состояние по префиксу.
-asinc function colorDesktopEditor(request, helpers) {
-    var makeModel = helpers[0];
-    var setScalars = helpers[1];
-    var setCoordinates = helpers[2];
-    var makeColors = helpers[3];
-    var model = makeModel(request[0], 0, 0);
-    var scalars = setScalars(model);
-    var coordinates = setCoordinates(model);
-    var colors = makeColors(model, request[1], helpers[4]);
-    return colors(request[2], request[3]);
-}
-
-
-// EN: Run the analysis against this ticket's immutable source and painted range.
-// RU: Запустить анализ по неизменяемому исходнику и видимому диапазону заявки.
-runDesktopEditorAnalysis = function(editor, ticket, source) {
-    var indexed = _root.updateDesktopCodeIndex(editor, ticket, source);
-    var task = _root.colorDesktopEditor([source, ticket.language, ticket.first, ticket.text],
-        [_root.makeDesktopEditorModel, _root.setDesktopEditorScalars, _root.setDesktopEditorCoordinates,
-            _root.makeDesktopEditorColors, _root.desktopEditorToken]);
-    editor.analysisTask = task;
-    var listened = task.onDone(function(result) {
-        if (!editor.closed && editor.analysisSerial == ticket.id) {
-            editor.analysisTask = false;
-            if (!result.status) {
-                var waiting = _root.waitDesktopEditorAnalysis(editor, ticket, 180, function() {
-                    editor.frame[4] = result.value;
-                    var updated = _root.paintDesktopEditor(editor);
-                    var shown = _root.presentDesktopEditor(editor.pane);
-                });
-            }
-        }
-    });
 };
 
 
@@ -73,7 +31,7 @@ collectDesktopEditorAnalysis = function(editor, ticket, parts, offset, length) {
     } else {
         var source = parts.join("");
         editor.analysisSource = [ticket.revision, source];
-        var analyzed = _root.runDesktopEditorAnalysis(editor, ticket, source);
+        var analyzed = _root.updateDesktopCodeIndex(editor, ticket, source);
     }
 };
 
@@ -101,8 +59,8 @@ waitDesktopEditorAnalysis = function(editor, ticket, quiet, apply) {
 };
 
 
-// EN: Publish plain editing first, then request analysis after input settles.
-// RU: Сразу показать правку, а после паузы ввода запросить разбор.
+// EN: Index declarations after editing settles; the editor worker owns highlighting.
+// RU: Индексировать объявления после паузы ввода. Подсветкой владеет поток редактора.
 scheduleDesktopEditorAnalysis = function(editor) {
     var frame = editor.frame;
     var prior = editor.analysisTicket;
@@ -135,7 +93,7 @@ scheduleDesktopEditorAnalysis = function(editor) {
             }
             var waiting = _root.waitDesktopEditorAnalysis(editor, ticket, quiet, function() {
                 if (cached) {
-                    var analyzed = _root.runDesktopEditorAnalysis(editor, ticket, editor.analysisSource[1]);
+                    var analyzed = _root.updateDesktopCodeIndex(editor, ticket, editor.analysisSource[1]);
                 } else {
                     var queued = _root.queueDesktopEditorJob(editor, ["analysis"], function(reply) {
                         if (!editor.closed && editor.analysisSerial == ticket.id && ticket.revision == reply[3]) {

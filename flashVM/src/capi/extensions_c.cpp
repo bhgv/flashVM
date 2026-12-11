@@ -6,6 +6,7 @@
 #include "../core/transfer_resource.hpp"
 #include "../core/runtime.hpp"
 #include "variable_refs.hpp"
+#include "program_editor.hpp"
 #include "../core/filesystem_internal.h"
 #include "channel_method_constants.h"
 #include "channel_options.h"
@@ -1489,11 +1490,11 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    enum Entry { GC, Thread, Metatable, MutexTools, ChannelClass, MutexClass, Count };
-    const char *names[Count] = {"gc", "thread", "metatable", "mutex", "Channel", "Mutex"};
+    enum Entry { GC, Thread, Metatable, MutexTools, ChannelClass, MutexClass, ProgramEditor, Count };
+    const char *names[Count] = {"gc", "thread", "metatable", "mutex", "Channel", "Mutex", "ProgramEditor"};
     const int kinds[Count] = {GC_NAMESPACE, THREAD_NAMESPACE, 7, 9,
-                              FVM_RESOURCE_PLAIN_OBJECT, FVM_RESOURCE_PLAIN_OBJECT};
-    const FVM_NativeFunction constructors[Count] = {0, 0, 0, 0, create_channel, create_mutex};
+                              FVM_RESOURCE_PLAIN_OBJECT, FVM_RESOURCE_PLAIN_OBJECT, FVM_RESOURCE_PLAIN_OBJECT};
+    const FVM_NativeFunction constructors[Count] = {0, 0, 0, 0, create_channel, create_mutex, 0};
     typedef fvm_detail::map<fvm_detail::string, FVM_Value> Globals;
     try
     {
@@ -1557,6 +1558,8 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
             fvm_value_number(&objects[ChannelClass]->properties[flags[i]], masks[i]);
             objects[ChannelClass]->attributes[flags[i]] = FVM_PROPERTY_READ_ONLY | FVM_PROPERTY_DONT_DELETE;
         }
+        method(objects[ProgramEditor], "state", fvm_program_editor_state, 0);
+        method(objects[ProgramEditor], "show", fvm_program_editor_show, 0);
         c->global->properties.swap(globals);
         return FVM_OK;
     }

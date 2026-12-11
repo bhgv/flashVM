@@ -67,6 +67,9 @@ void	declaserr(Node*);
 int	declasinfer(Node*, Type*);
 int	declconv(Fmt*);
 Decl	*declsort(Decl*);
+#ifdef LIMBO_EMBEDDED
+void	declreset(void);
+#endif
 void	declstart(void);
 void	decltozero(Node *n);
 void	deldecl(Decl*);

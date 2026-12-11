@@ -149,6 +149,9 @@ acceptDesktopWatchGraph = function(watch, slot, flags, text) {
     }
     var same = _root.beginDesktopWatchPages(watch, stop, written);
     if (watch.ready) {
+        if (desktopDisDraft && !desktopDebugRemote) {
+            var tools = _root.showDesktopDebugRemote();
+        }
         watch.focus = "";
         if (watch.mode != 2) {
             watch.selected = "";

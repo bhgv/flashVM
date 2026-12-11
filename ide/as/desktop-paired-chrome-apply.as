@@ -32,14 +32,10 @@ function applyDesktopChromeState(region, state) {
         var geometry = state[4].join("|");
         var previous = desktopMenuBody.join("|");
         if (state[2] != desktopMenuOffset || state[3] != desktopMenuOpen || geometry != previous) {
-            var showRemote = state[3] == 5 && desktopMenuOpen != 5;
             desktopMenuOffset = state[2];
             desktopMenuOpen = state[3];
             desktopMenuBody = state[4];
             var drawer = _root.showDesktopMenu(state[3], state[4], state[2]);
-            if (showRemote) {
-                var remote = _root.showDesktopDebugRemote();
-            }
             changed = true;
         }
     }
@@ -67,6 +63,10 @@ dispatchDesktopChromeCommand = function(verb, value) {
     }
     if (verb == 1 && value == 1) {
         var opened = _root.openDesktopWorkspaceFile();
+        verb = 0;
+    }
+    if (verb == 1 && value == 75) {
+        var remote = _root.showDesktopDebugRemote();
         verb = 0;
     }
     if (verb == 1 && value == 67) {

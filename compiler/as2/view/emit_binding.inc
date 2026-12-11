@@ -55,7 +55,7 @@ static void capture_name(const char *key)
         return;
     }
     static const char *const builtins[] = {
-        "Math", "vfs", "os", "_limbo", "Channel", "Mutex", "Table", "Re", "Async", "_global", "arguments", "this"
+        "Math", "vfs", "os", "_limbo", "Channel", "Mutex", "Table", "Re", "Async", "ProgramEditor", "_global", "arguments", "this"
     };
     for (unsigned i = 0; i < sizeof(builtins) / sizeof(*builtins); ++i)
     {

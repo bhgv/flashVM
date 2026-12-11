@@ -11,7 +11,7 @@ asinc function readDesktopAttachedSource(paths) {
     var status = 1;
     var index = 0;
     var result = "";
-    while (status == 1 && index < paths.length) {
+    while (vfs && vfs.readText && status == 1 && index < paths.length) {
         var source = vfs.readText(paths[index], 262144);
         status = source[0];
         if (status == 0) {
@@ -113,21 +113,25 @@ loadDesktopDebugTab = function(draft) {
                 _root.desktopFrameBytes, _root.desktopFrameUTF8Text);
         }
         draft.check = task;
-        var watched = task.onDone(function(reply) {
-            if (!draft.closed && draft.check == task) {
-                draft.check = false;
-                draft.message = "Source unavailable";
-                var text = reply.value;
-                if (!reply.status && text && text.indexOf("k") == 0) {
-                    tab.text = text.substr(1);
-                    if (!group.remote) {
-                        tab.loaded = true;
+        if (task) {
+            var watched = task.onDone(function(reply) {
+                if (!draft.closed && draft.check == task) {
+                    draft.check = false;
+                    draft.message = "Source unavailable";
+                    var text = reply.value;
+                    if (!reply.status && text && text.indexOf("k") == 0) {
+                        tab.text = text.substr(1);
+                        if (!group.remote) {
+                            tab.loaded = true;
+                        }
+                        var started = _root.startDesktopDebugTab(draft, tab.text);
                     }
-                    var started = _root.startDesktopDebugTab(draft, tab.text);
+                    var shown = _root.showDesktopClipSource(draft);
                 }
-                var shown = _root.showDesktopClipSource(draft);
-            }
-        });
+            });
+        } else {
+            draft.message = "Source unavailable";
+        }
     }
 };
 

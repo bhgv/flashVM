@@ -36,10 +36,25 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         var navigation = makeNavigation(model);
         var draw = projection[0];
         var visibleRows = projection[1];
-        // EN: Bind the two detached projection functions to this worker.
-        // RU: Связать две функции проекции в этом потоке.
+        var language = initial[5];
+        var prefixAt = 0;
+        var prefixState = 0;
+        // EN: Send the incoming lexer state, never the colors of the visible source.
+        // RU: Передавать начальное состояние лексера без цветов видимого текста.
         var project = function(model, sequence) {
-            return draw(model, sequence, visibleRows);
+            var view = draw(model, sequence, visibleRows);
+            var first = view[5][0];
+            if (first < prefixAt || model.changedAt <= prefixAt) {
+                prefixAt = 0;
+                prefixState = 0;
+            }
+            if (first > prefixAt) {
+                prefixState = ProgramEditor.state(model.text.substring(prefixAt, first), language, prefixState);
+                prefixAt = first;
+            }
+            view[4] = prefixState;
+            model.changedAt = model.text.length;
+            return view;
         };
         var handled = 0;
         var sentView = false;
@@ -50,6 +65,12 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
                 handled = next[0];
                 // EN: Reply sequences are unique. Publish once, after preparing the reply.
                 // RU: Номера ответов уникальны. Публиковать только готовый ответ.
+                if (next[1] == "language") {
+                    language = next[2];
+                    prefixAt = 0;
+                    prefixState = 0;
+                    sentView = false;
+                }
                 var response = false;
                 if (next[1].indexOf("breakPoint") == 0) {
                     response = [handled, "breakPoint", caretLine(model)];
@@ -98,30 +119,32 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         var sequence = Number(fields[0]);
         if (!editor.closed && editor.pending && editor.sequence == sequence) {
             var current = false;
-            if (fields.length == 5) {
+            if (fields.length == 7) {
                 var offset = Number(fields[2]);
                 var oldText = receivedView[0];
-                var text = oldText.substring(0, offset) + fields[4] + oldText.substr(offset);
-                var coordinates = fields[3].split(",");
+                var removed = Number(fields[3]);
+                var text = oldText.substring(0, offset) + fields[5] + oldText.substr(offset + removed);
+                var coordinates = fields[4].split(",");
                 var at = 0;
                 while (at < coordinates.length) {
                     coordinates[at] = Number(coordinates[at]);
                     at = at + 1;
                 }
-                current = [sequence, "view", text, receivedView[1], "", coordinates, Number(fields[1]), receivedView[3]];
+                current = [sequence, "view", text, receivedView[1], Number(fields[6]), coordinates, Number(fields[1]), receivedView[3]];
+                current.editDelta = [offset, fields[5], removed];
             } else {
                 // EN: The worker sends a full reply before publishing its sequence.
                 // RU: Поток редактора отправляет полный ответ перед публикацией номера.
                 current = replies.recv();
             }
             if (current[1] == "selection") {
-                current = [current[0], "view", receivedView[0], receivedView[1], "",
+                current = [current[0], "view", receivedView[0], receivedView[1], receivedView[4],
                     current[2], receivedView[2], receivedView[3]];
             } else {
                 if (current[1] == "view") {
                     // EN: Keep the reusable fields separate from frames that callbacks may color.
                     // RU: Хранить поля отдельно от кадров, которые колбэки могут раскрасить.
-                    receivedView = [current[2], current[3], current[6], current[7]];
+                    receivedView = [current[2], current[3], current[6], current[7], current[4]];
                 }
             }
             var job = editor.pending;
@@ -135,7 +158,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             var next = _root.sendDesktopEditorJob(editor);
         }
     });
-    editor.task = work([source, anchor, caret, commands, replies],
+    editor.task = work([source, anchor, caret, commands, replies, editor.language],
         [_root.makeDesktopEditorModel, _root.setDesktopEditorScalars, _root.setDesktopEditorCoordinates,
             _root.setDesktopEditorHistory],
         [_root.makeDesktopEditorKeys, _root.makeDesktopEditorNavigation, _root.runDesktopEditorCommand,

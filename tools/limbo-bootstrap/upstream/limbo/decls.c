@@ -55,6 +55,21 @@ static	uchar scopekind[MaxScope];
 
 static	void	freeloc(Decl*);
 
+#ifdef LIMBO_EMBEDDED
+/* EN: Begin the first unit without dereferencing declarations from an earlier activation.
+ * RU: Начать первый модуль без обхода деклараций предыдущего вызова. */
+void
+declreset(void)
+{
+	scope = ScopeBuiltin;
+	impdecls = nil;
+	memset(scopes, 0, sizeof scopes);
+	memset(tails, 0, sizeof tails);
+	memset(scopenode, 0, sizeof scopenode);
+	memset(scopekind, 0, sizeof scopekind);
+}
+#endif
+
 void
 popscopes(void)
 {

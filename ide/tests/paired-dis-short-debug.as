@@ -54,7 +54,7 @@ shortDebug = function(editor, watch, tab) {
     }
     if (shortPhase == 41 && editor == shortEditor && !editor.pending) {
         var opened = _root.submitDesktopChrome(4, [8, 0, 0, 5]);
-        if (desktopMenuOpen == 5 && desktopMenuRows[5].length == 3 && desktopDebugRemote.pane) {
+        if (desktopMenuOpen == 5 && desktopMenuRows[5].length == 3 && !desktopDebugRemote) {
             shortPhase = 5;
             var debugged = _root.submitDesktopChrome(4, [8, 0, 0, 72]);
         }
@@ -65,7 +65,13 @@ shortDebug = function(editor, watch, tab) {
         var step = _root.shortPressRemote(43);
     }
     if (shortPhase == 6 && watch.ready && watch.line == 5) {
+        shortPhase = 60;
+        shortInitialScroll = desktopLocalScroll;
+        var scrolled = _root.submitDesktopWheel(2, 40);
+    }
+    if (shortPhase == 60 && desktopLocalScroll == shortInitialScroll + 40 && watch.line == 5) {
         shortPhase = 61;
+        trace("PASS desktop scroll preserves the stopped Limbo task");
         shortRetiredTask = desktopDebugTask;
         var opened = _root.submitDesktopChrome(4, [8, 0, 0, 5]);
         var restarted = _root.submitDesktopChrome(4, [8, 0, 0, 74]);

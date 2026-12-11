@@ -42,6 +42,11 @@ launchDesktopSVGGuest = function(editor, data) {
         }
         editor.sceneNotice = "";
         if (editor.sceneDebug) {
+            desktopMovieDebugger = editor;
+            desktopDebugMenuAttached = false;
+            if (editor.movieStandalone && !restart) {
+                var tools = _root.showDesktopDebugRemote();
+            }
             var catalog = _root.registerDesktopMovieSources(editor);
             var points = _root.startDesktopMoviePoints(editor);
             var ready = _root.advanceDesktopSVGDebug(editor);

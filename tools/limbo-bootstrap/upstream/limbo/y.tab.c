@@ -454,7 +454,12 @@ translate(char *in, char *out, char *dbg)
 
 	lexstart(in);
 
+#ifdef LIMBO_EMBEDDED
+	/* One translation per activation. Its scope has no previous unit to unwind. */
+	declreset();
+#else
 	popscopes();
+#endif
 	typestart();
 	declstart();
 

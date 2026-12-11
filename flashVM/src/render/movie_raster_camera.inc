@@ -6,7 +6,7 @@
 namespace
 {
 const size_t camera_bytes_per_pixel = 4; /* Packed RGBA camera surfaces. */
-const size_t camera_max_bytes = 96U * 1024U * 1024U; /* Two table buffers and three fixed layers. */
+const size_t camera_max_bytes = 96U * 1024U * 1024U; /* One table buffer and three fixed layers. */
 const double camera_shift_limit = 65536.0; /* Maximum change from the recording in device pixels. */
 
 /* EN: Identify the moving range and the separately painted fixed outline.
@@ -114,8 +114,9 @@ struct FVM_MovieCamera
     RasterPlane rail;           /* Fixed layers below the viewport outline. */
     RasterPlane cover;          /* Fixed layers above the viewport outline. */
     std::vector<CameraTile> rail_tiles, cover_tiles; /* Visible parts of the fixed planes. */
-    RasterPlane tables[2];      /* Alternate output to retain the previous view while copying. */
-    unsigned current;           /* Index of the previous view after the initial draw. */
+    RasterPlane table_pixels;   /* Reusable table output shifted in place. */
+    FVM_RasterColor fill;       /* Strip fill, opaque when the backdrop is uniform. */
+    bool flat;                  /* The stage is already baked into the table output. */
     int dx;                     /* Current horizontal offset relative to the recording. */
     int dy;                     /* Current vertical offset relative to the recording. */
     bool valid;                 /* The previous plane contains table pixels. */
@@ -127,7 +128,7 @@ extern "C" int fvm_movie_camera_usable(const FVM_MovieRaster *base)
 {
     const RasterMark *table, *indicator;
     if (!base || base->preview_tile || !camera_marks(*base, &table, &indicator) ||
-        (size_t)base->width * base->height > camera_max_bytes / (camera_bytes_per_pixel * 5))
+        (size_t)base->width * base->height > camera_max_bytes / (camera_bytes_per_pixel * 4))
     {
         return 0;
     }
@@ -159,7 +160,9 @@ static FVM_Result make_camera(const FVM_MovieRaster &base, FVM_MovieCamera **out
     }
     camera->base = &base;
     camera->table = table;
-    camera->current = 0;
+    const FVM_RasterColor transparent = {0, 0, 0, 0};
+    camera->fill = transparent;
+    camera->flat = false;
     camera->valid = false;
     camera->dx = camera->dy = 0;
     FVM_Result status = FVM_OK;
@@ -189,8 +192,24 @@ static FVM_Result make_camera(const FVM_MovieRaster &base, FVM_MovieCamera **out
         {
             camera_tiles(camera->rail.surface, camera->rail_tiles);
             camera_tiles(camera->cover.surface, camera->cover_tiles);
-            camera->tables[0].allocate(base.width, base.height);
-            camera->tables[1].allocate(base.width, base.height);
+            camera->table_pixels.allocate(base.width, base.height);
+            const FVM_RasterSurface &stage = camera->stage.surface;
+            const size_t row_bytes = (size_t)stage.width * camera_bytes_per_pixel;
+            bool flat = base.desktop && stage.pixels[3] == 255;
+            for (size_t x = camera_bytes_per_pixel; flat && x < row_bytes; x += camera_bytes_per_pixel)
+            {
+                flat = std::memcmp(stage.pixels, stage.pixels + x, camera_bytes_per_pixel) == 0;
+            }
+            for (unsigned y = 1; flat && y < stage.height; ++y)
+            {
+                flat = std::memcmp(stage.pixels, stage.pixels + y * stage.stride, row_bytes) == 0;
+            }
+            if (flat)
+            {
+                const FVM_RasterColor opaque = {stage.pixels[0], stage.pixels[1], stage.pixels[2], 255};
+                camera->fill = opaque;
+                camera->flat = true;
+            }
         }
     }
     catch (const std::bad_alloc &)
@@ -218,8 +237,7 @@ static FVM_Result camera_strip(const FVM_MovieCamera &camera, FVM_RasterSurface 
     }
     FVM_RasterSurface strip = {target.pixels + t * target.stride + l * camera_bytes_per_pixel,
         (unsigned)(r - l), (unsigned)(b - t), target.stride};
-    const FVM_RasterColor transparent = {0, 0, 0, 0};
-    clear(&strip, transparent);
+    clear(&strip, camera.fill);
     const FVM_MovieRaster &base = *camera.base;
     if (base.desktop)
     {
@@ -241,8 +259,7 @@ static FVM_Result camera_strip(const FVM_MovieCamera &camera, FVM_RasterSurface 
  * RU: Скопировать область перекрытия со сдвигом и дорисовать до четырёх открытых полос. */
 static FVM_Result shift_camera(FVM_MovieCamera &camera, int dx, int dy)
 {
-    const unsigned slot = camera.current ^ 1U;
-    FVM_RasterSurface &target = camera.tables[slot].surface;
+    FVM_RasterSurface &target = camera.table_pixels.surface;
     const int width = (int)target.width, height = (int)target.height;
     const int x = dx - camera.dx, y = dy - camera.dy;
     const int l = (std::max)(0, x), t = (std::max)(0, y);
@@ -250,11 +267,15 @@ static FVM_Result shift_camera(FVM_MovieCamera &camera, int dx, int dy)
     FVM_Result status;
     if (camera.valid && l < r && t < b)
     {
-        const FVM_RasterSurface &previous = camera.tables[camera.current].surface;
-        for (int row = t; row < b; ++row)
+        // EN: Copy from the trailing edge so the source rows survive an overlapping move.
+        // RU: Начинать с заднего края, чтобы сохранить исходные строки при перекрытии.
+        const int rows = b - t;
+        const int first = y > 0 ? b - 1 : t;
+        const int step = y > 0 ? -1 : 1;
+        for (int i = 0, row = first; i < rows; ++i, row += step)
         {
-            std::memcpy(target.pixels + row * target.stride + l * camera_bytes_per_pixel,
-                previous.pixels + (row - y) * previous.stride + (l - x) * camera_bytes_per_pixel,
+            std::memmove(target.pixels + row * target.stride + l * camera_bytes_per_pixel,
+                target.pixels + (row - y) * target.stride + (l - x) * camera_bytes_per_pixel,
                 (r - l) * camera_bytes_per_pixel);
         }
         status = camera_strip(camera, target, 0, 0, width, t, dx, dy);
@@ -277,10 +298,13 @@ static FVM_Result shift_camera(FVM_MovieCamera &camera, int dx, int dy)
     }
     if (status == FVM_OK)
     {
-        camera.current = slot;
         camera.dx = dx;
         camera.dy = dy;
         camera.valid = true;
+    }
+    else
+    {
+        camera.valid = false;
     }
     return status;
 }
@@ -325,8 +349,15 @@ extern "C" FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **cache, const FVM_M
                 return status;
             }
         }
-        copy_desktop_base(camera.stage.surface, target);
-        fvm_raster_over(target, &camera.tables[camera.current].surface, 0, 0);
+        if (camera.flat)
+        {
+            copy_desktop_base(camera.table_pixels.surface, target);
+        }
+        else
+        {
+            copy_desktop_base(camera.stage.surface, target);
+            fvm_raster_over(target, &camera.table_pixels.surface, 0, 0);
+        }
         camera_over(target, camera.rail_tiles);
         const FVM_Result status = replay(indicator, target, 0, 0, 0);
         if (status == FVM_OK)

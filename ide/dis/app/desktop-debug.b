@@ -221,7 +221,7 @@ debugwindows(panes: Idedeskpane, windows: array of chan of Idedeskpane->Request,
             panecall(windows[slot - 1], panes->SetText, bodies[panel], nil);
             continue;
         }
-        if (snapshot.id == 0 || (snapshot.id == Idetools->DebugWatch && panel != WatchPanel)) {
+        if (!snapshot.attached || snapshot.id == 0 || (snapshot.id == Idetools->DebugWatch && panel != WatchPanel)) {
             continue;
         }
         for (free := 0; free < len windows; ++free) {

@@ -23,17 +23,17 @@ paintDesktopEditorText = function(body, view, old) {
         prior = body.text;
     }
     var changed = prior != view[2];
-    if (changed) {
-        body.text = view[2];
-    }
-    var ink = body._desktopEditorColors || "";
-    if (changed || ink != view[4]) {
-        var palette = false;
-        if (view[4]) {
-            palette = [view[4], 2107702, 2563497, 9840911, 7742883, 3768645];
+    var language = body._desktopEditorLanguage;
+    var state = body._desktopEditorState;
+    if (changed || language != view.language || state != view[4]) {
+        var splice = view.editDelta;
+        if (old && splice && state == view[4] && language == view.language && body.text == prior) {
+            var inserted = ProgramEditor.show(body, splice[1], view.language, view[4], splice[0], splice[2]);
+        } else {
+            var painted = ProgramEditor.show(body, view[2], view.language, view[4]);
         }
-        body.colorRuns = palette;
-        body._desktopEditorColors = view[4];
+        body._desktopEditorLanguage = view.language;
+        body._desktopEditorState = view[4];
     }
     return changed;
 };
@@ -159,12 +159,10 @@ applyDesktopEditorReply = function(editor, reply, clipboardTicket) {
                 reply = reply[3];
             }
             var old = editor.frame;
+            reply.language = editor.language;
             if (editor.codePopup && (old[6] != reply[6] || old[5][4] != reply[5][4] ||
                 old[5][0] != reply[5][0])) {
                 var closed = _root.closeDesktopCodeCompletion(editor, false);
-            }
-            if (old && old[6] == reply[6] && old[5][0] == reply[5][0] && old[2] == reply[2]) {
-                reply[4] = old[4];
             }
             editor.frame = reply;
             var reused = _root.updateDesktopEditorViewport(editor, old, reply);

@@ -17,7 +17,7 @@ function startDesktopChrome() {
     var debugActions = [64, 72, 71];
     var tools = [[], fileActions.split("|"), [2], [23, 24, 14, 15, 16], [63, 3, 62, 47, 48, 49, 66],
         debugActions, [6, 50], [25, 26]];
-    var direct = tools.push([25], [23], [24], [10, 11, 18, 19, 8]);
+    var direct = tools.push([25], [23], [24], [10, 11, 18, 19, 8, 75]);
     desktopChromeWorkers[4] = _root.createDesktopMenuLane(4, tools);
     desktopMenuIds = [0, 64, 42, 65, 43, 45, 46, 66];
     var ids = desktopMenuIds.push(69, 67, 68, 70);
@@ -28,7 +28,7 @@ function startDesktopChrome() {
     desktopMenuRows = [[], fileLabels.split("|"), [], ["Undo", "Redo", "Copy", "Cut", "Paste"],
         ["Compile", "Build", "Test", "Error", "Log", "Term", "Use Limbo"],
         debugLabels, ["Shortcuts", "Tutorials"], ["Find", "Repl."]];
-    var rows = desktopMenuRows.push([], [], [], ["All", "Max/N", "MDI", "SDI", "Close"]);
+    var rows = desktopMenuRows.push([], [], [], ["All", "Max/N", "MDI", "SDI", "Close", "Debug tools"]);
     desktopShelfOffset = 0;
     desktopMenuOffset = 0;
     desktopMenuOpen = 0;

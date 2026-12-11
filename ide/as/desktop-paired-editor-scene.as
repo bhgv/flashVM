@@ -123,11 +123,15 @@ commitDesktopEditors = function() {
                 editor.pane = pane;
                 if (editor.language.indexOf(info[4]) + info[4].indexOf(editor.language) +
                     editor.path.indexOf(info[7]) + info[7].indexOf(editor.path)) {
+                    var changedLanguage = editor.language != info[4];
                     editor.language = info[4];
                     editor.path = info[7];
                     editor.codeRows = false;
                     var dismissed = _root.closeDesktopCodeCompletion(editor, false);
                     if (editor.task) {
+                        if (changedLanguage) {
+                            var recolor = _root.queueDesktopEditorJob(editor, ["language", editor.language], false);
+                        }
                         var language = _root.scheduleDesktopEditorAnalysis(editor);
                     }
                 }

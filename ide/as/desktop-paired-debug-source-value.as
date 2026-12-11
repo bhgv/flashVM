@@ -21,7 +21,7 @@ desktopDebugSourceWord = function(editor, scalar) {
         if (literal) {
             tail = index + 1;
         }
-        var ink = frame[4].charAt(text.scalarCount(0, token[2]));
+        var ink = editor.pane.body.colorRuns[0].charAt(text.scalarCount(0, token[2]));
         if (literal || (token[1] == 1 && ink * 1 <= 1)) {
             var path = _root.desktopDebugTokenPath(tokens, tail);
             if (path || !literal) {

@@ -55,10 +55,14 @@ acceptDesktopRunAsset = function(mode, fields) {
         if (name.indexOf("k") == 0) {
             if (mode == 1) {
                 var text = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[1]), String);
-                desktopDisDraft = [name.substr(1), text.substr(1), fields[2] * 1];
                 desktopDisIncludes = [];
-                desktopMovieDebugger = false;
-                desktopDebugMenuAttached = true;
+                if (name.length > 1 && fields[2] * 1 > 0) {
+                    desktopDisDraft = [name.substr(1), text.substr(1), fields[2] * 1];
+                    desktopMovieDebugger = false;
+                    desktopDebugMenuAttached = true;
+                } else {
+                    desktopDisDraft = false;
+                }
             } else {
                 if (mode == 4) {
                     var text = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(fields[1]), String);
@@ -99,8 +103,6 @@ runDesktopProgramMovie = function(mode, path, fields) {
     var output = _root.showDesktopSVGTestOutput(editor);
     var data = fields[3];
     if (editor.sceneDebug) {
-        desktopMovieDebugger = editor;
-        desktopDebugMenuAttached = false;
         data = data + "\n" + fields[2] + "\n1 " + fields[1];
     }
     var started = _root.launchDesktopSVGGuest(editor, data);
