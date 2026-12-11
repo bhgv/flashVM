@@ -39,6 +39,8 @@ Type core_class_type(GlobalNative id)
         return DataInputType;
     case NativeDataOutput:
         return DataOutputType;
+    case NativeDate:
+        return DateType;
     case NativeRegExp:
         return RegExpType;
     case NativeFunction:

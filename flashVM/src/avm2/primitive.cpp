@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "byte_array.hpp"
 #include "core_members.hpp"
+#include "date.hpp"
 #include "host_bindings.hpp"
 #include "regexp.hpp"
 #include "scalar_classes.hpp"
@@ -69,6 +70,12 @@ FVM_Result Activation::primitive_member(const FVM_Value &receiver, const Instanc
     {
         found = true;
         return ByteArrayOperation(*this).method(*bytes, name, 0, 0, out);
+    }
+    FVM_Object *date = fvm_date_calendar::native(script_.context, receiver);
+    if (date)
+    {
+        found = true;
+        return DateOperation(*this).method(*date, name, 0, 0, out);
     }
     if (member && member->binding == MethodBinding)
     {

@@ -27,16 +27,19 @@ package bridge
             var text:Ref = wire.recv() as Ref;
             var packet:ByteArray = new ByteArray();
             packet.endian = Endian.LITTLE_ENDIAN;
-            var record:Object = {text:String(text.value)};
+            var tick:Date = new Date(Number(number.value) * 1000);
+            var record:Object = {text:String(text.value), tick:tick, sameTick:tick};
             record.self = record;
             packet.writeObject(record);
             packet.compress();
             packet.uncompress();
             var snapshot:Object = packet.readObject();
-            if (snapshot.self !== snapshot)
+            var receivedTick:Date = snapshot.tick as Date;
+            if (snapshot.self !== snapshot || receivedTick == null || receivedTick !== snapshot.sameTick)
             {
-                throw new Error("AMF lost the cyclic field");
+                throw new Error("AMF lost the cycle or Date identity");
             }
+            var restoredAmount:Number = receivedTick.getTime() / 1000;
             var fields:Array = String(snapshot.text).split(/:/);
             // EN: Normalize the label through an AS3 replacement callback.
             // RU: Привести метку к верхнему регистру через обработчик замены AS3.
@@ -80,7 +83,7 @@ package bridge
                 }
                 else
                 {
-                    cell.value = Math.max(0, Number(cell.value) + amount);
+                    cell.value = Math.max(0, restoredAmount + amount);
                 }
                 return cell;
             });

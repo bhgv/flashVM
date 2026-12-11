@@ -8,6 +8,7 @@
 #include "bound_method.hpp"
 #include "byte_array.hpp"
 #include "core_members.hpp"
+#include "date.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "regexp.hpp"
@@ -110,6 +111,11 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     {
         return read_byte_array(*bytes, key, out);
     }
+    const FVM_Object *date = fvm_date_calendar::native(context, receiver);
+    if (date)
+    {
+        return read_date_property(*date, key, out);
+    }
     if (receiver.type == FVM_VALUE_STRING && core_name(key, "length"))
     {
         size_t length;
@@ -199,11 +205,20 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return ByteArrayOperation(*this).method(*bytes, key, count, args, out);
     }
+    FVM_Object *date = fvm_date_calendar::native(script_.context, receiver);
+    if (date)
+    {
+        return DateOperation(*this).method(*date, key, count, args, out);
+    }
     if (array_receiver(script_.context, receiver))
     {
         return visit_array(receiver, key, count, args, out);
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
+    if (id == NativeDate)
+    {
+        return DateOperation(*this).static_method(key, count, args, out);
+    }
     if (id == NativeMath)
     {
         return call_math(key, count, args, out);
@@ -230,6 +245,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     const size_t arity = array ? array_member_arity(key) :
         regex_pattern(script_.context, receiver) ? regexp_arity(key) :
         byte_array(script_.context, receiver) ? byte_array_arity(key) :
+        fvm_date_calendar::native(script_.context, receiver) ? date_arity(key, false) :
+        id == NativeDate ? date_arity(key, true) :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;

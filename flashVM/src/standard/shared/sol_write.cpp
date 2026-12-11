@@ -288,7 +288,7 @@ class Writer
             return;
         }
         const Marker marker = object_marker(context_, object);
-        require(!work_ || marker == OBJECT || marker == ARRAY, FVM_UNSUPPORTED);
+        require(!work_ || marker == OBJECT || marker == ARRAY || marker == DATE, FVM_UNSUPPORTED);
         if (marker == OBJECT || marker == ARRAY)
         {
             const fvm_detail::string *alias = marker == OBJECT ? class_alias(object, aliases_, version_) : 0;

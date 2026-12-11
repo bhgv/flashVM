@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "date.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -473,7 +474,9 @@ FVM_Result Activation::property(const Instruction &ins)
         else
         {
             ByteArray *bytes = super ? 0 : byte_array(script_.context, receiver);
-            result = bytes ? ByteArrayOperation(*this).write(*bytes, core_member_key(script_.movie, binding, true), value) :
+            FVM_Object *date = super ? 0 : fvm_date_calendar::native(script_.context, receiver);
+            result = date ? DateOperation(*this).write(*date, core_member_key(script_.movie, binding), value) :
+                bytes ? ByteArrayOperation(*this).write(*bytes, core_member_key(script_.movie, binding, true), value) :
                 !super && regex_pattern(script_.context, receiver) ?
                 RegexOperation(*this).write(receiver, core_member_key(script_.movie, binding), value) :
                 write_loader(script_.context, receiver, binding.member, value);

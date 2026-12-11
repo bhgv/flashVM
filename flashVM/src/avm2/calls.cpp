@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "date.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -60,6 +61,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (builtin == NativeArray)
         {
             return construct_array(count, args, out);
+        }
+        if (builtin == NativeDate)
+        {
+            return DateOperation(*this).construct(count, args, out);
         }
         if (builtin == NativeByteArray)
         {
@@ -128,6 +133,10 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     {
         return construct_array(count, args, out);
     }
+    if (builtin == NativeDate)
+    {
+        return date_call(script_.context, out);
+    }
     if (builtin == NativeByteArray)
     {
         return ByteArrayOperation(*this).construct(true, count, args, out);
@@ -182,7 +191,8 @@ static bool core_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
     return receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
-        byte_array(context, receiver) || id == NativeString || id == NativeMath;
+        byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
+        id == NativeString || id == NativeMath || id == NativeDate;
 }
 
 
@@ -278,6 +288,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     else if (native_global && binding.native == NativeArray)
     {
         result = construct_array(ins.arguments, args, value);
+    }
+    else if (native_global && binding.native == NativeDate)
+    {
+        result = date_call(script_.context, value);
     }
     else if (native_global && binding.native == NativeByteArray)
     {

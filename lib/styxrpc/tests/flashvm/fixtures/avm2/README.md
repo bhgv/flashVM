@@ -63,8 +63,9 @@ exercise both execution engines and transports.
 ## Text cell fixture
 
 [TextCellMovie.as](bridge/TextCellMovie.as) reads a Limbo-owned string through
-a live Ref. It stores the text in a cyclic object, serializes it as AMF3 and
-compresses the buffer with zlib. After decoding it checks the cycle, splits
+a live Ref and obtains a `Date` timestamp from the numeric cell. It serializes
+a cyclic object containing both values as AMF3 and compresses it with zlib.
+After decoding it checks the cycle and the identity of the repeated date, splits
 the text with a RegExp and finds a UTF-16 boundary with
 `scalarOffset`. A String replacement callback formats the updated text
 before the write to Limbo. Math computes the numeric result.

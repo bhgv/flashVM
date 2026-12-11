@@ -9,6 +9,7 @@
 #include "../core/string_internal.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/base_state.hpp"
+#include "../standard/date_calendar.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../standard/shared/sol.hpp"
 
@@ -261,6 +262,36 @@ class Reader
     }
 
 
+    /* EN: Decode a network-order floating point value.
+     * RU: Прочитать число с плавающей точкой в сетевом порядке. */
+    double real()
+    {
+        const uint64_t bits = read_byte_word(take(sizeof(double)), sizeof(double), false);
+        double number;
+        std::memcpy(&number, &bits, sizeof(number));
+        return number;
+    }
+
+
+    /* [GC:] EN: Decode a Date timestamp or a previously decoded Date.
+     * RU: Прочитать время Date или ссылку на ранее прочитанный Date. */
+    FVM_Value date()
+    {
+        const unsigned long header = u29();
+        if (!(header & FVM_AMF3_INLINE))
+        {
+            return reference(header >> FVM_AMF3_REF_SHIFT, FVM_RESOURCE_DATE);
+        }
+        const double time = real();
+        reserve(sizeof(FVM_Object) + sizeof(FVM_Value));
+        FVM_Value out;
+        const FVM_Result status = fvm_date_calendar::timestamp(script_.context, time, out);
+        require(status == FVM_OK, status);
+        objects_.push_back(out);
+        return out;
+    }
+
+
     /* [GC:] EN: Decode counted binary storage and register it in the object table.
      * RU: Декодировать двоичный буфер заданной длины и зарегистрировать его в таблице объектов. */
     FVM_Value bytes()
@@ -328,15 +359,12 @@ class Reader
             break;
         }
         case AmfDouble:
-        {
-            const uint64_t bits = read_byte_word(take(sizeof(double)), sizeof(double), false);
-            double number;
-            std::memcpy(&number, &bits, sizeof(number));
-            fvm_value_number(&out, number);
+            fvm_value_number(&out, real());
             break;
-        }
         case AmfString:
             return string();
+        case AmfDate:
+            return date();
         case AmfArray:
             return array(depth);
         case AmfObject:

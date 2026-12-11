@@ -254,7 +254,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
             {"Number", NumberType, NativeNumber}, {"int", IntType, NativeInt},
             {"uint", UIntType, NativeUInt}, {"String", StringType, NativeString},
             {"Object", ObjectType, NativeObject}, {"Function", FunctionType, NativeFunction},
-            {"Array", ArrayType, NativeArray}, {"RegExp", RegExpType, NativeRegExp}
+            {"Array", ArrayType, NativeArray}, {"RegExp", RegExpType, NativeRegExp}, {"Date", DateType, NativeDate}
         };
         for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i)
         {

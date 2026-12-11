@@ -21,6 +21,7 @@ enum Type
     StringType,  /* String or null under implicit coercion. */
     ObjectType,  /* Object and scalar values, with undefined coerced to null. */
     ArrayType,   /* Native Array or null. */
+    DateType,    /* Native timestamp or null. */
     RegExpType,  /* Compiled RegExp or null. */
     ByteArrayType, /* Local binary buffer or null. */
     DataInputType, /* Builtin IDataInput reference or null. */

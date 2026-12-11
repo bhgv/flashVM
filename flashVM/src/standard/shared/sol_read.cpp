@@ -4,6 +4,7 @@
  */
 #include "sol.hpp"
 #include "../base_state.hpp"
+#include "../date_calendar.hpp"
 #include "../xml/xml_internal.hpp"
 #include "../../core/execution_work_scope.hpp"
 #include "../../core/native_call_guard.hpp"
@@ -289,6 +290,12 @@ class Reader
         {
             const FVM_Value time = fvm_xml::number(real());
             take(2); /* The legacy timezone does not alter the stored UTC time. */
+            if (work_)
+            {
+                const FVM_Result status = fvm_date_calendar::timestamp(context_, time.number, out);
+                require(status == FVM_OK, status);
+                return out;
+            }
             return construct("$solDate", time);
         }
         case XML:

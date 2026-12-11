@@ -210,8 +210,15 @@ round-trip plain data objects and arrays, including cycles and shared
 references. `ObjectEncoding` selects AMF3 or AMF0. AMF3 also stores
 `ByteArray` contents and uses reference tables for strings and traits.
 AMF0 uses the existing AVM1 codec. Class aliases, externalizable types,
-Date/XML and AMF3 embedded inside AMF0 are pending.
+XML and AMF3 embedded inside AMF0 are pending.
 [AMF tests](../tests/fixtures/avm2/README.md#build-amf-tests)
+
+**In v0.2115**, [`Date`](../src/avm2/date.hpp) accepts the system clock,
+timestamps, calendar components and Flash date strings. It exposes `UTC`
+and `parse`, local and UTC properties, setters, getters and formatting.
+Local time and seasonal offsets come from the platform calendar.
+AMF0 and AMF3 read and write `Date`. AMF3 preserves shared date references.
+[Date tests](../tests/fixtures/avm2/README.md#build-date-tests)
 
 - Extend verification to track types across control flow and exception handlers. Cover additional callable forms, additional enumeration receivers and Array methods, object conversions for more built-in classes, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.

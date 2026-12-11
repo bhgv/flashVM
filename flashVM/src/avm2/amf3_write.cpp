@@ -7,6 +7,7 @@
 #include "byte_array_ids.h"
 #include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
+#include "../standard/date_calendar.hpp"
 #include "../standard/shared/sol.hpp"
 #include "flashvm/property.h"
 #include <cmath>
@@ -143,6 +144,16 @@ class Writer
     }
 
 
+    /* EN: Write an IEEE double in network order.
+     * RU: Записать число IEEE double в сетевом порядке. */
+    void real(double n)
+    {
+        uint64_t bits;
+        std::memcpy(&bits, &n, sizeof(bits));
+        write_byte_word(append(sizeof(bits)), sizeof(bits), false, bits);
+    }
+
+
     /* EN: Write a signed U29 when exact, otherwise a network double.
      * RU: Записать знаковое U29 при точном представлении, иначе сетевой double. */
     void number(double n)
@@ -155,9 +166,7 @@ class Writer
             return;
         }
         *append(1) = AmfDouble;
-        uint64_t bits;
-        std::memcpy(&bits, &n, sizeof(bits));
-        write_byte_word(append(sizeof(bits)), sizeof(bits), false, bits);
+        real(n);
     }
 
 
@@ -260,10 +269,11 @@ class Writer
         require(object && object->owner == script_.context);
         const ByteArray *bytes = byte_array(script_.context, item);
         const bool indexed = object->resource_kind == FVM_RESOURCE_ARRAY;
-        require(bytes || indexed || ((object->resource_kind == FVM_RESOURCE_OBJECT ||
+        const bool date = fvm_date_calendar::native(script_.context, item) != 0;
+        require(bytes || indexed || date || ((object->resource_kind == FVM_RESOURCE_OBJECT ||
             object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT) &&
             !object->constructable.callback && !object->invocable.callback), FVM_UNSUPPORTED);
-        *append(1) = bytes ? AmfByteArray : indexed ? AmfArray : AmfObject;
+        *append(1) = bytes ? AmfByteArray : indexed ? AmfArray : date ? AmfDate : AmfObject;
         if (reference(*object))
         {
             return;
@@ -280,6 +290,11 @@ class Writer
         else if (indexed)
         {
             array(*object, depth);
+        }
+        else if (date)
+        {
+            inline_header(0);
+            real(object->resource_result.number);
         }
         else
         {

@@ -4,6 +4,7 @@
  */
 #include "loader.hpp"
 #include "scalar_classes.hpp"
+#include "../standard/date_calendar.hpp"
 #include "loader_state.hpp"
 #include "host_bindings.hpp"
 #include "activation.hpp"
@@ -250,6 +251,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     {
     case FunctionType:
         return kind == FVM_RESOURCE_AVM2_FUNCTION;
+    case DateType:
+        return fvm_date_calendar::native(context, value) != 0;
     case RegExpType:
         return kind == FVM_RESOURCE_AVM2_REGEXP;
     case ByteArrayType:

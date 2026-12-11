@@ -342,3 +342,21 @@ start of the value. Build with Flex and the Flash Player 9 `playerglobal.swc`.
 Pass both movies to [flashvm_tests_avm2_amf](../../avm2_amf.cpp). The test checks
 the trace and confirms native entry without fallback. With no arguments it
 runs a minimal ABC built in memory.
+
+## Build Date tests
+
+[DateMovie.as](demo/DateMovie.as) checks a leap date, negative time, calendar
+rollovers, string parsing and formatting. It exercises local and UTC fields
+and methods. The AMF0 and AMF3 byte samples check the date representation.
+AMF3 restores repeated references to the same instance. Build with Flex and
+the Flash Player 9 `playerglobal.swc`.
+
+```sh
+./build-date.sh /tmp/flashvm-date
+```
+
+Pass both movies to [flashvm_tests_avm2_date](../../avm2_date.cpp). It checks
+interpreter and native output and runs collection after playback.
+`TZ=UTC0` checks zero offsets. `TZ=EST5EDT,M3.2.0/2,M11.1.0/2` checks
+300 minutes in winter and 240 in summer. With no arguments the test runs
+a minimal ABC built in memory.

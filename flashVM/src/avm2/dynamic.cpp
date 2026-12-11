@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "date.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -34,7 +35,8 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
     const GlobalNative builtin = builtin_class_id(context, receiver);
-    if (regex_pattern(context, receiver) || byte_array(context, receiver))
+    FVM_Object *date = fvm_date_calendar::native(context, receiver);
+    if (date || regex_pattern(context, receiver) || byte_array(context, receiver))
     {
         FVM_Value name = key;
         const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -45,6 +47,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         if (!assigned)
         {
             return read_core_property(receiver, name, out);
+        }
+        if (date)
+        {
+            return DateOperation(*this).write(*date, name, *assigned);
         }
         ByteArray *bytes = byte_array(context, receiver);
         return bytes ? ByteArrayOperation(*this).write(*bytes, name, *assigned) :
@@ -76,7 +82,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     if (!assigned && (receiver.type == FVM_VALUE_STRING || builtin == NativeMath || builtin == NativeString ||
         builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray || builtin == NativeEndian ||
-        builtin == NativeByteArray || builtin == NativeObjectEncoding))
+        builtin == NativeByteArray || builtin == NativeObjectEncoding || builtin == NativeDate))
     {
         FVM_Value name = key;
         const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -239,7 +245,8 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     else if (builtin_class_id(context, receiver) != NoNative)
     {
         FVM_Value constant;
-        present = read_core_member(context, receiver, name, constant) == FVM_OK;
+        present = read_core_member(context, receiver, name, constant) == FVM_OK ||
+            (builtin_class_id(context, receiver) == NativeDate && date_arity(name, true) != FVM_AVM2_NO_METHOD);
     }
     else if (regex_pattern(context, receiver))
     {
@@ -249,6 +256,10 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     else if (const ByteArray *bytes = byte_array(context, receiver))
     {
         present = has_byte_array_member(*bytes, name);
+    }
+    else if (fvm_date_calendar::native(context, receiver))
+    {
+        present = has_date_member(name);
     }
     else if (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
     {

@@ -20,6 +20,7 @@ enum Amf3Marker
     AmfInteger = 0x04,   /* Signed U29. */
     AmfDouble = 0x05,    /* IEEE-754 network double. */
     AmfString = 0x06,    /* Referenced or inline UTF-8. */
+    AmfDate = 0x08,      /* Referenced or inline UTC timestamp. */
     AmfArray = 0x09,     /* Referenced or inline dense/associative Array. */
     AmfObject = 0x0a,    /* Referenced or inline Object. */
     AmfByteArray = 0x0c  /* Referenced or inline ByteArray contents. */
