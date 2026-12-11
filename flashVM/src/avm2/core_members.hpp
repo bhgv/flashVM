@@ -13,9 +13,9 @@ namespace fvm_avm2
 struct Property;
 
 
-/* EN: Borrow the counted builtin name for a public or AS3 binding.
- * RU: Заимствовать имя встроенного члена для публичной привязки или AS3. */
-FVM_Value core_member_key(const FVM_AVM2Movie &movie, const Property &binding);
+/* EN: Borrow the builtin name, accepting binary interfaces for a ByteArray receiver.
+ * RU: Заимствовать имя встроенного члена с учётом интерфейсов получателя ByteArray. */
+FVM_Value core_member_key(const FVM_AVM2Movie &movie, const Property &binding, bool binary = false);
 
 
 /* EN: Match counted key to a terminated name. / RU: Сравнить ключ с именем. */
@@ -39,8 +39,8 @@ size_t array_member_arity(const FVM_Value &key);
 bool array_receiver(FVM_Context *context, const FVM_Value &receiver);
 
 
-/* EN: Reject writes to Array's static sort constants. Return NOT_FOUND for other members.
- * RU: Отклонить запись в статические константы сортировки Array. Для остальных вернуть NOT_FOUND. */
-FVM_Result protect_array_sort_option(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key);
+/* EN: Reject writes to native class constants. Return NOT_FOUND for other members.
+ * RU: Отклонить запись в константы нативного класса. Для остальных вернуть NOT_FOUND. */
+FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key);
 }
 #endif

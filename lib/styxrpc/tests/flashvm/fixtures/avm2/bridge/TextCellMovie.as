@@ -4,6 +4,8 @@
 package bridge
 {
     import flash.display.MovieClip;
+    import flash.utils.ByteArray;
+    import flash.utils.Endian;
     import flashvm.Channel;
     import flashvm.Ref;
 
@@ -23,7 +25,12 @@ package bridge
             var number:Ref = wire.recv() as Ref;
             wire.send("text");
             var text:Ref = wire.recv() as Ref;
-            var fields:Array = String(text.value).split(/:/);
+            var packet:ByteArray = new ByteArray();
+            packet.endian = Endian.LITTLE_ENDIAN;
+            packet.writeUTF(String(text.value));
+            packet.compress();
+            packet.uncompress();
+            var fields:Array = packet.readUTF().split(/:/);
             // EN: Normalize the label through an AS3 replacement callback.
             // RU: Привести метку к верхнему регистру через обработчик замены AS3.
             var label:String = String(fields[0]).replace(/^[a-z]+$/, function(value:String, offset:int, input:String):String

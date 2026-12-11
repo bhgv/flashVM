@@ -189,7 +189,7 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
         Property binding;
         binding.entry = script.entry;
         binding.exported = false;
-        binding.as3_member = false;
+        binding.as3_member = binding.byte_array_member = false;
         binding.native = NoNative;
         binding.names = binding.name_count = 0;
         fvm_value_undefined(&binding.member);
@@ -297,6 +297,7 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
     link.entry = FVM_AVM2_NO_ENTRY;
     link.exported = false;
     link.as3_member = name.as3_member;
+    link.byte_array_member = name.byte_array_member;
     link.binding = NoBinding;
     link.target = 0;
     link.native = name.native;

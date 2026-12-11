@@ -61,7 +61,9 @@ libstyxrpc с параметрами `STYXRPC_DISVM_SOURCE`, `STYXRPC_DISVM_BUIL
 ## Тест строковой ячейки
 
 [TextCellMovie.as](bridge/TextCellMovie.as) читает строку Limbo через живой Ref,
-разбивает её через RegExp и находит границу UTF-16 с помощью `scalarOffset`.
+записывает её как UTF через `ByteArray` в порядке little-endian и сжимает zlib.
+Затем фильм распаковывает строку, разбивает её через RegExp и находит
+границу UTF-16 с помощью `scalarOffset`.
 Функция замены форматирует текст перед записью в Limbo.
 Math вычисляет результат для числовой ячейки.
 Компаратор AS3 читает живые ячейки при сортировке. Тест проверяет

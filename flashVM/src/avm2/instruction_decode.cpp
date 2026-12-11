@@ -222,12 +222,13 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         record.pushes = 1;
         return FVM_OK;
     case PushShort:
-        if (!reader.number(value))
+        if (!reader.number(value, FVM_ABC_U32_FINAL_MASK))
         {
             return FVM_INVALID_ARGUMENT;
         }
-        value &= 0xffffUL;
-        fvm_value_number(&record.op.literal, (long)value - ((value & 0x8000UL) ? 65536L : 0L));
+        value &= FVM_ABC_SHORT_VALUE_MASK;
+        fvm_value_number(&record.op.literal, (long)value -
+            ((value & FVM_ABC_SHORT_SIGN_BIT) ? FVM_ABC_SHORT_MODULUS : 0L));
         record.pushes = 1;
         return FVM_OK;
     case PushString:

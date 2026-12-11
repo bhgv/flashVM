@@ -42,7 +42,7 @@ enum Opcode
     PushUndefined = 0x21, /* Push undefined. */
     NextValue = 0x23,     /* Read the current enumerable value. */
     PushByte = 0x24,      /* Push a sign-extended byte. */
-    PushShort = 0x25,     /* Push a sign-extended short from U30. */
+    PushShort = 0x25,     /* Push a signed short from a variable-width 32-bit operand. */
     PushTrue = 0x26,      /* Push boolean true. */
     PushFalse = 0x27,     /* Push boolean false. */
     PushNaN = 0x28,       /* Push Not-a-Number. */

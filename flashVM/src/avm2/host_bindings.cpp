@@ -408,7 +408,7 @@ FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     {
         return FVM_UNSUPPORTED;
     }
-    const FVM_Result constant = protect_array_sort_option(context, receiver, name);
+    const FVM_Result constant = protect_core_constant(context, receiver, name);
     if (constant != FVM_NOT_FOUND)
     {
         return constant;

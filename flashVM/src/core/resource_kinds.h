@@ -136,4 +136,5 @@
 #define FVM_RESOURCE_AVM2_ASYNC_TASK 86 /* Script facade for a shared native asynchronous task. */
 #define FVM_RESOURCE_AVM2_ASYNC_RESULT 87 /* Immutable view of an AS3 task's status and value. */
 #define FVM_RESOURCE_AVM2_REGEXP 88 /* Owner-local compiled pattern with a rooted source and mutable cursor. */
+#define FVM_RESOURCE_AVM2_BYTE_ARRAY 89 /* Owner-local binary data with a cursor and byte order. */
 #endif

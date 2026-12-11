@@ -3,6 +3,7 @@
  * RU: Вызывать методы и конструкторы AVM2 на удерживаемых получателях в их лексическом домене.
  */
 #include "activation.hpp"
+#include "byte_array.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -59,6 +60,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (builtin == NativeArray)
         {
             return construct_array(count, args, out);
+        }
+        if (builtin == NativeByteArray)
+        {
+            return ByteArrayOperation(*this).construct(false, count, args, out);
         }
         if (builtin == NativeRegExp)
         {
@@ -123,6 +128,10 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     {
         return construct_array(count, args, out);
     }
+    if (builtin == NativeByteArray)
+    {
+        return ByteArrayOperation(*this).construct(true, count, args, out);
+    }
     if (builtin == NativeRegExp)
     {
         return RegexOperation(*this).construct(true, count, args, out);
@@ -172,7 +181,8 @@ FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiv
 static bool core_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) || id == NativeString || id == NativeMath;
+    return receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
+        byte_array(context, receiver) || id == NativeString || id == NativeMath;
 }
 
 
@@ -226,7 +236,8 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         default_value(ObjectType, call_receiver);
     }
     result = !super && ins.opcode != ConstructProp && core_receiver(script_.context, receiver) ?
-        call_core_member(receiver, core_member_key(script_.movie, binding), ins.arguments, args, value) : FVM_NOT_FOUND;
+        call_core_member(receiver, core_member_key(script_.movie, binding, byte_array(script_.context, receiver) != 0),
+                         ins.arguments, args, value) : FVM_NOT_FOUND;
     if (result != FVM_NOT_FOUND)
     {
         return result;
@@ -267,6 +278,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     else if (native_global && binding.native == NativeArray)
     {
         result = construct_array(ins.arguments, args, value);
+    }
+    else if (native_global && binding.native == NativeByteArray)
+    {
+        result = ByteArrayOperation(*this).construct(true, ins.arguments, args, value);
     }
     else if (native_global && binding.native == NativeRegExp)
     {

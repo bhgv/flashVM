@@ -57,7 +57,11 @@ enum GlobalNative
     NativeNaN,                 /* Global quiet NaN constant. */
     NativeInfinity,            /* Global positive infinity constant. */
     NativeMath,                /* Global AS3 Math class token. */
-    NativeRegExp              /* Global AS3 RegExp class token. */
+    NativeRegExp,              /* Global AS3 RegExp class token. */
+    NativeByteArray,           /* flash.utils.ByteArray. */
+    NativeEndian,              /* flash.utils.Endian. */
+    NativeDataInput,           /* flash.utils.IDataInput. */
+    NativeDataOutput           /* flash.utils.IDataOutput. */
 };
 
 
@@ -93,6 +97,7 @@ struct Name
     GlobalNative native; /* Recognized global name, independent of user traits. */
     bool qualified;      /* Named QName rather than namespace-set Multiname. */
     bool public_member;  /* The lookup includes the empty public namespace. */
+    bool byte_array_member; /* The name includes a native binary I/O interface namespace. */
     bool as3_member;     /* The name includes the AS3 builtin namespace. */
     bool late_member;    /* Supported MultinameL lookup with its key on the operand stack. */
     bool builtin_type;   /* The name denotes a recognized scalar type. */

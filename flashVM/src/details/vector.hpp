@@ -97,6 +97,13 @@ template <class T> class vector
     }
 
 
+    /* EN: Return allocated element capacity. / RU: Вернуть ёмкость выделенного массива. */
+    size_t capacity() const
+    {
+        return capacity_;
+    }
+
+
     /* Report whether the container has no elements. */
     bool empty() const
     {

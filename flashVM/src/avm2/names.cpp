@@ -75,7 +75,9 @@ enum PackageFlag
     EventsPackage = 8U,    /* flash.events. */
     NetPackage = 16U,      /* flash.net. */
     ErrorsPackage = 32U,   /* flash.errors. */
-    AS3Package = 64U       /* Exact AS3 builtin namespace URI. */
+    AS3Package = 64U,      /* Exact AS3 builtin namespace URI. */
+    UtilsPackage = 128U,    /* flash.utils. */
+    ByteArrayInterface = 256U /* flash.utils:IDataInput or flash.utils:IDataOutput. */
 };
 
 
@@ -91,6 +93,12 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         matches(uri, "http://adobe.com/AS3/2006/builtin", sizeof("http://adobe.com/AS3/2006/builtin") - 1))
     {
         return AS3Package;
+    }
+    if (kind == FVM_ABC_NAMESPACE &&
+        (matches(uri, "flash.utils:IDataInput", sizeof("flash.utils:IDataInput") - 1) ||
+         matches(uri, "flash.utils:IDataOutput", sizeof("flash.utils:IDataOutput") - 1)))
+    {
+        return ByteArrayInterface;
     }
     if (kind == FVM_ABC_PACKAGE_NS)
     {
@@ -113,6 +121,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         if (matches(uri, "flash.net", sizeof("flash.net") - 1))
         {
             return NetPackage;
+        }
+        if (matches(uri, "flash.utils", sizeof("flash.utils") - 1))
+        {
+            return UtilsPackage;
         }
     }
     return 0;
@@ -284,6 +296,10 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         Type type;           /* Reference coercion, or AnyType for an unimplemented type. */
     };
     const ClassName classes[] = {
+        {UtilsPackage, "ByteArray", NativeByteArray, ByteArrayType},
+        {UtilsPackage, "Endian", NativeEndian, AnyType},
+        {UtilsPackage, "IDataInput", NativeDataInput, DataInputType},
+        {UtilsPackage, "IDataOutput", NativeDataOutput, DataOutputType},
         {EventsPackage, "EventDispatcher", NativeEventDispatcher, AnyType},
         {DisplayPackage, "DisplayObject", NativeDisplayObject, DisplayObjectType},
         {DisplayPackage, "InteractiveObject", NativeInteractiveObject, AnyType},
@@ -414,6 +430,7 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
         }
         name.public_member = (packages & PublicPackage) != 0;
         name.as3_member = (packages & AS3Package) != 0;
+        name.byte_array_member = (packages & ByteArrayInterface) != 0;
         if (raw.kind == FVM_ABC_QNAME_A || raw.kind == FVM_ABC_MULTINAME_A)
         {
             name.text = 0;

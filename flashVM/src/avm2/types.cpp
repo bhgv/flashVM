@@ -40,6 +40,9 @@ void default_value(Type type, FVM_Value &out)
     case ObjectType:
     case ArrayType:
     case RegExpType:
+    case ByteArrayType:
+    case DataInputType:
+    case DataOutputType:
     case StringType:
     case ChannelType:
     case MutexType:
@@ -89,6 +92,9 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
         return matches_instance_type(movie, instance(movie, value).index, klass);
     case FunctionType:
     case RegExpType:
+    case ByteArrayType:
+    case DataInputType:
+    case DataOutputType:
     case DisplayObjectType:
     case LoaderType:
     case LoaderInfoType:
@@ -140,6 +146,9 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
         return native_instance(context, type, value) ? FVM_OK : FVM_ERROR;
     case FunctionType:
     case RegExpType:
+    case ByteArrayType:
+    case DataInputType:
+    case DataOutputType:
     case DisplayObjectType:
     case LoaderType:
     case LoaderInfoType:

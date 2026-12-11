@@ -1,0 +1,99 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Define the AVM2 ByteArray buffer and its native operations.
+ * RU: Определить буфер AVM2 ByteArray и его нативные операции.
+ */
+#ifndef FVM_AVM2_BYTE_ARRAY_HPP
+#define FVM_AVM2_BYTE_ARRAY_HPP
+#include "../details/vector.hpp"
+#include "flashvm/value.h"
+#include <stdint.h>
+
+namespace fvm_avm2
+{
+class Activation; /* Calling frame. */
+class Script; /* Execution context and work scope. */
+typedef fvm_detail::vector<unsigned char> Bytes; /* Contiguous native byte storage. */
+
+struct ByteArray
+{
+    Bytes data;          /* Owned bytes, including zero-filled gaps. */
+    size_t position;     /* Unsigned AS3 cursor, possibly beyond data. */
+    bool little;        /* Selected order of multi-byte numbers. */
+
+    /* EN: Create an empty, big-endian buffer. / RU: Создать пустой буфер big-endian. */
+    ByteArray() : position(0), little(false) {}
+
+    /* EN: Return bytes readable from position. / RU: Вернуть число доступных байт от position. */
+    size_t available() const { return position < data.size() ? data.size() - position : 0; }
+};
+
+
+/* EN: Get the local buffer of value. / RU: Получить локальный буфер value. */
+ByteArray *byte_array(FVM_Context *context, const FVM_Value &value);
+
+
+/* EN: Return the named Endian constant. / RU: Вернуть именованную константу Endian. */
+FVM_Result read_endian(const FVM_Value &key, FVM_Value &out);
+
+
+/* EN: Read a ByteArray property or byte index. / RU: Прочитать свойство или индекс ByteArray. */
+FVM_Result read_byte_array(const ByteArray &bytes, const FVM_Value &key, FVM_Value &out);
+
+
+/* EN: Test whether a property or index exists. / RU: Проверить наличие свойства или индекса. */
+bool has_byte_array_member(const ByteArray &bytes, const FVM_Value &key);
+
+
+/* EN: Find a ByteArray method's declared arity. / RU: Найти объявленное число параметров метода. */
+size_t byte_array_arity(const FVM_Value &key);
+
+
+/* EN: Share the cursor-independent endian codec. / RU: Переиспользовать кодек порядка байтов. */
+uint64_t read_byte_word(const unsigned char *data, size_t width, bool little);
+void write_byte_word(unsigned char *data, size_t width, bool little, uint64_t bits);
+
+
+/* EN: Bound native allocation and charge work in chunks.
+ * RU: Ограничить нативные выделения и учитывать работу блоками. */
+size_t byte_array_limit(Script &script);
+FVM_Result charge_byte_array(Script &script, size_t size);
+FVM_Result resize_byte_array(Script &script, Bytes &data, size_t size);
+
+
+class ByteArrayOperation
+{
+    Activation &frame_; /* Rooted operands and coercion in the active AVM2 call. */
+
+    /* EN: Convert one operand with the calling frame's AS3 rules.
+     * RU: Преобразовать операнд по правилам AS3 в текущем кадре. */
+    FVM_Result argument_number(const FVM_Value &value, bool integer, double &out);
+    FVM_Result argument_text(const FVM_Value &value, FVM_Value &out);
+
+    /* EN: Copy ranges, or read/write encoded text at the cursor.
+     * RU: Копировать диапазоны или читать/писать кодированный текст начиная с курсора. */
+    FVM_Result copy(ByteArray &bytes, bool read, size_t count, const FVM_Value *args);
+    FVM_Result read_text(ByteArray &bytes, bool whole, bool prefixed, const FVM_Value *count, FVM_Value &out);
+    FVM_Result write_text(ByteArray &bytes, bool prefixed, const FVM_Value &value);
+
+  public:
+
+    /* EN: Borrow frame for one native call. / RU: Заимствовать кадр для одного нативного вызова. */
+    explicit ByteArrayOperation(Activation &frame) : frame_(frame) {}
+
+    /* EN: Construct a buffer or perform the explicit AS3 cast.
+     * RU: Создать буфер или выполнить явное приведение AS3. */
+    FVM_Result construct(bool cast, size_t count, const FVM_Value *args, FVM_Value &out);
+
+    /* EN: Assign a ByteArray property or byte. / RU: Записать свойство или байт ByteArray. */
+    FVM_Result write(ByteArray &bytes, const FVM_Value &key, const FVM_Value &value);
+
+    /* EN: Dispatch a method with checked arity. / RU: Вызвать метод с проверкой числа параметров. */
+    FVM_Result method(ByteArray &bytes, const FVM_Value &key, size_t count, const FVM_Value *args, FVM_Value &out);
+};
+
+
+/* EN: Run a zlib transform and publish the buffer only on success.
+ * RU: Преобразовать буфер через zlib и заменить его только при успехе. */
+FVM_Result byte_array_zlib(Script &script, ByteArray &bytes, bool decompress);
+}
+#endif

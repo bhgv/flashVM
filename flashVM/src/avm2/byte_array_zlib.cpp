@@ -1,0 +1,121 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Run Flash Player 9 ByteArray zlib operations with bounded input and output.
+ * RU: Выполнять операции zlib для ByteArray Flash Player 9 с ограничением входа и выхода.
+ */
+#include "activation.hpp"
+#include "byte_array.hpp"
+#include "byte_array_ids.h"
+#include "host_bindings.hpp"
+#include "zlib.h"
+#include <algorithm>
+#include <cstring>
+
+namespace fvm_avm2
+{
+namespace
+{
+class ZlibStream
+{
+  public:
+    z_stream stream; /* Encoder or decoder state. */
+    const bool decompress; /* Select inflate or deflate. */
+    const int initialized; /* zlib initialization result. */
+
+    /* EN: Initialize for a single zlib stream. / RU: Инициализировать один поток zlib. */
+    explicit ZlibStream(bool decode) : stream(), decompress(decode),
+        initialized(decode ? inflateInit(&stream) : deflateInit(&stream, Z_DEFAULT_COMPRESSION)) {}
+
+    /* EN: Release zlib allocations even on work or allocation failure.
+     * RU: Освободить память zlib в том числе при превышении бюджета и сбое выделения. */
+    ~ZlibStream()
+    {
+        if (initialized == Z_OK)
+        {
+            if (decompress)
+            {
+                inflateEnd(&stream);
+            }
+            else
+            {
+                deflateEnd(&stream);
+            }
+        }
+    }
+
+  private:
+    ZlibStream(const ZlibStream &); /* One owner for zlib state. */
+    ZlibStream &operator=(const ZlibStream &); /* One owner for zlib state. */
+};
+
+
+/* EN: Transform bytes into an unpublished result, yielding work at chunk boundaries.
+ * RU: Преобразовать байты во временный результат, учитывая работу по блокам. */
+FVM_Result transform(Script &script, ZlibStream &codec, Bytes &input, Bytes &output)
+{
+    z_stream &stream = codec.stream;
+    const size_t limit = byte_array_limit(script);
+    size_t next = 0;
+    int result = codec.initialized;
+    while (result == Z_OK)
+    {
+        const FVM_Result work = script.work.step();
+        if (work != FVM_OK)
+        {
+            return work;
+        }
+        if (!stream.avail_in && next < input.size())
+        {
+            const size_t amount = std::min(input.size() - next, static_cast<size_t>(FVM_AVM2_BYTE_WORK_CHUNK));
+            stream.next_in = input.begin() + next;
+            stream.avail_in = static_cast<uInt>(amount);
+            next += amount;
+        }
+        unsigned char block[FVM_AVM2_BYTE_WORK_CHUNK];
+        stream.next_out = block;
+        stream.avail_out = sizeof(block);
+        result = codec.decompress ? inflate(&stream, Z_NO_FLUSH) :
+            deflate(&stream, next == input.size() ? Z_FINISH : Z_NO_FLUSH);
+        const size_t size = sizeof(block) - stream.avail_out;
+        if (size)
+        {
+            const size_t prior = output.size();
+            if (size > limit - prior)
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            const FVM_Result resized = resize_byte_array(script, output, prior + size);
+            if (resized != FVM_OK)
+            {
+                return resized;
+            }
+            std::memcpy(output.begin() + prior, block, size);
+        }
+    }
+    if (result == Z_STREAM_END)
+    {
+        return FVM_OK;
+    }
+    return result == Z_MEM_ERROR ? FVM_OUT_OF_MEMORY :
+        raise_error(script.context, NativeIOError, "Invalid ByteArray zlib stream", FVM_AVM2_BYTES_ZLIB_ERROR);
+}
+}
+
+
+/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
+FVM_Result byte_array_zlib(Script &script, ByteArray &bytes, bool decompress)
+{
+    if (bytes.data.empty())
+    {
+        return FVM_OK;
+    }
+    ZlibStream codec(decompress);
+    Bytes output;
+    const FVM_Result status = transform(script, codec, bytes.data, output);
+    if (status == FVM_OK)
+    {
+        bytes.data.swap(output);
+        bytes.position = decompress ? 0 : bytes.data.size();
+    }
+    return status;
+}
+}

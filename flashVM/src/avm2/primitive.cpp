@@ -4,6 +4,8 @@
  */
 #include "activation.hpp"
 #include "abc_ids.h"
+#include "byte_array.hpp"
+#include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "regexp.hpp"
 #include "scalar_classes.hpp"
@@ -62,6 +64,12 @@ FVM_Result Activation::primitive_member(const FVM_Value &receiver, const Instanc
     const ClassMember *member = named_member(script_.movie, target.index, method_.lexical_class, key, ReadMember);
     FVM_Value callable;
     found = member != 0;
+    ByteArray *bytes = byte_array(script_.context, receiver);
+    if (bytes && core_name(name, "toString"))
+    {
+        found = true;
+        return ByteArrayOperation(*this).method(*bytes, name, 0, 0, out);
+    }
     if (member && member->binding == MethodBinding)
     {
         return call_script(member->target, receiver, 0, 0, out);

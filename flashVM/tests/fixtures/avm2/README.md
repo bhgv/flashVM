@@ -312,3 +312,17 @@ Player 9 `playerglobal.swc`.
 Pass both movies to [flashvm_tests_avm2_regexp](../../avm2_regexp.cpp).
 The test checks exact output, native entry and collection after playback.
 With no file arguments it runs the raw ABC case in memory.
+
+## Build ByteArray tests
+
+[ByteArrayMovie.as](demo/ByteArrayMovie.as) checks both byte orders, binary
+I/O interfaces, overlapping ranges, Unicode and zlib. Build with Flex and
+the Flash Player 9 `playerglobal.swc`.
+
+```sh
+./build-byte-array.sh /tmp/flashvm-bytes
+```
+
+Pass both movies to [flashvm_tests_avm2_byte_array](../../avm2_byte_array.cpp).
+The test checks exact output and AS3 errors, verifies native entry and runs
+collection after playback. With no file arguments it builds the ABC in memory.

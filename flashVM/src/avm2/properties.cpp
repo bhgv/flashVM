@@ -3,6 +3,7 @@
  * RU: Исполнять проверенный доступ к членам скрипта и экземпляра и их вызовы.
  */
 #include "activation.hpp"
+#include "byte_array.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -222,7 +223,8 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     if (!super)
     {
         const bool as3_namespace = binding.as3_member && binding.member.type != FVM_VALUE_STRING;
-        const FVM_Result core = read_core_property(receiver, core_member_key(script_.movie, binding), out, as3_namespace);
+        const bool binary = byte_array(script_.context, receiver) != 0;
+        const FVM_Result core = read_core_property(receiver, core_member_key(script_.movie, binding, binary), out, as3_namespace);
         if (core != FVM_NOT_FOUND)
         {
             return core;
@@ -465,7 +467,9 @@ FVM_Result Activation::property(const Instruction &ins)
         }
         else
         {
-            result = !super && regex_pattern(script_.context, receiver) ?
+            ByteArray *bytes = super ? 0 : byte_array(script_.context, receiver);
+            result = bytes ? ByteArrayOperation(*this).write(*bytes, core_member_key(script_.movie, binding, true), value) :
+                !super && regex_pattern(script_.context, receiver) ?
                 RegexOperation(*this).write(receiver, core_member_key(script_.movie, binding), value) :
                 write_loader(script_.context, receiver, binding.member, value);
             if (result == FVM_NOT_FOUND)

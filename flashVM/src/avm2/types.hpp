@@ -22,6 +22,9 @@ enum Type
     ObjectType,  /* Object and scalar values, with undefined coerced to null. */
     ArrayType,   /* Native Array or null. */
     RegExpType,  /* Compiled RegExp or null. */
+    ByteArrayType, /* Local binary buffer or null. */
+    DataInputType, /* Builtin IDataInput reference or null. */
+    DataOutputType, /* Builtin IDataOutput reference or null. */
     ChannelType, /* Managed flashvm.Channel or null. */
     MutexType,   /* Managed flashvm.Mutex or null. */
     TableType,   /* Managed flashvm.Table or null. */

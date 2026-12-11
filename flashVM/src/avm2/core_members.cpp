@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "array_sort_flags.h"
 #include "bound_method.hpp"
+#include "byte_array.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
@@ -21,10 +22,10 @@ namespace fvm_avm2
 
 
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
-FVM_Value core_member_key(const FVM_AVM2Movie &movie, const Property &binding)
+FVM_Value core_member_key(const FVM_AVM2Movie &movie, const Property &binding, bool binary)
 {
     FVM_Value key = binding.member;
-    if (key.type != FVM_VALUE_STRING && binding.as3_member)
+    if (key.type != FVM_VALUE_STRING && (binding.as3_member || (binary && binding.byte_array_member)))
     {
         const TraitKey &member = movie.member_names[binding.names];
         fvm_value_string_bytes(&key, member.text, member.length);
@@ -82,12 +83,14 @@ static FVM_Result read_array_option(const FVM_Value &key, FVM_Value &out)
 
 
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
-FVM_Result protect_array_sort_option(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key)
+FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key)
 {
-    FVM_Value option;
-    if (builtin_class_id(context, receiver) == NativeArray && read_array_option(key, option) == FVM_OK)
+    const GlobalNative id = builtin_class_id(context, receiver);
+    FVM_Value constant;
+    if ((id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
+        (id == NativeEndian && read_endian(key, constant) == FVM_OK))
     {
-        return raise_error(context, NativeReferenceError, "Cannot write an Array sort constant", FVM_AVM2_READ_ONLY_ERROR);
+        return raise_error(context, NativeReferenceError, "Cannot write a builtin constant", FVM_AVM2_READ_ONLY_ERROR);
     }
     return FVM_NOT_FOUND;
 }
@@ -100,6 +103,11 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     {
         return read_regexp(context, receiver, key, out);
     }
+    const ByteArray *bytes = byte_array(context, receiver);
+    if (bytes)
+    {
+        return read_byte_array(*bytes, key, out);
+    }
     if (receiver.type == FVM_VALUE_STRING && core_name(key, "length"))
     {
         size_t length;
@@ -111,6 +119,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
         return status;
     }
     const GlobalNative id = builtin_class_id(context, receiver);
+    if (id == NativeEndian)
+    {
+        return read_endian(key, out);
+    }
     if (id == NativeMath)
     {
         return read_math(key, out);
@@ -171,6 +183,11 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return RegexOperation(*this).method(receiver, key, count, args, out);
     }
+    ByteArray *bytes = byte_array(script_.context, receiver);
+    if (bytes)
+    {
+        return ByteArrayOperation(*this).method(*bytes, key, count, args, out);
+    }
     if (array_receiver(script_.context, receiver))
     {
         return visit_array(receiver, key, count, args, out);
@@ -201,6 +218,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     const bool array = array_receiver(script_.context, receiver);
     const size_t arity = array ? array_member_arity(key) :
         regex_pattern(script_.context, receiver) ? regexp_arity(key) :
+        byte_array(script_.context, receiver) ? byte_array_arity(key) :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;

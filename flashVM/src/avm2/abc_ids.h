@@ -65,6 +65,11 @@
 #define FVM_AVM2_NO_ENTRY ((size_t)-1) /* A method or binding has no script owner. */
 #define FVM_AVM2_NO_METHOD ((size_t)-1) /* This function has no enclosing method. */
 
+#define FVM_ABC_U32_FINAL_MASK 15U /* High four bits of a variable-width U32 operand. */
+#define FVM_ABC_SHORT_VALUE_MASK 0xffffUL /* Low 16 bits of pushshort's operand. */
+#define FVM_ABC_SHORT_SIGN_BIT 0x8000UL /* Signed 16-bit field's sign bit. */
+#define FVM_ABC_SHORT_MODULUS 65536L /* Width of that field for sign extension. */
+
 #define FVM_AVM2_ARGUMENT_COUNT_ERROR 1063 /* Actual count differs from the method signature. */
 #define FVM_AVM2_APPLY_ARRAY_ERROR 1116 /* Function.apply received a non-Array argument list. */
 #define FVM_AVM2_ARRAY_LENGTH_ERROR 1005 /* Invalid numeric Array constructor length. */

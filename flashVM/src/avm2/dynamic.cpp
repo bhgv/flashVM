@@ -3,6 +3,7 @@
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
 #include "activation.hpp"
+#include "byte_array.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -33,7 +34,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
     const GlobalNative builtin = builtin_class_id(context, receiver);
-    if (regex_pattern(context, receiver))
+    if (regex_pattern(context, receiver) || byte_array(context, receiver))
     {
         FVM_Value name = key;
         const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -41,7 +42,13 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         {
             return status;
         }
-        return assigned ? RegexOperation(*this).write(receiver, name, *assigned) : read_core_property(receiver, name, out);
+        if (!assigned)
+        {
+            return read_core_property(receiver, name, out);
+        }
+        ByteArray *bytes = byte_array(context, receiver);
+        return bytes ? ByteArrayOperation(*this).write(*bytes, name, *assigned) :
+            RegexOperation(*this).write(receiver, name, *assigned);
     }
     if (!assigned && array_receiver(context, receiver))
     {
@@ -55,7 +62,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return core == FVM_NOT_FOUND ? get_native(context, receiver, name, out) : core;
     }
     if (!assigned && (receiver.type == FVM_VALUE_STRING || builtin == NativeMath || builtin == NativeString ||
-        builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray))
+        builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray || builtin == NativeEndian))
     {
         FVM_Value name = key;
         const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -215,7 +222,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = static_member(movie, klass, method_.lexical_class, public_key, AnyMember) != 0;
     }
-    else if (builtin_class_id(context, receiver) == NativeArray)
+    else if (builtin_class_id(context, receiver) == NativeArray || builtin_class_id(context, receiver) == NativeEndian)
     {
         FVM_Value constant;
         present = read_core_member(context, receiver, name, constant) == FVM_OK;
@@ -224,6 +231,10 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         FVM_Value ignored;
         present = read_regexp(context, receiver, name, ignored) == FVM_OK || regexp_arity(name) != FVM_AVM2_NO_METHOD;
+    }
+    else if (const ByteArray *bytes = byte_array(context, receiver))
+    {
+        present = has_byte_array_member(*bytes, name);
     }
     else if (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
     {
