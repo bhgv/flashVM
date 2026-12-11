@@ -237,7 +237,11 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
         sample := <-desktop.debuganswers =>
             desktop.debugbusy = 0;
             desktop.debugrebuilding = 0;
-            if (desktop.localdebug != nil && sample.id != Idetools->DebugWatchPage) {
+            ending := sample.id == Idetools->DebugStop || sample.id == Idetools->DebugRestart;
+            if (ending && !sample.attached && desktop.localdebug != nil) {
+                desktop.debugattached = 0;
+                finishlocaldebug(desktop, sample.id == Idetools->DebugRestart);
+            } else if (desktop.localdebug != nil && sample.id != Idetools->DebugWatchPage) {
                 if (sample.reloaded && desktop.localrevisions != nil) {
                     commitlocalrevisions(desktop);
                 } else if (sample.id == Idetools->DebugDis && sample.status == Idedebug->Ok &&
@@ -247,15 +251,18 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                     clearlocaldebug(desktop);
                 }
             }
+            if (ending && !sample.attached) {
+                sample.id = Idetools->DebugDetach;
+            }
             if (desktop.localdebug == nil && sample.reloaded) {
                 desktop.attachedsources = attachedbuildrevisions(desktop);
                 desktop.attachedpublish = desktop.paired;
-            } else if (sample.id == Idetools->DebugDetach ||
+            } else if (ending || sample.id == Idetools->DebugDetach ||
                 (sample.status == Idedebug->Ok && (sample.id == Idetools->DebugFlash || sample.id == Idetools->DebugDis))) {
                 desktop.attachedsources = nil;
                 desktop.attachedpublish = desktop.paired;
             }
-            if (sample.reloaded || sample.id == Idetools->DebugDetach ||
+            if (sample.reloaded || ending || sample.id == Idetools->DebugDetach ||
                 (sample.status == Idedebug->Ok && (sample.id == Idetools->DebugFlash || sample.id == Idetools->DebugDis))) {
                 desktop.debugedits = nil;
             }
@@ -278,7 +285,7 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                     desktop.debuganswer = ref sample;
                 }
             }
-            if ((sample.changed || desktop.debugqueued != 0) && stroke == nil && !desktop.pointing &&
+            if ((sample.changed || ending || desktop.debugqueued != 0) && stroke == nil && !desktop.pointing &&
                 !desktop.drawing) {
                 viewchanged = 1;
             }

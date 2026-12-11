@@ -100,6 +100,9 @@ bindDesktopFloatingNote = function(note, width, height) {
             }
             var painted = _root.paintDesktopMovieWindow(note);
         }
+        if (note.debugRemote) {
+            var remote = _root.paintDesktopDebugRemote(pane, wide);
+        }
         if (note.debugWatch) {
             var drawn = _root.paintDesktopWatchPane(note.debugWatch, pane, details, []);
         }
@@ -179,7 +182,12 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, con
             note.width = 650;
             note.height = 340;
         } else {
-            if (content) {
+            if (content == "debugRemote") {
+                note.debugRemote = true;
+                note.width = 224;
+                note.height = 245;
+            }
+            if (content && !note.debugRemote) {
                 note.reference = content;
                 note.width = 475;
                 note.height = 328;

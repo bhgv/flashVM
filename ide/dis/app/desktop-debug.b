@@ -83,7 +83,7 @@ requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,
         operation = Idedebug->Break;
     Idetools->DebugClear =>
         operation = Idedebug->Clear;
-    Idetools->DebugDetach =>
+    Idetools->DebugDetach or Idetools->DebugRestart or Idetools->DebugStop =>
         operation = Idedebug->Detach;
     Idetools->DebugTaskSelect =>
         operation = Idedebug->SelectTask;

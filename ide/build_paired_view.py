@@ -92,7 +92,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60, *, symbols=False):
              "poll", "touch", "text", "source",
              "diagnostic", "diagnostic-span", "diagnostic-overlay", "debug-watch", "debug-watch-index", "debug-watch-graph", "debug-watch-pages",
              "debug-watch-page-reply", "debug-watch-page-replay", "debug-dis-watch-array",
-             "debug-displays", "debug-display-paint", "debug-display-links", "debug-display-input", "debug-display-navigation", "debug-display-camera", "debug-display-search",
+             "debug-remote", "debug-displays", "debug-display-paint", "debug-display-links", "debug-display-input", "debug-display-navigation", "debug-display-camera", "debug-display-search",
              "debug-watch-row", "debug-watch-row-data", "debug-watch-tooltip", "debug-watch-viewport", "debug-watch-view", "debug-watch-values", "debug-watch-sample", "debug-watch-removed", "debug-watch-pins", "debug-watch-format", "debug-watch-radix", "debug-watch-menu", "debug-watch-input", "debug-watch-source", "debug-watch-use", "debug-dis-stack", "debug-dis-sources", "debug-dis-display", "debug-tasks", "debug-state-file", "debug-state-records", "debug-state-restore", "debug-state-validate", "diagnostic-tooltip", "diagnostic-position",
              "editor-model", "editor-scalars", "editor-coordinates", "editor-history", "editor-keys",
              "editor-colors", "editor-token", "editor-projection", "editor-navigation", "editor-operation", "editor-source-navigation", "attached-edit-worker",

@@ -3,10 +3,16 @@
 [Русский](DEBUGGER.ru.md) · [MDI/SDI](MDI-SDI.md)
 
 Use **Scene → Movie → Debug** for a movie authored in Dis IDE. Use
-**Debug → Attach Flash** or **Debug → Attach Dis** to attach to a separate VM. For an
-attached target, **Debug → Panels** opens the position, stack and Watch
+**Debugger controls → Attach Flash** or **Debugger controls → Attach Dis** to attach to a separate VM. For an
+attached target, **Debugger controls → Panels** opens the position, stack and Watch
 windows. The IDE sends commands and receives copied snapshots through its
 [typed debugger session](dis/bridge/idedebug.m).
+
+The paired desktop's right-shelf **Debug** opens a movable **Debugger controls**
+window. The shelf menu contains **Start**, **Stop** and **Restart**. Use the
+floating window for **Pause**, **Continue**, stepping, breakpoints and
+attachment. Drag its title to move it. **Stop** ends an IDE-owned debug run
+or detaches an external target. **Restart** is for IDE-owned programs.
 
 ## Debug a movie in the graphics editor
 
@@ -90,7 +96,7 @@ progress, completion and initialization through the usual listeners. A missing
 SWF delivers `onLoadError`. `unloadClip` clears the target at the next turn of
 the guest's resource queue.
 
-For a separate FlashVM, select **Debug → Attach Flash**, open **Debug → Watch**,
+For a separate FlashVM, select **Debugger controls → Attach Flash**, open **Debugger controls → Panels**,
 and select **Clips**. **Attached Movie** shows the target's copied stage with
 the same selection, double-click and history controls. A focused clip's source
 opens in the attached debugger's existing tabs. The preview toolbar has **Pause**, **Continue**,
@@ -288,7 +294,7 @@ disvm --styx-mount-tcp 127.0.0.1 7475 --at /screen --debug-display -- \
 ```
 
 The target supplies the output movie to `/screen/.upload` using the ordinary
-player protocol. Attach via **Debug → Attach Dis**. The Dis session relays clock
+player protocol. Attach via **Debugger controls → Attach Dis**. The Dis session relays clock
 commands to its paired player. For a directly delegated player, mount its
 control service in the IDE at `/debug-display`, for example with
 `--library-bidir-fd FD --library-at /debug-display` on the IDE launcher.
@@ -318,7 +324,7 @@ Enter a replacement of the same type. The debugger applies it in the guest
 owner and takes a fresh snapshot at the same instruction. **Copy value**
 copies the displayed value to the IDE clipboard.
 
-Open **Debug → Watch** to bring the independent panel forward. In the paired
+Open **Debugger controls → Panels** to bring the independent panel forward. In the paired
 IDE, use **Locals** to expand a stopped frame and follow a reference. A repeated
 object number denotes a shared object. A cycle ends the current branch.
 Select an object, then open **Links**. Click a neighboring node to follow it.
@@ -415,10 +421,10 @@ sys->print("ab12\n");
 Use `->` to call a function exported by the loaded `Sys` module. Breakpoints
 refer to the lines in the editor buffer.
 
-**Debug → Debug** builds the current editor buffer and stops its entry in a
+**Debug → Start** builds the current editor buffer and stops its entry in a
 child task of the IDE's own DisVM. The console keeps the same standard input
 and output controls as Test. Select a task and stack frame in the debugger to
-inspect its locals. **Debug → Attach Dis** remains available for an independent
+inspect its locals. **Debugger controls → Attach Dis** remains available for an independent
 target with an existing debugger connection.
 
 To edit a local entry buffer, choose **Show in editor** in the debugger's
@@ -453,7 +459,7 @@ Relative source paths resolve from that map's directory. Keep the executable
 and symbols from the same build. The debugger checks module name and instruction
 count. Scripts launched from `.bs` already hold their symbol map in memory.
 
-Attach with **Debug → Attach Dis** to open the root source as soon as the IDE can
+Attach with **Debugger controls → Attach Dis** to open the root source as soon as the IDE can
 read it. Subsequent loaded modules add their source tabs to the same group.
 Launch the target with [`--debug-at-entry`](../disVM/runtime/debugger/debug-at-entry.md)
 to set points before the first instruction runs. To include a `.dis` module
@@ -499,7 +505,7 @@ open a local copy of the exact source used to build the remote module.
 Start the debug target with `flashvm_styx_player --symbols movie.swd` in
 addition to its connection options. Use the SWD generated for the SWF's
 DebugID. Expose the corresponding `.as`, `.as1` or `.as2` file in the IDE's
-workspace and attach via **Debug → Attach Flash**. The IDE tries the authored name
+workspace and attach via **Debugger controls → Attach Flash**. The IDE tries the authored name
 and then the same basename at its workspace root. The Watch **Source**,
 **Definition** and **Next use** commands use this file and the copied
 innermost AVM1 frame. [SWD loading and .state fields](../flashVM/doc/STYX_RPC_DEBUG.md#load-source-symbols)
@@ -602,9 +608,9 @@ Flash workers and Dis socket attachments use the ordinary run controls.
 
 ## Debug asinc tasks
 
-Attach to the paired FlashVM player and start the movie. **Debug → Watch**
+Attach to the paired FlashVM player and start the movie. **Debugger controls → Panels**
 has a **Tasks** tab with the timeline and the current AS workers. Select
-a worker, then use **Debug → Pause**, **Step**, **Next** or **Cont.**.
+a worker, then use **Debugger controls → Pause**, **Step**, **Next** or **Cont.**.
 The **Tree**, **Links** and **Pins** tabs show the selected stop. Selecting
 another worker preserves any stops already held. Select **Timeline** to
 control the movie again. This debugger executes AVM1. SWFs that require
@@ -617,7 +623,7 @@ context's SWD points. [Compiled task regression](tests/check_flash_debug_tasks.p
 
 ## StyxRPC
 
-Start both hosts with `STYXRPC_DIAGNOSTICS=1`. Open **Debug → StyxRPC** to
+Start both hosts with `STYXRPC_DIAGNOSTICS=1`. Open **Debugger controls → StyxRPC** to
 sample the C SDK transport and the peer's named registry. The report shows
 the attached player or, when using a Dis target, the IDE's own paired link.
 Server turns, pending I/O, maximum dispatch time and queued reply bytes

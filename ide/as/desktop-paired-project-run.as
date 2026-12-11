@@ -83,6 +83,7 @@ runDesktopProgramMovie = function(mode, path, fields) {
     }
     editor = [];
     editor.movieStandalone = true;
+    editor.movieLaunchFields = fields;
     editor.movieSourceLabel = path;
     editor.movieLanguage = path.substr(path.length - 3);
     if (editor.movieLanguage != "as1" && editor.movieLanguage != "as3") {

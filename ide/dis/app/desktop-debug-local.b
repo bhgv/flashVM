@@ -235,3 +235,33 @@ commitlocalrevisions(desktop: ref DesktopState)
     desktop.localrevisions = nil;
     publishlocaldebug(desktop);
 }
+
+
+# EN: Retire the detached local task through its console before optionally rebuilding its editor.
+# RU: Завершить отсоединённую локальную задачу через консоль и при необходимости пересобрать исходник.
+finishlocaldebug(desktop: ref DesktopState, restart: int)
+{
+    owner := desktop.localeditor;
+    console := desktop.localconsole;
+    source := 0;
+    for (slot := 0; slot < len desktop.windows; slot++) {
+        pane := desktop.windows[slot];
+        if (pane != nil && pane == owner) {
+            source = slot + 1;
+        }
+        if (pane != nil && pane == console) {
+            panecall(pane, Idedeskpane->Shutdown, "", nil);
+            desktop.windows[slot] = nil;
+            desktop.shown[slot].kind = 0;
+            desktop.request.operation = Idedesktop->Remove;
+            desktop.request.window = slot + 1;
+            desktop.view = deskcall(desktop.layout, desktop.request);
+            desktop.active = desktop.view.focus;
+            desktop.refresh = 1;
+        }
+    }
+    clearlocaldebug(desktop);
+    if (restart) {
+        buildcommand(desktop, source, Idetools->DebugBuffer);
+    }
+}

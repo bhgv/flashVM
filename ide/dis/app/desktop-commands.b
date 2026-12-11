@@ -307,7 +307,14 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
             requestprofile(desktop.debugger, desktop.session, desktop.profileanswers, desktop.paired,
                 command.action);
         }
-    } else if (command.action == desk->Debugger || command.action == Idetools->DebugWatch ||
+    } else if (command.action == Idetools->DebugRestart && desktop.localdebug == nil) {
+        if (desktop.debugattached) {
+            panecall(windows[1], panes->SetText, "Restart is available for programs launched by the IDE.", nil);
+        } else {
+            buildcommand(desktop, desktop.buildsource, Idetools->DebugBuffer);
+        }
+    } else if (command.action == Idetools->DebugRestart || command.action == Idetools->DebugStop ||
+        command.action == desk->Debugger || command.action == Idetools->DebugWatch ||
         command.action == Idetools->DebugTaskSelect || command.action == Idetools->DebugFrameSelect ||
         command.action == Idetools->DebugFinish ||
         command.action == Idetools->DebugPauseAll || command.action == Idetools->DebugContinueAll ||

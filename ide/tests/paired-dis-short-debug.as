@@ -53,18 +53,58 @@ shortDebug = function(editor, watch, tab) {
         var focused = _root.focusDesktopCodePane(shortEditor);
     }
     if (shortPhase == 41 && editor == shortEditor && !editor.pending) {
-        shortPhase = 5;
-        var debugged = desktopChromeCommands.push([1, 64, ""]);
+        var opened = _root.submitDesktopChrome(4, [8, 0, 0, 5]);
+        if (desktopMenuOpen == 5 && desktopMenuRows[5].length == 3 && desktopDebugRemote.pane) {
+            shortPhase = 5;
+            var debugged = _root.submitDesktopChrome(4, [8, 0, 0, 72]);
+        }
     }
     if (shortPhase == 54 && desktopDebugMenuAttached && watch.ready && watch.line == 3 &&
         tab.frame && tab.path == desktopDisDraft[0]) {
         shortPhase = 6;
-        var step = desktopChromeCommands.push([1, 42, ""]);
+        var step = _root.shortPressRemote(43);
     }
     if (shortPhase == 6 && watch.ready && watch.line == 5) {
-        shortPhase = 8;
-        var resumed = desktopChromeCommands.push([1, 40, ""]);
+        shortPhase = 61;
+        shortRetiredTask = desktopDebugTask;
+        var opened = _root.submitDesktopChrome(4, [8, 0, 0, 5]);
+        var restarted = _root.submitDesktopChrome(4, [8, 0, 0, 74]);
     }
+    if (shortPhase == 61 && watch.ready && watch.line == 3 && desktopDebugTask != shortRetiredTask) {
+        shortPhase = 62;
+        shortRetiredTask = desktopDebugTask;
+        var opened = _root.submitDesktopChrome(4, [8, 0, 0, 5]);
+        var stopped = _root.submitDesktopChrome(4, [8, 0, 0, 73]);
+    }
+    if (shortPhase == 62 && !watch.ready) {
+        shortPhase = 63;
+        var focused = _root.focusDesktopCodePane(shortEditor);
+    }
+    if (shortPhase == 63 && editor == shortEditor && !editor.pending) {
+        shortPhase = 64;
+        var opened = _root.submitDesktopChrome(4, [8, 0, 0, 5]);
+        var started = _root.submitDesktopChrome(4, [8, 0, 0, 72]);
+    }
+    if (shortPhase == 64 && watch.ready && watch.line == 3 && desktopDebugTask != shortRetiredTask) {
+        shortDebugConsole = false;
+        if (_root.shortFindDockedConsole()) {
+            shortPhase = 8;
+            var resumed = _root.shortPressRemote(41);
+        }
+    }
+};
+
+
+// EN: Press the displayed remote button at depth using the real note hit path.
+// RU: Нажать видимую кнопку пульта по её глубине через штатный поиск цели.
+shortPressRemote = function(depth) {
+    var note = desktopDebugRemote;
+    var button = note.pane.getInstanceAtDepth(depth);
+    var point = [];
+    point.x = 5;
+    point.y = 5;
+    var mapped = button.localToGlobal(point);
+    var pressed = _root.pressDesktopFloatingNote(note, point.x, point.y, 2, 1);
 };
 
 

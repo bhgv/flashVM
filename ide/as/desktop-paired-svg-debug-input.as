@@ -45,7 +45,15 @@ routeDesktopMovieDebugMenu = function(action) {
             var sent = _root.controlDesktopMovieDebug(editor, 5);
             handled = true;
         }
-        if (action == 45) {
+        if (action == 71 && !editor.remoteMovie) {
+            if (editor.movieStandalone) {
+                var restarted = _root.runDesktopProgramMovie(3, editor.movieSourceLabel, editor.movieLaunchFields);
+            } else {
+                var restarted = _root.restartDesktopEditedMovie(editor);
+            }
+            handled = true;
+        }
+        if (action == 45 || action == 72) {
             var ended = _root.stopDesktopSVGTest(editor);
             handled = true;
         }
@@ -207,7 +215,7 @@ pressDesktopFloatingNote = function(note, x, y, kind, code) {
                         var page = _root.moveDesktopCrashReportPage(note, direction);
                     }
                 } else {
-                    if (!_root.handleDesktopMovieNoteCommand(note, hit)) {
+                    if (!_root.pressDesktopDebugRemote(note, hit) && !_root.handleDesktopMovieNoteCommand(note, hit)) {
                         nativeDrag = _root.routeDesktopFloatingNoteBody(note, x, y, kind, code);
                     }
                 }
