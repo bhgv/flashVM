@@ -13,4 +13,8 @@ trace(text.scalarOffset(2));   // 3
 
 The first two characters occupy three UTF-16 code units.
 
+In SWF 9 with AVM2, access this extension through a dynamic receiver when
+compiling against the original Flash Player declarations.
+[SWF 9 implementation](../src/avm2/string_members.cpp) · [Flex test](../tests/fixtures/avm2/demo/TextNumericMovie.as)
+
 [String.scalarCount](STRING_SCALAR_COUNT.md) · [Implementation](../src/standard/string_indexed.inc) · [UTF-16 regression](../tests/standard_utf16.c)

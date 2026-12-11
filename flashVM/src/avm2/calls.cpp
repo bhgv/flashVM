@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
+#include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "scene.hpp"
@@ -153,6 +154,196 @@ FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiv
 }
 
 
+/* EN: Select intrinsic receivers without intercepting arbitrary object methods.
+ * RU: Выбрать встроенные получатели, не перехватывая методы обычных объектов. */
+static bool core_receiver(FVM_Context *context, const FVM_Value &receiver)
+{
+    const GlobalNative id = builtin_class_id(context, receiver);
+    return receiver.type == FVM_VALUE_STRING || id == NativeString || id == NativeMath;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_Value &key,
+                                          size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Value name = key;
+    FVM_Result result;
+    if (core_receiver(script_.context, receiver))
+    {
+        result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        result = call_core_member(receiver, name, count, args, out);
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
+    }
+    FVM_Value function;
+    result = access_late(receiver, name, 0, function);
+    if (result == FVM_OK)
+    {
+        FVM_ObjectRootScope root(script_.context, function.type == FVM_VALUE_OBJECT ? function.object : 0);
+        return call_value(function, receiver, count, args, out);
+    }
+    if (name.type == FVM_VALUE_STRING && (result == FVM_NOT_FOUND || result == FVM_UNSUPPORTED))
+    {
+        return call_native(script_.context, receiver, name, static_cast<unsigned int>(count), args, out);
+    }
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &receiver,
+                                     const FVM_Value *args, FVM_Value &value)
+{
+    FVM_Result result;
+    const Property &binding = script_.movie.properties[ins.index];
+    const bool super = ins.opcode == CallSuper || ins.opcode == CallSuperVoid;
+    const bool native_global = !super && binding.entry == FVM_AVM2_NO_ENTRY && script_.owns(receiver);
+    const FunctionMember native_function = super ? NoFunctionMember :
+        function_member(script_.movie, receiver, binding);
+    FVM_Value call_receiver = receiver;
+    if (ins.opcode == CallPropLex)
+    {
+        default_value(ObjectType, call_receiver);
+    }
+    result = !super && ins.opcode != ConstructProp && core_receiver(script_.context, receiver) ?
+        call_core_member(receiver, core_member_key(script_.movie, binding), ins.arguments, args, value) : FVM_NOT_FOUND;
+    if (result != FVM_NOT_FOUND)
+    {
+        return result;
+    }
+    if (ins.opcode == ConstructProp)
+    {
+        FVM_Value klass;
+        result = read_property(receiver, binding, klass);
+        if (result == FVM_OK)
+        {
+            FVM_ObjectRootScope root(script_.context, klass.type == FVM_VALUE_OBJECT ? klass.object : 0);
+            result = construct(klass, ins.arguments, args, value);
+        }
+    }
+    else if (native_function == FunctionCall || native_function == FunctionApply)
+    {
+        result = call_function_member(receiver, native_function, ins.arguments, args, value);
+    }
+    else if (!super && binding.as3_member && binding.member.type != FVM_VALUE_STRING &&
+             receiver.type == FVM_VALUE_OBJECT && receiver.object &&
+             receiver.object->resource_kind == FVM_RESOURCE_ARRAY)
+    {
+        const TraitKey &key = script_.movie.member_names[binding.names];
+        FVM_Value name;
+        result = fvm_value_string_bytes(&name, key.text, key.length);
+        if (result == FVM_OK)
+        {
+            result = call_array_builtin(script_.context, receiver.object, name,
+                static_cast<unsigned int>(ins.arguments), args, value);
+        }
+    }
+    else if (!super && binding.binding == MethodBinding && script_.owns_entry(binding.entry, receiver))
+    {
+        result = call_script(binding.target, receiver, ins.arguments, args, value);
+    }
+    else if (native_global && binding.native == NativeTrace)
+    {
+        result = trace_values(ins.arguments, args);
+    }
+    else if (native_global && binding.native == NativeArray)
+    {
+        result = construct_array(ins.arguments, args, value);
+    }
+    else if (native_global && binding.native == NativeObject)
+    {
+        result = construct_object(ins.arguments, args, value);
+    }
+    else if (native_global && is_scalar_class(binding.native))
+    {
+        result = scalar_class_call(binding.native, ins.arguments, args, value);
+    }
+    else if (native_global && is_error_type(error_type(binding.native)))
+    {
+        result = construct_error(script_.context, binding.native, ins.arguments, args, value);
+    }
+    else if (!super && ((binding.binding == SlotBinding && script_.owns_entry(binding.entry, receiver)) ||
+                        activation_scope(script_.movie, receiver)))
+    {
+        FVM_Value function;
+        result = read_property(receiver, binding, function);
+        if (result == FVM_OK)
+        {
+            result = call_value(function, call_receiver, ins.arguments, args, value);
+        }
+    }
+    else if (!native_global)
+    {
+        const size_t klass = class_index(script_.movie, receiver);
+        const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
+        const ClassMember *member;
+        result = lookup_member(klass, target, binding, ReadMember, super, member);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (member)
+        {
+            if (member->binding == MethodBinding)
+            {
+                result = call_script(member->target, receiver, ins.arguments, args, value);
+            }
+            else
+            {
+                FVM_Value function;
+                result = read_property(receiver, binding, function, super);
+                if (result == FVM_OK)
+                {
+                    result = call_value(function, call_receiver, ins.arguments, args, value);
+                }
+            }
+        }
+        else if (klass != FVM_AVM2_NO_CLASS)
+        {
+            result = FVM_NOT_FOUND;
+        }
+        else
+        {
+            result = call_loader(script_, receiver, binding.member, ins.arguments, args, value);
+            if (result == FVM_NOT_FOUND)
+            {
+                if (target.storage && !super && binding.member.type == FVM_VALUE_STRING &&
+                    (!loader_instance(script_.context, DisplayObjectType, receiver) ||
+                     !has_display_method(binding.member)))
+                {
+                    FVM_Value function;
+                    result = read_property(receiver, binding, function);
+                    if (result == FVM_OK)
+                    {
+                        result = call_value(function, call_receiver, ins.arguments, args, value);
+                    }
+                }
+                else if (loader_instance(script_.context, DisplayObjectType, receiver))
+                {
+                    result = call_display(receiver.object, binding.member, ins.arguments, args, script_.work, value);
+                }
+                else
+                {
+                    result = call_data(receiver, call_receiver, binding.member, ins.arguments, args, value);
+                }
+            }
+        }
+    }
+    else
+    {
+        result = FVM_UNSUPPORTED;
+    }
+    return result;
+}
+
+
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::call(const Instruction &ins)
 {
@@ -170,18 +361,7 @@ FVM_Result Activation::call(const Instruction &ins)
     }
     else if (late)
     {
-        const FVM_Value &key = stack_[receiver_at + 1];
-        FVM_Value function;
-        result = access_late(receiver, key, 0, function);
-        if (result == FVM_OK)
-        {
-            FVM_ObjectRootScope root(script_.context, function.type == FVM_VALUE_OBJECT ? function.object : 0);
-            result = call_value(function, receiver, ins.arguments, args, value);
-        }
-        else if (key.type == FVM_VALUE_STRING && (result == FVM_NOT_FOUND || result == FVM_UNSUPPORTED))
-        {
-            result = call_native(script_.context, receiver, key, static_cast<unsigned int>(ins.arguments), args, value);
-        }
+        result = call_late_property(receiver, stack_[receiver_at + 1], ins.arguments, args, value);
     }
     else if (ins.opcode == CallStatic)
     {
@@ -193,138 +373,7 @@ FVM_Result Activation::call(const Instruction &ins)
     }
     else
     {
-        const Property &binding = script_.movie.properties[ins.index];
-        const bool super = ins.opcode == CallSuper || ins.opcode == CallSuperVoid;
-        const bool native_global = !super && binding.entry == FVM_AVM2_NO_ENTRY && script_.owns(receiver);
-        const FunctionMember native_function = super ? NoFunctionMember :
-            function_member(script_.movie, receiver, binding);
-        FVM_Value call_receiver = receiver;
-        if (ins.opcode == CallPropLex)
-        {
-            default_value(ObjectType, call_receiver);
-        }
-        if (ins.opcode == ConstructProp)
-        {
-            FVM_Value klass;
-            result = read_property(receiver, binding, klass);
-            if (result == FVM_OK)
-            {
-                FVM_ObjectRootScope root(script_.context, klass.type == FVM_VALUE_OBJECT ? klass.object : 0);
-                result = construct(klass, ins.arguments, args, value);
-            }
-        }
-        else if (native_function == FunctionCall || native_function == FunctionApply)
-        {
-            result = call_function_member(receiver, native_function, ins.arguments, args, value);
-        }
-        else if (!super && binding.as3_member && binding.member.type != FVM_VALUE_STRING &&
-                 receiver.type == FVM_VALUE_OBJECT && receiver.object &&
-                 receiver.object->resource_kind == FVM_RESOURCE_ARRAY)
-        {
-            const TraitKey &key = script_.movie.member_names[binding.names];
-            FVM_Value name;
-            result = fvm_value_string_bytes(&name, key.text, key.length);
-            if (result == FVM_OK)
-            {
-                result = call_array_builtin(script_.context, receiver.object, name,
-                    static_cast<unsigned int>(ins.arguments), args, value);
-            }
-        }
-        else if (!super && binding.binding == MethodBinding && script_.owns_entry(binding.entry, receiver))
-        {
-            result = call_script(binding.target, receiver, ins.arguments, args, value);
-        }
-        else if (native_global && binding.native == NativeTrace)
-        {
-            result = trace_values(ins.arguments, args);
-        }
-        else if (native_global && binding.native == NativeArray)
-        {
-            result = construct_array(ins.arguments, args, value);
-        }
-        else if (native_global && binding.native == NativeObject)
-        {
-            result = construct_object(ins.arguments, args, value);
-        }
-        else if (native_global && is_scalar_class(binding.native))
-        {
-            result = scalar_class_call(binding.native, ins.arguments, args, value);
-        }
-        else if (native_global && is_error_type(error_type(binding.native)))
-        {
-            result = construct_error(script_.context, binding.native, ins.arguments, args, value);
-        }
-        else if (!super && ((binding.binding == SlotBinding && script_.owns_entry(binding.entry, receiver)) ||
-                            activation_scope(script_.movie, receiver)))
-        {
-            FVM_Value function;
-            result = read_property(receiver, binding, function);
-            if (result == FVM_OK)
-            {
-                result = call_value(function, call_receiver, ins.arguments, args, value);
-            }
-        }
-        else if (!native_global)
-        {
-            const size_t klass = class_index(script_.movie, receiver);
-            const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
-            const ClassMember *member;
-            result = lookup_member(klass, target, binding, ReadMember, super, member);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            if (member)
-            {
-                if (member->binding == MethodBinding)
-                {
-                    result = call_script(member->target, receiver, ins.arguments, args, value);
-                }
-                else
-                {
-                    FVM_Value function;
-                    result = read_property(receiver, binding, function, super);
-                    if (result == FVM_OK)
-                    {
-                        result = call_value(function, call_receiver, ins.arguments, args, value);
-                    }
-                }
-            }
-            else if (klass != FVM_AVM2_NO_CLASS)
-            {
-                result = FVM_NOT_FOUND;
-            }
-            else
-            {
-                result = call_loader(script_, receiver, binding.member, ins.arguments, args, value);
-                if (result == FVM_NOT_FOUND)
-                {
-                    if (target.storage && !super && binding.member.type == FVM_VALUE_STRING &&
-                        (!loader_instance(script_.context, DisplayObjectType, receiver) ||
-                         !has_display_method(binding.member)))
-                    {
-                        FVM_Value function;
-                        result = read_property(receiver, binding, function);
-                        if (result == FVM_OK)
-                        {
-                            result = call_value(function, call_receiver, ins.arguments, args, value);
-                        }
-                    }
-                    else if (loader_instance(script_.context, DisplayObjectType, receiver))
-                    {
-                        result = call_display(receiver.object, binding.member, ins.arguments, args, script_.work, value);
-                    }
-                    else
-                    {
-                        result = call_data(receiver, call_receiver, binding.member, ins.arguments, args, value);
-                    }
-                }
-            }
-        }
-        else
-        {
-            result = FVM_UNSUPPORTED;
-        }
+        result = call_property(ins, receiver, args, value);
     }
     if (result == FVM_OK)
     {

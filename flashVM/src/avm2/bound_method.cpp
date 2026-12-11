@@ -19,7 +19,10 @@ enum MethodSlot
     MethodDomain,   /* Managed movie domain. */
     MethodReceiver, /* Original this value. */
     MethodIndex,    /* Verified method index within that domain. */
-    MethodScope     /* First captured scope of an unbound closure. */
+    MethodScope,    /* First captured scope of an unbound closure. */
+    IntrinsicKey = MethodScope, /* Counted name when MethodIndex is absent. */
+    IntrinsicEntry, /* Script entry retaining the builtin's movie domain. */
+    IntrinsicArity  /* Number reported by Function.length. */
 };
 
 
@@ -133,11 +136,43 @@ FVM_Result bind_method(Script &script, size_t index, const FVM_Value &receiver, 
 
 
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+FVM_Result bind_core_method(Script &script, const FVM_Value &receiver, const FVM_Value &key, size_t arity, FVM_Value &out)
+{
+    fvm_detail::vector<FVM_Value> values(1);
+    values[0] = key;
+    FVM_ValueVectorRootScope roots(script.context, values);
+    FVM_Object *function = 0;
+    const FVM_Result result = fvm_object_create(script.context, &function);
+    if (result == FVM_OK)
+    {
+        FVM_ObjectRootScope retained(script.context, function);
+        function->resource_kind = FVM_RESOURCE_AVM2_FUNCTION;
+        function->indexed[MethodDomain] = object(script.movie.resource);
+        function->indexed[MethodReceiver] = receiver;
+        function->indexed[IntrinsicKey] = values[0];
+        function->indexed[IntrinsicEntry] = number(static_cast<double>(script.index));
+        function->indexed[IntrinsicArity] = number(static_cast<double>(arity));
+        out = object(function);
+    }
+    return result;
+}
+
+
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+size_t core_function_arity(const FVM_Object *function)
+{
+    return function_index(function) == FVM_AVM2_NO_METHOD ?
+        static_cast<size_t>(load_slot(function, IntrinsicArity).number) : FVM_AVM2_NO_METHOD;
+}
+
+
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 bool same_method(const FVM_Object *first, const FVM_Object *second)
 {
     FVM_Object *receiver = load_object(first, MethodReceiver);
     return first == second || (receiver && receiver == load_object(second, MethodReceiver) &&
         load_object(first, MethodDomain) == load_object(second, MethodDomain) &&
+        function_index(first) != FVM_AVM2_NO_METHOD &&
         load_slot(first, MethodIndex).number == load_slot(second, MethodIndex).number);
 }
 
@@ -152,7 +187,8 @@ FVM_Object *function_domain(const FVM_Object *function)
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 size_t function_index(const FVM_Object *function)
 {
-    return static_cast<size_t>(load_slot(function, MethodIndex).number);
+    const FVM_Value index = load_slot(function, MethodIndex);
+    return index.type == FVM_VALUE_NUMBER ? static_cast<size_t>(index.number) : FVM_AVM2_NO_METHOD;
 }
 
 
@@ -249,13 +285,28 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
     FVM_AVM2Movie *movie = fvm_avm2_domain_plan(function_domain(function));
     FVM_Object *root = 0;
     const size_t index = function_index(function);
-    if (!movie || movie->fault != FVM_OK || index >= movie->methods.size() ||
+    if (!movie || movie->fault != FVM_OK ||
         private_object(movie->library, "root", root) != FVM_OK)
     {
         return FVM_ERROR;
     }
-    const Method &method = movie->methods[index];
     const FVM_Value bound = load_slot(function, MethodReceiver);
+    if (index == FVM_AVM2_NO_METHOD)
+    {
+        const FVM_Value key = load_slot(function, IntrinsicKey);
+        const size_t entry = static_cast<size_t>(load_slot(function, IntrinsicEntry).number);
+        if (key.type != FVM_VALUE_STRING || entry >= movie->visible)
+        {
+            return FVM_ERROR;
+        }
+        Script intrinsic(context, *movie, entry, root, work);
+        return fvm_native_result(context, Activation::invoke_core(intrinsic, bound, key, count, args, available, depth, out), &out);
+    }
+    if (index >= movie->methods.size())
+    {
+        return FVM_ERROR;
+    }
+    const Method &method = movie->methods[index];
     Script script(context, *movie, method.entry, root, work);
     if (method.enclosing == FVM_AVM2_NO_METHOD)
     {

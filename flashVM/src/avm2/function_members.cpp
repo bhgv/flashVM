@@ -45,6 +45,12 @@ FunctionMember function_member(const FVM_AVM2Movie &movie, const FVM_Value &rece
 /* EN/RU: See function_members.hpp. / См. function_members.hpp. */
 FVM_Result function_length(const FVM_Object *function, FVM_Value &out)
 {
+    const size_t arity = core_function_arity(function);
+    if (arity != FVM_AVM2_NO_METHOD)
+    {
+        fvm_value_number(&out, static_cast<double>(arity));
+        return FVM_OK;
+    }
     const FVM_AVM2Movie *domain = fvm_avm2_domain_plan(function_domain(function));
     const size_t index = function_index(function);
     if (!domain || index >= domain->methods.size())

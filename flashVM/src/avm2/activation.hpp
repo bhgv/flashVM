@@ -175,6 +175,33 @@ class Activation
     FVM_Result scalar_class_call(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Call a core method with rooted arguments, or return NOT_FOUND before dispatch.
+     * RU: Вызвать встроенный метод с удерживаемыми аргументами либо вернуть NOT_FOUND до вызова. */
+    FVM_Result call_core_member(const FVM_Value &receiver, const FVM_Value &key,
+                                size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Call Math using AVM2 conversion of its rooted arguments.
+     * RU: Вызвать Math с преобразованием удерживаемых аргументов AVM2. */
+    FVM_Result call_math(const FVM_Value &key, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Call a String method with a rooted receiver and arguments.
+     * RU: Вызвать метод String с удерживаемыми получателем и аргументами. */
+    FVM_Result call_string(const FVM_Value &receiver, const FVM_Value &key,
+                           size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Coerce each fromCharCode argument to a UTF-16 code unit.
+     * RU: Привести каждый аргумент fromCharCode к единице UTF-16. */
+    FVM_Result string_from_codes(size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Read a scalar property or bind a supported intrinsic to receiver.
+     * RU: Прочитать свойство скаляра либо связать встроенный метод с receiver. */
+    FVM_Result read_core_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out);
+
+
     /* [GC:] EN: Emit a space-separated trace line from count rooted arguments.
      * RU: Вывести строку trace с пробелами между count удерживаемыми аргументами. */
     FVM_Result trace_values(size_t count, const FVM_Value *args);
@@ -230,12 +257,28 @@ class Activation
                         size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Dispatch a verified static property call with rooted arguments.
+     * RU: Выполнить проверенный вызов по статическому имени с удерживаемыми аргументами. */
+    FVM_Result call_property(const Instruction &ins, const FVM_Value &receiver, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Resolve and call the supplied public key, retaining the selected function.
+     * RU: Разрешить публичный ключ и вызвать его с удержанием найденной функции. */
+    FVM_Result call_late_property(const FVM_Value &receiver, const FVM_Value &key,
+                                  size_t count, const FVM_Value *args, FVM_Value &out);
+
+
     /* [GC:] EN: Construct an authored instance or delegate to the existing native constructors.
      * RU: Создать экземпляр авторского класса или вызвать существующий нативный конструктор. */
     FVM_Result construct(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
   public:
+
+    /* [GC:] EN: Invoke a rooted native closure using its owner's budget and domain.
+     * RU: Вызвать удерживаемый нативный метод с бюджетом и доменом владельца. */
+    static FVM_Result invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key,
+                                  size_t count, const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out);
 
     /* [GC:] EN: Charge one instruction. poll services the shared background collector
      * with this activation's locals, operand stack and scopes already rooted.

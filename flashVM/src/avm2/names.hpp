@@ -55,7 +55,8 @@ enum GlobalNative
     NativeFunction,            /* Global Function type token. */
     NativeUndefined,           /* Global missing-value constant. */
     NativeNaN,                 /* Global quiet NaN constant. */
-    NativeInfinity             /* Global positive infinity constant. */
+    NativeInfinity,            /* Global positive infinity constant. */
+    NativeMath                 /* Global AS3 Math class token. */
 };
 
 

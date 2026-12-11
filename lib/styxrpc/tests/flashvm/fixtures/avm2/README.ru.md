@@ -57,3 +57,12 @@ libstyxrpc с параметрами `STYXRPC_DISVM_SOURCE`, `STYXRPC_DISVM_BUIL
 Передайте созданный `StaticCellMovie.swf` как `--interface-movie` в
 [парный тест](../../avm2_cells.py). Запустите с флагами `--jit` и `--tcp`
 и без них, чтобы проверить оба режима исполнения и оба транспорта.
+
+## Тест строковой ячейки
+
+[TextCellMovie.as](bridge/TextCellMovie.as) читает строку Limbo через живой Ref,
+разбивает её, находит границу UTF-16 с помощью `scalarOffset` и записывает
+строку обратно в Limbo. Math вычисляет результат для числовой ячейки.
+При сборке фильма выше укажите `bridge/TextCellMovie.as` как исходник
+и `TextCellMovie.swf` как результат. Передайте фильм в
+[парный тест](../../avm2_cells.py) через `--text-movie`.

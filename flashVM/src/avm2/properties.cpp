@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
+#include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
@@ -217,6 +218,14 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super)
 {
+    if (!super)
+    {
+        const FVM_Result core = read_core_property(receiver, core_member_key(script_.movie, binding), out);
+        if (core != FVM_NOT_FOUND)
+        {
+            return core;
+        }
+    }
     if (!super && function_member(script_.movie, receiver, binding) == FunctionLength)
     {
         return function_length(receiver.object, out);

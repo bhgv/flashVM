@@ -271,6 +271,10 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {
             out.native = NativeInfinity;
         }
+        else if (matches(text, "Math", sizeof("Math") - 1))
+        {
+            out.native = NativeMath;
+        }
     }
     struct ClassName
     {

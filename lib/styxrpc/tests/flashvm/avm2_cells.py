@@ -17,7 +17,7 @@ def main():
     for field in ("source", "runtime", "limbo", "player"):
         parser.add_argument("--" + field, type=lambda path: Path(path).resolve(), required=True)
     movie_source = parser.add_mutually_exclusive_group(required=True)
-    for field in ("generator", "interface-movie"):
+    for field in ("generator", "interface-movie", "text-movie"):
         movie_source.add_argument("--" + field, type=lambda path: Path(path).resolve())
     parser.add_argument("--jit", action="store_true")
     parser.add_argument("--tcp", action="store_true")
@@ -32,6 +32,9 @@ def main():
         if args.interface_movie:
             copyfile(args.interface_movie, movie)
             trace = ("PASS AVM2 interface called a native Ref",)
+        elif args.text_movie:
+            copyfile(args.text_movie, movie)
+            trace = ("PASS AVM2 text updated a native Ref",)
         else:
             subprocess.run([args.generator, "--paired-swf", movie], check=True, timeout=15)
         for module in ("styxvalue", "styxnamed"):

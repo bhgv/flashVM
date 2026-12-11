@@ -35,6 +35,18 @@ recvupdated(port: ref RecordPort): ref Table
     pick msg := port.recv() {
     Reference =>
         return msg.target;
+    Textval =>
+        text := named->shareval(ref Value.Textual(array of byte "text:Я🙂50"));
+        view := text.view();
+        text.close();
+        port.send(ref RecordMessage.Reference(view));
+        changed := recvref(port);
+        if (view.asstring() != "TEXT:Я🙂" || changed.asstring() != view.asstring()) {
+            raise "wrong AVM2 text through live lease";
+        }
+        changed.close();
+        view.close();
+        return recvref(port);
     Boolval =>
         fields := array[] of {
             Styxvalue->Field("base", ref Value.Numeric(40.0)),

@@ -3,6 +3,7 @@
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
 #include "activation.hpp"
+#include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
@@ -30,6 +31,14 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
 {
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
+    const GlobalNative builtin = builtin_class_id(context, receiver);
+    if (!assigned && (receiver.type == FVM_VALUE_STRING || builtin == NativeMath || builtin == NativeString ||
+        builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber))
+    {
+        FVM_Value name = key;
+        const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        return converted == FVM_OK ? read_core_property(receiver, name, out) : converted;
+    }
     const size_t klass = class_index(movie, receiver);
     const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(movie, receiver) : Instance();
     if (klass == FVM_AVM2_NO_CLASS && !target.storage)

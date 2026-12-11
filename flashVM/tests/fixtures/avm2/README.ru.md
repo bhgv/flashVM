@@ -267,3 +267,17 @@ Flash Player 9.
 Передайте оба фильма тесту [flashvm_tests_avm2_primitives](../../avm2_primitives.cpp).
 Он составляет ABC для проверки `convert_o` на скаляре, null и undefined
 и проверяет вход в выбранный режим исполнения.
+
+## Сборка тестов строк и Math
+
+[TextNumericMovie.as](demo/TextNumericMovie.as) проверяет индексы UTF-16,
+встроенные нули, методы по вычисляемым именам, извлечённые функции, преобразования
+Math и числовые константы. Операции String с RegExp ещё предстоят.
+Для Flex нужен `playerglobal.swc` Flash Player 9.
+
+```sh
+./build-text-numeric.sh /tmp/flashvm-text
+```
+
+Передайте оба фильма тесту [flashvm_tests_avm2_text_numeric](../../avm2_text_numeric.cpp).
+Без аргументов тест также составляет и исполняет ABC в памяти.

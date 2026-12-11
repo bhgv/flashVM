@@ -13,4 +13,8 @@ trace(text.scalarCount(1, 3));   // 1
 
 The indices surround the complete supplementary character.
 
+In SWF 9 with AVM2, access this extension through a dynamic receiver when
+compiling against the original Flash Player declarations.
+[SWF 9 implementation](../src/avm2/string_members.cpp) · [Flex test](../tests/fixtures/avm2/demo/TextNumericMovie.as)
+
 [String.scalarOffset](STRING_SCALAR_OFFSET.md) · [Implementation](../src/standard/string_indexed.inc) · [UTF-16 regression](../tests/standard_utf16.c)

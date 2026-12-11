@@ -263,3 +263,17 @@ Flash Player 9 `playerglobal.swc`.
 Pass both movies to [flashvm_tests_avm2_primitives](../../avm2_primitives.cpp).
 It assembles ABC to exercise `convert_o` on a scalar, null and undefined
 and checks that both engines actually enter their selected execution path.
+
+## Build text and Math tests
+
+[TextNumericMovie.as](demo/TextNumericMovie.as) tests UTF-16 indices, embedded
+zeroes, methods selected by computed names, extracted Functions, Math
+coercions and numeric constants. RegExp-based String operations are pending.
+Use the Flash Player 9 `playerglobal.swc` with the Flex SDK.
+
+```sh
+./build-text-numeric.sh /tmp/flashvm-text
+```
+
+Pass both movies to [flashvm_tests_avm2_text_numeric](../../avm2_text_numeric.cpp).
+With no file arguments the test still assembles and runs ABC in memory.

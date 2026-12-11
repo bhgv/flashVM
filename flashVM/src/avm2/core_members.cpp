@@ -1,0 +1,169 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Resolve AVM2 intrinsic namespaces and read scalar constants.
+ * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
+ */
+#include "activation.hpp"
+#include "bound_method.hpp"
+#include "core_members.hpp"
+#include "loader.hpp"
+#include "../avm1/encoding_constants.h"
+#include "../core/numeric_constants.h"
+#include "../core/string_internal.hpp"
+#include "../standard/math_constants.h"
+#include <limits>
+
+namespace fvm_avm2
+{
+
+
+/* EN/RU: See core_members.hpp. / См. core_members.hpp. */
+FVM_Value core_member_key(const FVM_AVM2Movie &movie, const Property &binding)
+{
+    FVM_Value key = binding.member;
+    if (key.type != FVM_VALUE_STRING && binding.as3_member)
+    {
+        const TraitKey &member = movie.member_names[binding.names];
+        fvm_value_string_bytes(&key, member.text, member.length);
+    }
+    return key;
+}
+
+
+/* EN/RU: See core_members.hpp. / См. core_members.hpp. */
+bool core_name(const FVM_Value &key, const char *name)
+{
+    const size_t size = std::strlen(name);
+    return key.type == FVM_VALUE_STRING && fvm_string_size(key) == size &&
+        !std::memcmp(key.string, name, size);
+}
+
+
+/* EN: Return one of the shared Math constants by exact name.
+ * RU: Вернуть общую константу Math по точному имени. */
+static FVM_Result read_math(const FVM_Value &key, FVM_Value &out)
+{
+    const char *const names[] = {"E", "LN10", "LN2", "LOG10E", "LOG2E", "PI", "SQRT1_2", "SQRT2"};
+    const double values[] = {FVM_MATH_CONSTANT_E, FVM_MATH_CONSTANT_LN10, FVM_MATH_CONSTANT_LN2,
+        FVM_MATH_CONSTANT_LOG10E, FVM_MATH_CONSTANT_LOG2E, FVM_MATH_CONSTANT_PI,
+        FVM_MATH_CONSTANT_SQRT1_2, FVM_MATH_CONSTANT_SQRT2};
+    for (size_t i = 0; i < FVM_MATH_CONSTANT_COUNT; ++i)
+    {
+        if (core_name(key, names[i]))
+        {
+            fvm_value_number(&out, values[i]);
+            return FVM_OK;
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: See core_members.hpp. / См. core_members.hpp. */
+FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
+{
+    if (receiver.type == FVM_VALUE_STRING && core_name(key, "length"))
+    {
+        size_t length;
+        const FVM_Result status = fvm_string_unit_count(receiver, length);
+        if (status == FVM_OK)
+        {
+            fvm_value_number(&out, static_cast<double>(length));
+        }
+        return status;
+    }
+    const GlobalNative id = builtin_class_id(context, receiver);
+    if (id == NativeMath)
+    {
+        return read_math(key, out);
+    }
+    if (id != NativeNumber && id != NativeInt && id != NativeUInt)
+    {
+        return FVM_NOT_FOUND;
+    }
+    double value;
+    if (core_name(key, "MIN_VALUE"))
+    {
+        value = id == NativeNumber ? std::numeric_limits<double>::denorm_min() :
+            id == NativeInt ? FVM_INT32_MIN_NUMBER : 0;
+    }
+    else if (core_name(key, "MAX_VALUE"))
+    {
+        value = id == NativeNumber ? std::numeric_limits<double>::max() :
+            id == NativeInt ? FVM_INT32_MAX_NUMBER : FVM_UINT32_MAX_NUMBER;
+    }
+    else if (id == NativeNumber && core_name(key, "NaN"))
+    {
+        value = std::numeric_limits<double>::quiet_NaN();
+    }
+    else if (id == NativeNumber && core_name(key, "POSITIVE_INFINITY"))
+    {
+        value = std::numeric_limits<double>::infinity();
+    }
+    else if (id == NativeNumber && core_name(key, "NEGATIVE_INFINITY"))
+    {
+        value = -std::numeric_limits<double>::infinity();
+    }
+    else
+    {
+        return FVM_NOT_FOUND;
+    }
+    fvm_value_number(&out, value);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Value &key,
+                                       size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (key.type != FVM_VALUE_STRING)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (receiver.type == FVM_VALUE_STRING)
+    {
+        return call_string(receiver, key, count, args, out);
+    }
+    const GlobalNative id = builtin_class_id(script_.context, receiver);
+    if (id == NativeMath)
+    {
+        return call_math(key, count, args, out);
+    }
+    if (id == NativeString && core_name(key, "fromCharCode"))
+    {
+        return string_from_codes(count, args, out);
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
+{
+    const FVM_Result read = read_core_member(script_.context, receiver, key, out);
+    if (read != FVM_NOT_FOUND)
+    {
+        return read;
+    }
+    const GlobalNative id = builtin_class_id(script_.context, receiver);
+    const size_t arity = receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
+        id == NativeMath ? math_member_arity(key) :
+        id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;
+    return arity == FVM_AVM2_NO_METHOD ? FVM_NOT_FOUND : bind_core_method(script_, receiver, key, arity, out);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key,
+                                   size_t count, const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out)
+{
+    if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH)
+    {
+        return FVM_ERROR;
+    }
+    Method intrinsic = Method();
+    intrinsic.lexical_class = FVM_AVM2_NO_CLASS;
+    Activation frame(script, intrinsic, 0, 0, available, depth);
+    return frame.call_core_member(receiver, key, count, args, out);
+}
+}

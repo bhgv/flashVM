@@ -433,6 +433,10 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
                       unsigned int count, const FVM_Value *args, FVM_AsyncWorkerSetup *setup,
                       FVM_Worker **out)
 {
+    if (function_index(function) == FVM_AVM2_NO_METHOD)
+    {
+        return FVM_UNSUPPORTED;
+    }
     FVM_Object *domain = function_domain(function);
     if (function->owner != owner || !loader_scope_active(domain))
     {

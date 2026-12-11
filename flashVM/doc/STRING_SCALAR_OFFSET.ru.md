@@ -13,4 +13,8 @@ trace(text.scalarOffset(2));   // 3
 
 Первые два символа занимают три единицы UTF-16.
 
+При сборке SWF 9 с AVM2 по исходным объявлениям Flash Player вызывайте
+расширение через получатель с динамическим типом.
+[Реализация SWF 9](../src/avm2/string_members.cpp) · [Тест Flex](../tests/fixtures/avm2/demo/TextNumericMovie.as)
+
 [String.scalarCount](STRING_SCALAR_COUNT.ru.md) · [Реализация](../src/standard/string_indexed.inc) · [Проверка UTF-16](../tests/standard_utf16.c)

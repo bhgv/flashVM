@@ -59,3 +59,12 @@ From this directory, compile the fixture using the Flex settings above.
 Pass the resulting `StaticCellMovie.swf` to the [paired harness](../../avm2_cells.py)
 as `--interface-movie`. Run with and without `--jit` and `--tcp` to
 exercise both execution engines and transports.
+
+## Text cell fixture
+
+[TextCellMovie.as](bridge/TextCellMovie.as) reads a Limbo-owned string through
+a live Ref, splits it, finds a UTF-16 boundary with `scalarOffset` and writes
+the updated string back to Limbo. Math computes the concurrent numeric result.
+For the movie compilation above, use `bridge/TextCellMovie.as` as the source
+and `TextCellMovie.swf` as the output. Pass the file to the
+[paired harness](../../avm2_cells.py) with `--text-movie`.

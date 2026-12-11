@@ -15,6 +15,16 @@ namespace fvm_avm2
 FVM_Result bind_method(Script &script, size_t index, const FVM_Value &receiver, FVM_Value &out);
 
 
+/* [GC:] EN: Retain an intrinsic's counted name, receiver and original script domain.
+ * RU: Удержать имя встроенного метода, получателя и домен исходного скрипта. */
+FVM_Result bind_core_method(Script &script, const FVM_Value &receiver, const FVM_Value &key, size_t arity, FVM_Value &out);
+
+
+/* EN: Read the stored intrinsic arity, or NO_METHOD for an ABC method.
+ * RU: Прочитать арность встроенного метода, для метода ABC вернуть NO_METHOD. */
+size_t core_function_arity(const FVM_Object *function);
+
+
 /* EN: Compare receiver, domain and method identities for listener lookup.
  * RU: Сравнить идентификаторы получателя, домена и метода при поиске слушателя. */
 bool same_method(const FVM_Object *first, const FVM_Object *second);

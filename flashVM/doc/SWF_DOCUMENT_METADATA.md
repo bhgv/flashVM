@@ -75,9 +75,18 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 кодовым единицам UTF-16 с учётом встроенных нулей. При NaN обычные
 сравнения порядка дают false, а отрицательные переходы `ifnlt`, `ifnle`,
 `ifngt` и `ifnge` срабатывают. Равенство двух объектов проверяет их
-идентичность. Операции, которым нужно вызвать AVM2-преобразование объекта
-в примитив, пока не поддерживаются.
+идентичность. Преобразования авторских и обычных объектов вызывают их
+публичные `valueOf` и `toString` в порядке, заданном операцией.
 [Обработчики операций](../src/avm2/scalar.cpp) · [Тест SWF 9](../tests/avm2_scalar.cpp)
+
+Строковый профиль включает `length`, `charAt`, `charCodeAt`, `slice`,
+`substring`, `substr`, `indexOf`, `lastIndexOf`, `concat`, `split` со
+строковым разделителем, смену регистра, `String.fromCharCode` и расширения
+`scalarCount` и `scalarOffset`. Извлечённые методы сохраняют получателя для
+`Function.call` и `Function.apply`. Доступны числовые константы и функции Math,
+включая минимум и максимум с переменным числом аргументов.
+[Строки](../src/avm2/string_members.cpp) · [Math](../src/avm2/math_members.cpp) ·
+[Проверка](../tests/avm2_text_numeric.cpp)
 
 `newarray` создаёт плотный `Array`, а `newobject` записывает собственные
 публичные свойства из пар «имя, значение». `getproperty`, `setproperty` и
@@ -267,9 +276,18 @@ a string, `add` concatenates them as strings. Integer arithmetic wraps modulo
 unsigned result. String pairs compare by UTF-16 code units, including embedded
 zeroes. With NaN, ordered comparisons are false and the negated branches
 `ifnlt`, `ifnle`, `ifngt` and `ifnge` are taken. Equality between two objects
-uses identity. Operations that require invoking an AVM2 object-to-primitive
-conversion are outside the current profile.
+uses identity. Authored and ordinary data objects can supply public
+`valueOf` and `toString` in the order selected by the operation.
 [Operator handlers](../src/avm2/scalar.cpp) · [SWF 9 test](../tests/avm2_scalar.cpp)
+
+The String profile includes `length`, `charAt`, `charCodeAt`, `slice`,
+`substring`, `substr`, `indexOf`, `lastIndexOf`, `concat`, `split` with a
+string separator, case conversion, `String.fromCharCode` and the extensions
+`scalarCount` and `scalarOffset`. Extracted methods keep their receiver for
+`Function.call` and `Function.apply`. Math supplies numeric constants and
+functions, including variadic minima and maxima.
+[String implementation](../src/avm2/string_members.cpp) · [Math](../src/avm2/math_members.cpp) ·
+[Playback test](../tests/avm2_text_numeric.cpp)
 
 `newarray` creates a dense `Array` and `newobject` stores own public
 properties from name and value pairs. `getproperty`, `setproperty` and

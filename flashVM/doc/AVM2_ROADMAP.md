@@ -162,6 +162,13 @@ string first. A thrown exception propagates from the selected method.
 corresponding TypeError for null and undefined.
 [Source and bytecode tests](../tests/fixtures/avm2/README.md#build-object-conversion-tests)
 
+**In v0.2109**, SWF 9 movies use String indexing, ranges, substring search,
+splitting, concatenation and case conversion over counted UTF-16. Public and
+AS3-namespaced methods are callable directly or through a Function value.
+The global Math class supplies its static functions and constants, including
+variadic minima and maxima. The numeric classes expose their range constants.
+[Source and bytecode tests](../tests/fixtures/avm2/README.md#build-text-and-math-tests)
+
 - Extend verification to track types across control flow and exception handlers. Cover additional callable forms, additional enumeration receivers and Array methods, object conversions for more built-in classes, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
@@ -219,6 +226,12 @@ same lease through both and calls `CellDelta.valueOf` to read another
 live Limbo record from inside a numeric conversion.
 [Ref assignment](AS_VARIABLE_REFS.md#as3-in-swf-9) ·
 [Paired fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
+
+**In v0.2109**, AS3 can use the FlashVM String extensions
+[`scalarCount`](STRING_SCALAR_COUNT.md) and [`scalarOffset`](STRING_SCALAR_OFFSET.md).
+The paired test processes a Unicode string from a Limbo cell, writes the
+result through that lease and returns it alongside a numeric cell.
+[Paired text fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#text-cell-fixture)
 
 | Area | Reuse and acceptance |
 | --- | --- |
