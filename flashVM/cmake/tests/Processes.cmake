@@ -284,6 +284,11 @@ if(FVM_BUILD_DESKTOP_FRONTEND)
             target_compile_options(flashvm_ide_clipboard_probe PRIVATE -g1 -fno-omit-frame-pointer)
             target_link_libraries(flashvm_ide_clipboard_probe PRIVATE flashvm_player_host flashvm_styxrpc
                 Styx::bidir ${CMAKE_DL_LIBS} "-Wl,--wrap=fwrite" "-Wl,--wrap=SDL_SetClipboardText")
+            if(FVM_ENABLE_RENDER_JOBS)
+                target_link_libraries(flashvm_ide_clipboard_probe PRIVATE
+                    "-Wl,--wrap=fvm_movie_raster_overlay_at" "-Wl,--wrap=fvm_movie_camera_settle"
+                    "-Wl,--wrap=fvm_movie_raster_draw_desktop")
+            endif()
         endif()
     endif()
 endif()

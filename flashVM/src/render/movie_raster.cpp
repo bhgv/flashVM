@@ -111,7 +111,12 @@ struct PaneTile
 struct DesktopPlanes
 {
     RasterPlane stage; /* Opaque base under the panes. */
-    RasterPlane front; /* Transparent rails and overlays above the panes. */
+    RasterPlane front;   /* Original stationary foreground, before a camera is adopted. */
+    RasterPlane rail;    /* Stationary foreground before the outline. */
+    RasterPlane cover;   /* Stationary foreground after the outline. */
+    RasterPlane outline; /* Cropped outline pixels at its adopted position. */
+    int outline_x, outline_y; /* Outline origin in the stage raster. */
+    double origin_x, origin_y; /* Current table origin after adoption. */
 };
 
 
@@ -135,6 +140,7 @@ struct FVM_MovieRaster
     size_t movable_panes;  /* End of both movable bands, below the fixed upper range. */
     size_t floating_start; /* First tile in the independently raised floating band. */
     size_t preview_tile; /* One plus the derived tile index for a transient recording. */
+    RasterPlane preview_previous; /* Preserves pixels outside a clipped transient repaint. */
     FVM_RasterColor background;
     unsigned width, height;
     size_t bytes; /* Root storage charged to recording and nested mask layers. */
@@ -487,6 +493,7 @@ static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface,
 #include "movie_raster_host_layer.inc"
 #include "movie_raster_surface.inc"
 
+#include "movie_raster_camera_bounds.inc"
 #include "movie_raster_tiles.inc"
 #include "movie_raster_drag.inc"
 #include "movie_raster_camera.inc"

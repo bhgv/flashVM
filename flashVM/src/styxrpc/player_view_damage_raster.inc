@@ -1,0 +1,179 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Rasterize queued visible pane changes on the desktop worker.
+ * RU: Растеризовать видимые изменения из очереди в рабочем потоке.
+ */
+
+
+/* EN: Intersect one saved pane with the native output extent.
+ * RU: Пересечь сохранённую панель с границами нативного вывода. */
+static int visible_damage(const FVM_DesktopDamage *bounds, const FVM_RasterSurface *surface, int rect[4])
+{
+    int right = bounds->x + (int)bounds->width;
+    int bottom = bounds->y + (int)bounds->height;
+    rect[0] = bounds->x < 0 ? 0 : bounds->x;
+    rect[1] = bounds->y < 0 ? 0 : bounds->y;
+    rect[2] = right < (int)surface->width ? right : (int)surface->width;
+    rect[3] = bottom < (int)surface->height ? bottom : (int)surface->height;
+    return bounds->width && bounds->height && rect[0] < rect[2] && rect[1] < rect[3];
+}
+
+
+/* EN: Capture only the visible queued clip and transfer its detached paint to the worker.
+ * RU: Записать только выбранный видимый клип и передать его команды рабочему потоку. */
+static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM_Object *host,
+    const FVM_Affine *viewport, const PairedDamage *entry, const int rect[4],
+    unsigned long revision, unsigned long scene)
+{
+    FVM_Value clip, mark;
+    FVM_RasterColor background = {255, 255, 255, 255};
+    PairedRasterFrame *frame;
+    int replace;
+    if (!damage_clip(context, host, entry->slot, &clip))
+    {
+        return 0;
+    }
+    frame = calloc(1, sizeof(*frame));
+    if (!frame)
+    {
+        return 0;
+    }
+    frame->owner = view->input_serial;
+    frame->scene = scene;
+    frame->revision = revision;
+    frame->pane_slot = entry->slot + 1U;
+    frame->pane_serial = entry->serial;
+    memcpy(frame->pane_edges, rect, sizeof(frame->pane_edges));
+    frame->pane_coverage[0] = rect[0] - entry->bounds.x;
+    frame->pane_coverage[1] = rect[1] - entry->bounds.y;
+    frame->pane_coverage[2] = rect[2] - entry->bounds.x;
+    frame->pane_coverage[3] = rect[3] - entry->bounds.y;
+    frame->pane_complete = frame->pane_coverage[0] == 0 && frame->pane_coverage[1] == 0 &&
+        frame->pane_coverage[2] == (int)entry->bounds.width && frame->pane_coverage[3] == (int)entry->bounds.height;
+    frame->surface = view->surface;
+    frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
+    replace = fvm_object_get(context, clip.object, "_dragRasterKey", &mark) == FVM_OK &&
+        mark.type == FVM_VALUE_NUMBER && mark.number == entry->key;
+    if (!frame->surface.pixels ||
+        fvm_movie_raster_capture(context, clip.object, viewport, frame->surface.width, frame->surface.height,
+            background, &frame->recording) != FVM_OK ||
+        !fvm_movie_raster_overlay_at(frame->recording, view->displayed_recording, &entry->bounds, replace) ||
+        fvm_render_queue_submit(view->raster_queue, frame) != FVM_OK)
+    {
+        release_raster(frame);
+        return 0;
+    }
+    view->raster_pending = 1;
+    return 1;
+}
+
+
+/* EN: Take the oldest visible entry after settling. Offscreen entries remain dirty
+ * until a later viewport exposes them. Return -1 to request a full recovery frame.
+ * RU: Взять первое видимое изменение после остановки. Невидимые записи остаются
+ * в очереди до появления в окне. Вернуть -1, если нужен полный кадр. */
+static int submit_damage(FVM_PairedView *view, FVM_Context *context, unsigned long revision, unsigned long scene)
+{
+    FVM_Value host;
+    FVM_Affine viewport;
+    unsigned i;
+    if (!view->damage_count || view->camera_revision || view->camera_failed)
+    {
+        return 0;
+    }
+    if (scene != view->displayed_scene || !stage_surface(view, context, &viewport) ||
+        fvm_get_global(context, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT)
+    {
+        return -1;
+    }
+    for (i = 0; i < view->damage_count; ++i)
+    {
+        PairedDamage *entry = view->damage + i;
+        int rect[4];
+        if (!fvm_movie_raster_pane_damage(view->displayed_recording, entry->key, &entry->bounds))
+        {
+            discard_damage(view, context, host.object);
+            return -1;
+        }
+        if (visible_damage(&entry->bounds, &view->surface, rect))
+        {
+            if (entry->painted == entry->serial &&
+                rect[0] - entry->bounds.x >= entry->covered[0] && rect[1] - entry->bounds.y >= entry->covered[1] &&
+                rect[2] - entry->bounds.x <= entry->covered[2] && rect[3] - entry->bounds.y <= entry->covered[3])
+            {
+                continue;
+            }
+            if (submit_visible_damage(view, context, host.object, &viewport, entry, rect, revision, scene))
+            {
+                return 1;
+            }
+            discard_damage(view, context, host.object);
+            return -1;
+        }
+    }
+    if (view->painted_revision != revision)
+    {
+        view->painted_revision = revision;
+        ++view->activity;
+    }
+    return 1;
+}
+
+
+/* EN: Present only initialized pixels from a current damage result. The detached
+ * tile stack replaces the old stack only after SDL accepts the patch.
+ * RU: Показать только пиксели актуального участка. Заменить независимый стек
+ * плиток после успешной передачи участка в SDL. */
+static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterFrame *frame,
+    FVM_Result rendered, unsigned long scene)
+{
+    FVM_Value host;
+    unsigned at = 0;
+    while (at < view->damage_count && view->damage[at].slot + 1U != frame->pane_slot)
+    {
+        ++at;
+    }
+    if (at == view->damage_count || frame->owner != view->input_serial || frame->scene != scene ||
+        view->camera_revision || view->damage[at].serial != frame->pane_serial ||
+        view->surface.width != frame->surface.width || view->surface.height != frame->surface.height)
+    {
+        return 1;
+    }
+    if (fvm_get_global(context, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT)
+    {
+        return 0;
+    }
+    if (rendered != FVM_OK)
+    {
+        discard_damage(view, context, host.object);
+        view->painted_revision = 0;
+        return 1;
+    }
+    if (!fvm_desktop_window_present_region(view->window, &frame->surface, frame->pane_edges))
+    {
+        return 0;
+    }
+    if (frame->pane_complete)
+    {
+        retire_damage(view, context, host.object, at);
+    }
+    else
+    {
+        view->damage[at].painted = frame->pane_serial;
+        memcpy(view->damage[at].covered, frame->pane_coverage, sizeof(frame->pane_coverage));
+    }
+    fvm_movie_drag_destroy(view->drag_layers);
+    view->drag_layers = NULL;
+    view->drag_reuse_key = 0;
+    fvm_movie_raster_destroy(view->displayed_recording);
+    view->displayed_recording = frame->recording;
+    frame->recording = NULL;
+    if (!view->damage_count)
+    {
+        view->painted_revision = frame->revision;
+        if (view->drag_event_pending || fvm_desktop_window_has_input(view->window))
+        {
+            ++view->activity;
+        }
+    }
+    return 1;
+}

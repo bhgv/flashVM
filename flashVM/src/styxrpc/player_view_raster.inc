@@ -9,7 +9,11 @@ typedef struct PairedRasterFrame
     FVM_MovieRaster *recording;
     FVM_RasterSurface surface;
     unsigned long owner, revision, scene;
-    int patch;                          /* Surface starts with the admitted overlay's base pixels. */
+    unsigned pane_slot;                 /* One plus the rooted damage slot, or zero for a full frame. */
+    unsigned long pane_serial;          /* Exact invalidation admitted to the worker. */
+    int pane_edges[4];                   /* Visible intersection of the pane's tile. */
+    int pane_coverage[4];                /* The same intersection relative to the tile. */
+    int pane_complete;                   /* This patch refreshes the entire tile. */
     unsigned drag_key;                  /* Zero for a full scene capture. */
     unsigned long drag_epoch;           /* Native capture generation copied on submission. */
     int dx;                             /* Shift of the pane bitmap in stage pixels. */
@@ -22,6 +26,8 @@ typedef struct PairedRasterFrame
     const FVM_MovieRaster *camera_base;   /* Detached source borrowed for this gesture. */
     FVM_MovieRaster *camera_source;      /* Owned source if the displayed recording was incompatible. */
     FVM_MovieCamera *camera;             /* Worker owns the two mutable table planes until completion. */
+    int settling;                       /* Worker produces an adopted desktop after drawing the camera. */
+    FVM_MovieRaster *settled;            /* Owned placement snapshot for the owner. */
     int camera_damage[4];               /* Half-open patch, or first entry -1 for a complete camera frame. */
     double camera_x;                     /* Absolute device origin of the table. */
     double camera_y;                     /* Absolute device origin of the table. */
@@ -32,6 +38,7 @@ static void release_raster(void *job)
 {
     PairedRasterFrame *frame = job;
     fvm_movie_raster_destroy(frame->recording);
+    fvm_movie_raster_destroy(frame->settled);
     fvm_movie_camera_destroy(frame->camera);
     fvm_movie_raster_destroy(frame->camera_source);
     fvm_movie_drag_destroy(frame->prepared);
@@ -45,8 +52,13 @@ static FVM_Result execute_raster(void *job)
     PairedRasterFrame *frame = job;
     if (frame->camera_from)
     {
-        return fvm_movie_camera_draw(&frame->camera, frame->camera_base, frame->recording,
+        FVM_Result result = fvm_movie_camera_draw(&frame->camera, frame->camera_base, frame->recording,
             frame->camera_x, frame->camera_y, &frame->surface, frame->camera_damage);
+        if (result == FVM_OK && frame->settling)
+        {
+            frame->settled = fvm_movie_camera_settle(frame->camera, frame->recording, frame->camera_x, frame->camera_y);
+        }
+        return result;
     }
     if (frame->drag_key)
     {
@@ -61,43 +73,12 @@ static FVM_Result execute_raster(void *job)
         }
         return fvm_movie_drag_draw(frame->drag_layers, frame->dx, frame->dy, frame->hidden, &frame->surface);
     }
-    if (frame->patch)
+    if (frame->pane_slot)
     {
         return fvm_movie_raster_patch_desktop(frame->recording, &frame->surface);
     }
     return fvm_movie_raster_draw_desktop(frame->recording, &frame->surface);
 }
-
-/* EN: Capture the changed subtree while its other panes are current.
- * No live MovieClip enters the raster queue.
- * RU: Записать изменившееся поддерево, пока остальные панели актуальны.
- * MovieClip остаётся у владельца и не попадает в очередь. */
-static int capture_overlay(FVM_PairedView *view, FVM_Context *context, const FVM_Affine *viewport,
-    PairedRasterFrame *frame, FVM_RasterColor background)
-{
-    FVM_Value host, clip;
-    FVM_Value mark;
-    int replace;
-    if (!view->dirty_pane || view->dirty_through != frame->revision || view->displayed_scene != frame->scene ||
-        view->painted_revision < view->dirty_from ||
-        fvm_get_global(context, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
-        fvm_object_get(context, host.object, "paintOverlay", &clip) != FVM_OK || clip.type != FVM_VALUE_OBJECT ||
-        fvm_movie_raster_capture(context, clip.object, viewport, frame->surface.width, frame->surface.height,
-            background, &frame->recording) != FVM_OK)
-    {
-        return 0;
-    }
-    replace = fvm_object_get(context, clip.object, "_dragRasterKey", &mark) == FVM_OK &&
-        mark.type == FVM_VALUE_NUMBER && mark.number == view->dirty_pane;
-    if (!fvm_movie_raster_overlay_backdrop(frame->recording, view->displayed_recording, view->dirty_pane, replace))
-    {
-        fvm_movie_raster_destroy(frame->recording);
-        frame->recording = NULL;
-        return 0;
-    }
-    return 1;
-}
-
 
 /* EN: Transfer the current scene to the raster worker, with no live heap edges.
  * RU: Передать текущий снимок рабочему потоку без ссылок на живую кучу. */
@@ -107,7 +88,6 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     FVM_Affine viewport;
     FVM_RasterColor background = {255, 255, 255, 255};
     FVM_Result result = fvm_stage_get_background(context, &background);
-    int overlay;
     PairedRasterFrame *frame;
     if ((result != FVM_OK && result != FVM_NOT_FOUND) || !stage_surface(view, context, &viewport))
     {
@@ -123,22 +103,19 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     frame->scene = scene;
     frame->surface = view->surface;
     frame->surface.pixels = NULL;
-    overlay = capture_overlay(view, context, &viewport, frame, background);
     if (view->retained_pixels.pixels && view->retained_pixels.width == frame->surface.width &&
         view->retained_pixels.height == frame->surface.height &&
         view->retained_pixels.stride == frame->surface.stride)
     {
         frame->surface.pixels = view->retained_pixels.pixels;
         view->retained_pixels.pixels = NULL;
-        frame->patch = overlay && view->retained_revision == view->painted_revision &&
-            view->retained_owner == view->input_serial;
     }
     else
     {
         frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
     }
-    if (!frame->surface.pixels || (!overlay && fvm_movie_raster_capture(context, root, &viewport,
-        frame->surface.width, frame->surface.height, background, &frame->recording) != FVM_OK))
+    if (!frame->surface.pixels || fvm_movie_raster_capture(context, root, &viewport,
+        frame->surface.width, frame->surface.height, background, &frame->recording) != FVM_OK)
     {
         release_raster(frame);
         return 0;
@@ -153,6 +130,7 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
 }
 
 #include "player_view_camera.inc"
+#include "player_view_damage_raster.inc"
 
 /* EN: Submit only copied screen displacement and a borrowed detached tree or cached planes.
  * RU: Передать только экранный сдвиг и заимствованные независимые слои или дерево. */
@@ -273,6 +251,12 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         release_raster(frame);
         return success;
     }
+    if (frame->pane_slot)
+    {
+        success = take_damage(view, context, frame, rendered, scene);
+        release_raster(frame);
+        return success;
+    }
     if (frame->owner == view->input_serial && frame->scene == scene &&
         frame->revision > view->painted_revision && frame->revision <= revision)
     {
@@ -288,14 +272,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
             release_camera(view);
             view->painted_revision = frame->revision;
             view->displayed_scene = frame->scene;
-            /* EN: A pane repaint only makes another input turn useful when input
-             * was queued behind the frame fence. Full scenes keep their wake.
-             * RU: После перерисовки панели будим обработчик только для ввода,
-             * дождавшегося кадра. Полная сцена по-прежнему будит обработчик. */
-            if (!frame->patch || view->drag_event_pending || fvm_desktop_window_has_input(view->window))
-            {
-                ++view->activity;
-            }
+            ++view->activity;
             fvm_movie_drag_destroy(view->drag_layers);
             view->drag_layers = NULL;
             view->drag_reuse_key = 0;
@@ -304,8 +281,6 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
             frame->recording = NULL;
             free(view->retained_pixels.pixels);
             view->retained_pixels = frame->surface;
-            view->retained_revision = frame->revision;
-            view->retained_owner = frame->owner;
             frame->surface.pixels = NULL;
         }
     }
@@ -339,6 +314,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
 {
     unsigned long scene = input_revision(context, "sceneRevision");
     unsigned long shown = view->painted_revision;
+    int damage;
     if (!ensure_raster_queue(view, &view->raster_queue) ||
         !ensure_raster_queue(view, &view->drag_queue))
     {
@@ -391,11 +367,33 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         {
             return 0;
         }
-        if (!view->raster_pending && revision != view->painted_revision &&
-            !submit_camera(view, context, root, revision, scene) &&
-            !submit_raster(view, context, root, revision, scene))
+        if (!view->raster_pending)
         {
-            return 0;
+            damage = submit_damage(view, context, revision, scene);
+            if (damage < 0 || (!damage && revision != view->painted_revision &&
+                !submit_camera(view, context, root, revision, scene)))
+            {
+                if (damage < 0)
+                {
+                    /* A settled camera can already have acknowledged this revision. */
+                    view->painted_revision = 0;
+                }
+                if (view->camera_revision || view->camera_failed)
+                {
+                    FVM_Value host;
+                    view->camera_revision = 0;
+                    view->camera_settling = 0;
+                    view->camera_failed = 0;
+                    if (fvm_get_global(context, "hostInput", &host) == FVM_OK && host.type == FVM_VALUE_OBJECT)
+                    {
+                        discard_damage(view, context, host.object);
+                    }
+                }
+                if (!submit_raster(view, context, root, revision, scene))
+                {
+                    return 0;
+                }
+            }
         }
     }
     if (shown != view->painted_revision)

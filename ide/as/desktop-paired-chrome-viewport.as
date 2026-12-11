@@ -19,8 +19,8 @@ scheduleDesktopViewport = function() {
 };
 
 
-// EN: Present a translated viewport and refresh paint and hit geometry once movement stops.
-// RU: Показать сдвинутый вид, затем обновить растр и геометрию ввода после остановки.
+// EN: Present a translated viewport, then adopt its cached placement once movement stops.
+// RU: Показать сдвинутый вид и принять готовую раскладку после остановки.
 publishDesktopCamera = function() {
     desktopPresentation = desktopPresentation + 1;
     if (!hostInput.publishCamera) {
@@ -34,7 +34,11 @@ publishDesktopCamera = function() {
         desktopCameraPaintTimer = setTimeout(function() {
             desktopCameraPaintTimer = 0;
             desktopPresentation = desktopPresentation + 1;
-            var painted = hostInput.publishFrame(desktopPresentation);
+            if (hostInput.finishCamera) {
+                var painted = hostInput.finishCamera(desktopPresentation);
+            } else {
+                var painted = hostInput.publishFrame(desktopPresentation);
+            }
         }, 90);
     }
 };

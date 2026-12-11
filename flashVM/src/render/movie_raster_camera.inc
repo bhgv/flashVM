@@ -9,35 +9,6 @@ const size_t camera_bytes_per_pixel = 4; /* Packed RGBA camera surfaces. */
 const size_t camera_max_bytes = 96U * 1024U * 1024U; /* One table buffer and three fixed layers. */
 const double camera_shift_limit = 65536.0; /* Maximum change from the recording in device pixels. */
 
-/* EN: Identify the moving range and the separately painted fixed outline.
- * RU: Найти подвижный диапазон и отдельно рисуемую рамку на неподвижном слое. */
-bool camera_marks(const FVM_MovieRaster &base, const RasterMark **table, const RasterMark **indicator)
-{
-    *table = *indicator = 0;
-    for (size_t i = 0; i < base.marks.size(); ++i)
-    {
-        const RasterMark &mark = base.marks[i];
-        if (mark.key == FVM_DESKTOP_RASTER_WINDOWS)
-        {
-            if (*table)
-            {
-                return false;
-            }
-            *table = &mark;
-        }
-        else if (mark.key == FVM_DESKTOP_RASTER_INDICATOR)
-        {
-            if (*indicator)
-            {
-                return false;
-            }
-            *indicator = &mark;
-        }
-    }
-    return *table && *indicator && (*table)->end <= (*indicator)->first;
-}
-
-
 /* EN: Draw the given range into a plane at the supplied integer device offset.
  * RU: Нарисовать диапазон в слое с указанным целочисленным сдвигом. */
 FVM_Result camera_paint(const FVM_MovieRaster &base, size_t first, size_t end,
@@ -109,7 +80,8 @@ static void camera_over(FVM_RasterSurface *target, const std::vector<CameraTile>
 struct FVM_MovieCamera
 {
     const FVM_MovieRaster *base; /* Borrowed immutable desktop. */
-    const RasterMark *table;    /* Moving painter range within base. */
+    const RasterMark *table;    /* Moving painter range when the cache is incomplete. */
+    double origin_x, origin_y;  /* Base table origin, including the stage offset. */
     RasterPlane stage;          /* Fixed backdrop under the table. */
     RasterPlane rail;           /* Fixed layers below the viewport outline. */
     RasterPlane cover;          /* Fixed layers above the viewport outline. */
@@ -130,8 +102,15 @@ struct FVM_MovieCamera
 extern "C" int fvm_movie_camera_usable(const FVM_MovieRaster *base)
 {
     const RasterMark *table, *indicator;
-    if (!base || base->preview_tile || !camera_marks(*base, &table, &indicator) ||
-        (size_t)base->width * base->height > camera_max_bytes / (camera_bytes_per_pixel * 4))
+    if (!base || (size_t)base->width * base->height > camera_max_bytes / (camera_bytes_per_pixel * 4))
+    {
+        return 0;
+    }
+    if (base->desktop && base->desktop->rail.surface.pixels)
+    {
+        return 1;
+    }
+    if (base->preview_tile || !camera_marks(*base, &table, &indicator))
     {
         return 0;
     }
@@ -151,8 +130,9 @@ extern "C" int fvm_movie_camera_usable(const FVM_MovieRaster *base)
  * RU: Собрать неподвижные слои вокруг рамки, сохраняя порядок рисования. */
 static FVM_Result make_camera(const FVM_MovieRaster &base, FVM_MovieCamera **out)
 {
-    const RasterMark *table, *indicator;
-    if (!camera_marks(base, &table, &indicator))
+    const RasterMark *table = 0, *indicator = 0;
+    const bool adopted = base.desktop && base.desktop->rail.surface.pixels;
+    if (!adopted && !camera_marks(base, &table, &indicator))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -163,6 +143,8 @@ static FVM_Result make_camera(const FVM_MovieRaster &base, FVM_MovieCamera **out
     }
     camera->base = &base;
     camera->table = table;
+    camera->origin_x = adopted ? base.desktop->origin_x : table->left;
+    camera->origin_y = adopted ? base.desktop->origin_y : table->top;
     const FVM_RasterColor transparent = {0, 0, 0, 0};
     camera->fill = transparent;
     camera->flat = false;
@@ -182,12 +164,20 @@ static FVM_Result make_camera(const FVM_MovieRaster &base, FVM_MovieCamera **out
             clear(&camera->stage.surface, base.background);
             status = camera_paint(base, 0, table->first, &camera->stage.surface, 0, 0);
         }
-        if (status == FVM_OK)
+        if (adopted)
+        {
+            camera->rail.retain(base.desktop->rail);
+            if (base.desktop->cover.surface.pixels)
+            {
+                camera->cover.retain(base.desktop->cover);
+            }
+        }
+        else if (status == FVM_OK)
         {
             camera->rail.allocate(base.width, base.height);
             status = camera_paint(base, table->end, indicator->first, &camera->rail.surface, 0, 0);
         }
-        if (status == FVM_OK && indicator->end < base.paints.size())
+        if (!adopted && status == FVM_OK && indicator->end < base.paints.size())
         {
             camera->cover.allocate(base.width, base.height);
             status = camera_paint(base, indicator->end, base.paints.size(), &camera->cover.surface, 0, 0);
@@ -370,8 +360,8 @@ extern "C" FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **cache, const FVM_M
         }
     }
     FVM_MovieCamera &camera = **cache;
-    const double dx = std::floor(x) - std::floor(camera.table->left);
-    const double dy = std::floor(y) - std::floor(camera.table->top);
+    const double dx = std::floor(x) - std::floor(camera.origin_x);
+    const double dy = std::floor(y) - std::floor(camera.origin_y);
     if (camera.base != base || !(std::fabs(dx) <= camera_shift_limit && std::fabs(dy) <= camera_shift_limit))
     {
         return FVM_INVALID_ARGUMENT;
@@ -380,7 +370,7 @@ extern "C" FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **cache, const FVM_M
     {
         const bool has_panes = camera_has_panes(camera, (int)dx, (int)dy);
         int indicator_region[4];
-        const bool bounded = camera.base->desktop && camera_indicator_bounds(*indicator, indicator_region);
+        const bool bounded = camera.base->desktop && camera_indicator_bounds(*indicator, 0, indicator->paints.size(), indicator_region);
         if (!has_panes)
         {
             camera.valid = false;
@@ -443,3 +433,5 @@ extern "C" void fvm_movie_camera_destroy(FVM_MovieCamera *camera)
 {
     delete camera;
 }
+
+#include "movie_raster_camera_settle.inc"

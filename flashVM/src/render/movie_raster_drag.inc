@@ -195,11 +195,11 @@ extern "C" FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *job, unsigne
             compose_desktop_panes(*job, 0, table_end, key, &layers->back.surface);
             layers->contents = &job->panes[drag_tile_index(*job, key)]->plane.surface;
             layers->overlay = &job->desktop->front.surface;
-            if (table_end < job->panes.size())
+            if (table_end < job->panes.size() || !job->desktop->front.surface.pixels)
             {
                 layers->front.allocate(job->width, job->height);
                 compose_desktop_panes(*job, table_end, job->panes.size(), 0, &layers->front.surface);
-                fvm_raster_over(&layers->front.surface, &job->desktop->front.surface, 0, 0);
+                compose_desktop_front(*job->desktop, &layers->front.surface, 0, 0);
                 layers->overlay = &layers->front.surface;
             }
             *out = layers;

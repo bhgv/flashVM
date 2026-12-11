@@ -136,10 +136,11 @@ void filter_coverage(FVM_PathBounds &box, const fvm_detail::vector<FVM_DisplayFi
 
 /* EN: Measure copied paints before replay, accounting for clips and nested filter coverage.
  * RU: Измерить записанные команды с учётом отсечения и полей вложенных фильтров. */
-LayerBounds measure_paints(const FVM_MovieRaster &job)
+LayerBounds measure_paints(const FVM_MovieRaster &job, size_t first = 0, size_t end = (size_t)-1)
 {
     LayerBounds total = {{0, 0, 0, 0}, {0, 0, 0, 0}};
-    for (size_t i = 0; i < job.paints.size(); ++i)
+    const size_t last = (std::min)(end, job.paints.size());
+    for (size_t i = first; i < last; ++i)
     {
         const Paint &paint = *job.paints[i];
         LayerBounds next;

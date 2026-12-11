@@ -231,6 +231,53 @@ void table_camera(FVM_Context *context, bool tiles, bool varying_background)
             expect(!std::memcmp(actual + row * stride, expected + row * stride, width * 4),
                 "match shifted pixels, exposed pixels and fixed translucent chrome");
         }
+        if (tiles)
+        {
+            FVM_MovieRaster *settled = fvm_movie_camera_settle(camera, mark, offsets[step][0], offsets[step][1]);
+            FVM_DesktopDamage recorded;
+            recorded.index = (size_t)-1;
+            expect(settled && fvm_movie_camera_usable(settled) &&
+                fvm_movie_raster_pane_damage(settled, 1, &recorded) &&
+                recorded.x == 2 + offsets[step][0] && recorded.y == offsets[step][1],
+                "adopt translated hit bounds and keep a camera-ready stack");
+            expect(fvm_movie_raster_draw_desktop(settled, &full) == FVM_OK,
+                "compose the adopted stack without the live scene");
+            for (unsigned row = 0; row < height; ++row)
+            {
+                expect(!std::memcmp(actual + row * stride, expected + row * stride, width * 4),
+                    "settled stack matches displayed camera pixels");
+            }
+            if (step == 1)
+            {
+                unsigned char patched[stride * height];
+                std::memcpy(patched, actual, sizeof(patched));
+                FVM_RasterSurface patch = {patched, width, height, stride};
+                FVM_MovieRaster *overlay = 0, *oracle = 0;
+                number(context, first.object, "_alpha", 50);
+                expect(recorded.y < 0 && recorded.y + (int)recorded.height > 0 &&
+                    fvm_movie_raster_capture(context, first.object, &transform, width, height, background, &overlay) == FVM_OK &&
+                    fvm_movie_raster_overlay_at(overlay, settled, &recorded, 1) &&
+                    fvm_movie_raster_patch_desktop(overlay, &patch) == FVM_OK &&
+                    fvm_movie_raster_capture(context, root, &transform, width, height, background, &oracle) == FVM_OK &&
+                    fvm_movie_raster_draw(oracle, &full) == FVM_OK, "repaint a clipped pane after settling");
+                for (unsigned row = 0; row < height; ++row)
+                {
+                    expect(!std::memcmp(patched + row * stride, expected + row * stride, width * 4),
+                        "clipped damage matches a complete live raster");
+                }
+                fvm_movie_raster_destroy(oracle);
+                fvm_movie_raster_destroy(overlay);
+                number(context, first.object, "_alpha", 100);
+            }
+            if (step == 0)
+            {
+                FVM_MovieCamera *next = 0;
+                expect(fvm_movie_camera_draw(&next, settled, mark, 0, 0, &full, 0) == FVM_OK,
+                    "start the next camera from the adopted stack");
+                fvm_movie_camera_destroy(next);
+            }
+            fvm_movie_raster_destroy(settled);
+        }
         fvm_movie_raster_destroy(live);
         fvm_movie_raster_destroy(mark);
     }

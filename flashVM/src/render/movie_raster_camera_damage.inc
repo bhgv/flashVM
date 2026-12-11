@@ -3,34 +3,6 @@
  * RU: Ограничить вывод прокрутки сдвинутым кэшем и рамкой миникарты.
  */
 
-/* EN: Bound the simple minimap indicator, or keep the full-frame path for effects.
- * RU: Ограничить простой контур миникарты. Для эффектов сохранить полный кадр. */
-static bool camera_indicator_bounds(const FVM_MovieRaster &indicator, int rect[4])
-{
-    for (size_t i = 0; i < indicator.paints.size(); ++i)
-    {
-        if (indicator.paints[i]->kind != Solid)
-        {
-            return false;
-        }
-    }
-    std::memset(rect, 0, sizeof(int) * 4);
-    if (indicator.paints.empty())
-    {
-        return true;
-    }
-    const FVM_PathBounds box = measure_paints(indicator).coverage;
-    const double edges[] = {std::floor(box.x_min) - 2, std::floor(box.y_min) - 2,
-        std::ceil(box.x_max) + 2, std::ceil(box.y_max) + 2};
-    for (unsigned i = 0; i < 4; ++i)
-    {
-        const double limit = i % 2 ? indicator.height : indicator.width;
-        rect[i] = (int)(std::max)(0.0, (std::min)(limit, edges[i]));
-    }
-    return true;
-}
-
-
 /* EN: Accumulate a clipped half-open rectangle in stage pixels.
  * RU: Добавить к области прямоугольник, обрезанный по границам сцены. */
 static void camera_add_damage(const FVM_MovieRaster &base, int damage[4], int l, int t, int r, int b)

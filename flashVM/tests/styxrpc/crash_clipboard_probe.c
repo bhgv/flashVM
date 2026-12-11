@@ -6,6 +6,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+#include "../../src/render/movie_raster.h"
+#endif
 
 size_t __real_fwrite(const void *bytes, size_t width, size_t count, FILE *file);
 int __real_SDL_SetClipboardText(const char *text);
@@ -125,6 +128,128 @@ static void desktop_wheel_burst(int x, int y, int toward_bottom)
 }
 
 
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+typedef struct DamageProbe
+{
+    unsigned phase;      /* Active test viewport, advanced by AS traces. */
+    unsigned settled;    /* Camera placements adopted by the native worker. */
+    unsigned first;      /* First pane admissions in the initial viewport. */
+    unsigned second;     /* Deferred pane admissions in the next viewport. */
+    unsigned returned;   /* First pane admissions when its clipped pixels become visible. */
+    unsigned unexpected; /* Fixture panes captured outside their expected view. */
+    unsigned full_frames; /* Complete desktop draws during the measured viewports. */
+} DamageProbe;
+
+static DamageProbe damage_probe; /* Counters shared by the test owner and raster worker. */
+
+FVM_Result __real_fvm_movie_raster_draw_desktop(FVM_MovieRaster *, FVM_RasterSurface *);
+int __real_fvm_movie_raster_overlay_at(FVM_MovieRaster *, const FVM_MovieRaster *, const FVM_DesktopDamage *, int);
+FVM_MovieRaster *__real_fvm_movie_camera_settle(const FVM_MovieCamera *, const FVM_MovieRaster *, double, double);
+
+
+/* EN: Count any fallback to complete rasterization during the test viewports.
+ * RU: Считать полные проходы растера в измеряемых областях просмотра. */
+FVM_Result __wrap_fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_RasterSurface *target)
+{
+    if (__atomic_load_n(&damage_probe.phase, __ATOMIC_RELAXED))
+    {
+        __atomic_add_fetch(&damage_probe.full_frames, 1, __ATOMIC_RELAXED);
+    }
+    return __real_fvm_movie_raster_draw_desktop(job, target);
+}
+
+
+/* EN: Count only fixture tile admissions, using distinct widths to identify them.
+ * RU: Считать допуски тестовых плиток, различая их по ширине. */
+int __wrap_fvm_movie_raster_overlay_at(FVM_MovieRaster *overlay, const FVM_MovieRaster *base,
+    const FVM_DesktopDamage *damage, int replace)
+{
+    const int ok = __real_fvm_movie_raster_overlay_at(overlay, base, damage, replace);
+    const unsigned phase = __atomic_load_n(&damage_probe.phase, __ATOMIC_RELAXED);
+    if (phase && damage->width == 41U)
+    {
+        if (ok && phase == 1 && damage->y < 0)
+        {
+            ++damage_probe.first;
+        }
+        else if (ok && phase == 3 && damage->y >= 0)
+        {
+            ++damage_probe.returned;
+        }
+        else
+        {
+            ++damage_probe.unexpected;
+        }
+    }
+    else if (phase && damage->width == 57U)
+    {
+        if (ok && phase == 2)
+        {
+            ++damage_probe.second;
+        }
+        else
+        {
+            ++damage_probe.unexpected;
+        }
+    }
+    return ok;
+}
+
+
+/* EN: Count successful worker adoptions. The AS test checks both viewports after the workers return.
+ * RU: Считать принятые камеры. AS проверяет обе области после возврата рабочих потоков. */
+FVM_MovieRaster *__wrap_fvm_movie_camera_settle(const FVM_MovieCamera *camera, const FVM_MovieRaster *indicator,
+    double x, double y)
+{
+    FVM_MovieRaster *settled = __real_fvm_movie_camera_settle(camera, indicator, x, y);
+    if (settled)
+    {
+        __atomic_add_fetch(&damage_probe.settled, 1, __ATOMIC_RELAXED);
+    }
+    return settled;
+}
+
+
+/* EN: Observe phase markers emitted by the fixture on the owner.
+ * RU: Принять тестовые метки этапов из потока владельца. */
+static void damage_probe_trace(const void *bytes, size_t count)
+{
+    static const char first[] = "IDE_DAMAGE_FIRST_VIEW";
+    static const char second[] = "IDE_DAMAGE_SECOND_VIEW";
+    static const char back[] = "IDE_DAMAGE_BACK_VIEW";
+    static const char done[] = "IDE_DAMAGE_DONE";
+    if (count == sizeof(first) - 1 && !memcmp(bytes, first, count))
+    {
+        __atomic_store_n(&damage_probe.phase, 1, __ATOMIC_RELAXED);
+    }
+    else if (count == sizeof(second) - 1 && !memcmp(bytes, second, count))
+    {
+        __atomic_store_n(&damage_probe.phase, 2, __ATOMIC_RELAXED);
+    }
+    else if (count == sizeof(back) - 1 && !memcmp(bytes, back, count))
+    {
+        __atomic_store_n(&damage_probe.phase, 3, __ATOMIC_RELAXED);
+    }
+    else if (count == sizeof(done) - 1 && !memcmp(bytes, done, count))
+    {
+        unsigned settled = __atomic_load_n(&damage_probe.settled, __ATOMIC_RELAXED);
+        unsigned full = __atomic_load_n(&damage_probe.full_frames, __ATOMIC_RELAXED);
+        if (settled >= 3 && damage_probe.first == 1 && damage_probe.second == 1 &&
+            damage_probe.returned == 1 && !damage_probe.unexpected && !full)
+        {
+            puts("PASS native desktop damage deferred the offscreen pane");
+        }
+        else
+        {
+            printf("FAIL native desktop damage settled=%u clipped=%u deferred=%u returned=%u unexpected=%u full=%u\n",
+                settled, damage_probe.first, damage_probe.second, damage_probe.returned, damage_probe.unexpected, full);
+        }
+        __atomic_store_n(&damage_probe.phase, 0, __ATOMIC_RELAXED);
+    }
+}
+#endif
+
+
 /* EN: Preserve the real trace, using only the fixture's marker as an input command.
  * RU: Сохранить штатную трассировку, используя только метку теста как команду ввода. */
 size_t __wrap_fwrite(const void *bytes, size_t width, size_t count, FILE *file)
@@ -146,6 +271,9 @@ size_t __wrap_fwrite(const void *bytes, size_t width, size_t count, FILE *file)
     if (file == stdout && width == 1)
     {
         editor_clipboard_command(bytes, count);
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        damage_probe_trace(bytes, count);
+#endif
         if (count >= sizeof(wheel) && count < sizeof(command) && !memcmp(bytes, wheel, sizeof(wheel) - 1))
         {
             int x, y;

@@ -25,6 +25,8 @@
 #ifdef FVM_STYXRPC_ASYNC_RASTER
 #include "../render/movie_raster.h"
 #include "../render/render_queue_internal.h"
+
+#include "player_view_damage.h"
 #endif
 #endif
 #include <stdio.h>
@@ -87,18 +89,16 @@ struct FVM_PairedView
     unsigned char *drag_pixels; /* Owner's spare output buffer between preview jobs. */
     size_t drag_bytes;          /* Exact byte capacity of the spare buffer. */
     FVM_RasterSurface retained_pixels; /* Last complete raster, moved to the next job. */
-    unsigned long retained_revision;  /* Revision whose pixels are in the retained buffer. */
-    unsigned long retained_owner;     /* Movie identity of those pixels. */
     int raster_pending; /* One complete-scene job is outstanding. */
     int drag_pending;   /* One preview job borrows the displayed recording or layers. */
-    unsigned dirty_pane;        /* Only this pane changed since the paint fence. */
-    unsigned long dirty_from;   /* Last frame revision before a contiguous pane update. */
-    unsigned long dirty_through; /* Most recent revision in that update. */
+    PairedDamage damage[PAIRED_DAMAGE_LIMIT]; /* Pending pane invalidations in publication order. */
+    unsigned damage_count;                  /* Occupied entries in the owner FIFO. */
     unsigned long camera_revision; /* Latest frame published with only a camera translation. */
     unsigned long camera_from;     /* Frame at the start of this sequence of translations. */
     unsigned long camera_cache_from; /* Camera sequence owning the returned native planes. */
     double camera_x;                /* Latest requested table origin in stage pixels. */
     double camera_y;                /* Latest requested table origin in stage pixels. */
+    int camera_settling;            /* Latest request adopts the painted geometry on the owner. */
     int camera_failed;              /* Use ordinary frames until a new camera sequence. */
     FVM_MovieCamera *camera;        /* Returned planes, exclusively owned by an outstanding job during paint. */
     const FVM_MovieRaster *camera_base; /* Borrowed by the returned planes. */
@@ -389,7 +389,7 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
          * Geometry changes and frames borrowed by previews go through present_async.
          * RU: Показать готовую перерисовку панели до таймеров и GC. Изменения
          * геометрии и кадры, занятые предпросмотром, обрабатывает present_async. */
-        if (view->raster_pending && view->dirty_pane && !view->drag_key && !view->drag_pending)
+        if (view->raster_pending && view->damage_count && !view->camera_revision && !view->drag_key && !view->drag_pending)
         {
             unsigned long scene = input_revision(context, "sceneRevision");
             if (scene == view->displayed_scene)

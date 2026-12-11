@@ -31,10 +31,11 @@ static unsigned long input_revision(FVM_Context *c, const char *field)
 
 
 /* EN: Publish copied presentation metadata. A local drop can also give its
- * snapped screen delta. A paint-only update may identify its sole changed
- * pane so the worker can retain the displayed tiles for every other layer.
+ * snapped screen delta. A paint-only update can enqueue one pane by key,
+ * preserving other queued changes and the already displayed tiles.
  * RU: Опубликовать метаданные показа. Перенос может передать экранный сдвиг.
- * Обновление отрисовки может пометить единственную изменившуюся панель. */
+ * Обновление отрисовки ставит панель по ключу в очередь, сохраняя другие
+ * записи и показанные плитки. */
 static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned count,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
@@ -43,8 +44,7 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
     FVM_PairedView *view = state;
     unsigned long previous;
     unsigned long shown;
-    int was_camera;
-    FVM_Value overlay;
+    int pane_only;
 #else
     (void)state;
 #endif
@@ -61,9 +61,11 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
         return FVM_INVALID_ARGUMENT;
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
-    previous = count == 4 ? input_revision(c, "sceneRevision") : 0;
-    was_camera = view->camera_revision != 0;
-    shown = count == 4 && args[1].boolean && !was_camera ? input_revision(c, "frameRevision") : 0;
+    previous = input_revision(c, "sceneRevision");
+    shown = input_revision(c, "frameRevision");
+    pane_only = count == 4 && args[1].boolean && shown && args[0].number > shown &&
+        previous == view->displayed_scene && (view->camera_revision || view->damage_count ||
+            (shown == view->painted_revision && !view->raster_pending));
 #endif
     fvm_value_boolean(out, 1);
     result = input_number(c, object, "frameRevision", args[0].number);
@@ -72,33 +74,25 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
         result = input_number(c, object, "sceneRevision", args[0].number);
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
-    view->camera_revision = 0;
-    view->camera_failed = 0;
-    fvm_value_undefined(&overlay);
-    if (result == FVM_OK && shown && args[0].number > shown)
+    if (result == FVM_OK && pane_only &&
+        queue_damage(view, c, object, (unsigned long)args[0].number, (unsigned)args[2].number, args + 3))
     {
-        unsigned pane = (unsigned)args[2].number;
-        if (pane != view->dirty_pane || shown != view->dirty_through)
+        if (view->camera_revision)
         {
-            view->dirty_from = shown;
+            view->camera_revision = (unsigned long)args[0].number;
         }
-        view->dirty_pane = pane;
-        view->dirty_through = (unsigned long)args[0].number;
-        overlay = args[3];
+        return result;
     }
-    else
+    discard_damage(view, c, object);
+    if (view->camera_revision)
     {
-        view->dirty_pane = 0;
+        FVM_Value empty;
+        fvm_value_undefined(&empty);
+        (void)fvm_object_set(c, object, "cameraIndicator", &empty);
     }
-    if (result == FVM_OK)
-    {
-        result = fvm_object_set(c, object, "paintOverlay", &overlay);
-    }
-    if (result == FVM_OK && was_camera)
-    {
-        fvm_value_undefined(&overlay);
-        result = fvm_object_set(c, object, "cameraIndicator", &overlay);
-    }
+    view->camera_revision = 0;
+    view->camera_settling = 0;
+    view->camera_failed = 0;
     if (result == FVM_OK && count == 4 && !args[1].boolean && previous == view->displayed_scene &&
         view->drag_key && view->drag_released && args[0].number > 0)
     {
@@ -152,13 +146,49 @@ static FVM_Result publish_camera(FVM_Context *context, FVM_Object *object, unsig
             view->camera_from = shown;
         }
         view->camera_revision = (unsigned long)args[0].number;
+        view->camera_settling = 0;
         view->camera_x = args[1].number;
         view->camera_y = args[2].number;
-        view->dirty_pane = 0;
     }
 #else
     (void)state;
 #endif
     fvm_value_boolean(out, result == FVM_OK);
     return result;
+}
+
+
+/* EN: Settle the latest camera without changing the scene or entering the renderer from AS.
+ * RU: Принять последнюю позицию камеры без замены сцены и входа из AS в растер. */
+static FVM_Result finish_camera(FVM_Context *context, FVM_Object *object, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    FVM_PairedView *view = state;
+#endif
+    if (count != 1 || !valid_frame_revision(args))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    if (view->camera_revision)
+    {
+        FVM_Result result;
+        if (args[0].number <= input_revision(context, "frameRevision"))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        result = input_number(context, object, "frameRevision", args[0].number);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        view->camera_revision = (unsigned long)args[0].number;
+        view->camera_settling = 1;
+    }
+#else
+    return publish_frame(context, object, count, args, out, state);
+#endif
+    fvm_value_boolean(out, 1);
+    return FVM_OK;
 }

@@ -29,7 +29,7 @@ static void patch_desktop_overlay(const FVM_MovieRaster &job, const RasterMark &
             stage.pixels + (row + (unsigned)top) * stage.stride + (size_t)left * 4, (size_t)region.width * 4);
     }
     compose_desktop_panes(job, 0, job.panes.size(), 0, &region, left, top);
-    fvm_raster_over(&region, &job.desktop->front.surface, -left, -top);
+    compose_desktop_front(*job.desktop, &region, left, top);
 }
 
 
@@ -40,14 +40,46 @@ static void patch_desktop_overlay(const FVM_MovieRaster &job, const RasterMark &
 static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *surface, bool retained = false)
 {
     PaneTile &tile = *job.panes[job.preview_tile - 1];
-    tile.plane.allocate(tile.mark.w, tile.mark.h);
-    if (tile.base.surface.pixels)
+    const RasterMark &mark = tile.mark;
+    const int left = retained ? std::max(0, -mark.x) : 0;
+    const int top = retained ? std::max(0, -mark.y) : 0;
+    const int right = retained ? std::min((int)mark.w, (int)surface->width - mark.x) : (int)mark.w;
+    const int bottom = retained ? std::min((int)mark.h, (int)surface->height - mark.y) : (int)mark.h;
+    if (left >= right || top >= bottom)
     {
-        copy_desktop_base(tile.base.surface, &tile.plane.surface);
+        tile.plane.retain(job.preview_previous);
+        return FVM_OK;
+    }
+    tile.plane.allocate(mark.w, mark.h);
+    const bool clipped = left || top || right < (int)mark.w || bottom < (int)mark.h;
+    if (clipped)
+    {
+        copy_desktop_base(job.preview_previous.surface, &tile.plane.surface);
+    }
+    FVM_RasterSurface target = tile.plane.surface;
+    target.pixels += (size_t)top * target.stride + (size_t)left * 4;
+    target.width = (unsigned)(right - left);
+    target.height = (unsigned)(bottom - top);
+    const FVM_RasterSurface &fixed = tile.base.surface;
+    if (fixed.pixels || clipped)
+    {
+        for (unsigned row = 0; row < target.height; ++row)
+        {
+            unsigned char *dst = target.pixels + row * target.stride;
+            if (fixed.pixels)
+            {
+                std::memcpy(dst, fixed.pixels + (row + top) * fixed.stride + (size_t)left * 4,
+                    (size_t)target.width * 4);
+            }
+            else
+            {
+                std::memset(dst, 0, (size_t)target.width * 4);
+            }
+        }
     }
     for (size_t i = 0; i < job.paints.size(); ++i)
     {
-        FVM_Result result = draw(*job.paints[i], &tile.plane.surface, -tile.mark.x, -tile.mark.y);
+        FVM_Result result = draw(*job.paints[i], &target, -mark.x - left, -mark.y - top);
         if (result != FVM_OK)
         {
             return result;
@@ -61,7 +93,7 @@ static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *
     {
         copy_desktop_base(job.desktop->stage.surface, surface);
         compose_desktop_panes(job, 0, job.panes.size(), 0, surface);
-        fvm_raster_over(surface, &job.desktop->front.surface, 0, 0);
+        compose_desktop_front(*job.desktop, surface, 0, 0);
     }
     return FVM_OK;
 }
@@ -103,28 +135,55 @@ static bool matching_pane(const FVM_MovieRaster &recording, const RasterMark &pr
 
 
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
-extern "C" int fvm_movie_raster_overlay_backdrop(FVM_MovieRaster *overlay, const FVM_MovieRaster *base,
-    unsigned key, int replace)
+extern "C" int fvm_movie_raster_pane_damage(const FVM_MovieRaster *base, unsigned key, FVM_DesktopDamage *damage)
+{
+    if (!base || !base->desktop)
+    {
+        return 0;
+    }
+    const size_t count = base->panes.size();
+    size_t index = damage->index;
+    if (index >= count || (unsigned)base->panes[index]->mark.key != key)
+    {
+        index = count;
+        for (size_t i = 0; i < count; ++i)
+        {
+            if ((unsigned)base->panes[i]->mark.key == key)
+            {
+                if (index != count)
+                {
+                    return 0;
+                }
+                index = i;
+            }
+        }
+        if (index == count)
+        {
+            return 0;
+        }
+    }
+    const PaneTile &tile = *base->panes[index];
+    damage->index = index;
+    damage->x = tile.mark.x;
+    damage->y = tile.mark.y;
+    damage->width = tile.hidden ? 0 : tile.mark.w;
+    damage->height = tile.hidden ? 0 : tile.mark.h;
+    return 1;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" int fvm_movie_raster_overlay_at(FVM_MovieRaster *overlay, const FVM_MovieRaster *base,
+    const FVM_DesktopDamage *damage, int replace)
 {
     if (!overlay || !base || !base->desktop || overlay->width != base->width || overlay->height != base->height)
     {
         return 0;
     }
     const size_t count = base->panes.size();
-    size_t selected = count;
-    for (size_t i = 0; i < count; ++i)
-    {
-        const PaneTile &tile = *base->panes[i];
-        if ((unsigned)tile.mark.key == key)
-        {
-            if (selected != count || tile.hidden)
-            {
-                return 0;
-            }
-            selected = i;
-        }
-    }
-    if (selected == count || (replace ? !matching_pane(*overlay, base->panes[selected]->mark) : !overlay->marks.empty()))
+    const size_t selected = damage->index;
+    if (selected >= count || base->panes[selected]->hidden ||
+        (replace ? !matching_pane(*overlay, base->panes[selected]->mark) : !overlay->marks.empty()))
     {
         return 0;
     }
@@ -133,7 +192,7 @@ extern "C" int fvm_movie_raster_overlay_backdrop(FVM_MovieRaster *overlay, const
         overlay->panes.reserve(count);
         overlay->desktop = new DesktopPlanes;
         overlay->desktop->stage.retain(base->desktop->stage);
-        overlay->desktop->front.retain(base->desktop->front);
+        retain_desktop_front(*overlay->desktop, *base->desktop);
         for (size_t i = 0; i < count; ++i)
         {
             const PaneTile &prior = *base->panes[i];
@@ -142,6 +201,7 @@ extern "C" int fvm_movie_raster_overlay_backdrop(FVM_MovieRaster *overlay, const
             tile->hidden = prior.hidden;
             if (i == selected)
             {
+                overlay->preview_previous.retain(prior.plane);
                 if (!replace)
                 {
                     const RasterPlane &fixed = prior.base.surface.pixels ? prior.base : prior.plane;
@@ -151,6 +211,10 @@ extern "C" int fvm_movie_raster_overlay_backdrop(FVM_MovieRaster *overlay, const
             else
             {
                 tile->plane.retain(prior.plane);
+                if (prior.base.surface.pixels)
+                {
+                    tile->base.retain(prior.base);
+                }
             }
             overlay->panes.push_back(tile);
         }
@@ -163,4 +227,15 @@ extern "C" int fvm_movie_raster_overlay_backdrop(FVM_MovieRaster *overlay, const
     {
         return 0;
     }
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" int fvm_movie_raster_overlay_backdrop(FVM_MovieRaster *overlay, const FVM_MovieRaster *base,
+    unsigned key, int replace)
+{
+    FVM_DesktopDamage damage;
+    damage.index = (size_t)-1;
+    return fvm_movie_raster_pane_damage(base, key, &damage) &&
+        fvm_movie_raster_overlay_at(overlay, base, &damage, replace);
 }

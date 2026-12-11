@@ -50,6 +50,7 @@ static int submit_camera(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     frame->scene = scene;
     frame->revision = revision;
     frame->camera_from = view->camera_from;
+    frame->settling = view->camera_settling;
     frame->camera_x = view->camera_x + viewport.x0;
     frame->camera_y = view->camera_y + viewport.y0;
     frame->surface = view->surface;
@@ -101,14 +102,17 @@ static int take_camera(FVM_PairedView *view, FVM_Context *context, PairedRasterF
     FVM_Result rendered, unsigned long scene)
 {
     unsigned int bounds[4];
+    int adopt;
     if (frame->owner != view->input_serial || frame->scene != scene ||
         !view->camera_revision || frame->camera_from != view->camera_from)
     {
         return 1;
     }
-    if (rendered != FVM_OK)
+    adopt = frame->settling && view->camera_settling && frame->revision == view->camera_revision;
+    if (rendered != FVM_OK || (adopt && !frame->settled))
     {
         view->camera_failed = 1;
+        view->camera_revision = 0;
         return 1;
     }
     if ((resize_policy(context, bounds) &&
@@ -120,12 +124,34 @@ static int take_camera(FVM_PairedView *view, FVM_Context *context, PairedRasterF
     {
         return 0;
     }
-    view->camera = frame->camera;
-    view->camera_base = frame->camera_base;
-    view->camera_source = frame->camera_source;
-    view->camera_cache_from = frame->camera_from;
-    frame->camera = NULL;
-    frame->camera_source = NULL;
+    if (adopt)
+    {
+        FVM_Value host, empty;
+        fvm_value_undefined(&empty);
+        if (fvm_get_global(context, "hostInput", &host) == FVM_OK && host.type == FVM_VALUE_OBJECT)
+        {
+            (void)fvm_object_set(context, host.object, "cameraIndicator", &empty);
+        }
+        fvm_movie_drag_destroy(view->drag_layers);
+        view->drag_layers = NULL;
+        view->drag_reuse_key = 0;
+        fvm_movie_camera_destroy(frame->camera);
+        frame->camera = NULL;
+        fvm_movie_raster_destroy(view->displayed_recording);
+        view->displayed_recording = frame->settled;
+        frame->settled = NULL;
+        view->camera_revision = 0;
+        view->camera_settling = 0;
+    }
+    else
+    {
+        view->camera = frame->camera;
+        view->camera_base = frame->camera_base;
+        view->camera_source = frame->camera_source;
+        view->camera_cache_from = frame->camera_from;
+        frame->camera = NULL;
+        frame->camera_source = NULL;
+    }
     view->painted_revision = frame->revision;
     ++view->activity;
     return 1;

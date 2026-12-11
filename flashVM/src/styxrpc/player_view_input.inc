@@ -14,6 +14,7 @@ static FVM_Result input_number(FVM_Context *c, FVM_Object *receiver, const char 
 }
 
 #include "player_view_resize.inc"
+#include "player_view_damage.inc"
 #include "player_view_frame.inc"
 #ifdef FVM_STYXRPC_ASYNC_RASTER
 #include "player_view_drag_input.inc"
@@ -367,8 +368,9 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         memset(view->clipboard_writes, 0, sizeof(view->clipboard_writes));
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         view->displayed_scene = 0;
-        view->dirty_pane = 0;
+        view->damage_count = 0;
         view->camera_revision = 0;
+        view->camera_settling = 0;
         view->camera_failed = 0;
         view->drag_event_pending = 0;
         cancel_drag(view, 0);
@@ -442,6 +444,10 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         if (result == FVM_OK)
         {
             result = fvm_object_define_method_rooted(context, object.object, "publishCamera", publish_camera, view, NULL);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, object.object, "finishCamera", finish_camera, view, NULL);
         }
         if (result == FVM_OK)
         {

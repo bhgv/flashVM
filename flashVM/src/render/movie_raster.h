@@ -68,6 +68,13 @@ int fvm_movie_camera_usable(const FVM_MovieRaster *);
 FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **, const FVM_MovieRaster *base,
     const FVM_MovieRaster *indicator, double x, double y, FVM_RasterSurface *, int damage[4]);
 
+/* EN: Build a detached desktop at the last rendered camera origin using cached tiles.
+ * Return an owned snapshot or NULL for an incomplete cache. x and y match that draw.
+ * RU: Собрать независимый стол из плиток в последней отрисованной позиции камеры.
+ * Вернуть снимок во владение вызывающего либо NULL. Координаты совпадают с позицией отрисовки. */
+FVM_MovieRaster *fvm_movie_camera_settle(const FVM_MovieCamera *, const FVM_MovieRaster *indicator,
+    double x, double y);
+
 /* EN: Destroy camera planes once the worker has returned them.
  * RU: Освободить слои после завершения рабочего потока. */
 void fvm_movie_camera_destroy(FVM_MovieCamera *);
@@ -80,6 +87,24 @@ FVM_Result fvm_movie_raster_capture(FVM_Context *, FVM_Object *, const FVM_Affin
 /* EN: Paint a detached job into a matching caller-owned raster. No VM access.
  * RU: Отрисовать независимую задачу в растр вызывающего. Не обращается к VM. */
 FVM_Result fvm_movie_raster_draw(const FVM_MovieRaster *, FVM_RasterSurface *);
+
+/* EN: Location of one copied pane in the painter's stack and its screen rectangle.
+ * RU: Положение записанной панели в стеке рисования и её экранный прямоугольник. */
+typedef struct FVM_DesktopDamage
+{
+    size_t index; /* Painter stack index. */
+    int x, y;     /* Tile origin, possibly outside the viewport. */
+    unsigned width, height; /* Tile size including the antialias margin. */
+} FVM_DesktopDamage;
+
+/* EN: Refresh cached bounds by index, looking up key only when the stack has moved.
+ * RU: Освежить границы по индексу. Искать ключ только при изменении стека. */
+int fvm_movie_raster_pane_damage(const FVM_MovieRaster *, unsigned key, FVM_DesktopDamage *);
+
+/* EN: Attach the unchanged stack to a copied pane recording at a validated index.
+ * RU: Присоединить неизменившийся стек к копии панели по проверенному индексу. */
+int fvm_movie_raster_overlay_at(FVM_MovieRaster *, const FVM_MovieRaster *,
+    const FVM_DesktopDamage *, int replace);
 
 /* EN: Retain unchanged tiles while overlay owns either a transient child or
  * the complete paneKey subtree at the same bounds. Call once on the owner

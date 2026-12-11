@@ -103,6 +103,8 @@ def main():
                 "PASS paired Limbo Test then Debug stopped and stepped through the print-only draft",
                 ("PASS native SDL wheel burst queued", "PASS desktop scroll preserves the stopped Limbo task"),
                 extra_sources=(wheel,))
+            verify_editor_scenario(args, root, assets, "paired-desktop-damage.as",
+                                   "PASS native desktop damage deferred the offscreen pane")
             verify_editor_scenario(args, root, assets, "paired-system-clipboard.as",
                                    "PASS paired editor exchanged text with SDL clipboard",
                                    ("PASS editor copy reached SDL", "PASS editor cut reached SDL"))

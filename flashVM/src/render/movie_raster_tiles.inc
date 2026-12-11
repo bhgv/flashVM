@@ -72,6 +72,54 @@ void prepare_pane_tiles(FVM_MovieRaster &job, size_t table_first, size_t table_e
 }
 
 
+/* EN: Paint one fixed range into a full plane or the cropped outline tile.
+ * RU: Записать неподвижный диапазон в слой или в обрезанную плитку рамки. */
+FVM_Result paint_fixed_plane(const FVM_MovieRaster &job, size_t first, size_t end,
+    RasterPlane &plane, unsigned width, unsigned height, int left = 0, int top = 0)
+{
+    plane.allocate(width, height);
+    for (size_t i = first; i < end; ++i)
+    {
+        const FVM_Result status = draw(*job.paints[i], &plane.surface, -left, -top);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Freeze foreground bands once, keeping a small independent outline for future scrolling.
+ * RU: Один раз собрать неподвижные слои, сохранив рамку отдельно для прокрутки. */
+FVM_Result make_desktop_front(const FVM_MovieRaster &job, size_t first, DesktopPlanes &planes)
+{
+    const RasterMark *table, *outline;
+    int box[4];
+    if ((size_t)job.width * job.height * 12 > max_desktop_planes_bytes ||
+        !camera_marks(job, &table, &outline) || outline->first < first ||
+        !camera_indicator_bounds(job, outline->first, outline->end, box))
+    {
+        return paint_fixed_plane(job, first, job.paints.size(), planes.front, job.width, job.height);
+    }
+    planes.origin_x = table->left;
+    planes.origin_y = table->top;
+    planes.outline_x = box[0];
+    planes.outline_y = box[1];
+    FVM_Result status = paint_fixed_plane(job, first, outline->first, planes.rail, job.width, job.height);
+    if (status == FVM_OK && box[0] < box[2] && box[1] < box[3])
+    {
+        status = paint_fixed_plane(job, outline->first, outline->end, planes.outline,
+            box[2] - box[0], box[3] - box[1], box[0], box[1]);
+    }
+    if (status == FVM_OK && outline->end < job.paints.size())
+    {
+        status = paint_fixed_plane(job, outline->end, job.paints.size(), planes.cover, job.width, job.height);
+    }
+    return status;
+}
+
+
 /* EN: Build fixed pixel layers when every table command belongs to a movable
  * pane tile. An incomplete cache leaves the original painter path available.
  * RU: Построить неподвижные слои, если все команды стола входят в плитки
@@ -106,15 +154,14 @@ DesktopPlanes *desktop_planes(const FVM_MovieRaster &job, size_t first, size_t e
     try
     {
         planes->stage.allocate(job.width, job.height);
-        planes->front.allocate(job.width, job.height);
         clear(&planes->stage.surface, job.background);
         for (size_t i = 0; i < first && result == FVM_OK; ++i)
         {
             result = draw(*job.paints[i], &planes->stage.surface);
         }
-        for (size_t i = end; i < job.paints.size() && result == FVM_OK; ++i)
+        if (result == FVM_OK)
         {
-            result = draw(*job.paints[i], &planes->front.surface);
+            result = make_desktop_front(job, end, *planes);
         }
     }
     catch (const std::bad_alloc &)
@@ -138,6 +185,52 @@ void copy_desktop_base(const FVM_RasterSurface &base, FVM_RasterSurface *target)
     {
         std::memcpy(target->pixels + row * target->stride, base.pixels + row * base.stride, base.stride);
     }
+}
+
+
+/* EN: Composite fixed chrome over a full raster or a crop at (left, top).
+ * RU: Наложить неподвижные элементы на кадр или вырезку с началом (left, top). */
+void compose_desktop_front(const DesktopPlanes &planes, FVM_RasterSurface *target, int left, int top)
+{
+    if (planes.front.surface.pixels)
+    {
+        fvm_raster_over(target, &planes.front.surface, -left, -top);
+        return;
+    }
+    fvm_raster_over(target, &planes.rail.surface, -left, -top);
+    if (planes.outline.surface.pixels)
+    {
+        fvm_raster_over(target, &planes.outline.surface, planes.outline_x - left, planes.outline_y - top);
+    }
+    if (planes.cover.surface.pixels)
+    {
+        fvm_raster_over(target, &planes.cover.surface, -left, -top);
+    }
+}
+
+
+/* EN: Share the adopted fixed pixels with an independent recording.
+ * RU: Передать независимой записи ссылки на готовые неподвижные пиксели. */
+void retain_desktop_front(DesktopPlanes &target, const DesktopPlanes &source)
+{
+    if (source.front.surface.pixels)
+    {
+        target.front.retain(source.front);
+        return;
+    }
+    target.rail.retain(source.rail);
+    if (source.cover.surface.pixels)
+    {
+        target.cover.retain(source.cover);
+    }
+    if (source.outline.surface.pixels)
+    {
+        target.outline.retain(source.outline);
+    }
+    target.outline_x = source.outline_x;
+    target.outline_y = source.outline_y;
+    target.origin_x = source.origin_x;
+    target.origin_y = source.origin_y;
 }
 
 
@@ -202,6 +295,13 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
             return FVM_OUT_OF_MEMORY;
         }
     }
+    if (job->desktop)
+    {
+        copy_desktop_base(job->desktop->stage.surface, surface);
+        compose_desktop_panes(*job, 0, job->panes.size(), 0, surface);
+        compose_desktop_front(*job->desktop, surface, 0, 0);
+        return FVM_OK;
+    }
     size_t table_first = 0, table_end = 0, fixed_first = job->paints.size();
     size_t floating_first = job->paints.size();
     for (size_t i = 0; i < job->marks.size(); ++i)
@@ -255,7 +355,7 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
         {
             copy_desktop_base(job->desktop->stage.surface, surface);
             compose_desktop_panes(*job, 0, job->panes.size(), 0, surface);
-            fvm_raster_over(surface, &job->desktop->front.surface, 0, 0);
+            compose_desktop_front(*job->desktop, surface, 0, 0);
             return FVM_OK;
         }
         clear(surface, job->background);
