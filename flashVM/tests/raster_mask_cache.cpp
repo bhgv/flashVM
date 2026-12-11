@@ -159,10 +159,13 @@ void table_camera(FVM_Context *context, bool tiles)
     FVM_Value shelf = add_clip(context, root, "shelf", 2, 4, 50);
     FVM_Value outline = add_clip(context, root, "outline", 3, 5, 100);
     number(context, shelf.object, "_x", 17);
+    FVM_Value cover = add_clip(context, root, "cover", 4, 8, 50);
+    number(context, cover.object, "_x", 129);
+    number(context, cover.object, "_y", 65);
     number(context, outline.object, "_dragRasterKey", FVM_DESKTOP_RASTER_INDICATOR);
     const FVM_Affine transform = {1, 0, 0, 1, 0, 0};
     const FVM_RasterColor background = {240, 240, 240, 255};
-    const unsigned width = 24, height = 16, stride = (width + 3) * 4;
+    const unsigned width = 137, height = 72, stride = (width + 3) * 4;
     unsigned char actual[stride * height], expected[stride * height];
     FVM_RasterSurface preview = {actual, width, height, stride};
     FVM_RasterSurface full = {expected, width, height, stride};
@@ -191,7 +194,7 @@ void table_camera(FVM_Context *context, bool tiles)
         fvm_movie_raster_destroy(overlay);
         number(context, first.object, "_alpha", 100);
     }
-    const int offsets[][2] = {{0, 0}, {3, -5}, {-4, -10}, {0, 0}, {-2, -24}, {-2, -24}};
+    const int offsets[][2] = {{0, 0}, {3, -5}, {-4, -10}, {0, 0}, {-2, -80}, {-2, -80}};
     for (size_t step = 0; step < sizeof(offsets) / sizeof(*offsets); ++step)
     {
         number(context, table.object, "_x", offsets[step][0]);

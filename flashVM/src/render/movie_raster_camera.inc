@@ -56,6 +56,54 @@ FVM_Result camera_paint(const FVM_MovieRaster &base, size_t first, size_t end,
 }
 
 
+/* EN: Index nonempty fixed-layer tiles once, so empty desktop areas cost no blend per frame.
+ * RU: Один раз найти непустые блоки неподвижных слоёв, чтобы не смешивать пустые области. */
+struct CameraTile
+{
+    FVM_RasterSurface pixels;
+    unsigned x, y;
+};
+
+static void camera_tiles(const FVM_RasterSurface &plane, std::vector<CameraTile> &tiles)
+{
+    const unsigned size = 64;
+    for (unsigned y = 0; y < plane.height; y += size)
+    {
+        for (unsigned x = 0; x < plane.width; x += size)
+        {
+            CameraTile tile = {{plane.pixels + y * plane.stride + x * camera_bytes_per_pixel,
+                (std::min)(size, plane.width - x), (std::min)(size, plane.height - y), plane.stride}, x, y};
+            bool visible = false;
+            for (unsigned row = 0; row < tile.pixels.height && !visible; ++row)
+            {
+                const unsigned char *alpha = tile.pixels.pixels + row * plane.stride + 3;
+                for (unsigned col = 0; col < tile.pixels.width; ++col)
+                {
+                    if (alpha[col * camera_bytes_per_pixel])
+                    {
+                        visible = true;
+                        break;
+                    }
+                }
+            }
+            if (visible)
+            {
+                tiles.push_back(tile);
+            }
+        }
+    }
+}
+
+static void camera_over(FVM_RasterSurface *target, const std::vector<CameraTile> &tiles)
+{
+    for (size_t i = 0; i < tiles.size(); ++i)
+    {
+        const CameraTile &tile = tiles[i];
+        fvm_raster_over(target, &tile.pixels, tile.x, tile.y);
+    }
+}
+
+
 /* EN: The worker owns the cache. Its detached base outlives the copied pixels.
  * RU: Кэш принадлежит рабочему потоку. Независимая запись живёт дольше пикселей. */
 struct FVM_MovieCamera
@@ -65,6 +113,7 @@ struct FVM_MovieCamera
     RasterPlane stage;          /* Fixed backdrop under the table. */
     RasterPlane rail;           /* Fixed layers below the viewport outline. */
     RasterPlane cover;          /* Fixed layers above the viewport outline. */
+    std::vector<CameraTile> rail_tiles, cover_tiles; /* Visible parts of the fixed planes. */
     RasterPlane tables[2];      /* Alternate output to retain the previous view while copying. */
     unsigned current;           /* Index of the previous view after the initial draw. */
     int dx;                     /* Current horizontal offset relative to the recording. */
@@ -138,6 +187,8 @@ static FVM_Result make_camera(const FVM_MovieRaster &base, FVM_MovieCamera **out
         }
         if (status == FVM_OK)
         {
+            camera_tiles(camera->rail.surface, camera->rail_tiles);
+            camera_tiles(camera->cover.surface, camera->cover_tiles);
             camera->tables[0].allocate(base.width, base.height);
             camera->tables[1].allocate(base.width, base.height);
         }
@@ -276,11 +327,11 @@ extern "C" FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **cache, const FVM_M
         }
         copy_desktop_base(camera.stage.surface, target);
         fvm_raster_over(target, &camera.tables[camera.current].surface, 0, 0);
-        fvm_raster_over(target, &camera.rail.surface, 0, 0);
+        camera_over(target, camera.rail_tiles);
         const FVM_Result status = replay(indicator, target, 0, 0, 0);
-        if (status == FVM_OK && camera.cover.surface.pixels)
+        if (status == FVM_OK)
         {
-            fvm_raster_over(target, &camera.cover.surface, 0, 0);
+            camera_over(target, camera.cover_tiles);
         }
         return status;
     }
