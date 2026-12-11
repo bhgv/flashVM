@@ -194,17 +194,27 @@ void table_camera(FVM_Context *context, bool tiles)
         fvm_movie_raster_destroy(overlay);
         number(context, first.object, "_alpha", 100);
     }
-    const int offsets[][2] = {{0, 0}, {3, -5}, {-4, -10}, {0, 0}, {-2, -80}, {-2, -80}};
+    const int offsets[][2] = {{0, 0}, {3, -5}, {-4, -10}, {0, 0}, {-2, -80}, {-2, -81}, {0, 0}};
     for (size_t step = 0; step < sizeof(offsets) / sizeof(*offsets); ++step)
     {
         number(context, table.object, "_x", offsets[step][0]);
         number(context, table.object, "_y", offsets[step][1]);
         number(context, outline.object, "_y", 4 + step);
         FVM_MovieRaster *live = 0, *mark = 0;
+        int damage[4];
         expect(fvm_movie_raster_capture(context, outline.object, &transform, width, height, background, &mark) == FVM_OK &&
-            fvm_movie_camera_draw(&camera, base, mark, offsets[step][0], offsets[step][1], &preview) == FVM_OK &&
+            fvm_movie_camera_draw(&camera, base, mark, offsets[step][0], offsets[step][1], &preview, damage) == FVM_OK &&
             fvm_movie_raster_capture(context, root, &transform, width, height, background, &live) == FVM_OK &&
             fvm_movie_raster_draw(live, &full) == FVM_OK, "draw a shifted preview and independent full frame");
+        if (tiles && step == 5)
+        {
+            expect(damage[0] >= 0 && damage[2] - damage[0] <= 12 && damage[3] - damage[1] <= 14,
+                "empty desktop camera touches only the indicator rectangle");
+        }
+        else
+        {
+            expect(damage[0] == -1, "full camera frame required across visible panes");
+        }
         for (unsigned row = 0; row < height; ++row)
         {
             expect(!std::memcmp(actual + row * stride, expected + row * stride, width * 4),

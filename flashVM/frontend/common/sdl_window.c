@@ -474,6 +474,62 @@ int fvm_desktop_window_present_delta(FVM_DesktopWindow *view, FVM_RasterSurface 
 }
 
 
+/* EN/RU: See window.h. / См. window.h. */
+int fvm_desktop_window_present_region(FVM_DesktopWindow *view, const FVM_RasterSurface *surface, const int edges[4])
+{
+    SDL_Rect rect;
+    size_t x_bytes, width_bytes, pitch;
+    int row;
+    if (!view || !view->ready || !surface || !surface->pixels || !edges ||
+        surface->width != view->logical_width || surface->height != view->logical_height ||
+        surface->stride < (size_t)surface->width * FVM_DESKTOP_RGBA_BYTES || surface->stride > INT_MAX ||
+        edges[0] < 0 || edges[1] < 0 || edges[2] < edges[0] || edges[3] < edges[1] ||
+        (unsigned)edges[2] > surface->width || (unsigned)edges[3] > surface->height)
+    {
+        return 0;
+    }
+    rect.x = edges[0];
+    rect.y = edges[1];
+    rect.w = edges[2] - rect.x;
+    rect.h = edges[3] - rect.y;
+    if (!rect.w || !rect.h)
+    {
+        return 1;
+    }
+    if (view->texture_invalid && !restore_texture(view))
+    {
+        return 0;
+    }
+    pitch = (size_t)surface->width * FVM_DESKTOP_RGBA_BYTES;
+    x_bytes = (size_t)rect.x * FVM_DESKTOP_RGBA_BYTES;
+    width_bytes = (size_t)rect.w * FVM_DESKTOP_RGBA_BYTES;
+    for (row = rect.y; row < edges[3]; ++row)
+    {
+        if (memcmp(surface->pixels + row * surface->stride + x_bytes,
+            view->last_frame + row * pitch + x_bytes, width_bytes))
+        {
+            break;
+        }
+    }
+    if (row == edges[3])
+    {
+        return 1;
+    }
+    rect.y = row;
+    rect.h = edges[3] - row;
+    if (!upload_band(view, surface, &rect, 1))
+    {
+        return 0;
+    }
+    if (!draw_texture(view))
+    {
+        view->texture_invalid = 1;
+        return 0;
+    }
+    return 1;
+}
+
+
 /* EN: Make room by replacing one adjacent motion sample with its successor.
  * The owner retains button, key and resize transitions and the final ink time.
  * RU: Освободить место, заменив один отсчёт движения следующим. Переходы кнопок,
@@ -1284,14 +1340,42 @@ int fvm_desktop_window_events(FVM_DesktopWindow *view, int timeout_ms)
     return 1;
 }
 
+/* EN: Leave ordinary SDL events queued until the owner has room. Collect only
+ * out-of-band wakes while the FIFO is full. A short wait lets the
+ * caller service transport and timers even when no input can be admitted.
+ * RU: Оставить обычные события в SDL, пока очередь владельца заполнена.
+ * Забрать только сигнал пробуждения. Короткое ожидание позволяет
+ * обслуживать транспорт и таймеры, пока ввод приостановлен. */
+static int wait_with_full_input(FVM_DesktopWindow *view, int timeout_ms, unsigned wake_type, int *woke)
+{
+    SDL_Event event;
+    int ready;
+    SDL_PumpEvents();
+    ready = SDL_PeepEvents(&event, 1, SDL_GETEVENT, wake_type, wake_type);
+    if (ready < 0)
+    {
+        view->event_error = FVM_ERROR;
+        return 0;
+    }
+    *woke = ready == 1;
+    if (!*woke && timeout_ms != 0)
+    {
+        SDL_Delay(1);
+    }
+    return 1;
+}
+
+
 /* EN/RU: See window.h. / См. window.h. */
 int fvm_desktop_window_wait(FVM_DesktopWindow *view, int timeout_ms, unsigned wake_type, int *woke)
 {
     SDL_Event event;
     unsigned handled = 0;
     *woke = 0;
-    /* A full input FIFO still has to wait for and deliver worker/transport
-     * wakes and native close. queue_input makes room from superseded motion. */
+    if (view->direct_input && view->event_count == FVM_DESKTOP_PENDING_EVENTS)
+    {
+        return wait_with_full_input(view, timeout_ms, wake_type, woke);
+    }
     SDL_ClearError();
     if (!SDL_WaitEventTimeout(&event, timeout_ms))
     {

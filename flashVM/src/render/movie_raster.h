@@ -58,11 +58,15 @@ int fvm_movie_camera_usable(const FVM_MovieRaster *);
 /* EN: Draw the table at the absolute device origin (x, y). Reuse pixels from
  * the previous view and paint the exposed strips. The worker exclusively owns
  * the cache slot during the call. Keep base alive until the cache is retired.
+ * A nonnull damage receives device edges [left, top, right, bottom] for a partial
+ * output or -1 in damage[0] for a full output. Reuse only after each result is presented.
  * RU: Нарисовать стол в экранных координатах (x, y), используя пиксели
  * прошлого вида и дорисовывая открывшиеся полосы. Слот кэша принадлежит потоку
- * на время вызова. Хранить base до освобождения кэша. */
+ * на время вызова. Хранить base до освобождения кэша. Ненулевой damage
+ * получает границы частичного вывода в пикселях или -1 в damage[0] для
+ * полного кадра. Показать каждый результат до повторного использования. */
 FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **, const FVM_MovieRaster *base,
-    const FVM_MovieRaster *indicator, double x, double y, FVM_RasterSurface *);
+    const FVM_MovieRaster *indicator, double x, double y, FVM_RasterSurface *, int damage[4]);
 
 /* EN: Destroy camera planes once the worker has returned them.
  * RU: Освободить слои после завершения рабочего потока. */

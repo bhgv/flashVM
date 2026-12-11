@@ -64,11 +64,7 @@ shortDebug = function(editor, watch, tab) {
         shortPhase = 6;
         var step = _root.shortPressRemote(43);
     }
-    if (shortPhase == 6 && watch.ready && watch.line == 5) {
-        shortPhase = 60;
-        shortInitialScroll = desktopLocalScroll;
-        var scrolled = _root.submitDesktopWheel(2, 40);
-    }
+    var scroll = _root.shortScroll(watch);
     if (shortPhase == 60 && desktopLocalScroll == shortInitialScroll + 40 && watch.line == 5) {
         shortPhase = 61;
         trace("PASS desktop scroll preserves the stopped Limbo task");
@@ -97,6 +93,32 @@ shortDebug = function(editor, watch, tab) {
             shortPhase = 8;
             var resumed = _root.shortPressRemote(41);
         }
+    }
+};
+
+
+// EN: Scroll the paused task's desktop. The SDL fixture also overscrolls and reverses in the empty area.
+// RU: Прокрутить стол при остановленной задаче. Тест SDL также прокручивает пустую область за край и обратно.
+shortScroll = function(watch) {
+    if (shortNativeWheel && shortPhase == 60 && getTimer() > shortDeadline) {
+        trace("FAIL wheel position " + desktopLocalScroll + " expected " + (shortInitialScroll + 40));
+    }
+    if (shortPhase == 6 && watch.ready && watch.line == 5) {
+        shortPhase = 60;
+        shortInitialScroll = desktopLocalScroll;
+        if (shortNativeWheel) {
+            var dismissed = _root.dismissDesktopWelcome();
+            var scrolled = _root.submitDesktopWheel(2, desktopChromeWorkers[2].bounds[2]);
+            shortPhase = 65;
+        } else {
+            var scrolled = _root.submitDesktopWheel(2, 40);
+        }
+    }
+    if (shortPhase == 65 && desktopLocalScroll == desktopChromeWorkers[2].bounds[2] &&
+        !desktopCameraPending && !desktopViewportPending && !desktopViewportFlight) {
+        shortPhase = 60;
+        shortInitialScroll = desktopLocalScroll - 80;
+        trace("DESKTOP_WHEEL 85 120 1");
     }
 };
 

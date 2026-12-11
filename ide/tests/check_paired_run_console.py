@@ -96,6 +96,13 @@ def main():
         if args.clipboard_player:
             ordinary_player = args.player
             args.player = args.clipboard_player
+            wheel = root / "enable-debug-wheel.as"
+            wheel.write_text("shortNativeWheel = true;\n", encoding="utf-8")
+            verify_editor_scenario(
+                args, root, assets, "paired-dis-short-debug.as",
+                "PASS paired Limbo Test then Debug stopped and stepped through the print-only draft",
+                ("PASS native SDL wheel burst queued", "PASS desktop scroll preserves the stopped Limbo task"),
+                extra_sources=(wheel,))
             verify_editor_scenario(args, root, assets, "paired-system-clipboard.as",
                                    "PASS paired editor exchanged text with SDL clipboard",
                                    ("PASS editor copy reached SDL", "PASS editor cut reached SDL"))
@@ -126,11 +133,12 @@ def verify_draft_language(args, root, assets):
 
 # EN: Run an unnamed-buffer scenario against the ordinary desktop and test for workspace writes.
 # RU: Выполнить сценарий с черновиком в обычной IDE и проверить отсутствие записи исходника и образа.
-def verify_editor_scenario(args, root, assets, observer, marker, extra_markers=()):
+def verify_editor_scenario(args, root, assets, observer, marker, extra_markers=(), *, extra_sources=()):
     observer = Path(__file__).with_name(observer)
-    build_movie(assets / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=10)
+    build_movie(assets / "desktop-view.swf", args.as2, args.fir, args.swl, (observer, *extra_sources), fps=10)
+    scenario = extra_sources[0].stem if extra_sources else observer.stem
     for mode in ("--no-jit", "--jit"):
-        workspace = root / (mode[2:] + "-" + observer.stem)
+        workspace = root / (mode[2:] + "-" + scenario)
         workspace.mkdir()
 
         def desktop(connection):

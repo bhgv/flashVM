@@ -180,6 +180,10 @@ int fvm_desktop_window_present(FVM_DesktopWindow *, const FVM_RasterSurface *, s
  * packed frame may trade its malloc-owned pixels for the previous packed buffer. */
 int fvm_desktop_window_present_delta(FVM_DesktopWindow *, FVM_RasterSurface *, size_t byte_count, int exchange);
 
+/* EN: Copy only the initialized half-open region into the retained output and texture.
+ * RU: Скопировать только указанную инициализированную область в сохранённый кадр и текстуру. */
+int fvm_desktop_window_present_region(FVM_DesktopWindow *, const FVM_RasterSurface *, const int edges[4]);
+
 
 /* Handle at most EVENT_BATCH records. Wait only after draining below that budget;
  * return zero on close/Escape. Remaining events stay queued for the next VM turn. */

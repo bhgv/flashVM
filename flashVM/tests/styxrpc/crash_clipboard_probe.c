@@ -87,12 +87,14 @@ static void editor_clipboard_command(const void *bytes, size_t count)
 }
 
 
-/* EN: Overscroll the top of the desktop and reverse before SDL drains the burst.
- * RU: Прокрутить стол за верхнюю границу и развернуться до обработки очереди SDL. */
-static void desktop_wheel_burst(int x, int y)
+/* EN: At (x, y), overscroll the selected desktop edge and reverse before SDL drains the burst.
+ * RU: В точке (x, y) прокрутить стол за выбранный край и развернуться до обработки очереди SDL. */
+static void desktop_wheel_burst(int x, int y, int toward_bottom)
 {
     SDL_Event event;
     unsigned index;
+    const unsigned steps = toward_bottom ? 512U : 96U;
+    const int direction = toward_bottom ? -1 : 1;
     memset(&event, 0, sizeof(event));
     event.type = SDL_MOUSEMOTION;
     event.motion.x = x;
@@ -104,13 +106,21 @@ static void desktop_wheel_burst(int x, int y)
     event.wheel.mouseX = x;
     event.wheel.mouseY = y;
 #endif
-    for (index = 0; index <= 96U; ++index)
+    for (index = 0; index <= steps; ++index)
     {
-        event.wheel.y = index == 96U ? -1 : 1;
+        event.wheel.y = index == steps ? -direction : direction;
 #if SDL_VERSION_ATLEAST(2, 0, 18)
         event.wheel.preciseY = (float)event.wheel.y;
 #endif
-        SDL_PushEvent(&event);
+        if (SDL_PushEvent(&event) != 1)
+        {
+            fputs("FAIL desktop SDL wheel injection\n", stderr);
+            return;
+        }
+    }
+    if (toward_bottom)
+    {
+        puts("PASS native SDL wheel burst queued");
     }
 }
 
@@ -139,11 +149,12 @@ size_t __wrap_fwrite(const void *bytes, size_t width, size_t count, FILE *file)
         if (count >= sizeof(wheel) && count < sizeof(command) && !memcmp(bytes, wheel, sizeof(wheel) - 1))
         {
             int x, y;
+            int toward_bottom = 0;
             memcpy(command, bytes, count);
             command[count] = 0;
-            if (sscanf(command + sizeof(wheel) - 1, "%d %d", &x, &y) == 2)
+            if (sscanf(command + sizeof(wheel) - 1, "%d %d %d", &x, &y, &toward_bottom) >= 2)
             {
-                desktop_wheel_burst(x, y);
+                desktop_wheel_burst(x, y, toward_bottom);
             }
         }
     }

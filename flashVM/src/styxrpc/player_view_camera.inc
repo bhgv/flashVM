@@ -113,7 +113,10 @@ static int take_camera(FVM_PairedView *view, FVM_Context *context, PairedRasterF
     }
     if ((resize_policy(context, bounds) &&
         !fvm_desktop_window_canvas(view->window, frame->surface.width, frame->surface.height)) ||
-        !fvm_desktop_window_present_delta(view->window, &frame->surface, frame->surface.stride * frame->surface.height, 1))
+        !(frame->camera_damage[0] >= 0
+            ? fvm_desktop_window_present_region(view->window, &frame->surface, frame->camera_damage)
+            : fvm_desktop_window_present_delta(view->window, &frame->surface,
+                frame->surface.stride * frame->surface.height, 1)))
     {
         return 0;
     }

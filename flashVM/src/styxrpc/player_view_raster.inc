@@ -22,6 +22,7 @@ typedef struct PairedRasterFrame
     const FVM_MovieRaster *camera_base;   /* Detached source borrowed for this gesture. */
     FVM_MovieRaster *camera_source;      /* Owned source if the displayed recording was incompatible. */
     FVM_MovieCamera *camera;             /* Worker owns the two mutable table planes until completion. */
+    int camera_damage[4];               /* Half-open patch, or first entry -1 for a complete camera frame. */
     double camera_x;                     /* Absolute device origin of the table. */
     double camera_y;                     /* Absolute device origin of the table. */
 } PairedRasterFrame;
@@ -45,7 +46,7 @@ static FVM_Result execute_raster(void *job)
     if (frame->camera_from)
     {
         return fvm_movie_camera_draw(&frame->camera, frame->camera_base, frame->recording,
-            frame->camera_x, frame->camera_y, &frame->surface);
+            frame->camera_x, frame->camera_y, &frame->surface, frame->camera_damage);
     }
     if (frame->drag_key)
     {

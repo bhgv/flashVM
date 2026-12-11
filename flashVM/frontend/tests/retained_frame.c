@@ -104,6 +104,18 @@ static int test_damage(void)
             ok = 0;
         }
     }
+    if (ok)
+    {
+        const int rect[4] = {35, 2, 36, 3};
+        memset(pixels, 189, sizeof(pixels));
+        memset(expected + 520 * 2 + 35 * 4, 189, 4);
+        surface.pixels = pixels;
+        surface.stride = 532;
+        ok = fvm_desktop_window_present_region(view, &surface, rect) &&
+            uploads == 4 && area.x == 35 && area.y == 2 && area.w == 1 && area.h == 1 &&
+            !memcmp(expected, view->last_frame, sizeof(expected)) &&
+            fvm_desktop_window_present_region(view, &surface, rect) && uploads == 4;
+    }
     fvm_desktop_window_close(view);
     return ok;
 }
