@@ -108,6 +108,7 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
     klass.base_class = FVM_AVM2_NO_CLASS;
     klass.base = interface_type ? NoNative : base.native;
     klass.interface_type = interface_type;
+    klass.sealed = (instance.flags & FVM_ABC_INSTANCE_SEALED) != 0;
     klass.final_class = (instance.flags & FVM_ABC_INSTANCE_FINAL) != 0;
     klass.protected_namespace = instance.flags & FVM_ABC_INSTANCE_PROTECTED ?
         names.spaces[instance.protected_ns].id : 0;

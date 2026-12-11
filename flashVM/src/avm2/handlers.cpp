@@ -168,12 +168,15 @@ FVM_JitStep instruction_handler(Opcode opcode)
     case FindProperty:
     case FindDefinition:
     case GetLex:
+    case DeleteProperty:
     case GetProperty:
     case SetProperty:
     case InitProperty:
     case GetSuper:
     case SetSuper:
         return fvm_abc_property;
+    case CallPublicLate:
+    case CallPublicLateVoid:
     case Call:
     case Construct:
     case ConstructProp:

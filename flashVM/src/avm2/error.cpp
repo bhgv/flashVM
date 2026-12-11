@@ -7,16 +7,69 @@
 #include "../standard/error_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../core/value_vector_root_scope.hpp"
+#include "flashvm/exception.h"
 #include <cstring>
 
 namespace fvm_avm2
 {
 
 
-/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-FVM_Result construct_error(FVM_Context *context, size_t count, const FVM_Value *args, FVM_Value &out)
+namespace
 {
-    if (count > 2)
+const unsigned long ErrorClassKey = 0; /* Private numeric tag within an Error object. */
+const char *const ErrorNames[] = {
+    "Error", "ArgumentError", "EvalError", "RangeError", "ReferenceError", "SecurityError",
+    "SyntaxError", "TypeError", "URIError", "VerifyError", "IOError", "EOFError", "IllegalOperationError"
+}; /* In GlobalNative/Type declaration order. */
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+GlobalNative error_class(const FVM_Value &name, bool packaged)
+{
+    const size_t size = fvm_value_string_size(&name);
+    for (size_t i = 0; i < sizeof(ErrorNames) / sizeof(ErrorNames[0]); ++i)
+    {
+        if ((i >= NativeIOError - NativeError) == packaged && std::strlen(ErrorNames[i]) == size &&
+            !std::memcmp(ErrorNames[i], name.string, size))
+        {
+            return static_cast<GlobalNative>(NativeError + i);
+        }
+    }
+    return NoNative;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+Type error_type(GlobalNative id)
+{
+    return id >= NativeError && id <= NativeIllegalOperationError ?
+        static_cast<Type>(ErrorType + id - NativeError) : AnyType;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+bool matches_error(const FVM_Object *object, Type type)
+{
+    if (object->resource_kind != FVM_RESOURCE_ERROR)
+    {
+        return false;
+    }
+    if (type == ErrorType)
+    {
+        return true;
+    }
+    const fvm_detail::map<unsigned long, FVM_Value>::const_iterator tag = object->indexed.find(ErrorClassKey);
+    return tag != object->indexed.end() && tag->second.type == FVM_VALUE_NUMBER &&
+        (tag->second.number == type || (type == IOErrorType && tag->second.number == EOFErrorType));
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result construct_error(FVM_Context *context, GlobalNative kind, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    const Type type = error_type(kind);
+    if (!is_error_type(type) || count > 2)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -39,7 +92,7 @@ FVM_Result construct_error(FVM_Context *context, size_t count, const FVM_Value *
     }
     FVM_ObjectRootScope root(context, error);
     FVM_Value name, message;
-    fvm_value_string(&name, "Error");
+    fvm_value_string(&name, ErrorNames[kind - NativeError]);
     fvm_value_string(&message, "");
     if (count)
     {
@@ -61,9 +114,21 @@ FVM_Result construct_error(FVM_Context *context, size_t count, const FVM_Value *
     if (result == FVM_OK)
     {
         fvm_error_attach(context, error);
+        fvm_value_number(&error->indexed[ErrorClassKey], type);
         out = fvm_movieclip_storage::object(error);
     }
     return result;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result raise_error(FVM_Context *context, GlobalNative id, const char *message, int number)
+{
+    FVM_Value args[2], error;
+    fvm_value_string(args, message);
+    fvm_value_number(args + 1, number);
+    const FVM_Result result = construct_error(context, id, 2, args, error);
+    return result == FVM_OK ? fvm_exception_raise(context, &error) : result;
 }
 
 

@@ -111,7 +111,16 @@ protected lexical access across packages and rejection of malformed traits.
 A class can construct its own instance from the static initializer.
 [Static members](AVM2_INHERITANCE.md#static-members)
 
-- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, dynamic properties on authored instances, Array constructors and methods, authored object-to-primitive conversion, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
+**In v0.2099**, dynamic AS3 instances read, write and delete their own public
+properties by static or computed name. Fixed slots and accessors take
+precedence. The `in` operator checks presence without calling a getter.
+Access to a missing public property on a sealed instance raises
+`ReferenceError`. Changing an Error's public name leaves its type intact.
+`EOFError` matches `IOError` and `Error` handlers.
+[ABC profile](SWF_DOCUMENT_METADATA.md#abc-container) ·
+[Playback test](../tests/avm2_dynamic.cpp)
+
+- Extend verification to track types across control flow and exception handlers. Cover additional callable forms, dynamic property enumeration, Array constructors and methods, authored object-to-primitive conversion, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
 
@@ -185,6 +194,6 @@ a separate worker-domain task.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
 
-Next language work includes standard `Error` subclasses and dynamic instance properties. The
+Next language work includes property enumeration and additional constructors. The
 extension work continues with live variables and nested reference transfer. Scene events can use the existing
 dispatcher.

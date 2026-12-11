@@ -186,3 +186,18 @@ Pass the generated `Statics-*.swf` files to `flashvm_tests_avm2_statics`
 to check both Flex layouts. Running the test without files assembles the
 numeric slot fixture and rejection cases in memory.
 [Playback test](../../avm2_statics.cpp)
+
+## Build dynamic property tests
+
+[DynamicMovie.as](demo/DynamicMovie.as) exercises per-instance storage, public
+keys containing NUL, fixed accessors, sealed-instance errors and typed
+`EOFError` handlers. The root also combines a native display property with a
+dynamic property. The test checks the trace and actual native entries.
+
+```sh
+./build-dynamic.sh /tmp/flashvm-dynamic
+```
+
+Pass both generated movies to [flashvm_tests_avm2_dynamic](../../avm2_dynamic.cpp).
+Running it without arguments verifies `in` and computed deletion in synthetic
+ABC and checks rejection of an insufficient operand stack.

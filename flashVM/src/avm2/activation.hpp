@@ -235,6 +235,21 @@ class Activation
     FVM_Result late_property(const Instruction &ins);
 
 
+    /* [GC:] EN: Resolve one public stack key, which may address declared or dynamic properties.
+     * RU: Разрешить публичный ключ стека в объявленное либо динамическое свойство. */
+    FVM_Result access_late(const FVM_Value &receiver, const FVM_Value &key, const FVM_Value *assigned, FVM_Value &out);
+
+
+    /* EN: Delete a public name, checking fixed members without invoking accessors.
+     * RU: Удалить публичное имя, проверяя фиксированные свойства без вызова аксессоров. */
+    FVM_Result remove_property(const FVM_Value &receiver, const FVM_Value &name, const ClassMember *fixed, FVM_Value &out);
+
+
+    /* EN: Consume the key and object of the in operator, pushing membership on success.
+     * RU: Снять ключ и объект оператора in, при успехе положить признак наличия. */
+    FVM_Result contains_property();
+
+
     /* EN: Call or construct using the already verified call operands.
      * RU: Вызвать метод или конструктор по проверенным операндам. */
     FVM_Result call(const Instruction &ins);

@@ -29,6 +29,21 @@ size_t class_index(const FVM_AVM2Movie &movie, const FVM_Value &value);
 Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 
+/* EN: Read an own public dynamic name, returning NOT_FOUND on absence.
+ * RU: Прочитать собственное публичное динамическое имя, при отсутствии вернуть NOT_FOUND. */
+FVM_Result read_dynamic(FVM_Object *storage, const FVM_Value &name, FVM_Value &out);
+
+
+/* [GC:] EN: Store a rooted value in the instance's separate counted property map.
+ * RU: Сохранить удерживаемое значение отдельно от фиксированных слотов экземпляра. */
+FVM_Result write_dynamic(FVM_Context *context, FVM_Object *storage, const FVM_Value &name, const FVM_Value &value);
+
+
+/* EN: Remove a public dynamic name without affecting the instance's fixed slots.
+ * RU: Удалить публичное динамическое имя, сохраняя фиксированные слоты экземпляра. */
+FVM_Result delete_dynamic(FVM_Object *storage, const FVM_Value &name);
+
+
 /* EN: Check whether value is an intrinsic display node from this movie's dictionary.
  * RU: Проверить, принадлежит ли нативный клип value словарю данного фильма. */
 bool display_node(const FVM_AVM2Movie &movie, const FVM_Value &value);

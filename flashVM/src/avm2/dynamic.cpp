@@ -1,0 +1,193 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Resolve public dynamic keys without exposing fixed slot storage.
+ * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
+ */
+#include "activation.hpp"
+#include "host_bindings.hpp"
+#include "instance.hpp"
+#include "loader.hpp"
+#include "flashvm/property.h"
+
+namespace fvm_avm2
+{
+namespace
+{
+
+
+/* EN: Restrict the ordinary property API to data objects and live cell views.
+ * RU: Разрешить обычный API свойств для объектов данных и представлений ячеек. */
+bool public_data(const FVM_Object &object)
+{
+    return object.resource_kind == FVM_RESOURCE_OBJECT || object.resource_kind == FVM_RESOURCE_ARRAY ||
+        object.resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW;
+}
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &key, const FVM_Value *assigned,
+                                   FVM_Value &out)
+{
+    const FVM_AVM2Movie &movie = script_.movie;
+    FVM_Context *context = script_.context;
+    const size_t klass = class_index(movie, receiver);
+    const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(movie, receiver) : Instance();
+    if (klass == FVM_AVM2_NO_CLASS && !target.storage)
+    {
+        return late_native(context, receiver, key, assigned, out);
+    }
+    FVM_Value name = key;
+    FVM_Result status = coerce(context, name, StringType, true);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    const TraitKey public_key = {movie.public_namespace, name.string, fvm_value_string_size(&name)};
+    const MemberAccess access = assigned ? WriteMember : ReadMember;
+    const ClassMember *member = target.storage ?
+        named_member(movie, target.index, method_.lexical_class, public_key, access) :
+        static_member(movie, klass, method_.lexical_class, public_key, access);
+    if (member)
+    {
+        FVM_Object *storage = target.storage ? target.storage : receiver.object;
+        return assigned ? write_member(*member, receiver, storage, *assigned, false) :
+            read_member(*member, receiver, storage, out);
+    }
+    if (!target.storage)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const bool display = loader_instance(context, DisplayObjectType, receiver);
+    const bool clip = movie.classes[target.index].base == NativeMovieClip;
+    if (display && has_display_property(name, clip))
+    {
+        if (!assigned)
+        {
+            status = read_loader(context, receiver, name, out);
+            if (status != FVM_NOT_FOUND)
+            {
+                return status;
+            }
+        }
+        return assigned ? set_display_property(context, receiver.object, name, clip, *assigned) :
+            get_display_property(context, receiver.object, name, clip, out);
+    }
+    if (named_member(movie, target.index, method_.lexical_class, public_key, AnyMember))
+    {
+        return raise_error(context, NativeReferenceError, "Property access is prohibited", assigned ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_WRITE_ONLY_ERROR);
+    }
+    if (movie.classes[target.index].sealed)
+    {
+        return assigned ? raise_error(context, NativeReferenceError, "Cannot create property on sealed instance", FVM_AVM2_SEALED_WRITE_ERROR) :
+            raise_error(context, NativeReferenceError, "Property not found", FVM_AVM2_SEALED_READ_ERROR);
+    }
+    if (assigned)
+    {
+        return write_dynamic(context, target.storage, name, *assigned);
+    }
+    status = read_dynamic(target.storage, name, out);
+    return status == FVM_NOT_FOUND ? FVM_OK : status;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Value &name,
+                                       const ClassMember *fixed, FVM_Value &out)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != script_.context)
+    {
+        return raise_error(script_.context, NativeTypeError, "Cannot delete property on this value", FVM_AVM2_NULL_PROPERTY_ERROR);
+    }
+    int deleted = 0;
+    FVM_Result result = FVM_OK;
+    if (!fixed && name.type == FVM_VALUE_STRING)
+    {
+        const Instance target = instance(script_.movie, receiver);
+        if (target.storage && !script_.movie.classes[target.index].sealed)
+        {
+            const bool clip = script_.movie.classes[target.index].base == NativeMovieClip;
+            if (loader_instance(script_.context, DisplayObjectType, receiver) &&
+                (has_display_property(name, clip) || has_display_method(name)))
+            {
+                fvm_value_boolean(&out, false);
+                return FVM_OK;
+            }
+            result = delete_dynamic(target.storage, name);
+            deleted = result == FVM_OK;
+        }
+        else if (public_data(*receiver.object))
+        {
+            result = fvm_object_delete_bytes(script_.context, receiver.object, name.string,
+                                              fvm_value_string_size(&name), &deleted);
+        }
+    }
+    if (result == FVM_OK)
+    {
+        fvm_value_boolean(&out, deleted != 0);
+    }
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::contains_property()
+{
+    const size_t first = stack_.size() - 2;
+    const FVM_Value &receiver = stack_.back();
+    FVM_Context *context = script_.context;
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context)
+    {
+        return raise_error(context, NativeTypeError, "Invalid right operand of in", FVM_AVM2_NULL_PROPERTY_ERROR);
+    }
+    FVM_Value name = stack_[first];
+    FVM_Result result = coerce(context, name, StringType, true);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const FVM_AVM2Movie &movie = script_.movie;
+    const size_t klass = class_index(movie, receiver);
+    const Instance target = instance(movie, receiver);
+    const TraitKey public_key = {movie.public_namespace, name.string, fvm_value_string_size(&name)};
+    int present = 0;
+    if (target.storage)
+    {
+        const bool clip = movie.classes[target.index].base == NativeMovieClip;
+        const bool display = loader_instance(context, DisplayObjectType, receiver);
+        present = named_member(movie, target.index, method_.lexical_class, public_key, AnyMember) ||
+            (display && (has_display_property(name, clip) || has_display_method(name)));
+        if (!present)
+        {
+            FVM_Value ignored;
+            result = read_dynamic(target.storage, name, ignored);
+            present = result == FVM_OK;
+            result = result == FVM_NOT_FOUND ? FVM_OK : result;
+        }
+    }
+    else if (klass != FVM_AVM2_NO_CLASS)
+    {
+        present = static_member(movie, klass, method_.lexical_class, public_key, AnyMember) != 0;
+    }
+    else if (public_data(*receiver.object))
+    {
+        for (FVM_Object *item = receiver.object; item && !present; item = item->prototype)
+        {
+            result = script_.work.step();
+            if (result == FVM_OK)
+            {
+                result = fvm_object_has_own_bytes(context, item, name.string, fvm_value_string_size(&name), &present);
+            }
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+    }
+    if (result == FVM_OK)
+    {
+        stack_.pop_back();
+        fvm_value_boolean(&stack_.back(), present != 0);
+    }
+    return result;
+}
+}

@@ -248,6 +248,7 @@ struct Class
     size_t protected_namespace;                         /* Canonical protected namespace or zero. */
     unsigned int hierarchy_depth;                      /* Number of classes in the verified chain. */
     bool linking;                                      /* An ancestor walk is currently visiting this class. */
+    bool sealed;                                        /* Reject new public instance properties. */
     bool final_class;                                   /* Disallows an authored subclass. */
     bool interface_type;                                /* Abstract type, with a class value but no instances. */
     unsigned int symbol;                               /* SWF character ID, zero for the document. */

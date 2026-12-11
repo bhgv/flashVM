@@ -57,9 +57,9 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return construct_reference(script_.context, count, args, out);
         }
-        if (builtin == NativeError)
+        if (is_error_type(error_type(builtin)))
         {
-            return construct_error(script_.context, count, args, out);
+            return construct_error(script_.context, builtin, count, args, out);
         }
         return builtin != NoNative ? construct_loader(script_, builtin, count, args, out) :
             construct_native(script_.context, value, static_cast<unsigned int>(count), args, out);
@@ -108,16 +108,32 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::call(const Instruction &ins)
 {
-    const size_t receiver_at = stack_.size() - ins.arguments - 1;
+    const bool late = ins.opcode == CallPublicLate || ins.opcode == CallPublicLateVoid;
+    const size_t receiver_at = stack_.size() - ins.arguments - 1 - static_cast<size_t>(late);
     const size_t first = ins.opcode == Call ? receiver_at - 1 : receiver_at;
     const FVM_Value &receiver = stack_[receiver_at];
-    const FVM_Value *args = ins.arguments ? stack_.begin() + receiver_at + 1 : 0;
+    const FVM_Value *args = ins.arguments ? stack_.begin() + receiver_at + 1 + static_cast<size_t>(late) : 0;
     FVM_Value value;
     fvm_value_undefined(&value);
     FVM_Result result;
     if (ins.opcode == Call)
     {
         result = call_value(stack_[first], receiver, ins.arguments, args, value);
+    }
+    else if (late)
+    {
+        const FVM_Value &key = stack_[receiver_at + 1];
+        FVM_Value function;
+        result = access_late(receiver, key, 0, function);
+        if (result == FVM_OK)
+        {
+            FVM_ObjectRootScope root(script_.context, function.type == FVM_VALUE_OBJECT ? function.object : 0);
+            result = call_value(function, receiver, ins.arguments, args, value);
+        }
+        else if (key.type == FVM_VALUE_STRING && (result == FVM_NOT_FOUND || result == FVM_UNSUPPORTED))
+        {
+            result = call_native(script_.context, receiver, key, static_cast<unsigned int>(ins.arguments), args, value);
+        }
     }
     else if (ins.opcode == CallStatic)
     {
@@ -155,9 +171,9 @@ FVM_Result Activation::call(const Instruction &ins)
         {
             result = trace_native(script_.context, ins.arguments, args);
         }
-        else if (native_global && binding.native == NativeError)
+        else if (native_global && is_error_type(error_type(binding.native)))
         {
-            result = construct_error(script_.context, ins.arguments, args, value);
+            result = construct_error(script_.context, binding.native, ins.arguments, args, value);
         }
         else if (!super && ((binding.binding == SlotBinding && script_.owns_entry(binding.entry, receiver)) ||
                             activation_scope(script_.movie, receiver)))
@@ -204,7 +220,18 @@ FVM_Result Activation::call(const Instruction &ins)
                 result = call_loader(script_, receiver, binding.member, ins.arguments, args, value);
                 if (result == FVM_NOT_FOUND)
                 {
-                    if (loader_instance(script_.context, DisplayObjectType, receiver))
+                    if (target.storage && !super && binding.member.type == FVM_VALUE_STRING &&
+                        (!loader_instance(script_.context, DisplayObjectType, receiver) ||
+                         !has_display_method(binding.member)))
+                    {
+                        FVM_Value function;
+                        result = read_property(receiver, binding, function);
+                        if (result == FVM_OK)
+                        {
+                            result = call_value(function, call_receiver, ins.arguments, args, value);
+                        }
+                    }
+                    else if (loader_instance(script_.context, DisplayObjectType, receiver))
                     {
                         result = call_display(receiver.object, binding.member, ins.arguments, args, script_.work, value);
                     }
@@ -224,7 +251,7 @@ FVM_Result Activation::call(const Instruction &ins)
     if (result == FVM_OK)
     {
         stack_.resize(first);
-        if (ins.opcode != CallPropVoid && ins.opcode != CallSuperVoid)
+        if (ins.opcode != CallPropVoid && ins.opcode != CallSuperVoid && ins.opcode != CallPublicLateVoid)
         {
             stack_.push_back(value);
         }

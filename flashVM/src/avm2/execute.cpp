@@ -101,7 +101,10 @@ FVM_Result Activation::stack(const Instruction &ins)
         return data_literal(ins);
     case GetPublicLate:
     case SetPublicLate:
+    case DeletePublicLate:
         return late_property(ins);
+    case In:
+        return contains_property();
     case GetOuterScope:
         stack_.push_back(outer_[ins.index]);
         break;
@@ -154,11 +157,11 @@ FVM_Result Activation::convert(const Instruction &ins)
         if (klass == FVM_AVM2_NO_CLASS)
         {
             const GlobalNative builtin = builtin_class_id(script_.context, target);
-            if (builtin != NativeRef && builtin != NativeError)
+            type = builtin == NativeRef ? RefType : error_type(builtin);
+            if (type == AnyType)
             {
                 return FVM_UNSUPPORTED;
             }
-            type = builtin == NativeRef ? RefType : ErrorType;
         }
         stack_.pop_back();
     }

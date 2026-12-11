@@ -3,6 +3,7 @@
  * RU: Определять авторские классы и хранить поля классов и экземпляров.
  */
 #include "instance.hpp"
+#include "../core/property_key.hpp"
 #include "class_layout.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
@@ -93,6 +94,57 @@ Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value)
         result.storage = storage;
     }
     return result;
+}
+
+
+/* EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result read_dynamic(FVM_Object *storage, const FVM_Value &name, FVM_Value &out)
+{
+    fvm_detail::string key;
+    const FVM_Result status = fvm_property_key(name.string, fvm_value_string_size(&name), key);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator member = storage->properties.find(key);
+    if (member == storage->properties.end())
+    {
+        fvm_value_undefined(&out);
+        return FVM_NOT_FOUND;
+    }
+    out = member->second;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result write_dynamic(FVM_Context *context, FVM_Object *storage, const FVM_Value &name, const FVM_Value &value)
+{
+    fvm_detail::string key;
+    FVM_Result status = fvm_property_key(name.string, fvm_value_string_size(&name), key);
+    FVM_Value retained = value;
+    if (status == FVM_OK)
+    {
+        status = fvm_native_result(context, FVM_OK, &retained);
+    }
+    if (status == FVM_OK)
+    {
+        storage->properties[key] = retained;
+    }
+    return status;
+}
+
+
+/* EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result delete_dynamic(FVM_Object *storage, const FVM_Value &name)
+{
+    fvm_detail::string key;
+    const FVM_Result status = fvm_property_key(name.string, fvm_value_string_size(&name), key);
+    if (status == FVM_OK)
+    {
+        storage->properties.erase(key);
+    }
+    return status;
 }
 
 

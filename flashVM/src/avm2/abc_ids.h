@@ -61,4 +61,10 @@
 #define FVM_AVM2_NO_ENTRY ((size_t)-1) /* A method or binding has no script owner. */
 #define FVM_AVM2_NO_METHOD ((size_t)-1) /* This function has no enclosing method. */
 
+#define FVM_AVM2_NULL_PROPERTY_ERROR 1009 /* Property operation without an object receiver. */
+#define FVM_AVM2_SEALED_WRITE_ERROR 1056  /* Creation of a property on a sealed instance. */
+#define FVM_AVM2_SEALED_READ_ERROR 1069   /* Missing property on a sealed instance. */
+#define FVM_AVM2_READ_ONLY_ERROR 1074     /* Assignment to a read-only property. */
+#define FVM_AVM2_WRITE_ONLY_ERROR 1077    /* Read from a write-only property. */
+
 #endif

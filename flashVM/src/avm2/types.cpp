@@ -20,6 +20,11 @@ namespace fvm_avm2
 void default_value(Type type, FVM_Value &out)
 {
     fvm_value_undefined(&out);
+    if (is_error_type(type))
+    {
+        out.type = FVM_VALUE_NULL;
+        return;
+    }
     switch (type)
     {
     case IntType:
@@ -40,7 +45,6 @@ void default_value(Type type, FVM_Value &out)
     case TableType:
     case TaskType:
     case TaskResultType:
-    case ErrorType:
     case RefType:
     case FunctionType:
     case DisplayObjectType:
@@ -100,6 +104,15 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
 /* EN/RU: See types.hpp. / См. types.hpp. */
 FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool convert_string)
 {
+    if (is_error_type(type))
+    {
+        if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
+        {
+            default_value(type, value);
+            return FVM_OK;
+        }
+        return native_instance(context, type, value) ? FVM_OK : FVM_ERROR;
+    }
     switch (type)
     {
     case AnyType:
@@ -116,7 +129,6 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case TableType:
     case TaskType:
     case TaskResultType:
-    case ErrorType:
     case RefType:
         if (value.type == FVM_VALUE_UNDEFINED || value.type == FVM_VALUE_NULL)
         {

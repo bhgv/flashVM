@@ -81,6 +81,7 @@ enum Opcode
     GetProperty = 0x66,   /* Read a property by static name. */
     GetOuterScope = 0x67, /* Read a captured outer scope object. */
     InitProperty = 0x68,  /* Initialize a slot, including an uninitialized const. */
+    DeleteProperty = 0x6a, /* Delete a named property when it is configurable. */
     GetSlot = 0x6c,       /* Read a fixed slot from the receiver. */
     SetSlot = 0x6d,       /* Write a fixed slot on the receiver. */
     GetGlobalSlot = 0x6e, /* Read a fixed slot on the script global. */
@@ -126,6 +127,7 @@ enum Opcode
     GreaterEqual = 0xb0,  /* Compare ordered values with >=. */
     IsType = 0xb2,        /* Test for membership in a named reference type. */
     IsTypeLate = 0xb3,    /* Use the authored class value supplied on the stack. */
+    In = 0xb4,           /* Test membership without evaluating a getter. */
     IncrementInt = 0xc0,  /* Increment with signed 32-bit wrap. */
     DecrementInt = 0xc1,  /* Decrement with signed 32-bit wrap. */
     IncLocalInt = 0xc2,   /* Increment a local with signed 32-bit wrap. */
@@ -141,7 +143,10 @@ enum Opcode
     DebugLine = 0xf0,     /* Source line marker. */
     DebugFile = 0xf1,     /* Source file marker. */
     GetPublicLate = 0x100, /* Verified public MultinameL read, outside the ABC opcode range. */
-    SetPublicLate = 0x101  /* Verified public MultinameL write, outside the ABC opcode range. */
+    SetPublicLate = 0x101, /* Verified public MultinameL write. */
+    DeletePublicLate = 0x102, /* Verified public MultinameL deletion. */
+    CallPublicLate = 0x103, /* Call a property with a verified stack key. */
+    CallPublicLateVoid = 0x104 /* Call a property with a stack key and discard the result. */
 };
 
 

@@ -3,6 +3,7 @@
  * RU: Разрешать статические имена ABC и распознавать публичные динамические ключи.
  */
 #include "names.hpp"
+#include "host_bindings.hpp"
 #include "abc.hpp"
 #include "reader.hpp"
 #include "../details/hash_table.hpp"
@@ -72,7 +73,8 @@ enum PackageFlag
     ExtensionPackage = 2U, /* flashvm. */
     DisplayPackage = 4U,   /* flash.display. */
     EventsPackage = 8U,    /* flash.events. */
-    NetPackage = 16U       /* flash.net. */
+    NetPackage = 16U,      /* flash.net. */
+    ErrorsPackage = 32U    /* flash.errors. */
 };
 
 
@@ -97,6 +99,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         if (matches(uri, "flash.events", sizeof("flash.events") - 1))
         {
             return EventsPackage;
+        }
+        if (matches(uri, "flash.errors", sizeof("flash.errors") - 1))
+        {
+            return ErrorsPackage;
         }
         if (matches(uri, "flash.net", sizeof("flash.net") - 1))
         {
@@ -203,6 +209,21 @@ FVM_Result namespace_sets(const unsigned char *data, size_t size, const FVM_ABCP
  * RU: Распознать поддерживаемые имена типов и нативных функций. */
 void builtins(const FVM_Value &text, unsigned int packages, Name &out)
 {
+    if (packages & (PublicPackage | ErrorsPackage))
+    {
+        GlobalNative error = out.public_member ? error_class(text, false) : NoNative;
+        if (error == NoNative && (packages & ErrorsPackage))
+        {
+            error = error_class(text, true);
+        }
+        if (error != NoNative)
+        {
+            out.type = error_type(error);
+            out.native = error;
+            out.builtin_type = true;
+            return;
+        }
+    }
     if (out.public_member)
     {
         struct TypeName
@@ -212,7 +233,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         };
         const TypeName types[] = {{"void", VoidType}, {"Boolean", BooleanType}, {"Number", NumberType},
                                   {"int", IntType}, {"uint", UIntType}, {"String", StringType}, {"Object", ObjectType},
-                                  {"Function", FunctionType}, {"Array", ArrayType}, {"Error", ErrorType}};
+                                  {"Function", FunctionType}, {"Array", ArrayType}};
         for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i)
         {
             if (matches(text, types[i].name, std::strlen(types[i].name)))
@@ -229,10 +250,6 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         else if (out.builtin_type && out.type == ObjectType)
         {
             out.native = NativeObject;
-        }
-        else if (out.builtin_type && out.type == ErrorType)
-        {
-            out.native = NativeError;
         }
     }
     struct ClassName

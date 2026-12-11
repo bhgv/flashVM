@@ -212,9 +212,9 @@ bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
         const unsigned int kind = type == TaskType ? FVM_RESOURCE_AVM2_ASYNC_TASK : FVM_RESOURCE_AVM2_ASYNC_RESULT;
         return value.object->resource_kind == kind;
     }
-    if (type == ErrorType)
+    if (is_error_type(type))
     {
-        return value.object->resource_kind == FVM_RESOURCE_ERROR;
+        return matches_error(value.object, type);
     }
     if (type == RefType)
     {

@@ -3,6 +3,7 @@
  * RU: Читать проверенные операнды ABC и определять изменения стеков.
  */
 #include "instruction_decode.hpp"
+#include "host_bindings.hpp"
 #include "flashvm/execution.h"
 
 namespace fvm_avm2
@@ -172,6 +173,10 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         }
         record.op.opcode = Nop;
         return FVM_OK;
+    case In:
+        record.pops = 2;
+        record.pushes = 1;
+        return FVM_OK;
     case CoerceAny:
     case Not:
         record.pops = record.pushes = 1;
@@ -296,7 +301,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
         }
-        if (opcode != Coerce && type != ClassInstanceType && type != RefType && type != ErrorType)
+        if (opcode != Coerce && type != ClassInstanceType && type != RefType && !is_error_type(type))
         {
             return FVM_UNSUPPORTED;
         }
@@ -402,6 +407,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         record.op.index = block.first_class + value;
         record.pops = record.pushes = 1;
         return FVM_OK;
+    case DeleteProperty:
     case FindProperty:
     case FindPropStrict:
     case FindDefinition:

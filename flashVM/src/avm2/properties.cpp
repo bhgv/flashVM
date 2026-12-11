@@ -186,7 +186,14 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
             {
                 return result;
             }
-            if (member || (display && (has_display_property(binding.member, movieclip_base(script_.movie, target)) ||
+            FVM_Value dynamic;
+            const FVM_Result own = target.storage && binding.member.type == FVM_VALUE_STRING ?
+                read_dynamic(target.storage, binding.member, dynamic) : FVM_NOT_FOUND;
+            if (own != FVM_OK && own != FVM_NOT_FOUND)
+            {
+                return own;
+            }
+            if (member || own == FVM_OK || (display && (has_display_property(binding.member, movieclip_base(script_.movie, target)) ||
                 has_display_method(binding.member))))
             {
                 out = scope;
@@ -245,14 +252,45 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     {
         return FVM_NOT_FOUND;
     }
+    if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
+    {
+        const ClassMember *fixed;
+        const FVM_Result declared = lookup_member(klass, target, binding, AnyMember, false, fixed);
+        if (declared != FVM_OK)
+        {
+            return declared;
+        }
+        if (fixed)
+        {
+            return raise_error(script_.context, NativeReferenceError, "Cannot read write-only property", FVM_AVM2_WRITE_ONLY_ERROR);
+        }
+        const FVM_Result own = read_dynamic(target.storage, binding.member, out);
+        if (own != FVM_NOT_FOUND)
+        {
+            return own;
+        }
+    }
     const FVM_Result builtin = read_loader(script_.context, receiver, binding.member, out);
     if (builtin != FVM_NOT_FOUND)
     {
         return builtin;
     }
-    return loader_instance(script_.context, DisplayObjectType, receiver) ? get_display_property(script_.context, receiver.object, binding.member,
-                                         !loader_info(receiver.object) && movieclip_base(script_.movie, target), out) :
-        get_native(script_.context, receiver, binding.member, out);
+    if (loader_instance(script_.context, DisplayObjectType, receiver) &&
+        has_display_property(binding.member, movieclip_base(script_.movie, target)))
+    {
+        return get_display_property(script_.context, receiver.object, binding.member,
+            !loader_info(receiver.object) && movieclip_base(script_.movie, target), out);
+    }
+    if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
+    {
+        if (!script_.movie.classes[target.index].sealed)
+        {
+            fvm_value_undefined(&out);
+            return FVM_OK;
+        }
+        return raise_error(script_.context, NativeReferenceError, "Property not found", FVM_AVM2_SEALED_READ_ERROR);
+    }
+    return get_native(script_.context, receiver, binding.member, out);
 }
 
 
@@ -295,6 +333,24 @@ FVM_Result Activation::write_member(const ClassMember &member, const FVM_Value &
 FVM_Result Activation::property(const Instruction &ins)
 {
     const Property &binding = script_.movie.properties[ins.index];
+    if (ins.opcode == DeleteProperty)
+    {
+        const FVM_Value &receiver = stack_.back();
+        const size_t klass = class_index(script_.movie, receiver);
+        const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
+        const ClassMember *fixed;
+        FVM_Result result = lookup_member(klass, target, binding, AnyMember, false, fixed);
+        if (result == FVM_OK)
+        {
+            FVM_Value deleted;
+            result = remove_property(receiver, binding.member, fixed, deleted);
+            if (result == FVM_OK)
+            {
+                stack_.back() = deleted;
+            }
+        }
+        return result;
+    }
     if (ins.opcode == FindProperty || ins.opcode == FindPropStrict || ins.opcode == FindDefinition || ins.opcode == GetLex)
     {
         FVM_Value receiver, value;
@@ -366,10 +422,31 @@ FVM_Result Activation::property(const Instruction &ins)
         {
             result = FVM_NOT_FOUND;
         }
-        else if (loader_instance(script_.context, DisplayObjectType, receiver))
+        else if (loader_instance(script_.context, DisplayObjectType, receiver) &&
+                 has_display_property(binding.member, movieclip_base(script_.movie, target)))
         {
             result = set_display_property(script_.context, receiver.object, binding.member,
                                           movieclip_base(script_.movie, target), value);
+        }
+        else if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
+        {
+            const ClassMember *fixed;
+            result = lookup_member(klass, target, binding, AnyMember, false, fixed);
+            if (result == FVM_OK)
+            {
+                if (fixed)
+                {
+                    result = raise_error(script_.context, NativeReferenceError, "Cannot write read-only property", FVM_AVM2_READ_ONLY_ERROR);
+                }
+                else if (script_.movie.classes[target.index].sealed)
+                {
+                    result = raise_error(script_.context, NativeReferenceError, "Cannot create property on sealed instance", FVM_AVM2_SEALED_WRITE_ERROR);
+                }
+                else
+                {
+                    result = write_dynamic(script_.context, target.storage, binding.member, value);
+                }
+            }
         }
         else
         {

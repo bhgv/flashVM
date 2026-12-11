@@ -108,43 +108,38 @@ FVM_Result Activation::data_literal(const Instruction &ins)
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::late_property(const Instruction &ins)
 {
-    const bool read = ins.opcode == GetPublicLate;
-    const size_t first = stack_.size() - (read ? 2 : 3);
+    const bool write = ins.opcode == SetPublicLate;
+    const size_t first = stack_.size() - (write ? 3 : 2);
     FVM_Value value;
     const FVM_Value &receiver = stack_[first];
     const FVM_Value &key = stack_[first + 1];
-    const size_t klass = class_index(script_.movie, receiver);
-    FVM_Result status;
-    if (klass == FVM_AVM2_NO_CLASS)
+    FVM_Result result;
+    if (ins.opcode == DeletePublicLate)
     {
-        status = late_native(script_.context, receiver, key, read ? NULL : &stack_.back(), value);
+        FVM_Value name = key;
+        result = coerce(script_.context, name, StringType, true);
+        if (result == FVM_OK)
+        {
+            const size_t klass = class_index(script_.movie, receiver);
+            const TraitKey public_key = {script_.movie.public_namespace, name.string, fvm_value_string_size(&name)};
+            const ClassMember *fixed = klass == FVM_AVM2_NO_CLASS ?
+                named_member(script_.movie, instance(script_.movie, receiver).index, method_.lexical_class, public_key, AnyMember) :
+                static_member(script_.movie, klass, method_.lexical_class, public_key, AnyMember);
+            result = remove_property(receiver, name, fixed, value);
+        }
     }
     else
     {
-        FVM_Value name = key;
-        status = coerce(script_.context, name, StringType, true);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        const TraitKey public_key = {script_.movie.public_namespace, name.string, fvm_value_string_size(&name)};
-        const ClassMember *member = static_member(script_.movie, klass, method_.lexical_class, public_key,
-                                                   read ? ReadMember : WriteMember);
-        if (!member)
-        {
-            return FVM_NOT_FOUND;
-        }
-        status = read ? read_member(*member, receiver, receiver.object, value) :
-            write_member(*member, receiver, receiver.object, stack_.back(), false);
+        result = access_late(receiver, key, write ? &stack_.back() : NULL, value);
     }
-    if (status == FVM_OK)
+    if (result == FVM_OK)
     {
         stack_.resize(first);
-        if (read)
+        if (!write)
         {
             stack_.push_back(value);
         }
     }
-    return status;
+    return result;
 }
 }

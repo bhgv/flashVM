@@ -52,6 +52,24 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
             record.op.opcode = SetPublicLate;
             record.pops = 3;
             return FVM_OK;
+        case DeleteProperty:
+            record.op.opcode = DeletePublicLate;
+            record.pops = 2;
+            record.pushes = 1;
+            return FVM_OK;
+        case CallProperty:
+        case CallPropVoid:
+        {
+            const bool discard = record.op.opcode == CallPropVoid;
+            const FVM_Result result = decode_arguments(reader, body, record);
+            if (result != FVM_OK || record.pops >= body.max_stack)
+            {
+                return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
+            }
+            record.op.opcode = discard ? CallPublicLateVoid : CallPublicLate;
+            ++record.pops;
+            return FVM_OK;
+        }
         default:
             return FVM_UNSUPPORTED;
         }
@@ -101,8 +119,9 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
                     return FVM_INVALID_ARGUMENT;
                 }
             }
-            if (!member && (method.static_member || owner.base == NativeObject ||
-                (!has_display_property(binding.member, owner.base == NativeMovieClip) && !has_display_method(binding.member))))
+            const bool dynamic = !owner.sealed && binding.member.type == FVM_VALUE_STRING;
+            if (!member && (method.static_member || (!dynamic && (owner.base == NativeObject ||
+                (!has_display_property(binding.member, owner.base == NativeMovieClip) && !has_display_method(binding.member))))))
             {
                 return FVM_UNSUPPORTED;
             }
@@ -110,6 +129,7 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
         record.pushes = 1;
         return FVM_OK;
     }
+    case DeleteProperty:
     case GetProperty:
     case GetSuper:
         record.pops = record.pushes = 1;

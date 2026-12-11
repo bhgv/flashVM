@@ -17,9 +17,33 @@ namespace fvm_avm2
 FVM_Result native_class(FVM_Context *context, GlobalNative id, FVM_Value &out);
 
 
-/* [GC:] EN: Construct a public AS3 Error, or format its name and message.
- * RU: Создать публичный AS3 Error либо сформировать строку из имени и сообщения. */
-FVM_Result construct_error(FVM_Context *context, size_t count, const FVM_Value *args, FVM_Value &out);
+/* EN: Identify a native error class by its counted spelling and package.
+ * RU: Найти класс нативной ошибки по имени с длиной и пакету. */
+GlobalNative error_class(const FVM_Value &name, bool packaged);
+
+
+/* EN: Map an approved native error class to its exact reference type.
+ * RU: Сопоставить класс нативной ошибки с её точным типом. */
+Type error_type(GlobalNative id);
+
+
+/* EN: Check error identity, including Error and the IOError base of EOFError.
+ * RU: Проверить тип ошибки, включая Error и базовый IOError для EOFError. */
+bool matches_error(const FVM_Object *object, Type type);
+
+
+/* [GC:] EN: Construct a native error with an optional message and error ID.
+ * RU: Создать нативную ошибку с необязательным сообщением и номером. */
+FVM_Result construct_error(FVM_Context *context, GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+/* [GC:] EN: Raise the typed error through the ordinary exception channel.
+ * RU: Поднять типизированную ошибку через штатный канал исключений. */
+FVM_Result raise_error(FVM_Context *context, GlobalNative id, const char *message, int number);
+
+
+/* [GC:] EN: Format an Error's own public name and message.
+ * RU: Сформировать строку из публичного имени и сообщения Error. */
 FVM_Result error_to_string(FVM_Context *context, FVM_Object *error, FVM_Value &out);
 
 

@@ -33,6 +33,18 @@ enum GlobalNative
     NativeIOErrorEvent,        /* flash.events.IOErrorEvent. */
     NativeProgressEvent,       /* flash.events.ProgressEvent. */
     NativeError,              /* Public AS3 Error class. */
+    NativeArgumentError, /* AS3 ArgumentError class. */
+    NativeEvalError, /* AS3 EvalError class. */
+    NativeRangeError, /* AS3 RangeError class. */
+    NativeReferenceError, /* AS3 ReferenceError class. */
+    NativeSecurityError, /* AS3 SecurityError class. */
+    NativeSyntaxError, /* AS3 SyntaxError class. */
+    NativeTypeError, /* AS3 TypeError class. */
+    NativeURIError, /* AS3 URIError class. */
+    NativeVerifyError, /* AS3 VerifyError class. */
+    NativeIOError, /* AS3 IOError class. */
+    NativeEOFError, /* AS3 EOFError class. */
+    NativeIllegalOperationError, /* AS3 IllegalOperationError class. */
     NativeRef                  /* flashvm.Ref for an explicit live cell reference. */
 };
 

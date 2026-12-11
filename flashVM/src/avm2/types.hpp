@@ -27,6 +27,18 @@ enum Type
     TaskType,    /* Managed flashvm.Task or null. */
     TaskResultType, /* Managed flashvm.TaskResult or null. */
     ErrorType,   /* AS3 Error, including a materialized host fault. */
+    ArgumentErrorType, /* AS3 ArgumentError or null. */
+    EvalErrorType, /* AS3 EvalError or null. */
+    RangeErrorType, /* AS3 RangeError or null. */
+    ReferenceErrorType, /* AS3 ReferenceError or null. */
+    SecurityErrorType, /* AS3 SecurityError or null. */
+    SyntaxErrorType, /* AS3 SyntaxError or null. */
+    TypeErrorType, /* AS3 TypeError or null. */
+    URIErrorType, /* AS3 URIError or null. */
+    VerifyErrorType, /* AS3 VerifyError or null. */
+    IOErrorType, /* AS3 IOError or null. */
+    EOFErrorType, /* AS3 EOFError or null. */
+    IllegalOperationErrorType, /* AS3 IllegalOperationError or null. */
     RefType,     /* Managed flashvm.Ref or null. */
     FunctionType,      /* AVM2 function, bound method or null. */
     DisplayObjectType, /* Native clip or null. */
@@ -38,6 +50,14 @@ enum Type
     ProgressEventType, /* Native loader progress event or null. */
     ClassInstanceType  /* Authored class reference identified in the movie domain. */
 };
+
+
+/* EN: Recognize the contiguous family of native error reference types.
+ * RU: Распознать диапазон нативных типов ошибок. */
+inline bool is_error_type(Type type)
+{
+    return type >= ErrorType && type <= IllegalOperationErrorType;
+}
 
 
 /* EN: Set the implicit initial value of type in out.

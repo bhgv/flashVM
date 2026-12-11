@@ -86,6 +86,12 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 интерпретатора и JIT. [Тест байткода](../tests/avm2_abc.cpp) ·
 [Литералы в рабочем потоке](../tests/avm2_worker_values.cpp)
 
+У авторских динамических экземпляров фиксированные слоты отделены от
+собственных публичных свойств. Вычисляемые имена подходят для чтения,
+записи, удаления и вызова сохранённой функции. `in` проверяет наличие без
+доступа к значению. Удаление фиксированного члена возвращает false.
+[Обработка ключей](../src/avm2/dynamic.cpp) · [Тест](../tests/avm2_dynamic.cpp)
+
 ### Классы документа и символов
 
 Символ 0 в `SymbolClass` привязывает класс документа первого кадра к корню.
@@ -136,6 +142,11 @@ ABC. Методы работают с полями получателя, вкл�
 его и для `switch`, и для продолжения после `finally`.
 
 AS3 `Error` предоставляет `name`, `message`, `errorID` и `toString()`.
+Доступны `ArgumentError`, `EvalError`, `RangeError`, `ReferenceError`,
+`SecurityError`, `SyntaxError`, `TypeError`, `URIError`, `VerifyError` и
+классы `flash.errors.IOError`, `EOFError`, `IllegalOperationError`.
+Каждый сохраняет тип при изменении `name`. `EOFError` наследует `IOError`.
+[Типы ошибок](../src/avm2/error.cpp).
 В `catch (e:Error)` также приходят исключения ресурсов FlashVM. Их
 `errorID` совпадает с `code`, а `context` содержит сведения об операции.
 Верификатор проверяет границы диапазонов и переходов и глубины стеков.
@@ -266,6 +277,12 @@ properties from name and value pairs. `getproperty`, `setproperty` and
 native data containers. Both interpreter and JIT use the same handlers.
 [ABC regression](../tests/avm2_abc.cpp) · [Literals in a worker](../tests/avm2_worker_values.cpp)
 
+Authored dynamic instances store own public names separately from fixed
+slots. Computed names can address reads, writes, deletion and calls of
+stored functions. `in` checks membership without fetching the value.
+Deleting a fixed member returns false.
+[Key dispatch](../src/avm2/dynamic.cpp) · [Regression](../tests/avm2_dynamic.cpp)
+
 #### Document and symbol classes
 
 Symbol 0 in `SymbolClass` binds the first frame's document class to the root.
@@ -314,6 +331,11 @@ A closure can capture it, including a live `Ref` passed to `Async.run`.
 it for `switch` and for continuation after `finally`.
 
 AS3 `Error` provides `name`, `message`, `errorID` and `toString()`.
+This profile includes `ArgumentError`, `EvalError`, `RangeError`,
+`ReferenceError`, `SecurityError`, `SyntaxError`, `TypeError`, `URIError`,
+`VerifyError` and the `flash.errors` classes `IOError`, `EOFError` and
+`IllegalOperationError`. Assigning `name` preserves the error's type.
+`EOFError` extends `IOError`. [Error types](../src/avm2/error.cpp).
 `catch (e:Error)` also receives FlashVM resource exceptions. Their
 `errorID` mirrors `code` and `context` describes the failed operation.
 The verifier checks protected ranges, branch targets and stack depths.
@@ -358,8 +380,7 @@ AS3 `Loader` imports a separate movie from VFS with a `URLRequest`.
 Unloading cancels deferred work from the movie and takes it off the display list.
 [Loader profile](AVM2_SWF_LOADER.md)
 
-The remaining stages cover other resource types, dynamic instance members
-and additional standard exception classes.
+The remaining stages cover other resource types, enumeration and additional exception classes.
 [Roadmap](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session)
 
 Tests cover [basic ABC](../tests/avm2_abc.cpp), [movie domains](../tests/avm2_movie_domains.cpp), [linked clips](../tests/avm2_linked_symbols.cpp), [types and script members](../tests/avm2_script_traits.cpp)

@@ -222,6 +222,11 @@ fallback, typed class slots, bound methods and separated movie state.
 The Flex filenames come from the source build script.
 [Static member test sources](../tests/fixtures/avm2/README.md#build-static-member-tests)
 
+In v0.2099, both generated SWF 9 variants exercised dynamic properties,
+computed keys, deletion, membership and typed errors on all six Linux ABIs.
+Each variant reached 15 native entries without fallback. A separate ABC test
+rejects insufficient operand depth. [Dynamic property fixtures](../tests/fixtures/avm2/README.md#build-dynamic-property-tests)
+
 ## Evidence and remaining work
 
 v0.762 validation: complete Release minimal core plus the four listed executables

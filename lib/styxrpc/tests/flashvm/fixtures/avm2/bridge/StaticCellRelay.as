@@ -18,12 +18,38 @@ package bridge
         public static function sendBack():void
         {
             var returned:Ref = change.increase(pending, 50);
-            if (returned !== pending)
+            var envelope:* = new CellEnvelope();
+            var tag:String = "live";
+            envelope[tag] = returned;
+            if (!(tag in envelope) || envelope[tag] !== pending)
             {
                 throw "static Ref lost its identity";
             }
-            wire.send(returned);
+            var key:String = "value";
+            var ref:* = envelope[tag];
+            if (ref[key] !== returned.value)
+            {
+                throw "computed Ref access lost its value";
+            }
+            try
+            {
+                throw new RangeError("relay");
+            }
+            catch (ack:RangeError)
+            {
+                wire.send(envelope[tag]);
+            }
+            if (!delete envelope[tag] || tag in envelope)
+            {
+                throw "dynamic slot was not removed";
+            }
             trace("PASS AVM2 interface called a native Ref");
         }
     }
+}
+
+// EN: Keep the live reference in a dynamic instance until ownership is handed back.
+// RU: Хранить живую ссылку в динамическом экземпляре до возврата владельцу.
+dynamic class CellEnvelope
+{
 }

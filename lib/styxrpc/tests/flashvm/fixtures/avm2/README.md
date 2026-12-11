@@ -40,7 +40,9 @@ and the Limbo peer to finish the exchange.
 [StaticCellMovie.as](bridge/StaticCellMovie.as) stores its named `Channel`
 and incoming `Ref` in [StaticCellRelay](bridge/StaticCellRelay.as). It posts
 the class's extracted method using [Async.post](stubs/flashvm/Async.as).
-The owner callback updates the Limbo lease and returns it over the channel.
+The owner callback updates the Limbo lease, stores it under a computed key on
+a dynamic instance, reads through the computed Ref member and sends the same
+lease from a typed RangeError handler. It then deletes the dynamic property.
 From this directory, compile the fixture using the Flex settings above.
 
 ```sh

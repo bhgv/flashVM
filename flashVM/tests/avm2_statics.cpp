@@ -42,8 +42,8 @@ Bytes class_movie(Variant variant)
         string(abc, names[i]);
     }
     const unsigned char pool[] = {
-        2, 0x16, 0, 0, 8, 0x07, 1, 1, 0x07, 1, 2, 0x07, 1, 3,
-        0x07, 1, 4, 0x07, 1, 5, 0x07, 1, 6, 0x07, 1, 7,
+        2, 0x16, 0, 2, 1, 1, 9, 0x07, 1, 1, 0x07, 1, 2, 0x07, 1, 3,
+        0x07, 1, 4, 0x07, 1, 5, 0x07, 1, 6, 0x07, 1, 7, 0x1b, 1,
         4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, /* Four method signatures. */
         0, /* Metadata. */
         1, 2, 1, 1, 0, 2, 0, /* Sealed instance of Counter extends Object. */
@@ -72,7 +72,8 @@ Bytes class_movie(Variant variant)
     const unsigned char field = variant == WriteConst ? 2 : 1;
     const unsigned char run[] = {
         0x60, 2, 0x24, 20, 0x6d, field,
-        0x5d, 6, 0x60, 2, 0x6c, 1, 0x60, 2, 0x46, 5, 0, 0x60, 2, 0x6c, 2, 0x4f, 6, 3, 0x47
+        0x5d, 6, 0x60, 2, 0x6c, 1, 0x60, 2, 0x2c, 5, 0x46, 8, 0, /* Counter["update"](). */
+        0x60, 2, 0x6c, 2, 0x4f, 6, 3, 0x47
     };
     script.insert(script.end(), run, run + sizeof(run));
     body(abc, 0, 4, 1, 0, 2, &script[0], script.size());
