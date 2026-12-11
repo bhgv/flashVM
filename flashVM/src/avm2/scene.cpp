@@ -139,7 +139,7 @@ FVM_Result construct_children(Script &script, FVM_Object *clip, size_t available
 
 /* [GC:] EN/RU: See scene.hpp. / См. scene.hpp. */
 FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, size_t count, const FVM_Value *args,
-                              size_t available, unsigned int depth)
+                              size_t available, unsigned int depth, const FVM_Value *token)
 {
     if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH)
     {
@@ -151,22 +151,25 @@ FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, si
         return FVM_NOT_FOUND;
     }
     Script declaring(script.context, script.movie, klass.entry, script.root, script.work);
-    FVM_Result result = declaring.initialize(available, depth);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
     FVM_Value definition;
-    result = declaring.get(klass.slot, definition);
-    if (result != FVM_OK)
+    if (!token)
     {
-        return result;
+        FVM_Result result = declaring.initialize(available, depth);
+        if (result == FVM_OK)
+        {
+            result = declaring.get(klass.slot, definition);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        token = &definition;
     }
-    if (klass.scope.empty() || class_index(script.movie, definition) != index)
+    if (class_index(script.movie, *token) != index)
     {
         return FVM_ERROR;
     }
-    result = init_instance(script.movie, clip, index, script.work);
+    FVM_Result result = init_instance(script.movie, clip, index, script.work);
     if (result == FVM_OK && klass.base != NativeObject)
     {
         result = construct_children(declaring, clip, available, depth);

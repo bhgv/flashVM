@@ -168,3 +168,21 @@ Build `flashvm_tests_avm2_exceptions` and run
 the interpreter and machine code. A separate set of in-memory ABC programs
 checks backwards dispatch and rejects malformed switch and catch records.
 [Playback and verifier test](../../avm2_exceptions.cpp)
+
+## Build static member tests
+
+[StaticsMovie.as](demo/StaticsMovie.as) exercises static state, accessors,
+a method value and a failed initializer with the Flash Player 9 API.
+[StaticState.as](demo/StaticState.as) initializes fields and creates its
+own instance. [DerivedStatics.as](demo/derived/DerivedStatics.as) resolves
+protected state from a different package.
+Use `FLEX_HOME` and `PLAYERGLOBAL_HOME` as above, then run from this directory.
+
+```sh
+./build-statics.sh /tmp/flashvm-statics
+```
+
+Pass the generated `Statics-*.swf` files to `flashvm_tests_avm2_statics`
+to check both Flex layouts. Running the test without files assembles the
+numeric slot fixture and rejection cases in memory.
+[Playback test](../../avm2_statics.cpp)

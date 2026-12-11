@@ -89,12 +89,19 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
                 return FVM_UNSUPPORTED;
             }
             const Class &owner = movie.classes[klass];
-            const InstanceMember *member = 0;
-            if (find_member(movie, klass, klass, binding, AnyMember, member) != FVM_OK)
+            const ClassMember *member = 0;
+            if (!method.static_member && find_member(movie, klass, klass, binding, AnyMember, member) != FVM_OK)
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            if (!member && (owner.base == NativeObject ||
+            for (size_t type = klass; !member && type != FVM_AVM2_NO_CLASS; type = movie.classes[type].base_class)
+            {
+                if (find_member(movie, type, klass, binding, AnyMember, member, true) != FVM_OK)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+            }
+            if (!member && (method.static_member || owner.base == NativeObject ||
                 (!has_display_property(binding.member, owner.base == NativeMovieClip) && !has_display_method(binding.member))))
             {
                 return FVM_UNSUPPORTED;

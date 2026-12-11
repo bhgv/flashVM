@@ -49,7 +49,7 @@ FVM_Result retain_interface(Linker &linker, Class &klass, size_t index, bool dir
  * only when a compatible implementation uses the public namespace.
  * RU: Проверить метод или сторону аксессора класса owner. Сохранить привязку,
  * если совместимая реализация находится в открытом пространстве. */
-FVM_Result bind_member(Linker &linker, size_t owner, const TraitKey &key, const InstanceMember &required,
+FVM_Result bind_member(Linker &linker, size_t owner, const TraitKey &key, const ClassMember &required,
                        MemberAccess access)
 {
     if (required.binding == NoBinding)
@@ -62,7 +62,7 @@ FVM_Result bind_member(Linker &linker, size_t owner, const TraitKey &key, const 
     }
     linker.lookup_budget -= key.length + 1;
     FVM_AVM2Movie &movie = linker.movie;
-    const InstanceMember *method = named_member(movie, owner, owner, key, access);
+    const ClassMember *method = named_member(movie, owner, owner, key, access);
     const bool alias = !method && key.space != movie.public_namespace;
     if (alias && movie.public_namespace)
     {
@@ -129,8 +129,8 @@ FVM_Result bind_interfaces(Linker &linker, size_t owner)
     const Interfaces &interfaces = movie.classes[owner].interfaces;
     for (Interfaces::const_iterator i = interfaces.begin(); i != interfaces.end(); ++i)
     {
-        typedef fvm_detail::map<TraitKey, InstanceTraits> Members;
-        const Members &members = movie.classes[i->first].members;
+        typedef fvm_detail::map<TraitKey, ClassTraits> Members;
+        const Members &members = movie.classes[i->first].instance.members;
         for (Members::const_iterator trait = members.begin(); trait != members.end(); ++trait)
         {
             FVM_Result result = bind_member(linker, owner, trait->first, trait->second.read, ReadMember);

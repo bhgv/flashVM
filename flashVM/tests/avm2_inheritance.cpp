@@ -332,11 +332,11 @@ bool retained_after_collection(FVM_Context *context, FVM_Object *root)
         return false;
     }
     const fvm_avm2::Class &klass = movie->classes[document.index];
-    if (klass.hierarchy_depth != 3 || klass.field_count != 1)
+    if (klass.hierarchy_depth != 3 || klass.instance.field_count != 1)
     {
         return false;
     }
-    const FVM_Value saved = fvm_avm2::get_field(*movie, document, klass.first_field);
+    const FVM_Value saved = fvm_avm2::get_field(*movie, document.storage, klass.instance.first_field);
     const fvm_avm2::Instance child = fvm_avm2::instance(*movie, saved);
     return child.storage && child.index == klass.base_class && saved.object != root;
 }

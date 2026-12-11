@@ -159,7 +159,7 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc flashvm_tests_avm2_scala
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
   flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
-  flashvm_tests_avm2_interfaces flashvm_tests_avm2_exceptions \
+  flashvm_tests_avm2_interfaces flashvm_tests_avm2_exceptions flashvm_tests_avm2_statics \
   flashvm_tests_avm2_closures flashvm_tests_avm2_async flashvm_tests_avm2_worker_values \
   flashvm_tests_local_ref_cells
 (cd build-avm2-rv32 && ctest -V -R '^flashvm_tests_(avm2_|local_ref_cells$)')
@@ -215,6 +215,12 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc flashvm_tests_avm2_scala
 Замыкание рабочего потока захватило типизированный слот `catch` и сохранило
 идентичность `Ref` на всех шести ABI.
 [Тест исключений](../tests/avm2_exceptions.cpp) · [Тест рабочего потока](../tests/avm2_worker_values.cpp)
+
+В v0.2097 тест ABC и оба фильма Flex со статическими членами прошли на
+всех шести ABI Linux. Проверены вход в машинный код без отката, типизация
+слотов класса, извлечённые методы и независимое состояние при перезагрузке.
+Фильмы создаёт скрипт сборки из исходников.
+[Исходники тестов статики](../tests/fixtures/avm2/README.ru.md#сборка-тестов-статических-членов)
 
 ## Подтверждения и оставшаяся работа
 

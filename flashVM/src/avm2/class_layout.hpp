@@ -34,14 +34,25 @@ bool matches_instance_type(const FVM_AVM2Movie &movie, size_t actual, size_t exp
 
 /* EN: Find a named member from first, using lexical for private and protected access.
  * RU: Найти член начиная с first с учётом закрытых и защищённых имён для lexical. */
-const InstanceMember *named_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
+const ClassMember *named_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
                                    const TraitKey &key, MemberAccess access);
 
 
-/* EN: Find an unambiguous resolved name on one side of the class's traits.
- * RU: Найти однозначное разрешённое имя для заданной стороны члена класса. */
+/* EN: Resolve one member of the exact class object with lexical visibility.
+ * RU: Разрешить член указанного объекта класса с учётом лексической видимости. */
+const ClassMember *static_member(const FVM_AVM2Movie &movie, size_t owner, size_t lexical,
+                                 const TraitKey &key, MemberAccess access);
+
+
+/* EN: Find an unambiguous name in the instance lineage or on the exact class object.
+ * RU: Найти однозначное имя в иерархии экземпляра либо у указанного объекта класса. */
 FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical, const Property &name,
-                        MemberAccess access, const InstanceMember *&out);
+                        MemberAccess access, const ClassMember *&out, bool statics = false);
+
+
+/* EN: Read a slot ID from a verified class object with numeric access rights.
+ * RU: Прочитать номер слота объекта класса с учётом прав числового доступа. */
+size_t static_slot(const FVM_AVM2Movie &movie, size_t owner, size_t lexical, unsigned long id);
 
 
 /* EN: Map a verified numeric slot to a field reachable from the lexical class.

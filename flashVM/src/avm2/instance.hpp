@@ -39,14 +39,25 @@ bool display_node(const FVM_AVM2Movie &movie, const FVM_Value &value);
 FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t index, FVM_ExecutionWorkScope &work);
 
 
-/* EN: Read the current value or implicit typed default of a verified instance field.
- * RU: Прочитать значение либо неявный типизированный стандарт поля экземпляра. */
-FVM_Value get_field(const FVM_AVM2Movie &movie, const Instance &instance, size_t slot);
+/* [GC:] EN: Initialize the explicit defaults of layout in the rooted slot storage.
+ * RU: Записать явные значения по умолчанию layout в удерживаемое хранилище слотов. */
+FVM_Result initialize_fields(const FVM_AVM2Movie &movie, FVM_Object *storage, const MemberLayout &layout,
+                             FVM_ExecutionWorkScope &work);
 
 
-/* [GC:] EN: Coerce and publish one instance field, honoring the first-write const rule.
- * RU: Преобразовать и опубликовать поле экземпляра с правилом первой записи const. */
-FVM_Result set_field(const FVM_AVM2Movie &movie, const Instance &instance, size_t slot, const FVM_Value &value, bool init);
+/* EN: Check the owner and receiver of a declared AVM2 method, excluding initializers.
+ * RU: Проверить владельца и получателя метода AVM2, исключая инициализаторы. */
+bool class_method_receiver(const FVM_AVM2Movie &movie, size_t method, const FVM_Value &receiver);
+
+
+/* EN: Read the current value or typed default of slot in class or instance storage.
+ * RU: Прочитать значение или типизированное значение по умолчанию слота класса или экземпляра. */
+FVM_Value get_field(const FVM_AVM2Movie &movie, const FVM_Object *storage, size_t slot);
+
+
+/* [GC:] EN: Coerce and publish one field, honoring the first-write const rule.
+ * RU: Преобразовать и опубликовать поле с правилом первой записи const. */
+FVM_Result set_field(const FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, const FVM_Value &value, bool init);
 
 
 /* [GC:] EN: Coerce a value to a built-in or same-domain authored reference type.

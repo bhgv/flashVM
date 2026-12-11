@@ -34,3 +34,19 @@ a local socket pair and with TCP. The harness requires both the movie
 and the Limbo peer to finish the exchange.
 [Test harness](../../avm2_cells.py) ·
 [StyxRPC integration checklist](../../../../README.md)
+
+## Static callback fixture
+
+[StaticCellMovie.as](bridge/StaticCellMovie.as) stores its named `Channel`
+and incoming `Ref` in [StaticCellRelay](bridge/StaticCellRelay.as). It posts
+the class's extracted method using [Async.post](stubs/flashvm/Async.as).
+The owner callback updates the Limbo lease and returns it over the channel.
+From this directory, compile the fixture using the Flex settings above.
+
+```sh
+./build-static-cell.sh /tmp/flashvm-statics
+```
+
+Pass the resulting `StaticCellMovie.swf` to the [paired harness](../../avm2_cells.py)
+as `--interface-movie`. Run with and without `--jit` and `--tcp` to
+exercise both execution engines and transports.

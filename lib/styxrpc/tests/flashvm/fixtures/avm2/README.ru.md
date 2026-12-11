@@ -32,3 +32,19 @@ libstyxrpc с параметрами `STYXRPC_DISVM_SOURCE`, `STYXRPC_DISVM_BUIL
 локальный сокет и TCP. Проверка ждёт завершения обмена в фильме и Limbo.
 [Код проверки](../../avm2_cells.py) ·
 [Интеграция StyxRPC](../../../../README.md)
+
+## Тест статического вызова
+
+[StaticCellMovie.as](bridge/StaticCellMovie.as) кладёт именованный `Channel`
+и полученный `Ref` в поля класса [StaticCellRelay](bridge/StaticCellRelay.as).
+Фильм планирует извлечённый метод через [Async.post](stubs/flashvm/Async.as).
+Вызов у владельца меняет ячейку Limbo и возвращает аренду по каналу.
+Соберите фильм из этого каталога с указанными выше настройками Flex.
+
+```sh
+./build-static-cell.sh /tmp/flashvm-statics
+```
+
+Передайте созданный `StaticCellMovie.swf` как `--interface-movie` в
+[парный тест](../../avm2_cells.py). Запустите с флагами `--jit` и `--tcp`
+и без них, чтобы проверить оба режима исполнения и оба транспорта.

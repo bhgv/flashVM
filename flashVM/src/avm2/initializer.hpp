@@ -56,6 +56,7 @@ struct Method
     size_t result_class;   /* Authored class for a reference return type. */
     FVM_JitCode *native;   /* Owned code, built on first JIT entry. */
     bool jit_attempted;    /* Positive or negative result cached by the movie. */
+    bool static_member;    /* The receiver is the declaring class object. */
 };
 
 
@@ -79,12 +80,13 @@ struct ScriptState
     fvm_detail::vector<FVM_Value> values;      /* Global receiver followed by the fixed slots. */
     fvm_detail::vector<FVM_Value> display;     /* Native base class identities. */
     fvm_detail::vector<unsigned char> isolated; /* Worker globals whose owner object could not be copied. */
+    FVM_Result fault;                         /* Sticky failure outside ActionScript exception handling. */
     bool initializing;                        /* An initializer is already on the call stack. */
-    bool ready;                               /* Its scope was initialized successfully. */
+    bool ready;                               /* Its script ran and its global remains visible. */
 
 
     /* EN: Prepare an uninitialized script. RU: Подготовить новый скрипт. */
-    ScriptState() : initializing(false), ready(false)
+    ScriptState() : fault(FVM_OK), initializing(false), ready(false)
     {
     }
 };
@@ -183,32 +185,53 @@ struct Property
 };
 
 
-/* EN: An addressable instance field or method.
- * RU: Адресуемое поле или метод экземпляра. */
-struct InstanceMember
+enum MemberVisibility
+{
+    NamedMember,           /* A qualified trait with no public numeric access. */
+    PublicMember,          /* The empty public namespace. */
+    PrivateMember,         /* Accessible within the declaring class. */
+    StaticProtectedMember  /* Accessible from the declaring class and its subclasses. */
+};
+
+
+/* EN: An addressable field or method.
+ * RU: Адресуемое поле или метод класса либо экземпляра. */
+struct ClassMember
 {
     BindingKind binding; /* Slot, method or accessor. */
     size_t target;       /* Fixed field ordinal or absolute method index. */
     unsigned int flags;  /* ABC final and override attributes. */
-    bool private_name;   /* Requires the declaring class as the lexical owner. */
+    MemberVisibility visibility; /* Access rule for the declared namespace. */
 };
 
 
-/* EN: Read and write sides of one named instance trait.
- * RU: Чтение и запись одного именованного члена экземпляра. */
-struct InstanceTraits
+/* EN: Read and write sides of one named trait.
+ * RU: Чтение и запись одного именованного члена. */
+struct ClassTraits
 {
-    InstanceMember read;  /* Field, method or getter, or NoBinding. */
-    InstanceMember write; /* Field or setter, or NoBinding. */
+    ClassMember read;  /* Field, method or getter, or NoBinding. */
+    ClassMember write; /* Field or setter, or NoBinding. */
 };
 
 
-/* EN: A fixed instance field, including its access rule for numeric slots.
- * RU: Фиксированное поле экземпляра с правилом доступа по числовому слоту. */
-struct InstanceField
+/* EN: A fixed field with a typed default and a numeric access rule.
+ * RU: Фиксированное поле с типизированным значением и правилом числового доступа. */
+struct ClassField
 {
     Slot slot;          /* Type and initial state. */
-    bool private_name;  /* Numeric access is restricted to that class. */
+    MemberVisibility visibility; /* Access rule for numeric slots. */
+};
+
+
+/* EN: One fixed member table for an instance layout or a class object.
+ * RU: Таблица фиксированных членов экземпляра или объекта класса. */
+struct MemberLayout
+{
+    size_t first_field;                              /* First own field in the domain's field table. */
+    size_t field_count;                              /* Number of own fields in that table. */
+    unsigned long highest_slot;                      /* Last occupied ID including inherited slots. */
+    fvm_detail::map<unsigned long, size_t> slot_ids;  /* Own ABC slot ID to field ordinal. */
+    fvm_detail::map<TraitKey, ClassTraits> members; /* Own named traits by exact QName. */
 };
 
 
@@ -223,17 +246,14 @@ struct Class
     GlobalNative base;                                 /* Ultimate supported native base. */
     size_t base_class;                                  /* Closest authored base or FVM_AVM2_NO_CLASS. */
     size_t protected_namespace;                         /* Canonical protected namespace or zero. */
-    size_t first_field;                                 /* First own field in the domain's fixed field table. */
-    size_t field_count;                                 /* Number of own fields in that table. */
-    unsigned long highest_slot;                        /* Highest fixed slot in the lineage. */
     unsigned int hierarchy_depth;                      /* Number of classes in the verified chain. */
     bool linking;                                      /* An ancestor walk is currently visiting this class. */
     bool final_class;                                   /* Disallows an authored subclass. */
     bool interface_type;                                /* Abstract type, with a class value but no instances. */
     unsigned int symbol;                               /* SWF character ID, zero for the document. */
     unsigned int symbol_frame;                         /* First linked frame, zero without linkage. */
-    fvm_detail::map<unsigned long, size_t> slot_ids;    /* Own slot ID to domain field ordinal. */
-    fvm_detail::map<TraitKey, InstanceTraits> members;  /* Own fixed traits by exact QName. */
+    MemberLayout instance;                             /* Own instance fields and methods. */
+    MemberLayout statics;                              /* Fields and methods on the exact class object. */
     fvm_detail::map<size_t, unsigned char> interfaces;   /* All direct and inherited interface indices. */
     fvm_detail::map<TraitKey, unsigned char> interface_aliases; /* Interface names bound to public methods. */
     fvm_detail::vector<FVM_Value> scope;                /* Captured scope ending with the class value. */
@@ -267,7 +287,7 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::ExceptionHandler> handlers; /* Ordered handlers grouped by method. */
     fvm_detail::vector<size_t> switch_targets;               /* Default and case indices of each switch. */
     fvm_detail::vector<fvm_avm2::Class> classes;             /* Authored display-backed classes. */
-    fvm_detail::vector<fvm_avm2::InstanceField> fields;       /* Fixed fields grouped by declaring class. */
+    fvm_detail::vector<fvm_avm2::ClassField> fields;       /* Fixed fields grouped by declaring class. */
     fvm_detail::map<size_t, size_t> protected_spaces;        /* Protected namespace to its class owner. */
     fvm_detail::vector<fvm_avm2::TraitKey> member_names;     /* Instance name candidates used by properties. */
     fvm_detail::map<unsigned long, size_t> symbols;         /* SWF resource ID to authored class. */

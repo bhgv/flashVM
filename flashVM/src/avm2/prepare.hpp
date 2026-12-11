@@ -38,6 +38,7 @@ struct Block
     size_t first_entry;                            /* First script entry owned by this block. */
     size_t first_class;                            /* First class index in the domain. */
     fvm_detail::vector<unsigned long> class_names; /* ABC name pool indices of paired class records. */
+    fvm_detail::vector<FVM_ABCClass> class_records; /* Class-side metadata by relative class index. */
     fvm_detail::vector<FVM_ABCInstance> instances;  /* Paired instance headers until all class names are declared. */
 
 
@@ -113,9 +114,10 @@ FVM_Result read_classes(Linker &linker, Block &block);
 FVM_Result link_classes(Linker &linker);
 
 
-/* EN: Install the instance member layout of a class with a resolved base.
- * RU: Установить раскладку экземпляра класса с разрешённой базой. */
-FVM_Result link_instance_members(Linker &linker, const Block &block, size_t owner, const FVM_ABCInstance &instance);
+/* EN: Link count traits at offset to the instance or static member layout of owner.
+ * RU: Связать count членов по offset с раскладкой экземпляра или статикой owner. */
+FVM_Result link_members(Linker &linker, const Block &block, size_t owner, size_t offset,
+                        unsigned long count, bool statics);
 
 
 /* EN: Inherit the verified interfaces of parent, optionally including parent itself.

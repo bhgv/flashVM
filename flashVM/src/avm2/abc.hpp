@@ -70,10 +70,19 @@ struct FVM_ABCInstance
 FVM_Result fvm_abc_read_instance(const unsigned char *data, size_t size, size_t &offset, FVM_ABCInstance &out);
 
 
-/* EN: Read a class initializer and static trait count at offset in data of size bytes.
- * RU: Прочитать инициализатор и число статических членов по offset из data размера size. */
-FVM_Result fvm_abc_read_class(const unsigned char *data, size_t size, size_t &offset,
-                            unsigned long &initializer, unsigned long &trait_count);
+/* EN: Class-side metadata paired with one instance record.
+ * RU: Метаданные объекта класса, парные записи экземпляра. */
+struct FVM_ABCClass
+{
+    unsigned long initializer; /* Class initializer method index. */
+    unsigned long trait_count; /* Number of static traits. */
+    size_t traits;             /* Offset of the first static trait. */
+};
+
+
+/* EN: Read a class record from data at offset. Advance only on success.
+ * RU: Прочитать запись класса из data по offset. Сдвинуть offset при успехе. */
+FVM_Result fvm_abc_read_class(const unsigned char *data, size_t size, size_t &offset, FVM_ABCClass &out);
 
 
 /* EN: Borrow one validated method body; the ABC image owns the code bytes.

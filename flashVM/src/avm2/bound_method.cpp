@@ -43,9 +43,7 @@ bool callable(const FVM_AVM2Movie &movie, size_t index, const FVM_Value &receive
             !movie.entries[method.entry].state.values.empty() &&
             movie.entries[method.entry].state.values[0].object == receiver.object;
     }
-    const Class &klass = movie.classes[method.klass];
-    return index != klass.static_init && index != klass.instance_init &&
-        method.outer_required <= klass.scope.size() && is_subclass(movie, instance(movie, receiver).index, method.klass);
+    return class_method_receiver(movie, index, receiver);
 }
 
 

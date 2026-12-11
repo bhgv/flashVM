@@ -330,21 +330,19 @@ FVM_Result fvm_abc_read_instance(const unsigned char *data, size_t size, size_t 
 
 
 /* EN/RU: See abc.hpp. / См. abc.hpp. */
-FVM_Result fvm_abc_read_class(const unsigned char *data, size_t size, size_t &offset,
-                            unsigned long &initializer, unsigned long &trait_count)
+FVM_Result fvm_abc_read_class(const unsigned char *data, size_t size, size_t &offset, FVM_ABCClass &out)
 {
     if (!data || offset < 4 || offset >= size)
     {
         return FVM_INVALID_ARGUMENT;
     }
     FVM_ABCReader reader(data, size, offset);
-    unsigned long method, count;
-    if (!reader.number(method) || !traits(reader, &count))
+    FVM_ABCClass record;
+    if (!reader.number(record.initializer) || !traits(reader, &record.trait_count, &record.traits))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    initializer = method;
-    trait_count = count;
+    out = record;
     offset = reader.offset();
     return FVM_OK;
 }

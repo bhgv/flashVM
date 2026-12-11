@@ -15,10 +15,12 @@ namespace fvm_avm2
 FVM_Result construct_children(Script &script, FVM_Object *parent, size_t available, unsigned int depth);
 
 
-/* [GC:] EN: Publish typed fields and call the selected class constructor on clip.
- * RU: Опубликовать типизированные поля и вызвать конструктор класса у clip. */
+/* [GC:] EN: Initialize clip and invoke its constructor. token, if supplied by ABC
+ * construction, is the rooted class object, which can still be in its cinit.
+ * RU: Подготовить clip и вызвать конструктор. token из ABC — удерживаемый
+ * объект класса, который может ещё выполнять свой cinit. */
 FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, size_t count, const FVM_Value *args,
-                              size_t available, unsigned int depth);
+                              size_t available, unsigned int depth, const FVM_Value *token = 0);
 
 
 /* EN: Set up a fresh native clip's first frame before exposing it to an AVM2 initializer.

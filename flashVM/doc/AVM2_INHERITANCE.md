@@ -32,7 +32,7 @@ The verifier rejects cyclic ancestry, a subclass of a final class,
 invalid method or accessor overrides and mismatched `super()` arity.
 A bad declaration is rejected before the new SWF is published. Authored
 classes have a bounded ancestry and native clip constructors share the
-existing playback work budget. [Instance trait validation](../src/avm2/instance_link.cpp) ·
+existing playback work budget. [Instance trait validation](../src/avm2/class_members.cpp) ·
 [Bytecode verification](../src/avm2/verify.cpp)
 
 The interpreter and the JIT use the same C call adapters for constructors,
@@ -61,8 +61,37 @@ Interfaces have class values for type tests and casts. Creating an
 instance of an interface is an error. Cycles, invalid class and interface links,
 repeated direct declarations and incompatible implementations are rejected
 before replacing the movie. Interfaces supplied by the Flash Player API,
-general static members and dynamic traits are tracked in the roadmap.
+static traits on interfaces and dynamic instance traits are tracked in the roadmap.
 [Remaining AVM2 work](AVM2_ROADMAP.md)
+
+## Static members
+
+FlashVM v0.2097 binds declared static variables, constants, methods, getters
+and setters from the ABC `class_info` trait table. Each SWF domain has its own
+class objects and their fields. A qualified access such as `Base.total`
+looks up a member on the exact class object. Unqualified names inside a
+derived method can resolve through base class objects in its lexical scope.
+A protected static name retains this access across ABC blocks and packages.
+[Member linker](../src/avm2/class_members.cpp) ·
+[Lookup](../src/avm2/class_layout.cpp)
+
+Static fields use the declared type and default. A static constant is set
+once in the initializer or gets its explicit ABC default. The initializer can
+call its own static methods and construct its own class. If the initializer
+throws, its script has run and the class slot stays unpublished. A subsequent
+reference reads the existing script global. Duplicate traits, slot IDs and
+invalid accessor declarations are rejected during linking.
+[Class initialization](../src/avm2/class_runtime.cpp) ·
+[Global initialization](../src/avm2/script.cpp)
+
+A public static member can be read or written with a computed key. Extracting
+a static method produces a `Function` bound to the declaring class object.
+`flashvm.Async.post` invokes that function on the owning context. Static
+fields can hold a `Ref` or `Channel` across that callback. The paired test
+reads a Limbo cell through its original lease, writes to it and sends the
+lease back after scheduling on FlashVM.
+[Bound methods](../src/avm2/bound_method.cpp) ·
+[Paired fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#static-callback-fixture)
 
 ## Reproduce the test
 
@@ -83,3 +112,9 @@ extracted method, getter and setter dispatch, typed arguments and casts.
 Five invalid declarations are rejected while the current movie stays loaded.
 [Interface fixtures](../tests/fixtures/avm2/README.md#build-interface-fixtures) ·
 [Playback test](../tests/avm2_interfaces.cpp)
+
+Build `flashvm_tests_avm2_statics` and run `ctest -R avm2_statics` for the
+in-memory ABC test. It exercises numeric class slots and rejects five
+malformed trait declarations and three invalid attempts to write a const.
+The same executable accepts locally generated Flex movies.
+[Static member test sources](../tests/fixtures/avm2/README.md#build-static-member-tests)

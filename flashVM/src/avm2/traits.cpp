@@ -386,7 +386,7 @@ FVM_Result link_packages(Linker &linker, Block &block)
         }
         const FVM_Value *uri = space.uri ? &block.constants.strings[space.uri] : 0;
         const size_t length = uri ? fvm_value_string_size(uri) : 0;
-        const bool protected_space = space.kind == FVM_ABC_PROTECTED_NS;
+        const bool protected_space = space.kind == FVM_ABC_PROTECTED_NS || space.kind == FVM_ABC_STATIC_PROTECTED_NS;
         if (!protected_space && space.kind != FVM_ABC_PACKAGE_NS &&
             space.kind != FVM_ABC_PACKAGE_INTERNAL && space.kind != FVM_ABC_NAMESPACE)
         {

@@ -9,6 +9,7 @@
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include <new>
 
 namespace fvm_avm2
 {
@@ -90,12 +91,26 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (movie.state_bytes > available || captured > (available - movie.state_bytes) / sizeof(FVM_Value))
+    const size_t scope_bytes = captured * sizeof(FVM_Value);
+    if (movie.state_bytes > available || scope_bytes > available - movie.state_bytes ||
+        klass.statics.field_count > (available - movie.state_bytes - scope_bytes) / sizeof(Slots::entry))
     {
         return FVM_OUT_OF_MEMORY;
     }
-    movie.state_bytes += captured * sizeof(FVM_Value);
+    const size_t used = scope_bytes + klass.statics.field_count * sizeof(Slots::entry);
+    FVM_Object *value = 0;
+    FVM_Result result = fvm_object_create(context, &value);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(context, value);
+    value->resource_kind = FVM_RESOURCE_AVM2_CLASS;
+    value->resource_result = object(movie.resource);
+    value->resource_result_valid = true;
+    value->indexed[FVM_AVM2_CLASS_INDEX_SLOT] = number(static_cast<double>(index));
     klass.scope.resize(captured);
+    movie.state_bytes += used;
     for (size_t i = 0; i < outer_count; ++i)
     {
         klass.scope[i] = outer[i];
@@ -104,25 +119,36 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
     {
         klass.scope[outer_count + i] = local[i];
     }
-    FVM_Object *value = 0;
-    const FVM_Result allocated = fvm_object_create(context, &value);
-    if (allocated != FVM_OK)
-    {
-        return allocated;
-    }
     klass.scope.back() = object(value);
-    value->resource_kind = FVM_RESOURCE_AVM2_CLASS;
-    value->resource_result = object(movie.resource);
-    value->resource_result_valid = true;
-    value->indexed[FVM_AVM2_CLASS_INDEX_SLOT] = number(static_cast<double>(index));
-    FVM_Value ignored;
-    const FVM_Result initialized = Activation::invoke(*this, klass.static_init, klass.scope.back(), 0, 0, available,
-                                                      depth, ignored, klass.scope.begin());
-    if (initialized == FVM_OK)
+    try
+    {
+        result = initialize_fields(movie, value, klass.statics, work);
+        if (result == FVM_OK)
+        {
+            FVM_Value ignored;
+            result = Activation::invoke(*this, klass.static_init, klass.scope.back(), 0, 0, available,
+                                        depth, ignored, klass.scope.begin());
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        result = FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        result = FVM_ERROR;
+    }
+    if (result == FVM_OK)
     {
         out = klass.scope.back();
     }
-    return initialized;
+    else
+    {
+        fvm_detail::vector<FVM_Value> empty;
+        klass.scope.swap(empty);
+        movie.state_bytes -= used;
+    }
+    return result;
 }
 
 

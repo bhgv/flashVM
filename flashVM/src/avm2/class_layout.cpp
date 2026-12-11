@@ -6,6 +6,37 @@
 
 namespace fvm_avm2
 {
+namespace
+{
+
+
+/* EN: Select the requested side of key in one member layout.
+ * RU: Выбрать нужную сторону key в одной таблице членов. */
+const ClassMember *side(const MemberLayout &layout, const TraitKey &key, MemberAccess access)
+{
+    const fvm_detail::map<TraitKey, ClassTraits>::const_iterator found = layout.members.find(key);
+    if (found == layout.members.end())
+    {
+        return 0;
+    }
+    const ClassTraits &traits = found->second;
+    const bool write = access == WriteMember || (access == AnyMember && traits.read.binding == NoBinding);
+    const ClassMember &member = write ? traits.write : traits.read;
+    return member.binding == NoBinding ? 0 : &member;
+}
+
+
+/* EN: Check class-side private and protected access from a lexical method owner.
+ * RU: Проверить private и protected статики по лексическому владельцу метода. */
+bool static_visible(const FVM_AVM2Movie &movie, size_t owner, size_t lexical, MemberVisibility visibility)
+{
+    if (visibility == StaticProtectedMember)
+    {
+        return is_subclass(movie, lexical, owner);
+    }
+    return visibility != PrivateMember || lexical == owner;
+}
+}
 
 
 /* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
@@ -37,7 +68,7 @@ bool matches_instance_type(const FVM_AVM2Movie &movie, size_t actual, size_t exp
 
 
 /* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
-const InstanceMember *named_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
+const ClassMember *named_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
                                    const TraitKey &key, MemberAccess access)
 {
     const fvm_detail::map<size_t, size_t>::const_iterator owner = movie.protected_spaces.find(key.space);
@@ -59,16 +90,10 @@ const InstanceMember *named_member(const FVM_AVM2Movie &movie, size_t first, siz
             }
             local.space = klass.protected_namespace;
         }
-        const fvm_detail::map<TraitKey, InstanceTraits>::const_iterator found = klass.members.find(local);
-        if (found != klass.members.end())
+        const ClassMember *member = side(klass.instance, local, access);
+        if (member && (member->visibility != PrivateMember || current == lexical))
         {
-            const InstanceTraits &traits = found->second;
-            const bool write = access == WriteMember || (access == AnyMember && traits.read.binding == NoBinding);
-            const InstanceMember &member = write ? traits.write : traits.read;
-            if (member.binding != NoBinding && (!member.private_name || current == lexical))
-            {
-                return &member;
-            }
+            return member;
         }
     }
     return 0;
@@ -76,18 +101,28 @@ const InstanceMember *named_member(const FVM_AVM2Movie &movie, size_t first, siz
 
 
 /* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
-FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical, const Property &name,
-                        MemberAccess access, const InstanceMember *&out)
+const ClassMember *static_member(const FVM_AVM2Movie &movie, size_t owner, size_t lexical,
+                                 const TraitKey &key, MemberAccess access)
 {
-    const InstanceMember *candidate = 0;
+    const ClassMember *member = side(movie.classes[owner].statics, key, access);
+    return member && static_visible(movie, owner, lexical, member->visibility) ? member : 0;
+}
+
+
+/* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
+FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical, const Property &name,
+                        MemberAccess access, const ClassMember *&out, bool statics)
+{
+    const ClassMember *candidate = 0;
     if (first != FVM_AVM2_NO_CLASS)
     {
         for (size_t i = 0; i < name.name_count; ++i)
         {
             TraitKey key = movie.member_names[name.names + i];
             const Class &klass = movie.classes[first];
-            const InstanceMember *member = named_member(movie, first, lexical, key, access);
-            if (!member && !klass.interface_aliases.empty())
+            const ClassMember *member = statics ? static_member(movie, first, lexical, key, access) :
+                named_member(movie, first, lexical, key, access);
+            if (!statics && !member && !klass.interface_aliases.empty())
             {
                 const fvm_detail::map<TraitKey, unsigned char>::const_iterator alias = klass.interface_aliases.find(key);
                 if (alias != klass.interface_aliases.end())
@@ -119,15 +154,32 @@ FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
 
 
 /* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
+size_t static_slot(const FVM_AVM2Movie &movie, size_t owner, size_t lexical, unsigned long id)
+{
+    const MemberLayout &layout = movie.classes[owner].statics;
+    const fvm_detail::map<unsigned long, size_t>::const_iterator slot = layout.slot_ids.find(id);
+    if (slot == layout.slot_ids.end())
+    {
+        return FVM_AVM2_NO_SLOT;
+    }
+    const MemberVisibility visibility = movie.fields[slot->second].visibility;
+    return (visibility != NamedMember || owner == lexical) && static_visible(movie, owner, lexical, visibility) ?
+        slot->second : FVM_AVM2_NO_SLOT;
+}
+
+
+/* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
 size_t instance_slot(const FVM_AVM2Movie &movie, size_t lexical, unsigned long id)
 {
     for (size_t current = lexical; current != FVM_AVM2_NO_CLASS; current = movie.classes[current].base_class)
     {
         const Class &klass = movie.classes[current];
-        const fvm_detail::map<unsigned long, size_t>::const_iterator slot = klass.slot_ids.find(id);
-        if (slot != klass.slot_ids.end())
+        const MemberLayout &layout = klass.instance;
+        const fvm_detail::map<unsigned long, size_t>::const_iterator slot = layout.slot_ids.find(id);
+        if (slot != layout.slot_ids.end())
         {
-            return !movie.fields[slot->second].private_name || current == lexical ? slot->second : FVM_AVM2_NO_SLOT;
+            return movie.fields[slot->second].visibility != PrivateMember || current == lexical ?
+                slot->second : FVM_AVM2_NO_SLOT;
         }
     }
     return FVM_AVM2_NO_SLOT;

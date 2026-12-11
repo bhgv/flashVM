@@ -137,10 +137,21 @@ class Activation
     FVM_Result read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super = false);
 
 
-    /* EN: Select the dynamic or lexical-base instance member for a verified access.
-     * RU: Выбрать динамический член или член лексической базы для операции. */
-    FVM_Result lookup_instance(const Instance &instance, const Property &binding, MemberAccess access,
-                               bool super, const InstanceMember *&out);
+    /* EN: Resolve a declared member on an instance, exact class object or lexical base.
+     * RU: Разрешить объявленный член экземпляра, объекта класса или лексической базы. */
+    FVM_Result lookup_member(size_t klass, const Instance &instance, const Property &binding, MemberAccess access,
+                             bool super, const ClassMember *&out);
+
+
+    /* [GC:] EN: Read a field, invoke a getter or retain receiver in a bound method.
+     * RU: Прочитать поле, вызвать геттер или удержать receiver в связанном методе. */
+    FVM_Result read_member(const ClassMember &member, const FVM_Value &receiver, FVM_Object *storage, FVM_Value &out);
+
+
+    /* [GC:] EN: Write a field or call a setter. init permits a const's first initialization.
+     * RU: Записать поле или вызвать сеттер. init разрешает первую инициализацию const. */
+    FVM_Result write_member(const ClassMember &member, const FVM_Value &receiver, FVM_Object *storage,
+                             const FVM_Value &value, bool init);
 
 
     /* EN: Invoke a verified method in its declared lexical script with rooted arguments.

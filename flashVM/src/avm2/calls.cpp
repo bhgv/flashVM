@@ -25,8 +25,7 @@ FVM_Result Activation::call_script(size_t index, const FVM_Value &receiver, size
     if (method.klass != FVM_AVM2_NO_CLASS)
     {
         const Class &klass = script_.movie.classes[method.klass];
-        if (!is_subclass(script_.movie, instance(script_.movie, receiver).index, method.klass) || index == klass.static_init ||
-            index == klass.instance_init || method.outer_required > klass.scope.size())
+        if (!class_method_receiver(script_.movie, index, receiver))
         {
             return FVM_ERROR;
         }
@@ -86,7 +85,7 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
     }
     if (result == FVM_OK)
     {
-        result = construct_instance(script_, instance, index, count, args, available_, depth_ + 1);
+        result = construct_instance(script_, instance, index, count, args, available_, depth_ + 1, &value);
     }
     if (result == FVM_OK)
     {
@@ -172,9 +171,10 @@ FVM_Result Activation::call(const Instruction &ins)
         }
         else if (!native_global)
         {
-            const Instance target = instance(script_.movie, receiver);
-            const InstanceMember *member;
-            result = lookup_instance(target, binding, ReadMember, super, member);
+            const size_t klass = class_index(script_.movie, receiver);
+            const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
+            const ClassMember *member;
+            result = lookup_member(klass, target, binding, ReadMember, super, member);
             if (result != FVM_OK)
             {
                 return result;
@@ -194,6 +194,10 @@ FVM_Result Activation::call(const Instruction &ins)
                         result = call_value(function, call_receiver, ins.arguments, args, value);
                     }
                 }
+            }
+            else if (klass != FVM_AVM2_NO_CLASS)
+            {
+                result = FVM_NOT_FOUND;
             }
             else
             {

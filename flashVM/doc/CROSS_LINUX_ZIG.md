@@ -160,7 +160,7 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc flashvm_tests_avm2_scala
   flashvm_tests_avm2_document_class flashvm_tests_avm2_background_gc \
   flashvm_tests_avm2_movie_domains flashvm_tests_avm2_script_traits \
   flashvm_tests_avm2_linked_symbols flashvm_tests_avm2_loader flashvm_tests_avm2_inheritance \
-  flashvm_tests_avm2_interfaces flashvm_tests_avm2_exceptions \
+  flashvm_tests_avm2_interfaces flashvm_tests_avm2_exceptions flashvm_tests_avm2_statics \
   flashvm_tests_avm2_closures flashvm_tests_avm2_async flashvm_tests_avm2_worker_values \
   flashvm_tests_local_ref_cells
 (cd build-avm2-rv32 && ctest -V -R '^flashvm_tests_(avm2_|local_ref_cells$)')
@@ -215,6 +215,12 @@ with 32 method calls in interpretation and no JIT fallback, on all six Linux
 ABIs. The verifier rejected ten invalid programs. A worker closure captured
 a typed catch slot and preserved the identity of a `Ref` on all six ABIs.
 [Exception test](../tests/avm2_exceptions.cpp) · [Worker test](../tests/avm2_worker_values.cpp)
+
+In v0.2097, the static member ABC test and both locally generated Flex SWFs
+passed on all six Linux ABIs. The tests check native entries without
+fallback, typed class slots, bound methods and separated movie state.
+The Flex filenames come from the source build script.
+[Static member test sources](../tests/fixtures/avm2/README.md#build-static-member-tests)
 
 ## Evidence and remaining work
 

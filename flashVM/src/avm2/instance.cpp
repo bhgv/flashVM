@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Store typed AVM2 instance fields on the native clip's managed graph.
- * RU: Хранить типизированные поля экземпляра AVM2 в управляемом графе клипа.
+ * [GC:] EN: Identify authored classes and manage their class and instance field storage.
+ * RU: Определять авторские классы и хранить поля классов и экземпляров.
  */
 #include "instance.hpp"
 #include "class_layout.hpp"
@@ -16,6 +16,14 @@ using namespace fvm_movieclip_storage;
 namespace
 {
 const char InstanceKey[] = "__avm2_instance"; /* Managed slot table on private clip state. */
+
+
+/* EN: Reserve the class object's identity key ahead of its field storage.
+ * RU: Зарезервировать ключ идентичности класса перед хранилищем полей. */
+size_t field_key(const FVM_Object *storage, size_t slot)
+{
+    return storage->resource_kind == FVM_RESOURCE_AVM2_CLASS ? FVM_AVM2_CLASS_FIELD_BASE + slot : slot;
+}
 }
 
 
@@ -39,7 +47,24 @@ size_t class_index(const FVM_AVM2Movie &movie, const FVM_Value &value)
     {
         return FVM_AVM2_NO_CLASS;
     }
-    return static_cast<size_t>(n);
+    const size_t slot = static_cast<size_t>(n);
+    const Class &declared = movie.classes[slot];
+    return !declared.scope.empty() && declared.scope.back().object == klass ? slot : FVM_AVM2_NO_CLASS;
+}
+
+
+/* EN/RU: See instance.hpp. / См. instance.hpp. */
+bool class_method_receiver(const FVM_AVM2Movie &movie, size_t index, const FVM_Value &receiver)
+{
+    const Method &method = movie.methods[index];
+    const Class &klass = movie.classes[method.klass];
+    if (klass.scope.empty() || index == klass.static_init || index == klass.instance_init ||
+        method.outer_required > klass.scope.size())
+    {
+        return false;
+    }
+    return method.static_member ? class_index(movie, receiver) == method.klass :
+        is_subclass(movie, instance(movie, receiver).index, method.klass);
 }
 
 
@@ -122,25 +147,10 @@ FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t inde
     }
     while (count)
     {
-        const Class &owner = *lineage[--count];
-        for (size_t i = owner.first_field; i < owner.first_field + owner.field_count; ++i)
+        const FVM_Result result = initialize_fields(movie, storage, lineage[--count]->instance, work);
+        if (result != FVM_OK)
         {
-            FVM_Result result = work.step();
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            const Slot &field = movie.fields[i].slot;
-            if (field.initialized)
-            {
-                FVM_Value value = field.initial;
-                result = fvm_native_result(movie.owner, coerce_linked(movie, value, field.type, field.value_class), &value);
-                if (result != FVM_OK)
-                {
-                    return result;
-                }
-                storage->indexed[i] = value;
-            }
+            return result;
         }
     }
     if (data)
@@ -152,18 +162,46 @@ FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t inde
 
 
 /* EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Value get_field(const FVM_AVM2Movie &movie, const Instance &receiver, size_t slot)
+FVM_Result initialize_fields(const FVM_AVM2Movie &movie, FVM_Object *storage, const MemberLayout &layout,
+                             FVM_ExecutionWorkScope &work)
 {
-    const Slots::const_iterator match = receiver.storage->indexed.find(slot);
-    return match == receiver.storage->indexed.end() ? movie.fields[slot].slot.initial : match->second;
+    for (size_t i = layout.first_field; i < layout.first_field + layout.field_count; ++i)
+    {
+        FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const Slot &field = movie.fields[i].slot;
+        if (field.initialized)
+        {
+            FVM_Value value = field.initial;
+            result = fvm_native_result(movie.owner, coerce_linked(movie, value, field.type, field.value_class), &value);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            storage->indexed[field_key(storage, i)] = value;
+        }
+    }
+    return FVM_OK;
 }
 
 
 /* EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result set_field(const FVM_AVM2Movie &movie, const Instance &receiver, size_t slot, const FVM_Value &value, bool init)
+FVM_Value get_field(const FVM_AVM2Movie &movie, const FVM_Object *storage, size_t slot)
+{
+    const Slots::const_iterator match = storage->indexed.find(field_key(storage, slot));
+    return match == storage->indexed.end() ? movie.fields[slot].slot.initial : match->second;
+}
+
+
+/* EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result set_field(const FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, const FVM_Value &value, bool init)
 {
     const Slot &field = movie.fields[slot].slot;
-    if (field.constant && (!init || receiver.storage->indexed.find(slot) != receiver.storage->indexed.end()))
+    const size_t key = field_key(storage, slot);
+    if (field.constant && (!init || storage->indexed.find(key) != storage->indexed.end()))
     {
         return FVM_ERROR;
     }
@@ -171,7 +209,7 @@ FVM_Result set_field(const FVM_AVM2Movie &movie, const Instance &receiver, size_
     const FVM_Result result = fvm_native_result(movie.owner, coerce_linked(movie, converted, field.type, field.value_class), &converted);
     if (result == FVM_OK)
     {
-        receiver.storage->indexed[slot] = converted;
+        storage->indexed[key] = converted;
     }
     return result;
 }

@@ -246,15 +246,15 @@ bool retained_child(FVM_Context *context, FVM_Object *root, FVM_Object *owner, F
     {
         return false;
     }
-    typedef fvm_detail::map<fvm_avm2::TraitKey, fvm_avm2::InstanceTraits> Members;
-    const Members &members = movie->classes[instance.index].members;
+    typedef fvm_detail::map<fvm_avm2::TraitKey, fvm_avm2::ClassTraits> Members;
+    const Members &members = movie->classes[instance.index].instance.members;
     const char name[] = "descendant";
     for (Members::const_iterator i = members.begin(); i != members.end(); ++i)
     {
         if (i->second.read.binding == fvm_avm2::SlotBinding && i->first.length == sizeof(name) - 1 &&
             !std::memcmp(i->first.text, name, sizeof(name) - 1))
         {
-            const FVM_Value field = fvm_avm2::get_field(*movie, instance, i->second.read.target);
+            const FVM_Value field = fvm_avm2::get_field(*movie, instance.storage, i->second.read.target);
             return field.type == FVM_VALUE_OBJECT && field.object == expected;
         }
     }

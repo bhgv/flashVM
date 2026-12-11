@@ -69,8 +69,9 @@ FVM_Result index_class(Linker &linker, const Block &block, size_t index, const N
 /* EN: Validate a paired class declaration and reserve its constructor and static initializer.
  * RU: Проверить парное объявление класса и закрепить конструктор и статический инициализатор. */
 FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCInstance &instance,
-                      unsigned long initializer, unsigned long static_traits)
+                      const FVM_ABCClass &statics)
 {
+    const unsigned long initializer = statics.initializer;
     const Names &names = block.constants.names;
     const unsigned int flags = FVM_ABC_INSTANCE_SEALED | FVM_ABC_INSTANCE_FINAL |
         FVM_ABC_INSTANCE_INTERFACE | FVM_ABC_INSTANCE_PROTECTED;
@@ -91,7 +92,7 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if ((!interface_type && (!base.qualified || !base.text)) || static_traits ||
+    if ((!interface_type && (!base.qualified || !base.text)) || (interface_type && statics.trait_count) ||
         block.signatures[initializer].parameters ||
         (interface_type && block.signatures[instance.initializer].parameters))
     {
@@ -116,7 +117,9 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
         return FVM_INVALID_ARGUMENT;
     }
     block.class_names.push_back(instance.name);
+    linker.movie.methods[klass.static_init].static_member = true;
     block.instances.push_back(instance);
+    block.class_records.push_back(statics);
     if (klass.protected_namespace)
     {
         if (linker.movie.protected_spaces.find(klass.protected_namespace) != linker.movie.protected_spaces.end())
@@ -225,7 +228,12 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
             hierarchy_depth = branch;
         }
     }
-    result = link_instance_members(linker, block, index, declared);
+    const FVM_ABCClass &statics = block.class_records[index - block.first_class];
+    result = link_members(linker, block, index, declared.traits, declared.trait_count, false);
+    if (result == FVM_OK)
+    {
+        result = link_members(linker, block, index, statics.traits, statics.trait_count, true);
+    }
     if (result == FVM_OK && !klass.interface_type)
     {
         result = bind_interfaces(linker, index);
@@ -246,7 +254,7 @@ FVM_Result read_classes(Linker &linker, Block &block)
     const FVM_AVM2BlockSource &abc = block.source;
     const size_t count = abc.layout.class_count;
     const size_t retained = plan_size(linker.movie);
-    const size_t temporary = sizeof(FVM_ABCInstance) + sizeof(unsigned long);
+    const size_t temporary = sizeof(FVM_ABCInstance) + sizeof(FVM_ABCClass) + sizeof(unsigned long);
     if (retained > linker.limit || count > (linker.limit - retained) / (sizeof(Class) + temporary) ||
         !linker.charge(count * temporary))
     {
@@ -258,13 +266,13 @@ FVM_Result read_classes(Linker &linker, Block &block)
     for (size_t i = 0; i < count; ++i)
     {
         FVM_ABCInstance instance;
-        unsigned long initializer, static_traits;
+        FVM_ABCClass statics;
         if (fvm_abc_read_instance(abc.data, abc.size, instance_offset, instance) != FVM_OK ||
-            fvm_abc_read_class(abc.data, abc.size, class_offset, initializer, static_traits) != FVM_OK)
+            fvm_abc_read_class(abc.data, abc.size, class_offset, statics) != FVM_OK)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const FVM_Result result = read_class(linker, block, block.first_class + i, instance, initializer, static_traits);
+        const FVM_Result result = read_class(linker, block, block.first_class + i, instance, statics);
         if (result != FVM_OK)
         {
             return result;

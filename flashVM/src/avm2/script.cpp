@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "instance.hpp"
 #include "../avm1/encoding_constants.h"
+#include <new>
 
 namespace fvm_avm2
 {
@@ -30,17 +31,36 @@ FVM_Result Script::initialize(size_t available, unsigned int depth)
     {
         return FVM_ERROR;
     }
-    FVM_Result result = prepare_global(available);
-    if (result != FVM_OK)
+    if (state.fault != FVM_OK)
     {
-        return result;
+        return state.fault;
     }
-    /* A dependency can refer back to this global after all declared slots exist. */
-    state.initializing = true;
-    FVM_Value ignored;
-    result = Activation::invoke(*this, entry_.method, global(), 0, 0, available, depth, ignored);
+    FVM_Result result;
+    try
+    {
+        result = prepare_global(available);
+        if (result == FVM_OK)
+        {
+            // EN: Publish defaults to recursive lookups during initialization.
+            // RU: Показать значения по умолчанию рекурсивному поиску при инициализации.
+            state.initializing = true;
+            FVM_Value ignored;
+            result = Activation::invoke(*this, entry_.method, global(), 0, 0, available, depth, ignored);
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        result = FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        result = FVM_ERROR;
+    }
+    // EN: An ABC script that threw has still run. Later lookups use its existing global.
+    // RU: Скрипт ABC, бросивший исключение, уже запускался. Поздний поиск использует его глобал.
+    state.ready = result == FVM_OK || (state.initializing && result == FVM_EXCEPTION);
     state.initializing = false;
-    state.ready = result == FVM_OK;
+    state.fault = state.ready ? FVM_OK : result;
     return result;
 }
 

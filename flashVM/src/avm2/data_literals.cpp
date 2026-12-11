@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "host_bindings.hpp"
+#include "instance.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/property_key.hpp"
 #include "../standard/base_state.hpp"
@@ -110,8 +111,32 @@ FVM_Result Activation::late_property(const Instruction &ins)
     const bool read = ins.opcode == GetPublicLate;
     const size_t first = stack_.size() - (read ? 2 : 3);
     FVM_Value value;
-    const FVM_Result status = late_native(script_.context, stack_[first], stack_[first + 1],
-        read ? NULL : &stack_.back(), value);
+    const FVM_Value &receiver = stack_[first];
+    const FVM_Value &key = stack_[first + 1];
+    const size_t klass = class_index(script_.movie, receiver);
+    FVM_Result status;
+    if (klass == FVM_AVM2_NO_CLASS)
+    {
+        status = late_native(script_.context, receiver, key, read ? NULL : &stack_.back(), value);
+    }
+    else
+    {
+        FVM_Value name = key;
+        status = coerce(script_.context, name, StringType, true);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        const TraitKey public_key = {script_.movie.public_namespace, name.string, fvm_value_string_size(&name)};
+        const ClassMember *member = static_member(script_.movie, klass, method_.lexical_class, public_key,
+                                                   read ? ReadMember : WriteMember);
+        if (!member)
+        {
+            return FVM_NOT_FOUND;
+        }
+        status = read ? read_member(*member, receiver, receiver.object, value) :
+            write_member(*member, receiver, receiver.object, stack_.back(), false);
+    }
     if (status == FVM_OK)
     {
         stack_.resize(first);

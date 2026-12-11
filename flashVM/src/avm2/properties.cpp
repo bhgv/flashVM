@@ -48,9 +48,13 @@ bool movieclip_base(const FVM_AVM2Movie &movie, const Instance &target)
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::lookup_instance(const Instance &target, const Property &binding, MemberAccess access,
-                                       bool super, const InstanceMember *&out)
+FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const Property &binding,
+                                     MemberAccess access, bool super, const ClassMember *&out)
 {
+    if (klass != FVM_AVM2_NO_CLASS && !super)
+    {
+        return find_member(script_.movie, klass, method_.lexical_class, binding, access, out, true);
+    }
     size_t first = target.storage ? target.index : FVM_AVM2_NO_CLASS;
     if (super)
     {
@@ -74,25 +78,33 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
     FVM_Value value;
     fvm_value_undefined(&value);
     FVM_Result result = FVM_OK;
-    const Instance target = explicit_receiver ? instance(script_.movie, stack_[first]) : Instance();
-    if (target.storage)
+    const size_t klass = explicit_receiver ? class_index(script_.movie, stack_[first]) : FVM_AVM2_NO_CLASS;
+    const Instance target = explicit_receiver && klass == FVM_AVM2_NO_CLASS ?
+        instance(script_.movie, stack_[first]) : Instance();
+    if (target.storage || klass != FVM_AVM2_NO_CLASS)
     {
-        if (!is_subclass(script_.movie, target.index, method_.lexical_class))
+        const unsigned long id = static_cast<unsigned long>(ins.index);
+        size_t slot = FVM_AVM2_NO_SLOT;
+        if (klass != FVM_AVM2_NO_CLASS)
         {
-            return FVM_ERROR;
+            slot = static_slot(script_.movie, klass, method_.lexical_class, id);
         }
-        const size_t slot = instance_slot(script_.movie, method_.lexical_class, static_cast<unsigned long>(ins.index));
+        else if (is_subclass(script_.movie, target.index, method_.lexical_class))
+        {
+            slot = instance_slot(script_.movie, method_.lexical_class, id);
+        }
         if (slot == FVM_AVM2_NO_SLOT)
         {
             return FVM_ERROR;
         }
+        FVM_Object *storage = target.storage ? target.storage : stack_[first].object;
         if (read)
         {
-            value = get_field(script_.movie, target, slot);
+            value = get_field(script_.movie, storage, slot);
         }
         else
         {
-            result = set_field(script_.movie, target, slot, stack_.back(), false);
+            result = set_field(script_.movie, storage, slot, stack_.back(), false);
         }
     }
     else if (explicit_receiver && activation_scope(script_.movie, stack_[first]))
@@ -161,14 +173,15 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
                 }
                 continue;
             }
-            const Instance target = instance(script_.movie, scope);
-            const bool display = display_node(script_.movie, scope);
-            if (!display && !target.storage)
+            const size_t klass = class_index(script_.movie, scope);
+            const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, scope) : Instance();
+            const bool display = klass == FVM_AVM2_NO_CLASS && display_node(script_.movie, scope);
+            if (!display && !target.storage && klass == FVM_AVM2_NO_CLASS)
             {
                 continue;
             }
-            const InstanceMember *member;
-            const FVM_Result result = lookup_instance(target, binding, AnyMember, false, member);
+            const ClassMember *member;
+            const FVM_Result result = lookup_member(klass, target, binding, AnyMember, false, member);
             if (result != FVM_OK)
             {
                 return result;
@@ -216,35 +229,65 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     {
         return read_global(script_, binding, out);
     }
-    const bool display = loader_instance(script_.context, DisplayObjectType, receiver);
-    const Instance target = instance(script_.movie, receiver);
-    const InstanceMember *member;
-    const FVM_Result lookup = lookup_instance(target, binding, ReadMember, super, member);
+    const size_t klass = class_index(script_.movie, receiver);
+    const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
+    const ClassMember *member;
+    const FVM_Result lookup = lookup_member(klass, target, binding, ReadMember, super, member);
     if (lookup != FVM_OK)
     {
         return lookup;
     }
     if (member)
     {
-        if (member->binding == MethodBinding)
-        {
-            return bind_method(script_, member->target, receiver, out);
-        }
-        if (member->binding == GetterBinding)
-        {
-            return call_script(member->target, receiver, 0, 0, out);
-        }
-        out = get_field(script_.movie, target, member->target);
-        return FVM_OK;
+        return read_member(*member, receiver, target.storage ? target.storage : receiver.object, out);
+    }
+    if (klass != FVM_AVM2_NO_CLASS)
+    {
+        return FVM_NOT_FOUND;
     }
     const FVM_Result builtin = read_loader(script_.context, receiver, binding.member, out);
     if (builtin != FVM_NOT_FOUND)
     {
         return builtin;
     }
-    return display ? get_display_property(script_.context, receiver.object, binding.member,
+    return loader_instance(script_.context, DisplayObjectType, receiver) ? get_display_property(script_.context, receiver.object, binding.member,
                                          !loader_info(receiver.object) && movieclip_base(script_.movie, target), out) :
         get_native(script_.context, receiver, binding.member, out);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::read_member(const ClassMember &member, const FVM_Value &receiver,
+                                   FVM_Object *storage, FVM_Value &out)
+{
+    if (member.binding == MethodBinding)
+    {
+        return bind_method(script_, member.target, receiver, out);
+    }
+    if (member.binding == GetterBinding)
+    {
+        return call_script(member.target, receiver, 0, 0, out);
+    }
+    out = get_field(script_.movie, storage, member.target);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::write_member(const ClassMember &member, const FVM_Value &receiver, FVM_Object *storage,
+                                    const FVM_Value &value, bool init)
+{
+    if (member.binding == SetterBinding)
+    {
+        FVM_Value ignored;
+        return call_script(member.target, receiver, 1, &value, ignored);
+    }
+    if (init && storage->resource_kind == FVM_RESOURCE_AVM2_CLASS)
+    {
+        const size_t klass = class_index(script_.movie, receiver);
+        init = klass != FVM_AVM2_NO_CLASS && &method_ == &script_.movie.methods[script_.movie.classes[klass].static_init];
+    }
+    return set_field(script_.movie, storage, member.target, value, init);
 }
 
 
@@ -307,21 +350,21 @@ FVM_Result Activation::property(const Instruction &ins)
     }
     else
     {
-        const Instance target = instance(script_.movie, receiver);
-        const InstanceMember *member;
-        result = lookup_instance(target, binding, WriteMember, super, member);
+        const size_t klass = class_index(script_.movie, receiver);
+        const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
+        const ClassMember *member;
+        result = lookup_member(klass, target, binding, WriteMember, super, member);
         if (result != FVM_OK)
         {
             return result;
         }
-        if (member && member->binding == SetterBinding)
+        if (member)
         {
-            FVM_Value ignored;
-            result = call_script(member->target, receiver, 1, &value, ignored);
+            result = write_member(*member, receiver, target.storage ? target.storage : receiver.object, value, init);
         }
-        else if (member)
+        else if (klass != FVM_AVM2_NO_CLASS)
         {
-            result = set_field(script_.movie, target, member->target, value, init);
+            result = FVM_NOT_FOUND;
         }
         else if (loader_instance(script_.context, DisplayObjectType, receiver))
         {

@@ -119,7 +119,11 @@ ABC. Методы работают с полями получателя, вкл�
 Авторские интерфейсы поддерживают наследование, типизированные параметры,
 `is`, `as` и вызовы методов и аксессоров через интерфейс. Линкер проверяет
 сигнатуры реализации до смены фильма.
-[Классы и интерфейсы](AVM2_INHERITANCE.ru.md#интерфейсы)
+Статические поля, методы и аксессоры живут на объекте класса в домене SWF.
+Лексический поиск внутри класса учитывает статические члены базы и права
+доступа. Извлечённый статический метод сохраняет объект класса.
+[Классы и интерфейсы](AVM2_INHERITANCE.ru.md#интерфейсы) ·
+[Статические члены](AVM2_INHERITANCE.ru.md#статические-члены)
 
 ### Исключения и switch
 
@@ -179,8 +183,8 @@ AS3 `Loader` через `URLRequest` загружает отдельный фи�
 Выгрузка отменяет отложенные запросы из фильма и убирает его с таймлайна.
 [Профиль Loader](AVM2_SWF_LOADER.ru.md)
 
-Следующие этапы охватывают другие типы ресурсов, статические члены
-классов и дополнительные стандартные классы исключений.
+Следующие этапы охватывают другие типы ресурсов, динамические свойства экземпляров
+и дополнительные стандартные классы исключений.
 [Роадмап](AVM2_ROADMAP.ru.md#2-загрузка-abc-и-swf-в-одной-сессии)
 
 Проверки [базовый ABC](../tests/avm2_abc.cpp), [домены фильмов](../tests/avm2_movie_domains.cpp), [связанные клипы](../tests/avm2_linked_symbols.cpp), [типы и члены скрипта](../tests/avm2_script_traits.cpp)
@@ -293,7 +297,11 @@ and do not reinvoke the constructor.
 Authored interfaces support inheritance, typed parameters, `is`, `as`,
 and dispatch to methods and accessors. The linker checks implementation
 signatures before replacing the movie.
-[Classes and interfaces](AVM2_INHERITANCE.md#interfaces)
+Static fields, methods and accessors live on an exact class object in the
+SWF domain. Lexical lookup sees accessible base statics. Extracted static
+methods retain the original class receiver.
+[Classes and interfaces](AVM2_INHERITANCE.md#interfaces) ·
+[Static members](AVM2_INHERITANCE.md#static-members)
 
 #### Exceptions and switch
 
@@ -350,7 +358,7 @@ AS3 `Loader` imports a separate movie from VFS with a `URLRequest`.
 Unloading cancels deferred work from the movie and takes it off the display list.
 [Loader profile](AVM2_SWF_LOADER.md)
 
-The remaining stages cover other resource types, static class members
+The remaining stages cover other resource types, dynamic instance members
 and additional standard exception classes.
 [Roadmap](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session)
 
