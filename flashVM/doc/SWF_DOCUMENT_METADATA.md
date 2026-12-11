@@ -121,6 +121,22 @@ ABC. Методы работают с полями получателя, вкл�
 сигнатуры реализации до смены фильма.
 [Классы и интерфейсы](AVM2_INHERITANCE.ru.md#интерфейсы)
 
+### Исключения и switch
+
+Обработчик исключения выбирается по диапазону инструкции и типу значения
+в порядке таблицы ABC. При входе локальные регистры сохраняются, стек
+операндов получает одно значение, а код восстанавливает локальные области.
+`newcatch` создаёт область для переменной перехвата. Её можно захватить
+в замыкании, включая вызов `Async.run` с живой ссылкой `Ref`.
+`lookupswitch` выбирает проверенную цель по целому селектору. Flex использует
+его и для `switch`, и для продолжения после `finally`.
+
+AS3 `Error` предоставляет `name`, `message`, `errorID` и `toString()`.
+В `catch (e:Error)` также приходят исключения ресурсов FlashVM. Их
+`errorID` совпадает с `code`, а `context` содержит сведения об операции.
+Верификатор проверяет границы диапазонов и переходов и глубины стеков.
+[Тест исключений](../tests/avm2_exceptions.cpp)
+
 ### Исполнение и фоновый GC
 
 По [`fvm_execution_set_mode`](../include/flashvm/execution_mode.h#L79) методы AVM2 исполняются интерпретатором либо
@@ -163,8 +179,8 @@ AS3 `Loader` через `URLRequest` загружает отдельный фи�
 Выгрузка отменяет отложенные запросы из фильма и убирает его с таймлайна.
 [Профиль Loader](AVM2_SWF_LOADER.ru.md)
 
-Дальнейшие этапы охватывают другие типы ресурсов, статические
-члены, замыкания и обработчики исключений.
+Следующие этапы охватывают другие типы ресурсов, статические члены
+классов и дополнительные стандартные классы исключений.
 [Роадмап](AVM2_ROADMAP.ru.md#2-загрузка-abc-и-swf-в-одной-сессии)
 
 Проверки [базовый ABC](../tests/avm2_abc.cpp), [домены фильмов](../tests/avm2_movie_domains.cpp), [связанные клипы](../tests/avm2_linked_symbols.cpp), [типы и члены скрипта](../tests/avm2_script_traits.cpp)
@@ -279,6 +295,22 @@ and dispatch to methods and accessors. The linker checks implementation
 signatures before replacing the movie.
 [Classes and interfaces](AVM2_INHERITANCE.md#interfaces)
 
+#### Exceptions and switch
+
+AVM2 selects the first handler whose protected range covers the failing
+instruction and whose type matches the thrown value. Handler entry preserves
+locals, places the value alone on the operand stack and starts with the
+original outer scope chain. `newcatch` creates the catch variable's scope.
+A closure can capture it, including a live `Ref` passed to `Async.run`.
+`lookupswitch` selects a checked target using an integer selector. Flex uses
+it for `switch` and for continuation after `finally`.
+
+AS3 `Error` provides `name`, `message`, `errorID` and `toString()`.
+`catch (e:Error)` also receives FlashVM resource exceptions. Their
+`errorID` mirrors `code` and `context` describes the failed operation.
+The verifier checks protected ranges, branch targets and stack depths.
+[Exception test](../tests/avm2_exceptions.cpp)
+
 #### Execution and background GC
 
 Use [`fvm_execution_set_mode`](../include/flashvm/execution_mode.h#L79) to select interpretation or compile AVM2 methods
@@ -318,8 +350,8 @@ AS3 `Loader` imports a separate movie from VFS with a `URLRequest`.
 Unloading cancels deferred work from the movie and takes it off the display list.
 [Loader profile](AVM2_SWF_LOADER.md)
 
-The remaining stages cover other resource types, static members,
-closures and exception handlers.
+The remaining stages cover other resource types, static class members
+and additional standard exception classes.
 [Roadmap](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session)
 
 Tests cover [basic ABC](../tests/avm2_abc.cpp), [movie domains](../tests/avm2_movie_domains.cpp), [linked clips](../tests/avm2_linked_symbols.cpp), [types and script members](../tests/avm2_script_traits.cpp)

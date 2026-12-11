@@ -14,7 +14,7 @@ namespace
 {
 enum CaptureSlot
 {
-    CaptureMethod, /* Defining method's index in the retained movie. */
+    CaptureLayout, /* Method or catch scope layout in the retained movie. */
     CaptureFirst  /* First value slot following private metadata. */
 };
 }
@@ -127,9 +127,25 @@ bool activation_scope(const FVM_AVM2Movie &movie, const FVM_Value &value)
 
 
 /* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
-size_t capture_method(const FVM_Object *scope)
+size_t capture_layout(const FVM_Object *scope)
 {
-    return static_cast<size_t>(scope->indexed.find(CaptureMethod)->second.number);
+    return static_cast<size_t>(scope->indexed.find(CaptureLayout)->second.number);
+}
+
+
+/* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+void capture_slots(const FVM_AVM2Movie &movie, size_t layout, size_t &first, size_t &end)
+{
+    if (layout < movie.methods.size())
+    {
+        const Method &method = movie.methods[layout];
+        first = method.activation;
+        end = first + method.activation_count;
+        return;
+    }
+    const ExceptionHandler &handler = movie.handlers[layout - movie.methods.size()];
+    first = handler.slot == FVM_AVM2_NO_SLOT ? 0 : handler.slot;
+    end = handler.slot == FVM_AVM2_NO_SLOT ? 0 : first + 1;
 }
 
 
@@ -149,7 +165,7 @@ void store_capture(FVM_Object *scope, size_t slot, const FVM_Value &value)
 
 
 /* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
-FVM_Result create_activation_scope(FVM_AVM2Movie &movie, size_t method, FVM_Object *&out)
+FVM_Result create_activation_scope(FVM_AVM2Movie &movie, size_t layout, FVM_Object *&out)
 {
     FVM_Object *scope = 0;
     const FVM_Result result = fvm_object_create(movie.owner, &scope);
@@ -160,7 +176,7 @@ FVM_Result create_activation_scope(FVM_AVM2Movie &movie, size_t method, FVM_Obje
     scope->resource_kind = FVM_RESOURCE_AVM2_ACTIVATION;
     scope->resource_result = object(movie.resource);
     scope->resource_result_valid = true;
-    scope->indexed[CaptureMethod] = number(static_cast<double>(method));
+    scope->indexed[CaptureLayout] = number(static_cast<double>(layout));
     out = scope;
     return FVM_OK;
 }
@@ -205,9 +221,10 @@ FVM_Result Activation::new_activation()
 FVM_Result activation_slot(Script &script, FVM_Object *scope, size_t id, const Property *name, size_t &slot)
 {
     const FVM_AVM2Movie &movie = script.movie;
-    const Method &method = movie.methods[capture_method(scope)];
+    size_t first, end;
+    capture_slots(movie, capture_layout(scope), first, end);
     slot = FVM_AVM2_NO_SLOT;
-    for (size_t i = method.activation; i < method.activation + method.activation_count; ++i)
+    for (size_t i = first; i < end; ++i)
     {
         const ActivationSlot &field = movie.activation_slots[i];
         const FVM_Result field_cost = script.work.step();

@@ -158,7 +158,7 @@ const char *loader_event_name(LoaderEvent event)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    if ((id < NativeLoader || id > NativeProgressEvent) && id != NativeRef)
+    if ((id < NativeLoader || id > NativeProgressEvent) && id != NativeRef && id != NativeError)
     {
         return FVM_UNSUPPORTED;
     }

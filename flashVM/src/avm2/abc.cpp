@@ -247,6 +247,7 @@ bool body(FVM_ABCReader &reader, const unsigned char *data, unsigned long method
     {
         return false;
     }
+    out.exceptions = reader.offset();
     for (unsigned long i = 0; i < out.exception_count; ++i)
     {
         unsigned long from, to, target;

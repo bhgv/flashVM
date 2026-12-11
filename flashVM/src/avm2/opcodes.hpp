@@ -34,6 +34,7 @@ enum Opcode
     IfGreaterEqual = 0x18,/* Branch on ordered greater-or-equal. */
     IfStrictEqual = 0x19, /* Branch on strict equality. */
     IfStrictNotEqual = 0x1a, /* Branch on strict inequality. */
+    LookUpSwitch = 0x1b, /* Select from a table of relative branches using an Int32. */
     PopScope = 0x1d,      /* Remove the innermost scope. */
     PushNull = 0x20,      /* Push null. */
     PushUndefined = 0x21, /* Push undefined. */
@@ -67,6 +68,7 @@ enum Opcode
     NewArray = 0x56,     /* Construct dense array elements in operand order. */
     NewActivation = 0x57,/* Allocate the managed slots of this method activation. */
     NewClass = 0x58,      /* Create the linked class and initialize its static scope. */
+    NewCatch = 0x5a,      /* Allocate the scope described by an exception table entry. */
     FindPropStrict = 0x5d,/* Resolve the object declaring a bound property. */
     FindProperty = 0x5e,  /* Find a declaring scope, with global fallback. */
     FindDefinition = 0x5f,/* Find a definition in the current movie domain. */

@@ -32,6 +32,7 @@ enum GlobalNative
     NativeEvent,               /* flash.events.Event. */
     NativeIOErrorEvent,        /* flash.events.IOErrorEvent. */
     NativeProgressEvent,       /* flash.events.ProgressEvent. */
+    NativeError,              /* Public AS3 Error class. */
     NativeRef                  /* flashvm.Ref for an explicit live cell reference. */
 };
 

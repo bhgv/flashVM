@@ -104,6 +104,7 @@ class Activation
     Script &script_;                             /* Shared lexical global and budget. */
     Method &method_;                             /* Verified signature and optional native mapping. */
     const FVM_Value *outer_;                      /* Borrowed rooted enclosing scopes. */
+    size_t outer_count_;                         /* Actual enclosing entries for this invocation. */
     size_t available_;                           /* Remaining allocation allowance for callees. */
     unsigned int depth_;                         /* Current bounded native call depth. */
     FVM_Object *initial_receiver_;               /* Constructor receiver retained by the caller. */
@@ -117,7 +118,8 @@ class Activation
 
     /* EN: Allocate one verified frame. Parameters are populated by invoke.
      * RU: Выделить проверенный кадр. Параметры заполняет invoke. */
-    Activation(Script &script, Method &method, const FVM_Value *outer, size_t available, unsigned int depth);
+    Activation(Script &script, Method &method, const FVM_Value *outer, size_t outer_count,
+               size_t available, unsigned int depth);
 
 
     /* EN: Run the method through the current execution policy.
@@ -177,6 +179,16 @@ class Activation
     FVM_Result control(const Instruction &ins, Invocation &state);
 
 
+    /* [GC:] EN: Resume a matching catch entry with the thrown value rooted on the stack.
+     * RU: Перейти в подходящий обработчик, удерживая значение исключения на стеке. */
+    FVM_Result handle_exception(Invocation &state);
+
+
+    /* EN: Consume the switch selector and select a verified continuation.
+     * RU: Снять селектор и выбрать проверенную точку продолжения. */
+    FVM_Result select_case(const Instruction &ins, Invocation &state);
+
+
     /* EN: Convert the top operand using ins's resolved type.
      * RU: Преобразовать верхний операнд к типу, разрешённому для ins. */
     FVM_Result convert(const Instruction &ins);
@@ -220,6 +232,11 @@ class Activation
     /* [GC:] EN: Push a new scope with this method's fixed activation layout.
      * RU: Поместить на стек новую область с фиксированными слотами этого метода. */
     FVM_Result new_activation();
+
+
+    /* [GC:] EN: Push a new scope with the verified catch entry's layout.
+     * RU: Поместить на стек новую область с раскладкой проверенного обработчика. */
+    FVM_Result new_catch(size_t handler);
 
 
     /* [GC:] EN: Push a closure over the current scopes for verified newfunction ins.

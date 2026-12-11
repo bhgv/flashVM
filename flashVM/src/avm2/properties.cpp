@@ -144,12 +144,12 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
 FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, FVM_Value &out)
 {
     if (opcode != FindDefinition && (method_.lexical_class != FVM_AVM2_NO_CLASS ||
-        method_.enclosing != FVM_AVM2_NO_METHOD || method_.activation_count))
+        method_.enclosing != FVM_AVM2_NO_METHOD || method_.activation_count || method_.handler_count))
     {
-        for (size_t depth = method_.outer + scopes_.size(); depth > 0; --depth)
+        for (size_t depth = outer_count_ + scopes_.size(); depth > 0; --depth)
         {
             const size_t index = depth - 1;
-            const FVM_Value &scope = index < method_.outer ? outer_[index] : scopes_[index - method_.outer];
+            const FVM_Value &scope = index < outer_count_ ? outer_[index] : scopes_[index - outer_count_];
             if (activation_scope(script_.movie, scope))
             {
                 size_t slot;

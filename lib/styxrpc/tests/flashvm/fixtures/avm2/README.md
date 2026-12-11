@@ -5,10 +5,11 @@
 [CellMovie.as](bridge/CellMovie.as) opens `/avm2-cells` and exchanges live
 `Ref` values with the [Limbo peer](../../avm2_cells.b). The peer changes the
 FlashVM cell from 4 to 41. The movie calls [ICellChange](bridge/ICellChange.as)
-to raise it to 42, then casts an incoming Limbo value to `Ref` and raises
-its cell from 7 to 57. [CellChange](bridge/CellChange.as) writes through the
-native lease. The peer checks the revision conflict and reads the returned
-lease again after channel close.
+to raise it to 42. The movie casts, throws and catches an incoming Limbo
+`Ref` as a typed value. [CellChange](bridge/CellChange.as) writes 57 through
+the lease, then the movie runs `finally`, checks identity and returns the
+same lease. The peer checks the revision conflict and reads the returned
+lease after channel close.
 
 ## Build and run
 

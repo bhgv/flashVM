@@ -86,6 +86,7 @@ struct FVM_ABCBody
     unsigned long initial_scope;    /* Scope depth on entry. */
     unsigned long max_scope;        /* Declared total scope-stack depth. */
     const unsigned char *code;      /* Borrowed bytecode. */
+    size_t exceptions;              /* Offset of the first exception descriptor. */
     unsigned long exception_count;  /* Number of protected code ranges. */
     unsigned long trait_count;      /* Number of activation members. */
     size_t traits;                  /* Offset of the first activation trait. */

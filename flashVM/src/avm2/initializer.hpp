@@ -41,11 +41,14 @@ struct Method
     size_t locals;         /* Number of local registers, including the receiver. */
     size_t stack;          /* Maximum operand stack. */
     size_t scopes;         /* Maximum local scope depth. */
-    size_t outer;          /* Number of captured outer scope entries. */
+    size_t outer;          /* Outer scope depth declared in ABC. */
+    size_t outer_required; /* Outer entries read by slot index or captured by newfunction. */
     size_t enclosing;      /* Lexical creator of a function, or FVM_AVM2_NO_METHOD. */
     size_t lexical_class;  /* Declaring class inherited by nested functions. */
     size_t activation;     /* Offset into the plan's activation slots. */
     size_t activation_count; /* Number of fixed slots retained by newactivation. */
+    size_t handlers;       /* Offset into the ordered exception table. */
+    size_t handler_count;  /* Number of protected ranges and handlers. */
     size_t parameters;     /* Offset into the plan's parameter descriptions. */
     size_t parameter_count;/* Total formal argument count. */
     size_t required;       /* Arguments without a default. */
@@ -53,6 +56,19 @@ struct Method
     size_t result_class;   /* Authored class for a reference return type. */
     FVM_JitCode *native;   /* Owned code, built on first JIT entry. */
     bool jit_attempted;    /* Positive or negative result cached by the movie. */
+};
+
+
+/* EN: Ordered ABC exception descriptor with verified instruction indices.
+ * RU: Запись таблицы исключений ABC с проверенными индексами инструкций. */
+struct ExceptionHandler
+{
+    size_t first;  /* First protected instruction. */
+    size_t end;    /* One past the protected range. */
+    size_t target; /* Entry with one operand and the initial scope chain. */
+    Type type;     /* Declared catch type, including *. */
+    size_t klass;  /* Linked class for an authored catch type. */
+    size_t slot;   /* Named catch slot, or FVM_AVM2_NO_SLOT. */
 };
 
 
@@ -248,6 +264,8 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::Method> methods;          /* Method slots grouped by ABC block. */
     fvm_detail::vector<fvm_avm2::Entry> entries;            /* Initializers in frame and script order. */
     fvm_detail::vector<fvm_avm2::Instruction> instructions;/* Contiguous verified instructions. */
+    fvm_detail::vector<fvm_avm2::ExceptionHandler> handlers; /* Ordered handlers grouped by method. */
+    fvm_detail::vector<size_t> switch_targets;               /* Default and case indices of each switch. */
     fvm_detail::vector<fvm_avm2::Class> classes;             /* Authored display-backed classes. */
     fvm_detail::vector<fvm_avm2::InstanceField> fields;       /* Fixed fields grouped by declaring class. */
     fvm_detail::map<size_t, size_t> protected_spaces;        /* Protected namespace to its class owner. */

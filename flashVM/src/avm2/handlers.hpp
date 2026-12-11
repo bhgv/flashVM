@@ -17,7 +17,7 @@ struct Invocation : FVM_JitInvocation
 {
     Activation &activation;       /* Borrowed frame for the synchronous invocation. */
     const Instruction *operations;/* Start of the verified method. */
-    size_t next;                   /* Next index for the interpreter. */
+    size_t next;                   /* Next verified instruction or native continuation. */
 
 
     /* EN: Prepare one invocation over frame and verified operations owned by owner.
@@ -30,11 +30,5 @@ struct Invocation : FVM_JitInvocation
  * RU: Выбрать обработчик с ABI C для уже проверенной инструкции. */
 FVM_JitStep instruction_handler(Opcode opcode);
 
-
-/* EN: Lower a verified method of count operations through the existing native call-plan backend.
- * The caller owns code and must discard it on failure.
- * RU: Перенести count проверенных инструкций метода в план существующего нативного генератора.
- * code принадлежит вызывающей стороне и при ошибке отбрасывается. */
-FVM_Result lower_native(const Instruction *operations, size_t count, FVM_JitCode &code);
 }
 #endif

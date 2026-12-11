@@ -6,6 +6,8 @@
 #define FVM_AVM2_TYPES_HPP
 #include "flashvm/value.h"
 
+struct FVM_AVM2Movie; /* Movie-local class and interface identities. */
+
 namespace fvm_avm2
 {
 enum Type
@@ -24,6 +26,7 @@ enum Type
     TableType,   /* Managed flashvm.Table or null. */
     TaskType,    /* Managed flashvm.Task or null. */
     TaskResultType, /* Managed flashvm.TaskResult or null. */
+    ErrorType,   /* AS3 Error, including a materialized host fault. */
     RefType,     /* Managed flashvm.Ref or null. */
     FunctionType,      /* AVM2 function, bound method or null. */
     DisplayObjectType, /* Native clip or null. */
@@ -40,6 +43,11 @@ enum Type
 /* EN: Set the implicit initial value of type in out.
  * RU: Записать в out неявное начальное значение типа type. */
 void default_value(Type type, FVM_Value &out);
+
+
+/* EN: Test the existing value type without coercion.
+ * RU: Проверить текущий тип значения без преобразования. */
+bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type, size_t klass);
 
 
 /* [GC:] EN: Convert a rooted operand in place. AS3 String coercion preserves

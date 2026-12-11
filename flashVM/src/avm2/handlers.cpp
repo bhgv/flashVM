@@ -149,6 +149,7 @@ FVM_JitStep instruction_handler(Opcode opcode)
     case ReturnVoid:
     case ReturnValue:
     case Throw:
+    case LookUpSwitch:
         return fvm_abc_control;
     case Not:
     case Coerce:

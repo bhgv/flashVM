@@ -34,6 +34,18 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
                             ScriptLink &script, Record &record, size_t temporary);
 
 
+/* EN: Decode the S24 targets of lookupswitch relative to the opcode.
+ * RU: Прочитать цели S24 инструкции lookupswitch относительно её начала. */
+FVM_Result decode_switch(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &linker,
+                         size_t temporary, Record &record);
+
+
+/* EN: Resolve encoded branch offsets and catch descriptors after decoding the method.
+ * RU: Связать смещения переходов и записи перехвата после декодирования метода. */
+FVM_Result link_control_flow(Linker &linker, const Block &block, const FVM_ABCBody &body, Method &method,
+                             fvm_detail::vector<Record> &records, size_t temporary);
+
+
 /* EN: Decode one instruction using its lexical script and memory reserve.
  * RU: Прочитать одну инструкцию и разрешить её операнды в пределах limit. */
 FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,

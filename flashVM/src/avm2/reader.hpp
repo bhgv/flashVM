@@ -47,6 +47,28 @@ class FVM_ABCReader
     }
 
 
+    /* EN: Report the unread payload size. RU: Вернуть длину непрочитанной части. */
+    size_t remaining() const
+    {
+        return size_ - cursor_;
+    }
+
+
+    /* EN: Read a signed little-endian 24-bit displacement.
+     * RU: Прочитать знаковое 24-битное смещение от младшего байта. */
+    bool signed24(long &delta)
+    {
+        unsigned int low, middle, high;
+        if (!byte(low) || !byte(middle) || !byte(high))
+        {
+            return false;
+        }
+        const long raw = (long)low | ((long)middle << 8) | ((long)high << 16);
+        delta = raw < 0x800000L ? raw : raw - 0x1000000L;
+        return true;
+    }
+
+
     /* EN: Consume one byte into value, returning false at the end.
      * RU: Прочитать байт в value, вернув false в конце блока. */
     bool byte(unsigned int &value)

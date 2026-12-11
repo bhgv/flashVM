@@ -11,23 +11,17 @@ namespace
 {
 
 
-/* EN: Read a relative S24 branch and retain the target byte offset.
- * RU: Прочитать относительный переход S24 и сохранить смещение цели. */
+/* EN: Retain a relative S24 target, or the end sentinel if it leaves the bytecode.
+ * RU: Сохранить цель перехода S24 или признак выхода за границы кода. */
 bool branch(FVM_ABCReader &reader, size_t size, size_t &target)
 {
-    unsigned int low, middle, high;
-    if (!reader.byte(low) || !reader.byte(middle) || !reader.byte(high))
+    long delta;
+    if (!reader.signed24(delta))
     {
         return false;
     }
-    const long raw = (long)low | ((long)middle << 8) | ((long)high << 16);
-    const long delta = raw < 0x800000L ? raw : raw - 0x1000000L;
     const long position = (long)reader.offset() + delta;
-    if (position < 0 || (size_t)position >= size)
-    {
-        return false;
-    }
-    target = (size_t)position;
+    target = position < 0 || (size_t)position >= size ? size : (size_t)position;
     return true;
 }
 
@@ -164,6 +158,8 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case Label:
     case ReturnVoid:
         return FVM_OK;
+    case LookUpSwitch:
+        return decode_switch(reader, body, linker, temporary, record);
     case ReturnValue:
     case Throw:
         record.pops = 1;
@@ -300,7 +296,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
         }
-        if (opcode != Coerce && type != ClassInstanceType && type != RefType)
+        if (opcode != Coerce && type != ClassInstanceType && type != RefType && type != ErrorType)
         {
             return FVM_UNSUPPORTED;
         }
@@ -330,8 +326,16 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case SetSlot:
     case GetGlobalSlot:
     case SetGlobalSlot:
-        return slot(reader, script, !linker.movie.classes.empty() || body.trait_count ||
+        return slot(reader, script, !linker.movie.classes.empty() || body.trait_count || body.exception_count ||
                     method.enclosing != FVM_AVM2_NO_METHOD, record);
+    case NewCatch:
+        if (!reader.number(value) || value >= body.exception_count)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        record.op.index = value;
+        record.pushes = 1;
+        return FVM_OK;
     case NewFunction:
         if (!reader.number(value) || value >= block.bodies.size() || !block.bodies[value].code)
         {

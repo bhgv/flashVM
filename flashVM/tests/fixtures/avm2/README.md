@@ -143,3 +143,28 @@ the overridden method, getter and extracted method. The Booleans record
 interface membership, the unrelated class and failed and null casts.
 [Playback test](../../avm2_interfaces.cpp) ·
 [Interface lookup](../../../doc/AVM2_INHERITANCE.md#interfaces)
+
+## Build exception fixtures
+
+[ExceptionsMovie.as](demo/ExceptionsMovie.as) throws typed and wildcard
+values through calls, exercises `switch`, leaves a loop through `finally`,
+and preserves an uncaught string after cleanup. The trace sink injects a
+native resource fault so the movie can read its diagnostic context from
+`catch (problem:Error)`. Use the same Flex and playerglobal setup as above.
+
+```sh
+for optimization in true false; do
+  output=ExceptionsMovie.swf
+  if [ "$optimization" = false ]; then output=ExceptionsSeparate.swf; fi
+  "$FLEX_HOME/bin/mxmlc" -compiler.source-path=. -compiler.optimize="$optimization" \
+    -target-player=9.0.0 -swf-version=9 -compiler.debug=false \
+    -compiler.omit-trace-statements=false -compiler.compress=false \
+    -static-link-runtime-shared-libraries=true -output="$output" demo/ExceptionsMovie.as
+done
+```
+
+Build `flashvm_tests_avm2_exceptions` and run
+`ctest -V -R avm2_exceptions`. The two films must produce the same trace in
+the interpreter and machine code. A separate set of in-memory ABC programs
+checks backwards dispatch and rejects malformed switch and catch records.
+[Playback and verifier test](../../avm2_exceptions.cpp)

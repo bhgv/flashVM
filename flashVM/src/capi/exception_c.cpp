@@ -218,6 +218,9 @@ extern "C" FVM_Result fvm_exception_get(FVM_Context *c, FVM_Value *out)
         v.object = context;
         if (r == FVM_OK)
         {
+            // EN: Publish the diagnostics as script data for AVM1 and AVM2.
+            // RU: Опубликовать диагностику как объект данных для AVM1 и AVM2.
+            context->resource_kind = FVM_RESOURCE_OBJECT;
             r = fvm_object_set(c, error, "context", &v);
         }
         const FVM_ExceptionInfo &f = c->fault;

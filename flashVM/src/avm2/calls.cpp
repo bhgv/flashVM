@@ -26,7 +26,7 @@ FVM_Result Activation::call_script(size_t index, const FVM_Value &receiver, size
     {
         const Class &klass = script_.movie.classes[method.klass];
         if (!is_subclass(script_.movie, instance(script_.movie, receiver).index, method.klass) || index == klass.static_init ||
-            index == klass.instance_init || method.outer > klass.scope.size())
+            index == klass.instance_init || method.outer_required > klass.scope.size())
         {
             return FVM_ERROR;
         }
@@ -57,6 +57,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (builtin == NativeRef)
         {
             return construct_reference(script_.context, count, args, out);
+        }
+        if (builtin == NativeError)
+        {
+            return construct_error(script_.context, count, args, out);
         }
         return builtin != NoNative ? construct_loader(script_, builtin, count, args, out) :
             construct_native(script_.context, value, static_cast<unsigned int>(count), args, out);
@@ -151,6 +155,10 @@ FVM_Result Activation::call(const Instruction &ins)
         else if (native_global && binding.native == NativeTrace)
         {
             result = trace_native(script_.context, ins.arguments, args);
+        }
+        else if (native_global && binding.native == NativeError)
+        {
+            result = construct_error(script_.context, ins.arguments, args, value);
         }
         else if (!super && ((binding.binding == SlotBinding && script_.owns_entry(binding.entry, receiver)) ||
                             activation_scope(script_.movie, receiver)))

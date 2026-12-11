@@ -145,3 +145,28 @@ done
 принадлежность интерфейсам, посторонний класс и результаты приведений.
 [Тест воспроизведения](../../avm2_interfaces.cpp) ·
 [Поиск через интерфейс](../../../doc/AVM2_INHERITANCE.ru.md#интерфейсы)
+
+## Сборка фильмов для проверки исключений
+
+[ExceptionsMovie.as](demo/ExceptionsMovie.as) бросает значения через
+вложенные вызовы, проверяет типизированный перехват, `switch` и выход
+из цикла через `finally`. После очистки остаётся неперехваченная строка.
+Обработчик trace создаёт ошибку ресурса для проверки диагностики из
+`catch (problem:Error)`. Используйте те же Flex и playerglobal.
+
+```sh
+for optimization in true false; do
+  output=ExceptionsMovie.swf
+  if [ "$optimization" = false ]; then output=ExceptionsSeparate.swf; fi
+  "$FLEX_HOME/bin/mxmlc" -compiler.source-path=. -compiler.optimize="$optimization" \
+    -target-player=9.0.0 -swf-version=9 -compiler.debug=false \
+    -compiler.omit-trace-statements=false -compiler.compress=false \
+    -static-link-runtime-shared-libraries=true -output="$output" demo/ExceptionsMovie.as
+done
+```
+
+Соберите `flashvm_tests_avm2_exceptions` и запустите
+`ctest -V -R avm2_exceptions`. Оба фильма дают одинаковый вывод в
+интерпретаторе и машинном коде. Отдельные программы ABC в памяти
+проверяют обратный переход и отклонение повреждённых `switch` и `catch`.
+[Тест воспроизведения и верификации](../../avm2_exceptions.cpp)

@@ -118,7 +118,7 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
         if (activation_scope(movie, scope))
         {
             image.kind = CapturedScope;
-            image.index = capture_method(scope.object);
+            image.index = capture_layout(scope.object);
             for (size_t j = 0; j < i; ++j)
             {
                 if (scope.object == function_scope(function, j).object)
@@ -130,8 +130,9 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
             }
             if (image.kind == CapturedScope)
             {
-                const Method &defining = movie.methods[image.index];
-                for (size_t j = defining.activation; j < defining.activation + defining.activation_count; ++j)
+                size_t first, end;
+                capture_slots(movie, image.index, first, end);
+                for (size_t j = first; j < end; ++j)
                 {
                     const FVM_Result step = work.step();
                     if (step != FVM_OK || values.size() == FVM_EXEC_MAX_LITERAL_ENTRIES)

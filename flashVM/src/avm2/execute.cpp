@@ -14,8 +14,9 @@ namespace fvm_avm2
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-Activation::Activation(Script &script, Method &method, const FVM_Value *outer, size_t available, unsigned int depth)
-    : script_(script), method_(method), outer_(outer), available_(available), depth_(depth), initial_receiver_(0), locals_(method.locals),
+Activation::Activation(Script &script, Method &method, const FVM_Value *outer, size_t outer_count,
+                       size_t available, unsigned int depth)
+    : script_(script), method_(method), outer_(outer), outer_count_(outer_count), available_(available), depth_(depth), initial_receiver_(0), locals_(method.locals),
       local_roots_(script.context, locals_), operand_roots_(script.context, stack_), scope_roots_(script.context, scopes_)
 {
     stack_.reserve(method.stack);
@@ -93,6 +94,8 @@ FVM_Result Activation::stack(const Instruction &ins)
         return new_function(ins);
     case NewActivation:
         return new_activation();
+    case NewCatch:
+        return new_catch(ins.index);
     case NewObject:
     case NewArray:
         return data_literal(ins);
@@ -150,17 +153,17 @@ FVM_Result Activation::convert(const Instruction &ins)
         type = ClassInstanceType;
         if (klass == FVM_AVM2_NO_CLASS)
         {
-            if (builtin_class_id(script_.context, target) != NativeRef)
+            const GlobalNative builtin = builtin_class_id(script_.context, target);
+            if (builtin != NativeRef && builtin != NativeError)
             {
                 return FVM_UNSUPPORTED;
             }
-            type = RefType;
+            type = builtin == NativeRef ? RefType : ErrorType;
         }
         stack_.pop_back();
     }
     FVM_Value &value = stack_.back();
-    const bool compatible = type == RefType ? native_instance(script_.context, type, value) :
-        matches_instance_type(script_.movie, instance(script_.movie, value).index, klass);
+    const bool compatible = matches_type(script_.movie, value, type, klass);
     if (ins.opcode == IsType || ins.opcode == IsTypeLate)
     {
         fvm_value_boolean(&value, compatible);
@@ -181,6 +184,8 @@ FVM_Result Activation::control(const Instruction &ins, Invocation &state)
     case Jump:
         state.next = ins.index;
         return FVM_OK;
+    case LookUpSwitch:
+        return select_case(ins, state);
     case ReturnVoid:
         fvm_value_undefined(&state.result);
         state.returned = true;
@@ -214,7 +219,19 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         return FVM_ERROR;
     }
     Method &method = script.movie.methods[index];
-    if (count < method.required || count > method.parameter_count || (!outer && method.outer > 1))
+    size_t outer_count = method.outer;
+    if (method.klass != FVM_AVM2_NO_CLASS)
+    {
+        // EN: Flex can overstate the initial scope depth of methods with an activation.
+        // RU: Flex может завышать начальную глубину области в методах с активацией.
+        const size_t captured = script.movie.classes[method.klass].scope.size();
+        if (outer_count > captured)
+        {
+            outer_count = captured;
+        }
+    }
+    if (count < method.required || count > method.parameter_count || method.outer_required > outer_count ||
+        (!outer && outer_count > 1))
     {
         return FVM_ERROR;
     }
@@ -225,8 +242,8 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         return FVM_OUT_OF_MEMORY;
     }
     available -= sizeof(Activation) + slots * sizeof(FVM_Value);
-    const FVM_Value *enclosing = method.outer ? (outer ? outer : &script.global()) : 0;
-    Activation activation(script, method, enclosing, available, depth);
+    const FVM_Value *enclosing = outer_count ? (outer ? outer : &script.global()) : 0;
+    Activation activation(script, method, enclosing, outer_count, available, depth);
     activation.initial_receiver_ = receiver.type == FVM_VALUE_OBJECT ? receiver.object : 0;
     activation.locals_[0] = receiver;
     for (size_t i = 0; i < method.parameter_count; ++i)

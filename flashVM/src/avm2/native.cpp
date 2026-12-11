@@ -21,35 +21,81 @@ namespace fvm_avm2
 {
 
 
-/* EN/RU: See handlers.hpp. / См. handlers.hpp. */
-FVM_Result lower_native(const Instruction *operations, size_t count, FVM_JitCode &code)
+namespace
 {
-    if (!count || count > FVM_JIT_MAX_ACTIONS)
+
+
+/* EN: Test a continuation entry without executing any preceding ABC instruction.
+ * RU: Проверить точку продолжения без выполнения предшествующих команд ABC. */
+extern "C" FVM_Result fvm_abc_resume(FVM_JitInvocation *frame, unsigned int target)
+{
+    frame->condition = static_cast<Invocation *>(frame)->next == target;
+    return FVM_OK;
+}
+
+
+/* EN: Lower a verified method and its resume entries through the shared call-plan backend.
+ * RU: Перенести проверенный метод и точки продолжения в общий нативный генератор. */
+FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
+                         const Instruction *operations, FVM_JitCode &code)
+{
+    fvm_detail::vector<unsigned char> resume(method.length);
+    for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
+    {
+        resume[movie.handlers[i].target] = 1;
+    }
+    for (size_t i = 0; i < method.length; ++i)
+    {
+        const Instruction &ins = operations[i];
+        if (ins.opcode == LookUpSwitch)
+        {
+            for (size_t j = ins.index; j < ins.index + ins.arguments; ++j)
+            {
+                resume[movie.switch_targets[j]] = 1;
+            }
+        }
+    }
+    size_t prefix = 0;
+    for (size_t i = 1; i < resume.size(); ++i)
+    {
+        prefix += resume[i];
+    }
+    if (prefix > FVM_JIT_MAX_ACTIONS - method.length)
     {
         return FVM_UNSUPPORTED;
     }
-    code.actions.resize(count);
-    for (size_t i = 0; i < count; ++i)
+    code.actions.resize(prefix + method.length);
+    size_t next = 0;
+    for (size_t i = 1; i < resume.size(); ++i)
+    {
+        if (resume[i])
+        {
+            FVM_JitAction &action = code.actions[next];
+            action.offset = next++;
+            action.calls.push_back(FVM_JitCall(fvm_abc_resume, static_cast<unsigned int>(i)));
+            action.branch = FVM_JIT_CONDITIONAL;
+            action.target = prefix + i;
+        }
+    }
+    for (size_t i = 0; i < method.length; ++i)
     {
         const Instruction &ins = operations[i];
-        FVM_JitAction &action = code.actions[i];
-        action.offset = i;
-        action.calls.push_back(FVM_JitCall(instruction_handler(ins.opcode), (unsigned int)i));
+        FVM_JitAction &action = code.actions[prefix + i];
+        action.offset = prefix + i;
+        action.calls.push_back(FVM_JitCall(instruction_handler(ins.opcode), static_cast<unsigned int>(i)));
         if (is_relative_branch(ins.opcode))
         {
             action.branch = ins.opcode == Jump ? FVM_JIT_JUMP : FVM_JIT_CONDITIONAL;
-            action.target = ins.index;
+            action.target = prefix + ins.index;
         }
-        else if (ins.opcode == ReturnVoid || ins.opcode == ReturnValue || ins.opcode == Throw)
+        else if (ins.opcode == ReturnVoid || ins.opcode == ReturnValue || ins.opcode == Throw ||
+                 ins.opcode == LookUpSwitch)
         {
             action.branch = FVM_JIT_EXIT;
         }
     }
     return FVM_OK;
 }
-
-namespace
-{
 
 
 /* EN: Cache code for one method. A null result allows fallback before execution.
@@ -73,7 +119,7 @@ FVM_Result select_native(FVM_AVM2Movie &movie, Method &method, const Instruction
     try
     {
         code = new FVM_JitCode;
-        result = lower_native(operations, method.length, *code);
+        result = lower_native(movie, method, operations, *code);
         if (result == FVM_OK)
         {
             result = fvm_jit_emit(*code);
@@ -115,6 +161,8 @@ FVM_Result Activation::run(FVM_Value &out)
     const Instruction *operations = script_.movie.instructions.begin() + method_.first;
     Invocation state(*this, context, operations);
     FVM_ExecutionStats &stats = context->execution_mode.stats;
+    typedef FVM_Result (*EntryPoint)(FVM_JitInvocation *);
+    EntryPoint entry = 0;
     if (fvm_execution_effective_mode(context) == FVM_EXECUTION_JIT)
     {
         const FVM_Result selected = select_native(script_.movie, method_, operations, context);
@@ -124,24 +172,34 @@ FVM_Result Activation::run(FVM_Value &out)
         }
         if (method_.native)
         {
-            typedef FVM_Result (*EntryPoint)(FVM_JitInvocation *);
-            EntryPoint entry;
             std::memcpy(&entry, &method_.native->memory, sizeof(entry));
-            ++stats.native_entries;
-            const FVM_Result result = entry(&state);
-            if (result == FVM_OK)
-            {
-                out = state.result;
-            }
-            return result;
         }
-        ++stats.fallbacks;
+        else
+        {
+            ++stats.fallbacks;
+        }
     }
-    ++stats.interpreter_entries;
+    if (!entry)
+    {
+        ++stats.interpreter_entries;
+    }
     while (!state.returned)
     {
         const size_t pc = state.next;
-        const FVM_Result result = instruction_handler(operations[pc].opcode)(&state, (unsigned int)pc);
+        FVM_Result result;
+        if (entry)
+        {
+            ++stats.native_entries;
+            result = entry(&state);
+        }
+        else
+        {
+            result = instruction_handler(operations[pc].opcode)(&state, static_cast<unsigned int>(pc));
+        }
+        if (result == FVM_EXCEPTION)
+        {
+            result = handle_exception(state);
+        }
         if (result != FVM_OK)
         {
             return result;

@@ -1,0 +1,239 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Play Flex exception handlers and reject invalid ABC control flow before publication.
+ * RU: Выполнить обработчики Flex и отклонить неверные переходы ABC до публикации.
+ */
+#include "avm2_fixture.hpp"
+#include "flashvm/exception.h"
+#include "flashvm/execution_mode.h"
+#include "flashvm/gc.h"
+#include "flashvm/jit.h"
+#include "../src/core/exception_internal.hpp"
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+
+namespace
+{
+using namespace avm2_test;
+
+
+/* EN: Read an original Flex image.
+ * RU: Прочитать исходный образ, собранный Flex. */
+Bytes read_swf(const char *path)
+{
+    std::ifstream file(path, std::ios::binary);
+    return Bytes(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+}
+
+
+/* EN: Raise the same native resource fault used by a host operation.
+ * RU: Бросить такое же исключение ресурса, как при нативной операции. */
+FVM_Result trace_fault(FVM_Context *context, FVM_Object *self, unsigned int argc, const FVM_Value *argv,
+                       FVM_Value *out, void *data)
+{
+    const char request[] = "native exception";
+    if (argc == 1 && argv[0].type == FVM_VALUE_STRING && fvm_value_string_size(argv) == sizeof(request) - 1 &&
+        std::memcmp(argv[0].string, request, sizeof(request) - 1) == 0)
+    {
+        fvm_resource_fault(context, FVM_RESOURCE_IO, 91, "trace", 0);
+        return FVM_EXCEPTION;
+    }
+    return trace(context, self, argc, argv, out, data);
+}
+
+
+/* EN: Verify exact effects, the uncaught value, and native continuation entries.
+ * RU: Проверить точный порядок эффектов, неперехваченное значение и входы в машинный код. */
+bool playback(const Bytes &image, FVM_Context *context, FVM_ExecutionMode mode, unsigned long &calls)
+{
+    Trace output;
+    output.image = &image;
+    FVM_ExecutionStats before;
+    before.struct_size = sizeof(before);
+    if (fvm_execution_get_stats(context, &before) != FVM_OK || image.size() < 8 || image[3] != 9 || fvm_execution_set_mode(context, mode, 0) != FVM_OK ||
+        fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) != FVM_OK || fvm_gc_mode(context, FVM_GC_FULL) != FVM_OK)
+    {
+        return false;
+    }
+    const FVM_Result loaded = fvm_load_memory(context, &image[0], image.size());
+    if (loaded != FVM_OK || fvm_standard_install(context) != FVM_OK ||
+        fvm_swf_root(context, &output.root) != FVM_OK ||
+        fvm_avm1_set_trace_rooted(context, trace_fault, &output, 0) != FVM_OK)
+    {
+        std::fprintf(stderr, "Cannot load original SWF 9 in mode %d (%d)\n", mode, loaded);
+        return false;
+    }
+    const FVM_Result result = fvm_movieclip_advance(context, output.root, 1);
+    const char *const expected[] = {
+        "nested 11 30 29 TMFZTSFAZTFIZ",
+        "switch -5 10 20 20 30 40 -5",
+        "cleanup 50 50 true 42",
+        "error Error broken 41 Error: broken",
+        "empty error true true Empty 0",
+        "native ResourceException resource.io: File input or output failed. 1008 1008 trace",
+        "before escape",
+        "escape pending",
+        "escape cleanup"
+    };
+    const size_t count = sizeof(expected) / sizeof(expected[0]);
+    if (result != FVM_EXCEPTION || output.lines != std::vector<std::string>(expected, expected + count))
+    {
+        std::fprintf(stderr, "Unexpected completion or trace in mode %d (%d)\n", mode, result);
+        for (size_t i = 0; i < output.lines.size(); ++i)
+        {
+            std::fprintf(stderr, "  %s\n", output.lines[i].c_str());
+        }
+        return false;
+    }
+    FVM_Value pending;
+    if (fvm_exception_get(context, &pending) != FVM_OK || pending.type != FVM_VALUE_STRING ||
+        std::string(pending.string, fvm_value_string_size(&pending)) != "escape" ||
+        fvm_exception_clear(context) != FVM_OK || fvm_exception_get(context, &pending) != FVM_NOT_FOUND)
+    {
+        std::fputs("Wrong pending value after finally\n", stderr);
+        return false;
+    }
+
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    if (fvm_execution_get_stats(context, &stats) != FVM_OK)
+    {
+        return false;
+    }
+    stats.compiled_bodies -= before.compiled_bodies;
+    stats.native_entries -= before.native_entries;
+    stats.interpreter_entries -= before.interpreter_entries;
+    stats.fallbacks -= before.fallbacks;
+    if (mode == FVM_EXECUTION_JIT && fvm_jit_available())
+    {
+        if (stats.native_entries > calls && stats.compiled_bodies &&
+            !stats.interpreter_entries && !stats.fallbacks)
+        {
+            std::printf("%s: %lu native entries (%lu interpreter method calls)\n",
+                        fvm_jit_backend_name(), stats.native_entries, calls);
+            return true;
+        }
+    }
+    else if (!stats.native_entries && stats.interpreter_entries)
+    {
+        calls = stats.interpreter_entries;
+        return true;
+    }
+    std::fprintf(stderr, "Unexpected backend counters in mode %d (%lu native / %lu interpreted / %lu fallback)\n",
+                 mode, stats.native_entries, stats.interpreter_entries, stats.fallbacks);
+    return false;
+}
+
+
+/* EN: Wrap a single eager method with an optional five-field exception record.
+ * RU: Собрать один немедленный метод и необязательную запись исключения из пяти полей. */
+Bytes eager(const unsigned char *code, size_t size, const unsigned char *handler)
+{
+    const unsigned char header[] = {
+        16, 0, 46, 0,      /* ABC 46.16. */
+        1, 1, 1, 1, 1, 1, 1, /* Empty constant pools. */
+        1, 0, 0, 0, 0,   /* One untyped method with no formal arguments. */
+        0, 0,             /* No metadata or classes. */
+        1, 0, 0,          /* One script initialized by method 0. */
+        1                 /* One method body. */
+    };
+    Bytes abc(header, header + sizeof(header));
+    body(abc, 0, 2, 1, 0, 0, code, size);
+    if (handler)
+    {
+        abc[abc.size() - 2] = 1;
+        abc.insert(abc.end() - 1, handler, handler + 5);
+    }
+    return movie(abc, 0);
+}
+
+
+/* EN: Verify rejected records leave the active root in place.
+ * RU: Проверить сохранение активного корня при отклонении записей. */
+bool rejected(FVM_Context *context, const Bytes &image, const char *description, FVM_Object *root)
+{
+    FVM_Object *same = 0;
+    const FVM_Result result = fvm_load_memory(context, &image[0], image.size());
+    if (result != FVM_INVALID_ARGUMENT || fvm_swf_root(context, &same) != FVM_OK || same != root)
+    {
+        std::fprintf(stderr, "Invalid ABC (%s) was not rejected cleanly (%d)\n", description, result);
+        return false;
+    }
+    return true;
+}
+
+
+/* EN: Verify S24 backward dispatch and reject broken encodings and catch entry depths.
+ * RU: Проверить обратный переход S24 и отклонить неверные кодировки и глубины входа. */
+bool verifier(FVM_Context *context)
+{
+    const unsigned char backward[] = {0x10, 1, 0, 0, 0x47, 0x24, 0, 0x1b, 0xfd, 0xff, 0xff, 0, 0xfd, 0xff, 0xff};
+    const Bytes valid = eager(backward, sizeof(backward), 0);
+    Trace output;
+    if (first_frame(valid, output, context) != FVM_OK)
+    {
+        std::fputs("Backward switch did not enter its target\n", stderr);
+        return false;
+    }
+    const unsigned char switches[] = {0x24, 0, 0x1b, 8, 0, 0, 0, 1, 0, 0, 0x47};
+    const unsigned char caught[] = {0x24, 42, 0x03, 0x5a, 0, 0x29, 0x29, 0x47};
+    const unsigned char bad_catch[] = {0x24, 42, 0x03, 0x5a, 1, 0x29, 0x29, 0x47};
+    const unsigned char underflow[] = {0x24, 42, 0x03, 0x29, 0x29, 0x47};
+    const unsigned char handler[] = {0, 3, 3, 0, 0};
+    const unsigned char bad_from[] = {1, 3, 3, 0, 0};
+    const unsigned char bad_to[] = {0, 4, 3, 0, 0};
+    const unsigned char bad_target[] = {0, 3, 4, 0, 0};
+    const unsigned char bad_type[] = {0, 3, 3, 1, 0};
+    const unsigned char bad_name[] = {0, 3, 3, 0, 1};
+    const unsigned char outside[] = {0x10, 1, 0, 0};
+    return rejected(context, eager(outside, sizeof(outside), 0), "reachable jump past the end", output.root) &&
+        rejected(context, eager(switches, 9, 0), "truncated switch", output.root) &&
+        rejected(context, eager(switches, sizeof(switches), 0), "switch target", output.root) &&
+        rejected(context, eager(caught, sizeof(caught), bad_from), "handler start", output.root) &&
+        rejected(context, eager(caught, sizeof(caught), bad_to), "handler end", output.root) &&
+        rejected(context, eager(caught, sizeof(caught), bad_target), "handler target", output.root) &&
+        rejected(context, eager(caught, sizeof(caught), bad_type), "handler type", output.root) &&
+        rejected(context, eager(caught, sizeof(caught), bad_name), "handler name", output.root) &&
+        rejected(context, eager(bad_catch, sizeof(bad_catch), handler), "newcatch index", output.root) &&
+        rejected(context, eager(underflow, sizeof(underflow), handler), "handler underflow", output.root);
+}
+}
+
+
+/* EN: Run the same fixtures in both modes with separate VM state.
+ * RU: Выполнить одни и те же фильмы в двух режимах с отдельным состоянием VM. */
+int main(int argc, char **argv)
+{
+    if (argc != 3)
+    {
+        return EXIT_FAILURE;
+    }
+    const Bytes optimized = read_swf(argv[1]);
+    const Bytes separate = read_swf(argv[2]);
+    unsigned long calls[2] = {0, 0};
+    const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
+    for (size_t i = 0; i < sizeof(modes) / sizeof(modes[0]); ++i)
+    {
+        FVM_Runtime *runtime = 0;
+        FVM_Context *context = 0;
+        FVM_Config config;
+        const bool passed = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
+            fvm_context_create(runtime, &context) == FVM_OK && playback(optimized, context, modes[i], calls[0]) &&
+            playback(separate, context, modes[i], calls[1]) && verifier(context);
+        if (context)
+        {
+            fvm_context_destroy(context);
+        }
+        if (runtime)
+        {
+            fvm_runtime_destroy(runtime);
+        }
+        if (!passed)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+    std::puts("SWF 9 exception and switch playback passed");
+    return EXIT_SUCCESS;
+}

@@ -3,6 +3,7 @@
 #include "flashvm/avm1.h"
 #include "flashvm/exception.h"
 #include "flashvm/extensions.h"
+#include "flashvm/function.h"
 #include "flashvm/gc.h"
 #include "../src/details/vector.hpp"
 #include <cstring>
@@ -162,7 +163,7 @@ int main()
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     FVM_Context *c = 0;
-    FVM_Value v, lock, namespace_value;
+    FVM_Value v, lock, mutex_class;
     if (!(fvm_config_init(&config) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -279,16 +280,20 @@ int main()
         exit(EXIT_FAILURE);
     }
     /* Closed resource exceptions carry metadata and survive full GC. */
-    if (!(fvm_get_global(c, "mutex", &namespace_value) == FVM_OK))
+    if (!(fvm_get_global(c, "Mutex", &mutex_class) == FVM_OK && mutex_class.type == FVM_VALUE_OBJECT))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(c, namespace_value.object, "new", 0, 0, &lock) == FVM_OK))
+    FVM_Object *mutex = 0;
+    if (!(fvm_function_construct(c, mutex_class.object, 0, 0, &mutex) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
+    fvm_value_undefined(&lock);
+    lock.type = FVM_VALUE_OBJECT;
+    lock.object = mutex;
     if (!(fvm_set_global(c, "lock", &lock) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

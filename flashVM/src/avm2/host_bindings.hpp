@@ -17,6 +17,12 @@ namespace fvm_avm2
 FVM_Result native_class(FVM_Context *context, GlobalNative id, FVM_Value &out);
 
 
+/* [GC:] EN: Construct a public AS3 Error, or format its name and message.
+ * RU: Создать публичный AS3 Error либо сформировать строку из имени и сообщения. */
+FVM_Result construct_error(FVM_Context *context, size_t count, const FVM_Value *args, FVM_Value &out);
+FVM_Result error_to_string(FVM_Context *context, FVM_Object *error, FVM_Value &out);
+
+
 /* EN: Check the native resource identity for a supported AS3 extension type.
  * RU: Проверить идентификатор нативного ресурса для типа расширения AS3. */
 bool native_instance(FVM_Context *context, Type type, const FVM_Value &value);

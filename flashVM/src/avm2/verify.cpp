@@ -10,28 +10,6 @@ namespace
 using namespace fvm_avm2;
 
 
-/* EN: Map a verified byte boundary to a decoded instruction index.
- * RU: Найти индекс инструкции по границе в исходном коде. */
-size_t instruction_at(const fvm_detail::vector<Record> &records, size_t offset)
-{
-    size_t low = 0;
-    size_t high = records.size();
-    while (low < high)
-    {
-        const size_t middle = low + (high - low) / 2;
-        if (records[middle].offset < offset)
-        {
-            low = middle + 1;
-        }
-        else
-        {
-            high = middle;
-        }
-    }
-    return low < records.size() && records[low].offset == offset ? low : records.size();
-}
-
-
 /* EN: Stack heights at an instruction entry, or unseen for an unreached entry.
  * RU: Глубины стеков на входе в инструкцию либо признак непосещённого входа. */
 struct Depth
@@ -64,12 +42,21 @@ bool join(size_t target, const Depth &next, fvm_detail::vector<Depth> &depths, f
 
 /* EN: Check stack and scope depths on every reachable edge, including back edges.
  * RU: Проверить глубины стеков на всех достижимых переходах, включая обратные. */
-FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Record> &records, bool constructor)
+FVM_Result verify_depths(const FVM_AVM2Movie &movie, const Method &method, const FVM_ABCBody &body,
+                         const fvm_detail::vector<Record> &records, bool constructor)
 {
     fvm_detail::vector<Depth> depths(records.size());
     fvm_detail::vector<size_t> pending;
     const Depth start = {0, 0, true, false};
     join(0, start, depths, pending);
+    const Depth caught = {1, 0, true, constructor};
+    for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
+    {
+        if (!join(movie.handlers[i].target, caught, depths, pending))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
     for (size_t work = 0; work < pending.size(); ++work)
     {
         const size_t index = pending[work];
@@ -111,9 +98,22 @@ FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Recor
         }
         if (opcode == ReturnVoid || opcode == ReturnValue)
         {
-            if (next.stack || (constructor && !next.super_called))
+            // EN: Returning discards the frame, including a pending finally selector.
+            // RU: Возврат удаляет весь кадр, включая ожидающий селектор finally.
+            if (constructor && !next.super_called)
             {
                 return FVM_INVALID_ARGUMENT;
+            }
+            continue;
+        }
+        if (opcode == LookUpSwitch)
+        {
+            for (size_t i = record.op.index; i < record.op.index + record.op.arguments; ++i)
+            {
+                if (!join(movie.switch_targets[i], next, depths, pending))
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
             }
             continue;
         }
@@ -121,6 +121,26 @@ FVM_Result verify_depths(const FVM_ABCBody &body, const fvm_detail::vector<Recor
             (opcode != Jump && !join(index + 1, next, depths, pending)))
         {
             return FVM_INVALID_ARGUMENT;
+        }
+    }
+    if (constructor && method.handler_count)
+    {
+        // EN: A catch must not resume a constructor whose base was not yet initialized.
+        // RU: Обработчик не должен возобновлять конструктор до инициализации базы.
+        pending.resize(records.size());
+        size_t before_super = 0;
+        for (size_t i = 0; i < depths.size(); ++i)
+        {
+            before_super += depths[i].seen && !depths[i].super_called;
+            pending[i] = before_super;
+        }
+        for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
+        {
+            const ExceptionHandler &handler = movie.handlers[i];
+            if (pending[handler.end - 1] != (handler.first ? pending[handler.first - 1] : 0))
+            {
+                return FVM_UNSUPPORTED;
+            }
         }
     }
     return FVM_OK;
@@ -151,7 +171,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     const bool constructor = klass && method_index == klass->instance_init;
     const bool static_init = klass && method_index == klass->static_init;
     const size_t outer_limit = klass || method.enclosing != FVM_AVM2_NO_METHOD ? FVM_AVM2_CLASS_SCOPES : 1;
-    if (body.initial_scope > outer_limit || body.exception_count)
+    if (body.initial_scope > outer_limit)
     {
         return FVM_UNSUPPORTED;
     }
@@ -206,20 +226,25 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
         {
             return FVM_INVALID_ARGUMENT;
         }
+        if (record.op.opcode == NewFunction)
+        {
+            method.outer_required = body.initial_scope;
+        }
+        else if (record.op.opcode == GetOuterScope && record.op.index >= method.outer_required)
+        {
+            method.outer_required = record.op.index + 1;
+        }
         records.push_back(record);
+    }
+    const FVM_Result flow = link_control_flow(linker, block, body, method, records, temporary);
+    if (flow != FVM_OK)
+    {
+        return flow;
     }
     for (size_t i = 0; i < records.size(); ++i)
     {
         Instruction &ins = records[i].op;
-        if (is_relative_branch(ins.opcode))
-        {
-            ins.index = instruction_at(records, ins.index);
-            if (ins.index == records.size())
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-        }
-        else if (ins.opcode == CallStatic)
+        if (ins.opcode == CallStatic)
         {
             ins.index += block.base;
             if (movie.methods[ins.index].enclosing != FVM_AVM2_NO_METHOD)
@@ -249,7 +274,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
             }
         }
     }
-    const FVM_Result result = verify_depths(body, records, constructor);
+    const FVM_Result result = verify_depths(movie, method, body, records, constructor);
     if (result != FVM_OK)
     {
         return result;
@@ -266,7 +291,14 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     method.outer = empty_interface_init ? 0 : body.initial_scope;
     for (size_t i = 0; i < records.size(); ++i)
     {
-        movie.instructions.push_back(records[i].op);
+        Instruction &ins = records[i].op;
+        // EN: Flex leaves dead jumps outside the bytecode. Reachable jumps were checked above.
+        // RU: Flex оставляет мёртвые переходы за пределы кода. Достижимые уже проверены.
+        if (ins.opcode == Jump && ins.index == records.size())
+        {
+            ins.opcode = Nop;
+        }
+        movie.instructions.push_back(ins);
     }
     return FVM_OK;
 }

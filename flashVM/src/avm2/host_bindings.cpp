@@ -212,6 +212,10 @@ bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
         const unsigned int kind = type == TaskType ? FVM_RESOURCE_AVM2_ASYNC_TASK : FVM_RESOURCE_AVM2_ASYNC_RESULT;
         return value.object->resource_kind == kind;
     }
+    if (type == ErrorType)
+    {
+        return value.object->resource_kind == FVM_RESOURCE_ERROR;
+    }
     if (type == RefType)
     {
         return fvm_is_variable_ref(&value);
@@ -296,6 +300,22 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     {
         return fvm_variable_ref_get(context, object, &out);
     }
+    if (object->resource_kind == FVM_RESOURCE_ERROR)
+    {
+        if (matches(name, "errorID"))
+        {
+            if (own_value(object, "errorID", out) != FVM_OK && own_value(object, "code", out) != FVM_OK)
+            {
+                fvm_value_number(&out, 0);
+            }
+            return FVM_OK;
+        }
+        const char *const fields[] = {"message", "name", "code", "context"};
+        if (member(name, fields))
+        {
+            return fvm_object_get_bytes(context, object, name.string, fvm_value_string_size(&name), &out);
+        }
+    }
     const char *const channel_properties[] = {"NOWAIT", "COPY", "SRECORD", "SRECORD_DATA"};
     const char *const mutex_properties[] = {"state", "origin"};
     const char *const task_result_properties[] = {"done", "status", "value"};
@@ -328,6 +348,13 @@ FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     if (fvm_is_variable_ref(&receiver) && matches(name, "value"))
     {
         return fvm_variable_ref_set(context, receiver.object, &value);
+    }
+    if (receiver.object->resource_kind == FVM_RESOURCE_ERROR && (matches(name, "message") || matches(name, "name")))
+    {
+        FVM_Value text = value;
+        const FVM_Result result = coerce(context, text, StringType);
+        return result == FVM_OK ? fvm_object_set_bytes(context, receiver.object, name.string,
+            fvm_value_string_size(&name), &text) : result;
     }
     return data_object(context, receiver.object) ?
         fvm_object_set_bytes(context, receiver.object, name.string, fvm_value_string_size(&name), &value) :
@@ -375,6 +402,10 @@ FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FV
     const char *const async[] = {"post", "cancel", "run"};
     const char *const task[] = {"poll", "cancel", "onDone"};
     FVM_Object *object = receiver.object;
+    if (object->resource_kind == FVM_RESOURCE_ERROR && matches(name, "toString"))
+    {
+        return error_to_string(context, object, out);
+    }
 #ifdef FVM_STYXRPC_CHANNEL_IDENTITY
     if (matches(name, "open") && installed_class(context, object) == NativeChannel)
     {

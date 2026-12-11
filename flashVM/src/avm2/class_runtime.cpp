@@ -42,7 +42,7 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
 {
-    if ((id >= NativeLoader && id <= NativeProgressEvent) || id == NativeRef)
+    if ((id >= NativeLoader && id <= NativeProgressEvent) || id == NativeRef || id == NativeError)
     {
         return builtin_class(movie, id, out);
     }
@@ -85,8 +85,8 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
         return FVM_ERROR;
     }
     const size_t captured = outer_count + local.size() + 1;
-    if (captured > FVM_AVM2_CLASS_SCOPES || movie.methods[klass.static_init].outer > captured ||
-        (!klass.interface_type && movie.methods[klass.instance_init].outer > captured))
+    if (captured > FVM_AVM2_CLASS_SCOPES || movie.methods[klass.static_init].outer_required > captured ||
+        (!klass.interface_type && movie.methods[klass.instance_init].outer_required > captured))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -161,7 +161,7 @@ FVM_Result Activation::class_operation(const Instruction &ins)
         return result;
     }
     FVM_Value klass;
-    const FVM_Result result = script_.new_class(ins.index, stack_.back(), outer_, method_.outer, scopes_,
+    const FVM_Result result = script_.new_class(ins.index, stack_.back(), outer_, outer_count_, scopes_,
                                                available_, depth_ + 1, klass);
     if (result == FVM_OK)
     {

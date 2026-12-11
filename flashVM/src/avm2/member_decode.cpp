@@ -82,7 +82,7 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
             }
         }
         else if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative &&
-                 !body.trait_count && method.enclosing == FVM_AVM2_NO_METHOD)
+                 !body.trait_count && !body.exception_count && method.enclosing == FVM_AVM2_NO_METHOD)
         {
             if (klass == FVM_AVM2_NO_CLASS)
             {

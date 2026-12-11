@@ -15,15 +15,20 @@ namespace fvm_avm2
 bool activation_scope(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 
-/* EN: Locate the defining method and stored (including initialized const) values.
- * RU: Найти определяющий метод и записанные (включая начальные const) значения. */
-size_t capture_method(const FVM_Object *scope);
+/* EN: Find a capture layout and its half-open range of fixed slots.
+ * RU: Найти раскладку захвата и её полуоткрытый диапазон фиксированных слотов. */
+size_t capture_layout(const FVM_Object *scope);
+void capture_slots(const FVM_AVM2Movie &movie, size_t layout, size_t &first, size_t &end);
+
+
+/* EN: Read a stored capture, including an initialized const.
+ * RU: Прочитать сохранённый захват, включая инициализированную константу. */
 const FVM_Value *stored_capture(const FVM_Object *scope, size_t slot);
 
 
 /* [GC:] EN: Allocate an empty scope and restore a verified value from a worker snapshot.
  * RU: Выделить пустую область и восстановить проверенное значение из снимка потока. */
-FVM_Result create_activation_scope(FVM_AVM2Movie &movie, size_t method, FVM_Object *&out);
+FVM_Result create_activation_scope(FVM_AVM2Movie &movie, size_t layout, FVM_Object *&out);
 void store_capture(FVM_Object *scope, size_t slot, const FVM_Value &value);
 
 

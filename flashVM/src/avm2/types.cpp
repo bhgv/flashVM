@@ -5,6 +5,8 @@
 #include "types.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
+#include "instance.hpp"
+#include "class_layout.hpp"
 #include "../core/numeric_words.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/standard.h"
@@ -38,6 +40,7 @@ void default_value(Type type, FVM_Value &out)
     case TableType:
     case TaskType:
     case TaskResultType:
+    case ErrorType:
     case RefType:
     case FunctionType:
     case DisplayObjectType:
@@ -52,6 +55,44 @@ void default_value(Type type, FVM_Value &out)
         break;
     default:
         break;
+    }
+}
+
+
+/* EN/RU: See types.hpp. / См. types.hpp. */
+bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type, size_t klass)
+{
+    switch (type)
+    {
+    case AnyType:
+        return true;
+    case VoidType:
+        return false;
+    case ObjectType:
+        return value.type != FVM_VALUE_NULL && value.type != FVM_VALUE_UNDEFINED;
+    case BooleanType:
+        return value.type == FVM_VALUE_BOOLEAN;
+    case StringType:
+        return value.type == FVM_VALUE_STRING;
+    case NumberType:
+        return value.type == FVM_VALUE_NUMBER;
+    case IntType:
+        return value.type == FVM_VALUE_NUMBER && value.number == fvm_numeric_signed_word(fvm_numeric_word(value.number));
+    case UIntType:
+        return value.type == FVM_VALUE_NUMBER && value.number == static_cast<double>(fvm_numeric_word(value.number));
+    case ClassInstanceType:
+        return matches_instance_type(movie, instance(movie, value).index, klass);
+    case FunctionType:
+    case DisplayObjectType:
+    case LoaderType:
+    case LoaderInfoType:
+    case URLRequestType:
+    case EventType:
+    case IOErrorEventType:
+    case ProgressEventType:
+        return loader_instance(movie.owner, type, value);
+    default:
+        return native_instance(movie.owner, type, value);
     }
 }
 
@@ -75,6 +116,7 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case TableType:
     case TaskType:
     case TaskResultType:
+    case ErrorType:
     case RefType:
         if (value.type == FVM_VALUE_UNDEFINED || value.type == FVM_VALUE_NULL)
         {

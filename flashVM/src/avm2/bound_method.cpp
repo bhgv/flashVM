@@ -45,7 +45,7 @@ bool callable(const FVM_AVM2Movie &movie, size_t index, const FVM_Value &receive
     }
     const Class &klass = movie.classes[method.klass];
     return index != klass.static_init && index != klass.instance_init &&
-        method.outer <= klass.scope.size() && is_subclass(movie, instance(movie, receiver).index, method.klass);
+        method.outer_required <= klass.scope.size() && is_subclass(movie, instance(movie, receiver).index, method.klass);
 }
 
 
@@ -149,7 +149,7 @@ FVM_Result Activation::new_function(const Instruction &ins)
         {
             return cost;
         }
-        function->indexed[MethodScope + i] = i < method_.outer ? outer_[i] : scopes_[i - method_.outer];
+        function->indexed[MethodScope + i] = i < outer_count_ ? outer_[i] : scopes_[i - outer_count_];
     }
     stack_.push_back(object(function));
     return FVM_OK;

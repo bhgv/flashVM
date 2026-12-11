@@ -212,7 +212,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         };
         const TypeName types[] = {{"void", VoidType}, {"Boolean", BooleanType}, {"Number", NumberType},
                                   {"int", IntType}, {"uint", UIntType}, {"String", StringType}, {"Object", ObjectType},
-                                  {"Function", FunctionType}, {"Array", ArrayType}};
+                                  {"Function", FunctionType}, {"Array", ArrayType}, {"Error", ErrorType}};
         for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i)
         {
             if (matches(text, types[i].name, std::strlen(types[i].name)))
@@ -229,6 +229,10 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         else if (out.builtin_type && out.type == ObjectType)
         {
             out.native = NativeObject;
+        }
+        else if (out.builtin_type && out.type == ErrorType)
+        {
+            out.native = NativeError;
         }
     }
     struct ClassName

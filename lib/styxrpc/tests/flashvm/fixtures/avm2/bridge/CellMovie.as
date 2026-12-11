@@ -23,7 +23,19 @@ package bridge {
                 throw "Ref cast is inconsistent";
             }
             var foreign:Ref = incoming as Ref;
-            wire.send(change.increase(foreign, 50));
+            var returned:Ref;
+            var cleaned:Boolean = false;
+            try {
+                throw foreign;
+            } catch (captured:Ref) {
+                returned = change.increase(captured, 50);
+            } finally {
+                cleaned = true;
+            }
+            if (!cleaned || returned !== foreign) {
+                throw "Ref identity was lost in the catch";
+            }
+            wire.send(returned);
             trace("PASS AVM2 interface called a native Ref");
         }
     }
