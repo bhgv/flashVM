@@ -64,6 +64,14 @@ intermediate raster while later samples wait. To cancel or replace the preview,
 publish the changed pane without the fifth argument. Layout changes or an
 incompatible retained raster can require a complete repaint.
 
+For a round opaque stroke on a stationary canvas, set `rect.sweep` to
+`[stroke, rgb, radius, x0, y0, x1, y1]`. The first sample uses the current
+publication revision as `stroke`. Reuse it and the same 24-bit RGB and pixel
+radius throughout the gesture. Radius is from 0.25 to 128 pixels. Both centers
+and the conservative paint rectangle use the same stage coordinates. Keep the
+matching preview in the MovieClip so FlashVM can repaint it when the retained
+tile or the bounded stamp path is unavailable.
+
 On the asynchronous raster path, `take(true)` looks at the ordered head.
 A primary press or a two-contact press remains queued until a matching
 `hostInput.drag(key, x, y, rightInset, shelfWidth, shelfTop)` succeeds.

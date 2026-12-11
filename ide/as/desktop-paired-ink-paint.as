@@ -30,5 +30,13 @@ function paintDesktopInkSample() {
     last.y = Math.max(beforeY, desktopInkY) + desktopInkRadius;
     var mapped = desktopInkClip.localToGlobal(first);
     var mapped = desktopInkClip.localToGlobal(last);
-    desktopInkPresented = _root.publishDesktopInk(desktopInkPane, true, first, last);
+    var sweep = false;
+    if (desktopInkNative) {
+        var scale = desktopInkScale;
+        var origin = desktopInkOrigin;
+        sweep = [desktopInkSweep, desktopInkColor, desktopInkRadius * scale,
+            origin.x + beforeX * scale, origin.y + beforeY * scale,
+            origin.x + desktopInkX * scale, origin.y + desktopInkY * scale];
+    }
+    desktopInkPresented = _root.publishDesktopInk(desktopInkPane, true, first, last, sweep);
 }

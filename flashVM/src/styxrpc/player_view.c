@@ -93,6 +93,7 @@ struct FVM_PairedView
     int drag_pending;   /* One preview job borrows the displayed recording or layers. */
     PairedDamage damage[PAIRED_DAMAGE_LIMIT]; /* Pending pane invalidations in publication order. */
     unsigned damage_count;                  /* Occupied entries in the owner FIFO. */
+    PairedInk ink;                          /* Native incremental stroke scoped to this view. */
     unsigned long camera_revision; /* Latest frame published with only a camera translation. */
     unsigned long camera_from;     /* Frame at the start of this sequence of translations. */
     unsigned long camera_cache_from; /* Camera sequence owning the returned native planes. */
@@ -275,6 +276,9 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     }
     if (previous_width != view->surface.width || previous_height != view->surface.height)
     {
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        reset_ink(view);
+#endif
         view->painted_revision = 0;
         view->painted = 0;
         if (view->window && !follow)
@@ -385,21 +389,9 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
                 return 1;
             }
         }
-        /* EN: Show a ready pane repaint before timer callbacks and GC can delay it.
-         * Geometry changes and frames borrowed by previews go through present_async.
-         * RU: Показать готовую перерисовку панели до таймеров и GC. Изменения
-         * геометрии и кадры, занятые предпросмотром, обрабатывает present_async. */
-        if (view->raster_pending && view->damage_count && !view->camera_revision && !view->drag_key && !view->drag_pending)
+        if (!present_input_damage(view, context, wait_ms))
         {
-            unsigned long scene = input_revision(context, "sceneRevision");
-            if (scene == view->displayed_scene)
-            {
-                revision = input_revision(context, "frameRevision");
-                if (!take_raster(view, context, scene, revision, 0))
-                {
-                    return -1;
-                }
-            }
+            return -1;
         }
 #endif
         if (fvm_styxrpc_playback_dispatch(playback, dispatch, state) != FVM_OK)
@@ -487,6 +479,7 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
         fvm_movie_camera_destroy(view->camera);
         fvm_movie_raster_destroy(view->camera_source);
         fvm_movie_drag_destroy(view->drag_layers);
+        fvm_movie_raster_ink_destroy(view->ink.raster);
         fvm_movie_raster_destroy(view->displayed_recording);
 #endif
         fvm_desktop_window_close(view->window);

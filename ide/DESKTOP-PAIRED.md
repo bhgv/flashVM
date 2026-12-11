@@ -600,13 +600,14 @@ different cameras. The native event fixture supplies input only.
 ### Local Brush and Pen preview
 
 FlashVM records the delivered motion samples in a temporary MovieClip with the
-current camera and tool style. During the stroke it queues the bounds of new
-segments. The native raster worker repaints that part of the drawing pane and
-updates the corresponding SDL texture rectangle. Other panes, including Watch,
-can refresh from separate queue entries. A finished intermediate brush preview
-can be presented while newer samples wait. The hit ticket and document revision
-stay stable during the stroke. SDL timestamps measure elapsed time independently
-of frames.
+current camera and tool style. On a stationary SVG canvas the native presenter
+adds each sweep of the round tip to cached pane pixels. It allocates coverage
+blocks as the tip reaches them. A mask of 16 samples per pixel keeps an edge
+from darkening when the brush retraces it. SDL receives the changed rectangle.
+The host can fall back to the recorded MovieClip after a layout change or when
+a batch exceeds the immediate paint budget. Watch and other pane changes still
+use their detached raster jobs. The hit ticket and document revision stay stable
+during the stroke. SDL timestamps measure elapsed time independently of frames.
 
 On release, a separate AS system thread fits the outline from copied samples.
 Style and camera commands can complete while the fitting thread works. The

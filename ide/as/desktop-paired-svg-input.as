@@ -14,16 +14,18 @@ activeDesktopSVG = function() {
 };
 
 
-// EN: Raise the selected SVG locally and mirror one focus action.
-// RU: Поднять выбранное SVG-окно локально и передать команду фокуса.
-focusDesktopSVG = function(svg) {
+// EN: Focus the SVG pane. A captured stroke keeps the companion palette at
+// its current depth while motion is being drawn.
+// RU: Передать фокус SVG-панели. Во время мазка оставить палитру
+// на текущей глубине.
+focusDesktopSVG = function(svg, drawing) {
     if (svg.slot - desktopSVGActive) {
         desktopSVGActive = svg.slot;
         desktopEditorActive = 0;
         desktopShellActive = 0;
         var focused = _root.mirrorDesktopLocalFocus(svg.pane, svg.slot);
     }
-    if (_root.raiseDesktopScenePalette(svg)) {
+    if (!drawing && _root.raiseDesktopScenePalette(svg)) {
         var shown = _root.presentDesktopEditor();
     }
 };

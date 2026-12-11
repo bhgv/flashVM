@@ -101,6 +101,28 @@ typedef struct FVM_DesktopDamage
  * RU: Освежить границы по индексу. Искать ключ только при изменении стека. */
 int fvm_movie_raster_pane_damage(const FVM_MovieRaster *, unsigned key, FVM_DesktopDamage *);
 
+/* EN: One swept circular tip in surface pixels. / RU: Проход круглой кисти в пикселях растра. */
+typedef struct FVM_StrokeSegment
+{
+    double x0; /* Center at the previous sample. */
+    double y0; /* Center at the previous sample. */
+    double x1; /* Center at the new sample. */
+    double y1; /* Center at the new sample. */
+} FVM_StrokeSegment;
+
+typedef struct FVM_MovieInk FVM_MovieInk; /* Private coverage and frozen underpaint. */
+
+/* EN: Apply a batch to an exclusive desktop recording and write only the clipped
+ * output rectangle. The caller owns *ink and resets it after a fence or failure.
+ * RU: Нанести порцию на эксклюзивную запись стола и записать только видимый
+ * прямоугольник. Владелец *ink сбрасывает его при смене сцены или ошибке. */
+int fvm_movie_raster_ink(FVM_MovieRaster *, const FVM_DesktopDamage *, FVM_MovieInk **,
+    unsigned long stroke, unsigned long rgb, double radius, const FVM_StrokeSegment *, unsigned count,
+    FVM_RasterSurface *, const int rect[4]);
+
+/* EN: Release private stroke coverage. / RU: Освободить покрытие мазка. */
+void fvm_movie_raster_ink_destroy(FVM_MovieInk *);
+
 /* EN: Attach the unchanged stack to a copied pane recording at a validated index.
  * RU: Присоединить неизменившийся стек к копии панели по проверенному индексу. */
 int fvm_movie_raster_overlay_at(FVM_MovieRaster *, const FVM_MovieRaster *,

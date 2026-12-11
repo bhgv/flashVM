@@ -28,7 +28,8 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
         desktopSVGWaiting = true;
     }
     if (button + point[0] * !desktopSVGWaiting) {
-        var focus = _root.focusDesktopSVG(svg);
+        var drawing = !button && (style[0] == 1 || style[0] == 5);
+        var focus = _root.focusDesktopSVG(svg, drawing);
         var inline = svg.objectIdEdit.inline;
         if ((button - 33) * !(!!inline * !(button - inline))) {
             var closed = _root.closeDesktopSVGId(svg);

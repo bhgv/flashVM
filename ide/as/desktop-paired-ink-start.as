@@ -33,6 +33,19 @@ function startDesktopInk() {
         desktopInkRight = editor.drawWidth;
         desktopInkBottom = editor.drawHeight;
     }
+    // EN/RU: Screen transform frozen for this contact / Экранное преобразование на время контакта.
+    desktopInkOrigin = [];
+    desktopInkOrigin.x = 0;
+    desktopInkOrigin.y = 0;
+    var unit = [];
+    unit.x = 1;
+    unit.y = 1;
+    var mapped = desktopInkClip.localToGlobal(desktopInkOrigin);
+    var mappedUnit = desktopInkClip.localToGlobal(unit);
+    desktopInkScale = unit.x - desktopInkOrigin.x;
+    desktopInkNative = !!editor && desktopInkTool == 1 && desktopInkScale > 0 &&
+        Math.abs(desktopInkScale - (unit.y - desktopInkOrigin.y)) < 0.0001;
+    desktopInkSweep = desktopPresentation + 1;
     desktopInkSampled = _root.appendDesktopInkSample();
     desktopInkPainted = _root.paintDesktopInkSample();
 }

@@ -7,6 +7,7 @@
 #include "flashvm/raster.h"
 #include "../../ports/channel_sync.h"
 #include <cstdlib>
+#include <cstring>
 #include <new>
 
 
@@ -103,6 +104,25 @@ class RasterPlane
         release();
         storage_ = storage;
         surface = source.surface;
+    }
+
+
+    /* EN: Make this view writable while preserving any shared snapshot.
+     * The owner excludes new readers until its write completes.
+     * RU: Сделать вид доступным для записи с сохранением общего снимка.
+     * Владелец исключает новых читателей до конца записи. */
+    void make_writable()
+    {
+        fvm_port_sync_lock(storage_->lock);
+        const bool shared = storage_->references != 1;
+        fvm_port_sync_unlock(storage_->lock);
+        if (shared)
+        {
+            RasterPlane previous;
+            previous.retain(*this);
+            allocate(previous.surface.width, previous.surface.height);
+            std::memcpy(surface.pixels, previous.surface.pixels, surface.stride * surface.height);
+        }
     }
 };
 #endif

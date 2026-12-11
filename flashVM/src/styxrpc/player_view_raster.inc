@@ -289,6 +289,45 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
 }
 
 
+/* EN: Show ready pane work and bounded ink before timers, input dispatch and GC.
+ * The owner excludes previews that borrow the desktop. On stale geometry leave
+ * recovery to present_async. Return zero only on native presentation failure.
+ * RU: Показать готовые панели и ограниченный участок мазка до таймеров, ввода
+ * и GC. Владелец исключает другие предпросмотры. Устаревшую геометрию
+ * восстановит present_async. Ноль означает ошибку нативного показа. */
+static int present_input_damage(FVM_PairedView *view, FVM_Context *context, int *wait_ms)
+{
+    unsigned long scene, revision;
+    if (!view->damage_count || view->camera_revision || view->drag_key || view->drag_pending)
+    {
+        return 1;
+    }
+    scene = input_revision(context, "sceneRevision");
+    if (scene != view->displayed_scene)
+    {
+        return 1;
+    }
+    revision = input_revision(context, "frameRevision");
+    if (view->raster_pending && !take_raster(view, context, scene, revision, 0))
+    {
+        return 0;
+    }
+    if (!view->raster_pending && view->ink.count)
+    {
+        int result = submit_damage(view, context, revision, scene);
+        if (result < 0)
+        {
+            view->painted_revision = 0;
+        }
+        if (result == 2)
+        {
+            *wait_ms = 0;
+        }
+    }
+    return 1;
+}
+
+
 /* EN: Create one persistent queue and connect its wake before submitting work.
  * RU: Создать постоянную очередь и подключить сигнал до отправки задания. */
 static int ensure_raster_queue(FVM_PairedView *view, FVM_RenderQueue **queue)
@@ -370,6 +409,10 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         if (!view->raster_pending)
         {
             damage = submit_damage(view, context, revision, scene);
+            if (damage == 2)
+            {
+                *wait_ms = 0;
+            }
             if (damage < 0 || (!damage && revision != view->painted_revision &&
                 !submit_camera(view, context, root, revision, scene)))
             {

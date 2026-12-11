@@ -230,6 +230,7 @@ extern "C" int fvm_movie_raster_overlay_at(FVM_MovieRaster *overlay, const FVM_M
             else
             {
                 tile->plane.retain(prior.plane);
+                tile->stroke = prior.stroke;
                 if (prior.base.surface.pixels)
                 {
                     tile->base.retain(prior.base);

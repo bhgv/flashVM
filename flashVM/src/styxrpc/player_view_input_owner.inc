@@ -1,0 +1,49 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Fence native input and stroke previews by the current movie owner.
+ * RU: Привязывать нативный ввод и предпросмотр мазка к владельцу фильма.
+ */
+
+
+/* EN: Apply the opt-in for the committed scene. Clear old FIFO entries across movie replacement.
+ * RU: Применить режим активного фильма. При замене сбросить очередь предыдущего фильма. */
+static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
+{
+    FVM_Value object, serial, enabled;
+    int direct = 0;
+    unsigned long owner = 0;
+    if (fvm_get_global(c, "hostInput", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(c, object.object, "serial", &serial) == FVM_OK && serial.type == FVM_VALUE_NUMBER &&
+        serial.number >= 1 && serial.number <= (double)view->input_serial)
+    {
+        owner = (unsigned long)serial.number;
+        direct = fvm_object_get(c, object.object, "enabled", &enabled) == FVM_OK &&
+            enabled.type == FVM_VALUE_BOOLEAN && enabled.boolean;
+    }
+    if (owner != view->input_owner)
+    {
+        if (!fvm_desktop_window_follow_size(view->window, 0, 0, 0, 0))
+        {
+            return -1;
+        }
+        fvm_desktop_window_host_input(view->window, 0);
+        view->input_owner = owner;
+        view->painted = 0;
+        view->painted_revision = 0;
+        view->mouse_button = 0;
+        view->reference_gesture = 0;
+        view->clipboard_gesture = 0;
+        memset(view->clipboard_writes, 0, sizeof(view->clipboard_writes));
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        view->displayed_scene = 0;
+        view->damage_count = 0;
+        reset_ink(view);
+        view->camera_revision = 0;
+        view->camera_settling = 0;
+        view->camera_failed = 0;
+        view->drag_event_pending = 0;
+        cancel_drag(view, 0);
+#endif
+    }
+    fvm_desktop_window_host_input(view->window, direct);
+    return direct;
+}

@@ -7,6 +7,26 @@
 #include "../render/movie_raster.h"
 
 #define PAIRED_DAMAGE_LIMIT 32U /* Maximum queued pane invalidations per movie owner. */
+#define PAIRED_INK_BATCH 32U /* Maximum native samples before using the vector recovery path. */
+
+
+/* EN: Owner-private stroke coverage and unpublished segment batch.
+ * RU: Покрытие мазка и неопубликованная порция отрезков у владельца. */
+typedef struct PairedInk
+{
+    FVM_MovieInk *raster;                     /* Coverage and underpaint once rendering starts. */
+    FVM_StrokeSegment segments[PAIRED_INK_BATCH]; /* Copied endpoints pending presentation. */
+    unsigned long stroke;                     /* Presentation revision at the first sample. */
+    unsigned long serial;                     /* Latest revision represented by the batch. */
+    unsigned long rgb;                        /* Constant straight RGB for this stroke. */
+    double radius;                            /* Constant radius in stage pixels. */
+    unsigned key;                             /* Supported marked pane, zero when inactive. */
+    unsigned count;                           /* Number of queued segments. */
+    double area;                              /* Upper bound of pending capsule-box pixel work. */
+} PairedInk;
+
+
+/* EN: Current queued pane paint. / RU: Текущее обновление панели в очереди. */
 typedef struct PairedDamage
 {
     FVM_DesktopDamage bounds; /* Cached stack position and screen bounds. */

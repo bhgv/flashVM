@@ -85,6 +85,31 @@ static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM
 }
 
 
+/* EN: Stamp the bounded batch on the owner when no raster job borrows
+ * the tile. Return zero for vector recovery or -1 on failed SDL presentation.
+ * RU: Нанести порцию у владельца, пока рабочие потоки не используют плитку.
+ * Вернуть ноль для векторного пути или -1 при ошибке показа SDL. */
+static int present_ink_damage(FVM_PairedView *view, const PairedDamage *entry, const int rect[4])
+{
+    PairedInk *ink = &view->ink;
+    if (!ink->count || ink->key != entry->key || ink->serial != entry->serial)
+    {
+        return 0;
+    }
+    fvm_movie_drag_destroy(view->drag_layers);
+    view->drag_layers = NULL;
+    view->drag_reuse_key = 0;
+    if (!fvm_movie_raster_ink(view->displayed_recording, &entry->bounds, &ink->raster,
+        ink->stroke, ink->rgb, ink->radius, ink->segments, ink->count, &view->surface, rect))
+    {
+        return 0;
+    }
+    ink->count = 0;
+    ink->area = 0;
+    return fvm_desktop_window_present_region(view->window, &view->surface, rect) ? 1 : -1;
+}
+
+
 /* EN: Take the oldest visible entry after settling. Offscreen entries remain dirty
  * until a later viewport exposes them. Return -1 to request a full recovery frame.
  * RU: Взять первое видимое изменение после остановки. Невидимые записи остаются
@@ -120,6 +145,27 @@ static int submit_damage(FVM_PairedView *view, FVM_Context *context, unsigned lo
                 rect[2] - entry->bounds.x <= entry->covered[2] && rect[3] - entry->bounds.y <= entry->covered[3])
             {
                 continue;
+            }
+            if (view->ink.count && view->ink.key == entry->key)
+            {
+                int ink = complete && viewport.x0 == 0 && viewport.y0 == 0 ?
+                    present_ink_damage(view, entry, rect) : 0;
+                if (ink > 0)
+                {
+                    retire_damage(view, context, host.object, i);
+                    if (!view->damage_count)
+                    {
+                        view->painted_revision = revision;
+                    }
+                    ++view->activity;
+                    return 2;
+                }
+                reset_ink(view);
+                if (ink < 0)
+                {
+                    discard_damage(view, context, host.object);
+                    return -1;
+                }
             }
             if (submit_visible_damage(view, context, host.object, &viewport, entry, rect, complete, revision, scene))
             {

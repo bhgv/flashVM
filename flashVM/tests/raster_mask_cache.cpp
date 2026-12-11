@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 #if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
 namespace
@@ -131,6 +132,9 @@ void number(FVM_Context *context, FVM_Object *clip, const char *name, double n)
 }
 
 
+#include "raster_ink_probe.inc"
+
+
 /* EN: Compare incremental and complete paint for overlapping, reverse and
  * disjoint translations. Test fixed translucent rails, a varying stage
  * background and the live outline, with and without a complete tile cache.
@@ -181,6 +185,7 @@ void table_camera(FVM_Context *context, bool tiles, bool varying_background)
         fvm_movie_camera_usable(base), "capture the stationary and moving painter ranges");
     if (tiles)
     {
+        table_ink(context, root, entered.object, transform, background, preview);
         std::memset(expected, 0, sizeof(expected));
         expect(fvm_movie_raster_draw_desktop(base, &full) == FVM_OK,
             "prepare the original pane tile cache");

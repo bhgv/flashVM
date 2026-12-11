@@ -4,7 +4,7 @@
  */
 #include "movie_raster.hpp"
 #include "movie_raster_debug.hpp"
-#include "movie_raster_plane.hpp"
+#include "movie_raster_tile.hpp"
 #include "movie_raster_cache.hpp"
 #include "display_filter_pixels.hpp"
 #include "raster_blit.h"
@@ -76,35 +76,6 @@ struct Paint
     ~Paint() { fvm_deferred_raster_release(deferred); fvm_path_destroy(path); delete group; }
 };
 }
-
-/* EN: Copied paint range and tile rectangle of a marked subtree.
- * RU: Копия диапазона команд и экранного прямоугольника поддерева. */
-struct RasterMark
-{
-    int key;       /* Positive pane ID or a negative desktop range marker. */
-    size_t first;  /* First paint of the subtree in recording order. */
-    size_t end;    /* First paint after the subtree. */
-    int x;         /* Integer horizontal origin in stage pixels. */
-    int y;         /* Integer vertical origin in stage pixels. */
-    unsigned w;    /* Tile width including a small antialias margin. */
-    unsigned h;    /* Tile height including a small antialias margin. */
-    double left;   /* Exact authored pane left after projection. */
-    double top;    /* Exact authored pane top after projection. */
-    double width;  /* Projected pane hit width. */
-    double height; /* Projected pane hit height. */
-    double header; /* Projected title-bar height. */
-    double scale;  /* Projected horizontal scale for the control inset. */
-};
-
-/* EN: Cached tile for a marked pane. / RU: Кэш растра одной отмеченной панели. */
-struct PaneTile
-{
-    RasterPlane plane; /* Complete transparent RGBA tile. */
-    RasterPlane base;  /* Optional fixed paint below the transient top subtree. */
-    RasterMark mark;   /* Paint range and current screen position. */
-    bool hidden;       /* The owner accepted a local shelf drop. */
-};
-
 
 /* EN: Fixed layers of a desktop whose table can be composed entirely from tiles.
  * RU: Неподвижные слои desktop, стол которого целиком собирается из плиток. */

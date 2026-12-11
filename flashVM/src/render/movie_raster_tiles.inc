@@ -275,6 +275,7 @@ bool has_display_effects(const FVM_MovieRaster &job)
 }
 
 #include "movie_raster_overlay.inc"
+#include "movie_raster_ink.inc"
 
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
 extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_RasterSurface *surface)

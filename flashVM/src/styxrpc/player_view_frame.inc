@@ -109,12 +109,15 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
         queue_damage(view, c, object, (unsigned long)args[0].number, (unsigned)args[2].number, args + 3,
             count == 5, count == 5 && !view->camera_revision ? edges : NULL))
     {
+        queue_ink(view, c, (unsigned)args[2].number, (unsigned long)args[0].number,
+            count == 5 ? args[4].object : NULL);
         if (view->camera_revision)
         {
             view->camera_revision = (unsigned long)args[0].number;
         }
         return result;
     }
+    reset_ink(view);
     discard_damage(view, c, object);
     if (view->camera_revision)
     {
@@ -173,6 +176,7 @@ static FVM_Result publish_camera(FVM_Context *context, FVM_Object *object, unsig
     if (result == FVM_OK)
     {
         FVM_PairedView *view = state;
+        reset_ink(view);
         if (!view->camera_revision)
         {
             view->camera_from = shown;
