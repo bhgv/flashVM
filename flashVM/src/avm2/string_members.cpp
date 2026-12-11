@@ -6,6 +6,8 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "regexp.hpp"
+#include "string_ranges.hpp"
 #include "../core/numeric_words.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/string_internal.hpp"
@@ -17,15 +19,6 @@
 
 namespace fvm_avm2
 {
-namespace
-{
-typedef fvm_detail::vector<unsigned int> Units; /* Copied UTF-16 data across script coercion. */
-
-enum TextMethod
-{
-    CharAt, CharCodeAt, Slice, Substring, Substr, IndexOf, LastIndexOf, Split,
-    Concat, LowerCase, UpperCase, StringValue, ScalarCount, ScalarOffset, UnknownText
-};
 
 
 /* EN: Decode units within remaining storage and charge the shared execution budget.
@@ -51,7 +44,7 @@ FVM_Result decode_text(Script &script, const FVM_Value &text, size_t limit, Unit
 
 /* EN: Test whether a complete surrogate pair fits in the requested UTF-16 range.
  * RU: Проверить, помещается ли суррогатная пара в заданный диапазон UTF-16. */
-bool pair_at(const Units &units, size_t at, size_t end)
+static bool pair_at(const Units &units, size_t at, size_t end)
 {
     return at + 1 < end && units[at] >= FVM_UTF16_HIGH_SURROGATE_BASE &&
         units[at] <= FVM_UTF16_HIGH_SURROGATE_MAX && units[at + 1] >= FVM_UTF16_LOW_SURROGATE_BASE &&
@@ -92,13 +85,22 @@ FVM_Result encode_text(Script &script, const Units &units, size_t begin, size_t 
     return fvm_value_to_string(script.context, &borrowed, &out);
 }
 
+namespace
+{
+enum TextMethod
+{
+    CharAt, CharCodeAt, Slice, Substring, Substr, IndexOf, LastIndexOf, Split,
+    Concat, LowerCase, UpperCase, StringValue, ScalarCount, ScalarOffset,
+    Match, Search, Replace, UnknownText
+};
 
 /* EN: Resolve exact builtin spellings, including FlashVM's Unicode extensions.
  * RU: Распознать точные имена встроенных функций и Unicode-расширений FlashVM. */
 TextMethod string_method(const FVM_Value &key)
 {
     const char *const names[] = {"charAt", "charCodeAt", "slice", "substring", "substr", "indexOf",
-        "lastIndexOf", "split", "concat", "toLowerCase", "toUpperCase", "toString", "scalarCount", "scalarOffset"};
+        "lastIndexOf", "split", "concat", "toLowerCase", "toUpperCase", "toString", "scalarCount", "scalarOffset",
+        "match", "search", "replace"};
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         if (core_name(key, names[i]))
@@ -317,6 +319,8 @@ size_t string_member_arity(const FVM_Value &key)
     case CharAt:
     case CharCodeAt:
     case ScalarOffset:
+    case Match:
+    case Search:
         return 1;
     default:
         return 2;
@@ -342,6 +346,11 @@ FVM_Result Activation::call_string(const FVM_Value &receiver, const FVM_Value &k
     {
         out = receiver;
         return FVM_OK;
+    }
+    if (method == Match || method == Search || method == Replace ||
+        (method == Split && count && regex_pattern(script_.context, args[0])))
+    {
+        return RegexOperation(*this).string(receiver, key, count, args, out);
     }
     const size_t limit = available_ / sizeof(unsigned int);
     Units text;

@@ -8,6 +8,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
+#include "regexp.hpp"
 #include "scene.hpp"
 #include "scalar_classes.hpp"
 #include "../core/object_root_scope.hpp"
@@ -58,6 +59,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (builtin == NativeArray)
         {
             return construct_array(count, args, out);
+        }
+        if (builtin == NativeRegExp)
+        {
+            return RegexOperation(*this).construct(false, count, args, out);
         }
         if (is_scalar_class(builtin))
         {
@@ -118,6 +123,10 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     {
         return construct_array(count, args, out);
     }
+    if (builtin == NativeRegExp)
+    {
+        return RegexOperation(*this).construct(true, count, args, out);
+    }
     if (builtin == NativeObject)
     {
         return construct_object(count, args, out);
@@ -163,7 +172,7 @@ FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiv
 static bool core_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return receiver.type == FVM_VALUE_STRING || id == NativeString || id == NativeMath;
+    return receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) || id == NativeString || id == NativeMath;
 }
 
 
@@ -258,6 +267,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     else if (native_global && binding.native == NativeArray)
     {
         result = construct_array(ins.arguments, args, value);
+    }
+    else if (native_global && binding.native == NativeRegExp)
+    {
+        result = RegexOperation(*this).construct(true, ins.arguments, args, value);
     }
     else if (native_global && binding.native == NativeObject)
     {

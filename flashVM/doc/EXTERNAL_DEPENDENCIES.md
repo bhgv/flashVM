@@ -8,6 +8,7 @@ with the FlashVM component.
 | --- | --- | --- |
 | [minimp3](../external/minimp3/README.md) | ea99364f, unchanged CC0 | Static scalar Layer-III core, even NO_MEDIA |
 | mini_regex | Existing byte-oriented subset | Always built |
+| [PCRE2](../external/pcre2/README.md) | 10.49, 16-bit compiler and matcher for AVM2 | Always built |
 | zlib | 1.3.1 | Bounded CWS decompression |
 | AGG | 2.4 core, pinned fork commit | RGBA8 polygon rasterizer |
 | Cairo | 1.16.0 | Alternative polygon rasterizer, image/recording/user-font profile |

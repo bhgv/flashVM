@@ -8,6 +8,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
+#include "regexp.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
@@ -95,6 +96,10 @@ FVM_Result protect_array_sort_option(FVM_Context *context, const FVM_Value &rece
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
 {
+    if (regex_pattern(context, receiver))
+    {
+        return read_regexp(context, receiver, key, out);
+    }
     if (receiver.type == FVM_VALUE_STRING && core_name(key, "length"))
     {
         size_t length;
@@ -162,6 +167,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return call_string(receiver, key, count, args, out);
     }
+    if (regex_pattern(script_.context, receiver))
+    {
+        return RegexOperation(*this).method(receiver, key, count, args, out);
+    }
     if (array_receiver(script_.context, receiver))
     {
         return visit_array(receiver, key, count, args, out);
@@ -191,6 +200,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     const GlobalNative id = builtin_class_id(script_.context, receiver);
     const bool array = array_receiver(script_.context, receiver);
     const size_t arity = array ? array_member_arity(key) :
+        regex_pattern(script_.context, receiver) ? regexp_arity(key) :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;

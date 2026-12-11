@@ -268,7 +268,7 @@ and checks that both engines actually enter their selected execution path.
 
 [TextNumericMovie.as](demo/TextNumericMovie.as) tests UTF-16 indices, embedded
 zeroes, methods selected by computed names, extracted Functions, Math
-coercions and numeric constants. RegExp-based String operations are pending.
+coercions and numeric constants.
 Use the Flash Player 9 `playerglobal.swc` with the Flex SDK.
 
 ```sh
@@ -297,3 +297,18 @@ directory to [flashvm_tests_avm2_array_members](../../avm2_array_members.cpp).
 The test compares exact output and execution mode, and verifies that a large
 sparse search stops at the instruction limit. It builds the raw ABC cases
 in memory, including when started without the Flex movies.
+
+## Build RegExp tests
+
+[RegExpMovie.as](demo/RegExpMovie.as) covers a counted string with NUL,
+Unicode casing, a supplementary character, named captures, the global
+cursor, split captures and replacement callbacks. Use Flex with the Flash
+Player 9 `playerglobal.swc`.
+
+```sh
+./build-regexp.sh /tmp/flashvm-regexp
+```
+
+Pass both movies to [flashvm_tests_avm2_regexp](../../avm2_regexp.cpp).
+The test checks exact output, native entry and collection after playback.
+With no file arguments it runs the raw ABC case in memory.

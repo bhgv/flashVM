@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "host_bindings.hpp"
+#include "regexp.hpp"
 #include "scalar_classes.hpp"
 #include "../core/object_root_scope.hpp"
 #include "flashvm/execution.h"
@@ -25,6 +26,10 @@ FVM_Result default_text(Script &script, const FVM_Value &receiver, const Instanc
     if (object->resource_kind == FVM_RESOURCE_ARRAY)
     {
         return call_array_builtin(script.context, object, to_string, 0, 0, out);
+    }
+    if (regex_pattern(script.context, receiver))
+    {
+        return format_regexp(script, receiver, out);
     }
     if (object->resource_kind == FVM_RESOURCE_ERROR)
     {

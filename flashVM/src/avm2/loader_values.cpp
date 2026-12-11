@@ -250,6 +250,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     {
     case FunctionType:
         return kind == FVM_RESOURCE_AVM2_FUNCTION;
+    case RegExpType:
+        return kind == FVM_RESOURCE_AVM2_REGEXP;
     case DisplayObjectType:
     {
         FVM_Object *data = 0;

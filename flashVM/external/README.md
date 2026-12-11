@@ -7,6 +7,7 @@ are documented in the [root external directory](../../external/README.md).
 | --- | --- | --- |
 | [minimp3](minimp3/README.md) | ea99364f, CC0-1.0 | Always, scalar Layer-III core decoder |
 | mini_regex | Existing project implementation | Always |
+| [pcre2](pcre2/README.md) | PCRE2 10.49, BSD-3-Clause | Always, 16-bit AS3 RegExp |
 | flash_case | Ruffle 2372a4e, Flash UCS2 mappings; MIT | Loaded AVM1 casing; header only |
 | zlib | 1.3.1 | Always, for bounded CWS loading |
 | agg | AGG 2.4 core at the recorded fork commit | `GRAPHICS_AGG` |

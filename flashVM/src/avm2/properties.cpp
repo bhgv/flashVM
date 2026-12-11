@@ -6,6 +6,7 @@
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
+#include "regexp.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
@@ -464,7 +465,9 @@ FVM_Result Activation::property(const Instruction &ins)
         }
         else
         {
-            result = write_loader(script_.context, receiver, binding.member, value);
+            result = !super && regex_pattern(script_.context, receiver) ?
+                RegexOperation(*this).write(receiver, core_member_key(script_.movie, binding), value) :
+                write_loader(script_.context, receiver, binding.member, value);
             if (result == FVM_NOT_FOUND)
             {
                 result = set_native(script_.context, receiver, binding.member, value);

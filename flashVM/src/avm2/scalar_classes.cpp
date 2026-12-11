@@ -33,6 +33,8 @@ Type core_class_type(GlobalNative id)
         return RefType;
     case NativeArray:
         return ArrayType;
+    case NativeRegExp:
+        return RegExpType;
     case NativeFunction:
         return FunctionType;
     default:

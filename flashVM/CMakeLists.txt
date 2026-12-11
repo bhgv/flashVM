@@ -52,6 +52,8 @@ target_compile_definitions(flashvm PUBLIC ${FVM_BUILD_KEYS})
 # Core SWF MP3 does not depend on the optional multimedia SDK or a system decoder.
 add_library(fvm_minimp3 STATIC external/minimp3/decoder.cpp)
 target_link_libraries(flashvm PUBLIC fvm_minimp3)
+add_subdirectory(external/pcre2)
+target_sources(flashvm PRIVATE $<TARGET_OBJECTS:fvm_pcre2>)
 option(FVM_ENABLE_MACOS_ARM64_JIT "Opt in to macOS 11.4+ ARM64 MAP_JIT callback publication" OFF)
 if(FVM_ENABLE_MACOS_ARM64_JIT)
     if(NOT APPLE OR NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin")

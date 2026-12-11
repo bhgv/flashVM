@@ -7,6 +7,7 @@
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
+#include "regexp.hpp"
 #include "flashvm/property.h"
 
 namespace fvm_avm2
@@ -32,6 +33,16 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
     const GlobalNative builtin = builtin_class_id(context, receiver);
+    if (regex_pattern(context, receiver))
+    {
+        FVM_Value name = key;
+        const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        return assigned ? RegexOperation(*this).write(receiver, name, *assigned) : read_core_property(receiver, name, out);
+    }
     if (!assigned && array_receiver(context, receiver))
     {
         FVM_Value name = key;
@@ -208,6 +219,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         FVM_Value constant;
         present = read_core_member(context, receiver, name, constant) == FVM_OK;
+    }
+    else if (regex_pattern(context, receiver))
+    {
+        FVM_Value ignored;
+        present = read_regexp(context, receiver, name, ignored) == FVM_OK || regexp_arity(name) != FVM_AVM2_NO_METHOD;
     }
     else if (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
     {

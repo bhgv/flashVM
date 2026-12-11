@@ -63,8 +63,9 @@ exercise both execution engines and transports.
 ## Text cell fixture
 
 [TextCellMovie.as](bridge/TextCellMovie.as) reads a Limbo-owned string through
-a live Ref, splits it, finds a UTF-16 boundary with `scalarOffset` and writes
-the updated string back to Limbo. Math computes the numeric result.
+a live Ref, splits it with a RegExp and finds a UTF-16 boundary with
+`scalarOffset`. A String replacement callback formats the updated text
+before the write to Limbo. Math computes the numeric result.
 An AS3 comparator reads the live cells during sorting. The fixture checks
 the index permutation and sorts the retained leases in place.
 Array search checks that both sorted references are the original values. Callbacks

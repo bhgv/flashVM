@@ -23,7 +23,13 @@ package bridge
             var number:Ref = wire.recv() as Ref;
             wire.send("text");
             var text:Ref = wire.recv() as Ref;
-            var fields:Array = String(text.value).split(":");
+            var fields:Array = String(text.value).split(/:/);
+            // EN: Normalize the label through an AS3 replacement callback.
+            // RU: Привести метку к верхнему регистру через обработчик замены AS3.
+            var label:String = String(fields[0]).replace(/^[a-z]+$/, function(value:String, offset:int, input:String):String
+            {
+                return value.toUpperCase();
+            });
             var payload:* = fields[1];
             var splitAt:int = payload["scalarOffset"](2);
             var amount:Number = Number(payload.slice(splitAt));
@@ -56,7 +62,7 @@ package bridge
                 var cell:Ref = item as Ref;
                 if (cell === text)
                 {
-                    cell.value = String(fields[0]).toUpperCase() + ":" + payload.slice(0, splitAt);
+                    cell.value = label + ":" + payload.slice(0, splitAt);
                 }
                 else
                 {

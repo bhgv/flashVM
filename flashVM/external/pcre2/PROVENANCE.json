@@ -1,0 +1,8 @@
+{
+  "name": "PCRE2",
+  "version": "10.49",
+  "upstream_commit": "6f9d7c1373262c541324a16a358785b33ef116cf",
+  "archive": "https://codeload.github.com/PCRE2Project/pcre2/tar.gz/6f9d7c1373262c541324a16a358785b33ef116cf",
+  "sha256": "d2be545b3f16571d37a81795d0e528007e882b9d95335d6e9344a1574a9ef431",
+  "selection": "Exact source files for the 16-bit compiler and interpreter. No upstream source modifications."
+}

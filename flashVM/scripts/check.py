@@ -5,6 +5,7 @@ import concurrent.futures
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 
@@ -34,6 +35,15 @@ except ValueError as error:
     sys.exit(1)
 generated = output / "generated"
 generated_headers(root, generated, keys)
+pcre = root / "external/pcre2"
+pcre_config = generated / "pcre2"
+pcre_config.mkdir(exist_ok=True)
+for original, configured in (
+    ("config.h.generic", "config.h"),
+    ("pcre2.h.generic", "pcre2.h"),
+    ("pcre2_chartables.c.dist", "pcre2_chartables.c"),
+):
+    shutil.copyfile(pcre / "upstream" / original, pcre_config / configured)
 flags = [
     "-g",
     "-O1",
@@ -125,6 +135,7 @@ sources += [
         "uncompr.c",
     ]
 ]
+sources += cmake_sources(pcre / "CMakeLists.txt", "FVM_PCRE2") + [pcre_config / "pcre2_chartables.c"]
 if "GRAPHICS_AGG" in keys:
     sources += list(root.glob("external/agg/upstream/src/*.cpp"))
     if "FONTS" in keys:
@@ -177,6 +188,13 @@ def program_flags(source):
 
 def compile_source(source):
     compile_flags = program_flags(source)
+    pcre_source = source.parent in (pcre / "upstream", pcre_config)
+    if pcre_source:
+        compile_flags += [
+            "-I" + str(pcre_config), "-I" + str(pcre / "upstream"), "-DPCRE2_STATIC",
+            "-DPCRE2_CODE_UNIT_WIDTH=16", "-DHAVE_CONFIG_H=1", "-DSUPPORT_UNICODE=1",
+            "-DHAVE_INTTYPES_H=1", "-DHAVE_STDINT_H=1", "-DHAVE_MEMMOVE=1", "-Wno-overlength-strings",
+        ]
     if source.suffix == ".c":
         compile_flags += ["-Werror=implicit-function-declaration"]
     if any("external/" + name + "/upstream/" in str(source) for name in ["cairo", "pixman"]):
@@ -223,6 +241,8 @@ def compile_source(source):
         ]
     obj = output / (str(source.relative_to(root)).replace("/", "_") + ".o")
     compiler = ["g++", "-std=c++98"] if source.suffix in [".cpp", ".cc"] else ["gcc", "-std=c89"]
+    if pcre_source:
+        compiler = ["gcc", "-std=c99"]
     run(compiler + compile_flags + ["-c", str(source), "-o", str(obj)])
     return str(obj)
 

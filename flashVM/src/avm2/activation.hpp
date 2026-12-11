@@ -103,6 +103,7 @@ class Script
 class Activation
 {
     friend class ArrayOrder;                       /* Uses regular AVM2 coercion, calls and property access. */
+    friend class RegexOperation;                   /* Uses regular AVM2 coercion and callback invocation. */
 
     Script &script_;                             /* Shared lexical global and budget. */
     Method &method_;                             /* Verified signature and optional native mapping. */
