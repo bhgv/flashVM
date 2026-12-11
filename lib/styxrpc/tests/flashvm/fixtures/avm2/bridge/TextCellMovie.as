@@ -27,10 +27,37 @@ package bridge
             var payload:* = fields[1];
             var splitAt:int = payload["scalarOffset"](2);
             var amount:Number = Number(payload.slice(splitAt));
-            text.value = String(fields[0]).toUpperCase() + ":" + payload.slice(0, splitAt);
-            number.value = Math.max(0, Number(number.value) + amount);
-            wire.send(text);
-            wire.send(number);
+            // EN: Type-filter both leases without dereferencing their values.
+            // RU: Отобрать обе аренды по типу, сохранив ссылки.
+            var leases:Array = [false, text, number].filter(function(item:*, index:uint, source:Array):Boolean
+            {
+                return item is Ref;
+            });
+            if (leases.indexOf(text) != 0 || leases.lastIndexOf(number) != 1)
+            {
+                throw new Error("Array did not retain the incoming leases");
+            }
+            // EN: Write through each lease and return it for the peer to check the alias.
+            // RU: Записать через каждую аренду и вернуть её для сверки связи.
+            var updated:Array = leases.map(function(item:*, index:uint, source:Array):Ref
+            {
+                var cell:Ref = item as Ref;
+                if (cell === text)
+                {
+                    cell.value = String(fields[0]).toUpperCase() + ":" + payload.slice(0, splitAt);
+                }
+                else
+                {
+                    cell.value = Math.max(0, Number(cell.value) + amount);
+                }
+                return cell;
+            });
+            // EN: Send the original leases back to DisVM in order.
+            // RU: Отправить исходные аренды обратно в DisVM по порядку.
+            updated.forEach(function(item:*, index:uint, source:Array):void
+            {
+                wire.send(item);
+            });
             trace("PASS AVM2 text updated a native Ref");
         }
     }

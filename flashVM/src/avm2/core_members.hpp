@@ -31,5 +31,11 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
  * RU: Вернуть формальную арность встроенного члена или NO_METHOD. */
 size_t string_member_arity(const FVM_Value &key);
 size_t math_member_arity(const FVM_Value &key);
+size_t array_member_arity(const FVM_Value &key);
+
+
+/* EN: Test whether receiver is native Array storage owned by context.
+ * RU: Проверить, принадлежит ли хранилище Array в receiver контексту context. */
+bool array_receiver(FVM_Context *context, const FVM_Value &receiver);
 }
 #endif

@@ -5,11 +5,13 @@
 #include "activation.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
+#include "host_bindings.hpp"
 #include "loader.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
 #include "../standard/math_constants.h"
+#include "flashvm/property.h"
 #include <limits>
 
 namespace fvm_avm2
@@ -124,6 +126,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return call_string(receiver, key, count, args, out);
     }
+    if (array_receiver(script_.context, receiver))
+    {
+        return visit_array(receiver, key, count, args, out);
+    }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
     if (id == NativeMath)
     {
@@ -138,7 +144,8 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
+FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out,
+                                         bool as3_namespace)
 {
     const FVM_Result read = read_core_member(script_.context, receiver, key, out);
     if (read != FVM_NOT_FOUND)
@@ -146,15 +153,40 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         return read;
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
-    const size_t arity = receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
+    const bool array = array_receiver(script_.context, receiver);
+    const size_t arity = array ? array_member_arity(key) :
+        receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;
-    return arity == FVM_AVM2_NO_METHOD ? FVM_NOT_FOUND : bind_core_method(script_, receiver, key, arity, out);
+    if (arity == FVM_AVM2_NO_METHOD)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (array && !as3_namespace)
+    {
+        int own = 0;
+        const FVM_Result status = fvm_object_has_own_bytes(script_.context, receiver.object, key.string,
+                                                         fvm_string_size(key), &own);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (own)
+        {
+            return get_native(script_.context, receiver, key, out);
+        }
+    }
+    FVM_Value bound = receiver;
+    if (array && !as3_namespace)
+    {
+        fvm_value_undefined(&bound);
+    }
+    return bind_core_method(script_, bound, key, arity, out);
 }
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key,
+FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key, bool array_prototype,
                                    size_t count, const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out)
 {
     if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH)
@@ -164,6 +196,7 @@ FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, co
     Method intrinsic = Method();
     intrinsic.lexical_class = FVM_AVM2_NO_CLASS;
     Activation frame(script, intrinsic, 0, 0, available, depth);
-    return frame.call_core_member(receiver, key, count, args, out);
+    return array_prototype ? frame.visit_array(receiver, key, count, args, out) :
+        frame.call_core_member(receiver, key, count, args, out);
 }
 }

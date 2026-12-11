@@ -149,6 +149,10 @@ FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiv
         {
             return status;
         }
+        if (array_receiver(script_.context, owner) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
+        {
+            return visit_array(owner, name, count, args, out);
+        }
     }
     return call_native(script_.context, owner, name, static_cast<unsigned int>(count), args, out);
 }
@@ -233,17 +237,15 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         result = call_function_member(receiver, native_function, ins.arguments, args, value);
     }
     else if (!super && binding.as3_member && binding.member.type != FVM_VALUE_STRING &&
-             receiver.type == FVM_VALUE_OBJECT && receiver.object &&
-             receiver.object->resource_kind == FVM_RESOURCE_ARRAY)
+             array_receiver(script_.context, receiver))
     {
-        const TraitKey &key = script_.movie.member_names[binding.names];
-        FVM_Value name;
-        result = fvm_value_string_bytes(&name, key.text, key.length);
-        if (result == FVM_OK)
+        const FVM_Value name = core_member_key(script_.movie, binding);
+        if (array_member_arity(name) != FVM_AVM2_NO_METHOD)
         {
-            result = call_array_builtin(script_.context, receiver.object, name,
-                static_cast<unsigned int>(ins.arguments), args, value);
+            return visit_array(receiver, name, ins.arguments, args, value);
         }
+        return call_array_builtin(script_.context, receiver.object, name,
+            static_cast<unsigned int>(ins.arguments), args, value);
     }
     else if (!super && binding.binding == MethodBinding && script_.owns_entry(binding.entry, receiver))
     {

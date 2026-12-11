@@ -32,6 +32,17 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
     const GlobalNative builtin = builtin_class_id(context, receiver);
+    if (!assigned && array_receiver(context, receiver))
+    {
+        FVM_Value name = key;
+        const FVM_Result converted = coerce(context, name, StringType, true);
+        if (converted != FVM_OK)
+        {
+            return converted;
+        }
+        const FVM_Result core = read_core_property(receiver, name, out);
+        return core == FVM_NOT_FOUND ? get_native(context, receiver, name, out) : core;
+    }
     if (!assigned && (receiver.type == FVM_VALUE_STRING || builtin == NativeMath || builtin == NativeString ||
         builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber))
     {
@@ -176,6 +187,10 @@ FVM_Result Activation::contains_property()
     else if (klass != FVM_AVM2_NO_CLASS)
     {
         present = static_member(movie, klass, method_.lexical_class, public_key, AnyMember) != 0;
+    }
+    else if (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
+    {
+        present = 1;
     }
     else if (public_data(*receiver.object))
     {

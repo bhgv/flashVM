@@ -63,6 +63,9 @@ libstyxrpc с параметрами `STYXRPC_DISVM_SOURCE`, `STYXRPC_DISVM_BUIL
 [TextCellMovie.as](bridge/TextCellMovie.as) читает строку Limbo через живой Ref,
 разбивает её, находит границу UTF-16 с помощью `scalarOffset` и записывает
 строку обратно в Limbo. Math вычисляет результат для числовой ячейки.
+Поиск по Array проверяет идентичность обеих ссылок после фильтрации.
+Обработчики `map` и `forEach` обновляют значения через эти ссылки и
+возвращают исходные аренды DisVM в прежнем порядке.
 При сборке фильма выше укажите `bridge/TextCellMovie.as` как исходник
 и `TextCellMovie.swf` как результат. Передайте фильм в
 [парный тест](../../avm2_cells.py) через `--text-movie`.

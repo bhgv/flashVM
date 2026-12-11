@@ -169,6 +169,16 @@ The global Math class supplies its static functions and constants, including
 variadic minima and maxima. The numeric classes expose their range constants.
 [Source and bytecode tests](../tests/fixtures/avm2/README.md#build-text-and-math-tests)
 
+**In v0.2110**, Array supports `indexOf`, `lastIndexOf`, `forEach`,
+`map`, `filter`, `every` and `some`. Search uses strict equality. Traversal
+keeps the initial length and reads the current value at each index, including
+`undefined` for holes. An extracted AS3 method keeps its receiver. A function
+read by a public key can be called with a different Array or a data object
+with indexed properties and `length`. Access and callbacks share the active
+execution budget in both modes.
+[Array handlers](../src/avm2/array_members.cpp) ·
+[Source and bytecode tests](../tests/fixtures/avm2/README.md#build-array-method-tests)
+
 - Extend verification to track types across control flow and exception handlers. Cover additional callable forms, additional enumeration receivers and Array methods, object conversions for more built-in classes, and the remaining standard exception classes. Track remaining opcodes and Flash Player 9 classes in the compatibility matrix.
 - Root future values and captures through the common background GC. Share the work budget and C ABI handlers across nested calls in both execution modes. Verify initialization order and error handling before publishing partial state.
 - **Acceptance.** Compare externally compiled samples against the chosen reference for results, effect ordering and diagnostics. Reject malformed indices, types and branches. Exercise collection, an exception from a nested call and budget exhaustion.
@@ -232,6 +242,12 @@ live Limbo record from inside a numeric conversion.
 The paired test processes a Unicode string from a Limbo cell, writes the
 result through that lease and returns it alongside a numeric cell.
 [Paired text fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#text-cell-fixture)
+
+**In v0.2110**, the paired fixture checks that `filter` and `map` retain the
+same typed Ref values. AS3 callbacks update two Limbo cells and send both
+leases back. The peer checks the changes and lease lifetime over socket
+pair and TCP in both engines.
+[Paired Array callbacks](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#text-cell-fixture)
 
 | Area | Reuse and acceptance |
 | --- | --- |

@@ -220,7 +220,8 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
 {
     if (!super)
     {
-        const FVM_Result core = read_core_property(receiver, core_member_key(script_.movie, binding), out);
+        const bool as3_namespace = binding.as3_member && binding.member.type != FVM_VALUE_STRING;
+        const FVM_Result core = read_core_property(receiver, core_member_key(script_.movie, binding), out, as3_namespace);
         if (core != FVM_NOT_FOUND)
         {
             return core;

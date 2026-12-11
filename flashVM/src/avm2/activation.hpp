@@ -192,6 +192,30 @@ class Activation
                            size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Run an Array search or callback method on a rooted receiver.
+     * RU: Выполнить поиск либо обход Array на удерживаемом получателе. */
+    FVM_Result visit_array(const FVM_Value &receiver, const FVM_Value &key,
+                           size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Search receiver for args[0], optionally starting at args[1].
+     * reverse makes the first probe start at the upper end. Set out to the index or -1.
+     * RU: Искать args[0] в receiver. Начальный индекс можно передать в args[1].
+     * reverse задаёт обход с конца. В out записать индекс либо -1. */
+    FVM_Result search_array(const FVM_Value &receiver, bool reverse, size_t count,
+                             const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Read the unsigned length of the rooted Array or array-like receiver.
+     * RU: Прочитать беззнаковую длину удерживаемого Array либо массива-подобного получателя. */
+    FVM_Result array_scan_length(const FVM_Value &receiver, unsigned long &length);
+
+
+    /* [GC:] EN: Read index from a rooted Array or read its decimal name from an object.
+     * RU: Прочитать index из удерживаемого Array либо поле с десятичным именем из объекта. */
+    FVM_Result array_scan_element(const FVM_Value &receiver, unsigned long index, FVM_Value &out);
+
+
     /* [GC:] EN: Coerce each fromCharCode argument to a UTF-16 code unit.
      * RU: Привести каждый аргумент fromCharCode к единице UTF-16. */
     FVM_Result string_from_codes(size_t count, const FVM_Value *args, FVM_Value &out);
@@ -199,7 +223,8 @@ class Activation
 
     /* [GC:] EN: Read a scalar property or bind a supported intrinsic to receiver.
      * RU: Прочитать свойство скаляра либо связать встроенный метод с receiver. */
-    FVM_Result read_core_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out);
+    FVM_Result read_core_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out,
+                                  bool as3_namespace = false);
 
 
     /* [GC:] EN: Emit a space-separated trace line from count rooted arguments.
@@ -276,8 +301,10 @@ class Activation
   public:
 
     /* [GC:] EN: Invoke a rooted native closure using its owner's budget and domain.
-     * RU: Вызвать удерживаемый нативный метод с бюджетом и доменом владельца. */
-    static FVM_Result invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key,
+     * array_prototype selects the generic Array method on the caller's receiver.
+     * RU: Вызвать удерживаемый нативный метод с бюджетом и доменом владельца.
+     * array_prototype выбирает метод Array на получателе, данном вызывающей стороной. */
+    static FVM_Result invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key, bool array_prototype,
                                   size_t count, const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out);
 
     /* [GC:] EN: Charge one instruction. poll services the shared background collector

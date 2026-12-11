@@ -281,3 +281,21 @@ Math и числовые константы. Операции String с RegExp �
 
 Передайте оба фильма тесту [flashvm_tests_avm2_text_numeric](../../avm2_text_numeric.cpp).
 Без аргументов тест также составляет и исполняет ABC в памяти.
+
+## Сборка тестов методов Array
+
+[ArrayMembersMovie.as](demo/ArrayMembersMovie.as) проверяет строгий поиск,
+обработчики разреженных массивов, изменение массива из обработчика, досрочное
+завершение обхода, переопределение публичного имени, вызов функции прототипа
+для другого получателя и передачу исключений. Для Flex нужен
+`playerglobal.swc` Flash Player 9.
+
+```sh
+./build-array-members.sh /tmp/flashvm-array
+```
+
+Передайте `ArrayMembers-true.swf` и `ArrayMembers-false.swf` из каталога
+сборки тесту [flashvm_tests_avm2_array_members](../../avm2_array_members.cpp).
+Он сверяет вывод и режим исполнения и проверяет остановку большого
+поиска по лимиту инструкций. Проверки на ABC собираются в памяти, в том
+числе при запуске теста без фильмов Flex.

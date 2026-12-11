@@ -64,7 +64,10 @@ exercise both execution engines and transports.
 
 [TextCellMovie.as](bridge/TextCellMovie.as) reads a Limbo-owned string through
 a live Ref, splits it, finds a UTF-16 boundary with `scalarOffset` and writes
-the updated string back to Limbo. Math computes the concurrent numeric result.
+the updated string back to Limbo. Math computes the numeric result.
+Array search checks the identity of both references after filtering. Callbacks
+passed to `map` and `forEach` update the values through those references and
+send the original leases back to DisVM in order.
 For the movie compilation above, use `bridge/TextCellMovie.as` as the source
 and `TextCellMovie.swf` as the output. Pass the file to the
 [paired harness](../../avm2_cells.py) with `--text-movie`.

@@ -1,0 +1,301 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Search native AS3 arrays and call AS3 functions over indexed values.
+ * RU: Искать в нативных массивах AS3 и вызывать функции AS3 над их элементами.
+ */
+#include "activation.hpp"
+#include "abc_ids.h"
+#include "bound_method.hpp"
+#include "core_members.hpp"
+#include "host_bindings.hpp"
+#include "../core/numeric_words.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/base_state.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include "flashvm/table.h"
+
+namespace fvm_avm2
+{
+namespace
+{
+
+
+/* EN: Resolve one supported Array operation. The order matches the name table.
+ * RU: Определить операцию Array. Порядок соответствует таблице имён. */
+enum ArrayMember
+{
+    ArrayIndexOf,     /* First equal element. */
+    ArrayLastIndexOf, /* Last equal element. */
+    ArrayEvery,       /* Stop at the first result other than true. */
+    ArraySome,        /* Stop at the first true result. */
+    ArrayForEach,     /* Run the callback for effects. */
+    ArrayFilter,      /* Collect original values selected by the callback. */
+    ArrayMap,         /* Collect callback results. */
+    NoArrayMember    /* Unrecognized property name. */
+};
+
+
+/* EN: Decode the counted key, without matching NUL-terminated prefixes.
+ * RU: Распознать ключ с известной длиной, не сопоставляя префиксы до NUL. */
+ArrayMember operation(const FVM_Value &key)
+{
+    const char *const names[NoArrayMember] = {
+        "indexOf", "lastIndexOf", "every", "some", "forEach", "filter", "map"
+    };
+    for (size_t i = 0; i < NoArrayMember; ++i)
+    {
+        if (core_name(key, names[i]))
+        {
+            return static_cast<ArrayMember>(i);
+        }
+    }
+    return NoArrayMember;
+}
+
+
+/* EN: Resolve a signed start against length. Use -1 for an empty reverse search.
+ * RU: Вычислить знаковое начало поиска по length. Для пустого обратного поиска вернуть -1. */
+double search_start(double first, unsigned long length, bool reverse)
+{
+    // EN: Clamp too-negative indices to zero in either direction.
+    // RU: Слишком отрицательный индекс ограничивается нулём в обоих направлениях.
+    if (first < 0)
+    {
+        first += length;
+    }
+    if (first < 0)
+    {
+        first = 0;
+    }
+    return reverse && first >= length ? static_cast<double>(length) - 1 : first;
+}
+}
+
+
+/* EN/RU: See core_members.hpp. / См. core_members.hpp. */
+bool array_receiver(FVM_Context *context, const FVM_Value &receiver)
+{
+    return receiver.type == FVM_VALUE_OBJECT && receiver.object && receiver.object->owner == context &&
+        receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
+}
+
+
+/* EN/RU: See core_members.hpp. / См. core_members.hpp. */
+size_t array_member_arity(const FVM_Value &key)
+{
+    return operation(key) == NoArrayMember ? FVM_AVM2_NO_METHOD : 2;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::array_scan_length(const FVM_Value &receiver, unsigned long &length)
+{
+    length = 0;
+    if (receiver.type != FVM_VALUE_OBJECT)
+    {
+        return FVM_OK;
+    }
+    FVM_Value value, key;
+    fvm_value_string(&key, "length");
+    FVM_Result status = access_late(receiver, key, 0, value);
+    if (status == FVM_NOT_FOUND)
+    {
+        return FVM_OK;
+    }
+    if (status == FVM_OK)
+    {
+        status = coerce_operand(value, UIntType, FVM_AVM2_NO_CLASS);
+    }
+    if (status == FVM_OK)
+    {
+        length = static_cast<unsigned long>(value.number);
+    }
+    return status;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::array_scan_element(const FVM_Value &receiver, unsigned long index, FVM_Value &out)
+{
+    if (array_receiver(script_.context, receiver))
+    {
+        return fvm_table_get_index(script_.context, receiver.object, index, &out);
+    }
+    FVM_Value name;
+    fvm_value_number(&name, index);
+    const FVM_Result status = access_late(receiver, name, 0, out);
+    if (status == FVM_NOT_FOUND)
+    {
+        fvm_value_undefined(&out);
+        return FVM_OK;
+    }
+    return status;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::search_array(const FVM_Value &receiver, bool reverse, size_t count,
+                                    const FVM_Value *args, FVM_Value &out)
+{
+    double first = reverse ? FVM_INT32_MAX_NUMBER : 0;
+    if (count > 1)
+    {
+        FVM_Value offset = args[1];
+        const FVM_Result status = coerce_operand(offset, IntType, FVM_AVM2_NO_CLASS);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        first = offset.number;
+    }
+    unsigned long length;
+    FVM_Result status = array_scan_length(receiver, length);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    const int direction = reverse ? -1 : 1;
+    for (double i = search_start(first, length, reverse); i >= 0 && i < length; i += direction)
+    {
+        status = script_.work.step();
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        FVM_Value value, equal;
+        status = array_scan_element(receiver, static_cast<unsigned long>(i), value);
+        if (status == FVM_OK)
+        {
+            status = scalar_pair(StrictEquals, value, args[0], equal);
+        }
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (equal.boolean)
+        {
+            fvm_value_number(&out, fvm_numeric_signed_word(static_cast<unsigned long>(i)));
+            return FVM_OK;
+        }
+    }
+    fvm_value_number(&out, -1);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::visit_array(const FVM_Value &receiver, const FVM_Value &key,
+                                   size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    const ArrayMember member = operation(key);
+    if (member == NoArrayMember)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Context *context = script_.context;
+    if (!count || count > 2)
+    {
+        return raise_error(context, NativeArgumentError, "Array method expects one or two arguments",
+                           FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    if (member == ArrayIndexOf || member == ArrayLastIndexOf)
+    {
+        return search_array(receiver, member == ArrayLastIndexOf, count, args, out);
+    }
+    const bool callable = args[0].type == FVM_VALUE_OBJECT && args[0].object &&
+        args[0].object->owner == context && args[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION;
+    if (!callable && args[0].type != FVM_VALUE_NULL && args[0].type != FVM_VALUE_UNDEFINED)
+    {
+        return raise_error(context, NativeTypeError, "Array callback must be a Function", FVM_AVM2_COERCION_ERROR);
+    }
+    FVM_Value callback_this;
+    default_value(ObjectType, callback_this);
+    if (count > 1)
+    {
+        callback_this = args[1];
+    }
+    if (callable && member != ArrayMap && callback_this.type != FVM_VALUE_NULL && function_is_bound(args[0].object))
+    {
+        return raise_error(context, NativeTypeError, "A bound Array callback requires a null thisObject",
+                           FVM_AVM2_ARRAY_BOUND_CALLBACK_ERROR);
+    }
+    const bool produces_array = member == ArrayMap || member == ArrayFilter;
+    FVM_Object *result = 0;
+    if (produces_array)
+    {
+        const FVM_Result status = fvm_array_create_like(context, 0, 0, &result, true);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    FVM_ObjectRootScope keep_result(context, result);
+    unsigned long length = 0;
+    if (callable)
+    {
+        const FVM_Result status = array_scan_length(receiver, length);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+
+    // [GC:] Keep the item and returned value alive independently of edits to the source array.
+    // RU: Удерживать элемент и результат вызова независимо от изменений исходного массива.
+    fvm_detail::vector<FVM_Value> values(4);
+    FVM_ValueVectorRootScope roots(context, values);
+    FVM_Value &element = values[0];
+    FVM_Value &index = values[1];
+    values[2] = receiver;
+    FVM_Value &returned = values[3];
+    fvm_value_undefined(&element);
+    fvm_value_undefined(&index);
+    fvm_value_undefined(&returned);
+    unsigned long stored = 0;
+    for (unsigned long i = 0; i < length; ++i)
+    {
+        FVM_Result status = script_.work.step();
+        if (status == FVM_OK)
+        {
+            status = array_scan_element(receiver, i, element);
+        }
+        if (status == FVM_OK)
+        {
+            fvm_value_number(&index, i);
+            status = call_value(args[0], callback_this, 3, values.begin(), returned);
+        }
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        const bool selected = returned.type == FVM_VALUE_BOOLEAN && returned.boolean;
+        if ((member == ArrayEvery && !selected) || (member == ArraySome && selected))
+        {
+            fvm_value_boolean(&out, selected);
+            return FVM_OK;
+        }
+        if (member == ArrayMap || (member == ArrayFilter && selected))
+        {
+            status = fvm_array_store_own(context, result, stored, member == ArrayMap ? returned : element);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+            ++stored;
+        }
+    }
+    if (produces_array)
+    {
+        fvm_value_number(&result->resource_result, stored);
+        out = fvm_movieclip_storage::object(result);
+    }
+    else if (member != ArrayForEach)
+    {
+        fvm_value_boolean(&out, member == ArrayEvery);
+    }
+    else
+    {
+        fvm_value_undefined(&out);
+    }
+    return FVM_OK;
+}
+}

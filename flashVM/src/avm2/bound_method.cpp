@@ -167,6 +167,13 @@ size_t core_function_arity(const FVM_Object *function)
 
 
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+bool function_is_bound(const FVM_Object *function)
+{
+    return load_slot(function, MethodReceiver).type != FVM_VALUE_UNDEFINED;
+}
+
+
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 bool same_method(const FVM_Object *first, const FVM_Object *second)
 {
     FVM_Object *receiver = load_object(first, MethodReceiver);
@@ -300,7 +307,10 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
             return FVM_ERROR;
         }
         Script intrinsic(context, *movie, entry, root, work);
-        return fvm_native_result(context, Activation::invoke_core(intrinsic, bound, key, count, args, available, depth, out), &out);
+        const bool array_prototype = bound.type == FVM_VALUE_UNDEFINED;
+        const FVM_Value &target = array_prototype ? receiver : bound;
+        return fvm_native_result(context, Activation::invoke_core(intrinsic, target, key, array_prototype,
+            count, args, available, depth, out), &out);
     }
     if (index >= movie->methods.size())
     {

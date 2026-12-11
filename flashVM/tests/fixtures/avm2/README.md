@@ -277,3 +277,20 @@ Use the Flash Player 9 `playerglobal.swc` with the Flex SDK.
 
 Pass both movies to [flashvm_tests_avm2_text_numeric](../../avm2_text_numeric.cpp).
 With no file arguments the test still assembles and runs ABC in memory.
+
+## Build Array method tests
+
+[ArrayMembersMovie.as](demo/ArrayMembersMovie.as) covers strict search,
+callbacks on sparse arrays, edits from a callback, predicate short-circuiting,
+public shadowing, prototype functions applied to a different receiver and
+exception propagation. Use Flex with the Flash Player 9 `playerglobal.swc`.
+
+```sh
+./build-array-members.sh /tmp/flashvm-array
+```
+
+Pass `ArrayMembers-true.swf` and `ArrayMembers-false.swf` from the output
+directory to [flashvm_tests_avm2_array_members](../../avm2_array_members.cpp).
+The test compares exact output and execution mode, and verifies that a large
+sparse search stops at the instruction limit. It builds the raw ABC cases
+in memory, including when started without the Flex movies.

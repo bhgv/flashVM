@@ -88,6 +88,13 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 [Строки](../src/avm2/string_members.cpp) · [Math](../src/avm2/math_members.cpp) ·
 [Проверка](../tests/avm2_text_numeric.cpp)
 
+Методы Array `indexOf` и `lastIndexOf` сравнивают значения строго.
+`forEach`, `map`, `filter`, `every` и `some` передают обработчику
+текущее значение, индекс и получателя. Обход учитывает исходную длину и
+передаёт `undefined` для пропусков. `filter` и `some` выбирают
+результат Boolean true, а `every` требует его на каждом вызове.
+[Реализация Array](../src/avm2/array_members.cpp) · [Проверка](../tests/avm2_array_members.cpp)
+
 `newarray` создаёт плотный `Array`, а `newobject` записывает собственные
 публичные свойства из пар «имя, значение». `getproperty`, `setproperty` и
 `initproperty` с публичным `MultinameL` берут ключ со стека для нативных
@@ -288,6 +295,13 @@ string separator, case conversion, `String.fromCharCode` and the extensions
 functions, including variadic minima and maxima.
 [String implementation](../src/avm2/string_members.cpp) · [Math](../src/avm2/math_members.cpp) ·
 [Playback test](../tests/avm2_text_numeric.cpp)
+
+Array `indexOf` and `lastIndexOf` compare values strictly. `forEach`,
+`map`, `filter`, `every` and `some` supply the current item, index and
+receiver to a callback. Traversal uses the initial length and supplies
+`undefined` for holes. `filter` and `some` select the Boolean result
+true, and `every` requires it from every call.
+[Array implementation](../src/avm2/array_members.cpp) · [Playback test](../tests/avm2_array_members.cpp)
 
 `newarray` creates a dense `Array` and `newobject` stores own public
 properties from name and value pairs. `getproperty`, `setproperty` and
