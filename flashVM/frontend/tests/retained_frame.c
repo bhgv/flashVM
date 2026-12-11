@@ -1,6 +1,7 @@
 /* Real SDL dummy renderer: copied frame lifetime, pitch and rejected input. */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <SDL.h>
 
 static int fail_create;
@@ -30,13 +31,82 @@ static SDL_Texture *test_create(SDL_Renderer *r, Uint32 f, int a, int w, int h)
     return SDL_CreateTexture(r, f, a, w, h);
 }
 
+static unsigned uploads;
+static SDL_Rect area;
+
+
+static int test_update(SDL_Texture *texture, const SDL_Rect *rect, const void *pixels, int pitch)
+{
+    ++uploads;
+    memset(&area, 0, sizeof(area));
+    if (rect)
+    {
+        area = *rect;
+    }
+    return SDL_UpdateTexture(texture, rect, pixels, pitch);
+}
+
+#define SDL_UpdateTexture test_update
+
 #define SDL_RenderCopy test_copy
 #define SDL_CreateTexture test_create
 #include "../common/sdl_window.c"
 
 #undef SDL_CreateTexture
 #undef SDL_RenderCopy
+#undef SDL_UpdateTexture
 
+
+
+/* Check partial upload extent, padded input, a no-op frame and restoration. */
+static int test_damage(void)
+{
+    unsigned char pixels[532 * 3] = {0};
+    unsigned char expected[520 * 3] = {0};
+    FVM_RasterSurface surface;
+    FVM_DesktopWindow *view = fvm_desktop_window_open("damage", 130, 3);
+    int ok;
+    surface.pixels = pixels;
+    surface.width = 130;
+    surface.height = 3;
+    surface.stride = 532;
+    ok = view && fvm_desktop_window_present(view, &surface, sizeof(pixels));
+    if (ok)
+    {
+        pixels[532 + 129 * 4 + 3] = 255;
+        expected[520 + 129 * 4 + 3] = 255;
+        uploads = 0;
+        ok = fvm_desktop_window_present_delta(view, &surface, sizeof(pixels), 0) &&
+            uploads == 1 && area.x == 128 && area.y == 1 && area.w == 2 && area.h == 1 &&
+            !memcmp(expected, view->last_frame, sizeof(expected));
+        ok = ok && fvm_desktop_window_present_delta(view, &surface, sizeof(pixels), 0) && uploads == 1;
+        view->texture_invalid = 1;
+        ok = ok && restore_texture(view) && uploads == 2 &&
+            !memcmp(expected, view->last_frame, sizeof(expected));
+    }
+    if (ok)
+    {
+        unsigned char *packed = malloc(sizeof(expected));
+        if (packed)
+        {
+            unsigned char *previous = view->last_frame;
+            expected[3] = 127;
+            memcpy(packed, expected, sizeof(expected));
+            surface.pixels = packed;
+            surface.stride = 520;
+            ok = fvm_desktop_window_present_delta(view, &surface, sizeof(expected), 1) &&
+                uploads == 3 && area.x == 0 && area.y == 0 && area.h == 1 &&
+                view->last_frame == packed && surface.pixels == previous;
+            free(surface.pixels);
+        }
+        else
+        {
+            ok = 0;
+        }
+    }
+    fvm_desktop_window_close(view);
+    return ok;
+}
 
 int main(void)
 {
@@ -54,6 +124,11 @@ int main(void)
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
+    }
+    if (!test_damage())
+    {
+        fprintf(stderr, "camera damage upload failed\n");
+        return EXIT_FAILURE;
     }
     view = fvm_desktop_window_open("retained-frame", 2, 2);
     if (!(view))

@@ -176,6 +176,10 @@ FVM_DesktopWindow *fvm_desktop_window_open_offscreen(unsigned int width, unsigne
  * only during this call. Closing the window releases the native copy. */
 int fvm_desktop_window_present(FVM_DesktopWindow *, const FVM_RasterSurface *, size_t byte_count);
 
+/* Update camera damage in the retained texture. With exchange enabled, a changed
+ * packed frame may trade its malloc-owned pixels for the previous packed buffer. */
+int fvm_desktop_window_present_delta(FVM_DesktopWindow *, FVM_RasterSurface *, size_t byte_count, int exchange);
+
 
 /* Handle at most EVENT_BATCH records. Wait only after draining below that budget;
  * return zero on close/Escape. Remaining events stay queued for the next VM turn. */

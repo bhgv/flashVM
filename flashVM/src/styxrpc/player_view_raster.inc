@@ -275,10 +275,13 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
     if (frame->owner == view->input_serial && frame->scene == scene &&
         frame->revision > view->painted_revision && frame->revision <= revision)
     {
+        size_t bytes = frame->surface.stride * frame->surface.height;
         success = rendered == FVM_OK &&
             (!resize_policy(context, bounds) ||
                 fvm_desktop_window_canvas(view->window, frame->surface.width, frame->surface.height)) &&
-            fvm_desktop_window_present(view->window, &frame->surface, frame->surface.stride * frame->surface.height);
+            (view->camera_cache_from
+                ? fvm_desktop_window_present_delta(view->window, &frame->surface, bytes, 0)
+                : fvm_desktop_window_present(view->window, &frame->surface, bytes));
         if (success)
         {
             release_camera(view);
