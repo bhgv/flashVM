@@ -38,6 +38,10 @@ foreach(name ${names})
 endforeach()
 add_library(styx_nine STATIC ${nine} "${src}/libmath/dtoa.c" "${src}/libmath/FPcontrol-Linux.c"
     "${src}/libmath/g_fmt.c" "${src}/libmath/gfltconv.c" support/host/decimal_sync.c ports/posix/fatal.c)
+# EN: Keep the synchronized Inferno parser local to lib9 so static libc can supply strtod.
+# RU: Оставить синхронизированный парсер в lib9, чтобы статическая libc могла предоставить strtod.
+set_property(SOURCE "${src}/lib9/charstod.c" "${src}/lib9/fltfmt.c" APPEND PROPERTY
+    COMPILE_DEFINITIONS strtod=styx_hosted_strtod)
 target_include_directories(styx_nine PUBLIC
     "$<BUILD_INTERFACE:${src}/Linux/${arch}/include>" "$<BUILD_INTERFACE:${src}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/styx/inferno/Linux/${arch}/include>" "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/styx/inferno/include>"

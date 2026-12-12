@@ -7,6 +7,7 @@
 #include "events.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
+#include "names.hpp"
 #include "../core/object_root_scope.hpp"
 #include <algorithm>
 
@@ -131,6 +132,10 @@ FVM_Result new_event(FVM_Context *context, const FVM_Value &name, LoaderEvent id
         out->indexed[EventCurrent] = object(0);
         out->indexed[EventPhase] = number(FVM_AVM2_EVENT_AT_TARGET);
         out->indexed[EventFlags] = number(flags);
+        if (id == TimerTick || id == TimerComplete)
+        {
+            out->indexed[EventClass] = number(NativeTimerEvent);
+        }
     }
     return result;
 }

@@ -350,7 +350,8 @@ FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Va
     {
         return result;
     }
-    unsigned int flags = id != NativeEvent && count < 2 ? FVM_AVM2_EVENT_BUBBLES : 0;
+    unsigned int flags = (id == NativeMouseEvent || id == NativeKeyboardEvent) && count < 2 ?
+        FVM_AVM2_EVENT_BUBBLES : 0;
     for (size_t i = 1; i < count && i < 3; ++i)
     {
         FVM_Value flag = args[i];
@@ -369,7 +370,14 @@ FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Va
     if (result == FVM_OK)
     {
         FVM_ObjectRootScope root(context, event);
-        result = init_input_event(*event, id, count, args);
+        if (id == NativeTimerEvent)
+        {
+            event->indexed[EventClass] = number(id);
+        }
+        else
+        {
+            result = init_input_event(*event, id, count, args);
+        }
         if (result == FVM_OK)
         {
             out = object(event);

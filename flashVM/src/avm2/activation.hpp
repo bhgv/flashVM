@@ -107,6 +107,9 @@ class Activation
     friend class DisplayOperation;                 /* Converts display-list operands before taking a snapshot. */
     friend class TimelineOperation;                /* Coerces frame addresses and rooted callback registrations. */
     friend class EventOperation;                   /* Coerces event arguments and borrows call-depth accounting. */
+    friend class TimerOperation;                   /* Coerces delays and borrows callback work. */
+    friend class BitmapOperation;                  /* Coerces pixels and geometry before native mutation. */
+    friend class DisplayGeometry;                  /* Coerces Points and bounds query targets. */
     friend class MatrixOperation;                  /* Coerces typed coefficients and method arguments. */
     friend class DateOperation;                    /* AS3 coercion for Date methods and properties. */
     friend class ByteArrayOperation;               /* Uses regular AVM2 argument and property coercion. */

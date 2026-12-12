@@ -419,6 +419,24 @@ entry points, projects placement/move/removal tags and loads a movie from a
 test VFS. Each source is compiled with and without optimization. Both engines
 compare the traces. JIT builds also check native entries and fallback counts.
 
+## Bitmaps and timers
+
+The same build script compiles [BitmapsMovie.as](demo/BitmapsMovie.as) and
+[TimersMovie.as](demo/TimersMovie.as) with and without optimization. Pass
+the results to the built test executables.
+
+```sh
+flashvm_tests_avm2_bitmaps /tmp/flashvm-graphics/Bitmaps-*.swf
+flashvm_tests_avm2_timers /tmp/flashvm-graphics/Timers-*.swf
+```
+
+The [bitmap test](../../avm2_bitmaps.cpp) checks ARGB values, region operations,
+transforms, bounds, hit tests and rendered pixels across three frames. The
+[timer test](../../avm2_timers.cpp) checks callback arguments, cancellation,
+deadline changes, typed events, redraw and clock hints. Both run collection,
+interpreter and JIT checks. Without movie arguments CTest skips both tests.
+[API guide](../../../doc/AVM2_BITMAP_TIMER.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

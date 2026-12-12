@@ -63,6 +63,20 @@ Type core_class_type(GlobalNative id)
         return MouseEventType;
     case NativeKeyboardEvent:
         return KeyboardEventType;
+    case NativeTimer:
+        return TimerType;
+    case NativeTimerEvent:
+        return TimerEventType;
+    case NativeBitmapData:
+        return BitmapDataType;
+    case NativeBitmap:
+        return BitmapType;
+    case NativeBitmapDrawable:
+        return BitmapDrawableType;
+    case NativePoint:
+        return PointType;
+    case NativeRectangle:
+        return RectangleType;
     case NativeGraphics:
         return GraphicsType;
     case NativeMatrix:

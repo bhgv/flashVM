@@ -45,8 +45,10 @@ and the Limbo peer to finish the exchange.
 ## Static callback fixture
 
 [StaticCellMovie.as](bridge/StaticCellMovie.as) stores its named `Channel`
-and incoming `Ref` in [StaticCellRelay](bridge/StaticCellRelay.as). It posts
-the class's extracted method using [Async.post](stubs/flashvm/Async.as).
+in [StaticCellRelay](bridge/StaticCellRelay.as). It passes the incoming `Ref`
+as a retained [setTimeout argument](../../../../../../flashVM/doc/AVM2_BITMAP_TIMER.md#timer-and-deferred-callbacks).
+The timeout stores the lease in the class and posts the class's extracted
+method using [Async.post](stubs/flashvm/Async.as).
 The owner callback updates the Limbo lease, stores it under a computed key on
 a dynamic instance, reads through the computed Ref member and sends the same
 lease from a typed RangeError handler. It then deletes the dynamic property.

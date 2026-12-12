@@ -6,6 +6,7 @@
 #include "amf3.hpp"
 #include "array_sort_flags.h"
 #include "bound_method.hpp"
+#include "bitmap.hpp"
 #include "byte_array.hpp"
 #include "core_members.hpp"
 #include "date.hpp"
@@ -17,6 +18,7 @@
 #include "loader.hpp"
 #include "matrix.hpp"
 #include "regexp.hpp"
+#include "timer.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
@@ -97,6 +99,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
     if ((id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
+        (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
         (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK))
     {
         return raise_error(context, NativeReferenceError, "Cannot write a builtin constant", FVM_AVM2_READ_ONLY_ERROR);
@@ -108,6 +111,15 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
 {
+    const FVM_Result bitmap = read_bitmap_value(context, receiver, key, out);
+    if (bitmap != FVM_NOT_FOUND)
+    {
+        return bitmap;
+    }
+    if (const FVM_Object *timer = timer_value(context, receiver))
+    {
+        return read_timer(*timer, key, out);
+    }
     if (const FVM_Object *matrix = matrix_value(context, receiver))
     {
         return read_matrix(*matrix, key, out);
@@ -148,6 +160,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (id == NativeObjectEncoding)
     {
         return read_object_encoding_constant(key, out);
+    }
+    if (id == NativePixelSnapping)
+    {
+        return read_pixel_snapping(context, key, out);
     }
     if (id == NativeByteArray && core_name(key, "defaultObjectEncoding"))
     {
@@ -237,6 +253,26 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return visit_array(receiver, key, count, args, out);
     }
+    if (FVM_Object *timer = timer_value(script_.context, receiver))
+    {
+        if (timer_arity(key) != FVM_AVM2_NO_METHOD)
+        {
+            return TimerOperation(*this).method(*timer, key, count, out);
+        }
+    }
+    const Type bitmap = bitmap_value_type(script_.context, receiver);
+    if (bitmap != AnyType)
+    {
+        return BitmapOperation(*this).method(*receiver.object, bitmap, key, count, args, out);
+    }
+    if (script_.owns(receiver))
+    {
+        const GlobalNative utility = timer_utility(key);
+        if (utility != NoNative)
+        {
+            return TimerOperation(*this).utility(utility, count, args, out);
+        }
+    }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
     if (id == NativeDate)
     {
@@ -273,6 +309,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
     const bool array = array_receiver(script_.context, receiver);
+    const Type bitmap = bitmap_value_type(script_.context, receiver);
     const size_t arity = array ? array_member_arity(key) :
         regex_pattern(script_.context, receiver) ? regexp_arity(key) :
         byte_array(script_.context, receiver) ? byte_array_arity(key) :
@@ -280,6 +317,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         id == NativeDate ? date_arity(key, true) :
         graphics_owner(script_.context, receiver) ? graphics_arity(key) :
         matrix_value(script_.context, receiver) ? matrix_arity(key) :
+        timer_value(script_.context, receiver) ? timer_arity(key) :
+        bitmap != AnyType ? bitmap_arity(bitmap, key) :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;

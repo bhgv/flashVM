@@ -3,6 +3,7 @@
  * RU: Создавать классы AVM2 и выполнять их инициализаторы.
  */
 #include "activation.hpp"
+#include "timer.hpp"
 #include "graphics_gradient.hpp"
 #include "scalar_classes.hpp"
 #include "activation_slots.hpp"
@@ -45,6 +46,10 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
 {
+    if (is_timer_utility(id))
+    {
+        return bind_timer_utility(*this, id, out);
+    }
     switch (id)
     {
     case NativeUndefined:
@@ -59,7 +64,8 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
     default:
         break;
     }
-    if (id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || gradient_option_class(id) ||
+    if (id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
+        gradient_option_class(id) ||
         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType)
     {
         return builtin_class(movie, id, out);

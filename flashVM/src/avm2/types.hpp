@@ -66,7 +66,14 @@ enum Type
     EventDispatcherType, /* A dispatcher, display object or LoaderInfo. */
     InteractiveObjectType, /* A display object with pointer and focus handling, or null. */
     MouseEventType,     /* Native mouse event or null. */
-    KeyboardEventType   /* Native keyboard event or null. */
+    KeyboardEventType,  /* Native keyboard event or null. */
+    TimerType,          /* Owner-local Timer or null. */
+    TimerEventType,     /* Native TimerEvent or null. */
+    BitmapDataType,    /* Native writable bitmap data or null. */
+    BitmapType,        /* Native Bitmap display object or null. */
+    BitmapDrawableType, /* BitmapData or a native DisplayObject implementing IBitmapDrawable. */
+    PointType,         /* Native Point or null. */
+    RectangleType      /* Native Rectangle or null. */
 };
 
 

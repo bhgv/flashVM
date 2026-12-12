@@ -255,6 +255,13 @@ are admitted. **In v0.2121**, the context root backs the desktop Stage.
 Host pointer and keyboard events, script masks and lifecycle events for
 script edits, authored placements and Loader content run in both engines.
 [Behaviour and sources](AVM2_SCENES_EVENTS.md)
+
+**In v0.2122**, AS3 can edit BitmapData pixels and display the shared source
+through Bitmap or a Graphics fill. DisplayObject reuses native bounds,
+coordinate transforms and hit testing. Timer and the flash.utils timer
+functions deliver through the owner queue.
+[Bitmaps, geometry and timers](AVM2_BITMAP_TIMER.md)
+
 [SWF 9 completion stages](SWF9_COMPLETION.md)
 
 - Bind AS3 `DisplayObject`, `Sprite`, `MovieClip`, `Stage` and `Graphics` to the existing scene tree, timelines, geometry and rasterization. Add frame events, input, event phases, listener registration and removal. Expand graphics, text and sound against the SWF 9 matrix.

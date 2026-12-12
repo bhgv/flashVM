@@ -68,6 +68,8 @@ bool display_matches(FVM_Object *clip, Type type)
     {
     case ShapeType:
         return id == NativeShape;
+    case BitmapType:
+        return id == NativeBitmap;
     case SpriteType:
         return id == NativeSprite || id == NativeMovieClip;
     case MovieClipType:

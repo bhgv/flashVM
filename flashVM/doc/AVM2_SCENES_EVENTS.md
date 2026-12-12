@@ -101,7 +101,10 @@ DefineEditText, embedded fonts and morph shapes. The same decoder restrictions
 apply as in AVM1. `DisplayObject.mask` uses the native reciprocal mask link
 for rendering and pointer tests. Authored `SymbolClass` bindings still cover
 `DefineSprite`.
-Script-side `BitmapData`, `TextField` and media playback remain open.
+Scripts can create and edit `BitmapData` and use it in `Bitmap` and
+`Graphics.beginBitmapFill`. `TextField`, media playback and `SymbolClass`
+bindings for authored bitmap assets remain open.
+[Bitmap API](AVM2_BITMAP_TIMER.md#bitmapdata-and-bitmap) ·
 [Tag admission](../src/swf/avm2_profile.cpp) · [Bitmap fill regression](../tests/avm2_authored_bitmap.cpp)
 
 [Build the test movies](../tests/fixtures/avm2/README.md#scenes-and-events)

@@ -50,6 +50,11 @@ Loader управляет списком сам и отклоняет измен
 
 [beginGradientFill](beginGradientFill.ru.md) · [lineGradientStyle](lineGradientStyle.ru.md)
 
+### Растры и геометрия
+
+[Bitmap, BitmapData и beginBitmapFill](../AVM2_BITMAP_TIMER.ru.md#bitmapdata-и-bitmap) ·
+[Point, Rectangle, трансформации, габариты, попадания](../AVM2_BITMAP_TIMER.ru.md#геометрия)
+
 ### Matrix
 
 [Matrix](Matrix.ru.md) · [createGradientBox](createGradientBox.ru.md) · [createBox](createBox.ru.md) · [clone](clone.ru.md) · [concat](concat.ru.md) · [identity](identity.ru.md) · [rotate](rotate.ru.md) · [scale](scale.ru.md) · [translate](translate.ru.md)

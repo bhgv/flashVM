@@ -74,7 +74,20 @@ enum GlobalNative
     NativeFrameLabel,          /* flash.display.FrameLabel. */
     NativeStage,              /* flash.display.Stage. */
     NativeMouseEvent,         /* flash.events.MouseEvent. */
-    NativeKeyboardEvent       /* flash.events.KeyboardEvent. */
+    NativeKeyboardEvent,      /* flash.events.KeyboardEvent. */
+    NativeTimer,              /* flash.utils.Timer. */
+    NativeTimerEvent,         /* flash.events.TimerEvent. */
+    NativeGetTimer,           /* flash.utils.getTimer. */
+    NativeSetTimeout,         /* flash.utils.setTimeout. */
+    NativeSetInterval,        /* flash.utils.setInterval. */
+    NativeClearTimeout,       /* flash.utils.clearTimeout. */
+    NativeClearInterval,      /* flash.utils.clearInterval. */
+    NativeBitmapData,         /* flash.display.BitmapData. */
+    NativeBitmap,             /* flash.display.Bitmap. */
+    NativePixelSnapping,      /* flash.display.PixelSnapping. */
+    NativeBitmapDrawable,     /* flash.display.IBitmapDrawable. */
+    NativePoint,              /* flash.geom.Point. */
+    NativeRectangle           /* flash.geom.Rectangle. */
 };
 
 

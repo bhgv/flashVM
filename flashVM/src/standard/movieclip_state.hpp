@@ -45,6 +45,14 @@ FVM_Result fvm_movieclip_world_matrix(FVM_Context *, FVM_Object *, FVM_Affine &)
 FVM_Result fvm_movieclip_world_bounds(FVM_Context *, FVM_Object *, FVM_PathBounds &, bool &);
 
 
+/* EN: Enclose clip's geometry in space. Include the clip pose if transform is
+ * true and its strokes if stroke is true. Return a zero rectangle when empty.
+ * RU: Получить границы clip в системе space. При transform учесть положение
+ * клипа, при stroke учесть обводку. Для пустого клипа вернуть нулевые границы. */
+FVM_Result fvm_movieclip_query_bounds(FVM_Context *context, FVM_Object *clip, const FVM_Affine &space,
+                                     bool transform, bool stroke, FVM_PathBounds &out);
+
+
 /* Test native world paint under the caller's collector barrier. */
 FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *, FVM_Object *, double, double, bool &);
 

@@ -4,6 +4,7 @@
  */
 #include "loader.hpp"
 #include "abc_ids.h"
+#include "bitmap.hpp"
 #include "scalar_classes.hpp"
 #include "../standard/date_calendar.hpp"
 #include "loader_state.hpp"
@@ -39,7 +40,8 @@ const EventSpelling Events[] = {
     {"added", "ADDED"}, {"removed", "REMOVED"}, {"addedToStage", "ADDED_TO_STAGE"},
     {"removedFromStage", "REMOVED_FROM_STAGE"}, {"mouseDown", "MOUSE_DOWN"}, {"mouseUp", "MOUSE_UP"},
     {"mouseMove", "MOUSE_MOVE"}, {"click", "CLICK"}, {"mouseOver", "MOUSE_OVER"}, {"mouseOut", "MOUSE_OUT"},
-    {"mouseWheel", "MOUSE_WHEEL"}, {"keyDown", "KEY_DOWN"}, {"keyUp", "KEY_UP"}
+    {"mouseWheel", "MOUSE_WHEEL"}, {"keyDown", "KEY_DOWN"}, {"keyUp", "KEY_UP"},
+    {"timer", "TIMER"}, {"timerComplete", "TIMER_COMPLETE"}
 }; /* Same order as LoaderEvent. */
 
 
@@ -58,6 +60,10 @@ GlobalNative event_class(LoaderEvent event)
     if (event == KeyDown || event == KeyUp)
     {
         return NativeKeyboardEvent;
+    }
+    if (event == TimerTick || event == TimerComplete)
+    {
+        return NativeTimerEvent;
     }
     return event == LoadError ? NativeIOErrorEvent : NativeEvent;
 }
@@ -183,7 +189,8 @@ const char *loader_event_name(LoaderEvent event)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && !gradient_option_class(id) &&
+    if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && id != NativePixelSnapping &&
+        !gradient_option_class(id) &&
         (id < NativeEventDispatcher || id > NativeProgressEvent) && core_class_type(id) == AnyType)
     {
         return FVM_UNSUPPORTED;
@@ -290,9 +297,16 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case DisplayContainerType:
         return is_stage(context, value) || display_matches(object, type);
     case ShapeType:
+    case BitmapType:
     case SpriteType:
     case MovieClipType:
         return display_matches(object, type);
+    case BitmapDataType:
+    case PointType:
+    case RectangleType:
+        return bitmap_value_type(context, value) == type;
+    case BitmapDrawableType:
+        return bitmap_value_type(context, value) == BitmapDataType || loader_instance(context, DisplayObjectType, value);
     case SceneType:
         return kind == FVM_RESOURCE_AVM2_SCENE;
     case FrameLabelType:
@@ -303,7 +317,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return is_stage(context, value) || display_matches(object, InteractiveObjectType);
     case EventDispatcherType:
         return kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER || kind == FVM_RESOURCE_AVM2_LOADER_INFO ||
-            loader_instance(context, DisplayObjectType, value);
+            kind == FVM_RESOURCE_AVM2_TIMER || loader_instance(context, DisplayObjectType, value);
     case GraphicsType:
         return graphics_owner(context, value) != 0;
     case MatrixType:
@@ -320,6 +334,10 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeMouseEvent;
     case KeyboardEventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeKeyboardEvent;
+    case TimerType:
+        return kind == FVM_RESOURCE_AVM2_TIMER;
+    case TimerEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeTimerEvent;
     case ProgressEventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventId).number == LoadProgress;
     case IOErrorEventType:

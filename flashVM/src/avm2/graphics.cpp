@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "abc_ids.h"
+#include "bitmap.hpp"
 #include "core_members.hpp"
 #include "graphics.hpp"
 #include "host_bindings.hpp"
@@ -33,7 +34,7 @@ const PenMethod Methods[] = {
     {"lineStyle", 0, 8, false}, {"moveTo", 2, 2, false}, {"lineTo", 2, 2, false},
     {"curveTo", 4, 4, false}, {"drawRect", 4, 4, true}, {"drawCircle", 3, 3, true},
     {"drawEllipse", 4, 4, true}, {"drawRoundRect", 5, 6, true},
-    {"beginGradientFill", 4, 8, false}, {"lineGradientStyle", 4, 8, false}
+    {"beginGradientFill", 4, 8, false}, {"lineGradientStyle", 4, 8, false}, {"beginBitmapFill", 1, 4, false}
 }; /* Flash 9 paint and path-building methods. */
 
 
@@ -112,6 +113,24 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
     if (gradient_stroke || core_name(key, "beginGradientFill"))
     {
         return gradient(clip, gradient_stroke, count, args, out);
+    }
+    if (core_name(key, "beginBitmapFill"))
+    {
+        fvm_detail::vector<FVM_Value> values(count);
+        FVM_ValueVectorRootScope roots(context, values);
+        const Type fields[] = {BitmapDataType, MatrixType, BooleanType, BooleanType};
+        for (size_t i = 0; i < count; ++i)
+        {
+            values[i] = args[i];
+            const FVM_Result result = frame_.coerce_operand(values[i], fields[i], FVM_AVM2_NO_CLASS);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        const FVM_Result result = count > 1 ? bitmap_matrix(context, values[1]) : FVM_OK;
+        return result == FVM_OK ? call_native_pen(clip, method->name, static_cast<unsigned int>(count),
+            values.begin(), out) : result;
     }
     const bool fill = core_name(key, "beginFill");
     const bool stroke = core_name(key, "lineStyle");

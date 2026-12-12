@@ -1,8 +1,11 @@
-/* FlashVM: bounded, explicitly polled AS1/AS2 timers with strong pending and active roots. */
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Register and cancel legacy timers and explicit Async posts.
+ * RU: Регистрировать и отменять таймеры AS1/AS2 и вызовы Async.post.
+ */
 #include "async_tasks.hpp"
 #include "timers.hpp"
 #include "timer_constants.h"
-#include "stage_update.hpp"
+#include "timer_schedule.hpp"
 #include "flashvm/timers.h"
 #include "flashvm/async.h"
 #include "flashvm/gc.h"
@@ -12,20 +15,11 @@
 #include "../core/value_vector_root_scope.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../avm1/coercion.hpp"
-#include "../avm2/bound_method.hpp"
 #include <cmath>
 #include <new>
-#include <limits>
 
 namespace
 {
-
-
-/* Reject lifecycle phases before linking roots, running coercion or touching clock state. */
-bool usable(FVM_Context *c)
-{
-    return c && !c->destroying && !c->gc_collecting && !c->gc_releasing;
-}
 
 
 /* Initialize builtin outputs and enforce availability at invocation, including install-before-load. */
@@ -36,36 +30,11 @@ FVM_Result prepare(FVM_Context *c, unsigned version, unsigned count, const FVM_V
         return FVM_INVALID_ARGUMENT;
     }
     fvm_value_undefined(out);
-    if (!usable(c) || (count && !args))
+    if (!fvm_timer_owner(c) || (count && !args))
     {
         return FVM_INVALID_ARGUMENT;
     }
     return c->swf_loaded && c->swf_info.version < version ? FVM_UNSUPPORTED : FVM_OK;
-}
-
-
-/* [GC:] Snapshot borrowed strings and validate same-context objects before retaining a value. */
-FVM_Result append(FVM_Context *c, FVM_ScheduledCall &record, const FVM_Value &value, FVM_ExecutionWorkScope &work)
-{
-    FVM_Result valid = fvm_validate_value(c, &value);
-    if (valid != FVM_OK)
-    {
-        return valid;
-    }
-    size_t length = value.type == FVM_VALUE_STRING ? fvm_string_size(value) : 0;
-    if (value.type == FVM_VALUE_STRING)
-    {
-        for (size_t i = 0; i < length; ++i)
-        {
-            FVM_Result charged = work.step();
-            if (charged != FVM_OK)
-            {
-                return charged;
-            }
-        }
-    }
-    record.values.push_back(value);
-    return fvm_native_result(c, FVM_OK, &record.values[record.values.size() - 1]);
 }
 
 
@@ -111,19 +80,19 @@ FVM_Result schedule(FVM_Context *c, unsigned count, const FVM_Value *args, FVM_V
 
         /* [GC:] Retain copied values through user delay conversion and all partial preparation. */
         FVM_ValueVectorRootScope roots(c, record.values);
-        result = append(c, record, args[0], work);
+        result = fvm_timer_snapshot(c, record, args[0], work);
         FVM_Value name;
         fvm_value_undefined(&name);
         if (result == FVM_OK)
         {
-            result = append(c, record, method ? args[1] : name, work);
+            result = fvm_timer_snapshot(c, record, method ? args[1] : name, work);
         }
         for (unsigned i = offset; result == FVM_OK && i < count; ++i)
         {
             result = work.step();
             if (result == FVM_OK)
             {
-                result = append(c, record, args[i], work);
+                result = fvm_timer_snapshot(c, record, args[i], work);
             }
         }
         if (result != FVM_OK)
@@ -145,44 +114,13 @@ FVM_Result schedule(FVM_Context *c, unsigned count, const FVM_Value *args, FVM_V
         record.posted = posted;
         record.repeat = repeat;
         record.method = method;
-        if (c->scheduled_calls.size() >= FVM_TIMERS_MAX_PENDING || c->last_timer_id == FVM_TIMERS_MAX_ID)
+        unsigned long id = 0;
+        result = fvm_timer_publish(c, record, work, id);
+        if (result == FVM_OK)
         {
-            return FVM_ERROR;
+            fvm_value_number(out, (double)id);
         }
-        record.deadline = 0;
-        if (!posted)
-        {
-            FVM_Value clock;
-            result = fvm_exec_get_time(c, &clock);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            record.deadline = c->timer_elapsed_ms + record.delay;
-            if (!(record.deadline > c->timer_elapsed_ms))
-            {
-                return FVM_UNSUPPORTED;
-            }
-        }
-        result = work.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        FVM_ScheduledCall *published = new FVM_ScheduledCall(record);
-        unsigned long id = c->last_timer_id + 1;
-        try
-        {
-            c->scheduled_calls[id] = published;
-        }
-        catch (...)
-        {
-            delete published;
-            throw;
-        }
-        c->last_timer_id = id;
-        fvm_value_number(out, (double)id);
-        return FVM_OK;
+        return result;
     }
     catch (const std::bad_alloc &)
     {
@@ -219,23 +157,12 @@ FVM_Result cancel(FVM_Context *c, unsigned count, const FVM_Value *args, FVM_Val
         {
             return FVM_OK;
         }
-        fvm_detail::map<unsigned long, FVM_ScheduledCall *>::iterator found =
-            c->scheduled_calls.find((unsigned long)id);
-        if (found == c->scheduled_calls.end())
+        FVM_ScheduledCall *record = fvm_timer_pending(c, (unsigned long)id);
+        if (record && record->values[0].object->resource_kind == FVM_RESOURCE_AVM2_TIMER)
         {
             return FVM_OK;
         }
-        for (size_t i = 0; i < found->second->values.size() + c->scheduled_calls.size(); ++i)
-        {
-            result = work.step();
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-        }
-        delete found->second;
-        c->scheduled_calls.erase((unsigned long)id);
-        return FVM_OK;
+        return fvm_timer_cancel(c, (unsigned long)id, work);
     }
     catch (const std::bad_alloc &)
     {
@@ -244,47 +171,6 @@ FVM_Result cancel(FVM_Context *c, unsigned count, const FVM_Value *args, FVM_Val
 }
 
 
-/* Sample elapsed time only if the context owns a timed callback. Posts use
- * deadline zero and the next poll snapshot. The queue is owner-local and
- * bounded by FVM_TIMERS_MAX_PENDING. Return the platform clock status. */
-FVM_Result sample_scheduled_clock(FVM_Context *c)
-{
-    for (fvm_detail::map<unsigned long, FVM_ScheduledCall *>::const_iterator it = c->scheduled_calls.begin();
-         it != c->scheduled_calls.end(); ++it)
-    {
-        if (!it->second->posted)
-        {
-            FVM_Value clock;
-            return fvm_exec_get_time(c, &clock);
-        }
-    }
-    return FVM_OK;
-}
-
-
-/* Prevent nested polls and context teardown throughout snapshot construction and delivery. */
-class DispatchScope
-{
-    FVM_Context *context_;                           /* Owning context whose active delivery flag is borrowed. */
-    DispatchScope(const DispatchScope &);            /* Keep flag ownership unique. */
-    DispatchScope &operator=(const DispatchScope &); /* Keep restoration nesting unambiguous. */
-
-  public:
-
-
-    /* Enter after checking the context and rejecting a previous active poll. */
-    explicit DispatchScope(FVM_Context *c) : context_(c)
-    {
-        c->timers_dispatching = true;
-    }
-
-
-    /* Restore on normal return, callback status and allocation unwinding. */
-    ~DispatchScope()
-    {
-        context_->timers_dispatching = false;
-    }
-};
 }
 
 
@@ -329,194 +215,6 @@ void fvm_timers_cleanup(FVM_Context *c)
         delete it->second;
     }
     c->scheduled_calls.clear();
-}
-
-
-/* Return a capped, upward-rounded wakeup hint without mutating or invoking pending calls. */
-extern "C" FVM_Result
-fvm_timers_next_delay(FVM_Context *c, unsigned long max_wait_ms, unsigned long *wait_ms, int *pending)
-{
-    if (!usable(c) || !wait_ms || !pending)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-
-
-    FVM_ExecutionWorkScope work(c);
-    unsigned long wait = max_wait_ms;
-    if (!c->scheduled_calls.empty())
-    {
-        FVM_Result result = sample_scheduled_clock(c);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        /* Start with a real deadline: large elapsed values can round an accepted delay upward. */
-        double nearest = c->scheduled_calls.begin()->second->deadline - c->timer_elapsed_ms;
-        for (fvm_detail::map<unsigned long, FVM_ScheduledCall *>::iterator it = c->scheduled_calls.begin();
-             it != c->scheduled_calls.end();
-             ++it)
-        {
-            result = work.step();
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            double remaining = it->second->deadline - c->timer_elapsed_ms;
-            if (remaining < nearest)
-            {
-                nearest = remaining;
-            }
-        }
-        /* A due record returns zero; submillisecond remainders must not cause an early busy loop. */
-        double rounded = nearest <= 0 ? 0 : std::ceil(nearest);
-        /* Keep conversion inside the host integer range, including unusually large clock steps. */
-        if (rounded < (double)std::numeric_limits<unsigned long>::max())
-        {
-            unsigned long candidate = (unsigned long)rounded;
-            if (candidate < wait)
-            {
-                wait = candidate;
-            }
-        }
-    }
-    /* Publish both outputs only after the entire clock/scan/work operation succeeds. */
-    *wait_ms = wait;
-    *pending = c->scheduled_calls.empty() ? 0 : 1;
-    return FVM_OK;
-}
-
-
-/* Snapshot eligibility once, then consume/rearm each still-live call before invoking user code. */
-extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
-{
-    if (!usable(c) || !delivered || c->timers_dispatching || c->avm2_running)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *delivered = 0;
-    FVM_Result exchanged = fvm_async_tasks_exchange(c, true);
-    if (exchanged != FVM_OK)
-    {
-        return exchanged;
-    }
-    fvm_async_tasks_reap(c, false);
-    try
-    {
-
-
-        DispatchScope dispatch(c);
-        c->async_event_pending = false;
-
-        const FVM_Result sound = fvm_script_sound_poll(c);
-        if (sound != FVM_OK)
-        {
-            return sound;
-        }
-
-        FVM_ExecutionWorkScope work(c);
-        if (c->scheduled_calls.empty())
-        {
-            fvm_async_tasks_exchange(c, false);
-            return FVM_OK;
-        }
-        FVM_Result result = sample_scheduled_clock(c);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        const double now = c->timer_elapsed_ms;
-        fvm_detail::vector<unsigned long> due;
-        for (fvm_detail::map<unsigned long, FVM_ScheduledCall *>::iterator it = c->scheduled_calls.begin();
-             it != c->scheduled_calls.end();
-             ++it)
-        {
-            result = work.step();
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            if (it->second->deadline <= now)
-            {
-                due.push_back(it->first);
-            }
-        }
-        for (size_t i = 0; i < due.size(); ++i)
-        {
-            fvm_detail::map<unsigned long, FVM_ScheduledCall *>::iterator found = c->scheduled_calls.find(due[i]);
-            if (found == c->scheduled_calls.end())
-            {
-                continue;
-            }
-            result = work.step();
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            /* Precharge the bounded active snapshot before any consumption or rearming. */
-            for (size_t j = 0;
-                 j < found->second->values.size() + (found->second->repeat ? 0 : c->scheduled_calls.size());
-                 ++j)
-            {
-                result = work.step();
-                if (result != FVM_OK)
-                {
-                    return result;
-                }
-            }
-
-
-            FVM_ScheduledCall active(*found->second);
-
-
-            /* [GC:] Active arguments and target survive self-cancellation and collecting callbacks. */
-            FVM_ValueVectorRootScope roots(c, active.values);
-            if (active.repeat)
-            {
-                double next = now + active.delay;
-                if (!(next > now))
-                {
-                    return FVM_UNSUPPORTED;
-                }
-                found->second->deadline = next;
-            }
-            else
-            {
-                delete found->second;
-                c->scheduled_calls.erase(due[i]);
-            }
-            ++*delivered;
-            FVM_Value ignored;
-            unsigned argc = (unsigned)(active.values.size() - FVM_TIMERS_ARGUMENT_OFFSET);
-            const FVM_Value *argv = argc ? &active.values[FVM_TIMERS_ARGUMENT_OFFSET] : 0;
-
-
-            FVM_StageUpdateEventScope redraw(c, active.repeat || active.posted);
-            if (active.method)
-            {
-                result = fvm_exec_call_method(c, 0, &active.values[0], &active.values[1], 0, argc, argv, &ignored);
-            }
-            else if (active.posted && active.values[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION)
-            {
-                result = fvm_avm2::deliver_function(active.values[0].object, argc, argv, work);
-            }
-            else
-            {
-                result = fvm_function_invoke(c, active.values[0].object, 0, argc, argv, &ignored);
-            }
-            if (result != FVM_OK)
-            {
-                fvm_async_tasks_exchange(c, false);
-                return result;
-            }
-        }
-        fvm_async_tasks_exchange(c, false);
-        return FVM_OK;
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
 }
 
 
@@ -599,7 +297,7 @@ FVM_Result fvm_builtin_async_cancel(FVM_Context *c, FVM_Object *, unsigned count
  * callbacks have process-local code identity; they are not serialized closures. */
 extern "C" FVM_Result fvm_async_install(FVM_Context *c)
 {
-    if (!usable(c))
+    if (!fvm_timer_owner(c))
     {
         return FVM_INVALID_ARGUMENT;
     }

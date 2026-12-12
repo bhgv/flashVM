@@ -101,7 +101,10 @@ Stage получает `ENTER_FRAME` после тика основного фи
 встроенных шрифтов и морфинга. У ресурсов действуют ограничения тех же
 декодеров, что использует AVM1. `DisplayObject.mask` использует общую нативную
 связь маски для отрисовки и поиска цели ввода. Для символов с классом `SymbolClass`
-пока поддерживается `DefineSprite`. Скриптовые классы `BitmapData`, `TextField`
-и медиаплеер остаются в плане. [Приём тегов](../src/swf/avm2_profile.cpp) · [Проверка bitmap-заливки](../tests/avm2_authored_bitmap.cpp)
+пока поддерживается `DefineSprite`. Из скрипта можно создать `BitmapData` и
+использовать её в `Bitmap` и `Graphics.beginBitmapFill`. Остаются `TextField`,
+медиаплеер и привязка `SymbolClass` для авторских растров.
+[API растров](AVM2_BITMAP_TIMER.ru.md#bitmapdata-и-bitmap) ·
+[Приём тегов](../src/swf/avm2_profile.cpp) · [Проверка bitmap-заливки](../tests/avm2_authored_bitmap.cpp)
 
 [Сборка тестовых фильмов](../tests/fixtures/avm2/README.ru.md#сцены-и-события)

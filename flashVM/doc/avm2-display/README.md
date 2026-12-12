@@ -51,6 +51,11 @@ have a separate reference. [Build the test movies](../../tests/fixtures/avm2/REA
 
 [beginGradientFill](beginGradientFill.md) · [lineGradientStyle](lineGradientStyle.md)
 
+### Bitmaps and geometry
+
+[Bitmap, BitmapData and beginBitmapFill](../AVM2_BITMAP_TIMER.md#bitmapdata-and-bitmap) ·
+[Point, Rectangle, transforms, bounds and hits](../AVM2_BITMAP_TIMER.md#geometry)
+
 ### Matrix
 
 [Matrix](Matrix.md) · [createGradientBox](createGradientBox.md) · [createBox](createBox.md) · [clone](clone.md) · [concat](concat.md) · [identity](identity.md) · [rotate](rotate.md) · [scale](scale.md) · [translate](translate.md)

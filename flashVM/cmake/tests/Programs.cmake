@@ -102,14 +102,16 @@ function(fvm_add_program source)
             add_test(NAME ${target} COMMAND ${target})
         endif()
         set_tests_properties(${target} PROPERTIES TIMEOUT 30)
-        if(target STREQUAL "flashvm_examples_frontends_headless_main" OR
+        if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
+              target STREQUAL "flashvm_tests_avm2_timers" OR
+              target STREQUAL "flashvm_examples_frontends_headless_main" OR
               target STREQUAL "flashvm_tests_avm1_local_connection_ipc" OR
               target STREQUAL "flashvm_tests_jit_macos_native" OR
               target STREQUAL "flashvm_tests_jit_windows_unwind" OR
               target STREQUAL "flashvm_tests_jit_macos_arm64_port" OR
               target STREQUAL "flashvm_tests_jit_macos_arm64_native" OR
               target STREQUAL "flashvm_tests_jit_native_instances")
-            # Unavailable native platforms or the headless example raster backend skip explicitly.
+            # Missing source-built movies, host capabilities or JIT backends skip explicitly.
             set_tests_properties(${target} PROPERTIES SKIP_RETURN_CODE 77)
         endif()
         if(target STREQUAL "flashvm_tests_avm1_clone_sprite_allocation" OR

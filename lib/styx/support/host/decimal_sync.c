@@ -43,8 +43,8 @@ static void checked(int status)
  * прежнюю семантику преобразования/errno/округления; кэши защищены одним mutex. */
 
 
-/* [standalone-contract:strtod]
- * EN: strtod: host/decimal_sync implementation and native state.
+/* [standalone-contract:styx_hosted_strtod]
+ * EN: styx_hosted_strtod: host/decimal_sync implementation and native state.
  * RU: strtod: реализация host/decimal_sync и нативное состояние.
  * text (const char *text): Referenced value of the declared type; lifetime and input/output effects remain those of the implementation.
  * RU: Ссылка на значение объявленного типа; время жизни и input/output-эффекты соответствуют реализации.
@@ -55,7 +55,7 @@ static void checked(int status)
  * Ownership/threading: retain the original contract immediately above and the public header's requirements.
  * Владение/потоки: действуют исходный контракт выше и требования публичного header.
  */
-double strtod(const char *text, char **end)
+double styx_hosted_strtod(const char *text, char **end)
 {
     checked(pthread_mutex_lock(&decimal_mutex));
     double result = limbo_decimal_strtod_unlocked(text, end);

@@ -143,4 +143,5 @@
 #define FVM_RESOURCE_AVM2_FRAME_LABEL 93 /* Readonly AS3 frame label and its relative number. */
 #define FVM_RESOURCE_AVM2_STAGE 94 /* AS3 view of the host stage and presented root. */
 #define FVM_RESOURCE_AVM2_EVENT_DISPATCHER 95 /* AS3 EventDispatcher with local listener state. */
+#define FVM_RESOURCE_AVM2_TIMER 96 /* AS3 Timer with an owner-local registration and listeners. */
 #endif

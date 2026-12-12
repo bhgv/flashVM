@@ -3,6 +3,7 @@
  * RU: Вызывать методы и конструкторы AVM2 на удерживаемых получателях в их лексическом домене.
  */
 #include "activation.hpp"
+#include "bitmap.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
 #include "display_list.hpp"
@@ -17,6 +18,7 @@
 #include "regexp.hpp"
 #include "scene.hpp"
 #include "timeline_scenes.hpp"
+#include "timer.hpp"
 #include "scalar_classes.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
@@ -79,10 +81,18 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return MatrixOperation(*this).construct(count, args, out);
         }
-        if (builtin == NativeEvent || builtin == NativeEventDispatcher ||
+        if (builtin == NativeBitmapData || builtin == NativeBitmap || builtin == NativePoint || builtin == NativeRectangle)
+        {
+            return BitmapOperation(*this).construct(builtin, count, args, out);
+        }
+        if (builtin == NativeEvent || builtin == NativeEventDispatcher || builtin == NativeTimerEvent ||
             builtin == NativeMouseEvent || builtin == NativeKeyboardEvent)
         {
             return EventOperation(*this).construct(builtin, count, args, out);
+        }
+        if (builtin == NativeTimer)
+        {
+            return TimerOperation(*this).construct(count, args, out);
         }
         if (builtin == NativeFrameLabel)
         {
@@ -228,7 +238,8 @@ static bool core_receiver(FVM_Context *context, const FVM_Value &receiver)
     const GlobalNative id = builtin_class_id(context, receiver);
     return receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
-        matrix_value(context, receiver) || graphics_owner(context, receiver) ||
+        matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
+        bitmap_value_type(context, receiver) != AnyType ||
         id == NativeString || id == NativeMath || id == NativeDate;
 }
 
@@ -325,6 +336,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     else if (native_global && binding.native == NativeTrace)
     {
         result = trace_values(ins.arguments, args);
+    }
+    else if (native_global && is_timer_utility(binding.native))
+    {
+        result = TimerOperation(*this).utility(binding.native, ins.arguments, args, value);
     }
     else if (native_global && binding.native == NativeArray)
     {

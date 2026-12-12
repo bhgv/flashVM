@@ -1,0 +1,106 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Draw live BitmapData via Bitmap, Graphics and a transformed bitmap draw.
+ * RU: Рисовать живой BitmapData через Bitmap, Graphics и draw с матрицей.
+ */
+package demo
+{
+    import flash.display.Bitmap;
+    import flash.display.BitmapData;
+    import flash.display.MovieClip;
+    import flash.display.PixelSnapping;
+    import flash.display.Shape;
+    import flash.events.Event;
+    import flash.geom.Matrix;
+    import flash.geom.Point;
+    import flash.geom.Rectangle;
+
+    public class BitmapsMovie extends MovieClip
+    {
+        private var texture:BitmapData; /* Mutable pixels shared by the two displays. */
+        private var view:Bitmap;        /* Display acquiring a new texture on frame three. */
+        private var replacement:BitmapData; /* Independent replacement with opaque blue pixels. */
+        private var frame:int;          /* Number of received ENTER_FRAME events. */
+
+        /* EN: Exercise typed pixel operations and install both display paths.
+         * RU: Проверить типизированные операции над пикселями и создать два варианта отрисовки. */
+        public function BitmapsMovie()
+        {
+            texture = new BitmapData(4, 3, true, 0xff112233);
+            var area:Rectangle = texture.rect;
+            trace("rect|" + area.width + "|" + area.height + "|" + (area.containsPoint(new Point(1, 1))));
+            texture.setPixel32(1, 1, 0x80607080);
+            texture.setPixel(1, 1, 0xa0b0c0);
+            trace("alpha|" + (texture.getPixel32(1, 1) === uint(0x80a0b0c0) && texture.getPixel(9, 9) === 0));
+            var copy:BitmapData = texture.clone();
+            copy.fillRect(new Rectangle(0, 0, 2, 1), 0xffaa2200);
+            texture.copyPixels(copy, new Rectangle(0, 0, 2, 1), new Point(0, 1));
+            trace("copy|" + (texture.getPixel(0, 1) === 0xaa2200 && texture.getPixel(0, 0) === 0x112233));
+            checkRegions(copy);
+            var target:BitmapData = new BitmapData(8, 6, false, 0xff000000);
+            target.draw(copy, new Matrix(1, 0, 0, 1, 3, 1));
+            trace("draw|" + (target.getPixel32(3, 1) === uint(0xffaa2200) && target.getPixel(2, 1) === 0));
+            target.dispose();
+            try
+            {
+                target.getPixel(0, 0);
+            }
+            catch (e:ArgumentError)
+            {
+                trace("disposed|" + e.errorID);
+            }
+
+            view = new Bitmap(texture, PixelSnapping.NEVER, false);
+            view.x = 4;
+            view.y = 6;
+            addChild(view);
+            var tile:Shape = new Shape();
+            tile.graphics.beginBitmapFill(texture, new Matrix(1, 0, 0, 1, 12, 4));
+            tile.graphics.drawRect(12, 4, 4, 3);
+            tile.graphics.endFill();
+            addChild(tile);
+            var world:Point = view.localToGlobal(new Point(1, 1));
+            var local:Point = view.globalToLocal(world);
+            var bounds:Rectangle = view.getBounds(stage);
+            trace("view|" + (view.bitmapData === texture) + "|" + view.pixelSnapping +
+                "|" + world.x + "|" + world.y + "|" + local.x + "|" + bounds.x + "|" + bounds.width);
+            trace("hit|" + view.hitTestPoint(5, 7, true) + "|" + view.hitTestObject(tile));
+            replacement = new BitmapData(2, 2, false, 0xff0000ff);
+            addEventListener(Event.ENTER_FRAME, update);
+        }
+
+
+        /* EN: Exercise bounded color queries and pixel writes using the independent source bitmap.
+         * RU: Проверить цветовые области и запись пикселей с независимым источником source. */
+        private function checkRegions(source:BitmapData):void
+        {
+            var red:Rectangle = source.getColorBoundsRect(0xffffff, 0xaa2200);
+            var target:BitmapData = new BitmapData(4, 3, false, 0);
+            var origin:Point = new Point();
+            var changed:uint = target.threshold(source, source.rect, origin, "==", 0xaa2200, 0xff006633, 0xffffff);
+            trace("threshold|" + red.x + "|" + red.y + "|" + red.width + "|" + red.height +
+                "|" + changed + "|" + (target.getPixel(1, 0) === 0x006633 && target.getPixel(2, 0) === 0));
+            target.merge(source, source.rect, origin, 256, 0, 0, 0);
+            trace("merge|" + (target.getPixel(1, 0) === 0xaa6633 && target.getPixel(2, 0) === 0x110000));
+            target.noise(19, 42, 42, 7, true);
+            trace("noise|" + (target.getPixel32(2, 1) === uint(0xff2a2a2a)));
+        }
+
+        /* EN: Change a shared pixel, then switch only the Bitmap display to a new source.
+         * RU: Изменить общий пиксель, затем сменить источник только у Bitmap. */
+        private function update(e:Event):void
+        {
+            ++frame;
+            if (frame === 2)
+            {
+                texture.setPixel32(0, 0, 0xffee5566);
+                trace("changed");
+            }
+            else if (frame === 3)
+            {
+                view.bitmapData = replacement;
+                view.smoothing = true;
+                trace("replaced|" + (view.bitmapData === replacement && view.smoothing));
+            }
+        }
+    }
+}

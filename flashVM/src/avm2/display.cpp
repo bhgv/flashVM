@@ -4,6 +4,7 @@
  */
 #include "host_bindings.hpp"
 #include "abc_ids.h"
+#include "bitmap.hpp"
 #include "bound_method.hpp"
 #include "display_list.hpp"
 #include "events.hpp"
@@ -74,6 +75,7 @@ bool has_display_property(const FVM_Value &name, bool movieclip)
 {
     return load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
+        bitmap_display_property(name) ||
         load_name(name, "graphics") || input_property(name) || (movieclip && has_timeline_property(name)) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
@@ -90,6 +92,10 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (load_name(name, "graphics"))
     {
         return display_graphics(clip, out);
+    }
+    if (bitmap_display_property(name))
+    {
+        return read_bitmap_display(*clip, name, out);
     }
     if (load_name(name, "mask"))
     {

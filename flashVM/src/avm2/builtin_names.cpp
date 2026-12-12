@@ -5,6 +5,7 @@
 #include "builtin_names.hpp"
 #include "abc_ids.h"
 #include "host_bindings.hpp"
+#include "timer.hpp"
 #include <cstring>
 
 namespace fvm_avm2
@@ -150,6 +151,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
     };
     const ClassName classes[] = {
         {UtilsPackage, "ByteArray", NativeByteArray, ByteArrayType},
+        {UtilsPackage, "Timer", NativeTimer, TimerType},
         {UtilsPackage, "Endian", NativeEndian, AnyType},
         {UtilsPackage, "IDataInput", NativeDataInput, DataInputType},
         {UtilsPackage, "IDataOutput", NativeDataOutput, DataOutputType},
@@ -163,6 +165,12 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {DisplayPackage, "SpreadMethod", NativeSpreadMethod, AnyType},
         {DisplayPackage, "InterpolationMethod", NativeInterpolationMethod, AnyType},
         {GeomPackage, "Matrix", NativeMatrix, MatrixType},
+        {GeomPackage, "Point", NativePoint, PointType},
+        {GeomPackage, "Rectangle", NativeRectangle, RectangleType},
+        {DisplayPackage, "BitmapData", NativeBitmapData, BitmapDataType},
+        {DisplayPackage, "Bitmap", NativeBitmap, BitmapType},
+        {DisplayPackage, "PixelSnapping", NativePixelSnapping, AnyType},
+        {DisplayPackage, "IBitmapDrawable", NativeBitmapDrawable, BitmapDrawableType},
         {DisplayPackage, "Sprite", NativeSprite, SpriteType},
         {DisplayPackage, "MovieClip", NativeMovieClip, MovieClipType},
         {DisplayPackage, "Scene", NativeScene, SceneType},
@@ -176,7 +184,8 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {EventsPackage, "IOErrorEvent", NativeIOErrorEvent, IOErrorEventType},
         {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType},
         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
-        {EventsPackage, "KeyboardEvent", NativeKeyboardEvent, KeyboardEventType}
+        {EventsPackage, "KeyboardEvent", NativeKeyboardEvent, KeyboardEventType},
+        {EventsPackage, "TimerEvent", NativeTimerEvent, TimerEventType}
     };
     for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); ++i)
     {
@@ -186,6 +195,15 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
             out.native = klass.native;
             out.type = klass.type;
             out.builtin_type = klass.type != AnyType;
+            return;
+        }
+    }
+    if (packages & UtilsPackage)
+    {
+        const GlobalNative utility = timer_utility(text);
+        if (utility != NoNative)
+        {
+            out.native = utility;
             return;
         }
     }

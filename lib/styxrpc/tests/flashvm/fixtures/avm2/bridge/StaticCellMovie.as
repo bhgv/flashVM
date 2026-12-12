@@ -1,9 +1,10 @@
 // Copyright (c) 2026 bhgv
-// EN: Exchange cells and schedule an extracted static method via Async.post.
-// RU: Обменяться ячейками и запланировать извлечённый статический метод через Async.post.
+// EN: Carry a live cell through setTimeout and an extracted method via Async.post.
+// RU: Передать живую ячейку через setTimeout и вызвать извлечённый метод через Async.post.
 package bridge
 {
     import flash.display.MovieClip;
+    import flash.utils.setTimeout;
     import flashvm.Async;
     import flashvm.Channel;
     import flashvm.Ref;
@@ -21,7 +22,15 @@ package bridge
             wire.send(own);
             wire.recv();
             wire.send(change.increase(own, 1));
-            StaticCellRelay.pending = wire.recv() as Ref;
+            setTimeout(queueReply, 1, wire.recv() as Ref);
+        }
+
+
+        // EN: Keep the received lease in the static slot before posting the reply.
+        // RU: Сохранить полученную аренду в статическом слоте перед отложенным ответом.
+        private static function queueReply(lease:Ref):void
+        {
+            StaticCellRelay.pending = lease;
             Async.post(StaticCellRelay.sendBack);
         }
     }

@@ -1,0 +1,90 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Expose native bitmap and geometry storage to AS3 and its display tree.
+ * RU: Предоставить AS3 и дереву сцены нативные изображения и геометрию.
+ */
+#ifndef FVM_AVM2_BITMAP_HPP
+#define FVM_AVM2_BITMAP_HPP
+#include "names.hpp"
+
+namespace fvm_avm2
+{
+class Activation; /* Rooted operands and normal AS3 coercion. */
+
+
+/* EN: Classify a local BitmapData, Point or Rectangle. Return AnyType for other values.
+ * RU: Распознать локальный BitmapData, Point или Rectangle. Для других значений вернуть AnyType. */
+Type bitmap_value_type(FVM_Context *context, const FVM_Value &value);
+
+
+/* EN: Read a supported asset property from a same-context receiver.
+ * RU: Прочитать поддерживаемое свойство ресурса своего контекста. */
+FVM_Result read_bitmap_value(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, FVM_Value &out);
+
+
+/* EN: Return the method arity on the supported asset type, or NO_METHOD.
+ * RU: Вернуть число параметров метода для типа ресурса либо NO_METHOD. */
+size_t bitmap_arity(Type type, const FVM_Value &name);
+
+
+/* [GC:] EN: Adapt a rooted AS3 Matrix to the shared native bitmap API. Pass null through.
+ * RU: Подготовить удерживаемую Matrix AS3 для общего API изображений. Null проходит как есть. */
+FVM_Result bitmap_matrix(FVM_Context *context, FVM_Value &matrix);
+
+
+/* EN: Check whether name accesses the rendering state of an AS3 Bitmap node.
+ * RU: Проверить, относится ли name к состоянию отрисовки узла Bitmap AS3. */
+bool bitmap_display_property(const FVM_Value &name);
+
+
+/* EN: Read Bitmap's source, snapping or smoothing without borrowing pixel memory.
+ * RU: Прочитать источник, привязку к пикселям или сглаживание Bitmap без заимствования буфера. */
+FVM_Result read_bitmap_display(FVM_Object &clip, const FVM_Value &name, FVM_Value &out);
+
+
+/* [GC:] EN: Return a canonical string PixelSnapping constant for the checked class key.
+ * RU: Вернуть каноническую строковую константу PixelSnapping по проверенному ключу. */
+FVM_Result read_pixel_snapping(FVM_Context *context, const FVM_Value &name, FVM_Value &out);
+
+
+/* [GC:] EN: Adapt typed asset calls without duplicating pixel algorithms.
+ * RU: Связать типизированные вызовы ресурсов без дублирования алгоритмов изображений. */
+class BitmapOperation
+{
+    Activation &frame_; /* Live AS3 receiver, operands and pending exceptions. */
+
+  public:
+
+
+    /* EN: Borrow the active frame. / RU: Заимствовать активный кадр. */
+    explicit BitmapOperation(Activation &frame) : frame_(frame)
+    {
+    }
+
+
+    /* [GC:] EN: Allocate one native Bitmap, BitmapData, Point or Rectangle from a checked signature.
+     * RU: Создать Bitmap, BitmapData, Point или Rectangle по проверенной сигнатуре. */
+    FVM_Result construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Apply a typed operation to a rooted bitmap or geometry value.
+     * RU: Выполнить типизированную операцию у удерживаемого изображения или геометрии. */
+    FVM_Result method(FVM_Object &object, Type type, const FVM_Value &name, size_t count, const FVM_Value *args,
+                       FVM_Value &out);
+
+
+    /* [GC:] EN: Coerce and write a checked asset or Bitmap display property.
+     * RU: Привести и записать проверенное свойство ресурса или Bitmap. */
+    FVM_Result write(FVM_Object &object, const FVM_Value &name, const FVM_Value &value);
+};
+
+
+/* [GC:] EN: Build and style a Bitmap node using the current movie library and converted args.
+ * RU: Создать и оформить узел Bitmap из текущего словаря фильма и приведённых args. */
+FVM_Result new_bitmap_display(class Script &script, const FVM_Value *args, FVM_Value &out);
+
+
+/* [GC:] EN: Publish a converted rendering property on the retained Bitmap clip.
+ * RU: Опубликовать приведённое свойство отрисовки в удерживаемом клипе Bitmap. */
+FVM_Result write_bitmap_display(FVM_Object &clip, const FVM_Value &name, const FVM_Value &value);
+}
+#endif

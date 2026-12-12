@@ -3,6 +3,7 @@
  * RU: Исполнять проверенный доступ к членам скрипта и экземпляра и их вызовы.
  */
 #include "activation.hpp"
+#include "bitmap.hpp"
 #include "stage.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
@@ -15,6 +16,7 @@
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
+#include "timer.hpp"
 #include "../standard/movieclip_storage.hpp"
 
 namespace fvm_avm2
@@ -429,6 +431,16 @@ FVM_Result Activation::property(const Instruction &ins)
         else if (!super && matrix_value(script_.context, receiver))
         {
             result = MatrixOperation(*this).write(*receiver.object, binding.member, value);
+        }
+        else if (!super && timer_value(script_.context, receiver))
+        {
+            result = TimerOperation(*this).write(*receiver.object, binding.member, value);
+        }
+        else if (!super && receiver.type == FVM_VALUE_OBJECT &&
+                 (bitmap_value_type(script_.context, receiver) != AnyType ||
+                  (bitmap_display_property(binding.member) && display_matches(receiver.object, BitmapType))))
+        {
+            result = BitmapOperation(*this).write(*receiver.object, binding.member, value);
         }
         else if (!super && builtin_class_id(script_.context, receiver) == NativeByteArray &&
                  core_name(binding.member, "defaultObjectEncoding"))

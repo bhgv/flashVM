@@ -4621,6 +4621,16 @@ FVM_Result fvm_movieclip_world_bounds(FVM_Context *c, FVM_Object *clip, FVM_Path
 }
 
 
+/* EN/RU: See movieclip_state.hpp. / См. movieclip_state.hpp. */
+FVM_Result fvm_movieclip_query_bounds(FVM_Context *context, FVM_Object *clip, const FVM_Affine &space,
+                                     bool transform, bool stroke, FVM_PathBounds &out)
+{
+    std::memset(&out, 0, sizeof(out));
+    bool any = false;
+    return bounds(context, clip, space, stroke, out, any, 0, false, transform);
+}
+
+
 /* Read painted world-space geometry under the caller's collector barrier. */
 FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *c, FVM_Object *clip, double x, double y, bool &yes)
 {

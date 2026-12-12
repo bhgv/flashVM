@@ -67,6 +67,8 @@ enum LoaderEvent
     MouseWheel,   /* The host supplied a wheel delta. */
     KeyDown,      /* A repeat or new press of a key. */
     KeyUp,        /* A key release. */
+    TimerTick,    /* The owner poll delivered one elapsed Timer period. */
+    TimerComplete,/* A finite Timer delivered its final tick. */
     LoadUnknown   /* No supported event matches. */
 };
 

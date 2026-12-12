@@ -41,8 +41,10 @@ libstyxrpc с параметрами `STYXRPC_DISVM_SOURCE`, `STYXRPC_DISVM_BUIL
 ## Тест статического вызова
 
 [StaticCellMovie.as](bridge/StaticCellMovie.as) кладёт именованный `Channel`
-и полученный `Ref` в поля класса [StaticCellRelay](bridge/StaticCellRelay.as).
-Фильм планирует извлечённый метод через [Async.post](stubs/flashvm/Async.as).
+в поле класса [StaticCellRelay](bridge/StaticCellRelay.as). Полученный `Ref`
+передаётся как удерживаемый [аргумент setTimeout](../../../../../../flashVM/doc/AVM2_BITMAP_TIMER.ru.md#timer-и-отложенные-вызовы).
+Таймер сохраняет аренду в классе и планирует извлечённый метод через
+[Async.post](stubs/flashvm/Async.as).
 Вызов у владельца меняет ячейку Limbo и возвращает аренду по каналу.
 Соберите фильм из этого каталога с указанными выше настройками Flex.
 

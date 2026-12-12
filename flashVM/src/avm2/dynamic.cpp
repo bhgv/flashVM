@@ -3,6 +3,7 @@
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
 #include "activation.hpp"
+#include "bitmap.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
 #include "display_list.hpp"
@@ -15,6 +16,7 @@
 #include "instance.hpp"
 #include "loader.hpp"
 #include "regexp.hpp"
+#include "timer.hpp"
 #include "flashvm/property.h"
 
 namespace fvm_avm2
@@ -42,7 +44,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     const GlobalNative builtin = builtin_class_id(context, receiver);
     FVM_Object *date = fvm_date_calendar::native(context, receiver);
     FVM_Object *matrix = matrix_value(context, receiver);
-    if (date || matrix || graphics_owner(context, receiver) || regex_pattern(context, receiver) || byte_array(context, receiver))
+    FVM_Object *timer = timer_value(context, receiver);
+    const Type bitmap = bitmap_value_type(context, receiver);
+    if (date || matrix || timer || bitmap != AnyType || graphics_owner(context, receiver) ||
+        regex_pattern(context, receiver) || byte_array(context, receiver))
     {
         FVM_Value name = key;
         const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -52,7 +57,8 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         }
         if (!assigned)
         {
-            return read_core_property(receiver, name, out);
+            const FVM_Result read = read_core_property(receiver, name, out);
+            return read == FVM_NOT_FOUND && timer ? read_display_member(script_, receiver, name, true, out) : read;
         }
         if (date)
         {
@@ -61,6 +67,14 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         if (matrix)
         {
             return MatrixOperation(*this).write(*matrix, name, *assigned);
+        }
+        if (timer)
+        {
+            return TimerOperation(*this).write(*timer, name, *assigned);
+        }
+        if (bitmap != AnyType)
+        {
+            return BitmapOperation(*this).write(*receiver.object, name, *assigned);
         }
         if (graphics_owner(context, receiver))
         {
@@ -96,7 +110,8 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     if (!assigned && (receiver.type == FVM_VALUE_STRING || builtin == NativeMath || builtin == NativeString ||
         builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray || builtin == NativeEndian ||
-        builtin == NativeByteArray || builtin == NativeObjectEncoding || builtin == NativeDate || gradient_option_class(builtin)))
+        builtin == NativeByteArray || builtin == NativeObjectEncoding || builtin == NativeDate ||
+        builtin == NativePixelSnapping || gradient_option_class(builtin)))
     {
         FVM_Value name = key;
         const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -125,7 +140,9 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             }
             else if (has_display_property(name, timeline))
             {
-                return set_display_property(context, receiver.object, name, timeline, *assigned);
+                return bitmap_display_property(name) && display_matches(receiver.object, BitmapType) ?
+                    BitmapOperation(*this).write(*receiver.object, name, *assigned) :
+                    set_display_property(context, receiver.object, name, timeline, *assigned);
             }
         }
         return late_native(context, receiver, key, assigned, out);
