@@ -6,6 +6,6 @@
 addEventListener(type:String, listener:Function, useCapture:Boolean = false, priority:int = 0, useWeakReference:Boolean = false):void
 ```
 
-Устанавливает сильную ссылку на обработчик `Event.ENTER_FRAME` на цели. Оставьте `useCapture` и `useWeakReference` равными `false`. Одинаковый приоритет даёт порядок регистрации. Повторная регистрация того же обработчика сохраняет прежнюю запись.
+Регистрирует сильный обработчик именованного события. `useCapture` выбирает захват. Одинаковый приоритет даёт порядок регистрации. Повтор той же подписки сохраняет прежнюю запись. Параметр `useWeakReference` поддерживается со значением `false`.
 
-[Реализация](../../src/avm2/loader_events.cpp#L94)
+[Справка](../AVM2_SCENES_EVENTS.ru.md#stage-и-доставка-событий) · [Реализация](../../src/avm2/loader_events.cpp#L202)

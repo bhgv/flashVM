@@ -131,7 +131,9 @@ ABC. Методы работают с полями получателя, вкл�
 их класса. Обычный вызов выбирает реализацию по фактическому классу. Вызов,
 чтение и запись через `super` начинают поиск с лексической базы.
 У нативного клипа доступны `x`, `y`, `rotation` и `getChildByName`.
-`MovieClip` также даёт читать `currentFrame` и `totalFrames`.
+`MovieClip` даёт читать `currentFrame` внутри сцены и общий `totalFrames`.
+Тег 86 добавляет сцены и метки, а существующие теги 43 продолжают задавать
+метки кадров. [Справка по сценам, Stage и событиям](AVM2_SCENES_EVENTS.ru.md)
 
 На первом кадре сначала подготавливаются вложенные клипы. Конструктор
 получает уже размещённый объект с его координатами. `super()` ведёт по
@@ -345,7 +347,9 @@ Methods access their receiver's fields, including private members of their
 declaring class. Normal calls dispatch by runtime class. `super` calls,
 reads and writes start lookup at the lexical base.
 Native clips expose `x`, `y`, `rotation` and `getChildByName`. A `MovieClip` also
-exposes read-only `currentFrame` and `totalFrames`.
+exposes the scene-relative `currentFrame` and the complete `totalFrames`.
+Tag 86 supplies scenes and labels alongside FrameLabel tags.
+[Scenes, Stage and events](AVM2_SCENES_EVENTS.md)
 
 First-frame construction prepares nested clips before calling their parent's
 constructor. The constructor receives the native instance with its authored

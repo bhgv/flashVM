@@ -404,6 +404,19 @@ zlib. Для сборки нужен Flex с `playerglobal.swc` Flash Player 9.
 Сборка с JIT проверяет вход в машинный код.
 [Контракт таймлайна](../../../doc/avm2-display/README.ru.md#таймлайн)
 
+## Сцены и события
+
+Тот же `build-graphics.sh` собирает `Scenes-{true,false}.swf` и
+`Events-{true,false}.swf` из [ScenesMovie.as](demo/ScenesMovie.as) и
+[EventsMovie.as](demo/EventsMovie.as). Передайте обе сборки каждого
+исходника соответственно [flashvm_tests_avm2_scenes](../../avm2_scenes.cpp)
+и [flashvm_tests_avm2_display_events](../../avm2_display_events.cpp).
+Первый тест добавляет в памяти 133 кадра, два диапазона сцен, метки и
+отдельные случаи повреждённого тега. Второй проверяет Stage, нативный
+resize, захват и всплытие, изменение дерева в обработчике и отмену
+действия по умолчанию. Оба режима сверяют одну ожидаемую трассу.
+[Справка](../../../doc/AVM2_SCENES_EVENTS.ru.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

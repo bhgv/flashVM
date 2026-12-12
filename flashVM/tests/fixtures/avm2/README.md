@@ -399,6 +399,19 @@ across collection. With no movie arguments it runs raw ABC. A build with
 JIT checks that native code runs.
 [Timeline contract](../../../doc/avm2-display/README.md#timeline)
 
+## Scenes and events
+
+The same `build-graphics.sh` builds `Scenes-{true,false}.swf` and
+`Events-{true,false}.swf` from [ScenesMovie.as](demo/ScenesMovie.as)
+and [EventsMovie.as](demo/EventsMovie.as). Pass both builds for each
+source to [flashvm_tests_avm2_scenes](../../avm2_scenes.cpp) and
+[flashvm_tests_avm2_display_events](../../avm2_display_events.cpp)
+respectively. The first test adds 133 frames, two scenes and labels in
+memory, and checks malformed tags. The second test exercises Stage,
+native resize, capture and bubble phases, tree edits during delivery
+and default cancellation. Both engines check the same expected trace.
+[Reference](../../../doc/AVM2_SCENES_EVENTS.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

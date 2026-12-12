@@ -8,4 +8,4 @@ play():void
 
 Resume automatic progression on the next display tick from the selected frame.
 
-[Implementation](../../src/avm2/timeline.cpp#L261)
+[Implementation](../../src/avm2/timeline.cpp#L184)

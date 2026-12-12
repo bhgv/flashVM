@@ -247,7 +247,12 @@ still address the authored slots. The regression exercises both orders on
 successive frames and checks a rejected transfer under the execution budget.
 **In v0.2119**, [frame control, frame scripts and `ENTER_FRAME`](avm2-display/README.md#timeline)
 run on the native timeline. Raw ABC and two SWF 9 builds were checked on all
-six architectures. Scene names, Stage, input and propagation remain open.
+six architectures.
+
+**In v0.2120**, clips expose named scenes and labels, Stage, `RESIZE` and
+propagation of script events. Native bitmap, text, font and morph tags
+are admitted. Input and automatic lifecycle events remain open.
+[Behaviour and sources](AVM2_SCENES_EVENTS.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md)
 
 - Bind AS3 `DisplayObject`, `Sprite`, `MovieClip`, `Stage` and `Graphics` to the existing scene tree, timelines, geometry and rasterization. Add frame events, input, event phases, listener registration and removal. Expand graphics, text and sound against the SWF 9 matrix.

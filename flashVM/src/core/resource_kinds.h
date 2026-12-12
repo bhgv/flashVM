@@ -139,4 +139,8 @@
 #define FVM_RESOURCE_AVM2_BYTE_ARRAY 89 /* Owner-local binary data with a cursor and byte order. */
 #define FVM_RESOURCE_AVM2_GRAPHICS 90 /* AS3 pen retaining its native MovieClip. */
 #define FVM_RESOURCE_AVM2_MATRIX 91 /* Typed AS3 affine coefficients in a managed object. */
+#define FVM_RESOURCE_AVM2_SCENE 92 /* Readonly AS3 scene descriptor with a label snapshot. */
+#define FVM_RESOURCE_AVM2_FRAME_LABEL 93 /* Readonly AS3 frame label and its relative number. */
+#define FVM_RESOURCE_AVM2_STAGE 94 /* AS3 view of the host stage and presented root. */
+#define FVM_RESOURCE_AVM2_EVENT_DISPATCHER 95 /* AS3 EventDispatcher with local listener state. */
 #endif

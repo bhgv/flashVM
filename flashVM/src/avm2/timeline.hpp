@@ -19,11 +19,6 @@ class Activation; /* Coerces the arguments of a script call. */
 size_t timeline_arity(const FVM_Value &name, bool movieclip);
 
 
-/* EN: Return the frame's most recent label, or null when absent.
- * RU: Вернуть последнюю метку текущего кадра, иначе null. */
-FVM_Result read_frame_label(FVM_Object &clip, FVM_Value &out);
-
-
 /* [GC:] EN: Borrow clip and its checked data under the traversal guard. Root
  * the callback state before opening the barrier to dispatch the tick and frame script.
  * RU: Заимствовать clip и проверенные данные под барьером обхода.

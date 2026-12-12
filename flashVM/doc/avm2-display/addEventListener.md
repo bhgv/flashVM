@@ -6,6 +6,6 @@
 addEventListener(type:String, listener:Function, useCapture:Boolean = false, priority:int = 0, useWeakReference:Boolean = false):void
 ```
 
-Register a strong callback for `Event.ENTER_FRAME` on the target. Leave `useCapture` and `useWeakReference` false. Equal-priority callbacks run in registration order. Re-registering the same callback leaves its existing entry in place.
+Register a strong callback for the named event. `useCapture` selects capture. Equal priorities preserve registration order. Repeating the same subscription keeps the existing entry. Leave `useWeakReference` false.
 
-[Implementation](../../src/avm2/loader_events.cpp#L94)
+[Reference](../AVM2_SCENES_EVENTS.md#stage-and-delivery) · [Implementation](../../src/avm2/loader_events.cpp#L202)

@@ -69,7 +69,10 @@ enum GlobalNative
     NativeMatrix,              /* flash.geom.Matrix. */
     NativeGradientType,        /* flash.display.GradientType constants. */
     NativeSpreadMethod,        /* flash.display.SpreadMethod constants. */
-    NativeInterpolationMethod  /* flash.display.InterpolationMethod constants. */
+    NativeInterpolationMethod, /* flash.display.InterpolationMethod constants. */
+    NativeScene,               /* flash.display.Scene. */
+    NativeFrameLabel,          /* flash.display.FrameLabel. */
+    NativeStage               /* flash.display.Stage. */
 };
 
 

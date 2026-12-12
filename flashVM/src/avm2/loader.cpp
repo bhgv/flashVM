@@ -383,15 +383,12 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
     {
         return FVM_NOT_FOUND;
     }
-    if (loader_instance(script.context, LoaderInfoType, receiver))
-    {
-        return loader_listeners(receiver.object, name, count, args, out);
-    }
     FVM_Object *info = loader_info(receiver.object);
     if (!info)
     {
         return FVM_NOT_FOUND;
     }
+    fvm_value_undefined(&out);
     if (load_name(name, "load"))
     {
         if (!count || count > 2 || !loader_instance(script.context, URLRequestType, args[0]) ||

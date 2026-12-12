@@ -192,6 +192,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
             }
         }
         else if (tag == FVM_SWF_TAG_DO_ABC || tag == FVM_SWF_TAG_DO_ABC_DEFINE ||
+                 tag == FVM_SWF_TAG_DEFINE_SCENE_AND_FRAME_LABEL_DATA ||
                  tag == FVM_SWF_TAG_SYMBOL_CLASS || tag == FVM_SWF_TAG_PRODUCT_INFO ||
                  tag == FVM_SWF_TAG_FILE_ATTRIBUTES || tag == FVM_SWF_TAG_METADATA ||
                  tag == FVM_SWF_TAG_ENABLE_DEBUGGER || tag == FVM_SWF_TAG_ENABLE_DEBUGGER2 ||
@@ -201,7 +202,8 @@ FVM_Result inspect_timeline(FVM_Context *context,
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            FVM_Result r = fvm_swf_document_tag(tag, version, p + at, count, document_first, timeline.document);
+            FVM_Result r = fvm_swf_document_tag(tag, version, p + at, count, document_first, timeline.document,
+                                                0, timeline.frames);
             if (r != FVM_OK)
             {
                 return r;

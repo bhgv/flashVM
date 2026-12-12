@@ -5,10 +5,12 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "bound_method.hpp"
+#include "events.hpp"
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
 #include "timeline.hpp"
+#include "timeline_scenes.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_scene.hpp"
@@ -19,24 +21,7 @@ namespace fvm_avm2
 namespace
 {
 using namespace fvm_movieclip_storage;
-const char TimelineKey[] = "avm2_timeline"; /* Optional private managed frame-script/listener record. */
-const unsigned long ScriptSlot = InfoBytes + 1; /* Separate from the shared listener table and sequence slots. */
-
-
-/* EN: Recognize the three shared listener operations.
- * RU: Распознать три общие операции со слушателями. */
-size_t listener_arity(const FVM_Value &name)
-{
-    if (load_name(name, "addEventListener"))
-    {
-        return 5;
-    }
-    if (load_name(name, "removeEventListener"))
-    {
-        return 3;
-    }
-    return load_name(name, "hasEventListener") ? 1 : FVM_AVM2_NO_METHOD;
-}
+const fvm_detail::string FrameScripts("avm2_frame_scripts"); /* Private frame-to-callback table. */
 
 
 /* EN: Identify a frame control and its number of formal parameters.
@@ -73,51 +58,28 @@ size_t control(const FVM_Value &name, FVM_ExecutionFrame &command, bool &play)
 }
 
 
-/* [GC:] EN: Borrow optional metadata without allocating in each display tick.
- * RU: Заимствовать метаданные без выделения памяти при каждом тике. */
-FVM_Object *metadata(FVM_Object &data)
+/* [GC:] EN: Borrow optional frame scripts without allocating in each display tick.
+ * RU: Заимствовать кадровые скрипты без выделения памяти при каждом тике. */
+FVM_Object *frame_scripts(FVM_Object &data)
 {
-    for (Properties::const_iterator i = data.properties.begin(); i != data.properties.end(); ++i)
-    {
-        if (i->first.size() == sizeof(TimelineKey) - 1 &&
-            std::memcmp(i->first.data(), TimelineKey, sizeof(TimelineKey) - 1) == 0 &&
-            i->second.type == FVM_VALUE_OBJECT)
-        {
-            return i->second.object;
-        }
-    }
-    return 0;
+    const Properties::const_iterator i = data.properties.find(FrameScripts);
+    return i == data.properties.end() ? 0 : i->second.object;
 }
 
 
-/* [GC:] EN: Create rooted listener and script tables before attaching them to data.
- * RU: Создать удерживаемые таблицы слушателей и скриптов до присоединения к data. */
-FVM_Result ensure_metadata(FVM_Object &data, FVM_Object *&record)
+/* [GC:] EN: Create the callback table when the first registration is installed.
+ * RU: Создать таблицу кадровых вызовов при первой регистрации. */
+FVM_Result ensure_frame_scripts(FVM_Object &data, FVM_Object *&table)
 {
-    record = metadata(data);
-    if (record)
+    table = frame_scripts(data);
+    if (table)
     {
         return FVM_OK;
     }
-    FVM_Context *context = data.owner;
-    FVM_Result status = fvm_object_create(context, &record);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    FVM_ObjectRootScope root(context, record);
-    FVM_Object *table = 0;
-    status = fvm_object_create(context, &table);
+    const FVM_Result status = fvm_object_create(data.owner, &table);
     if (status == FVM_OK)
     {
-        record->indexed[InfoListeners] = object(table);
-        record->indexed[InfoSequence] = number(0);
-        status = fvm_object_create(context, &table);
-    }
-    if (status == FVM_OK)
-    {
-        record->indexed[ScriptSlot] = object(table);
-        data.properties[TimelineKey] = object(record);
+        data.properties[FrameScripts] = object(table);
     }
     return status;
 }
@@ -135,55 +97,17 @@ FVM_Result bad_frame(FVM_Context *context)
 /* EN/RU: See timeline.hpp. / См. timeline.hpp. */
 size_t timeline_arity(const FVM_Value &name, bool movieclip)
 {
-    const size_t listeners = listener_arity(name);
-    if (listeners != FVM_AVM2_NO_METHOD || !movieclip)
+    if (!movieclip)
     {
-        return listeners;
+        return FVM_AVM2_NO_METHOD;
     }
-    if (load_name(name, "addFrameScript"))
+    if (load_name(name, "addFrameScript") || load_name(name, "nextScene") || load_name(name, "prevScene"))
     {
         return 0;
     }
     FVM_ExecutionFrame command;
     bool play;
     return control(name, command, play);
-}
-
-
-/* EN/RU: See timeline.hpp. / См. timeline.hpp. */
-FVM_Result read_frame_label(FVM_Object &clip, FVM_Value &out)
-{
-    FVM_Object *data = 0, *frames = 0;
-    unsigned long frame = 0;
-    FVM_Result status = state(&clip, data);
-    if (status == FVM_OK)
-    {
-        status = private_object(data, "frames", frames);
-    }
-    if (status == FVM_OK)
-    {
-        status = integer_field(data, "frame", FVM_MOVIECLIP_MAX_FRAMES, frame);
-    }
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    out = object(0);
-    unsigned long latest = 0;
-    for (Slots::const_iterator i = frames->indexed.begin(); i != frames->indexed.end(); ++i)
-    {
-        if (i->first > latest && i->first <= frame && i->second.type == FVM_VALUE_OBJECT)
-        {
-            FVM_Value label;
-            if (field(i->second.object, "label", label) == FVM_OK && label.type == FVM_VALUE_STRING &&
-                fvm_value_string_size(&label))
-            {
-                latest = i->first;
-                out = label;
-            }
-        }
-    }
-    return FVM_OK;
 }
 
 
@@ -232,13 +156,12 @@ FVM_Result TimelineOperation::register_scripts(FVM_Object &clip, size_t count, c
             return bad_frame(context);
         }
     }
-    FVM_Object *record = 0;
-    status = ensure_metadata(*data, record);
+    FVM_Object *table = 0;
+    status = ensure_frame_scripts(*data, table);
     if (status != FVM_OK)
     {
         return status;
     }
-    FVM_Object *table = load_object(record, ScriptSlot);
     Slots next = table->indexed;
     for (size_t i = 0; i < count; i += 2)
     {
@@ -268,32 +191,7 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
         return FVM_NOT_FOUND;
     }
     FVM_ObjectRootScope data_root(context, data);
-    const size_t listeners = listener_arity(name);
     fvm_value_undefined(&out);
-    if (listeners != FVM_AVM2_NO_METHOD)
-    {
-        const size_t required = listeners == 1 ? 1 : 2;
-        if (count < required || count > listeners)
-        {
-            return raise_error(context, NativeArgumentError, "Wrong number of listener arguments",
-                FVM_AVM2_ARGUMENT_COUNT_ERROR);
-        }
-        if (!load_name(args[0], "enterFrame"))
-        {
-            return FVM_UNSUPPORTED;
-        }
-        FVM_Object *record = metadata(*data);
-        if (!record && !load_name(name, "addEventListener"))
-        {
-            if (listeners == 1)
-            {
-                fvm_value_boolean(&out, false);
-            }
-            return FVM_OK;
-        }
-        const FVM_Result status = ensure_metadata(*data, record);
-        return status == FVM_OK ? loader_listeners(record, name, count, args, out) : status;
-    }
     if (!display_matches(&clip, MovieClipType))
     {
         return FVM_NOT_FOUND;
@@ -301,6 +199,20 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
     if (load_name(name, "addFrameScript"))
     {
         return register_scripts(clip, count, args);
+    }
+    const bool next_scene = load_name(name, "nextScene");
+    if (next_scene || load_name(name, "prevScene"))
+    {
+        if (count)
+        {
+            return raise_error(context, NativeArgumentError, "Wrong number of scene arguments",
+                FVM_AVM2_ARGUMENT_COUNT_ERROR);
+        }
+        unsigned long frame = 0;
+        const FVM_Result status = adjacent_scene_frame(*data, next_scene, frame);
+        const FVM_Value address = number(frame);
+        return status == FVM_OK && frame ?
+            fvm_movieclip_frame_control(context, &clip, FVM_EXEC_GOTO_FRAME, &address, true) : status;
     }
     FVM_ExecutionFrame command;
     bool play;
@@ -318,11 +230,11 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
     {
         return fvm_movieclip_frame_control(context, &clip, command, 0, 0);
     }
-    if (count > 1 && args[1].type != FVM_VALUE_NULL && args[1].type != FVM_VALUE_UNDEFINED)
-    {
-        return bad_frame(context);
-    }
-    FVM_Value address = args[0];
+    fvm_detail::vector<FVM_Value> values(2);
+    FVM_ValueVectorRootScope roots(context, values);
+    FVM_Value &address = values[0], &scene = values[1];
+    address = args[0];
+    scene = count > 1 ? args[1] : object(0);
     if (address.type != FVM_VALUE_STRING)
     {
         const FVM_Result converted = frame_.coerce_operand(address, IntType, FVM_AVM2_NO_CLASS);
@@ -330,15 +242,19 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
         {
             return converted;
         }
-        unsigned long total = 0;
-        const FVM_Result status = integer_field(data, "total", FVM_MOVIECLIP_MAX_FRAMES, total);
-        if (status != FVM_OK || !(address.number >= 1 && address.number <= total))
-        {
-            return status != FVM_OK ? status : bad_frame(context);
-        }
     }
-    const FVM_Result status = fvm_movieclip_frame_control(context, &clip, command, &address, play);
-    return status == FVM_NOT_FOUND ? bad_frame(context) : status;
+    const FVM_Result converted = frame_.coerce_operand(scene, StringType, FVM_AVM2_NO_CLASS);
+    if (converted != FVM_OK)
+    {
+        return converted;
+    }
+    FVM_Value absolute;
+    const FVM_Result status = resolve_scene_frame(*data, address, scene, frame_.script_.work, absolute);
+    if (status != FVM_OK)
+    {
+        return status == FVM_NOT_FOUND ? bad_frame(context) : status;
+    }
+    return fvm_movieclip_frame_control(context, &clip, command, &absolute, play);
 }
 
 
@@ -346,20 +262,21 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
 FVM_Result dispatch_timeline(FVM_Object &clip, FVM_Object &data, unsigned long frame, bool entered,
                              FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard)
 {
-    FVM_Object *record = metadata(data);
-    if (!record)
+    const bool listeners = has_event_table(clip);
+    FVM_Object *table = frame_scripts(data);
+    if (!listeners && !table)
     {
         return FVM_OK;
     }
     FVM_ObjectRootScope clip_root(clip.owner, &clip);
-    FVM_ObjectRootScope retained(clip.owner, record);
     FVM_NativeCallGuard::RootedRegion rooted(guard);
-    FVM_Result status = dispatch_enter_frame(record, &clip, work);
+    FVM_Result status = listeners ? enter_frame_event(clip, work) : FVM_OK;
     if (status != FVM_OK || !entered)
     {
         return status;
     }
-    FVM_Object *callback = load_object(load_object(record, ScriptSlot), frame);
+    table = frame_scripts(data);
+    FVM_Object *callback = table ? load_object(table, frame) : 0;
     if (!callback)
     {
         return FVM_OK;

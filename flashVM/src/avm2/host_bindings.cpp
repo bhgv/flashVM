@@ -3,7 +3,10 @@
  * RU: Направлять поддерживаемые имена AS3 в существующие реализации Channel, Mutex, Table и trace.
  */
 #include "host_bindings.hpp"
+#include "abc_ids.h"
 #include "core_members.hpp"
+#include "timeline_scenes.hpp"
+#include "stage.hpp"
 #include "../avm1/member_key.hpp"
 #include "../capi/variable_refs.hpp"
 #include "../core/property_key.hpp"
@@ -336,6 +339,14 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
         return FVM_ERROR;
     }
     FVM_Object *object = receiver.object;
+    if (is_stage(context, receiver))
+    {
+        return read_stage(*object, name, out);
+    }
+    if (read_scene_object(context, receiver, name, out) == FVM_OK)
+    {
+        return FVM_OK;
+    }
     if (fvm_is_variable_ref(&receiver) && matches(name, "value"))
     {
         return fvm_variable_ref_get(context, object, &out);
@@ -408,10 +419,20 @@ FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     {
         return FVM_UNSUPPORTED;
     }
+    if (is_stage(context, receiver))
+    {
+        return write_stage(*receiver.object, name, value);
+    }
     const FVM_Result constant = protect_core_constant(context, receiver, name);
     if (constant != FVM_NOT_FOUND)
     {
         return constant;
+    }
+    FVM_Value ignored;
+    if (read_scene_object(context, receiver, name, ignored) == FVM_OK)
+    {
+        return raise_error(context, NativeReferenceError, "Scene and label properties are read-only",
+            FVM_AVM2_READ_ONLY_ERROR);
     }
     if (fvm_is_variable_ref(&receiver) && matches(name, "value"))
     {

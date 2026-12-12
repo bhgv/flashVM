@@ -11,6 +11,7 @@
 #include "activation.hpp"
 #include "graphics.hpp"
 #include "graphics_gradient.hpp"
+#include "stage.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
 
@@ -25,15 +26,15 @@ namespace
 const char URLKey[] = "url"; /* Counted string managed by the regular VM value layer. */
 const unsigned long ClassIdSlot = 0; /* Exact identity inside a built-in class token. */
 
-struct EventName
+struct EventSpelling
 {
     const char *name;     /* Runtime event spelling. */
     const char *constant; /* Static class member spelling. */
 };
 
-const EventName Events[] = {
+const EventSpelling Events[] = {
     {"open", "OPEN"}, {"progress", "PROGRESS"}, {"init", "INIT"}, {"complete", "COMPLETE"},
-    {"ioError", "IO_ERROR"}, {"unload", "UNLOAD"}, {"enterFrame", "ENTER_FRAME"}
+    {"ioError", "IO_ERROR"}, {"unload", "UNLOAD"}, {"enterFrame", "ENTER_FRAME"}, {"resize", "RESIZE"}
 }; /* Same order as LoaderEvent. */
 
 
@@ -106,26 +107,27 @@ FVM_Result new_loader(Script &script, FVM_Value &out)
 }
 
 
-/* [GC:] EN: Read event fields using the immutable payload and its retained target.
- * RU: Прочитать поля события из неизменяемого снимка и удерживаемого получателя. */
-FVM_Result read_event(FVM_Context *context, FVM_Object *event, const FVM_Value &name, FVM_Value &out)
+/* EN: Read immutable event data and live dispatch state.
+ * RU: Прочитать неизменяемые данные события и текущее состояние доставки. */
+FVM_Result read_event(FVM_Object *event, const FVM_Value &name, FVM_Value &out)
 {
     const LoaderEvent id = static_cast<LoaderEvent>(load_slot(event, EventId).number);
     if (load_name(name, "type"))
     {
-        return event_string(context, out, loader_event_name(id));
+        out = load_slot(event, EventName);
     }
-    if (load_name(name, "target") || load_name(name, "currentTarget"))
+    else if (load_name(name, "target") || load_name(name, "currentTarget"))
     {
-        out = load_slot(event, EventTarget);
+        out = load_slot(event, load_name(name, "target") ? EventTarget : EventCurrent);
     }
     else if (load_name(name, "bubbles") || load_name(name, "cancelable"))
     {
-        fvm_value_boolean(&out, 0);
+        const unsigned int flag = load_name(name, "bubbles") ? FVM_AVM2_EVENT_BUBBLES : FVM_AVM2_EVENT_CANCELABLE;
+        fvm_value_boolean(&out, event_flags(*event) & flag);
     }
     else if (load_name(name, "eventPhase"))
     {
-        out = number(FVM_AVM2_EVENT_AT_TARGET);
+        out = load_slot(event, EventPhase);
     }
     else if (id == LoadProgress && (load_name(name, "bytesLoaded") || load_name(name, "bytesTotal")))
     {
@@ -270,13 +272,23 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case DisplayObjectType:
     {
         FVM_Object *data = 0;
-        return state(object, data) == FVM_OK;
+        return is_stage(context, value) || state(object, data) == FVM_OK;
     }
     case DisplayContainerType:
+        return is_stage(context, value) || display_matches(object, type);
     case ShapeType:
     case SpriteType:
     case MovieClipType:
         return display_matches(object, type);
+    case SceneType:
+        return kind == FVM_RESOURCE_AVM2_SCENE;
+    case FrameLabelType:
+        return kind == FVM_RESOURCE_AVM2_FRAME_LABEL;
+    case StageType:
+        return is_stage(context, value);
+    case EventDispatcherType:
+        return kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER || kind == FVM_RESOURCE_AVM2_LOADER_INFO ||
+            loader_instance(context, DisplayObjectType, value);
     case GraphicsType:
         return graphics_owner(context, value) != 0;
     case MatrixType:
@@ -315,7 +327,7 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
     }
     if (value->resource_kind == FVM_RESOURCE_AVM2_LOAD_EVENT)
     {
-        return read_event(context, value, name, out);
+        return read_event(value, name, out);
     }
     if (value->resource_kind == FVM_RESOURCE_AVM2_URL_REQUEST && load_name(name, "url"))
     {

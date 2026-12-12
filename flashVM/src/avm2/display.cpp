@@ -6,10 +6,12 @@
 #include "abc_ids.h"
 #include "bound_method.hpp"
 #include "display_list.hpp"
+#include "events.hpp"
 #include "graphics.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
-#include "timeline.hpp"
+#include "timeline_scenes.hpp"
+#include "stage.hpp"
 #include "../avm1/display_property_ids.h"
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -43,7 +45,6 @@ unsigned int display_property(const FVM_Value &name, bool movieclip)
         {"width", FVM_AVM1_PROPERTY_WIDTH, false},
         {"height", FVM_AVM1_PROPERTY_HEIGHT, false},
         {"name", FVM_AVM1_PROPERTY_NAME, false},
-        {"currentFrame", FVM_AVM1_PROPERTY_CURRENT_FRAME, true},
         {"totalFrames", FVM_AVM1_PROPERTY_TOTAL_FRAMES, true}
     };
     if (name.type == FVM_VALUE_STRING)
@@ -66,19 +67,20 @@ unsigned int display_property(const FVM_Value &name, bool movieclip)
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 bool has_display_property(const FVM_Value &name, bool movieclip)
 {
-    return load_name(name, "parent") || load_name(name, "numChildren") || load_name(name, "loaderInfo") ||
-        load_name(name, "graphics") || (movieclip && load_name(name, "currentLabel")) ||
+    return load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
+        load_name(name, "numChildren") || load_name(name, "loaderInfo") ||
+        load_name(name, "graphics") || (movieclip && has_timeline_property(name)) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
-                                 FVM_Value &out)
+                                 FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
-    if (movieclip && load_name(name, "currentLabel"))
+    if (movieclip && has_timeline_property(name))
     {
-        return read_frame_label(*clip, out);
+        return read_timeline_property(*clip, name, work, out);
     }
     if (load_name(name, "graphics"))
     {
@@ -86,8 +88,14 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     }
     if (load_name(name, "parent"))
     {
-        out = fvm_movieclip_storage::object(fvm_movieclip_storage::parent(clip));
-        return FVM_OK;
+        FVM_Object *parent = 0;
+        const FVM_Result result = display_parent(*clip, parent);
+        out = fvm_movieclip_storage::object(parent);
+        return result;
+    }
+    if (load_name(name, "stage") || load_name(name, "root"))
+    {
+        return display_stage_link(*clip, load_name(name, "stage"), out);
     }
     if (load_name(name, "numChildren"))
     {
@@ -122,6 +130,10 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value)
 {
+    if (is_stage(context, fvm_movieclip_storage::object(clip)))
+    {
+        return write_stage(*clip, name, value);
+    }
     const unsigned int id = display_property(name, movieclip);
     if (id == FVM_AVM1_PROPERTY_COUNT || id == FVM_AVM1_PROPERTY_CURRENT_FRAME ||
         id == FVM_AVM1_PROPERTY_TOTAL_FRAMES)
@@ -153,14 +165,36 @@ FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const 
                                bool methods, FVM_Value &out)
 {
     const FVM_Result builtin = read_loader(script.context, receiver, name, out);
-    if (builtin != FVM_NOT_FOUND || !loader_instance(script.context, DisplayObjectType, receiver))
+    if (builtin != FVM_NOT_FOUND)
     {
         return builtin;
+    }
+    if (methods)
+    {
+        const size_t arity = event_arity(script.context, receiver, name);
+        if (arity != FVM_AVM2_NO_METHOD)
+        {
+            return bind_core_method(script, receiver, name, arity, out);
+        }
+    }
+    if (!loader_instance(script.context, DisplayObjectType, receiver))
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (is_stage(script.context, receiver))
+    {
+        const FVM_Result result = read_stage(*receiver.object, name, out);
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
+        const size_t arity = methods ? display_arity(receiver.object, name) : FVM_AVM2_NO_METHOD;
+        return arity == FVM_AVM2_NO_METHOD ? FVM_NOT_FOUND : bind_core_method(script, receiver, name, arity, out);
     }
     const bool timeline = display_matches(receiver.object, MovieClipType);
     if (has_display_property(name, timeline))
     {
-        return get_display_property(script.context, receiver.object, name, timeline, out);
+        return get_display_property(script.context, receiver.object, name, timeline, script.work, out);
     }
     if (methods)
     {

@@ -82,7 +82,8 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
         FVM_SWFABC abc;
         abc.data = 0;
         FVM_Result document_status =
-            fvm_swf_document_tag(code, parsed.version, p + pos, (size_t)length, parsed.tag_count == 0, document, &abc);
+            fvm_swf_document_tag(code, parsed.version, p + pos, (size_t)length, parsed.tag_count == 0, document, &abc,
+                                 parsed.frame_count);
         if (document_status != FVM_OK)
         {
             return document_status;

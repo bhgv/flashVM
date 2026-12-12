@@ -69,6 +69,7 @@
 #include "../core/value_vector_root_scope.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../avm2/domain_resource.hpp"
+#include "../avm2/events.hpp"
 #include "../avm2/loader.hpp"
 #include "../avm2/scene.hpp"
 #include "../avm2/timeline.hpp"
@@ -6065,6 +6066,10 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             for (size_t j = 0; j < roots.size() && r == FVM_OK; ++j)
             {
                 r = advance(c, roots[j], 0, work, root_guard);
+            }
+            if (r == FVM_OK && root_guard && o == c->swf_root)
+            {
+                r = fvm_avm2::stage_frame_event(c, work, guard);
             }
             fvm_async_tasks_exchange(c, false);
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */

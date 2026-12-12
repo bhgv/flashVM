@@ -345,6 +345,15 @@ FVM_Result build_frames(FVM_Context *c,
             return r;
         }
     }
+    if (timeline.document.scene_labels)
+    {
+        r = fvm_swf_store_scene_labels(*frames, timeline.document.scene_labels, timeline.document.scene_label_size,
+                                       timeline.frames, remaining);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+    }
     for (unsigned int frame = 1; frame <= timeline.frames; ++frame)
     {
         FVM_Object *record = 0, *blocks = 0;

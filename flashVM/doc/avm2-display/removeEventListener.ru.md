@@ -6,6 +6,6 @@
 removeEventListener(type:String, listener:Function, useCapture:Boolean = false):void
 ```
 
-Снимает подписку цели на `Event.ENTER_FRAME`. Передайте ту же функцию или привязанный метод. Оставьте `useCapture` равным `false`. При отсутствии подписки операция ничего не меняет.
+Снимает подписку на событие. Передайте прежнее имя, обработчик и значение `useCapture`. При отсутствии подписки операция ничего не меняет.
 
-[Реализация](../../src/avm2/loader_events.cpp#L94)
+[Справка](../AVM2_SCENES_EVENTS.ru.md#stage-и-доставка-событий) · [Реализация](../../src/avm2/loader_events.cpp#L202)

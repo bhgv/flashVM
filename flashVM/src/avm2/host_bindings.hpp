@@ -103,7 +103,7 @@ bool has_display_property(const FVM_Value &name, bool movieclip);
  * RU: Прочитать публичное свойство name объекта сцены context. movieclip разрешает
  * поля таймлайна. Записать out только при успехе. */
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
-                                 FVM_Value &out);
+                                 FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
 /* EN: Coerce and write a supported transform of the authenticated display object.

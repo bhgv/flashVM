@@ -45,6 +45,14 @@ Type core_class_type(GlobalNative id)
         return SpriteType;
     case NativeMovieClip:
         return MovieClipType;
+    case NativeScene:
+        return SceneType;
+    case NativeFrameLabel:
+        return FrameLabelType;
+    case NativeStage:
+        return StageType;
+    case NativeEventDispatcher:
+        return EventDispatcherType;
     case NativeDisplayObject:
         return DisplayObjectType;
     case NativeDisplayContainer:

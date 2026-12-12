@@ -71,6 +71,7 @@
 #define FVM_SWF_TAG_METADATA 77U
 /* SWF 8 shape definition with edge bounds and extended gradient records. */
 #define FVM_SWF_TAG_DEFINE_SHAPE4 83U
+#define FVM_SWF_TAG_DEFINE_SCENE_AND_FRAME_LABEL_DATA 86U /* SWF 9 root scene names and frame labels. */
 /* Shape4 header bits reserved by SWF 8 (including the later SWF 10 winding flag). */
 #define FVM_SWF_SHAPE4_RESERVED_MASK 0xfcU
 /* Gradient header bit layout shared by GRADIENT and FOCALGRADIENT. */

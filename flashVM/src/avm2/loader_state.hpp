@@ -35,7 +35,11 @@ enum EventSlot
     EventId,     /* LoaderEvent value. */
     EventTarget, /* Retained recipient of a target-phase event. */
     EventBytes,  /* Byte-count snapshot for progress. */
-    EventText    /* Error message for ioError. */
+    EventText,   /* Error message for ioError. */
+    EventName,   /* Counted type string, including custom events. */
+    EventCurrent, /* Current receiver, set when invoking a phase. */
+    EventPhase,  /* Current event phase. */
+    EventFlags   /* Flags for bubbles, cancellation and propagation. */
 };
 
 enum LoaderEvent
@@ -47,9 +51,15 @@ enum LoaderEvent
     LoadError,    /* Source or SWF could not be opened and initialized. */
     LoadUnload,   /* Former content has been removed. */
     EnterFrame,   /* The active display object receives its frame tick. */
+    Resize,       /* Stage viewport size changed in noScale mode. */
     LoadUnknown   /* No supported event matches. */
 };
 
+#define FVM_AVM2_EVENT_BUBBLES 1U          /* Include bubbling after the target callback. */
+#define FVM_AVM2_EVENT_CANCELABLE 2U       /* Allow preventDefault. */
+#define FVM_AVM2_EVENT_CANCELLED 4U        /* Default action was prevented. */
+#define FVM_AVM2_EVENT_STOPPED 8U          /* Skip further targets in the propagation path. */
+#define FVM_AVM2_EVENT_STOPPED_NOW 16U     /* Also skip later callbacks at this target. */
 #define FVM_AVM2_LOADER_QUEUE_LIMIT 32U     /* Pending operations per owner and drain batch. */
 #define FVM_AVM2_LOADER_LISTENER_LIMIT 64U  /* Registrations per LoaderInfo. */
 #define FVM_AVM2_LISTENER_SEQUENCE_MAX 4294967295.0 /* Exact and portable registration order. */
@@ -103,6 +113,35 @@ FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t coun
                              const FVM_Value *args, FVM_Value &out);
 
 
+/* [GC:] EN: Return a rooted receiver's listener state, optionally creating a table.
+ * RU: Вернуть состояние слушателей удерживаемого получателя, при необходимости создать таблицу. */
+FVM_Result event_table(FVM_Object &receiver, bool create, FVM_Object *&out);
+
+
+/* EN: Query the exact type in a borrowed listener table.
+ * RU: Проверить точное имя в заимствованной таблице слушателей. */
+bool has_listener(const FVM_Object *info, const FVM_Value &name);
+
+
+/* [GC:] EN: Create an Event with a copied name. The caller retains out before calling script.
+ * RU: Создать Event с копией имени. Вызывающая сторона удерживает out до вызова скрипта. */
+FVM_Result new_event(FVM_Context *context, const FVM_Value &name, LoaderEvent id, unsigned int flags, FVM_Object *&out);
+
+
+/* [GC:] EN: Dispatch one phase on a rooted target using its current listener snapshot.
+ * RU: Доставить одну фазу удерживаемой цели по текущему снимку слушателей. */
+FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase, FVM_ExecutionWorkScope &work,
+                       size_t available = 0, unsigned int depth = 0);
+
+
+/* EN: Read the current dispatch flags of a checked event.
+ * RU: Прочитать текущие флаги диспетчеризации проверенного события. */
+inline unsigned int event_flags(const FVM_Object &event)
+{
+    return static_cast<unsigned int>(load_slot(&event, EventFlags).number);
+}
+
+
 /* [GC:] EN: Deliver an event snapshot to this LoaderInfo within the current work budget.
  * RU: Доставить снимок события слушателям LoaderInfo с текущим бюджетом работы. */
 FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent event, size_t bytes, const char *text,
@@ -111,6 +150,6 @@ FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent event, size_t bytes, co
 
 /* [GC:] EN: Deliver a target-phase frame event using the shared listener table.
  * RU: Доставить событие кадра в фазе цели через общую таблицу слушателей. */
-FVM_Result dispatch_enter_frame(FVM_Object *listeners, FVM_Object *target, FVM_ExecutionWorkScope &work);
+FVM_Result dispatch_native_event(FVM_Object &target, LoaderEvent id, FVM_ExecutionWorkScope &work);
 }
 #endif

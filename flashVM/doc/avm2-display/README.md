@@ -40,8 +40,10 @@ Each active AVM2 timeline tick delivers `Event.ENTER_FRAME` after placement
 and constructors. On frame entry, the frame script follows the listeners.
 Frame addresses start at one, while frame script indices start at zero.
 Stopped clips receive the event. The event has the same `target` and
-`currentTarget`, with phase 2. Named scenes and event propagation remain
-open. [Build the test movies](../../tests/fixtures/avm2/README.md#building-the-timeline-tests)
+`currentTarget`, with phase 2. Named scenes, Stage and the dispatch phases
+have a separate reference. [Build the test movies](../../tests/fixtures/avm2/README.md#building-the-timeline-tests)
+
+[Scenes, Stage and events](../AVM2_SCENES_EVENTS.md)
 
 ### Graphics
 

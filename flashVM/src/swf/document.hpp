@@ -6,6 +6,7 @@
 #define FVM_SWF_DOCUMENT_HPP /* Guard for shared document-tag validation. */
 #include "flashvm/flashvm.h"
 #include "format_constants.h"
+#include "scene_labels.hpp"
 #include "../avm2/abc.hpp"
 #include "../core/unicode_constants.h"
 #include <cstring>
@@ -29,6 +30,8 @@ struct FVM_SWFDocument
     const char *root_class;         /* Borrowed class name for the main timeline, if declared. */
     bool character_classes;        /* A SymbolClass record links an authored dictionary character. */
     const unsigned char *debug_id; /* Borrowed opaque DebugID, or null when absent. */
+    const unsigned char *scene_labels; /* Borrowed checked SWF 9 scene and label payload. */
+    size_t scene_label_size;          /* Length of the scene and label payload. */
 
 
     /* Start without any document tags or borrowed spans. */
@@ -36,7 +39,7 @@ struct FVM_SWFDocument
         : attributes_present(false), attributes(0), protected_movie(false), script_limits_present(false),
           recursion_limit(0), script_timeout(0), metadata_present(false), metadata(0), metadata_size(0),
           debugger_tag(0), debugger_password(0), debugger_password_size(0), root_class(0),
-          character_classes(false), debug_id(0)
+          character_classes(false), debug_id(0), scene_labels(0), scene_label_size(0)
     {
     }
 };
@@ -189,7 +192,7 @@ struct FVM_SWFABC
  * Данные заимствуются до копирования импортёром. Остальные теги разбирает шкала. */
 inline FVM_Result
 fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char *p, size_t size, bool first,
-                     FVM_SWFDocument &document, FVM_SWFABC *abc = 0)
+                     FVM_SWFDocument &document, FVM_SWFABC *abc = 0, unsigned int frames = 0)
 {
     if (tag == FVM_SWF_TAG_FILE_ATTRIBUTES)
     {
@@ -252,6 +255,20 @@ fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char
             return FVM_INVALID_ARGUMENT;
         }
         return fvm_swf_symbol_classes(p, size, document);
+    }
+    else if (tag == FVM_SWF_TAG_DEFINE_SCENE_AND_FRAME_LABEL_DATA)
+    {
+        if (version < FVM_SWF_VERSION_9 || !frames || document.scene_labels)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const FVM_Result result = fvm_swf_check_scene_labels(p, size, frames);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        document.scene_labels = p;
+        document.scene_label_size = size;
     }
     else if (tag == FVM_SWF_TAG_METADATA)
     {

@@ -6,6 +6,6 @@
 hasEventListener(type:String):Boolean
 ```
 
-Query the target's `Event.ENTER_FRAME` subscriptions. Returns true if at least one callback is registered on the object.
+Return true if the receiver has a subscription for the named event.
 
-[Implementation](../../src/avm2/loader_events.cpp#L94)
+[Reference](../AVM2_SCENES_EVENTS.md#stage-and-delivery) · [Implementation](../../src/avm2/loader_events.cpp#L202)

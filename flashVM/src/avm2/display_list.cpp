@@ -8,6 +8,8 @@
 #include "display_list.hpp"
 #include "graphics.hpp"
 #include "host_bindings.hpp"
+#include "events.hpp"
+#include "stage.hpp"
 #include "loader.hpp"
 #include "timeline.hpp"
 #include "../core/object_root_scope.hpp"
@@ -161,6 +163,8 @@ FVM_Result named(const FVM_Object &table, const Order &order, const FVM_Value &n
  * RU: Проверить принадлежность или цикл вставки в ограниченной цепочке родителей. */
 FVM_Result contains(FVM_Object &ancestor, FVM_Object *node, FVM_ExecutionWorkScope &work, bool &found)
 {
+    const bool stage = is_stage(ancestor.owner, fvm_movieclip_storage::object(&ancestor));
+    FVM_Object *document = stage ? stage_document(ancestor) : 0;
     unsigned int distance = 0;
     for (; node && node != &ancestor; node = parent(node))
     {
@@ -169,9 +173,47 @@ FVM_Result contains(FVM_Object &ancestor, FVM_Object *node, FVM_ExecutionWorkSco
         {
             return status != FVM_OK ? status : FVM_INVALID_ARGUMENT;
         }
+        if (node == document)
+        {
+            found = true;
+            return FVM_OK;
+        }
     }
     found = node == &ancestor;
     return FVM_OK;
+}
+
+
+/* EN: Query the single host-owned Stage child with the normal list contracts.
+ * RU: Найти единственного потомка Stage хоста по обычным правилам списка. */
+FVM_Result stage_child(FVM_Object &stage, Operation op, const FVM_Value &value, FVM_Value &out)
+{
+    FVM_Object *document = stage_document(stage);
+    if (op == GetAt)
+    {
+        size_t index = 0;
+        const FVM_Result result = position(stage.owner, value, document ? 1 : 0, false, index);
+        if (result == FVM_OK)
+        {
+            out = fvm_movieclip_storage::object(document);
+        }
+        return result;
+    }
+    if (op == GetNamed)
+    {
+        FVM_Value name;
+        const bool found = document && field(document, "_name", name) == FVM_OK && name.type == FVM_VALUE_STRING &&
+            fvm_value_string_size(&value) == fvm_value_string_size(&name) &&
+            !std::memcmp(value.string, name.string, fvm_value_string_size(&name));
+        out = fvm_movieclip_storage::object(found ? document : 0);
+        return FVM_OK;
+    }
+    if (op == GetIndex && document && value.object == document)
+    {
+        fvm_value_number(&out, 0);
+        return FVM_OK;
+    }
+    return raise_error(stage.owner, NativeArgumentError, "DisplayObject is not a child of Stage", FVM_AVM2_DISPLAY_NOT_CHILD);
 }
 
 
@@ -249,7 +291,7 @@ FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object 
 size_t display_arity(FVM_Object *clip, const FVM_Value &name)
 {
     const DisplayMethod *method = find_method(name);
-    if (method && display_matches(clip, DisplayContainerType))
+    if (method && clip && loader_instance(clip->owner, DisplayContainerType, fvm_movieclip_storage::object(clip)))
     {
         return method->second == VoidType ? 1 : 2;
     }
@@ -260,7 +302,7 @@ size_t display_arity(FVM_Object *clip, const FVM_Value &name)
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 bool has_display_method(const FVM_Value &name)
 {
-    return find_method(name) != 0 || timeline_arity(name, true) != FVM_AVM2_NO_METHOD;
+    return find_method(name) != 0 || timeline_arity(name, true) != FVM_AVM2_NO_METHOD || dispatcher_method_name(name);
 }
 
 
@@ -274,7 +316,8 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     {
         return TimelineOperation(frame_).call(clip, name, count, args, out);
     }
-    if (!display_matches(&clip, DisplayContainerType))
+    const bool stage = is_stage(context, fvm_movieclip_storage::object(&clip));
+    if (!stage && !display_matches(&clip, DisplayContainerType))
     {
         return FVM_NOT_FOUND;
     }
@@ -285,6 +328,10 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     if (method->mutation && loader_info(&clip))
     {
         return raise_error(context, NativeError, "The Loader owns its display list", FVM_AVM2_DISPLAY_LOADER_MUTATION);
+    }
+    if (method->mutation && stage)
+    {
+        return FVM_UNSUPPORTED;
     }
     const Operation op = method->op;
     const Type types[] = {method->first, method->second};
@@ -314,6 +361,10 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
             fvm_value_boolean(&out, found);
         }
         return status;
+    }
+    if (stage)
+    {
+        return stage_child(clip, op, values[0], out);
     }
     if (op == Remove)
     {

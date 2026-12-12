@@ -6,6 +6,6 @@
 removeEventListener(type:String, listener:Function, useCapture:Boolean = false):void
 ```
 
-Remove a target listener for `Event.ENTER_FRAME`. Pass the same function or bound method used to register it. Leave `useCapture` false. A missing registration has no effect.
+Remove an event subscription by type, callback identity and capture flag. A missing subscription has no effect.
 
-[Implementation](../../src/avm2/loader_events.cpp#L94)
+[Reference](../AVM2_SCENES_EVENTS.md#stage-and-delivery) · [Implementation](../../src/avm2/loader_events.cpp#L202)

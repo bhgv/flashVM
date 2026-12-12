@@ -6,6 +6,6 @@
 gotoAndStop(frame:Object, scene:String = null):void
 ```
 
-Select a frame and stop automatic progression. Pass a one-based frame number or a frame label. A missing label, out-of-range number or named scene raises `ArgumentError` #2109. The selected frame's timeline operations run on the next display tick.
+Select a frame and stop automatic progression. Pass a one-based number in the named or current scene or a label. An unknown address raises `ArgumentError` #2109. The frame takes effect on the next tick.
 
-[Implementation](../../src/avm2/timeline.cpp#L261)
+[Reference](../AVM2_SCENES_EVENTS.md#scenes-and-labels) · [Implementation](../../src/avm2/timeline.cpp#L184)

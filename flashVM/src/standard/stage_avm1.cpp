@@ -4,6 +4,7 @@
  */
 #include "stage_avm1.hpp"
 #include "broadcaster.hpp"
+#include "../avm2/events.hpp"
 #include "../core/optional_method.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/property.h"
@@ -221,6 +222,10 @@ extern "C" FVM_Result fvm_stage_set_viewport(FVM_Context *c, unsigned int width,
     fvm_value_string(&name, "onResize");
     c->stage_dispatching_resize = true;
     result = fvm_object_call_optional_args(c, stage.object, "broadcastMessage", 1, &name);
+    if (result == FVM_OK)
+    {
+        result = fvm_avm2::stage_resize_event(c);
+    }
     c->stage_dispatching_resize = false;
     return result;
 }

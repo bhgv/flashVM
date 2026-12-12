@@ -5,6 +5,8 @@
 #include "avm2_profile.hpp"
 #include "document.hpp"
 #include "clip_action_constants.h"
+#include "morph.hpp"
+#include "text_tags.h"
 
 namespace
 {
@@ -189,11 +191,32 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
         return FVM_OK;
     case FVM_SWF_TAG_SYMBOL_CLASS:
         return bindings(*this, data, size, frame, blocks, limit);
+    case FVM_SWF_TAG_DEFINE_SCENE_AND_FRAME_LABEL_DATA:
+        return FVM_OK; /* The root document reader checked the complete tag. */
+    case FVM_SWF_TAG_JPEG_TABLES:
+    case FVM_SWF_TAG_DEFINE_FONT_INFO:
+    case FVM_SWF_TAG_DEFINE_FONT_INFO2:
+    case FVM_SWF_TAG_DEFINE_FONT_ALIGN_ZONES:
+    case FVM_SWF_TAG_CSM_TEXT_SETTINGS:
+        return FVM_OK; /* Metadata for resources validated by the native importer. */
     case FVM_SWF_TAG_DEFINE_SPRITE:
     case FVM_SWF_TAG_DEFINE_SHAPE:
     case FVM_SWF_TAG_DEFINE_SHAPE2:
     case FVM_SWF_TAG_DEFINE_SHAPE3:
     case FVM_SWF_TAG_DEFINE_SHAPE4:
+    case FVM_SWF_TAG_DEFINE_BITS:
+    case FVM_SWF_TAG_DEFINE_BITS_JPEG2:
+    case FVM_SWF_TAG_DEFINE_BITS_JPEG3:
+    case FVM_SWF_TAG_DEFINE_BITS_LOSSLESS:
+    case FVM_SWF_TAG_DEFINE_BITS_LOSSLESS2:
+    case FVM_SWF_TAG_DEFINE_FONT:
+    case FVM_SWF_TAG_DEFINE_FONT2:
+    case FVM_SWF_TAG_DEFINE_FONT3:
+    case FVM_SWF_TAG_DEFINE_TEXT:
+    case FVM_SWF_TAG_DEFINE_TEXT2:
+    case FVM_SWF_TAG_DEFINE_EDIT_TEXT:
+    case FVM_SWF_TAG_DEFINE_MORPH:
+    case FVM_SWF_TAG_DEFINE_MORPH2:
         return define(*this, tag, data, size, limit);
     default:
         return display_control(tag, data, size) ? FVM_OK : FVM_UNSUPPORTED;

@@ -1,8 +1,10 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Manage LoaderInfo listeners and deliver rooted event snapshots on the VM owner.
- * RU: Управлять слушателями LoaderInfo и доставлять удерживаемые снимки событий у владельца VM.
+ * [GC:] EN: Manage listener tables shared by LoaderInfo and AS3 event dispatchers.
+ * RU: Управлять таблицами слушателей LoaderInfo и диспетчеров событий AS3.
  */
 #include "bound_method.hpp"
+#include "abc_ids.h"
+#include "events.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "../core/object_root_scope.hpp"
@@ -15,11 +17,13 @@ namespace
 {
 enum Registration
 {
-    ListenerType,     /* LoaderEvent delivered to this registration. */
+    ListenerType,     /* Counted type string delivered to this registration. */
     ListenerFunction, /* Strong bound AVM2 callback. */
     ListenerPriority, /* Signed dispatch priority. */
-    ListenerOrder     /* Registration order for equal priorities. */
+    ListenerOrder,    /* Registration order for equal priorities. */
+    ListenerCapture   /* True for a listener on the capture path. */
 };
+const fvm_detail::string EventTable("avm2_event_listeners"); /* Private registry key reused on every tick. */
 
 enum ListenerArgument
 {
@@ -43,21 +47,37 @@ bool dispatch_before(const FVM_Value &a, const FVM_Value &b)
 }
 
 
-/* [GC:] EN: Construct an event retaining its target and immutable payload.
- * RU: Создать событие с удерживаемой целью и неизменяемыми данными. */
-FVM_Result make_event(FVM_Object *target, LoaderEvent id, size_t bytes, const char *text, FVM_Object **out)
+/* EN: Match an exact counted registration, including embedded NULs.
+ * RU: Сопоставить тип подписки по байтам и длине, включая встроенные нули. */
+bool event_name_equal(const FVM_Value &a, const FVM_Value &b)
 {
-    FVM_Context *context = target->owner;
+    return a.type == FVM_VALUE_STRING && b.type == FVM_VALUE_STRING &&
+        fvm_value_string_size(&a) == fvm_value_string_size(&b) &&
+        !std::memcmp(a.string, b.string, fvm_value_string_size(&a));
+}
+
+
+/* [GC:] EN: Construct and synchronously deliver a nonbubbling native event with optional data.
+ * RU: Создать и синхронно доставить нативное невсплывающее событие с необязательными данными. */
+FVM_Result native_event(FVM_Object &target, LoaderEvent id, size_t bytes, const char *text, FVM_ExecutionWorkScope &work)
+{
+    FVM_Object *info = 0;
+    const FVM_Result found = event_table(target, false, info);
+    FVM_Value name;
+    fvm_value_string(&name, loader_event_name(id));
+    if (found != FVM_OK || !has_listener(info, name))
+    {
+        return found;
+    }
+    FVM_Context *context = target.owner;
     FVM_Object *event = 0;
-    FVM_Result result = fvm_object_create(context, &event);
+    FVM_Result result = new_event(context, name, id, 0, event);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_ObjectRootScope root(context, event);
-    event->resource_kind = FVM_RESOURCE_AVM2_LOAD_EVENT;
-    event->indexed[EventId] = number(id);
-    event->indexed[EventTarget] = object(target);
+    event->indexed[EventTarget] = object(&target);
     event->indexed[EventBytes] = number(static_cast<double>(bytes));
     if (text)
     {
@@ -70,8 +90,9 @@ FVM_Result make_event(FVM_Object *target, LoaderEvent id, size_t bytes, const ch
         }
         event->indexed[EventText] = value;
     }
-    *out = event;
-    return FVM_OK;
+    result = event_phase(target, *event, FVM_AVM2_EVENT_AT_TARGET, work);
+    event->indexed[EventCurrent] = object(0);
+    return result;
 }
 
 
@@ -87,6 +108,93 @@ FVM_Result require_false(FVM_Context *context, const FVM_Value &value)
     }
     return flag.boolean ? FVM_UNSUPPORTED : FVM_OK;
 }
+}
+
+
+/* [GC:] EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+FVM_Result new_event(FVM_Context *context, const FVM_Value &name, LoaderEvent id, unsigned int flags, FVM_Object *&out)
+{
+    FVM_Result result = fvm_object_create(context, &out);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(context, out);
+    FVM_Value type = name;
+    result = fvm_native_result(context, FVM_OK, &type);
+    if (result == FVM_OK)
+    {
+        out->resource_kind = FVM_RESOURCE_AVM2_LOAD_EVENT;
+        out->indexed[EventId] = number(id);
+        out->indexed[EventName] = type;
+        out->indexed[EventTarget] = object(0);
+        out->indexed[EventCurrent] = object(0);
+        out->indexed[EventPhase] = number(FVM_AVM2_EVENT_AT_TARGET);
+        out->indexed[EventFlags] = number(flags);
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+FVM_Result event_table(FVM_Object &receiver, bool create, FVM_Object *&out)
+{
+    if (receiver.resource_kind == FVM_RESOURCE_AVM2_LOADER_INFO)
+    {
+        out = &receiver;
+        return FVM_OK;
+    }
+    FVM_Object *holder = &receiver, *data = 0;
+    if (state(&receiver, data) == FVM_OK)
+    {
+        holder = data;
+    }
+    out = 0;
+    const Properties::const_iterator stored = holder->properties.find(EventTable);
+    if (stored != holder->properties.end())
+    {
+        out = stored->second.object;
+        return FVM_OK;
+    }
+    if (!create)
+    {
+        return FVM_OK;
+    }
+    FVM_Context *context = receiver.owner;
+    FVM_Result result = fvm_object_create(context, &out);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(context, out);
+    FVM_Object *listeners = 0;
+    result = fvm_object_create(context, &listeners);
+    if (result == FVM_OK)
+    {
+        out->indexed[InfoListeners] = object(listeners);
+        out->indexed[InfoSequence] = number(0);
+        holder->properties[EventTable] = object(out);
+    }
+    return result;
+}
+
+
+/* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+bool has_listener(const FVM_Object *info, const FVM_Value &name)
+{
+    if (!info)
+    {
+        return false;
+    }
+    const Slots &entries = load_object(info, InfoListeners)->indexed;
+    for (Slots::const_iterator i = entries.begin(); i != entries.end(); ++i)
+    {
+        if (event_name_equal(load_slot(i->second.object, ListenerType), name))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 
@@ -108,32 +216,22 @@ FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t coun
         return FVM_INVALID_ARGUMENT;
     }
     FVM_Context *context = info->owner;
-    const LoaderEvent id = loader_event_id(args[ListenerNameArgument], false);
+    const FVM_Value &type = args[ListenerNameArgument];
     Slots &entries = load_object(info, InfoListeners)->indexed;
     if (query)
     {
-        for (Slots::const_iterator i = entries.begin(); id != LoadUnknown && i != entries.end(); ++i)
-        {
-            if (load_slot(i->second.object, ListenerType).number == id)
-            {
-                fvm_value_boolean(&out, 1);
-                return FVM_OK;
-            }
-        }
-        fvm_value_boolean(&out, 0);
+        fvm_value_boolean(&out, has_listener(info, type));
         return FVM_OK;
     }
-    if (id == LoadUnknown || !loader_instance(context, FunctionType, args[ListenerCallbackArgument]))
+    if (!loader_instance(context, FunctionType, args[ListenerCallbackArgument]))
     {
         return FVM_UNSUPPORTED;
     }
-    if (count > ListenerCaptureArgument)
+    FVM_Value capture = count > ListenerCaptureArgument ? args[ListenerCaptureArgument] : number(0);
+    const FVM_Result capture_result = coerce(context, capture, BooleanType);
+    if (capture_result != FVM_OK)
     {
-        const FVM_Result result = require_false(context, args[ListenerCaptureArgument]);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
+        return capture_result;
     }
     if (count > ListenerWeakArgument)
     {
@@ -147,7 +245,9 @@ FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t coun
     for (Slots::iterator i = entries.begin(); i != entries.end(); ++i)
     {
         FVM_Object *item = i->second.object;
-        if (load_slot(item, ListenerType).number == id && same_method(load_object(item, ListenerFunction), callback))
+        if (event_name_equal(load_slot(item, ListenerType), type) &&
+            load_slot(item, ListenerCapture).boolean == capture.boolean &&
+            same_method(load_object(item, ListenerFunction), callback))
         {
             if (remove)
             {
@@ -175,10 +275,18 @@ FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t coun
     result = fvm_object_create(context, &item);
     if (result == FVM_OK)
     {
-        item->indexed[ListenerType] = number(id);
+        FVM_ObjectRootScope root(context, item);
+        FVM_Value owned = type;
+        result = fvm_native_result(context, FVM_OK, &owned);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        item->indexed[ListenerType] = owned;
         item->indexed[ListenerFunction] = object(callback);
         item->indexed[ListenerPriority] = priority;
         item->indexed[ListenerOrder] = number(sequence + 1);
+        item->indexed[ListenerCapture] = capture;
         entries[static_cast<unsigned long>(sequence + 1)] = object(item);
         info->indexed[InfoSequence] = number(sequence + 1);
     }
@@ -186,18 +294,26 @@ FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t coun
 }
 
 
-/* [GC:] EN: Snapshot and dispatch the matching callbacks at the supplied target.
- * RU: Снять снимок подходящих обработчиков и вызвать их на заданной цели. */
-static FVM_Result dispatch(FVM_Object *info, FVM_Object *target, LoaderEvent id, size_t bytes, const char *text,
-                           FVM_ExecutionWorkScope &work)
+/* [GC:] EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase, FVM_ExecutionWorkScope &work,
+                       size_t available, unsigned int depth)
 {
-    FVM_Context *context = info->owner;
+    FVM_Object *info = 0;
+    FVM_Result result = event_table(target, false, info);
+    if (result != FVM_OK || !info)
+    {
+        return result;
+    }
+    FVM_Context *context = target.owner;
+    const bool capture = phase == FVM_AVM2_EVENT_CAPTURE;
+    const FVM_Value name = load_slot(&event, EventName);
     fvm_detail::vector<FVM_Value> listeners;
     FVM_ValueVectorRootScope retained(context, listeners);
     const Slots &entries = load_object(info, InfoListeners)->indexed;
     for (Slots::const_iterator i = entries.begin(); i != entries.end(); ++i)
     {
-        if (load_slot(i->second.object, ListenerType).number == id)
+        if (load_slot(i->second.object, ListenerCapture).boolean == capture &&
+            event_name_equal(load_slot(i->second.object, ListenerType), name))
         {
             listeners.push_back(i->second);
         }
@@ -207,22 +323,20 @@ static FVM_Result dispatch(FVM_Object *info, FVM_Object *target, LoaderEvent id,
         return FVM_OK;
     }
     std::sort(listeners.begin(), listeners.end(), dispatch_before);
-    FVM_Object *event = 0;
-    FVM_Result result = make_event(target, id, bytes, text, &event);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    FVM_ObjectRootScope event_root(context, event);
-    const FVM_Value argument = object(event);
+    event.indexed[EventCurrent] = object(&target);
+    event.indexed[EventPhase] = number(phase);
+    const FVM_Value argument = object(&event);
     for (size_t i = 0; i < listeners.size(); ++i)
     {
         result = work.step();
         if (result == FVM_OK)
         {
-            result = deliver_method(load_object(listeners[i].object, ListenerFunction), argument, work);
+            FVM_Object *callback = load_object(listeners[i].object, ListenerFunction);
+            FVM_Value ignored;
+            result = depth ? invoke_function(context, callback, object(0), 1, &argument, available, depth, work, ignored) :
+                deliver_method(callback, argument, work);
         }
-        if (result != FVM_OK)
+        if (result != FVM_OK || (event_flags(event) & FVM_AVM2_EVENT_STOPPED_NOW))
         {
             return result;
         }
@@ -235,13 +349,13 @@ static FVM_Result dispatch(FVM_Object *info, FVM_Object *target, LoaderEvent id,
 FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent id, size_t bytes, const char *text,
                            FVM_ExecutionWorkScope &work)
 {
-    return dispatch(info, info, id, bytes, text, work);
+    return native_event(*info, id, bytes, text, work);
 }
 
 
 /* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
-FVM_Result dispatch_enter_frame(FVM_Object *listeners, FVM_Object *target, FVM_ExecutionWorkScope &work)
+FVM_Result dispatch_native_event(FVM_Object &target, LoaderEvent id, FVM_ExecutionWorkScope &work)
 {
-    return dispatch(listeners, target, EnterFrame, 0, 0, work);
+    return native_event(target, id, 0, 0, work);
 }
 }

@@ -1,0 +1,195 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Keep a stable AS3 Stage for the context SWF with its native layout policy.
+ * RU: Удерживать постоянный Stage фильма контекста с нативной политикой размещения.
+ */
+#include "stage.hpp"
+#include "abc_ids.h"
+#include "domain_resource.hpp"
+#include "host_bindings.hpp"
+#include "loader_state.hpp"
+#include "../swf/frame_rate.h"
+
+namespace fvm_avm2
+{
+namespace
+{
+using namespace fvm_movieclip_storage;
+
+const char StageKey[] = "avm2_stage"; /* Private edge from the root to its Stage. */
+const unsigned long StageRoot = 0;    /* Private Stage edge back to the presented root. */
+
+
+/* EN: Test whether this Stage is still presenting the active context movie.
+ * RU: Проверить, показывает ли данный Stage текущий фильм контекста. */
+bool current_stage(FVM_Object &stage)
+{
+    return load_object(&stage, StageRoot) == stage.owner->swf_root;
+}
+
+
+/* EN: Translate the AVM2 names whose values share the host Stage policy.
+ * RU: Перевести имена AVM2, значения которых относятся к общей политике Stage. */
+const char *policy_property(const FVM_Value &name)
+{
+    if (load_name(name, "stageWidth"))
+    {
+        return "width";
+    }
+    if (load_name(name, "stageHeight"))
+    {
+        return "height";
+    }
+    if (load_name(name, "scaleMode"))
+    {
+        return "scaleMode";
+    }
+    if (load_name(name, "align"))
+    {
+        return "align";
+    }
+    return load_name(name, "showDefaultContextMenu") ? "showMenu" : 0;
+}
+}
+
+
+/* EN/RU: See stage.hpp. / См. stage.hpp. */
+bool is_stage(FVM_Context *context, const FVM_Value &value)
+{
+    return value.type == FVM_VALUE_OBJECT && value.object && value.object->owner == context &&
+        value.object->resource_kind == FVM_RESOURCE_AVM2_STAGE;
+}
+
+
+/* EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Object *stage_document(FVM_Object &stage)
+{
+    return current_stage(stage) ? stage.owner->swf_root : 0;
+}
+
+
+/* [GC:] EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Result main_stage(FVM_Context *context, bool create, FVM_Object *&out)
+{
+    out = 0;
+    FVM_Object *root = context->swf_root;
+    FVM_Object *data = 0;
+    if (state(root, data) != FVM_OK)
+    {
+        return FVM_OK;
+    }
+    if (private_object(data, StageKey, out) == FVM_OK || !create)
+    {
+        return FVM_OK;
+    }
+    const FVM_Result result = fvm_object_create(context, &out);
+    if (result == FVM_OK)
+    {
+        out->resource_kind = FVM_RESOURCE_AVM2_STAGE;
+        out->indexed[StageRoot] = object(root);
+        data->properties[StageKey] = object(out);
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Result display_parent(FVM_Object &display, FVM_Object *&out)
+{
+    out = parent(&display);
+    return !out && display.owner->swf_root == &display ? main_stage(display.owner, true, out) : FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Result display_stage_link(FVM_Object &display, bool stage, FVM_Value &out)
+{
+    FVM_Context *context = display.owner;
+    out = object(0);
+    if (is_stage(context, object(&display)))
+    {
+        out = object(stage ? &display : 0);
+        return FVM_OK;
+    }
+    FVM_Object *node = &display;
+    for (unsigned int depth = 0; node && depth <= FVM_MOVIECLIP_ADVANCE_MAX_DEPTH; ++depth)
+    {
+        FVM_Object *data = 0;
+        if (state(node, data) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (node == context->swf_root || (!stage && fvm_avm2_bound_domain(data)))
+        {
+            FVM_Result result = FVM_OK;
+            if (stage)
+            {
+                result = main_stage(context, true, node);
+            }
+            out = object(node);
+            return result;
+        }
+        node = parent(node);
+    }
+    return node ? FVM_INVALID_ARGUMENT : FVM_OK;
+}
+
+
+/* EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
+{
+    FVM_Context *context = stage.owner;
+    if (load_name(name, "stage") || load_name(name, "root"))
+    {
+        return display_stage_link(stage, load_name(name, "stage"), out);
+    }
+    if (load_name(name, "parent"))
+    {
+        out = object(0);
+        return FVM_OK;
+    }
+    if (load_name(name, "numChildren"))
+    {
+        out = number(current_stage(stage) ? 1 : 0);
+        return FVM_OK;
+    }
+    if (!current_stage(stage))
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (load_name(name, "frameRate"))
+    {
+        const unsigned int rate = context->swf_info.frame_rate_fixed8 ? context->swf_info.frame_rate_fixed8 :
+            FVM_SWF_FALLBACK_RATE_FIXED8;
+        out = number(static_cast<double>(rate) / FVM_SWF_RATE_SCALE);
+        return FVM_OK;
+    }
+    const char *property = policy_property(name);
+    FVM_Value native;
+    if (!property)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const FVM_Result result = fvm_get_global(context, "Stage", &native);
+    return result == FVM_OK && native.type == FVM_VALUE_OBJECT ?
+        fvm_object_get(context, native.object, property, &out) : FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value &value)
+{
+    FVM_Context *context = stage.owner;
+    if (current_stage(stage) && (load_name(name, "scaleMode") || load_name(name, "align") ||
+                                 load_name(name, "showDefaultContextMenu")))
+    {
+        FVM_Value native;
+        const FVM_Result result = fvm_get_global(context, "Stage", &native);
+        if (result != FVM_OK || native.type != FVM_VALUE_OBJECT)
+        {
+            return result == FVM_OK ? FVM_NOT_FOUND : result;
+        }
+        return fvm_object_set(context, native.object, policy_property(name), &value);
+    }
+    return raise_error(context, NativeReferenceError, "Stage property is read-only", FVM_AVM2_READ_ONLY_ERROR);
+}
+}

@@ -6,6 +6,7 @@
 #include "byte_array.hpp"
 #include "date.hpp"
 #include "display_list.hpp"
+#include "events.hpp"
 #include "graphics.hpp"
 #include "matrix.hpp"
 #include "activation_slots.hpp"
@@ -15,6 +16,7 @@
 #include "loader.hpp"
 #include "regexp.hpp"
 #include "scene.hpp"
+#include "timeline_scenes.hpp"
 #include "scalar_classes.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
@@ -76,6 +78,28 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (builtin == NativeMatrix)
         {
             return MatrixOperation(*this).construct(count, args, out);
+        }
+        if (builtin == NativeEvent || builtin == NativeEventDispatcher)
+        {
+            return EventOperation(*this).construct(builtin, count, args, out);
+        }
+        if (builtin == NativeFrameLabel)
+        {
+            if (count != 2)
+            {
+                return raise_error(script_.context, NativeArgumentError, "FrameLabel takes a name and a frame",
+                    FVM_AVM2_ARGUMENT_COUNT_ERROR);
+            }
+            fvm_detail::vector<FVM_Value> values(2);
+            values[0] = args[0];
+            values[1] = args[1];
+            FVM_ValueVectorRootScope roots(script_.context, values);
+            FVM_Result status = coerce_operand(values[0], StringType, FVM_AVM2_NO_CLASS);
+            if (status == FVM_OK)
+            {
+                status = coerce_operand(values[1], IntType, FVM_AVM2_NO_CLASS);
+            }
+            return status == FVM_OK ? make_frame_label(script_.context, values[0], values[1], out) : status;
         }
         if (builtin == NativeByteArray)
         {
@@ -371,6 +395,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         }
         else
         {
+            if (!super && event_arity(script_.context, receiver, binding.member) != FVM_AVM2_NO_METHOD)
+            {
+                return EventOperation(*this).call(*receiver.object, binding.member, ins.arguments, args, value);
+            }
             result = call_loader(script_, receiver, binding.member, ins.arguments, args, value);
             if (result == FVM_NOT_FOUND)
             {

@@ -6,6 +6,7 @@
 #include "byte_array.hpp"
 #include "date.hpp"
 #include "display_list.hpp"
+#include "events.hpp"
 #include "graphics.hpp"
 #include "graphics_gradient.hpp"
 #include "matrix.hpp"
@@ -105,7 +106,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(movie, receiver) : Instance();
     if (klass == FVM_AVM2_NO_CLASS && !target.storage)
     {
-        if (loader_instance(context, DisplayObjectType, receiver))
+        if (loader_instance(context, EventDispatcherType, receiver) || loader_instance(context, EventType, receiver))
         {
             FVM_Value name = key;
             const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -301,6 +302,10 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         present = read_matrix(*matrix, name, ignored) == FVM_OK || matrix_arity(name) != FVM_AVM2_NO_METHOD;
     }
     else if (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
+    {
+        present = 1;
+    }
+    else if (event_arity(context, receiver, name) != FVM_AVM2_NO_METHOD)
     {
         present = 1;
     }
