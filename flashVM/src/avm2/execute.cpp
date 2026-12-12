@@ -85,6 +85,9 @@ FVM_Result Activation::stack(const Instruction &ins)
     case TypeOf:
         return fvm_value_string(&stack_.back(),
             xml_value(script_.context, stack_.back()) ? "xml" : value_type_name(stack_.back()));
+    case CheckFilter:
+        return xml_value(script_.context, stack_.back()) ? FVM_OK :
+            raise_error(script_.context, NativeTypeError, "E4X filter requires XML or XMLList", FVM_AVM2_XML_FILTER_TYPE_ERROR);
     case EscapeXmlElement:
     case EscapeXmlAttribute:
     {

@@ -737,10 +737,40 @@ PRODUCTIONS
                                                                         .)
   .
 
-  /* Every parenthesized expression uses this same precedence hierarchy.
-   * Semantic guards keep intermediate bools out of numeric bindings/results. */
+  /* EN: Bind the AS3 conditional below logical-or and parse nested arms right to left.
+   * RU: Разбирать условие AS3 ниже логического ИЛИ и связывать вложенные ветви справа налево. */
   Expression<int *result> =
+    (.
+        SourceTernary conditional;
+        SourceMark operation;
+        int yes = 0, no = 0;
+    .)
     NumericLogicalOr<result>
+    [
+        IF(source_as3_profile() && Sym==QuerySym) "?"
+        (.
+            capture();
+            operation = source_mark();
+            if (depth >= 64)
+            {
+                source_scope_limit();
+                return;
+            }
+            ++depth;
+            conditional = source_ternary_begin(*result);
+        .)
+        Expression<&yes> ":"
+        (.
+            source_restore(operation);
+            source_ternary_else(conditional, yes);
+        .)
+        Expression<&no>
+        (.
+            source_restore(operation);
+            *result = source_ternary_end(conditional, no);
+            --depth;
+        .)
+    ]
   .
 
   /* Union is the lowest bit level; each operand evaluates once, left to right. */

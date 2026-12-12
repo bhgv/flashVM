@@ -1602,6 +1602,78 @@ int source_logic_end(SourceLogic logic, int right)
 }
 
 
+/* EN/RU: See lower.h. / См. lower.h. */
+SourceTernary source_ternary_begin(int test)
+{
+    SourceTernary state;
+    state.cell = -1;
+    state.label = ++logic_serial;
+    if (failed)
+    {
+        return state;
+    }
+    if (blocks_used + 3 > FIR_BLOCKS)
+    {
+        reject("ternary expression block limit exceeded");
+        return state;
+    }
+    blocks_used += 3;
+    SourceCondition condition = source_table_truth(test);
+    state.cell = table_operation(T_F64_SLOT, "f64.local", -1, -1);
+    if (!failed)
+    {
+        fprintf(destination, "    if %%v%d, ^ternary%d_yes, ^ternary%d_no\n^ternary%d_yes:\n",
+            condition.value, state.label, state.label, state.label);
+        source_debug_event("conditional-expression", test, "", debug_scopes[scope_depth], scope_depth, location);
+    }
+    return state;
+}
+
+
+/* EN: Store one branch result in the private Number slot while staging its CFG edge.
+ * RU: Записать результат ветви в закрытый слот Number и подготовить ребро графа потока. */
+static void source_ternary_store(SourceTernary state, int value)
+{
+    if (table_values[value] != T_F64)
+    {
+        reject("scalar AS3 conditional expression requires Number arms");
+        return;
+    }
+    fprintf(destination, "    f64.store %%v%d, %%v%d\n    jump ^ternary%d_join\n",
+        state.cell, value, state.label);
+}
+
+
+/* EN/RU: See lower.h. / См. lower.h. */
+void source_ternary_else(SourceTernary state, int value)
+{
+    if (!failed)
+    {
+        source_ternary_store(state, value);
+    }
+    if (!failed)
+    {
+        fprintf(destination, "^ternary%d_no:\n", state.label);
+    }
+}
+
+
+/* EN/RU: See lower.h. / См. lower.h. */
+int source_ternary_end(SourceTernary state, int value)
+{
+    if (!failed)
+    {
+        source_ternary_store(state, value);
+    }
+    if (failed)
+    {
+        return 0;
+    }
+    fprintf(destination, "^ternary%d_join:\n", state.label);
+    return table_operation(T_F64, "f64.load", state.cell, -1);
+}
+
+
 /* Negate a borrowed normalized bool without widening or reevaluating its producer.
  * value is an SSA identity; return a fresh bool identity. Invalid source kinds
  * make staged publication fail. No owner or native resource is acquired here. */

@@ -81,7 +81,14 @@ enum Type
     XmlListType,       /* Managed E4X XMLList or null. */
     BitmapFilterType,  /* Native filter base or null. */
     BlurFilterType,    /* Native BlurFilter or null. */
-    ColorMatrixFilterType /* Native ColorMatrixFilter or null. */
+    ColorMatrixFilterType, /* Native ColorMatrixFilter or null. */
+    DropShadowFilterType, /* Native DropShadowFilter or null. */
+    GlowFilterType, /* Native GlowFilter or null. */
+    BevelFilterType, /* Native BevelFilter or null. */
+    GradientGlowFilterType, /* Native GradientGlowFilter or null. */
+    GradientBevelFilterType, /* Native GradientBevelFilter or null. */
+    ConvolutionFilterType, /* Native ConvolutionFilter or null. */
+    DisplacementMapFilterType /* Native DisplacementMapFilter or null. */
 };
 
 

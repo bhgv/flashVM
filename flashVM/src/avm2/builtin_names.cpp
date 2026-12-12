@@ -165,9 +165,19 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         Type type;           /* Reference coercion, or AnyType for an unimplemented type. */
     };
     const ClassName classes[] = {
+        {FiltersPackage, "BitmapFilterQuality", NativeBitmapFilterQuality, AnyType},
+        {FiltersPackage, "BitmapFilterType", NativeBitmapFilterType, AnyType},
+        {FiltersPackage, "DisplacementMapFilterMode", NativeDisplacementMapFilterMode, AnyType},
         {FiltersPackage, "BitmapFilter", NativeBitmapFilter, BitmapFilterType},
         {FiltersPackage, "BlurFilter", NativeBlurFilter, BlurFilterType},
         {FiltersPackage, "ColorMatrixFilter", NativeColorMatrixFilter, ColorMatrixFilterType},
+        {FiltersPackage, "DropShadowFilter", NativeDropShadowFilter, DropShadowFilterType},
+        {FiltersPackage, "GlowFilter", NativeGlowFilter, GlowFilterType},
+        {FiltersPackage, "BevelFilter", NativeBevelFilter, BevelFilterType},
+        {FiltersPackage, "GradientGlowFilter", NativeGradientGlowFilter, GradientGlowFilterType},
+        {FiltersPackage, "GradientBevelFilter", NativeGradientBevelFilter, GradientBevelFilterType},
+        {FiltersPackage, "ConvolutionFilter", NativeConvolutionFilter, ConvolutionFilterType},
+        {FiltersPackage, "DisplacementMapFilter", NativeDisplacementMapFilter, DisplacementMapFilterType},
         {UtilsPackage, "ByteArray", NativeByteArray, ByteArrayType},
         {UtilsPackage, "Timer", NativeTimer, TimerType},
         {UtilsPackage, "Endian", NativeEndian, AnyType},

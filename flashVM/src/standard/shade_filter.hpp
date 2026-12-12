@@ -13,6 +13,11 @@
 const char *fvm_shade_filter_name(unsigned int kind);
 
 
+/* EN: Recognize a native shade instance by its private kind and native clone method.
+ * RU: Распознать нативный фильтр по закрытому типу и нативному методу clone. */
+int fvm_shade_filter_kind(FVM_Object *filter);
+
+
 /* [GC:] EN: Read a detached renderer model from an ActionScript shade filter.
  * RU: Прочитать независимые параметры рендера из фильтра ActionScript. */
 FVM_Result fvm_shade_filter_read(FVM_Context *, FVM_Object *, FVM_DisplayFilter &, bool &);

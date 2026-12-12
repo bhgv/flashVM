@@ -3,10 +3,12 @@
  * RU: Направлять поддерживаемые имена AS3 в существующие реализации Channel, Mutex, Table и trace.
  */
 #include "host_bindings.hpp"
+#include "activation.hpp"
 #include "text_field.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "filters.hpp"
+#include "scalar_classes.hpp"
 #include "channel_bindings.hpp"
 #include "timeline_scenes.hpp"
 #include "stage.hpp"
@@ -15,7 +17,6 @@
 #include "../core/property_key.hpp"
 #include "../standard/base_state.hpp"
 #include "../core/value_vector_root_scope.hpp"
-#include "../standard/async_tasks.hpp"
 #include "../standard/limbo_values.hpp"
 #include "../standard/table_methods.hpp"
 #include "flashvm/async.h"
@@ -74,57 +75,16 @@ bool member(const FVM_Value &name, const char *const (&allowed)[Count])
 }
 
 
-/* EN: Identify one of the classes registered by FlashVM and already present in context.
- * RU: Определить один из уже установленных в context классов FlashVM. */
-GlobalNative installed_class(FVM_Context *context, const FVM_Object *object)
-{
-    const GlobalNative ids[] = {NativeChannel, NativeMutex, NativeTable};
-    const char *const names[] = {"Channel", "Mutex", "Table"};
-    for (size_t i = 0; i < sizeof(ids) / sizeof(ids[0]); ++i)
-    {
-        FVM_Value entry;
-        if (own_value(context->global, names[i], entry) == FVM_OK &&
-            entry.type == FVM_VALUE_OBJECT && entry.object == object)
-        {
-            return ids[i];
-        }
-    }
-    return NoNative;
-}
-
-
-/* EN: Match the installed Table prototype or a copy restored from a value graph.
- * RU: Распознать установленный прототип Table либо его копию из графа значений. */
-bool is_table(FVM_Context *context, const FVM_Object *object)
-{
-    FVM_Value table, prototype;
-    return object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT && object->prototype && context->standard_library &&
-        own_value(context->global, "Table", table) == FVM_OK && table.type == FVM_VALUE_OBJECT &&
-        table.object->constructable.callback == fvm_limbo_new_table &&
-        own_value(table.object, "prototype", prototype) == FVM_OK && prototype.type == FVM_VALUE_OBJECT &&
-        (object->prototype == prototype.object || fvm_table_prototype(object->prototype));
-}
-
-
 /* EN: Test whether the receiver has native data members or a shared cell path.
  * RU: Проверить, есть ли у получателя нативные поля или путь к общей ячейке. */
 bool data_object(FVM_Context *context, const FVM_Object *object)
 {
     const unsigned int kind = object->resource_kind;
     return kind == FVM_RESOURCE_STYXRPC_CELL_VIEW || kind == FVM_RESOURCE_ARRAY ||
-        kind == FVM_RESOURCE_OBJECT || is_table(context, object);
+        kind == FVM_RESOURCE_OBJECT || extension_table_instance(context, object);
 }
 
 
-/* EN: Authenticate the installed Async namespace by its native run entry.
- * RU: Удостоверить установленный Async по нативной функции run. */
-bool is_async(FVM_Context *context, const FVM_Object *object)
-{
-    const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator run = object->methods.find("run");
-    FVM_Value space;
-    return own_value(context->global, "Async", space) == FVM_OK && space.type == FVM_VALUE_OBJECT &&
-        space.object == object && run != object->methods.end() && run->second.callback == fvm_builtin_async_run;
-}
 }
 
 
@@ -149,7 +109,7 @@ FVM_Result native_class(FVM_Context *context, GlobalNative id, FVM_Value &out)
                 result = own_value(context->global, "Async", out);
             }
         }
-        if (result == FVM_OK && (out.type != FVM_VALUE_OBJECT || !is_async(context, out.object)))
+        if (result == FVM_OK && (out.type != FVM_VALUE_OBJECT || !extension_async_namespace(context, out.object)))
         {
             return FVM_UNSUPPORTED;
         }
@@ -198,11 +158,10 @@ bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
     {
         return false;
     }
-    if (type >= BitmapFilterType && type <= ColorMatrixFilterType)
+    if (type >= BitmapFilterType && type <= DisplacementMapFilterType)
     {
         const GlobalNative id = filter_value_id(context, value);
-        return id != NoNative && (type == BitmapFilterType ||
-            id == (type == BlurFilterType ? NativeBlurFilter : NativeColorMatrixFilter));
+        return id != NoNative && (type == BitmapFilterType || type == core_class_type(id));
     }
     if (type == ChannelType)
     {
@@ -229,7 +188,7 @@ bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
     {
         return value.object->resource_kind == FVM_RESOURCE_ARRAY;
     }
-    return type == TableType && is_table(context, value.object);
+    return type == TableType && extension_table_instance(context, value.object);
 }
 
 
@@ -241,7 +200,7 @@ FVM_Result construct_native(FVM_Context *context, const FVM_Value &klass,
     {
         return FVM_ERROR;
     }
-    const GlobalNative id = installed_class(context, klass.object);
+    const GlobalNative id = installed_extension_class(context, klass.object);
     FVM_Value bound;
     const FVM_Result binding = native_class(context, id, bound);
     if (binding != FVM_OK || bound.object != klass.object)
@@ -338,7 +297,7 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     {
         return fvm_object_get_bytes(context, object, name.string, fvm_value_string_size(&name), &out);
     }
-    if (installed_class(context, object) == NativeChannel && member(name, channel_properties))
+    if (installed_extension_class(context, object) == NativeChannel && member(name, channel_properties))
     {
         const fvm_detail::string key(name.string, fvm_value_string_size(&name));
         return own_value(object, key.c_str(), out);
@@ -419,14 +378,15 @@ FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-FVM_Result late_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key,
+FVM_Result late_native(Script &script, const FVM_Value &receiver, const FVM_Value &key,
                       const FVM_Value *assigned, FVM_Value &out)
 {
+    FVM_Context *context = script.context;
     if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context)
     {
         return FVM_UNSUPPORTED;
     }
-    if ((is_table(context, receiver.object) && fvm_avm1_raw_table_key(context, receiver, key)) ||
+    if ((extension_table_instance(context, receiver.object) && fvm_avm1_raw_table_key(context, receiver, key)) ||
         fvm_avm1_cell_index(receiver, key))
     {
         const unsigned long index = static_cast<unsigned long>(key.number);
@@ -439,7 +399,12 @@ FVM_Result late_native(FVM_Context *context, const FVM_Value &receiver, const FV
     {
         return status;
     }
-    return assigned ? set_native(context, receiver, name, *assigned) : get_native(context, receiver, name, out);
+    if (assigned)
+    {
+        return set_native(context, receiver, name, *assigned);
+    }
+    const FVM_Result read = read_extension_method(script, receiver, name, out);
+    return read == FVM_NOT_FOUND ? get_native(context, receiver, name, out) : read;
 }
 
 
@@ -451,27 +416,20 @@ FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FV
     {
         return FVM_ERROR;
     }
-    const char *const mutex[] = {"set", "reset", "touch", "close"};
-    const char *const table[] = {"isKey", "keys", "slice"};
-    const char *const async[] = {"post", "cancel", "run"};
-    const char *const task[] = {"poll", "cancel", "onDone"};
     FVM_Object *object = receiver.object;
     if (object->resource_kind == FVM_RESOURCE_ERROR && matches(name, "toString"))
     {
         return error_to_string(context, object, out);
     }
+    bool synthetic;
+    const size_t arity = extension_method_arity(context, object, name, synthetic);
 #ifdef FVM_STYXRPC_CHANNEL_IDENTITY
-    if (matches(name, "open") && installed_class(context, object) == NativeChannel)
+    if (synthetic)
     {
         return fvm_styxrpc_channel_open(context, count, args, &out);
     }
 #endif
-    if ((is_channel(context, object) && channel_method_arity(name) != FVM_AVM2_NO_METHOD) ||
-        (object->resource_kind == FVM_RESOURCE_MUTEX && member(name, mutex)) ||
-        (is_table(context, object) && member(name, table)) ||
-        (object->resource_kind == FVM_RESOURCE_ARRAY && native_array_method(name)) ||
-        (object->resource_kind == FVM_RESOURCE_AVM2_ASYNC_TASK && member(name, task)) ||
-        (member(name, async) && is_async(context, object)))
+    if (arity != FVM_AVM2_NO_METHOD || (object->resource_kind == FVM_RESOURCE_ARRAY && native_array_method(name)))
     {
         return fvm_object_call_bytes(context, object, name.string, fvm_value_string_size(&name), count, args, &out);
     }

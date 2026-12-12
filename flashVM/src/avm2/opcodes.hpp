@@ -99,6 +99,7 @@ enum Opcode
     ConvertNumber = 0x75,/* Convert to Number. */
     ConvertBoolean = 0x76, /* Convert to Boolean. */
     ConvertObject = 0x77, /* Reject null and undefined as object receivers. */
+    CheckFilter = 0x78,   /* Require an XML or XMLList operand for an E4X filter. */
     Coerce = 0x80,        /* Apply a resolved type conversion. */
     CoerceBoolean = 0x81, /* Deprecated Boolean coercion. */
     CoerceAny = 0x82,     /* Preserve a value as type *. */

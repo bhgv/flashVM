@@ -94,7 +94,7 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return BitmapOperation(*this).construct(builtin, count, args, out);
         }
-        if (builtin >= NativeBitmapFilter && builtin <= NativeColorMatrixFilter)
+        if (builtin >= NativeBitmapFilter && builtin <= NativeDisplacementMapFilter)
         {
             return construct_filter(builtin, count, args, out);
         }

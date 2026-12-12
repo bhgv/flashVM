@@ -174,6 +174,38 @@ FVM_Result xml_make_list(FVM_Context *context, FVM_Object *&list)
 }
 
 
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result xml_copy(FVM_Object &value, FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    if (value.resource_kind == FVM_RESOURCE_AVM2_XML)
+    {
+        return clone(value, work, out);
+    }
+    FVM_Object *list = 0;
+    FVM_Result result = xml_make_list(value.owner, list);
+    FVM_ObjectRootScope retained(value.owner, list);
+    for (fvm_xml::Slots::const_iterator i = value.indexed.begin(); result == FVM_OK && i != value.indexed.end(); ++i)
+    {
+        result = work.step();
+        if (result != FVM_OK)
+        {
+            break;
+        }
+        FVM_Value copy;
+        result = clone(*i->second.object, work, copy);
+        if (result == FVM_OK)
+        {
+            result = xml_list_add(*list, copy.object);
+        }
+    }
+    if (result == FVM_OK)
+    {
+        out = object(list);
+    }
+    return result;
+}
+
+
 /* EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
 FVM_Result xml_list_add(FVM_Object &list, FVM_Object *entry)
 {

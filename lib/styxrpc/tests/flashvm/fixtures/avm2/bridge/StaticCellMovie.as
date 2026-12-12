@@ -22,7 +22,8 @@ package bridge
         // RU: Опубликовать локальную ячейку и передать импортированную аренду вызову владельца.
         public function StaticCellMovie()
         {
-            var wire:Channel = Channel.open("/avm2-cells");
+            var open:Function = Channel.open;
+            var wire:Channel = open("/avm2-cells");
             StaticCellRelay.wire = wire;
             var own:Ref = new Ref(4);
             var change:ICellChange = new CellChange();
@@ -45,11 +46,13 @@ package bridge
             var packet:Array = [{alias: lease, label: "ordinary"}, [other, local], 3, true];
             packet[0].cycle = packet;
             StaticCellRelay.delta = 50;
-            var task:Task = Async.run(StaticCellRelay.updateCell, lease, other, packet,
+            var run:Function = Async.run;
+            var task:Task = run(StaticCellRelay.updateCell, lease, other, packet,
                 7, "word", true, null, lease, local, 0, 27, false);
             packet[2] = 100;
             StaticCellRelay.delta = 80;
-            task.onDone(workerFinished);
+            var done:Function = task.onDone;
+            done(workerFinished);
         }
 
 
@@ -110,7 +113,13 @@ package bridge
                 throw "owner lost the next message after worker cancellation";
             }
             trace("PASS AVM2 paired receive cancelled");
+            // EN: Re-enroll before sending both original leases back through the same endpoint.
+            // RU: Подключиться заново перед возвратом обеих исходных ссылок через тот же узел.
+            StaticCellRelay.wire["delete"]();
+            var open:Function = Channel.open;
+            StaticCellRelay.wire = open("/avm2-cells");
             StaticCellRelay.wire.send(other);
+            trace("PASS AVM2 channel reopened");
             Async.post(StaticCellRelay.sendBack);
         }
     }

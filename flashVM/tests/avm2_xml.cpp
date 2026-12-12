@@ -4,6 +4,8 @@
  */
 #include "avm2_fixture.hpp"
 #include "flashvm/execution_mode.h"
+#include "flashvm/exception.h"
+#include "../src/avm2/abc_ids.h"
 #include "flashvm/jit.h"
 #include <cstdio>
 #include <cstdlib>
@@ -17,8 +19,64 @@ using namespace avm2_test;
 const char *const Expected[] = {
     "children|2|2|true", "desc|2|A<&|B", "attr|\"&<|2|2", "methods|2|2|2|1",
     "serialized|true|true", "list|2|two|true|xml|XMLList", "cast|true|true|true|",
-    "write|new\"<&|42|keep|true", "delete|true|true|0|0|2", "parse-error|1090"
+    "write|new\"<&|42|keep|true", "delete|true|true|0|0|2",
+    "tree|true|true|1|-1|element", "deep|true|true|B|true|keep|local", "parse-error|1090"
 }; /* Each row comes from the source-compiled XML movie. / Строки фильма с XML из исходника. */
+
+
+/* EN: Build a SWF 9 script around one explicit checkfilter operand.
+ * RU: Собрать скрипт SWF 9 с явным операндом checkfilter. */
+Bytes checked_filter(bool xml)
+{
+    const unsigned char header[] = {16, 0, 46, 0, 1, 1, 1, 4};
+    Bytes abc(header, header + sizeof(header));
+    string(abc, "trace");
+    string(abc, "XML");
+    string(abc, "<item>text</item>");
+    const unsigned char tables[] = {
+        2, 0x16, 0, 1, 3, 0x07, 1, 1, 0x07, 1, 2, /* Public trace and XML QNames. */
+        1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1          /* One script and body with no traits. */
+    };
+    abc.insert(abc.end(), tables, tables + sizeof(tables));
+    const unsigned char accepted[] = {0x5d, 1, 0x5d, 2, 0x2c, 3, 0x4a, 2, 1, 0x78, 0x4f, 1, 1, 0x47};
+    const unsigned char rejected[] = {0x24, 2, 0x78, 0x29, 0x47};
+    body(abc, 0, 3, 1, 0, 1, xml ? accepted : rejected, xml ? sizeof(accepted) : sizeof(rejected));
+    return movie(abc, 0);
+}
+
+
+/* EN: Check stack preservation for XML and the specific TypeError for a number in mode.
+ * RU: Проверить неизменность стека для XML и точный TypeError для числа в режиме mode. */
+bool filter_opcode(FVM_Runtime *runtime, FVM_ExecutionMode mode, bool xml)
+{
+    const Bytes image = checked_filter(xml);
+    FVM_Context *context = 0;
+    if (fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    Trace output;
+    const FVM_Result ready = fvm_execution_set_mode(context, mode, 0);
+    const FVM_Result result = ready == FVM_OK ? first_frame(image, output, context) : ready;
+    FVM_Value exception, error_id;
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
+    const bool passed = (xml ? result == FVM_OK && output.lines.size() == 1 && output.lines[0] == "text" :
+        result == FVM_EXCEPTION && fvm_exception_get(context, &exception) == FVM_OK &&
+        exception.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, exception.object, "errorID", &error_id) == FVM_OK &&
+        error_id.type == FVM_VALUE_NUMBER && error_id.number == FVM_AVM2_XML_FILTER_TYPE_ERROR) &&
+        fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
+                  !stats.native_entries && stats.interpreter_entries);
+    if (!passed)
+    {
+        std::fprintf(stderr, "checkfilter %s in mode %d returned %d\n", xml ? "XML" : "Number", mode, result);
+    }
+    fvm_context_destroy(context);
+    return passed;
+}
 
 
 /* EN: Run image in an isolated context and require the selected execution engine.
@@ -66,17 +124,15 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
  * RU: Прочитать варианты оптимизации Flex, подготовленные сборкой теста. */
 int main(int argc, char **argv)
 {
-    if (argc < 2)
-    {
-        return 77;
-    }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
     }
-    bool passed = true;
+    bool passed = filter_opcode(runtime, FVM_EXECUTION_INTERPRETER, true) &&
+        filter_opcode(runtime, FVM_EXECUTION_INTERPRETER, false) &&
+        filter_opcode(runtime, FVM_EXECUTION_JIT, true) && filter_opcode(runtime, FVM_EXECUTION_JIT, false);
     for (int i = 1; i < argc && passed; ++i)
     {
         std::ifstream input(argv[i], std::ios::binary);

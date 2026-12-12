@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "timer.hpp"
+#include "filters.hpp"
 #include "graphics_gradient.hpp"
 #include "scalar_classes.hpp"
 #include "activation_slots.hpp"
@@ -76,7 +77,7 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
     }
     if (id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
         id == NativeTextFieldAutoSize || id == NativeTextFieldType ||
-        gradient_option_class(id) ||
+        (gradient_option_class(id) || filter_option_class(id)) ||
         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType)
     {
         return builtin_class(movie, id, out);

@@ -454,10 +454,16 @@ position on Stage and real glyph and background pixels in both engines.
 The [input movie](demo/InputMovie.as) verifies focus transitions and the
 class lookup functions. [Text and class lookup](../../../doc/AVM2_TEXT_REFLECTION.md)
 
+[RollMovie.as](demo/RollMovie.as) is built by the same graphics script.
+Pass its output directory to `flashvm_tests_avm2_input`. The trace checks
+parent and sibling transitions, non-bubbling events and `relatedObject`.
+
 ## XML and authored media
 
 The graphics build also compiles [XmlMovie.as](demo/XmlMovie.as) with and
-without Flex optimization. Pass both movies to the E4X regression. The
+without Flex optimization. The E4X regression checks selection, detached
+copies, parent lookup and child indices. Its in-memory ABC also checks
+`checkfilter` with XML and Number. Pass both movies to the regression. The
 media test builds its own SWF 9 in memory and checks the timeline's
 PCM samples and ScreenVideo pixels. Use JIT to exercise both engines.
 
@@ -504,7 +510,8 @@ Pass the Flex and decoded DisVM movies to
 The same script builds [FiltersMovie.as](demo/FiltersMovie.as) and
 [NumberMovie.as](demo/NumberMovie.as). Pass the `Filters-*.swf` files to
 `flashvm_tests_avm2_bitmaps` after `--filters`. The test checks pixels,
-copying of filter values and the cache setting after removing the filters.
+all nine constructor types, copying of filter values and the cache setting
+after removing the filters.
 Pass [number.txt](demo/number.txt) and `Number-true.swf` as a pair to
 `flashvm_tests_avm2_scalar_build` and repeat for `Number-false.swf`.
 This covers parsed prefixes, embedded NUL, radix and argument count errors

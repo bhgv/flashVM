@@ -36,6 +36,11 @@ void fvm_displacement_store(FVM_Object *, const FVM_Displacement &, FVM_Object *
 bool fvm_displacement_restore(FVM_Object *, FVM_Displacement &, FVM_Object *&map);
 
 
+/* EN: Recognize a displacement filter without reading its public properties.
+ * RU: Распознать фильтр смещения без чтения открытых свойств. */
+bool fvm_displacement_instance(FVM_Context *context, FVM_Object *filter);
+
+
 /* [GC:] EN: Extract operands from a filter belonging to context. False means unsupported state.
  * RU: Прочитать параметры фильтра из указанного контекста. False означает неподдерживаемое состояние. */
 bool fvm_displacement_read(FVM_Context *, FVM_Object *, FVM_Displacement &, FVM_Object *&map);

@@ -59,6 +59,14 @@ const char *const FocusTrace[] = {
 }; /* Expected press, veto, focus, clearing and explicit listener redirection. */
 
 
+const char *const RollTrace[] = {
+    "rollOver|A|stage|true", "rollOver|left|stage|true",
+    "rollOut|left|right|true", "rollOver|right|left|true",
+    "rollOut|right|far|true", "rollOut|A|far|true", "rollOver|B|right|true", "rollOver|far|right|true",
+    "rollOut|far|stage|true", "rollOut|B|stage|true"
+}; /* Crossing siblings only visits branches outside their common ancestor. */
+
+
 /* EN: Serve the fixture child from an immutable in-memory mount.
  * RU: Выдать SWF потомка из неизменяемого монтирования в памяти. */
 FVM_Result read_child(const char *base, const char *name, FVM_SWFLibrarySource *out, void *)
@@ -220,6 +228,22 @@ bool focus(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Move across siblings, a different branch and the bare Stage.
+ * RU: Переместить указатель между соседями, в другую ветвь и обратно на Stage. */
+bool roll(FVM_Context *context)
+{
+    const int points[][2] = {{180, 140}, {8, 8}, {33, 8}, {81, 8}, {180, 140}};
+    for (size_t i = 0; i < sizeof(points) / sizeof(*points); ++i)
+    {
+        if (fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, points[i][0], points[i][1]) != FVM_OK)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
 /* EN: Select the driving sequence and reference trace to apply to one movie.
  * RU: Выбрать действия хоста и контрольный вывод для одного фильма. */
 enum Case
@@ -228,7 +252,8 @@ enum Case
     Script,  /* Synchronous mutations of the AS3 display list. */
     Authored, /* Native placement, movement and removal on a three-frame timeline. */
     Loader,   /* A VFS-backed child attach and unload. */
-    Focus     /* Native focus transfer during pointer presses. */
+    Focus,    /* Native focus transfer during pointer presses. */
+    Roll      /* Pointer changes between nested interactive targets. */
 };
 
 
@@ -275,7 +300,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &fil
         (kind != Loader || fvm_swf_set_library_reader(context, "/fixture/root.swf", read_child, 0) == FVM_OK);
     FVM_Result status = ready ? start(context, image, output) : FVM_ERROR;
     if (status == FVM_OK && ((kind == Input && !input(context)) ||
-                           (kind == Focus && !focus(context, output.root))))
+                           (kind == Focus && !focus(context, output.root)) ||
+                           (kind == Roll && !roll(context))))
     {
         status = FVM_ERROR;
     }
@@ -283,10 +309,10 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &fil
     {
         status = fvm_movieclip_advance(context, output.root, 2);
     }
-    const char *const *traces[] = {InputTrace, ScriptTrace, AuthoredTrace, LoaderTrace, FocusTrace};
+    const char *const *traces[] = {InputTrace, ScriptTrace, AuthoredTrace, LoaderTrace, FocusTrace, RollTrace};
     const size_t counts[] = {sizeof(InputTrace) / sizeof(*InputTrace), sizeof(ScriptTrace) / sizeof(*ScriptTrace),
         sizeof(AuthoredTrace) / sizeof(*AuthoredTrace), sizeof(LoaderTrace) / sizeof(*LoaderTrace),
-        sizeof(FocusTrace) / sizeof(*FocusTrace)};
+        sizeof(FocusTrace) / sizeof(*FocusTrace), sizeof(RollTrace) / sizeof(*RollTrace)};
     const char *const *expected = traces[kind];
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
@@ -324,7 +350,7 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
-    const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents", "Focus"};
+    const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents", "Focus", "Roll"};
     const char *const suffixes[] = {"-true.swf", "-false.swf"};
     bool passed = canonical(runtime);
     for (size_t i = 0; argc == 2 && i < sizeof(modes) / sizeof(*modes); ++i)

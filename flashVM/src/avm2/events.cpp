@@ -130,14 +130,15 @@ FVM_Result capture_event_path(FVM_Object &target, fvm_detail::vector<FVM_Value> 
 
 
 /* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
-bool event_path_listens(FVM_Object &target, const FVM_Value &name, const fvm_detail::vector<FVM_Value> &path)
+bool event_path_listens(FVM_Object &target, const FVM_Value &name, const fvm_detail::vector<FVM_Value> &path,
+                        size_t first_parent)
 {
     FVM_Object *table = 0;
     if (event_table(target, false, table) == FVM_OK && has_listener(table, name))
     {
         return true;
     }
-    for (size_t i = 0; i < path.size(); ++i)
+    for (size_t i = first_parent; i < path.size(); ++i)
     {
         if (event_table(*path[i].object, false, table) == FVM_OK && has_listener(table, name))
         {
@@ -150,11 +151,11 @@ bool event_path_listens(FVM_Object &target, const FVM_Value &name, const fvm_det
 
 /* [GC:] EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
 FVM_Result deliver_event_path(FVM_Object &target, FVM_Object &event, const fvm_detail::vector<FVM_Value> &path,
-                              FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
+                              FVM_ExecutionWorkScope &work, size_t available, unsigned int depth, size_t first_parent)
 {
     event.indexed[EventTarget] = object(&target);
     FVM_Result result = FVM_OK;
-    for (size_t i = path.size(); result == FVM_OK && i && !(event_flags(event) & FVM_AVM2_EVENT_STOPPED); --i)
+    for (size_t i = path.size(); result == FVM_OK && i > first_parent && !(event_flags(event) & FVM_AVM2_EVENT_STOPPED); --i)
     {
         result = event_phase(*path[i - 1].object, event, FVM_AVM2_EVENT_CAPTURE, work, available, depth);
     }
@@ -164,7 +165,7 @@ FVM_Result deliver_event_path(FVM_Object &target, FVM_Object &event, const fvm_d
     }
     if (event_flags(event) & FVM_AVM2_EVENT_BUBBLES)
     {
-        for (size_t i = 0; result == FVM_OK && i < path.size() && !(event_flags(event) & FVM_AVM2_EVENT_STOPPED); ++i)
+        for (size_t i = first_parent; result == FVM_OK && i < path.size() && !(event_flags(event) & FVM_AVM2_EVENT_STOPPED); ++i)
         {
             result = event_phase(*path[i].object, event, FVM_AVM2_EVENT_BUBBLE, work, available, depth);
         }

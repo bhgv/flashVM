@@ -104,7 +104,17 @@ enum GlobalNative
     NativeIsFinite,             /* Global isFinite. */
     NativeBitmapFilter,         /* flash.filters.BitmapFilter. */
     NativeBlurFilter,           /* flash.filters.BlurFilter. */
-    NativeColorMatrixFilter     /* flash.filters.ColorMatrixFilter. */
+    NativeColorMatrixFilter,    /* flash.filters.ColorMatrixFilter. */
+    NativeDropShadowFilter, /* flash.filters.DropShadowFilter. */
+    NativeGlowFilter, /* flash.filters.GlowFilter. */
+    NativeBevelFilter, /* flash.filters.BevelFilter. */
+    NativeGradientGlowFilter, /* flash.filters.GradientGlowFilter. */
+    NativeGradientBevelFilter, /* flash.filters.GradientBevelFilter. */
+    NativeConvolutionFilter, /* flash.filters.ConvolutionFilter. */
+    NativeDisplacementMapFilter, /* flash.filters.DisplacementMapFilter. */
+    NativeBitmapFilterQuality,   /* flash.filters.BitmapFilterQuality constants. */
+    NativeBitmapFilterType,      /* flash.filters.BitmapFilterType constants. */
+    NativeDisplacementMapFilterMode /* flash.filters.DisplacementMapFilterMode constants. */
 };
 
 

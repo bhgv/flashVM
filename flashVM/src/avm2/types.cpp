@@ -41,6 +41,13 @@ void default_value(Type type, FVM_Value &out)
     case BitmapFilterType:
     case BlurFilterType:
     case ColorMatrixFilterType:
+    case DropShadowFilterType:
+    case GlowFilterType:
+    case BevelFilterType:
+    case GradientGlowFilterType:
+    case GradientBevelFilterType:
+    case ConvolutionFilterType:
+    case DisplacementMapFilterType:
     case ArrayType:
     case DateType:
     case RegExpType:
@@ -189,6 +196,13 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case BitmapFilterType:
     case BlurFilterType:
     case ColorMatrixFilterType:
+    case DropShadowFilterType:
+    case GlowFilterType:
+    case BevelFilterType:
+    case GradientGlowFilterType:
+    case GradientBevelFilterType:
+    case ConvolutionFilterType:
+    case DisplacementMapFilterType:
     case ArrayType:
     case ChannelType:
     case MutexType:

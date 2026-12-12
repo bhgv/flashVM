@@ -13,6 +13,9 @@ lookup shares the node wrapper within the movie's execution context.
 | `x.@id`, `x.@*`, `x..item`, `x..@id` | Select attributes or search descendants. |
 | `child(name)`, `children()`, `elements(name)`, `descendants(name)`, `attribute(name)`, `attributes()` | Produce an XMLList. Supported query arguments are simple names and `"*"`. |
 | `length()`, `toString()`, `toXMLString()` | Return the item count, text for simple content, or serialized XML. |
+| `copy()` | Clone XML or each item of an XMLList. The copied trees and attributes can change independently. |
+| `parent()` | Read an element or text node's parent. For an XMLList, return the parent shared by every item. Roots, attribute snapshots and selections without a common parent return `undefined`. |
+| `nodeKind()`, `childIndex()` | Read the kind or zero-based position of a node. Attributes and roots have position `-1`. A list of any size other than one raises TypeError #1086. |
 | `<node id={s}>{value}</node>` | Escape attribute and text substitutions for their respective positions. An XML value contributes markup in element content. |
 
 Assign a simple name with `x.@tag = value`. The runtime converts the value to
@@ -23,7 +26,9 @@ list lengths raise TypeError #1089 in the current update profile. Read an
 attribute again to obtain its new value. Attribute selections are snapshots.
 
 Trees and results belong to the VM heap. Parsing and serialization use the
-shared 1 MiB XML limit. Child mutation, namespace resolution, E4X filters
-and the full XML settings API remain open. [Attribute updates](../src/avm2/xml_attributes.cpp)
+shared 1 MiB XML limit. The ABC instruction `checkfilter` leaves an XML or
+XMLList operand on the stack and raises TypeError #1123 for other values.
+Child mutation, namespace resolution, E4X predicates and the full XML
+settings API remain open. [Attribute updates](../src/avm2/xml_attributes.cpp) · [Tree methods](../src/avm2/xml_tree_methods.cpp) · [ABC test](../tests/avm2_xml.cpp)
 
 [Runtime values](../src/avm2/xml_value.cpp) · [Selection](../src/avm2/xml_query.cpp) · [Flex fixture and run instructions](../tests/fixtures/avm2/README.md#xml-and-authored-media)

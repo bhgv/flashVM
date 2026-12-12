@@ -13,6 +13,35 @@ namespace fvm_avm2
 class Script; /* Owner of a bound AVM2 method. */
 
 
+/* EN: Identify an installed native Channel, Mutex or Table class token.
+ * RU: Распознать установленный класс Channel, Mutex или Table. */
+GlobalNative installed_extension_class(FVM_Context *context, const FVM_Object *object);
+
+
+/* EN: Check the native Table identity, including copies from a transferred graph.
+ * RU: Проверить идентичность Table, включая копии из переданного графа. */
+bool extension_table_instance(FVM_Context *context, const FVM_Object *object);
+
+
+/* EN: Authenticate the context's own native Async namespace.
+ * RU: Проверить, что объект обозначает нативное пространство Async этого контекста. */
+bool extension_async_namespace(FVM_Context *context, const FVM_Object *object);
+
+
+/* EN: Match an allowed native extension method on the actual receiver. A synthetic
+ * method is implemented by call_native itself. NO_METHOD denotes absence.
+ * RU: Найти доступный нативный метод расширения у фактического получателя.
+ * Синтетический метод выполняет сам call_native. NO_METHOD обозначает отсутствие. */
+size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FVM_Value &name, bool &synthetic);
+
+
+/* [GC:] EN: Bind the native method named by key for receiver and script. Return
+ * NOT_FOUND if the method is absent or shadowed, leaving out untouched.
+ * RU: Связать нативный метод key с получателем receiver и скриптом script.
+ * Вернуть NOT_FOUND без записи в out, если метод отсутствует или перекрыт. */
+FVM_Result read_extension_method(Script &script, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out);
+
+
 /* EN: Get the installed class object for this FlashVM extension.
  * RU: Получить объект установленного класса расширения FlashVM. */
 FVM_Result native_class(FVM_Context *context, GlobalNative id, FVM_Value &out);
@@ -94,7 +123,7 @@ bool native_data_object(FVM_Context *context, const FVM_Object *object);
  * If assigned is present, store that value. Otherwise return the member in out.
  * RU: Разрешить вычисленный публичный ключ поддерживаемого получателя.
  * При наличии assigned записать значение. Иначе вернуть член в out. */
-FVM_Result late_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key,
+FVM_Result late_native(Script &script, const FVM_Value &receiver, const FVM_Value &key,
     const FVM_Value *assigned, FVM_Value &out);
 
 

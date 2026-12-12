@@ -300,7 +300,14 @@ FVM_Result clone_node(FVM_Context *context, FVM_Object *node, bool deep, FVM_Obj
     }
     const unsigned int type = kind(data);
     FVM_Value text;
-    result = fvm_object_get(context, node, type == FVM_XML_TEXT ? "nodeValue" : "nodeName", &text);
+    if (!node->prototype)
+    {
+        text = label(data);
+    }
+    else
+    {
+        result = fvm_object_get(context, node, type == FVM_XML_TEXT ? "nodeValue" : "nodeName", &text);
+    }
     FVM_Object *copy = 0;
     if (result == FVM_OK)
     {

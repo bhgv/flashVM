@@ -51,6 +51,17 @@ FVM_Result xml_make_list(FVM_Context *context, FVM_Object *&list);
 FVM_Result xml_list_add(FVM_Object &list, FVM_Object *entry);
 
 
+/* [GC:] EN: Deep-copy the XML tree or every item of an XMLList under the frame budget.
+ * RU: Глубоко скопировать дерево XML или каждый элемент XMLList в пределах бюджета кадра. */
+FVM_Result xml_copy(FVM_Object &value, FVM_ExecutionWorkScope &work, FVM_Value &out);
+
+
+/* [GC:] EN: Dispatch tree inspection and copy methods. NOT_FOUND means another method.
+ * RU: Вызвать метод обхода или копирования дерева. NOT_FOUND означает другое имя. */
+FVM_Result xml_tree_call(FVM_Object &value, const FVM_Value &name, size_t count,
+                         FVM_ExecutionWorkScope &work, FVM_Value &out);
+
+
 /* EN: Get the shared tree node of an XML value. Attributes have no tree node.
  * RU: Получить общий узел дерева для XML. У атрибута нет узла дерева. */
 FVM_Object *xml_node(const FVM_Object &value);

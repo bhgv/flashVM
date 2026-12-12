@@ -11,6 +11,16 @@ package demo
     import flash.filters.BitmapFilter;
     import flash.filters.BlurFilter;
     import flash.filters.ColorMatrixFilter;
+    import flash.filters.BevelFilter;
+    import flash.filters.BitmapFilterQuality;
+    import flash.filters.BitmapFilterType;
+    import flash.filters.ConvolutionFilter;
+    import flash.filters.DisplacementMapFilter;
+    import flash.filters.DisplacementMapFilterMode;
+    import flash.filters.DropShadowFilter;
+    import flash.filters.GlowFilter;
+    import flash.filters.GradientBevelFilter;
+    import flash.filters.GradientGlowFilter;
     import flash.geom.Point;
     import flash.utils.getQualifiedSuperclassName;
 
@@ -54,7 +64,39 @@ package demo
             result.applyFilter(source, source.rect, new Point(), color);
             trace("pixel|" + (result.getPixel32(1, 1) == uint(0xff005522)) +
                 "|" + (source.generateFilterRect(source.rect, copy).width > source.width));
+            families(source);
             addEventListener(Event.ENTER_FRAME, tick);
+        }
+
+
+        /* EN: Copy typed filter snapshots and exercise the convolution pixel kernel.
+         * RU: Проверить типы копий фильтров и ядро свёртки на пикселях. */
+        private function families(source:BitmapData):void
+        {
+            var shadow:DropShadowFilter = new DropShadowFilter(3, 0, 0x112233);
+            var glow:GlowFilter = new GlowFilter(0x443322);
+            var bevel:BevelFilter = new BevelFilter();
+            bevel.type = BitmapFilterType.OUTER;
+            var gradient:GradientGlowFilter = new GradientGlowFilter(2, 0, [0, 0xffffff], [0, 1], [0, 255]);
+            var ridge:GradientBevelFilter = new GradientBevelFilter();
+            ridge.quality = BitmapFilterQuality.HIGH;
+            var kernel:ConvolutionFilter = new ConvolutionFilter(1, 1, [0]);
+            var displacement:DisplacementMapFilter = new DisplacementMapFilter(source, new Point(1, 2), 1, 2, 0, 0,
+                DisplacementMapFilterMode.CLAMP);
+            var holder:Shape = new Shape();
+            holder.filters = [shadow, glow, bevel, gradient, ridge, kernel, displacement];
+            var copies:Array = holder.filters;
+            var moved:DisplacementMapFilter = copies[6] as DisplacementMapFilter;
+            trace("families|" + (copies[0] is DropShadowFilter && copies[1] is GlowFilter && copies[2] is BevelFilter) +
+                "|" + (copies[3] is GradientGlowFilter && copies[4] is GradientBevelFilter && copies[5] is ConvolutionFilter) +
+                "|" + (moved is BitmapFilter && moved.mapBitmap === source && moved.mapPoint.y == 2 &&
+                    moved.mode == DisplacementMapFilterMode.CLAMP));
+            glow.color = 0;
+            trace("shade|" + (copies[0].color == 0x112233 && copies[1].color == 0x443322 && copies[2].type == "outer") +
+                "|" + (copies[3].ratios[1] == 255 && copies[4].quality == 3 && (shadow.clone() is DropShadowFilter)));
+            var result:BitmapData = source.clone();
+            result.applyFilter(source, source.rect, new Point(), kernel);
+            trace("kernel|" + (result.getPixel32(1, 1) == uint(0xff000000)));
         }
 
 

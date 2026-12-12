@@ -99,9 +99,16 @@ focus from the nearest eligible object on the hit path. Pressing empty
 space clears focus. Before `mouseDown`, the previous focus object or Stage
 receives a cancellable `FocusEvent.MOUSE_FOCUS_CHANGE` with the proposed
 `relatedObject`. Calling `preventDefault()` keeps the current focus. Setting
-`Stage.focus` in the listener takes precedence. Physical key locations, IME,
-roll events and double-click remain open.
-[Input fixture](../tests/fixtures/avm2/demo/FocusMovie.as)
+`Stage.focus` in the listener takes precedence.
+
+`MouseEvent.ROLL_OVER` and `ROLL_OUT` report entry and exit for each object
+whose subtree the pointer crosses. Each event targets one object and does
+not bubble. Exit events start with the old leaf. Entry events finish with
+the new leaf. Shared ancestors keep their hover state between siblings.
+`relatedObject` points to the opposite hit target when one exists. Physical
+key locations, IME and double-click remain open.
+[Focus fixture](../tests/fixtures/avm2/demo/FocusMovie.as)
+[Roll fixture](../tests/fixtures/avm2/demo/RollMovie.as)
 [Tab navigation](../src/avm2/tab_navigation.cpp)
 [Focus and text guide](AVM2_TEXT_REFLECTION.md)
 [Host input](../src/avm2/input_events.cpp) · [Hit selection](../src/avm2/input_target.cpp) · [Event fields](../src/avm2/input_event_fields.cpp) · [Desktop root import](SWF_ROOT_EX.md)

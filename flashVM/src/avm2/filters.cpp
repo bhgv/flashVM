@@ -7,6 +7,9 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "../standard/blur.hpp"
+#include "../standard/convolution.hpp"
+#include "../standard/displacement_filter.hpp"
+#include "../standard/shade_filter.hpp"
 #include "../standard/filter_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 
@@ -16,23 +19,73 @@ namespace
 {
 
 
-/* EN: Return the declared type of a supported writable filter property.
- * RU: Вернуть объявленный тип доступного для записи свойства фильтра. */
+/* EN: One public property and its declared AS3 type. Constructor fields are listed in argument order.
+ * RU: Открытое свойство и его объявленный тип AS3. Поля конструктора заданы в порядке аргументов. */
+struct Field
+{
+    const char *name; /* Exact case-sensitive property spelling. */
+    Type type; /* Shared type used for constructor and setter coercions. */
+};
+
+const Field Blur[] = { /* BlurFilter constructor. */
+    {"blurX", NumberType}, {"blurY", NumberType}, {"quality", IntType}};
+const Field ColorMatrix[] = {{"matrix", ArrayType}}; /* ColorMatrixFilter constructor. */
+const Field Shadow[] = { /* DropShadowFilter constructor. */
+    {"distance", NumberType}, {"angle", NumberType}, {"color", UIntType}, {"alpha", NumberType},
+    {"blurX", NumberType}, {"blurY", NumberType}, {"strength", NumberType}, {"quality", IntType},
+    {"inner", BooleanType}, {"knockout", BooleanType}, {"hideObject", BooleanType}};
+const Field Glow[] = { /* GlowFilter constructor. */
+    {"color", UIntType}, {"alpha", NumberType}, {"blurX", NumberType}, {"blurY", NumberType},
+    {"strength", NumberType}, {"quality", IntType}, {"inner", BooleanType}, {"knockout", BooleanType}};
+const Field Bevel[] = { /* BevelFilter constructor. */
+    {"distance", NumberType}, {"angle", NumberType}, {"highlightColor", UIntType}, {"highlightAlpha", NumberType},
+    {"shadowColor", UIntType}, {"shadowAlpha", NumberType}, {"blurX", NumberType}, {"blurY", NumberType},
+    {"strength", NumberType}, {"quality", IntType}, {"type", StringType}, {"knockout", BooleanType}};
+const Field Gradient[] = { /* Both gradient filter constructors. */
+    {"distance", NumberType}, {"angle", NumberType}, {"colors", ArrayType}, {"alphas", ArrayType},
+    {"ratios", ArrayType}, {"blurX", NumberType}, {"blurY", NumberType}, {"strength", NumberType},
+    {"quality", IntType}, {"type", StringType}, {"knockout", BooleanType}};
+const Field Convolution[] = { /* ConvolutionFilter constructor. */
+    {"matrixX", NumberType}, {"matrixY", NumberType}, {"matrix", ArrayType}, {"divisor", NumberType},
+    {"bias", NumberType}, {"preserveAlpha", BooleanType}, {"clamp", BooleanType}, {"color", UIntType}, {"alpha", NumberType}};
+const Field Displacement[] = { /* DisplacementMapFilter constructor. */
+    {"mapBitmap", BitmapDataType}, {"mapPoint", PointType}, {"componentX", UIntType}, {"componentY", UIntType},
+    {"scaleX", NumberType}, {"scaleY", NumberType}, {"mode", StringType}, {"color", UIntType}, {"alpha", NumberType}};
+
+
+/* EN: Native factory and typed fields in the same order as the filter tokens.
+ * RU: Нативный конструктор и типизированные поля в порядке маркеров фильтров. */
+struct Filter
+{
+    const char *name; /* Qualified registry key. */
+    const Field *fields; /* Borrowed static field table. */
+    size_t count; /* Number of fields and maximum constructor arguments. */
+};
+
+const Filter Filters[] = { /* Indexed by the difference from NativeBitmapFilter. */
+    {"flash.filters.BitmapFilter", 0, 0},
+    {"flash.filters.BlurFilter", Blur, sizeof(Blur) / sizeof(*Blur)},
+    {"flash.filters.ColorMatrixFilter", ColorMatrix, sizeof(ColorMatrix) / sizeof(*ColorMatrix)},
+    {"flash.filters.DropShadowFilter", Shadow, sizeof(Shadow) / sizeof(*Shadow)},
+    {"flash.filters.GlowFilter", Glow, sizeof(Glow) / sizeof(*Glow)},
+    {"flash.filters.BevelFilter", Bevel, sizeof(Bevel) / sizeof(*Bevel)},
+    {"flash.filters.GradientGlowFilter", Gradient, sizeof(Gradient) / sizeof(*Gradient)},
+    {"flash.filters.GradientBevelFilter", Gradient, sizeof(Gradient) / sizeof(*Gradient)},
+    {"flash.filters.ConvolutionFilter", Convolution, sizeof(Convolution) / sizeof(*Convolution)},
+    {"flash.filters.DisplacementMapFilter", Displacement, sizeof(Displacement) / sizeof(*Displacement)}
+};
+
+
+/* EN: Return the declared type of a writable property on the authenticated filter class.
+ * RU: Вернуть объявленный тип доступного свойства распознанного класса фильтра. */
 Type filter_property(GlobalNative id, const FVM_Value &key)
 {
-    if (id == NativeColorMatrixFilter && core_name(key, "matrix"))
+    const Filter &filter = Filters[id - NativeBitmapFilter];
+    for (size_t i = 0; i < filter.count; ++i)
     {
-        return ArrayType;
-    }
-    if (id == NativeBlurFilter)
-    {
-        if (core_name(key, "blurX") || core_name(key, "blurY"))
+        if (core_name(key, filter.fields[i].name))
         {
-            return NumberType;
-        }
-        if (core_name(key, "quality"))
-        {
-            return IntType;
+            return filter.fields[i].type;
         }
     }
     return AnyType;
@@ -55,17 +108,78 @@ GlobalNative filter_value_id(FVM_Context *context, const FVM_Value &value)
         return NativeBlurFilter;
     case FVM_COLOR_MATRIX_FILTER:
         return NativeColorMatrixFilter;
+    case FVM_CONVOLUTION_FILTER:
+        return NativeConvolutionFilter;
+    case FVM_RESOURCE_PLAIN_OBJECT:
+        break;
     default:
         return NoNative;
     }
+    switch (fvm_shade_filter_kind(value.object))
+    {
+    case FVM_FILTER_SHADOW:
+        return NativeDropShadowFilter;
+    case FVM_FILTER_GLOW:
+        return NativeGlowFilter;
+    case FVM_FILTER_BEVEL:
+        return NativeBevelFilter;
+    case FVM_FILTER_GRADIENT_GLOW:
+        return NativeGradientGlowFilter;
+    case FVM_FILTER_GRADIENT_BEVEL:
+        return NativeGradientBevelFilter;
+    default:
+        return fvm_displacement_instance(context, value.object) ? NativeDisplacementMapFilter : NoNative;
+    }
+}
+
+
+/* EN/RU: See filters.hpp. / См. filters.hpp. */
+bool filter_option_class(GlobalNative id)
+{
+    return id >= NativeBitmapFilterQuality && id <= NativeDisplacementMapFilterMode;
+}
+
+
+/* EN/RU: See filters.hpp. / См. filters.hpp. */
+FVM_Result read_filter_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out)
+{
+    if (id == NativeBitmapFilterQuality)
+    {
+        const char *const quality[] = {"LOW", "MEDIUM", "HIGH"};
+        for (size_t i = 0; i < sizeof(quality) / sizeof(*quality); ++i)
+        {
+            if (core_name(name, quality[i]))
+            {
+                fvm_value_number(&out, i + 1);
+                return FVM_OK;
+            }
+        }
+        return FVM_NOT_FOUND;
+    }
+    const char *const positions[] = {"INNER", "OUTER", "FULL"};
+    const char *const position_names[] = {"inner", "outer", "full"};
+    const char *const modes[] = {"WRAP", "CLAMP", "IGNORE", "COLOR"};
+    const char *const mode_names[] = {"wrap", "clamp", "ignore", "color"};
+    const bool position = id == NativeBitmapFilterType;
+    const char *const *labels = position ? positions : modes;
+    const char *const *values = position ? position_names : mode_names;
+    const size_t count = position ? sizeof(positions) / sizeof(*positions) : sizeof(modes) / sizeof(*modes);
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (core_name(name, labels[i]))
+        {
+            return fvm_value_string(&out, values[i]);
+        }
+    }
+    return FVM_NOT_FOUND;
 }
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::construct_filter(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
-    const unsigned int maximum = id == NativeBlurFilter ? 3 : id == NativeColorMatrixFilter ? 1 : 0;
-    if (count > maximum)
+    const Filter &factory = Filters[id - NativeBitmapFilter];
+    if (count > factory.count)
     {
         return raise_error(script_.context, NativeArgumentError, "Wrong number of filter arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -74,16 +188,14 @@ FVM_Result Activation::construct_filter(GlobalNative id, size_t count, const FVM
     for (size_t i = 0; i < count; ++i)
     {
         values[i] = args[i];
-        const Type type = id == NativeColorMatrixFilter ? ArrayType : i == 2 ? IntType : NumberType;
-        const FVM_Result status = coerce_operand(values[i], type, FVM_AVM2_NO_CLASS);
+        const FVM_Result status = coerce_operand(values[i], factory.fields[i].type, FVM_AVM2_NO_CLASS);
         if (status != FVM_OK)
         {
             return status;
         }
     }
-    const char *const names[] = {"flash.filters.BitmapFilter", "flash.filters.BlurFilter", "flash.filters.ColorMatrixFilter"};
     FVM_Object *filter = 0;
-    const FVM_Result status = fvm_construct(script_.context, names[id - NativeBitmapFilter],
+    const FVM_Result status = fvm_construct(script_.context, factory.name,
         static_cast<unsigned int>(count), values.begin(), &filter);
     if (status == FVM_OK)
     {

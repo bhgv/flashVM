@@ -352,6 +352,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         record.pops = 2;
         record.pushes = 1;
         return FVM_OK;
+    case CheckFilter:
     case EscapeXmlElement:
     case EscapeXmlAttribute:
         record.pops = record.pushes = 1;

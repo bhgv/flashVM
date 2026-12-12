@@ -25,7 +25,7 @@ and a shape with a bitmap fill can share the same source. Pixel writes request
 presentation. A source change on one `Bitmap` replaces its retained image
 path and leaves other consumers with their existing source.
 
-Typed ColorTransform, other filter classes, locking, ByteArray pixel transfers, additional
+Typed ColorTransform, locking, ByteArray pixel transfers, additional
 BitmapData methods, Bitmap subclasses from `SymbolClass`, image Loader support
 and native AS3 text and media are open.
 [Value bindings](../src/avm2/bitmap_values.cpp) ·
@@ -37,8 +37,15 @@ and native AS3 text and media are open.
 
 `BlurFilter(blurX = 4, blurY = 4, quality = 1)` stores radii in pixels and
 the pass count. `ColorMatrixFilter(matrix = null)` uses twenty RGBA
-coefficients. The default matrix is the identity. Both types return an
-independent copy from `clone()`.
+coefficients. The default matrix is the identity.
+
+The other Player 9 constructors are `DropShadowFilter`, `GlowFilter`,
+`BevelFilter`, `GradientGlowFilter`, `GradientBevelFilter`,
+`ConvolutionFilter` and `DisplacementMapFilter`. Each reads and writes
+the properties declared by its constructor. `clone()` copies filter
+parameters. The displacement map retains its source `BitmapData`.
+`BitmapFilterQuality`, `BitmapFilterType` and `DisplacementMapFilterMode`
+expose their option constants.
 
 Assigning `DisplayObject.filters` copies the list and its parameters into
 native scene data. Reading it returns a separate `Array` of filter copies.

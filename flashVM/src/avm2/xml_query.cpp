@@ -211,6 +211,11 @@ FVM_Result xml_select(FVM_Object &value, const FVM_Value &key, bool attribute, b
 FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t count,
                               const FVM_Value *args, FVM_Value &out)
 {
+    const FVM_Result tree = xml_tree_call(value, name, count, frame_.script_.work, out);
+    if (tree != FVM_NOT_FOUND)
+    {
+        return tree;
+    }
     const bool length = core_name(name, "length");
     const bool markup = core_name(name, "toXMLString");
     const bool plain = core_name(name, "toString");

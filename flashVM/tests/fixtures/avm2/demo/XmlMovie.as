@@ -37,6 +37,14 @@ package demo
                 + "|" + book.item[1].@code + "|" + (book.toXMLString().indexOf("new&quot;&lt;&amp;") >= 0));
             trace("delete|" + (delete book.@title) + "|" + (delete items[0].@*) + "|"
                 + book.@title.length() + "|" + items[0].attributes().length() + "|" + items[1].attributes().length());
+            var deep:XML = book.copy();
+            var copied:XMLList = items.copy();
+            copied[1].@code = "local";
+            trace("tree|" + (items.parent() === book) + "|" + (book.parent() === undefined) +
+                "|" + items[1].childIndex() + "|" + book.childIndex() + "|" + items[1].nodeKind());
+            trace("deep|" + (deep !== book && deep.item[1] !== items[1]) + "|" +
+                (deep.item[1].parent() === deep) + "|" + deep.item[1].label + "|" +
+                (copied.parent() === undefined) + "|" + items[1].@code + "|" + copied[1].@code);
             try
             {
                 new XML("<root>");

@@ -27,7 +27,7 @@
 меняется сохранённый контур изображения этого узла, остальные узлы продолжают
 использовать прежний источник.
 
-В плане остаются типизированный ColorTransform, другие фильтры, блокировка
+В плане остаются типизированный ColorTransform, блокировка
 обновления, обмен пикселями через ByteArray, дополнительные методы BitmapData,
 классы растров из `SymbolClass`, Loader для изображений, текст и медиа AS3.
 [Привязка значений](../src/avm2/bitmap_values.cpp) ·
@@ -40,7 +40,13 @@
 `BlurFilter(blurX = 4, blurY = 4, quality = 1)` хранит радиусы в пикселях
 и число проходов. `ColorMatrixFilter(matrix = null)` использует 20
 коэффициентов RGBA. `null` при создании даёт единичную матрицу.
-`clone()` возвращает независимую копию обоих типов.
+
+Остальные конструкторы Player 9 включают `DropShadowFilter`, `GlowFilter`,
+`BevelFilter`, `GradientGlowFilter`, `GradientBevelFilter`,
+`ConvolutionFilter` и `DisplacementMapFilter`. Свойства из конструктора
+доступны для чтения и записи. `clone()` копирует параметры фильтра.
+Карта смещений удерживает исходный `BitmapData`. `BitmapFilterQuality`,
+`BitmapFilterType` и `DisplacementMapFilterMode` предоставляют константы.
 
 Присваивание `DisplayObject.filters` копирует список и параметры в
 нативные данные сцены. Чтение возвращает отдельный `Array` с копиями

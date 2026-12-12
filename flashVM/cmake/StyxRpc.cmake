@@ -36,7 +36,7 @@ if(FVM_ENABLE_STYXRPC)
         src/styxrpc/os.c src/styxrpc/os_file_data.c src/styxrpc/os_open.c src/styxrpc/worker_vfs.c
         src/styxrpc/worker_record.cpp src/styxrpc/local_channels.cpp
         ports/styxrpc_stats_port.c)
-    set_property(SOURCE src/avm2/host_bindings.cpp src/avm2/channel_bindings.cpp
+    set_property(SOURCE src/avm2/host_bindings.cpp src/avm2/channel_bindings.cpp src/avm2/extension_methods.cpp
         APPEND PROPERTY COMPILE_DEFINITIONS FVM_STYXRPC_CHANNEL_IDENTITY)
     target_link_libraries(flashvm PUBLIC StyxRpc::launch StyxRpc::serve)
     add_library(flashvm_styxrpc ALIAS flashvm)

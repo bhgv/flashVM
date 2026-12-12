@@ -24,7 +24,8 @@ const char *const Expected[] = {
 
 
 const char *const FilterTrace[] = {
-    "copies|true|true|true", "pixel|true|true", "reset|true|true", "preference|true|true"
+    "copies|true|true|true", "pixel|true|true", "families|true|true|true", "shade|true|true", "kernel|true",
+    "reset|true|true", "preference|true|true"
 }; /* Expected typed returns, detached values and explicit cache preferences. */
 
 

@@ -11,6 +11,7 @@
 #include "host_bindings.hpp"
 #include "activation.hpp"
 #include "graphics.hpp"
+#include "filters.hpp"
 #include "graphics_gradient.hpp"
 #include "input_events.hpp"
 #include "stage.hpp"
@@ -43,7 +44,8 @@ const EventSpelling Events[] = {
     {"mouseWheel", "MOUSE_WHEEL"}, {"keyDown", "KEY_DOWN"}, {"keyUp", "KEY_UP"},
     {"timer", "TIMER"}, {"timerComplete", "TIMER_COMPLETE"},
     {"focusIn", "FOCUS_IN"}, {"focusOut", "FOCUS_OUT"},
-    {"keyFocusChange", "KEY_FOCUS_CHANGE"}, {"mouseFocusChange", "MOUSE_FOCUS_CHANGE"}
+    {"keyFocusChange", "KEY_FOCUS_CHANGE"}, {"mouseFocusChange", "MOUSE_FOCUS_CHANGE"},
+    {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}
 }; /* Same order as LoaderEvent. */
 
 
@@ -55,7 +57,7 @@ GlobalNative event_class(LoaderEvent event)
     {
         return NativeProgressEvent;
     }
-    if (event >= MouseDown && event <= MouseWheel)
+    if ((event >= MouseDown && event <= MouseWheel) || event == MouseRollOut || event == MouseRollOver)
     {
         return NativeMouseEvent;
     }
@@ -198,7 +200,7 @@ FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
     if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && id != NativePixelSnapping &&
         id != NativeTextFieldAutoSize && id != NativeTextFieldType &&
-        !gradient_option_class(id) &&
+        !gradient_option_class(id) && !filter_option_class(id) &&
         (id < NativeEventDispatcher || id > NativeProgressEvent) && core_class_type(id) == AnyType)
     {
         return FVM_UNSUPPORTED;

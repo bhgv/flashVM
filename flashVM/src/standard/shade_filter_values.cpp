@@ -279,6 +279,21 @@ const char *fvm_shade_filter_name(unsigned int kind)
 }
 
 
+/* EN/RU: See shade_filter.hpp. / См. shade_filter.hpp. */
+int fvm_shade_filter_kind(FVM_Object *filter)
+{
+    unsigned long kind = 0;
+    if (!filter || !filter->prototype || integer_field(filter, kind_key, FVM_FILTER_GRADIENT_BEVEL, kind) != FVM_OK ||
+        !fvm_shade_filter_name(static_cast<unsigned int>(kind)))
+    {
+        return -1;
+    }
+    const fvm_detail::map<fvm_detail::string, FVM_NativeEntry> &methods = filter->prototype->methods;
+    const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator clone = methods.find("clone");
+    return clone != methods.end() && fvm_shade_filter_callback_id(clone->second.callback) ? static_cast<int>(kind) : -1;
+}
+
+
 /* [GC:] EN/RU: See shade_filter.hpp. / См. shade_filter.hpp. */
 FVM_Result fvm_shade_filter_read(FVM_Context *context, FVM_Object *filter, FVM_DisplayFilter &out, bool &known)
 {

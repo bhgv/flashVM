@@ -78,22 +78,28 @@ struct Pointer
 };
 
 
-/* [GC:] EN: Deliver a MouseEvent on rooted target and retain related if present.
+/* [GC:] EN: Deliver a MouseEvent to a rooted target using its retained ancestor suffix.
  * Coordinates are absolute on the stage and relative to the original target.
- * RU: Доставить MouseEvent удерживаемой цели, сохранив related при наличии.
+ * RU: Доставить MouseEvent удерживаемой цели по сохранённой части пути предков.
  * Координаты абсолютны на сцене и относительны к исходной цели. */
-FVM_Result deliver_mouse(FVM_Object &target, LoaderEvent id, FVM_Object *related, const Pointer &pointer,
-                         FVM_ExecutionWorkScope &work)
+FVM_Result deliver_mouse_path(FVM_Object &target, LoaderEvent id, FVM_Object *related, const Pointer &pointer,
+                              const fvm_detail::vector<FVM_Value> &path, size_t first_parent,
+                              FVM_ExecutionWorkScope &work)
 {
     if (target.resource_kind != FVM_RESOURCE_AVM2_STAGE && !attached_to_stage(&target))
     {
         return FVM_OK;
     }
-    fvm_detail::vector<FVM_Value> path;
-    FVM_ValueVectorRootScope roots(target.owner, path);
+    FVM_Value name;
+    fvm_value_string(&name, loader_event_name(id));
+    if (!event_path_listens(target, name, path, first_parent))
+    {
+        return FVM_OK;
+    }
+    const unsigned int flags = id == MouseRollOut || id == MouseRollOver ? 0 : FVM_AVM2_EVENT_BUBBLES;
     FVM_Object *event = 0;
-    FVM_Result result = prepare(target, id, path, work, event);
-    if (result != FVM_OK || !event)
+    FVM_Result result = new_event(target.owner, name, id, flags, event);
+    if (result != FVM_OK)
     {
         return result;
     }
@@ -118,7 +124,74 @@ FVM_Result deliver_mouse(FVM_Object &target, LoaderEvent id, FVM_Object *related
     event->indexed[InputDelta] = delta;
     fvm_value_boolean(&event->indexed[InputButton], pointer.down);
     modifiers(*event, pointer.keys);
-    return deliver_event_path(target, *event, path, work);
+    return deliver_event_path(target, *event, path, work, 0, 0, first_parent);
+}
+
+
+/* [GC:] EN: Capture the current path for an ordinary mouse event and deliver it.
+ * RU: Сохранить текущий путь для обычного события мыши и доставить событие. */
+FVM_Result deliver_mouse(FVM_Object &target, LoaderEvent id, const Pointer &pointer, FVM_ExecutionWorkScope &work)
+{
+    fvm_detail::vector<FVM_Value> path;
+    FVM_ValueVectorRootScope roots(target.owner, path);
+    const FVM_Result result = capture_event_path(target, path, work);
+    return result == FVM_OK ? deliver_mouse_path(target, id, 0, pointer, path, 0, work) : result;
+}
+
+
+/* [GC:] EN: Freeze both display paths before dispatch and delimit their distinct branches.
+ * Exit from leaf to ancestor and enter from ancestor to leaf. Stage is the common root.
+ * RU: Сохранить оба пути до доставки и найти их отдельные ветви.
+ * Выход идёт от листа к предкам, вход от предков к листу. Stage служит общим корнем. */
+FVM_Result hover_transition(FVM_Object &stage, FVM_Object *old, FVM_Object &target, const Pointer &pointer,
+                            FVM_ExecutionWorkScope &work)
+{
+    fvm_detail::vector<FVM_Value> from, to;
+    FVM_ValueVectorRootScope old_path(stage.owner, from), new_path(stage.owner, to);
+    FVM_Result result = FVM_OK;
+    if (old)
+    {
+        from.push_back(object(old));
+        result = capture_event_path(*old, from, work);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    to.push_back(object(&target));
+    result = capture_event_path(target, to, work);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    size_t leaving = from.size();
+    size_t entering = to.size();
+    if (leaving && from[leaving - 1].object == &stage)
+    {
+        --leaving;
+    }
+    if (entering && to[entering - 1].object == &stage)
+    {
+        --entering;
+    }
+    while (leaving && entering && from[leaving - 1].object == to[entering - 1].object)
+    {
+        --leaving;
+        --entering;
+    }
+    if (old)
+    {
+        result = deliver_mouse_path(*old, MouseOut, &target, pointer, from, 1, work);
+    }
+    for (size_t i = 0; result == FVM_OK && i < leaving; ++i)
+    {
+        result = deliver_mouse_path(*from[i].object, MouseRollOut, &target, pointer, from, i + 1, work);
+    }
+    for (size_t i = entering; result == FVM_OK && i; --i)
+    {
+        result = deliver_mouse_path(*to[i - 1].object, MouseRollOver, old, pointer, to, i, work);
+    }
+    return result == FVM_OK ? deliver_mouse_path(target, MouseOver, old, pointer, to, 1, work) : result;
 }
 
 
@@ -255,14 +328,7 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     FVM_StageUpdateEventScope redraw(context, true);
     if (old != target)
     {
-        if (old)
-        {
-            result = deliver_mouse(*old, MouseOut, target, pointer, work);
-        }
-        if (result == FVM_OK)
-        {
-            result = deliver_mouse(*target, MouseOver, old, pointer, work);
-        }
+        result = hover_transition(*stage, old, *target, pointer, work);
     }
     const LoaderEvent id = wheel ? MouseWheel : down ? MouseDown : up ? MouseUp : MouseMove;
     if (result == FVM_OK && down && (target == stage || attached_to_stage(target)))
@@ -271,9 +337,9 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     }
     if (result == FVM_OK)
     {
-        result = deliver_mouse(*target, id, 0, pointer, work);
+        result = deliver_mouse(*target, id, pointer, work);
     }
-    return result == FVM_OK && click ? deliver_mouse(*target, MouseClick, 0, pointer, work) : result;
+    return result == FVM_OK && click ? deliver_mouse(*target, MouseClick, pointer, work) : result;
 }
 
 

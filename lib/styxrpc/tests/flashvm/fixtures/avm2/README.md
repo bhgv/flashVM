@@ -70,8 +70,11 @@ exercise both execution engines and transports.
 
 Use `--cancel` with the current static fixture. After the mixed argument
 and result checks, a worker waits on its own channel enrollment. The owner
-cancels it, receives the peer's next value and returns the original leases. The owner calls an extracted `send`
-function. The worker calls an extracted `recv` function on its own channel enrollment.
+cancels it and receives the peer's next value. The owner then closes its
+enrollment with `wire["delete"]()` and opens the same service in the same
+session with an extracted `Channel.open`. It returns both original leases
+through the new enrollment. The fixture also calls extracted `send`, `recv`,
+`Async.run` and `Task.onDone` functions.
 
 ## Text cell fixture
 

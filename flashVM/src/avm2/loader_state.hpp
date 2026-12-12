@@ -74,6 +74,8 @@ enum LoaderEvent
     FocusOut,     /* A display object lost keyboard focus. */
     KeyFocusChange,   /* Public FocusEvent type for keyboard navigation. */
     MouseFocusChange, /* Public FocusEvent type for pointer navigation. */
+    MouseRollOut, /* The pointer left a distinct display branch. */
+    MouseRollOver, /* The pointer entered a distinct display branch. */
     LoadUnknown   /* No supported event matches. */
 };
 
@@ -161,17 +163,19 @@ FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase
 FVM_Result capture_event_path(FVM_Object &target, fvm_detail::vector<FVM_Value> &path, FVM_ExecutionWorkScope &work);
 
 
-/* EN: Check whether target or any retained ancestor listens for name.
- * RU: Проверить наличие слушателя name у цели или удерживаемых предков. */
-bool event_path_listens(FVM_Object &target, const FVM_Value &name, const fvm_detail::vector<FVM_Value> &path);
+/* EN: Check target and its retained ancestors starting at first_parent for listeners of name.
+ * RU: Проверить слушателей name у цели и удерживаемых предков начиная с first_parent. */
+bool event_path_listens(FVM_Object &target, const FVM_Value &name, const fvm_detail::vector<FVM_Value> &path,
+                        size_t first_parent = 0);
 
 
-/* [GC:] EN: Deliver a new rooted event along a retained parent path. An empty path
- * has only the target phase. Nested AS3 calls pass their available stack and depth.
- * RU: Доставить новое удерживаемое событие по сохранённому пути родителей.
- * Пустой путь даёт только фазу цели. Вложенный вызов передаёт остаток стека и глубину. */
+/* [GC:] EN: Deliver a new rooted event along the retained ancestor suffix starting at first_parent.
+ * Nested AS3 calls pass their available stack and depth.
+ * RU: Доставить новое удерживаемое событие по сохранённому пути предков начиная с first_parent.
+ * Вложенный вызов передаёт остаток стека и глубину. */
 FVM_Result deliver_event_path(FVM_Object &target, FVM_Object &event, const fvm_detail::vector<FVM_Value> &path,
-                              FVM_ExecutionWorkScope &work, size_t available = 0, unsigned int depth = 0);
+                              FVM_ExecutionWorkScope &work, size_t available = 0, unsigned int depth = 0,
+                              size_t first_parent = 0);
 
 
 /* EN: Read the current dispatch flags of a checked event.

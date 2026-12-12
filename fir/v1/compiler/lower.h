@@ -40,6 +40,30 @@ typedef struct
     int choice; /* Private logical CFG label number, independent of terminal decisions. */
 } SourceLogic;
 
+/* EN: Parser state for a Number-valued conditional expression in scalar AS3.
+ * RU: Состояние парсера для условного выражения Number скалярного AS3. */
+typedef struct
+{
+    int cell;  /* Dominating private f64 result slot. */
+    int label; /* Shared CFG label suffix for the two arms and their join. */
+} SourceTernary;
+
+
+/* EN: Normalize test to AS3 truthiness and open the true arm.
+ * RU: Преобразовать test к логическому AS3 и открыть истинную ветвь. */
+SourceTernary source_ternary_begin(int test);
+
+
+/* EN: Store the true arm value and open the false arm on the staged stream.
+ * RU: Записать значение истинной ветви и открыть ложную ветвь в потоке FIR. */
+void source_ternary_else(SourceTernary state, int value);
+
+
+/* EN: Store the false arm value and return the numeric result at the join.
+ * RU: Записать значение ложной ветви и вернуть число в точке слияния. */
+int source_ternary_end(SourceTernary state, int value);
+
+
 /* Alias bridges execute only inside the serialized source parser. They borrow its
  * current token/mark and may emit FIR to borrowed staging streams. They perform no
  * runtime operations or ownership transfer.

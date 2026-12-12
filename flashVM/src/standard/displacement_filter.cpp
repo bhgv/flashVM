@@ -289,6 +289,19 @@ FVM_Result clone(FVM_Context *context, FVM_Object *self, unsigned int, const FVM
 
 
 /* [GC:] EN/RU: See displacement_filter.hpp. / См. displacement_filter.hpp. */
+bool fvm_displacement_instance(FVM_Context *context, FVM_Object *filter)
+{
+    if (!filter || !filter->prototype || !state(context, filter))
+    {
+        return false;
+    }
+    const fvm_detail::map<fvm_detail::string, FVM_NativeEntry> &methods = filter->prototype->methods;
+    const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator method = methods.find("clone");
+    return method != methods.end() && method->second.callback == clone;
+}
+
+
+/* [GC:] EN/RU: See displacement_filter.hpp. / См. displacement_filter.hpp. */
 bool fvm_displacement_read(FVM_Context *context, FVM_Object *filter, FVM_Displacement &parameters, FVM_Object *&map)
 {
     return fvm_displacement_restore(state(context, filter), parameters, map);

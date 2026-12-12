@@ -25,6 +25,10 @@ Type core_class_type(GlobalNative id)
         static const Type Types[] = {BooleanType, NumberType, IntType, UIntType, StringType};
         return Types[id - NativeBoolean];
     }
+    if (id >= NativeBitmapFilter && id <= NativeDisplacementMapFilter)
+    {
+        return static_cast<Type>(BitmapFilterType + id - NativeBitmapFilter);
+    }
     switch (id)
     {
     case NativeObject:
@@ -73,12 +77,6 @@ Type core_class_type(GlobalNative id)
         return TimerType;
     case NativeTimerEvent:
         return TimerEventType;
-    case NativeBitmapFilter:
-        return BitmapFilterType;
-    case NativeBlurFilter:
-        return BlurFilterType;
-    case NativeColorMatrixFilter:
-        return ColorMatrixFilterType;
     case NativeBitmapData:
         return BitmapDataType;
     case NativeBitmap:

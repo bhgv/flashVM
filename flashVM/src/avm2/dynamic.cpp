@@ -162,7 +162,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
                     set_display_property(context, receiver.object, name, timeline, *assigned);
             }
         }
-        return late_native(context, receiver, key, assigned, out);
+        return late_native(script_, receiver, key, assigned, out);
     }
     FVM_Value name = key;
     FVM_Result status = coerce(context, name, StringType, true);

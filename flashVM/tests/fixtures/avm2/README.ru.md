@@ -460,10 +460,16 @@ flashvm_tests_avm2_text /path/to/DejaVuSans.ttf /tmp/flashvm-graphics/Text-*.swf
 проверяет переходы фокуса и поиск класса.
 [Текст и поиск классов](../../../doc/AVM2_TEXT_REFLECTION.ru.md)
 
+[RollMovie.as](demo/RollMovie.as) собирается тем же сценарием. Передайте
+каталог сборки в `flashvm_tests_avm2_input`. Трасса проверяет переходы указателя
+между родителем и детьми, отсутствие всплытия и поле `relatedObject`.
+
 ## XML и авторские медиа
 
 Тот же сценарий собирает [XmlMovie.as](demo/XmlMovie.as) с оптимизацией Flex
-и без неё. Передайте оба фильма тесту E4X. Тест медиатегов создаёт SWF 9
+и без неё. Передайте оба фильма тесту E4X для проверки выборок, глубоких
+копий, родителей и индексов. ABC в памяти проверяет `checkfilter` с XML
+и Number. Тест медиатегов создаёт SWF 9
 в памяти и проверяет отсчёты PCM и пиксели ScreenVideo по таймлайну.
 Сборка с JIT проверяет оба режима.
 
@@ -508,8 +514,8 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 
 [FiltersMovie.as](demo/FiltersMovie.as) и [NumberMovie.as](demo/NumberMovie.as)
 собираются тем же скриптом. Передайте `Filters-*.swf` в
-`flashvm_tests_avm2_bitmaps` после `--filters`. Проверяются пиксели,
-копирование параметров и снятие кэширования при очистке фильтров.
+`flashvm_tests_avm2_bitmaps` после `--filters`. Проверяются пиксели, все
+девять типов фильтров, копии параметров и режим кэширования после очистки.
 Передайте [number.txt](demo/number.txt) и `Number-true.swf` как пару в
 `flashvm_tests_avm2_scalar_build`, затем повторите для `Number-false.swf`.
 Тест сверяет префиксы числа, строки с нулевым символом, основания и ошибку

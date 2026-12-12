@@ -36,3 +36,5 @@ for (; index < 3; index++) {
 }
 trace(sum);
 trace(index);
+trace(0 ? 99 : 1 ? sum : 10);
+trace((0 / 0) ? 5 : 6);

@@ -16,7 +16,6 @@
 #include "graphics_gradient.hpp"
 #include "host_bindings.hpp"
 #include "filters.hpp"
-#include "channel_bindings.hpp"
 #include "loader.hpp"
 #include "matrix.hpp"
 #include "regexp.hpp"
@@ -105,7 +104,8 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
-        (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK))
+        (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK) ||
+        (filter_option_class(id) && read_filter_constant(id, key, constant) == FVM_OK))
     {
         return raise_error(context, NativeReferenceError, "Cannot write a builtin constant", FVM_AVM2_READ_ONLY_ERROR);
     }
@@ -159,6 +159,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
         return status;
     }
     const GlobalNative id = builtin_class_id(context, receiver);
+    if (filter_option_class(id))
+    {
+        return read_filter_constant(id, key, out);
+    }
     if (gradient_option_class(id))
     {
         return read_gradient_constant(id, key, out);
@@ -236,8 +240,9 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return FVM_NOT_FOUND;
     }
-    if (receiver.type == FVM_VALUE_OBJECT && is_channel(script_.context, receiver.object) &&
-        channel_method_arity(key) != FVM_AVM2_NO_METHOD)
+    bool synthetic;
+    if (receiver.type == FVM_VALUE_OBJECT &&
+        extension_method_arity(script_.context, receiver.object, key, synthetic) != FVM_AVM2_NO_METHOD)
     {
         return call_native(script_.context, receiver, key, static_cast<unsigned int>(count), args, out);
     }
@@ -340,15 +345,10 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return read;
     }
-    if (receiver.type == FVM_VALUE_OBJECT && is_channel(script_.context, receiver.object))
+    const FVM_Result extension = read_extension_method(script_, receiver, key, out);
+    if (extension != FVM_NOT_FOUND)
     {
-        const size_t arity = channel_method_arity(key);
-        if (arity != FVM_AVM2_NO_METHOD)
-        {
-            FVM_NativeEntry entry;
-            const FVM_Result status = fvm_lookup_native_method(receiver.object, fvm_detail::string(key.string, fvm_string_size(key)), &entry);
-            return status == FVM_OK ? bind_core_method(script_, receiver, key, arity, out) : status;
-        }
+        return extension;
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
     const bool array = array_receiver(script_.context, receiver);
