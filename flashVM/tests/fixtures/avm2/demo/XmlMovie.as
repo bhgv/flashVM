@@ -1,0 +1,44 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Exercise E4X literal escaping, child and attribute lookups and list coercion.
+ * RU: Проверить экранирование E4X, поиск детей и атрибутов и приведение списка.
+ */
+package demo
+{
+    import flash.display.MovieClip;
+    import flash.utils.getQualifiedClassName;
+
+    public class XmlMovie extends MovieClip
+    {
+        /* EN: Confirm active XML opcodes produce the same selected nodes and text.
+         * RU: Проверить, что инструкции XML возвращают ожидаемые узлы и текст. */
+        public function XmlMovie()
+        {
+            var label:String = 'A<&';
+            var key:String = '"&<';
+            var fragment:XML = <label>B</label>;
+            var book:XML = <book><item id={key}><label>{label}</label></item><item id="2">{fragment}</item></book>;
+            var items:XMLList = book.item;
+            trace("children|" + items.length() + "|" + book.*.length() + "|" + (items[0] === book.item[0]));
+            trace("desc|" + book..label.length() + "|" + book..label[0].toString() + "|" + book..label[1]);
+            trace("attr|" + items[0].@id + "|" + book..@id.length() + "|" + items[1].attribute("id"));
+            trace("methods|" + book.children().length() + "|" + book.descendants("label").length()
+                + "|" + book.elements("item").length() + "|" + book["item"]["1"].attributes().length());
+            trace("serialized|" + (book.toXMLString().indexOf("&quot;&amp;&lt;") >= 0)
+                + "|" + (book.toXMLString().indexOf("A&lt;&amp;") >= 0));
+            var list:XMLList = new XMLList("<x>one</x><x>two</x>");
+            trace("list|" + list.length() + "|" + list[1] + "|" + (list[20] === undefined)
+                + "|" + typeof list + "|" + getQualifiedClassName(list));
+            trace("cast|" + (XML(book) === book) + "|" + (new XML(book) !== book)
+                + "|" + (book is XML) + "|" + (new XML() + ""));
+            try
+            {
+                new XML("<root>");
+                trace("bad parse accepted");
+            }
+            catch (e:TypeError)
+            {
+                trace("parse-error|" + e.errorID);
+            }
+        }
+    }
+}

@@ -166,6 +166,11 @@ FVM_Result unescape(const char *source, size_t size, fvm_detail::vector<char> &b
 FVM_Result stringify(FVM_Context *context, FVM_Object *node, FVM_Value *out);
 
 
+/* [GC:] EN: Write a rooted parsed tree, using its labels without AVM1 property access.
+ * RU: Записать удерживаемое разобранное дерево по меткам без доступа к свойствам AVM1. */
+FVM_Result stringify_tree(FVM_Context *context, FVM_Object *node, FVM_Value *out);
+
+
 /* [GC:] EN: Resolve a namespace declaration from the node and its ancestors.
  * reverse selects URI to prefix instead of prefix to URI.
  * RU: Найти объявление пространства имён по узлу и предкам. reverse ищет префикс по URI. */

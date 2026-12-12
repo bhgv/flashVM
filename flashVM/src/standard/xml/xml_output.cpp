@@ -29,6 +29,20 @@ class Writer
     FVM_Context *context_;              /* Owner of the rendered objects and result string. */
     FVM_ExecutionWorkScope work_;        /* Shared work budget across nested writes and coercions. */
     fvm_detail::vector<char> text_;     /* Owned bounded output bytes. */
+    bool from_tree_;                    /* Read labels directly for private AVM2 trees. */
+
+
+    /* [GC:] EN: Read the parsed label or the public AVM1 property selected by member.
+     * RU: Прочитать разобранную метку или публичное свойство member из AVM1. */
+    FVM_Result read_label(FVM_Object *node, const FVM_Object *data, const char *member, FVM_Value &out)
+    {
+        if (from_tree_)
+        {
+            out = label(data);
+            return FVM_OK;
+        }
+        return fvm_object_get(context_, node, member, &out);
+    }
 
 
     /* EN: Append literal bytes or fail before exceeding the output envelope.
@@ -183,7 +197,7 @@ class Writer
         if (type == FVM_XML_TEXT)
         {
             FVM_Value text;
-            result = fvm_object_get(context_, node, "nodeValue", &text);
+            result = read_label(node, data, "nodeValue", text);
             return result == FVM_OK ? value(text, true) : result;
         }
         const Slots snapshot = data->indexed;
@@ -205,7 +219,7 @@ class Writer
             }
         }
         FVM_Value name, string;
-        result = fvm_object_get(context_, node, "nodeName", &name);
+        result = read_label(node, data, "nodeName", name);
         if (result == FVM_OK && name.type == FVM_VALUE_NULL)
         {
             return children(snapshot, depth);
@@ -251,8 +265,9 @@ class Writer
   public:
 
 
-    /* [GC:] EN: Start a bounded write in context. / RU: Начать запись с лимитом в context. */
-    explicit Writer(FVM_Context *context) : context_(context), work_(context)
+    /* [GC:] EN: Start a bounded write in context. Select private labels for a parsed tree.
+     * RU: Начать запись с лимитом в context. Для разобранного дерева использовать закрытые метки. */
+    Writer(FVM_Context *context, bool from_tree) : context_(context), work_(context), from_tree_(from_tree)
     {
     }
 
@@ -275,7 +290,15 @@ class Writer
 /* [GC:] EN/RU: See xml_internal.hpp. / См. xml_internal.hpp. */
 FVM_Result stringify(FVM_Context *context, FVM_Object *node, FVM_Value *out)
 {
-    Writer writer(context);
+    Writer writer(context, false);
+    return writer.run(node, out);
+}
+
+
+/* [GC:] EN/RU: See xml_internal.hpp. / См. xml_internal.hpp. */
+FVM_Result stringify_tree(FVM_Context *context, FVM_Object *node, FVM_Value *out)
+{
+    Writer writer(context, true);
     return writer.run(node, out);
 }
 

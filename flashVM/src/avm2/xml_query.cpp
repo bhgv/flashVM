@@ -1,0 +1,256 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Traverse XML children and attributes in managed, ordered AS3 results.
+ * RU: Обходить детей и атрибуты XML, возвращая упорядоченные результаты AS3.
+ */
+#include "xml_value.hpp"
+#include "activation.hpp"
+#include "core_members.hpp"
+#include "host_bindings.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/xml/xml_internal.hpp"
+#include <cmath>
+#include <cstring>
+
+namespace fvm_avm2
+{
+namespace
+{
+using fvm_xml::object;
+
+
+/* EN: Match an unqualified counted XML name or the wildcard.
+ * RU: Сопоставить XML-имя без пространства либо подстановочный знак. */
+bool name_matches(const FVM_Value &key, const char *name, size_t length)
+{
+    return core_name(key, "*") || (fvm_value_string_size(&key) == length &&
+        !std::memcmp(key.string, name, length));
+}
+
+
+/* [GC:] EN: Append attribute leaves, excluding namespace declarations. Values belong to the rooted element.
+ * RU: Добавить атрибуты без объявлений пространств. Значения принадлежат удерживаемому элементу. */
+FVM_Result attributes(FVM_Object &list, FVM_Object *node, const FVM_Value &key, FVM_ExecutionWorkScope &work)
+{
+    FVM_Object *attributes = fvm_xml::edge(node, "attributes");
+    const fvm_xml::Properties &fields = attributes->properties;
+    for (fvm_xml::Properties::const_iterator i = fields.begin(); i != fields.end(); ++i)
+    {
+        FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const char *name = i->first.c_str();
+        const size_t length = i->first.size();
+        if (i->first == "xmlns" || (length > 6 && !std::memcmp(name, "xmlns:", 6)) ||
+            !name_matches(key, name, length))
+        {
+            continue;
+        }
+        FVM_Object *item = 0;
+        result = xml_wrap_attribute(list.owner, i->second, item);
+        if (result == FVM_OK)
+        {
+            result = xml_list_add(list, item);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Collect selected children or their descendants in source order. The caller roots list and data.
+ * RU: Собрать выбранных детей или потомков в порядке исходника. Вызывающий удерживает list и data. */
+FVM_Result children(FVM_Object &list, FVM_Object *data, const FVM_Value &key, bool attribute,
+                    bool deep, bool elements, FVM_ExecutionWorkScope &work)
+{
+    for (fvm_xml::Slots::const_iterator i = data->indexed.begin(); i != data->indexed.end(); ++i)
+    {
+        FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_Object *node = i->second.object;
+        FVM_Object *child = fvm_xml::state(list.owner, node);
+        const bool element = fvm_xml::kind(child) == FVM_XML_ELEMENT;
+        if (attribute && element)
+        {
+            result = attributes(list, node, key, work);
+        }
+        else if (!attribute && (element || (!elements && core_name(key, "*"))))
+        {
+            const FVM_Value name = fvm_xml::label(child);
+            if (name_matches(key, name.string, fvm_value_string_size(&name)))
+            {
+                FVM_Object *item = 0;
+                result = xml_wrap_node(list.owner, node, item);
+                if (result == FVM_OK)
+                {
+                    result = xml_list_add(list, item);
+                }
+            }
+        }
+        if (result == FVM_OK && deep && element)
+        {
+            result = children(list, child, key, attribute, true, elements, work);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Read a canonical list index. Treat other strings as XML names.
+ * RU: Прочитать канонический индекс списка. Остальные строки считать именами XML. */
+bool index(const FVM_Value &key, unsigned long &out)
+{
+    if (key.type == FVM_VALUE_NUMBER)
+    {
+        out = key.number >= 0 && key.number < FVM_XML_MAX_NODES && std::floor(key.number) == key.number ?
+            static_cast<unsigned long>(key.number) : FVM_XML_MAX_NODES;
+        return true;
+    }
+    const size_t length = fvm_value_string_size(&key);
+    if (!length || (length > 1 && key.string[0] == '0'))
+    {
+        return false;
+    }
+    out = 0;
+    for (size_t i = 0; i < length; ++i)
+    {
+        const char ch = key.string[i];
+        if (ch < '0' || ch > '9')
+        {
+            return false;
+        }
+        if (out < FVM_XML_MAX_NODES)
+        {
+            out = out * 10 + static_cast<unsigned long>(ch - '0');
+        }
+    }
+    return true;
+}
+
+
+/* [GC:] EN: Produce one list from a rooted XML or XMLList, applying the query to each item.
+ * RU: Собрать список из удерживаемого XML или XMLList, выполнив поиск для каждого элемента. */
+FVM_Result query(FVM_Object &value, const FVM_Value &key, bool attribute, bool deep, bool elements,
+                 FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    FVM_Object *list = 0;
+    FVM_Result result = xml_make_list(value.owner, list);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(value.owner, list);
+    const bool multiple = value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST;
+    const size_t count = multiple ? value.indexed.size() : 1;
+    for (size_t i = 0; i < count; ++i)
+    {
+        result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_Object *item = multiple ? value.indexed.find(i)->second.object : &value;
+        FVM_Object *node = xml_node(*item);
+        if (node)
+        {
+            result = attribute && !deep ? attributes(*list, node, key, work) :
+                children(*list, fvm_xml::state(value.owner, node), key, attribute, deep, elements, work);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    out = object(list);
+    return FVM_OK;
+}
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result xml_select(FVM_Object &value, const FVM_Value &key, bool attribute, bool deep,
+                      FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    unsigned long position;
+    if (!attribute && !deep && index(key, position))
+    {
+        fvm_value_undefined(&out);
+        if (value.resource_kind == FVM_RESOURCE_AVM2_XML)
+        {
+            if (!position)
+            {
+                out = object(&value);
+            }
+        }
+        else
+        {
+            const fvm_xml::Slots::const_iterator entry = value.indexed.find(position);
+            if (entry != value.indexed.end())
+            {
+                out = entry->second;
+            }
+        }
+        return FVM_OK;
+    }
+    return query(value, key, attribute, deep, false, work, out);
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t count,
+                              const FVM_Value *args, FVM_Value &out)
+{
+    const bool length = core_name(name, "length");
+    const bool markup = core_name(name, "toXMLString");
+    const bool plain = core_name(name, "toString");
+    const bool descendants = core_name(name, "descendants");
+    const bool attribute = core_name(name, "attribute");
+    const bool all_attributes = core_name(name, "attributes");
+    const bool child = core_name(name, "child");
+    const bool children = core_name(name, "children");
+    const bool elements = core_name(name, "elements");
+    const bool key_arg = child || attribute || descendants || elements;
+    if (!length && !markup && !plain && !key_arg && !children && !all_attributes)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (count > static_cast<size_t>(key_arg) || (!count && (child || attribute)))
+    {
+        return raise_error(value.owner, NativeArgumentError, "Wrong number of XML method arguments",
+                           FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    if (length)
+    {
+        fvm_value_number(&out, value.resource_kind == FVM_RESOURCE_AVM2_XML ? 1 :
+                         static_cast<double>(value.indexed.size()));
+        return FVM_OK;
+    }
+    if (markup || plain)
+    {
+        return xml_format(value, markup, frame_.script_.work, out);
+    }
+    FVM_Value key;
+    fvm_value_string(&key, "*");
+    if (count)
+    {
+        key = args[0];
+        const FVM_Result result = frame_.coerce_operand(key, StringType, FVM_AVM2_NO_CLASS, true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return query(value, key, attribute || all_attributes, descendants, elements, frame_.script_.work, out);
+}
+}

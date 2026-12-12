@@ -2,7 +2,7 @@
 # EN: Build and verify FIR C99 parsing, optimization, lowering and linking.
 # RU: Сборка и проверка разбора, оптимизации, понижения и линковки FIR C99.
 cmake_minimum_required(VERSION 3.10)
-project(fir1 VERSION 0.73.0 LANGUAGES C)
+project(fir1 VERSION 0.74.0 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -49,6 +49,7 @@ get_target_property(swl_nc64_headers swl_nc64 INTERFACE_INCLUDE_DIRECTORIES)
 add_library(fir1_ir src/ir.c src/pipeline.c src/builder.c
   optimiser/peephole.c optimiser/effects.c optimiser/integer_facts.c optimiser/locality.c
   optimiser/private_table.c compiler/object.c compiler/object_format.c compiler/dis.c
+  compiler/abc_program.c compiler/abc_lower.c
   compiler/nc64/image.c compiler/nc64/numeric.c compiler/nc64/scalar.c
   compiler/nc64/table.c compiler/nc64/table_layout.c compiler/nc64/table_operations.c
   compiler/nc64/table_values.c)

@@ -459,6 +459,20 @@ flashvm_tests_avm2_text /path/to/DejaVuSans.ttf /tmp/flashvm-graphics/Text-*.swf
 проверяет переходы фокуса и поиск класса.
 [Текст и поиск классов](../../../doc/AVM2_TEXT_REFLECTION.ru.md)
 
+## XML и авторские медиа
+
+Тот же сценарий собирает [XmlMovie.as](demo/XmlMovie.as) с оптимизацией Flex
+и без неё. Передайте оба фильма тесту E4X. Тест медиатегов создаёт SWF 9
+в памяти и проверяет отсчёты PCM и пиксели ScreenVideo по таймлайну.
+Сборка с JIT проверяет оба режима.
+
+```sh
+flashvm_tests_avm2_xml /tmp/flashvm-graphics/Xml-*.swf
+flashvm_tests_avm2_media
+```
+
+[Тест E4X](../../avm2_xml.cpp) · [Тест медиатегов](../../avm2_media.cpp) · [Сборка скалярного ABC](../../../../fir/v1/doc/fir1_abc.ru.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -138,7 +138,8 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
             }
         } else if (request.language >= Fircompiler->AS1 && request.language <= Fircompiler->Limbo &&
                    request.target >= Fircompiler->Dis &&
-                   (request.target <= Fircompiler->Swf || request.target == Fircompiler->DebugSwf) &&
+                   (request.target <= Fircompiler->Swf || request.target == Fircompiler->DebugSwf ||
+                    request.target == Fircompiler->Swf9) &&
                    (request.optimize == 0 || request.optimize == 1)) {
             empty := Idecore->Request(0, core->Snapshot, 0, 0, 0, "", "", nil);
             job := Ideworkspace->Request(1, workspace->Open, 0, "/editor-build", snapshot.text,

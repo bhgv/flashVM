@@ -82,6 +82,11 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
     const FVM_AVM2Movie &movie = linker.movie;
     const Property &binding = movie.properties[record.op.index];
     const Opcode opcode = record.op.opcode;
+    if ((binding.xml_only && opcode != GetProperty && opcode != GetDescendants) ||
+        (opcode == GetDescendants && binding.member.type != FVM_VALUE_STRING))
+    {
+        return FVM_UNSUPPORTED;
+    }
     switch (opcode)
     {
     case FindProperty:
@@ -130,6 +135,7 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
         return FVM_OK;
     }
     case DeleteProperty:
+    case GetDescendants:
     case GetProperty:
     case GetSuper:
         record.pops = record.pushes = 1;

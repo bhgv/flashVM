@@ -1,0 +1,87 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: AS3 XML identities over the shared bounded XML tree.
+ * RU: Идентичность AS3 XML поверх общего дерева XML с ограничениями.
+ */
+#ifndef FVM_AVM2_XML_VALUE_HPP
+#define FVM_AVM2_XML_VALUE_HPP
+#include "names.hpp"
+
+class FVM_ExecutionWorkScope;
+
+namespace fvm_avm2
+{
+class Activation;
+
+
+/* EN: Match an XML or XMLList value owned by context.
+ * RU: Распознать XML или XMLList, принадлежащий context. */
+bool xml_value(FVM_Context *context, const FVM_Value &value);
+
+
+/* [GC:] EN: Return one rooted result XML value per selected child or attribute.
+ * A numeric key on a non-descendant read selects an index. Borrow key for the call.
+ * RU: Вернуть элементы XML для выбранных дочерних узлов или атрибутов.
+ * Числовой ключ при прямом чтении выбирает индекс. Ключ заимствуется на время вызова. */
+FVM_Result xml_select(FVM_Object &value, const FVM_Value &key, bool attribute, bool deep,
+                      FVM_ExecutionWorkScope &work, FVM_Value &out);
+
+
+/* [GC:] EN: Format the rooted value as simple text or XML markup, within work.
+ * RU: Записать удерживаемый value как простой текст или разметку XML в пределах work. */
+FVM_Result xml_format(FVM_Object &value, bool markup, FVM_ExecutionWorkScope &work, FVM_Value &out);
+
+
+/* [GC:] EN: Create an XML wrapper for a retained tree node or reuse its existing wrapper.
+ * RU: Создать обёртку удерживаемого узла XML либо вернуть существующую. */
+FVM_Result xml_wrap_node(FVM_Context *context, FVM_Object *node, FVM_Object *&out);
+
+
+/* [GC:] EN: Create an XML attribute carrying its plain string value.
+ * RU: Создать атрибут XML с его строковым значением. */
+FVM_Result xml_wrap_attribute(FVM_Context *context, const FVM_Value &value, FVM_Object *&out);
+
+
+/* [GC:] EN: Create an empty list in context for a caller to fill before publishing.
+ * RU: Создать пустой список в context для заполнения до публикации. */
+FVM_Result xml_make_list(FVM_Context *context, FVM_Object *&list);
+
+
+/* EN: Append a rooted XML entry, subject to the XML node count limit.
+ * RU: Добавить удерживаемый элемент XML с проверкой лимита числа узлов. */
+FVM_Result xml_list_add(FVM_Object &list, FVM_Object *entry);
+
+
+/* EN: Get the shared tree node of an XML value. Attributes have no tree node.
+ * RU: Получить общий узел дерева для XML. У атрибута нет узла дерева. */
+FVM_Object *xml_node(const FVM_Object &value);
+
+
+/* [GC:] EN: XML constructor, member calls and interpolation use the current frame budget.
+ * RU: Конструктор XML, вызовы членов и подстановки используют бюджет текущего кадра. */
+class XmlOperation
+{
+    Activation &frame_; /* Borrowed frame retains arguments and accounts for native work. */
+
+  public:
+
+
+    /* EN: Borrow frame for one native XML operation. / RU: Заимствовать кадр для операции XML. */
+    explicit XmlOperation(Activation &frame) : frame_(frame) {}
+
+
+    /* [GC:] EN: Construct or cast XML or XMLList from up to one operand.
+     * RU: Создать или привести XML либо XMLList, используя не более одного операнда. */
+    FVM_Result construct(GlobalNative id, size_t count, const FVM_Value *args, bool copy, FVM_Value &out);
+
+
+    /* [GC:] EN: Call an admitted XML or XMLList method by a counted name.
+     * RU: Вызвать поддерживаемый метод XML или XMLList по имени с длиной. */
+    FVM_Result call(FVM_Object &value, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Escape a literal's operand for attribute or element content.
+     * RU: Экранировать операнд литерала для атрибута или содержимого элемента. */
+    FVM_Result escape(const FVM_Value &source, bool attribute, FVM_Value &out);
+};
+}
+#endif

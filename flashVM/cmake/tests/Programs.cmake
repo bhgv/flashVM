@@ -105,6 +105,8 @@ function(fvm_add_program source)
         if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
               target STREQUAL "flashvm_tests_avm2_timers" OR
               target STREQUAL "flashvm_tests_avm2_text" OR
+              target STREQUAL "flashvm_tests_avm2_xml" OR
+              target STREQUAL "flashvm_tests_avm2_scalar_build" OR
               target STREQUAL "flashvm_examples_frontends_headless_main" OR
               target STREQUAL "flashvm_tests_avm1_local_connection_ipc" OR
               target STREQUAL "flashvm_tests_jit_macos_native" OR

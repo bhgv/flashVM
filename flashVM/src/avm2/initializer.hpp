@@ -182,6 +182,8 @@ struct Property
     bool exported;       /* The matched declaration is visible to domain-only lookup. */
     bool byte_array_member; /* Candidate for native binary I/O interface dispatch. */
     bool as3_member;     /* Native AS3-qualified member candidate. */
+    bool xml_only;       /* Attribute or wildcard selection on XML values only. */
+    bool xml_attribute;  /* Select attributes instead of element children. */
     size_t names;        /* First candidate QName for instance dispatch. */
     size_t name_count;   /* Number of candidate QNames. */
 };

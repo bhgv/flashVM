@@ -64,6 +64,8 @@ compilepane(panel: Idebuildpanel, builds: chan of Idebuildpanel->Request,
     optimize := 1;
     if (sourcekind == Fircompiler->Limbo) {
         target = Fircompiler->Dis;
+    } else if (sourcekind == Fircompiler->AS3 && intent == "run") {
+        target = Fircompiler->Swf9;
     }
     if (intent == "compile") {
         if (sourcekind != Fircompiler->Limbo) {

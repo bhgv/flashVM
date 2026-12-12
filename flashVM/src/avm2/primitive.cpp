@@ -3,6 +3,7 @@
  * RU: Преобразовывать объекты AVM2 через публичные методы активного стека вызовов.
  */
 #include "activation.hpp"
+#include "xml_value.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
 #include "core_members.hpp"
@@ -121,6 +122,10 @@ FVM_Result Activation::primitive(const FVM_Value &receiver, bool string_first, F
         return FVM_INVALID_ARGUMENT;
     }
     FVM_ObjectRootScope root(script_.context, receiver.object);
+    if (xml_value(script_.context, receiver))
+    {
+        return xml_format(*receiver.object, false, script_.work, out);
+    }
     const Instance target = instance(script_.movie, receiver);
     FVM_Value name[2];
     fvm_value_string(name, "valueOf");

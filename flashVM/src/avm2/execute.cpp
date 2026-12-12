@@ -7,6 +7,7 @@
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "scalar_classes.hpp"
+#include "xml_value.hpp"
 #include "flashvm/exception.h"
 #include "../avm1/encoding_constants.h"
 #include "../gc/background/background.h"
@@ -82,7 +83,18 @@ FVM_Result Activation::stack(const Instruction &ins)
         stack_.push_back(value);
         break;
     case TypeOf:
-        return fvm_value_string(&stack_.back(), value_type_name(stack_.back()));
+        return fvm_value_string(&stack_.back(),
+            xml_value(script_.context, stack_.back()) ? "xml" : value_type_name(stack_.back()));
+    case EscapeXmlElement:
+    case EscapeXmlAttribute:
+    {
+        const FVM_Result result = XmlOperation(*this).escape(stack_.back(), ins.opcode == EscapeXmlAttribute, value);
+        if (result == FVM_OK)
+        {
+            stack_.back() = value;
+        }
+        return result;
+    }
     case GetLocal:
         stack_.push_back(locals_[ins.index]);
         break;
@@ -305,5 +317,48 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         }
     }
     return activation.run(out);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call(const Instruction &ins)
+{
+    const bool late = ins.opcode == CallPublicLate || ins.opcode == CallPublicLateVoid;
+    const size_t receiver_at = stack_.size() - ins.arguments - 1 - static_cast<size_t>(late);
+    const size_t first = ins.opcode == Call ? receiver_at - 1 : receiver_at;
+    const FVM_Value &receiver = stack_[receiver_at];
+    const FVM_Value *args = ins.arguments ? stack_.begin() + receiver_at + 1 + static_cast<size_t>(late) : 0;
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    FVM_Result result;
+    if (ins.opcode == Call)
+    {
+        result = call_value(stack_[first], receiver, ins.arguments, args, value);
+    }
+    else if (late)
+    {
+        result = call_late_property(receiver, stack_[receiver_at + 1], ins.arguments, args, value);
+    }
+    else if (ins.opcode == CallStatic)
+    {
+        result = call_script(ins.index, receiver, ins.arguments, args, value);
+    }
+    else if (ins.opcode == Construct)
+    {
+        result = construct(receiver, ins.arguments, args, value);
+    }
+    else
+    {
+        result = call_property(ins, receiver, args, value);
+    }
+    if (result == FVM_OK)
+    {
+        stack_.resize(first);
+        if (ins.opcode != CallPropVoid && ins.opcode != CallSuperVoid && ins.opcode != CallPublicLateVoid)
+        {
+            stack_.push_back(value);
+        }
+    }
+    return result;
 }
 }

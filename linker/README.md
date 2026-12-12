@@ -1,4 +1,6 @@
-# SWL linker 0.3.19
+# SWL linker 0.3.20
+
+[Package one ABC as a SWF 9 movie](swl_abc.md).
 
 [Package ABC blocks as SWF 9](swl_link_abc_movie.md) to emit an FWS or CWS with a document class.
 

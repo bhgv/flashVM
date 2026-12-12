@@ -3,10 +3,14 @@
  * RU: Допускать действия сцены SWF 9, исключая вложенный код AVM1.
  */
 #include "avm2_profile.hpp"
+#include "button_constants.h"
 #include "document.hpp"
 #include "clip_action_constants.h"
 #include "morph.hpp"
+#include "sound_event_constants.h"
+#include "sound_stream_constants.h"
 #include "text_tags.h"
+#include "video.hpp"
 
 namespace
 {
@@ -36,6 +40,12 @@ bool display_control(unsigned int tag, const unsigned char *bytes, size_t size)
     case FVM_SWF_TAG_PLACE_OBJECT:
     case FVM_SWF_TAG_REMOVE_OBJECT:
     case FVM_SWF_TAG_REMOVE_OBJECT2:
+    case FVM_SWF_SOUND_EVENT_TAG:
+    case FVM_SWF_SOUND_STREAM_HEAD:
+    case FVM_SWF_SOUND_STREAM_HEAD2:
+    case FVM_SWF_SOUND_STREAM_BLOCK:
+    case FVM_SWF_VIDEO_FRAME:
+    case FVM_SWF_TAG_SET_TAB_INDEX:
         return true;
     case FVM_SWF_TAG_PLACE_OBJECT2:
     case FVM_SWF_TAG_PLACE_OBJECT3:
@@ -116,7 +126,7 @@ FVM_Result define(FVM_SWFAVM2Profile &profile, unsigned int tag, const unsigned 
         return FVM_INVALID_ARGUMENT;
     }
     const unsigned long id = little(bytes, 2);
-    if (!id || profile.characters.find(id) != profile.characters.end())
+    if ((!id && tag != FVM_SWF_DEFINE_VIDEO) || profile.characters.find(id) != profile.characters.end())
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -198,6 +208,7 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
     case FVM_SWF_TAG_DEFINE_FONT_INFO2:
     case FVM_SWF_TAG_DEFINE_FONT_ALIGN_ZONES:
     case FVM_SWF_TAG_CSM_TEXT_SETTINGS:
+    case FVM_SWF_SCALING_GRID:
         return FVM_OK; /* Metadata for resources validated by the native importer. */
     case FVM_SWF_TAG_DEFINE_SPRITE:
     case FVM_SWF_TAG_DEFINE_SHAPE:
@@ -217,6 +228,8 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
     case FVM_SWF_TAG_DEFINE_EDIT_TEXT:
     case FVM_SWF_TAG_DEFINE_MORPH:
     case FVM_SWF_TAG_DEFINE_MORPH2:
+    case FVM_SWF_TAG_DEFINE_SOUND:
+    case FVM_SWF_DEFINE_VIDEO:
         return define(*this, tag, data, size, limit);
     default:
         return display_control(tag, data, size) ? FVM_OK : FVM_UNSUPPORTED;

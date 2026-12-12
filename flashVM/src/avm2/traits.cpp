@@ -282,28 +282,35 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
         return FVM_OK;
     }
     const Name &name = names.values[name_id];
-    if (!name.text)
+    const bool xml_only = name.xml_wildcard || name.xml_attribute;
+    if ((!name.text && !xml_only) || (xml_only && !name.public_member))
     {
         return FVM_UNSUPPORTED;
     }
-    const FVM_Value &text = block.constants.strings[name.text];
+    FVM_Value text = block.constants.strings[name.xml_attribute ? name.attribute_text : name.text];
+    if (name.xml_wildcard)
+    {
+        fvm_value_string(&text, "*");
+    }
     const size_t length = fvm_value_string_size(&text);
     if (!length)
     {
         return FVM_UNSUPPORTED;
     }
-    Property link;
+    Property link = Property();
     link.entry = FVM_AVM2_NO_ENTRY;
     link.exported = false;
     link.as3_member = name.as3_member;
     link.byte_array_member = name.byte_array_member;
+    link.xml_only = xml_only;
+    link.xml_attribute = name.xml_attribute;
     link.binding = NoBinding;
     link.target = 0;
     link.native = name.native;
     link.names = movie.member_names.size();
     const NamespaceSet qname = {0, 1};
     const NamespaceSet &set = name.qualified ? qname : names.sets[name.space];
-    const size_t count = set.count;
+    const size_t count = xml_only ? 0 : set.count;
     link.name_count = count;
     fvm_value_undefined(&link.member);
     if (name.public_member)

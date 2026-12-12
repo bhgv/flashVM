@@ -320,7 +320,8 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
         }
-        if (opcode != Coerce && type != ClassInstanceType && type != RefType && !is_error_type(type))
+        if (opcode != Coerce && type != ClassInstanceType && type != RefType && type != XmlType &&
+            type != XmlListType && !is_error_type(type))
         {
             return FVM_UNSUPPORTED;
         }
@@ -332,6 +333,10 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case IsTypeLate:
         record.pops = 2;
         record.pushes = 1;
+        return FVM_OK;
+    case EscapeXmlElement:
+    case EscapeXmlAttribute:
+        record.pops = record.pushes = 1;
         return FVM_OK;
     case ConvertString:
     case ConvertInt:
@@ -425,6 +430,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         record.op.index = block.first_class + value;
         record.pops = record.pushes = 1;
         return FVM_OK;
+    case GetDescendants:
     case DeleteProperty:
     case FindProperty:
     case FindPropStrict:

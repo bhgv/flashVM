@@ -270,6 +270,9 @@ functions deliver through the owner queue.
 **In v0.2123** AVM2 exposes native TextField and TextFormat, focus
 events and class reflection. [APIs and limits](AVM2_TEXT_REFLECTION.md)
 
+**In v0.2124** the native timeline plays authored PCM and ScreenVideo in SWF 9.
+AVM2 also implements a read-only E4X profile. [Media tags](AVM2_SWF9_TAGS.md) · [E4X](AVM2_XML.md)
+
 ## 5. FlashVM extension parity
 
 **Delivered in v0.2087.** `flashvm.Async.run` starts a function or closure
@@ -310,6 +313,7 @@ In v0.2097 a static method scheduled through `Async.post` reads its
 `Ref` and `Channel` class fields. The paired test returns the original lease
 to DisVM over a socket pair and TCP. In v0.2123 `Async.run` takes a static
 method with a snapshot of scalar class fields and the retained live Ref.
+In v0.2124 the same lease can appear as a package slot, static field and argument.
 [Static callback test](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#static-callback-fixture)
 
 **In v0.2106**, assigning a `Ref` to an ordinary AS3 Object property or
@@ -355,6 +359,10 @@ the updated text through the original lease.
 **In v0.2123** Coco/R records a declaration tree with source spans.
 SWL packages compiled ABC blocks as FWS/CWS 9 with a document class.
 [Declaration tree](../../compiler/as3/frontend/as3_collect_declarations.md) · [Packaging](../../linker/swl_link_abc_movie.md)
+
+**In v0.2124** the scalar Coco/R frontend and verified FIR produce executable
+ABC. Dis IDE Run selects this profile for AS3 files. Full AS3 semantic analysis
+still belongs to the separate frontend milestone. [Scalar ABC](../../fir/v1/doc/fir1_abc.md) · [Compiler service](../../ide/COMPILER-SERVICE.md)
 
 - Generate the AS3 scanner and parser with Coco/R from the existing [.atg grammar](../../compiler/as3/frontend/as3.atg). Build the checked program representation and ABC emitter on that frontend. The linker packages SWF 9 with `DoABC`, `SymbolClass` and resource linkage.
 - Connect IDE Compile, Test and Debug to buffers and VFS. Feed ABC source locations to the existing source tabs, breakpoints, stepping, stack, Watch and console. Apply rebuilds and restarts the application while retaining breakpoints, open sources and watches.

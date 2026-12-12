@@ -22,6 +22,10 @@ any previous result before reusing its storage; input stays caller-owned.
 Both returned buffers are native-owned copies and must not be installed as a
 shared Dis/FlashVM heap object. The native binding copies them into mapped roots.
 
+For scalar AS3, target 7 produces CWS 9 and leaves the debug buffer empty.
+The backend emits verified ABC and passes it to SWL. The source and artifact
+budgets apply. [FIR ABC](../../fir/v1/doc/fir_abc.md)
+
 ## Canonical binary layout (0.1.1)
 
 Binary backends now consume reparsed canonical FIR, matching separate CLI stages.

@@ -43,9 +43,10 @@ libstyxrpc с параметрами `STYXRPC_DISVM_SOURCE`, `STYXRPC_DISVM_BUIL
 [StaticCellMovie.as](bridge/StaticCellMovie.as) кладёт именованный `Channel`
 в поле класса [StaticCellRelay](bridge/StaticCellRelay.as). Полученный `Ref`
 передаётся как удерживаемый [аргумент setTimeout](../../../../../../flashVM/doc/AVM2_BITMAP_TIMER.ru.md#timer-и-отложенные-вызовы).
-Таймер сохраняет аренду в классе и запускает `StaticCellRelay.updateCell`
-через [Async.run](stubs/flashvm/Async.as). Рабочий поток получает аренду
-в статическом поле и в аргументе, затем изменяет ячейку Limbo со снимком числа.
+Таймер сохраняет аренду в классе и в [bridgeLease](bridge/bridgeLease.as).
+Затем он запускает `StaticCellRelay.updateCell` через [Async.run](stubs/flashvm/Async.as).
+Поток проверяет равенство ссылки в слоте пакета, статическом поле и аргументе.
+Он меняет ячейку Limbo через ссылку пакета, используя снимок числа.
 Владелец проверяет результат и своё независимое число, затем ставит
 ответ в очередь `Async.post`.
 

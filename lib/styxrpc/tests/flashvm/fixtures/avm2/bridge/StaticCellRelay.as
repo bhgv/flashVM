@@ -13,16 +13,25 @@ package bridge
         public static var delta:int = 2;            // Scalar copied at launch, then written in each VM.
 
 
-        // EN: Verify the identity of the two received leases and update their shared Limbo cell.
-        // RU: Сверить идентичность двух полученных ссылок и обновить их общую ячейку Limbo.
+        // EN: Keep one lease in both a package and a class slot.
+        // RU: Сохранить одну аренду в слоте пакета и в поле класса.
+        public static function retain(lease:Ref):void
+        {
+            bridgeLease = lease;
+            pending = lease;
+        }
+
+
+        // EN: Verify the three aliases and update their shared Limbo cell.
+        // RU: Сверить три ссылки и обновить их общую ячейку Limbo.
         public static function updateCell(argument:Ref):int
         {
-            if (pending !== argument)
+            if (pending !== argument || bridgeLease !== argument)
             {
-                throw "static and argument Ref identities differ";
+                throw "static, package and argument Ref identities differ";
             }
             var updated:int = int(pending.value) + delta;
-            pending.value = updated;
+            bridgeLease.value = updated;
             delta = -1;
             return updated;
         }

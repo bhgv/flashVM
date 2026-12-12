@@ -1,4 +1,6 @@
-# Линкер SWL 0.3.19
+# Линкер SWL 0.3.20
+
+[Упаковка ABC в SWF 9](swl_abc.ru.md).
 
 [Упаковка блоков ABC в SWF 9](swl_link_abc_movie.ru.md) выдаёт FWS или CWS с классом документа.
 

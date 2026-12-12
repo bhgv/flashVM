@@ -32,7 +32,7 @@ package bridge
         // RU: Запустить статический метод, передав lease в поле класса и как аргумент.
         private static function queueReply(lease:Ref):void
         {
-            StaticCellRelay.pending = lease;
+            StaticCellRelay.retain(lease);
             StaticCellRelay.delta = 50;
             var task:Task = Async.run(StaticCellRelay.updateCell, lease);
             StaticCellRelay.delta = 80;

@@ -180,9 +180,10 @@ def _artifact(path, signature=None):
                 raise BuildFailure("tool produced an unexpected artifact signature")
 
 
-# Check the length of one SWF 8 container before publishing the linker product.
-def _swf_artifact(path, uncompressed=False):
-    _artifact(path, b"FWS\x08" if uncompressed else (b"CWS\x08", b"FWS\x08"))
+# Check the selected SWF version and exact length before publishing.
+def _swf_artifact(path, uncompressed=False, swf9=False):
+    version = b"\x09" if swf9 else b"\x08"
+    _artifact(path, b"FWS" + version if uncompressed else (b"CWS" + version, b"FWS" + version))
     with path.open("rb") as stream:
         header = stream.read(8)
         if len(header) != 8:
@@ -224,6 +225,7 @@ def build(
     expect_trace=None,
     structured_diagnostics=False,
     uncompressed=False,
+    swf9=False,
 ):
     """Build one source snapshot; publish only after all selected stages succeed.
 
@@ -247,6 +249,8 @@ def build(
         result.update(source=str(source), output=str(output), language=language, module=module)
         if language not in LANGUAGES:
             raise BuildFailure("unknown source language")
+        if swf9 and language != "as3":
+            raise BuildFailure("SWF 9 emission is available for the scalar AS3 profile")
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]{0,253}", module):
             raise BuildFailure("invalid module name")
         if not math.isfinite(timeout) or timeout <= 0:
@@ -273,7 +277,8 @@ def build(
             snapshot = work / "input.src"
             snapshot.write_bytes(data)
             original, optimised, obj, movie = [
-                work / name for name in ("source.fir", "optimised.fir", "module.swo", "movie.swf")
+                work / name
+                for name in ("source.fir", "optimised.fir", "module.abc" if swf9 else "module.swo", "movie.swf")
             ]
             stage = "source"
             source_command = [tools[0], language, "--input", snapshot, original, "--module", module]
@@ -298,14 +303,14 @@ def build(
                 _run(stage, [tools[1], "check", optimised], work, timeout, result)
                 selected = optimised
             stage = "object"
-            _run(stage, [tools[1], "object", selected, obj], work, timeout, result)
-            _artifact(obj, b"SWO1")
+            _run(stage, [tools[1], "abc" if swf9 else "object", selected, obj], work, timeout, result)
+            _artifact(obj, b"\x10\x00\x2e\x00" if swf9 else b"SWO1")
             stage = "link"
-            link_command = [tools[2], "link", movie, obj]
+            link_command = [tools[2], "abc" if swf9 else "link", movie, obj]
             if uncompressed:
                 link_command.append("--uncompressed")
             _run(stage, link_command, work, timeout, result)
-            _swf_artifact(movie, uncompressed)
+            _swf_artifact(movie, uncompressed, swf9)
             if runner is not None:
                 stage = "run"
                 record = _run(stage, [runner, movie], work, timeout, result)
@@ -345,6 +350,7 @@ def main(argv=None):
     parser.add_argument("--timeout", type=float, default=30)
     parser.add_argument("--no-optimise", dest="optimise", action="store_false")
     parser.add_argument("--uncompressed", action="store_true", help="Write an FWS movie without zlib compression")
+    parser.add_argument("--swf9", action="store_true", help="Emit AVM2 bytecode for the scalar AS3 profile")
     parser.add_argument("--runner")
     parser.add_argument("--expect-trace")
     parser.add_argument(

@@ -17,6 +17,7 @@
 #include "instance.hpp"
 #include "loader.hpp"
 #include "timer.hpp"
+#include "xml_value.hpp"
 #include "../standard/movieclip_storage.hpp"
 
 namespace fvm_avm2
@@ -135,6 +136,14 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super)
 {
+    if (!super && binding.member.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
+    {
+        return xml_select(*receiver.object, binding.member, binding.xml_attribute, false, script_.work, out);
+    }
+    if (binding.xml_only)
+    {
+        return FVM_UNSUPPORTED;
+    }
     if (!super)
     {
         const bool as3_namespace = binding.as3_member && binding.member.type != FVM_VALUE_STRING;
@@ -292,6 +301,21 @@ FVM_Result Activation::property(const Instruction &ins)
         if (result == FVM_OK)
         {
             stack_.push_back(value);
+        }
+        return result;
+    }
+    if (ins.opcode == GetDescendants)
+    {
+        if (!xml_value(script_.context, stack_.back()))
+        {
+            return FVM_UNSUPPORTED;
+        }
+        FVM_Value value;
+        const FVM_Result result = xml_select(*stack_.back().object, binding.member, binding.xml_attribute,
+                                             true, script_.work, value);
+        if (result == FVM_OK)
+        {
+            stack_.back() = value;
         }
         return result;
     }

@@ -178,14 +178,14 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
         unsigned int packages;
         if (raw.kind == FVM_ABC_QNAME || raw.kind == FVM_ABC_QNAME_A)
         {
-            if (!raw.first || raw.first >= out.spaces.size())
+            if (raw.first >= out.spaces.size() || (!raw.first && raw.second))
             {
                 return FVM_INVALID_ARGUMENT;
             }
             name.qualified = true;
             name.space = out.spaces[raw.first].identity;
             name.text = raw.second;
-            packages = out.spaces[raw.first].packages;
+            packages = raw.first ? out.spaces[raw.first].packages : static_cast<unsigned int>(PublicPackage);
         }
         else if (raw.kind == FVM_ABC_MULTINAME || raw.kind == FVM_ABC_MULTINAME_A)
         {
@@ -217,8 +217,11 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
         name.public_member = (packages & PublicPackage) != 0;
         name.as3_member = (packages & AS3Package) != 0;
         name.byte_array_member = (packages & ByteArrayInterface) != 0;
-        if (raw.kind == FVM_ABC_QNAME_A || raw.kind == FVM_ABC_MULTINAME_A)
+        name.xml_attribute = raw.kind == FVM_ABC_QNAME_A || raw.kind == FVM_ABC_MULTINAME_A;
+        name.xml_wildcard = !name.text;
+        if (name.xml_attribute)
         {
+            name.attribute_text = name.text;
             name.text = 0;
         }
         if (name.text)

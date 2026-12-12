@@ -47,10 +47,10 @@ and the Limbo peer to finish the exchange.
 [StaticCellMovie.as](bridge/StaticCellMovie.as) stores its named `Channel`
 in [StaticCellRelay](bridge/StaticCellRelay.as). It passes the incoming `Ref`
 as a retained [setTimeout argument](../../../../../../flashVM/doc/AVM2_BITMAP_TIMER.md#timer-and-deferred-callbacks).
-The timeout stores the lease in the class and runs `StaticCellRelay.updateCell`
-through [Async.run](stubs/flashvm/Async.as). The worker receives the lease
-through its static field and its argument. It updates the Limbo cell
-using a captured scalar. The owner verifies the result and its independent
+The timeout stores the lease in the class and in [bridgeLease](bridge/bridgeLease.as).
+It runs `StaticCellRelay.updateCell` through [Async.run](stubs/flashvm/Async.as).
+The worker checks identity across the package slot, static field and argument,
+then updates the Limbo cell through the package alias using a captured scalar. The owner verifies the result and its independent
 scalar, then schedules the reply through `Async.post`.
 
 The reply method stores the lease under a computed key, reads through the

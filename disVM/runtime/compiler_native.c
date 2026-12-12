@@ -226,7 +226,8 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, DvmC
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
     if (call->language < 1 || call->language > 4 || call->target < 1 ||
-        call->target > DVM_COMPILER_TARGET_DEBUG_SWF ||
+        call->target > DVM_COMPILER_TARGET_SWF9 ||
+        (call->target == DVM_COMPILER_TARGET_SWF9 && call->language != 3) ||
         (call->optimize != 0 && call->optimize != 1))
     {
         strcpy(output->message, "invalid compiler request");

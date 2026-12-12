@@ -170,6 +170,7 @@ FVM_JitStep instruction_handler(Opcode opcode)
     case FindDefinition:
     case GetLex:
     case DeleteProperty:
+    case GetDescendants:
     case GetProperty:
     case SetProperty:
     case InitProperty:

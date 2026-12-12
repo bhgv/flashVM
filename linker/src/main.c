@@ -54,6 +54,28 @@ static unsigned char *read_file(const char *path, size_t *size)
 }
 
 
+/* EN: Package one ABC file into an eager SWF 9 using the selected encoding.
+ * RU: Упаковать один ABC в SWF 9 с немедленным запуском и выбранным сжатием. */
+static int link_abc(int argc, char **argv)
+{
+    if (argc != 4 && (argc != 5 || strcmp(argv[4], "--uncompressed")))
+    {
+        return 2;
+    }
+    size_t size = 0;
+    unsigned char *data = read_file(argv[3], &size);
+    char error[256] = "could not read ABC";
+    const SwlAbcBlock block = {data, size, NULL, 0};
+    int ok = data && swl_link_abc_movie(NULL, &block, 1, NULL, argc == 4, publish, argv[2], error, sizeof(error));
+    free(data);
+    if (!ok)
+    {
+        fprintf(stderr, "swl: %s\n", error);
+    }
+    return !ok;
+}
+
+
 /* EN: Store both matched outputs while the linker owns their bytes.
  * RU: Записать оба согласованных результата, пока линкер владеет их байтами. */
 static int write_symbols(void *output, const unsigned char *fws, size_t fws_size,
@@ -218,13 +240,14 @@ int main(int argc, char **argv)
     char error[256] = "read/allocation failure";
     if (argc == 2 && !strcmp(argv[1], "--version"))
     {
-        puts("swl 0.3.18 (SWO1/SWA1 to SWF8/CWS)");
+        puts("swl 0.3.20 (SWO1/SWA1 to SWF 8, ABC to SWF 9)");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))
     {
         puts("usage: swl link OUTPUT.swf [--extensions] [--uncompressed] INPUT.swo|INPUT.swa ...\n"
              "       swl archive OUTPUT.swa INPUT.swo ...\n"
+             "       swl abc OUTPUT.swf INPUT.abc [--uncompressed]\n"
              "       swl inspect INPUT.swo|INPUT.swa\n"
              "       swl symbols INPUT.fws SOURCES OUTPUT.fws OUTPUT.swd\n"
              "Stage: --size WIDTH HEIGHT (1..3276 pixels) --fps RATE (1..255)\n"
@@ -245,6 +268,10 @@ int main(int argc, char **argv)
     if (argc >= 2 && !strcmp(argv[1], "symbols"))
     {
         return argc == 6 ? symbols(argv) : 2;
+    }
+    if (argc >= 2 && !strcmp(argv[1], "abc"))
+    {
+        return link_abc(argc, argv);
     }
     if (argc < 4 || (strcmp(argv[1], "link") && strcmp(argv[1], "archive")))
     {

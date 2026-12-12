@@ -48,14 +48,15 @@ serve(sys: Sys, files: Idefileops, panel: Idebuildpanel,
             return;
         }
         if (request.operation != Export || request.target < Fircompiler->Dis ||
-            request.target > Fircompiler->Swf || (request.part != Binary && request.part != Debug)) {
+            (request.target > Fircompiler->Swf && request.target != Fircompiler->Swf9) ||
+            (request.part != Binary && request.part != Debug)) {
             request.reply <-= response;
             continue;
         }
         ending := ".dis";
         if (request.target == Fircompiler->Fir) {
             ending = ".fir";
-        } else if (request.target == Fircompiler->Swf) {
+        } else if (request.target == Fircompiler->Swf || request.target == Fircompiler->Swf9) {
             ending = ".swf";
         }
         if (request.part == Debug) {

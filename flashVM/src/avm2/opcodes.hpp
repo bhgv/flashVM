@@ -72,6 +72,7 @@ enum Opcode
     NewArray = 0x56,     /* Construct dense array elements in operand order. */
     NewActivation = 0x57,/* Allocate the managed slots of this method activation. */
     NewClass = 0x58,      /* Create the linked class and initialize its static scope. */
+    GetDescendants = 0x59, /* Select matching descendants of an XML value. */
     NewCatch = 0x5a,      /* Allocate the scope described by an exception table entry. */
     FindPropStrict = 0x5d,/* Resolve the object declaring a bound property. */
     FindProperty = 0x5e,  /* Find a declaring scope, with global fallback. */
@@ -91,6 +92,8 @@ enum Opcode
     GetGlobalSlot = 0x6e, /* Read a fixed slot on the script global. */
     SetGlobalSlot = 0x6f, /* Write a fixed slot on the script global. */
     ConvertString = 0x70, /* Explicitly stringify null and undefined as well. */
+    EscapeXmlElement = 0x71, /* Escape an expression inserted as XML content. */
+    EscapeXmlAttribute = 0x72, /* Escape an expression inserted in an XML attribute. */
     ConvertInt = 0x73,    /* Convert to signed 32-bit. */
     ConvertUInt = 0x74,   /* Convert to unsigned 32-bit. */
     ConvertNumber = 0x75,/* Convert to Number. */

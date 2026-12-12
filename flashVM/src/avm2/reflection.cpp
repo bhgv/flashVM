@@ -41,6 +41,7 @@ const NativeName Names[] = {
     {NativeObject, "Object", NoNative}, {NativeArray, "Array", NativeObject},
     {NativeFunction, "Function", NativeObject}, {NativeDate, "Date", NativeObject},
     {NativeRegExp, "RegExp", NativeObject}, {NativeNumber, "Number", NativeObject},
+    {NativeXml, "XML", NativeObject}, {NativeXmlList, "XMLList", NativeObject},
     {NativeInt, "int", NativeObject}, {NativeUInt, "uint", NativeObject},
     {NativeString, "String", NativeObject}, {NativeBoolean, "Boolean", NativeObject},
     {NativeBitmapData, "flash.display::BitmapData", NativeObject},
@@ -97,7 +98,7 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
         {
             return NativeArray;
         }
-        const GlobalNative ids[] = {NativeFunction, NativeDate, NativeRegExp, NativeBitmapData,
+        const GlobalNative ids[] = {NativeFunction, NativeDate, NativeRegExp, NativeXml, NativeXmlList, NativeBitmapData,
             NativeBitmap, NativeShape, NativeMovieClip, NativeSprite, NativeStage, NativeLoader, NativeTextField,
             NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeKeyboardEvent,
             NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeEventDispatcher};

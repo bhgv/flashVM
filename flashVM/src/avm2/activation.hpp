@@ -111,6 +111,7 @@ class Activation
     friend class BitmapOperation;                  /* Coerces pixels and geometry before native mutation. */
     friend class DisplayGeometry;                  /* Coerces Points and bounds query targets. */
     friend class TextOperation;                    /* Coerces text, indices and format arguments. */
+    friend class XmlOperation;                     /* Uses AVM2 string conversion and the shared work budget. */
     friend class ReflectionOperation;              /* Resolves a definition within the current call budget. */
     friend class MatrixOperation;                  /* Coerces typed coefficients and method arguments. */
     friend class DateOperation;                    /* AS3 coercion for Date methods and properties. */

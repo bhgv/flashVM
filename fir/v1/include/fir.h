@@ -431,7 +431,8 @@ typedef enum
     FIR_PRINT,
     FIR_OPT,
     FIR_OBJECT,
-    FIR_DIS /* Link the verified NC64 scalar or table/string profile. */
+    FIR_DIS, /* Link the verified NC64 scalar or table/string profile. */
+    FIR_ABC  /* Emit a verified AVM2 script. */
 } FirTask;
 
 

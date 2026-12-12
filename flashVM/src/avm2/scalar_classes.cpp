@@ -65,6 +65,10 @@ Type core_class_type(GlobalNative id)
         return KeyboardEventType;
     case NativeFocusEvent:
         return FocusEventType;
+    case NativeXml:
+        return XmlType;
+    case NativeXmlList:
+        return XmlListType;
     case NativeTimer:
         return TimerType;
     case NativeTimerEvent:

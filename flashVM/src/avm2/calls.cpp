@@ -22,6 +22,7 @@
 #include "timer.hpp"
 #include "scalar_classes.hpp"
 #include "text_field.hpp"
+#include "xml_value.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -67,6 +68,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
     if (index == FVM_AVM2_NO_CLASS)
     {
         const GlobalNative builtin = builtin_class_id(script_.context, value);
+        if (builtin == NativeXml || builtin == NativeXmlList)
+        {
+            return XmlOperation(*this).construct(builtin, count, args, true, out);
+        }
         if (builtin == NativeArray)
         {
             return construct_array(count, args, out);
@@ -181,6 +186,10 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
                                   const FVM_Value *args, FVM_Value &out)
 {
     const GlobalNative builtin = builtin_class_id(script_.context, function);
+    if (builtin == NativeXml || builtin == NativeXmlList)
+    {
+        return XmlOperation(*this).construct(builtin, count, args, false, out);
+    }
     if (builtin == NativeArray)
     {
         return construct_array(count, args, out);
@@ -295,6 +304,11 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     FVM_Result result;
     const Property &binding = script_.movie.properties[ins.index];
     const bool super = ins.opcode == CallSuper || ins.opcode == CallSuperVoid;
+    if (!super && ins.opcode != ConstructProp && xml_value(script_.context, receiver))
+    {
+        const FVM_Value name = core_member_key(script_.movie, binding);
+        return XmlOperation(*this).call(*receiver.object, name, ins.arguments, args, value);
+    }
     const bool native_global = !super && binding.entry == FVM_AVM2_NO_ENTRY && script_.owns(receiver);
     const FunctionMember native_function = super ? NoFunctionMember :
         function_member(script_.movie, receiver, binding);
@@ -370,6 +384,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     else if (native_global && binding.native == NativeObject)
     {
         result = construct_object(ins.arguments, args, value);
+    }
+    else if (native_global && (binding.native == NativeXml || binding.native == NativeXmlList))
+    {
+        result = XmlOperation(*this).construct(binding.native, ins.arguments, args, false, value);
     }
     else if (native_global && is_scalar_class(binding.native))
     {
@@ -453,49 +471,6 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     else
     {
         result = FVM_UNSUPPORTED;
-    }
-    return result;
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::call(const Instruction &ins)
-{
-    const bool late = ins.opcode == CallPublicLate || ins.opcode == CallPublicLateVoid;
-    const size_t receiver_at = stack_.size() - ins.arguments - 1 - static_cast<size_t>(late);
-    const size_t first = ins.opcode == Call ? receiver_at - 1 : receiver_at;
-    const FVM_Value &receiver = stack_[receiver_at];
-    const FVM_Value *args = ins.arguments ? stack_.begin() + receiver_at + 1 + static_cast<size_t>(late) : 0;
-    FVM_Value value;
-    fvm_value_undefined(&value);
-    FVM_Result result;
-    if (ins.opcode == Call)
-    {
-        result = call_value(stack_[first], receiver, ins.arguments, args, value);
-    }
-    else if (late)
-    {
-        result = call_late_property(receiver, stack_[receiver_at + 1], ins.arguments, args, value);
-    }
-    else if (ins.opcode == CallStatic)
-    {
-        result = call_script(ins.index, receiver, ins.arguments, args, value);
-    }
-    else if (ins.opcode == Construct)
-    {
-        result = construct(receiver, ins.arguments, args, value);
-    }
-    else
-    {
-        result = call_property(ins, receiver, args, value);
-    }
-    if (result == FVM_OK)
-    {
-        stack_.resize(first);
-        if (ins.opcode != CallPropVoid && ins.opcode != CallSuperVoid && ins.opcode != CallPublicLateVoid)
-        {
-            stack_.push_back(value);
-        }
     }
     return result;
 }

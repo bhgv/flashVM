@@ -18,6 +18,7 @@
 #include "regexp.hpp"
 #include "stage.hpp"
 #include "timer.hpp"
+#include "xml_value.hpp"
 #include "flashvm/property.h"
 
 namespace fvm_avm2
@@ -42,6 +43,17 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
 {
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
+    if (xml_value(context, receiver))
+    {
+        if (assigned)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        FVM_Value name = key;
+        const FVM_Result converted = key.type == FVM_VALUE_NUMBER ? FVM_OK :
+            coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        return converted == FVM_OK ? xml_select(*receiver.object, name, false, false, script_.work, out) : converted;
+    }
     const GlobalNative builtin = builtin_class_id(context, receiver);
     FVM_Object *date = fvm_date_calendar::native(context, receiver);
     FVM_Object *matrix = matrix_value(context, receiver);

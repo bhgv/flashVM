@@ -46,8 +46,8 @@ pass its `token` to `Channel(token)` while the issuing channel is alive.
 Use [`Channel.open`](AS3_CHANNEL_OPEN.md) to enroll by name.
 The worker sees scalar package globals and initialized scalar class fields
 as of launch. Class identities and lexical scopes are rebuilt in its own
-domain. A static field containing a live `Ref` shares the lease with the
-same reference in a direct argument. A field holding an object owned by
+domain. A package slot and a static field containing a live `Ref` share
+the lease with the same reference in a direct argument. A field holding an object owned by
 the caller is inaccessible in the worker until it assigns a local value.
 Pass portable object values explicitly or capture them in the closure.
 Owner-only package object slots report [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) when read in a worker.

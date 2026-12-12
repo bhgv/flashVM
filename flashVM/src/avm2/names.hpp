@@ -93,6 +93,8 @@ enum GlobalNative
     NativeTextFieldAutoSize,  /* flash.text.TextFieldAutoSize constants. */
     NativeTextFieldType,      /* flash.text.TextFieldType constants. */
     NativeFocusEvent,         /* flash.events.FocusEvent. */
+    NativeXml,                /* Global E4X XML class. */
+    NativeXmlList,            /* Global E4X XMLList class. */
     NativeGetDefinitionByName,      /* flash.utils.getDefinitionByName. */
     NativeGetQualifiedClassName,   /* flash.utils.getQualifiedClassName. */
     NativeGetQualifiedSuperclassName /* flash.utils.getQualifiedSuperclassName. */
@@ -126,6 +128,7 @@ struct NamespaceSet
 struct Name
 {
     unsigned long text;  /* String index; zero for wildcard or unsupported runtime name. */
+    unsigned long attribute_text; /* XML attribute spelling, outside ordinary traits. */
     unsigned long space; /* Namespace index for QName or set index for Multiname. */
     Type type;           /* Scalar type if builtin_type is true. */
     GlobalNative native; /* Recognized global name, independent of user traits. */
@@ -135,6 +138,8 @@ struct Name
     bool as3_member;     /* The name includes the AS3 builtin namespace. */
     bool late_member;    /* Supported MultinameL lookup with its key on the operand stack. */
     bool builtin_type;   /* The name denotes a recognized scalar type. */
+    bool xml_attribute;  /* QNameA or MultinameA lookup. */
+    bool xml_wildcard;   /* Static wildcard local name. */
 };
 
 

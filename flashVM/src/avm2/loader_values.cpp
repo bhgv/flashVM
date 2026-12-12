@@ -346,6 +346,10 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeKeyboardEvent;
     case FocusEventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeFocusEvent;
+    case XmlType:
+        return kind == FVM_RESOURCE_AVM2_XML;
+    case XmlListType:
+        return kind == FVM_RESOURCE_AVM2_XML_LIST;
     case TimerType:
         return kind == FVM_RESOURCE_AVM2_TIMER;
     case TimerEventType:

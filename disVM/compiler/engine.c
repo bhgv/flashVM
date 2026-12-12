@@ -1,7 +1,7 @@
 /* Source/FIR/linker libraries execute here without borrowing either VM heap. */
 #include "compiler_engine.h"
 #include "frame_actions.h"
-#include "fir.h"
+#include "fir_abc.h"
 #include "source_marked.h"
 #include "swl.h"
 #include "../../common/debug/avm1_source.h"
@@ -89,8 +89,10 @@ static void compile(
     memset(output, 0, sizeof(*output));
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
-    int frame = target == DVM_COMPILER_TARGET_ACTIONS;
-    if (language < 1 || language > 4 || target < 1 || target > DVM_COMPILER_TARGET_ACTIONS ||
+    const int frame = target == DVM_COMPILER_TARGET_ACTIONS;
+    const int avm2 = target == DVM_COMPILER_TARGET_SWF9;
+    if (language < 1 || language > 4 || target < 1 || (target > DVM_COMPILER_TARGET_ACTIONS && !avm2) ||
+        (avm2 && language != FIR_AS3) ||
         (frame && language != FIR_AS2) || (optimize != 0 && optimize != 1) ||
         (!source && size))
     {
@@ -200,7 +202,9 @@ static void compile(
             output->stage = DVM_COMPILE_RESOURCE;
             goto done;
         }
-        if (!fir_object_debug(object, module, unit, output->message, sizeof(output->message)))
+        const int compiled = avm2 ? fir_abc(object, module, output->message, sizeof(output->message)) :
+            fir_object_debug(object, module, unit, output->message, sizeof(output->message));
+        if (!compiled)
         {
             goto done;
         }
@@ -214,22 +218,35 @@ static void compile(
             dvm_frame_actions(swo, swo_size, output);
             goto done;
         }
-        linker = swl_create(&options);
-        if (!linker)
+        if (avm2)
         {
-            output->stage = DVM_COMPILE_RESOURCE;
-            goto done;
+            const SwlAbcBlock block = {swo, swo_size, NULL, 0};
+            output->stage = DVM_COMPILE_BACKEND;
+            if (!swl_link_abc_movie(&options, &block, 1, NULL, 1, write_swf, binary,
+                                    output->message, sizeof(output->message)))
+            {
+                goto done;
+            }
         }
-        output->stage = DVM_COMPILE_BACKEND;
-        int (*emit)(SwlContext *, SwlWriter, void *, char *, size_t) = unit ? swl_emit_uncompressed : swl_emit;
-        if (!swl_add_object(linker, swo, swo_size, output->message, sizeof(output->message)) ||
-            !emit(linker, write_swf, binary, output->message, sizeof(output->message)))
+        else
         {
-            goto done;
+            linker = swl_create(&options);
+            if (!linker)
+            {
+                output->stage = DVM_COMPILE_RESOURCE;
+                goto done;
+            }
+            output->stage = DVM_COMPILE_BACKEND;
+            int (*emit)(SwlContext *, SwlWriter, void *, char *, size_t) = unit ? swl_emit_uncompressed : swl_emit;
+            if (!swl_add_object(linker, swo, swo_size, output->message, sizeof(output->message)) ||
+                !emit(linker, write_swf, binary, output->message, sizeof(output->message)))
+            {
+                goto done;
+            }
         }
     }
     output->stage = capture(binary, &output->artifact, &output->artifact_size);
-    if (output->stage == DVM_COMPILE_OK)
+    if (output->stage == DVM_COMPILE_OK && !avm2)
     {
         output->stage = capture(debug, &output->debug, &output->debug_size);
     }

@@ -40,7 +40,7 @@ Version **0.7.32**. [Русский](README.ru.md).
 
 **Target application:** a Limbo IDE running in an embedded Dis runtime inside FlashVM, with channel-only UI control. This Python driver is a host development tool. [Accepted architecture](ARCHITECTURE.md).
 
-This is an independent Python 3.9+ host build backend for an editor, not a graphical IDE. The explicitly selected C99 source compiler, FIR tools and SWL remain independent projects. Current source coverage is their numeric AS1/AS2/AS3/Limbo profile; AS3 produces AVM1 compatibility code, not ABC. No complete AS2 compiler is claimed.
+The Python 3.9+ host build driver uses the selected C99 source compiler, FIR tools and SWL. Its SWF paths support their numeric AS1, AS2 and AS3 profiles. AS3 defaults to AVM1. Add `--swf9` to emit ABC for AVM2. [Scalar ABC](../fir/v1/doc/fir1_abc.md)
 
 [Channel-owned directory browser](dis/DIRECTORIES.md) / [Каталоги через каналы](dis/DIRECTORIES.ru.md).
 
@@ -63,7 +63,7 @@ zlib compression. Python callers can set `uncompressed=True` in [`build`](build.
 
 ## Transactions and process ownership
 
-The build reads a bounded 64 KiB source snapshot before compilation. A private directory beside the output owns intermediate FIR, optimized FIR, SWO and SWF files. Each child gets this directory as cwd, TMPDIR, TEMP and TMP; invalid ambient temporary paths cannot break compiler staging. Source, verifier, optimizer, verifier, object emitter and linker run serially. No later stage runs after a failure. The driver checks the SWO1 signature and the declared SWF 8 length. For CWS it checks the complete zlib stream and its decoded length. FWS inputs from an older linker use the physical file length.
+The build reads a bounded 64 KiB source snapshot before compilation. A private directory beside the output owns intermediate FIR, optimized FIR, SWO and SWF files. Each child gets this directory as cwd, TMPDIR, TEMP and TMP; invalid ambient temporary paths cannot break compiler staging. Source, verifier, optimizer, verifier, object emitter and linker run serially. No later stage runs after a failure. The driver checks the object signature for the selected target and the declared SWF length. For CWS it checks the complete zlib stream and its decoded length. FWS inputs from an older linker use the physical file length.
 
 Only after every requested stage succeeds does os.replace publish the movie on the same filesystem. Existing output survives all prepublication failures, including trace mismatch. Outputs aliasing the source or a tool by path/hard link, and symbolic-link output entries, are rejected. Concurrent builds targeting the same output have last-successful-writer semantics; the backend does not lock them. Atomic replacement is not a power-loss durability guarantee and depends on filesystem semantics. Input may be a symlink; diagnostics identify its resolved path.
 

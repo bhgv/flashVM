@@ -51,7 +51,7 @@ typedef struct
 
 
 /* Compile borrowed bytes with language=1..4, target=1 Dis/2 FIR/3 SWF/4 Actions,
- * optimize=0/1. Replace uninitialized caller result with owned output; callers
+ * or 7 SWF9 for scalar AS3, and optimize=0/1. Replace uninitialized result; callers
  * must dispose any previous result first. Blocking/serialized: our source parser
  * is process-global. No VM, filesystem publication, subprocess or callback occurs. */
 void dvm_compile(
@@ -65,6 +65,7 @@ void dvm_compile_debug_actions(const unsigned char *, size_t, unsigned unit, Dvm
 /* EN: Compile single-file ActionScript into owned FWS and exact SWD.
  * RU: Скомпилировать один файл ActionScript в FWS и соответствующий SWD. */
 #define DVM_COMPILER_TARGET_DEBUG_SWF 6 /* Separate movie and symbol outputs. */
+#define DVM_COMPILER_TARGET_SWF9 7     /* Scalar AS3 in an AVM2 movie. */
 void dvm_compile_debug_swf(int language, const unsigned char *source, size_t size, DvmCompileOutput *output);
 
 

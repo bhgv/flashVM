@@ -76,7 +76,9 @@ enum Type
     RectangleType,     /* Native Rectangle or null. */
     TextFieldType,     /* Native text display leaf or null. */
     TextFormatType,    /* Native text layout format or null. */
-    FocusEventType     /* Native FocusEvent or null. */
+    FocusEventType,    /* Native FocusEvent or null. */
+    XmlType,           /* Managed E4X XML or null. */
+    XmlListType        /* Managed E4X XMLList or null. */
 };
 
 

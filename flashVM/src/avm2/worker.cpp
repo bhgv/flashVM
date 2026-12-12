@@ -10,6 +10,7 @@
 #include "loader_scope.hpp"
 #include "worker_classes.hpp"
 #include "worker_input.hpp"
+#include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/transfer_resource.hpp"
 #include "../core/value_vector_root_scope.hpp"
@@ -164,8 +165,8 @@ FVM_Result snapshot_globals(FVM_AVM2Movie &movie, Program &program, fvm_detail::
                 flags |= ClassAlias;
                 value = number(alias);
             }
-            else if (value.type == FVM_VALUE_OBJECT || value.metatable ||
-                (!entry.state.isolated.empty() && entry.state.isolated[slot]))
+            else if ((!entry.state.isolated.empty() && entry.state.isolated[slot]) ||
+                (!fvm_is_variable_ref(&value) && (value.type == FVM_VALUE_OBJECT || value.metatable)))
             {
                 flags |= Unshared;
                 fvm_value_undefined(&value);

@@ -35,10 +35,10 @@ int main(int argc, char **argv)
 {
     FILE *input, *output;
     char error[512] = "operation failed";
-    int ok, check, optimise, compile, dis;
+    int ok, check, optimise, compile, dis, abc;
     if (argc == 2 && !strcmp(argv[1], "--version"))
     {
-        puts("fir1 0.72.0 (FIR 1.0; SWO1 dynamic AS properties; NC64 Dis typed values/cells/traversal)");
+        puts("fir1 0.74.0 (FIR 1.0; SWO1, scalar ABC 46.16, NC64 Dis)");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))
@@ -48,11 +48,12 @@ int main(int argc, char **argv)
 #ifdef FIR_HAS_SYNTAX_FRONTEND
              "       fir1 syntax INPUT.fir (structural syntax only; no lowering)\n"
 #endif
-             "       fir1 print|opt|object|dis INPUT.fir OUTPUT\n"
+             "       fir1 print|opt|object|dis|abc INPUT.fir OUTPUT\n"
              "       fir1 object INPUT.fir OUTPUT SOURCE_UNIT\n"
              "check: syntax, SSA dominance, types and CFG; no output\n"
              "print: canonical FIR; opt: conservative FIR peephole\n"
              "object: SWO1 object; use swl to link SWF\n"
+             "abc: scalar ABC 46.16; use swl abc to package SWF 9\n"
              "dis: direct NC64 Dis, scalar CFG, i32/bool/copy/comparison/wrap arithmetic, value+executed captures\n"
              "tables: direct cyclic big-table Dis with checked hosted Bigtable imports and GC maps.\n"
              "No implicit optimization. Use opt output explicitly.\n"
@@ -101,6 +102,7 @@ int main(int argc, char **argv)
     optimise = !strcmp(argv[1], "opt");
     compile = !strcmp(argv[1], "object");
     dis = !strcmp(argv[1], "dis");
+    abc = !strcmp(argv[1], "abc");
     unsigned long unit = 0;
     if (compile && argc == 5)
     {
@@ -111,7 +113,8 @@ int main(int argc, char **argv)
             goto usage;
         }
     }
-    if ((!check && !optimise && !compile && !dis && strcmp(argv[1], "print")) || argc != (check ? 3 : unit ? 5 : 4))
+    if ((!check && !optimise && !compile && !dis && !abc && strcmp(argv[1], "print")) ||
+        argc != (check ? 3 : unit ? 5 : 4))
     {
         goto usage;
     }
@@ -146,6 +149,7 @@ int main(int argc, char **argv)
     }
     ok = unit ? debug_object(input, output, (unsigned)unit, error, sizeof(error)) : fir_run(compile    ? FIR_OBJECT
                  : dis      ? FIR_DIS
+                 : abc      ? FIR_ABC
                  : optimise ? FIR_OPT
                             : FIR_PRINT,
                  input,
@@ -201,6 +205,6 @@ int main(int argc, char **argv)
     }
     return ok ? 0 : 1;
 usage:
-    fprintf(stderr, "usage: fir1 check INPUT\n       fir1 print|opt|object INPUT OUTPUT\n");
+    fprintf(stderr, "usage: fir1 check INPUT\n       fir1 print|opt|object|dis|abc INPUT OUTPUT\n");
     return 2;
 }

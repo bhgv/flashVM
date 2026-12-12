@@ -6,7 +6,7 @@ Fircompiler: module
     PATH: con "$Fircompiler"; # Builtin present only in explicitly linked compiler hosts.
     AS1, # Numeric ActionScript 1 compatibility profile.
     AS2, # Numeric ActionScript 2 compatibility profile.
-    AS3, # Numeric ActionScript 3 profile targeting AVM1 compatibility.
+    AS3, # Scalar ActionScript 3 source profile.
     Limbo: con iota + 1; # Bounded executable Limbo source profiles.
     Dis, # Complete NC64 Dis module for this runtime contract.
     Fir, # Canonical textual FIR after optional optimization.
@@ -14,6 +14,7 @@ Fircompiler: module
     Actions, # Optional AS2 View compile to a validated standard AVM1 action block.
     DebugActions: con iota + 1; # Same frontend with debugger marks, path is the numeric source unit.
     DebugSwf: con 6; # Compile one standalone movie and return its matching SWD.
+    Swf9: con 7; # Compile a scalar AS3 script into AVM2 SWF 9 without a debug map.
     Ok, # Complete independent artifact and debug bytes.
     Invalid, # Invalid language, target or optimization option.
     Source, # Source frontend failure; inspect the copied diagnostic kind/span.

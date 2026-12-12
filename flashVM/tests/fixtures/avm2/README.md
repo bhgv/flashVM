@@ -453,6 +453,20 @@ position on Stage and real glyph and background pixels in both engines.
 The [input movie](demo/InputMovie.as) verifies focus transitions and the
 class lookup functions. [Text and class lookup](../../../doc/AVM2_TEXT_REFLECTION.md)
 
+## XML and authored media
+
+The graphics build also compiles [XmlMovie.as](demo/XmlMovie.as) with and
+without Flex optimization. Pass both movies to the E4X regression. The
+media test builds its own SWF 9 in memory and checks the timeline's
+PCM samples and ScreenVideo pixels. Use JIT to exercise both engines.
+
+```sh
+flashvm_tests_avm2_xml /tmp/flashvm-graphics/Xml-*.swf
+flashvm_tests_avm2_media
+```
+
+[E4X test](../../avm2_xml.cpp) · [Media test](../../avm2_media.cpp) · [Scalar ABC build example](../../../../fir/v1/doc/fir1_abc.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

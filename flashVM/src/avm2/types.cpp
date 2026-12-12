@@ -83,6 +83,8 @@ void default_value(Type type, FVM_Value &out)
     case TextFieldType:
     case TextFormatType:
     case FocusEventType:
+    case XmlType:
+    case XmlListType:
         out.type = FVM_VALUE_NULL;
         break;
     default:
@@ -150,6 +152,8 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case TextFieldType:
     case TextFormatType:
     case FocusEventType:
+    case XmlType:
+    case XmlListType:
         return loader_instance(movie.owner, type, value);
     default:
         return native_instance(movie.owner, type, value);
@@ -228,6 +232,8 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case TextFieldType:
     case TextFormatType:
     case FocusEventType:
+    case XmlType:
+    case XmlListType:
         if (value.type == FVM_VALUE_UNDEFINED || value.type == FVM_VALUE_NULL)
         {
             default_value(type, value);

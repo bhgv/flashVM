@@ -54,11 +54,15 @@ A missing native module makes start return nil.
 ## Formats, budgets and diagnostics
 
 Call `compile(language, target, optimize, source, path)` with language 1..4
-(AS1, AS2, AS3, Limbo), target 1..4 (Dis, FIR, SWF, Actions) and optimize 0 or 1. `source`
+(AS1, AS2, AS3, Limbo), a supported target and optimize 0 or 1. `source`
 is UTF-8 bytes. For Limbo/Dis give `path` as a relative or absolute logical source
 name in the caller's namespace. The name may identify an unsaved file. An empty
 path selects the bounded in-memory source profile for Limbo/Dis. Other targets
-use that profile regardless of path. AS3 in this profile targets AVM1.
+use that profile regardless of path. Targets 1–4 select Dis, FIR, SWF 8 with
+AVM1, or Actions. Target 7 (`Fircompiler->Swf9`) accepts scalar AS3 and returns
+a complete CWS 9 with eager ABC. Its debug array is nil. Dis IDE Run selects
+this target for AS3. Source debugging still uses the existing AVM1 profile.
+[Scalar backend](../fir/v1/doc/fir_abc.md)
 
 FIR output is canonical. Dis uses the existing NC64 scalar/hosted backend. SWF is
 a complete SWF8 file produced from a private SWO through libswl_core with stage
