@@ -362,7 +362,7 @@ PRODUCTIONS
         | IF(source_as3_profile() && (Sym==breakSym || Sym==continueSym)) LoopTransfer
         | IF(AsincAhead()) UnsupportedAsinc
         | ASDeclaration ";"
-        | ASAssignment ";"
+        | ASUpdate ";"
         | ";"
     )
   .
@@ -389,6 +389,27 @@ PRODUCTIONS
             source_assign_at(name, value, op, operation);
         .)
     )
+  .
+
+  /* EN: Share prefix updates between statements and loop headers.
+   * RU: Использовать префиксные изменения в операторах и заголовках циклов. */
+  ASUpdate =
+    IF(Sym==PlusPlusSym || Sym==MinusMinusSym)
+    (. int name, direction; SourceMark operation; .)
+    TableIncrementOperator<&direction> (. operation = source_mark(); .)
+    Name<&name>
+    (.
+        if (source_as3_profile())
+        {
+            source_numeric_increment(name, direction, operation);
+        }
+        else
+        {
+            source_error(FIR_DIAG_SEMANTIC, 0, operation.offset, operation.length,
+                         "prefix updates require the scalar AS3 profile");
+        }
+    .)
+    | ASAssignment
   .
 
   /* Never turn a recognized asynchronous source into synchronous FIR. The
@@ -1398,8 +1419,8 @@ PRODUCTIONS
   FlowForClause =
     IF(source_table_profile()) TableForClause
     | IF(source_as3_profile())
-      (. fir_source_statement_line(S_NextLine); .) ASAssignment
-      { "," (. fir_source_statement_line(S_NextLine); .) ASAssignment }
+      (. fir_source_statement_line(S_NextLine); .) ASUpdate
+      { "," (. fir_source_statement_line(S_NextLine); .) ASUpdate }
     | NumericBinding<0>
   .
 

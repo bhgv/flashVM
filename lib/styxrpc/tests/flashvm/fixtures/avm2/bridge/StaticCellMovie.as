@@ -48,6 +48,8 @@ package bridge
             var table:Table = new Table();
             table[2] = 16;
             table[10] = 31;
+            table[23] = 100;
+            table["23"] = "named";
             table["tag"] = "leased";
             packet[0].table = table;
             packet[0].cycle = packet;

@@ -46,7 +46,8 @@ endian order and advances its cursor by four bytes per copied pixel.
 It preserves opacity on opaque bitmaps. If the buffer ends early, the
 complete prefix remains visible and the method raises EOFError #2030.
 An incomplete word remains unread. The renderer and `getPixel32` use the
-same straight RGBA pixels. Flash Player's alpha rounding remains open.
+same straight RGBA pixels. Bulk writes round RGB through Flash Player's premultiplied byte representation.
+Other pixel writers still use their existing rounding rules.
 [Native transfer](../src/avm2/bitmap_bytes.cpp) · [Source checks](../tests/fixtures/avm2/demo/BitmapsMovie.as)
 
 ## Filters

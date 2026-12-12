@@ -6,6 +6,8 @@
 #include "data_literals.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
+#include "../avm1/member_key.hpp"
+#include "flashvm/execution.h"
 #include "../core/object_root_scope.hpp"
 #include "../core/property_key.hpp"
 #include "../core/numeric_constants.h"
@@ -205,7 +207,12 @@ FVM_Result Activation::late_property(const Instruction &ins)
     const FVM_Value &receiver = stack_[first];
     const FVM_Value &key = stack_[first + 1];
     FVM_Result result;
-    if (ins.opcode == DeletePublicLate)
+    if (ins.opcode == DeletePublicLate && receiver.type == FVM_VALUE_OBJECT && receiver.object &&
+        extension_table_instance(script_.context, receiver.object) && fvm_avm1_raw_table_key(script_.context, receiver, key))
+    {
+        result = fvm_exec_delete_member(script_.context, &receiver, &key, &value);
+    }
+    else if (ins.opcode == DeletePublicLate)
     {
         FVM_Value name = key;
         result = coerce(script_.context, name, StringType, true);

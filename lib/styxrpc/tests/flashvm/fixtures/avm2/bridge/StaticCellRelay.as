@@ -56,6 +56,11 @@ package bridge
             var next:Function = cursor["next"];
             table[2] = 17;
             table[19] = 99;
+            if (!delete table[23] || table[23] !== undefined || table["23"] !== "named" ||
+                !delete table["23"])
+            {
+                throw "Table deletion mixed numeric and named keys";
+            }
             var first:Array = next();
             var second:Array = cursor.next();
             var third:Array = next();

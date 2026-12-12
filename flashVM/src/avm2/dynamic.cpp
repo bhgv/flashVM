@@ -242,7 +242,7 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
             result = delete_dynamic(target.storage, name);
             deleted = result == FVM_OK;
         }
-        else if (public_data(*receiver.object))
+        else if (native_data_object(script_.context, receiver.object))
         {
             result = fvm_object_delete_bytes(script_.context, receiver.object, name.string,
                                               fvm_value_string_size(&name), &deleted);

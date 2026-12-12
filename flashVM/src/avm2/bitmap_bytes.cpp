@@ -18,6 +18,17 @@ namespace
 {
 const size_t PixelSize = sizeof(uint32_t); /* Bytes per native RGBA pixel and exported ARGB word. */
 
+#include "bitmap_alpha_factors.inc"
+
+
+/* EN: Round one channel through Flash Player's premultiplied byte representation.
+ * RU: Округлить один канал через представление Flash Player с умножением на альфу. */
+unsigned char flash_channel(unsigned char channel, unsigned char alpha)
+{
+    const uint32_t premultiplied = (static_cast<uint32_t>(channel) * alpha + 127U) / 255U;
+    return static_cast<unsigned char>((premultiplied * FlashAlphaFactor[alpha] + 0x8000U) >> 16);
+}
+
 
 /* [GC:] EN: Export region from bitmap to a new buffer in script. On success
  * out receives the buffer with position past the last ARGB word.
@@ -90,6 +101,12 @@ FVM_Result write_pixels(Script &script, FVM_BitmapState &bitmap, const FVM_Bitma
             pixel[1] = static_cast<unsigned char>(color >> 8);
             pixel[2] = static_cast<unsigned char>(color);
             pixel[3] = bitmap.transparent ? static_cast<unsigned char>(color >> 24) : 255;
+            if (pixel[3] != 255)
+            {
+                pixel[0] = flash_channel(pixel[0], pixel[3]);
+                pixel[1] = flash_channel(pixel[1], pixel[3]);
+                pixel[2] = flash_channel(pixel[2], pixel[3]);
+            }
             bytes.position += PixelSize;
         }
         remaining -= columns;

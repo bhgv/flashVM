@@ -5,50 +5,36 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2129 |
+| Stage | Work | Completion check | v0.2130 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every feature has a test built from source or a link to a specific open task. | The package catalog now links to tested members for pointer input, bitmap transfer and type checks. Complete the individual entries for the other packages and extensions. [Tags](AVM2_SWF9_TAGS.md) · [API](#tested-player-9-members) · [ABC](#abc-instructions) |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | A movie with nested timelines checks seeks, labels, frame order, insertion and removal, listener priority and input against a reference trace. | `doubleClickEnabled` selects a bubbling double-click on two complete presses and releases over the same target. Remaining work includes platform click timing, word selection in TextField, precise seek ordering and IME. [Events](AVM2_SCENES_EVENTS.md) |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Flex and authoring-format fixtures validate pixels, audio, loading order and resource release. | BitmapData `getPixels` and `setPixels` transfer clipped ARGB rows through ByteArray. The tests check cursor, byte order, short reads and rendered output. Flash's alpha rounding, LoaderContext, Sound, NetStream and text APIs remain open. [Display](AVM2_BITMAP_TIMER.md#filters) |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Reference tests compare results, exceptions and side effects. Valid methods behave identically in both engines. Invalid ABC reports a load-time diagnostic. | ABC `instanceof` uses class and prototype membership. `is` and `as` cover supported builtins and installed extensions. Authored class text includes its local name. Exposed prototype objects, E4X namespaces and predicates, verifier joins, domains, networking and storage remain open. [Classes](AVM2_INHERITANCE.md) |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | AS3 and Limbo both act as client and provider over sockets and TCP. Check tables, channels, locks, references, value transfer, cancellation and reconnection where supported. Builds without StyxRPC retain local APIs. | A native Table and three live cells travel through one mixed argument and result graph. A worker calls the bound Table iterator and reads current values from its snapshot of keys. Extension inventory and transport recovery remain open. [Paired cases](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md) |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | A multi-module project builds from source, runs in both modes and supports source breakpoints and stepping. A build error produces an editor diagnostic and halts launch. | Coco/R supports initialized Number declarations in a script-level `for` header and multiple steps separated by commas. The variables remain visible after the loop. General AS3 semantics, multi-file linking, assets, conditional breakpoints and named FIR locals remain open. [FIR](../../fir/v1/doc/fir1_abc.md) · [Debugger](AVM2_SOURCE_DEBUG.md) |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | Report results for x86, x86‑64, ARMv7, ARM64, RV32 and RV64, including actual native entries and open discrepancies for each profile. | Source-built SWF 9 tests enter native code on all six Linux architectures. The paired test checks table transfer, live cells, cancellation and reopening over both transports. Independent bitmap and interface tests add reference traces. A broader corpus and host integration remain open. [Test sources](../tests/fixtures/avm2/README.md) |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every feature has a test built from source or a link to a specific open task. | Record the independent ARGB write trace and identify the rounding behavior by BitmapData operation. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | A movie with nested timelines checks seeks, labels, frame order, insertion and removal, listener priority and input against a reference trace. | The double-click test checks the 500 ms boundary and a missing clock sample. Platform timing settings and IME remain open. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Flex and authoring-format fixtures validate pixels, audio, loading order and resource release. | Independent getPixels and setPixels traces cover clipping, cursors, RGB rounding and short input. Other pixel writers and media APIs remain open. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Reference tests compare results, exceptions and side effects. Valid methods behave identically in both engines. Invalid ABC reports a load-time diagnostic. | Dynamic Table deletion preserves distinct numeric and string keys. Explicit prototypes, E4X, verifier cases and domains remain open. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | AS3 and Limbo both act as client and provider over sockets and TCP. Check tables, channels, locks, references, value transfer, cancellation and reconnection where supported. Builds without StyxRPC retain local APIs. | Paired workers receive a Table alongside ordinary values and live Ref values. The native iterator skips deleted keys. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | A multi-module project builds from source, runs in both modes and supports source breakpoints and stepping. A build error produces an editor diagnostic and halts launch. | Coco/R compiles scalar prefix updates, including in the for step. General AS3 semantics and module linking remain open. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | Report results for x86, x86‑64, ARMv7, ARM64, RV32 and RV64, including actual native entries and open discrepancies for each profile. | Tests compare the interpreter and JIT on six architectures, with independent bitmap traces and paired StyxRPC exchanges. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
 Flex can build reference movies for stages 1–4 while stage 5 adds ABC emission.
 Stage 6 checks the combined result.
 
-## Current series · v0.2129
+## Stage 0 records the pixel compatibility boundary by operation. Stage 1
+checks the 500 and 501 ms double-click boundary without a wall-clock
+delay. For stages 2–3, `setPixels` reproduces RGB rounding on ARGB
+input, including zero alpha and partial writes. The independent Ruffle
+pixel read and write fixtures match their recorded traces.
 
-The Flex movies compare click sequences, pixel bytes, class and interface
-membership and typed exceptions. The Coco/R film verifies two initialized
-loop variables, comma-separated steps, `continue` and source debugging.
-The paired fixture preserves ordinary values, aliases, a cycle and live
-`Ref` alongside a Table in the worker graph.
-[Test sources](../tests/fixtures/avm2/README.md) · [Paired cases](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
+Stage 4 removes numeric Table keys independently of same-spelled string
+keys. The paired test checks iteration after deletion in a mixed value
+and live Ref graph. Stage 5 adds prefix `++` and `--` as scalar Coco/R
+AS3 statements and for clauses. Stage 6 checks both engines on six
+Linux architectures, five under QEMU.
 
-The acceptance run used native Linux x86-64 and five Linux targets under
-QEMU. It verified machine-code entry and equal traces with Flex optimization
-on and off. Source debugging checked seven stops with the Coco/R movie. The
-paired test passed in 12 configurations across three FlashVM architectures,
-two engines and two transports. The x86, ARMv7 and RV32 runtime builds
-ran with StyxRPC disabled.
-[Input test](../tests/avm2_input.cpp) · [Pixel test](../tests/avm2_bitmaps.cpp) · [Debug test](../tests/avm2_source_debug.cpp)
+[Input test](../tests/avm2_input.cpp) · [Bitmap API](AVM2_BITMAP_TIMER.md) · [Reference fixture](https://github.com/ruffle-rs/ruffle/tree/18ed5e1e6964f9e937927787b57e917816e36dc2/tests/tests/swfs/avm2/bitmapdata_setpixels)
 
-The independently authored Ruffle `bitmapdata_getpixels` and
-`superinterface_instanceof` fixtures match their recorded traces. The
-`bitmapdata_setpixels` trace exposes a remaining difference when reading
-channels with fractional alpha. FlashVM's shared BitmapData uses straight
-RGBA. [Independent pixel-read fixture](https://github.com/ruffle-rs/ruffle/tree/18ed5e1e6964f9e937927787b57e917816e36dc2/tests/tests/swfs/avm2/bitmapdata_getpixels) · [Independent interfaces fixture](https://github.com/ruffle-rs/ruffle/tree/18ed5e1e6964f9e937927787b57e917816e36dc2/tests/tests/swfs/avm2/superinterface_instanceof) · [Independent pixel-write fixture](https://github.com/ruffle-rs/ruffle/tree/18ed5e1e6964f9e937927787b57e917816e36dc2/tests/tests/swfs/avm2/bitmapdata_setpixels)
-
-On Linux x86-64, a 40 × 40 bitmap written 12 times took a median of
-5.10 ms through `setPixels` and 43.30 ms through the AS3 per-pixel loop.
-Each of the 16 paired samples launches the same headless harness, executes
-the interpreter and JIT, and verifies the result. The times include
-startup and compilation within that harness.
-[Benchmark source](../tests/fixtures/avm2/bench/PixelsBench.as)
+m2/bench/PixelsBench.as)
 
 ## Player 9 API inventory
 

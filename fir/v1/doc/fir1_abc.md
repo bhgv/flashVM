@@ -22,7 +22,7 @@ The files are build products and can be removed after the run. The same
 backend is available from the host driver via `--swf9` and from DisVM via
 the native compiler service. [Sample and trace](../examples/as3/README.md) · [Packager](../../../linker/swl_abc.md) · [DisVM compiler](../../../ide/COMPILER-SERVICE.md)
 
-The FIR 0.79 scalar AS3 source profile supports brace-delimited `if`,
+The FIR 0.80 scalar AS3 source profile supports brace-delimited `if`,
 `else`, `while`, `for`, `break` and `continue`. Declare `Number` bindings
 at script level. A `for` header can assign to an existing binding and
 update it with postfix `++` or `--`. At script level the initializer can
@@ -36,3 +36,6 @@ conditional expressions groups from the right.
 The [debug compiler entry](../include/fir_abc.h) lowers file and line marks
 to ABC `debugfile` and `debugline` for Dis IDE Debug.
 [Control flow fixture](../../../flashVM/tests/fixtures/avm2/scalar/control.as)
+
+Prefix and postfix `++` and `--` work as standalone statements and
+updates in a `for` header.

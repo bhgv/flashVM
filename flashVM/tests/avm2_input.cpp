@@ -3,6 +3,8 @@
  * RU: Сравнить события ввода и жизненного цикла SWF 9 в обоих режимах.
  */
 #include "avm2_fixture.hpp"
+#include "../src/avm2/input_target.hpp"
+#include "../src/avm2/loader_state.hpp"
 #include "flashvm/clip_actions.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
@@ -272,6 +274,37 @@ bool double_click(FVM_Context *context)
 }
 
 
+/* EN: Exercise the exact double-click deadline without wall-clock delay.
+ * RU: Проверить точную границу двойного щелчка без ожидания по часам. */
+bool click_deadline(FVM_Runtime *runtime)
+{
+    using namespace fvm_avm2;
+    FVM_Context *context = 0;
+    if (fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    FVM_Object *stage = 0;
+    bool passed = fvm_object_create(context, &stage) == FVM_OK;
+    if (passed)
+    {
+        stage->resource_kind = FVM_RESOURCE_AVM2_STAGE;
+        FVM_Value name, enabled;
+        fvm_value_string(&name, "doubleClickEnabled");
+        fvm_value_boolean(&enabled, 1);
+        passed = write_input_property(*stage, input_property(name), enabled) == FVM_OK &&
+            next_pointer_click(*stage, *stage, 10) == MouseClick &&
+            next_pointer_click(*stage, *stage, 510) == MouseDoubleClick &&
+            next_pointer_click(*stage, *stage, 600) == MouseClick &&
+            next_pointer_click(*stage, *stage, 1101) == MouseClick &&
+            next_pointer_click(*stage, *stage, -1) == MouseClick &&
+            next_pointer_click(*stage, *stage, 1200) == MouseClick;
+    }
+    fvm_context_destroy(context);
+    return passed;
+}
+
+
 /* EN: Select the driving sequence and reference trace to apply to one movie.
  * RU: Выбрать действия хоста и контрольный вывод для одного фильма. */
 enum Case
@@ -381,7 +414,7 @@ int main(int argc, char **argv)
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
     const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents", "Focus", "Roll", "DoubleClick"};
     const char *const suffixes[] = {"-true.swf", "-false.swf"};
-    bool passed = canonical(runtime);
+    bool passed = canonical(runtime) && click_deadline(runtime);
     for (size_t i = 0; argc == 2 && i < sizeof(modes) / sizeof(*modes); ++i)
     {
         for (size_t j = 0; j < sizeof(names) / sizeof(*names); ++j)

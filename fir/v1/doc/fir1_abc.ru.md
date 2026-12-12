@@ -22,7 +22,7 @@ swl abc sample.swf sample.abc
 с флагом `--swf9` в драйвере хоста и через нативный сервис DisVM.
 [Пример и трасса](../examples/as3/README.ru.md) · [Упаковка](../../../linker/swl_abc.ru.md) · [Компилятор DisVM](../../../ide/COMPILER-SERVICE.ru.md)
 
-В скалярном профиле AS3 FIR 0.79 поддерживает `if`, `else`, `while`,
+В скалярном профиле AS3 FIR 0.80 поддерживает `if`, `else`, `while`,
 `for`, `break` и `continue`. Объявляйте переменные `Number` на уровне
 скрипта. В заголовке `for` можно присвоить значение существующей
 переменной или изменить её постфиксным `++` и `--`. На уровне скрипта
@@ -37,3 +37,6 @@ swl abc sample.swf sample.abc
 [Отладочный вход](../include/fir_abc.h) записывает имена файлов и строки
 в инструкции ABC `debugfile` и `debugline` для Debug в Dis IDE.
 [Тест потока управления](../../../flashVM/tests/fixtures/avm2/scalar/control.as)
+
+Префиксные и постфиксные `++` и `--` поддерживаются как самостоятельные
+операторы и обновления в заголовке `for`.
