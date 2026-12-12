@@ -20,6 +20,8 @@ const char *const Expected[] = {
     "rect|4|3|true", "alpha|true", "copy|true", "threshold|0|0|2|1|2|true", "merge|true", "noise|true",
     "pixelBytes|true|true|true", "pixelEof|2030|5|true",
     "compareSize|0|0|-3|-4", "comparePixels|true|true|true|true|true", "compareNull|2007", "compareDisposed|2015",
+    "hitPoint|true|true|true|true", "hitBox|true|true|true|true", "hitBitmap|true|true|true",
+    "hitKind|2005", "hitDisposed|true",
     "draw|true", "disposed|2015",
     "view|true|never|5|7|1|4|4", "hit|true|false", "changed", "replaced|true"
 }; /* Expected typed values and synchronous display edits. */

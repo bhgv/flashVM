@@ -62,6 +62,18 @@ Both inputs remain readable and unchanged. Null raises TypeError #2007
 and a disposed bitmap raises ArgumentError #2015.
 [Comparison implementation](../src/avm2/bitmap_compare.cpp) · [Source checks](../tests/fixtures/avm2/demo/BitmapsMovie.as)
 
+### Alpha hit testing
+
+`hitTest(firstPoint, firstAlphaThreshold, secondObject, secondBitmapDataPoint = null,
+secondAlphaThreshold = 1)` checks integer pixel overlap in the coordinate space
+of the supplied origins. The second object can be a Point, Rectangle, Bitmap,
+or BitmapData. A second bitmap requires its origin. Thresholds are unsigned
+and capped at 255. A point test requires alpha of at least one, even with a
+zero threshold. A zero threshold includes fully transparent pixels in rectangle
+and bitmap tests. A disposed receiver returns false. A disposed comparison
+bitmap raises ArgumentError #2015. The call reads pixels and does not request
+presentation. [Native scan](../src/avm2/bitmap_hit.cpp) · [Source checks](../tests/fixtures/avm2/demo/BitmapsMovie.as)
+
 ## Filters
 
 `BlurFilter(blurX = 4, blurY = 4, quality = 1)` stores radii in pixels and

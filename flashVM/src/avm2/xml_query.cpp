@@ -17,6 +17,13 @@ namespace
 {
 using fvm_xml::object;
 
+enum ChildFilter
+{
+    AnyChild,    /* Ordinary wildcard accepts supported child kinds. */
+    ElementChild, /* Select elements only. */
+    TextChild     /* Select text and CDATA nodes, represented by native text. */
+};
+
 
 /* EN: Match an unqualified counted XML name or the wildcard.
  * RU: Сопоставить XML-имя без пространства либо подстановочный знак. */
@@ -65,7 +72,7 @@ FVM_Result attributes(FVM_Object &list, FVM_Object *node, const FVM_Value &key, 
 /* [GC:] EN: Collect selected children or their descendants in source order. The caller roots list and data.
  * RU: Собрать выбранных детей или потомков в порядке исходника. Вызывающий удерживает list и data. */
 FVM_Result children(FVM_Object &list, FVM_Object *data, const FVM_Value &key, bool attribute,
-                    bool deep, bool elements, FVM_ExecutionWorkScope &work)
+                    bool deep, ChildFilter filter, FVM_ExecutionWorkScope &work)
 {
     for (fvm_xml::Slots::const_iterator i = data->indexed.begin(); i != data->indexed.end(); ++i)
     {
@@ -81,7 +88,8 @@ FVM_Result children(FVM_Object &list, FVM_Object *data, const FVM_Value &key, bo
         {
             result = attributes(list, node, key, work);
         }
-        else if (!attribute && (element || (!elements && core_name(key, "*"))))
+        else if (!attribute && (filter == TextChild ? fvm_xml::kind(child) == FVM_XML_TEXT :
+                               element || (filter == AnyChild && core_name(key, "*"))))
         {
             const FVM_Value name = fvm_xml::label(child);
             if (name_matches(key, name.string, fvm_value_string_size(&name)))
@@ -96,7 +104,7 @@ FVM_Result children(FVM_Object &list, FVM_Object *data, const FVM_Value &key, bo
         }
         if (result == FVM_OK && deep && element)
         {
-            result = children(list, child, key, attribute, true, elements, work);
+            result = children(list, child, key, attribute, true, filter, work);
         }
         if (result != FVM_OK)
         {
@@ -141,7 +149,7 @@ bool index(const FVM_Value &key, unsigned long &out)
 
 /* [GC:] EN: Produce one list from a rooted XML or XMLList, applying the query to each item.
  * RU: Собрать список из удерживаемого XML или XMLList, выполнив поиск для каждого элемента. */
-FVM_Result query(FVM_Object &value, const FVM_Value &key, bool attribute, bool deep, bool elements,
+FVM_Result query(FVM_Object &value, const FVM_Value &key, bool attribute, bool deep, ChildFilter filter,
                  FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     FVM_Object *list = 0;
@@ -165,7 +173,7 @@ FVM_Result query(FVM_Object &value, const FVM_Value &key, bool attribute, bool d
         if (node)
         {
             result = attribute && !deep ? attributes(*list, node, key, work) :
-                children(*list, fvm_xml::state(value.owner, node), key, attribute, deep, elements, work);
+                children(*list, fvm_xml::state(value.owner, node), key, attribute, deep, filter, work);
         }
         if (result != FVM_OK)
         {
@@ -203,7 +211,7 @@ FVM_Result xml_select(FVM_Object &value, const FVM_Value &key, bool attribute, b
         }
         return FVM_OK;
     }
-    return query(value, key, attribute, deep, false, work, out);
+    return query(value, key, attribute, deep, AnyChild, work, out);
 }
 
 
@@ -225,8 +233,9 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
     const bool child = core_name(name, "child");
     const bool children = core_name(name, "children");
     const bool elements = core_name(name, "elements");
+    const bool text = core_name(name, "text");
     const bool key_arg = child || attribute || descendants || elements;
-    if (!length && !markup && !plain && !key_arg && !children && !all_attributes)
+    if (!length && !markup && !plain && !key_arg && !children && !all_attributes && !text)
     {
         return FVM_UNSUPPORTED;
     }
@@ -256,6 +265,7 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
             return result;
         }
     }
-    return query(value, key, attribute || all_attributes, descendants, elements, frame_.script_.work, out);
+    const ChildFilter filter = text ? TextChild : elements ? ElementChild : AnyChild;
+    return query(value, key, attribute || all_attributes, descendants, filter, frame_.script_.work, out);
 }
 }

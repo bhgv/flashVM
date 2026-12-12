@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "activation.hpp"
 #include "host_bindings.hpp"
+#include "input_event_fields.hpp"
 #include "input_events.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -24,7 +25,7 @@ using namespace fvm_movieclip_storage;
 enum EventMethod
 {
     Listen, Remove, HasListener, WillTrigger, Dispatch, /* EventDispatcher methods. */
-    Stop, StopNow, PreventDefault, CheckDefault, Redraw, /* Event methods. */
+    Stop, StopNow, PreventDefault, CheckDefault, Clone, Redraw, /* Event methods. */
     UnknownMethod                                      /* No matching native method. */
 };
 
@@ -39,7 +40,7 @@ const Member Members[] = {
     {"addEventListener", 2, 5}, {"removeEventListener", 2, 3}, {"hasEventListener", 1, 1},
     {"willTrigger", 1, 1}, {"dispatchEvent", 1, 1}, {"stopPropagation", 0, 0},
     {"stopImmediatePropagation", 0, 0}, {"preventDefault", 0, 0}, {"isDefaultPrevented", 0, 0},
-    {"updateAfterEvent", 0, 0}
+    {"clone", 0, 0}, {"updateAfterEvent", 0, 0}
 }; /* Indexed by EventMethod. */
 
 
@@ -177,6 +178,30 @@ FVM_Result deliver_event_path(FVM_Object &target, FVM_Object &event, const fvm_d
 namespace
 {
 
+/* [GC:] EN: Copy the rooted source's native payload without cancellation or a dispatch path.
+ * RU: Скопировать нативные данные удерживаемого source без отмены и пути доставки. */
+FVM_Result clone_event(FVM_Object &source, FVM_Object *&event)
+{
+    const unsigned int flags = event_flags(source) & (FVM_AVM2_EVENT_BUBBLES | FVM_AVM2_EVENT_CANCELABLE);
+    const LoaderEvent id = static_cast<LoaderEvent>(load_slot(&source, EventId).number);
+    const FVM_Result result = new_event(source.owner, load_slot(&source, EventName), id, flags, event);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(source.owner, event);
+    for (Slots::const_iterator i = source.indexed.begin(); i != source.indexed.end(); ++i)
+    {
+        const bool stage_position = i->first == InputStageX || i->first == InputStageY;
+        if (!stage_position && (i->first == EventBytes || i->first == EventText || i->first >= EventClass))
+        {
+            event->indexed[i->first] = i->second;
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Dispatch the supplied event, cloning its data if it already has a target.
  * RU: Доставить переданное событие. Если цель уже есть, доставить копию данных. */
 FVM_Result dispatch(FVM_Object &target, FVM_Object &source, FVM_ExecutionWorkScope &work,
@@ -193,19 +218,10 @@ FVM_Result dispatch(FVM_Object &target, FVM_Object &source, FVM_ExecutionWorkSco
     FVM_Object *event = &source;
     if (load_object(&source, EventTarget))
     {
-        const unsigned int flags = event_flags(source) & (FVM_AVM2_EVENT_BUBBLES | FVM_AVM2_EVENT_CANCELABLE);
-        const LoaderEvent id = static_cast<LoaderEvent>(load_slot(&source, EventId).number);
-        result = new_event(context, load_slot(&source, EventName), id, flags, event);
+        result = clone_event(source, event);
         if (result != FVM_OK)
         {
             return result;
-        }
-        for (Slots::const_iterator i = source.indexed.begin(); i != source.indexed.end(); ++i)
-        {
-            if (i->first == EventBytes || i->first == EventText || i->first >= EventClass)
-            {
-                event->indexed[i->first] = i->second;
-            }
         }
     }
     FVM_ObjectRootScope root(context, event);
@@ -403,6 +419,16 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
         return raise_error(context, NativeArgumentError, "Wrong number of event arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
     fvm_value_undefined(&out);
+    if (method == Clone)
+    {
+        FVM_Object *copy = 0;
+        const FVM_Result result = clone_event(receiver, copy);
+        if (result == FVM_OK)
+        {
+            out = object(copy);
+        }
+        return result;
+    }
     if (method == Redraw)
     {
         return fvm_builtin_update_after_event(context, &receiver, 0, 0, &out, 0);

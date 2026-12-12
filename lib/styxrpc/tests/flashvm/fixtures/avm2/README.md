@@ -51,7 +51,8 @@ The timeout stores the first lease in the class and in [bridgeLease](bridge/brid
 It requests a second Limbo lease, creates two local cells and starts
 `StaticCellRelay.updateCell` through [Async.run](stubs/flashvm/Async.as) with 14
 arguments. The worker verifies distinct live cells, aliases, a cycle, ordinary
-values and the rest array. A copied Table shares that graph. The worker opens
+values and the rest array. It checks `"value" in ref` on all four live cells
+before reading their values. A copied Table shares that graph. The worker opens
 a bound iterator, updates an existing entry and adds a key. It checks numeric
 and string key presence independently, including an entry containing undefined,
 then deletes those entries. The cursor reads updated values and skips removed

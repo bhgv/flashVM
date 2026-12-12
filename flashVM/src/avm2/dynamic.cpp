@@ -21,6 +21,7 @@
 #include "xml_value.hpp"
 #include "../avm1/member_key.hpp"
 #include "flashvm/property.h"
+#include "../capi/variable_refs.hpp"
 
 namespace fvm_avm2
 {
@@ -360,6 +361,10 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         present = read_matrix(*matrix, name, ignored) == FVM_OK || matrix_arity(name) != FVM_AVM2_NO_METHOD;
     }
     else if (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
+    {
+        present = 1;
+    }
+    else if (fvm_is_variable_ref(&receiver) && core_name(name, "value"))
     {
         present = 1;
     }

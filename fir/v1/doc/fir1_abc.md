@@ -42,3 +42,9 @@ scalar expressions. Prefix yields the new value and postfix yields the old
 one. Operands evaluate left to right, and compound assignment reads the
 target before evaluating its right side. Updates in a skipped conditional
 arm or short-circuited comparison have no effect.
+
+Scalar AS3 accepts `true`, `false` and script-level Boolean locals. A
+Boolean annotation or assignment converts a Number using AS3 truthiness.
+An unannotated local initialized with a Boolean also uses a Boolean slot.
+Conditions and `!` accept either scalar type. Conditional expression arms
+still require Number, and `&&` and `||` accept Boolean operands.

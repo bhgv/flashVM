@@ -229,7 +229,9 @@ int source_read(int);
 void source_bind(int, int, int);
 
 
-void source_annotation(void);
+/* EN: Resolve the consumed numeric or Boolean annotation, reporting invalid profiles.
+ * RU: Разрешить прочитанную аннотацию Number или Boolean с проверкой профиля. */
+FirType source_annotation(void);
 
 
 void source_trace(int);
@@ -261,7 +263,14 @@ FirSemantics source_semantics(void);
 int source_negate(int);
 
 
-void source_declare(int, int, int);
+/* EN: Initialize scalar binding name, optionally annotated, retaining const status.
+ * RU: Инициализировать скаляр name с необязательной аннотацией и признаком const. */
+void source_declare(int name, int value, int constant, FirType annotation);
+
+
+/* EN: Read a scalar identifier or an AS3 Boolean literal with its current source mark.
+ * RU: Прочитать скалярное имя или литерал Boolean AS3 в текущей позиции исходника. */
+int source_scalar_read(int name);
 
 
 void source_assign(int, int, int);

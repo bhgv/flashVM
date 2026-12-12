@@ -562,6 +562,24 @@ int source_read(int name)
 }
 
 
+/* EN/RU: See lower.h. / См. lower.h. */
+int source_scalar_read(int name)
+{
+    if (source_as3_profile())
+    {
+        if (!strcmp(names[name], "true"))
+        {
+            return table_operation(T_BOOL, "const.bool true", -1, -1);
+        }
+        if (!strcmp(names[name], "false"))
+        {
+            return table_operation(T_BOOL, "const.bool false", -1, -1);
+        }
+    }
+    return source_read(name);
+}
+
+
 /* Allocate a local shadow after its initializer has resolved the outer binding.
  * name is a translation-local identity. Return the local identity, or the original
  * on a sticky resource error. Names and static types remain compiler-owned. */
@@ -597,7 +615,13 @@ void source_bind(int name, int value, int declaration)
         return;
     }
 
-    if (!source_table_profile())
+    const int boolean_local = source_as3_profile() &&
+        (declaration ? table_values[value] == T_BOOL : table_bindings[name] == T_BOOL);
+    if (boolean_local && table_values[value] != T_BOOL)
+    {
+        value = source_table_truth(value).value;
+    }
+    if (!boolean_local && !source_table_profile())
     {
         source_numeric_identity(value);
     }
@@ -625,7 +649,7 @@ void source_bind(int name, int value, int declaration)
         {
             fprintf(destination,
                     "    %s.store %%v%d, %%v%d\n",
-                    table_bindings[name] == T_F64 ? "f64" : "i32",
+                    table_bindings[name] == T_BOOL ? "bool" : table_bindings[name] == T_F64 ? "f64" : "i32",
                     table_cells[name],
                     value);
         }
@@ -643,17 +667,22 @@ void source_bind(int name, int value, int declaration)
 }
 
 
-/* Restrict numeric AS annotations without claiming a general type checker. */
-void source_annotation(void)
+/* EN/RU: See lower.h. / См. lower.h. */
+FirType source_annotation(void)
 {
     if (profile == 1)
     {
         reject("AS1 does not support type annotations");
     }
+    if (source_as3_profile() && !strcmp(token, "Boolean"))
+    {
+        return T_BOOL;
+    }
     if (strcmp(token, "Number"))
     {
         reject("only Number annotations are supported");
     }
+    return T_F64;
 }
 
 
@@ -1036,8 +1065,8 @@ int source_negate(int value)
 }
 
 
-/* Enforce AS3-only constants and retain their immutability in flat AS scope. */
-void source_declare(int name, int value, int constant)
+/* EN/RU: See lower.h. / См. lower.h. */
+void source_declare(int name, int value, int constant, FirType annotation)
 {
     if (profile == FIR_AS3 && scope_depth)
     {
@@ -1047,6 +1076,21 @@ void source_declare(int name, int value, int constant)
     if (constant && profile != 3)
     {
         reject("const declaration requires AS3 profile");
+    }
+    if (source_as3_profile())
+    {
+        if (!strcmp(names[name], "true") || !strcmp(names[name], "false"))
+        {
+            reject("cannot declare a Boolean literal");
+        }
+        if (annotation == T_BOOL)
+        {
+            value = source_table_truth(value).value;
+        }
+        else if (annotation == T_F64)
+        {
+            source_numeric_identity(value);
+        }
     }
     source_bind(name, value, 1);
     immutable[name] = constant;
@@ -1692,7 +1736,11 @@ int source_table_not(int value)
     {
         return 0;
     }
-    if (table_values[value] != T_BOOL)
+    if (source_as3_profile())
+    {
+        value = source_table_truth(value).value;
+    }
+    if (!failed && table_values[value] != T_BOOL)
     {
         reject("logical negation requires bool; use an explicit comparison");
         return 0;

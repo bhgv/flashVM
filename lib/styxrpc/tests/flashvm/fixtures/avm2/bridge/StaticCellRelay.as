@@ -37,6 +37,11 @@ package bridge
                 throw "worker input graph lost data, leases or identity";
             }
             checkTable(packet[0].table as Table);
+            if (!("value" in argument) || !("value" in other) ||
+                !("value" in packet[1][1]) || !("value" in extras[9]) || "missing" in argument)
+            {
+                throw "Ref membership must recognize the native property on every live argument";
+            }
             var updated:int = int(pending.value) + delta;
             bridgeLease.value = updated;
             other.value = int(other.value) + int(packet[2]);

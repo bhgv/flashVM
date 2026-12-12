@@ -41,6 +41,7 @@ package demo
             checkRegions(copy);
             checkPixelBytes(copy);
             checkCompare();
+            checkHitTest();
             var target:BitmapData = new BitmapData(8, 6, false, 0xff000000);
             target.draw(copy, new Matrix(1, 0, 0, 1, 3, 1));
             trace("draw|" + (target.getPixel32(3, 1) === uint(0xffaa2200) && target.getPixel(2, 1) === 0));
@@ -110,6 +111,40 @@ package demo
             {
                 trace("compareDisposed|" + invalid.errorID);
             }
+        }
+
+
+        /* EN: Check translated point, rectangle and bitmap overlap at alpha boundaries.
+         * RU: Сверить точку, прямоугольник и растры со сдвигом на границах альфа-порога. */
+        private function checkHitTest():void
+        {
+            var a:BitmapData = new BitmapData(3, 2, true, 0);
+            var b:BitmapData = new BitmapData(2, 1, true, 0);
+            a.setPixel32(1, 0, 0x80000000);
+            b.setPixel32(0, 0, 0xff000000);
+            var origin:Point = new Point(-3, 5);
+            var hit:Function = a.hitTest;
+            trace("hitPoint|" + hit(origin, 128, new Point(-2, 5)) + "|" +
+                !hit(origin, 129, new Point(-2, 5)) + "|" +
+                !hit(origin, 0, new Point(-3, 5)) + "|" +
+                !hit(origin, 1, new Point(2147483647, 5)));
+            trace("hitBox|" + hit(origin, 128, new Rectangle(-7, 5, 6, 1)) + "|" +
+                !hit(origin, 1, new Rectangle(-4, 5, 2, 1)) + "|" +
+                hit(origin, 0, new Rectangle(-3, 6, 1, 1)) + "|" +
+                !hit(origin, 1, new Rectangle(-2, 5, -1, 2)));
+            trace("hitBitmap|" + hit(origin, 128, b, new Point(-2, 5), 500) + "|" +
+                !hit(origin, 128, b, new Point(-3, 5)) + "|" +
+                hit(origin, 128, new Bitmap(b), new Point(-2, 5)));
+            try
+            {
+                hit(origin, 1, {});
+            }
+            catch (e:TypeError)
+            {
+                trace("hitKind|" + e.errorID);
+            }
+            a.dispose();
+            trace("hitDisposed|" + !hit(origin, 0, origin));
         }
 
 

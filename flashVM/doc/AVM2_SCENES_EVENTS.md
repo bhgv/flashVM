@@ -41,6 +41,7 @@ the document child. The host owns the Stage child list. [Stage binding](../src/a
 | `addEventListener`, `removeEventListener` | Capture and regular subscriptions have distinct identities. The dispatcher retains strong callbacks until removal or collection. Higher priorities run first, then registration order. Weak references remain open. |
 | `hasEventListener(type)`, `willTrigger(type)` | Query the recipient, or query the recipient and its ancestors. |
 | `dispatchEvent(event)` | Capture runs from Stage to the parent, then the target, then bubble in reverse when enabled. The path is retained across scene edits by listeners. Redispatch uses a fresh instance. Return `false` when the default is prevented. |
+| `clone()` | Native events copy their public payload, type, bubbles and cancelable flags into a fresh object. Target, current target, dispatch phase and cancellation start in their initial state. Mouse stage coordinates are derived from the new target when present. |
 | `stopPropagation()`, `stopImmediatePropagation()` | Stop dispatch to further objects. The second method also skips the remaining listeners at the current object. |
 | `preventDefault()`, `isDefaultPrevented()` | Mark and read cancellation. `preventDefault` applies to cancelable events. |
 

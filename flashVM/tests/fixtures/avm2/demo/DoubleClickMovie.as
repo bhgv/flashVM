@@ -13,7 +13,7 @@ package demo
          * RU: Создать две цели и наблюдать всплытие на Stage. */
         public function DoubleClickMovie()
         {
-            var left:Sprite = child("left", 0);
+            var left:Sprite = child("left", 4);
             var right:Sprite = child("right", 70);
             trace("default|" + !left.doubleClickEnabled + "|" + !right.doubleClickEnabled + "|" +
                 !stage.doubleClickEnabled);
@@ -56,6 +56,12 @@ package demo
             trace("bubble|" + event.target.name + "|" +
                 (event.currentTarget === stage && event.eventPhase == 3 && event.bubbles &&
                  !event.cancelable && !event.buttonDown));
+            var clone:Function = event.clone;
+            var copy:MouseEvent = clone() as MouseEvent;
+            trace("clone|" + (copy !== event && copy.target === null && copy.currentTarget === null &&
+                copy.eventPhase == 2 && copy.type === event.type && copy.localX === event.localX &&
+                copy.localY === event.localY && event.stageX !== event.localX && copy.stageX === copy.localX &&
+                copy.bubbles && !copy.cancelable && !copy.buttonDown));
         }
     }
 }

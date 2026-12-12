@@ -72,7 +72,7 @@ const char *const RollTrace[] = {
 const char *const DoubleTrace[] = {
     "default|true|true|true",
     "left|mouseDown|true", "left|mouseUp|true", "left|click|true",
-    "left|mouseDown|true", "left|mouseUp|true", "left|doubleClick|true", "bubble|left|true",
+    "left|mouseDown|true", "left|mouseUp|true", "left|doubleClick|true", "bubble|left|true", "clone|true",
     "right|mouseDown|true", "right|mouseUp|true", "right|click|true",
     "right|mouseDown|true", "right|mouseUp|true", "right|click|true",
     "left|mouseDown|true", "left|mouseUp|true", "left|click|true",

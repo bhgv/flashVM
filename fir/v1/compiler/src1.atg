@@ -456,18 +456,19 @@ PRODUCTIONS
   Binding<int constant> =
                                                                         (.
                                                                             int name = 0, value = 0;
+                                                                            FirType annotation = T_VOID;
                                                                             SourceMark target;
                                                                         .)
     Name<&name>                                                         (. target = source_mark(); .)
     [
         ":" ident                                                       (.
                                                                             capture();
-                                                                            source_annotation();
+                                                                            annotation = source_annotation();
                                                                         .)
     ]
     "=" Expression<&value>                                              (.
                                                                             source_restore(target);
-                                                                            source_declare(name, value, constant);
+                                                                            source_declare(name, value, constant, annotation);
                                                                         .)
   .
 
@@ -1066,7 +1067,7 @@ PRODUCTIONS
               source_restore(target);
               *result = source_numeric_increment(name, direction, operation, 1);
           .)
-          | (. *result = source_read(name); .)
+          | (. *result = source_scalar_read(name); .)
       )
     | Literal<result,0>
   .

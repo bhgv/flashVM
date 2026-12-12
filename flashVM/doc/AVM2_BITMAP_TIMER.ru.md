@@ -65,6 +65,19 @@ ByteArray с порядком big-endian. Позиция равна длине �
 #2007, для освобождённого изображения ArgumentError #2015.
 [Реализация сравнения](../src/avm2/bitmap_compare.cpp) · [Исходник теста](../tests/fixtures/avm2/demo/BitmapsMovie.as)
 
+### Проверка попадания по альфе
+
+`hitTest(firstPoint, firstAlphaThreshold, secondObject, secondBitmapDataPoint = null,
+secondAlphaThreshold = 1)` проверяет пересечение целочисленных пикселей
+в координатах заданных начал. Вторым объектом может быть Point, Rectangle,
+Bitmap или BitmapData. Для второго растра требуется его начало.
+Беззнаковые пороги ограничиваются 255. Для точки требуется альфа хотя бы
+один, даже при нулевом пороге. Для прямоугольника и пары растров нулевой
+порог включает полностью прозрачные пиксели. Освобождённый получатель
+возвращает false, а освобождённый второй растр вызывает ArgumentError #2015.
+Вызов читает пиксели без запроса перерисовки.
+[Нативный обход](../src/avm2/bitmap_hit.cpp) · [Исходник теста](../tests/fixtures/avm2/demo/BitmapsMovie.as)
+
 ## Фильтры
 
 `BlurFilter(blurX = 4, blurY = 4, quality = 1)` хранит радиусы в пикселях

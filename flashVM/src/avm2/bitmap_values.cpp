@@ -24,6 +24,7 @@ const unsigned int BitmapError = 2015; /* Invalid/disposed bitmap data. */
 const unsigned int NullArgument = 2007; /* A required geometry or bitmap parameter is null. */
 const unsigned long White = 0xffffffffUL; /* Default ARGB BitmapData fill. */
 const unsigned int ArgLimit = 8; /* Maximum formal arguments for a supported pixel operation. */
+const size_t HitTestOperand = 2; /* The hit operand reports a method-specific error for null. */
 
 
 /* EN: Describe a native method and the AS3 signature it accepts.
@@ -43,6 +44,7 @@ const AssetMethod Methods[] = {
     {"getPixel32", BitmapDataType, 2, 2, {IntType, IntType}, false},
     {"getPixels", BitmapDataType, 1, 1, {RectangleType}, false},
     {"compare", BitmapDataType, 1, 1, {BitmapDataType}, false},
+    {"hitTest", BitmapDataType, 3, 5, {PointType, UIntType, AnyType, PointType, UIntType}, false},
     {"setPixel", BitmapDataType, 3, 3, {IntType, IntType, UIntType}, true},
     {"setPixel32", BitmapDataType, 3, 3, {IntType, IntType, UIntType}, true},
     {"setPixels", BitmapDataType, 2, 2, {RectangleType, ByteArrayType}, true},
@@ -295,6 +297,12 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     {
         return raise_error(context, NativeArgumentError, "Wrong number of asset method arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
+    const bool hit_test = type == BitmapDataType && core_name(name, "hitTest");
+    if (hit_test && !live_bitmap(&target))
+    {
+        fvm_value_boolean(&out, false);
+        return FVM_OK;
+    }
     fvm_detail::vector<FVM_Value> values(count);
     FVM_ValueVectorRootScope roots(context, values);
     for (size_t i = 0; i < count; ++i)
@@ -305,7 +313,7 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
         {
             return result;
         }
-        if (i < method->minimum && values[i].type == FVM_VALUE_NULL)
+        if (i < method->minimum && values[i].type == FVM_VALUE_NULL && !(hit_test && i == HitTestOperand))
         {
             return raise_error(context, NativeTypeError, "Asset method argument cannot be null", NullArgument);
         }
@@ -343,6 +351,10 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     if (type == BitmapDataType && core_name(name, "compare"))
     {
         return compare_bitmaps(frame_.script_, target, *values[0].object, out);
+    }
+    if (hit_test)
+    {
+        return bitmap_hit_test(frame_.script_, target, count, values.begin(), out);
     }
     const FVM_Result result = fvm_object_call(context, &target, method->name, static_cast<unsigned int>(count),
         values.begin(), &out);

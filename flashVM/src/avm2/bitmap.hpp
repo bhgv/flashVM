@@ -45,6 +45,13 @@ FVM_Result bitmap_pixels_bytes(Script &script, FVM_Object &bitmap, FVM_Object &r
 FVM_Result compare_bitmaps(Script &script, FVM_Object &left, FVM_Object &right, FVM_Value &out);
 
 
+/* [GC:] EN: Test the rooted receiver against a Point, Rectangle, Bitmap or BitmapData.
+ * The supplied arguments already follow the hitTest signature. Charge scans to script.
+ * RU: Проверить удерживаемый растр против Point, Rectangle, Bitmap или BitmapData.
+ * Аргументы уже приведены по сигнатуре hitTest. Учесть обход пикселей в script. */
+FVM_Result bitmap_hit_test(Script &script, FVM_Object &target, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
 /* [GC:] EN: Adapt a rooted AS3 Matrix to the shared native bitmap API. Pass null through.
  * RU: Подготовить удерживаемую Matrix AS3 для общего API изображений. Null проходит как есть. */
 FVM_Result bitmap_matrix(FVM_Context *context, FVM_Value &matrix);

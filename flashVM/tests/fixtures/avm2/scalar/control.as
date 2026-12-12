@@ -50,6 +50,18 @@ trace(counter + weight);
 var value:Number = 2;
 trace(value++ * 10 + ++value);
 trace(value);
+
+var flag:Boolean = 0;
+var ready = true;
+trace(flag);
+for (var keep:Boolean = true; keep;) {
+    flag = value;
+    keep = false;
+}
+trace(flag && ready);
+ready = 0 / 0;
+trace(ready);
+trace(!value);
 value += value++;
 trace(value);
 trace(0 ? ++value : value--);
