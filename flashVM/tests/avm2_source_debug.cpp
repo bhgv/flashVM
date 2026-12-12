@@ -40,6 +40,33 @@ bool number(FVM_Context *context, unsigned int slot, double expected)
 }
 
 
+/* EN: Read an ABC slot name and its actual value from a stopped frame.
+ * RU: Прочитать имя слота ABC и его текущее значение из остановленного кадра. */
+bool named_number(FVM_Context *context, size_t frame, size_t index, const char *label, double number)
+{
+    const char *name = 0;
+    size_t size = 0;
+    FVM_Value value;
+    return fvm_crash_local(context, frame, index, &name, &size, &value) == FVM_OK &&
+        std::string(name, size) == label && value.type == FVM_VALUE_NUMBER && value.number == number;
+}
+
+
+/* EN: Inspect the constructor's named register at the saved caller PC.
+ * RU: Прочитать именованный регистр конструктора по сохранённому адресу вызывающего кадра. */
+bool named_caller(FVM_Context *context)
+{
+    FVM_DebugFrame caller;
+    FVM_Value value;
+    const char *name = 0;
+    size_t size = 0;
+    return fvm_debug_frame_at(context, 1, &caller) == FVM_OK &&
+        fvm_crash_local(context, 1, 0, &name, &size, &value) == FVM_OK && std::string(name, size) == "value" &&
+        fvm_debug_register_name(context, caller.bytecode, caller.bytecode_size, caller.offset, 1, &name, &size) == FVM_OK &&
+        std::string(name, size) == "value";
+}
+
+
 /* EN: Check line and action reentry, then let the guest raise its final exception.
  * RU: Проверить переходы по строкам и инструкциям и дать гостю выбросить итоговое исключение. */
 FVM_Result stop(FVM_Context *context, const FVM_DebugBreakpoint *point, void *data)
@@ -97,13 +124,23 @@ FVM_Result stop(FVM_Context *context, const FVM_DebugBreakpoint *point, void *da
     }
     if (probe.stops == 4 && line == 21 && opcode == 0xf0 && number(context, 2, 12))
     {
-        return fvm_debug_step_source(context, 1);
+        const char *label = 0;
+        size_t size = 0;
+        if (named_number(context, 0, 0, "input", 6) && named_number(context, 0, 1, "doubled", 12) &&
+            named_caller(context) &&
+            fvm_debug_register_name(context, frame.bytecode, frame.bytecode_size, frame.offset, 2, &label, &size) == FVM_OK &&
+            std::string(label, size) == "doubled")
+        {
+            return fvm_debug_step_source(context, 1);
+        }
+        std::fprintf(stderr, "Named ABC registers unavailable at %lu\n", line);
+        return FVM_ERROR;
     }
     if (probe.stops == 5 && line == 13 && opcode != 0xf0)
     {
         return fvm_debug_step_source(context, 1);
     }
-    if (probe.stops == 6 && line == 14 && number(context, 1, 12))
+    if (probe.stops == 6 && line == 14 && named_number(context, 0, 0, "value", 12))
     {
         return fvm_debug_next_action(context);
     }
@@ -148,9 +185,9 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
         fvm_debug_set_breakpoint_handler(context, stop, &probe) == FVM_OK &&
         fvm_debug_step_action(context) == FVM_OK;
     const FVM_Result result = ready ? first_frame(image, output, context) : FVM_ERROR;
-    const char *const scalar_trace[] = {"49", "6", "42"};
+    const char *const scalar_trace[] = {"49", "6", "42", "57", "2"};
     const bool passed = scalar ? result == FVM_OK && probe.stops == 7 &&
-        output.lines == std::vector<std::string>(scalar_trace, scalar_trace + 3) :
+        output.lines == std::vector<std::string>(scalar_trace, scalar_trace + sizeof(scalar_trace) / sizeof(*scalar_trace)) :
         result == FVM_EXCEPTION && probe.stops == 7 && output.lines.size() == 1 &&
         output.lines[0] == "debug 12" && failure(context, probe);
     std::printf("ABC source %s mode %d on %s, %u stops, result %d, %s\n",

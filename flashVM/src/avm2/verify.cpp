@@ -4,10 +4,29 @@
  */
 #include "instruction_decode.hpp"
 #include "abc_ids.h"
+#include <algorithm>
 
 namespace
 {
 using namespace fvm_avm2;
+
+
+/* EN: Order local declarations for lookup by register and current byte offset.
+ * RU: Упорядочить объявления для поиска по регистру и смещению команды. */
+bool local_before(const DebugLocal &a, const DebugLocal &b)
+{
+    return a.slot < b.slot || (a.slot == b.slot && a.offset < b.offset);
+}
+
+
+/* EN: Check whether metadata fits while the verifier's temporary tables are live.
+ * RU: Проверить лимит для метаданных с учётом временных таблиц верификатора. */
+bool fits_metadata(const Linker &linker, size_t temporary, size_t size)
+{
+    const size_t retained = plan_size(linker.movie);
+    return retained <= linker.limit && temporary <= linker.limit - retained &&
+        size <= linker.limit - retained - temporary;
+}
 
 
 /* EN: Stack heights at an instruction entry, or unseen for an unreached entry.
@@ -237,6 +256,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     fvm_detail::vector<Record> records;
     size_t file = 0;
     unsigned int source = 0;
+    method.debug_locals = movie.debug_locals.size();
     while (reader.offset() < body.code_size)
     {
         Record record;
@@ -254,7 +274,21 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
         {
             method.outer_required = record.op.index + 1;
         }
-        if (record.op.opcode == DebugFile)
+        if (record.op.opcode == Debug)
+        {
+            if (record.op.index)
+            {
+                if (!fits_metadata(linker, temporary, sizeof(DebugLocal)))
+                {
+                    return FVM_OUT_OF_MEMORY;
+                }
+                const DebugLocal local = {block.constants.strings[record.op.index], record.op.offset,
+                    static_cast<unsigned int>(record.op.arguments)};
+                movie.debug_locals.push_back(local);
+            }
+            record.op.opcode = Nop;
+        }
+        else if (record.op.opcode == DebugFile)
         {
             if (file != record.op.index)
             {
@@ -271,9 +305,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
             }
             else
             {
-                const size_t retained = plan_size(movie);
-                if (retained > linker.limit || temporary > linker.limit - retained ||
-                    sizeof(SourceLocation) > linker.limit - retained - temporary)
+                if (!fits_metadata(linker, temporary, sizeof(SourceLocation)))
                 {
                     return FVM_OUT_OF_MEMORY;
                 }
@@ -288,6 +320,11 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
         }
         record.op.source = source;
         records.push_back(record);
+    }
+    method.debug_count = movie.debug_locals.size() - method.debug_locals;
+    if (method.debug_count > 1)
+    {
+        std::sort(movie.debug_locals.begin() + method.debug_locals, movie.debug_locals.end(), local_before);
     }
     const FVM_Result flow = link_control_flow(linker, block, body, method, records, temporary);
     if (flow != FVM_OK)

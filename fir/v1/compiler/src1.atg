@@ -349,25 +349,45 @@ PRODUCTIONS
   /* Scalar AS3 reuses the typed CFG used by the Limbo numerics. */
   Statement =
                                                                         (.
-                                                                            int name = 0, value = 0, op = 0;
-                                                                            SourceMark target;
+                                                                            int value = 0;
                                                                             source_statement();
-                                                                            if (Sym != ifSym && Sym != whileSym)
+                                                                            if (Sym != ifSym && Sym != whileSym && Sym != forSym)
                                                                                 fir_source_statement_line(S_NextLine);
                                                                         .)
     (
         "trace" "(" Expression<&value> ")" ";"                          (. source_trace(value); .)
         | IF(source_as3_profile() && Sym==ifSym) FlowIf
         | IF(source_as3_profile() && Sym==whileSym) TableWhile
+        | IF(source_as3_profile() && Sym==forSym) NumericFor
         | IF(source_as3_profile() && (Sym==breakSym || Sym==continueSym)) LoopTransfer
         | IF(AsincAhead()) UnsupportedAsinc
         | ASDeclaration ";"
-        | Name<&name>                                                   (. target = source_mark(); .)
-        AssignmentOperator<&op> Expression<&value> ";"                  (.
-                                                                            source_restore(target);
-                                                                            source_assign(name, value, op);
-                                                                        .)
+        | ASAssignment ";"
         | ";"
+    )
+  .
+
+  /* EN: Share updates of existing scalar bindings between statements and for headers.
+   * RU: Использовать одно правило обновления скаляров в операторах и заголовках for. */
+  ASAssignment =
+    (.
+        int name, value, op, direction;
+        SourceMark target, operation;
+    .)
+    Name<&name> (. target = source_mark(); .)
+    (
+        IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym))
+        TableIncrementOperator<&direction>
+        (.
+            operation = source_mark();
+            source_restore(target);
+            source_numeric_increment(name, direction, operation);
+        .)
+        | AssignmentOperator<&op> (. operation = source_mark(); .) Expression<&value>
+        (.
+            source_restore(target);
+            source_assign_at(name, value, op, operation);
+        .)
     )
   .
 
@@ -1267,6 +1287,7 @@ PRODUCTIONS
     (.
         source_restore(operation);
         control = source_for_begin();
+        if (source_as3_profile()) fir_source_statement_line(S_NextLine);
     .)
     [ FlowCondition<&condition> (. has_condition = 1; .) ] ";"
     (.
@@ -1326,6 +1347,7 @@ PRODUCTIONS
   /* The immutable profile chooses one clause parser without rescanning input. */
   FlowForClause =
     IF(source_table_profile()) TableForClause
+    | IF(source_as3_profile()) (. fir_source_statement_line(S_NextLine); .) ASAssignment
     | NumericBinding<0>
   .
 

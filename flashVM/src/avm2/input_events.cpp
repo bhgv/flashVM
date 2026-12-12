@@ -11,6 +11,7 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/stage_update.hpp"
+#include "../standard/text_edit.hpp"
 
 namespace fvm_avm2
 {
@@ -164,8 +165,8 @@ FVM_Result deliver_focus(FVM_Object *target, FVM_Object *related, LoaderEvent id
     FVM_ObjectRootScope retained(target->owner, event);
     event->indexed[EventClass] = number(NativeFocusEvent);
     event->indexed[InputRelated] = object(related);
-    fvm_value_boolean(&event->indexed[InputShift], target->owner->keyboard.down[FVM_KEY_SHIFT]);
-    if (allowed)
+    fvm_value_boolean(&event->indexed[InputShift], id != MouseFocusChange && target->owner->keyboard.down[FVM_KEY_SHIFT]);
+    if (id == KeyFocusChange)
     {
         event->indexed[InputKey] = number(FVM_KEY_TAB);
     }
@@ -175,6 +176,41 @@ FVM_Result deliver_focus(FVM_Object *target, FVM_Object *related, LoaderEvent id
         *allowed = !(event_flags(*event) & FVM_AVM2_EVENT_CANCELLED);
     }
     return delivered;
+}
+
+
+/* [GC:] EN: Select the nearest eligible recipient of a press, or clear focus on a miss.
+ * RU: Найти ближайшего допустимого получателя фокуса при нажатии либо снять фокус при промахе. */
+FVM_Result mouse_focus(FVM_Object &stage, FVM_Object *target, FVM_ExecutionWorkScope &work)
+{
+    FVM_Context *context = stage.owner;
+    FVM_Object *before = 0;
+    FVM_Result result = input_focus(stage, before);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope before_root(context, before);
+    const unsigned long revision = context->keyboard_focus_revision;
+    FVM_Object *next = 0;
+    result = pointer_focus_target(stage, target, work, next);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (before == next || context->keyboard_focus_revision != revision || (next && !attached_to_stage(next)))
+    {
+        return FVM_OK;
+    }
+    FVM_ObjectRootScope next_root(context, next);
+    bool allowed = true;
+    result = deliver_focus(before ? before : &stage, next, MouseFocusChange, work, 0, 0, &allowed);
+    if (result != FVM_OK || !allowed || context->keyboard_focus_revision != revision ||
+        (next && !attached_to_stage(next)))
+    {
+        return result;
+    }
+    return fvm_selection_focus_clip(context, next);
 }
 }
 
@@ -229,6 +265,10 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
         }
     }
     const LoaderEvent id = wheel ? MouseWheel : down ? MouseDown : up ? MouseUp : MouseMove;
+    if (result == FVM_OK && down && (target == stage || attached_to_stage(target)))
+    {
+        result = mouse_focus(*stage, target, work);
+    }
     if (result == FVM_OK)
     {
         result = deliver_mouse(*target, id, 0, pointer, work);

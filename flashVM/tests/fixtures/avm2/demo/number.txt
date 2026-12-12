@@ -1,0 +1,4 @@
+integer|77|63|-255|1295|42
+decimal|5|2|0|true|1.25
+check|false|true|true|true|true|false|false
+arity|1063

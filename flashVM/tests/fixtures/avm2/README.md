@@ -412,12 +412,13 @@ native resize, capture and bubble phases, tree edits during delivery
 and default cancellation. Both engines check the same expected trace.
 [Reference](../../../doc/AVM2_SCENES_EVENTS.md)
 
-The script also builds the Input, Lifecycle, AuthoredEvents and LoaderEvents
+The script also builds the Input, Focus, Lifecycle, AuthoredEvents and LoaderEvents
 movies. Pass the output directory to
 [`flashvm_tests_avm2_input`](../../avm2_input.cpp). It drives the public input
 entry points, projects placement/move/removal tags and loads a movie from a
 test VFS. Each source is compiled with and without optimization. Both engines
 compare the traces. JIT builds also check native entries and fallback counts.
+[FocusMovie.as](demo/FocusMovie.as) checks pointer focus transfer, veto and redirection.
 
 ## Bitmaps and timers
 
@@ -482,7 +483,9 @@ The [scalar operator fixture](scalar/operators.as) can be built through
 the IDE host driver with AS3 and `--swf9`. The unoptimized FWS and optimized
 CWS must print the same lines as [operators.txt](scalar/operators.txt).
 Pass each expected text and SWF pair to `flashvm_tests_avm2_scalar_build`.
-[FIR workflow](../../../../fir/v1/doc/fir1_abc.md)## Memory Loader and source debugging
+[FIR workflow](../../../../fir/v1/doc/fir1_abc.md)
+
+## Memory Loader and source debugging
 
 Run [build-loader-bytes.sh](build-loader-bytes.sh) with an output directory
 and the Flex environment used above. Pass the resulting
@@ -495,6 +498,17 @@ compiler and run it alongside [control.as](scalar/control.as).
 It emits the SWF 9 bytes as hex through the native compiler service.
 Pass the Flex and decoded DisVM movies to
 [`flashvm_tests_avm2_source_debug`](../../avm2_source_debug.cpp).
+
+## Filters and numeric functions
+
+The same script builds [FiltersMovie.as](demo/FiltersMovie.as) and
+[NumberMovie.as](demo/NumberMovie.as). Pass the `Filters-*.swf` files to
+`flashvm_tests_avm2_bitmaps` after `--filters`. The test checks pixels,
+copying of filter values and the cache setting after removing the filters.
+Pass [number.txt](demo/number.txt) and `Number-true.swf` as a pair to
+`flashvm_tests_avm2_scalar_build` and repeat for `Number-false.swf`.
+This covers parsed prefixes, embedded NUL, radix and argument count errors
+in both execution modes.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

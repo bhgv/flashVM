@@ -3,6 +3,7 @@
  * RU: Сравнить события ввода и жизненного цикла SWF 9 в обоих режимах.
  */
 #include "avm2_fixture.hpp"
+#include "flashvm/clip_actions.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/jit.h"
@@ -26,8 +27,8 @@ const char *const InputTrace[] = {
     "mask|true", "focus-event|focusIn|true|false|3", "focus-event|focusOut|true|true|3",
     "focus-event|focusIn|false|false|3", "focus-event|focusOut|false|false|3", "focus-event|focusIn|true|true|3",
     "focus|true", "probe|28|15|true|true", "local|32",
-    "keyDown|65|97|true|true|3", "masked|true", "over|true", "move|false|3", "capture|1|true|true",
-    "down|36|22|8|12|true|true|true", "wheel|-3|true", "up|false", "click|2", "focus-event|focusOut|true|false|3",
+    "keyDown|65|97|true|true|3", "masked|true", "over|true", "move|false|3", "focus-event|focusOut|true|false|3",
+    "capture|1|true|true", "down|36|22|8|12|true|true|true", "wheel|-3|true", "up|false", "click|2",
     "bubble|3|true",
     "out|true", "move|true|2", "keyUp|65|97|true|false|2", "capture|1|false|true"
 }; /* Expected trace of the real host transitions and a script-created event. */
@@ -47,6 +48,15 @@ const char *const AuthoredTrace[] = {
 const char *const LoaderTrace[] = {
     "loader-added|true", "loader-init|1", "loader-removed|true", "loader-stage|true", "loader-unload|true"
 }; /* Expected display events around the existing LoaderInfo notifications. */
+
+
+const char *const FocusTrace[] = {
+    "change|first|second|true|true|true", "press|second|first",
+    "change|first|second|true|true|true", "focusOut|first|second", "focusIn|second|first", "press|second|second",
+    "change|second|-|true|true|true", "focusOut|second|-", "press|stage|-",
+    "change|stage|first|true|true|true", "focusIn|first|-", "press|first|first",
+    "change|first|second|true|true|true", "focusOut|first|other", "focusIn|other|first", "press|second|other"
+}; /* Expected press, veto, focus, clearing and explicit listener redirection. */
 
 
 /* EN: Serve the fixture child from an immutable in-memory mount.
@@ -191,6 +201,25 @@ bool input(FVM_Context *context)
 }
 
 
+/* EN: Drive both input entry points used by the desktop player.
+ * RU: Доставить события через обе точки входа настольного плеера. */
+bool focus(FVM_Context *context, FVM_Object *root)
+{
+    const int points[][2] = {{62, 16}, {64, 16}, {160, 90}, {14, 14}, {66, 16}};
+    for (size_t i = 0; i < sizeof(points) / sizeof(*points); ++i)
+    {
+        if (fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, points[i][0], points[i][1]) != FVM_OK ||
+            fvm_movieclip_dispatch_input(context, root, FVM_CLIP_EVENT_MOUSE_DOWN) != FVM_OK ||
+            fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, points[i][0], points[i][1]) != FVM_OK ||
+            fvm_movieclip_dispatch_input(context, root, FVM_CLIP_EVENT_MOUSE_UP) != FVM_OK)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
 /* EN: Select the driving sequence and reference trace to apply to one movie.
  * RU: Выбрать действия хоста и контрольный вывод для одного фильма. */
 enum Case
@@ -198,7 +227,8 @@ enum Case
     Input,   /* Host keyboard, pointer, focus and wheel transitions. */
     Script,  /* Synchronous mutations of the AS3 display list. */
     Authored, /* Native placement, movement and removal on a three-frame timeline. */
-    Loader    /* A VFS-backed child attach and unload. */
+    Loader,   /* A VFS-backed child attach and unload. */
+    Focus     /* Native focus transfer during pointer presses. */
 };
 
 
@@ -244,7 +274,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &fil
         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
         (kind != Loader || fvm_swf_set_library_reader(context, "/fixture/root.swf", read_child, 0) == FVM_OK);
     FVM_Result status = ready ? start(context, image, output) : FVM_ERROR;
-    if (status == FVM_OK && kind == Input && !input(context))
+    if (status == FVM_OK && ((kind == Input && !input(context)) ||
+                           (kind == Focus && !focus(context, output.root))))
     {
         status = FVM_ERROR;
     }
@@ -252,15 +283,15 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &fil
     {
         status = fvm_movieclip_advance(context, output.root, 2);
     }
-    const char *const *expected = kind == Input ? InputTrace : kind == Script ? ScriptTrace :
-        kind == Authored ? AuthoredTrace : LoaderTrace;
-    const size_t count = kind == Input ? sizeof(InputTrace) / sizeof(*InputTrace) :
-        kind == Script ? sizeof(ScriptTrace) / sizeof(*ScriptTrace) :
-        kind == Authored ? sizeof(AuthoredTrace) / sizeof(*AuthoredTrace) : sizeof(LoaderTrace) / sizeof(*LoaderTrace);
+    const char *const *traces[] = {InputTrace, ScriptTrace, AuthoredTrace, LoaderTrace, FocusTrace};
+    const size_t counts[] = {sizeof(InputTrace) / sizeof(*InputTrace), sizeof(ScriptTrace) / sizeof(*ScriptTrace),
+        sizeof(AuthoredTrace) / sizeof(*AuthoredTrace), sizeof(LoaderTrace) / sizeof(*LoaderTrace),
+        sizeof(FocusTrace) / sizeof(*FocusTrace)};
+    const char *const *expected = traces[kind];
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const bool passed = status == FVM_OK && output.lines == std::vector<std::string>(expected, expected + count) &&
+    const bool passed = status == FVM_OK && output.lines == std::vector<std::string>(expected, expected + counts[kind]) &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries);
@@ -293,7 +324,7 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
-    const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents"};
+    const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents", "Focus"};
     const char *const suffixes[] = {"-true.swf", "-false.swf"};
     bool passed = canonical(runtime);
     for (size_t i = 0; argc == 2 && i < sizeof(modes) / sizeof(*modes); ++i)

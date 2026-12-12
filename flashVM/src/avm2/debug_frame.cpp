@@ -53,6 +53,12 @@ DebugFrame::DebugFrame(FVM_Context *context, const FVM_AVM2Movie &movie, const M
         frame->embedded_source = source;
         frame->registers = locals;
         frame->register_count = static_cast<unsigned int>(method.locals);
+        if (method.debug_count)
+        {
+            frame->embedded_register = register_name;
+            frame->embedded_register_limit = method.locals < FVM_ABC_DEBUG_LOCAL_LIMIT ?
+                frame->register_count : FVM_ABC_DEBUG_LOCAL_LIMIT;
+        }
         frame->receiver = locals[0].type == FVM_VALUE_OBJECT ? locals[0].object : 0;
         frame->jit = native != 0;
         frame->machine = native ? native->memory : 0;
@@ -130,6 +136,46 @@ FVM_Result DebugFrame::source(const void *frame, unsigned long offset, FVM_Debug
     position.source_size = fvm_value_string_size(&location.file);
     position.line = location.line;
     *out = position;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See debug_frame.hpp. / См. debug_frame.hpp. */
+FVM_Result DebugFrame::register_name(const void *frame, unsigned long offset, unsigned int slot,
+                                     const char **name, size_t *length)
+{
+    const DebugFrame &active = *static_cast<const DebugFrame *>(frame);
+    if (offset >= active.method_.code_size || !active.method_.debug_count)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const DebugLocal *locals = active.movie_.debug_locals.begin() + active.method_.debug_locals;
+    size_t low = 0, high = active.method_.debug_count;
+    while (low < high)
+    {
+        const size_t middle = low + (high - low) / 2;
+        const DebugLocal &local = locals[middle];
+        if (local.slot < slot || (local.slot == slot && local.offset <= offset))
+        {
+            low = middle + 1;
+        }
+        else
+        {
+            high = middle;
+        }
+    }
+    if (!low || locals[low - 1].slot != slot)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const FVM_Value &text = locals[low - 1].name;
+    const size_t size = fvm_value_string_size(&text);
+    if (!size)
+    {
+        return FVM_NOT_FOUND;
+    }
+    *name = text.string;
+    *length = size;
     return FVM_OK;
 }
 }

@@ -25,13 +25,29 @@ and a shape with a bitmap fill can share the same source. Pixel writes request
 presentation. A source change on one `Bitmap` replaces its retained image
 path and leaves other consumers with their existing source.
 
-Typed ColorTransform, filters, locking, ByteArray pixel transfers, additional
+Typed ColorTransform, other filter classes, locking, ByteArray pixel transfers, additional
 BitmapData methods, Bitmap subclasses from `SymbolClass`, image Loader support
 and native AS3 text and media are open.
 [Value bindings](../src/avm2/bitmap_values.cpp) ·
 [Display binding](../src/avm2/bitmap_display.cpp) ·
 [Graphics](../src/avm2/graphics.cpp) ·
 [Native raster storage](../src/standard/bitmap_state.hpp)
+
+## Filters
+
+`BlurFilter(blurX = 4, blurY = 4, quality = 1)` stores radii in pixels and
+the pass count. `ColorMatrixFilter(matrix = null)` uses twenty RGBA
+coefficients. The default matrix is the identity. Both types return an
+independent copy from `clone()`.
+
+Assigning `DisplayObject.filters` copies the list and its parameters into
+native scene data. Reading it returns a separate `Array` of filter copies.
+`cacheAsBitmap` reports true with active filters. Assigning `[]` or `null`
+clears filters and restores the explicit cache setting.
+`BitmapData.applyFilter(source, sourceRect, destPoint, filter)` writes the
+filtered region into the destination bitmap. `generateFilterRect(sourceRect,
+filter)` returns the bounds of the result.
+[Bindings](../src/avm2/filters.cpp) · [Scene storage](../src/standard/clip_filters.cpp) · [Pixel test](../tests/avm2_bitmaps.cpp)
 
 ## Geometry
 

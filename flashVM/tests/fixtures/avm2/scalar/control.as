@@ -22,3 +22,17 @@ if (0 / 0) {
 } else {
     trace(42);
 }
+for (index = 4; index > 0; index--) {
+    if (index == 3) {
+        continue;
+    }
+    sum += index;
+}
+for (; index < 3; index++) {
+    if (index == 2) {
+        break;
+    }
+    sum += index;
+}
+trace(sum);
+trace(index);

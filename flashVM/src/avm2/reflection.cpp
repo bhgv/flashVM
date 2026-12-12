@@ -7,6 +7,7 @@
 #include "bound_method.hpp"
 #include "builtin_names.hpp"
 #include "host_bindings.hpp"
+#include "filters.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -45,6 +46,9 @@ const NativeName Names[] = {
     {NativeInt, "int", NativeObject}, {NativeUInt, "uint", NativeObject},
     {NativeString, "String", NativeObject}, {NativeBoolean, "Boolean", NativeObject},
     {NativeBitmapData, "flash.display::BitmapData", NativeObject},
+    {NativeBitmapFilter, "flash.filters::BitmapFilter", NativeObject},
+    {NativeBlurFilter, "flash.filters::BlurFilter", NativeBitmapFilter},
+    {NativeColorMatrixFilter, "flash.filters::ColorMatrixFilter", NativeBitmapFilter},
     {NativeBitmap, "flash.display::Bitmap", NativeDisplayObject},
     {NativeShape, "flash.display::Shape", NativeDisplayObject},
     {NativeEventDispatcher, "flash.events::EventDispatcher", NativeObject},
@@ -93,6 +97,11 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
         if (id != NoNative)
         {
             return id;
+        }
+        const GlobalNative filter = filter_value_id(context, value);
+        if (filter != NoNative)
+        {
+            return filter;
         }
         if (value.object && value.object->resource_kind == FVM_RESOURCE_ARRAY)
         {

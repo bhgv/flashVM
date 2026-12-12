@@ -26,7 +26,8 @@ package bridge
             StaticCellRelay.wire = wire;
             var own:Ref = new Ref(4);
             var change:ICellChange = new CellChange();
-            wire.send(own);
+            var send:Function = wire.send;
+            send(own);
             wire.recv();
             wire.send(change.increase(own, 1));
             setTimeout(queueReply, 1, wire.recv() as Ref);

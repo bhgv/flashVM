@@ -191,10 +191,25 @@ class Activation
     FVM_Result scalar_class_call(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Construct a typed filter through the shared native factory.
+     * RU: Создать типизированный фильтр через общий нативный конструктор. */
+    FVM_Result construct_filter(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Coerce and set a writable filter property.
+     * RU: Преобразовать значение и записать доступное свойство фильтра. */
+    FVM_Result write_filter(FVM_Object &filter, GlobalNative id, const FVM_Value &key, FVM_Value value);
+
+
     /* [GC:] EN: Call a core method with rooted arguments, or return NOT_FOUND before dispatch.
      * RU: Вызвать встроенный метод с удерживаемыми аргументами либо вернуть NOT_FOUND до вызова. */
     FVM_Result call_core_member(const FVM_Value &receiver, const FVM_Value &key,
                                 size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Run a global Number utility using ordinary AVM2 coercion.
+     * RU: Выполнить глобальную числовую функцию со штатным приведением AVM2. */
+    FVM_Result call_number_utility(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* [GC:] EN: Call Math using AVM2 conversion of its rooted arguments.

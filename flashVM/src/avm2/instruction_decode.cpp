@@ -170,12 +170,17 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case Debug:
     {
         unsigned long extra;
-        if (!reader.byte(byte) || !reader.number(value) || value >= constants.strings.size() ||
+        unsigned int kind;
+        if (!reader.byte(kind) || !reader.number(value) || value >= constants.strings.size() ||
             !reader.byte(byte) || !reader.number(extra))
         {
             return FVM_INVALID_ARGUMENT;
         }
-        record.op.opcode = Nop;
+        if (kind == FVM_ABC_DEBUG_LOCAL && value && byte + 1U < body.local_count)
+        {
+            record.op.index = value;
+            record.op.arguments = byte + 1U; /* The compressed register operand omits the receiver. */
+        }
         return FVM_OK;
     }
     case DebugLine:

@@ -77,6 +77,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 {
     return load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
+        load_name(name, "filters") || load_name(name, "cacheAsBitmap") ||
         bitmap_display_property(name) || has_text_property(clip, name) ||
         load_name(name, "graphics") || input_property(name) || tab_property(name) ||
         (movieclip && has_timeline_property(name)) ||
@@ -91,6 +92,10 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (movieclip && has_timeline_property(name))
     {
         return read_timeline_property(*clip, name, work, out);
+    }
+    if (load_name(name, "filters") || load_name(name, "cacheAsBitmap"))
+    {
+        return fvm_object_get_bytes(context, clip, name.string, fvm_value_string_size(&name), &out);
     }
     if (load_name(name, "graphics"))
     {
@@ -171,6 +176,13 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value)
 {
+    const bool filters = load_name(name, "filters");
+    if (filters || load_name(name, "cacheAsBitmap"))
+    {
+        FVM_Value converted = value;
+        const FVM_Result result = coerce(context, converted, filters ? ArrayType : BooleanType);
+        return result == FVM_OK ? fvm_object_set_bytes(context, clip, name.string, fvm_value_string_size(&name), &converted) : result;
+    }
     if (has_text_property(clip, name))
     {
         return write_text_property(*clip, name, value);

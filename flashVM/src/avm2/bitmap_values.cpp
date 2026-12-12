@@ -51,6 +51,8 @@ const AssetMethod Methods[] = {
     {"threshold", BitmapDataType, 5, 8, {BitmapDataType, RectangleType, PointType, StringType, UIntType, UIntType, UIntType, BooleanType}, true},
     {"merge", BitmapDataType, 7, 7, {BitmapDataType, RectangleType, PointType, UIntType, UIntType, UIntType, UIntType}, true},
     {"noise", BitmapDataType, 1, 5, {IntType, UIntType, UIntType, UIntType, BooleanType}, true},
+    {"applyFilter", BitmapDataType, 4, 4, {BitmapDataType, RectangleType, PointType, BitmapFilterType}, true},
+    {"generateFilterRect", BitmapDataType, 2, 2, {RectangleType, BitmapFilterType}, false},
     {"draw", BitmapDataType, 1, 6, {BitmapDrawableType, MatrixType, ObjectType, StringType, RectangleType, BooleanType}, true},
     {"clone", BitmapDataType, 0, 0, {AnyType}, false},
     {"dispose", BitmapDataType, 0, 0, {AnyType}, true},

@@ -78,7 +78,10 @@ enum Type
     TextFormatType,    /* Native text layout format or null. */
     FocusEventType,    /* Native FocusEvent or null. */
     XmlType,           /* Managed E4X XML or null. */
-    XmlListType        /* Managed E4X XMLList or null. */
+    XmlListType,       /* Managed E4X XMLList or null. */
+    BitmapFilterType,  /* Native filter base or null. */
+    BlurFilterType,    /* Native BlurFilter or null. */
+    ColorMatrixFilterType /* Native ColorMatrixFilter or null. */
 };
 
 

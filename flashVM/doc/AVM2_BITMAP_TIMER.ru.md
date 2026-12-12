@@ -27,13 +27,29 @@
 меняется сохранённый контур изображения этого узла, остальные узлы продолжают
 использовать прежний источник.
 
-В плане остаются типизированный ColorTransform, фильтры, блокировка
+В плане остаются типизированный ColorTransform, другие фильтры, блокировка
 обновления, обмен пикселями через ByteArray, дополнительные методы BitmapData,
 классы растров из `SymbolClass`, Loader для изображений, текст и медиа AS3.
 [Привязка значений](../src/avm2/bitmap_values.cpp) ·
 [Привязка Bitmap](../src/avm2/bitmap_display.cpp) ·
 [Graphics](../src/avm2/graphics.cpp) ·
 [Хранилище пикселей](../src/standard/bitmap_state.hpp)
+
+## Фильтры
+
+`BlurFilter(blurX = 4, blurY = 4, quality = 1)` хранит радиусы в пикселях
+и число проходов. `ColorMatrixFilter(matrix = null)` использует 20
+коэффициентов RGBA. `null` при создании даёт единичную матрицу.
+`clone()` возвращает независимую копию обоих типов.
+
+Присваивание `DisplayObject.filters` копирует список и параметры в
+нативные данные сцены. Чтение возвращает отдельный `Array` с копиями
+фильтров. С активным фильтром `cacheAsBitmap` возвращает `true`.
+Присваивание `[]` или `null` снимает фильтры и восстанавливает явное
+значение кэширования. `BitmapData.applyFilter(source, sourceRect, destPoint, filter)`
+обрабатывает указанный прямоугольник в целевой карте пикселей.
+`generateFilterRect(sourceRect, filter)` возвращает область результата.
+[Привязки](../src/avm2/filters.cpp) · [Сцена](../src/standard/clip_filters.cpp) · [Проверка пикселей](../tests/avm2_bitmaps.cpp)
 
 ## Геометрия
 

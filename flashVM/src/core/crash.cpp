@@ -450,6 +450,8 @@ FVM_CrashScope::FVM_CrashScope(FVM_Context *c,
     frame_.source_image = 0;
     frame_.source_data = 0;
     frame_.embedded_source = 0;
+    frame_.embedded_register = 0;
+    frame_.embedded_register_limit = 0;
     frame_.source_mark = false;
     frame_.argc = argc;
     frame_.argv = argv;
@@ -934,7 +936,32 @@ fvm_crash_local(FVM_Context *c, size_t frame, size_t index, const char **name, s
         return FVM_INVALID_ARGUMENT;
     }
     FVM_CrashActivation *f = live(c, frame);
-    if (!f || !f->activation)
+    if (!f)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (f->embedded_register)
+    {
+        const unsigned long offset = frame ? f->offset : c->debug_offset;
+        for (unsigned int slot = 1; slot < f->embedded_register_limit; ++slot)
+        {
+            const char *label = 0;
+            size_t length = 0;
+            if (f->embedded_register(f->source_data, offset, slot, &label, &length) == FVM_OK)
+            {
+                if (!index)
+                {
+                    *name = label;
+                    *size = length;
+                    *out = f->registers[slot];
+                    return FVM_OK;
+                }
+                --index;
+            }
+        }
+        return FVM_NOT_FOUND;
+    }
+    if (!f->activation)
     {
         return FVM_NOT_FOUND;
     }

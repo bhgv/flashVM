@@ -12,13 +12,15 @@ struct FVM_CrashActivation
 {
     FVM_CrashActivation *previous;      /* Suspended caller link. */
     const fvm_detail::string *name;     /* Borrowed call label. */
-    const unsigned char *source;        /* Borrowed immutable AVM1 source. */
+    const unsigned char *source;        /* Borrowed immutable AVM1 or ABC bytecode. */
     size_t source_size;                 /* Source body size. */
     const FVM_DebugOrigin *block_origin; /* Borrowed exact range for a stored root action block. */
     mutable size_t source_origin;       /* SWF byte offset or sentinel, cached by the frame's owner. */
     mutable const FVM_DebugSourceData *source_image; /* Cached canonical map borrowed from the active catalog. */
     const void *source_data;            /* Optional borrowed embedded bytecode source map. */
-    FVM_Result (*embedded_source)(const void *, unsigned long, FVM_DebugSourcePosition *);
+    FVM_Result (*embedded_source)(const void *, unsigned long, FVM_DebugSourcePosition *); /* Bytecode position lookup. */
+    FVM_Result (*embedded_register)(const void *, unsigned long, unsigned int, const char **, size_t *); /* Named slot lookup. */
+    unsigned int embedded_register_limit; /* Exclusive upper bound of named slots. */
     bool source_mark;                   /* This embedded instruction starts a source line. */
     unsigned int argc;                  /* Supplied arguments, independent of parameter binding mutation. */
     const FVM_Value *argv;              /* [GC:] Existing rooted invocation arguments. */

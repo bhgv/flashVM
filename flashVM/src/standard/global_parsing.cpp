@@ -37,21 +37,28 @@ bool space(unsigned long cp)
 }
 
 
-/* Compute and return skip space. */
-const char *skip_space(const char *text, size_t size)
+/* EN: Advance past leading Unicode spaces under the caller's optional work budget.
+ * RU: Пропустить начальные пробелы Unicode с учётом бюджета вызывающего кода. */
+FVM_Result skip_space(const FVM_Value &text, const char *&start, FVM_ExecutionWorkScope *work)
 {
+    const size_t size = fvm_string_size(text);
     size_t offset = 0;
     while (offset < size)
     {
         size_t next = offset;
         unsigned long cp = 0;
-        if (fvm_utf8_read(text, size, &next, &cp) != FVM_UTF8_OK || !space(cp))
+        if (fvm_utf8_read(text.string, size, &next, &cp) != FVM_UTF8_OK || !space(cp))
         {
             break;
         }
+        if (work && work->step() != FVM_OK)
+        {
+            return FVM_ERROR;
+        }
         offset = next;
     }
-    return text + offset;
+    start = text.string + offset;
+    return FVM_OK;
 }
 
 
@@ -71,6 +78,31 @@ int digit(unsigned char c)
         return c - 'A' + FVM_PARSING_LETTER_DIGIT_FIRST;
     }
     return -1;
+}
+
+
+/* EN: Consume the longest digit run and optionally accumulate its value.
+ * RU: Прочитать максимальную последовательность цифр и при необходимости вычислить её значение. */
+FVM_Result digits(const char *&current, const char *end, unsigned int radix,
+                  FVM_ExecutionWorkScope *work, double *value = 0)
+{
+    for (; current < end; ++current)
+    {
+        const int n = digit(static_cast<unsigned char>(*current));
+        if (n < 0 || static_cast<unsigned int>(n) >= radix)
+        {
+            break;
+        }
+        if (work && work->step() != FVM_OK)
+        {
+            return FVM_ERROR;
+        }
+        if (value)
+        {
+            *value = *value * radix + n;
+        }
+    }
+    return FVM_OK;
 }
 
 
@@ -292,37 +324,42 @@ fvm_builtin_parse_int(FVM_Context *c, FVM_Object *, unsigned int count, const FV
         }
         radix = integer_radix(radix);
     }
-    if (radix && (radix < 2 || radix > 36))
-    {
-        return numeric_result(out, std::numeric_limits<double>::quiet_NaN());
-    }
+    return fvm_parse_integer_text(text, radix, true, 0, *out);
+}
 
-    /* Initialization / Инициализация локального состояния. */
-    const char *p = skip_space(text.string, fvm_string_size(text));
-    bool negative = *p == '-';
-    if (*p == '+' || *p == '-')
+
+/* EN/RU: See global_parsing.hpp. / См. global_parsing.hpp. */
+FVM_Result fvm_parse_integer_text(const FVM_Value &text, double radix, bool legacy_octal,
+                                  FVM_ExecutionWorkScope *work, FVM_Value &out)
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    if (text.type != FVM_VALUE_STRING || (radix && (radix < 2 || radix > 36)))
+    {
+        return numeric_result(&out, nan);
+    }
+    const char *p = 0;
+    const FVM_Result space_status = skip_space(text, p, work);
+    if (space_status != FVM_OK)
+    {
+        return space_status;
+    }
+    const char *end = text.string + fvm_string_size(text);
+    const bool negative = p < end && *p == '-';
+    if (p < end && (*p == '+' || *p == '-'))
     {
         ++p;
     }
-    bool hex = p[0] == '0' && (p[1] == 'x' || p[1] == 'X');
-    if (!radix)
-    {
-        radix = hex ? 16 : *p == '0' ? 8 : 10;
-    }
-    if (radix == 16 && hex)
+    const bool hex = end - p >= 2 && p[0] == '0' && (p[1] == 'x' || p[1] == 'X');
+    const unsigned int base = radix ? static_cast<unsigned int>(radix) : hex ? 16 :
+        legacy_octal && p < end && *p == '0' ? 8 : 10;
+    if (base == 16 && hex)
     {
         p += 2;
     }
-
-    /* Initialization / Инициализация локального состояния. */
-    bool any = false;
+    const char *start = p;
     double value = 0;
-    for (int d = digit((unsigned char)*p); d >= 0 && d < radix; d = digit((unsigned char)*++p))
-    {
-        any = true;
-        value = value * radix + d;
-    }
-    return numeric_result(out, any ? (negative ? -value : value) : std::numeric_limits<double>::quiet_NaN());
+    const FVM_Result status = digits(p, end, base, work, &value);
+    return status == FVM_OK ? numeric_result(&out, p == start ? nan : negative ? -value : value) : status;
 }
 
 
@@ -330,77 +367,78 @@ fvm_builtin_parse_int(FVM_Context *c, FVM_Object *, unsigned int count, const FV
 FVM_Result
 fvm_builtin_parse_float(FVM_Context *c, FVM_Object *, unsigned int count, const FVM_Value *args, FVM_Value *out, void *)
 {
-
     if (c->swf_loaded)
     {
         return loaded_parse_float(c, count, args, out);
     }
-    /* Initialization / Инициализация локального состояния. */
     FVM_Value text;
-    FVM_Result result = input_string(c, count, args, &text);
+    const FVM_Result result = input_string(c, count, args, &text);
+    return result == FVM_OK ? fvm_parse_decimal_text(c, text, 0, *out) : result;
+}
+
+
+/* EN/RU: See global_parsing.hpp. / См. global_parsing.hpp. */
+FVM_Result fvm_parse_decimal_text(FVM_Context *context, const FVM_Value &text,
+                                  FVM_ExecutionWorkScope *work, FVM_Value &out)
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    if (text.type != FVM_VALUE_STRING)
+    {
+        return numeric_result(&out, nan);
+    }
+    const char *start = 0;
+    FVM_Result result = skip_space(text, start, work);
     if (result != FVM_OK)
     {
         return result;
     }
-
-    /* Initialization / Инициализация локального состояния. */
-    const char *start = skip_space(text.string, fvm_string_size(text)), *p = start;
-    bool negative = *p == '-';
-    if (*p == '+' || *p == '-')
+    const char *p = start;
+    const char *end = text.string + fvm_string_size(text);
+    const bool negative = p < end && *p == '-';
+    if (p < end && (*p == '+' || *p == '-'))
     {
         ++p;
     }
-    if (std::strncmp(p, "Infinity", 8) == 0)
+    const char infinity[] = "Infinity";
+    if (static_cast<size_t>(end - p) >= sizeof(infinity) - 1 &&
+        std::memcmp(p, infinity, sizeof(infinity) - 1) == 0)
     {
-        return numeric_result(
-            out, negative ? -std::numeric_limits<double>::infinity() : std::numeric_limits<double>::infinity());
+        const double value = std::numeric_limits<double>::infinity();
+        return numeric_result(&out, negative ? -value : value);
     }
-    bool any = false;
-    while (*p >= '0' && *p <= '9')
+    const char *whole = p;
+    result = digits(p, end, 10, work);
+    bool any = p != whole;
+    if (result == FVM_OK && p < end && *p == '.')
     {
-        ++p;
-        any = true;
+        const char *fraction = ++p;
+        result = digits(p, end, 10, work);
+        any = any || p != fraction;
     }
-    if (*p == '.')
-    {
-        ++p;
-        while (*p >= '0' && *p <= '9')
-        {
-            ++p;
-            any = true;
-        }
-    }
-    if (!any)
-    {
-        return numeric_result(out, std::numeric_limits<double>::quiet_NaN());
-    }
-    if (*p == 'e' || *p == 'E')
+    if (result == FVM_OK && any && p < end && (*p == 'e' || *p == 'E'))
     {
         const char *exponent = p++;
-        if (*p == '+' || *p == '-')
+        if (p < end && (*p == '+' || *p == '-'))
         {
             ++p;
         }
-        const char *digits = p;
-        while (*p >= '0' && *p <= '9')
+        const char *initial = p;
+        result = digits(p, end, 10, work);
+        if (p == initial)
         {
-            ++p;
-        }
-        if (p == digits)
-        {
-            p = exponent; /* Incomplete exponent is trailing text. */
+            p = exponent;
         }
     }
-
-    /* Initialization / Инициализация локального состояния. */
-
-
-    /* Syntax is recognized here; reuse the locale-independent numeric bridge
-     * on the accepted prefix. Its documented rounding limits still apply. */
-    fvm_detail::string prefix(start, (size_t)(p - start));
+    if (result != FVM_OK || !any)
+    {
+        return result == FVM_OK ? numeric_result(&out, nan) : result;
+    }
     FVM_Value token;
-    fvm_value_string(&token, prefix.c_str());
-    double number = 0;
-    result = fvm_value_to_number(c, &token, &number);
-    return result == FVM_OK ? numeric_result(out, number) : result;
+    result = fvm_value_string_bytes(&token, start, static_cast<size_t>(p - start));
+    double value;
+    if (result == FVM_OK)
+    {
+        result = fvm_value_to_number(context, &token, &value);
+    }
+    return result == FVM_OK ? numeric_result(&out, value) : result;
 }

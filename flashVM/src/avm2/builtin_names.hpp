@@ -24,7 +24,8 @@ enum PackageFlag
     UtilsPackage = 128U,    /* flash.utils. */
     ByteArrayInterface = 256U, /* flash.utils:IDataInput or flash.utils:IDataOutput. */
     GeomPackage = 512U,    /* flash.geom. */
-    TextPackage = 1024U    /* flash.text. */
+    TextPackage = 1024U,   /* flash.text. */
+    FiltersPackage = 2048U /* flash.filters. */
 };
 
 

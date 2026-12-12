@@ -23,6 +23,11 @@ const char *const Expected[] = {
 }; /* Expected typed values and synchronous display edits. */
 
 
+const char *const FilterTrace[] = {
+    "copies|true|true|true", "pixel|true|true", "reset|true|true", "preference|true|true"
+}; /* Expected typed returns, detached values and explicit cache preferences. */
+
+
 /* EN: Report exact rendered RGBA on mismatch against the expected ARGB word.
  * RU: При несовпадении показать точные RGBA относительно ожидаемого ARGB. */
 bool sample(const unsigned char *pixels, unsigned width, unsigned x, unsigned y, unsigned long argb)
@@ -40,7 +45,7 @@ bool sample(const unsigned char *pixels, unsigned width, unsigned x, unsigned y,
 
 /* EN: Check both render paths before and after modifying and replacing the source.
  * RU: Сравнить два варианта отрисовки до и после изменения и смены источника. */
-bool render(FVM_Context *context, FVM_Object *root, unsigned int frame)
+bool render(FVM_Context *context, FVM_Object *root, unsigned int frame, bool filters)
 {
     const unsigned int width = 24, height = 16;
     unsigned char pixels[4 * width * height] = {};
@@ -55,6 +60,10 @@ bool render(FVM_Context *context, FVM_Object *root, unsigned int frame)
         std::fprintf(stderr, "Bitmap render failed with %d\n", result);
         return false;
     }
+    if (filters)
+    {
+        return sample(pixels, width, 6, 6, frame == 1 ? 0xff005522UL : 0xff225566UL);
+    }
     const unsigned long shared = frame == 1 ? 0xff112233UL : 0xffee5566UL;
     return sample(pixels, width, 4, 6, frame == 3 ? 0xff0000ffUL : shared) &&
         sample(pixels, width, 12, 4, shared) &&
@@ -64,7 +73,7 @@ bool render(FVM_Context *context, FVM_Object *root, unsigned int frame)
 
 /* EN: Run a three-tick scene with collection between ticks and native-entry verification.
  * RU: Выполнить три тика со сборкой мусора между ними и проверкой машинных входов. */
-bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bool filters)
 {
     FVM_Context *context = 0;
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -81,7 +90,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     {
         status = first_frame(image, output, context);
     }
-    bool painted = status == FVM_OK && render(context, output.root, 1);
+    bool painted = status == FVM_OK && render(context, output.root, 1, filters);
     for (unsigned int frame = 2; painted && frame <= 3; ++frame)
     {
         status = fvm_gc_collect(context, 0);
@@ -89,23 +98,24 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
         {
             status = fvm_movieclip_advance(context, output.root, 1);
         }
-        painted = status == FVM_OK && render(context, output.root, frame);
+        painted = status == FVM_OK && render(context, output.root, frame, filters);
     }
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const bool passed = painted &&
-        output.lines == std::vector<std::string>(Expected, Expected + sizeof(Expected) / sizeof(*Expected)) &&
+    const char *const *expected = filters ? FilterTrace : Expected;
+    const size_t count = filters ? sizeof(FilterTrace) / sizeof(*FilterTrace) : sizeof(Expected) / sizeof(*Expected);
+    const bool passed = painted && output.lines == std::vector<std::string>(expected, expected + count) &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries);
     if (passed)
     {
-        std::printf("AVM2 bitmaps mode %d on %s, %lu native entries\n", mode, fvm_jit_backend_name(), stats.native_entries);
+        std::printf("AVM2 %s mode %d on %s, %lu native entries\n", filters ? "filters" : "bitmaps", mode, fvm_jit_backend_name(), stats.native_entries);
     }
     else
     {
-        std::fprintf(stderr, "AVM2 bitmaps mode %d failed with %d\n", mode, status);
+        std::fprintf(stderr, "AVM2 %s mode %d failed with %d\n", filters ? "filters" : "bitmaps", mode, status);
         for (size_t i = 0; i < output.lines.size(); ++i)
         {
             std::fprintf(stderr, "%s\n", output.lines[i].c_str());
@@ -132,12 +142,18 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     bool passed = true;
+    bool filters = false;
     for (int i = 1; i < argc; ++i)
     {
+        if (std::strcmp(argv[i], "--filters") == 0)
+        {
+            filters = true;
+            continue;
+        }
         std::ifstream input(argv[i], std::ios::binary);
         const Bytes bytes((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
-        passed = verify(runtime, FVM_EXECUTION_INTERPRETER, bytes) && passed;
-        passed = verify(runtime, FVM_EXECUTION_JIT, bytes) && passed;
+        passed = verify(runtime, FVM_EXECUTION_INTERPRETER, bytes, filters) && passed;
+        passed = verify(runtime, FVM_EXECUTION_JIT, bytes, filters) && passed;
     }
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;

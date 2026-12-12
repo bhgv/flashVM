@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "host_bindings.hpp"
 #include "reflection.hpp"
+#include "global_number.hpp"
 #include "timer.hpp"
 #include <cstring>
 
@@ -77,6 +78,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         {
             return TextPackage;
         }
+        if (matches(uri, "flash.filters", sizeof("flash.filters") - 1))
+        {
+            return FiltersPackage;
+        }
     }
     return 0;
 }
@@ -147,6 +152,10 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {
             out.native = NativeMath;
         }
+        else if (out.native == NoNative)
+        {
+            out.native = number_utility(text);
+        }
     }
     struct ClassName
     {
@@ -156,6 +165,9 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         Type type;           /* Reference coercion, or AnyType for an unimplemented type. */
     };
     const ClassName classes[] = {
+        {FiltersPackage, "BitmapFilter", NativeBitmapFilter, BitmapFilterType},
+        {FiltersPackage, "BlurFilter", NativeBlurFilter, BlurFilterType},
+        {FiltersPackage, "ColorMatrixFilter", NativeColorMatrixFilter, ColorMatrixFilterType},
         {UtilsPackage, "ByteArray", NativeByteArray, ByteArrayType},
         {UtilsPackage, "Timer", NativeTimer, TimerType},
         {UtilsPackage, "Endian", NativeEndian, AnyType},

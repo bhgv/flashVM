@@ -97,7 +97,14 @@ enum GlobalNative
     NativeXmlList,            /* Global E4X XMLList class. */
     NativeGetDefinitionByName,      /* flash.utils.getDefinitionByName. */
     NativeGetQualifiedClassName,   /* flash.utils.getQualifiedClassName. */
-    NativeGetQualifiedSuperclassName /* flash.utils.getQualifiedSuperclassName. */
+    NativeGetQualifiedSuperclassName, /* flash.utils.getQualifiedSuperclassName. */
+    NativeParseInt,             /* Global parseInt. */
+    NativeParseFloat,           /* Global parseFloat. */
+    NativeIsNaN,                /* Global isNaN. */
+    NativeIsFinite,             /* Global isFinite. */
+    NativeBitmapFilter,         /* flash.filters.BitmapFilter. */
+    NativeBlurFilter,           /* flash.filters.BlurFilter. */
+    NativeColorMatrixFilter     /* flash.filters.ColorMatrixFilter. */
 };
 
 

@@ -94,8 +94,14 @@ Writing `Stage.focus` delivers `FocusEvent.FOCUS_OUT` and `FOCUS_IN`
 with the old and new endpoints. Tab and Shift+Tab use the native traversal
 order and read `tabEnabled`, `tabIndex` and `tabChildren`. A
 `FocusEvent.KEY_FOCUS_CHANGE` listener can cancel the transition. A nested
-focus change takes precedence over the pending Tab. General mouse focus,
-physical key locations, IME, roll events and double-click remain open.
+focus change takes precedence over the pending Tab. A mouse press selects
+focus from the nearest eligible object on the hit path. Pressing empty
+space clears focus. Before `mouseDown`, the previous focus object or Stage
+receives a cancellable `FocusEvent.MOUSE_FOCUS_CHANGE` with the proposed
+`relatedObject`. Calling `preventDefault()` keeps the current focus. Setting
+`Stage.focus` in the listener takes precedence. Physical key locations, IME,
+roll events and double-click remain open.
+[Input fixture](../tests/fixtures/avm2/demo/FocusMovie.as)
 [Tab navigation](../src/avm2/tab_navigation.cpp)
 [Focus and text guide](AVM2_TEXT_REFLECTION.md)
 [Host input](../src/avm2/input_events.cpp) · [Hit selection](../src/avm2/input_target.cpp) · [Event fields](../src/avm2/input_event_fields.cpp) · [Desktop root import](SWF_ROOT_EX.md)

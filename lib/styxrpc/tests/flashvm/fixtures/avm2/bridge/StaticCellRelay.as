@@ -51,7 +51,8 @@ package bridge
             var input:Channel = Channel.open("/avm2-cells");
             input.send("cancel-worker");
             ready.value = true;
-            return input.recv();
+            var receive:Function = input.recv;
+            return receive();
         }
 
 

@@ -73,6 +73,7 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->methods.swap(plan.methods);
     movie->instructions.swap(plan.instructions);
     movie->source_locations.swap(plan.source_locations);
+    movie->debug_locals.swap(plan.debug_locals);
     movie->handlers.swap(plan.handlers);
     movie->switch_targets.swap(plan.switch_targets);
     movie->classes.swap(plan.classes);

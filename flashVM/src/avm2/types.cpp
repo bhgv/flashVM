@@ -38,6 +38,9 @@ void default_value(Type type, FVM_Value &out)
         fvm_value_boolean(&out, 0);
         break;
     case ObjectType:
+    case BitmapFilterType:
+    case BlurFilterType:
+    case ColorMatrixFilterType:
     case ArrayType:
     case DateType:
     case RegExpType:
@@ -183,6 +186,9 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
             value.type = FVM_VALUE_NULL;
         }
         return FVM_OK;
+    case BitmapFilterType:
+    case BlurFilterType:
+    case ColorMatrixFilterType:
     case ArrayType:
     case ChannelType:
     case MutexType:

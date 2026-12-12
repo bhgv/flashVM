@@ -10,6 +10,7 @@
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "reflection.hpp"
+#include "global_number.hpp"
 #include "instance.hpp"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
@@ -54,6 +55,10 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
     if (is_reflection_utility(id))
     {
         return bind_reflection(*this, id, out);
+    }
+    if (is_number_utility(id))
+    {
+        return bind_number_utility(*this, id, out);
     }
     switch (id)
     {

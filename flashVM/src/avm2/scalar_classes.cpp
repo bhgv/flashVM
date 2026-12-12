@@ -73,6 +73,12 @@ Type core_class_type(GlobalNative id)
         return TimerType;
     case NativeTimerEvent:
         return TimerEventType;
+    case NativeBitmapFilter:
+        return BitmapFilterType;
+    case NativeBlurFilter:
+        return BlurFilterType;
+    case NativeColorMatrixFilter:
+        return ColorMatrixFilterType;
     case NativeBitmapData:
         return BitmapDataType;
     case NativeBitmap:

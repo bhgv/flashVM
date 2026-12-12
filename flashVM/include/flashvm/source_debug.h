@@ -79,7 +79,7 @@ FVM_API FVM_Result fvm_debug_set_source_condition(FVM_Context *, unsigned long m
 FVM_API FVM_Result fvm_debug_step_source(FVM_Context *, int step_over);
 
 
-/* Resolve a materialized register's SWD name at an action offset, without forcing a spill. */
+/* Resolve a live register's SWD or ABC name at a bytecode offset, without forcing a spill. */
 FVM_API FVM_Result fvm_debug_register_name(FVM_Context *, const void *body, size_t body_size,
                                            unsigned long offset, unsigned int reg,
                                            const char **name, size_t *name_size);

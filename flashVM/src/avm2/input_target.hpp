@@ -29,6 +29,11 @@ bool input_enabled(FVM_Object *clip, const char *key);
 FVM_Result pointer_target(FVM_Object &stage, double x, double y, FVM_ExecutionWorkScope &work, FVM_Object *&out);
 
 
+/* [GC:] EN: Borrow the nearest clickable ancestor that accepts focus, or null.
+ * RU: Заимствовать ближайшего предка, принимающего фокус, либо вернуть null. */
+FVM_Result pointer_focus_target(FVM_Object &stage, FVM_Object *hit, FVM_ExecutionWorkScope &work, FVM_Object *&out);
+
+
 /* EN: Check movie ancestry against the canonical root with no callbacks or allocations.
  * RU: Проверить принадлежность корню основного фильма без выделения памяти и вызовов. */
 bool attached_to_stage(FVM_Object *clip);

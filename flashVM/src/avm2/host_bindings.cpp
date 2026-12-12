@@ -6,6 +6,8 @@
 #include "text_field.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
+#include "filters.hpp"
+#include "channel_bindings.hpp"
 #include "timeline_scenes.hpp"
 #include "stage.hpp"
 #include "../avm1/member_key.hpp"
@@ -88,23 +90,6 @@ GlobalNative installed_class(FVM_Context *context, const FVM_Object *object)
         }
     }
     return NoNative;
-}
-
-
-/* EN: Recognize native and StyxRPC channel wrappers through their own identity checks.
- * RU: Распознать нативные и StyxRPC каналы через их штатные проверки идентичности. */
-bool is_channel(FVM_Context *context, FVM_Object *object)
-{
-    if (object->resource_kind == FVM_RESOURCE_CHANNEL && object->resource)
-    {
-        return true;
-    }
-#ifdef FVM_STYXRPC_CHANNEL_IDENTITY
-    return fvm_styxrpc_channel_instance(context, object);
-#else
-    (void)context;
-    return false;
-#endif
 }
 
 
@@ -212,6 +197,12 @@ bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
     if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != context)
     {
         return false;
+    }
+    if (type >= BitmapFilterType && type <= ColorMatrixFilterType)
+    {
+        const GlobalNative id = filter_value_id(context, value);
+        return id != NoNative && (type == BitmapFilterType ||
+            id == (type == BlurFilterType ? NativeBlurFilter : NativeColorMatrixFilter));
     }
     if (type == ChannelType)
     {
@@ -460,8 +451,6 @@ FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FV
     {
         return FVM_ERROR;
     }
-    const char *const channel[] = {"send", "recv", "close", "delete", "ready", "pending", "capacity",
-                                   "waitingSenders", "waitingRecvs", "waitDirections"};
     const char *const mutex[] = {"set", "reset", "touch", "close"};
     const char *const table[] = {"isKey", "keys", "slice"};
     const char *const async[] = {"post", "cancel", "run"};
@@ -477,7 +466,7 @@ FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FV
         return fvm_styxrpc_channel_open(context, count, args, &out);
     }
 #endif
-    if ((is_channel(context, object) && member(name, channel)) ||
+    if ((is_channel(context, object) && channel_method_arity(name) != FVM_AVM2_NO_METHOD) ||
         (object->resource_kind == FVM_RESOURCE_MUTEX && member(name, mutex)) ||
         (is_table(context, object) && member(name, table)) ||
         (object->resource_kind == FVM_RESOURCE_ARRAY && native_array_method(name)) ||

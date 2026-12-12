@@ -417,12 +417,13 @@ resize, захват и всплытие, изменение дерева в о�
 действия по умолчанию. Оба режима сверяют одну ожидаемую трассу.
 [Справка](../../../doc/AVM2_SCENES_EVENTS.ru.md)
 
-Скрипт также собирает Input, Lifecycle, AuthoredEvents и LoaderEvents.
+Скрипт также собирает Input, Focus, Lifecycle, AuthoredEvents и LoaderEvents.
 Передайте каталог сборки в [`flashvm_tests_avm2_input`](../../avm2_input.cpp).
 Тест подаёт ввод через публичные функции, проецирует теги размещения,
 изменения и удаления и загружает фильм через тестовую VFS. Каждый исходник
 собирается с оптимизацией и без неё. Оба режима сверяют вывод. Сборки с JIT
 проверяют реальные входы в машинный код и число переходов в интерпретатор.
+[FocusMovie.as](demo/FocusMovie.as) проверяет отмену, смену и перенаправление фокуса мышью.
 
 ## Растры и таймеры
 
@@ -487,7 +488,9 @@ RGBA и порядок событий Loader. В сборке без декод�
 AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизацией должны дать строки
 из [operators.txt](scalar/operators.txt). Передайте пары из эталонного
 текста и SWF тесту `flashvm_tests_avm2_scalar_build`.
-[Сборка через FIR](../../../../fir/v1/doc/fir1_abc.ru.md)## Loader из памяти и отладка исходников
+[Сборка через FIR](../../../../fir/v1/doc/fir1_abc.ru.md)
+
+## Loader из памяти и отладка исходников
 
 Запустите [build-loader-bytes.sh](build-loader-bytes.sh) с каталогом вывода
 и тем же окружением Flex. Передайте полученные `LoaderBytes-true.swf` и
@@ -500,6 +503,17 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 байты SWF 9 из нативного сервиса компиляции в hex. Передайте SWF от Flex и
 декодированный SWF от DisVM в
 [`flashvm_tests_avm2_source_debug`](../../avm2_source_debug.cpp).
+
+## Фильтры и числовые функции
+
+[FiltersMovie.as](demo/FiltersMovie.as) и [NumberMovie.as](demo/NumberMovie.as)
+собираются тем же скриптом. Передайте `Filters-*.swf` в
+`flashvm_tests_avm2_bitmaps` после `--filters`. Проверяются пиксели,
+копирование параметров и снятие кэширования при очистке фильтров.
+Передайте [number.txt](demo/number.txt) и `Number-true.swf` как пару в
+`flashvm_tests_avm2_scalar_build`, затем повторите для `Number-false.swf`.
+Тест сверяет префиксы числа, строки с нулевым символом, основания и ошибку
+числа аргументов в обоих режимах.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

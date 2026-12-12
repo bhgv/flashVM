@@ -25,7 +25,7 @@ Dis IDE Debug compiles a scalar AS3 editor buffer to SWF 9 with source
 marks. The isolated guest maps the embedded `editor.as3` positions to
 source unit 1 of the frozen editor snapshot. It uses the current execution
 mode and accepts line breakpoints, source step and next. Conditional line
-breakpoints and named ABC locals remain open. [Compiler entry](../../disVM/compiler/engine.c) ·
+breakpoints and named locals from the scalar compiler remain open. [Compiler entry](../../disVM/compiler/engine.c) ·
 [Native guest](../src/core/movie_debug/player_preview_debug_run.cpp)
 
 The [source-only fixtures](../tests/fixtures/avm2/README.md#memory-loader-and-source-debugging)
@@ -33,6 +33,14 @@ cover a Flex constructor, a nested method and an exception. The Coco/R film
 checks line breakpoints on a loop backedge. The same test opens it through
 the IDE guest entry and verifies the stopped source unit and line.
 [Playback test](../tests/avm2_source_debug.cpp)
+
+Flex ABC can carry register names in its `debug` records. During a stop,
+[fvm_crash_local](../include/flashvm/crash.h) reads the names and values
+in the current and suspended caller frames.
+[fvm_debug_register_name](../include/flashvm/source_debug.h) looks up a
+register by bytecode offset. Names are borrowed during the stop. Coco/R
+currently emits files and lines in its embedded debug data.
+[Register lookup](../src/avm2/debug_frame.cpp) · [Nested call fixture](../tests/avm2_source_debug.cpp)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

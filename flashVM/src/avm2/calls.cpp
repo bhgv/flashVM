@@ -14,9 +14,11 @@
 #include "bound_method.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "filters.hpp"
 #include "loader.hpp"
 #include "regexp.hpp"
 #include "reflection.hpp"
+#include "global_number.hpp"
 #include "scene.hpp"
 #include "timeline_scenes.hpp"
 #include "timer.hpp"
@@ -91,6 +93,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (builtin == NativeBitmapData || builtin == NativeBitmap || builtin == NativePoint || builtin == NativeRectangle)
         {
             return BitmapOperation(*this).construct(builtin, count, args, out);
+        }
+        if (builtin >= NativeBitmapFilter && builtin <= NativeColorMatrixFilter)
+        {
+            return construct_filter(builtin, count, args, out);
         }
         if (builtin == NativeTextField || builtin == NativeTextFormat)
         {
@@ -254,7 +260,7 @@ static bool core_receiver(FVM_Context *context, const FVM_Value &receiver)
     return receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
         matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
-        bitmap_value_type(context, receiver) != AnyType ||
+        bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
         id == NativeString || id == NativeMath || id == NativeDate;
 }
 
@@ -364,6 +370,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     else if (native_global && is_reflection_utility(binding.native))
     {
         result = ReflectionOperation(*this).call(binding.native, ins.arguments, args, value);
+    }
+    else if (native_global && is_number_utility(binding.native))
+    {
+        result = call_number_utility(binding.native, ins.arguments, args, value);
     }
     else if (native_global && binding.native == NativeArray)
     {

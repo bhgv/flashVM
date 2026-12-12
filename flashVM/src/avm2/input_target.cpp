@@ -6,9 +6,11 @@
 #include "graphics.hpp"
 #include "loader_state.hpp"
 #include "stage.hpp"
+#include "tab_navigation.hpp"
 #include "../avm1/display_property_ids.h"
 #include "../core/execution_work_scope.hpp"
 #include "../core/native_call_guard.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_button.hpp"
 #include "../standard/movieclip_control_input.hpp"
 #include "../standard/movieclip_mask.hpp"
@@ -167,6 +169,39 @@ FVM_Result pointer_target(FVM_Object &stage, double x, double y, FVM_ExecutionWo
         out = &stage;
     }
     return result;
+}
+
+
+/* [GC:] EN/RU: See input_target.hpp. / См. input_target.hpp. */
+FVM_Result pointer_focus_target(FVM_Object &stage, FVM_Object *node, FVM_ExecutionWorkScope &work, FVM_Object *&out)
+{
+    out = 0;
+    for (; node && node != &stage; node = parent(node))
+    {
+        FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (!input_enabled(node, MouseEnabled))
+        {
+            continue;
+        }
+        FVM_ObjectRootScope retained(stage.owner, node);
+        FVM_Value eligible;
+        result = read_tab_property(*node, "tabEnabled", eligible);
+        if (result != FVM_OK && result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
+        if (fvm_textfield_is_input(fvm_movieclip_text_field(node)) ||
+            (result == FVM_OK && eligible.type == FVM_VALUE_BOOLEAN && eligible.boolean))
+        {
+            out = node;
+            break;
+        }
+    }
+    return FVM_OK;
 }
 
 

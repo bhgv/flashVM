@@ -42,6 +42,16 @@ struct SourceLocation
     unsigned int offset; /* Body offset of the debugline instruction. */
 };
 
+
+/* EN: A local's name from an ABC debug instruction, starting at an exact byte offset.
+ * RU: Имя локального регистра из команды debug ABC, действующее с заданного смещения. */
+struct DebugLocal
+{
+    FVM_Value name;      /* Counted name borrowed from the ABC string pool. */
+    unsigned int offset; /* Start of the declaration in the original method body. */
+    unsigned int slot;   /* Verified register index, including receiver slot zero. */
+};
+
 /* EN: Verified method in the flat instruction stream.
  * RU: Проверенный метод в общем потоке инструкций. */
 struct Method
@@ -53,6 +63,8 @@ struct Method
     const unsigned char *code; /* Borrowed immutable body in abc_bytes. */
     size_t code_size;      /* Byte length of the original method body. */
     FVM_Value name;        /* Optional counted debug name in abc_bytes. */
+    size_t debug_locals;   /* First named register in the movie's debug table. */
+    size_t debug_count;    /* Number of declarations for this method. */
     size_t locals;         /* Number of local registers, including the receiver. */
     size_t stack;          /* Maximum operand stack. */
     size_t scopes;         /* Maximum local scope depth. */
@@ -309,6 +321,7 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::Entry> entries;            /* Initializers in frame and script order. */
     fvm_detail::vector<fvm_avm2::Instruction> instructions;/* Contiguous verified instructions. */
     fvm_detail::vector<fvm_avm2::SourceLocation> source_locations; /* Sparse ABC source positions. */
+    fvm_detail::vector<fvm_avm2::DebugLocal> debug_locals; /* Register declarations grouped by method and slot. */
     fvm_detail::vector<fvm_avm2::ExceptionHandler> handlers; /* Ordered handlers grouped by method. */
     fvm_detail::vector<size_t> switch_targets;               /* Default and case indices of each switch. */
     fvm_detail::vector<fvm_avm2::Class> classes;             /* Authored display-backed classes. */

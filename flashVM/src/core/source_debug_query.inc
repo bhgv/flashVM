@@ -192,6 +192,13 @@ extern "C" FVM_Result fvm_debug_register_name(FVM_Context *c,
     {
         return FVM_INVALID_ARGUMENT;
     }
+    for (const FVM_CrashActivation *live = c->crash.active; live; live = live->previous)
+    {
+        if (live->embedded_register && live->source == body && live->source_size == size)
+        {
+            return live->embedded_register(live->source_data, offset, reg, name, name_size);
+        }
+    }
     if (!c->crash.symbols)
     {
         return FVM_NOT_FOUND;

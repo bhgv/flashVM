@@ -14,6 +14,7 @@
 #include "core_members.hpp"
 #include "regexp.hpp"
 #include "host_bindings.hpp"
+#include "filters.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
 #include "timer.hpp"
@@ -408,6 +409,10 @@ FVM_Result Activation::property(const Instruction &ins)
         else if (!super && matrix_value(script_.context, receiver))
         {
             result = MatrixOperation(*this).write(*receiver.object, binding.member, value);
+        }
+        else if (const GlobalNative filter = super ? NoNative : filter_value_id(script_.context, receiver))
+        {
+            result = write_filter(*receiver.object, filter, binding.member, value);
         }
         else if (!super && timer_value(script_.context, receiver))
         {

@@ -14,6 +14,7 @@
 #include "../swf/button_constants.h"
 #include "flashvm/clip_actions.h"
 #include "flashvm/input.h"
+#include "../avm2/domain_resource.hpp"
 
 namespace
 {
@@ -278,13 +279,14 @@ FVM_Result fvm_movieclip_pointer(FVM_Context *context, FVM_Object *root, unsigne
     FVM_Object *text = fvm_movieclip_text_field(target);
     if (event == FVM_CLIP_EVENT_MOUSE_DOWN)
     {
+        const bool avm2 = fvm_avm2_bound_domain(data) != 0;
         FVM_Object *focus = 0;
         result = fvm_input_get_keyboard_focus(context, &focus);
-        if (result == FVM_OK && (text || fvm_movieclip_text_field(focus)))
+        if (result == FVM_OK && !avm2 && (text || fvm_movieclip_text_field(focus)))
         {
             result = fvm_selection_focus_clip(context, text ? target : 0);
         }
-        if (result == FVM_OK && text)
+        if (result == FVM_OK && text && (!avm2 || focus == target))
         {
             result = fvm_textfield_select_scalar(context, text, (size_t)scalar,
                 focus == target && context->keyboard.down[FVM_KEY_SHIFT]);

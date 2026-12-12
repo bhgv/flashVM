@@ -15,10 +15,13 @@
 #include "graphics.hpp"
 #include "graphics_gradient.hpp"
 #include "host_bindings.hpp"
+#include "filters.hpp"
+#include "channel_bindings.hpp"
 #include "loader.hpp"
 #include "matrix.hpp"
 #include "regexp.hpp"
 #include "reflection.hpp"
+#include "global_number.hpp"
 #include "timer.hpp"
 #include "text_field.hpp"
 #include "../avm1/encoding_constants.h"
@@ -113,6 +116,11 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
 {
+    const GlobalNative filter = filter_value_id(context, receiver);
+    if (filter != NoNative)
+    {
+        return read_filter_property(*receiver.object, filter, key, out);
+    }
     const FVM_Result bitmap = read_bitmap_value(context, receiver, key, out);
     if (bitmap != FVM_NOT_FOUND)
     {
@@ -228,6 +236,15 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return FVM_NOT_FOUND;
     }
+    if (receiver.type == FVM_VALUE_OBJECT && is_channel(script_.context, receiver.object) &&
+        channel_method_arity(key) != FVM_AVM2_NO_METHOD)
+    {
+        return call_native(script_.context, receiver, key, static_cast<unsigned int>(count), args, out);
+    }
+    if (filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone"))
+    {
+        return clone_filter(*receiver.object, count, out);
+    }
     if (receiver.type == FVM_VALUE_STRING)
     {
         return call_string(receiver, key, count, args, out);
@@ -273,6 +290,11 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     }
     if (script_.owns(receiver))
     {
+        const GlobalNative number = number_utility(key);
+        if (number != NoNative)
+        {
+            return call_number_utility(number, count, args, out);
+        }
         const GlobalNative utility = timer_utility(key);
         if (utility != NoNative)
         {
@@ -318,6 +340,16 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return read;
     }
+    if (receiver.type == FVM_VALUE_OBJECT && is_channel(script_.context, receiver.object))
+    {
+        const size_t arity = channel_method_arity(key);
+        if (arity != FVM_AVM2_NO_METHOD)
+        {
+            FVM_NativeEntry entry;
+            const FVM_Result status = fvm_lookup_native_method(receiver.object, fvm_detail::string(key.string, fvm_string_size(key)), &entry);
+            return status == FVM_OK ? bind_core_method(script_, receiver, key, arity, out) : status;
+        }
+    }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
     const bool array = array_receiver(script_.context, receiver);
     const Type bitmap = bitmap_value_type(script_.context, receiver);
@@ -330,6 +362,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         matrix_value(script_.context, receiver) ? matrix_arity(key) :
         timer_value(script_.context, receiver) ? timer_arity(key) :
         bitmap != AnyType ? bitmap_arity(bitmap, key) :
+        filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone") ? 0 :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;
