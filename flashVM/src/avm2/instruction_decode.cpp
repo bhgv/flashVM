@@ -124,6 +124,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     record.pops = 0;
     record.pushes = 0;
     record.scope_delta = 0;
+    record.needs_with = false;
     if (opcode >= GetLocal0 && opcode <= GetLocal3)
     {
         record.op.index = opcode - GetLocal0;
@@ -220,6 +221,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case PopScope:
         record.scope_delta = -1;
         return FVM_OK;
+    case PushWith:
     case PushScope:
         record.pops = 1;
         record.scope_delta = 1;

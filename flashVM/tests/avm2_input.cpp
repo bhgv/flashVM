@@ -58,6 +58,12 @@ const char *const HitAreaTrace[] = {
 }; /* Expected misses, moved hit geometry and the restored native painted bounds. */
 
 
+const char *const FilterTrace[] = {
+    "filter|2|b|d|true|true", "empty|0", "scope|10", "caught|1009", "string|7", "math|4",
+    "press|b|4", "press|-|74", "press|d|4"
+}; /* Pointer targets and positions produced from the E4X selection. */
+
+
 const char *const FocusTrace[] = {
     "change|first|second|true|true|true", "press|second|first",
     "change|first|second|true|true|true", "focusOut|first|second", "focusIn|second|first", "press|second|second",
@@ -281,6 +287,23 @@ bool roll(FVM_Context *context)
 }
 
 
+/* EN: Probe each selected shape and the gap left by the rejected XML item.
+ * RU: Проверить обе выбранные фигуры и промежуток, оставленный исключённым узлом XML. */
+bool filter_press(FVM_Context *context)
+{
+    const int positions[] = {54, 74, 94};
+    for (size_t i = 0; i < sizeof(positions) / sizeof(*positions); ++i)
+    {
+        if (fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, positions[i], 12) != FVM_OK ||
+            fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, positions[i], 12) != FVM_OK)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
 /* EN: Deliver pairs on both targets and verify a mismatched release breaks a pair.
  * RU: Доставить пары обеим целям и проверить, что отпускание у соседа разрывает пару. */
 bool double_click(FVM_Context *context)
@@ -341,7 +364,8 @@ enum Case
     Focus,    /* Native focus transfer during pointer presses. */
     Roll,     /* Pointer changes between nested interactive targets. */
     Double,   /* Pointer pairs on enabled and disabled targets. */
-    HitArea   /* Hidden replacement geometry that moves and is cleared. */
+    HitArea,  /* Hidden replacement geometry that moves and is cleared. */
+    Filter    /* AS3 display and input driven by a linked E4X selection. */
 };
 
 
@@ -390,7 +414,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &fil
     if (status == FVM_OK && ((kind == Input && !input(context)) ||
                            (kind == Focus && !focus(context, output.root)) ||
                            (kind == Roll && !roll(context)) || (kind == Double && !double_click(context)) ||
-                           (kind == HitArea && !hit_area(context))))
+                           (kind == HitArea && !hit_area(context)) ||
+                           (kind == Filter && !filter_press(context))))
     {
         status = FVM_ERROR;
     }
@@ -399,11 +424,12 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &fil
         status = fvm_movieclip_advance(context, output.root, 2);
     }
     const char *const *traces[] = {InputTrace, ScriptTrace, AuthoredTrace,
-        LoaderTrace, FocusTrace, RollTrace, DoubleTrace, HitAreaTrace};
+        LoaderTrace, FocusTrace, RollTrace, DoubleTrace, HitAreaTrace, FilterTrace};
     const size_t counts[] = {sizeof(InputTrace) / sizeof(*InputTrace), sizeof(ScriptTrace) / sizeof(*ScriptTrace),
         sizeof(AuthoredTrace) / sizeof(*AuthoredTrace), sizeof(LoaderTrace) / sizeof(*LoaderTrace),
         sizeof(FocusTrace) / sizeof(*FocusTrace), sizeof(RollTrace) / sizeof(*RollTrace),
-        sizeof(DoubleTrace) / sizeof(*DoubleTrace), sizeof(HitAreaTrace) / sizeof(*HitAreaTrace)};
+        sizeof(DoubleTrace) / sizeof(*DoubleTrace), sizeof(HitAreaTrace) / sizeof(*HitAreaTrace),
+        sizeof(FilterTrace) / sizeof(*FilterTrace)};
     const char *const *expected = traces[kind];
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
@@ -436,7 +462,7 @@ int main(int argc, char **argv)
 {
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    if (argc > 2 || fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    if (argc > 3 || fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
     }
@@ -444,7 +470,7 @@ int main(int argc, char **argv)
     const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents", "Focus", "Roll", "DoubleClick", "HitArea"};
     const char *const suffixes[] = {"-true.swf", "-false.swf"};
     bool passed = canonical(runtime) && click_deadline(runtime);
-    for (size_t i = 0; argc == 2 && i < sizeof(modes) / sizeof(*modes); ++i)
+    for (size_t i = 0; argc >= 2 && i < sizeof(modes) / sizeof(*modes); ++i)
     {
         for (size_t j = 0; j < sizeof(names) / sizeof(*names); ++j)
         {
@@ -452,6 +478,13 @@ int main(int argc, char **argv)
             {
                 passed = verify(runtime, modes[i], std::string(argv[1]) + "/" + names[j] + suffixes[k],
                     static_cast<Case>(j)) && passed;
+            }
+        }
+        if (argc == 3)
+        {
+            for (size_t k = 0; k < sizeof(suffixes) / sizeof(*suffixes); ++k)
+            {
+                passed = verify(runtime, modes[i], std::string(argv[2]) + "/FilterProject" + suffixes[k], Filter) && passed;
             }
         }
     }

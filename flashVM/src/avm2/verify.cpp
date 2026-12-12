@@ -35,8 +35,18 @@ struct Depth
 {
     size_t stack; /* Operand depth. */
     size_t scope; /* Scope depth. */
+    size_t with_path; /* Interned chain of active pushwith positions. */
     bool seen;    /* Whether a predecessor reached this entry. */
     bool super_called; /* Whether the constructor has already initialized its base. */
+};
+
+
+/* EN: Sparse dynamic-scope chain used to compare reachable control-flow joins.
+ * RU: Разреженная цепочка динамических областей для сравнения входов в блоки. */
+struct WithPath
+{
+    size_t parent; /* Previous active dynamic scope, or zero. */
+    size_t depth;  /* One-based position in the local scope stack. */
 };
 
 
@@ -51,7 +61,8 @@ bool join(size_t target, const Depth &next, fvm_detail::vector<Depth> &depths, f
     Depth &prior = depths[target];
     if (prior.seen)
     {
-        return prior.stack == next.stack && prior.scope == next.scope && prior.super_called == next.super_called;
+        return prior.stack == next.stack && prior.scope == next.scope &&
+            prior.with_path == next.with_path && prior.super_called == next.super_called;
     }
     prior = next;
     pending.push_back(target);
@@ -68,9 +79,11 @@ FVM_Result verify_depths(const FVM_AVM2Movie &movie, Method &method, const FVM_A
 {
     fvm_detail::vector<Depth> depths(records.size());
     fvm_detail::vector<size_t> pending;
-    const Depth start = {0, 0, true, false};
+    fvm_detail::vector<WithPath> paths;
+    fvm_detail::map<fvm_detail::string, size_t> by_scope;
+    const Depth start = {0, 0, 0, true, false};
     join(0, start, depths, pending);
-    const Depth caught = {1, 0, true, constructor};
+    const Depth caught = {1, 0, 0, true, constructor};
     for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
     {
         if (!join(movie.handlers[i].target, caught, depths, pending))
@@ -89,6 +102,11 @@ FVM_Result verify_depths(const FVM_AVM2Movie &movie, Method &method, const FVM_A
                 record.op.opcode == SetGlobalSlot) && !body.initial_scope && !next.scope))
         {
             return FVM_INVALID_ARGUMENT;
+        }
+        if ((record.needs_with && !next.with_path && method.enclosing == FVM_AVM2_NO_METHOD) ||
+            (record.op.opcode == NewClass && next.with_path))
+        {
+            return FVM_UNSUPPORTED;
         }
         if (record.op.opcode == NewFunction)
         {
@@ -111,9 +129,26 @@ FVM_Result verify_depths(const FVM_AVM2Movie &movie, Method &method, const FVM_A
         if (record.scope_delta > 0)
         {
             ++next.scope;
+            if (record.op.opcode == PushWith)
+            {
+                const size_t parts[] = {next.with_path, next.scope};
+                const fvm_detail::string key(reinterpret_cast<const char *>(parts), sizeof(parts));
+                size_t &id = by_scope[key];
+                if (!id)
+                {
+                    const WithPath path = {next.with_path, next.scope};
+                    paths.push_back(path);
+                    id = paths.size();
+                }
+                next.with_path = id;
+            }
         }
         else if (record.scope_delta < 0)
         {
+            if (next.with_path && paths[next.with_path - 1].depth == next.scope)
+            {
+                next.with_path = paths[next.with_path - 1].parent;
+            }
             --next.scope;
         }
         if (next.stack > body.max_stack || next.scope > body.max_scope - body.initial_scope)
@@ -247,11 +282,13 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     }
     const size_t slots = (size_t)body.local_count + (size_t)body.max_stack + local_scopes;
     const size_t width = sizeof(Record) + sizeof(Depth) + sizeof(size_t) + sizeof(Instruction);
+    const size_t with_width = sizeof(WithPath) + 2 * sizeof(size_t) +
+        sizeof(fvm_detail::map<fvm_detail::string, size_t>::entry);
     if (body.code_size > (free - slots * sizeof(FVM_Value)) / width)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    const size_t temporary = slots * sizeof(FVM_Value) + body.code_size * width;
+    size_t temporary = slots * sizeof(FVM_Value) + body.code_size * width;
     FVM_ABCReader reader(body.code, body.code_size, 0);
     fvm_detail::vector<Record> records;
     size_t file = 0;
@@ -317,6 +354,14 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
                 source = static_cast<unsigned int>(movie.source_locations.size());
             }
             record.op.opcode = Nop;
+        }
+        if (record.op.opcode == PushWith)
+        {
+            if (!fits_metadata(linker, temporary, with_width))
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            temporary += with_width;
         }
         record.op.source = source;
         records.push_back(record);

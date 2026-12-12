@@ -20,6 +20,7 @@ struct Record
     unsigned int pops; /* Required operand entries. */
     unsigned int pushes; /* Operand entries produced. */
     int scope_delta;   /* Net scope change in this profile. */
+    bool needs_with;   /* Unbound strict lookup requires a dynamic scope. */
 };
 
 

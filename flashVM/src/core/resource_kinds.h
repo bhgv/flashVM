@@ -146,4 +146,5 @@
 #define FVM_RESOURCE_AVM2_TIMER 96 /* AS3 Timer with an owner-local registration and listeners. */
 #define FVM_RESOURCE_AVM2_XML 97 /* AS3 view retaining a shared XML node or attribute text. */
 #define FVM_RESOURCE_AVM2_XML_LIST 98 /* Ordered managed XML views. */
+#define FVM_RESOURCE_AVM2_WITH_SCOPE 99 /* Private retained dynamic scope of an ABC closure. */
 #endif

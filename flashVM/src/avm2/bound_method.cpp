@@ -3,6 +3,7 @@
  * RU: Вызывать обработчики событий через тот же вход AVM2, что и вызовы байткода.
  */
 #include "bound_method.hpp"
+#include "with_scope.hpp"
 #include "domain_resource.hpp"
 #include "instance.hpp"
 #include "loader_scope.hpp"
@@ -222,7 +223,7 @@ FVM_Result Activation::new_function(const Instruction &ins)
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 const FVM_Value &Activation::scope_at(size_t index) const
 {
-    return index < outer_count_ ? outer_[index] : scopes_[index - outer_count_];
+    return index < outer_count_ ? scope_receiver_value(outer_[index]) : scopes_[index - outer_count_];
 }
 
 
@@ -255,7 +256,13 @@ FVM_Result Activation::capture_function(size_t index, size_t count, FVM_Value &o
         {
             return cost;
         }
-        function->indexed[MethodScope + i] = scope_at(first + i);
+        FVM_Value scope;
+        const FVM_Result captured = capture_scope(first + i, scope);
+        if (captured != FVM_OK)
+        {
+            return captured;
+        }
+        function->indexed[MethodScope + i] = scope;
     }
     out = object(function);
     return FVM_OK;

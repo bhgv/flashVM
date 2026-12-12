@@ -66,7 +66,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     {
         if (assigned)
         {
-            return FVM_UNSUPPORTED;
+            return append_xml_selection(*receiver.object, key, *assigned, script_.work);
         }
         FVM_Value name = key;
         const FVM_Result converted = key.type == FVM_VALUE_NUMBER ? FVM_OK :
@@ -319,6 +319,13 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
 {
     FVM_Context *context = script_.context;
     const FVM_AVM2Movie &movie = script_.movie;
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object)
+    {
+        present = receiver.type == FVM_VALUE_STRING &&
+            (core_name(name, "length") || string_member_arity(name) != FVM_AVM2_NO_METHOD);
+        return FVM_OK;
+    }
+    const GlobalNative native = builtin_class_id(context, receiver);
     const size_t klass = class_index(movie, receiver);
     const Instance target = instance(movie, receiver);
     const TraitKey public_key = {movie.public_namespace, name.string, fvm_value_string_size(&name)};
@@ -346,11 +353,13 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = 1;
     }
-    else if (builtin_class_id(context, receiver) != NoNative)
+    else if (native != NoNative)
     {
         FVM_Value constant;
         present = read_core_member(context, receiver, name, constant) == FVM_OK ||
-            (builtin_class_id(context, receiver) == NativeDate && date_arity(name, true) != FVM_AVM2_NO_METHOD);
+            (native == NativeDate && date_arity(name, true) != FVM_AVM2_NO_METHOD) ||
+            (native == NativeMath && math_member_arity(name) != FVM_AVM2_NO_METHOD) ||
+            (native == NativeString && core_name(name, "fromCharCode"));
     }
     else if (regex_pattern(context, receiver))
     {

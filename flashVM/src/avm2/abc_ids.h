@@ -82,6 +82,7 @@
 #define FVM_AVM2_ARRAY_BOUND_CALLBACK_ERROR 1510 /* A bound Array callback received a separate thisObject. */
 #define FVM_AVM2_PRIMITIVE_ERROR 1050 /* Both conversion methods returned objects. */
 #define FVM_AVM2_UNDEFINED_PROPERTY_ERROR 1010 /* Object operation on an undefined receiver. */
+#define FVM_AVM2_DEFINITION_MISSING_ERROR 1065 /* Strict lexical lookup found no definition. */
 #define FVM_AVM2_NULL_PROPERTY_ERROR 1009 /* Property operation without an object receiver. */
 #define FVM_AVM2_SEALED_WRITE_ERROR 1056  /* Creation of a property on a sealed instance. */
 #define FVM_AVM2_SEALED_READ_ERROR 1069   /* Missing property on a sealed instance. */

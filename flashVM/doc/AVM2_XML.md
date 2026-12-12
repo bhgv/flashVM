@@ -14,6 +14,7 @@ lookup shares the node wrapper within the movie's execution context.
 | `child(name)`, `children()`, `elements(name)`, `descendants(name)`, `attribute(name)`, `attributes()` | Produce an XMLList. Queries accept simple names and `"*"`. `child` also accepts `"@name"` and `"@*"` to select attributes. |
 | `child(index)` | Accept a zero-based ordinal or its decimal string. Return the child at that position for each source node, with missing positions omitted. |
 | `for...in`, `for each...in` | Enumerate zero-based numeric keys or node values in list order. A single XML node has one entry. |
+| `list.(@id == "b")`, `list.(price > 2)` | Evaluate the predicate with the current XML node in scope. Keep matching nodes in source order. |
 | `==`, `!=`, `===`, `!==` | Loose equality compares XML content and list entries in order. A singleton list can compare as its item, and an empty list equals `undefined`. Strict equality compares wrapper identity. |
 | `contains(value)` | XML compares the structure of one XML candidate. XMLList uses loose equality to match any item to the candidate. |
 | `length()`, `toString()`, `toXMLString()` | Return the item count, text for simple content, or serialized XML. |
@@ -37,7 +38,13 @@ XMLList operand on the stack and raises TypeError #1123 for other values.
 Structural equality compares element and attribute names by local name and
 namespace URI, ignores attribute order and observes child order. Simple XML
 content compares as text against a scalar. Qualified property lookup, namespace
-retention on detached copies, child mutation, E4X predicates and the full XML
+retention on detached copies, child replacement, qualified predicates and the full XML
 settings API remain open. [Equality](../src/avm2/xml_equal.cpp) · [Attribute updates](../src/avm2/xml_attributes.cpp) · [Tree methods](../src/avm2/xml_tree_methods.cpp) · [ABC test](../tests/avm2_xml.cpp)
 
 [Runtime values](../src/avm2/xml_value.cpp) · [Selection](../src/avm2/xml_query.cpp) · [Enumeration](../src/avm2/enumeration.cpp) · [Flex fixture and run instructions](../tests/fixtures/avm2/README.md#xml-and-authored-media)
+
+The `pushwith` instruction marks an object scope for dynamic lookup. Flex
+uses it with `hasnext2` and `nextvalue` to visit XML nodes and append matching
+nodes to a detached XMLList. A closure retains the scope and looks up the
+current property when called. String scopes expose the implemented String members.
+Default namespace instructions remain open. [Dynamic scope](../src/avm2/with_scope.cpp) · [Project](../tests/fixtures/avm2/demo/FilterProject.as)

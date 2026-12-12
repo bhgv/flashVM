@@ -9,6 +9,7 @@
 #include "instance.hpp"
 #include "loader_scope.hpp"
 #include "worker_classes.hpp"
+#include "with_scope.hpp"
 #include "worker_input.hpp"
 #include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
@@ -85,7 +86,18 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
     {
         const FVM_Value scope = function_scope(function, i);
         WorkerScope image = {GlobalScope, 0, 0};
-        if (activation_scope(movie, scope))
+        if (with_scope_value(scope))
+        {
+            const FVM_Result step = work.step();
+            if (step != FVM_OK || values.size() == FVM_EXEC_MAX_LITERAL_ENTRIES)
+            {
+                return step == FVM_OK ? FVM_OUT_OF_MEMORY : step;
+            }
+            image.kind = WithScope;
+            program.captures.push_back(FVM_AVM2_NO_SLOT);
+            values.push_back(scope_receiver_value(scope));
+        }
+        else if (activation_scope(movie, scope))
         {
             image.kind = CapturedScope;
             image.index = capture_layout(scope.object);
@@ -267,6 +279,20 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
         if (image.kind == RepeatedScope)
         {
             outer.push_back(outer[image.index]);
+        }
+        else if (image.kind == WithScope)
+        {
+            FVM_Value receiver, value;
+            FVM_Result result = fvm_table_get_index(movie.owner, packet, program.arguments + captured++, &receiver);
+            if (result == FVM_OK)
+            {
+                result = retain_with_scope(movie.owner, receiver, value);
+            }
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            outer.push_back(value);
         }
         else if (image.kind == CapturedScope)
         {

@@ -19,6 +19,7 @@ enum Variant
     Caught,     /* Capture the same Ref in a catch scope which the owner has left. */
     Created,    /* Return a live reference created entirely in the worker. */
     Queued,     /* Pass a Ref through a native queue and exercise a shared mutex. */
+    Dynamic,    /* Pass two live references as arguments and through a with scope. */
     Paired      /* Exchange cell leases directly with a real DisVM program. */
 };
 
@@ -75,7 +76,7 @@ inline Bytes initializer(Variant variant, Bytes &exceptions)
         append(code, exchange);
         return code;
     }
-    if (variant == Shared || variant == Caught)
+    if (variant == Shared || variant == Caught || variant == Dynamic)
     {
         if (variant == Caught)
         {
@@ -89,6 +90,15 @@ inline Bytes initializer(Variant variant, Bytes &exceptions)
             const unsigned char scope[] = {0xd0, 0x30, 0x5a, 0, 0x2a, 0x30, 0x2b, 0x6d, 1};
             append(code, scope);
         }
+        else if (variant == Dynamic)
+        {
+            const unsigned char scope[] = {
+                0xd1, 0x24, 17, 0x61, Link,
+                0x5d, Ref, 0xd1, 0x2c, Link, 0x4a, Ref, 2, 0x80, Ref, 0x63, 5,
+                0x2c, Alias, 0xd2, 0x2c, Link, 0x62, 5, 0x55, 2, 0x1c
+            }; /* with ({alias: original, link: second}) */
+            append(code, scope);
+        }
         else
         {
             const unsigned char scope[] = {0x57, 0x2a, 0x30, 0xd2, 0x61, Alias};
@@ -99,12 +109,20 @@ inline Bytes initializer(Variant variant, Bytes &exceptions)
             0x60, Async, 0x40, 1
         };
         append(code, capture);
-        if (variant == Caught)
+        if (variant == Caught || variant == Dynamic)
         {
-            code.push_back(0x1d); /* Only the closure now owns the catch scope. */
+            code.push_back(0x1d); /* Only the closure now owns the scope. */
         }
+        const unsigned char arguments[] = {0xd2, 0xd3};
+        append(code, arguments);
+        if (variant == Dynamic)
+        {
+            const unsigned char second[] = {0x62, 5};
+            append(code, second);
+        }
+        const unsigned char count = variant == Dynamic ? 4 : 3;
         const unsigned char start[] = {
-            0xd2, 0xd3, 0x46, Run, 3, 0x80, Task, 0x63, 4,
+            0x46, Run, count, 0x80, Task, 0x63, 4,
             0xd1, 0x24, 41, 0x61, Amount,
             0xd3, 0x26, 0x4f, Send, 1
         };
@@ -158,8 +176,16 @@ inline Bytes worker_body(Variant variant)
         };
         append(code, graph);
     }
-    else if (variant == Shared || variant == Caught)
+    else if (variant == Shared || variant == Caught || variant == Dynamic)
     {
+        if (variant == Dynamic)
+        {
+            const unsigned char verify[] = {
+                0xd3, 0x60, Link, 0xac, 0x11, 3, 0, 0, 0x24, 12, 0x03,
+                0x60, Link, 0x24, 95, 0x61, Value
+            }; /* Check argument identity and publish through the captured second lease. */
+            append(code, verify);
+        }
         const unsigned char shared[] = {
             0xd2, 0x4f, Recv, 0,
             0xd1, 0x60, Alias, 0xac, 0x11, 3, 0, 0, 0x24, 9, 0x03,
@@ -230,7 +256,12 @@ inline Bytes arrived_body(Variant variant)
             const unsigned char lock[] = {0x60, Gate, 0x46, Touch, 0};
             append(code, lock);
         }
-        const unsigned char fields = variant == Queued ? 5 : 4;
+        if (variant == Dynamic)
+        {
+            const unsigned char second[] = {0x60, Source, 0x66, Link};
+            append(code, second);
+        }
+        const unsigned char fields = variant == Queued || variant == Dynamic ? 5 : 4;
         const unsigned char update[] = {0x4f, TraceName, fields, 0xd2, 0x24, 48, 0x61, Value};
         append(code, update);
     }
@@ -266,7 +297,7 @@ inline Bytes script(Variant variant)
     }
     const unsigned char key[] = {0x1b, 1}; /* MultinameL with the public namespace set. */
     append(abc, key);
-    const bool closure = variant == Shared || variant == Caught;
+    const bool closure = variant == Shared || variant == Caught || variant == Dynamic;
     const unsigned char flags = variant == Shared ? 0x02 : 0; /* NEED_ACTIVATION. */
     const unsigned char signatures[] = {4, 0, 0, 0, flags};
     append(abc, signatures);
@@ -274,6 +305,11 @@ inline Bytes script(Variant variant)
     {
         const unsigned char graph[] = {1, Table, Table, 0, 0};
         append(abc, graph);
+    }
+    else if (variant == Dynamic)
+    {
+        const unsigned char dynamic[] = {3, Ref, Ref, Channel, Ref, 0, 0};
+        append(abc, dynamic);
     }
     else if (closure)
     {
@@ -311,7 +347,7 @@ inline Bytes script(Variant variant)
     const unsigned char scope_depth = closure ? 2 : 1;
     Bytes exceptions;
     const Bytes entry = initializer(variant, exceptions);
-    body(abc, 0, 6, 5, 0, scope_depth, &entry[0], entry.size());
+    body(abc, 0, 6, variant == Dynamic ? 6 : 5, 0, scope_depth, &entry[0], entry.size());
     if (!exceptions.empty())
     {
         abc[abc.size() - 2] = 1;

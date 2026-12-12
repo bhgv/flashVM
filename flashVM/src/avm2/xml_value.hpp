@@ -26,6 +26,18 @@ FVM_Result xml_select(FVM_Object &value, const FVM_Value &key, bool attribute, b
                       FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
+/* EN: Report direct named membership without allocating a selection.
+ * RU: Проверить наличие имени без создания XMLList. */
+FVM_Result xml_has_name(FVM_Object &value, const FVM_Value &name, bool attribute,
+                        FVM_ExecutionWorkScope &work, int &present);
+
+
+/* [GC:] EN: Append a rooted XML entry by an index at or beyond a detached list's end.
+ * RU: Добавить удерживаемый XML по индексу за концом независимого списка. */
+FVM_Result append_xml_selection(FVM_Object &list, const FVM_Value &key, const FVM_Value &value,
+                                FVM_ExecutionWorkScope &work);
+
+
 /* [GC:] EN: Format the rooted value as simple text or XML markup, within work.
  * RU: Записать удерживаемый value как простой текст или разметку XML в пределах work. */
 FVM_Result xml_format(FVM_Object &value, bool markup, FVM_ExecutionWorkScope &work, FVM_Value &out);

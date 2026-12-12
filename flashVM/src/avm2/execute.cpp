@@ -3,6 +3,7 @@
  * RU: Исполнять проверенные активации ABC с общими значениями и бюджетом FlashVM.
  */
 #include "handlers.hpp"
+#include "with_scope.hpp"
 #include "abc_ids.h"
 #include "host_bindings.hpp"
 #include "loader.hpp"
@@ -39,8 +40,29 @@ FVM_Result Activation::stack(const Instruction &ins)
     case CoerceAny:
         break;
     case PopScope:
+        if (!with_scopes_.empty() && with_scopes_.back() == scopes_.size())
+        {
+            with_scopes_.pop_back();
+        }
         scopes_.pop_back();
         break;
+    case PushWith:
+    {
+        const FVM_Value &receiver = stack_.back();
+        if (receiver.type == FVM_VALUE_NULL || receiver.type == FVM_VALUE_UNDEFINED)
+        {
+            return raise_error(script_.context, NativeTypeError, "Invalid with receiver",
+                receiver.type == FVM_VALUE_NULL ? FVM_AVM2_NULL_PROPERTY_ERROR : FVM_AVM2_UNDEFINED_PROPERTY_ERROR);
+        }
+        if (with_scopes_.size() >= available_ / sizeof(size_t))
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        with_scopes_.push_back(scopes_.size() + 1);
+        scopes_.push_back(receiver);
+        stack_.pop_back();
+        break;
+    }
     case PushScope:
         if (!script_.scope_receiver(stack_.back()))
         {
@@ -108,7 +130,7 @@ FVM_Result Activation::stack(const Instruction &ins)
         stack_.push_back(scopes_[ins.index]);
         break;
     case GetGlobalScope:
-        stack_.push_back(outer_ ? outer_[0] : scopes_[0]);
+        stack_.push_back(outer_ ? scope_receiver_value(outer_[0]) : scopes_[0]);
         break;
     case NewFunction:
         return new_function(ins);
@@ -131,7 +153,7 @@ FVM_Result Activation::stack(const Instruction &ins)
     case NextValue:
         return enumerate(ins);
     case GetOuterScope:
-        stack_.push_back(outer_[ins.index]);
+        stack_.push_back(scope_at(ins.index));
         break;
     case SetLocal:
         locals_[ins.index] = stack_.back();

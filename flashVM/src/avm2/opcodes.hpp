@@ -35,6 +35,7 @@ enum Opcode
     IfStrictEqual = 0x19, /* Branch on strict equality. */
     IfStrictNotEqual = 0x1a, /* Branch on strict inequality. */
     LookUpSwitch = 0x1b, /* Select from a table of relative branches using an Int32. */
+    PushWith = 0x1c,      /* Push a receiver for dynamic lexical lookup. */
     PopScope = 0x1d,      /* Remove the innermost scope. */
     NextName = 0x1e,      /* Read the current enumerable key. */
     HasNext = 0x1f,       /* Advance an own-property cursor on the operand stack. */

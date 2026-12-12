@@ -75,68 +75,6 @@ FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, FVM_Value &out)
-{
-    if (opcode != FindDefinition && (method_.lexical_class != FVM_AVM2_NO_CLASS ||
-        method_.enclosing != FVM_AVM2_NO_METHOD || method_.activation_count || method_.handler_count))
-    {
-        for (size_t depth = outer_count_ + scopes_.size(); depth > 0; --depth)
-        {
-            const size_t index = depth - 1;
-            const FVM_Value &scope = scope_at(index);
-            if (activation_scope(script_.movie, scope))
-            {
-                size_t slot;
-                const FVM_Result result = activation_slot(script_, scope.object, 0, &binding, slot);
-                if (result != FVM_NOT_FOUND)
-                {
-                    out = scope;
-                    return result;
-                }
-                continue;
-            }
-            const size_t klass = class_index(script_.movie, scope);
-            const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, scope) : Instance();
-            const bool display = klass == FVM_AVM2_NO_CLASS && display_node(script_.movie, scope);
-            if (!display && !target.storage && klass == FVM_AVM2_NO_CLASS)
-            {
-                continue;
-            }
-            const ClassMember *member;
-            const FVM_Result result = lookup_member(klass, target, binding, AnyMember, false, member);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            FVM_Value dynamic;
-            const FVM_Result own = target.storage && binding.member.type == FVM_VALUE_STRING ?
-                read_dynamic(target.storage, binding.member, dynamic) : FVM_NOT_FOUND;
-            if (own != FVM_OK && own != FVM_NOT_FOUND)
-            {
-                return own;
-            }
-            if (member || own == FVM_OK || (display && (has_display_property(scope.object, binding.member,
-                display_matches(scope.object, MovieClipType)) || has_display_method(scope.object, binding.member))))
-            {
-                out = scope;
-                return FVM_OK;
-            }
-        }
-        if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative)
-        {
-            return FVM_NOT_FOUND;
-        }
-    }
-    if (opcode == FindProperty && binding.entry >= script_.movie.visible)
-    {
-        out = script_.global();
-        return FVM_OK;
-    }
-    return script_.resolve(binding.entry, available_, depth_ + 1, out);
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super)
 {
     if (!super && binding.member.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))

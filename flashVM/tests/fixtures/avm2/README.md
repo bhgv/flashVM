@@ -540,3 +540,13 @@ Source line links describe the current checkout, including in historical notes.
 | `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
 | `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
 <!-- source-links:end -->
+
+## Linked E4X project
+
+[FilterProject.as](demo/FilterProject.as) consumes XML from
+[FilterCatalog.as](demo/FilterCatalog.as) and creates two pointer targets.
+`build-filter-project.sh OUTPUT_DIR` uses `FLEX_HOME` and `PLAYERGLOBAL_HOME`
+to build both optimization modes with debug lines. Pass the output directory
+as the second directory to `flashvm_tests_avm2_input`. The two SWFs can also
+follow the Flex and Coco/R debug movies in `flashvm_tests_avm2_source_debug`
+to check a breakpoint and one step on the predicates.

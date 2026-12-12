@@ -83,7 +83,8 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
     const Property &binding = movie.properties[record.op.index];
     const Opcode opcode = record.op.opcode;
     const bool xml_update = binding.xml_attribute && (opcode == SetProperty || opcode == InitProperty || opcode == DeleteProperty);
-    if ((binding.xml_only && opcode != GetProperty && opcode != GetDescendants && !xml_update) ||
+    const bool lexical = opcode == FindProperty || opcode == FindPropStrict || opcode == GetLex;
+    if ((binding.xml_only && opcode != GetProperty && opcode != GetDescendants && !xml_update && !lexical) ||
         (opcode == GetDescendants && binding.member.type != FVM_VALUE_STRING))
     {
         return FVM_UNSUPPORTED;
@@ -95,6 +96,12 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
     case FindDefinition:
     case GetLex:
     {
+        if (binding.xml_only)
+        {
+            record.needs_with = true;
+            record.pushes = 1;
+            return FVM_OK;
+        }
         const Method &method = movie.methods[block.base + body.method];
         const size_t klass = method.klass;
         if (opcode == FindDefinition)
@@ -110,7 +117,13 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
         {
             if (klass == FVM_AVM2_NO_CLASS)
             {
-                return FVM_UNSUPPORTED;
+                if (binding.member.type != FVM_VALUE_STRING)
+                {
+                    return FVM_UNSUPPORTED;
+                }
+                record.needs_with = true;
+                record.pushes = 1;
+                return FVM_OK;
             }
             const Class &owner = movie.classes[klass];
             const ClassMember *member = 0;
@@ -129,7 +142,11 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
             if (!member && (method.static_member || (!dynamic && (owner.base == NativeObject ||
                 (!has_display_property(0, binding.member, owner.base == NativeMovieClip) && !has_display_method(0, binding.member))))))
             {
-                return FVM_UNSUPPORTED;
+                if (binding.member.type != FVM_VALUE_STRING)
+                {
+                    return FVM_UNSUPPORTED;
+                }
+                record.needs_with = true;
             }
         }
         record.pushes = 1;

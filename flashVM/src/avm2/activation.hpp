@@ -128,6 +128,7 @@ class Activation
     fvm_detail::vector<FVM_Value> locals_;        /* [GC:] Indexed registers. */
     fvm_detail::vector<FVM_Value> stack_;         /* [GC:] Operand stack. */
     fvm_detail::vector<FVM_Value> scopes_;        /* [GC:] Local scope entries. */
+    fvm_detail::vector<size_t> with_scopes_;      /* One-based depths of local dynamic entries. */
     FVM_ValueVectorRootScope local_roots_;         /* [GC:] Roots for locals_. */
     FVM_ValueVectorRootScope operand_roots_;       /* [GC:] Roots for stack_. */
     FVM_ValueVectorRootScope scope_roots_;         /* [GC:] Roots for scopes_. */
@@ -438,6 +439,15 @@ class Activation
     /* EN: Borrow one live scope across the enclosing and local segments.
      * RU: Заимствовать одну область по индексу во внешнем и локальном сегментах. */
     const FVM_Value &scope_at(size_t index) const;
+
+
+    /* EN: Recognize the marked entry at index. / RU: Распознать область with по индексу. */
+    bool with_scope_at(size_t index) const;
+
+
+    /* [GC:] EN: Retain a possibly dynamic scope for the lifetime of a closure.
+     * RU: Удержать область, в том числе динамическую, на время жизни замыкания. */
+    FVM_Result capture_scope(size_t index, FVM_Value &out);
 
 
     /* [GC:] EN: Retain count entries of this scope chain in a new closure for index.

@@ -127,11 +127,15 @@ bool playback()
     const unsigned char underflow[] = {0x29, 0x47};
     const unsigned char bad_target[] = {0x10, 1, 0, 0, 0x24, 0, 0x47};
     const unsigned char bad_merge[] = {0x26, 0x11, 2, 0, 0, 0x24, 1, 0x47};
+    const unsigned char scope_join[] = {
+        0x26, 0x11, 6, 0, 0, 0xd0, 0x30, 0x10, 2, 0, 0,
+        0xd0, 0x1c, 0x1d, 0x47
+    }; /* Same height at popscope, incompatible dynamic flags. */
     const unsigned char bad_local[] = {0xd3, 0x29, 0x47};
     const unsigned char bad_constant[] = {0x2c, 5, 0x29, 0x47};
     const unsigned char bad_class[] = {0xd0, 0x58, 0, 0x29, 0x47}; /* newclass without a class declaration. */
     const unsigned char empty_literals[] = {0x56, 0, 0x29, 0x55, 0, 0x29, 0x47};
-    const unsigned char unsupported[] = {0x24, 2, 0x1c, 0x1d, 0x47}; /* pushwith. */
+    const unsigned char unsupported[] = {0x06, 1, 0x47}; /* dxns, default XML namespace. */
     const unsigned char runaway[] = {0x10, 0xfc, 0xff, 0xff};
     const Bytes entry = initializer_abc(loop, sizeof(loop), true);
     const Bytes second = initializer_abc(next, sizeof(next), false);
@@ -140,6 +144,7 @@ bool playback()
         movie(initializer_abc(underflow, sizeof(underflow), false), 0),
         movie(initializer_abc(bad_target, sizeof(bad_target), false), 0),
         movie(initializer_abc(bad_merge, sizeof(bad_merge), false), 0),
+        movie(initializer_abc(scope_join, sizeof(scope_join), false), 0),
         movie(initializer_abc(bad_local, sizeof(bad_local), false), 0),
         movie(initializer_abc(bad_constant, sizeof(bad_constant), false), 0),
         movie(initializer_abc(bad_class, sizeof(bad_class), false), 0)

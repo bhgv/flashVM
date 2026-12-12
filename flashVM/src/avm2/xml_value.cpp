@@ -60,6 +60,10 @@ FVM_Result parse(FVM_Context *context, const FVM_Value &source, bool list, FVM_V
     if (list)
     {
         result = xml_make_list(context, value);
+        if (result == FVM_OK)
+        {
+            value->resource_result_valid = true;
+        }
         for (fvm_xml::Slots::const_iterator i = children.begin(); result == FVM_OK && i != children.end(); ++i)
         {
             FVM_Object *item = 0;
@@ -200,6 +204,7 @@ FVM_Result xml_copy(FVM_Object &value, FVM_ExecutionWorkScope &work, FVM_Value &
     }
     if (result == FVM_OK)
     {
+        list->resource_result_valid = true;
         out = object(list);
     }
     return result;
@@ -259,6 +264,7 @@ FVM_Result XmlOperation::construct(GlobalNative id, size_t count, const FVM_Valu
             }
             if (result == FVM_OK)
             {
+                value->resource_result_valid = true;
                 out = object(value);
             }
             return result;

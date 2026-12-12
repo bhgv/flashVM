@@ -1,0 +1,157 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Keep the dynamic-scope flag when a closure outlives its local stack.
+ * RU: Сохранять признак динамической области после выхода из локального кадра.
+ */
+#include "with_scope.hpp"
+#include "activation.hpp"
+#include "activation_slots.hpp"
+#include "graphics.hpp"
+#include "host_bindings.hpp"
+#include "instance.hpp"
+#include "xml_value.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include <algorithm>
+
+namespace fvm_avm2
+{
+
+/* EN/RU: See with_scope.hpp. / См. with_scope.hpp. */
+bool with_scope_value(const FVM_Value &value)
+{
+    return value.type == FVM_VALUE_OBJECT && value.object &&
+        value.object->resource_kind == FVM_RESOURCE_AVM2_WITH_SCOPE;
+}
+
+
+/* EN/RU: See with_scope.hpp. / См. with_scope.hpp. */
+const FVM_Value &scope_receiver_value(const FVM_Value &value)
+{
+    return with_scope_value(value) ? value.object->resource_result : value;
+}
+
+
+/* [GC:] EN/RU: See with_scope.hpp. / См. with_scope.hpp. */
+FVM_Result retain_with_scope(FVM_Context *context, const FVM_Value &receiver, FVM_Value &out)
+{
+    if (receiver.type == FVM_VALUE_UNDEFINED || receiver.type == FVM_VALUE_NULL ||
+        (receiver.type == FVM_VALUE_OBJECT && (!receiver.object || receiver.object->owner != context)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *scope = 0;
+    const FVM_Result result = fvm_object_create(context, &scope);
+    if (result == FVM_OK)
+    {
+        scope->resource_kind = FVM_RESOURCE_AVM2_WITH_SCOPE;
+        scope->resource_result = receiver;
+        scope->resource_result_valid = true;
+        out = fvm_movieclip_storage::object(scope);
+    }
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+bool Activation::with_scope_at(size_t index) const
+{
+    return index < outer_count_ ? with_scope_value(outer_[index]) :
+        !with_scopes_.empty() && std::binary_search(with_scopes_.begin(), with_scopes_.end(), index - outer_count_ + 1);
+}
+
+
+/* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::capture_scope(size_t index, FVM_Value &out)
+{
+    if (index < outer_count_)
+    {
+        out = outer_[index];
+        return FVM_OK;
+    }
+    const FVM_Value &value = scopes_[index - outer_count_];
+    if (with_scope_at(index))
+    {
+        return retain_with_scope(script_.context, value, out);
+    }
+    out = value;
+    return FVM_OK;
+}
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, FVM_Value &out)
+{
+    if (opcode != FindDefinition && (method_.lexical_class != FVM_AVM2_NO_CLASS ||
+        method_.enclosing != FVM_AVM2_NO_METHOD || method_.activation_count || method_.handler_count || !with_scopes_.empty()))
+    {
+        for (size_t depth = outer_count_ + scopes_.size(); depth > 0; --depth)
+        {
+            const size_t index = depth - 1;
+            const FVM_Value &scope = scope_at(index);
+            if (with_scope_at(index) && binding.member.type == FVM_VALUE_STRING)
+            {
+                int present = 0;
+                const bool xml = xml_value(script_.context, scope);
+                const FVM_Result result = xml ? xml_has_name(*scope.object, binding.member,
+                    binding.xml_attribute, script_.work, present) : binding.xml_only ? FVM_OK :
+                    has_public_member(scope, binding.member, present);
+                if (result != FVM_OK || present)
+                {
+                    out = scope;
+                    return result;
+                }
+                if (binding.xml_only)
+                {
+                    continue;
+                }
+            }
+            if (activation_scope(script_.movie, scope))
+            {
+                size_t slot;
+                const FVM_Result result = activation_slot(script_, scope.object, 0, &binding, slot);
+                if (result != FVM_NOT_FOUND)
+                {
+                    out = scope;
+                    return result;
+                }
+                continue;
+            }
+            const size_t klass = class_index(script_.movie, scope);
+            const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, scope) : Instance();
+            const bool display = klass == FVM_AVM2_NO_CLASS && display_node(script_.movie, scope);
+            if (!display && !target.storage && klass == FVM_AVM2_NO_CLASS)
+            {
+                continue;
+            }
+            const ClassMember *member;
+            const FVM_Result result = lookup_member(klass, target, binding, AnyMember, false, member);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            FVM_Value dynamic;
+            const FVM_Result own = target.storage && binding.member.type == FVM_VALUE_STRING ?
+                read_dynamic(target.storage, binding.member, dynamic) : FVM_NOT_FOUND;
+            if (own != FVM_OK && own != FVM_NOT_FOUND)
+            {
+                return own;
+            }
+            if (member || own == FVM_OK || (display && (has_display_property(scope.object, binding.member,
+                display_matches(scope.object, MovieClipType)) || has_display_method(scope.object, binding.member))))
+            {
+                out = scope;
+                return FVM_OK;
+            }
+        }
+        if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative)
+        {
+            return raise_error(script_.context, NativeReferenceError, "Definition is not in scope",
+                FVM_AVM2_DEFINITION_MISSING_ERROR);
+        }
+    }
+    if (opcode == FindProperty && binding.entry >= script_.movie.visible)
+    {
+        out = script_.global();
+        return FVM_OK;
+    }
+    return script_.resolve(binding.entry, available_, depth_ + 1, out);
+}
+}

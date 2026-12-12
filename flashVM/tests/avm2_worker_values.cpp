@@ -119,7 +119,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant, bool ses
         fvm_port_thread_sleep_us(1000);
     }
     const char *expected = variant == Graph ? "true 0 30 true true 4 payload" :
-        (variant == Created ? "true 0 77 4" : (variant == Queued ? "true 0 42 42 false" : "true 0 42 42"));
+        (variant == Created ? "true 0 77 4" : (variant == Queued ? "true 0 42 42 false" : (variant == Dynamic ? "true 0 42 42 95" : "true 0 42 42")));
     const char *again = variant == Graph ? "50 4" : (variant == Created ? "48 4" : "48 48");
     const bool passed = result == FVM_OK && collected && probe.lines.size() == 2 &&
         probe.lines[0] == expected && probe.lines[1] == again;
@@ -190,7 +190,8 @@ int main(int argc, char **argv)
     passed = passed && run(runtime, FVM_EXECUTION_INTERPRETER, Shared, true) &&
         run(runtime, FVM_EXECUTION_JIT, Shared, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Caught, true) &&
         run(runtime, FVM_EXECUTION_JIT, Caught, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Created, true) &&
-        run(runtime, FVM_EXECUTION_JIT, Created, true);
+        run(runtime, FVM_EXECUTION_JIT, Created, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Dynamic, true) &&
+        run(runtime, FVM_EXECUTION_JIT, Dynamic, true);
 #endif
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;

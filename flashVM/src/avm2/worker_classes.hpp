@@ -18,7 +18,8 @@ enum WorkerScopeKind
     ClassScope,    /* Authored class in the same ABC domain. */
     BuiltinScope,  /* Native class identifier. */
     CapturedScope, /* Activation with serializable fields. */
-    RepeatedScope  /* An earlier scope in this closure. */
+    RepeatedScope, /* An earlier scope in this closure. */
+    WithScope      /* One serialized dynamic receiver. */
 };
 
 

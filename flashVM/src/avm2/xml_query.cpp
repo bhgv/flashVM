@@ -205,6 +205,100 @@ FVM_Result query(FVM_Object &value, const FVM_Value &key, bool attribute, bool d
 }
 
 
+/* EN: Match one XML element's immediate children or attributes.
+ * RU: Проверить непосредственных детей или атрибуты одного элемента. */
+static FVM_Result has_node_name(FVM_Object &item, const FVM_Value &key, bool attribute,
+                                FVM_ExecutionWorkScope &work, int &present)
+{
+    FVM_Object *node = xml_node(item);
+    FVM_Object *data = fvm_xml::state(item.owner, node);
+    if (!data || fvm_xml::kind(data) != FVM_XML_ELEMENT)
+    {
+        return FVM_OK;
+    }
+    if (attribute)
+    {
+        const fvm_xml::Properties &fields = fvm_xml::edge(node, "attributes")->properties;
+        for (fvm_xml::Properties::const_iterator i = fields.begin(); i != fields.end(); ++i)
+        {
+            const FVM_Result result = work.step();
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (i->first == "xmlns" || (i->first.size() > 6 && !std::memcmp(i->first.c_str(), "xmlns:", 6)))
+            {
+                continue;
+            }
+            if (name_matches(key, i->first.c_str(), i->first.size()))
+            {
+                present = 1;
+                return FVM_OK;
+            }
+        }
+        return FVM_OK;
+    }
+    for (fvm_xml::Slots::const_iterator i = data->indexed.begin(); i != data->indexed.end(); ++i)
+    {
+        const FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_Object *child = fvm_xml::state(item.owner, i->second.object);
+        const FVM_Value name = fvm_xml::label(child);
+        if (core_name(key, "*") || (fvm_xml::kind(child) == FVM_XML_ELEMENT &&
+            name_matches(key, name.string, fvm_value_string_size(&name))))
+        {
+            present = 1;
+            return FVM_OK;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result xml_has_name(FVM_Object &value, const FVM_Value &name, bool attribute,
+                        FVM_ExecutionWorkScope &work, int &present)
+{
+    present = 0;
+    if (value.resource_kind == FVM_RESOURCE_AVM2_XML)
+    {
+        return has_node_name(value, name, attribute, work, present);
+    }
+    for (fvm_xml::Slots::const_iterator i = value.indexed.begin(); i != value.indexed.end(); ++i)
+    {
+        FVM_Result result = work.step();
+        if (result == FVM_OK)
+        {
+            result = has_node_name(*i->second.object, name, attribute, work, present);
+        }
+        if (result != FVM_OK || present)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result append_xml_selection(FVM_Object &list, const FVM_Value &key, const FVM_Value &value,
+                                FVM_ExecutionWorkScope &work)
+{
+    unsigned long position;
+    if (list.resource_kind != FVM_RESOURCE_AVM2_XML_LIST || !list.resource_result_valid ||
+        !index(key, position) || position < list.indexed.size() || position >= FVM_XML_MAX_NODES ||
+        !xml_value(list.owner, value) || value.object->resource_kind != FVM_RESOURCE_AVM2_XML)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    const FVM_Result result = work.step();
+    return result == FVM_OK ? xml_list_add(list, value.object) : result;
+}
+
+
 /* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
 FVM_Result xml_select(FVM_Object &value, const FVM_Value &key, bool attribute, bool deep,
                       FVM_ExecutionWorkScope &work, FVM_Value &out)

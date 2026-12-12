@@ -544,3 +544,14 @@ Source line links describe the current checkout, including in historical notes.
 | `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
 | `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
 <!-- source-links:end -->
+
+## Связанный проект E4X
+
+[FilterProject.as](demo/FilterProject.as) получает XML из
+[FilterCatalog.as](demo/FilterCatalog.as) и строит две цели для указателя.
+`build-filter-project.sh OUTPUT_DIR` использует `FLEX_HOME` и
+`PLAYERGLOBAL_HOME` для сборки в двух режимах оптимизации со строками
+отладки. Выходной каталог передаётся вторым каталогом в
+`flashvm_tests_avm2_input`. В `flashvm_tests_avm2_source_debug` оба SWF
+передаются после отладочных фильмов Flex и Coco/R для проверки точки
+останова и шага по строкам предикатов.

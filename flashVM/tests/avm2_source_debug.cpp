@@ -206,6 +206,68 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
 }
 
 
+/* EN: Break on the first E4X predicate and step at source level in the linked movie.
+ * RU: Остановиться на первом предикате E4X и сделать шаг по строкам связанного фильма. */
+FVM_Result filter_stop(FVM_Context *context, const FVM_DebugBreakpoint *point, void *data)
+{
+    Probe &probe = *static_cast<Probe *>(data);
+    FVM_DebugFrame frame;
+    if (fvm_debug_frame_at(context, 0, &frame) != FVM_OK || frame.engine != probe.engine ||
+        (probe.engine == FVM_CRASH_ENGINE_JIT && !frame.machine_code_size))
+    {
+        return FVM_ERROR;
+    }
+    if (!probe.stops && (!point->line || !std::strstr(point->source, "FilterProject.as")))
+    {
+        return fvm_debug_step_source(context, 0);
+    }
+    if (!probe.stops)
+    {
+        probe.source = point->source;
+        ++probe.stops;
+        return fvm_debug_set_abc_source_breakpoint(context, probe.source.c_str(), 15, 1);
+    }
+    if (probe.stops == 1 && point->line == 15 && probe.source == point->source)
+    {
+        ++probe.stops;
+        const FVM_Result removed = fvm_debug_set_abc_source_breakpoint(context, probe.source.c_str(), 15, 0);
+        return removed == FVM_OK ? fvm_debug_step_source(context, 1) : removed;
+    }
+    if (probe.stops == 2 && point->line == 16 && probe.source == point->source)
+    {
+        ++probe.stops;
+        return FVM_OK;
+    }
+    std::fprintf(stderr, "Unexpected E4X source stop %u on %s:%lu\n", probe.stops, point->source, point->line);
+    return FVM_ERROR;
+}
+
+
+/* EN: Run the linked movie to completion with source breakpoints active.
+ * RU: Выполнить связанный фильм до конца с точками останова по исходнику. */
+bool verify_filter(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
+{
+    FVM_Context *context = 0;
+    if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    Probe probe = {0, mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
+        FVM_CRASH_ENGINE_JIT : FVM_CRASH_ENGINE_INTERPRETER, false, std::string()};
+    Trace output;
+    const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+        fvm_debug_set_breakpoint_handler(context, filter_stop, &probe) == FVM_OK &&
+        fvm_debug_step_action(context) == FVM_OK;
+    const FVM_Result result = ready ? first_frame(image, output, context) : FVM_ERROR;
+    const bool passed = result == FVM_OK && probe.stops == 3 && output.lines.size() == 6 &&
+        output.lines[0] == "filter|2|b|d|true|true";
+    std::printf("ABC E4X source mode %d on %s, %u stops, result %d, %s\n",
+        mode, fvm_jit_backend_name(), probe.stops, result, passed ? "PASS" : "FAIL");
+    fvm_context_destroy(context);
+    return passed;
+}
+
+
 /* EN: Await one copied preview mailbox field without touching the guest heap.
  * RU: Дождаться одного скопированного поля предпросмотра, не обращаясь к куче гостя. */
 bool await(FVM_Context *context, FVM_Object *guest, const char *name, double expected)
@@ -285,7 +347,7 @@ bool preview(FVM_Context *context, const Bytes &image)
  * RU: Прочитать отладочный SWF Flex и размеченный SWF из DisVM. */
 int main(int argc, char **argv)
 {
-    if (argc != 3)
+    if (argc < 3 || argc > 5)
     {
         return argc == 1 ? 77 : EXIT_FAILURE;
     }
@@ -300,6 +362,12 @@ int main(int argc, char **argv)
     {
         std::ifstream input(argv[i], std::ios::binary);
         const Bytes image((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+        if (i > 2)
+        {
+            const bool interpreted = verify_filter(runtime, FVM_EXECUTION_INTERPRETER, image);
+            passed = verify_filter(runtime, FVM_EXECUTION_JIT, image) && interpreted && passed;
+            continue;
+        }
         const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, image, i == 2);
         passed = verify(runtime, FVM_EXECUTION_JIT, image, i == 2) && interpreted && passed;
         if (i == 2)
