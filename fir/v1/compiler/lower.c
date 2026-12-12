@@ -1577,20 +1577,27 @@ int source_table_delete(int slot)
 static void source_promote_locals(int include_uninitialized);
 
 
-/* Begin a lazy logical expression using a private scalar merge cell.
- * left is an evaluated bool; disjunction selects || rather than &&. No owner,
- * heap allocation or source binding escapes. The skipped arm keeps left, while
- * only the RHS arm can overwrite it. All labels share the global block budget. */
+/* EN: Merge evaluated left and a lazy right of matching type in a private slot.
+ * disjunction chooses the branch direction. AS3 Number uses truthiness only
+ * for branching, while the result is the selected operand itself.
+ * RU: Объединить вычисленный left и отложенный правый операнд общего типа в
+ * закрытой ячейке. disjunction задаёт переход. Для AS3 Number истинность
+ * определяет только ветвь, а результатом служит выбранный операнд. */
 SourceLogic source_logic_begin(int left, int disjunction)
 {
     SourceLogic logic;
     logic.cell = 0;
     logic.choice = ++logic_serial;
+    logic.type = T_BOOL;
     if (failed)
     {
         return logic;
     }
-    if (table_values[left] != T_BOOL)
+    if (source_as3_profile() && table_values[left] == T_F64)
+    {
+        logic.type = T_F64;
+    }
+    if (table_values[left] != logic.type)
     {
         reject("logical operator requires bool operands");
     }
@@ -1605,16 +1612,18 @@ SourceLogic source_logic_begin(int left, int disjunction)
         {
             source_promote_locals(0);
         }
-        logic.cell = table_operation(T_BOOL_SLOT, "bool.local", -1, -1);
+        const int numeric = logic.type == T_F64;
+        const int test = numeric ? source_table_truth(left).value : left;
+        logic.cell = table_operation(numeric ? T_F64_SLOT : T_BOOL_SLOT, numeric ? "f64.local" : "bool.local", -1, -1);
         if (failed)
         {
             return logic;
         }
-        fprintf(destination, "    bool.store %%v%d, %%v%d\n", logic.cell, left);
+        fprintf(destination, "    %s.store %%v%d, %%v%d\n", numeric ? "f64" : "bool", logic.cell, left);
         fprintf(destination,
                 "    if %%v%d, ^logic%d_%s, ^logic%d_%s\n"
                 "^logic%d_skip:\n    jump ^logic%d_join\n^logic%d_rhs:\n",
-                left,
+                test,
                 logic.choice,
                 disjunction ? "skip" : "rhs",
                 logic.choice,
@@ -1628,29 +1637,32 @@ SourceLogic source_logic_begin(int left, int disjunction)
 }
 
 
-/* Merge the executed RHS or skipped left into a fresh immutable bool SSA result.
- * logic is the parser's copied continuation; right has evaluated only in its
- * guarded block. Synthetic stores/loads keep the authored operator provenance.
- * Errors preserve staged outputs and never index an invalid cell identity. */
+/* EN: Merge an executed right operand of the same kind or the skipped left
+ * using logic. Keep the operator's source mark and reject mismatched operands.
+ * RU: Объединить правый операнд общего типа или сохранённый левый через logic.
+ * Сохранить позицию оператора и отклонить несовпадающие типы операндов. */
 int source_logic_end(SourceLogic logic, int right)
 {
     if (failed)
     {
         return 0;
     }
-    if (table_values[right] != T_BOOL)
+    if (table_values[right] != logic.type)
     {
-        reject("logical operator requires bool operands");
+        reject(source_as3_profile() ? "scalar AS3 logical operands must share a type" :
+                                      "logical operator requires bool operands");
         return 0;
     }
+    const int numeric = logic.type == T_F64;
     fprintf(destination,
-            "    bool.store %%v%d, %%v%d\n    jump ^logic%d_join\n^logic%d_join:\n",
+            "    %s.store %%v%d, %%v%d\n    jump ^logic%d_join\n^logic%d_join:\n",
+            numeric ? "f64" : "bool",
             logic.cell,
             right,
             logic.choice,
             logic.choice);
     source_debug_event("logical-store", right, "", debug_scopes[scope_depth], scope_depth, location);
-    return table_operation(T_BOOL, "bool.load", logic.cell, -1);
+    return table_operation(logic.type, numeric ? "f64.load" : "bool.load", logic.cell, -1);
 }
 
 
@@ -1658,7 +1670,9 @@ int source_logic_end(SourceLogic logic, int right)
 SourceTernary source_ternary_begin(int test)
 {
     SourceTernary state;
-    state.cell = -1;
+    state.number_cell = -1;
+    state.boolean_cell = -1;
+    state.type = T_VOID;
     state.label = ++logic_serial;
     if (failed)
     {
@@ -1672,7 +1686,8 @@ SourceTernary source_ternary_begin(int test)
     blocks_used += 3;
     SourceCondition condition = source_table_truth(test);
     source_promote_locals(0);
-    state.cell = table_operation(T_F64_SLOT, "f64.local", -1, -1);
+    state.number_cell = table_operation(T_F64_SLOT, "f64.local", -1, -1);
+    state.boolean_cell = table_operation(T_BOOL_SLOT, "bool.local", -1, -1);
     if (!failed)
     {
         fprintf(destination, "    if %%v%d, ^ternary%d_yes, ^ternary%d_no\n^ternary%d_yes:\n",
@@ -1683,30 +1698,32 @@ SourceTernary source_ternary_begin(int test)
 }
 
 
-/* EN: Store one branch result in the private Number slot while staging its CFG edge.
- * RU: Записать результат ветви в закрытый слот Number и подготовить ребро графа потока. */
+/* EN: Store the matching scalar value in its selected slot and emit the join edge.
+ * RU: Записать скаляр общего типа в выбранную ячейку и выпустить переход к слиянию. */
 static void source_ternary_store(SourceTernary state, int value)
 {
-    if (table_values[value] != T_F64)
+    if ((state.type != T_F64 && state.type != T_BOOL) || table_values[value] != state.type)
     {
-        reject("scalar AS3 conditional expression requires Number arms");
+        reject("scalar AS3 conditional arms must both be Number or both be Boolean");
         return;
     }
-    fprintf(destination, "    f64.store %%v%d, %%v%d\n    jump ^ternary%d_join\n",
-        state.cell, value, state.label);
+    const int numeric = state.type == T_F64;
+    fprintf(destination, "    %s.store %%v%d, %%v%d\n    jump ^ternary%d_join\n",
+        numeric ? "f64" : "bool", numeric ? state.number_cell : state.boolean_cell, value, state.label);
 }
 
 
 /* EN/RU: See lower.h. / См. lower.h. */
-void source_ternary_else(SourceTernary state, int value)
+void source_ternary_else(SourceTernary *state, int value)
 {
     if (!failed)
     {
-        source_ternary_store(state, value);
+        state->type = table_values[value];
+        source_ternary_store(*state, value);
     }
     if (!failed)
     {
-        fprintf(destination, "^ternary%d_no:\n", state.label);
+        fprintf(destination, "^ternary%d_no:\n", state->label);
     }
 }
 
@@ -1723,7 +1740,9 @@ int source_ternary_end(SourceTernary state, int value)
         return 0;
     }
     fprintf(destination, "^ternary%d_join:\n", state.label);
-    return table_operation(T_F64, "f64.load", state.cell, -1);
+    const int numeric = state.type == T_F64;
+    return table_operation(state.type, numeric ? "f64.load" : "bool.load",
+                           numeric ? state.number_cell : state.boolean_cell, -1);
 }
 
 

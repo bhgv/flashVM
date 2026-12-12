@@ -4,6 +4,7 @@
 package bridge
 {
     import flash.display.MovieClip;
+    import flash.geom.ColorTransform;
     import flash.utils.setTimeout;
     import flashvm.Async;
     import flashvm.Channel;
@@ -19,6 +20,7 @@ package bridge
         private static var tail:Ref;   // Another local cell passed near the end of the argument list.
         private static var waiting:Task; // Worker blocked on a separate channel enrollment.
         private static var ready:Ref;    // Live signal after the peer receives the request.
+        private static var ownerColor:ColorTransform; // Ordinary owner-local color state.
 
         // EN: Publish a local cell, then pass the imported lease to the owner callback.
         // RU: Опубликовать локальную ячейку и передать импортированную аренду вызову владельца.
@@ -26,6 +28,10 @@ package bridge
         {
             var open:Function = Channel.open;
             var wire:Channel = open("/avm2-cells");
+            if (!("open" in Channel) || !("send" in wire) || !("recv" in wire) || "unknownMethod" in wire)
+            {
+                throw "Channel membership does not expose its available methods";
+            }
             StaticCellRelay.wire = wire;
             var own:Ref = new Ref(4);
             var change:ICellChange = new CellChange();
@@ -55,12 +61,22 @@ package bridge
             table["tag"] = "leased";
             packet[0].table = table;
             packet[0].cycle = packet;
+            ownerColor = new ColorTransform(2, 1, 1, 1, 9);
+            packet[0].color = ownerColor;
             StaticCellRelay.delta = 50;
             var run:Function = Async.run;
+            if (!("run" in Async) || !("iterator" in table))
+            {
+                throw "Async or Table method is invisible to in";
+            }
             var task:Task = run(StaticCellRelay.updateCell, lease, other, packet,
-                7, "word", true, null, lease, local, 0, 27, false, tail, "tail");
+                7, "word", true, null, lease, local, 0, 27, false, tail, "tail", ownerColor);
             packet[2] = 100;
             StaticCellRelay.delta = 80;
+            if (!("onDone" in task))
+            {
+                throw "Task.onDone is invisible to in";
+            }
             var done:Function = task.onDone;
             done(workerFinished);
         }
@@ -77,11 +93,14 @@ package bridge
             }
             var packet:Array = result.value as Array;
             var table:Table = packet[0].table as Table;
+            var color:ColorTransform = packet[0].color as ColorTransform;
             if (packet[0].alias !== packet[4] || packet[0].cycle !== packet ||
                 packet[0].label !== "ordinary" || packet[2] !== 3 || packet[3] !== true ||
                 packet[1][0].value !== 14 || packet[1][1].value !== 12 || packet[4].value !== 57 ||
                 packet[5].value !== 43 || table == null || table[2] !== 17 || table[19] !== 99 ||
-                table["tag"] !== "leased" || 23 in table || "23" in table)
+                table["tag"] !== "leased" || 23 in table || "23" in table ||
+                color !== packet[6] || color === ownerColor || color.redMultiplier !== 2 ||
+                color.redOffset !== 12 || ownerColor.redOffset !== 9)
             {
                 throw "returned graph lost data, leases or identity";
             }

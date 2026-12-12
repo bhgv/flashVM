@@ -114,7 +114,8 @@ enum GlobalNative
     NativeDisplacementMapFilter, /* flash.filters.DisplacementMapFilter. */
     NativeBitmapFilterQuality,   /* flash.filters.BitmapFilterQuality constants. */
     NativeBitmapFilterType,      /* flash.filters.BitmapFilterType constants. */
-    NativeDisplacementMapFilterMode /* flash.filters.DisplacementMapFilterMode constants. */
+    NativeDisplacementMapFilterMode, /* flash.filters.DisplacementMapFilterMode constants. */
+    NativeColorTransform       /* flash.geom.ColorTransform. */
 };
 
 

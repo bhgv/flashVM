@@ -107,6 +107,8 @@ Type core_class_type(GlobalNative id)
         return GraphicsType;
     case NativeMatrix:
         return MatrixType;
+    case NativeColorTransform:
+        return ColorTransformType;
     case NativeDate:
         return DateType;
     case NativeRegExp:

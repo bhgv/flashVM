@@ -336,6 +336,10 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = static_member(movie, klass, method_.lexical_class, public_key, AnyMember) != 0;
     }
+    else if (has_extension_method(context, receiver.object, name))
+    {
+        present = 1;
+    }
     else if (builtin_class_id(context, receiver) != NoNative)
     {
         FVM_Value constant;

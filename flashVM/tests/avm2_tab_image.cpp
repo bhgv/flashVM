@@ -19,6 +19,7 @@ namespace
 using namespace avm2_test;
 
 const char *const TabTrace[] = {
+    "tab|enabled|true|true|true",
     "tab|properties|true|70000|false",
     "tab|preview|first|false|9|true", "tab|enter|first",
     "tab|preview|second|false|9|true",

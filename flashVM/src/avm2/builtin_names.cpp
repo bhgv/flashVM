@@ -193,6 +193,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {DisplayPackage, "SpreadMethod", NativeSpreadMethod, AnyType},
         {DisplayPackage, "InterpolationMethod", NativeInterpolationMethod, AnyType},
         {GeomPackage, "Matrix", NativeMatrix, MatrixType},
+        {GeomPackage, "ColorTransform", NativeColorTransform, ColorTransformType},
         {GeomPackage, "Point", NativePoint, PointType},
         {GeomPackage, "Rectangle", NativeRectangle, RectangleType},
         {TextPackage, "TextField", NativeTextField, TextFieldType},

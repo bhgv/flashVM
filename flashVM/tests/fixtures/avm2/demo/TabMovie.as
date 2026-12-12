@@ -20,6 +20,14 @@ package demo
             group.tabChildren = false;
             group.addChild(candidate("excluded", 0));
             addChild(group);
+            var disabled:MovieClip = new MovieClip();
+            disabled.name = "disabled";
+            var initiallyEnabled:Boolean = disabled.enabled;
+            disabled.enabled = false;
+            disabled.tabEnabled = true;
+            disabled.tabIndex = 0;
+            addChild(disabled);
+            trace("tab|enabled|" + initiallyEnabled + "|" + !disabled.enabled + "|" + disabled.mouseEnabled);
             var first:Sprite = candidate("first", 1);
             var second:Sprite = candidate("second", 70000);
             addChild(second);

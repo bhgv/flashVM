@@ -1,9 +1,10 @@
 /* Copyright (c) 2026 bhgv
- * EN: Drive typed double-click delivery on an opted-in sprite and an ordinary sibling.
- * RU: Проверить двойной щелчок на включённом клипе и его обычном соседнем клипе.
+ * EN: Drive typed clicks on a disabled MovieClip and an ordinary sibling.
+ * RU: Проверить щелчки у отключённого MovieClip и его обычного соседа.
  */
 package demo
 {
+    import flash.display.MovieClip;
     import flash.display.Sprite;
     import flash.events.MouseEvent;
 
@@ -13,20 +14,21 @@ package demo
          * RU: Создать две цели и наблюдать всплытие на Stage. */
         public function DoubleClickMovie()
         {
-            var left:Sprite = child("left", 4);
+            var left:MovieClip = child("left", 4);
             var right:Sprite = child("right", 70);
             trace("default|" + !left.doubleClickEnabled + "|" + !right.doubleClickEnabled + "|" +
                 !stage.doubleClickEnabled);
             left.doubleClickEnabled = true;
+            left.enabled = false;
             stage.addEventListener(MouseEvent.DOUBLE_CLICK, bubble);
         }
 
 
         /* EN: Paint one target at x, with independent press, release and click listeners.
          * RU: Нарисовать цель в x с отдельными обработчиками нажатия, отпускания и щелчка. */
-        private function child(label:String, x:Number):Sprite
+        private function child(label:String, x:Number):MovieClip
         {
-            var sprite:Sprite = new Sprite();
+            var sprite:MovieClip = new MovieClip();
             sprite.name = label;
             sprite.x = x;
             sprite.graphics.beginFill(0x224466);

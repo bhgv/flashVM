@@ -147,10 +147,12 @@ bool index(const FVM_Value &key, unsigned long &out)
 }
 
 
-/* [GC:] EN: Produce one list from a rooted XML or XMLList, applying the query to each item.
- * RU: Собрать список из удерживаемого XML или XMLList, выполнив поиск для каждого элемента. */
+/* [GC:] EN: Produce one list from a rooted XML or XMLList. With ordinal set,
+ * select that immediate child of each item instead of applying the name query.
+ * RU: Собрать список из удерживаемого XML или XMLList. Если задан ordinal,
+ * выбрать дочерний узел с этим номером у каждого элемента вместо поиска по имени. */
 FVM_Result query(FVM_Object &value, const FVM_Value &key, bool attribute, bool deep, ChildFilter filter,
-                 FVM_ExecutionWorkScope &work, FVM_Value &out)
+                 FVM_ExecutionWorkScope &work, FVM_Value &out, const unsigned long *ordinal = 0)
 {
     FVM_Object *list = 0;
     FVM_Result result = xml_make_list(value.owner, list);
@@ -172,8 +174,25 @@ FVM_Result query(FVM_Object &value, const FVM_Value &key, bool attribute, bool d
         FVM_Object *node = xml_node(*item);
         if (node)
         {
-            result = attribute && !deep ? attributes(*list, node, key, work) :
-                children(*list, fvm_xml::state(value.owner, node), key, attribute, deep, filter, work);
+            FVM_Object *data = fvm_xml::state(value.owner, node);
+            if (ordinal)
+            {
+                const fvm_xml::Slots::const_iterator entry = data->indexed.find(*ordinal);
+                if (entry != data->indexed.end())
+                {
+                    FVM_Object *child = 0;
+                    result = xml_wrap_node(value.owner, entry->second.object, child);
+                    if (result == FVM_OK)
+                    {
+                        result = xml_list_add(*list, child);
+                    }
+                }
+            }
+            else
+            {
+                result = attribute && !deep ? attributes(*list, node, key, work) :
+                    children(*list, data, key, attribute, deep, filter, work);
+            }
         }
         if (result != FVM_OK)
         {
@@ -266,6 +285,17 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
         }
     }
     const ChildFilter filter = text ? TextChild : elements ? ElementChild : AnyChild;
-    return query(value, key, attribute || all_attributes, descendants, filter, frame_.script_.work, out);
+    const bool attribute_name = child && fvm_value_string_size(&key) && key.string[0] == '@';
+    if (attribute_name)
+    {
+        const FVM_Result result = fvm_value_string_bytes(&key, key.string + 1, fvm_value_string_size(&key) - 1);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    unsigned long ordinal;
+    return query(value, key, attribute || all_attributes || attribute_name, descendants,
+                 filter, frame_.script_.work, out, child && !attribute_name && index(key, ordinal) ? &ordinal : 0);
 }
 }

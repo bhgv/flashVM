@@ -76,3 +76,14 @@ for (; value-- > 4;) {
     trace(value);
 }
 trace(value);
+
+trace(0 || 12);
+trace((0 / 0) || 13);
+trace(5 && 9);
+trace(1 || ++value);
+trace(0 && ++value);
+trace(value);
+trace(1 / (-0 && ++value));
+var selected:Boolean = value > 0 ? ready : true;
+trace(selected);
+trace(0 ? false : 1 ? true : false);

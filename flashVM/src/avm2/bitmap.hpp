@@ -52,6 +52,19 @@ FVM_Result compare_bitmaps(Script &script, FVM_Object &left, FVM_Object &right, 
 FVM_Result bitmap_hit_test(Script &script, FVM_Object &target, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+/* EN: Round a native straight RGBA pixel through Flash Player's premultiplied bytes.
+ * RU: Округлить прямой пиксель RGBA через байты с альфа-умножением Flash Player. */
+void bitmap_flash_rgb(unsigned char *pixel);
+
+
+/* [GC:] EN: Apply a rooted color operation to the covered pixels and request
+ * presentation when it writes. The caller has converted the two arguments.
+ * RU: Применить цветовое преобразование к покрытым пикселям и запросить
+ * отрисовку при записи. Вызывающий уже привёл оба аргумента. */
+FVM_Result transform_bitmap_colors(Script &script, FVM_Object &bitmap, FVM_Object &rectangle,
+                                   FVM_Object &transform, FVM_Value &out);
+
+
 /* [GC:] EN: Adapt a rooted AS3 Matrix to the shared native bitmap API. Pass null through.
  * RU: Подготовить удерживаемую Matrix AS3 для общего API изображений. Null проходит как есть. */
 FVM_Result bitmap_matrix(FVM_Context *context, FVM_Value &matrix);

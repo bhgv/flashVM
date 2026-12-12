@@ -36,16 +36,19 @@ typedef struct
 /* Parser-owned short-circuit continuation; cells are frame-local scalar identities. */
 typedef struct
 {
-    int cell;   /* Dominating bool.slot SSA identity; never a heap/native pointer. */
+    int cell;   /* Dominating scalar slot SSA identity; never a heap/native pointer. */
     int choice; /* Private logical CFG label number, independent of terminal decisions. */
+    FirType type; /* Static operand and result kind. */
 } SourceLogic;
 
-/* EN: Parser state for a Number-valued conditional expression in scalar AS3.
- * RU: Состояние парсера для условного выражения Number скалярного AS3. */
+/* EN: Parser state for a Number- or Boolean-valued conditional expression.
+ * RU: Состояние парсера для условного выражения Number или Boolean. */
 typedef struct
 {
-    int cell;  /* Dominating private f64 result slot. */
-    int label; /* Shared CFG label suffix for the two arms and their join. */
+    int number_cell;  /* Dominating Number slot reserved before the condition branches. */
+    int boolean_cell; /* Dominating Boolean slot reserved before the condition branches. */
+    int label;        /* Shared CFG label suffix for the two arms and their join. */
+    FirType type;     /* Type established by the true arm, or T_VOID before it is known. */
 } SourceTernary;
 
 
@@ -56,11 +59,11 @@ SourceTernary source_ternary_begin(int test);
 
 /* EN: Store the true arm value and open the false arm on the staged stream.
  * RU: Записать значение истинной ветви и открыть ложную ветвь в потоке FIR. */
-void source_ternary_else(SourceTernary state, int value);
+void source_ternary_else(SourceTernary *state, int value);
 
 
-/* EN: Store the false arm value and return the numeric result at the join.
- * RU: Записать значение ложной ветви и вернуть число в точке слияния. */
+/* EN: Store the false arm value and return the common scalar result at the join.
+ * RU: Записать значение ложной ветви и вернуть скаляр общего типа в точке слияния. */
 int source_ternary_end(SourceTernary state, int value);
 
 
@@ -137,13 +140,13 @@ void source_binding_alias(void);
 FirType source_table_alias(void);
 
 
-/* Begin a lazy bool operation after left has evaluated; disjunction selects ||.
- * Return a copied continuation. Sticky type/block errors prevent publication. */
+/* Begin a lazy Boolean or AS3 Number operation after left has evaluated.
+ * A nonzero disjunction selects ||. Return the continuation by value. */
 SourceLogic source_logic_begin(int left, int disjunction);
 
 
-/* Complete a lazy operation after parsing its guarded RHS; return a bool SSA value.
- * The caller restores the original operator span before calling this function. */
+/* Complete the continuation with the guarded right operand of matching type.
+ * Return the loaded SSA value. The caller restores the original operator span. */
 int source_logic_end(SourceLogic logic, int right);
 
 

@@ -40,6 +40,11 @@ bool extension_async_namespace(FVM_Context *context, const FVM_Object *object);
 size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FVM_Value &name, bool &synthetic);
 
 
+/* EN: Check a visible extension method without allocating a bound function or invoking it.
+ * RU: Проверить видимый метод расширения без создания связанной функции и вызова. */
+bool has_extension_method(FVM_Context *context, FVM_Object *object, const FVM_Value &name);
+
+
 /* [GC:] EN: Bind the native method named by key for receiver and script. Return
  * NOT_FOUND if the method is absent or shadowed, leaving out untouched.
  * RU: Связать нативный метод key с получателем receiver и скриптом script.

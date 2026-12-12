@@ -187,7 +187,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
     const FVM_Result result = ready ? first_frame(image, output, context) : FVM_ERROR;
     const char *const scalar_trace[] = {
         "49", "6", "42", "57", "2", "57", "6", "62", "11",
-        "24", "4", "false", "true", "false", "false", "8", "8", "7", "7", "6", "5", "4", "3"
+        "24", "4", "false", "true", "false", "false", "8", "8", "7", "7", "6", "5", "4", "3",
+        "12", "13", "9", "1", "0", "3", "-Infinity", "false", "true"
     };
     const bool passed = scalar ? result == FVM_OK && probe.stops == 7 &&
         output.lines == std::vector<std::string>(scalar_trace, scalar_trace + sizeof(scalar_trace) / sizeof(*scalar_trace)) :

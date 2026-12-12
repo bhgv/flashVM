@@ -16,6 +16,7 @@
 #include "timeline_scenes.hpp"
 #include "stage.hpp"
 #include "text_field.hpp"
+#include "flashvm/property.h"
 #include "../avm1/display_property_ids.h"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_mask.hpp"
@@ -80,7 +81,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         load_name(name, "filters") || load_name(name, "cacheAsBitmap") ||
         bitmap_display_property(name) || has_text_property(clip, name) ||
         load_name(name, "graphics") || input_property(name) || tab_property(name) ||
-        (movieclip && has_timeline_property(name)) ||
+        (movieclip && (has_timeline_property(name) || load_name(name, "enabled"))) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
 
@@ -92,6 +93,20 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (movieclip && has_timeline_property(name))
     {
         return read_timeline_property(*clip, name, work, out);
+    }
+    if (movieclip && load_name(name, "enabled"))
+    {
+        const FVM_Result result = fvm_object_get(context, clip, "enabled", &out);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (out.type == FVM_VALUE_UNDEFINED)
+        {
+            fvm_value_boolean(&out, true);
+            return FVM_OK;
+        }
+        return coerce(context, out, BooleanType);
     }
     if (load_name(name, "filters") || load_name(name, "cacheAsBitmap"))
     {
@@ -176,6 +191,12 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value)
 {
+    if (movieclip && load_name(name, "enabled"))
+    {
+        FVM_Value enabled = value;
+        const FVM_Result result = coerce(context, enabled, BooleanType);
+        return result == FVM_OK ? fvm_object_set(context, clip, "enabled", &enabled) : result;
+    }
     const bool filters = load_name(name, "filters");
     if (filters || load_name(name, "cacheAsBitmap"))
     {

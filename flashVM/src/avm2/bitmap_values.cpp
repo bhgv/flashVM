@@ -9,9 +9,12 @@
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "matrix.hpp"
+#include "../core/numeric_words.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/bitmap_state.hpp"
+#include "../standard/color_transform_state.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include "../standard/transform_constants.h"
 #include "flashvm/stage.h"
 
 namespace fvm_avm2
@@ -49,6 +52,7 @@ const AssetMethod Methods[] = {
     {"setPixel32", BitmapDataType, 3, 3, {IntType, IntType, UIntType}, true},
     {"setPixels", BitmapDataType, 2, 2, {RectangleType, ByteArrayType}, true},
     {"fillRect", BitmapDataType, 2, 2, {RectangleType, UIntType}, true},
+    {"colorTransform", BitmapDataType, 2, 2, {RectangleType, ColorTransformType}, true},
     {"copyPixels", BitmapDataType, 3, 6, {BitmapDataType, RectangleType, PointType, BitmapDataType, PointType, BooleanType}, true},
     {"copyChannel", BitmapDataType, 5, 5, {BitmapDataType, RectangleType, PointType, UIntType, UIntType}, true},
     {"scroll", BitmapDataType, 2, 2, {IntType, IntType}, true},
@@ -79,7 +83,10 @@ const AssetMethod Methods[] = {
     {"inflate", RectangleType, 2, 2, {NumberType, NumberType}, false},
     {"offset", RectangleType, 2, 2, {NumberType, NumberType}, false},
     {"isEmpty", RectangleType, 0, 0, {AnyType}, false},
-    {"setEmpty", RectangleType, 0, 0, {AnyType}, false}
+    {"setEmpty", RectangleType, 0, 0, {AnyType}, false},
+    {"toString", RectangleType, 0, 0, {AnyType}, false},
+    {"concat", ColorTransformType, 1, 1, {ColorTransformType}, false},
+    {"toString", ColorTransformType, 0, 0, {AnyType}, false}
 }; /* Shared native methods with AS3 coercions at their boundary. */
 
 
@@ -104,6 +111,20 @@ const char *property(Type type, const FVM_Value &name, Type &field)
 {
     const char *const points[] = {"x", "y", "length"};
     const char *const boxes[] = {"x", "y", "width", "height", "left", "right", "top", "bottom", "topLeft", "bottomRight", "size"};
+    const char *const channels[] = {"redMultiplier", "greenMultiplier", "blueMultiplier", "alphaMultiplier",
+        "redOffset", "greenOffset", "blueOffset", "alphaOffset", "color"};
+    if (type == ColorTransformType)
+    {
+        for (size_t i = 0; i < sizeof(channels) / sizeof(*channels); ++i)
+        {
+            if (core_name(name, channels[i]))
+            {
+                field = i == FVM_TRANSFORM_COLOR_COMPONENT_COUNT ? UIntType : NumberType;
+                return field == UIntType ? "rgb" : channels[i];
+            }
+        }
+        return 0;
+    }
     const char *const *keys = type == PointType ? points : boxes;
     const size_t count = type == PointType ? sizeof(points) / sizeof(*points) : sizeof(boxes) / sizeof(*boxes);
     for (size_t i = 0; i < count; ++i)
@@ -159,6 +180,10 @@ Type bitmap_value_type(FVM_Context *context, const FVM_Value &value)
     {
         return PointType;
     }
+    if (object->resource_kind == FVM_RESOURCE_COLOR_TRANSFORM)
+    {
+        return ColorTransformType;
+    }
     return object->resource_kind == FVM_RESOURCE_RECTANGLE ? RectangleType : AnyType;
 }
 
@@ -208,6 +233,19 @@ FVM_Result read_bitmap_value(FVM_Context *context, const FVM_Value &receiver, co
     {
         return FVM_NOT_FOUND;
     }
+    if (type == ColorTransformType && field == UIntType)
+    {
+        double values[FVM_TRANSFORM_COLOR_COMPONENT_COUNT];
+        if (!fvm_color_transform_values(context, receiver.object, values))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const uint32_t red = static_cast<uint32_t>(fvm_numeric_word(values[4]));
+        const uint32_t green = static_cast<uint32_t>(fvm_numeric_word(values[5]));
+        const uint32_t blue = static_cast<uint32_t>(fvm_numeric_word(values[6]));
+        fvm_value_number(&out, static_cast<double>((red << 16) | (green << 8) | blue));
+        return FVM_OK;
+    }
     return fvm_object_get(context, receiver.object, key, &out);
 }
 
@@ -234,7 +272,8 @@ FVM_Result bitmap_matrix(FVM_Context *context, FVM_Value &matrix)
 FVM_Result BitmapOperation::construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
-    const size_t maximum = id == NativePoint ? 2 : id == NativeBitmap ? 3 : 4;
+    const size_t maximum = id == NativeColorTransform ? FVM_TRANSFORM_COLOR_COMPONENT_COUNT :
+        id == NativePoint ? 2 : id == NativeBitmap ? 3 : 4;
     if (count > maximum || (id == NativeBitmapData && count < 2))
     {
         return raise_error(context, NativeArgumentError, "Wrong number of asset arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
@@ -243,7 +282,7 @@ FVM_Result BitmapOperation::construct(GlobalNative id, size_t count, const FVM_V
     FVM_ValueVectorRootScope roots(context, values);
     for (size_t i = 0; i < maximum; ++i)
     {
-        values[i] = number(0);
+        values[i] = number(id == NativeColorTransform && i < 4 ? 1 : 0);
     }
     const Type pixels[] = {IntType, IntType, BooleanType, UIntType};
     const Type display[] = {BitmapDataType, StringType, BooleanType};
@@ -277,8 +316,8 @@ FVM_Result BitmapOperation::construct(GlobalNative id, size_t count, const FVM_V
     {
         return raise_error(context, NativeArgumentError, "Invalid BitmapData size", BitmapError);
     }
-    const char *klass = id == NativePoint ? "flash.geom.Point" : id == NativeRectangle ? "flash.geom.Rectangle" :
-        "flash.display.BitmapData";
+    const char *klass = id == NativeColorTransform ? "flash.geom.ColorTransform" :
+        id == NativePoint ? "flash.geom.Point" : id == NativeRectangle ? "flash.geom.Rectangle" : "flash.display.BitmapData";
     return construct_shared(context, klass, static_cast<unsigned int>(maximum), values.begin(), out);
 }
 
@@ -301,6 +340,12 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     if (hit_test && !live_bitmap(&target))
     {
         fvm_value_boolean(&out, false);
+        return FVM_OK;
+    }
+    const bool color_transform = type == BitmapDataType && core_name(name, "colorTransform");
+    if (color_transform && !live_bitmap(&target))
+    {
+        fvm_value_undefined(&out);
         return FVM_OK;
     }
     fvm_detail::vector<FVM_Value> values(count);
@@ -355,6 +400,10 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     if (hit_test)
     {
         return bitmap_hit_test(frame_.script_, target, count, values.begin(), out);
+    }
+    if (color_transform)
+    {
+        return transform_bitmap_colors(frame_.script_, target, *values[0].object, *values[1].object, out);
     }
     const FVM_Result result = fvm_object_call(context, &target, method->name, static_cast<unsigned int>(count),
         values.begin(), &out);

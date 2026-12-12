@@ -317,6 +317,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case BitmapDataType:
     case PointType:
     case RectangleType:
+    case ColorTransformType:
         return bitmap_value_type(context, value) == type;
     case BitmapDrawableType:
         return bitmap_value_type(context, value) == BitmapDataType || loader_instance(context, DisplayObjectType, value);

@@ -72,6 +72,7 @@ const NativeName Names[] = {
     {NativePoint, "flash.geom::Point", NativeObject},
     {NativeRectangle, "flash.geom::Rectangle", NativeObject},
     {NativeMatrix, "flash.geom::Matrix", NativeObject},
+    {NativeColorTransform, "flash.geom::ColorTransform", NativeObject},
     {NativeEvent, "flash.events::Event", NativeObject},
     {NativeKeyboardEvent, "flash.events::KeyboardEvent", NativeEvent},
     {NativeMouseEvent, "flash.events::MouseEvent", NativeEvent},
@@ -117,7 +118,8 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
         const GlobalNative ids[] = {NativeFunction, NativeDate, NativeRegExp, NativeXml, NativeXmlList, NativeBitmapData,
             NativeBitmap, NativeShape, NativeMovieClip, NativeSprite, NativeStage, NativeLoader, NativeTextField,
             NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeKeyboardEvent,
-            NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeEventDispatcher};
+            NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeEventDispatcher,
+            NativeColorTransform};
         for (size_t i = 0; i < sizeof(ids) / sizeof(*ids); ++i)
         {
             if (loader_instance(context, core_class_type(ids[i]), value))

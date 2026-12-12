@@ -799,7 +799,7 @@ PRODUCTIONS
         Expression<&yes> ":"
         (.
             source_restore(operation);
-            source_ternary_else(conditional, yes);
+            source_ternary_else(&conditional, yes);
         .)
         Expression<&no>
         (.

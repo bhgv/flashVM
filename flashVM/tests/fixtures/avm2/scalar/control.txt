@@ -21,3 +21,12 @@ false
 5
 4
 3
+12
+13
+9
+1
+0
+3
+-Infinity
+false
+true

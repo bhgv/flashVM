@@ -40,11 +40,12 @@ to ABC `debugfile` and `debugline` for Dis IDE Debug.
 Prefix and postfix `++` and `--` on a Number local also work inside
 scalar expressions. Prefix yields the new value and postfix yields the old
 one. Operands evaluate left to right, and compound assignment reads the
-target before evaluating its right side. Updates in a skipped conditional
-arm or short-circuited comparison have no effect.
+target before evaluating its right side. Conditional expressions and
+short-circuit operators skip the unused branch or right operand.
 
 Scalar AS3 accepts `true`, `false` and script-level Boolean locals. A
 Boolean annotation or assignment converts a Number using AS3 truthiness.
 An unannotated local initialized with a Boolean also uses a Boolean slot.
-Conditions and `!` accept either scalar type. Conditional expression arms
-still require Number, and `&&` and `||` accept Boolean operands.
+Conditions and `!` accept either scalar type. Both arms of a conditional
+expression can be Number or both can be Boolean. `&&` and `||` accept pairs
+of either type and return the selected operand using AS3 truthiness.

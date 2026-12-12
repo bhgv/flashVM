@@ -11,7 +11,9 @@ lookup shares the node wrapper within the movie's execution context.
 | `new XML(text)`, `new XMLList(text)` | Parse a single root or an ordered sequence. An incomplete element raises `TypeError` with error ID 1090. `new XML(xml)` copies the tree and `XML(xml)` returns the same value. |
 | `x.item`, `x.*`, `list[0]` | Select children by name or wildcard. Indices are zero-based and an absent index returns `undefined`. |
 | `x.@id`, `x.@*`, `x..item`, `x..@id` | Select attributes or search descendants. |
-| `child(name)`, `children()`, `elements(name)`, `descendants(name)`, `attribute(name)`, `attributes()` | Produce an XMLList. Supported query arguments are simple names and `"*"`. |
+| `child(name)`, `children()`, `elements(name)`, `descendants(name)`, `attribute(name)`, `attributes()` | Produce an XMLList. Queries accept simple names and `"*"`. `child` also accepts `"@name"` and `"@*"` to select attributes. |
+| `child(index)` | Accept a zero-based ordinal or its decimal string. Return the child at that position for each source node, with missing positions omitted. |
+| `for...in`, `for each...in` | Enumerate zero-based numeric keys or node values in list order. A single XML node has one entry. |
 | `length()`, `toString()`, `toXMLString()` | Return the item count, text for simple content, or serialized XML. |
 | `hasSimpleContent()`, `hasComplexContent()` | An XML value is complex if it has an element child. An empty list is simple, a singleton follows its item, and a longer list is complex if any entry is an element. |
 | `text()` | Return immediate text and CDATA children in an XMLList, in source order. On a list, combine the immediate text children of each item. |
@@ -33,4 +35,4 @@ XMLList operand on the stack and raises TypeError #1123 for other values.
 Child mutation, namespace resolution, E4X predicates and the full XML
 settings API remain open. [Attribute updates](../src/avm2/xml_attributes.cpp) · [Tree methods](../src/avm2/xml_tree_methods.cpp) · [ABC test](../tests/avm2_xml.cpp)
 
-[Runtime values](../src/avm2/xml_value.cpp) · [Selection](../src/avm2/xml_query.cpp) · [Flex fixture and run instructions](../tests/fixtures/avm2/README.md#xml-and-authored-media)
+[Runtime values](../src/avm2/xml_value.cpp) · [Selection](../src/avm2/xml_query.cpp) · [Enumeration](../src/avm2/enumeration.cpp) · [Flex fixture and run instructions](../tests/fixtures/avm2/README.md#xml-and-authored-media)

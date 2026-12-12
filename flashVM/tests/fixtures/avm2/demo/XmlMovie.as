@@ -49,10 +49,22 @@ package demo
                 list.hasComplexContent() + "|" + book..label[0].hasSimpleContent() + "|" +
                 !book..label[0].hasComplexContent() + "|" + items[1].@code.hasSimpleContent() + "|" +
                 book.missing.hasSimpleContent() + "|" + !book.missing.hasComplexContent());
-            var mixed:XML = new XML("<root><a>one<child>skip</child>two</a><a><![CDATA[three<]]></a></root>");
+            var mixed:XML = new XML("<root tag='root'><a>one<child>skip</child>two</a><a><![CDATA[three<]]></a></root>");
             var pieces:XMLList = mixed.a.text();
             trace("text|" + pieces.length() + "|" + pieces[0] + "|" + pieces[1] + "|" + pieces[2] + "|" +
                 (pieces[0].parent() === mixed.a[0]) + "|" + mixed.text().length());
+            var firstChildren:XMLList = mixed.a.child("0");
+            trace("childIndex|" + firstChildren.length() + "|" + firstChildren[0] + "|" +
+                firstChildren[1] + "|" + mixed.a.child(1)[0] + "|" + mixed.a.child(99).length() +
+                "|" + mixed.child("@tag"));
+            for (var index:* in firstChildren)
+            {
+                trace("xmlKey|" + typeof index + "|" + index);
+            }
+            for each (var item:XML in firstChildren)
+            {
+                trace("xmlItem|" + item);
+            }
             try
             {
                 new XML("<root>");

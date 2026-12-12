@@ -22,6 +22,7 @@ const char *const Expected[] = {
     "compareSize|0|0|-3|-4", "comparePixels|true|true|true|true|true", "compareNull|2007", "compareDisposed|2015",
     "hitPoint|true|true|true|true", "hitBox|true|true|true|true", "hitBitmap|true|true|true",
     "hitKind|2005", "hitDisposed|true",
+    "colorConcat|true", "colorPacked|true", "colorRegion|true", "colorAlpha|true",
     "draw|true", "disposed|2015",
     "view|true|never|5|7|1|4|4", "hit|true|false", "changed", "replaced|true"
 }; /* Expected typed values and synchronous display edits. */

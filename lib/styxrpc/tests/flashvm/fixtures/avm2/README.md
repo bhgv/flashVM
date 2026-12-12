@@ -49,10 +49,13 @@ in [StaticCellRelay](bridge/StaticCellRelay.as). It passes the incoming `Ref`
 as a retained [setTimeout argument](../../../../../../flashVM/doc/AVM2_BITMAP_TIMER.md#timer-and-deferred-callbacks).
 The timeout stores the first lease in the class and in [bridgeLease](bridge/bridgeLease.as).
 It requests a second Limbo lease, creates two local cells and starts
-`StaticCellRelay.updateCell` through [Async.run](stubs/flashvm/Async.as) with 14
+`StaticCellRelay.updateCell` through [Async.run](stubs/flashvm/Async.as) with 15
 arguments. The worker verifies distinct live cells, aliases, a cycle, ordinary
 values and the rest array. It checks `"value" in ref` on all four live cells
-before reading their values. A copied Table shares that graph. The worker opens
+before reading their values. The test checks native method presence on Channel,
+Async, Task, Table and its iterator. A copied `ColorTransform` retains its alias
+in the transferred graph, and the worker edits its copy. A copied Table shares
+the graph. The worker opens
 a bound iterator, updates an existing entry and adds a key. It checks numeric
 and string key presence independently, including an entry containing undefined,
 then deletes those entries. The cursor reads updated values and skips removed

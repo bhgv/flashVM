@@ -11,6 +11,7 @@ package demo
     import flash.display.Shape;
     import flash.errors.EOFError;
     import flash.events.Event;
+    import flash.geom.ColorTransform;
     import flash.geom.Matrix;
     import flash.geom.Point;
     import flash.geom.Rectangle;
@@ -42,6 +43,7 @@ package demo
             checkPixelBytes(copy);
             checkCompare();
             checkHitTest();
+            checkColorTransform();
             var target:BitmapData = new BitmapData(8, 6, false, 0xff000000);
             target.draw(copy, new Matrix(1, 0, 0, 1, 3, 1));
             trace("draw|" + (target.getPixel32(3, 1) === uint(0xffaa2200) && target.getPixel(2, 1) === 0));
@@ -145,6 +147,40 @@ package demo
             }
             a.dispose();
             trace("hitDisposed|" + !hit(origin, 0, origin));
+        }
+
+
+        /* EN: Verify typed color state, channel saturation and clipped bitmap edits.
+         * RU: Сверить типизированный цвет, насыщение каналов и обрезку области растра. */
+        private function checkColorTransform():void
+        {
+            var channels:ColorTransform = new ColorTransform(2, 3, 0.5, 0.5, 7, 11, 13, 17);
+            var concat:Function = channels.concat;
+            concat(new ColorTransform(3, 5, 4, 2, 3, 5, 8, 1));
+            trace("colorConcat|" + (channels.redMultiplier === 6 && channels.greenMultiplier === 15 &&
+                channels.blueMultiplier === 2 && channels.alphaMultiplier === 1 && channels.redOffset === 13 &&
+                channels.greenOffset === 26 && channels.blueOffset === 17 && channels.alphaOffset === 17.5));
+            var colorKey:String = "color";
+            channels[colorKey] = 0xff123456;
+            trace("colorPacked|" + (channels is ColorTransform && channels[colorKey] === uint(0x123456) &&
+                channels.redMultiplier === 0 && channels.greenMultiplier === 0 && channels.blueMultiplier === 0 &&
+                channels.alphaMultiplier === 1 && channels.alphaOffset === 17.5));
+
+            var patch:BitmapData = new BitmapData(4, 2, true, 0xff204080);
+            patch.setPixel32(0, 0, 0);
+            var paint:Function = patch.colorTransform;
+            paint(new Rectangle(0.5, 0.5, 2, 1), new ColorTransform(2, 0.5, 1, 1, 7, -3, 255, 10));
+            trace("colorRegion|" + (patch.getPixel32(0, 0) === 0 &&
+                patch.getPixel32(0, 1) === uint(0xff471dff) && patch.getPixel32(1, 0) === uint(0xff471dff) &&
+                patch.getPixel32(2, 1) === uint(0xff204080)));
+            var alpha:BitmapData = new BitmapData(1, 1, true, 0x40102030);
+            alpha.colorTransform(alpha.rect, new ColorTransform(1, 1, 1, 2));
+            var preserved:Boolean = alpha.getPixel32(0, 0) >>> 24 === 64;
+            alpha.colorTransform(alpha.rect, new ColorTransform(2, 1, 1, 2));
+            var opaque:BitmapData = new BitmapData(1, 1, false, 0xff102030);
+            opaque.colorTransform(opaque.rect, new ColorTransform(2, 1, 1, 0));
+            trace("colorAlpha|" + (preserved && alpha.getPixel32(0, 0) >>> 24 === 128 &&
+                opaque.getPixel32(0, 0) === uint(0xff202030)));
         }
 
 

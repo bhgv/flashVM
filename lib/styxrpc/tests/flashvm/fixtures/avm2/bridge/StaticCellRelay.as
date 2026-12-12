@@ -6,6 +6,7 @@ package bridge
     import flashvm.Channel;
     import flashvm.Ref;
     import flashvm.Table;
+    import flash.geom.ColorTransform;
 
     public final class StaticCellRelay
     {
@@ -29,7 +30,7 @@ package bridge
         {
             if (pending !== argument || bridgeLease !== argument || packet[0].alias !== argument ||
                 packet[0].cycle !== packet || packet[1][0] !== other || packet[0].label !== "ordinary" ||
-                packet[2] !== 3 || packet[3] !== true || extras.length !== 11 ||
+                packet[2] !== 3 || packet[3] !== true || extras.length !== 12 ||
                 extras[0] !== 7 || extras[1] !== "word" || extras[2] !== true || extras[3] !== null ||
                 extras[4] !== argument || extras[5] !== packet[1][1] ||
                 extras[6] !== 0 || extras[7] !== 27 || extras[8] !== false || extras[10] !== "tail")
@@ -50,6 +51,13 @@ package bridge
             var tail:Ref = extras[9] as Ref;
             tail.value = int(tail.value) + int(packet[2]);
             packet.push(tail);
+            var color:ColorTransform = extras[11] as ColorTransform;
+            if (color == null || color !== packet[0].color || color.redOffset !== 9)
+            {
+                throw "ordinary ColorTransform lost its copy or graph identity";
+            }
+            color.redOffset += int(packet[2]);
+            packet.push(color);
             delta = -1;
             return packet;
         }
@@ -61,6 +69,10 @@ package bridge
         {
             var iterator:Function = table["iterator"];
             var cursor:Object = iterator();
+            if (!("next" in cursor))
+            {
+                throw "Table iterator method is invisible to in";
+            }
             var next:Function = cursor["next"];
             table[2] = 17;
             table[19] = 99;

@@ -110,7 +110,8 @@ FVM_Result inspect(FVM_Context *context, Candidate &candidate, FVM_ExecutionWork
     const bool button = fvm_movieclip_is_button(clip);
     result = read_flag(context, target, "tabEnabled",
         button || fvm_textfield_is_input(field) || candidate.index >= 0, accepted);
-    if (result == FVM_OK && accepted && button)
+    if (result == FVM_OK && accepted && (button ||
+        (interactive && fvm_avm2::display_matches(clip, fvm_avm2::MovieClipType))))
     {
         result = read_flag(context, target, "enabled", true, accepted);
     }

@@ -93,7 +93,9 @@ Exact Player 9 ordering for seeks from frame lifecycle listeners remains open.
 
 Writing `Stage.focus` delivers `FocusEvent.FOCUS_OUT` and `FOCUS_IN`
 with the old and new endpoints. Tab and Shift+Tab use the native traversal
-order and read `tabEnabled`, `tabIndex` and `tabChildren`. A
+order and read `tabEnabled`, `tabIndex` and `tabChildren`. `MovieClip.enabled`
+defaults to `true`. A clip with `enabled` set to `false` is skipped during
+Tab traversal and can still receive scripted mouse events. A
 `FocusEvent.KEY_FOCUS_CHANGE` listener can cancel the transition. A nested
 focus change takes precedence over the pending Tab. A mouse press selects
 focus from the nearest eligible object on the hit path. Pressing empty

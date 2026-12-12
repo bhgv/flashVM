@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "host_bindings.hpp"
+#include "xml_value.hpp"
 #include "../capi/property_enumerate_constants.h"
 #include "../core/property_key.hpp"
 #include "../core/numeric_constants.h"
@@ -90,6 +91,17 @@ FVM_Result Activation::snapshot_keys(size_t slot, const FVM_Value &receiver)
     {
         return FVM_OK;
     }
+    if (xml_value(script_.context, receiver))
+    {
+        const size_t count = receiver.object->resource_kind == FVM_RESOURCE_AVM2_XML ?
+            1 : receiver.object->indexed.size();
+        if (count >= cursor_width)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        enumerations_[slot].length = count;
+        return FVM_OK;
+    }
     const Instance target = instance(script_.movie, receiver);
     FVM_Object *source = target.storage ? target.storage : receiver.object;
     if (target.storage ? script_.movie.classes[target.index].sealed : !native_data_object(script_.context, source))
@@ -162,6 +174,19 @@ FVM_Result Activation::advance_enumeration(const Instruction &ins, FVM_Value &re
     while (result == FVM_OK && slot < enumerations_.size())
     {
         const Enumeration &state = enumerations_[slot];
+        if (xml_value(script_.context, receiver))
+        {
+            if (offset < state.length)
+            {
+                result = script_.work.step();
+                if (result == FVM_OK)
+                {
+                    cursor = slot * cursor_width + offset + 1;
+                    return FVM_OK;
+                }
+            }
+            break;
+        }
         while (result == FVM_OK && offset < state.length)
         {
             FVM_Value key;
@@ -251,24 +276,36 @@ FVM_Result Activation::enumerate(const Instruction &ins)
             receiver.type == FVM_VALUE_OBJECT && enumeration_roots_[slot * cursor_roots].type == FVM_VALUE_OBJECT &&
             enumeration_roots_[slot * cursor_roots].object == receiver.object)
         {
-            FVM_Value key;
-            result = fvm_table_get_index(script_.context, enumeration_roots_[slot * cursor_roots + 1].object,
-                static_cast<unsigned long>(offset - 1), &key);
-            if (result == FVM_OK && key.type == FVM_VALUE_STRING)
+            if (xml_value(script_.context, receiver))
             {
-                if (ins.opcode == NextName)
+                fvm_value_number(&value, static_cast<double>(offset - 1));
+                if (ins.opcode == NextValue)
                 {
-                    value = key;
+                    const FVM_Value key = value;
+                    result = xml_select(*receiver.object, key, false, false, script_.work, value);
                 }
-                else
+            }
+            else
+            {
+                FVM_Value key;
+                result = fvm_table_get_index(script_.context, enumeration_roots_[slot * cursor_roots + 1].object,
+                    static_cast<unsigned long>(offset - 1), &key);
+                if (result == FVM_OK && key.type == FVM_VALUE_STRING)
                 {
-                    unsigned long numeric;
-                    const fvm_detail::string name(key.string, fvm_value_string_size(&key));
-                    const bool indexed = receiver.object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT &&
-                        fvm_property_terminated(name) && fvm_as_index(name.c_str(), &numeric) &&
-                        receiver.object->indexed.find(numeric) != receiver.object->indexed.end();
-                    result = indexed ? fvm_table_get_index(script_.context, receiver.object, numeric, &value) :
-                        access_late(receiver, key, 0, value);
+                    if (ins.opcode == NextName)
+                    {
+                        value = key;
+                    }
+                    else
+                    {
+                        unsigned long numeric;
+                        const fvm_detail::string name(key.string, fvm_value_string_size(&key));
+                        const bool indexed = receiver.object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT &&
+                            fvm_property_terminated(name) && fvm_as_index(name.c_str(), &numeric) &&
+                            receiver.object->indexed.find(numeric) != receiver.object->indexed.end();
+                        result = indexed ? fvm_table_get_index(script_.context, receiver.object, numeric, &value) :
+                            access_late(receiver, key, 0, value);
+                    }
                 }
             }
         }

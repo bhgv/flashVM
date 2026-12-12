@@ -90,7 +90,8 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return MatrixOperation(*this).construct(count, args, out);
         }
-        if (builtin == NativeBitmapData || builtin == NativeBitmap || builtin == NativePoint || builtin == NativeRectangle)
+        if (builtin == NativeBitmapData || builtin == NativeBitmap || builtin == NativePoint ||
+            builtin == NativeRectangle || builtin == NativeColorTransform)
         {
             return BitmapOperation(*this).construct(builtin, count, args, out);
         }

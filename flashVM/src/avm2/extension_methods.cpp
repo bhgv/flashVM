@@ -163,15 +163,13 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
 }
 
 
-/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-FVM_Result read_extension_method(Script &script, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
+/* EN: Resolve an eligible extension method without binding its receiver.
+ * RU: Разрешить доступный метод расширения без привязки получателя. */
+static FVM_Result lookup_extension_method(FVM_Context *context, FVM_Object *object,
+                                          const FVM_Value &key, size_t &arity)
 {
-    if (receiver.type != FVM_VALUE_OBJECT)
-    {
-        return FVM_NOT_FOUND;
-    }
     bool synthetic;
-    const size_t arity = extension_method_arity(script.context, receiver.object, key, synthetic);
+    arity = extension_method_arity(context, object, key, synthetic);
     if (arity == FVM_AVM2_NO_METHOD)
     {
         return FVM_NOT_FOUND;
@@ -179,14 +177,35 @@ FVM_Result read_extension_method(Script &script, const FVM_Value &receiver, cons
     if (!synthetic)
     {
         FVM_NativeEntry entry;
-        const FVM_Result status = fvm_lookup_native_method(receiver.object,
+        const FVM_Result status = fvm_lookup_native_method(object,
             fvm_detail::string(key.string, fvm_value_string_size(&key)), &entry);
         if (status != FVM_OK)
         {
             return status == FVM_UNSUPPORTED ? FVM_NOT_FOUND : status;
         }
     }
-    return bind_core_method(script, receiver, key, arity, out);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+bool has_extension_method(FVM_Context *context, FVM_Object *object, const FVM_Value &name)
+{
+    size_t arity;
+    return lookup_extension_method(context, object, name, arity) == FVM_OK;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result read_extension_method(Script &script, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
+{
+    if (receiver.type != FVM_VALUE_OBJECT)
+    {
+        return FVM_NOT_FOUND;
+    }
+    size_t arity;
+    const FVM_Result status = lookup_extension_method(script.context, receiver.object, key, arity);
+    return status == FVM_OK ? bind_core_method(script, receiver, key, arity, out) : status;
 }
 
 
