@@ -18,6 +18,11 @@ class Script; /* Owner of a bound AVM2 method. */
 GlobalNative installed_extension_class(FVM_Context *context, const FVM_Object *object);
 
 
+/* EN: Read the type of a class installed by FlashVM rather than a synthetic token.
+ * RU: Найти тип класса, установленного FlashVM в глобальном объекте. */
+Type extension_class_type(GlobalNative id);
+
+
 /* EN: Check the native Table identity, including copies from a transferred graph.
  * RU: Проверить идентичность Table, включая копии из переданного графа. */
 bool extension_table_instance(FVM_Context *context, const FVM_Object *object);

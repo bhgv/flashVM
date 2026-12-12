@@ -61,6 +61,18 @@ Type core_class_type(GlobalNative id)
         return DisplayObjectType;
     case NativeDisplayContainer:
         return DisplayContainerType;
+    case NativeLoader:
+        return LoaderType;
+    case NativeLoaderInfo:
+        return LoaderInfoType;
+    case NativeURLRequest:
+        return URLRequestType;
+    case NativeEvent:
+        return EventType;
+    case NativeIOErrorEvent:
+        return IOErrorEventType;
+    case NativeProgressEvent:
+        return ProgressEventType;
     case NativeInteractiveObject:
         return InteractiveObjectType;
     case NativeMouseEvent:

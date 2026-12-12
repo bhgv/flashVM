@@ -338,10 +338,9 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
         }
-        if (opcode != Coerce && type != ClassInstanceType && type != RefType && type != XmlType &&
-            type != XmlListType && !is_error_type(type))
+        if (opcode != Coerce && type == AnyType)
         {
-            return FVM_UNSUPPORTED;
+            return FVM_INVALID_ARGUMENT;
         }
         record.op.index = type;
         record.pops = record.pushes = 1;
@@ -349,6 +348,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     }
     case AsTypeLate:
     case IsTypeLate:
+    case InstanceOf:
         record.pops = 2;
         record.pushes = 1;
         return FVM_OK;

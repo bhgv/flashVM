@@ -78,6 +78,23 @@ GlobalNative installed_extension_class(FVM_Context *context, const FVM_Object *o
 }
 
 
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+Type extension_class_type(GlobalNative id)
+{
+    switch (id)
+    {
+    case NativeChannel:
+        return ChannelType;
+    case NativeMutex:
+        return MutexType;
+    case NativeTable:
+        return TableType;
+    default:
+        return AnyType;
+    }
+}
+
+
 /* EN: Match the installed Table prototype or a copy restored from a value graph.
  * RU: Распознать установленный прототип Table либо его копию из графа значений. */
 bool extension_table_instance(FVM_Context *context, const FVM_Object *object)
@@ -120,7 +137,11 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
     const ExtensionMethod tasks[] = {{"poll", 0}, {"cancel", 0}, {"onDone", 1}};
     const ExtensionMethod workers[] = {{"post", 1}, {"cancel", 1}, {"run", 1}};
     const ExtensionMethod mutex[] = {{"set", 0}, {"reset", 0}, {"touch", 0}, {"close", 0}};
-    const ExtensionMethod table[] = {{"isKey", 1}, {"keys", 0}, {"slice", 2}};
+    const ExtensionMethod table[] = {{"isKey", 1}, {"keys", 0}, {"slice", 2}, {"iterator", 0}};
+    if (core_name(name, "next") && fvm_table_iterator(object))
+    {
+        return 0;
+    }
     if (object->resource_kind == FVM_RESOURCE_AVM2_ASYNC_TASK)
     {
         return extension_arity(name, tasks);

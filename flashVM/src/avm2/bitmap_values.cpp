@@ -4,6 +4,7 @@
  */
 #include "bitmap.hpp"
 #include "activation.hpp"
+#include "byte_array.hpp"
 #include "core_members.hpp"
 #include "graphics.hpp"
 #include "host_bindings.hpp"
@@ -40,8 +41,10 @@ struct AssetMethod
 const AssetMethod Methods[] = {
     {"getPixel", BitmapDataType, 2, 2, {IntType, IntType}, false},
     {"getPixel32", BitmapDataType, 2, 2, {IntType, IntType}, false},
+    {"getPixels", BitmapDataType, 1, 1, {RectangleType}, false},
     {"setPixel", BitmapDataType, 3, 3, {IntType, IntType, UIntType}, true},
     {"setPixel32", BitmapDataType, 3, 3, {IntType, IntType, UIntType}, true},
+    {"setPixels", BitmapDataType, 2, 2, {RectangleType, ByteArrayType}, true},
     {"fillRect", BitmapDataType, 2, 2, {RectangleType, UIntType}, true},
     {"copyPixels", BitmapDataType, 3, 6, {BitmapDataType, RectangleType, PointType, BitmapDataType, PointType, BooleanType}, true},
     {"copyChannel", BitmapDataType, 5, 5, {BitmapDataType, RectangleType, PointType, UIntType, UIntType}, true},
@@ -327,6 +330,14 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
         {
             return result;
         }
+    }
+    if (type == BitmapDataType && core_name(name, "getPixels"))
+    {
+        return bitmap_pixels_bytes(frame_.script_, target, *values[0].object, 0, out);
+    }
+    if (type == BitmapDataType && core_name(name, "setPixels"))
+    {
+        return bitmap_pixels_bytes(frame_.script_, target, *values[0].object, byte_array(context, values[1]), out);
     }
     const FVM_Result result = fvm_object_call(context, &target, method->name, static_cast<unsigned int>(count),
         values.begin(), &out);

@@ -13,6 +13,7 @@ pixels. Timed work runs on the VM owner through the player's scheduler.
 | --- | --- |
 | `BitmapData(width, height, transparent = true, fillColor = 0xffffffff)` | Allocates a raster in the current VM. Each dimension is 1–2880 pixels. Colors are ARGB words. `width`, `height`, `transparent` and `rect` are read-only. Invalid dimensions or access after disposal raise ArgumentError #2015. |
 | `getPixel`, `getPixel32`, `setPixel`, `setPixel32` | Read or write RGB or ARGB at integer coordinates. The 24-bit setter preserves alpha. A read outside the bitmap returns zero. |
+| `getPixels(rect)`, `setPixels(rect, bytes)` | Transfer ARGB words between a clipped rectangle and ByteArray in row order. |
 | `clone`, `dispose` | Clone copies pixels into independent storage. Dispose releases the pixels and invalidates subsequent reads and writes. |
 | `fillRect`, `copyPixels`, `copyChannel`, `scroll`, `floodFill` | Operate on the destination bitmap. The native region code clips the rectangle to both rasters as applicable. `copyPixels` supports an optional alpha bitmap, alpha origin and merge flag. |
 | `getColorBoundsRect`, `threshold`, `merge`, `noise` | Find bounds of a masked color, write pixels according to an unsigned masked comparison, mix individual channels, or fill with seeded noise. |
@@ -25,13 +26,28 @@ and a shape with a bitmap fill can share the same source. Pixel writes request
 presentation. A source change on one `Bitmap` replaces its retained image
 path and leaves other consumers with their existing source.
 
-Typed ColorTransform, locking, ByteArray pixel transfers, additional
+Typed ColorTransform, locking, additional
 BitmapData methods, Bitmap subclasses from `SymbolClass`, image Loader support
 and native AS3 text and media are open.
 [Value bindings](../src/avm2/bitmap_values.cpp) ·
 [Display binding](../src/avm2/bitmap_display.cpp) ·
 [Graphics](../src/avm2/graphics.cpp) ·
 [Native raster storage](../src/standard/bitmap_state.hpp)
+
+### ByteArray pixel transfer
+
+`getPixels(rect)` copies the intersection with the bitmap to a new
+big-endian ByteArray. Its position equals its length. Set position to
+zero before reading or copying those bytes. A rectangle with no covered
+pixels returns an empty buffer.
+
+`setPixels(rect, bytes)` reads unsigned ARGB words in the buffer's current
+endian order and advances its cursor by four bytes per copied pixel.
+It preserves opacity on opaque bitmaps. If the buffer ends early, the
+complete prefix remains visible and the method raises EOFError #2030.
+An incomplete word remains unread. The renderer and `getPixel32` use the
+same straight RGBA pixels. Flash Player's alpha rounding remains open.
+[Native transfer](../src/avm2/bitmap_bytes.cpp) · [Source checks](../tests/fixtures/avm2/demo/BitmapsMovie.as)
 
 ## Filters
 

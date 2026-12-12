@@ -17,9 +17,19 @@ namespace fvm_avm2
 const char *input_property(const FVM_Value &name);
 
 
-/* EN: Read a native display switch with the Flash default of true for an absent field.
- * RU: Прочитать переключатель объекта. Если поля нет, вернуть true, как у Flash. */
+/* EN: Read key in clip or return the corresponding Flash default.
+ * RU: Прочитать key у clip либо вернуть соответствующее значение по умолчанию. */
 bool input_enabled(FVM_Object *clip, const char *key);
+
+
+/* EN: Convert value to Boolean and store the native key on the rooted target.
+ * RU: Преобразовать value в Boolean и сохранить под нативным ключом у удерживаемого target. */
+FVM_Result write_input_property(FVM_Object &target, const char *key, FVM_Value value);
+
+
+/* EN: Read the opt-in flag on the actual click target. Missing flags are false.
+ * RU: Прочитать разрешение у цели щелчка. Отсутствующий флаг равен false. */
+bool double_click_enabled(FVM_Object &target);
 
 
 /* [GC:] EN: Find the frontmost eligible target of stage at x and y. With no hit the

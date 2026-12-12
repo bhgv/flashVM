@@ -8,6 +8,7 @@ package bridge
     import flashvm.Async;
     import flashvm.Channel;
     import flashvm.Ref;
+    import flashvm.Table;
     import flashvm.Task;
     import flashvm.TaskResult;
 
@@ -44,6 +45,11 @@ package bridge
             other = StaticCellRelay.wire.recv() as Ref;
             local = new Ref(9);
             var packet:Array = [{alias: lease, label: "ordinary"}, [other, local], 3, true];
+            var table:Table = new Table();
+            table[2] = 16;
+            table[10] = 31;
+            table["tag"] = "leased";
+            packet[0].table = table;
             packet[0].cycle = packet;
             StaticCellRelay.delta = 50;
             var run:Function = Async.run;
@@ -66,12 +72,15 @@ package bridge
                 throw "static worker snapshot mismatch";
             }
             var packet:Array = result.value as Array;
+            var table:Table = packet[0].table as Table;
             if (packet[0].alias !== packet[4] || packet[0].cycle !== packet ||
                 packet[0].label !== "ordinary" || packet[2] !== 3 || packet[3] !== true ||
-                packet[1][0].value !== 14 || packet[1][1].value !== 12 || packet[4].value !== 57)
+                packet[1][0].value !== 14 || packet[1][1].value !== 12 || packet[4].value !== 57 ||
+                table == null || table[2] !== 17 || table[19] !== 99 || table["tag"] !== "leased")
             {
                 throw "returned graph lost data, leases or identity";
             }
+            trace("PASS AVM2 table iterator");
             packet[1][1].value = 13;
             if (local.value !== 13)
             {

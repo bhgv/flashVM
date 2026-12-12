@@ -45,7 +45,7 @@ const EventSpelling Events[] = {
     {"timer", "TIMER"}, {"timerComplete", "TIMER_COMPLETE"},
     {"focusIn", "FOCUS_IN"}, {"focusOut", "FOCUS_OUT"},
     {"keyFocusChange", "KEY_FOCUS_CHANGE"}, {"mouseFocusChange", "MOUSE_FOCUS_CHANGE"},
-    {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}
+    {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}, {"doubleClick", "DOUBLE_CLICK"}
 }; /* Same order as LoaderEvent. */
 
 
@@ -57,7 +57,7 @@ GlobalNative event_class(LoaderEvent event)
     {
         return NativeProgressEvent;
     }
-    if ((event >= MouseDown && event <= MouseWheel) || event == MouseRollOut || event == MouseRollOver)
+    if ((event >= MouseDown && event <= MouseWheel) || (event >= MouseRollOut && event <= MouseDoubleClick))
     {
         return NativeMouseEvent;
     }

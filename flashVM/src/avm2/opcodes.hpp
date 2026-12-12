@@ -135,6 +135,7 @@ enum Opcode
     LessEqual = 0xae,     /* Compare ordered values with <=. */
     GreaterThan = 0xaf,   /* Compare ordered values with >. */
     GreaterEqual = 0xb0,  /* Compare ordered values with >=. */
+    InstanceOf = 0xb1,    /* Test the class or function prototype chain. */
     IsType = 0xb2,        /* Test for membership in a named reference type. */
     IsTypeLate = 0xb3,    /* Use the authored class value supplied on the stack. */
     In = 0xb4,           /* Test membership without evaluating a getter. */

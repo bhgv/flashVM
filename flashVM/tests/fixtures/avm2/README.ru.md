@@ -463,6 +463,9 @@ flashvm_tests_avm2_text /path/to/DejaVuSans.ttf /tmp/flashvm-graphics/Text-*.swf
 [RollMovie.as](demo/RollMovie.as) собирается тем же сценарием. Передайте
 каталог сборки в `flashvm_tests_avm2_input`. Трасса проверяет переходы указателя
 между родителем и детьми, отсутствие всплытия и поле `relatedObject`.
+Та же команда проверяет [DoubleClickMovie.as](demo/DoubleClickMovie.as)
+включая порядок событий, отключённую цель, всплытие и отпускание над
+другим объектом.
 
 ## XML и авторские медиа
 
@@ -516,6 +519,14 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 собираются тем же скриптом. Передайте `Filters-*.swf` в
 `flashvm_tests_avm2_bitmaps` после `--filters`. Проверяются пиксели, все
 девять типов фильтров, копии параметров и режим кэширования после очистки.
+Передайте `Bitmaps-*.swf` до `--filters`, чтобы проверить обрезку,
+запись little-endian, частичный EOF и отрисовку общего BitmapData.
+[BitmapsMovie.as](demo/BitmapsMovie.as)
+
+Передайте [prototype.txt](demo/prototype.txt) и каждый `Prototype-*.swf`
+как пару в `flashvm_tests_avm2_scalar_build`. Тест проверяет `instanceof`,
+встроенные типы, пользовательские интерфейсы и коды ошибок.
+
 Передайте [number.txt](demo/number.txt) и `Number-true.swf` как пару в
 `flashvm_tests_avm2_scalar_build`, затем повторите для `Number-false.swf`.
 Тест сверяет префиксы числа, строки с нулевым символом, основания и ошибку

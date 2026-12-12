@@ -34,7 +34,7 @@ def main():
             copyfile(args.interface_movie, movie)
             trace = ("PASS AVM2 interface called a native Ref",)
             if args.cancel:
-                trace += ("PASS AVM2 paired receive cancelled", "PASS AVM2 channel reopened")
+                trace += ("PASS AVM2 table iterator", "PASS AVM2 paired receive cancelled", "PASS AVM2 channel reopened")
         elif args.text_movie:
             copyfile(args.text_movie, movie)
             trace = ("PASS AVM2 text updated a native Ref",)

@@ -266,6 +266,18 @@ const struct TableMethod
 
 
 /* EN/RU: See table_methods.hpp / См. table_methods.hpp. */
+bool fvm_table_iterator(const FVM_Object *object)
+{
+    if (!object || object->resource_kind != FVM_RESOURCE_PLAIN_OBJECT)
+    {
+        return false;
+    }
+    const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator method = object->methods.find("next");
+    return method != object->methods.end() && method->second.callback == next;
+}
+
+
+/* EN/RU: See table_methods.hpp / См. table_methods.hpp. */
 FVM_Result fvm_table_class(FVM_Context *context, FVM_Object *function_prototype, FVM_Value *out)
 {
     FVM_Object *value = 0;

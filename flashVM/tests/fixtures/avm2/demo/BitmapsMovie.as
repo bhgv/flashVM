@@ -9,10 +9,13 @@ package demo
     import flash.display.MovieClip;
     import flash.display.PixelSnapping;
     import flash.display.Shape;
+    import flash.errors.EOFError;
     import flash.events.Event;
     import flash.geom.Matrix;
     import flash.geom.Point;
     import flash.geom.Rectangle;
+    import flash.utils.ByteArray;
+    import flash.utils.Endian;
 
     public class BitmapsMovie extends MovieClip
     {
@@ -36,6 +39,7 @@ package demo
             texture.copyPixels(copy, new Rectangle(0, 0, 2, 1), new Point(0, 1));
             trace("copy|" + (texture.getPixel(0, 1) === 0xaa2200 && texture.getPixel(0, 0) === 0x112233));
             checkRegions(copy);
+            checkPixelBytes(copy);
             var target:BitmapData = new BitmapData(8, 6, false, 0xff000000);
             target.draw(copy, new Matrix(1, 0, 0, 1, 3, 1));
             trace("draw|" + (target.getPixel32(3, 1) === uint(0xffaa2200) && target.getPixel(2, 1) === 0));
@@ -69,6 +73,36 @@ package demo
         }
 
 
+        /* EN: Exercise clipping, ARGB order and short input starting at a nonzero cursor.
+         * RU: Проверить обрезку, порядок ARGB и короткий ввод из ненулевой позиции. */
+        private function checkPixelBytes(source:BitmapData):void
+        {
+            var read:Function = source.getPixels;
+            var bytes:ByteArray = read(new Rectangle(-1, 0, 3, 2));
+            var atEnd:Boolean = bytes.position === 16 && bytes.length === 16 && bytes.endian === Endian.BIG_ENDIAN;
+            bytes.position = 0;
+            trace("pixelBytes|" + atEnd + "|" + (bytes.readUnsignedInt() === uint(0xffaa2200)) + "|" +
+                (source.getPixels(new Rectangle(9, 9, 1, 1)).length === 0));
+            var input:ByteArray = new ByteArray();
+            input.endian = Endian.LITTLE_ENDIAN;
+            input.writeByte(0);
+            input.writeUnsignedInt(0x11223344);
+            input.writeByte(0x55);
+            input.position = 1;
+            var target:BitmapData = new BitmapData(2, 1, false, 0xff121212);
+            try
+            {
+                target.setPixels(new Rectangle(-1, 0, 3, 1), input);
+            }
+            catch (e:EOFError)
+            {
+                trace("pixelEof|" + e.errorID + "|" + input.position + "|" +
+                    (target.getPixel32(0, 0) === uint(0xff223344) &&
+                     target.getPixel32(1, 0) === uint(0xff121212) && input.bytesAvailable === 1));
+            }
+        }
+
+
         /* EN: Exercise bounded color queries and pixel writes using the independent source bitmap.
          * RU: Проверить цветовые области и запись пикселей с независимым источником source. */
         private function checkRegions(source:BitmapData):void
@@ -92,7 +126,10 @@ package demo
             ++frame;
             if (frame === 2)
             {
-                texture.setPixel32(0, 0, 0xffee5566);
+                var bytes:ByteArray = new ByteArray();
+                bytes.writeUnsignedInt(0xffee5566);
+                bytes.position = 0;
+                texture.setPixels(new Rectangle(0, 0, 1, 1), bytes);
                 trace("changed");
             }
             else if (frame === 3)

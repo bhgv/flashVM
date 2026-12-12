@@ -161,6 +161,11 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
     {
         return FVM_NOT_FOUND;
     }
+    if (load_name(name, "doubleClickEnabled"))
+    {
+        fvm_value_boolean(&out, double_click_enabled(stage));
+        return FVM_OK;
+    }
     if (load_name(name, "frameRate"))
     {
         const unsigned int rate = context->swf_info.frame_rate_fixed8 ? context->swf_info.frame_rate_fixed8 :
@@ -199,6 +204,10 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
                        FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
 {
     FVM_Context *context = stage.owner;
+    if (current_stage(stage) && load_name(name, "doubleClickEnabled"))
+    {
+        return write_input_property(stage, input_property(name), value);
+    }
     if (current_stage(stage) && load_name(name, "focus"))
     {
         FVM_Value focus = value;

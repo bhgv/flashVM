@@ -18,7 +18,7 @@ output=$(cd "$1" && pwd)
 cd "$(dirname "$0")"
 
 "$sdk/bin/compc" -compiler.source-path=stubs -target-player=9.0.0 -swf-version=9 \
-    -include-classes flashvm.Channel flashvm.Ref flashvm.Async flashvm.Task flashvm.TaskResult \
+    -include-classes flashvm.Channel flashvm.Ref flashvm.Async flashvm.Task flashvm.TaskResult flashvm.Table \
     -output="$output/static-cell-api.swc"
 "$sdk/bin/mxmlc" -compiler.source-path=. -compiler.external-library-path+="$output/static-cell-api.swc" \
     -target-player=9.0.0 -swf-version=9 -compiler.debug=false -compiler.compress=false \

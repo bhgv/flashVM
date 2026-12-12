@@ -76,8 +76,21 @@ enum LoaderEvent
     MouseFocusChange, /* Public FocusEvent type for pointer navigation. */
     MouseRollOut, /* The pointer left a distinct display branch. */
     MouseRollOver, /* The pointer entered a distinct display branch. */
+    MouseDoubleClick, /* The second complete click in an enabled pair. */
     LoadUnknown   /* No supported event matches. */
 };
+
+
+/* EN: Track this rooted stage and target after mouseUp. now is the sampled
+ * release time in milliseconds or a negative value when the clock is unavailable.
+ * RU: Учесть удерживаемые сцену и цель после mouseUp. now задаёт время отпускания
+ * в миллисекундах или отрицательное значение при недоступных часах. */
+LoaderEvent next_pointer_click(FVM_Object &stage, FVM_Object &target, double now);
+
+
+/* EN: Clear the prior click on stage. In detached_only mode keep attached targets.
+ * RU: Сбросить прежний щелчок на stage. В режиме detached_only сохранить прикреплённую цель. */
+void discard_pointer_click(FVM_Object &stage, bool detached_only);
 
 #define FVM_AVM2_EVENT_BUBBLES 1U          /* Include bubbling after the target callback. */
 #define FVM_AVM2_EVENT_CANCELABLE 2U       /* Allow preventDefault. */

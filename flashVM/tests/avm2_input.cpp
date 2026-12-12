@@ -67,6 +67,16 @@ const char *const RollTrace[] = {
 }; /* Crossing siblings only visits branches outside their common ancestor. */
 
 
+const char *const DoubleTrace[] = {
+    "default|true|true|true",
+    "left|mouseDown|true", "left|mouseUp|true", "left|click|true",
+    "left|mouseDown|true", "left|mouseUp|true", "left|doubleClick|true", "bubble|left|true",
+    "right|mouseDown|true", "right|mouseUp|true", "right|click|true",
+    "right|mouseDown|true", "right|mouseUp|true", "right|click|true",
+    "left|mouseDown|true", "right|mouseUp|true"
+}; /* The same pair on a disabled sibling produces two ordinary clicks. */
+
+
 /* EN: Serve the fixture child from an immutable in-memory mount.
  * RU: Выдать SWF потомка из неизменяемого монтирования в памяти. */
 FVM_Result read_child(const char *base, const char *name, FVM_SWFLibrarySource *out, void *)
@@ -244,6 +254,24 @@ bool roll(FVM_Context *context)
 }
 
 
+/* EN: Deliver two clicks per target and a final release outside its press origin.
+ * RU: Доставить по два щелчка каждой цели и последнее отпускание вне места нажатия. */
+bool double_click(FVM_Context *context)
+{
+    const int origins[] = {14, 14, 84, 84, 14};
+    const int releases[] = {14, 14, 84, 84, 84};
+    for (size_t i = 0; i < sizeof(origins) / sizeof(*origins); ++i)
+    {
+        if (fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, origins[i], 12) != FVM_OK ||
+            fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, releases[i], 12) != FVM_OK)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
 /* EN: Select the driving sequence and reference trace to apply to one movie.
  * RU: Выбрать действия хоста и контрольный вывод для одного фильма. */
 enum Case
@@ -253,7 +281,8 @@ enum Case
     Authored, /* Native placement, movement and removal on a three-frame timeline. */
     Loader,   /* A VFS-backed child attach and unload. */
     Focus,    /* Native focus transfer during pointer presses. */
-    Roll      /* Pointer changes between nested interactive targets. */
+    Roll,     /* Pointer changes between nested interactive targets. */
+    Double    /* Pointer pairs on enabled and disabled targets. */
 };
 
 
@@ -301,7 +330,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &fil
     FVM_Result status = ready ? start(context, image, output) : FVM_ERROR;
     if (status == FVM_OK && ((kind == Input && !input(context)) ||
                            (kind == Focus && !focus(context, output.root)) ||
-                           (kind == Roll && !roll(context))))
+                           (kind == Roll && !roll(context)) || (kind == Double && !double_click(context))))
     {
         status = FVM_ERROR;
     }
@@ -309,10 +338,10 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &fil
     {
         status = fvm_movieclip_advance(context, output.root, 2);
     }
-    const char *const *traces[] = {InputTrace, ScriptTrace, AuthoredTrace, LoaderTrace, FocusTrace, RollTrace};
+    const char *const *traces[] = {InputTrace, ScriptTrace, AuthoredTrace, LoaderTrace, FocusTrace, RollTrace, DoubleTrace};
     const size_t counts[] = {sizeof(InputTrace) / sizeof(*InputTrace), sizeof(ScriptTrace) / sizeof(*ScriptTrace),
         sizeof(AuthoredTrace) / sizeof(*AuthoredTrace), sizeof(LoaderTrace) / sizeof(*LoaderTrace),
-        sizeof(FocusTrace) / sizeof(*FocusTrace), sizeof(RollTrace) / sizeof(*RollTrace)};
+        sizeof(FocusTrace) / sizeof(*FocusTrace), sizeof(RollTrace) / sizeof(*RollTrace), sizeof(DoubleTrace) / sizeof(*DoubleTrace)};
     const char *const *expected = traces[kind];
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
@@ -350,7 +379,7 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
-    const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents", "Focus", "Roll"};
+    const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents", "Focus", "Roll", "DoubleClick"};
     const char *const suffixes[] = {"-true.swf", "-false.swf"};
     bool passed = canonical(runtime);
     for (size_t i = 0; argc == 2 && i < sizeof(modes) / sizeof(*modes); ++i)

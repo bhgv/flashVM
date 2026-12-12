@@ -22,6 +22,11 @@ FVM_Result fvm_table_new(FVM_Context *, FVM_Object **);
 bool fvm_table_prototype(const FVM_Object *object);
 
 
+/* EN: Recognize a local Table cursor via the native method that retains its state.
+ * RU: Распознать локальный курсор Table по нативному методу, удерживающему его состояние. */
+bool fvm_table_iterator(const FVM_Object *object);
+
+
 /* EN: Convert known Table callbacks to and from stable worker graph IDs.
  * RU: Преобразовать обработчики Table в устойчивые ID графа потока и обратно. */
 unsigned long fvm_table_callback_id(FVM_NativeFunction);

@@ -5,6 +5,10 @@
 #include "instance.hpp"
 #include "../core/property_key.hpp"
 #include "class_layout.hpp"
+#include "domain_resource.hpp"
+#include "host_bindings.hpp"
+#include "loader.hpp"
+#include "scalar_classes.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -111,6 +115,85 @@ Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value)
         result.storage = storage;
     }
     return result;
+}
+
+
+/* EN: Match an instantiated native class, excluding interfaces from the prototype chain.
+ * RU: Сопоставить экземпляр нативному классу без учёта интерфейсов в цепочке прототипов. */
+static bool native_prototype(const FVM_AVM2Movie &movie, const FVM_Value &value, GlobalNative id)
+{
+    Type type = core_class_type(id);
+    if (type == AnyType)
+    {
+        type = extension_class_type(id);
+    }
+    return type != AnyType && type != DataInputType && type != DataOutputType && type != BitmapDrawableType &&
+        type != IntType && type != UIntType && matches_type(movie, value, type, FVM_AVM2_NO_CLASS);
+}
+
+
+/* EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result prototype_membership(const FVM_AVM2Movie &movie, const FVM_Value &value, const FVM_Value &constructor,
+                                 FVM_ExecutionWorkScope &work, bool &matches)
+{
+    FVM_Context *context = movie.owner;
+    FVM_Object *right = constructor.type == FVM_VALUE_OBJECT ? constructor.object : 0;
+    if (!right || right->owner != context)
+    {
+        return raise_error(context, NativeTypeError, "Right operand of instanceof must be a class or function",
+                           FVM_AVM2_INSTANCEOF_ERROR);
+    }
+    const FVM_AVM2Movie *domain = right->resource_kind == FVM_RESOURCE_AVM2_CLASS &&
+        right->resource_result.type == FVM_VALUE_OBJECT ? fvm_avm2_domain_plan(right->resource_result.object) : 0;
+    const size_t klass = domain ? class_index(*domain, constructor) : FVM_AVM2_NO_CLASS;
+    GlobalNative native = builtin_class_id(context, constructor);
+    const bool function = right->resource_kind == FVM_RESOURCE_AVM2_FUNCTION;
+    if (native == NoNative && klass == FVM_AVM2_NO_CLASS && !function)
+    {
+        native = installed_extension_class(context, right);
+    }
+    if (native == NoNative && klass == FVM_AVM2_NO_CLASS && !function)
+    {
+        return raise_error(context, NativeTypeError, "Right operand of instanceof must be a class or function",
+                           FVM_AVM2_INSTANCEOF_ERROR);
+    }
+    if (value.type == FVM_VALUE_UNDEFINED)
+    {
+        return raise_error(context, NativeTypeError, "Cannot access an undefined object",
+                           FVM_AVM2_UNDEFINED_PROPERTY_ERROR);
+    }
+    if (klass != FVM_AVM2_NO_CLASS)
+    {
+        matches = !domain->classes[klass].interface_type && is_subclass(*domain, instance(*domain, value).index, klass);
+        return FVM_OK;
+    }
+    if (native != NoNative)
+    {
+        matches = native_prototype(movie, value, native);
+        return FVM_OK;
+    }
+    const Properties::const_iterator prototype = right->properties.find("prototype");
+    matches = false;
+    if (prototype == right->properties.end() || prototype->second.type != FVM_VALUE_OBJECT ||
+        value.type != FVM_VALUE_OBJECT || !value.object)
+    {
+        return FVM_OK;
+    }
+    FVM_Object *node = value.object->prototype;
+    for (unsigned int depth = 0; node && depth < FVM_PROTOTYPE_MAX_DEPTH; ++depth, node = node->prototype)
+    {
+        if (node == prototype->second.object)
+        {
+            matches = true;
+            return FVM_OK;
+        }
+        const FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return node ? FVM_INVALID_ARGUMENT : FVM_OK;
 }
 
 

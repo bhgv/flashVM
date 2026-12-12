@@ -5,6 +5,7 @@ package bridge
 {
     import flashvm.Channel;
     import flashvm.Ref;
+    import flashvm.Table;
 
     public final class StaticCellRelay
     {
@@ -35,6 +36,7 @@ package bridge
             {
                 throw "worker input graph lost data, leases or identity";
             }
+            checkTable(packet[0].table as Table);
             var updated:int = int(pending.value) + delta;
             bridgeLease.value = updated;
             other.value = int(other.value) + int(packet[2]);
@@ -42,6 +44,26 @@ package bridge
             packet.push(argument);
             delta = -1;
             return packet;
+        }
+
+
+        // EN: Snapshot keys while reading current entries through a bound native cursor.
+        // RU: Снять снимок ключей, читая текущие записи через связанный нативный курсор.
+        private static function checkTable(table:Table):void
+        {
+            var iterator:Function = table["iterator"];
+            var cursor:Object = iterator();
+            var next:Function = cursor["next"];
+            table[2] = 17;
+            table[19] = 99;
+            var first:Array = next();
+            var second:Array = cursor.next();
+            var third:Array = next();
+            if (first[0] !== 2 || first[1] !== 17 || second[0] !== 10 || second[1] !== 31 ||
+                third[0] !== "tag" || third[1] !== "leased" || next() !== undefined)
+            {
+                throw "native Table iterator lost its keys or current values";
+            }
         }
 
         // EN: Enroll the worker independently and enter a receive with no queued message.

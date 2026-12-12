@@ -29,6 +29,16 @@ size_t class_index(const FVM_AVM2Movie &movie, const FVM_Value &value);
 Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 
+/* [GC:] EN: Test whether value reaches constructor's prototype through its
+ * class or delegate chain. The caller roots both operands and bounds work.
+ * Invalid constructors raise TypeError. Set matches only on success.
+ * RU: Проверить путь value к прототипу constructor по цепочке классов или
+ * делегатов. Вызывающий удерживает операнды и ограничивает работу через work.
+ * Недопустимый конструктор вызывает TypeError. Записать matches при успехе. */
+FVM_Result prototype_membership(const FVM_AVM2Movie &movie, const FVM_Value &value, const FVM_Value &constructor,
+                                 FVM_ExecutionWorkScope &work, bool &matches);
+
+
 /* EN: Read an own public dynamic name, returning NOT_FOUND on absence.
  * RU: Прочитать собственное публичное динамическое имя, при отсутствии вернуть NOT_FOUND. */
 FVM_Result read_dynamic(FVM_Object *storage, const FVM_Value &name, FVM_Value &out);

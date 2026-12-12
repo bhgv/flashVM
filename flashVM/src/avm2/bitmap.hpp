@@ -9,6 +9,8 @@
 namespace fvm_avm2
 {
 class Activation; /* Rooted operands and normal AS3 coercion. */
+class Script;     /* Active movie and execution work scope. */
+struct ByteArray; /* Owner-local input buffer. */
 
 
 /* EN: Classify a local BitmapData, Point or Rectangle. Return AnyType for other values.
@@ -24,6 +26,16 @@ FVM_Result read_bitmap_value(FVM_Context *context, const FVM_Value &receiver, co
 /* EN: Return the method arity on the supported asset type, or NO_METHOD.
  * RU: Вернуть число параметров метода для типа ресурса либо NO_METHOD. */
 size_t bitmap_arity(Type type, const FVM_Value &name);
+
+
+/* [GC:] EN: Clip rectangle to bitmap under script's work budget. An input
+ * buffer writes from its current cursor. With null input, out receives new bytes.
+ * The caller roots bitmap, rectangle and the input's owning object.
+ * RU: Обрезать rectangle по bitmap с учётом бюджета script. При наличии input
+ * прочитать данные от его курсора. При null записать новый буфер в out.
+ * Вызывающий удерживает bitmap, rectangle и объект-владелец input. */
+FVM_Result bitmap_pixels_bytes(Script &script, FVM_Object &bitmap, FVM_Object &rectangle,
+                               ByteArray *input, FVM_Value &out);
 
 
 /* [GC:] EN: Adapt a rooted AS3 Matrix to the shared native bitmap API. Pass null through.

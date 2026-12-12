@@ -39,15 +39,16 @@ FVM_Result default_text(Script &script, const FVM_Value &receiver, const Instanc
     {
         return error_to_string(script.context, object, out);
     }
-    if (!target.storage)
+    const size_t index = target.storage ? target.index : class_index(script.movie, receiver);
+    if (index == FVM_AVM2_NO_CLASS)
     {
         return fvm_value_string(&out, "[object Object]");
     }
 
-    const FVM_Value &name = script.movie.classes[target.index].name;
+    const FVM_Value &name = script.movie.classes[index].name;
     const size_t size = fvm_value_string_size(&name);
-    const char prefix[] = "[object ";
-    const size_t start = sizeof(prefix) - 1;
+    const char *prefix = target.storage ? "[object " : "[class ";
+    const size_t start = std::strlen(prefix);
     fvm_detail::vector<char> text(start + size + 1);
     std::memcpy(text.begin(), prefix, start);
     std::memcpy(text.begin() + start, name.string, size);

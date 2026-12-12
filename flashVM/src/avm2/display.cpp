@@ -207,13 +207,7 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     const char *input = input_property(name);
     if (input && display_matches(clip, load_name(name, "mouseChildren") ? DisplayContainerType : InteractiveObjectType))
     {
-        FVM_Value enabled = value;
-        const FVM_Result result = coerce(context, enabled, BooleanType);
-        if (result == FVM_OK)
-        {
-            clip->resource_result.object->properties[input] = enabled;
-        }
-        return result;
+        return write_input_property(*clip, input, value);
     }
     const unsigned int id = display_property(name, movieclip);
     if (id == FVM_AVM1_PROPERTY_COUNT || id == FVM_AVM1_PROPERTY_CURRENT_FRAME ||

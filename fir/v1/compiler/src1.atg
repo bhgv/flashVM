@@ -1304,16 +1304,23 @@ PRODUCTIONS
   .
 
 
-  /* Counted headers own a loop-local scope. Numeric bodies nest one lexical
-   * scope; table bodies preserve their established scope. Steps are staged. */
+  /* EN: Compile a counted loop and stage the step before its body. Limbo
+   * declarations use a header scope. AS3 declarations belong to the script.
+   * RU: Скомпилировать счётный цикл, подготовив шаг до его тела. Объявления
+   * Limbo принадлежат области заголовка. Объявления AS3 принадлежат скрипту. */
   TableCountedFor<SourceMark operation> =
     (.
         SourceFor control;
         SourceCondition condition;
         int has_condition = 0;
     .)
-    (. source_enter_scope(); .)
-    [ FlowForClause ] ";"
+    (.
+        if (!source_as3_profile())
+        {
+            source_enter_scope();
+        }
+    .)
+    [ FlowForInit ] ";"
     (.
         source_restore(operation);
         control = source_for_begin();
@@ -1352,7 +1359,10 @@ PRODUCTIONS
     (.
         source_restore(operation);
         source_for_end(control);
-        source_leave_scope();
+        if (!source_as3_profile())
+        {
+            source_leave_scope();
+        }
         --depth;
     .)
   .
@@ -1374,10 +1384,22 @@ PRODUCTIONS
     "(" TableCountedFor<operation>
   .
 
-  /* The immutable profile chooses one clause parser without rescanning input. */
+  /* EN: Accept AS3 var declarations in the initializer, followed by the ordinary condition.
+   * RU: Принять объявления var AS3 в инициализаторе перед обычным условием. */
+  FlowForInit =
+    IF(source_as3_profile() && Sym==varSym)
+    (. fir_source_statement_line(S_NextLine); .)
+    "var" Binding<0> { "," Binding<0> }
+    | FlowForClause
+  .
+
+  /* EN: Lower header assignments in order and preserve the source mark of each.
+   * RU: Выпустить присваивания заголовка по порядку, сохраняя исходную позицию каждого. */
   FlowForClause =
     IF(source_table_profile()) TableForClause
-    | IF(source_as3_profile()) (. fir_source_statement_line(S_NextLine); .) ASAssignment
+    | IF(source_as3_profile())
+      (. fir_source_statement_line(S_NextLine); .) ASAssignment
+      { "," (. fir_source_statement_line(S_NextLine); .) ASAssignment }
     | NumericBinding<0>
   .
 

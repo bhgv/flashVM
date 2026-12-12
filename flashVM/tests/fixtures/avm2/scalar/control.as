@@ -38,3 +38,11 @@ trace(sum);
 trace(index);
 trace(0 ? 99 : 1 ? sum : 10);
 trace((0 / 0) ? 5 : 6);
+for (var counter:Number = 0, weight:Number = 1; counter < 3; counter++, weight *= 2) {
+    if (counter == 1) {
+        continue;
+    }
+    sum += weight;
+}
+trace(sum);
+trace(counter + weight);

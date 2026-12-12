@@ -20,7 +20,8 @@ that sprite's dictionary and timeline. [Class linker](../src/avm2/class_link.cpp
 | `super.method(args)` | Starts lookup at the base of the class declaring the running method. |
 | `target.level` and `target.level = value` | Read or write a fixed slot or invoke an accessor. A class can override one accessor and inherit the other. The same read and write operations through `super` start at the lexical base. |
 | `var item:Base` and typed arguments and returns | Accept a compatible derived instance or null. A required coercion to an incompatible class fails. |
-| `item is Derived` and `item as Derived` | Test membership in an authored class. `as` retains compatible references and yields null for incompatible ones. |
+| `item is Derived` and `item as Derived` | Test membership in an authored or supported native type. `as` retains compatible values and yields null for incompatible ones. |
+| `item instanceof Derived` | Test class ancestry or the constructor's prototype chain. An interface token yields false. |
 
 Private members use their declaring namespace and stay separate when a
 subclass uses the same spelling. A protected name follows its lineage,
@@ -40,6 +41,14 @@ property lookup and coercions. Class scopes, receiver fields and values on
 the operand stack participate in FlashVM's background collector. A live
 base-typed reference keeps the derived instance reachable across collection.
 [Instruction adapters](../src/avm2/handlers.cpp) · [Domain roots](../src/avm2/domain_resource.cpp)
+
+`instanceof` accepts a class or function on the right. Other operands
+there raise TypeError #1040. On the left, null yields false and undefined
+raises TypeError #1010. Number values use Number's prototype, including
+integer-valued numbers. Authored class and interface values use the text
+form `[class LocalName]` during default string conversion. Script access
+to the explicit prototype objects remains open.
+[Prototype test](../tests/fixtures/avm2/demo/PrototypeMovie.as) · [Runtime checks](../src/avm2/instance.cpp)
 
 ## Interfaces
 

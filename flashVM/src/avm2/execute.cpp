@@ -185,6 +185,18 @@ FVM_Result Activation::convert(const Instruction &ins)
     {
         return coerce_operand(stack_.back(), static_cast<Type>(ins.index), ins.arguments);
     }
+    if (ins.opcode == InstanceOf)
+    {
+        bool matches;
+        const FVM_Result result = prototype_membership(script_.movie, stack_[stack_.size() - 2],
+            stack_.back(), script_.work, matches);
+        if (result == FVM_OK)
+        {
+            stack_.pop_back();
+            fvm_value_boolean(&stack_.back(), matches);
+        }
+        return result;
+    }
     size_t klass = ins.arguments;
     Type type = static_cast<Type>(ins.index);
     if (ins.opcode == IsTypeLate || ins.opcode == AsTypeLate)
@@ -196,6 +208,10 @@ FVM_Result Activation::convert(const Instruction &ins)
         {
             const GlobalNative builtin = builtin_class_id(script_.context, target);
             type = core_class_type(builtin);
+            if (builtin == NoNative && target.type == FVM_VALUE_OBJECT)
+            {
+                type = extension_class_type(installed_extension_class(script_.context, target.object));
+            }
             if (type == AnyType)
             {
                 return FVM_UNSUPPORTED;

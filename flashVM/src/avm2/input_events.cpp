@@ -9,6 +9,7 @@
 #include "stage.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/timer.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/stage_update.hpp"
 #include "../standard/text_edit.hpp"
@@ -314,6 +315,11 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     const bool down = !wheel && type == FVM_MOUSE_EVENT_DOWN;
     const bool up = !wheel && type == FVM_MOUSE_EVENT_UP;
     const bool click = up && press == target;
+    double released_at = -1;
+    if (click)
+    {
+        fvm_timer_read(&released_at);
+    }
     if (old != target)
     {
         stage->properties[HoverKey] = object(target);
@@ -339,7 +345,15 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     {
         result = deliver_mouse(*target, id, pointer, work);
     }
-    return result == FVM_OK && click ? deliver_mouse(*target, MouseClick, pointer, work) : result;
+    if (up)
+    {
+        if (result == FVM_OK && click && (target == stage || attached_to_stage(target)))
+        {
+            return deliver_mouse(*target, next_pointer_click(*stage, *target, released_at), pointer, work);
+        }
+        discard_pointer_click(*stage, false);
+    }
+    return result;
 }
 
 
@@ -437,5 +451,6 @@ void discard_detached_pointer(FVM_Context *context)
             stage->properties.erase(*keys[i]);
         }
     }
+    discard_pointer_click(*stage, true);
 }
 }

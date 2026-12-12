@@ -22,11 +22,14 @@ The files are build products and can be removed after the run. The same
 backend is available from the host driver via `--swf9` and from DisVM via
 the native compiler service. [Sample and trace](../examples/as3/README.md) · [Packager](../../../linker/swl_abc.md) · [DisVM compiler](../../../ide/COMPILER-SERVICE.md)
 
-The FIR 0.78 scalar AS3 source profile supports brace-delimited `if`,
+The FIR 0.79 scalar AS3 source profile supports brace-delimited `if`,
 `else`, `while`, `for`, `break` and `continue`. Declare `Number` bindings
 at script level. A `for` header can assign to an existing binding and
-update it with postfix `++` or `--`. Its clauses are optional. `continue`
-executes the step before testing the condition again.
+update it with postfix `++` or `--`. At script level the initializer can
+declare one or more initialized Number variables with `var`. Those variables
+remain in scope after the loop. The initializer assignments and step can
+each contain comma-separated updates. `continue` executes every step in
+order before testing the condition again. Each clause is optional.
 `condition ? first : second` produces a Number and evaluates only the
 selected branch. Zero and NaN select the second branch. A chain of
 conditional expressions groups from the right.

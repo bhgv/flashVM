@@ -105,10 +105,20 @@ receives a cancellable `FocusEvent.MOUSE_FOCUS_CHANGE` with the proposed
 whose subtree the pointer crosses. Each event targets one object and does
 not bubble. Exit events start with the old leaf. Entry events finish with
 the new leaf. Shared ancestors keep their hover state between siblings.
-`relatedObject` points to the opposite hit target when one exists. Physical
-key locations, IME and double-click remain open.
+`relatedObject` points to the opposite hit target when one exists.
 [Focus fixture](../tests/fixtures/avm2/demo/FocusMovie.as)
 [Roll fixture](../tests/fixtures/avm2/demo/RollMovie.as)
+
+Set `InteractiveObject.doubleClickEnabled` to true to receive
+`MouseEvent.DOUBLE_CLICK`. The default is false. Both presses and both
+releases must hit the same object. The first release produces `click`.
+When the next release completes the pair, it produces `doubleClick`
+after `mouseUp`. The event bubbles with the released button state.
+FlashVM uses a 500 ms interval between releases on the VM owner.
+Platform timing settings, word selection on double-click, physical key
+locations and IME remain open.
+[Double-click fixture](../tests/fixtures/avm2/demo/DoubleClickMovie.as) · [Pairing](../src/avm2/input_click.cpp)
+
 [Tab navigation](../src/avm2/tab_navigation.cpp)
 [Focus and text guide](AVM2_TEXT_REFLECTION.md)
 [Host input](../src/avm2/input_events.cpp) · [Hit selection](../src/avm2/input_target.cpp) · [Event fields](../src/avm2/input_event_fields.cpp) · [Desktop root import](SWF_ROOT_EX.md)

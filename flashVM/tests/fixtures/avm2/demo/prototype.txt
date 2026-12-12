@@ -1,0 +1,6 @@
+authored|true|true|false|true|true
+native|true|false|true|true|true
+scalar|true|false|true|false
+classText|[class Marker]
+typeError|1040
+typeError|1010

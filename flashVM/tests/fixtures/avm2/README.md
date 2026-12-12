@@ -457,6 +457,9 @@ class lookup functions. [Text and class lookup](../../../doc/AVM2_TEXT_REFLECTIO
 [RollMovie.as](demo/RollMovie.as) is built by the same graphics script.
 Pass its output directory to `flashvm_tests_avm2_input`. The trace checks
 parent and sibling transitions, non-bubbling events and `relatedObject`.
+The same command checks [DoubleClickMovie.as](demo/DoubleClickMovie.as)
+for the event order, disabled targets, bubbling and release on a different
+target.
 
 ## XML and authored media
 
@@ -512,6 +515,14 @@ The same script builds [FiltersMovie.as](demo/FiltersMovie.as) and
 `flashvm_tests_avm2_bitmaps` after `--filters`. The test checks pixels,
 all nine constructor types, copying of filter values and the cache setting
 after removing the filters.
+Pass `Bitmaps-*.swf` before `--filters` to verify clipped pixel reads,
+little-endian writes, partial EOF and rendering from shared BitmapData.
+[BitmapsMovie.as](demo/BitmapsMovie.as)
+
+Pass [prototype.txt](demo/prototype.txt) and each `Prototype-*.swf` as a
+pair to `flashvm_tests_avm2_scalar_build`. This checks `instanceof`, typed
+tests on builtins and user interfaces, and the error IDs.
+
 Pass [number.txt](demo/number.txt) and `Number-true.swf` as a pair to
 `flashvm_tests_avm2_scalar_build` and repeat for `Number-false.swf`.
 This covers parsed prefixes, embedded NUL, radix and argument count errors

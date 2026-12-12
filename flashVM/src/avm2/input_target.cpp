@@ -27,6 +27,20 @@ using namespace fvm_movieclip_storage;
 
 const char MouseEnabled[] = "avm2_mouse_enabled";   /* Native switch for an individual target. */
 const char MouseChildren[] = "avm2_mouse_children"; /* Native switch for descendant targeting. */
+const char DoubleClickEnabled[] = "avm2_double_click"; /* Native switch for a paired click. */
+
+
+/* EN: Borrow the input flag storage for a Stage or a native clip.
+ * RU: Заимствовать хранилище переключателей ввода сцены или клипа. */
+FVM_Object *input_storage(FVM_Object &clip)
+{
+    if (clip.resource_kind == FVM_RESOURCE_AVM2_STAGE)
+    {
+        return &clip;
+    }
+    FVM_Object *data = 0;
+    return state(&clip, data) == FVM_OK ? data : 0;
+}
 
 
 /* [GC:] EN: Test the independent button hit state, editable text layout or own paths of clip.
@@ -140,16 +154,40 @@ const char *input_property(const FVM_Value &name)
     {
         return MouseEnabled;
     }
-    return load_name(name, "mouseChildren") ? MouseChildren : 0;
+    if (load_name(name, "mouseChildren"))
+    {
+        return MouseChildren;
+    }
+    return load_name(name, "doubleClickEnabled") ? DoubleClickEnabled : 0;
 }
 
 
 /* EN/RU: See input_target.hpp. / См. input_target.hpp. */
 bool input_enabled(FVM_Object *clip, const char *key)
 {
-    FVM_Object *data = 0;
+    FVM_Object *data = input_storage(*clip);
     FVM_Value value;
-    return state(clip, data) != FVM_OK || field(data, key, value) != FVM_OK || value.boolean;
+    return data && field(data, key, value) == FVM_OK ? value.boolean : key != DoubleClickEnabled;
+}
+
+
+/* EN/RU: See input_target.hpp. / См. input_target.hpp. */
+FVM_Result write_input_property(FVM_Object &target, const char *key, FVM_Value value)
+{
+    const FVM_Result result = coerce(target.owner, value, BooleanType);
+    FVM_Object *data = input_storage(target);
+    if (result == FVM_OK && data)
+    {
+        data->properties[key] = value;
+    }
+    return data ? result : FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN/RU: See input_target.hpp. / См. input_target.hpp. */
+bool double_click_enabled(FVM_Object &target)
+{
+    return input_enabled(&target, DoubleClickEnabled);
 }
 
 

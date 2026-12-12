@@ -41,6 +41,11 @@ ByteArray *byte_array(FVM_Context *context, const FVM_Value &value);
 FVM_Result new_byte_array(FVM_Context *context, unsigned int encoding, FVM_Value &out);
 
 
+/* [GC:] EN: Make an empty buffer in script using ByteArray.defaultObjectEncoding.
+ * RU: Создать пустой буфер в script с текущим ByteArray.defaultObjectEncoding. */
+FVM_Result new_byte_array(Script &script, FVM_Value &out);
+
+
 /* EN: Return the named Endian constant. / RU: Вернуть именованную константу Endian. */
 FVM_Result read_endian(const FVM_Value &key, FVM_Value &out);
 

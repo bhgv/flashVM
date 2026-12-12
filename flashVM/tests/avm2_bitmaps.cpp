@@ -18,6 +18,7 @@ using namespace avm2_test;
 
 const char *const Expected[] = {
     "rect|4|3|true", "alpha|true", "copy|true", "threshold|0|0|2|1|2|true", "merge|true", "noise|true",
+    "pixelBytes|true|true|true", "pixelEof|2030|5|true",
     "draw|true", "disposed|2015",
     "view|true|never|5|7|1|4|4", "hit|true|false", "changed", "replaced|true"
 }; /* Expected typed values and synchronous display edits. */

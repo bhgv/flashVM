@@ -277,9 +277,16 @@ FVM_Result ByteArrayOperation::construct(bool cast, size_t count, const FVM_Valu
         return status == FVM_ERROR ? raise_error(context, NativeTypeError, "Cannot cast to ByteArray",
             FVM_AVM2_COERCION_ERROR) : status;
     }
+    return new_byte_array(frame_.script_, out);
+}
+
+
+/* [GC:] EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
+FVM_Result new_byte_array(Script &script, FVM_Value &out)
+{
     FVM_Value klass;
-    const FVM_Result status = builtin_class(frame_.script_.movie, NativeByteArray, klass);
-    return status == FVM_OK ? new_byte_array(context, byte_array_default_encoding(*klass.object), out) : status;
+    const FVM_Result status = builtin_class(script.movie, NativeByteArray, klass);
+    return status == FVM_OK ? new_byte_array(script.context, byte_array_default_encoding(*klass.object), out) : status;
 }
 
 
