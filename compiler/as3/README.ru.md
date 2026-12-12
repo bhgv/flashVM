@@ -1,7 +1,8 @@
-# Синтаксический фронтенд AS3 0.5.0
+# Синтаксический фронтенд AS3 0.6.0
 
 Грамматика `frontend/as3.atg` — источник парсера Coco/R; драйвер на C99.
-Это подмножество синтаксиса AS3, без AST, проверки типов и генерации ABC.
+Фронтенд проверяет синтаксис и выдаёт дерево деклараций.
+Проверка типов, дерево выражений и генерация ABC остаются в плане.
 Поддержаны package, import, class/interface, extends/implements, модификаторы,
 var/const, сигнатуры, блоки, циклы, исключения и выражения с is/as.
 В 0.5.0 добавлен синтаксис E4X/XML, metadata, Vector.<T> и regexp; контракт описан ниже.
@@ -28,6 +29,8 @@ UTF-8 и NUL проверяются до сканера. Переименова�
 CLI: `--help`, `--version` (без входного файла; код 0).
 
 ## C API
+
+[Собрать дерево деклараций](frontend/as3_collect_declarations.ru.md) · [Освободить результат](frontend/as3_declarations_free.ru.md).
 
 `frontend/frontend.h`: `as3_check(bytes, size, diagnostic)` и
 `as3_read(FILE*, diagnostic)` возвращают 1 при принятии, 0 при отказе.

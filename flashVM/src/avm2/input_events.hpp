@@ -52,6 +52,16 @@ FVM_Result keyboard_stage_event(FVM_Context *context, const FVM_KeyboardState &p
                                  FVM_ExecutionWorkScope &work);
 
 
+/* [GC:] EN: Notify a published focus transition from previous to next. Both may be null.
+ * The owner thread retains both endpoints and supplies work, available bytes and next call depth.
+ * Host calls use a zero depth and let the event entry allocate its own frame.
+ * RU: Доставить опубликованный переход фокуса previous → next. Допускаются null.
+ * Поток владельца удерживает обе цели, передаёт бюджет работы, байты и глубину вызова.
+ * При вызове из хоста глубина равна нулю, доставщик выделяет отдельный кадр. */
+FVM_Result focus_stage_event(FVM_Context *context, FVM_Object *previous, FVM_Object *next,
+                              FVM_ExecutionWorkScope &work, size_t available = 0, unsigned int depth = 0);
+
+
 /* [GC:] EN: Release pointer identities that left Stage. Keep the physical button state.
  * RU: Освободить цели указателя, покинувшие Stage. Сохранить состояние кнопки. */
 void discard_detached_pointer(FVM_Context *context);

@@ -309,4 +309,41 @@ FVM_Result Activation::visit_array(const FVM_Value &receiver, const FVM_Value &k
     }
     return FVM_OK;
 }
+
+
+/* EN: Restrict the Array bridge to supported native methods.
+ * RU: Ограничить мост Array поддерживаемыми штатными методами. */
+bool native_array_method(const FVM_Value &name)
+{
+    const char *const methods[] = {"push", "pop", "shift", "unshift", "slice", "splice", "concat",
+                                   "join", "reverse", "toString"};
+    for (size_t i = 0; i < sizeof(methods) / sizeof(*methods); ++i)
+    {
+        if (core_name(name, methods[i]))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+FVM_Result call_array_builtin(FVM_Context *context, FVM_Object *owner, const FVM_Value &name,
+    unsigned int count, const FVM_Value *args, FVM_Value &out)
+{
+    if (!context->array_builtin_prototype || !native_array_method(name))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Value method;
+    const FVM_Result result = fvm_object_get_bytes(context, context->array_builtin_prototype,
+        name.string, fvm_value_string_size(&name), &method);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    return method.type == FVM_VALUE_OBJECT ?
+        fvm_function_invoke(context, method.object, owner, count, args, &out) : FVM_UNSUPPORTED;
+}
 }

@@ -5,6 +5,7 @@
 #include "builtin_names.hpp"
 #include "abc_ids.h"
 #include "host_bindings.hpp"
+#include "reflection.hpp"
 #include "timer.hpp"
 #include <cstring>
 
@@ -71,6 +72,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         if (matches(uri, "flash.geom", sizeof("flash.geom") - 1))
         {
             return GeomPackage;
+        }
+        if (matches(uri, "flash.text", sizeof("flash.text") - 1))
+        {
+            return TextPackage;
         }
     }
     return 0;
@@ -167,6 +172,10 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {GeomPackage, "Matrix", NativeMatrix, MatrixType},
         {GeomPackage, "Point", NativePoint, PointType},
         {GeomPackage, "Rectangle", NativeRectangle, RectangleType},
+        {TextPackage, "TextField", NativeTextField, TextFieldType},
+        {TextPackage, "TextFormat", NativeTextFormat, TextFormatType},
+        {TextPackage, "TextFieldAutoSize", NativeTextFieldAutoSize, AnyType},
+        {TextPackage, "TextFieldType", NativeTextFieldType, AnyType},
         {DisplayPackage, "BitmapData", NativeBitmapData, BitmapDataType},
         {DisplayPackage, "Bitmap", NativeBitmap, BitmapType},
         {DisplayPackage, "PixelSnapping", NativePixelSnapping, AnyType},
@@ -185,6 +194,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType},
         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
         {EventsPackage, "KeyboardEvent", NativeKeyboardEvent, KeyboardEventType},
+        {EventsPackage, "FocusEvent", NativeFocusEvent, FocusEventType},
         {EventsPackage, "TimerEvent", NativeTimerEvent, TimerEventType}
     };
     for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); ++i)
@@ -204,6 +214,12 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         if (utility != NoNative)
         {
             out.native = utility;
+            return;
+        }
+        const GlobalNative reflect = reflection_utility(text);
+        if (reflect != NoNative)
+        {
+            out.native = reflect;
             return;
         }
     }

@@ -14,6 +14,7 @@
 #include "loader_state.hpp"
 #include "timeline_scenes.hpp"
 #include "stage.hpp"
+#include "text_field.hpp"
 #include "../avm1/display_property_ids.h"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_mask.hpp"
@@ -71,11 +72,11 @@ unsigned int display_property(const FVM_Value &name, bool movieclip)
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-bool has_display_property(const FVM_Value &name, bool movieclip)
+bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool movieclip)
 {
     return load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
-        bitmap_display_property(name) ||
+        bitmap_display_property(name) || has_text_property(clip, name) ||
         load_name(name, "graphics") || input_property(name) || (movieclip && has_timeline_property(name)) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
@@ -96,6 +97,10 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (bitmap_display_property(name))
     {
         return read_bitmap_display(*clip, name, out);
+    }
+    if (has_text_property(clip, name))
+    {
+        return read_text_property(*clip, name, out);
     }
     if (load_name(name, "mask"))
     {
@@ -159,9 +164,9 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value)
 {
-    if (is_stage(context, fvm_movieclip_storage::object(clip)))
+    if (has_text_property(clip, name))
     {
-        return write_stage(*clip, name, value);
+        return write_text_property(*clip, name, value);
     }
     if (load_name(name, "mask"))
     {
@@ -244,7 +249,7 @@ FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const 
         return arity == FVM_AVM2_NO_METHOD ? FVM_NOT_FOUND : bind_core_method(script, receiver, name, arity, out);
     }
     const bool timeline = display_matches(receiver.object, MovieClipType);
-    if (has_display_property(name, timeline))
+    if (has_display_property(receiver.object, name, timeline))
     {
         return get_display_property(script.context, receiver.object, name, timeline, script.work, out);
     }

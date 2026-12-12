@@ -90,8 +90,10 @@ Exact Player 9 ordering for seeks from frame lifecycle listeners remains open.
   capture, target and bubble phases. The owner thread runs AS3 listeners
   through the same entry points that SDL and embedded hosts use.
 
-Automatic tab and mouse focus, focus-change events, precise physical key
-locations, IME delivery, roll events and double-click remain open.
+Writing `Stage.focus` delivers `FocusEvent.FOCUS_OUT` and `FOCUS_IN`
+with the old and new endpoints. Automatic tab and mouse focus, precise
+physical key locations, IME delivery, roll events and double-click remain open.
+[Focus and text guide](AVM2_TEXT_REFLECTION.md)
 [Host input](../src/avm2/input_events.cpp) · [Hit selection](../src/avm2/input_target.cpp) · [Event fields](../src/avm2/input_event_fields.cpp) · [Desktop root import](SWF_ROOT_EX.md)
 
 ## Authored assets
@@ -102,8 +104,9 @@ apply as in AVM1. `DisplayObject.mask` uses the native reciprocal mask link
 for rendering and pointer tests. Authored `SymbolClass` bindings still cover
 `DefineSprite`.
 Scripts can create and edit `BitmapData` and use it in `Bitmap` and
-`Graphics.beginBitmapFill`. `TextField`, media playback and `SymbolClass`
-bindings for authored bitmap assets remain open.
+`Graphics.beginBitmapFill`. Scripts can create `TextField` and style it
+with `TextFormat`. Media playback and `SymbolClass` bindings for authored
+bitmap assets remain open.
 [Bitmap API](AVM2_BITMAP_TIMER.md#bitmapdata-and-bitmap) ·
 [Tag admission](../src/swf/avm2_profile.cpp) · [Bitmap fill regression](../tests/avm2_authored_bitmap.cpp)
 

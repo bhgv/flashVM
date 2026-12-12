@@ -78,10 +78,29 @@ void swl_word(Buffer *, unsigned);
 void swl_dword(Buffer *, uint32_t);
 
 
+/* EN: Append the short or long header for a tag with n payload bytes.
+ * RU: Добавить короткий или длинный заголовок тега для n байт данных. */
+void swl_tag_header(Buffer *buffer, unsigned tag, size_t n);
+
+
 void swl_tag(Buffer *, unsigned, const void *, size_t);
 
 
 void swl_rect(Buffer *, unsigned, unsigned);
+
+
+/* EN: Copy options into resolved, or supply defaults for a null input.
+ * Return 1 when dimensions and rate fit the SWF header, otherwise 0.
+ * RU: Скопировать options в resolved или взять параметры по умолчанию.
+ * Вернуть 1, если размер и частота помещаются в заголовок SWF, иначе 0. */
+int swl_resolve_options(const SwlOptions *options, SwlOptions *resolved);
+
+
+/* EN: Consume the assembled movie buffer, fill its header length, compress
+ * if requested and invoke writer once. Return 0 with a diagnostic on failure.
+ * RU: Освободить собранный буфер после заполнения длины, возможного сжатия и
+ * одного вызова writer. При ошибке вернуть 0 с сообщением. */
+int swl_finish_movie(Buffer *movie, int compressed, SwlWriter writer, void *user, char *error, size_t capacity);
 
 
 void swl_resources(SwlContext *, Buffer *);

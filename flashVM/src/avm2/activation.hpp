@@ -110,6 +110,8 @@ class Activation
     friend class TimerOperation;                   /* Coerces delays and borrows callback work. */
     friend class BitmapOperation;                  /* Coerces pixels and geometry before native mutation. */
     friend class DisplayGeometry;                  /* Coerces Points and bounds query targets. */
+    friend class TextOperation;                    /* Coerces text, indices and format arguments. */
+    friend class ReflectionOperation;              /* Resolves a definition within the current call budget. */
     friend class MatrixOperation;                  /* Coerces typed coefficients and method arguments. */
     friend class DateOperation;                    /* AS3 coercion for Date methods and properties. */
     friend class ByteArrayOperation;               /* Uses regular AVM2 argument and property coercion. */

@@ -50,8 +50,9 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(fvm_harfbuzz PRIVATE -fno-strict-aliasing)
 endif()
 
-if((ANDROID OR APPLE) AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  # These SDKs alias static_assert to _Static_assert even in C++98 mode.
+if((ANDROID OR APPLE OR FVM_ZIG_TARGET MATCHES "-linux-musl(eabihf)?$") AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  # EN: Keep the SDK static_assert alias enabled for the pinned C++98 sources.
+  # RU: Разрешить псевдоним static_assert из SDK в закреплённых исходниках C++98.
   target_compile_options(fvm_harfbuzz PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wno-c11-extensions>)
 endif()
 

@@ -88,7 +88,11 @@ extern "C" FVM_Result fvm_input_set_keyboard_focus(FVM_Context *context, FVM_Obj
             }
         }
         /* [GC:] Replacement publishes the new root without any allocating work afterwards. */
-        context->keyboard_focus = clip;
+        if (context->keyboard_focus != clip)
+        {
+            context->keyboard_focus = clip;
+            ++context->keyboard_focus_revision;
+        }
         return FVM_OK;
     }
     catch (const std::bad_alloc &)
@@ -122,6 +126,7 @@ extern "C" FVM_Result fvm_input_get_keyboard_focus(FVM_Context *context, FVM_Obj
             if (removed)
             {
                 context->keyboard_focus = 0; /* [GC:] Drop the detached graph's selection root. */
+                ++context->keyboard_focus_revision;
             }
         }
         *out = context->keyboard_focus;

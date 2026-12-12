@@ -9,6 +9,7 @@
 #include "activation_slots.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
+#include "reflection.hpp"
 #include "instance.hpp"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
@@ -50,6 +51,10 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
     {
         return bind_timer_utility(*this, id, out);
     }
+    if (is_reflection_utility(id))
+    {
+        return bind_reflection(*this, id, out);
+    }
     switch (id)
     {
     case NativeUndefined:
@@ -65,6 +70,7 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
         break;
     }
     if (id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
+        id == NativeTextFieldAutoSize || id == NativeTextFieldType ||
         gradient_option_class(id) ||
         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType)
     {
@@ -104,26 +110,13 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const size_t scope_bytes = captured * sizeof(FVM_Value);
-    if (movie.state_bytes > available || scope_bytes > available - movie.state_bytes ||
-        klass.statics.field_count > (available - movie.state_bytes - scope_bytes) / sizeof(Slots::entry))
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    const size_t used = scope_bytes + klass.statics.field_count * sizeof(Slots::entry);
     FVM_Object *value = 0;
-    FVM_Result result = fvm_object_create(context, &value);
+    FVM_Result result = allocate_class(movie, index, captured, available, value);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_ObjectRootScope retained(context, value);
-    value->resource_kind = FVM_RESOURCE_AVM2_CLASS;
-    value->resource_result = object(movie.resource);
-    value->resource_result_valid = true;
-    value->indexed[FVM_AVM2_CLASS_INDEX_SLOT] = number(static_cast<double>(index));
-    klass.scope.resize(captured);
-    movie.state_bytes += used;
     for (size_t i = 0; i < outer_count; ++i)
     {
         klass.scope[i] = outer[i];
@@ -132,7 +125,6 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
     {
         klass.scope[outer_count + i] = local[i];
     }
-    klass.scope.back() = object(value);
     try
     {
         result = initialize_fields(movie, value, klass.statics, work);
@@ -159,7 +151,7 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
     {
         fvm_detail::vector<FVM_Value> empty;
         klass.scope.swap(empty);
-        movie.state_bytes -= used;
+        movie.state_bytes -= captured * sizeof(FVM_Value) + klass.statics.field_count * sizeof(Slots::entry);
     }
     return result;
 }

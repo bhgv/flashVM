@@ -40,6 +40,10 @@ GlobalNative role(FVM_Object *clip)
     {
         return NativeLoader;
     }
+    if (fvm_movieclip_text_field(clip))
+    {
+        return NativeTextField;
+    }
     if (data->properties.find("static_art") != data->properties.end())
     {
         return NativeDisplayObject;
@@ -70,6 +74,8 @@ bool display_matches(FVM_Object *clip, Type type)
         return id == NativeShape;
     case BitmapType:
         return id == NativeBitmap;
+    case TextFieldType:
+        return id == NativeTextField;
     case SpriteType:
         return id == NativeSprite || id == NativeMovieClip;
     case MovieClipType:
@@ -78,7 +84,7 @@ bool display_matches(FVM_Object *clip, Type type)
         return id == NativeSprite || id == NativeMovieClip || id == NativeLoader;
     case InteractiveObjectType:
         return id == NativeSprite || id == NativeMovieClip || id == NativeLoader ||
-            fvm_movieclip_is_button(clip) || fvm_movieclip_text_field(clip);
+            id == NativeTextField || fvm_movieclip_is_button(clip);
     default:
         return false;
     }

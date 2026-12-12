@@ -94,6 +94,9 @@ int main()
                     gradient.matrix.x0 = 4.5 * sx + tx;
                     gradient.matrix.y0 = 8.5 * sy + ty;
                     gradient.multiply[3] = 0.5;
+                    /* EN: A normal stroke scales by the mean of both axis lengths.
+                     * RU: У обводки normal толщина масштабируется средним по обеим осям. */
+                    const double width = stroke ? 4 * (sx + sy) / 2 : 0;
                     for (unsigned quality = 0; quality < 4; ++quality)
                     {
                         unsigned char actual[1024] = {0}, expected[1024] = {0};
@@ -112,7 +115,7 @@ int main()
                               fvm_path_gradient_paint_quality(path,
                                                               &oracle,
                                                               &gradient,
-                                                              stroke ? 4 * sx : 0,
+                                                              width,
                                                               0,
                                                               mode,
                                                               1,

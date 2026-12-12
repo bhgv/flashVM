@@ -18,7 +18,9 @@
 #include "loader.hpp"
 #include "matrix.hpp"
 #include "regexp.hpp"
+#include "reflection.hpp"
 #include "timer.hpp"
+#include "text_field.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
@@ -165,6 +167,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     {
         return read_pixel_snapping(context, key, out);
     }
+    if (id == NativeTextFieldAutoSize || id == NativeTextFieldType)
+    {
+        return text_constant(id, key, out);
+    }
     if (id == NativeByteArray && core_name(key, "defaultObjectEncoding"))
     {
         fvm_value_number(&out, byte_array_default_encoding(*receiver.object));
@@ -272,6 +278,11 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
         {
             return TimerOperation(*this).utility(utility, count, args, out);
         }
+        const GlobalNative reflect = reflection_utility(key);
+        if (reflect != NoNative)
+        {
+            return ReflectionOperation(*this).call(reflect, count, args, out);
+        }
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
     if (id == NativeDate)
@@ -290,7 +301,7 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return EventOperation(*this).call(*receiver.object, key, count, args, out);
     }
-    if (has_display_method(key) && loader_instance(script_.context, DisplayObjectType, receiver))
+    if (loader_instance(script_.context, DisplayObjectType, receiver) && has_display_method(receiver.object, key))
     {
         return DisplayOperation(*this).call(*receiver.object, key, count, args, out);
     }

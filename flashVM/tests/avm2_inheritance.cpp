@@ -336,7 +336,11 @@ bool retained_after_collection(FVM_Context *context, FVM_Object *root)
     {
         return false;
     }
-    const FVM_Value saved = fvm_avm2::get_field(*movie, document.storage, klass.instance.first_field);
+    FVM_Value saved;
+    if (fvm_avm2::read_field(*movie, document.storage, klass.instance.first_field, saved) != FVM_OK)
+    {
+        return false;
+    }
     const fvm_avm2::Instance child = fvm_avm2::instance(*movie, saved);
     return child.storage && child.index == klass.base_class && saved.object != root;
 }

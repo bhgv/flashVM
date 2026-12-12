@@ -25,6 +25,23 @@ size_t field_key(const FVM_Object *storage, size_t slot)
 {
     return storage->resource_kind == FVM_RESOURCE_AVM2_CLASS ? FVM_AVM2_CLASS_FIELD_BASE + slot : slot;
 }
+
+
+/* EN: Resolve the index of the class in storage if it owns an isolation mask.
+ * RU: Разрешить индекс класса в storage, если у него есть маска изоляции. */
+size_t isolated_class(const FVM_AVM2Movie &movie, FVM_Object *storage)
+{
+    if (storage->resource_kind != FVM_RESOURCE_AVM2_CLASS)
+    {
+        return FVM_AVM2_NO_CLASS;
+    }
+    const size_t index = class_index(movie, object(storage));
+    if (index == FVM_AVM2_NO_CLASS || movie.classes[index].unshared_statics.empty())
+    {
+        return FVM_AVM2_NO_CLASS;
+    }
+    return index;
+}
 }
 
 
@@ -240,16 +257,68 @@ FVM_Result initialize_fields(const FVM_AVM2Movie &movie, FVM_Object *storage, co
 }
 
 
-/* EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Value get_field(const FVM_AVM2Movie &movie, const FVM_Object *storage, size_t slot)
+/* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result allocate_class(FVM_AVM2Movie &movie, size_t index, size_t count, size_t available, FVM_Object *&out)
+{
+    Class &klass = movie.classes[index];
+    const size_t scope_bytes = count * sizeof(FVM_Value);
+    if (movie.state_bytes > available || scope_bytes > available - movie.state_bytes ||
+        klass.statics.field_count > (available - movie.state_bytes - scope_bytes) / sizeof(Slots::entry))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    const FVM_Result result = fvm_object_create(movie.owner, &out);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(movie.owner, out);
+    out->resource_kind = FVM_RESOURCE_AVM2_CLASS;
+    out->resource_result = object(movie.resource);
+    out->resource_result_valid = true;
+    out->indexed[FVM_AVM2_CLASS_INDEX_SLOT] = number(static_cast<double>(index));
+    klass.scope.resize(count);
+    klass.scope.back() = object(out);
+    movie.state_bytes += scope_bytes + klass.statics.field_count * sizeof(Slots::entry);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
+const FVM_Value *stored_field(const FVM_Object *storage, size_t slot)
 {
     const Slots::const_iterator match = storage->indexed.find(field_key(storage, slot));
-    return match == storage->indexed.end() ? movie.fields[slot].slot.initial : match->second;
+    return match == storage->indexed.end() ? 0 : &match->second;
+}
+
+
+/* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
+void restore_field(FVM_Object *storage, size_t slot, const FVM_Value &value)
+{
+    storage->indexed[field_key(storage, slot)] = value;
 }
 
 
 /* EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result set_field(const FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, const FVM_Value &value, bool init)
+FVM_Result read_field(const FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, FVM_Value &out)
+{
+    const size_t index = isolated_class(movie, storage);
+    if (index != FVM_AVM2_NO_CLASS)
+    {
+        const Class &klass = movie.classes[index];
+        if (klass.unshared_statics[slot - klass.statics.first_field])
+        {
+            return FVM_UNSUPPORTED;
+        }
+    }
+    const FVM_Value *value = stored_field(storage, slot);
+    out = value ? *value : movie.fields[slot].slot.initial;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result set_field(FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, const FVM_Value &value, bool init)
 {
     const Slot &field = movie.fields[slot].slot;
     const size_t key = field_key(storage, slot);
@@ -262,6 +331,12 @@ FVM_Result set_field(const FVM_AVM2Movie &movie, FVM_Object *storage, size_t slo
     if (result == FVM_OK)
     {
         storage->indexed[key] = converted;
+        const size_t index = isolated_class(movie, storage);
+        if (index != FVM_AVM2_NO_CLASS)
+        {
+            Class &klass = movie.classes[index];
+            klass.unshared_statics[slot - klass.statics.first_field] = 0;
+        }
     }
     return result;
 }

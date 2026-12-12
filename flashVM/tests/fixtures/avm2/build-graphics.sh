@@ -18,7 +18,7 @@ output=$(cd "$1" && pwd)
 cd "$(dirname "$0")"
 
 printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$output/graphics-flex.xml"
-for movie in Graphics Order Timeline Scenes Events Input Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps; do
+for movie in Graphics Order Timeline Scenes Events Input Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps Text; do
     for optimize in true false; do
         "$sdk/bin/mxmlc" -load-config="$output/graphics-flex.xml" \
             -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \

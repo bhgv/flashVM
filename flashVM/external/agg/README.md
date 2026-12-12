@@ -40,3 +40,11 @@ Exception-safety corrections (FlashVM bitmap rendering):
 These are narrow functional patches; upstream code has not been reformatted.
 Regression coverage: movieclip_bitmap_allocation in AGG/Cairo and the dedicated
 AGG sanitizer profile.
+
+[Coverage adaptation](coverage.cmake) generates headers in the build tree
+for signed C++98 arithmetic in scanline coverage. It preserves rounding for
+both winding directions and avoids scaling a negative signed accumulator
+with a shift. The x86 Zig build with runtime checks passes the AVM2 Graphics
+and BitmapData raster tests. / Адаптация в каталоге сборки сохраняет округление
+обеих ориентаций контура и исключает сдвиг отрицательного накопителя. Проверка
+Zig на x86 проходит тесты растра AVM2.

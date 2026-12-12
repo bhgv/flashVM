@@ -6,6 +6,8 @@
 #define FVM_AVM2_STAGE_HPP
 #include "names.hpp"
 
+class FVM_ExecutionWorkScope;
+
 namespace fvm_avm2
 {
 
@@ -40,8 +42,11 @@ FVM_Result display_stage_link(FVM_Object &display, bool stage, FVM_Value &out);
 FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out);
 
 
-/* EN: Change the native viewport policy through the same controls as the host.
- * RU: Изменить политику области через те же средства, что использует хост. */
-FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value &value);
+/* [GC:] EN: Set the focus or viewport policy of stage. Focus handlers share the writer's work,
+ * available bytes and next call depth. Propagate conversion and handler failures.
+ * RU: Изменить фокус или политику области stage. Обработчики фокуса используют общий
+ * бюджет работы, доступные байты и глубину следующего вызова. Передать ошибки преобразования и обработчиков. */
+FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value &value,
+                       FVM_ExecutionWorkScope &work, size_t available, unsigned int depth);
 }
 #endif

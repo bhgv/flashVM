@@ -41,7 +41,9 @@ const EventSpelling Events[] = {
     {"removedFromStage", "REMOVED_FROM_STAGE"}, {"mouseDown", "MOUSE_DOWN"}, {"mouseUp", "MOUSE_UP"},
     {"mouseMove", "MOUSE_MOVE"}, {"click", "CLICK"}, {"mouseOver", "MOUSE_OVER"}, {"mouseOut", "MOUSE_OUT"},
     {"mouseWheel", "MOUSE_WHEEL"}, {"keyDown", "KEY_DOWN"}, {"keyUp", "KEY_UP"},
-    {"timer", "TIMER"}, {"timerComplete", "TIMER_COMPLETE"}
+    {"timer", "TIMER"}, {"timerComplete", "TIMER_COMPLETE"},
+    {"focusIn", "FOCUS_IN"}, {"focusOut", "FOCUS_OUT"},
+    {"keyFocusChange", "KEY_FOCUS_CHANGE"}, {"mouseFocusChange", "MOUSE_FOCUS_CHANGE"}
 }; /* Same order as LoaderEvent. */
 
 
@@ -64,6 +66,10 @@ GlobalNative event_class(LoaderEvent event)
     if (event == TimerTick || event == TimerComplete)
     {
         return NativeTimerEvent;
+    }
+    if (event >= FocusIn && event <= MouseFocusChange)
+    {
+        return NativeFocusEvent;
     }
     return event == LoadError ? NativeIOErrorEvent : NativeEvent;
 }
@@ -190,6 +196,7 @@ const char *loader_event_name(LoaderEvent event)
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
     if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && id != NativePixelSnapping &&
+        id != NativeTextFieldAutoSize && id != NativeTextFieldType &&
         !gradient_option_class(id) &&
         (id < NativeEventDispatcher || id > NativeProgressEvent) && core_class_type(id) == AnyType)
     {
@@ -298,9 +305,12 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return is_stage(context, value) || display_matches(object, type);
     case ShapeType:
     case BitmapType:
+    case TextFieldType:
     case SpriteType:
     case MovieClipType:
         return display_matches(object, type);
+    case TextFormatType:
+        return kind == FVM_RESOURCE_TEXT_FORMAT;
     case BitmapDataType:
     case PointType:
     case RectangleType:
@@ -334,6 +344,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeMouseEvent;
     case KeyboardEventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeKeyboardEvent;
+    case FocusEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeFocusEvent;
     case TimerType:
         return kind == FVM_RESOURCE_AVM2_TIMER;
     case TimerEventType:

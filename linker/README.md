@@ -1,4 +1,6 @@
-# SWL linker 0.3.18
+# SWL linker 0.3.19
+
+[Package ABC blocks as SWF 9](swl_link_abc_movie.md) to emit an FWS or CWS with a document class.
 
 Working independent C99 component. FIR compiles into `.swo`; SWL combines objects
 and `.swa` libraries into SWF8. SWL writes CWS with zlib compression by default.

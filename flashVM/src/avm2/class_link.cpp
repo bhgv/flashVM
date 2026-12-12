@@ -31,14 +31,24 @@ FVM_Result own_method(FVM_AVM2Movie &movie, size_t index, size_t klass)
 FVM_Result index_class(Linker &linker, const Block &block, size_t index, const Name &name)
 {
     const Namespace &space = block.constants.names.spaces[name.space];
-    if (space.kind != FVM_ABC_PACKAGE_NS && !name.public_member)
+    Class &klass = linker.movie.classes[index];
+    klass.public_name = space.kind == FVM_ABC_PACKAGE_NS || name.public_member;
+    if (space.uri)
+    {
+        klass.package = block.constants.strings[space.uri];
+    }
+    else
+    {
+        fvm_value_string(&klass.package, "");
+    }
+    if (!klass.public_name)
     {
         return FVM_OK;
     }
     const FVM_Value &text = block.constants.strings[name.text];
-    const FVM_Value *uri = space.uri ? &block.constants.strings[space.uri] : 0;
+    const FVM_Value *uri = &klass.package;
     const size_t local = fvm_value_string_size(&text);
-    const size_t prefix = uri ? fvm_value_string_size(uri) : 0;
+    const size_t prefix = fvm_value_string_size(uri);
     if (!local || std::memchr(text.string, 0, local) || (prefix && std::memchr(uri->string, 0, prefix)))
     {
         return FVM_INVALID_ARGUMENT;

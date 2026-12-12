@@ -1,6 +1,6 @@
 /*
  * Читаемая грамматика и C99-предикаты синтаксического фронтенда.
- * Правила ниже не создают AST и не выполняют проверку типов.
+ * Семантические действия записывают диапазоны деклараций. Проверка типов выполняется позднее.
  * main.c проверяет кодировку UTF-8 до запуска байтового сканера.
  * Квадратные скобки — необязательная часть, фигурные — повторение.
  * IF(...) проверяет выбор без потребления входного токена.
@@ -8,6 +8,7 @@
 /* AS3 syntax with E4X, vectors, metadata and parser-selected lexical goals; no ABC emission. */
 COMPILER As3
 #include <string.h>
+#include "declaration_actions.h"
 
 /* Unicode categories are pinned and shared as data, never taken from locale. */
 #include "unicode_ident.inc"
@@ -1451,15 +1452,16 @@ PRODUCTIONS
 
   /* Package may be anonymous; qualified names use the ordinary type spelling. */
   Package =
-    "package"
+    "package"                                                           (. as3_decl_open(AS3_DECL_PACKAGE, S_Pos); .)
     [
-        QualifiedName
+                                                                        (. as3_decl_name(S_NextPos); .)
+        QualifiedName                                                   (. as3_decl_name_end(S_Pos + S_Len); .)
     ]
     "{"
     {
         Item
     }
-    "}"
+    "}"                                                                 (. as3_decl_close(S_Pos + S_Len); .)
   .
 
   /* Элемент программы или тела: выбор между декларацией и инструкцией. */
@@ -1667,13 +1669,18 @@ PRODUCTIONS
 
   /* Имя переменной, необязательный тип AS3 и необязательный инициализатор. */
   Variable =
-    Identifier
+                                                                        (. as3_decl_open(AS3_DECL_VARIABLE, S_NextPos); .)
+    Identifier                                                          (.
+                                                                            as3_decl_name(S_Pos);
+                                                                            as3_decl_name_end(S_Pos + S_Len);
+                                                                        .)
     [
         ":" TypeName
     ]
     [
         "=" Assignment
     ]
+                                                                        (. as3_decl_close(S_Pos + S_Len); .)
   .
 
   /* Параметры, необязательный возвращаемый тип AS3 и тело функции. */
@@ -1992,7 +1999,8 @@ PRODUCTIONS
 
   /* Methods retain the enclosing class tool/type syntax after the prefix. */
   AsincMethod =
-    Identifier "function" MethodName FunctionTail
+                                                                        (. as3_decl_open(AS3_DECL_ASINC, S_NextPos); .)
+    Identifier "function" MethodName FunctionTail                        (. as3_decl_close(S_Pos + S_Len); .)
   .
 
   /* Атомы выражений: литералы, имена, группировка и составные литералы. */
@@ -2132,7 +2140,11 @@ PRODUCTIONS
 
   /* Импорт AS3; допускается последняя компонента-звёздочка. */
   Import =
-    "import" Identifier
+    "import"                                                            (.
+                                                                            as3_decl_open(AS3_DECL_IMPORT, S_Pos);
+                                                                            as3_decl_name(S_NextPos);
+                                                                        .)
+    Identifier
     {
         "."
         (
@@ -2140,7 +2152,8 @@ PRODUCTIONS
             | "*"
         )
     }
-    Terminator
+                                                                        (. as3_decl_name_end(S_Pos + S_Len); .)
+    Terminator                                                          (. as3_decl_close(S_Pos + S_Len); .)
   .
 
   /* Factor modifiers before class/interface to keep the grammar LL(1). */
@@ -2149,7 +2162,11 @@ PRODUCTIONS
         IF(ModifierAhead(Sym)) Modifier
     }
     (
-        "class" Identifier
+        "class"                                                         (. as3_decl_open(AS3_DECL_CLASS, S_Pos); .)
+        Identifier                                                      (.
+                                                                            as3_decl_name(S_Pos);
+                                                                            as3_decl_name_end(S_Pos + S_Len);
+                                                                        .)
         [
             "extends" QualifiedName
         ]
@@ -2163,8 +2180,12 @@ PRODUCTIONS
         {
             IF(MemberAhead(Sym)) Member
         }
-        "}"
-        | "interface" Identifier
+        "}"                                                             (. as3_decl_close(S_Pos + S_Len); .)
+        | "interface"                                                   (. as3_decl_open(AS3_DECL_INTERFACE, S_Pos); .)
+        Identifier                                                      (.
+                                                                            as3_decl_name(S_Pos);
+                                                                            as3_decl_name_end(S_Pos + S_Len);
+                                                                        .)
         [
             "extends" QualifiedName
             {
@@ -2175,9 +2196,9 @@ PRODUCTIONS
         {
             Signature
         }
-        "}"
+        "}"                                                             (. as3_decl_close(S_Pos + S_Len); .)
         | IF(AsincAhead() == 2) AsincMethod
-        | "function" MethodName FunctionTail
+        | NamedFunction
         |
         (
             "var"
@@ -2190,7 +2211,11 @@ PRODUCTIONS
 
   /* Namespace resolution/visibility are not performed by a syntax frontend. */
   NamespaceDeclaration =
-    "namespace" Identifier
+    "namespace"                                                         (. as3_decl_open(AS3_DECL_NAMESPACE, S_Pos); .)
+    Identifier                                                          (.
+                                                                            as3_decl_name(S_Pos);
+                                                                            as3_decl_name_end(S_Pos + S_Len);
+                                                                        .)
     [
         "="
         (
@@ -2198,7 +2223,7 @@ PRODUCTIONS
             | QualifiedName
         )
     ]
-    Terminator
+    Terminator                                                          (. as3_decl_close(S_Pos + S_Len); .)
   .
 
   /* Contextual namespace selection does not make arbitrary identifiers modifiers. */
@@ -2236,7 +2261,7 @@ PRODUCTIONS
         )
         Variables Terminator
         | IF(AsincAhead() == 2) AsincMethod
-        | "function" MethodName FunctionTail
+        | NamedFunction
         | NamespaceDeclaration
         | UseNamespace
         | ";"
@@ -2245,11 +2270,19 @@ PRODUCTIONS
 
   /* Сигнатура метода интерфейса завершается точкой с запятой вместо тела. */
   Signature =
-    "function" MethodName Parameters
+    "function"                                                          (. as3_decl_open(AS3_DECL_FUNCTION, S_Pos); .)
+    MethodName Parameters
     [
         ":" ReturnType
     ]
-    Terminator
+    Terminator                                                          (. as3_decl_close(S_Pos + S_Len); .)
+  .
+
+  /* EN: Share the declaration range of a named function, method or accessor.
+   * RU: Записать диапазон именованной функции, метода либо аксессора. */
+  NamedFunction =
+    "function"                                                          (. as3_decl_open(AS3_DECL_FUNCTION, S_Pos); .)
+    MethodName FunctionTail                                             (. as3_decl_close(S_Pos + S_Len); .)
   .
 
   /* Only get/set admit a second identifier; f g() is rejected. */
@@ -2259,6 +2292,10 @@ PRODUCTIONS
     [
         IF(Sym==identSym && accessor) Identifier
     ]
+                                                                        (.
+                                                                            as3_decl_name(S_Pos);
+                                                                            as3_decl_name_end(S_Pos + S_Len);
+                                                                        .)
   .
 
   /* Metadata attributes precede a declaration, never an arbitrary statement. */

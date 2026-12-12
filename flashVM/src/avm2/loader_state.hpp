@@ -69,6 +69,10 @@ enum LoaderEvent
     KeyUp,        /* A key release. */
     TimerTick,    /* The owner poll delivered one elapsed Timer period. */
     TimerComplete,/* A finite Timer delivered its final tick. */
+    FocusIn,      /* A display object received keyboard focus. */
+    FocusOut,     /* A display object lost keyboard focus. */
+    KeyFocusChange,   /* Public FocusEvent type for keyboard navigation. */
+    MouseFocusChange, /* Public FocusEvent type for pointer navigation. */
     LoadUnknown   /* No supported event matches. */
 };
 

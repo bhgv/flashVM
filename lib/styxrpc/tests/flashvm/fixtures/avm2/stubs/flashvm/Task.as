@@ -1,0 +1,12 @@
+// Copyright (c) 2026 bhgv
+// EN: Declare the owner callback for a worker completion.
+// RU: Объявить обработчик завершения потока в контексте владельца.
+package flashvm
+{
+    public final class Task
+    {
+        // EN: Schedule callback on the launching context after this task completes.
+        // RU: Запланировать callback в контексте запуска после завершения задачи.
+        public native function onDone(callback:Function):void;
+    }
+}

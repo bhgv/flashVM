@@ -82,6 +82,29 @@ int swl_emit(SwlContext *, SwlWriter, void *, char *, size_t);
 int swl_emit_uncompressed(SwlContext *, SwlWriter, void *, char *, size_t);
 
 
+/* EN: One compiled ABC 46.16 block and its DoABC header fields.
+ * RU: Скомпилированный блок ABC 46.16 и его поля заголовка DoABC. */
+typedef struct
+{
+    const unsigned char *data; /* Borrowed ABC bytes. / Заимствованные байты ABC. */
+    size_t size;               /* Exact byte count. / Точная длина в байтах. */
+    const char *name;          /* UTF-8 diagnostic name, or NULL for empty. / Имя UTF-8 или NULL. */
+    int lazy;                  /* 0 to initialize on load, 1 on lookup. / 0 при загрузке, 1 при поиске. */
+} SwlAbcBlock;
+
+
+/* EN: Package blocks in caller order in a one-frame SWF 9. Use default stage
+ * dimensions/rate when options is NULL. document_class names the optional ID 0
+ * binding. compressed selects FWS (0) or CWS (1). Call writer(user, bytes, size)
+ * once with borrowed output. Return 1 on success, or 0 with error/capacity.
+ * RU: Упаковать blocks по порядку в один кадр SWF 9. При options == NULL
+ * использовать стандартный размер и частоту. document_class задаёт необязательную
+ * привязку ID 0. compressed выбирает FWS (0) или CWS (1). Вызвать writer
+ * с user и заимствованным SWF один раз. Вернуть 1 при успехе или 0 с error/capacity. */
+int swl_link_abc_movie(const SwlOptions *options, const SwlAbcBlock *blocks, size_t count,
+    const char *document_class, int compressed, SwlWriter writer, void *user, char *error, size_t capacity);
+
+
 #define SWL_SCENE_PLAN_LIMIT (32U * 1024U * 1024U) /* Counted scene plan bytes. / Байты плана. */
 #define SWL_SCENE_MOVIE_LIMIT (4U * 1024U * 1024U) /* Decoded authored SWF bytes. / Байты SWF без сжатия. */
 

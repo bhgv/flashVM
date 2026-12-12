@@ -1,6 +1,6 @@
 # Standalone C99 syntax frontend; Coco/R is an explicit external build tool.
 cmake_minimum_required(VERSION 3.10)
-project(as3_frontend VERSION 0.5.0 LANGUAGES C)
+project(as3_frontend VERSION 0.6.0 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -35,7 +35,7 @@ add_custom_command(
     "${COCOR_ROOT}/frames/parser_h.frm"
   VERBATIM)
 set_source_files_properties("${generated}/as3p.c" "${generated}/as3s.c" PROPERTIES HEADER_FILE_ONLY TRUE)
-add_library(as3_frontend api.c parser.c scanner.c "${generated}/as3p.c" "${generated}/as3s.c")
+add_library(as3_frontend api.c declarations.c parser.c scanner.c "${generated}/as3p.c" "${generated}/as3s.c")
 target_include_directories(as3_frontend PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(as3_frontend PRIVATE "${generated}")
 target_compile_definitions(as3_frontend PRIVATE CUSTOM_BUFF Custom_Error=as3_Custom_Error GenError=as3_GenError Parse=as3_Parse SemError=as3_SemError Successful=as3_Successful SynError=as3_SynError S_Col=as3_S_Col S_CurrLine=as3_S_CurrLine S_CurrentCh=as3_S_CurrentCh S_Get=as3_S_Get S_GetName=as3_S_GetName S_GetString=as3_S_GetString S_Len=as3_S_Len S_Line=as3_S_Line S_LineStart=as3_S_LineStart S_NextCol=as3_S_NextCol S_NextLen=as3_S_NextLen S_NextLine=as3_S_NextLine S_NextPos=as3_S_NextPos S_Pos=as3_S_Pos S_Reset=as3_S_Reset S_src=as3_S_src)
@@ -61,6 +61,9 @@ if(BUILD_TESTING)
   add_executable(as3_embed tests/embed.c)
   target_link_libraries(as3_embed PRIVATE as3_frontend)
   add_test(NAME as3_embedding COMMAND as3_embed)
+  add_executable(as3_declarations tests/declarations.c)
+  target_link_libraries(as3_declarations PRIVATE as3_frontend)
+  add_test(NAME as3_declarations COMMAND as3_declarations)
 endif()
 
 if(BUILD_TESTING)

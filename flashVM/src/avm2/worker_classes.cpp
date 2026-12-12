@@ -1,0 +1,227 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Publish worker-local class objects and restore their already-entered static fields.
+ * RU: Публиковать локальные для потока классы и восстанавливать уже записанные поля.
+ */
+#include "worker_classes.hpp"
+#include "activation.hpp"
+#include "instance.hpp"
+#include "loader.hpp"
+#include "../capi/variable_refs.hpp"
+#include "flashvm/execution.h"
+#include "flashvm/table.h"
+
+namespace fvm_avm2
+{
+
+
+/* EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
+FVM_Result describe_worker_scope(const FVM_AVM2Movie &movie, const FVM_Value &value,
+                                 FVM_ExecutionWorkScope &work, WorkerScope &out)
+{
+    const size_t index = class_index(movie, value);
+    if (index != FVM_AVM2_NO_CLASS)
+    {
+        out.kind = ClassScope;
+        out.index = index;
+        return FVM_OK;
+    }
+    const GlobalNative builtin = builtin_class_id(movie.owner, value);
+    if (builtin != NoNative)
+    {
+        out.kind = BuiltinScope;
+        out.index = builtin;
+        return FVM_OK;
+    }
+    if (value.type != FVM_VALUE_OBJECT)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    for (size_t i = 0; i < movie.visible; ++i)
+    {
+        const FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const ScriptState &state = movie.entries[i].state;
+        if ((state.ready || state.initializing) && state.values[0].object == value.object)
+        {
+            out.kind = GlobalScope;
+            out.index = i;
+            return FVM_OK;
+        }
+    }
+    return FVM_UNSUPPORTED;
+}
+
+
+/* [GC:] EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
+FVM_Result restore_worker_scope(Script &script, const WorkerScope &scope, FVM_Value &out)
+{
+    if (scope.kind == GlobalScope)
+    {
+        out = script.movie.entries[scope.index].state.values[0];
+    }
+    else if (scope.kind == ClassScope)
+    {
+        out = script.movie.classes[scope.index].scope.back();
+    }
+    else
+    {
+        return script.read_class(static_cast<GlobalNative>(scope.index), out);
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
+FVM_Result WorkerClasses::capture(const FVM_AVM2Movie &movie, fvm_detail::vector<FVM_Value> &packet,
+                                  FVM_ExecutionWorkScope &work)
+{
+    for (size_t i = 0; i < movie.classes.size(); ++i)
+    {
+        FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const Class &klass = movie.classes[i];
+        if (klass.scope.empty())
+        {
+            continue;
+        }
+        Image image = {i, scopes_.size(), klass.scope.size(), fields_.size(), 0};
+        for (size_t n = 0; n < image.scope_count; ++n)
+        {
+            result = work.step();
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            WorkerScope scope = {ClassScope, i, 0};
+            result = describe_worker_scope(movie, klass.scope[n], work, scope);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            scopes_.push_back(scope);
+        }
+        for (size_t slot = 0; slot < klass.statics.field_count; ++slot)
+        {
+            result = work.step();
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            const FVM_Value *value = stored_field(klass.scope.back().object, klass.statics.first_field + slot);
+            if (!value)
+            {
+                continue;
+            }
+            const size_t alias = class_index(movie, *value);
+            Field field = {slot, OmittedSlot, 0};
+            if (alias != FVM_AVM2_NO_CLASS)
+            {
+                field.kind = ClassSlot;
+                field.source = alias;
+            }
+            else if ((klass.unshared_statics.empty() || !klass.unshared_statics[slot]) &&
+                     ((!value->metatable && value->type != FVM_VALUE_OBJECT) || fvm_is_variable_ref(value)))
+            {
+                if (packet.size() == FVM_EXEC_MAX_LITERAL_ENTRIES)
+                {
+                    return FVM_OUT_OF_MEMORY;
+                }
+                field.kind = PacketSlot;
+                field.source = packet.size();
+                packet.push_back(*value);
+            }
+            fields_.push_back(field);
+        }
+        image.field_count = fields_.size() - image.first_field;
+        classes_.push_back(image);
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
+FVM_Result WorkerClasses::allocate(FVM_AVM2Movie &movie, size_t limit) const
+{
+    for (size_t i = 0; i < classes_.size(); ++i)
+    {
+        const Image &image = classes_[i];
+        FVM_Object *object = 0;
+        const FVM_Result result = allocate_class(movie, image.index, image.scope_count, limit, object);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
+FVM_Result WorkerClasses::restore(FVM_AVM2Movie &movie, FVM_Object *root, FVM_Object *packet, size_t limit,
+                                  FVM_ExecutionWorkScope &work) const
+{
+    for (size_t i = 0; i < classes_.size(); ++i)
+    {
+        const Image &image = classes_[i];
+        Class &klass = movie.classes[image.index];
+        Script script(movie.owner, movie, klass.entry, root, work);
+        for (size_t n = 0; n < image.scope_count; ++n)
+        {
+            const FVM_Result step = work.step();
+            if (step != FVM_OK)
+            {
+                return step;
+            }
+            const FVM_Result result = restore_worker_scope(script, scopes_[image.first_scope + n], klass.scope[n]);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        for (size_t n = 0; n < image.field_count; ++n)
+        {
+            const FVM_Result step = work.step();
+            if (step != FVM_OK)
+            {
+                return step;
+            }
+            const Field &field = fields_[image.first_field + n];
+            FVM_Value value;
+            if (field.kind == PacketSlot)
+            {
+                const FVM_Result result = fvm_table_get_index(movie.owner, packet, field.source, &value);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+            else if (field.kind == ClassSlot)
+            {
+                value = movie.classes[field.source].scope.back();
+            }
+            else
+            {
+                if (klass.unshared_statics.empty())
+                {
+                    if (klass.statics.field_count > limit - movie.state_bytes)
+                    {
+                        return FVM_OUT_OF_MEMORY;
+                    }
+                    klass.unshared_statics.resize(klass.statics.field_count);
+                    movie.state_bytes += klass.statics.field_count;
+                }
+                klass.unshared_statics[field.ordinal] = 1;
+                fvm_value_undefined(&value);
+            }
+            restore_field(klass.scope.back().object, klass.statics.first_field + field.ordinal, value);
+        }
+    }
+    return FVM_OK;
+}
+}

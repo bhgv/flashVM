@@ -87,7 +87,15 @@ enum GlobalNative
     NativePixelSnapping,      /* flash.display.PixelSnapping. */
     NativeBitmapDrawable,     /* flash.display.IBitmapDrawable. */
     NativePoint,              /* flash.geom.Point. */
-    NativeRectangle           /* flash.geom.Rectangle. */
+    NativeRectangle,          /* flash.geom.Rectangle. */
+    NativeTextField,          /* flash.text.TextField. */
+    NativeTextFormat,         /* flash.text.TextFormat. */
+    NativeTextFieldAutoSize,  /* flash.text.TextFieldAutoSize constants. */
+    NativeTextFieldType,      /* flash.text.TextFieldType constants. */
+    NativeFocusEvent,         /* flash.events.FocusEvent. */
+    NativeGetDefinitionByName,      /* flash.utils.getDefinitionByName. */
+    NativeGetQualifiedClassName,   /* flash.utils.getQualifiedClassName. */
+    NativeGetQualifiedSuperclassName /* flash.utils.getQualifiedSuperclassName. */
 };
 
 

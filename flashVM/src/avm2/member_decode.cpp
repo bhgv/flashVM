@@ -121,7 +121,7 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
             }
             const bool dynamic = !owner.sealed && binding.member.type == FVM_VALUE_STRING;
             if (!member && (method.static_member || (!dynamic && (owner.base == NativeObject ||
-                (!has_display_property(binding.member, owner.base == NativeMovieClip) && !has_display_method(binding.member))))))
+                (!has_display_property(0, binding.member, owner.base == NativeMovieClip) && !has_display_method(0, binding.member))))))
             {
                 return FVM_UNSUPPORTED;
             }

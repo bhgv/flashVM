@@ -16,6 +16,7 @@
 #include "instance.hpp"
 #include "loader.hpp"
 #include "regexp.hpp"
+#include "stage.hpp"
 #include "timer.hpp"
 #include "flashvm/property.h"
 
@@ -138,7 +139,11 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
                     return read;
                 }
             }
-            else if (has_display_property(name, timeline))
+            else if (is_stage(context, receiver))
+            {
+                return write_stage(*receiver.object, name, *assigned, script_.work, available_, depth_ + 1);
+            }
+            else if (has_display_property(receiver.object, name, timeline))
             {
                 return bitmap_display_property(name) && display_matches(receiver.object, BitmapType) ?
                     BitmapOperation(*this).write(*receiver.object, name, *assigned) :
@@ -178,7 +183,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             return status;
         }
     }
-    else if (display && has_display_property(name, clip))
+    else if (display && has_display_property(receiver.object, name, clip))
     {
         return set_display_property(context, receiver.object, name, clip, *assigned);
     }
@@ -217,7 +222,7 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
         {
             const bool clip = display_matches(receiver.object, MovieClipType);
             if (loader_instance(script_.context, DisplayObjectType, receiver) &&
-                (has_display_property(name, clip) || has_display_method(name)))
+                (has_display_property(receiver.object, name, clip) || has_display_method(receiver.object, name)))
             {
                 fvm_value_boolean(&out, false);
                 return FVM_OK;
@@ -281,7 +286,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         const bool clip = display_matches(receiver.object, MovieClipType);
         const bool display = loader_instance(context, DisplayObjectType, receiver);
         present = named_member(movie, target.index, method_.lexical_class, public_key, AnyMember) ||
-            (display && (has_display_property(name, clip) || display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD));
+            (display && (has_display_property(receiver.object, name, clip) || display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD));
         if (!present)
         {
             FVM_Value ignored;
@@ -328,7 +333,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     }
     else if (loader_instance(context, DisplayObjectType, receiver))
     {
-        present = has_display_property(name, display_matches(receiver.object, MovieClipType)) ||
+        present = has_display_property(receiver.object, name, display_matches(receiver.object, MovieClipType)) ||
             display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD;
     }
     else if (public_data(*receiver.object))

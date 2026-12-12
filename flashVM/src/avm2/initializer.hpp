@@ -242,6 +242,7 @@ struct MemberLayout
 struct Class
 {
     FVM_Value name;                                   /* Borrowed counted local name from ABC. */
+    FVM_Value package;                                /* Borrowed counted namespace URI from ABC. */
     size_t entry;                                      /* Script that publishes this class. */
     size_t static_init;                                /* Static initializer method. */
     size_t instance_init;                              /* Constructor method. */
@@ -254,6 +255,7 @@ struct Class
     bool sealed;                                        /* Reject new public instance properties. */
     bool final_class;                                   /* Disallows an authored subclass. */
     bool interface_type;                                /* Abstract type, with a class value but no instances. */
+    bool public_name;                                   /* A public definition accessible by runtime spelling. */
     unsigned int symbol;                               /* SWF character ID, zero for the document. */
     unsigned int symbol_frame;                         /* First linked frame, zero without linkage. */
     MemberLayout instance;                             /* Own instance fields and methods. */
@@ -261,6 +263,7 @@ struct Class
     fvm_detail::map<size_t, unsigned char> interfaces;   /* All direct and inherited interface indices. */
     fvm_detail::map<TraitKey, unsigned char> interface_aliases; /* Interface names bound to public methods. */
     fvm_detail::vector<FVM_Value> scope;                /* Captured scope ending with the class value. */
+    fvm_detail::vector<unsigned char> unshared_statics;  /* Worker-local flags for omitted static fields. */
 };
 }
 

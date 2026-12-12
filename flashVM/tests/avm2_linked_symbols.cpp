@@ -254,8 +254,9 @@ bool retained_child(FVM_Context *context, FVM_Object *root, FVM_Object *owner, F
         if (i->second.read.binding == fvm_avm2::SlotBinding && i->first.length == sizeof(name) - 1 &&
             !std::memcmp(i->first.text, name, sizeof(name) - 1))
         {
-            const FVM_Value field = fvm_avm2::get_field(*movie, instance.storage, i->second.read.target);
-            return field.type == FVM_VALUE_OBJECT && field.object == expected;
+            FVM_Value field;
+            return fvm_avm2::read_field(*movie, instance.storage, i->second.read.target, field) == FVM_OK &&
+                field.type == FVM_VALUE_OBJECT && field.object == expected;
         }
     }
     return false;

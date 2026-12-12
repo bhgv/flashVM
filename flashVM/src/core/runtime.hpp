@@ -533,6 +533,7 @@ struct FVM_Context
     fvm_detail::vector<FVM_Object *> selection_listeners; /* [GC:] Strong, context-local focus observers. */
     fvm_detail::vector<FVM_Object *> keyboard_listeners;  /* [GC:] Strong owning-context listener registrations. */
     FVM_Object *keyboard_focus; /* [GC:] Explicit host-selected native MovieClip; null means none. */
+    unsigned long keyboard_focus_revision; /* Detect reentrant changes during AVM2 focus delivery. */
     fvm_detail::vector<FVM_Object *> mouse_listeners; /* [GC:] Context-owned primary-pointer observers. */
     bool cursor_visible; /* Native requested cursor visibility; host applies it to its own window, no GC edges. */
     bool clip_input_dispatching;     /* Reject recursive scene-input delivery; no managed or exported state. */

@@ -4,6 +4,7 @@
 #include "text_edit.hpp"
 #include "selection_listeners.hpp"
 #include "movieclip_scene.hpp"
+#include "../avm2/input_events.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/optional_method.hpp"
 #include "../core/value_vector_root_scope.hpp"
@@ -135,6 +136,11 @@ FVM_Result change_focus(FVM_Context *context, FVM_Object *clip, FVM_ExecutionWor
             return result;
         }
         context->stage_update_pending = true;
+    }
+    result = fvm_avm2::focus_stage_event(context, previous, clip, work);
+    if (result != FVM_OK)
+    {
+        return result;
     }
     FVM_Value argument;
     fvm_value_undefined(&argument);

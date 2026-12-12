@@ -6,9 +6,11 @@
 #include "abc_ids.h"
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
+#include "input_events.hpp"
 #include "input_target.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../swf/frame_rate.h"
 #include "flashvm/input.h"
 
@@ -193,13 +195,14 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
 
 
 /* EN/RU: See stage.hpp. / См. stage.hpp. */
-FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value &value)
+FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value &value,
+                       FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
 {
     FVM_Context *context = stage.owner;
     if (current_stage(stage) && load_name(name, "focus"))
     {
         FVM_Value focus = value;
-        const FVM_Result result = coerce(context, focus, InteractiveObjectType);
+        FVM_Result result = coerce(context, focus, InteractiveObjectType);
         if (result != FVM_OK)
         {
             return result;
@@ -208,7 +211,16 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
         {
             return raise_error(context, NativeArgumentError, "Focus target must be on Stage", FVM_AVM2_DISPLAY_NOT_CHILD);
         }
-        return fvm_input_set_keyboard_focus(context, focus.type == FVM_VALUE_OBJECT ? focus.object : 0);
+        FVM_Object *previous = 0;
+        result = fvm_input_get_keyboard_focus(context, &previous);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_Object *next = focus.type == FVM_VALUE_OBJECT ? focus.object : 0;
+        FVM_ObjectRootScope old_root(context, previous), new_root(context, next);
+        result = fvm_input_set_keyboard_focus(context, next);
+        return result == FVM_OK ? focus_stage_event(context, previous, next, work, available, depth) : result;
     }
     if (current_stage(stage) && (load_name(name, "scaleMode") || load_name(name, "align") ||
                                  load_name(name, "showDefaultContextMenu")))

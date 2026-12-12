@@ -8,8 +8,12 @@ package demo
     import flash.display.MovieClip;
     import flash.display.Shape;
     import flash.display.Sprite;
+    import flash.events.FocusEvent;
     import flash.events.KeyboardEvent;
     import flash.events.MouseEvent;
+    import flash.utils.getDefinitionByName;
+    import flash.utils.getQualifiedClassName;
+    import flash.utils.getQualifiedSuperclassName;
 
     public class InputMovie extends MovieClip
     {
@@ -19,6 +23,18 @@ package demo
 
         public function InputMovie()
         {
+            var lookup:Function = getDefinitionByName;
+            trace("class|" + getQualifiedClassName(this) + "|" + getQualifiedSuperclassName(this) +
+                "|" + (lookup("demo::InputMovie") === InputMovie) +
+                "|" + (getDefinitionByName("flash.display.Sprite") === Sprite));
+            try
+            {
+                lookup("demo.Missing");
+            }
+            catch (e:ReferenceError)
+            {
+                trace("missing|" + e.errorID);
+            }
             panel = new Sprite();
             lower = new Sprite();
             upper = new Sprite();
@@ -44,6 +60,10 @@ package demo
             panel.addChild(stencil);
             lower.mask = stencil;
             trace("mask|" + (lower.mask === stencil));
+            stage.addEventListener(FocusEvent.FOCUS_IN, focusChanged);
+            stage.addEventListener(FocusEvent.FOCUS_OUT, focusChanged);
+            stage.focus = lower;
+            stage.focus = upper;
             stage.focus = lower;
             trace("focus|" + (stage.focus === lower && lower is InteractiveObject && !(art is InteractiveObject)));
             stage.addEventListener(MouseEvent.MOUSE_DOWN, capture, true);
@@ -60,6 +80,14 @@ package demo
             stage.addEventListener(KeyboardEvent.KEY_UP, key);
             lower.addEventListener("probe", probe);
             lower.dispatchEvent(new MouseEvent("probe", false, false, 4, 5, upper, true));
+        }
+
+        /* EN: Confirm the typed focus event bubbles with its original endpoints.
+         * RU: Сверить всплытие типизированного события фокуса с исходными целями. */
+        private function focusChanged(e:FocusEvent):void
+        {
+            trace("focus-event|" + e.type + "|" + (e.target === lower) +
+                "|" + (e.relatedObject === upper) + "|" + e.eventPhase);
         }
 
         private function probe(e:MouseEvent):void

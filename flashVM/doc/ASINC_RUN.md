@@ -20,8 +20,8 @@ its completion fails. The paired player provides [ordinary VFS](ASINC_VFS.md) wi
 
 ## AS3 in SWF 9
 
-Use `flashvm.Async.run(entry, ...args)` with a package function or a closure
-over lexical activation slots. The return type is `flashvm.Task`, and
+Use `flashvm.Async.run(entry, ...args)` with a package function, a static
+method, or a closure over lexical activation slots. The return type is `flashvm.Task`, and
 its `poll()` and `onDone(callback)` use `flashvm.TaskResult`.
 The result contains `done`, `status` and `value`. A successful task can
 return a primitive, a supported portable graph or a single live
@@ -44,13 +44,18 @@ Place references in direct argument or capture slots. A graph may contain
 snapshots of live slots. To open a private StyxRPC channel in the worker,
 pass its `token` to `Channel(token)` while the issuing channel is alive.
 Use [`Channel.open`](AS3_CHANNEL_OPEN.md) to enroll by name.
-The worker sees scalar package globals as of launch.
+The worker sees scalar package globals and initialized scalar class fields
+as of launch. Class identities and lexical scopes are rebuilt in its own
+domain. A static field containing a live `Ref` shares the lease with the
+same reference in a direct argument. A field holding an object owned by
+the caller is inaccessible in the worker until it assigns a local value.
 Pass portable object values explicitly or capture them in the closure.
 Owner-only package object slots report [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) when read in a worker.
 Bound instance methods require the owner's object and are unsupported as
 worker entry points.
 
 [AS3 worker implementation](../src/avm2/worker.cpp) ·
+[Class snapshot](../src/avm2/worker_classes.cpp) ·
 [Playback and cancellation test](../tests/avm2_async.cpp) ·
 [Graph and live-reference tests](../tests/avm2_worker_values.cpp) · [AVM2 roadmap](AVM2_ROADMAP.md#5-flashvm-extension-parity)
 

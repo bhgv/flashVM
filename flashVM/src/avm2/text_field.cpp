@@ -1,0 +1,331 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Expose counted text, styles and display layout through the native text field.
+ * RU: Предоставить текст с длиной, стили и раскладку через нативное текстовое поле.
+ */
+#include "text_field.hpp"
+#include "activation.hpp"
+#include "core_members.hpp"
+#include "graphics.hpp"
+#include "host_bindings.hpp"
+#include "loader_state.hpp"
+#include "../core/native_call_guard.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../core/value_vector_root_scope.hpp"
+#include "../standard/movieclip_construction.hpp"
+#include "../standard/text_edit.hpp"
+#include "../standard/text_embedded_font.hpp"
+#include "flashvm/stage.h"
+#include "flashvm/standard_text.h"
+#include <cstring>
+
+namespace fvm_avm2
+{
+namespace
+{
+using namespace fvm_movieclip_storage;
+
+const double DefaultExtent = 100; /* Initial TextField width and height in pixels. */
+const unsigned int OptionError = 2008; /* Invalid member of a public enumeration. */
+const unsigned int NullArgument = 2007; /* Required operand is null. */
+const size_t FormatArguments = 13; /* Formal argument count of TextFormat. */
+
+
+/* EN: Describe a public property and the corresponding native text binding.
+ * RU: Описать публичное свойство и соответствующую нативную привязку текста. */
+struct PropertyName
+{
+    const char *name;   /* Counted AS3 name. */
+    const char *native; /* Registered AVM1 storage/accessor name. */
+    Type type;         /* Coercion on write, VoidType for a read-only property. */
+};
+
+const PropertyName Properties[] = {
+    {"text", "text", StringType}, {"htmlText", "htmlText", StringType},
+    {"wordWrap", "wordWrap", BooleanType}, {"multiline", "multiline", BooleanType},
+    {"width", "_width", NumberType}, {"height", "_height", NumberType},
+    {"length", "length", VoidType}, {"textWidth", "textWidth", VoidType}, {"textHeight", "textHeight", VoidType},
+    {"type", "type", StringType}, {"displayAsPassword", "password", BooleanType},
+    {"autoSize", "autoSize", StringType}, {"embedFonts", "embedFonts", BooleanType},
+    {"restrict", "restrict", StringType}, {"maxChars", "maxChars", IntType},
+    {"condenseWhite", "condenseWhite", BooleanType}, {"selectable", "selectable", BooleanType},
+    {"textColor", "textColor", UIntType}, {"background", "background", BooleanType},
+    {"backgroundColor", "backgroundColor", UIntType}, {"border", "border", BooleanType},
+    {"borderColor", "borderColor", UIntType}, {"scrollV", "scroll", IntType}, {"scrollH", "hscroll", IntType},
+    {"maxScrollV", "maxscroll", VoidType}, {"maxScrollH", "maxhscroll", VoidType},
+    {"bottomScrollV", "bottomScroll", VoidType}, {"defaultTextFormat", 0, TextFormatType}
+}; /* Shared native state without duplicated metrics or pixel buffers. */
+
+
+/* EN: Find a text property by counted name, or null.
+ * RU: Найти свойство текста по имени с длиной либо вернуть null. */
+const PropertyName *property(const FVM_Value &name)
+{
+    for (size_t i = 0; i < sizeof(Properties) / sizeof(*Properties); ++i)
+    {
+        if (core_name(name, Properties[i].name))
+        {
+            return Properties + i;
+        }
+    }
+    return 0;
+}
+
+
+/* [GC:] EN: Mark a native clip as a text leaf and link its managed field for drawing and input.
+ * RU: Пометить клип как текстовый узел и привязать управляемое поле к рисованию и вводу. */
+FVM_Result make_text_field(Script &script, FVM_Value &out)
+{
+    FVM_Context *context = script.context;
+    FVM_NativeCallGuard guard(context);
+    FVM_Object *clip = 0;
+    FVM_Result result = fvm_movieclip_create_symbol(context, script.movie.library, 0, &clip);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(context, clip);
+    FVM_Object *state = clip->resource_result.object;
+    FVM_Object *field = 0;
+    result = fvm_textfield_create_scoped(context, state, DefaultExtent, DefaultExtent, &field);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    fvm_value_boolean(&field->properties["html"], 1);
+    mark_display(clip, NativeTextField);
+    state->properties["static_art"] = number(1);
+    state->properties["text_field"] = object(field);
+    field->properties["_text_owner"] = object(clip);
+    out = object(clip);
+    return FVM_OK;
+}
+
+
+/* EN: Match an allowed field option using counted strings.
+ * RU: Проверить допустимый параметр поля по строке с длиной. */
+bool valid_option(const PropertyName &member, const FVM_Value &value)
+{
+    if (!std::strcmp(member.name, "autoSize"))
+    {
+        return core_name(value, "none") || core_name(value, "left") ||
+            core_name(value, "center") || core_name(value, "right");
+    }
+    return std::strcmp(member.name, "type") != 0 || core_name(value, "dynamic") || core_name(value, "input");
+}
+}
+
+
+/* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
+FVM_Result construct_text(Script &script, GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Context *context = script.context;
+    if (count > (id == NativeTextField ? 0 : FormatArguments))
+    {
+        return raise_error(context, NativeArgumentError, "Wrong number of text constructor arguments",
+                           FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    if (id == NativeTextField)
+    {
+        return make_text_field(script, out);
+    }
+    FVM_Object *format = 0;
+    FVM_Result result = fvm_standard_text_install(context);
+    if (result == FVM_OK)
+    {
+        result = fvm_construct(context, "TextFormat", static_cast<unsigned int>(count), args, &format);
+    }
+    if (result == FVM_OK)
+    {
+        out = object(format);
+    }
+    return result;
+}
+
+
+/* EN/RU: See text_field.hpp. / См. text_field.hpp. */
+bool has_text_property(FVM_Object *clip, const FVM_Value &name)
+{
+    return property(name) && fvm_movieclip_text_field(clip);
+}
+
+
+/* EN/RU: See text_field.hpp. / См. text_field.hpp. */
+bool text_format_property(const FVM_Value &name)
+{
+    const char *const keys[] = {"font", "size", "color", "bold", "italic", "underline", "url", "target",
+        "align", "leftMargin", "rightMargin", "indent", "leading", "blockIndent", "bullet", "kerning",
+        "letterSpacing", "tabStops"};
+    for (size_t i = 0; i < sizeof(keys) / sizeof(*keys); ++i)
+    {
+        if (core_name(name, keys[i]))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
+FVM_Result read_text_property(FVM_Object &clip, const FVM_Value &name, FVM_Value &out)
+{
+    const PropertyName *member = property(name);
+    FVM_Object *field = member ? fvm_movieclip_text_field(&clip) : 0;
+    if (!field)
+    {
+        return FVM_NOT_FOUND;
+    }
+    return member->native ? fvm_object_get(clip.owner, field, member->native, &out) :
+        fvm_object_call(clip.owner, field, "getNewTextFormat", 0, 0, &out);
+}
+
+
+/* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
+FVM_Result write_text_property(FVM_Object &clip, const FVM_Value &name, const FVM_Value &value)
+{
+    const PropertyName *member = property(name);
+    FVM_Object *field = member ? fvm_movieclip_text_field(&clip) : 0;
+    if (!field)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Context *context = clip.owner;
+    if (member->type == VoidType)
+    {
+        return raise_error(context, NativeReferenceError, "Text property is read-only", FVM_AVM2_READ_ONLY_ERROR);
+    }
+    FVM_Value converted = value;
+    FVM_Result result = coerce(context, converted, member->type);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!valid_option(*member, converted))
+    {
+        return raise_error(context, NativeArgumentError, "Invalid TextField option", OptionError);
+    }
+    FVM_Value ignored;
+    if (member->native)
+    {
+        result = fvm_object_set(context, field, member->native, &converted);
+    }
+    else
+    {
+        result = converted.type == FVM_VALUE_NULL ?
+            raise_error(context, NativeTypeError, "Missing TextFormat", NullArgument) :
+            fvm_object_call(context, field, "setNewTextFormat", 1, &converted, &ignored);
+    }
+    return result == FVM_OK ? fvm_stage_request_update(context) : result;
+}
+
+
+/* EN/RU: See text_field.hpp. / См. text_field.hpp. */
+FVM_Result text_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out)
+{
+    const char *const keys[] = {"NONE", "LEFT", "CENTER", "RIGHT", "DYNAMIC", "INPUT"};
+    const char *const values[] = {"none", "left", "center", "right", "dynamic", "input"};
+    const size_t start = id == NativeTextFieldAutoSize ? 0 : 4;
+    const size_t end = id == NativeTextFieldAutoSize ? 4 : sizeof(keys) / sizeof(*keys);
+    for (size_t i = start; i < end; ++i)
+    {
+        if (core_name(name, keys[i]))
+        {
+            return fvm_value_string(&out, values[i]);
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: See text_field.hpp. / См. text_field.hpp. */
+size_t text_arity(FVM_Object *clip, const FVM_Value &name)
+{
+    if (clip && !fvm_movieclip_text_field(clip))
+    {
+        return FVM_AVM2_NO_METHOD;
+    }
+    if (core_name(name, "appendText"))
+    {
+        return 1;
+    }
+    if (core_name(name, "replaceText") || core_name(name, "setTextFormat"))
+    {
+        return 3;
+    }
+    return core_name(name, "getTextFormat") ? 2 : FVM_AVM2_NO_METHOD;
+}
+
+
+/* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
+FVM_Result TextOperation::call(FVM_Object &clip, const FVM_Value &name, size_t count,
+                               const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Object *field = fvm_movieclip_text_field(&clip);
+    const size_t arity = text_arity(&clip, name);
+    if (!field || arity == FVM_AVM2_NO_METHOD)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Context *context = clip.owner;
+    const bool get_format = core_name(name, "getTextFormat");
+    const bool set_format = core_name(name, "setTextFormat");
+    if (count > arity || count < (get_format ? 0 : set_format ? 1 : arity))
+    {
+        return raise_error(context, NativeArgumentError, "Wrong number of text arguments",
+                           FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    fvm_detail::vector<FVM_Value> values(3);
+    FVM_ValueVectorRootScope roots(context, values);
+    const bool append = core_name(name, "appendText");
+    const size_t prefix = append ? 2 : 0;
+    for (size_t i = 0; i < count; ++i)
+    {
+        const Type type = set_format && i == 0 ? TextFormatType :
+            (append || (!get_format && !set_format && i == 2)) ? StringType : IntType;
+        values[prefix + i] = args[i];
+        const FVM_Result result = frame_.coerce_operand(values[prefix + i], type, FVM_AVM2_NO_CLASS);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    FVM_Result result = FVM_OK;
+    if (append)
+    {
+        result = fvm_object_get(context, field, "length", &values[0]);
+        values[1] = values[0];
+        count = 3;
+    }
+    if (get_format || set_format)
+    {
+        const size_t first = set_format ? 1 : 0;
+        if (count > first && values[first].number == -1)
+        {
+            count = first;
+        }
+        else if (count == first + 2 && values[first + 1].number == -1)
+        {
+            result = fvm_object_get(context, field, "length", &values[first + 1]);
+        }
+        if (set_format)
+        {
+            if (values[0].type != FVM_VALUE_OBJECT)
+            {
+                return raise_error(context, NativeTypeError, "Missing TextFormat", NullArgument);
+            }
+            const FVM_Value style = values[0];
+            for (size_t i = 1; i < count; ++i)
+            {
+                values[i - 1] = values[i];
+            }
+            values[count - 1] = style;
+        }
+    }
+    if (result == FVM_OK)
+    {
+        const char *method = get_format ? "getTextFormat" : set_format ? "setTextFormat" : "replaceText";
+        result = fvm_object_call(context, field, method, static_cast<unsigned int>(count), values.begin(), &out);
+    }
+    return result == FVM_OK && !get_format ? fvm_stage_request_update(context) : result;
+}
+}

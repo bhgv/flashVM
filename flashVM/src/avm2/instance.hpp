@@ -65,14 +65,29 @@ FVM_Result initialize_fields(const FVM_AVM2Movie &movie, FVM_Object *storage, co
 bool class_method_receiver(const FVM_AVM2Movie &movie, size_t method, const FVM_Value &receiver);
 
 
-/* EN: Read the current value or typed default of slot in class or instance storage.
- * RU: Прочитать значение или типизированное значение по умолчанию слота класса или экземпляра. */
-FVM_Value get_field(const FVM_AVM2Movie &movie, const FVM_Object *storage, size_t slot);
+/* [GC:] EN: Allocate class index and its rooted scope of count values within available bytes.
+ * RU: Создать класс index и удерживаемую область из count значений в пределах available. */
+FVM_Result allocate_class(FVM_AVM2Movie &movie, size_t index, size_t count, size_t available, FVM_Object *&out);
+
+
+/* [GC:] EN: Borrow an entered slot in rooted storage, or null before its first write.
+ * RU: Заимствовать записанный слот из удерживаемого storage либо вернуть null до записи. */
+const FVM_Value *stored_field(const FVM_Object *storage, size_t slot);
+
+
+/* [GC:] EN: Restore one entered, previously checked slot in rooted storage.
+ * RU: Восстановить записанное проверенное поле в удерживаемом storage. */
+void restore_field(FVM_Object *storage, size_t slot, const FVM_Value &value);
+
+
+/* EN: Read a slot or typed default. An omitted worker field returns UNSUPPORTED.
+ * RU: Прочитать слот или значение по умолчанию. Пропущенное поле потока даёт UNSUPPORTED. */
+FVM_Result read_field(const FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, FVM_Value &out);
 
 
 /* [GC:] EN: Coerce and publish one field, honoring the first-write const rule.
  * RU: Преобразовать и опубликовать поле с правилом первой записи const. */
-FVM_Result set_field(const FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, const FVM_Value &value, bool init);
+FVM_Result set_field(FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, const FVM_Value &value, bool init);
 
 
 /* [GC:] EN: Coerce a value to a built-in or same-domain authored reference type.

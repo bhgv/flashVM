@@ -10,9 +10,11 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.2122** ([VERSION.txt](VERSION.txt)). Все стадии
+Версия разработки **0.2123** ([VERSION.txt](VERSION.txt)). Все стадии
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
+
+[Теги SWF 9](doc/AVM2_SWF9_TAGS.ru.md) · [Текст AS3 и поиск классов](doc/AVM2_TEXT_REFLECTION.ru.md) · [План завершения](doc/SWF9_COMPLETION.ru.md)
 
 [Линкер NC64 для Limbo и FIR 1.0](../fir/v1/doc/NC64_LINK.ru.md).
 

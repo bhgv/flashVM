@@ -238,6 +238,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     std::memset(&context->keyboard, 0, sizeof(context->keyboard));
     context->keyboard.struct_size = sizeof(context->keyboard);
     context->keyboard_focus = 0; /* [GC:] No selected clip before host input setup. */
+    context->keyboard_focus_revision = 0;
     context->keyboard_dispatching = false;
     context->clip_input_dispatching = false;
     context->mouse_dispatching = false;

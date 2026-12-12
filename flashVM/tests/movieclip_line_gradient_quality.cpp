@@ -92,6 +92,9 @@ int main()
                 gradient.matrix.x0 = 4.5 * sx + tx;
                 gradient.matrix.y0 = 8.5 * sy + ty;
                 gradient.multiply[3] = 0.5;
+                /* EN: A normal stroke scales by the mean of both axis lengths.
+                 * RU: У обводки normal толщина масштабируется средним по обеим осям. */
+                const double width = 4 * (sx + sy) / 2;
                 for (unsigned quality = 0; quality < 4; ++quality)
                 {
                     unsigned char actual[1024] = {0}, expected[1024] = {0};
@@ -108,7 +111,7 @@ int main()
                     }
                     if (!(result == FVM_OK &&
                           fvm_path_stroke_gradient_quality(
-                              path, &oracle, &gradient, 4 * sx, mode, quality != FVM_STAGE_QUALITY_LOW) == FVM_OK &&
+                              path, &oracle, &gradient, width, mode, quality != FVM_STAGE_QUALITY_LOW) == FVM_OK &&
                           !std::memcmp(actual, expected, sizeof(actual))))
                     {
                         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

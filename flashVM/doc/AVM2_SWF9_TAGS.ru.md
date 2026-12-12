@@ -1,0 +1,24 @@
+# Покрытие контейнера SWF 9
+
+[English](AVM2_SWF9_TAGS.md) · [План завершения](SWF9_COMPLETION.ru.md)
+
+Чтение SWF 9 поддерживает FWS без сжатия и CWS со сжатием zlib.
+`FileAttributes.ActionScript3` выбирает путь AVM2. SWF 9 с AVM1 используют
+нативную шкалу и общий [профиль совместимости SWF 1–8](SWF8_ROADMAP.ru.md).
+Таблица следует [допуску тегов AVM2](../src/swf/avm2_profile.cpp).
+Допуск тега и воспроизведение его содержимого имеют отдельные требования.
+
+| Теги профиля AVM2 | Поведение и проверка |
+| --- | --- |
+| `FileAttributes` (69), `DoABC` (82), ранний тег с чистым ABC (72), `SymbolClass` (76) | Первый тег выбирает AS3. Блоки ABC имеют версию 46.16 и могут откладывать инициализацию скрипта. ID 0 привязывает класс документа, положительный ID привязывает определённый спрайт. [Проверки заголовка, порядка и ABC](../tests/avm2_abc.cpp) · [Привязка спрайтов](../tests/avm2_linked_symbols.cpp) |
+| `End` (0), `ShowFrame` (1), `SetBackgroundColor` (9), `FrameLabel` (43), `DefineSceneAndFrameLabelData` (86) | Продвижение кадров корня, метки, фон и сцены. Импортёр проверяет диапазоны кадров и границы тегов. [Сцены и исходники тестов](AVM2_SCENES_EVENTS.ru.md) |
+| `PlaceObject` (4), `RemoveObject` (5), `PlaceObject2` (26), `RemoveObject2` (28), `DefineSprite` (39), `PlaceObject3` (70) | Нативные глубины, преобразования, диапазоны масок и вложенные шкалы. Внутри спрайта допустимы кадры, метки, размещение, удаление и End. Размещение с ClipActions отклоняется. [Тест размещений](../tests/avm2_input.cpp) · [Действия сцены](SWF_SCENE_CONTROLS.md) |
+| `DefineShape`–`DefineShape4` (2, 22, 32, 83), `DefineMorphShape`, `DefineMorphShape2` (46, 84) | Общий импорт векторов и морфинга. Отрисовка зависит от конфигурации растра. [Тесты Graphics из AS3](../tests/fixtures/avm2/README.ru.md#сборка-тестов-graphics) · [Проверки морфинга](../tests/swf_morph.cpp) |
+| `DefineBits`, `JPEGTables`, `DefineBitsJPEG2`, `DefineBitsJPEG3`, `DefineBitsLossless`, `DefineBitsLossless2` (6, 8, 21, 35, 20, 36) | Общий декодер растров. Для JPEG нужен соответствующий кодек. Индексированные и полноцветные lossless-изображения используют zlib. [Авторская заливка](../tests/avm2_authored_bitmap.cpp) · [Декодер](../src/swf/bitmap.cpp) |
+| `DefineFont`, `DefineFontInfo`, `DefineFont2`, `DefineFontInfo2`, `DefineFont3`, `DefineFontAlignZones` (10, 13, 48, 62, 75, 73); `DefineText`, `DefineText2`, `DefineEditText`, `CSMTextSettings` (11, 33, 37, 74) | Общий импорт встроенного текста и шрифтов. Допустимы метаданные хинтинга и сглаживания. Отрисовка глифов, раскладка и правка зависят от сборки и доступных шрифтов. [Авторский текст](SWF_AUTHORED_TEXT.ru.md) · [Текст AS3](AVM2_TEXT_REFLECTION.ru.md) |
+| `Protect`, `ProductInfo`, `DebugID`, `EnableDebugger2`, `ScriptLimits`, `Metadata` (24, 41, 63, 64, 65, 77) | Допустимые метаданные. Чтение документа проверяет распознаваемые поля. Для отладки исходников нужно отдельное подключение. [Формат метаданных](SWF_DOCUMENT_METADATA.md) |
+| Звук, видео, авторские кнопки, сетки масштабирования, табуляция, импорт и экспорт ресурсов, прочие теги | Остаются за пределами профиля AVM2. Допуск расширяется вместе с тестами воспроизведения и времени жизни. Часть тегов доступна для AVM1. [Нативная совместимость](SWF8_ROADMAP.ru.md) · [Этап сцены и ресурсов](SWF9_COMPLETION.ru.md) |
+
+Для проверок ABC и API Player 9 есть отдельные разделы
+[плана AVM2](AVM2_ROADMAP.ru.md). Двоичная раскладка описана в
+[спецификации формата SWF](https://open-flash.github.io/mirrors/swf-spec-19.pdf).

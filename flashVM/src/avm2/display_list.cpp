@@ -14,6 +14,7 @@
 #include "host_bindings.hpp"
 #include "events.hpp"
 #include "stage.hpp"
+#include "text_field.hpp"
 #include "loader.hpp"
 #include "timeline.hpp"
 #include "../core/object_root_scope.hpp"
@@ -336,15 +337,18 @@ size_t display_arity(FVM_Object *clip, const FVM_Value &name)
         return method->second == VoidType ? 1 : 2;
     }
     const size_t geometry = display_geometry_arity(name);
-    return geometry == FVM_AVM2_NO_METHOD ? timeline_arity(name, display_matches(clip, MovieClipType)) : geometry;
+    const size_t field = clip ? text_arity(clip, name) : FVM_AVM2_NO_METHOD;
+    return geometry != FVM_AVM2_NO_METHOD ? geometry :
+        field != FVM_AVM2_NO_METHOD ? field : timeline_arity(name, display_matches(clip, MovieClipType));
 }
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-bool has_display_method(const FVM_Value &name)
+bool has_display_method(FVM_Object *clip, const FVM_Value &name)
 {
     return find_method(name) != 0 || display_geometry_arity(name) != FVM_AVM2_NO_METHOD ||
-        timeline_arity(name, true) != FVM_AVM2_NO_METHOD || dispatcher_method_name(name);
+        timeline_arity(name, true) != FVM_AVM2_NO_METHOD || dispatcher_method_name(name) ||
+        (clip && text_arity(clip, name) != FVM_AVM2_NO_METHOD);
 }
 
 
@@ -359,6 +363,10 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
         if (display_geometry_arity(name) != FVM_AVM2_NO_METHOD)
         {
             return DisplayGeometry(frame_).call(clip, name, count, args, out);
+        }
+        if (text_arity(&clip, name) != FVM_AVM2_NO_METHOD)
+        {
+            return TextOperation(frame_).call(clip, name, count, args, out);
         }
         return TimelineOperation(frame_).call(clip, name, count, args, out);
     }

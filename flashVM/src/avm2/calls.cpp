@@ -16,10 +16,12 @@
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "regexp.hpp"
+#include "reflection.hpp"
 #include "scene.hpp"
 #include "timeline_scenes.hpp"
 #include "timer.hpp"
 #include "scalar_classes.hpp"
+#include "text_field.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -85,8 +87,12 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return BitmapOperation(*this).construct(builtin, count, args, out);
         }
+        if (builtin == NativeTextField || builtin == NativeTextFormat)
+        {
+            return construct_text(script_, builtin, count, args, out);
+        }
         if (builtin == NativeEvent || builtin == NativeEventDispatcher || builtin == NativeTimerEvent ||
-            builtin == NativeMouseEvent || builtin == NativeKeyboardEvent)
+            builtin == NativeMouseEvent || builtin == NativeKeyboardEvent || builtin == NativeFocusEvent)
         {
             return EventOperation(*this).construct(builtin, count, args, out);
         }
@@ -272,7 +278,7 @@ FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_V
     }
     if (name.type == FVM_VALUE_STRING && (result == FVM_NOT_FOUND || result == FVM_UNSUPPORTED))
     {
-        if (has_display_method(name) && loader_instance(script_.context, DisplayObjectType, receiver))
+        if (loader_instance(script_.context, DisplayObjectType, receiver) && has_display_method(receiver.object, name))
         {
             return DisplayOperation(*this).call(*receiver.object, name, count, args, out);
         }
@@ -340,6 +346,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     else if (native_global && is_timer_utility(binding.native))
     {
         result = TimerOperation(*this).utility(binding.native, ins.arguments, args, value);
+    }
+    else if (native_global && is_reflection_utility(binding.native))
+    {
+        result = ReflectionOperation(*this).call(binding.native, ins.arguments, args, value);
     }
     else if (native_global && binding.native == NativeArray)
     {
@@ -420,7 +430,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
             {
                 if (target.storage && !super && binding.member.type == FVM_VALUE_STRING &&
                     (!loader_instance(script_.context, DisplayObjectType, receiver) ||
-                     !has_display_method(binding.member)))
+                     !has_display_method(receiver.object, binding.member)))
                 {
                     FVM_Value function;
                     result = read_property(receiver, binding, function);

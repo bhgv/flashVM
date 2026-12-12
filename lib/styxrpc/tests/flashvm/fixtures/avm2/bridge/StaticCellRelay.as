@@ -10,14 +10,29 @@ package bridge
     {
         public static var wire:Channel;              // Mounted StyxRPC channel.
         public static var pending:Ref;               // Limbo lease held until the callback.
-        private static var change:ICellChange = new CellChange(); // Interface dispatch on the owner.
+        public static var delta:int = 2;            // Scalar copied at launch, then written in each VM.
 
 
-        // EN: Write through the Limbo lease and acknowledge it from the scheduled call.
-        // RU: Записать через аренду Limbo и подтвердить её из запланированного вызова.
+        // EN: Verify the identity of the two received leases and update their shared Limbo cell.
+        // RU: Сверить идентичность двух полученных ссылок и обновить их общую ячейку Limbo.
+        public static function updateCell(argument:Ref):int
+        {
+            if (pending !== argument)
+            {
+                throw "static and argument Ref identities differ";
+            }
+            var updated:int = int(pending.value) + delta;
+            pending.value = updated;
+            delta = -1;
+            return updated;
+        }
+
+
+        // EN: Acknowledge the worker's write from the owner with its original lease.
+        // RU: Подтвердить запись потока со стороны владельца с исходной ссылкой.
         public static function sendBack():void
         {
-            var returned:Ref = change.increase(pending, 50);
+            var returned:Ref = pending;
             var envelope:* = new CellEnvelope();
             var tag:String = "live";
             envelope[tag] = returned;

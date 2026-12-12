@@ -4,6 +4,10 @@
 
 Grammar: `as3.atg`; driver: `main.c`; tests: `tests/check.py`.
 
+## Declaration tree 0.6.0
+
+[Collect declaration spans and parents](as3_collect_declarations.md) · [Free the result](as3_declarations_free.md).
+
 ## Current syntax 0.5.0
 
 Supports ASI/restricted line breaks; declaration/member metadata; nested

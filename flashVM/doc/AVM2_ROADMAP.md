@@ -267,6 +267,9 @@ functions deliver through the owner queue.
 - Bind AS3 `DisplayObject`, `Sprite`, `MovieClip`, `Stage` and `Graphics` to the existing scene tree, timelines, geometry and rasterization. Add frame events, input, event phases, listener registration and removal. Expand graphics, text and sound against the SWF 9 matrix.
 - **Acceptance.** A document class draws a shape, changes it on `ENTER_FRAME` and responds to a click. Compare pixels and event order. A nested clip advances its own timeline. Unloaded listeners receive no further events.
 
+**In v0.2123** AVM2 exposes native TextField and TextFormat, focus
+events and class reflection. [APIs and limits](AVM2_TEXT_REFLECTION.md)
+
 ## 5. FlashVM extension parity
 
 **Delivered in v0.2087.** `flashvm.Async.run` starts a function or closure
@@ -305,8 +308,8 @@ reference to `Async.run` as a captured and an explicit argument.
 
 In v0.2097 a static method scheduled through `Async.post` reads its
 `Ref` and `Channel` class fields. The paired test returns the original lease
-to DisVM over a socket pair and TCP. Static methods in `Async.run` remain
-a separate worker-domain task.
+to DisVM over a socket pair and TCP. In v0.2123 `Async.run` takes a static
+method with a snapshot of scalar class fields and the retained live Ref.
 [Static callback test](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#static-callback-fixture)
 
 **In v0.2106**, assigning a `Ref` to an ordinary AS3 Object property or
@@ -348,6 +351,10 @@ the updated text through the original lease.
 [`asinc` tasks](ASINC_TASK.md) · [Task VFS](ASINC_VFS.md) · [Live references](AS_VARIABLE_REFS.md) · [StyxRPC SDK](../../lib/styxrpc/README.md)
 
 ## 6. Compiler, linker and Dis IDE
+
+**In v0.2123** Coco/R records a declaration tree with source spans.
+SWL packages compiled ABC blocks as FWS/CWS 9 with a document class.
+[Declaration tree](../../compiler/as3/frontend/as3_collect_declarations.md) · [Packaging](../../linker/swl_link_abc_movie.md)
 
 - Generate the AS3 scanner and parser with Coco/R from the existing [.atg grammar](../../compiler/as3/frontend/as3.atg). Build the checked program representation and ABC emitter on that frontend. The linker packages SWF 9 with `DoABC`, `SymbolClass` and resource linkage.
 - Connect IDE Compile, Test and Debug to buffers and VFS. Feed ABC source locations to the existing source tabs, breakpoints, stepping, stack, Watch and console. Apply rebuilds and restarts the application while retaining breakpoints, open sources and watches.

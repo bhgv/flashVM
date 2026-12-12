@@ -39,6 +39,11 @@ const Member Keyboard[] = {
     {"ctrlKey", InputCtrl, BooleanType}, {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType}
 }; /* KeyboardEvent arguments following type, bubbles and cancelable. */
 
+const Member Focus[] = {
+    {"relatedObject", InputRelated, InteractiveObjectType},
+    {"shiftKey", InputShift, BooleanType}, {"keyCode", InputKey, UIntType}
+}; /* FocusEvent arguments following type, bubbles and cancelable. */
+
 
 /* EN: Return the ordered table and its length for an input event id.
  * RU: Вернуть упорядоченную таблицу и её длину для класса события ввода. */
@@ -53,6 +58,11 @@ const Member *members(GlobalNative id, size_t &count)
     {
         count = sizeof(Keyboard) / sizeof(*Keyboard);
         return Keyboard;
+    }
+    if (id == NativeFocusEvent)
+    {
+        count = sizeof(Focus) / sizeof(*Focus);
+        return Focus;
     }
     count = 0;
     return 0;

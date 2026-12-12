@@ -350,7 +350,7 @@ FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Va
     {
         return result;
     }
-    unsigned int flags = (id == NativeMouseEvent || id == NativeKeyboardEvent) && count < 2 ?
+    unsigned int flags = (id == NativeMouseEvent || id == NativeKeyboardEvent || id == NativeFocusEvent) && count < 2 ?
         FVM_AVM2_EVENT_BUBBLES : 0;
     for (size_t i = 1; i < count && i < 3; ++i)
     {

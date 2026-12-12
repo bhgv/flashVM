@@ -3,6 +3,7 @@
  * RU: Связывать типизированные члены активации и создавать их общее лексическое хранилище.
  */
 #include "activation_slots.hpp"
+#include "instance.hpp"
 #include "prepare.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -280,6 +281,90 @@ FVM_Result write_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t s
     if (result == FVM_OK)
     {
         store_capture(scope, slot, converted);
+    }
+    return result;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::fixed_slot(const Instruction &ins)
+{
+    const bool read = ins.opcode == GetSlot || ins.opcode == GetGlobalSlot;
+    const bool explicit_receiver = ins.opcode == GetSlot || ins.opcode == SetSlot;
+    const size_t used = static_cast<size_t>(explicit_receiver) + static_cast<size_t>(!read);
+    const size_t first = stack_.size() - used;
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    FVM_Result result = FVM_OK;
+    const size_t klass = explicit_receiver ? class_index(script_.movie, stack_[first]) : FVM_AVM2_NO_CLASS;
+    const Instance target = explicit_receiver && klass == FVM_AVM2_NO_CLASS ?
+        instance(script_.movie, stack_[first]) : Instance();
+    if (target.storage || klass != FVM_AVM2_NO_CLASS)
+    {
+        const unsigned long id = static_cast<unsigned long>(ins.index);
+        size_t slot = FVM_AVM2_NO_SLOT;
+        if (klass != FVM_AVM2_NO_CLASS)
+        {
+            slot = static_slot(script_.movie, klass, method_.lexical_class, id);
+        }
+        else if (is_subclass(script_.movie, target.index, method_.lexical_class))
+        {
+            slot = instance_slot(script_.movie, method_.lexical_class, id);
+        }
+        if (slot == FVM_AVM2_NO_SLOT)
+        {
+            return FVM_ERROR;
+        }
+        FVM_Object *storage = target.storage ? target.storage : stack_[first].object;
+        if (read)
+        {
+            result = read_field(script_.movie, storage, slot, value);
+        }
+        else
+        {
+            result = set_field(script_.movie, storage, slot, stack_.back(), false);
+        }
+    }
+    else if (explicit_receiver && activation_scope(script_.movie, stack_[first]))
+    {
+        FVM_Object *scope = stack_[first].object;
+        size_t slot;
+        result = activation_slot(script_, scope, ins.index, 0, slot);
+        if (result == FVM_OK)
+        {
+            if (read)
+            {
+                value = read_capture(script_.movie, scope, slot);
+            }
+            else
+            {
+                result = write_capture(script_.movie, scope, slot, stack_.back(), false);
+            }
+        }
+    }
+    else
+    {
+        const size_t slot = explicit_receiver ? ins.arguments : ins.index;
+        if (explicit_receiver && (slot == FVM_AVM2_NO_SLOT || !script_.owns(stack_[first])))
+        {
+            return FVM_ERROR;
+        }
+        if (read)
+        {
+            result = script_.get(slot, value);
+        }
+        else
+        {
+            result = script_.set(slot, stack_.back(), false);
+        }
+    }
+    if (result == FVM_OK)
+    {
+        stack_.resize(first);
+        if (read)
+        {
+            stack_.push_back(value);
+        }
     }
     return result;
 }

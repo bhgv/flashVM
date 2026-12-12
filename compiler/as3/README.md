@@ -1,7 +1,8 @@
-# AS3 syntax frontend 0.5.0
+# AS3 syntax frontend 0.6.0
 
 `frontend/as3.atg` is the authoritative Coco/R parser source; the driver is C99.
-This is an AS3 syntax subset, without AST, type checking or ABC generation.
+The frontend checks syntax and produces a declaration tree.
+Expression trees, type checking and ABC generation remain open.
 It accepts package/import, class/interface, extends/implements, modifiers,
 var/const, signatures, blocks, loops, exceptions and is/as expressions.
 E4X/XML, metadata, Vector.<T> and regexp syntax are now recognized; see the current extension contract below.
@@ -28,6 +29,8 @@ before scanning. A detached renamed `as3` directory builds without siblings.
 CLI: `--help`, `--version` (no source file required; status 0).
 
 ## C API
+
+[Collect a declaration tree](frontend/as3_collect_declarations.md) · [Free the result](frontend/as3_declarations_free.md).
 
 `frontend/frontend.h`: `as3_check(bytes, size, diagnostic)` and
 `as3_read(FILE*, diagnostic)` return 1 accepted / 0 rejected. The caller owns

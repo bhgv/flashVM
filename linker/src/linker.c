@@ -83,13 +83,22 @@ void swl_dword(Buffer *b, uint32_t x)
 }
 
 
-void swl_tag(Buffer *b, unsigned tag, const void *data, size_t n)
+/* EN/RU: See internal.h. / См. internal.h. */
+void swl_tag_header(Buffer *b, unsigned tag, size_t n)
 {
     swl_word(b, (tag << 6) | (n < 63 ? (unsigned)n : 63));
     if (n >= 63)
     {
         swl_dword(b, (uint32_t)n);
     }
+}
+
+
+/* EN: Append a tag and its counted payload to b.
+ * RU: Добавить в b тег и данные указанной длины. */
+void swl_tag(Buffer *b, unsigned tag, const void *data, size_t n)
+{
+    swl_tag_header(b, tag, n);
     swl_bytes(b, data, n);
 }
 
@@ -97,25 +106,29 @@ void swl_tag(Buffer *b, unsigned tag, const void *data, size_t n)
 #include "action_validation.inc"
 
 
+/* EN/RU: See internal.h. / См. internal.h. */
+int swl_resolve_options(const SwlOptions *options, SwlOptions *resolved)
+{
+    const SwlOptions defaults = {550, 400, 12, 0};
+    *resolved = options ? *options : defaults;
+    return resolved->width && resolved->width <= 3276 && resolved->height && resolved->height <= 3276 &&
+        resolved->frames_per_second && resolved->frames_per_second <= 255;
+}
+
+
+/* EN: Allocate owned context storage for validated AVM1 link options.
+ * RU: Выделить хранилище контекста с проверенными параметрами компоновки AVM1. */
 SwlContext *swl_create(const SwlOptions *options)
 {
+    SwlOptions resolved;
+    if (!swl_resolve_options(options, &resolved))
+    {
+        return NULL;
+    }
     SwlContext *c = (SwlContext *)calloc(1, sizeof(*c));
-    if (!c)
+    if (c)
     {
-        return NULL;
-    }
-    c->options.width = 550;
-    c->options.height = 400;
-    c->options.frames_per_second = 12;
-    if (options)
-    {
-        c->options = *options;
-    }
-    if (!c->options.width || c->options.width > 3276 || !c->options.height || c->options.height > 3276 ||
-        !c->options.frames_per_second || c->options.frames_per_second > 255)
-    {
-        free(c);
-        return NULL;
+        c->options = resolved;
     }
     return c;
 }
@@ -271,6 +284,35 @@ int swl_compress_movie(Buffer *movie, size_t header_size, char *e, size_t cap)
 }
 
 
+/* EN/RU: See internal.h. / См. internal.h. */
+int swl_finish_movie(Buffer *movie, int compressed, SwlWriter writer, void *user, char *error, size_t capacity)
+{
+    int ok = 0;
+    if (movie->failed)
+    {
+        swl_fail(error, capacity, "SWF size/allocation limit exceeded");
+    }
+    else
+    {
+        const uint32_t length = (uint32_t)movie->size;
+        for (size_t i = 0; i < 4; ++i)
+        {
+            movie->data[4 + i] = (unsigned char)(length >> (8 * i));
+        }
+        if (!compressed || swl_compress_movie(movie, 8, error, capacity))
+        {
+            ok = writer(user, movie->data, movie->size);
+            if (!ok)
+            {
+                swl_fail(error, capacity, "output callback failed");
+            }
+        }
+    }
+    free(movie->data);
+    return ok ? 1 : 0;
+}
+
+
 /* EN: Assemble an FWS or CWS from borrowed c and invoke writer(user, ...) once on success.
  * Write errors to e/cap. Input and context remain available for other emissions.
  * RU: Собрать FWS или CWS из заимствованного c и один раз вызвать writer(user, ...) при успехе.
@@ -302,24 +344,7 @@ static int emit_movie(SwlContext *c, SwlWriter writer, void *user, int compress,
     }
     swl_tag(&b, 1, NULL, 0);
     swl_tag(&b, 0, NULL, 0);
-    if (b.failed)
-    {
-        free(b.data);
-        return swl_fail(e, cap, "SWF size/allocation limit exceeded");
-    }
-    const uint32_t file_length = (uint32_t)b.size;
-    for (i = 0; i < 4; ++i)
-    {
-        b.data[4 + i] = (unsigned char)(file_length >> (8 * i));
-    }
-    if (compress && !swl_compress_movie(&b, sizeof(header), e, cap))
-    {
-        free(b.data);
-        return 0;
-    }
-    int ok = writer(user, b.data, b.size);
-    free(b.data);
-    return ok ? 1 : swl_fail(e, cap, "output callback failed");
+    return swl_finish_movie(&b, compress, writer, user, e, cap);
 }
 
 

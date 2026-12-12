@@ -73,7 +73,10 @@ enum Type
     BitmapType,        /* Native Bitmap display object or null. */
     BitmapDrawableType, /* BitmapData or a native DisplayObject implementing IBitmapDrawable. */
     PointType,         /* Native Point or null. */
-    RectangleType      /* Native Rectangle or null. */
+    RectangleType,     /* Native Rectangle or null. */
+    TextFieldType,     /* Native text display leaf or null. */
+    TextFormatType,    /* Native text layout format or null. */
+    FocusEventType     /* Native FocusEvent or null. */
 };
 
 

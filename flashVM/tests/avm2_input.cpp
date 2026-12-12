@@ -22,9 +22,13 @@ const unsigned char BlankSwf[] = {'F', 'W', 'S', 9, 24, 0, 0, 0, 8, 0, 0, 12, 1,
     0x44, 0x11, 8, 0, 0, 0, 0x40, 0, 0, 0}; /* Minimal SWF document with one empty frame. */
 
 const char *const InputTrace[] = {
-    "mask|true", "focus|true", "probe|28|15|true|true", "local|32",
+    "class|demo::InputMovie|flash.display::MovieClip|true|true", "missing|1065",
+    "mask|true", "focus-event|focusIn|true|false|3", "focus-event|focusOut|true|true|3",
+    "focus-event|focusIn|false|false|3", "focus-event|focusOut|false|false|3", "focus-event|focusIn|true|true|3",
+    "focus|true", "probe|28|15|true|true", "local|32",
     "keyDown|65|97|true|true|3", "masked|true", "over|true", "move|false|3", "capture|1|true|true",
-    "down|36|22|8|12|true|true|true", "wheel|-3|true", "up|false", "click|2", "bubble|3|true",
+    "down|36|22|8|12|true|true|true", "wheel|-3|true", "up|false", "click|2", "focus-event|focusOut|true|false|3",
+    "bubble|3|true",
     "out|true", "move|true|2", "keyUp|65|97|true|false|2", "capture|1|false|true"
 }; /* Expected trace of the real host transitions and a script-created event. */
 

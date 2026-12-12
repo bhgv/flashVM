@@ -139,6 +139,33 @@ unsigned int released_key(const FVM_KeyboardState &previous, const FVM_KeyboardS
     }
     return modifier;
 }
+
+
+/* [GC:] EN: Deliver focus id to an attached target within the given work and frame budget.
+ * The event retains related. Return any failure from the listeners.
+ * RU: Доставить событие id прикреплённой цели в пределах бюджета работы и кадра.
+ * Событие удерживает related. Вернуть ошибку обработчиков при её возникновении. */
+FVM_Result deliver_focus(FVM_Object *target, FVM_Object *related, LoaderEvent id,
+                         FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
+{
+    if (!target || !attached_to_stage(target))
+    {
+        return FVM_OK;
+    }
+    fvm_detail::vector<FVM_Value> path;
+    FVM_ValueVectorRootScope roots(target->owner, path);
+    FVM_Object *event = 0;
+    const FVM_Result result = prepare(*target, id, path, work, event);
+    if (result != FVM_OK || !event)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(target->owner, event);
+    event->indexed[EventClass] = number(NativeFocusEvent);
+    event->indexed[InputRelated] = object(related);
+    fvm_value_boolean(&event->indexed[InputShift], target->owner->keyboard.down[FVM_KEY_SHIFT]);
+    return deliver_event_path(*target, *event, path, work, available, depth);
+}
 }
 
 
@@ -237,6 +264,21 @@ FVM_Result keyboard_stage_event(FVM_Context *context, const FVM_KeyboardState &p
     modifiers(*event, keys);
     FVM_StageUpdateEventScope redraw(context, true);
     return deliver_event_path(target, *event, path, work);
+}
+
+
+/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
+FVM_Result focus_stage_event(FVM_Context *context, FVM_Object *previous, FVM_Object *next,
+                              FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
+{
+    if (previous == next || !context->avm2_domains)
+    {
+        return FVM_OK;
+    }
+    const unsigned long revision = context->keyboard_focus_revision;
+    const FVM_Result result = deliver_focus(previous, next, FocusOut, work, available, depth);
+    return result == FVM_OK && revision == context->keyboard_focus_revision ?
+        deliver_focus(next, previous, FocusIn, work, available, depth) : result;
 }
 
 

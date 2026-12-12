@@ -47,12 +47,16 @@ and the Limbo peer to finish the exchange.
 [StaticCellMovie.as](bridge/StaticCellMovie.as) stores its named `Channel`
 in [StaticCellRelay](bridge/StaticCellRelay.as). It passes the incoming `Ref`
 as a retained [setTimeout argument](../../../../../../flashVM/doc/AVM2_BITMAP_TIMER.md#timer-and-deferred-callbacks).
-The timeout stores the lease in the class and posts the class's extracted
-method using [Async.post](stubs/flashvm/Async.as).
-The owner callback updates the Limbo lease, stores it under a computed key on
-a dynamic instance, reads through the computed Ref member and sends the same
-lease from a typed RangeError handler. It then deletes the dynamic property.
-From this directory, compile the fixture using the Flex settings above.
+The timeout stores the lease in the class and runs `StaticCellRelay.updateCell`
+through [Async.run](stubs/flashvm/Async.as). The worker receives the lease
+through its static field and its argument. It updates the Limbo cell
+using a captured scalar. The owner verifies the result and its independent
+scalar, then schedules the reply through `Async.post`.
+
+The reply method stores the lease under a computed key, reads through the
+computed Ref member and sends the same lease from a typed RangeError handler.
+It then deletes the dynamic property. Compile the fixture using the Flex
+settings above.
 
 ```sh
 ./build-static-cell.sh /tmp/flashvm-statics

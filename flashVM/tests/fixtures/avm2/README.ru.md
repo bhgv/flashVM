@@ -443,6 +443,22 @@ flashvm_tests_avm2_timers /tmp/flashvm-graphics/Timers-*.swf
 CTest пропускает эти проверки.
 [Справка API](../../../doc/AVM2_BITMAP_TIMER.ru.md)
 
+## Текст и фокус
+
+Тот же сценарий собирает `Text-true.swf` и `Text-false.swf` из
+[TextMovie.as](demo/TextMovie.as). Соберите FlashVM с FONTS, GRAPHICS_AGG
+и JIT. Передайте шрифт TrueType и оба фильма
+[проверке текста](../../avm2_text.cpp).
+
+```sh
+flashvm_tests_avm2_text /path/to/DejaVuSans.ttf /tmp/flashvm-graphics/Text-*.swf
+```
+
+В обоих режимах проверяются смещения UTF-16, форматы, метрики, положение
+поля на сцене и пиксели глифов и фона. [Фильм ввода](demo/InputMovie.as)
+проверяет переходы фокуса и поиск класса.
+[Текст и поиск классов](../../../doc/AVM2_TEXT_REFLECTION.ru.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

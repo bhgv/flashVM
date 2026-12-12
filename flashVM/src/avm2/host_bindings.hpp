@@ -74,6 +74,11 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
 FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, const FVM_Value &value);
 
 
+/* EN: Match an allowed native Array method by exact name.
+ * RU: Сопоставить точное имя с допустимым нативным методом Array. */
+bool native_array_method(const FVM_Value &name);
+
+
 /* [GC:] EN: Invoke a supported AS3-qualified Array method on the actual receiver.
  * RU: Вызвать поддерживаемый метод Array из пространства AS3 на исходном объекте. */
 FVM_Result call_array_builtin(FVM_Context *context, FVM_Object *owner, const FVM_Value &name,
@@ -95,7 +100,7 @@ FVM_Result late_native(FVM_Context *context, const FVM_Value &receiver, const FV
 
 /* EN: Report whether a native display base exposes the exact public property.
  * RU: Проверить, есть ли точное публичное свойство у нативной базы сцены. */
-bool has_display_property(const FVM_Value &name, bool movieclip);
+bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool movieclip);
 
 
 /* EN: Read the public scalar name on a live display object owned by context.
@@ -114,7 +119,7 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
 
 /* EN: Match an allowed native display method by its counted public name.
  * RU: Сопоставить допустимый нативный метод сцены по публичному имени с длиной. */
-bool has_display_method(const FVM_Value &name);
+bool has_display_method(FVM_Object *clip, const FVM_Value &name);
 
 
 /* [GC:] EN: Read a native display property or bind a display method when allowed.

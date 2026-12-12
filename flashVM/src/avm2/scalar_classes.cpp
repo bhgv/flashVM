@@ -63,6 +63,8 @@ Type core_class_type(GlobalNative id)
         return MouseEventType;
     case NativeKeyboardEvent:
         return KeyboardEventType;
+    case NativeFocusEvent:
+        return FocusEventType;
     case NativeTimer:
         return TimerType;
     case NativeTimerEvent:
@@ -77,6 +79,10 @@ Type core_class_type(GlobalNative id)
         return PointType;
     case NativeRectangle:
         return RectangleType;
+    case NativeTextField:
+        return TextFieldType;
+    case NativeTextFormat:
+        return TextFormatType;
     case NativeGraphics:
         return GraphicsType;
     case NativeMatrix:
