@@ -20,7 +20,8 @@ const char *const Expected[] = {
     "children|2|2|true", "desc|2|A<&|B", "attr|\"&<|2|2", "methods|2|2|2|1",
     "serialized|true|true", "list|2|two|true|xml|XMLList", "cast|true|true|true|",
     "write|new\"<&|42|keep|true", "delete|true|true|0|0|2",
-    "tree|true|true|1|-1|element", "deep|true|true|B|true|keep|local", "parse-error|1090"
+    "tree|true|true|1|-1|element", "deep|true|true|B|true|keep|local",
+    "content|true|true|true|true|true|true|true|true", "parse-error|1090"
 }; /* Each row comes from the source-compiled XML movie. / Строки фильма с XML из исходника. */
 
 

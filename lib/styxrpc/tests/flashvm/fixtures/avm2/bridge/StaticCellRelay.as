@@ -23,16 +23,16 @@ package bridge
         }
 
 
-        // EN: Follow a cyclic graph and update its three separate cells through live references.
-        // RU: Проверить циклический граф и изменить три отдельные ячейки через живые ссылки.
+        // EN: Follow a cyclic graph and update four separate cells through live references.
+        // RU: Проверить циклический граф и изменить четыре отдельные ячейки через живые ссылки.
         public static function updateCell(argument:Ref, other:Ref, packet:Array, ...extras):Array
         {
             if (pending !== argument || bridgeLease !== argument || packet[0].alias !== argument ||
                 packet[0].cycle !== packet || packet[1][0] !== other || packet[0].label !== "ordinary" ||
-                packet[2] !== 3 || packet[3] !== true || extras.length !== 9 ||
+                packet[2] !== 3 || packet[3] !== true || extras.length !== 11 ||
                 extras[0] !== 7 || extras[1] !== "word" || extras[2] !== true || extras[3] !== null ||
                 extras[4] !== argument || extras[5] !== packet[1][1] ||
-                extras[6] !== 0 || extras[7] !== 27 || extras[8] !== false)
+                extras[6] !== 0 || extras[7] !== 27 || extras[8] !== false || extras[10] !== "tail")
             {
                 throw "worker input graph lost data, leases or identity";
             }
@@ -42,6 +42,9 @@ package bridge
             other.value = int(other.value) + int(packet[2]);
             packet[1][1].value = int(packet[1][1].value) + int(packet[2]);
             packet.push(argument);
+            var tail:Ref = extras[9] as Ref;
+            tail.value = int(tail.value) + int(packet[2]);
+            packet.push(tail);
             delta = -1;
             return packet;
         }
@@ -56,8 +59,11 @@ package bridge
             var next:Function = cursor["next"];
             table[2] = 17;
             table[19] = 99;
-            if (!delete table[23] || table[23] !== undefined || table["23"] !== "named" ||
-                !delete table["23"])
+            table["hole"] = undefined;
+            if (!(23 in table) || !("23" in table) || !("hole" in table) ||
+                !delete table[23] || 23 in table || table[23] !== undefined ||
+                !("23" in table) || table["23"] !== "named" || !delete table["23"] ||
+                "23" in table || !delete table["hole"])
             {
                 throw "Table deletion mixed numeric and named keys";
             }

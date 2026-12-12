@@ -38,6 +38,13 @@ FVM_Result bitmap_pixels_bytes(Script &script, FVM_Object &bitmap, FVM_Object &r
                                ByteArray *input, FVM_Value &out);
 
 
+/* [GC:] EN: Compare live rooted bitmaps under the movie work budget. Return a
+ * dimension code, zero for equality, or a new transparent difference bitmap.
+ * RU: Сравнить удерживаемые изображения с учётом бюджета фильма. Вернуть
+ * код несовпадения размеров, ноль при равенстве или новое прозрачное изображение. */
+FVM_Result compare_bitmaps(Script &script, FVM_Object &left, FVM_Object &right, FVM_Value &out);
+
+
 /* [GC:] EN: Adapt a rooted AS3 Matrix to the shared native bitmap API. Pass null through.
  * RU: Подготовить удерживаемую Matrix AS3 для общего API изображений. Null проходит как есть. */
 FVM_Result bitmap_matrix(FVM_Context *context, FVM_Value &matrix);

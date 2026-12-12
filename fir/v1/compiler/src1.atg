@@ -371,7 +371,7 @@ PRODUCTIONS
    * RU: Использовать одно правило обновления скаляров в операторах и заголовках for. */
   ASAssignment =
     (.
-        int name, value, op, direction;
+        int name, value, op, direction, previous = 0;
         SourceMark target, operation;
     .)
     Name<&name> (. target = source_mark(); .)
@@ -381,10 +381,25 @@ PRODUCTIONS
         (.
             operation = source_mark();
             source_restore(target);
-            source_numeric_increment(name, direction, operation);
+            source_numeric_increment(name, direction, operation, 1);
         .)
-        | AssignmentOperator<&op> (. operation = source_mark(); .) Expression<&value>
+        | AssignmentOperator<&op>
         (.
+            operation = source_mark();
+            if (source_as3_profile() && op)
+            {
+                source_restore(target);
+                previous = source_read(name);
+            }
+        .)
+        Expression<&value>
+        (.
+            if (source_as3_profile() && op)
+            {
+                source_restore(operation);
+                value = source_binary(previous, value, op);
+                op = 0;
+            }
             source_restore(target);
             source_assign_at(name, value, op, operation);
         .)
@@ -401,7 +416,7 @@ PRODUCTIONS
     (.
         if (source_as3_profile())
         {
-            source_numeric_increment(name, direction, operation);
+            source_numeric_increment(name, direction, operation, 0);
         }
         else
         {
@@ -731,7 +746,7 @@ PRODUCTIONS
                 (.
                     operation = source_mark();
                     source_restore(target);
-                    source_numeric_increment(name, direction, operation);
+                    source_numeric_increment(name, direction, operation, 1);
                 .)
               | AssignmentOperator<&op> (. operation = source_mark(); .) Expression<&value>
               (.
@@ -1036,11 +1051,23 @@ PRODUCTIONS
 
   /* Groups and unary operators share a maximum nesting of 64. */
   Primary<int *result> =
-                                                                        (. int name = 0; .)
+    (. int name = 0, direction; SourceMark target, operation; .)
     IF(Sym==LparenSym && depth<64) "("                                  (. ++depth; .)
     Expression<result> ")"                                              (. --depth; .)
     | IF(AsincAhead()) UnsupportedAsinc                                 (. *result = 0; .)
-    | Name<&name>                                                       (. *result = source_read(name); .)
+    | IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym))
+      TableIncrementOperator<&direction> (. operation = source_mark(); .)
+      Name<&name> (. *result = source_numeric_increment(name, direction, operation, 0); .)
+    | Name<&name> (. target = source_mark(); .)
+      (
+          IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym)) TableIncrementOperator<&direction>
+          (.
+              operation = source_mark();
+              source_restore(target);
+              *result = source_numeric_increment(name, direction, operation, 1);
+          .)
+          | (. *result = source_read(name); .)
+      )
     | Literal<result,0>
   .
 

@@ -50,6 +50,18 @@ same straight RGBA pixels. Bulk writes round RGB through Flash Player's premulti
 Other pixel writers still use their existing rounding rules.
 [Native transfer](../src/avm2/bitmap_bytes.cpp) · [Source checks](../tests/fixtures/avm2/demo/BitmapsMovie.as)
 
+### Bitmap comparison
+
+`compare(otherBitmapData)` returns `-3` for different widths, `-4` for
+different heights with matching widths, or `0` when all pixels match.
+For equal dimensions and different pixels it returns a new transparent
+BitmapData. Equal pixels in the result are transparent. RGB differences
+use opaque pixels with each channel subtracted modulo 256. An alpha-only
+difference uses white with the alpha channels subtracted modulo 256.
+Both inputs remain readable and unchanged. Null raises TypeError #2007
+and a disposed bitmap raises ArgumentError #2015.
+[Comparison implementation](../src/avm2/bitmap_compare.cpp) · [Source checks](../tests/fixtures/avm2/demo/BitmapsMovie.as)
+
 ## Filters
 
 `BlurFilter(blurX = 4, blurY = 4, quality = 1)` stores radii in pixels and

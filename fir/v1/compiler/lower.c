@@ -1070,20 +1070,19 @@ void source_assign_at(int name, int value, int op, SourceMark operation)
 }
 
 
-/* Apply a statement-only numeric postfix update to a borrowed local ID.
- * direction selects addition/subtraction of exact one; operation is its source
- * span. Preserve the binding read/write spans and homogeneous type. No value
- * escapes as an expression result; failures discard staged FIR/debug output. */
-void source_numeric_increment(int name, int direction, SourceMark operation)
+/* EN/RU: See lower.h. / См. lower.h. */
+int source_numeric_increment(int name, int direction, SourceMark operation, int postfix)
 {
     SourceMark target = location;
-    int value = source_read(name);
+    int previous = source_read(name);
+    int value;
     int one;
     source_restore(operation);
     one = table_operation(integer_mode ? T_I32 : T_F64, integer_mode ? "const.i32 1" : "const.f64 1", -1, -1);
-    value = source_binary(value, one, direction > 0 ? '+' : '-');
+    value = source_binary(previous, one, direction > 0 ? '+' : '-');
     source_restore(target);
     source_bind(name, value, 0);
+    return postfix ? previous : value;
 }
 
 
@@ -1529,6 +1528,11 @@ int source_table_delete(int slot)
 }
 
 
+/* EN: Reserve cells for existing locals before conditional lowering.
+ * RU: Выделить ячейки существующих локальных переменных до выпуска ветвей. */
+static void source_promote_locals(int include_uninitialized);
+
+
 /* Begin a lazy logical expression using a private scalar merge cell.
  * left is an evaluated bool; disjunction selects || rather than &&. No owner,
  * heap allocation or source binding escapes. The skipped arm keeps left, while
@@ -1553,6 +1557,10 @@ SourceLogic source_logic_begin(int left, int disjunction)
     if (!failed)
     {
         blocks_used += 3;
+        if (source_as3_profile())
+        {
+            source_promote_locals(0);
+        }
         logic.cell = table_operation(T_BOOL_SLOT, "bool.local", -1, -1);
         if (failed)
         {
@@ -1619,6 +1627,7 @@ SourceTernary source_ternary_begin(int test)
     }
     blocks_used += 3;
     SourceCondition condition = source_table_truth(test);
+    source_promote_locals(0);
     state.cell = table_operation(T_F64_SLOT, "f64.local", -1, -1);
     if (!failed)
     {

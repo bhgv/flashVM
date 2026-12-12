@@ -40,6 +40,7 @@ package demo
             trace("copy|" + (texture.getPixel(0, 1) === 0xaa2200 && texture.getPixel(0, 0) === 0x112233));
             checkRegions(copy);
             checkPixelBytes(copy);
+            checkCompare();
             var target:BitmapData = new BitmapData(8, 6, false, 0xff000000);
             target.draw(copy, new Matrix(1, 0, 0, 1, 3, 1));
             trace("draw|" + (target.getPixel32(3, 1) === uint(0xffaa2200) && target.getPixel(2, 1) === 0));
@@ -70,6 +71,45 @@ package demo
             trace("hit|" + view.hitTestPoint(5, 7, true) + "|" + view.hitTestObject(tile));
             replacement = new BitmapData(2, 2, false, 0xff0000ff);
             addEventListener(Event.ENTER_FRAME, update);
+        }
+
+
+        /* EN: Check both kinds of pixel differences, equal pixels and dimension codes.
+         * RU: Сверить оба вида различий пикселей, равные пиксели и коды размеров. */
+        private function checkCompare():void
+        {
+            var left:BitmapData = new BitmapData(3, 1, true, 0xff000000);
+            var right:BitmapData = left.clone();
+            var compare:Function = left.compare;
+            trace("compareSize|" + compare(left) + "|" + compare(right) + "|" +
+                compare(new BitmapData(2, 2)) + "|" + compare(new BitmapData(3, 2)));
+            left.setPixel32(0, 0, 0xff203010);
+            right.setPixel32(0, 0, 0xff305008);
+            left.setPixel32(1, 0, 0x80000000);
+            right.setPixel32(1, 0, 0xc0000000);
+            var diff:BitmapData = compare(right) as BitmapData;
+            trace("comparePixels|" + diff.transparent + "|" +
+                (diff.getPixel32(0, 0) === uint(0xfff0e008)) + "|" +
+                (diff.getPixel32(1, 0) === uint(0xc0ffffff)) + "|" +
+                (diff.getPixel32(2, 0) === 0) + "|" +
+                (left.getPixel32(0, 0) === uint(0xff203010)));
+            try
+            {
+                compare(null);
+            }
+            catch (e:TypeError)
+            {
+                trace("compareNull|" + e.errorID);
+            }
+            right.dispose();
+            try
+            {
+                compare(right);
+            }
+            catch (invalid:ArgumentError)
+            {
+                trace("compareDisposed|" + invalid.errorID);
+            }
         }
 
 

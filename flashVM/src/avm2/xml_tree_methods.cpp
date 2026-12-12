@@ -104,7 +104,9 @@ FVM_Result xml_tree_call(FVM_Object &value, const FVM_Value &name, size_t count,
     const bool get_parent = core_name(name, "parent");
     const bool kind = core_name(name, "nodeKind");
     const bool index = core_name(name, "childIndex");
-    if (!copy && !get_parent && !kind && !index)
+    const bool simple = core_name(name, "hasSimpleContent");
+    const bool complex = core_name(name, "hasComplexContent");
+    if (!copy && !get_parent && !kind && !index && !simple && !complex)
     {
         return FVM_NOT_FOUND;
     }
@@ -120,6 +122,16 @@ FVM_Result xml_tree_call(FVM_Object &value, const FVM_Value &name, size_t count,
     if (get_parent)
     {
         return read_parent(value, work, out);
+    }
+    if (simple || complex)
+    {
+        bool content = false;
+        const FVM_Result result = xml_complex_content(value, work, content);
+        if (result == FVM_OK)
+        {
+            fvm_value_boolean(&out, complex == content);
+        }
+        return result;
     }
     FVM_Object *item = &value;
     if (value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST)

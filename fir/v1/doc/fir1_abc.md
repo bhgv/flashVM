@@ -37,5 +37,8 @@ The [debug compiler entry](../include/fir_abc.h) lowers file and line marks
 to ABC `debugfile` and `debugline` for Dis IDE Debug.
 [Control flow fixture](../../../flashVM/tests/fixtures/avm2/scalar/control.as)
 
-Prefix and postfix `++` and `--` work as standalone statements and
-updates in a `for` header.
+Prefix and postfix `++` and `--` on a Number local also work inside
+scalar expressions. Prefix yields the new value and postfix yields the old
+one. Operands evaluate left to right, and compound assignment reads the
+target before evaluating its right side. Updates in a skipped conditional
+arm or short-circuited comparison have no effect.

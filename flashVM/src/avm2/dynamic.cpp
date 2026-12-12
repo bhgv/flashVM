@@ -19,6 +19,7 @@
 #include "stage.hpp"
 #include "timer.hpp"
 #include "xml_value.hpp"
+#include "../avm1/member_key.hpp"
 #include "flashvm/property.h"
 
 namespace fvm_avm2
@@ -33,6 +34,22 @@ bool public_data(const FVM_Object &object)
 {
     return object.resource_kind == FVM_RESOURCE_OBJECT || object.resource_kind == FVM_RESOURCE_ARRAY ||
         object.resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW;
+}
+
+
+/* EN: Inspect native Table indices and their metatables without reading a live slot.
+ * RU: Проверить индексы Table и метатаблиц без чтения значения живой ячейки. */
+bool indexed_table_member(const FVM_Object *table, unsigned long index)
+{
+    for (unsigned int depth = 0; table && depth < FVM_PROTOTYPE_MAX_DEPTH; ++depth)
+    {
+        if (table->indexed.find(index) != table->indexed.end())
+        {
+            return true;
+        }
+        table = table->metatable;
+    }
+    return false;
 }
 }
 
@@ -267,13 +284,20 @@ FVM_Result Activation::contains_property()
         return raise_error(context, NativeTypeError, "Invalid right operand of in", FVM_AVM2_NULL_PROPERTY_ERROR);
     }
     FVM_Value name = stack_[first];
-    FVM_Result result = coerce(context, name, StringType, true);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
     int present = 0;
-    result = has_public_member(receiver, name, present);
+    FVM_Result result = FVM_OK;
+    if (extension_table_instance(context, receiver.object) && fvm_avm1_raw_table_key(context, receiver, name))
+    {
+        present = indexed_table_member(receiver.object, static_cast<unsigned long>(name.number));
+    }
+    else
+    {
+        result = coerce(context, name, StringType, true);
+        if (result == FVM_OK)
+        {
+            result = has_public_member(receiver, name, present);
+        }
+    }
     if (result == FVM_OK)
     {
         stack_.pop_back();
@@ -348,7 +372,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         present = has_display_property(receiver.object, name, display_matches(receiver.object, MovieClipType)) ||
             display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD;
     }
-    else if (public_data(*receiver.object))
+    else if (public_data(*receiver.object) || extension_table_instance(context, receiver.object))
     {
         for (FVM_Object *item = receiver.object; item && !present; item = item->prototype)
         {

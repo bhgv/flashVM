@@ -46,3 +46,21 @@ for (var counter:Number = 0, weight:Number = 1; counter < 3; ++counter, weight *
 }
 trace(sum);
 trace(counter + weight);
+
+var value:Number = 2;
+trace(value++ * 10 + ++value);
+trace(value);
+value += value++;
+trace(value);
+trace(0 ? ++value : value--);
+trace(value);
+if (value < 0 && ++value > 0) {
+    trace(99);
+}
+if (value > 0 || --value > 0) {
+    trace(value);
+}
+for (; value-- > 4;) {
+    trace(value);
+}
+trace(value);

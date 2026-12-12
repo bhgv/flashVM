@@ -75,7 +75,9 @@ const char *const DoubleTrace[] = {
     "left|mouseDown|true", "left|mouseUp|true", "left|doubleClick|true", "bubble|left|true",
     "right|mouseDown|true", "right|mouseUp|true", "right|click|true",
     "right|mouseDown|true", "right|mouseUp|true", "right|click|true",
-    "left|mouseDown|true", "right|mouseUp|true"
+    "left|mouseDown|true", "left|mouseUp|true", "left|click|true",
+    "left|mouseDown|true", "right|mouseUp|true",
+    "left|mouseDown|true", "left|mouseUp|true", "left|click|true"
 }; /* The same pair on a disabled sibling produces two ordinary clicks. */
 
 
@@ -256,12 +258,12 @@ bool roll(FVM_Context *context)
 }
 
 
-/* EN: Deliver two clicks per target and a final release outside its press origin.
- * RU: Доставить по два щелчка каждой цели и последнее отпускание вне места нажатия. */
+/* EN: Deliver pairs on both targets and verify a mismatched release breaks a pair.
+ * RU: Доставить пары обеим целям и проверить, что отпускание у соседа разрывает пару. */
 bool double_click(FVM_Context *context)
 {
-    const int origins[] = {14, 14, 84, 84, 14};
-    const int releases[] = {14, 14, 84, 84, 84};
+    const int origins[] = {14, 14, 84, 84, 14, 14, 14};
+    const int releases[] = {14, 14, 84, 84, 14, 84, 14};
     for (size_t i = 0; i < sizeof(origins) / sizeof(*origins); ++i)
     {
         if (fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, origins[i], 12) != FVM_OK ||

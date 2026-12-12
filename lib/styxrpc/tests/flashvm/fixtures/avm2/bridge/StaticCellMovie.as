@@ -16,6 +16,7 @@ package bridge
     {
         private static var local:Ref;  // Independently writable cell that stays in FlashVM.
         private static var other:Ref;  // Second imported lease, separate from the package alias.
+        private static var tail:Ref;   // Another local cell passed near the end of the argument list.
         private static var waiting:Task; // Worker blocked on a separate channel enrollment.
         private static var ready:Ref;    // Live signal after the peer receives the request.
 
@@ -36,14 +37,15 @@ package bridge
         }
 
 
-        // EN: Launch with two remote leases, one local cell and ordinary graph data.
-        // RU: Запустить поток с двумя удалёнными арендами, локальной ячейкой и обычным графом.
+        // EN: Launch with two remote leases, two local cells and ordinary graph data.
+        // RU: Запустить поток с двумя удалёнными арендами, двумя локальными ячейками и обычным графом.
         private static function queueReply(lease:Ref):void
         {
             StaticCellRelay.retain(lease);
             StaticCellRelay.wire.send("second-worker-cell");
             other = StaticCellRelay.wire.recv() as Ref;
             local = new Ref(9);
+            tail = new Ref(40);
             var packet:Array = [{alias: lease, label: "ordinary"}, [other, local], 3, true];
             var table:Table = new Table();
             table[2] = 16;
@@ -56,7 +58,7 @@ package bridge
             StaticCellRelay.delta = 50;
             var run:Function = Async.run;
             var task:Task = run(StaticCellRelay.updateCell, lease, other, packet,
-                7, "word", true, null, lease, local, 0, 27, false);
+                7, "word", true, null, lease, local, 0, 27, false, tail, "tail");
             packet[2] = 100;
             StaticCellRelay.delta = 80;
             var done:Function = task.onDone;
@@ -69,7 +71,7 @@ package bridge
         private static function workerFinished(result:TaskResult):void
         {
             if (!result.done || result.status !== 0 || StaticCellRelay.delta !== 80 ||
-                StaticCellRelay.pending.value !== 57 || other.value !== 14 || local.value !== 12)
+                StaticCellRelay.pending.value !== 57 || other.value !== 14 || local.value !== 12 || tail.value !== 43)
             {
                 throw "static worker snapshot mismatch";
             }
@@ -78,13 +80,15 @@ package bridge
             if (packet[0].alias !== packet[4] || packet[0].cycle !== packet ||
                 packet[0].label !== "ordinary" || packet[2] !== 3 || packet[3] !== true ||
                 packet[1][0].value !== 14 || packet[1][1].value !== 12 || packet[4].value !== 57 ||
-                table == null || table[2] !== 17 || table[19] !== 99 || table["tag"] !== "leased")
+                packet[5].value !== 43 || table == null || table[2] !== 17 || table[19] !== 99 ||
+                table["tag"] !== "leased" || 23 in table || "23" in table)
             {
                 throw "returned graph lost data, leases or identity";
             }
             trace("PASS AVM2 table iterator");
             packet[1][1].value = 13;
-            if (local.value !== 13)
+            packet[5].value = 44;
+            if (local.value !== 13 || tail.value !== 44)
             {
                 throw "returned local lease no longer points at the original cell";
             }

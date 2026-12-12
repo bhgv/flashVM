@@ -45,6 +45,10 @@ package demo
             trace("deep|" + (deep !== book && deep.item[1] !== items[1]) + "|" +
                 (deep.item[1].parent() === deep) + "|" + deep.item[1].label + "|" +
                 (copied.parent() === undefined) + "|" + items[1].@code + "|" + copied[1].@code);
+            trace("content|" + book.hasComplexContent() + "|" + !items.hasSimpleContent() + "|" +
+                list.hasComplexContent() + "|" + book..label[0].hasSimpleContent() + "|" +
+                !book..label[0].hasComplexContent() + "|" + items[1].@code.hasSimpleContent() + "|" +
+                book.missing.hasSimpleContent() + "|" + !book.missing.hasComplexContent());
             try
             {
                 new XML("<root>");

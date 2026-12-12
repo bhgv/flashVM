@@ -48,14 +48,16 @@ and the Limbo peer to finish the exchange.
 in [StaticCellRelay](bridge/StaticCellRelay.as). It passes the incoming `Ref`
 as a retained [setTimeout argument](../../../../../../flashVM/doc/AVM2_BITMAP_TIMER.md#timer-and-deferred-callbacks).
 The timeout stores the first lease in the class and in [bridgeLease](bridge/bridgeLease.as).
-It requests a second Limbo lease, creates a local cell and starts
-`StaticCellRelay.updateCell` through [Async.run](stubs/flashvm/Async.as) with 12
+It requests a second Limbo lease, creates two local cells and starts
+`StaticCellRelay.updateCell` through [Async.run](stubs/flashvm/Async.as) with 14
 arguments. The worker verifies distinct live cells, aliases, a cycle, ordinary
 values and the rest array. A copied Table shares that graph. The worker opens
-a bound iterator, updates an existing entry and adds a key. The cursor reads
-the updated value and keeps its original key set. The worker writes all three
-cells and returns the graph. The owner checks the copied Table, writes again
-through the returned local lease and sends both Limbo leases back.
+a bound iterator, updates an existing entry and adds a key. It checks numeric
+and string key presence independently, including an entry containing undefined,
+then deletes those entries. The cursor reads updated values and skips removed
+keys. The worker writes all four cells and returns the graph. The owner checks
+the copied Table, writes through both returned local leases and sends both
+Limbo leases back.
 The final reply runs through `Async.post`.
 
 The reply method stores the lease under a computed key, reads through the

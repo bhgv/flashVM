@@ -76,6 +76,33 @@ bool element(FVM_Object &value)
 }
 
 
+/* EN: Inspect a single XML wrapper for element children under its caller's budget.
+ * RU: Проверить дочерние элементы одной обёртки XML с учётом бюджета вызывающего. */
+FVM_Result element_children(FVM_Object &item, FVM_ExecutionWorkScope &work, bool &complex)
+{
+    FVM_Object *node = xml_node(item);
+    FVM_Object *data = node ? fvm_xml::state(item.owner, node) : 0;
+    complex = false;
+    if (data)
+    {
+        for (fvm_xml::Slots::const_iterator i = data->indexed.begin(); i != data->indexed.end(); ++i)
+        {
+            const FVM_Result result = work.step();
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (fvm_xml::kind(fvm_xml::state(item.owner, i->second.object)) == FVM_XML_ELEMENT)
+            {
+                complex = true;
+                break;
+            }
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Append text or markup for one rooted item, charging child inspection to work.
  * RU: Добавить текст или разметку одного удерживаемого узла с учётом работы обхода. */
 FVM_Result item_text(FVM_Object &value, bool markup, FVM_ExecutionWorkScope &work, Text &out)
@@ -95,14 +122,13 @@ FVM_Result item_text(FVM_Object &value, bool markup, FVM_ExecutionWorkScope &wor
         const FVM_Value text = fvm_xml::label(data);
         return append(out, text.string, fvm_value_string_size(&text));
     }
-    for (fvm_xml::Slots::const_iterator i = children.begin(); !markup && i != children.end(); ++i)
+    if (!markup)
     {
-        const FVM_Result result = work.step();
+        const FVM_Result result = element_children(value, work, markup);
         if (result != FVM_OK)
         {
             return result;
         }
-        markup = fvm_xml::kind(fvm_xml::state(context, i->second.object)) == FVM_XML_ELEMENT;
     }
     if (markup)
     {
@@ -133,6 +159,32 @@ FVM_Result result_string(FVM_Context *context, const Text &text, FVM_Value &out)
 }
 
 
+/* EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result xml_complex_content(FVM_Object &value, FVM_ExecutionWorkScope &work, bool &complex)
+{
+    if (value.resource_kind == FVM_RESOURCE_AVM2_XML)
+    {
+        return element_children(value, work, complex);
+    }
+    const fvm_xml::Slots &items = value.indexed;
+    if (items.size() == 1)
+    {
+        return element_children(*items.begin()->second.object, work, complex);
+    }
+    complex = false;
+    for (fvm_xml::Slots::const_iterator i = items.begin(); !complex && i != items.end(); ++i)
+    {
+        const FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        complex = element(*i->second.object);
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
 FVM_Result xml_format(FVM_Object &value, bool markup, FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
@@ -146,14 +198,13 @@ FVM_Result xml_format(FVM_Object &value, bool markup, FVM_ExecutionWorkScope &wo
     else
     {
         const fvm_xml::Slots &items = value.indexed;
-        for (fvm_xml::Slots::const_iterator i = items.begin(); !markup && items.size() > 1 && i != items.end(); ++i)
+        if (!markup && items.size() > 1)
         {
-            result = work.step();
+            result = xml_complex_content(value, work, markup);
             if (result != FVM_OK)
             {
                 return result;
             }
-            markup = element(*i->second.object);
         }
         for (fvm_xml::Slots::const_iterator i = items.begin(); result == FVM_OK && i != items.end(); ++i)
         {

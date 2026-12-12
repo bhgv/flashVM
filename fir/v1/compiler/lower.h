@@ -272,9 +272,11 @@ void source_assign(int, int, int);
 void source_assign_at(int name, int value, int op, SourceMark operation);
 
 
-/* Update a numeric local name by exact one in direction +/-1, using the copied
- * operator span. Statement-only; sticky errors prevent output publication. */
-void source_numeric_increment(int name, int direction, SourceMark operation);
+/* EN: Update numeric local name by direction +/-1 at operation. Return its
+ * previous value for postfix and its new value otherwise. Errors stay sticky.
+ * RU: Изменить число name на direction (+/-1) в позиции operation. Для
+ * postfix вернуть прежнее значение, иначе новое. Ошибки сохраняются. */
+int source_numeric_increment(int name, int direction, SourceMark operation, int postfix);
 
 
 void source_hash_comment(void);

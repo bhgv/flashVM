@@ -42,6 +42,7 @@ const AssetMethod Methods[] = {
     {"getPixel", BitmapDataType, 2, 2, {IntType, IntType}, false},
     {"getPixel32", BitmapDataType, 2, 2, {IntType, IntType}, false},
     {"getPixels", BitmapDataType, 1, 1, {RectangleType}, false},
+    {"compare", BitmapDataType, 1, 1, {BitmapDataType}, false},
     {"setPixel", BitmapDataType, 3, 3, {IntType, IntType, UIntType}, true},
     {"setPixel32", BitmapDataType, 3, 3, {IntType, IntType, UIntType}, true},
     {"setPixels", BitmapDataType, 2, 2, {RectangleType, ByteArrayType}, true},
@@ -338,6 +339,10 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     if (type == BitmapDataType && core_name(name, "setPixels"))
     {
         return bitmap_pixels_bytes(frame_.script_, target, *values[0].object, byte_array(context, values[1]), out);
+    }
+    if (type == BitmapDataType && core_name(name, "compare"))
+    {
+        return compare_bitmaps(frame_.script_, target, *values[0].object, out);
     }
     const FVM_Result result = fvm_object_call(context, &target, method->name, static_cast<unsigned int>(count),
         values.begin(), &out);
