@@ -149,12 +149,12 @@ bool verify(const Fixture &fixture)
     Lines expected(start, start + sizeof(start) / sizeof(start[0]));
     if (fixture.missing)
     {
-        expected.push_back("ioError Cannot read SWF from VFS");
+        expected.push_back("ioError Cannot read content from VFS");
     }
     else
     {
         expected.push_back("progress " + count(sizeof(InvalidSwf)) + " " + count(sizeof(InvalidSwf)));
-        expected.push_back("ioError Cannot initialize loaded SWF");
+        expected.push_back("ioError Cannot initialize loaded content");
     }
     const std::string end[] = {
         "priority open", "open 0", "progress " + replacement + " " + replacement,

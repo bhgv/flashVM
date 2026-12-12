@@ -22,18 +22,26 @@ package bridge
         }
 
 
-        // EN: Verify the three aliases and update their shared Limbo cell.
-        // RU: Сверить три ссылки и обновить их общую ячейку Limbo.
-        public static function updateCell(argument:Ref):int
+        // EN: Follow a cyclic graph and update its three separate cells through live references.
+        // RU: Проверить циклический граф и изменить три отдельные ячейки через живые ссылки.
+        public static function updateCell(argument:Ref, other:Ref, packet:Array, ...extras):Array
         {
-            if (pending !== argument || bridgeLease !== argument)
+            if (pending !== argument || bridgeLease !== argument || packet[0].alias !== argument ||
+                packet[0].cycle !== packet || packet[1][0] !== other || packet[0].label !== "ordinary" ||
+                packet[2] !== 3 || packet[3] !== true || extras.length !== 9 ||
+                extras[0] !== 7 || extras[1] !== "word" || extras[2] !== true || extras[3] !== null ||
+                extras[4] !== argument || extras[5] !== packet[1][1] ||
+                extras[6] !== 0 || extras[7] !== 27 || extras[8] !== false)
             {
-                throw "static, package and argument Ref identities differ";
+                throw "worker input graph lost data, leases or identity";
             }
             var updated:int = int(pending.value) + delta;
             bridgeLease.value = updated;
+            other.value = int(other.value) + int(packet[2]);
+            packet[1][1].value = int(packet[1][1].value) + int(packet[2]);
+            packet.push(argument);
             delta = -1;
-            return updated;
+            return packet;
         }
 
 

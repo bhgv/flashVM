@@ -23,8 +23,10 @@ whole ABC before writing bytes. A stream error can leave a partial write.
 Call synchronously with a private module and stream. The function neither
 runs the script nor retains caller data.
 
-FIR 0.74 supports one top-level script with scalar values, local cells,
-arithmetic, comparisons, branches, string concatenation and `trace`.
+FIR 0.75 supports one top-level script with scalar values, local cells,
+arithmetic, bitwise operations, comparisons, branches, string concatenation and
+`trace`. The AS3 scalar frontend emits masked shifts and ordered Number
+comparisons. Limbo uses separate checked shifts.
 Classes, callable declarations, external imports and debug maps are outside
 this profile. Link against `fir1_ir`.
 

@@ -50,7 +50,7 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
     }
     else
     {
-        result = fvm_worker_input_write(context, value, &record->bytes, &record->size, 0, &record->holds);
+        result = fvm_worker_input_write(context, value, &record->bytes, &record->size, 0, &record->holds, use_session);
     }
     if (result != FVM_OK)
     {

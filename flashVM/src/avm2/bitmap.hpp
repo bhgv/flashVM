@@ -83,6 +83,11 @@ class BitmapOperation
 FVM_Result new_bitmap_display(class Script &script, const FVM_Value *args, FVM_Value &out);
 
 
+/* [GC:] EN: Construct a Bitmap in library from rooted args, including loader-created BitmapData.
+ * RU: Создать Bitmap в library из удерживаемых args, включая BitmapData загрузчика. */
+FVM_Result new_bitmap_display(FVM_Context *context, FVM_Object *library, const FVM_Value *args, FVM_Value &out);
+
+
 /* [GC:] EN: Publish a converted rendering property on the retained Bitmap clip.
  * RU: Опубликовать приведённое свойство отрисовки в удерживаемом клипе Bitmap. */
 FVM_Result write_bitmap_display(FVM_Object &clip, const FVM_Value &name, const FVM_Value &value);

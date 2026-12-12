@@ -781,7 +781,8 @@ PRODUCTIONS
     }
   .
 
-  /* Shifts bind below sums; runtime counts must be int 0..31 on every VM. */
+  /* EN: Shifts bind below sums. AS3 masks counts while Limbo checks its signed range.
+   * RU: Сдвиги слабее сумм. AS3 маскирует счётчик, Limbo проверяет знаковый диапазон. */
   IntegerShift<int *result> =
     (.
         int right = 0;
@@ -790,7 +791,7 @@ PRODUCTIONS
     .)
     NumericSum<result>
     {
-        ( "<<" (. direction = '<'; .) | ">>" (. direction = '>'; .) )
+        ( "<<" (. direction = '<'; .) | ">>" (. direction = '>'; .) | ">>>" (. direction = 'u'; .) )
         (.
             capture();
             operation = source_mark();

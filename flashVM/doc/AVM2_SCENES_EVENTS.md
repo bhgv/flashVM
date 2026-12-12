@@ -91,8 +91,12 @@ Exact Player 9 ordering for seeks from frame lifecycle listeners remains open.
   through the same entry points that SDL and embedded hosts use.
 
 Writing `Stage.focus` delivers `FocusEvent.FOCUS_OUT` and `FOCUS_IN`
-with the old and new endpoints. Automatic tab and mouse focus, precise
-physical key locations, IME delivery, roll events and double-click remain open.
+with the old and new endpoints. Tab and Shift+Tab use the native traversal
+order and read `tabEnabled`, `tabIndex` and `tabChildren`. A
+`FocusEvent.KEY_FOCUS_CHANGE` listener can cancel the transition. A nested
+focus change takes precedence over the pending Tab. General mouse focus,
+physical key locations, IME, roll events and double-click remain open.
+[Tab navigation](../src/avm2/tab_navigation.cpp)
 [Focus and text guide](AVM2_TEXT_REFLECTION.md)
 [Host input](../src/avm2/input_events.cpp) · [Hit selection](../src/avm2/input_target.cpp) · [Event fields](../src/avm2/input_event_fields.cpp) · [Desktop root import](SWF_ROOT_EX.md)
 
@@ -105,8 +109,9 @@ for rendering and pointer tests. Authored `SymbolClass` bindings still cover
 `DefineSprite`.
 Scripts can create and edit `BitmapData` and use it in `Bitmap` and
 `Graphics.beginBitmapFill`. Scripts can create `TextField` and style it
-with `TextFormat`. Media playback and `SymbolClass` bindings for authored
-bitmap assets remain open.
+with `TextFormat`. The SWF 9 timeline plays authored PCM and ScreenVideo.
+AS3 media classes and `SymbolClass` bindings for authored bitmaps remain open.
+[Media tags](AVM2_SWF9_TAGS.md)
 [Bitmap API](AVM2_BITMAP_TIMER.md#bitmapdata-and-bitmap) ·
 [Tag admission](../src/swf/avm2_profile.cpp) · [Bitmap fill regression](../tests/avm2_authored_bitmap.cpp)
 

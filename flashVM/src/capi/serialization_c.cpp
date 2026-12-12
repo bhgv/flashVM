@@ -194,7 +194,8 @@ bool valid_attributes(unsigned long kind, const fvm_detail::string &name, unsign
 bool known_kind(unsigned long kind)
 {
     return kind == FVM_GRAPH_REMOTE_FUNCTION || kind == FVM_GRAPH_REMOTE_CHANNEL || kind == FVM_GRAPH_REMOTE_MUTEX ||
-           kind == FVM_GRAPH_LOCAL_CHANNEL || kind == FVM_GRAPH_LOCAL_MUTEX || kind == FVM_RESOURCE_PLAIN_OBJECT ||
+           kind == FVM_GRAPH_LOCAL_CHANNEL || kind == FVM_GRAPH_LOCAL_MUTEX || kind == FVM_GRAPH_WORKER_REF ||
+           kind == FVM_RESOURCE_PLAIN_OBJECT ||
            kind == FVM_RESOURCE_MATH_NAMESPACE || kind == FVM_RESOURCE_BOOLEAN || kind == FVM_RESOURCE_BOOLEAN_CLASS ||
            kind == FVM_RESOURCE_ERROR || kind == FVM_RESOURCE_ERROR_CLASS || kind == FVM_RESOURCE_NUMBER ||
            kind == FVM_RESOURCE_NUMBER_CLASS || kind == FVM_RESOURCE_STRING || kind == FVM_RESOURCE_STRING_CLASS ||
@@ -1135,7 +1136,7 @@ Graph read_graph(Reader &r, unsigned int version)
                              : FVM_VALUE_NUMBER));
         }
         else if (o.kind == FVM_RESOURCE_MATH_NAMESPACE || o.kind == FVM_GRAPH_LOCAL_CHANNEL ||
-                 o.kind == FVM_GRAPH_LOCAL_MUTEX)
+                 o.kind == FVM_GRAPH_LOCAL_MUTEX || o.kind == FVM_GRAPH_WORKER_REF)
         {
             require(o.state.type == FVM_VALUE_NUMBER && o.state.number >= 0 && o.state.number <= 4294967295.0 &&
                     o.state.number == (unsigned long)o.state.number);
@@ -1819,16 +1820,24 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
             FVM_Object *o = 0;
             const Object &src = g.objects[i];
             FVM_Result r;
-            if (src.kind == FVM_GRAPH_LOCAL_CHANNEL || src.kind == FVM_GRAPH_LOCAL_MUTEX ||
+            if (src.kind == FVM_GRAPH_LOCAL_CHANNEL || src.kind == FVM_GRAPH_LOCAL_MUTEX || src.kind == FVM_GRAPH_WORKER_REF ||
                 src.kind == FVM_GRAPH_REMOTE_FUNCTION || src.kind == FVM_GRAPH_REMOTE_CHANNEL ||
                 src.kind == FVM_GRAPH_REMOTE_MUTEX)
             {
                 require(src.properties.empty() && src.indexed.empty() && src.methods.empty() &&
                         src.metamethods.empty() && src.accessors.empty() && src.prototype == none &&
                         src.metatable == none);
-                r = src.kind >= 4000
-                        ? fvm_capability_import(c, src.state.string.c_str(), src.kind - 4000, &o)
-                        : fvm_transfer_restore_resource(c, src.kind - 3000, (unsigned long)src.state.number, &o);
+                if (src.kind == FVM_GRAPH_WORKER_REF)
+                {
+                    r = fvm_transfer_restore_worker_ref(c, static_cast<unsigned long>(src.state.number), &o);
+                }
+                else
+                {
+                    r = src.kind >= FVM_GRAPH_REMOTE_CAPABILITY_BASE
+                            ? fvm_capability_import(c, src.state.string.c_str(), src.kind - FVM_GRAPH_REMOTE_CAPABILITY_BASE, &o)
+                            : fvm_transfer_restore_resource(c, src.kind - FVM_GRAPH_LOCAL_CAPABILITY_BASE,
+                                                            static_cast<unsigned long>(src.state.number), &o);
+                }
             }
             else
             {
@@ -1851,7 +1860,7 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             FVM_Object *dst = objects[i];
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-            if (src.kind == FVM_GRAPH_LOCAL_CHANNEL || src.kind == FVM_GRAPH_LOCAL_MUTEX ||
+            if (src.kind == FVM_GRAPH_LOCAL_CHANNEL || src.kind == FVM_GRAPH_LOCAL_MUTEX || src.kind == FVM_GRAPH_WORKER_REF ||
                 src.kind == FVM_GRAPH_REMOTE_FUNCTION || src.kind == FVM_GRAPH_REMOTE_CHANNEL ||
                 src.kind == FVM_GRAPH_REMOTE_MUTEX)
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

@@ -174,7 +174,7 @@ func @main() -> void {
         # Strict source kind boundaries and condition precedence must not become implicit coercions.
         for language, text in [
             ('as1', 'trace(1 & 2);'), ('as2', 'var a=1; a ^= 2; trace(a);'),
-            ('as3', 'trace(~1);'),
+            ('as3', 'trace(~(1 < 2));'),
             ('limbo', 'implement M; M: module {value: fn(): real;}; value(): real {return 1.0 | 2.0;}'),
             ('limbo', 'implement M; M: module {value: fn(): int;}; value(): int {a:=1; if(a & 3 == 1){return 42;}else{return 0;}}'),
         ]:

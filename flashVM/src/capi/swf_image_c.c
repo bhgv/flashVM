@@ -299,7 +299,7 @@ FVM_Result fvm_swf_decode_png(
 }
 
 
-/* Stream one full-canvas GIF89a frame without allowing an animated slurp to allocate many images.
+/* Stream one full-canvas GIF frame without allowing an animated slurp to allocate many images.
  */
 FVM_Result fvm_swf_decode_gif(
     const unsigned char *bytes, size_t size, size_t limit, unsigned *width, unsigned *height, unsigned char **pixels)
@@ -310,7 +310,7 @@ FVM_Result fvm_swf_decode_gif(
     }
     *width = *height = 0;
     *pixels = NULL;
-    if (!bytes || size < 13 || memcmp(bytes, "GIF89a", 6))
+    if (!bytes || size < 13 || (memcmp(bytes, "GIF87a", 6) && memcmp(bytes, "GIF89a", 6)))
     {
         return FVM_INVALID_ARGUMENT;
     }

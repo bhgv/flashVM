@@ -52,7 +52,7 @@ FVM_Result input_stage(FVM_Context *context, FVM_Object *&stage)
  * RU: Сохранить путь, создав событие только при наличии слушателя id.
  * Вызывающий удерживает target и path, а до следующего выделения удерживает event. */
 FVM_Result prepare(FVM_Object &target, LoaderEvent id, fvm_detail::vector<FVM_Value> &path,
-                   FVM_ExecutionWorkScope &work, FVM_Object *&event)
+                   FVM_ExecutionWorkScope &work, FVM_Object *&event, unsigned int flags = FVM_AVM2_EVENT_BUBBLES)
 {
     FVM_Value name;
     fvm_value_string(&name, loader_event_name(id));
@@ -61,7 +61,7 @@ FVM_Result prepare(FVM_Object &target, LoaderEvent id, fvm_detail::vector<FVM_Va
     {
         return result;
     }
-    return new_event(target.owner, name, id, FVM_AVM2_EVENT_BUBBLES, event);
+    return new_event(target.owner, name, id, flags, event);
 }
 
 
@@ -146,16 +146,17 @@ unsigned int released_key(const FVM_KeyboardState &previous, const FVM_KeyboardS
  * RU: Доставить событие id прикреплённой цели в пределах бюджета работы и кадра.
  * Событие удерживает related. Вернуть ошибку обработчиков при её возникновении. */
 FVM_Result deliver_focus(FVM_Object *target, FVM_Object *related, LoaderEvent id,
-                         FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
+                         FVM_ExecutionWorkScope &work, size_t available, unsigned int depth, bool *allowed = 0)
 {
-    if (!target || !attached_to_stage(target))
+    if (!target || (target->resource_kind != FVM_RESOURCE_AVM2_STAGE && !attached_to_stage(target)))
     {
         return FVM_OK;
     }
     fvm_detail::vector<FVM_Value> path;
     FVM_ValueVectorRootScope roots(target->owner, path);
     FVM_Object *event = 0;
-    const FVM_Result result = prepare(*target, id, path, work, event);
+    const unsigned int flags = allowed ? FVM_AVM2_EVENT_BUBBLES | FVM_AVM2_EVENT_CANCELABLE : FVM_AVM2_EVENT_BUBBLES;
+    const FVM_Result result = prepare(*target, id, path, work, event, flags);
     if (result != FVM_OK || !event)
     {
         return result;
@@ -164,7 +165,16 @@ FVM_Result deliver_focus(FVM_Object *target, FVM_Object *related, LoaderEvent id
     event->indexed[EventClass] = number(NativeFocusEvent);
     event->indexed[InputRelated] = object(related);
     fvm_value_boolean(&event->indexed[InputShift], target->owner->keyboard.down[FVM_KEY_SHIFT]);
-    return deliver_event_path(*target, *event, path, work, available, depth);
+    if (allowed)
+    {
+        event->indexed[InputKey] = number(FVM_KEY_TAB);
+    }
+    const FVM_Result delivered = deliver_event_path(*target, *event, path, work, available, depth);
+    if (allowed)
+    {
+        *allowed = !(event_flags(*event) & FVM_AVM2_EVENT_CANCELLED);
+    }
+    return delivered;
 }
 }
 
@@ -279,6 +289,27 @@ FVM_Result focus_stage_event(FVM_Context *context, FVM_Object *previous, FVM_Obj
     const FVM_Result result = deliver_focus(previous, next, FocusOut, work, available, depth);
     return result == FVM_OK && revision == context->keyboard_focus_revision ?
         deliver_focus(next, previous, FocusIn, work, available, depth) : result;
+}
+
+
+/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
+FVM_Result allow_tab_focus(FVM_Context *context, FVM_Object *previous, FVM_Object *next,
+                           FVM_ExecutionWorkScope &work, bool &allowed)
+{
+    allowed = true;
+    FVM_Object *stage = 0;
+    const FVM_Result status = input_stage(context, stage);
+    if (status != FVM_OK || !stage || previous == next)
+    {
+        return status;
+    }
+    FVM_ObjectRootScope retained(context, stage), next_root(context, next);
+    FVM_Object *target = attached_to_stage(previous) ? previous : stage;
+    FVM_ObjectRootScope target_root(context, target);
+    const unsigned long revision = context->keyboard_focus_revision;
+    const FVM_Result result = deliver_focus(target, next, KeyFocusChange, work, 0, 0, &allowed);
+    allowed = allowed && revision == context->keyboard_focus_revision && attached_to_stage(next);
+    return result;
 }
 
 

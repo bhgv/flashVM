@@ -26,6 +26,18 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             (fvm_function_transfer_enabled(c) && (src->resource_kind == FVM_RESOURCE_NATIVE_FUNCTION ||
                                                   src->resource_kind == FVM_RESOURCE_SCRIPT_FUNCTION));
         const bool resource = src->resource_kind == FVM_RESOURCE_CHANNEL || src->resource_kind == FVM_RESOURCE_MUTEX;
+        if (src->resource_kind == FVM_RESOURCE_VARIABLE_REF)
+        {
+            require((!reader || !reader->data_only) && src->watchers.empty(), FVM_UNSUPPORTED);
+            unsigned long token = 0;
+            const FVM_Result result = fvm_transfer_capture_worker_ref(c, src, &token);
+            require(result == FVM_OK, result);
+            dst.kind = FVM_GRAPH_WORKER_REF;
+            dst.state.type = FVM_VALUE_NUMBER;
+            dst.state.number = static_cast<double>(token);
+            graph.objects.push_back(dst);
+            continue;
+        }
         if (reader && reader->data_only)
         {
             require(!remote_function && !resource, FVM_UNSUPPORTED);

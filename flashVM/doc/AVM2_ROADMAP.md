@@ -59,7 +59,7 @@ superseding a queued request, cancelling during `open`, unloading and replacing
 the canonical root. Pending loads from a retired domain or its loaded descendants
 are cancelled. [Loader API](AVM2_SWF_LOADER.md) · [Memory VFS test](../tests/avm2_loader.cpp)
 
-- Extend Loader coverage to image sources and additional API options. Cover teardown of general event subscriptions and running tasks together with those features in stages 4 and 5.
+- Extend Loader coverage to loadBytes and additional API options. Cover teardown of general event subscriptions and running tasks together with those features in stages 4 and 5.
 
 ## 3. Language semantics and bytecode verification
 
@@ -271,7 +271,8 @@ functions deliver through the owner queue.
 events and class reflection. [APIs and limits](AVM2_TEXT_REFLECTION.md)
 
 **In v0.2124** the native timeline plays authored PCM and ScreenVideo in SWF 9.
-AVM2 also implements a read-only E4X profile. [Media tags](AVM2_SWF9_TAGS.md) · [E4X](AVM2_XML.md)
+AVM2 also added E4X reads. v0.2125 adds named XML attribute updates,
+image loading through VFS and cancellable keyboard focus traversal. [Media tags](AVM2_SWF9_TAGS.md) · [E4X](AVM2_XML.md)
 
 ## 5. FlashVM extension parity
 
@@ -314,6 +315,8 @@ In v0.2097 a static method scheduled through `Async.post` reads its
 to DisVM over a socket pair and TCP. In v0.2123 `Async.run` takes a static
 method with a snapshot of scalar class fields and the retained live Ref.
 In v0.2124 the same lease can appear as a package slot, static field and argument.
+In v0.2125 multiple live cells and ordinary values share one argument or result
+graph, including nested fields and repeated edges.
 [Static callback test](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#static-callback-fixture)
 
 **In v0.2106**, assigning a `Ref` to an ordinary AS3 Object property or

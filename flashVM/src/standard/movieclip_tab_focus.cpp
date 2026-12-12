@@ -8,6 +8,9 @@
 #include "movieclip_state.hpp"
 #include "movieclip_storage.hpp"
 #include "text_edit.hpp"
+#include "../avm2/graphics.hpp"
+#include "../avm2/input_events.hpp"
+#include "../core/numeric_constants.h"
 #include "../swf/format_constants.h"
 #include "flashvm/input.h"
 #include "flashvm/keyboard.h"
@@ -97,8 +100,10 @@ FVM_Result inspect(FVM_Context *context, Candidate &candidate, FVM_ExecutionWork
     {
         return result;
     }
+    const bool interactive = context->avm2_domains && fvm_avm2::display_matches(clip, fvm_avm2::InteractiveObjectType);
+    const double limit = interactive ? FVM_INT32_MAX_NUMBER : FVM_SWF_TAB_INDEX_MAX;
     if (index.type == FVM_VALUE_NUMBER && index.number >= 0 &&
-        index.number <= FVM_SWF_TAB_INDEX_MAX && index.number == std::floor(index.number))
+        index.number <= limit && index.number == std::floor(index.number))
     {
         candidate.index = index.number;
     }
@@ -248,5 +253,11 @@ FVM_Result fvm_movieclip_tab_focus(FVM_Context *context, const fvm_detail::vecto
         }
     }
     const Candidate *selected = next ? next : first;
-    return selected ? fvm_selection_focus_clip(context, selected->clip) : FVM_OK;
+    if (!selected)
+    {
+        return FVM_OK;
+    }
+    bool allowed;
+    const FVM_Result result = fvm_avm2::allow_tab_focus(context, focus, selected->clip, work, allowed);
+    return result == FVM_OK && allowed ? fvm_selection_focus_clip(context, selected->clip) : result;
 }

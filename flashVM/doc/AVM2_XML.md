@@ -15,8 +15,15 @@ lookup shares the node wrapper within the movie's execution context.
 | `length()`, `toString()`, `toXMLString()` | Return the item count, text for simple content, or serialized XML. |
 | `<node id={s}>{value}</node>` | Escape attribute and text substitutions for their respective positions. An XML value contributes markup in element content. |
 
+Assign a simple name with `x.@tag = value`. The runtime converts the value to
+text and escapes it when serializing. `delete x.@tag` removes the named
+attribute. `delete x.@*` removes ordinary attributes and preserves namespace
+declarations. Updates accept an XML element or a one-item XMLList. Other
+list lengths raise TypeError #1089 in the current update profile. Read an
+attribute again to obtain its new value. Attribute selections are snapshots.
+
 Trees and results belong to the VM heap. Parsing and serialization use the
-shared 1 MiB XML limit. This profile covers reads. Mutation, namespace
-resolution, E4X filters and the full XML settings API remain open.
+shared 1 MiB XML limit. Child mutation, namespace resolution, E4X filters
+and the full XML settings API remain open. [Attribute updates](../src/avm2/xml_attributes.cpp)
 
 [Runtime values](../src/avm2/xml_value.cpp) · [Selection](../src/avm2/xml_query.cpp) · [Flex fixture and run instructions](../tests/fixtures/avm2/README.md#xml-and-authored-media)

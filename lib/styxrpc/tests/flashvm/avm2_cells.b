@@ -36,6 +36,19 @@ recvupdated(port: ref RecordPort): ref Table
     Reference =>
         return msg.target;
     Textval =>
+        if (msg.value == "second-worker-cell") {
+            extra := named->shareval(ref Value.Numeric(11.0));
+            extra_view := extra.view();
+            extra.close();
+            port.send(ref RecordMessage.Reference(extra_view));
+            returned := recvref(port);
+            if (extra_view.asreal() != 14.0 || returned.asreal() != 14.0) {
+                raise "second Limbo cell did not cross the worker graph";
+            }
+            extra_view.close();
+            returned.close();
+            return recvref(port);
+        }
         text := named->shareval(ref Value.Textual(array of byte "text:Я🙂50"));
         view := text.view();
         text.close();

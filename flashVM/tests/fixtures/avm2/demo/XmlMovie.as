@@ -30,6 +30,13 @@ package demo
                 + "|" + typeof list + "|" + getQualifiedClassName(list));
             trace("cast|" + (XML(book) === book) + "|" + (new XML(book) !== book)
                 + "|" + (book is XML) + "|" + (new XML() + ""));
+            book.@title = 'new"<&';
+            items[0].@id = 42;
+            book.elements("item")[1].@code = "keep";
+            trace("write|" + book.@title + "|" + book.item[0].@id
+                + "|" + book.item[1].@code + "|" + (book.toXMLString().indexOf("new&quot;&lt;&amp;") >= 0));
+            trace("delete|" + (delete book.@title) + "|" + (delete items[0].@*) + "|"
+                + book.@title.length() + "|" + items[0].attributes().length() + "|" + items[1].attributes().length());
             try
             {
                 new XML("<root>");

@@ -9,6 +9,8 @@
 #define FVM_GRAPH_LOCAL_CHANNEL 3001UL
 /* Local mutex capability representation. */
 #define FVM_GRAPH_LOCAL_MUTEX 3008UL
+/* Reference slot scoped to the current in-process worker graph and private lease table. */
+#define FVM_GRAPH_WORKER_REF 3062UL
 /* Remote channel capability representation. */
 #define FVM_GRAPH_REMOTE_CHANNEL 4001UL
 /* Remote mutex capability representation. */

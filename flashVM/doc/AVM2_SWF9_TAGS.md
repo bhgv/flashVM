@@ -19,7 +19,7 @@ Admitting a tag and rendering its content have separate requirements.
 | `Protect`, `ProductInfo`, `DebugID`, `EnableDebugger2`, `ScriptLimits`, `Metadata` (24, 41, 63, 64, 65, 77) | Admitted metadata. The document reader validates recognized fields. Source debugging requires its own setup. [Metadata contract](SWF_DOCUMENT_METADATA.md) |
 | `DefineSound` (14), `StartSound` (15), `SoundStreamHead` (18), `SoundStreamBlock` (19), `SoundStreamHead2` (45) | Native timeline audio. The test verifies PCM start, stop and mixed samples. Authored streams use the existing root stream path and codec requirements. [Media test](../tests/avm2_media.cpp) · [Stream format](SWF_STREAM_SOUND.md) |
 | `DefineVideoStream` (60), `VideoFrame` (61) | Native embedded video importer. The test verifies the decoded ScreenVideo pixels. Other codecs depend on the video build options. [Media test](../tests/avm2_media.cpp) · [Video coverage](AVM1_VIDEO.md) |
-| `SetTabIndex` (66), `DefineScalingGrid` (78) | Admitted through the native timeline and resource profile. Keyboard focus traversal remains open. |
+| `SetTabIndex` (66), `DefineScalingGrid` (78) | Admitted through the native timeline and resource profile. The native Tab walker uses authored and script indices. [Focus events](AVM2_SCENES_EVENTS.md#mouse-and-keyboard) |
 | Authored buttons, linked sound by class name, asset import/export and other unlisted tags | Outside the current AVM2 profile. Extend admission together with playback and lifetime tests. [Native compatibility](SWF8_ROADMAP.md) · [Completion plan](SWF9_COMPLETION.md) |
 
 ABC checks and Player 9 APIs have their own coverage in the

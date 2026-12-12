@@ -82,7 +82,8 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
     const FVM_AVM2Movie &movie = linker.movie;
     const Property &binding = movie.properties[record.op.index];
     const Opcode opcode = record.op.opcode;
-    if ((binding.xml_only && opcode != GetProperty && opcode != GetDescendants) ||
+    const bool xml_update = binding.xml_attribute && (opcode == SetProperty || opcode == InitProperty || opcode == DeleteProperty);
+    if ((binding.xml_only && opcode != GetProperty && opcode != GetDescendants && !xml_update) ||
         (opcode == GetDescendants && binding.member.type != FVM_VALUE_STRING))
     {
         return FVM_UNSUPPORTED;

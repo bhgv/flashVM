@@ -92,8 +92,12 @@ Stage получает `ENTER_FRAME` после тика основного фи
   Обработчики вызываются в потоке владельца через общие точки SDL и встраивания.
 
 Запись `Stage.focus` доставляет `FocusEvent.FOCUS_OUT` и `FOCUS_IN`
-с прежним и новым получателем. Остаются автоматический фокус с клавиатуры
-и мыши, местоположение физических клавиш, IME, roll-события и двойной щелчок.
+с прежним и новым получателем. Tab и Shift+Tab используют нативный порядок
+и учитывают `tabEnabled`, `tabIndex` и `tabChildren`. Обработчик
+`FocusEvent.KEY_FOCUS_CHANGE` может отменить переход. Вложенная смена
+фокуса имеет приоритет над ожидающим Tab. Остаются общий фокус мыши,
+местоположение физических клавиш, IME, roll-события и двойной щелчок.
+[Обход Tab](../src/avm2/tab_navigation.cpp)
 [Фокус и текст](AVM2_TEXT_REFLECTION.ru.md)
 [Доставка ввода](../src/avm2/input_events.cpp) · [Поиск цели](../src/avm2/input_target.cpp) · [Поля события](../src/avm2/input_event_fields.cpp) · [Импорт корня плеера](SWF_ROOT_EX.ru.md)
 
@@ -105,8 +109,9 @@ Stage получает `ENTER_FRAME` после тика основного фи
 связь маски для отрисовки и поиска цели ввода. Для символов с классом `SymbolClass`
 пока поддерживается `DefineSprite`. Из скрипта можно создать `BitmapData` и
 использовать её в `Bitmap` и `Graphics.beginBitmapFill`. Скрипт также может
-создать `TextField` и задать стиль через `TextFormat`. Остаются медиаплеер
-и привязка `SymbolClass` для авторских растров.
+создать `TextField` и задать стиль через `TextFormat`. Таймлайн SWF 9
+воспроизводит авторские PCM и ScreenVideo. Остаются классы медиа AS3
+и привязка `SymbolClass` для авторских растров. [Медиатеги](AVM2_SWF9_TAGS.ru.md)
 [API растров](AVM2_BITMAP_TIMER.ru.md#bitmapdata-и-bitmap) ·
 [Приём тегов](../src/swf/avm2_profile.cpp) · [Проверка bitmap-заливки](../tests/avm2_authored_bitmap.cpp)
 

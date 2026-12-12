@@ -190,22 +190,29 @@ FVM_Result read_pixel_snapping(FVM_Context *context, const FVM_Value &name, FVM_
 /* [GC:] EN/RU: See bitmap.hpp. / См. bitmap.hpp. */
 FVM_Result new_bitmap_display(Script &script, const FVM_Value *args, FVM_Value &out)
 {
+    return new_bitmap_display(script.context, script.movie.library, args, out);
+}
+
+
+/* [GC:] EN/RU: See bitmap.hpp. / См. bitmap.hpp. */
+FVM_Result new_bitmap_display(FVM_Context *context, FVM_Object *library, const FVM_Value *args, FVM_Value &out)
+{
     unsigned int snap = AutoSnap;
-    FVM_Result result = snapping(script.context, args[1], snap);
+    FVM_Result result = snapping(context, args[1], snap);
     if (result == FVM_OK)
     {
-        result = source_status(script.context, args[0]);
+        result = source_status(context, args[0]);
     }
     FVM_Object *node = 0;
     if (result == FVM_OK)
     {
-        result = fvm_movieclip_create_symbol(script.context, script.movie.library, 0, &node);
+        result = fvm_movieclip_create_symbol(context, library, 0, &node);
     }
     if (result != FVM_OK)
     {
         return result;
     }
-    FVM_ObjectRootScope root(script.context, node);
+    FVM_ObjectRootScope root(context, node);
     mark_display(node, NativeBitmap);
     FVM_Object *data = node->resource_result.object;
     data->properties["static_art"] = number(1);

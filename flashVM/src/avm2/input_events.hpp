@@ -62,6 +62,14 @@ FVM_Result focus_stage_event(FVM_Context *context, FVM_Object *previous, FVM_Obj
                               FVM_ExecutionWorkScope &work, size_t available = 0, unsigned int depth = 0);
 
 
+/* [GC:] EN: Ask the old target or Stage to allow native Tab selection of next.
+ * A cancelled event, nested change or detached next leaves allowed false.
+ * RU: Спросить прежнюю цель или Stage о переходе Tab к next.
+ * Отмена, вложенная смена или отсоединение next сбрасывают allowed. */
+FVM_Result allow_tab_focus(FVM_Context *context, FVM_Object *previous, FVM_Object *next,
+                           FVM_ExecutionWorkScope &work, bool &allowed);
+
+
 /* [GC:] EN: Release pointer identities that left Stage. Keep the physical button state.
  * RU: Освободить цели указателя, покинувшие Stage. Сохранить состояние кнопки. */
 void discard_detached_pointer(FVM_Context *context);

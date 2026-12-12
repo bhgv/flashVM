@@ -270,6 +270,20 @@ FVM_Result Activation::property(const Instruction &ins)
     if (ins.opcode == DeleteProperty)
     {
         const FVM_Value &receiver = stack_.back();
+        if (binding.xml_only)
+        {
+            if (!binding.xml_attribute || !xml_value(script_.context, receiver))
+            {
+                return FVM_UNSUPPORTED;
+            }
+            FVM_Value deleted;
+            const FVM_Result result = XmlOperation(*this).update_attribute(*receiver.object, binding.member, 0, deleted);
+            if (result == FVM_OK)
+            {
+                stack_.back() = deleted;
+            }
+            return result;
+        }
         const size_t klass = class_index(script_.movie, receiver);
         const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
         const ClassMember *fixed;
@@ -335,7 +349,16 @@ FVM_Result Activation::property(const Instruction &ins)
     const bool init = ins.opcode == InitProperty;
     FVM_Result result;
     const bool super = ins.opcode == SetSuper;
-    if (!super && activation_scope(script_.movie, receiver))
+    if (binding.xml_only)
+    {
+        if (super || !binding.xml_attribute || !xml_value(script_.context, receiver))
+        {
+            return FVM_UNSUPPORTED;
+        }
+        FVM_Value ignored;
+        result = XmlOperation(*this).update_attribute(*receiver.object, binding.member, &value, ignored);
+    }
+    else if (!super && activation_scope(script_.movie, receiver))
     {
         size_t slot;
         result = activation_slot(script_, receiver.object, 0, &binding, slot);

@@ -3,6 +3,7 @@
  * RU: Разрешать отложенные загрузки SWF в безопасной точке владельца и доставлять их события.
  */
 #include "loader.hpp"
+#include "loader_content.hpp"
 #include "display_events.hpp"
 #include "input_events.hpp"
 #include "input_target.hpp"
@@ -165,52 +166,6 @@ FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &url)
 }
 
 
-/* [GC:] EN: Reset content metadata without touching listeners or a newer request.
- * RU: Сбросить метаданные содержимого, сохранив слушателей и более новый запрос. */
-void clear_content(FVM_Object *info)
-{
-    info->indexed[InfoContent] = object(0);
-    info->indexed[InfoURL] = object(0);
-    info->indexed[InfoBytes] = number(0);
-}
-
-
-/* [GC:] EN: Detach content and cancel its own work. An active work scope also
- * notifies listeners before removing a previously published child.
- * RU: Отсоединить содержимое и отменить его работу. Активный work также
- * доставляет события прежде, чем удалить опубликованного потомка. */
-FVM_Result detach(FVM_Object *info, FVM_ExecutionWorkScope *work)
-{
-    FVM_Object *content = load_object(info, InfoContent);
-    if (content)
-    {
-        FVM_ObjectRootScope retained(info->owner, content);
-        const fvm_detail::string loader_link(ContentInfoKey), former_parent("avm1_parent");
-        FVM_Object *loader = load_object(info, InfoLoader);
-        FVM_Result result = FVM_OK;
-        if (work && parent(content) == loader)
-        {
-            result = DisplayEvents(*work).before_remove(*content, 0);
-        }
-        if (result == FVM_OK && parent(content) == loader)
-        {
-            result = fvm_movieclip_scene_remove(info->owner, content);
-        }
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        retire_load_scope(content);
-        FVM_Object *data = content->resource_result.object;
-        data->properties.erase(loader_link);
-        data->properties.erase(former_parent);
-        discard_detached_pointer(info->owner);
-    }
-    clear_content(info);
-    return FVM_OK;
-}
-
-
 /* EN: Own one provider lease and release it after import or failure on the same thread.
  * RU: Удерживать заимствование провайдера и завершить его после импорта или ошибки в том же потоке. */
 class VfsSource
@@ -280,46 +235,6 @@ FVM_Result read_source(FVM_Object *domain, const FVM_Value &url, VfsSource &sour
 }
 
 
-/* [GC:] EN: Place and initialize a child's independent movie before sending init.
- * RU: Разместить и запустить отдельный фильм потомка до отправки init. */
-FVM_Result install(FVM_Object *job, const FVM_SWFLibrarySource &source, FVM_ExecutionWorkScope &work)
-{
-    FVM_Object *info = load_object(job, JobInfo);
-    FVM_Context *context = info->owner;
-    FVM_Object *content = 0;
-    FVM_Result result = fvm_movieclip_load_child_swf(context, load_object(info, InfoLoader),
-        source.bytes, source.size, source.location, &content);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    info->indexed[InfoContent] = object(content);
-    try
-    {
-        result = link_load_scope(content, load_object(job, JobDomain));
-        if (result == FVM_OK)
-        {
-            content->resource_result.object->properties[ContentInfoKey] = object(info);
-            result = fvm_movieclip_scene_enter_loaded(context, content, work);
-        }
-    }
-    catch (const std::bad_alloc &)
-    {
-        result = FVM_OUT_OF_MEMORY;
-    }
-    if (result != FVM_OK)
-    {
-        const FVM_Result removed = detach(info, 0);
-        return removed == FVM_OK ? result : removed;
-    }
-    if (parent(content) == load_object(info, InfoLoader))
-    {
-        result = DisplayEvents(work).after_add(*content, attached_to_stage(content), false);
-    }
-    return result;
-}
-
-
 /* [GC:] EN: Apply one current job and deliver only the events that still belong to it.
  * RU: Выполнить один запрос и доставить только события, которые ещё ему принадлежат. */
 FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
@@ -332,7 +247,7 @@ FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
     FVM_Object *info = load_object(job, JobInfo);
     const FVM_Value url = load_slot(job, JobURL);
     const bool had_content = load_object(info, InfoContent) != 0;
-    FVM_Result result = detach(info, &work);
+    FVM_Result result = detach_load_content(info, &work);
     if (result == FVM_OK && had_content)
     {
         result = loader_dispatch(info, LoadUnload, 0, 0, work);
@@ -355,7 +270,7 @@ FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
         {
             return result;
         }
-        return loader_dispatch(info, LoadError, 0, "Cannot read SWF from VFS", work);
+        return loader_dispatch(info, LoadError, 0, "Cannot read content from VFS", work);
     }
     FVM_Value canonical;
     result = fvm_value_string(&canonical, source.value.location);
@@ -371,7 +286,7 @@ FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
     {
         return result;
     }
-    result = install(job, source.value, work);
+    result = install_load_content(*job, source.value, work);
     if (result == FVM_OUT_OF_MEMORY || result == FVM_EXCEPTION)
     {
         return result;
@@ -382,7 +297,7 @@ FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
     }
     if (result != FVM_OK)
     {
-        return loader_dispatch(info, LoadError, 0, "Cannot initialize loaded SWF", work);
+        return loader_dispatch(info, LoadError, 0, "Cannot initialize loaded content", work);
     }
     result = loader_dispatch(info, LoadInit, source.value.size, 0, work);
     if (result == FVM_OK && current(job))
@@ -439,7 +354,7 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
             release_job(job);
             if (!load_object(info, InfoContent))
             {
-                clear_content(info);
+                clear_load_content(info);
             }
             prune(script.context->avm2_loads);
         }

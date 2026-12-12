@@ -157,8 +157,13 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
                              const FVM_Value *args, FVM_Value *out, FVM_Object *binding, bool retain,
                              bool discard_result = false)
 {
-    if (!context || !out || !function || function->owner != context || count > FVM_WORKER_FUNCTION_INPUTS ||
+    if (!context || !out || !function || function->owner != context || (count && !args) ||
         context->destroying || context->gc_collecting || context->gc_releasing)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const bool avm2 = function->resource_kind == FVM_RESOURCE_AVM2_FUNCTION;
+    if (count > (avm2 ? FVM_EXEC_MAX_LITERAL_ENTRIES : FVM_WORKER_FUNCTION_INPUTS))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -210,7 +215,6 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         task->setup.mode = context->execution_mode.mode;
         task->setup.movie_version = context->swf_loaded ? context->swf_info.version : 0;
         task->setup.discard_result = discard_result;
-        const bool avm2 = function->resource_kind == FVM_RESOURCE_AVM2_FUNCTION;
         FVM_Object *descriptor = binding ? function->resource_result.object : 0;
         if (descriptor)
         {

@@ -49,15 +49,17 @@ struct Packet
     Packet *next;
     FVM_Channel *target;
     fvm_detail::vector<Resource> resources;
+    fvm_detail::vector<FVM_WorkerValue *> refs; /* Explicit Ref leases for a worker graph. */
     unsigned long references;
     unsigned char *data;
     size_t size;
     FVM_LocalCell *cell; /* Optional explicit reference on a process-local queue. */
-    bool worker_input; /* Worker graphs retain only process-local queues and mutexes. */
+    bool worker_input; /* Private capability table belongs to a worker graph. */
+    bool use_session; /* Worker may return leases through the inherited session. */
 
 
     /* Initialize Packet and its owned state. */
-    Packet() : next(0), target(0), references(1), data(0), size(0), cell(0), worker_input(false)
+    Packet() : next(0), target(0), references(1), data(0), size(0), cell(0), worker_input(false), use_session(false)
     {
     }
 
@@ -71,6 +73,10 @@ struct Packet
         unregister_packet(this);
         fvm_local_cell_release(cell);
         fvm_serialized_free(data);
+        for (size_t i = 0; i < refs.size(); ++i)
+        {
+            fvm_worker_value_free(refs[i]);
+        }
         for (size_t i = 0; i < resources.size(); ++i)
         {
             if (resources[i].kind == 8)

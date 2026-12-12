@@ -473,6 +473,22 @@ flashvm_tests_avm2_media
 
 [Тест E4X](../../avm2_xml.cpp) · [Тест медиатегов](../../avm2_media.cpp) · [Сборка скалярного ABC](../../../../fir/v1/doc/fir1_abc.ru.md)
 
+## Обход Tab и загрузка изображений
+
+Тот же сценарий собирает [TabMovie.as](demo/TabMovie.as) и
+[LoaderImageMovie.as](demo/LoaderImageMovie.as). Передайте тесту пару Tab
+и LoaderImage для каждого варианта оптимизации. Тест доставляет Tab в обе
+стороны и проверяет отмену, порядок и исключённое поддерево. Через VFS
+выдаётся PNG, затем усечённый файл. С декодерами проверяются два пикселя
+RGBA и порядок событий Loader. В сборке без декодеров проверяется событие
+ошибки чтения. [Тест хоста](../../avm2_tab_image.cpp)
+
+[Пример операторов](scalar/operators.as) собирается через драйвер IDE с
+AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизацией должны дать строки
+из [operators.txt](scalar/operators.txt). Передайте пары из эталонного
+текста и SWF тесту `flashvm_tests_avm2_scalar_build`.
+[Сборка через FIR](../../../../fir/v1/doc/fir1_abc.ru.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

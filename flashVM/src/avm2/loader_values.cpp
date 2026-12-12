@@ -126,6 +126,7 @@ FVM_Result new_loader(Script &script, FVM_Value &out)
     info->indexed[InfoSequence] = number(0);
     info->indexed[InfoURL] = object(0);
     info->indexed[InfoBytes] = number(0);
+    info->indexed[InfoType] = object(0);
     clip->resource_result.object->properties[LoaderInfoKey] = object(info);
     out = object(clip);
     return FVM_OK;
@@ -403,6 +404,10 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
         else if (load_name(name, "bytesLoaded") || load_name(name, "bytesTotal"))
         {
             out = load_slot(value, InfoBytes);
+        }
+        else if (load_name(name, "contentType"))
+        {
+            out = load_slot(value, InfoType);
         }
         else
         {

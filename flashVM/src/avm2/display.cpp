@@ -10,6 +10,7 @@
 #include "events.hpp"
 #include "graphics.hpp"
 #include "input_target.hpp"
+#include "tab_navigation.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "timeline_scenes.hpp"
@@ -77,7 +78,8 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
     return load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
         bitmap_display_property(name) || has_text_property(clip, name) ||
-        load_name(name, "graphics") || input_property(name) || (movieclip && has_timeline_property(name)) ||
+        load_name(name, "graphics") || input_property(name) || tab_property(name) ||
+        (movieclip && has_timeline_property(name)) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
 
@@ -109,6 +111,11 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
         const FVM_Result result = fvm_movieclip_mask_link(context, clip, false, mask);
         out = fvm_movieclip_storage::object(mask);
         return result;
+    }
+    const char *tab = tab_property(name);
+    if (tab)
+    {
+        return read_tab_property(*clip, tab, out);
     }
     const char *input = input_property(name);
     if (input)
@@ -179,6 +186,11 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
         FVM_Value ignored;
         FVM_NativeCallGuard guard(context);
         return fvm_movieclip_set_mask(context, clip, 1, &mask, &ignored, 0);
+    }
+    const char *tab = tab_property(name);
+    if (tab)
+    {
+        return write_tab_property(*clip, tab, value);
     }
     const char *input = input_property(name);
     if (input && display_matches(clip, load_name(name, "mouseChildren") ? DisplayContainerType : InteractiveObjectType))

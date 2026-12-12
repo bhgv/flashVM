@@ -24,8 +24,9 @@ Use `flashvm.Async.run(entry, ...args)` with a package function, a static
 method, or a closure over lexical activation slots. The return type is `flashvm.Task`, and
 its `poll()` and `onDone(callback)` use `flashvm.TaskResult`.
 The result contains `done`, `status` and `value`. A successful task can
-return a primitive, a supported portable graph or a single live
-[`Ref`](AS_VARIABLE_REFS.md#as3-in-swf-9). `Task.cancel()` requests cooperative
+return a primitive, a live [`Ref`](AS_VARIABLE_REFS.md#as3-in-swf-9), or a
+portable graph containing ordinary values and multiple live references.
+`Task.cancel()` requests cooperative
 cancellation.
 `flashvm.Async.post(callback, ...args)` schedules work on the owner and
 returns an ID for `flashvm.Async.cancel(id)`. Callbacks run during the
@@ -36,12 +37,14 @@ The worker inherits the interpreter or JIT mode and receives its own heap,
 ABC domain and background collector. Arguments and captured values use the
 existing graph codec. Local queues and mutexes retain their native handles.
 The worker's context releases any mutex it still owns when it ends.
-A direct `Ref` argument, closure capture or return value retains a live cell.
-In a standalone FlashVM the cell uses local storage. In an attached StyxRPC
-session a reference issued by that session uses its existing lease.
-Repeated occurrences of the same reference share one wrapper in the worker.
-Place references in direct argument or capture slots. A graph may contain
-snapshots of live slots. To open a private StyxRPC channel in the worker,
+Pass ordinary values and explicit references together, including inside the
+same arrays and objects. The worker snapshots ordinary values, retaining
+cycles and aliases. Each `Ref` keeps its own live cell. A repeated reference
+shares one wrapper within the transferred graph, including between an argument
+and a nested property. The same rules apply to the value returned to the owner.
+A standalone VM uses local cells. A reference issued by the inherited StyxRPC
+session uses its lease. AS3 argument count follows the shared VM and graph
+budgets, including for rest parameters. To open a private StyxRPC channel in the worker,
 pass its `token` to `Channel(token)` while the issuing channel is alive.
 Use [`Channel.open`](AS3_CHANNEL_OPEN.md) to enroll by name.
 The worker sees scalar package globals and initialized scalar class fields

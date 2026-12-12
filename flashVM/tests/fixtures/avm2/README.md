@@ -467,6 +467,23 @@ flashvm_tests_avm2_media
 
 [E4X test](../../avm2_xml.cpp) · [Media test](../../avm2_media.cpp) · [Scalar ABC build example](../../../../fir/v1/doc/fir1_abc.md)
 
+## Tab navigation and loaded images
+
+The same build produces [TabMovie.as](demo/TabMovie.as) and
+[LoaderImageMovie.as](demo/LoaderImageMovie.as). Run the harness with the
+matching Tab and LoaderImage movies for each optimization option.
+It sends Tab in both directions and checks cancellation, explicit order
+and exclusion of a subtree. It also supplies a PNG and a truncated replacement
+through VFS. The image-enabled profile checks two RGBA pixels and the order
+of Loader events. The profile without image codecs checks the I/O error.
+[Host regression](../../avm2_tab_image.cpp)
+
+The [scalar operator fixture](scalar/operators.as) can be built through
+the IDE host driver with AS3 and `--swf9`. The unoptimized FWS and optimized
+CWS must print the same lines as [operators.txt](scalar/operators.txt).
+Pass each expected text and SWF pair to `flashvm_tests_avm2_scalar_build`.
+[FIR workflow](../../../../fir/v1/doc/fir1_abc.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

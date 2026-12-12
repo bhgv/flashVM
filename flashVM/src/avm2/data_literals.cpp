@@ -3,6 +3,7 @@
  * RU: Создавать литералы данных AVM2 и разрешать ключи нативных данных.
  */
 #include "activation.hpp"
+#include "data_literals.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "../core/object_root_scope.hpp"
@@ -104,7 +105,14 @@ FVM_Result Activation::construct_array(size_t count, const FVM_Value *args, FVM_
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::copy_arguments(size_t count, const FVM_Value *args, FVM_Value &out)
 {
-    FVM_Context *context = script_.context;
+    return packed_array(script_.context, script_.work, count, args, out);
+}
+
+
+/* [GC:] EN/RU: See data_literals.hpp. / См. data_literals.hpp. */
+FVM_Result packed_array(FVM_Context *context, FVM_ExecutionWorkScope &work, size_t count,
+                        const FVM_Value *args, FVM_Value &out)
+{
     FVM_Object *array = 0;
     FVM_Result status = fvm_array_create_like(context, 0, static_cast<unsigned long>(count), &array, true);
     if (status != FVM_OK)
@@ -114,7 +122,7 @@ FVM_Result Activation::copy_arguments(size_t count, const FVM_Value *args, FVM_V
     FVM_ObjectRootScope root(context, array);
     for (size_t i = 0; i < count; ++i)
     {
-        status = script_.work.step();
+        status = work.step();
         if (status == FVM_OK)
         {
             status = fvm_array_store_own(context, array, static_cast<unsigned long>(i), args[i]);

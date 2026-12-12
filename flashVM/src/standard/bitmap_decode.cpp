@@ -95,25 +95,60 @@ bool unpack(const char *text, size_t length, fvm_detail::vector<unsigned char> &
 }
 
 
-/* EN: Identify a complete image by signature and decode within the pixel budget.
- * RU: Определить формат по сигнатуре и декодировать в пределах бюджета пикселей. */
-FVM_Result decode(const unsigned char *bytes, size_t size, unsigned &width, unsigned &height, Image &image)
+/* EN: Dispatch a recognized format within the shared pixel budget.
+ * RU: Декодировать распознанный формат в пределах общего бюджета пикселей. */
+FVM_Result decode(FVM_BitmapImageFormat format, const unsigned char *bytes, size_t size,
+                  unsigned &width, unsigned &height, Image &image)
 {
     size_t limit = FVM_BITMAP_DECODE_RGBA_LIMIT;
+    switch (format)
+    {
+    case FVM_BITMAP_IMAGE_PNG:
+        return fvm_swf_decode_png(bytes, size, limit, &width, &height, &image.pixels);
+    case FVM_BITMAP_IMAGE_GIF:
+        return fvm_swf_decode_gif(bytes, size, limit, &width, &height, &image.pixels);
+    case FVM_BITMAP_IMAGE_JPEG:
+        return fvm_swf_decode_jpeg(bytes, size, limit, &width, &height, &image.pixels);
+    default:
+        return FVM_UNSUPPORTED;
+    }
+}
+
+
+/* [GC:] EN: Publish owned RGBA as a native BitmapData value.
+ * RU: Выдать RGBA как нативное значение BitmapData с собственными пикселями. */
+FVM_Result bitmap_data(FVM_Context *context, unsigned width, unsigned height, const Image &image, FVM_Value &out)
+{
+    fvm_detail::vector<unsigned char> pixels;
+    pixels.assign(image.pixels, image.pixels + static_cast<size_t>(width) * height * 4);
+    return fvm_bitmap_create_pixels(context, width, height, true, pixels, &out);
+}
+}
+
+
+/* EN/RU: See bitmap_decode.hpp. / См. bitmap_decode.hpp. */
+FVM_BitmapImageFormat fvm_bitmap_image_format(const unsigned char *bytes, size_t size)
+{
     if (size >= 8 && !std::memcmp(bytes, "\211PNG\r\n\032\n", 8))
     {
-        return fvm_swf_decode_png(bytes, size, limit, &width, &height, &image.pixels);
+        return FVM_BITMAP_IMAGE_PNG;
     }
-    if (size >= 6 && !std::memcmp(bytes, "GIF89a", 6))
+    if (size >= 6 && (!std::memcmp(bytes, "GIF87a", 6) || !std::memcmp(bytes, "GIF89a", 6)))
     {
-        return fvm_swf_decode_gif(bytes, size, limit, &width, &height, &image.pixels);
+        return FVM_BITMAP_IMAGE_GIF;
     }
-    if (size >= 2 && bytes[0] == 255 && bytes[1] == 216)
-    {
-        return fvm_swf_decode_jpeg(bytes, size, limit, &width, &height, &image.pixels);
-    }
-    return FVM_UNSUPPORTED;
+    return size >= 2 && bytes[0] == 255 && bytes[1] == 216 ? FVM_BITMAP_IMAGE_JPEG : FVM_BITMAP_IMAGE_UNKNOWN;
 }
+
+
+/* [GC:] EN/RU: See bitmap_decode.hpp. / См. bitmap_decode.hpp. */
+FVM_Result fvm_bitmap_decode_bytes(FVM_Context *context, FVM_BitmapImageFormat format,
+                                   const unsigned char *bytes, size_t size, FVM_Value &out)
+{
+    Image image;
+    unsigned width = 0, height = 0;
+    const FVM_Result result = decode(format, bytes, size, width, height, image);
+    return result == FVM_OK ? bitmap_data(context, width, height, image, out) : result;
 }
 
 
@@ -134,16 +169,15 @@ FVM_Result fvm_bitmap_decode(FVM_Context *context, FVM_Object *, unsigned argc,
         {
             return FVM_OK;
         }
+        const FVM_BitmapImageFormat format = fvm_bitmap_image_format(bytes.begin(), bytes.size());
         Image image;
         unsigned width = 0, height = 0;
-        FVM_Result result = decode(bytes.begin(), bytes.size(), width, height, image);
+        const FVM_Result result = decode(format, bytes.begin(), bytes.size(), width, height, image);
         if (result != FVM_OK)
         {
             return result == FVM_OUT_OF_MEMORY ? result : FVM_OK;
         }
-        fvm_detail::vector<unsigned char> pixels;
-        pixels.assign(image.pixels, image.pixels + (size_t)width * height * 4);
-        return fvm_bitmap_create_pixels(context, width, height, true, pixels, out);
+        return bitmap_data(context, width, height, image, *out);
     }
     catch (const std::bad_alloc &)
     {

@@ -24,6 +24,7 @@ enum
     ABC_FIND = 0x5d,         /* Resolve the trace receiver. / Найти получателя trace. */
     ABC_LOAD = 0x62,         /* Read local. / Прочитать локальную ячейку. */
     ABC_STORE = 0x63,        /* Write local. / Записать локальную ячейку. */
+    ABC_TO_INT = 0x73,       /* Normalize to signed32. / Нормализовать до signed32. */
     ABC_NUMBER = 0x75,       /* Convert to Number. / Привести к Number. */
     ABC_BOOL = 0x76,         /* Convert to Boolean. / Привести к Boolean. */
     ABC_NOT = 0x96,          /* Boolean negation. / Логическое отрицание. */
@@ -32,8 +33,18 @@ enum
     ABC_MUL = 0xa2,          /* Multiply. / Умножить. */
     ABC_DIV = 0xa3,          /* Divide. / Разделить. */
     ABC_REMAINDER = 0xa4,    /* Number remainder. / Остаток Number. */
+    ABC_SHIFT_LEFT = 0xa5,   /* Masked left shift. / Сдвиг влево с маской. */
+    ABC_SHIFT_RIGHT = 0xa6,  /* Masked signed right shift. / Знаковый сдвиг вправо. */
+    ABC_SHIFT_UNSIGNED = 0xa7, /* Masked unsigned shift. / Беззнаковый сдвиг. */
+    ABC_AND = 0xa8,          /* Intersection of signed32 operands. / Пересечение signed32. */
+    ABC_OR = 0xa9,           /* Union of signed32 operands. / Объединение signed32. */
+    ABC_XOR = 0xaa,          /* Exclusive-or of signed32 operands. / Исключающее ИЛИ signed32. */
+    ABC_LOOSE_EQUAL = 0xab,  /* Compare scalars with coercion. / Сравнить скаляры с приведением. */
     ABC_EQUAL = 0xac,        /* Compare without conversion. / Сравнить без приведения. */
     ABC_LESS = 0xad,         /* Numeric less-than. / Сравнение меньше. */
+    ABC_LESS_EQUAL = 0xae,   /* Ordered <=. / Упорядоченное <=. */
+    ABC_GREATER = 0xaf,      /* Ordered >. / Упорядоченное >. */
+    ABC_GREATER_EQUAL = 0xb0,/* Ordered >=. / Упорядоченное >=. */
     ABC_INT_ADD = 0xc5,      /* Signed32 wrapping add. / Сложение signed32. */
     ABC_INT_SUB = 0xc6,      /* Signed32 wrapping subtract. / Вычитание signed32. */
     ABC_INT_MUL = 0xc7,      /* Signed32 wrapping multiply. / Умножение signed32. */
@@ -109,9 +120,26 @@ static unsigned binary(FirOp op)
     case O_FMUL: return ABC_MUL;
     case O_FDIV: return ABC_DIV;
     case O_AS_MOD: return ABC_REMAINDER;
-    case O_LT: return ABC_LESS;
+    case O_AS_SHL: return ABC_SHIFT_LEFT;
+    case O_AS_SHR: return ABC_SHIFT_RIGHT;
+    case O_AS_USHR: return ABC_SHIFT_UNSIGNED;
+    case O_I32_AND:
+    case O_AS_BITAND: return ABC_AND;
+    case O_I32_OR:
+    case O_AS_BITOR: return ABC_OR;
+    case O_I32_XOR:
+    case O_AS_BITXOR: return ABC_XOR;
+    case O_LT:
+    case O_F64_LT:
+    case O_AS_LT: return ABC_LESS;
+    case O_F64_LE:
+    case O_AS_LE: return ABC_LESS_EQUAL;
+    case O_AS_GT: return ABC_GREATER;
+    case O_AS_GE: return ABC_GREATER_EQUAL;
+    case O_AS_EQ: return ABC_LOOSE_EQUAL;
     case O_EQ:
     case O_BOOL_EQ:
+    case O_F64_EQ:
     case O_STRING_EQ:
     case O_AS_STRICT_EQ: return ABC_EQUAL;
     default: return 0;
@@ -168,10 +196,12 @@ static int lower(FirAbcProgram *program, const FirInstruction *ins)
             local(code, ABC_STORE, ins->a);
             break;
         case O_NUMBER:
+        case O_TO_INT:
         case O_BOOL_NOT:
         case O_AS_TO_BOOLEAN:
             local(code, ABC_LOAD, ins->a);
-            fir_abc_byte(code, ins->op == O_NUMBER ? ABC_NUMBER : ins->op == O_BOOL_NOT ? ABC_NOT : ABC_BOOL);
+            fir_abc_byte(code, ins->op == O_NUMBER ? ABC_NUMBER : ins->op == O_TO_INT ? ABC_TO_INT :
+                         ins->op == O_BOOL_NOT ? ABC_NOT : ABC_BOOL);
             break;
         case O_TRACE:
             operand(code, ABC_FIND, FIR_ABC_TRACE_INDEX);

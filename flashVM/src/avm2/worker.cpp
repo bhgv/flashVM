@@ -300,7 +300,8 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
             outer.push_back(value);
         }
     }
-    FVM_Value args[FVM_WORKER_FUNCTION_INPUTS];
+    fvm_detail::vector<FVM_Value> args(program.arguments);
+    FVM_ValueVectorRootScope arguments_root(movie.owner, args);
     for (unsigned int i = 0; i < program.arguments; ++i)
     {
         const FVM_Result result = fvm_table_get_index(movie.owner, packet, i, &args[i]);
@@ -315,7 +316,7 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
     const fvm_detail::vector<FVM_Value> &scope = direct_static ? movie.classes[method.klass].scope : outer;
     const FVM_Value &receiver = direct_static ? scope.back() : script.global();
     return fvm_native_result(movie.owner, Activation::invoke(script, program.method, receiver,
-        program.arguments, args, limit, 0, out, scope.empty() ? 0 : scope.begin()), &out);
+        program.arguments, args.empty() ? 0 : args.begin(), limit, 0, out, scope.empty() ? 0 : scope.begin()), &out);
 }
 
 
@@ -474,7 +475,7 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
         }
         if (result == FVM_OK)
         {
-            result = program->input.write(owner, values);
+            result = program->input.write(owner, values, work);
         }
         if (result != FVM_OK)
         {

@@ -7,8 +7,8 @@
 
 All operands are numeric literals, so the adapter can select f64 operations.
 Strings, classes and dynamic source-language addition are rejected.
-The AS3 sample uses an explicitly limited numeric-to-AVM1 profile; ABC/AVM2
-emission is not implemented.
+The example below uses the numeric AVM1 profile. Use the same verified FIR
+with [fir1 abc](../../doc/fir1_abc.md) to build a SWF 9 for AVM2.
 
 From the repository root, after [building](../../README.md):
 
@@ -45,7 +45,7 @@ build/native-linker/swl link build/native-fir/demo.swf build/native-fir/demo.swo
 C API streams/buffers belong to the caller; FIR contains no VM structure pointers.
 Serialize parser calls; snapshot callbacks borrow IR until return. Optimization
 preserves trace/channel effects and source profiles; f64 is not rewritten with
-fast-math. AS3 does not emit ABC; Limbo lowers only i32 value(), without a general
-module/channel ABI. Cross-built compilers execute on their target machine.
+fast-math. The scalar AS3 frontend supports masked bit shifts, remainder and
+ordered Number comparisons on the ABC path. Cross-built compilers execute on their target machine.
 [Native/cross builds](../../../../BUILDING.md),
 [C tutorial combining all stages](../../../../linker/examples/ide/README.md).

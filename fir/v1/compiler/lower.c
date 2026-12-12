@@ -326,7 +326,7 @@ int source_binary(int left, int right, int op)
     source_numeric_identity(left);
     source_numeric_identity(right);
     result = serial++;
-    if (!integer_mode && op == '%')
+    if (!integer_mode && op == '%' && profile != FIR_AS3)
     {
         reject("remainder requires the Limbo int source profile");
     }
@@ -341,7 +341,7 @@ int source_binary(int left, int right, int op)
                 "    %%v%d: %s = %s.%s%s %%v%d, %%v%d\n",
                 result,
                 integer_mode ? "i32" : "f64",
-                integer_mode ? "i32" : "f64",
+                profile == FIR_AS3 && op == '%' ? "as" : (integer_mode ? "i32" : "f64"),
                 op == '+'   ? "add"
                 : op == '-' ? "sub"
                 : op == '/' ? "div"
@@ -364,7 +364,10 @@ int source_binary(int left, int right, int op)
  * This is compile-time lowering only, with no runtime owner or implicit coercion. */
 int source_integer_bits(int left, int right, int op)
 {
-    const char *spelling = op == '&'   ? "i32.and"
+    const int as3 = profile == FIR_AS3;
+    const char *spelling = as3 ? (op == '&' ? "as.bitand" : op == '|' ? "as.bitor" : op == '^' ? "as.bitxor" :
+                                 op == '<' ? "as.shl" : op == '>' ? "as.shr" : "as.ushr")
+                           : op == '&' ? "i32.and"
                            : op == '|' ? "i32.or"
                            : op == '^' ? "i32.xor"
                            : op == '<' ? "i32.shl.checked"
@@ -372,11 +375,11 @@ int source_integer_bits(int left, int right, int op)
     int result = serial++;
     source_numeric_identity(left);
     source_numeric_identity(right);
-    if (op != '&' && op != '|' && op != '^' && op != '<' && op != '>')
+    if (op != '&' && op != '|' && op != '^' && op != '<' && op != '>' && !(as3 && op == 'u'))
     {
         reject("unknown homogeneous int bit operator");
     }
-    if (profile != FIR_LIMBO || !integer_mode)
+    if (!as3 && (profile != FIR_LIMBO || !integer_mode))
     {
         reject("bit operations require the homogeneous Limbo int profile");
     }
@@ -386,8 +389,9 @@ int source_integer_bits(int left, int right, int op)
     }
     if (!failed)
     {
-        table_values[result] = T_I32;
-        fprintf(destination, "    %%v%d: i32 = %s %%v%d, %%v%d\n", result, spelling, left, right);
+        table_values[result] = as3 ? T_F64 : T_I32;
+        fprintf(destination, "    %%v%d: %s = %s %%v%d, %%v%d\n",
+                result, as3 ? "f64" : "i32", spelling, left, right);
         source_debug_event("binary", result, "", debug_scopes[scope_depth], scope_depth, location);
     }
     return result;
@@ -399,14 +403,15 @@ int source_integer_bits(int left, int right, int op)
 int source_integer_not(int value)
 {
     int minus = serial++;
-    if (profile != FIR_LIMBO || !integer_mode || serial > 1000)
+    const int as3 = profile == FIR_AS3;
+    if ((!as3 && (profile != FIR_LIMBO || !integer_mode)) || serial > 1000)
     {
         reject("int complement requires the Limbo int profile within the expression limit");
     }
     if (!failed)
     {
-        table_values[minus] = T_I32;
-        fprintf(destination, "    %%v%d: i32 = const.i32 -1\n", minus);
+        table_values[minus] = as3 ? T_F64 : T_I32;
+        fprintf(destination, "    %%v%d: %s\n", minus, as3 ? "f64 = const.f64 -1" : "i32 = const.i32 -1");
         source_debug_event("constant", minus, "", debug_scopes[scope_depth], scope_depth, location);
     }
     return source_integer_bits(value, minus, '^');
@@ -1187,10 +1192,11 @@ SourceCondition source_compare(int left, int right, SourceRelation relation)
     SourceCondition condition;
     int swap = relation == SOURCE_GREATER || relation == SOURCE_LESS_EQUAL;
     int equality = relation == SOURCE_EQUAL || relation == SOURCE_NOT_EQUAL;
+    const int real = result_real == 1 || profile == FIR_AS3;
     condition.value = serial++;
     condition.invert =
         relation == SOURCE_NOT_EQUAL || relation == SOURCE_LESS_EQUAL || relation == SOURCE_GREATER_EQUAL;
-    if (profile != FIR_LIMBO || serial > 1000)
+    if ((profile != FIR_LIMBO && profile != FIR_AS3) || serial > 1000)
     {
         reject("terminal comparisons require a bounded Limbo numeric profile");
     }
@@ -1205,7 +1211,7 @@ SourceCondition source_compare(int left, int right, SourceRelation relation)
             table_values[condition.value] = T_BOOL;
         }
     }
-    if (result_real == 1)
+    if (real)
     {
         /* Inverting < for >= would accept unordered values. Keep <= explicit,
          * swap only already evaluated operands, and invert equality only for !=. */
@@ -1219,10 +1225,10 @@ SourceCondition source_compare(int left, int right, SourceRelation relation)
                 "    %%v%d: bool = %s.%s %%v%d, %%v%d\n",
                 condition.value,
                 result_real == 2   ? "big"
-                : result_real == 1 ? "f64"
+                : real             ? "f64"
                                    : "i32",
                 equality           ? "eq"
-                : result_real == 1 ? (relation == SOURCE_LESS_EQUAL || relation == SOURCE_GREATER_EQUAL ? "le" : "lt")
+                : real             ? (relation == SOURCE_LESS_EQUAL || relation == SOURCE_GREATER_EQUAL ? "le" : "lt")
                                    : "lt.signed",
                 swap ? right : left,
                 swap ? left : right);
@@ -1243,7 +1249,7 @@ int source_numeric_relation(int left, int right, SourceRelation relation)
     {
         return 0;
     }
-    if (profile != FIR_LIMBO || source_table_profile())
+    if ((profile != FIR_LIMBO && profile != FIR_AS3) || source_table_profile())
     {
         reject("numeric condition expressions require the Limbo int/real profile");
         return 0;

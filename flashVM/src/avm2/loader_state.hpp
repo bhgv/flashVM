@@ -20,7 +20,8 @@ enum InfoSlot
     InfoListeners, /* Listener registrations ordered by their sequence. */
     InfoSequence,  /* Last assigned registration number. */
     InfoURL,       /* Counted URL of the current content, or null. */
-    InfoBytes      /* Length of the complete VFS buffer, or zero. */
+    InfoBytes,     /* Length of the complete VFS buffer, or zero. */
+    InfoType       /* Media type of the published content, or null. */
 };
 
 enum JobSlot

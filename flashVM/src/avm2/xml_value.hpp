@@ -82,6 +82,12 @@ class XmlOperation
     /* [GC:] EN: Escape a literal's operand for attribute or element content.
      * RU: Экранировать операнд литерала для атрибута или содержимого элемента. */
     FVM_Result escape(const FVM_Value &source, bool attribute, FVM_Value &out);
+
+
+    /* [GC:] EN: Set a simple attribute to assigned, or delete it and report success in out.
+     * RU: Записать простому атрибуту assigned либо удалить его с результатом в out. */
+    FVM_Result update_attribute(FVM_Object &value, const FVM_Value &name,
+                                const FVM_Value *assigned, FVM_Value &out);
 };
 }
 #endif

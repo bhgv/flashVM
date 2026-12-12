@@ -8,6 +8,7 @@
 #include "flashvm/value.h"
 
 struct FVM_WorkerValue; /* Detached graph or retained session record. */
+class FVM_ExecutionWorkScope;
 
 namespace fvm_avm2
 {
@@ -17,15 +18,7 @@ namespace fvm_avm2
  * RU: Владеть нативными записями одного запуска от захвата до join. */
 class WorkerInput
 {
-    struct Reference
-    {
-        unsigned long target;    /* Index of the placeholder in the detached array. */
-        unsigned long source;    /* Index of the first occurrence of the same reference. */
-        FVM_WorkerValue *record; /* One-use record, owned by the first occurrence only. */
-    };
-
-    FVM_WorkerValue *graph_;                 /* Copy of all ordinary values as a single graph. */
-    fvm_detail::vector<Reference> refs_;     /* Reference slots in ascending array order. */
+    FVM_WorkerValue *graph_; /* One detached graph with retained leases at any depth. */
 
     WorkerInput(const WorkerInput &);       /* Transit leases have one owner. */
     WorkerInput &operator=(const WorkerInput &);
@@ -44,11 +37,11 @@ class WorkerInput
 
     /* [GC:] EN: Snapshot rooted values on owner before starting the worker.
      * RU: Снять снимок удерживаемых values у владельца до запуска потока. */
-    FVM_Result write(FVM_Context *owner, const fvm_detail::vector<FVM_Value> &values);
+    FVM_Result write(FVM_Context *owner, const fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work);
 
 
-    /* [GC:] EN: Restore the array and bind each live reference once in the worker.
-     * RU: Восстановить массив и один раз подключить каждую живую ссылку в потоке. */
+    /* [GC:] EN: Restore the array, retaining repeated identities across the complete graph.
+     * RU: Восстановить массив с сохранением повторяющихся объектов во всём графе. */
     FVM_Result read(FVM_Context *worker, FVM_Value &out) const;
 };
 }

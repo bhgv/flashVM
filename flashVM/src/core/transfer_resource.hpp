@@ -20,13 +20,23 @@ bool fvm_transfer_uses_local_resource(FVM_Context *, FVM_Object *);
  * RU: Снять граф входа потока с таблицей ресурсов процесса. Освободить holds
  * после join или при ошибке запуска. */
 FVM_Result fvm_worker_input_write(FVM_Context *, const FVM_Value *, unsigned char **,
-    size_t *, const FVM_GraphSlotReader *, void **holds);
+    size_t *, const FVM_GraphSlotReader *, void **holds, bool use_session = true);
 
 /* EN/RU: Borrow holds while restoring / Заимствовать holds при восстановлении. */
 FVM_Result fvm_worker_input_read(FVM_Context *, const unsigned char *, size_t, void *holds, FVM_Value *);
 
 /* EN/RU: Release holds, including NULL / Освободить holds, включая NULL. */
 void fvm_worker_input_free(void *holds);
+
+
+/* [GC:] EN: Keep an explicit Ref in the active worker graph's private lease table.
+ * RU: Удержать явную Ref в закрытой таблице аренд графа потока. */
+FVM_Result fvm_transfer_capture_worker_ref(FVM_Context *context, FVM_Object *ref, unsigned long *token);
+
+
+/* [GC:] EN: Restore one Ref using the retained worker table and its slot token.
+ * RU: Восстановить Ref из удерживаемой таблицы потока по индексу token. */
+FVM_Result fvm_transfer_restore_worker_ref(FVM_Context *context, unsigned long token, FVM_Object **out);
 
 /* Capture transfer resource. */
 FVM_Result fvm_transfer_capture_resource(FVM_Context *, FVM_Object *, unsigned long *);

@@ -1,9 +1,11 @@
-# Load SWF through a VFS from AS3
+# Load SWF and images through a VFS from AS3
 
 [Русский](AVM2_SWF_LOADER.ru.md) · [AVM2 roadmap](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session)
 
 In FlashVM v0.2066, a `Loader` is a native display container that can hold
-one separately imported SWF. Add the container to the display list with
+one loaded object. FlashVM v0.2125 accepts PNG, JPEG and single-frame GIF
+through the same VFS route and publishes a Bitmap with BitmapData. The
+image build must include the corresponding native codec. Add the container with
 `addChild`, register listeners on `contentLoaderInfo`, and pass a
 `URLRequest` to `load`. The loader inherits the native display transforms
 of its ancestors. Each loaded AS3 movie starts with its own dictionary,
@@ -20,6 +22,7 @@ ABC domain and instance state. [Native display binding](../src/avm2/loader_value
 | `unload()` | Queues removal and returns void. It supersedes any pending load. The content is detached at the owner's next opportunity to handle the operation. |
 | `content`, `contentLoaderInfo` | Read the loaded display object or null, and the stable LoaderInfo. A loaded root's `loaderInfo` points to the same dispatcher while loaded. |
 | `LoaderInfo.content`, `loader`, `url`, `bytesLoaded`, `bytesTotal` | Read the current display object, the owning Loader, the requested or resolved path, and the two counts. A complete VFS buffer gives both counters its size. |
+| `LoaderInfo.contentType` | Media type of the loaded object, or null until publication and after unload. |
 
 Property and call dispatch runs through the same AVM2 handlers in the
 interpreter and JIT. `addChild` accepts a detached native clip. Loaded
@@ -32,9 +35,9 @@ content uses the Loader's own load and unload operations.
 | --- | --- |
 | `Event.OPEN` | The request is about to consult the VFS. |
 | `ProgressEvent.PROGRESS` | The complete buffer has arrived. Both counts describe this buffer. |
-| `Event.INIT` | The SWF has been imported as the Loader's child and its first frame has executed. |
+| `Event.INIT` | The Bitmap is attached, or the imported SWF child has executed its first frame. |
 | `Event.COMPLETE` | Initialization succeeded and listeners have left the load active. |
-| `IOErrorEvent.IO_ERROR` | The provider rejected the resource or FlashVM rejected its SWF data or native initialization. Read `text` for the diagnostic. An uncaught script exception follows the VM's host exception path. |
+| `IOErrorEvent.IO_ERROR` | The provider rejected the resource or FlashVM rejected its format, decoding or initialization. Read `text` for the diagnostic. An uncaught script exception follows the VM's host exception path. |
 | `Event.UNLOAD` | The previous content was removed by `unload` or before a replacement starts. At this point `content` is null. |
 
 `addEventListener(type, listener, useCapture = false, priority = 0, useWeakReference = false)`
@@ -67,9 +70,10 @@ take place on that owner. Pending requests, callbacks and fields are strong
 edges for the existing background collector.
 [SWF reader contract](../include/flashvm/swf.h) · [Styx adapter](../src/styxrpc/movie_load.c)
 
-This profile covers complete SWF buffers, target listener methods and VFS
-paths. The next steps cover additional Loader media and application-domain
-options, general display events and AS3 worker tasks.
+The source is a complete VFS buffer. The image decoder uses the shared
+4 MiB RGBA budget and releases the VFS borrow after processing. `loadBytes`,
+application-domain options and network progress remain open.
+[Native image import](../src/avm2/loader_content.cpp) · [Image regression](../tests/avm2_tab_image.cpp)
 [AVM2 roadmap](AVM2_ROADMAP.md)
 
 ## Reproduce the playback test
