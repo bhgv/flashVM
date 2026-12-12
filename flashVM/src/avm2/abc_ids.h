@@ -88,6 +88,8 @@
 #define FVM_AVM2_DISPLAY_CYCLE 2024 /* Inserting a parent into its own descendants. */
 #define FVM_AVM2_DISPLAY_NOT_CHILD 2025 /* Object is not directly owned by the container. */
 #define FVM_AVM2_DISPLAY_LOADER_MUTATION 2069 /* The Loader class owns its content list. */
+#define FVM_AVM2_FRAME_NOT_FOUND 2109 /* Unknown frame label, number or scene. */
+#define FVM_AVM2_EVENT_AT_TARGET 2U /* EventPhase.AT_TARGET. */
 #define FVM_AVM2_DISPLAY_PERCENT 100.0 /* Native scale and alpha storage uses percent. */
 #define FVM_AVM2_WRITE_ONLY_ERROR 1077    /* Read from a write-only property. */
 

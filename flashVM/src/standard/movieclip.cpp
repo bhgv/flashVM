@@ -71,6 +71,7 @@
 #include "../avm2/domain_resource.hpp"
 #include "../avm2/loader.hpp"
 #include "../avm2/scene.hpp"
+#include "../avm2/timeline.hpp"
 #include "flashvm/property.h"
 #include "flashvm/serialization.h"
 #include "flashvm/movieclip.h"
@@ -4040,7 +4041,13 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     }
     if (static_art(o))
     {
-        return fvm_textfield_pull(c, fvm_movieclip_text_field(o));
+        const FVM_Result pulled = fvm_textfield_pull(c, fvm_movieclip_text_field(o));
+        if (pulled != FVM_OK || !root_guard)
+        {
+            return pulled;
+        }
+        /* A script-visible leaf can listen even though it has no timeline. */
+        return fvm_avm2::dispatch_timeline(*o, *checked, 0, false, work, *root_guard);
     }
     if (depth > FVM_MOVIECLIP_ADVANCE_MAX_DEPTH)
     {
@@ -4100,7 +4107,8 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     /* Computation / Вычисление и обновление состояния. */
     field(data, "entered", entered);
     field(data, "playing", playing);
-    if (!entered.number || (playing.number && total > 1))
+    const bool entered_this_tick = !entered.number || (playing.number && total > 1);
+    if (entered_this_tick)
     {
         if (entered.number)
         {
@@ -4166,6 +4174,14 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
                     return r;
                 }
             }
+        }
+    }
+    if (root_guard)
+    {
+        r = fvm_avm2::dispatch_timeline(*o, *data, current, entered_this_tick, work, *root_guard);
+        if (r != FVM_OK)
+        {
+            return r;
         }
     }
     /* Retained onClipEvent(enterFrame) bytecode precedes the optional named handler.

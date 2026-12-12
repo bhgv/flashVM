@@ -12,4 +12,4 @@ new MovieClip()
 var clip:MovieClip = new MovieClip();
 ```
 
-[Родственный метод](Sprite.ru.md) · [Реализация](../../src/avm2/display_types.cpp)
+[Управление таймлайном](README.ru.md#таймлайн) · [Sprite](Sprite.ru.md) · [Реализация](../../src/avm2/display_types.cpp)

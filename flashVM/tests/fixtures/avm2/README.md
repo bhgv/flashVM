@@ -387,6 +387,18 @@ The test inserts a ClipDepth mask and two frames in memory. Pixel checks
 compare the chosen order, the mask and a move tag at the original depth.
 Without movie arguments the test checks a rejected and retried native transfer.
 
+## Building the timeline tests
+
+The same `build-graphics.sh` compiles two Flex optimization settings into
+`Timeline-true.swf` and `Timeline-false.swf` from [TimelineMovie.as](demo/TimelineMovie.as).
+Pass both movies to [flashvm_tests_avm2_timeline](../../avm2_timeline.cpp).
+It adds three frames and two labels in memory. It checks callback order,
+seeks by label and number, stopped playback, listener and script removal,
+playback after wrapping and callback lifetime
+across collection. With no movie arguments it runs raw ABC. A build with
+JIT checks that native code runs.
+[Timeline contract](../../../doc/avm2-display/README.md#timeline)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

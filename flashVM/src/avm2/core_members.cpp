@@ -249,7 +249,7 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return string_from_codes(count, args, out);
     }
-    if (has_display_method(key) && loader_instance(script_.context, DisplayContainerType, receiver))
+    if (has_display_method(key) && loader_instance(script_.context, DisplayObjectType, receiver))
     {
         return DisplayOperation(*this).call(*receiver.object, key, count, args, out);
     }

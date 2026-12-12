@@ -245,7 +245,10 @@ supports indexed insertion, transfer between containers, moves and swaps.
 Painting follows the AS3 index order. Timeline move tags and ClipDepth masks
 still address the authored slots. The regression exercises both orders on
 successive frames and checks a rejected transfer under the execution budget.
-Frame events remain pending.
+**In v0.2119**, [frame control, frame scripts and `ENTER_FRAME`](avm2-display/README.md#timeline)
+run on the native timeline. Raw ABC and two SWF 9 builds were checked on all
+six architectures. Scene names, Stage, input and propagation remain open.
+[SWF 9 completion stages](SWF9_COMPLETION.md)
 
 - Bind AS3 `DisplayObject`, `Sprite`, `MovieClip`, `Stage` and `Graphics` to the existing scene tree, timelines, geometry and rasterization. Add frame events, input, event phases, listener registration and removal. Expand graphics, text and sound against the SWF 9 matrix.
 - **Acceptance.** A document class draws a shape, changes it on `ENTER_FRAME` and responds to a click. Compare pixels and event order. A nested clip advances its own timeline. Unloaded listeners receive no further events.

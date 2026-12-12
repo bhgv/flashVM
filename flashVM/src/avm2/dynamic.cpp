@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
+#include "display_list.hpp"
 #include "graphics.hpp"
 #include "graphics_gradient.hpp"
 #include "matrix.hpp"
@@ -262,7 +263,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         const bool clip = display_matches(receiver.object, MovieClipType);
         const bool display = loader_instance(context, DisplayObjectType, receiver);
         present = named_member(movie, target.index, method_.lexical_class, public_key, AnyMember) ||
-            (display && (has_display_property(name, clip) || has_display_method(name)));
+            (display && (has_display_property(name, clip) || display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD));
         if (!present)
         {
             FVM_Value ignored;
@@ -306,7 +307,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     else if (loader_instance(context, DisplayObjectType, receiver))
     {
         present = has_display_property(name, display_matches(receiver.object, MovieClipType)) ||
-            (display_matches(receiver.object, DisplayContainerType) && has_display_method(name));
+            display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD;
     }
     else if (public_data(*receiver.object))
     {

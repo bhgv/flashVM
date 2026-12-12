@@ -9,6 +9,7 @@
 #include "graphics.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
+#include "timeline.hpp"
 #include "../avm1/display_property_ids.h"
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -66,7 +67,7 @@ unsigned int display_property(const FVM_Value &name, bool movieclip)
 bool has_display_property(const FVM_Value &name, bool movieclip)
 {
     return load_name(name, "parent") || load_name(name, "numChildren") || load_name(name, "loaderInfo") ||
-        load_name(name, "graphics") ||
+        load_name(name, "graphics") || (movieclip && load_name(name, "currentLabel")) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
 
@@ -75,6 +76,10 @@ bool has_display_property(const FVM_Value &name, bool movieclip)
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_Value &out)
 {
+    if (movieclip && load_name(name, "currentLabel"))
+    {
+        return read_frame_label(*clip, out);
+    }
     if (load_name(name, "graphics"))
     {
         return display_graphics(clip, out);
@@ -157,9 +162,9 @@ FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const 
     {
         return get_display_property(script.context, receiver.object, name, timeline, out);
     }
-    if (methods && display_matches(receiver.object, DisplayContainerType))
+    if (methods)
     {
-        const size_t arity = display_arity(name);
+        const size_t arity = display_arity(receiver.object, name);
         if (arity != FVM_AVM2_NO_METHOD)
         {
             return bind_core_method(script, receiver, name, arity, out);

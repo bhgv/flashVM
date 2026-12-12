@@ -29,6 +29,19 @@
 контексте фильма. Методы можно передавать как привязанные функции AS3.
 Loader управляет списком сам и отклоняет изменения из скрипта с Error № 2069.
 
+### Таймлайн
+
+[play](play.ru.md) · [stop](stop.ru.md) · [nextFrame](nextFrame.ru.md) · [prevFrame](prevFrame.ru.md) · [gotoAndPlay](gotoAndPlay.ru.md) · [gotoAndStop](gotoAndStop.ru.md) · [addFrameScript](addFrameScript.ru.md) · [currentLabel](currentLabel.ru.md)
+
+[addEventListener](addEventListener.ru.md) · [removeEventListener](removeEventListener.ru.md) · [hasEventListener](hasEventListener.ru.md)
+
+На каждом тике активного AVM2-клипа после размещения объектов и их конструкторов
+вызываются слушатели `Event.ENTER_FRAME`. При входе в кадр после слушателей
+выполняется его скрипт. Номер для перехода считается с единицы, индекс для
+скрипта — с нуля. Событие приходит и остановленному клипу. У него совпадают
+`target` и `currentTarget`, фаза равна 2. Сцены по имени и распространение
+событий ещё в плане. [Собираемый тест](../../tests/fixtures/avm2/README.ru.md#сборка-тестов-таймлайна)
+
 ### Graphics
 
 [beginFill](beginFill.ru.md) · [endFill](endFill.ru.md) · [clear](clear.ru.md) · [lineStyle](lineStyle.ru.md) · [moveTo](moveTo.ru.md) · [lineTo](lineTo.ru.md) · [curveTo](curveTo.ru.md) · [drawRect](drawRect.ru.md) · [drawRoundRect](drawRoundRect.ru.md) · [drawCircle](drawCircle.ru.md) · [drawEllipse](drawEllipse.ru.md)

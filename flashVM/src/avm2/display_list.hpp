@@ -13,7 +13,7 @@ class Activation; /* Caller owning the live operands and execution work. */
 
 /* EN: Return the exact formal count for a native method, or NO_METHOD.
  * RU: Вернуть точное число параметров нативного метода либо NO_METHOD. */
-size_t display_arity(const FVM_Value &name);
+size_t display_arity(FVM_Object *clip, const FVM_Value &name);
 
 
 /* EN: Convert AS3 operands and apply native display-list methods in their owning context.

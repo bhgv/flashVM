@@ -33,7 +33,7 @@ enum JobSlot
 enum EventSlot
 {
     EventId,     /* LoaderEvent value. */
-    EventTarget, /* LoaderInfo observer, retained with the event. */
+    EventTarget, /* Retained recipient of a target-phase event. */
     EventBytes,  /* Byte-count snapshot for progress. */
     EventText    /* Error message for ioError. */
 };
@@ -46,6 +46,7 @@ enum LoaderEvent
     LoadComplete, /* A successful load has finished. */
     LoadError,    /* Source or SWF could not be opened and initialized. */
     LoadUnload,   /* Former content has been removed. */
+    EnterFrame,   /* The active display object receives its frame tick. */
     LoadUnknown   /* No supported event matches. */
 };
 
@@ -106,5 +107,10 @@ FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t coun
  * RU: Доставить снимок события слушателям LoaderInfo с текущим бюджетом работы. */
 FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent event, size_t bytes, const char *text,
                             FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Deliver a target-phase frame event using the shared listener table.
+ * RU: Доставить событие кадра в фазе цели через общую таблицу слушателей. */
+FVM_Result dispatch_enter_frame(FVM_Object *listeners, FVM_Object *target, FVM_ExecutionWorkScope &work);
 }
 #endif

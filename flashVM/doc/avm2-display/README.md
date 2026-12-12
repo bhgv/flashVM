@@ -30,6 +30,19 @@ run synchronously within one movie context and are available as bound AS3
 functions. Loader manages its child list directly and rejects script
 mutations with Error #2069.
 
+### Timeline
+
+[play](play.md) · [stop](stop.md) · [nextFrame](nextFrame.md) · [prevFrame](prevFrame.md) · [gotoAndPlay](gotoAndPlay.md) · [gotoAndStop](gotoAndStop.md) · [addFrameScript](addFrameScript.md) · [currentLabel](currentLabel.md)
+
+[addEventListener](addEventListener.md) · [removeEventListener](removeEventListener.md) · [hasEventListener](hasEventListener.md)
+
+Each active AVM2 timeline tick delivers `Event.ENTER_FRAME` after placement
+and constructors. On frame entry, the frame script follows the listeners.
+Frame addresses start at one, while frame script indices start at zero.
+Stopped clips receive the event. The event has the same `target` and
+`currentTarget`, with phase 2. Named scenes and event propagation remain
+open. [Build the test movies](../../tests/fixtures/avm2/README.md#building-the-timeline-tests)
+
 ### Graphics
 
 [beginFill](beginFill.md) · [endFill](endFill.md) · [clear](clear.md) · [lineStyle](lineStyle.md) · [moveTo](moveTo.md) · [lineTo](lineTo.md) · [curveTo](curveTo.md) · [drawRect](drawRect.md) · [drawRoundRect](drawRoundRect.md) · [drawCircle](drawCircle.md) · [drawEllipse](drawEllipse.md)

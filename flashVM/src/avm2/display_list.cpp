@@ -9,6 +9,7 @@
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
+#include "timeline.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_order.hpp"
 #include "../standard/movieclip_scene.hpp"
@@ -245,17 +246,21 @@ FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object 
 
 
 /* EN/RU: See display_list.hpp. / См. display_list.hpp. */
-size_t display_arity(const FVM_Value &name)
+size_t display_arity(FVM_Object *clip, const FVM_Value &name)
 {
     const DisplayMethod *method = find_method(name);
-    return method ? (method->second == VoidType ? 1 : 2) : FVM_AVM2_NO_METHOD;
+    if (method && display_matches(clip, DisplayContainerType))
+    {
+        return method->second == VoidType ? 1 : 2;
+    }
+    return timeline_arity(name, display_matches(clip, MovieClipType));
 }
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 bool has_display_method(const FVM_Value &name)
 {
-    return find_method(name) != 0;
+    return find_method(name) != 0 || timeline_arity(name, true) != FVM_AVM2_NO_METHOD;
 }
 
 
@@ -265,7 +270,11 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
 {
     FVM_Context *context = clip.owner;
     const DisplayMethod *method = find_method(name);
-    if (!method || !display_matches(&clip, DisplayContainerType))
+    if (!method)
+    {
+        return TimelineOperation(frame_).call(clip, name, count, args, out);
+    }
+    if (!display_matches(&clip, DisplayContainerType))
     {
         return FVM_NOT_FOUND;
     }

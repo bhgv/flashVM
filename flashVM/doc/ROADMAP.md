@@ -25,6 +25,8 @@ typed accessors. Display objects retain their native timelines.
 [Наследование AS3](AVM2_INHERITANCE.ru.md) · [AS3 Loader](AVM2_SWF_LOADER.ru.md)
 
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
+[SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
+
 
 ## v0.2050 — Incremental desktop camera motion
 

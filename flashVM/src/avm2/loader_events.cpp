@@ -43,11 +43,11 @@ bool dispatch_before(const FVM_Value &a, const FVM_Value &b)
 }
 
 
-/* [GC:] EN: Construct a loader event retaining its target and immutable payload.
- * RU: Создать событие загрузчика с удерживаемой целью и неизменяемыми данными. */
-FVM_Result make_event(FVM_Object *info, LoaderEvent id, size_t bytes, const char *text, FVM_Object **out)
+/* [GC:] EN: Construct an event retaining its target and immutable payload.
+ * RU: Создать событие с удерживаемой целью и неизменяемыми данными. */
+FVM_Result make_event(FVM_Object *target, LoaderEvent id, size_t bytes, const char *text, FVM_Object **out)
 {
-    FVM_Context *context = info->owner;
+    FVM_Context *context = target->owner;
     FVM_Object *event = 0;
     FVM_Result result = fvm_object_create(context, &event);
     if (result != FVM_OK)
@@ -57,7 +57,7 @@ FVM_Result make_event(FVM_Object *info, LoaderEvent id, size_t bytes, const char
     FVM_ObjectRootScope root(context, event);
     event->resource_kind = FVM_RESOURCE_AVM2_LOAD_EVENT;
     event->indexed[EventId] = number(id);
-    event->indexed[EventTarget] = object(info);
+    event->indexed[EventTarget] = object(target);
     event->indexed[EventBytes] = number(static_cast<double>(bytes));
     if (text)
     {
@@ -186,9 +186,10 @@ FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t coun
 }
 
 
-/* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
-FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent id, size_t bytes, const char *text,
-                            FVM_ExecutionWorkScope &work)
+/* [GC:] EN: Snapshot and dispatch the matching callbacks at the supplied target.
+ * RU: Снять снимок подходящих обработчиков и вызвать их на заданной цели. */
+static FVM_Result dispatch(FVM_Object *info, FVM_Object *target, LoaderEvent id, size_t bytes, const char *text,
+                           FVM_ExecutionWorkScope &work)
 {
     FVM_Context *context = info->owner;
     fvm_detail::vector<FVM_Value> listeners;
@@ -207,7 +208,7 @@ FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent id, size_t bytes, const
     }
     std::sort(listeners.begin(), listeners.end(), dispatch_before);
     FVM_Object *event = 0;
-    FVM_Result result = make_event(info, id, bytes, text, &event);
+    FVM_Result result = make_event(target, id, bytes, text, &event);
     if (result != FVM_OK)
     {
         return result;
@@ -227,5 +228,20 @@ FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent id, size_t bytes, const
         }
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent id, size_t bytes, const char *text,
+                           FVM_ExecutionWorkScope &work)
+{
+    return dispatch(info, info, id, bytes, text, work);
+}
+
+
+/* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+FVM_Result dispatch_enter_frame(FVM_Object *listeners, FVM_Object *target, FVM_ExecutionWorkScope &work)
+{
+    return dispatch(listeners, target, EnterFrame, 0, 0, work);
 }
 }

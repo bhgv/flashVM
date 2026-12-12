@@ -3,6 +3,7 @@
  * RU: Создавать и читать значения AS3 Loader, URLRequest, LoaderInfo и событий.
  */
 #include "loader.hpp"
+#include "abc_ids.h"
 #include "scalar_classes.hpp"
 #include "../standard/date_calendar.hpp"
 #include "loader_state.hpp"
@@ -32,7 +33,7 @@ struct EventName
 
 const EventName Events[] = {
     {"open", "OPEN"}, {"progress", "PROGRESS"}, {"init", "INIT"}, {"complete", "COMPLETE"},
-    {"ioError", "IO_ERROR"}, {"unload", "UNLOAD"}
+    {"ioError", "IO_ERROR"}, {"unload", "UNLOAD"}, {"enterFrame", "ENTER_FRAME"}
 }; /* Same order as LoaderEvent. */
 
 
@@ -121,6 +122,10 @@ FVM_Result read_event(FVM_Context *context, FVM_Object *event, const FVM_Value &
     else if (load_name(name, "bubbles") || load_name(name, "cancelable"))
     {
         fvm_value_boolean(&out, 0);
+    }
+    else if (load_name(name, "eventPhase"))
+    {
+        out = number(FVM_AVM2_EVENT_AT_TARGET);
     }
     else if (id == LoadProgress && (load_name(name, "bytesLoaded") || load_name(name, "bytesTotal")))
     {

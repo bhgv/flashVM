@@ -12,4 +12,4 @@ Create a drawable timeline container with one empty frame and no children. The c
 var clip:MovieClip = new MovieClip();
 ```
 
-[Related API](Sprite.md) · [Implementation](../../src/avm2/display_types.cpp)
+[Timeline controls](README.md#timeline) · [Sprite](Sprite.md) · [Implementation](../../src/avm2/display_types.cpp)
