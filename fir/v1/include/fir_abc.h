@@ -17,6 +17,10 @@ extern "C" {
  * Ошибки компиляции не пишут данные. При ошибке вывода возможна неполная запись. */
 int fir_abc(FILE *output, FirModule *module, char *error, size_t capacity);
 
+/* EN: Emit the source filename and statement lines from marked FIR into ABC.
+ * RU: Записать в ABC имя исходника и строки операторов из размеченного FIR. */
+int fir_abc_debug(FILE *output, FirModule *module, const char *source, char *error, size_t capacity);
+
 #ifdef __cplusplus
 }
 #endif

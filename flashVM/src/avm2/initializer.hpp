@@ -28,6 +28,18 @@ struct Instruction
     size_t index;      /* Local register, branch, method or resolved property index. */
     size_t arguments;  /* Argument count, or linked class index for reference coercion. */
     FVM_Value literal; /* Scalar constant; string bytes are borrowed. */
+    unsigned int offset; /* Byte offset within the original ABC method body. */
+    unsigned int source; /* One-based movie source position, or zero. */
+};
+
+
+/* EN: Location encoded by ABC debugfile and debugline.
+ * RU: Положение из команд ABC debugfile и debugline. */
+struct SourceLocation
+{
+    FVM_Value file;    /* Counted filename borrowed from the movie's ABC. */
+    unsigned int line; /* One-based source line. */
+    unsigned int offset; /* Body offset of the debugline instruction. */
 };
 
 /* EN: Verified method in the flat instruction stream.
@@ -38,6 +50,9 @@ struct Method
     size_t klass;          /* Declaring class, or FVM_AVM2_NO_CLASS for script methods. */
     size_t first;          /* First instruction in the movie's stream. */
     size_t length;         /* Verified instruction count. */
+    const unsigned char *code; /* Borrowed immutable body in abc_bytes. */
+    size_t code_size;      /* Byte length of the original method body. */
+    FVM_Value name;        /* Optional counted debug name in abc_bytes. */
     size_t locals;         /* Number of local registers, including the receiver. */
     size_t stack;          /* Maximum operand stack. */
     size_t scopes;         /* Maximum local scope depth. */
@@ -293,6 +308,7 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::Method> methods;          /* Method slots grouped by ABC block. */
     fvm_detail::vector<fvm_avm2::Entry> entries;            /* Initializers in frame and script order. */
     fvm_detail::vector<fvm_avm2::Instruction> instructions;/* Contiguous verified instructions. */
+    fvm_detail::vector<fvm_avm2::SourceLocation> source_locations; /* Sparse ABC source positions. */
     fvm_detail::vector<fvm_avm2::ExceptionHandler> handlers; /* Ordered handlers grouped by method. */
     fvm_detail::vector<size_t> switch_targets;               /* Default and case indices of each switch. */
     fvm_detail::vector<fvm_avm2::Class> classes;             /* Authored display-backed classes. */

@@ -3,6 +3,7 @@
  * RU: Генерировать ABC для скалярных SSA-значений и проверенного потока FIR.
  */
 #include "abc_internal.h"
+#include "source_line.h"
 #include <string.h>
 
 
@@ -48,7 +49,9 @@ enum
     ABC_INT_ADD = 0xc5,      /* Signed32 wrapping add. / Сложение signed32. */
     ABC_INT_SUB = 0xc6,      /* Signed32 wrapping subtract. / Вычитание signed32. */
     ABC_INT_MUL = 0xc7,      /* Signed32 wrapping multiply. / Умножение signed32. */
-    ABC_GLOBAL = 0xd0        /* Read local zero. / Прочитать локальную ячейку 0. */
+    ABC_GLOBAL = 0xd0,       /* Read local zero. / Прочитать локальную ячейку 0. */
+    ABC_DEBUG_LINE = 0xf0,   /* Statement's authored line. / Строка исходного оператора. */
+    ABC_DEBUG_FILE = 0xf1    /* Source filename. / Имя исходника. */
 };
 
 
@@ -253,6 +256,10 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
 {
     fir_abc_byte(&program->code, ABC_GLOBAL);
     fir_abc_byte(&program->code, ABC_PUSH_SCOPE);
+    if (program->source_file)
+    {
+        operand(&program->code, ABC_DEBUG_FILE, program->source_file);
+    }
     for (int i = 0; i < module->count; ++i)
     {
         const FirInstruction *ins = &module->instructions[i];
@@ -264,7 +271,13 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
         {
             program->offsets[ins->block] = program->code.size;
         }
-        if (!lower(program, ins))
+        unsigned line = 0;
+        const int marked = program->source_file ? fir_source_line(module, ins, &line) : 0;
+        if (marked > 0)
+        {
+            operand(&program->code, ABC_DEBUG_LINE, line);
+        }
+        else if (marked < 0 || !lower(program, ins))
         {
             if (error && capacity)
             {

@@ -166,7 +166,7 @@ class Activation
 
     /* EN: Run the method through the current execution policy.
      * RU: Исполнить метод согласно текущему режиму исполнения. */
-    FVM_Result run(FVM_Value &out);
+    FVM_Result run(FVM_Value &out, unsigned int argc, const FVM_Value *argv);
 
 
     /* [GC:] EN: Convert receiver through public valueOf/toString and write a primitive to out.

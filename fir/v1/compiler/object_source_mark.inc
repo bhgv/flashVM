@@ -3,26 +3,19 @@
  * RU: Понижать служебную метку исходника в нейтральную пару Push/Pop AVM1.
  */
 
+#include "source_line.h"
+
 /* EN: Return one for a mark, zero for an ordinary instruction and -1 for a
  * malformed mark. Debug compilation owns these reserved FIR temporary names.
  * RU: Вернуть один для метки, ноль для обычной инструкции и -1 для ошибочной
  * метки. Имена этих временных значений зарезервированы отладочной сборкой. */
 static int source_mark(Bytes *actions, const FirModule *module, const FirInstruction *instruction)
 {
-    if (!actions->source_unit || instruction->op != O_STRING || instruction->result < 0 ||
-        strncmp(module->values[instruction->result].name, FVM_FIR_SOURCE_VALUE, sizeof(FVM_FIR_SOURCE_VALUE) - 1))
-    {
-        return 0;
-    }
-    const char *at = instruction->text;
     unsigned line = 0;
-    while (*at >= '0' && *at <= '9' && line <= FVM_AVM1_SOURCE_LINE_MAX)
+    const int marked = actions->source_unit ? fir_source_line(module, instruction, &line) : 0;
+    if (marked <= 0)
     {
-        line = line * 10 + (unsigned)(*at++ - '0');
-    }
-    if (*at || !line || line > FVM_AVM1_SOURCE_LINE_MAX)
-    {
-        return -1;
+        return marked;
     }
     char mark[FVM_AVM1_SOURCE_MARK_MAX];
     int size = snprintf(mark, sizeof(mark), FVM_AVM1_SOURCE_MARK "%u:%u:%u",

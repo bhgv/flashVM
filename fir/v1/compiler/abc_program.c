@@ -106,7 +106,7 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
 
 /* EN: Support one scalar FIR script and publish its complete ABC once assembled.
  * RU: Поддержать один скалярный скрипт FIR и выдать ABC после полной сборки. */
-int fir_abc(FILE *output, FirModule *module, char *error, size_t capacity)
+int fir_abc_debug(FILE *output, FirModule *module, const char *source, char *error, size_t capacity)
 {
     if (!output || !module || module->avm1_frame || module->avm1_asinc || module->avm1_worker_count)
     {
@@ -131,6 +131,10 @@ int fir_abc(FILE *output, FirModule *module, char *error, size_t capacity)
     }
     FirAbcBuffer file = {0};
     fir_abc_string(program, "trace");
+    if (source && *source)
+    {
+        program->source_file = fir_abc_string(program, source);
+    }
     int ok = fir_abc_lower(program, module, error, capacity);
     if (ok)
     {
@@ -154,4 +158,11 @@ int fir_abc(FILE *output, FirModule *module, char *error, size_t capacity)
     free(program->ints.data);
     free(program);
     return ok;
+}
+
+
+/* EN/RU: See fir_abc.h. / См. fir_abc.h. */
+int fir_abc(FILE *output, FirModule *module, char *error, size_t capacity)
+{
+    return fir_abc_debug(output, module, NULL, error, capacity);
 }

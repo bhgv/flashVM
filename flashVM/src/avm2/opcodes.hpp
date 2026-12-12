@@ -149,6 +149,7 @@ enum Opcode
     GetLocal3 = 0xd3,     /* Last fixed local read opcode. */
     SetLocal0 = 0xd4,     /* First fixed local write opcode. */
     SetLocal3 = 0xd7,     /* Last fixed local write opcode. */
+    Debug = 0xef,         /* Debugger local declaration. */
     DebugLine = 0xf0,     /* Source line marker. */
     DebugFile = 0xf1,     /* Source file marker. */
     GetPublicLate = 0x100, /* Verified public MultinameL read, outside the ABC opcode range. */

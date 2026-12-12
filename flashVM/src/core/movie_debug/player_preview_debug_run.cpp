@@ -9,6 +9,7 @@
 #include "../source_debug_view.h"
 #include "../crash_internal.hpp"
 #include "flashvm/property.h"
+#include "../../../../common/debug/abc_source.h"
 #include <cfloat>
 #include <cstdlib>
 #include <cstring>
@@ -117,10 +118,18 @@ void apply_point(Session &session)
     MoviePoint &point = session.movie.point;
     if (point.pending)
     {
-        point.status = point.enabled && point.condition_size ?
-            fvm_debug_set_source_condition(session.guest.context, point.unit, point.line, point.condition,
-                point.condition_size) :
-            fvm_debug_set_source_breakpoint(session.guest.context, point.unit, point.line, point.enabled);
+        if (session.movie.symbols.empty() && session.movie.start_at_source && point.unit == 1)
+        {
+            point.status = point.enabled && point.condition_size ? FVM_UNSUPPORTED :
+                fvm_debug_set_abc_source_breakpoint(session.guest.context, FVM_ABC_IDE_SOURCE, point.line, point.enabled);
+        }
+        else
+        {
+            point.status = point.enabled && point.condition_size ?
+                fvm_debug_set_source_condition(session.guest.context, point.unit, point.line, point.condition,
+                    point.condition_size) :
+                fvm_debug_set_source_breakpoint(session.guest.context, point.unit, point.line, point.enabled);
+        }
         point.pending = false;
         ++point.ack;
     }
@@ -236,6 +245,12 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     movie.sample = copied;
     movie.watch.pending = 0;
     movie.source_unit = mapped ? source.module_id : 0;
+    if (mapped && !movie.source_unit && movie.symbols.empty() && movie.start_at_source &&
+        source.source_size == sizeof(FVM_ABC_IDE_SOURCE) - 1 &&
+        !std::memcmp(source.source, FVM_ABC_IDE_SOURCE, source.source_size))
+    {
+        movie.source_unit = 1;
+    }
     movie.source_line = mapped ? source.line : 0;
     movie.command = MovieIdle;
     copy_trace(session);

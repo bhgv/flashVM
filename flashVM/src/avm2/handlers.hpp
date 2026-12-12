@@ -9,6 +9,7 @@
 
 namespace fvm_avm2
 {
+class DebugFrame;
 
 
 /* [GC:] EN: Borrow the live activation and its already rooted registers and stacks.
@@ -17,6 +18,7 @@ struct Invocation : FVM_JitInvocation
 {
     Activation &activation;       /* Borrowed frame for the synchronous invocation. */
     const Instruction *operations;/* Start of the verified method. */
+    DebugFrame *diagnostic;         /* Optional linked source and register frame. */
     size_t next;                   /* Next verified instruction or native continuation. */
 
 

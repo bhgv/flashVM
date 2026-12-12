@@ -28,6 +28,31 @@ recvref(port: ref RecordPort): ref Table
 }
 
 
+# EN: Check the cancellation handshake before accepting the next live cell.
+# RU: Проверить обмен при отмене перед приёмом следующей живой ячейки.
+recvcancelled(port: ref RecordPort): ref Table
+{
+    pick msg := port.recv() {
+    Reference =>
+        return msg.target;
+    Textval =>
+        if (msg.value == "cancel-worker") {
+            pick answer := port.recv() {
+            Textval =>
+                if (answer.value != "worker-cancelled") {
+                    raise "wrong cancellation acknowledgement";
+                }
+            * =>
+                raise "missing cancellation acknowledgement";
+            }
+            port.send(ref RecordMessage.Boolval(1));
+            return recvref(port);
+        }
+    }
+    raise "expected a cell or worker cancellation request";
+}
+
+
 # EN: Accept the old scalar reply or supply the live enumeration operands on request.
 # RU: Принять прежний скалярный ответ или по запросу выдать живые операнды перечисления.
 recvupdated(port: ref RecordPort): ref Table
@@ -41,7 +66,7 @@ recvupdated(port: ref RecordPort): ref Table
             extra_view := extra.view();
             extra.close();
             port.send(ref RecordMessage.Reference(extra_view));
-            returned := recvref(port);
+            returned := recvcancelled(port);
             if (extra_view.asreal() != 14.0 || returned.asreal() != 14.0) {
                 raise "second Limbo cell did not cross the worker graph";
             }

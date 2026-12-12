@@ -44,6 +44,16 @@ package bridge
             return packet;
         }
 
+        // EN: Enroll the worker independently and enter a receive with no queued message.
+        // RU: Подключить поток независимо и начать чтение, пока сообщений в очереди нет.
+        public static function awaitPacket(ready:Ref):*
+        {
+            var input:Channel = Channel.open("/avm2-cells");
+            input.send("cancel-worker");
+            ready.value = true;
+            return input.recv();
+        }
+
 
         // EN: Acknowledge the worker's write from the owner with its original lease.
         // RU: Подтвердить запись потока со стороны владельца с исходной ссылкой.

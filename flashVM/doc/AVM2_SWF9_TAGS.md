@@ -25,3 +25,6 @@ Admitting a tag and rendering its content have separate requirements.
 ABC checks and Player 9 APIs have their own coverage in the
 [AVM2 roadmap](AVM2_ROADMAP.md). For byte layouts see the
 [SWF File Format Specification](https://open-flash.github.io/mirrors/swf-spec-19.pdf).
+
+The [ABC debugger](AVM2_SOURCE_DEBUG.md) verifies source records in DoABC in both engines.
+The [Loader memory tests](AVM2_SWF_LOADER.md) cover FWS, CWS and the bitmap codec profile.

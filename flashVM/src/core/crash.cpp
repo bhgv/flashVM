@@ -235,7 +235,7 @@ void location(FVM_Context *c, const FVM_CrashActivation &a, SavedFrame &out)
     }
     unsigned long nearest = 0;
     bool found = false;
-    for (size_t i = 0; i < c->debug_locations.size(); ++i)
+    for (size_t i = 0; !a.embedded_source && i < c->debug_locations.size(); ++i)
     {
         const FVM_SourceLocation &m = c->debug_locations[i];
         bool match = a.name ? m.function == *a.name : m.function.empty();
@@ -247,15 +247,18 @@ void location(FVM_Context *c, const FVM_CrashActivation &a, SavedFrame &out)
             out.line = m.line;
         }
     }
-    if (!found && !a.external && c->crash.symbols)
+    if (!found && !a.external)
     {
         FVM_DebugSourcePosition position;
         if (fvm_debug_frame_source(c, &a, out.offset, &position, true) == FVM_OK)
         {
             out.source = fvm_detail::string(position.source, position.source_size);
             out.line = position.line;
-            out.source_line = fvm_detail::string(position.line_text, position.line_size);
-            out.source_available = true;
+            if (position.line_text)
+            {
+                out.source_line = fvm_detail::string(position.line_text, position.line_size);
+                out.source_available = true;
+            }
         }
     }
 }
@@ -445,6 +448,9 @@ FVM_CrashScope::FVM_CrashScope(FVM_Context *c,
     frame_.block_origin = block_origin;
     frame_.source_origin = FVM_SWD_ORIGIN_PENDING;
     frame_.source_image = 0;
+    frame_.source_data = 0;
+    frame_.embedded_source = 0;
+    frame_.source_mark = false;
     frame_.argc = argc;
     frame_.argv = argv;
     frame_.activation = activation;
@@ -511,10 +517,7 @@ FVM_CrashScope::~FVM_CrashScope()
     }
     if (linked_)
     {
-        if (context_->crash.symbols)
-        {
-            fvm_debug_source_frame_finished(context_, &frame_);
-        }
+        fvm_debug_source_frame_finished(context_, &frame_);
         context_->crash.active = frame_.previous;
     }
 }

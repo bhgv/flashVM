@@ -316,7 +316,7 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
             return result;
         }
     }
-    return activation.run(out);
+    return activation.run(out, static_cast<unsigned int>(count), args);
 }
 
 

@@ -68,6 +68,10 @@ Pass the resulting `StaticCellMovie.swf` to the [paired harness](../../avm2_cell
 as `--interface-movie`. Run with and without `--jit` and `--tcp` to
 exercise both execution engines and transports.
 
+Use `--cancel` with the current static fixture. After the mixed argument
+and result checks, a worker waits on its own channel enrollment. The owner
+cancels it, receives the peer's next value and returns the original leases.
+
 ## Text cell fixture
 
 [TextCellMovie.as](bridge/TextCellMovie.as) reads a Limbo-owned string through

@@ -15,6 +15,7 @@ size_t plan_size(const FVM_AVM2Movie &movie)
     return movie.abc_blocks.size() * sizeof(FVM_AVM2BlockImage) +
         movie.entries.size() * sizeof(Entry) + movie.methods.size() * sizeof(Method) +
         movie.instructions.size() * sizeof(Instruction) + movie.parameters.size() * sizeof(Parameter) +
+        movie.source_locations.size() * sizeof(SourceLocation) +
         movie.slots.size() * sizeof(Slot) + movie.properties.size() * sizeof(Property) +
         movie.classes.size() * sizeof(Class) + movie.class_bytes + movie.member_names.size() * sizeof(TraitKey) +
         movie.fields.size() * sizeof(ClassField) + movie.activation_slots.size() * sizeof(ActivationSlot) +
@@ -30,6 +31,10 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
     FVM_AVM2Movie &movie = linker.movie;
     const size_t limit = linker.limit;
     const FVM_ABCMethod &encoded = block.signatures[index];
+    if (encoded.name >= block.constants.strings.size())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     if (encoded.flags & ~(FVM_ABC_METHOD_OPTIONAL | FVM_ABC_METHOD_NAMES |
                           FVM_ABC_METHOD_ACTIVATION | FVM_ABC_METHOD_ARG_LOCAL))
     {
@@ -41,6 +46,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
         return FVM_OUT_OF_MEMORY;
     }
     Method &method = movie.methods[block.base + index];
+    method.name = block.constants.strings[encoded.name];
     FVM_Result result = resolve_type(linker, block, encoded.return_type, method.result, method.result_class);
     if (result != FVM_OK)
     {

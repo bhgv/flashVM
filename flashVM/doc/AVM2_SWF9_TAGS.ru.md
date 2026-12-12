@@ -25,3 +25,6 @@
 Для проверок ABC и API Player 9 есть отдельные разделы
 [плана AVM2](AVM2_ROADMAP.ru.md). Двоичная раскладка описана в
 [спецификации формата SWF](https://open-flash.github.io/mirrors/swf-spec-19.pdf).
+
+[Отладчик ABC](AVM2_SOURCE_DEBUG.ru.md) проверяет позиции в DoABC в обоих режимах.
+[Загрузка из памяти](AVM2_SWF_LOADER.ru.md) проверяет FWS, CWS и профиль с декодерами изображений.

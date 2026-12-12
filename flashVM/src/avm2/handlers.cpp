@@ -3,6 +3,8 @@
  * RU: Предоставить адаптеры инструкций с ABI C интерпретатору и нативным генераторам.
  */
 #include "handlers.hpp"
+#include "debug_frame.hpp"
+#include "../jit/mode_internal.hpp"
 #include <new>
 
 namespace fvm_avm2
@@ -11,7 +13,7 @@ namespace fvm_avm2
 
 /* EN/RU: See handlers.hpp. / См. handlers.hpp. */
 Invocation::Invocation(Activation &frame, FVM_Context *owner, const Instruction *instructions)
-    : FVM_JitInvocation(), activation(frame), operations(instructions), next(0)
+    : FVM_JitInvocation(), activation(frame), operations(instructions), diagnostic(0), next(0)
 {
     context = owner;
     fvm_value_undefined(&result);
@@ -48,14 +50,23 @@ FVM_Result execute(FVM_JitInvocation *frame, unsigned int index,
     Invocation &state = *static_cast<Invocation *>(frame);
     try
     {
+        const Instruction &ins = state.operations[index];
+        state.next = (size_t)index + 1;
+        if (state.diagnostic)
+        {
+            state.diagnostic->locate(ins);
+        }
         const bool poll = (state.steps++ & FVM_JIT_POLL_MASK) == 0;
-        const FVM_Result result = state.activation.checkpoint(poll);
+        FVM_Result result = state.activation.checkpoint(poll);
+        if (result == FVM_OK && state.diagnostic)
+        {
+            result = fvm_debug_breakpoint_poll(state.context, 0);
+        }
         if (result != FVM_OK)
         {
             return result;
         }
-        state.next = (size_t)index + 1;
-        return operation(state, state.operations[index]);
+        return operation(state, ins);
     }
     catch (const std::bad_alloc &)
     {

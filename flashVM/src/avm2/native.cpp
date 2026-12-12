@@ -3,6 +3,7 @@
  * RU: Преобразовать проверенные методы AVM2 через общий нативный генератор.
  */
 #include "handlers.hpp"
+#include "debug_frame.hpp"
 #include "../jit/mode_internal.hpp"
 #include <cstring>
 #include <new>
@@ -23,6 +24,7 @@ namespace fvm_avm2
 
 namespace
 {
+typedef FVM_Result (*EntryPoint)(FVM_JitInvocation *); /* Shared native call-plan entry. */
 
 
 /* EN: Test a continuation entry without executing any preceding ABC instruction.
@@ -151,17 +153,56 @@ FVM_Result select_native(FVM_AVM2Movie &movie, Method &method, const Instruction
     method.jit_attempted = result != FVM_OUT_OF_MEMORY;
     return result == FVM_OUT_OF_MEMORY ? result : FVM_OK;
 }
+
+
+/* [GC:] EN: Execute or resume a single rooted invocation using its selected engine.
+ * RU: Выполнить или продолжить один кадр с корнями в выбранном режиме. */
+FVM_Result run_body(Invocation &state, EntryPoint entry, FVM_Value &out)
+{
+    FVM_ExecutionStats &stats = state.context->execution_mode.stats;
+    if (!entry)
+    {
+        ++stats.interpreter_entries;
+    }
+    while (!state.returned)
+    {
+        const size_t pc = state.next;
+        FVM_Result result;
+        if (entry)
+        {
+            ++stats.native_entries;
+            result = entry(&state);
+        }
+        else
+        {
+            result = instruction_handler(state.operations[pc].opcode)(&state, static_cast<unsigned int>(pc));
+        }
+        if (result == FVM_EXCEPTION)
+        {
+            result = state.activation.handle_exception(state);
+        }
+        if (result != FVM_OK)
+        {
+            if (state.diagnostic)
+            {
+                fvm_crash_failure(state.context, result);
+            }
+            return result;
+        }
+    }
+    out = state.result;
+    return FVM_OK;
+}
 }
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::run(FVM_Value &out)
+FVM_Result Activation::run(FVM_Value &out, unsigned int argc, const FVM_Value *argv)
 {
     FVM_Context *context = script_.context;
     const Instruction *operations = script_.movie.instructions.begin() + method_.first;
     Invocation state(*this, context, operations);
     FVM_ExecutionStats &stats = context->execution_mode.stats;
-    typedef FVM_Result (*EntryPoint)(FVM_JitInvocation *);
     EntryPoint entry = 0;
     if (fvm_execution_effective_mode(context) == FVM_EXECUTION_JIT)
     {
@@ -179,33 +220,12 @@ FVM_Result Activation::run(FVM_Value &out)
             ++stats.fallbacks;
         }
     }
-    if (!entry)
+    if (!DebugFrame::enabled(context))
     {
-        ++stats.interpreter_entries;
+        return run_body(state, entry, out);
     }
-    while (!state.returned)
-    {
-        const size_t pc = state.next;
-        FVM_Result result;
-        if (entry)
-        {
-            ++stats.native_entries;
-            result = entry(&state);
-        }
-        else
-        {
-            result = instruction_handler(operations[pc].opcode)(&state, static_cast<unsigned int>(pc));
-        }
-        if (result == FVM_EXCEPTION)
-        {
-            result = handle_exception(state);
-        }
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    out = state.result;
-    return FVM_OK;
+    DebugFrame diagnostic(context, script_.movie, method_, locals_.begin(), argc, argv, entry ? method_.native : 0);
+    state.diagnostic = diagnostic.active() ? &diagnostic : 0;
+    return run_body(state, entry, out);
 }
 }

@@ -1007,6 +1007,13 @@ void source_language(int limbo)
 }
 
 
+/* EN/RU: See lower.h. / См. lower.h. */
+int source_as3_profile(void)
+{
+    return profile == FIR_AS3;
+}
+
+
 /* Unary minus is multiplication by -1: unlike 0-x this preserves AS -0. */
 int source_negate(int value)
 {
@@ -1032,6 +1039,11 @@ int source_negate(int value)
 /* Enforce AS3-only constants and retain their immutability in flat AS scope. */
 void source_declare(int name, int value, int constant)
 {
+    if (profile == FIR_AS3 && scope_depth)
+    {
+        reject("declare scalar AS3 bindings before entering an if or while body");
+        return;
+    }
     if (constant && profile != 3)
     {
         reject("const declaration requires AS3 profile");
@@ -1662,7 +1674,11 @@ SourceCondition source_table_truth(int value)
     SourceCondition condition;
     condition.value = failed ? 0 : value;
     condition.invert = 0;
-    if (!failed && table_values[value] != T_BOOL)
+    if (!failed && profile == FIR_AS3 && table_values[value] != T_BOOL)
+    {
+        condition.value = table_operation(T_BOOL, "as.to_boolean", value, -1);
+    }
+    else if (!failed && table_values[value] != T_BOOL)
     {
         reject("table condition requires a comparison or membership bool");
     }

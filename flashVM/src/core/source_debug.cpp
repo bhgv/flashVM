@@ -371,6 +371,7 @@ extern "C" FVM_Result fvm_debug_clear_symbols(FVM_Context *c)
     }
     fvm_debug_symbols_destroy(c->crash.symbols);
     c->crash.symbols = 0;
+    fvm_debug_source_step_clear(c);
     return FVM_OK;
 }
 

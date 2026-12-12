@@ -5,6 +5,9 @@ package flashvm
 {
     public final class Task
     {
+        // EN: Request cancellation without blocking. RU: Запросить отмену без ожидания.
+        public native function cancel():void;
+
         // EN: Schedule callback on the launching context after this task completes.
         // RU: Запланировать callback в контексте запуска после завершения задачи.
         public native function onDone(callback:Function):void;

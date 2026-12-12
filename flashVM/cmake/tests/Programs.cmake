@@ -107,6 +107,8 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_text" OR
               target STREQUAL "flashvm_tests_avm2_xml" OR
               target STREQUAL "flashvm_tests_avm2_tab_image" OR
+              target STREQUAL "flashvm_tests_avm2_loader_bytes" OR
+              target STREQUAL "flashvm_tests_avm2_source_debug" OR
               target STREQUAL "flashvm_tests_avm2_scalar_build" OR
               target STREQUAL "flashvm_examples_frontends_headless_main" OR
               target STREQUAL "flashvm_tests_avm1_local_connection_ipc" OR

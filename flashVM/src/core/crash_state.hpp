@@ -16,6 +16,21 @@ struct FVM_DebugImportedImage;
 /* Release symbol bytes through their defining implementation. */
 void fvm_debug_symbols_destroy(FVM_DebugSymbols *);
 
+/* EN: Track source stepping across SWD and embedded ABC frames.
+ * RU: Сохранять состояние шага по исходнику между кадрами SWD и ABC. */
+struct FVM_SourceStep
+{
+    const FVM_CrashActivation *frame; /* The origin, cleared as it leaves the chain. */
+    const char *path;                 /* Borrowed filename while frame is live. */
+    size_t path_size;                 /* Counted filename length. */
+    unsigned long module, line;       /* The catalog ID if available and original source line. */
+    unsigned int depth;               /* Deepest script call considered. */
+    bool armed;                       /* Wait for another mapped action. */
+
+    FVM_SourceStep() : frame(0), path(0), path_size(0), module(0), line(0), depth(0), armed(false)
+    {
+    }
+};
 
 /* Report storage contains copied bytes only, never untraced managed references. */
 struct FVM_CrashState
@@ -32,6 +47,7 @@ struct FVM_CrashState
     FVM_CrashHandler handler;      /* Borrowed synchronous debugger callback. */
     void *userdata;                /* Borrowed host debugger state. */
     FVM_CrashActivation *active;   /* Stack-owned links, valid only during execution. */
+    FVM_SourceStep source_step;    /* Owner-local position for the pending source step. */
     FVM_CrashReport *report;       /* Owned immutable copied postmortem data. */
     bool busy;                     /* Prevent callback/report recursion. */
     bool propagating;              /* Preserve the deepest report during one error unwind. */

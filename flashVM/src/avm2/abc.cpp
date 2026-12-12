@@ -71,7 +71,7 @@ bool method(FVM_ABCReader &reader, FVM_ABCMethod &out)
         return false;
     }
     out.parameter_types = reader.offset();
-    if (!reader.numbers(out.parameters + 1) || !reader.byte(out.flags))
+    if (!reader.numbers(out.parameters) || !reader.number(out.name) || !reader.byte(out.flags))
     {
         return false;
     }

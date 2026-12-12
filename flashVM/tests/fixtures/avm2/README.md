@@ -482,7 +482,19 @@ The [scalar operator fixture](scalar/operators.as) can be built through
 the IDE host driver with AS3 and `--swf9`. The unoptimized FWS and optimized
 CWS must print the same lines as [operators.txt](scalar/operators.txt).
 Pass each expected text and SWF pair to `flashvm_tests_avm2_scalar_build`.
-[FIR workflow](../../../../fir/v1/doc/fir1_abc.md)
+[FIR workflow](../../../../fir/v1/doc/fir1_abc.md)## Memory Loader and source debugging
+
+Run [build-loader-bytes.sh](build-loader-bytes.sh) with an output directory
+and the Flex environment used above. Pass the resulting
+`LoaderBytes-true.swf` and `LoaderBytes-false.swf` to
+[`flashvm_tests_avm2_loader_bytes`](../../avm2_loader_bytes.cpp).
+
+Build [DebugMovie.as](demo/DebugMovie.as) with Flex debug information.
+Compile [compile-debug.b](scalar/compile-debug.b) with the DisVM Limbo
+compiler and run it alongside [control.as](scalar/control.as).
+It emits the SWF 9 bytes as hex through the native compiler service.
+Pass the Flex and decoded DisVM movies to
+[`flashvm_tests_avm2_source_debug`](../../avm2_source_debug.cpp).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

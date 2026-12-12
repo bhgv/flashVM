@@ -235,6 +235,8 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     const size_t temporary = slots * sizeof(FVM_Value) + body.code_size * width;
     FVM_ABCReader reader(body.code, body.code_size, 0);
     fvm_detail::vector<Record> records;
+    size_t file = 0;
+    unsigned int source = 0;
     while (reader.offset() < body.code_size)
     {
         Record record;
@@ -252,6 +254,39 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
         {
             method.outer_required = record.op.index + 1;
         }
+        if (record.op.opcode == DebugFile)
+        {
+            if (file != record.op.index)
+            {
+                file = record.op.index;
+                source = 0;
+            }
+            record.op.opcode = Nop;
+        }
+        else if (record.op.opcode == DebugLine)
+        {
+            if (!file || !record.op.index)
+            {
+                source = 0;
+            }
+            else
+            {
+                const size_t retained = plan_size(movie);
+                if (retained > linker.limit || temporary > linker.limit - retained ||
+                    sizeof(SourceLocation) > linker.limit - retained - temporary)
+                {
+                    return FVM_OUT_OF_MEMORY;
+                }
+                SourceLocation location;
+                location.file = block.constants.strings[file];
+                location.line = static_cast<unsigned int>(record.op.index);
+                location.offset = record.op.offset;
+                movie.source_locations.push_back(location);
+                source = static_cast<unsigned int>(movie.source_locations.size());
+            }
+            record.op.opcode = Nop;
+        }
+        record.op.source = source;
         records.push_back(record);
     }
     const FVM_Result flow = link_control_flow(linker, block, body, method, records, temporary);
@@ -299,6 +334,8 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     }
     method.first = movie.instructions.size();
     method.length = records.size();
+    method.code = body.code;
+    method.code_size = body.code_size;
     method.locals = body.local_count;
     method.stack = body.max_stack;
     method.scopes = local_scopes;

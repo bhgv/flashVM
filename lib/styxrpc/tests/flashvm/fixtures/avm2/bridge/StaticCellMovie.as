@@ -15,6 +15,8 @@ package bridge
     {
         private static var local:Ref;  // Independently writable cell that stays in FlashVM.
         private static var other:Ref;  // Second imported lease, separate from the package alias.
+        private static var waiting:Task; // Worker blocked on a separate channel enrollment.
+        private static var ready:Ref;    // Live signal after the peer receives the request.
 
         // EN: Publish a local cell, then pass the imported lease to the owner callback.
         // RU: Опубликовать локальную ячейку и передать импортированную аренду вызову владельца.
@@ -71,7 +73,43 @@ package bridge
             {
                 throw "returned local lease no longer points at the original cell";
             }
-            StaticCellRelay.wire.send(packet[1][0]);
+            ready = new Ref(false);
+            waiting = Async.run(StaticCellRelay.awaitPacket, ready);
+            waiting.onDone(workerCancelled);
+            setTimeout(cancelWait, 20);
+        }
+
+
+        // EN: Cancel only after the worker has reached the paired request.
+        // RU: Отменить только после того, как поток дошёл до парного запроса.
+        private static function cancelWait():void
+        {
+            if (ready.value)
+            {
+                waiting.cancel();
+            }
+            else
+            {
+                setTimeout(cancelWait, 20);
+            }
+        }
+
+
+        // EN: Check that the owner's enrollment still carries the next peer message.
+        // RU: Проверить, что канал владельца доставляет следующее сообщение партнёра.
+        private static function workerCancelled(result:TaskResult):void
+        {
+            if (!result.done || (result.status !== -1 && result.status !== -6))
+            {
+                throw "remote receive did not cancel";
+            }
+            StaticCellRelay.wire.send("worker-cancelled");
+            if (StaticCellRelay.wire.recv() !== true)
+            {
+                throw "owner lost the next message after worker cancellation";
+            }
+            trace("PASS AVM2 paired receive cancelled");
+            StaticCellRelay.wire.send(other);
             Async.post(StaticCellRelay.sendBack);
         }
     }

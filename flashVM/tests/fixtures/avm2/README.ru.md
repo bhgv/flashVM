@@ -487,7 +487,19 @@ RGBA и порядок событий Loader. В сборке без декод�
 AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизацией должны дать строки
 из [operators.txt](scalar/operators.txt). Передайте пары из эталонного
 текста и SWF тесту `flashvm_tests_avm2_scalar_build`.
-[Сборка через FIR](../../../../fir/v1/doc/fir1_abc.ru.md)
+[Сборка через FIR](../../../../fir/v1/doc/fir1_abc.ru.md)## Loader из памяти и отладка исходников
+
+Запустите [build-loader-bytes.sh](build-loader-bytes.sh) с каталогом вывода
+и тем же окружением Flex. Передайте полученные `LoaderBytes-true.swf` и
+`LoaderBytes-false.swf` в
+[`flashvm_tests_avm2_loader_bytes`](../../avm2_loader_bytes.cpp).
+
+Соберите [DebugMovie.as](demo/DebugMovie.as) в Flex с отладочной информацией.
+Соберите [compile-debug.b](scalar/compile-debug.b) компилятором Limbo DisVM
+и запустите в каталоге с [control.as](scalar/control.as). Программа выводит
+байты SWF 9 из нативного сервиса компиляции в hex. Передайте SWF от Flex и
+декодированный SWF от DisVM в
+[`flashvm_tests_avm2_source_debug`](../../avm2_source_debug.cpp).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

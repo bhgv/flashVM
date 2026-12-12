@@ -142,6 +142,7 @@ struct FVM_ABCMethod
     unsigned long parameters;  /* Number of formal parameters. */
     size_t parameter_types;    /* Offset of the first parameter type in the ABC. */
     unsigned long return_type; /* Constant-pool multiname index. */
+    unsigned long name;        /* Optional diagnostic string index. */
     unsigned int flags;        /* Encoded method flags. */
     unsigned long optional;    /* Count of trailing default parameters. */
     size_t option_data;        /* First option_detail record, or zero. */

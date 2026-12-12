@@ -346,15 +346,20 @@ PRODUCTIONS
     }
   .
 
-  /* Declarations bind left-to-right; assignment is a statement, not an expression. */
+  /* Scalar AS3 reuses the typed CFG used by the Limbo numerics. */
   Statement =
                                                                         (.
                                                                             int name = 0, value = 0, op = 0;
                                                                             SourceMark target;
-                                                                            fir_source_statement_line(S_NextLine);
+                                                                            source_statement();
+                                                                            if (Sym != ifSym && Sym != whileSym)
+                                                                                fir_source_statement_line(S_NextLine);
                                                                         .)
     (
         "trace" "(" Expression<&value> ")" ";"                          (. source_trace(value); .)
+        | IF(source_as3_profile() && Sym==ifSym) FlowIf
+        | IF(source_as3_profile() && Sym==whileSym) TableWhile
+        | IF(source_as3_profile() && (Sym==breakSym || Sym==continueSym)) LoopTransfer
         | IF(AsincAhead()) UnsupportedAsinc
         | ASDeclaration ";"
         | Name<&name>                                                   (. target = source_mark(); .)
@@ -1164,6 +1169,7 @@ PRODUCTIONS
         capture();
         operation = source_mark();
         loop = source_loop_begin();
+        if (source_as3_profile()) fir_source_statement_line(S_Line);
     .)
     "(" FlowCondition<&condition> ")"
     (.
@@ -1347,7 +1353,8 @@ PRODUCTIONS
 
   /* A transfer closes its path. No unreachable block is fabricated for suffixes. */
   FlowBody =
-    IF(source_table_profile()) TableFlowBody
+    IF(source_as3_profile()) { Statement }
+    | IF(source_table_profile()) TableFlowBody
     | NumericFlowBody
   .
 
@@ -1435,6 +1442,7 @@ PRODUCTIONS
     "if"
     (.
         capture();
+        if (source_as3_profile()) fir_source_statement_line(S_Line);
         operation = source_mark();
         choice = source_choice_begin();
     .)

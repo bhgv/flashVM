@@ -145,7 +145,15 @@ FVM_Result fvm_debug_frame_source(const FVM_Context *c, const FVM_CrashActivatio
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!c->crash.symbols || !frame || frame->external)
+    if (!frame || frame->external)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (frame->embedded_source)
+    {
+        return frame->embedded_source(frame->source_data, offset, out);
+    }
+    if (!c->crash.symbols)
     {
         return FVM_NOT_FOUND;
     }

@@ -20,7 +20,7 @@ enum InfoSlot
     InfoListeners, /* Listener registrations ordered by their sequence. */
     InfoSequence,  /* Last assigned registration number. */
     InfoURL,       /* Counted URL of the current content, or null. */
-    InfoBytes,     /* Length of the complete VFS buffer, or zero. */
+    InfoBytes,     /* Length of the complete input buffer, or zero. */
     InfoType       /* Media type of the published content, or null. */
 };
 
@@ -28,7 +28,7 @@ enum JobSlot
 {
     JobInfo,   /* LoaderInfo that owns the request. */
     JobDomain, /* Originating movie domain and path base. */
-    JobURL     /* Managed reference, or null for unload. */
+    JobInput   /* VFS URL, privately copied ByteArray, or null for unload. */
 };
 
 enum EventSlot

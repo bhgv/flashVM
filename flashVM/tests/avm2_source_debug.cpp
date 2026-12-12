@@ -1,0 +1,270 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Step through authored ABC and inspect registers and exception frames in both engines.
+ * RU: Выполнить шаги по исходнику ABC и проверить регистры и кадры исключения в обоих режимах.
+ */
+#include "avm2_fixture.hpp"
+#include "../../common/debug/abc_source.h"
+#include "../ports/thread_port.h"
+#include "../src/core/movie_debug/player_preview_debug_state.hpp"
+#include "../src/core/object_root_scope.hpp"
+#include "flashvm/crash.h"
+#include "flashvm/debug.h"
+#include "flashvm/execution_mode.h"
+#include "flashvm/jit.h"
+#include "flashvm/source_debug.h"
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+
+namespace
+{
+using namespace avm2_test;
+
+struct Probe
+{
+    unsigned stops;          /* Number of acknowledged debugger callbacks. */
+    FVM_CrashEngine engine;  /* Exact engine expected while stopped. */
+    bool scalar;             /* FIR output uses its own source path and lines. */
+    std::string source;      /* Counted Flex debugfile path copied on the first mapped stop. */
+};
+
+
+/* EN: Inspect a register value without running script or getters.
+ * RU: Прочитать значение регистра без выполнения скрипта или геттеров. */
+bool number(FVM_Context *context, unsigned int slot, double expected)
+{
+    FVM_Value value;
+    return fvm_crash_register(context, 0, slot, &value) == FVM_OK &&
+        value.type == FVM_VALUE_NUMBER && value.number == expected;
+}
+
+
+/* EN: Check line and action reentry, then let the guest raise its final exception.
+ * RU: Проверить переходы по строкам и инструкциям и дать гостю выбросить итоговое исключение. */
+FVM_Result stop(FVM_Context *context, const FVM_DebugBreakpoint *point, void *data)
+{
+    Probe &probe = *static_cast<Probe *>(data);
+    FVM_DebugFrame frame;
+    if (fvm_debug_frame_at(context, 0, &frame) != FVM_OK || frame.engine != probe.engine ||
+        frame.offset != point->offset || frame.offset >= frame.bytecode_size ||
+        (probe.engine == FVM_CRASH_ENGINE_JIT && !frame.machine_code_size))
+    {
+        return FVM_ERROR;
+    }
+    if (!point->line && !probe.stops)
+    {
+        return fvm_debug_step_source(context, 0);
+    }
+    FVM_DebugSourcePosition source;
+    if (fvm_debug_current_source(context, &source) != FVM_OK || source.line != point->line ||
+        source.line_text || std::string(source.source, source.source_size) != point->source)
+    {
+        return FVM_ERROR;
+    }
+    ++probe.stops;
+    const unsigned long line = point->line;
+    const unsigned char opcode = static_cast<const unsigned char *>(frame.bytecode)[frame.offset];
+    if (probe.scalar)
+    {
+        if (probe.stops == 1 && line == 3 && !std::strcmp(point->source, FVM_ABC_IDE_SOURCE))
+        {
+            return fvm_debug_set_abc_source_breakpoint(context, point->source, 5, 1);
+        }
+        return probe.stops <= 7 && line == 5 && opcode == 0xf0 ? FVM_OK : FVM_ERROR;
+    }
+    if (probe.stops == 1 && std::strstr(point->source, "DebugMovie.as"))
+    {
+        probe.source = point->source;
+        return fvm_debug_set_abc_source_breakpoint(context, probe.source.c_str(), 13, 1);
+    }
+    if (probe.source != point->source)
+    {
+        return FVM_ERROR;
+    }
+    if (probe.stops == 2 && line == 13 && opcode == 0xf0)
+    {
+        return fvm_debug_step_source(context, 0);
+    }
+    if (probe.stops == 3 && line == 18 && number(context, 1, 6))
+    {
+        FVM_DebugFrame caller;
+        if (fvm_debug_frame_at(context, 1, &caller) == FVM_OK &&
+            std::strstr(caller.function, "DebugMovie") && std::strstr(point->function, "inspect"))
+        {
+            return fvm_debug_set_abc_source_breakpoint(context, probe.source.c_str(), 21, 1);
+        }
+    }
+    if (probe.stops == 4 && line == 21 && opcode == 0xf0 && number(context, 2, 12))
+    {
+        return fvm_debug_step_source(context, 1);
+    }
+    if (probe.stops == 5 && line == 13 && opcode != 0xf0)
+    {
+        return fvm_debug_step_source(context, 1);
+    }
+    if (probe.stops == 6 && line == 14 && number(context, 1, 12))
+    {
+        return fvm_debug_next_action(context);
+    }
+    if (probe.stops == 7 && line == 14 && opcode != 0xf0)
+    {
+        return FVM_OK;
+    }
+    std::fprintf(stderr, "Unexpected stop %u on %s:%lu at %lu (%s)\n",
+        probe.stops, point->source, line, point->offset, point->function);
+    return FVM_ERROR;
+}
+
+
+/* EN: Verify that the postmortem retains the exception and the suspended caller.
+ * RU: Проверить, что отчёт содержит исключение и приостановленный вызывающий кадр. */
+bool failure(FVM_Context *context, const Probe &probe)
+{
+    FVM_CrashFrame top, caller;
+    FVM_CrashEngine engine;
+    return fvm_crash_frame(context, 0, &top) == FVM_OK && fvm_crash_frame(context, 1, &caller) == FVM_OK &&
+        fvm_crash_frame_engine(context, 0, &engine) == FVM_OK && engine == probe.engine &&
+        top.line == 26 && caller.line == 15 && std::string(top.source, top.source_size) == probe.source &&
+        std::string(caller.source, caller.source_size) == probe.source &&
+        top.offset < top.bytecode_size && static_cast<const unsigned char *>(top.bytecode)[top.offset] == 3;
+}
+
+
+/* EN: Run one independently built film in the selected execution mode.
+ * RU: Запустить один независимо собранный фильм в выбранном режиме исполнения. */
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bool scalar)
+{
+    FVM_Context *context = 0;
+    if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    Probe probe = {0, mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
+        FVM_CRASH_ENGINE_JIT : FVM_CRASH_ENGINE_INTERPRETER, scalar, std::string()};
+    Trace output;
+    const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+        fvm_crash_configure(context, FVM_CRASH_BACKTRACE, 0, 0, 0) == FVM_OK &&
+        fvm_debug_set_breakpoint_handler(context, stop, &probe) == FVM_OK &&
+        fvm_debug_step_action(context) == FVM_OK;
+    const FVM_Result result = ready ? first_frame(image, output, context) : FVM_ERROR;
+    const char *const scalar_trace[] = {"49", "6", "42"};
+    const bool passed = scalar ? result == FVM_OK && probe.stops == 7 &&
+        output.lines == std::vector<std::string>(scalar_trace, scalar_trace + 3) :
+        result == FVM_EXCEPTION && probe.stops == 7 && output.lines.size() == 1 &&
+        output.lines[0] == "debug 12" && failure(context, probe);
+    std::printf("ABC source %s mode %d on %s, %u stops, result %d, %s\n",
+        scalar ? "Coco/R" : "Flex", mode, fvm_jit_backend_name(), probe.stops, result, passed ? "PASS" : "FAIL");
+    fvm_context_destroy(context);
+    return passed;
+}
+
+
+/* EN: Await one copied preview mailbox field without touching the guest heap.
+ * RU: Дождаться одного скопированного поля предпросмотра, не обращаясь к куче гостя. */
+bool await(FVM_Context *context, FVM_Object *guest, const char *name, double expected)
+{
+    for (unsigned int attempt = 0; attempt < 3000; ++attempt)
+    {
+        FVM_Value result, value;
+        if (fvm_object_call(context, guest, "tick", 0, 0, &result) != FVM_OK || !result.boolean)
+        {
+            return false;
+        }
+        if (fvm_object_get(context, guest, name, &value) == FVM_OK &&
+            value.type == FVM_VALUE_NUMBER && value.number == expected)
+        {
+            return true;
+        }
+        fvm_port_thread_sleep_us(1000);
+    }
+    return false;
+}
+
+
+/* EN: Use the IDE's native guest entry with embedded source and a queued line point.
+ * RU: Запустить штатного гостя IDE со встроенным исходником и точкой на строке. */
+bool preview(FVM_Context *context, const Bytes &image)
+{
+    FVM_Object *input = 0;
+    if (fvm_object_create(context, &input) != FVM_OK)
+    {
+        return false;
+    }
+    FVM_ObjectRootScope input_root(context, input);
+    if (fvm_paired_debug_movie_install(context, input) != FVM_OK)
+    {
+        return false;
+    }
+    static const char digits[] = "0123456789abcdef";
+    std::string hex;
+    for (size_t i = 0; i < image.size(); ++i)
+    {
+        hex += digits[image[i] >> 4];
+        hex += digits[image[i] & 15];
+    }
+    FVM_Value args[4], handle, result, token, status;
+    fvm_value_string(&args[0], hex.c_str());
+    fvm_value_number(&args[1], 24);
+    fvm_value_string(&args[2], "");
+    fvm_value_boolean(&args[3], 1);
+    if (fvm_object_call(context, input, "openMovieDebug", 4, args, &handle) != FVM_OK ||
+        handle.type != FVM_VALUE_OBJECT)
+    {
+        return false;
+    }
+    FVM_Object *guest = handle.object;
+    FVM_ObjectRootScope guest_root(context, guest);
+    fvm_value_number(&args[0], 1);
+    fvm_value_number(&args[1], 5);
+    fvm_value_number(&args[2], 1);
+    bool passed = await(context, guest, "debugLine", 3) && await(context, guest, "debugUnit", 1) &&
+        fvm_object_call(context, guest, "point", 3, args, &result) == FVM_OK && result.boolean &&
+        await(context, guest, "debugPointAck", 1) &&
+        fvm_object_get(context, guest, "debugPointStatus", &status) == FVM_OK && status.number == FVM_OK &&
+        fvm_object_get(context, guest, "debugStop", &token) == FVM_OK;
+    fvm_value_number(&args[0], MovieContinue);
+    if (passed)
+    {
+        args[1] = token;
+        passed = fvm_object_call(context, guest, "control", 2, args, &result) == FVM_OK && result.boolean &&
+            await(context, guest, "debugLine", 5) && await(context, guest, "debugUnit", 1);
+    }
+    return fvm_object_call(context, guest, "close", 0, 0, &result) == FVM_OK && passed;
+}
+}
+
+
+/* EN: Read a Flex debug SWF and a marked SWF produced by DisVM.
+ * RU: Прочитать отладочный SWF Flex и размеченный SWF из DisVM. */
+int main(int argc, char **argv)
+{
+    if (argc != 3)
+    {
+        return argc == 1 ? 77 : EXIT_FAILURE;
+    }
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return EXIT_FAILURE;
+    }
+    bool passed = true;
+    for (int i = 1; i < argc; ++i)
+    {
+        std::ifstream input(argv[i], std::ios::binary);
+        const Bytes image((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+        const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, image, i == 2);
+        passed = verify(runtime, FVM_EXECUTION_JIT, image, i == 2) && interpreted && passed;
+        if (i == 2)
+        {
+            FVM_Context *context = 0;
+            const bool attached = fvm_context_create(runtime, &context) == FVM_OK && preview(context, image);
+            std::printf("Dis IDE native ABC preview on %s, %s\n", fvm_jit_backend_name(), attached ? "PASS" : "FAIL");
+            fvm_context_destroy(context);
+            passed = attached && passed;
+        }
+    }
+    fvm_runtime_destroy(runtime);
+    return passed ? EXIT_SUCCESS : EXIT_FAILURE;
+}

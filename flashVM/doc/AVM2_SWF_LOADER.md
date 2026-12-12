@@ -1,4 +1,4 @@
-# Load SWF and images through a VFS from AS3
+# Load SWF and images from AS3
 
 [Русский](AVM2_SWF_LOADER.ru.md) · [AVM2 roadmap](AVM2_ROADMAP.md#2-abc-and-swf-loading-within-a-session)
 
@@ -18,6 +18,7 @@ ABC domain and instance state. [Native display binding](../src/avm2/loader_value
 | `new Loader()` | Creates an empty display container and one stable `LoaderInfo`. Loading can start while the container is off stage. |
 | `new URLRequest(url)` | Stores a string URL. The optional argument defaults to null. Assign `request.url` before using a request constructed without a URL. |
 | `load(request, context = null)` | Copies the request URL into a queued operation and returns void. The optional context accepts null. A newer operation on the same Loader supersedes a pending one. |
+| `loadBytes(bytes, context = null)` | Queues a private copy of the complete ByteArray, preserving its position. An empty buffer raises ArgumentError. The current profile accepts the default or null context. |
 | `close()` | Cancels a pending load and returns void. It keeps existing content if the replacement has yet to run. Call it from an `open` listener to cancel before reading. An already complete load needs no cancellation. |
 | `unload()` | Queues removal and returns void. It supersedes any pending load. The content is detached at the owner's next opportunity to handle the operation. |
 | `content`, `contentLoaderInfo` | Read the loaded display object or null, and the stable LoaderInfo. A loaded root's `loaderInfo` points to the same dispatcher while loaded. |
@@ -33,7 +34,7 @@ content uses the Loader's own load and unload operations.
 
 | Type | When it is delivered |
 | --- | --- |
-| `Event.OPEN` | The request is about to consult the VFS. |
+| `Event.OPEN` | The request is about to consult the VFS or process its memory snapshot. |
 | `ProgressEvent.PROGRESS` | The complete buffer has arrived. Both counts describe this buffer. |
 | `Event.INIT` | The Bitmap is attached, or the imported SWF child has executed its first frame. |
 | `Event.COMPLETE` | Initialization succeeded and listeners have left the load active. |
@@ -70,9 +71,10 @@ take place on that owner. Pending requests, callbacks and fields are strong
 edges for the existing background collector.
 [SWF reader contract](../include/flashvm/swf.h) · [Styx adapter](../src/styxrpc/movie_load.c)
 
-The source is a complete VFS buffer. The image decoder uses the shared
-4 MiB RGBA budget and releases the VFS borrow after processing. `loadBytes`,
-application-domain options and network progress remain open.
+The source is a complete buffer. The image decoder uses the shared
+4 MiB RGBA budget. Memory loading keeps `LoaderInfo.url` null and resolves
+nested relative requests from the originating movie's base. Application
+domain options and network progress remain open.
 [Native image import](../src/avm2/loader_content.cpp) · [Image regression](../tests/avm2_tab_image.cpp)
 [AVM2 roadmap](AVM2_ROADMAP.md)
 
@@ -90,3 +92,8 @@ Build `flashvm_tests_avm2_loader` with `FVM_BUILD_TESTS=ON`. Run
 `ctest -R avm2_loader --output-on-failure` in the build directory. The Styx
 case runs within `flashvm_tests_styxrpc_avm2_movies` on Unix with the SDK.
 [Memory provider test](../tests/avm2_loader.cpp) · [Styx VFS test](../tests/styxrpc/avm2-movies.c)
+
+The [memory load test](../tests/avm2_loader_bytes.cpp) submits a ByteArray at
+its final position, modifies it immediately and checks the deferred load.
+It also checks an empty buffer, cancellation, invalid SWF, PNG pixels and
+first-frame initialization. [Test sources](../tests/fixtures/avm2/README.md#memory-loader-and-source-debugging)

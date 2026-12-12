@@ -133,25 +133,27 @@ extern "C" FVM_Result fvm_debug_step_source(FVM_Context *c, int step_over)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_DebugSymbols *symbols = c->crash.symbols;
-    if (!symbols)
+    const bool embedded = c->crash.active && c->crash.active->embedded_source;
+    const FVM_DebugSymbols *symbols = c->crash.symbols;
+    if (!embedded)
     {
-        return FVM_NOT_FOUND;
+        size_t i = 0;
+        while (symbols && i < symbols->set.images.size() && symbols->set.images[i]->lines.empty())
+        {
+            ++i;
+        }
+        if (!symbols || i == symbols->set.images.size())
+        {
+            return FVM_NOT_FOUND;
+        }
     }
-    size_t i = 0;
-    while (i < symbols->set.images.size() && symbols->set.images[i]->lines.empty())
-    {
-        ++i;
-    }
-    if (i == symbols->set.images.size())
-    {
-        return FVM_NOT_FOUND;
-    }
-    const Line *line = live_line(*symbols, c->crash.active, c->debug_offset);
-    LineStep &step = symbols->step;
-    step.frame = line ? c->crash.active : 0;
-    step.module = line ? module(*step.frame->source_image, line->module)->unit : 0;
-    step.line = line ? line->line : 0;
+    FVM_DebugSourcePosition position = {};
+    FVM_SourceStep &step = c->crash.source_step;
+    step.frame = fvm_debug_current_source(c, &position) == FVM_OK ? c->crash.active : 0;
+    step.module = position.module_id;
+    step.line = position.line;
+    step.path = position.source;
+    step.path_size = position.source_size;
     step.depth = step_over ? c->script_depth : std::numeric_limits<unsigned int>::max();
     step.armed = true;
     c->execution_mode.breakpoint_step = false;
@@ -181,12 +183,23 @@ bool fvm_debug_source_stop(FVM_Context *c, const FVM_Value *returned)
 {
     FVM_DebugSymbols *symbols = c->crash.symbols;
     FVM_CrashActivation *frame = c->crash.active;
-    if (!symbols || !frame || frame->external || frame->source_origin == FVM_SWD_ORIGIN_MISSING)
+    if (!frame || frame->external)
     {
         return false;
     }
-    const LineStep &step = symbols->step;
+    const FVM_SourceStep &step = c->crash.source_step;
     const bool may_step = step.armed && c->script_depth <= step.depth;
+    if (frame->embedded_source)
+    {
+        FVM_DebugSourcePosition position;
+        return may_step && fvm_debug_current_source(c, &position) == FVM_OK &&
+            (frame != step.frame || position.line != step.line || position.source_size != step.path_size ||
+                (position.source != step.path && memcmp(position.source, step.path, position.source_size)));
+    }
+    if (!symbols || frame->source_origin == FVM_SWD_ORIGIN_MISSING)
+    {
+        return false;
+    }
     const FVM_DebugSourceData *image = frame->source_image;
     if (!image)
     {
@@ -242,19 +255,18 @@ bool fvm_debug_source_stop(FVM_Context *c, const FVM_Value *returned)
 /* Cancel any pending source step at a new stop or before using another step mode. */
 void fvm_debug_source_step_clear(FVM_Context *c)
 {
-    if (c->crash.symbols)
-    {
-        c->crash.symbols->step = LineStep();
-    }
+    c->crash.source_step = FVM_SourceStep();
 }
 
 
 /* The next mapped caller or timeline action becomes eligible once the origin returns. */
 void fvm_debug_source_frame_finished(FVM_Context *c, const FVM_CrashActivation *frame)
 {
-    LineStep &step = c->crash.symbols->step;
+    FVM_SourceStep &step = c->crash.source_step;
     if (step.frame == frame)
     {
         step.frame = 0;
+        step.path = 0;
+        step.path_size = 0;
     }
 }

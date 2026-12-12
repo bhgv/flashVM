@@ -11,13 +11,14 @@
 
 /* Owner callback at a rooted action boundary. Return an error to cancel execution. */
 typedef FVM_Result (*FVM_DebugCheckpointProbe)(void *state, bool &pause);
+typedef fvm_detail::map<fvm_detail::string, fvm_detail::vector<unsigned long> > FVM_DebugPoints;
 
 
 /* No managed references: graph transfer retains the destination context's own policy. */
 struct FVM_ExecutionModeState
 {
-    fvm_detail::map<fvm_detail::string, fvm_detail::vector<unsigned long> >
-        breakpoints;                               /* Owned body names and exact offsets; no GC edges. */
+    FVM_DebugPoints breakpoints;                   /* Owned body names and exact offsets. */
+    FVM_DebugPoints abc_source_points;             /* Owned ABC source paths and one-based lines. */
     FVM_DebugBreakpointHandler breakpoint_handler; /* Borrowed synchronous host debugger. */
     FVM_DebugCheckpointProbe breakpoint_probe;     /* Optional pause/cancel mailbox check. */
     void *breakpoint_probe_data;                    /* Borrowed host mailbox under its own synchronization. */

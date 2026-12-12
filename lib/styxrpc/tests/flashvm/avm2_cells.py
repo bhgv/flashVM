@@ -21,6 +21,7 @@ def main():
         movie_source.add_argument("--" + field, type=lambda path: Path(path).resolve())
     parser.add_argument("--jit", action="store_true")
     parser.add_argument("--tcp", action="store_true")
+    parser.add_argument("--cancel", action="store_true", help="require the paired worker cancellation trace")
     args = parser.parse_args()
     tests = Path(__file__).resolve().parent
     mode = "--jit" if args.jit else "--no-jit"
@@ -32,6 +33,8 @@ def main():
         if args.interface_movie:
             copyfile(args.interface_movie, movie)
             trace = ("PASS AVM2 interface called a native Ref",)
+            if args.cancel:
+                trace += ("PASS AVM2 paired receive cancelled",)
         elif args.text_movie:
             copyfile(args.text_movie, movie)
             trace = ("PASS AVM2 text updated a native Ref",)

@@ -18,6 +18,7 @@
 #include "loader.hpp"
 #include "timer.hpp"
 #include "xml_value.hpp"
+#include "../core/value_compare.hpp"
 #include "../standard/movieclip_storage.hpp"
 
 namespace fvm_avm2
@@ -258,6 +259,20 @@ FVM_Result Activation::write_member(const ClassMember &member, const FVM_Value &
     {
         const size_t klass = class_index(script_.movie, receiver);
         init = klass != FVM_AVM2_NO_CLASS && &method_ == &script_.movie.methods[script_.movie.classes[klass].static_init];
+        const Slot &field = script_.movie.fields[member.target].slot;
+        if (init && field.constant && field.initialized)
+        {
+            // EN: Flex debug builds can also emit initproperty for a trait literal.
+            // RU: Отладочная сборка Flex может повторить литерал поля через initproperty.
+            const FVM_Value *current = stored_field(storage, member.target);
+            if (current && current->type == value.type &&
+                (value.type == FVM_VALUE_NUMBER ?
+                    !std::memcmp(&current->number, &value.number, sizeof(value.number)) :
+                    fvm_values_strict_equal(*current, value)))
+            {
+                return FVM_OK;
+            }
+        }
     }
     return set_field(script_.movie, storage, member.target, value, init);
 }

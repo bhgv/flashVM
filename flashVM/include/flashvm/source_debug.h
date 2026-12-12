@@ -6,14 +6,14 @@
 extern "C"
 {
 #endif
-/* Borrowed source view, valid until symbols are replaced/cleared or context destruction. */
+/* Borrowed source view. ABC paths are borrowed from the live movie activation. */
 typedef struct FVM_DebugSourcePosition
 {
-    unsigned long module_id; /* Script selector unique in the context catalog. */
+    unsigned long module_id; /* Script selector in the SWD catalog, or zero for embedded ABC. */
     const char *source;      /* Counted source label; qualified if needed to distinguish files. */
     size_t source_size;      /* Filename byte length. */
     unsigned long line;      /* One-based source line. */
-    const char *line_text;   /* Borrowed line bytes without CR/LF. */
+    const char *line_text;   /* Borrowed line bytes without CR/LF, or null when unavailable. */
     size_t line_size;        /* Current line byte length. */
 } FVM_DebugSourcePosition;
 
@@ -57,6 +57,10 @@ FVM_API FVM_Result fvm_debug_current_source(FVM_Context *, FVM_DebugSourcePositi
  * returns NOT_FOUND. Replacing/clearing the symbols removes these breakpoints. */
 FVM_API FVM_Result fvm_debug_set_source_breakpoint(FVM_Context *, unsigned long module_id,
                                                    unsigned long line, int enabled);
+
+/* EN: Set a line point for an exact ABC debugfile path on the owning VM thread.
+ * RU: Установить точку по точному пути debugfile ABC в потоке-владельце VM. */
+FVM_API FVM_Result fvm_debug_set_abc_source_breakpoint(FVM_Context *, const char *path, unsigned long line, int enabled);
 
 
 #define FVM_DEBUG_CONDITION_MAX 256U /* Maximum counted UTF-8 bytes in one expression. */

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Resolve deferred AS3 SWF loads at the owner safe point and publish their lifecycle.
- * RU: Разрешать отложенные загрузки SWF в безопасной точке владельца и доставлять их события.
+ * [GC:] EN: Run deferred AS3 loads from VFS or memory and publish their lifecycle.
+ * RU: Исполнять отложенные загрузки AS3 из VFS или памяти и доставлять их события.
  */
 #include "loader.hpp"
 #include "loader_content.hpp"
@@ -10,6 +10,8 @@
 #include "loader_scope.hpp"
 #include "loader_state.hpp"
 #include "activation.hpp"
+#include "byte_array.hpp"
+#include "host_bindings.hpp"
 #include "domain_resource.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
@@ -122,7 +124,7 @@ void prune(LoadQueue &queue)
 
 /* [GC:] EN: Stage the next operation without altering the earlier job on allocation failure.
  * RU: Подготовить следующую операцию, сохранив прежний запрос при ошибке выделения. */
-FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &url)
+FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &input)
 {
     LoadQueue &queue = script.context->avm2_loads;
     prune(queue);
@@ -148,7 +150,7 @@ FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &url)
     }
     job->indexed[JobDomain] = object(script.movie.resource);
     job->indexed[JobInfo] = object(info);
-    job->indexed[JobURL] = url;
+    job->indexed[JobInput] = input;
     if (position == queue.size())
     {
         queue.push_back(job);
@@ -166,23 +168,51 @@ FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &url)
 }
 
 
-/* EN: Own one provider lease and release it after import or failure on the same thread.
- * RU: Удерживать заимствование провайдера и завершить его после импорта или ошибки в том же потоке. */
-class VfsSource
+/* [GC:] EN: Queue a snapshot of the entire ByteArray with the caller's work limit.
+ * RU: Поставить в очередь снимок всего ByteArray с учётом бюджета работы. */
+FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &input)
+{
+    const ByteArray *bytes = byte_array(script.context, input);
+    if (!bytes || bytes->data.empty())
+    {
+        return raise_error(script.context, NativeArgumentError, "Loader.loadBytes requires a nonempty ByteArray", 0);
+    }
+    FVM_Value snapshot;
+    FVM_Result result = new_byte_array(script.context, bytes->encoding, snapshot);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(script.context, snapshot.object);
+    Bytes &data = byte_array(script.context, snapshot)->data;
+    result = resize_byte_array(script, data, bytes->data.size());
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    std::memcpy(data.begin(), bytes->data.begin(), data.size());
+    return enqueue(script, info, snapshot);
+}
+
+
+/* EN: Hold the source and end any VFS lease after import on the same thread.
+ * RU: Удерживать источник и завершить заимствование VFS после импорта в том же потоке. */
+class LoadSource
 {
   public:
-    FVM_SWFLibrarySource value; /* Provider's counted bytes and canonical path. */
+    FVM_SWFLibrarySource value;   /* Counted bytes and path used by the importer. */
+    fvm_detail::string location; /* Owned import base for a memory load. */
 
 
     /* EN: Start with no bytes or cleanup hook. RU: Начать без байтов и обработчика завершения. */
-    VfsSource()
+    LoadSource()
     {
         std::memset(&value, 0, sizeof(value));
     }
 
 
     /* EN: Release the provider's source once. RU: Один раз завершить заимствование. */
-    ~VfsSource()
+    ~LoadSource()
     {
         if (value.release)
         {
@@ -192,14 +222,47 @@ class VfsSource
 };
 
 
-/* EN: Resolve a counted VFS reference relative to the originating movie's stored path.
- * RU: Разрешить адрес VFS с длиной относительно сохранённого пути исходного фильма. */
-FVM_Result read_source(FVM_Object *domain, const FVM_Value &url, VfsSource &source)
+/* EN: Use the originating movie's base for nested relative imports.
+ * RU: Использовать базовый адрес исходного фильма для вложенных относительных импортов. */
+FVM_Result load_base(FVM_Object *domain, fvm_detail::string &location)
 {
     FVM_Context *context = domain->owner;
     FVM_Object *root = 0;
+    if (private_object(fvm_avm2_domain_plan(domain)->library, "root", root) != FVM_OK)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Value base;
+    const FVM_Result found = fvm_movieclip_get_source(context, root, &base);
+    if (found != FVM_OK && found != FVM_NOT_FOUND)
+    {
+        return found;
+    }
+    location = found == FVM_OK ? fvm_detail::string(base.string, fvm_value_string_size(&base)) :
+        context->swf_library_base;
+    return FVM_OK;
+}
+
+
+/* EN: Obtain bytes from the rooted snapshot or resolve a counted VFS reference.
+ * RU: Взять байты из удерживаемого снимка или разрешить адрес VFS с известной длиной. */
+FVM_Result read_source(FVM_Object *domain, const FVM_Value &url, const ByteArray *memory, LoadSource &source)
+{
+    FVM_Context *context = domain->owner;
+    FVM_Result result = load_base(domain, source.location);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (memory)
+    {
+        source.value.bytes = memory->data.begin();
+        source.value.size = memory->data.size();
+        source.value.location = source.location.empty() ? "/" : source.location.c_str();
+        return FVM_OK;
+    }
     const size_t size = fvm_value_string_size(&url);
-    if (!context->swf_library_reader || private_object(fvm_avm2_domain_plan(domain)->library, "root", root) != FVM_OK)
+    if (!context->swf_library_reader)
     {
         return FVM_NOT_FOUND;
     }
@@ -215,17 +278,9 @@ FVM_Result read_source(FVM_Object *domain, const FVM_Value &url, VfsSource &sour
         }
     }
     const fvm_detail::string reference(url.string, size);
-    FVM_Value base;
-    const FVM_Result found = fvm_movieclip_get_source(context, root, &base);
-    if (found != FVM_OK && found != FVM_NOT_FOUND)
-    {
-        return found;
-    }
-    const fvm_detail::string location = found == FVM_OK ?
-        fvm_detail::string(base.string, fvm_value_string_size(&base)) : context->swf_library_base;
     FVM_NativeCallGuard guard(context);
-    const FVM_Result result = context->swf_library_reader(location.c_str(), reference.c_str(),
-                                                         &source.value, context->swf_library_userdata);
+    result = context->swf_library_reader(source.location.c_str(), reference.c_str(), &source.value,
+                                         context->swf_library_userdata);
     if (result != FVM_OK)
     {
         return result;
@@ -245,25 +300,29 @@ FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
         return FVM_OK;
     }
     FVM_Object *info = load_object(job, JobInfo);
-    const FVM_Value url = load_slot(job, JobURL);
+    const FVM_Value input = load_slot(job, JobInput);
     const bool had_content = load_object(info, InfoContent) != 0;
     FVM_Result result = detach_load_content(info, &work);
     if (result == FVM_OK && had_content)
     {
         result = loader_dispatch(info, LoadUnload, 0, 0, work);
     }
-    if (result != FVM_OK || url.type == FVM_VALUE_NULL || !current(job))
+    if (result != FVM_OK || input.type == FVM_VALUE_NULL || !current(job))
     {
         return result;
     }
-    info->indexed[InfoURL] = url;
+    const ByteArray *memory = byte_array(info->owner, input);
+    if (!memory)
+    {
+        info->indexed[InfoURL] = input;
+    }
     result = loader_dispatch(info, LoadOpen, 0, 0, work);
     if (result != FVM_OK || !current(job))
     {
         return result;
     }
-    VfsSource source;
-    result = read_source(load_object(job, JobDomain), url, source);
+    LoadSource source;
+    result = read_source(load_object(job, JobDomain), input, memory, source);
     if (result != FVM_OK)
     {
         if (result == FVM_OUT_OF_MEMORY || result == FVM_EXCEPTION)
@@ -272,14 +331,16 @@ FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
         }
         return loader_dispatch(info, LoadError, 0, "Cannot read content from VFS", work);
     }
-    FVM_Value canonical;
-    result = fvm_value_string(&canonical, source.value.location);
-    result = fvm_native_result(info->owner, result, &canonical);
-    if (result != FVM_OK)
+    if (!memory)
     {
-        return result;
+        FVM_Value canonical;
+        result = fvm_native_result(info->owner, fvm_value_string(&canonical, source.value.location), &canonical);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        info->indexed[InfoURL] = canonical;
     }
-    info->indexed[InfoURL] = canonical;
     info->indexed[InfoBytes] = number(static_cast<double>(source.value.size));
     result = loader_dispatch(info, LoadProgress, source.value.size, 0, work);
     if (result != FVM_OK || !current(job))
@@ -342,6 +403,11 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
     {
         return count == 0 ? enqueue(script, info, object(0)) : FVM_INVALID_ARGUMENT;
     }
+    if (load_name(name, "loadBytes"))
+    {
+        return count && count <= 2 && (count == 1 || args[1].type == FVM_VALUE_NULL) ?
+            enqueue_bytes(script, info, args[0]) : FVM_INVALID_ARGUMENT;
+    }
     if (load_name(name, "close"))
     {
         if (count)
@@ -349,7 +415,7 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
             return FVM_INVALID_ARGUMENT;
         }
         FVM_Object *job = load_object(info, InfoJob);
-        if (job && load_slot(job, JobURL).type == FVM_VALUE_STRING)
+        if (job && load_slot(job, JobInput).type != FVM_VALUE_NULL)
         {
             release_job(job);
             if (!load_object(info, InfoContent))

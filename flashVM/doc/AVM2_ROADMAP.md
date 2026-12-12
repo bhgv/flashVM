@@ -373,6 +373,10 @@ still belongs to the separate frontend milestone. [Scalar ABC](../../fir/v1/doc/
 
 [AS3 compiler](../../compiler/as3/README.md) · [SWL linker](../../linker/README.md) · [Debugger interface](../../ide/DEBUGGER.md)
 
+v0.2126 adds scalar conditions, while loops and transfers to the Coco/R
+profile. Dis IDE Debug uses embedded ABC locations and the existing native
+guest mailbox for source stops. [ABC debugger](AVM2_SOURCE_DEBUG.md)
+
 ## 7. SWF 9 acceptance and performance
 
 - Maintain a Flash Player 9 matrix of tags, opcodes and APIs with versions, tests and known discrepancies. Keep source and reproducible builds for external samples. Test real movies, playback and debugging, mixed movies and existing AVM1 regressions. Record results with and without StyxRPC and for each tested platform and graphics configuration.

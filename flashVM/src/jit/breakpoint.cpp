@@ -16,10 +16,11 @@ bool fvm_debug_has_breakpoints(FVM_Context *c, const fvm_detail::string &name)
 }
 
 
-/* Add/remove on the owning VM thread; updates do not allocate executable memory or flush caches. */
-extern "C" FVM_Result fvm_debug_set_breakpoint(FVM_Context *c, const char *function, unsigned long offset, int enabled)
+/* EN: Change a point on the owning thread without replacing native code.
+ * RU: Изменить точку в потоке-владельце без замены машинного кода. */
+static FVM_Result set_point(FVM_DebugPoints &points, const char *label, unsigned long offset, int enabled)
 {
-    if (!c || c->destroying || c->gc_releasing || !function || (enabled != 0 && enabled != 1))
+    if (!label || (enabled != 0 && enabled != 1))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -27,10 +28,8 @@ extern "C" FVM_Result fvm_debug_set_breakpoint(FVM_Context *c, const char *funct
     {
 
 
-        fvm_detail::string name(function);
-        typedef fvm_detail::map<fvm_detail::string, fvm_detail::vector<unsigned long> > Points;
-        Points &points = c->execution_mode.breakpoints;
-        Points::iterator found = points.find(name);
+        fvm_detail::string name(label);
+        FVM_DebugPoints::iterator found = points.find(name);
         if (found != points.end())
         {
             fvm_detail::vector<unsigned long> &offsets = found->second;
@@ -67,6 +66,22 @@ extern "C" FVM_Result fvm_debug_set_breakpoint(FVM_Context *c, const char *funct
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN/RU: See flashvm/debug.h. / См. flashvm/debug.h. */
+extern "C" FVM_Result fvm_debug_set_breakpoint(FVM_Context *c, const char *function, unsigned long offset, int enabled)
+{
+    return c && !c->destroying && !c->gc_releasing ?
+        set_point(c->execution_mode.breakpoints, function, offset, enabled) : FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN/RU: See flashvm/source_debug.h. / См. flashvm/source_debug.h. */
+extern "C" FVM_Result fvm_debug_set_abc_source_breakpoint(FVM_Context *c, const char *path, unsigned long line, int enabled)
+{
+    return c && !c->destroying && !c->gc_releasing && path && *path && line ?
+        set_point(c->execution_mode.abc_source_points, path, line, enabled) : FVM_INVALID_ARGUMENT;
 }
 
 
@@ -152,17 +167,15 @@ void fvm_debug_cancel_step(FVM_Context *context)
 
 /* EN: Match an explicit body/offset pair without changing the registered set.
  * RU: Сопоставить явную пару имя/смещение без изменения набора точек. */
-static bool action_breakpoint(FVM_Context *c)
+static bool matching_point(const FVM_DebugPoints &points, const fvm_detail::string &name, unsigned long offset)
 {
-    typedef fvm_detail::map<fvm_detail::string, fvm_detail::vector<unsigned long> > Points;
-    const Points &points = c->execution_mode.breakpoints;
-    Points::const_iterator found = points.find(c->debug_function);
+    FVM_DebugPoints::const_iterator found = points.find(name);
     if (found != points.end())
     {
         const fvm_detail::vector<unsigned long> &offsets = found->second;
         for (size_t i = 0; i < offsets.size(); ++i)
         {
-            if (offsets[i] == c->debug_offset)
+            if (offsets[i] == offset)
             {
                 return true;
             }
@@ -191,7 +204,10 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c, const FVM_Value *returned)
         }
     }
     bool stepping = pause || (state.breakpoint_step && c->script_depth <= state.breakpoint_depth);
-    if (!stepping && !action_breakpoint(c) && !fvm_debug_source_stop(c, returned))
+    const bool abc_point = c->crash.active && c->crash.active->source_mark &&
+        matching_point(state.abc_source_points, c->debug_source, c->debug_line);
+    if (!stepping && !abc_point && !matching_point(state.breakpoints, c->debug_function, c->debug_offset) &&
+        !fvm_debug_source_stop(c, returned))
     {
         return FVM_OK;
     }
@@ -206,7 +222,10 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c, const FVM_Value *returned)
     FVM_DebugSourcePosition source;
     if (fvm_debug_current_source(c, &source) == FVM_OK)
     {
-        location.source = source.source;
+        if (source.module_id)
+        {
+            location.source = source.source;
+        }
         location.line = source.line;
     }
     state.breakpoint_busy = true;

@@ -81,7 +81,8 @@ int main(int argc, char **argv)
         }
         return 0;
     }
-    static const unsigned char scalar[] = "var x:Number = 6; trace(x * 7);";
+    static const unsigned char scalar[] = "var x:Number = 0;\nwhile (x < 6) { x += 1; }\n"
+                                          "if (x == 6) { trace(x * 7); } else { trace(0); }";
     for (int optimize = 0; optimize <= 1; ++optimize)
     {
         dvm_compile(3, DVM_COMPILER_TARGET_SWF9, optimize, scalar, sizeof(scalar) - 1, &output);
@@ -92,6 +93,20 @@ int main(int argc, char **argv)
         }
         dvm_compile_dispose(&output);
     }
+    dvm_compile_debug_swf(3, scalar, sizeof(scalar) - 1, &output);
+    if (output.stage != DVM_COMPILE_OK || output.artifact_size < 8 ||
+        memcmp(output.artifact, "CWS\x09", 4) || output.debug || output.debug_size)
+    {
+        goto failed;
+    }
+    dvm_compile_dispose(&output);
+    static const unsigned char bad_abc[] = "trace(1);\nwhile ( ) { trace(2); }";
+    dvm_compile_debug_swf(3, bad_abc, sizeof(bad_abc) - 1, &output);
+    if (output.stage != DVM_COMPILE_SOURCE || output.line != 2 || !failed_cleanly(&output))
+    {
+        goto failed;
+    }
+    dvm_compile_dispose(&output);
     dvm_compile(2, DVM_COMPILER_TARGET_SWF9, 0, scalar, sizeof(scalar) - 1, &output);
     if (output.stage != DVM_COMPILE_INVALID || !failed_cleanly(&output))
     {

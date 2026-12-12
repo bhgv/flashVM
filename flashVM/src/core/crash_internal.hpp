@@ -17,6 +17,9 @@ struct FVM_CrashActivation
     const FVM_DebugOrigin *block_origin; /* Borrowed exact range for a stored root action block. */
     mutable size_t source_origin;       /* SWF byte offset or sentinel, cached by the frame's owner. */
     mutable const FVM_DebugSourceData *source_image; /* Cached canonical map borrowed from the active catalog. */
+    const void *source_data;            /* Optional borrowed embedded bytecode source map. */
+    FVM_Result (*embedded_source)(const void *, unsigned long, FVM_DebugSourcePosition *);
+    bool source_mark;                   /* This embedded instruction starts a source line. */
     unsigned int argc;                  /* Supplied arguments, independent of parameter binding mutation. */
     const FVM_Value *argv;              /* [GC:] Existing rooted invocation arguments. */
     FVM_Object *activation;             /* [GC:] Existing rooted local activation, if available. */
@@ -63,6 +66,10 @@ class FVM_CrashScope
                    const FVM_DebugOrigin * = 0);
     /* Restore the suspended link on every return/exception path. */
     ~FVM_CrashScope();
+
+    /* EN: Borrow the published frame while this scope is live.
+     * RU: Заимствовать кадр на время жизни области. */
+    FVM_CrashActivation *frame() { return linked_ ? &frame_ : 0; }
 };
 
 

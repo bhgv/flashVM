@@ -41,6 +41,7 @@ typedef struct
     unsigned int_count;   /* Entries accepted after index zero. / Число целых. */
     unsigned double_count;/* Entries accepted after index zero. / Число binary64. */
     unsigned string_count;/* Entries accepted after index zero. / Число строк. */
+    unsigned source_file; /* Optional debugfile pool entry. / Запись имени исходника. */
     size_t offsets[FIR_BLOCKS];    /* Instruction starts indexed by verified block. / Начала блоков. */
     FirAbcBranch branches[2 * FIR_LIMIT]; /* At most two edges per instruction. / До двух рёбер на инструкцию. */
     size_t branch_count;          /* Populated relocation count. / Число ссылок. */

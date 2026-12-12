@@ -29,20 +29,6 @@ struct Line
 };
 
 
-/* Track the originating line and live frame until the next stop or frame return. */
-struct LineStep
-{
-    const FVM_CrashActivation *frame; /* Borrowed frame, cleared as it leaves the activation chain. */
-    unsigned long module, line;      /* Source coordinates when the step was requested. */
-    unsigned int depth;              /* Deepest script call considered for this step. */
-    bool armed;                      /* Wait for a mapped action in the admitted frames. */
-
-    LineStep() : frame(0), module(0), line(0), depth(0), armed(false)
-    {
-    }
-};
-
-
 /* A register declaration applies from its absolute code position. */
 struct Register
 {

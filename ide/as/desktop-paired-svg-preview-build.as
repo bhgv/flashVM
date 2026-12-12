@@ -13,7 +13,8 @@ launchDesktopSVGGuest = function(editor, data) {
         var split = data.indexOf("\n");
         var manifest = data.indexOf("\n", split + 1);
         guest = hostInput.openMovieDebug(data.substring(0, split), editor.sceneMovieRate,
-            data.substring(split + 1, manifest), !!(manifest - split - 1));
+            data.substring(split + 1, manifest), !!(manifest - split - 1) ||
+                (editor.movieStandalone && editor.movieLanguage == "as3"));
     } else {
         guest = hostInput.openMoviePreview(data);
     }

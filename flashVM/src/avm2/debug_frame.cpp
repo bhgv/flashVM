@@ -1,0 +1,135 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Share verified ABC locations between debugger callbacks and crash reports.
+ * RU: Использовать общие проверенные позиции ABC в отладчике и отчётах о сбоях.
+ */
+#include "debug_frame.hpp"
+#include "../core/runtime.hpp"
+#include "../jit/internal.hpp"
+#include <cstdio>
+
+namespace fvm_avm2
+{
+namespace
+{
+
+/* EN: Choose a diagnostic name even when the compiler stripped method names.
+ * RU: Выбрать имя для диагностики и для методов без имени в ABC. */
+fvm_detail::string debug_name(const FVM_AVM2Movie &movie, const Method &method)
+{
+    if (method.name.type == FVM_VALUE_STRING && fvm_value_string_size(&method.name))
+    {
+        return fvm_detail::string(method.name.string, fvm_value_string_size(&method.name));
+    }
+    char fallback[32];
+    std::sprintf(fallback, "abc#%lu", static_cast<unsigned long>(&method - movie.methods.begin()));
+    return fvm_detail::string(fallback);
+}
+}
+
+
+/* EN/RU: See debug_frame.hpp. / См. debug_frame.hpp. */
+bool DebugFrame::enabled(const FVM_Context *context)
+{
+    return (context->crash.mode != FVM_CRASH_NONE || context->execution_mode.breakpoint_handler) &&
+        !context->crash.busy && !context->execution_mode.replay_depth;
+}
+
+
+/* [GC:] EN/RU: See debug_frame.hpp. / См. debug_frame.hpp. */
+DebugFrame::DebugFrame(FVM_Context *context, const FVM_AVM2Movie &movie, const Method &method,
+                       const FVM_Value *locals, unsigned int argc, const FVM_Value *argv, const FVM_JitCode *native)
+    : context_(context), movie_(movie), method_(method), name_(debug_name(movie, method)), saved_name_(name_),
+      saved_offset_(context->debug_offset), saved_line_(context->debug_line), file_(0),
+      scope_(context, &name_, method.code, method.code_size, argc, argv, 0, !name_.empty())
+{
+    FVM_CrashActivation *frame = scope_.frame();
+    if (frame)
+    {
+        context_->debug_function.swap(saved_name_);
+        context_->debug_source.swap(saved_source_);
+        context_->debug_offset = context_->debug_line = 0;
+        ++context_->script_depth;
+        frame->source_data = this;
+        frame->embedded_source = source;
+        frame->registers = locals;
+        frame->register_count = static_cast<unsigned int>(method.locals);
+        frame->receiver = locals[0].type == FVM_VALUE_OBJECT ? locals[0].object : 0;
+        frame->jit = native != 0;
+        frame->machine = native ? native->memory : 0;
+        frame->machine_size = native ? native->bytes : 0;
+    }
+}
+
+
+/* EN/RU: See debug_frame.hpp. / См. debug_frame.hpp. */
+DebugFrame::~DebugFrame()
+{
+    if (active())
+    {
+        --context_->script_depth;
+        context_->debug_function.swap(saved_name_);
+        context_->debug_source.swap(saved_source_);
+        context_->debug_offset = saved_offset_;
+        context_->debug_line = saved_line_;
+    }
+}
+
+
+/* EN/RU: See debug_frame.hpp. / См. debug_frame.hpp. */
+void DebugFrame::locate(const Instruction &ins)
+{
+    const SourceLocation *position = ins.source ? &movie_.source_locations[ins.source - 1] : 0;
+    context_->debug_offset = ins.offset;
+    context_->debug_line = position ? position->line : 0;
+    scope_.frame()->source_mark = position && position->offset == ins.offset;
+    const char *path = position ? position->file.string : 0;
+    if (path != file_)
+    {
+        if (path)
+        {
+            context_->debug_source = fvm_detail::string(path, fvm_value_string_size(&position->file));
+        }
+        else
+        {
+            context_->debug_source = fvm_detail::string();
+        }
+        file_ = path;
+    }
+}
+
+
+/* EN/RU: See debug_frame.hpp. / См. debug_frame.hpp. */
+FVM_Result DebugFrame::source(const void *frame, unsigned long offset, FVM_DebugSourcePosition *out)
+{
+    const DebugFrame &active = *static_cast<const DebugFrame *>(frame);
+    if (offset >= active.method_.code_size)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const Instruction *operations = active.movie_.instructions.begin() + active.method_.first;
+    size_t low = 0, high = active.method_.length;
+    while (low + 1 < high)
+    {
+        const size_t middle = low + (high - low) / 2;
+        if (operations[middle].offset <= offset)
+        {
+            low = middle;
+        }
+        else
+        {
+            high = middle;
+        }
+    }
+    if (!operations[low].source)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const SourceLocation &location = active.movie_.source_locations[operations[low].source - 1];
+    FVM_DebugSourcePosition position = {};
+    position.source = location.file.string;
+    position.source_size = fvm_value_string_size(&location.file);
+    position.line = location.line;
+    *out = position;
+    return FVM_OK;
+}
+}

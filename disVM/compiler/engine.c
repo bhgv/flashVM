@@ -4,6 +4,7 @@
 #include "fir_abc.h"
 #include "source_marked.h"
 #include "swl.h"
+#include "../../common/debug/abc_source.h"
 #include "../../common/debug/avm1_source.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -202,7 +203,8 @@ static void compile(
             output->stage = DVM_COMPILE_RESOURCE;
             goto done;
         }
-        const int compiled = avm2 ? fir_abc(object, module, output->message, sizeof(output->message)) :
+        const int compiled = avm2 ? fir_abc_debug(object, module, unit ? FVM_ABC_IDE_SOURCE : NULL,
+                output->message, sizeof(output->message)) :
             fir_object_debug(object, module, unit, output->message, sizeof(output->message));
         if (!compiled)
         {
@@ -323,6 +325,11 @@ void dvm_compile_debug_actions(const unsigned char *source, size_t size, unsigne
 /* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
 void dvm_compile_debug_swf(int language, const unsigned char *source, size_t size, DvmCompileOutput *output)
 {
+    if (language == FIR_AS3)
+    {
+        compile(language, DVM_COMPILER_TARGET_SWF9, 0, source, size, output, 1);
+        return;
+    }
     compile(language, 3, 0, source, size, output, 1);
     if (output->stage == DVM_COMPILE_OK && !dvm_link_source_symbols(source, size, output))
     {

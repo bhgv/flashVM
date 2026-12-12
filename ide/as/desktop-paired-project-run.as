@@ -78,8 +78,8 @@ acceptDesktopRunAsset = function(mode, fields) {
 };
 
 
-// EN: Start a standalone compiled AVM1 program in the same player used for scenes.
-// RU: Запустить отдельную программу AVM1 в том же плеере, что и сцены.
+// EN: Start a compiled ActionScript program in the same player used for scenes.
+// RU: Запустить собранную программу ActionScript в том же плеере, что и сцены.
 runDesktopProgramMovie = function(mode, path, fields) {
     var editor = desktopProgramMovie;
     if (editor) {
@@ -103,7 +103,7 @@ runDesktopProgramMovie = function(mode, path, fields) {
     var output = _root.showDesktopSVGTestOutput(editor);
     var data = fields[3];
     if (editor.sceneDebug) {
-        data = data + "\n" + fields[2] + "\n1 " + fields[1];
+        data = data + "\n" + fields[2] + "\n\n1 " + fields[1];
     }
     var started = _root.launchDesktopSVGGuest(editor, data);
 };

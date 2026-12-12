@@ -118,6 +118,8 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     record.op.opcode = static_cast<Opcode>(opcode);
     record.op.index = 0;
     record.op.arguments = 0;
+    record.op.offset = static_cast<unsigned int>(record.offset);
+    record.op.source = 0;
     fvm_value_undefined(&record.op.literal);
     record.pops = 0;
     record.pushes = 0;
@@ -165,13 +167,24 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case Throw:
         record.pops = 1;
         return FVM_OK;
+    case Debug:
+    {
+        unsigned long extra;
+        if (!reader.byte(byte) || !reader.number(value) || value >= constants.strings.size() ||
+            !reader.byte(byte) || !reader.number(extra))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        record.op.opcode = Nop;
+        return FVM_OK;
+    }
     case DebugLine:
     case DebugFile:
         if (!reader.number(value) || (opcode == DebugFile && (!value || value >= constants.strings.size())))
         {
             return FVM_INVALID_ARGUMENT;
         }
-        record.op.opcode = Nop;
+        record.op.index = value;
         return FVM_OK;
     case HasNext:
     case NextName:

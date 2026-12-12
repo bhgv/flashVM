@@ -216,6 +216,9 @@ void source_module(int);
 
 void source_language(int);
 
+/* EN: Select AS3-only grammar branches. / RU: Выбирать ветви грамматики AS3. */
+int source_as3_profile(void);
+
 
 /* Select/check the homogeneous numeric return type at its source mark.
  * kind selects int=0, real=1 or big/table=2; declaration selects interface versus definition.

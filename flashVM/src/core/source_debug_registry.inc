@@ -42,7 +42,6 @@ struct FVM_DebugSymbols
 {
     FVM_DebugSourceSet &set;                  /* One owned reference. */
     unsigned long imports[FVM_SWD_MAX_IMAGES]; /* Matching context-local import ID per image, or zero. */
-    LineStep step;                           /* Never shared with another owner. */
 
 
     /* EN: Bind existing imported SWFs to the supplied catalog on context's thread.

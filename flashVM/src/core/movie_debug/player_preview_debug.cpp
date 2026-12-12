@@ -432,7 +432,7 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
         delete movie;
         return FVM_OK;
     }
-    movie->start_at_source = !movie->symbols.empty() && (argc < 4 || args[3].boolean != 0);
+    movie->start_at_source = argc == 4 ? args[3].boolean != 0 : !movie->symbols.empty();
     movie->mode = execution.mode;
     movie->period = (unsigned long)(1000 / args[1].number);
     movie->tasks = fvm_debug_tasks_create();
