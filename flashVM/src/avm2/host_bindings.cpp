@@ -289,11 +289,7 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
         }
     }
     const char *const channel_properties[] = {"NOWAIT", "COPY", "SRECORD", "SRECORD_DATA"};
-    const char *const mutex_properties[] = {"state", "origin"};
-    const char *const task_result_properties[] = {"done", "status", "value"};
-    if ((object->resource_kind == FVM_RESOURCE_MUTEX && member(name, mutex_properties)) ||
-        (is_channel(context, object) && matches(name, "token")) ||
-        (object->resource_kind == FVM_RESOURCE_AVM2_ASYNC_RESULT && member(name, task_result_properties)))
+    if (has_extension_field(context, receiver, name))
     {
         return fvm_object_get_bytes(context, object, name.string, fvm_value_string_size(&name), &out);
     }
@@ -307,6 +303,23 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
         return fvm_object_get_bytes(context, object, name.string, fvm_value_string_size(&name), &out);
     }
     return FVM_UNSUPPORTED;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+bool has_extension_field(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context)
+    {
+        return false;
+    }
+    FVM_Object *object = receiver.object;
+    const char *const mutex_properties[] = {"state", "origin"};
+    const char *const task_result_properties[] = {"done", "status", "value"};
+    return (fvm_is_variable_ref(&receiver) && matches(name, "value")) ||
+        (object->resource_kind == FVM_RESOURCE_MUTEX && member(name, mutex_properties)) ||
+        (is_channel(context, object) && matches(name, "token")) ||
+        (object->resource_kind == FVM_RESOURCE_AVM2_ASYNC_RESULT && member(name, task_result_properties));
 }
 
 

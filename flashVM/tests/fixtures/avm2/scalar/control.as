@@ -87,3 +87,41 @@ trace(1 / (-0 && ++value));
 var selected:Boolean = value > 0 ? ready : true;
 trace(selected);
 trace(0 ? false : 1 ? true : false);
+
+var post:Number = 0;
+var total:Number = 0;
+var tests:Number = 0;
+do {
+    ++post;
+    if (post == 2) {
+        continue;
+    } else if (post == 4) {
+        break;
+    }
+    total += post;
+} while (++tests < 5);
+trace(post);
+trace(tests);
+trace(total);
+do {
+    total += 10;
+} while (false);
+trace(total);
+do {
+    total += 10;
+    break;
+} while (++tests);
+trace(total);
+trace(tests);
+
+var nested:Number = 0;
+do {
+    do {
+        ++nested;
+        break;
+    } while (false);
+    if (nested == 2) {
+        break;
+    }
+} while (true);
+trace(nested);

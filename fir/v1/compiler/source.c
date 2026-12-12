@@ -82,7 +82,7 @@ int main(int argc, char **argv)
             "Numeric profiles: initialized names, unary +/-, + - *, groups; AS / and /=.\n"
             "Limbo value(): big: typed table of big, dotted/string/numeric keys, len/keysof and explicit slices.\n"
             "Limbo type aliases: forward file/module prefix; sequential block aliases; checked alias casts.\n"
-            "Scalar AS3: const, braced if/else and while, break and continue.\n"
+            "Scalar AS3: const, braced if/else, while, for, do/while, break and continue.\n"
             "Limbo: lexical blocks, if/else, while/for and postfix ++/-- in homogeneous int/real functions.\n"
             "Output is FIR. Use fir1 abc and swl abc for SWF 9.\n"
             "Limbo int/real: grouped relations, bool predicate equality, lazy &&/|| and unary !.\n"

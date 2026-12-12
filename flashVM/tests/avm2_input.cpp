@@ -52,6 +52,12 @@ const char *const LoaderTrace[] = {
 }; /* Expected display events around the existing LoaderInfo notifications. */
 
 
+const char *const HitAreaTrace[] = {
+    "hit-area|true", "hit-area|true", "stage|true", "button|38",
+    "stage|true", "button|63", "stage|true", "button|4"
+}; /* Expected misses, moved hit geometry and the restored native painted bounds. */
+
+
 const char *const FocusTrace[] = {
     "change|first|second|true|true|true", "press|second|first",
     "change|first|second|true|true|true", "focusOut|first|second", "focusIn|second|first", "press|second|second",
@@ -242,6 +248,23 @@ bool focus(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Press the original paint, old and new hit geometry, then restored paint.
+ * RU: Нажать на исходный рисунок, старую и новую область, затем на восстановленный рисунок. */
+bool hit_area(FVM_Context *context)
+{
+    const int points[] = {14, 48, 48, 73, 73, 14};
+    for (size_t i = 0; i < sizeof(points) / sizeof(*points); ++i)
+    {
+        if (fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, points[i], 14) != FVM_OK ||
+            fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, points[i], 14) != FVM_OK)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
 /* EN: Move across siblings, a different branch and the bare Stage.
  * RU: Переместить указатель между соседями, в другую ветвь и обратно на Stage. */
 bool roll(FVM_Context *context)
@@ -317,7 +340,8 @@ enum Case
     Loader,   /* A VFS-backed child attach and unload. */
     Focus,    /* Native focus transfer during pointer presses. */
     Roll,     /* Pointer changes between nested interactive targets. */
-    Double    /* Pointer pairs on enabled and disabled targets. */
+    Double,   /* Pointer pairs on enabled and disabled targets. */
+    HitArea   /* Hidden replacement geometry that moves and is cleared. */
 };
 
 
@@ -365,7 +389,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &fil
     FVM_Result status = ready ? start(context, image, output) : FVM_ERROR;
     if (status == FVM_OK && ((kind == Input && !input(context)) ||
                            (kind == Focus && !focus(context, output.root)) ||
-                           (kind == Roll && !roll(context)) || (kind == Double && !double_click(context))))
+                           (kind == Roll && !roll(context)) || (kind == Double && !double_click(context)) ||
+                           (kind == HitArea && !hit_area(context))))
     {
         status = FVM_ERROR;
     }
@@ -373,10 +398,12 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &fil
     {
         status = fvm_movieclip_advance(context, output.root, 2);
     }
-    const char *const *traces[] = {InputTrace, ScriptTrace, AuthoredTrace, LoaderTrace, FocusTrace, RollTrace, DoubleTrace};
+    const char *const *traces[] = {InputTrace, ScriptTrace, AuthoredTrace,
+        LoaderTrace, FocusTrace, RollTrace, DoubleTrace, HitAreaTrace};
     const size_t counts[] = {sizeof(InputTrace) / sizeof(*InputTrace), sizeof(ScriptTrace) / sizeof(*ScriptTrace),
         sizeof(AuthoredTrace) / sizeof(*AuthoredTrace), sizeof(LoaderTrace) / sizeof(*LoaderTrace),
-        sizeof(FocusTrace) / sizeof(*FocusTrace), sizeof(RollTrace) / sizeof(*RollTrace), sizeof(DoubleTrace) / sizeof(*DoubleTrace)};
+        sizeof(FocusTrace) / sizeof(*FocusTrace), sizeof(RollTrace) / sizeof(*RollTrace),
+        sizeof(DoubleTrace) / sizeof(*DoubleTrace), sizeof(HitAreaTrace) / sizeof(*HitAreaTrace)};
     const char *const *expected = traces[kind];
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
@@ -414,7 +441,7 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
-    const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents", "Focus", "Roll", "DoubleClick"};
+    const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents", "Focus", "Roll", "DoubleClick", "HitArea"};
     const char *const suffixes[] = {"-true.swf", "-false.swf"};
     bool passed = canonical(runtime) && click_deadline(runtime);
     for (size_t i = 0; argc == 2 && i < sizeof(modes) / sizeof(*modes); ++i)

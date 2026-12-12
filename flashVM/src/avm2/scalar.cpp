@@ -4,6 +4,7 @@
  */
 #include "handlers.hpp"
 #include "bound_method.hpp"
+#include "xml_value.hpp"
 #include "../core/numeric_words.hpp"
 #include "../core/value_compare.hpp"
 #include "flashvm/standard.h"
@@ -321,6 +322,16 @@ FVM_Result unary(FVM_Context *context, Opcode opcode, FVM_Value &input)
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::scalar_pair(Opcode opcode, const FVM_Value &left, const FVM_Value &right, FVM_Value &out)
 {
+    if (opcode == Equals && (xml_value(script_.context, left) || xml_value(script_.context, right)))
+    {
+        bool matches = false;
+        const FVM_Result status = XmlOperation(*this).equal(left, right, matches);
+        if (status == FVM_OK)
+        {
+            fvm_value_boolean(&out, matches);
+        }
+        return status;
+    }
     const bool object_left = left.type == FVM_VALUE_OBJECT;
     const bool object_right = right.type == FVM_VALUE_OBJECT;
     if ((!object_left && !object_right) || opcode == StrictEquals ||

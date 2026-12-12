@@ -28,6 +28,7 @@ using namespace fvm_movieclip_storage;
 const char MouseEnabled[] = "avm2_mouse_enabled";   /* Native switch for an individual target. */
 const char MouseChildren[] = "avm2_mouse_children"; /* Native switch for descendant targeting. */
 const char DoubleClickEnabled[] = "avm2_double_click"; /* Native switch for a paired click. */
+const char HitArea[] = "avm2_hit_area"; /* Traced optional Sprite edge in private input state. */
 
 
 /* EN: Borrow the input flag storage for a Stage or a native clip.
@@ -40,6 +41,16 @@ FVM_Object *input_storage(FVM_Object &clip)
     }
     FVM_Object *data = 0;
     return state(&clip, data) == FVM_OK ? data : 0;
+}
+
+
+/* [GC:] EN: Borrow the optional hit geometry of a rooted Sprite.
+ * RU: Заимствовать необязательную область попадания удерживаемого Sprite. */
+FVM_Object *hit_area(FVM_Object &clip)
+{
+    FVM_Object *data = input_storage(clip);
+    FVM_Object *area = 0;
+    return data && private_object(data, HitArea, area) == FVM_OK ? area : 0;
 }
 
 
@@ -136,7 +147,8 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
     if (result == FVM_OK && !out && fallback)
     {
         bool hit = false;
-        result = own_hit(clip, x, y, hit);
+        FVM_Object *area = hit_area(clip);
+        result = area ? fvm_movieclip_world_shape_hit(clip.owner, area, x, y, hit) : own_hit(clip, x, y, hit);
         if (result == FVM_OK && hit)
         {
             out = fallback;
@@ -144,6 +156,39 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
     }
     return result;
 }
+}
+
+
+/* [GC:] EN/RU: See input_target.hpp. / См. input_target.hpp. */
+FVM_Result read_hit_area(FVM_Object &target, FVM_Value &out)
+{
+    out = object(hit_area(target));
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See input_target.hpp. / См. input_target.hpp. */
+FVM_Result write_hit_area(FVM_Object &target, FVM_Value value)
+{
+    FVM_Result result = coerce(target.owner, value, SpriteType);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Object *data = input_storage(target);
+    if (!data)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (value.type == FVM_VALUE_NULL)
+    {
+        data->properties.erase(HitArea);
+    }
+    else
+    {
+        data->properties[HitArea] = value;
+    }
+    return FVM_OK;
 }
 
 

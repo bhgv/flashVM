@@ -30,3 +30,10 @@ false
 -Infinity
 false
 true
+4
+3
+4
+14
+24
+3
+2

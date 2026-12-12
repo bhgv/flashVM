@@ -52,8 +52,10 @@ It requests a second Limbo lease, creates two local cells and starts
 `StaticCellRelay.updateCell` through [Async.run](stubs/flashvm/Async.as) with 15
 arguments. The worker verifies distinct live cells, aliases, a cycle, ordinary
 values and the rest array. It checks `"value" in ref` on all four live cells
-before reading their values. The test checks native method presence on Channel,
-Async, Task, Table and its iterator. A copied `ColorTransform` retains its alias
+before reading their values. The test checks native methods and fields on
+Channel, Async, Task, TaskResult, Table and its iterator. It resolves the `Ref`
+class by qualified name and checks the reflected names of imported references
+and the copied Table inside the worker. A copied `ColorTransform` retains its alias
 in the transferred graph, and the worker edits its copy. A copied Table shares
 the graph. The worker opens
 a bound iterator, updates an existing entry and adds a key. It checks numeric

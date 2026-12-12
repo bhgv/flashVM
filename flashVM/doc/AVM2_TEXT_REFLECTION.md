@@ -25,7 +25,7 @@ made by a handler. Automatic tab and pointer focus policy remains open.
 | `flash.utils` function | Behaviour |
 | --- | --- |
 | `getDefinitionByName(name)` | Finds a public visible class in the active domain by `package.Name` or `package::Name`, using its existing class identity. Resolves lazy script initialization as needed. An absent definition raises `ReferenceError` #1065. |
-| `getQualifiedClassName(value)` | Returns the authored class name for an instance or class token, and recognizes common native types. |
+| `getQualifiedClassName(value)` | Returns the authored class name for an instance or class token. Native names include `flash.geom::Transform` and the `flashvm` extension types Channel, Mutex, Table, Ref, Async, Task and TaskResult. |
 | `getQualifiedSuperclassName(value)` | Returns the direct authored or supported native base name. Returns `null` at the root. |
 
 Lookup covers the active movie domain and registered built-in classes.

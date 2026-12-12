@@ -18,6 +18,11 @@ class Script; /* Owner of a bound AVM2 method. */
 GlobalNative installed_extension_class(FVM_Context *context, const FVM_Object *object);
 
 
+/* EN: Report a public resource field without reading a native or remote cell.
+ * RU: Проверить наличие открытого поля ресурса без чтения нативной или удалённой ячейки. */
+bool has_extension_field(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name);
+
+
 /* EN: Read the type of a class installed by FlashVM rather than a synthetic token.
  * RU: Найти тип класса, установленного FlashVM в глобальном объекте. */
 Type extension_class_type(GlobalNative id);

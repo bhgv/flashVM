@@ -9,6 +9,7 @@
 #include "date.hpp"
 #include "graphics.hpp"
 #include "matrix.hpp"
+#include "display_transform.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -405,6 +406,10 @@ FVM_Result Activation::property(const Instruction &ins)
         if (member)
         {
             result = write_member(*member, receiver, target.storage ? target.storage : receiver.object, value, init);
+        }
+        else if (FVM_Object *node = super ? 0 : transform_target(script_.context, receiver))
+        {
+            result = write_transform(*receiver.object, *node, binding.member, value);
         }
         else if (!super && matrix_value(script_.context, receiver))
         {

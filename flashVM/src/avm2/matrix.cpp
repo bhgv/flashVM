@@ -88,23 +88,6 @@ void assign(FVM_Object &target, const FVM_Affine &values)
 }
 
 
-/* [GC:] EN: Allocate and initialize a local Matrix before publishing it.
- * RU: Создать и заполнить матрицу текущего контекста до выдачи результата. */
-FVM_Result create(FVM_Context *context, const FVM_Affine &values, FVM_Value &out)
-{
-    FVM_Object *matrix = 0;
-    const FVM_Result status = fvm_object_create(context, &matrix);
-    if (status == FVM_OK)
-    {
-        FVM_ObjectRootScope root(context, matrix);
-        matrix->resource_kind = FVM_RESOURCE_AVM2_MATRIX;
-        assign(*matrix, values);
-        out = fvm_movieclip_storage::object(matrix);
-    }
-    return status;
-}
-
-
 /* EN: Apply second after first, including its effect on translation.
  * RU: Применить вторую матрицу после первой с учётом переноса. */
 FVM_Affine concatenate(const FVM_Affine &first, const FVM_Affine &second)
@@ -129,6 +112,23 @@ FVM_Affine box(const double *args, bool gradient)
         args[3] + (gradient ? args[0] / 2 : 0), args[4] + (gradient ? args[1] / 2 : 0)};
     return result;
 }
+}
+
+
+/* [GC:] EN: Allocate and initialize a local Matrix before publishing it.
+ * RU: Создать и заполнить матрицу текущего контекста до выдачи результата. */
+FVM_Result new_matrix_value(FVM_Context *context, const FVM_Affine &values, FVM_Value &out)
+{
+    FVM_Object *matrix = 0;
+    const FVM_Result status = fvm_object_create(context, &matrix);
+    if (status == FVM_OK)
+    {
+        FVM_ObjectRootScope root(context, matrix);
+        matrix->resource_kind = FVM_RESOURCE_AVM2_MATRIX;
+        assign(*matrix, values);
+        out = fvm_movieclip_storage::object(matrix);
+    }
+    return status;
 }
 
 
@@ -202,7 +202,7 @@ FVM_Result MatrixOperation::construct(size_t count, const FVM_Value *args, FVM_V
         }
         values.*Fields[i].member = arg.number;
     }
-    return create(context, values, out);
+    return new_matrix_value(context, values, out);
 }
 
 
@@ -242,7 +242,7 @@ FVM_Result MatrixOperation::method(FVM_Object &matrix, const FVM_Value &key, siz
     fvm_value_undefined(&out);
     if (core_name(key, "clone"))
     {
-        return create(matrix.owner, matrix_snapshot(matrix), out);
+        return new_matrix_value(matrix.owner, matrix_snapshot(matrix), out);
     }
     if (core_name(key, "concat"))
     {

@@ -89,7 +89,8 @@ enum Type
     GradientBevelFilterType, /* Native GradientBevelFilter or null. */
     ConvolutionFilterType, /* Native ConvolutionFilter or null. */
     DisplacementMapFilterType, /* Native DisplacementMapFilter or null. */
-    ColorTransformType     /* Native eight-channel ColorTransform or null. */
+    ColorTransformType,    /* Native eight-channel ColorTransform or null. */
+    TransformType          /* Transform bound to a native display node, or null. */
 };
 
 

@@ -10,6 +10,7 @@
 #include "events.hpp"
 #include "graphics.hpp"
 #include "matrix.hpp"
+#include "display_transform.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -85,6 +86,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (builtin == NativeDate)
         {
             return DateOperation(*this).construct(count, args, out);
+        }
+        if (builtin == NativeTransform)
+        {
+            return construct_transform(script_.context, count, args, out);
         }
         if (builtin == NativeMatrix)
         {

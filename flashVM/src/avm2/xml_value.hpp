@@ -97,6 +97,16 @@ class XmlOperation
     FVM_Result call(FVM_Object &value, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Compare rooted operands using E4X abstract equality and the frame budget.
+     * RU: Сравнить удерживаемые операнды по правилам равенства E4X в пределах бюджета кадра. */
+    FVM_Result equal(const FVM_Value &left, const FVM_Value &right, bool &matches);
+
+
+    /* [GC:] EN: Evaluate contains for a rooted XML or XMLList with one candidate.
+     * RU: Проверить contains для удерживаемого XML или XMLList с одним операндом. */
+    FVM_Result contains(FVM_Object &value, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
     /* [GC:] EN: Escape a literal's operand for attribute or element content.
      * RU: Экранировать операнд литерала для атрибута или содержимого элемента. */
     FVM_Result escape(const FVM_Value &source, bool attribute, FVM_Value &out);

@@ -30,8 +30,11 @@ declare one or more initialized Number variables with `var`. Those variables
 remain in scope after the loop. The initializer assignments and step can
 each contain comma-separated updates. `continue` executes every step in
 order before testing the condition again. Each clause is optional.
-`condition ? first : second` produces a Number and evaluates only the
-selected branch. Zero and NaN select the second branch. A chain of
+A braced `do { body } while (condition);` runs the body before the first
+test. `continue` jumps to the test and `break` jumps to the exit. A debugger
+breakpoint on the final `while` line stops at each reached condition.
+`condition ? first : second` produces the value of the selected branch.
+Zero and NaN select the second branch. A chain of
 conditional expressions groups from the right.
 The [debug compiler entry](../include/fir_abc.h) lowers file and line marks
 to ABC `debugfile` and `debugline` for Dis IDE Debug.

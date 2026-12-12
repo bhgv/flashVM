@@ -73,6 +73,14 @@ const NativeName Names[] = {
     {NativeRectangle, "flash.geom::Rectangle", NativeObject},
     {NativeMatrix, "flash.geom::Matrix", NativeObject},
     {NativeColorTransform, "flash.geom::ColorTransform", NativeObject},
+    {NativeTransform, "flash.geom::Transform", NativeObject},
+    {NativeChannel, "flashvm::Channel", NativeObject},
+    {NativeMutex, "flashvm::Mutex", NativeObject},
+    {NativeTable, "flashvm::Table", NativeObject},
+    {NativeRef, "flashvm::Ref", NativeObject},
+    {NativeAsync, "flashvm::Async", NativeObject},
+    {NativeTask, "flashvm::Task", NativeObject},
+    {NativeTaskResult, "flashvm::TaskResult", NativeObject},
     {NativeEvent, "flash.events::Event", NativeObject},
     {NativeKeyboardEvent, "flash.events::KeyboardEvent", NativeEvent},
     {NativeMouseEvent, "flash.events::MouseEvent", NativeEvent},
@@ -106,6 +114,27 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
         {
             return id;
         }
+        if (value.object && value.object->owner == context)
+        {
+            const GlobalNative extension = installed_extension_class(context, value.object);
+            if (extension != NoNative)
+            {
+                return extension;
+            }
+            const Type types[] = {ChannelType, MutexType, TableType, RefType, TaskType, TaskResultType};
+            const GlobalNative classes[] = {NativeChannel, NativeMutex, NativeTable, NativeRef, NativeTask, NativeTaskResult};
+            for (size_t i = 0; i < sizeof(types) / sizeof(*types); ++i)
+            {
+                if (native_instance(context, types[i], value))
+                {
+                    return classes[i];
+                }
+            }
+            if (extension_async_namespace(context, value.object))
+            {
+                return NativeAsync;
+            }
+        }
         const GlobalNative filter = filter_value_id(context, value);
         if (filter != NoNative)
         {
@@ -119,7 +148,7 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
             NativeBitmap, NativeShape, NativeMovieClip, NativeSprite, NativeStage, NativeLoader, NativeTextField,
             NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeKeyboardEvent,
             NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeEventDispatcher,
-            NativeColorTransform};
+            NativeColorTransform, NativeTransform};
         for (size_t i = 0; i < sizeof(ids) / sizeof(*ids); ++i)
         {
             if (loader_instance(context, core_class_type(ids[i]), value))

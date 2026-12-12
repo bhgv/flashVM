@@ -11,6 +11,7 @@
 #include "graphics.hpp"
 #include "graphics_gradient.hpp"
 #include "matrix.hpp"
+#include "display_transform.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -75,9 +76,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     const GlobalNative builtin = builtin_class_id(context, receiver);
     FVM_Object *date = fvm_date_calendar::native(context, receiver);
     FVM_Object *matrix = matrix_value(context, receiver);
+    FVM_Object *transform = transform_target(context, receiver);
     FVM_Object *timer = timer_value(context, receiver);
     const Type bitmap = bitmap_value_type(context, receiver);
-    if (date || matrix || timer || bitmap != AnyType || graphics_owner(context, receiver) ||
+    if (date || matrix || transform || timer || bitmap != AnyType || graphics_owner(context, receiver) ||
         regex_pattern(context, receiver) || byte_array(context, receiver))
     {
         FVM_Value name = key;
@@ -98,6 +100,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         if (matrix)
         {
             return MatrixOperation(*this).write(*matrix, name, *assigned);
+        }
+        if (transform)
+        {
+            return write_transform(*receiver.object, *transform, name, *assigned);
         }
         if (timer)
         {
@@ -336,7 +342,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = static_member(movie, klass, method_.lexical_class, public_key, AnyMember) != 0;
     }
-    else if (has_extension_method(context, receiver.object, name))
+    else if (has_extension_field(context, receiver, name) || has_extension_method(context, receiver.object, name))
     {
         present = 1;
     }
@@ -359,16 +365,16 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = has_date_member(name);
     }
+    else if (transform_target(context, receiver))
+    {
+        present = transform_property(name) != 0;
+    }
     else if (const FVM_Object *matrix = matrix_value(context, receiver))
     {
         FVM_Value ignored;
         present = read_matrix(*matrix, name, ignored) == FVM_OK || matrix_arity(name) != FVM_AVM2_NO_METHOD;
     }
     else if (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
-    {
-        present = 1;
-    }
-    else if (fvm_is_variable_ref(&receiver) && core_name(name, "value"))
     {
         present = 1;
     }

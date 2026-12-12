@@ -261,6 +261,13 @@ const FVM_NativeFunction setters[] = {put<FVM_TRANSFORM_PROPERTY_MATRIX>, put<FV
 } // namespace
 
 
+/* [GC:] EN/RU: See transform_state.hpp. / См. transform_state.hpp. */
+FVM_Object *fvm_transform_target(FVM_Context *context, FVM_Object *value)
+{
+    return clip(context, value);
+}
+
+
 /* [GC:] Install Transform classes and accessor factory roots into staged namespace maps. */
 FVM_Result fvm_transform_stage(FVM_Context *c,
                                FVM_Object *geometry,

@@ -22,6 +22,11 @@ FVM_Object *matrix_value(FVM_Context *context, const FVM_Value &value);
 FVM_Affine matrix_snapshot(const FVM_Object &matrix);
 
 
+/* [GC:] EN: Allocate a typed AS3 Matrix in context from copied pixel-space coefficients.
+ * RU: Создать типизированную матрицу AS3 в context из копии коэффициентов в пикселях. */
+FVM_Result new_matrix_value(FVM_Context *context, const FVM_Affine &values, FVM_Value &out);
+
+
 /* EN: Read a coefficient by the counted public key, or return NOT_FOUND.
  * RU: Прочитать коэффициент по ключу с известной длиной, иначе вернуть NOT_FOUND. */
 FVM_Result read_matrix(const FVM_Object &matrix, const FVM_Value &key, FVM_Value &out);

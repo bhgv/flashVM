@@ -65,6 +65,20 @@ package demo
             {
                 trace("xmlItem|" + item);
             }
+            var first:XML = new XML("<r xmlns='urn:u' xmlns:p='urn:a' p:q='x' b='y'><child>value</child></r>");
+            var second:XML = new XML("<z:r xmlns:z='urn:u' xmlns:v='urn:a' b='y' v:q='x'><z:child>value</z:child></z:r>");
+            var different:XML = new XML("<r xmlns='urn:u' xmlns:p='urn:b' p:q='x' b='y'><child>value</child></r>");
+            trace("equals|" + (first == second) + "|" + (first === second) + "|" + (first != different) +
+                "|" + (first != "value") + "|" + (list.copy() == list));
+            var missing:* = first.missing;
+            trace("listEquals|" + (missing == undefined) + "|" + (missing == null) +
+                "|" + (list[0] == "one") + "|" + (firstChildren[0] == list[0]));
+            trace("contains|" + first.contains(second) + "|" + list.contains("two") +
+                "|" + list[1].contains("two") + "|" + list.contains(list) + "|" + list.contains(list[0]));
+            if (first == second && different != second)
+            {
+                trace("xml branch");
+            }
             try
             {
                 new XML("<root>");

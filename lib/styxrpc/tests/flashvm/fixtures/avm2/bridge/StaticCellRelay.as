@@ -7,6 +7,7 @@ package bridge
     import flashvm.Ref;
     import flashvm.Table;
     import flash.geom.ColorTransform;
+    import flash.utils.getQualifiedClassName;
 
     public final class StaticCellRelay
     {
@@ -37,7 +38,13 @@ package bridge
             {
                 throw "worker input graph lost data, leases or identity";
             }
-            checkTable(packet[0].table as Table);
+            var table:Table = packet[0].table as Table;
+            if (getQualifiedClassName(argument) !== "flashvm::Ref" || getQualifiedClassName(other) !== "flashvm::Ref" ||
+                getQualifiedClassName(table) !== "flashvm::Table")
+            {
+                throw "transferred resource lost its qualified class name";
+            }
+            checkTable(table);
             if (!("value" in argument) || !("value" in other) ||
                 !("value" in packet[1][1]) || !("value" in extras[9]) || "missing" in argument)
             {

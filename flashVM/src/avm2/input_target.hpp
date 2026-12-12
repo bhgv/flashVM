@@ -27,6 +27,14 @@ bool input_enabled(FVM_Object *clip, const char *key);
 FVM_Result write_input_property(FVM_Object &target, const char *key, FVM_Value value);
 
 
+/* [GC:] EN: Read or replace a Sprite's hit area on the rooted target. A null
+ * value clears the traced reference. Reads return the same Sprite identity.
+ * RU: Прочитать или заменить область попадания удерживаемого Sprite.
+ * Null очищает ссылку. Чтение возвращает исходный Sprite. */
+FVM_Result read_hit_area(FVM_Object &target, FVM_Value &out);
+FVM_Result write_hit_area(FVM_Object &target, FVM_Value value);
+
+
 /* EN: Read the opt-in flag on the actual click target. Missing flags are false.
  * RU: Прочитать разрешение у цели щелчка. Отсутствующий флаг равен false. */
 bool double_click_enabled(FVM_Object &target);

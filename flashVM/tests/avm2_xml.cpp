@@ -23,7 +23,9 @@ const char *const Expected[] = {
     "tree|true|true|1|-1|element", "deep|true|true|B|true|keep|local",
     "content|true|true|true|true|true|true|true|true", "text|3|one|two|three<|true|0",
     "childIndex|2|one|three<|skip|0|root",
-    "xmlKey|number|0", "xmlKey|number|1", "xmlItem|one", "xmlItem|three<", "parse-error|1090"
+    "xmlKey|number|0", "xmlKey|number|1", "xmlItem|one", "xmlItem|three<",
+    "equals|true|false|true|true|true", "listEquals|true|false|true|true",
+    "contains|true|true|false|false|true", "xml branch", "parse-error|1090"
 }; /* Each row comes from the source-compiled XML movie. / Строки фильма с XML из исходника. */
 
 

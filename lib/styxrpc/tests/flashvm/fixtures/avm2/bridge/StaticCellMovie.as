@@ -5,6 +5,8 @@ package bridge
 {
     import flash.display.MovieClip;
     import flash.geom.ColorTransform;
+    import flash.utils.getDefinitionByName;
+    import flash.utils.getQualifiedClassName;
     import flash.utils.setTimeout;
     import flashvm.Async;
     import flashvm.Channel;
@@ -28,7 +30,10 @@ package bridge
         {
             var open:Function = Channel.open;
             var wire:Channel = open("/avm2-cells");
-            if (!("open" in Channel) || !("send" in wire) || !("recv" in wire) || "unknownMethod" in wire)
+            if (!("open" in Channel) || !("send" in wire) || !("recv" in wire) || !("token" in wire) ||
+                "unknownMethod" in wire || getQualifiedClassName(wire) !== "flashvm::Channel" ||
+                getQualifiedClassName(Channel) !== "flashvm::Channel" ||
+                getDefinitionByName("flashvm::Ref") !== Ref || getQualifiedClassName(Async) !== "flashvm::Async")
             {
                 throw "Channel membership does not expose its available methods";
             }
@@ -73,7 +78,7 @@ package bridge
                 7, "word", true, null, lease, local, 0, 27, false, tail, "tail", ownerColor);
             packet[2] = 100;
             StaticCellRelay.delta = 80;
-            if (!("onDone" in task))
+            if (!("onDone" in task) || getQualifiedClassName(task) !== "flashvm::Task")
             {
                 throw "Task.onDone is invisible to in";
             }
@@ -86,7 +91,8 @@ package bridge
         // RU: Сверить результат потока и локальное число владельца перед ответом.
         private static function workerFinished(result:TaskResult):void
         {
-            if (!result.done || result.status !== 0 || StaticCellRelay.delta !== 80 ||
+            if (!result.done || result.status !== 0 || !("done" in result) || !("status" in result) ||
+                !("value" in result) || getQualifiedClassName(result) !== "flashvm::TaskResult" || StaticCellRelay.delta !== 80 ||
                 StaticCellRelay.pending.value !== 57 || other.value !== 14 || local.value !== 12 || tail.value !== 43)
             {
                 throw "static worker snapshot mismatch";

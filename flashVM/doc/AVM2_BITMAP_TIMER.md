@@ -41,8 +41,7 @@ of zero. The instance exposes the eight RGBA fields, `color`, `concat()` and
 `toString()`. Setting `color` writes the RGB offsets and zeros the RGB
 multipliers. `BitmapData.colorTransform` rounds the rectangle edges, clips to
 the raster and applies fixed-point channel math with premultiplied byte
-rounding. It preserves opacity on opaque bitmaps. Binding the display list's
-`Transform` remains open.
+rounding. It preserves opacity on opaque bitmaps.
 [Native pixel operation](../src/avm2/bitmap_color.cpp) · [Source checks](../tests/fixtures/avm2/demo/BitmapsMovie.as)
 
 ### ByteArray pixel transfer
@@ -109,6 +108,19 @@ filter)` returns the bounds of the result.
 [Bindings](../src/avm2/filters.cpp) · [Scene storage](../src/standard/clip_filters.cpp) · [Pixel test](../tests/avm2_bitmaps.cpp)
 
 ## Geometry
+
+`DisplayObject.transform` and `new Transform(displayObject)` bind to a native
+display node. A `Transform` retains its target and observes later changes to
+it. Reading `matrix` or `colorTransform` creates an independent snapshot.
+Assigning either property copies the new coefficients and requests presentation.
+A null assignment raises TypeError #2007. Assigning a `Transform` to another
+display node copies both local transforms in one operation.
+
+`concatenatedMatrix` and `concatenatedColorTransform` include the ancestors.
+`pixelBounds` rounds the world-space bounds outward to whole pixels, including
+strokes. The three properties are read-only. Stage-specific quality scaling
+and detached-tree coordinates across Flash Player modes remain open.
+[Native binding](../src/avm2/display_transform.cpp) · [Source checks](../tests/fixtures/avm2/demo/TransformMovie.as)
 
 `localToGlobal(point)` and `globalToLocal(point)` return a fresh `Point`. They
 use the native world matrix and its inverse. A singular inverse yields NaN

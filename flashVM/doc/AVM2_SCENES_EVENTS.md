@@ -104,6 +104,12 @@ receives a cancellable `FocusEvent.MOUSE_FOCUS_CHANGE` with the proposed
 `relatedObject`. Calling `preventDefault()` keeps the current focus. Setting
 `Stage.focus` in the listener takes precedence.
 
+`Sprite.hitArea` accepts a Sprite from the same VM or null. Pointer picking
+uses the area's transformed geometry, including its descendant shapes and
+when it is hidden. Events target the receiving sprite and report its local
+coordinates. A null value restores the receiving sprite's own painted area.
+[Target selection](../src/avm2/input_target.cpp) · [Source checks](../tests/fixtures/avm2/demo/HitAreaMovie.as)
+
 `MouseEvent.ROLL_OVER` and `ROLL_OUT` report entry and exit for each object
 whose subtree the pointer crosses. Each event targets one object and does
 not bubble. Exit events start with the old leaf. Entry events finish with

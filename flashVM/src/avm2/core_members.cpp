@@ -18,6 +18,7 @@
 #include "filters.hpp"
 #include "loader.hpp"
 #include "matrix.hpp"
+#include "display_transform.hpp"
 #include "regexp.hpp"
 #include "reflection.hpp"
 #include "global_number.hpp"
@@ -129,6 +130,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (const FVM_Object *timer = timer_value(context, receiver))
     {
         return read_timer(*timer, key, out);
+    }
+    if (FVM_Object *target = transform_target(context, receiver))
+    {
+        return read_transform(*receiver.object, *target, key, out);
     }
     if (const FVM_Object *matrix = matrix_value(context, receiver))
     {

@@ -3,6 +3,7 @@
  * RU: Создавать и читать значения AS3 Loader, URLRequest, LoaderInfo и событий.
  */
 #include "loader.hpp"
+#include "display_transform.hpp"
 #include "abc_ids.h"
 #include "bitmap.hpp"
 #include "scalar_classes.hpp"
@@ -336,6 +337,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return graphics_owner(context, value) != 0;
     case MatrixType:
         return kind == FVM_RESOURCE_AVM2_MATRIX;
+    case TransformType:
+        return transform_target(context, value) != 0;
     case LoaderType:
         return loader_info(object) != 0;
     case LoaderInfoType:

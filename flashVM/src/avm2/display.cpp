@@ -16,6 +16,7 @@
 #include "timeline_scenes.hpp"
 #include "stage.hpp"
 #include "text_field.hpp"
+#include "display_transform.hpp"
 #include "flashvm/property.h"
 #include "../avm1/display_property_ids.h"
 #include "../core/native_call_guard.hpp"
@@ -80,6 +81,8 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
         load_name(name, "filters") || load_name(name, "cacheAsBitmap") ||
         bitmap_display_property(name) || has_text_property(clip, name) ||
+        load_name(name, "transform") ||
+        (load_name(name, "hitArea") && (!clip || display_matches(clip, SpriteType))) ||
         load_name(name, "graphics") || input_property(name) || tab_property(name) ||
         (movieclip && (has_timeline_property(name) || load_name(name, "enabled"))) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
@@ -90,6 +93,14 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
+    if (load_name(name, "transform"))
+    {
+        return read_display_transform(*clip, out);
+    }
+    if (load_name(name, "hitArea") && display_matches(clip, SpriteType))
+    {
+        return read_hit_area(*clip, out);
+    }
     if (movieclip && has_timeline_property(name))
     {
         return read_timeline_property(*clip, name, work, out);
@@ -191,6 +202,14 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value)
 {
+    if (load_name(name, "transform"))
+    {
+        return write_display_transform(*clip, value);
+    }
+    if (load_name(name, "hitArea") && display_matches(clip, SpriteType))
+    {
+        return write_hit_area(*clip, value);
+    }
     if (movieclip && load_name(name, "enabled"))
     {
         FVM_Value enabled = value;

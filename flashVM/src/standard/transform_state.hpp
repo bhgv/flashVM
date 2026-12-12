@@ -21,6 +21,11 @@ bool fvm_transform_validate(FVM_Context *, FVM_Object *);
 FVM_Result fvm_transform_install_movieclip(FVM_Context *, FVM_Object *, FVM_Object *);
 
 
+/* [GC:] EN: Borrow the display node retained by a rooted native Transform.
+ * RU: Заимствовать узел сцены, который удерживает нативный Transform. */
+FVM_Object *fvm_transform_target(FVM_Context *context, FVM_Object *value);
+
+
 /* Obtain a stable Transform constructor/accessor callback identifier. */
 unsigned long fvm_transform_callback_id(FVM_NativeFunction);
 

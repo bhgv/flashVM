@@ -351,7 +351,7 @@ PRODUCTIONS
                                                                         (.
                                                                             int value = 0;
                                                                             source_statement();
-                                                                            if (Sym != ifSym && Sym != whileSym && Sym != forSym)
+                                                                            if (Sym != ifSym && Sym != whileSym && Sym != forSym && Sym != doSym)
                                                                                 fir_source_statement_line(S_NextLine);
                                                                         .)
     (
@@ -359,6 +359,7 @@ PRODUCTIONS
         | IF(source_as3_profile() && Sym==ifSym) FlowIf
         | IF(source_as3_profile() && Sym==whileSym) TableWhile
         | IF(source_as3_profile() && Sym==forSym) NumericFor
+        | IF(source_as3_profile() && Sym==doSym) DoWhile
         | IF(source_as3_profile() && (Sym==breakSym || Sym==continueSym)) LoopTransfer
         | IF(AsincAhead()) UnsupportedAsinc
         | ASDeclaration ";"
@@ -1287,6 +1288,46 @@ PRODUCTIONS
         source_leave_scope();
         source_restore(operation);
         source_loop_end(loop);
+        --depth;
+    .)
+  .
+
+  /* EN: Compile a braced AS3 post-test loop, retaining the tail source line.
+   * RU: Скомпилировать цикл AS3 с блоком тела и сохранить строку условия. */
+  DoWhile =
+    IF(Sym==doSym && depth>=64) "do" (.
+        capture();
+        source_scope_limit();
+    .)
+    | IF(Sym==doSym && depth<64)
+    (.
+        int loop, discard;
+        SourceCondition condition;
+        condition.value = 0;
+        condition.invert = 0;
+    .)
+    "do"
+    (.
+        capture();
+        fir_source_statement_line(S_Line);
+        loop = source_do_begin();
+        ++depth;
+    .)
+    "{" (. capture(); source_enter_scope(); .)
+    FlowBody
+    "}" (. capture(); source_leave_scope(); .)
+    "while"
+    (.
+        capture();
+        discard = source_do_test(loop);
+        if (discard < 0)
+        {
+            fir_source_statement_line(S_Line);
+        }
+    .)
+    "(" FlowCondition<&condition> ")" ";"
+    (.
+        source_do_end(loop, discard, condition);
         --depth;
     .)
   .

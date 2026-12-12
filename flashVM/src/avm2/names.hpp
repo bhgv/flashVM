@@ -115,7 +115,10 @@ enum GlobalNative
     NativeBitmapFilterQuality,   /* flash.filters.BitmapFilterQuality constants. */
     NativeBitmapFilterType,      /* flash.filters.BitmapFilterType constants. */
     NativeDisplacementMapFilterMode, /* flash.filters.DisplacementMapFilterMode constants. */
-    NativeColorTransform       /* flash.geom.ColorTransform. */
+    NativeColorTransform,      /* flash.geom.ColorTransform. */
+    NativeTransform,           /* flash.geom.Transform. */
+    NativeTask,                /* Runtime identity of an Async worker task. */
+    NativeTaskResult           /* Runtime identity of a completed worker result. */
 };
 
 

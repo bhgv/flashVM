@@ -2379,7 +2379,7 @@ static void source_promote_locals(int include_uninitialized)
  * then dominate later reads within that iteration without exporting exit facts.
  * Return the unique loop ID. Sticky limits prevent publication;
  * no runtime storage is allocated by this compiler function. */
-int source_loop_begin(void)
+static int source_loop_open(void)
 {
     int loop = ++loop_serial;
     if (loop_depth >= 64 || blocks_used + 3 > FIR_BLOCKS)
@@ -2402,6 +2402,15 @@ int source_loop_begin(void)
     loop_names[loop_depth++] = name_count;
     path_closed = 0;
     blocks_used += 3;
+    return loop;
+}
+
+
+/* EN: Open the loop and enter its test before the body.
+ * RU: Открыть цикл и начать с условия перед телом. */
+int source_loop_begin(void)
+{
+    const int loop = source_loop_open();
     if (!failed)
     {
         fprintf(destination, "    jump ^loop%d_test\n^loop%d_test:\n", loop, loop);
@@ -2465,6 +2474,108 @@ void source_loop_end(int loop)
         }
         fprintf(destination, "^loop%d_end:\n", loop);
         source_debug_event("while-end", -1, "", debug_scopes[scope_depth], scope_depth, location);
+    }
+    source_loop_leave();
+    path_closed = 0;
+}
+
+
+/* EN: Enter the first body before testing a post-test loop.
+ * RU: Войти в тело цикла до первой проверки условия. */
+int source_do_begin(void)
+{
+    const int loop = source_loop_open();
+    if (!failed)
+    {
+        fprintf(destination, "    jump ^loop%d_body\n^loop%d_body:\n", loop, loop);
+        source_debug_event("do-body", -1, "", debug_scopes[scope_depth], scope_depth, location);
+    }
+    return loop;
+}
+
+
+/* EN: Reserve a private stream and record its current output parent.
+ * RU: Зарезервировать закрытый поток и запомнить текущий поток вывода. */
+static int source_stage_loop_output(void)
+{
+    int context;
+    for (context = 0; context < 64 && for_contexts[context].step; context++)
+    {
+    }
+    if (context == 64)
+    {
+        reject("staged loop output context limit exceeded");
+        return -1;
+    }
+    for_contexts[context].parent = destination;
+    for_contexts[context].step = fir_temporary();
+    if (!for_contexts[context].step)
+    {
+        reject("cannot allocate staged loop output");
+        return -1;
+    }
+    return context;
+}
+
+
+/* EN: Open the loop test, which also receives continue. If every body path
+ * breaks, parse and type-check the condition in a discard stream.
+ * RU: Открыть проверку условия, куда переходит continue. Если все пути в теле
+ * завершаются break, разобрать и проверить тип условия в черновом потоке. */
+int source_do_test(int loop)
+{
+    if (failed)
+    {
+        return -1;
+    }
+    const int reachable = !path_closed || loop_continues[loop_depth - 1];
+    if (!path_closed)
+    {
+        fprintf(destination, "    jump ^loop%d_test\n", loop);
+    }
+    path_closed = 0;
+    if (reachable)
+    {
+        fprintf(destination, "^loop%d_test:\n", loop);
+        return -1;
+    }
+    const int discard = source_stage_loop_output();
+    if (discard >= 0)
+    {
+        destination = for_contexts[discard].step;
+        source_debug_defer_begin(discard);
+    }
+    return discard;
+}
+
+
+/* EN: Emit the test branch or discard the unreachable tail, then resume at
+ * the loop exit. The loop ID belongs to the active parser continuation.
+ * RU: Вывести переход по условию или отбросить недостижимый хвост и продолжить
+ * с выхода из цикла. Идентификатор принадлежит текущему продолжению разбора. */
+void source_do_end(int loop, int discard, SourceCondition condition)
+{
+    if (discard >= 0)
+    {
+        source_debug_defer_end();
+        source_debug_defer_flush(discard, 0);
+        FILE *stream = for_contexts[discard].step;
+        destination = for_contexts[discard].parent;
+        for_contexts[discard].step = NULL;
+        if (fclose(stream))
+        {
+            reject("cannot close discarded loop test");
+        }
+    }
+    else if (!failed)
+    {
+        fprintf(destination, "    if %%v%d, ^loop%d_%s, ^loop%d_%s\n", condition.value,
+            loop, condition.invert ? "end" : "body", loop, condition.invert ? "body" : "end");
+        source_debug_event("do-branch", condition.value, "", debug_scopes[scope_depth], scope_depth, location);
+    }
+    if (!failed)
+    {
+        fprintf(destination, "^loop%d_end:\n", loop);
     }
     source_loop_leave();
     path_closed = 0;
@@ -2829,19 +2940,9 @@ SourceFor source_for_begin(void)
         reject("for step block limit exceeded");
         return control;
     }
-    for (context = 0; context < 64 && for_contexts[context].step; context++)
+    context = source_stage_loop_output();
+    if (context < 0)
     {
-    }
-    if (context == 64)
-    {
-        reject("for step context limit exceeded");
-        return control;
-    }
-    for_contexts[context].parent = destination;
-    for_contexts[context].step = fir_temporary();
-    if (!for_contexts[context].step)
-    {
-        reject("cannot allocate staged for step");
         return control;
     }
     control.context = context;

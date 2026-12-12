@@ -454,6 +454,20 @@ void source_loop_condition(int loop, SourceCondition condition);
 void source_loop_end(int loop);
 
 
+/* EN: Open a post-test loop and return its ID. / RU: Открыть цикл с проверкой в конце и вернуть его ID. */
+int source_do_begin(void);
+
+
+/* EN: Open the test for the active loop. Return a discard stream ID or -1.
+ * RU: Открыть проверку активного цикла. Вернуть ID чернового потока или -1. */
+int source_do_test(int loop);
+
+
+/* EN: Close the test and leave the loop through its continuation.
+ * RU: Закрыть проверку условия и перейти к продолжению после цикла. */
+void source_do_end(int loop, int discard, SourceCondition condition);
+
+
 /* Parser-owned captured sequence traversal. All fields are compiler SSA IDs, not pointers. */
 typedef struct
 {
