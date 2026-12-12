@@ -155,7 +155,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {UtilsPackage, "IDataOutput", NativeDataOutput, DataOutputType},
         {EventsPackage, "EventDispatcher", NativeEventDispatcher, EventDispatcherType},
         {DisplayPackage, "DisplayObject", NativeDisplayObject, DisplayObjectType},
-        {DisplayPackage, "InteractiveObject", NativeInteractiveObject, AnyType},
+        {DisplayPackage, "InteractiveObject", NativeInteractiveObject, InteractiveObjectType},
         {DisplayPackage, "DisplayObjectContainer", NativeDisplayContainer, DisplayContainerType},
         {DisplayPackage, "Shape", NativeShape, ShapeType},
         {DisplayPackage, "Graphics", NativeGraphics, GraphicsType},
@@ -174,7 +174,9 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {NetPackage, "ObjectEncoding", NativeObjectEncoding, AnyType},
         {EventsPackage, "Event", NativeEvent, EventType},
         {EventsPackage, "IOErrorEvent", NativeIOErrorEvent, IOErrorEventType},
-        {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType}
+        {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType},
+        {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
+        {EventsPackage, "KeyboardEvent", NativeKeyboardEvent, KeyboardEventType}
     };
     for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); ++i)
     {

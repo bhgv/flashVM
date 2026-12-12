@@ -1,5 +1,8 @@
 # fvm_swf_root
 
+Для выбора режима корневого потока при первом импорте см.
+[`fvm_swf_root_ex`](SWF_ROOT_EX.ru.md).
+
 [English](SWF_ROOT.md) · [Объявление](../include/flashvm/swf.h#L62) · [Реализация](../src/swf/context_playback.cpp)
 
 ```c
@@ -33,11 +36,12 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:357](../src/core/runtime.hpp#L357) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:218](../src/core/runtime.hpp#L218) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_swf_root` | function | [include/flashvm/swf.h:90](../include/flashvm/swf.h#L90) |
+| `fvm_swf_root_ex` | function | [include/flashvm/swf.h:97](../include/flashvm/swf.h#L97) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

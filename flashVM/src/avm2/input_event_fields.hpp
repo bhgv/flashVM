@@ -1,0 +1,32 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Share the private typed input event layout between producers and property access.
+ * RU: Общая раскладка типизированных событий для создания и чтения свойств.
+ */
+#ifndef FVM_AVM2_INPUT_EVENT_FIELDS_HPP
+#define FVM_AVM2_INPUT_EVENT_FIELDS_HPP
+#include "loader_state.hpp"
+
+namespace fvm_avm2
+{
+
+
+/* EN: Index nonoverlapping fields shared by the two input subclasses.
+ * RU: Пронумеровать непересекающиеся поля двух подклассов ввода. */
+enum InputSlot
+{
+    InputLocalX = EventInput, /* Pixel coordinate relative to the recipient. */
+    InputLocalY,    /* Pixel coordinate relative to the recipient. */
+    InputRelated,   /* Retained other endpoint of a hover transition. */
+    InputCtrl,      /* Control modifier. */
+    InputAlt,       /* Alt modifier. */
+    InputShift,     /* Shift modifier. */
+    InputButton,    /* Primary button state. */
+    InputDelta,     /* Signed wheel line delta. */
+    InputStageX,    /* Native stage X snapshot, or absent for script input. */
+    InputStageY,    /* Native stage Y snapshot, or absent for script input. */
+    InputChar,      /* Host-provided character code. */
+    InputKey,       /* Host virtual key code. */
+    InputLocation   /* Standard, left, right or numpad location. */
+};
+}
+#endif

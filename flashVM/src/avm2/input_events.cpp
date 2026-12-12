@@ -1,0 +1,262 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Publish host transitions as typed AS3 events on the active scene path.
+ * RU: Доставлять изменения ввода хоста как типизированные события по пути активной сцены.
+ */
+#include "input_events.hpp"
+#include "input_event_fields.hpp"
+#include "input_target.hpp"
+#include "domain_resource.hpp"
+#include "stage.hpp"
+#include "../core/execution_work_scope.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../core/value_vector_root_scope.hpp"
+#include "../standard/stage_update.hpp"
+
+namespace fvm_avm2
+{
+namespace
+{
+using namespace fvm_movieclip_storage;
+
+const fvm_detail::string HoverKey("avm2_mouse_hover"); /* [GC:] Last attached target receiving mouseOver. */
+const fvm_detail::string PressKey("avm2_mouse_press"); /* [GC:] Press origin until release or scene removal. */
+const fvm_detail::string ButtonKey("avm2_button_down"); /* Physical button state, independent of the press origin. */
+
+
+/* EN: Retain the state common to both input event classes.
+ * RU: Сохранить модификаторы, общие для двух классов событий ввода. */
+void modifiers(FVM_Object &event, const FVM_KeyboardState &keys)
+{
+    fvm_value_boolean(&event.indexed[InputCtrl], keys.down[FVM_KEY_CONTROL]);
+    fvm_value_boolean(&event.indexed[InputShift], keys.down[FVM_KEY_SHIFT]);
+    fvm_value_boolean(&event.indexed[InputAlt], keys.down[FVM_KEY_ALT]);
+}
+
+
+/* [GC:] EN: Find the active Stage for input, creating one on demand for an AVM2 document.
+ * RU: Найти активный Stage для ввода, при необходимости создать его для документа AVM2. */
+FVM_Result input_stage(FVM_Context *context, FVM_Object *&stage)
+{
+    stage = 0;
+    FVM_Object *data = 0;
+    if (!context->avm2_domains || state(context->swf_root, data) != FVM_OK)
+    {
+        return FVM_OK;
+    }
+    return main_stage(context, fvm_avm2_bound_domain(data) != 0, stage);
+}
+
+
+/* [GC:] EN: Capture the dispatch path and create an event only if a listener uses id.
+ * The caller roots target and path, and must root event before further allocation.
+ * RU: Сохранить путь, создав событие только при наличии слушателя id.
+ * Вызывающий удерживает target и path, а до следующего выделения удерживает event. */
+FVM_Result prepare(FVM_Object &target, LoaderEvent id, fvm_detail::vector<FVM_Value> &path,
+                   FVM_ExecutionWorkScope &work, FVM_Object *&event)
+{
+    FVM_Value name;
+    fvm_value_string(&name, loader_event_name(id));
+    const FVM_Result result = capture_event_path(target, path, work);
+    if (result != FVM_OK || !event_path_listens(target, name, path))
+    {
+        return result;
+    }
+    return new_event(target.owner, name, id, FVM_AVM2_EVENT_BUBBLES, event);
+}
+
+
+/* EN: Snapshot pointer fields for a single host transition.
+ * RU: Сохранить поля указателя для одного перехода хоста. */
+struct Pointer
+{
+    double x;                /* Horizontal stage pixels. */
+    double y;                /* Vertical stage pixels. */
+    double delta;            /* Raw signed wheel delta in lines. */
+    bool down;               /* Primary button state at delivery. */
+    FVM_KeyboardState keys;  /* Host-supplied modifier snapshot. */
+};
+
+
+/* [GC:] EN: Deliver a MouseEvent on rooted target and retain related if present.
+ * Coordinates are absolute on the stage and relative to the original target.
+ * RU: Доставить MouseEvent удерживаемой цели, сохранив related при наличии.
+ * Координаты абсолютны на сцене и относительны к исходной цели. */
+FVM_Result deliver_mouse(FVM_Object &target, LoaderEvent id, FVM_Object *related, const Pointer &pointer,
+                         FVM_ExecutionWorkScope &work)
+{
+    if (target.resource_kind != FVM_RESOURCE_AVM2_STAGE && !attached_to_stage(&target))
+    {
+        return FVM_OK;
+    }
+    fvm_detail::vector<FVM_Value> path;
+    FVM_ValueVectorRootScope roots(target.owner, path);
+    FVM_Object *event = 0;
+    FVM_Result result = prepare(target, id, path, work, event);
+    if (result != FVM_OK || !event)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(target.owner, event);
+    double x = pointer.x, y = pointer.y;
+    result = target_local(target, x, y);
+    FVM_Value delta = number(id == MouseWheel ? pointer.delta : 0);
+    if (result == FVM_OK)
+    {
+        result = coerce(target.owner, delta, IntType);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    event->indexed[EventClass] = number(NativeMouseEvent);
+    event->indexed[InputStageX] = number(pointer.x);
+    event->indexed[InputStageY] = number(pointer.y);
+    event->indexed[InputLocalX] = number(x);
+    event->indexed[InputLocalY] = number(y);
+    event->indexed[InputRelated] = object(related);
+    event->indexed[InputDelta] = delta;
+    fvm_value_boolean(&event->indexed[InputButton], pointer.down);
+    modifiers(*event, pointer.keys);
+    return deliver_event_path(target, *event, path, work);
+}
+
+
+/* EN: Prefer a released non-modifier from the old host snapshot.
+ * RU: Выбирать отпущенную обычную клавишу из предыдущего снимка хоста прежде модификатора. */
+unsigned int released_key(const FVM_KeyboardState &previous, const FVM_KeyboardState &current)
+{
+    unsigned int modifier = 0;
+    for (unsigned int code = FVM_KEYBOARD_FIRST_CODE; code < FVM_KEYBOARD_CODE_COUNT; ++code)
+    {
+        if (previous.down[code] && !current.down[code])
+        {
+            if (code != FVM_KEY_SHIFT && code != FVM_KEY_CONTROL && code != FVM_KEY_ALT)
+            {
+                return code;
+            }
+            modifier = code;
+        }
+    }
+    return modifier;
+}
+}
+
+
+/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
+FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, double x, double y, bool wheel, double delta,
+                             FVM_ExecutionWorkScope &work)
+{
+    FVM_Object *stage = 0;
+    FVM_Result result = input_stage(context, stage);
+    if (result != FVM_OK || !stage)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope stage_root(context, stage);
+    FVM_Object *old = 0;
+    FVM_Object *press = 0;
+    private_object(stage, HoverKey.c_str(), old);
+    private_object(stage, PressKey.c_str(), press);
+    FVM_ObjectRootScope old_root(context, old), press_root(context, press);
+    FVM_Object *target = 0;
+    result = pointer_target(*stage, x, y, work, target);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope target_root(context, target);
+    const bool down = !wheel && type == FVM_MOUSE_EVENT_DOWN;
+    const bool up = !wheel && type == FVM_MOUSE_EVENT_UP;
+    const bool click = up && press == target;
+    if (old != target)
+    {
+        stage->properties[HoverKey] = object(target);
+    }
+    if (down || up)
+    {
+        stage->properties[PressKey] = object(down ? target : 0);
+        fvm_value_boolean(&stage->properties[ButtonKey], down);
+    }
+    const Properties::const_iterator held = stage->properties.find(ButtonKey);
+    const Pointer pointer = {x, y, delta, held != stage->properties.end() && held->second.boolean, context->keyboard};
+    FVM_StageUpdateEventScope redraw(context, true);
+    if (old != target)
+    {
+        if (old)
+        {
+            result = deliver_mouse(*old, MouseOut, target, pointer, work);
+        }
+        if (result == FVM_OK)
+        {
+            result = deliver_mouse(*target, MouseOver, old, pointer, work);
+        }
+    }
+    const LoaderEvent id = wheel ? MouseWheel : down ? MouseDown : up ? MouseUp : MouseMove;
+    if (result == FVM_OK)
+    {
+        result = deliver_mouse(*target, id, 0, pointer, work);
+    }
+    return result == FVM_OK && click ? deliver_mouse(*target, MouseClick, 0, pointer, work) : result;
+}
+
+
+/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
+FVM_Result keyboard_stage_event(FVM_Context *context, const FVM_KeyboardState &previous, bool pressed,
+                                 FVM_ExecutionWorkScope &work)
+{
+    FVM_Object *stage = 0;
+    FVM_Result result = input_stage(context, stage);
+    if (result != FVM_OK || !stage)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope stage_root(context, stage);
+    FVM_Object *focus = 0;
+    result = input_focus(*stage, focus);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Object &target = focus ? *focus : *stage;
+    FVM_ObjectRootScope target_root(context, &target);
+    fvm_detail::vector<FVM_Value> path;
+    FVM_ValueVectorRootScope roots(context, path);
+    FVM_Object *event = 0;
+    result = prepare(target, pressed ? KeyDown : KeyUp, path, work, event);
+    if (result != FVM_OK || !event)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope event_root(context, event);
+    const FVM_KeyboardState &keys = context->keyboard;
+    const unsigned int code = pressed ? keys.last_code : released_key(previous, keys);
+    const unsigned int ascii = keys.last_ascii;
+    event->indexed[EventClass] = number(NativeKeyboardEvent);
+    event->indexed[InputChar] = number(ascii);
+    event->indexed[InputKey] = number(code);
+    modifiers(*event, keys);
+    FVM_StageUpdateEventScope redraw(context, true);
+    return deliver_event_path(target, *event, path, work);
+}
+
+
+/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
+void discard_detached_pointer(FVM_Context *context)
+{
+    FVM_Object *stage = 0;
+    if (main_stage(context, false, stage) != FVM_OK || !stage)
+    {
+        return;
+    }
+    const fvm_detail::string *const keys[] = {&HoverKey, &PressKey};
+    for (size_t i = 0; i < sizeof(keys) / sizeof(*keys); ++i)
+    {
+        const Properties::const_iterator stored = stage->properties.find(*keys[i]);
+        if (stored != stage->properties.end() && stored->second.type == FVM_VALUE_OBJECT &&
+            stored->second.object != stage && !attached_to_stage(stored->second.object))
+        {
+            stage->properties.erase(*keys[i]);
+        }
+    }
+}
+}

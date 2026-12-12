@@ -6,6 +6,9 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "display_list.hpp"
+#include "display_events.hpp"
+#include "input_events.hpp"
+#include "input_target.hpp"
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "events.hpp"
@@ -219,7 +222,7 @@ FVM_Result stage_child(FVM_Object &stage, Operation op, const FVM_Value &value, 
 
 /* [GC:] EN: Retain the return value while detaching the child.
  * RU: Удержать возвращаемого потомка во время отсоединения. */
-FVM_Result remove(FVM_Object &clip, FVM_Object *child, FVM_Value &out)
+FVM_Result remove(FVM_Object &clip, FVM_Object *child, DisplayEvents &events, FVM_Value &out)
 {
     if (!child || parent(child) != &clip)
     {
@@ -227,9 +230,14 @@ FVM_Result remove(FVM_Object &clip, FVM_Object *child, FVM_Value &out)
             FVM_AVM2_DISPLAY_NOT_CHILD);
     }
     FVM_ObjectRootScope retained(clip.owner, child);
-    const FVM_Result status = fvm_movieclip_scene_remove(clip.owner, child);
+    FVM_Result status = events.before_remove(*child, 0);
+    if (status == FVM_OK && parent(child) == &clip)
+    {
+        status = fvm_movieclip_scene_remove(clip.owner, child);
+    }
     if (status == FVM_OK)
     {
+        discard_detached_pointer(clip.owner);
         out = fvm_movieclip_storage::object(child);
     }
     return status;
@@ -252,7 +260,7 @@ FVM_Result reorder(FVM_Object &children, Order &order, size_t from, size_t to, F
 /* [GC:] EN: Insert child at a validated index or transfer it from its previous parent.
  * RU: Вставить потомка по допустимому индексу либо перенести из прежнего родителя. */
 FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object &child, size_t index,
-               FVM_ExecutionWorkScope &work, FVM_Value &out)
+               bool append, FVM_ExecutionWorkScope &work, DisplayEvents &events, FVM_Value &out)
 {
     FVM_Result status;
     if (parent(&child) == &clip)
@@ -269,13 +277,44 @@ FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object 
     {
         bool cycle;
         status = contains(child, &clip, work, cycle);
-        if (status == FVM_OK && cycle)
+        if (status == FVM_OK && (cycle || &child == clip.owner->swf_root))
         {
             return raise_error(clip.owner, NativeArgumentError, "Cannot add an ancestor as a child", FVM_AVM2_DISPLAY_CYCLE);
         }
         if (status == FVM_OK)
         {
-            status = fvm_scene_order::attach(clip, children, child, order, index, work);
+            FVM_Object *former = parent(&child);
+            const bool was_staged = attached_to_stage(&child);
+            if (former)
+            {
+                status = events.before_remove(child, &clip);
+                if (status != FVM_OK || parent(&child) != former)
+                {
+                    if (status == FVM_OK)
+                    {
+                        out = object(&child);
+                    }
+                    return status;
+                }
+                order.clear();
+                status = fvm_scene_order::read(children, order, work);
+                if (status == FVM_OK)
+                {
+                    status = position(clip.owner, number(append ? order.size() : index), order.size(), true, index);
+                }
+            }
+            if (status == FVM_OK)
+            {
+                status = fvm_scene_order::attach(clip, children, child, order, index, work);
+            }
+            if (status == FVM_OK)
+            {
+                if (was_staged && !attached_to_stage(&child))
+                {
+                    discard_detached_pointer(clip.owner);
+                }
+                status = events.after_add(child, !was_staged && attached_to_stage(&child), true);
+            }
         }
     }
     if (status == FVM_OK)
@@ -351,6 +390,7 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
         }
     }
     FVM_ExecutionWorkScope &work = frame_.script_.work;
+    DisplayEvents events(work, frame_.available_, frame_.depth_ + 1);
     FVM_Object *child = types[0] == DisplayObjectType && values[0].type == FVM_VALUE_OBJECT ? values[0].object : 0;
     if (op == Contains)
     {
@@ -368,7 +408,7 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     }
     if (op == Remove)
     {
-        return remove(clip, child, out);
+        return remove(clip, child, events, out);
     }
     FVM_Object *table = 0;
     FVM_Result status = fvm_movieclip_scene_children(&clip, &table);
@@ -392,7 +432,7 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
         {
             status = position(context, values[1], order.size(), true, target);
         }
-        return status == FVM_OK ? add(clip, *table, order, *child, target, work, out) : status;
+        return status == FVM_OK ? add(clip, *table, order, *child, target, op == AppendChild, work, events, out) : status;
     }
     size_t first, second;
     status = types[0] == IntType ? position(context, values[0], order.size(), false, first) :
@@ -406,7 +446,7 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
         FVM_Object *item = at(*table, order, first);
         if (op == RemoveAt)
         {
-            return remove(clip, item, out);
+            return remove(clip, item, events, out);
         }
         out = fvm_movieclip_storage::object(item);
         return item ? FVM_OK : FVM_INVALID_ARGUMENT;

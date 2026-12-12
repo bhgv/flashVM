@@ -1,0 +1,117 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Generate display notifications for actual native timeline identity changes.
+ * RU: Выдавать события списка отображения при фактической смене объектов на шкале.
+ */
+#include "timeline_events.hpp"
+#include "input_events.hpp"
+#include "input_target.hpp"
+#include "../core/execution_work_scope.hpp"
+#include "../standard/movieclip_scene.hpp"
+
+namespace fvm_avm2
+{
+using namespace fvm_movieclip_storage;
+
+
+/* [GC:] EN/RU: See timeline_events.hpp. / См. timeline_events.hpp. */
+TimelineEvents::TimelineEvents(FVM_Object *clip, FVM_ExecutionWorkScope &work)
+    : clip_(clip), work_(work), staged_(false),
+      removed_roots_(clip ? clip->owner : 0, removed_), added_roots_(clip ? clip->owner : 0, added_),
+      ancestor_roots_(clip ? clip->owner : 0, ancestors_)
+{
+}
+
+
+/* EN/RU: See timeline_events.hpp. / См. timeline_events.hpp. */
+FVM_Result TimelineEvents::before_frame(bool entered)
+{
+    if (!clip_ || !entered)
+    {
+        return FVM_OK;
+    }
+    staged_ = attached_to_stage(clip_);
+    FVM_Object *children = 0;
+    const FVM_Result result = fvm_movieclip_scene_children(clip_, &children);
+    if (result == FVM_OK)
+    {
+        previous_ = children->indexed;
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See timeline_events.hpp. / См. timeline_events.hpp. */
+FVM_Result TimelineEvents::after_projection()
+{
+    if (!clip_)
+    {
+        return FVM_OK;
+    }
+    FVM_Object *children = 0;
+    FVM_Result result = fvm_movieclip_scene_children(clip_, &children);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    for (Slots::const_iterator i = previous_.begin(); i != previous_.end(); ++i)
+    {
+        result = work_.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (i->second.type == FVM_VALUE_OBJECT && parent(i->second.object) != clip_)
+        {
+            removed_.push_back(i->second);
+        }
+    }
+    if (!removed_.empty())
+    {
+        ancestors_.push_back(object(clip_));
+        result = capture_event_path(*clip_, ancestors_, work_);
+    }
+    for (Slots::const_iterator i = children->indexed.begin(); result == FVM_OK && i != children->indexed.end(); ++i)
+    {
+        result = work_.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const Slots::const_iterator old = previous_.find(i->first);
+        FVM_Object *data = 0;
+        if ((old == previous_.end() || old->second.object != i->second.object) &&
+            i->second.type == FVM_VALUE_OBJECT && state(i->second.object, data) == FVM_OK &&
+            data->properties.find("scene_token") != data->properties.end())
+        {
+            added_.push_back(i->second);
+        }
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See timeline_events.hpp. / См. timeline_events.hpp. */
+FVM_Result TimelineEvents::deliver()
+{
+    if (staged_ && !removed_.empty())
+    {
+        discard_detached_pointer(clip_->owner);
+    }
+    DisplayEvents events(work_);
+    FVM_Result result = FVM_OK;
+    for (size_t i = 0; result == FVM_OK && i < removed_.size(); ++i)
+    {
+        FVM_Object &child = *removed_[i].object;
+        result = events.projected_remove(child, ancestors_, staged_ && !attached_to_stage(&child));
+    }
+    for (size_t i = 0; result == FVM_OK && i < added_.size(); ++i)
+    {
+        FVM_Object &child = *added_[i].object;
+        if (parent(&child) == clip_)
+        {
+            result = events.after_add(child, attached_to_stage(&child), false);
+        }
+    }
+    return result;
+}
+}

@@ -412,6 +412,13 @@ native resize, capture and bubble phases, tree edits during delivery
 and default cancellation. Both engines check the same expected trace.
 [Reference](../../../doc/AVM2_SCENES_EVENTS.md)
 
+The script also builds the Input, Lifecycle, AuthoredEvents and LoaderEvents
+movies. Pass the output directory to
+[`flashvm_tests_avm2_input`](../../avm2_input.cpp). It drives the public input
+entry points, projects placement/move/removal tags and loads a movie from a
+test VFS. Each source is compiled with and without optimization. Both engines
+compare the traces. JIT builds also check native entries and fallback counts.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

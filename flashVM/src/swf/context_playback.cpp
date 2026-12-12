@@ -12,12 +12,20 @@
 /* [GC:] EN/RU: See flashvm/swf.h. / См. flashvm/swf.h. */
 extern "C" FVM_Result fvm_swf_root(FVM_Context *context, FVM_Object **out)
 {
+    return fvm_swf_root_ex(context, 0, out);
+}
+
+
+/* [GC:] EN/RU: See flashvm/swf.h. / См. flashvm/swf.h. */
+extern "C" FVM_Result fvm_swf_root_ex(FVM_Context *context, unsigned long flags, FVM_Object **out)
+{
     if (!out)
     {
         return FVM_INVALID_ARGUMENT;
     }
     *out = 0;
-    if (!context || context->destroying || context->gc_collecting || context->gc_releasing)
+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
+        (flags & ~FVM_SWF_IMPORT_MUTE_ROOT_STREAMS))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -28,7 +36,7 @@ extern "C" FVM_Result fvm_swf_root(FVM_Context *context, FVM_Object **out)
     if (!context->swf_root)
     {
         FVM_Object *root = 0;
-        const FVM_Result status = fvm_movieclip_import_loaded(context, &root);
+        const FVM_Result status = fvm_movieclip_import_loaded(context, flags, &root);
         if (status != FVM_OK)
         {
             return status;

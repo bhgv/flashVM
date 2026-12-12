@@ -57,6 +57,12 @@ Type core_class_type(GlobalNative id)
         return DisplayObjectType;
     case NativeDisplayContainer:
         return DisplayContainerType;
+    case NativeInteractiveObject:
+        return InteractiveObjectType;
+    case NativeMouseEvent:
+        return MouseEventType;
+    case NativeKeyboardEvent:
+        return KeyboardEventType;
     case NativeGraphics:
         return GraphicsType;
     case NativeMatrix:

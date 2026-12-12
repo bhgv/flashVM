@@ -419,9 +419,26 @@ int main(void)
     }
     expect(&t, start, TRACE_DOWN, 55, 57);
     expect(&t, start + 1, TRACE_UP, 55, 57);
+    /* EN: Saturating the queue with motion must keep the latest sample.
+     * RU: При заполнении очереди движениями сохраняется последний отсчёт. */
     for (i = 0; i <= FVM_DESKTOP_PENDING_EVENTS; ++i)
     {
-        motion(v, 1, 2);
+        motion(v, 155, 42);
+    }
+    motion(v, 175, 43);
+    if (!(v->event_count == FVM_DESKTOP_PENDING_EVENTS && v->event_error == FVM_OK &&
+          v->pending_events[(v->event_head + v->event_count - 1) % FVM_DESKTOP_PENDING_EVENTS].x == v->input.x &&
+          v->pending_events[(v->event_head + v->event_count - 1) % FVM_DESKTOP_PENDING_EVENTS].y == v->input.y))
+    {
+        fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    lost(v);
+    /* EN: Key transitions cannot be compacted. Overflow rejects the pending batch.
+     * RU: Клавишные переходы нельзя уплотнить. При переполнении порция отклоняется. */
+    for (i = 0; i <= FVM_DESKTOP_PENDING_EVENTS; ++i)
+    {
+        key(v, (i & 1U) ? SDL_KEYUP : SDL_KEYDOWN, SDLK_a);
     }
     if (!(v->event_count == FVM_DESKTOP_PENDING_EVENTS && v->event_error == FVM_ERROR))
     {

@@ -1,0 +1,308 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Compare SWF 9 input and display lifetime traces across both engines.
+ * RU: Сравнить события ввода и жизненного цикла SWF 9 в обоих режимах.
+ */
+#include "avm2_fixture.hpp"
+#include "flashvm/execution_mode.h"
+#include "flashvm/gc.h"
+#include "flashvm/jit.h"
+#include "flashvm/keyboard.h"
+#include "flashvm/mouse.h"
+#include "flashvm/stage.h"
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+
+namespace
+{
+using namespace avm2_test;
+
+const unsigned char BlankSwf[] = {'F', 'W', 'S', 9, 24, 0, 0, 0, 8, 0, 0, 12, 1, 0,
+    0x44, 0x11, 8, 0, 0, 0, 0x40, 0, 0, 0}; /* Minimal SWF document with one empty frame. */
+
+const char *const InputTrace[] = {
+    "mask|true", "focus|true", "probe|28|15|true|true", "local|32",
+    "keyDown|65|97|true|true|3", "masked|true", "over|true", "move|false|3", "capture|1|true|true",
+    "down|36|22|8|12|true|true|true", "wheel|-3|true", "up|false", "click|2", "bubble|3|true",
+    "out|true", "move|true|2", "keyUp|65|97|true|false|2", "capture|1|false|true"
+}; /* Expected trace of the real host transitions and a script-created event. */
+
+const char *const ScriptTrace[] = {
+    "added|a|true|3", "addedToStage|branch|true|2", "addedToStage|leaf|true|2",
+    "removed|a|true|3", "added|b|true|3",
+    "removed|b|true|3", "removedFromStage|branch|true|2", "removedFromStage|leaf|true|2",
+    "detached|true", "added|a|true|3", "addedToStage|branch|true|2", "addedToStage|leaf|true|2",
+    "added|b|true|3", "removed|a|false|3", "redirect|true|true"
+}; /* Expected synchronous edits, including reparenting from a listener. */
+
+const char *const AuthoredTrace[] = {
+    "added|true|3|1", "addedToStage|true|2", "removed|true|3|0", "removedFromStage|true|2"
+}; /* Expected projected tag transitions, with no event for a move. */
+
+const char *const LoaderTrace[] = {
+    "loader-added|true", "loader-init|1", "loader-removed|true", "loader-stage|true", "loader-unload|true"
+}; /* Expected display events around the existing LoaderInfo notifications. */
+
+
+/* EN: Serve the fixture child from an immutable in-memory mount.
+ * RU: Выдать SWF потомка из неизменяемого монтирования в памяти. */
+FVM_Result read_child(const char *base, const char *name, FVM_SWFLibrarySource *out, void *)
+{
+    if (std::strcmp(base, "/fixture/root.swf") || std::strcmp(name, "fixture.swf"))
+    {
+        return FVM_NOT_FOUND;
+    }
+    out->bytes = BlankSwf;
+    out->size = sizeof(BlankSwf);
+    out->location = "/fixture/fixture.swf";
+    return FVM_OK;
+}
+
+
+/* EN: Check import flags, stable identity and invalid flags even with a cached root.
+ * RU: Проверить флаги импорта, идентичность корня и проверку флагов при готовом корне. */
+bool canonical(FVM_Runtime *runtime)
+{
+    FVM_Context *context = 0;
+    if (fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    FVM_Object *first = 0, *second = 0;
+    const bool passed = fvm_load_memory(context, BlankSwf, sizeof(BlankSwf)) == FVM_OK &&
+        fvm_standard_install(context) == FVM_OK &&
+        fvm_swf_root_ex(context, FVM_SWF_IMPORT_MUTE_ROOT_STREAMS, &first) == FVM_OK &&
+        fvm_swf_root(context, &second) == FVM_OK && first && first == second &&
+        fvm_swf_root_ex(context, ~FVM_SWF_IMPORT_MUTE_ROOT_STREAMS, &second) == FVM_INVALID_ARGUMENT && !second;
+    fvm_context_destroy(context);
+    return passed;
+}
+
+
+/* EN: Inject an authored sprite's placement, move and removal around ShowFrame.
+ * RU: Добавить размещение, изменение и удаление авторского спрайта между ShowFrame. */
+Bytes author(const Bytes &compiled)
+{
+    if (compiled.size() < 15 || std::memcmp(&compiled[0], "FWS\x09", 4) != 0)
+    {
+        return Bytes();
+    }
+    const size_t start = 8 + (5 + 4 * (compiled[8] >> 3) + 7) / 8 + 4;
+    if (start > compiled.size() || compiled[start - 2] != 1 || compiled[start - 1])
+    {
+        return Bytes();
+    }
+    size_t cursor = start;
+    while (compiled.size() - cursor >= 2)
+    {
+        const size_t pos = cursor;
+        const unsigned int header = compiled[cursor] | (compiled[cursor + 1] << 8);
+        cursor += 2;
+        size_t length = header & 63U;
+        if (length == 63)
+        {
+            if (compiled.size() - cursor < 4)
+            {
+                return Bytes();
+            }
+            length = 0;
+            for (unsigned int i = 0; i < 4; ++i)
+            {
+                length |= static_cast<size_t>(compiled[cursor++]) << (8 * i);
+            }
+        }
+        if (length > compiled.size() - cursor || !(header >> 6))
+        {
+            return Bytes();
+        }
+        if ((header >> 6) == 1)
+        {
+            Bytes image(compiled.begin(), compiled.begin() + pos);
+            image[start - 2] = 3;
+            const unsigned char sprite[] = {41, 0, 1, 0, 0x40, 0, 0, 0};
+            const unsigned char place[] = {0x06, 1, 0, 41, 0, 0};
+            const unsigned char move[] = {0x01, 1, 0};
+            const unsigned char remove[] = {1, 0};
+            tag(image, 39, sprite, sizeof(sprite));
+            tag(image, 26, place, sizeof(place));
+            tag(image, 1);
+            tag(image, 26, move, sizeof(move));
+            tag(image, 1);
+            tag(image, 28, remove, sizeof(remove));
+            tag(image, 1);
+            tag(image, 0);
+            for (size_t i = 0; i < 4; ++i)
+            {
+                image[4 + i] = static_cast<unsigned char>(image.size() >> (8 * i));
+            }
+            return image;
+        }
+        cursor += length;
+    }
+    return Bytes();
+}
+
+
+/* EN: Drive the public input routes used by SDL and embedders, including a redraw request.
+ * RU: Выполнить ввод через общие точки SDL и встраивания, включая запрос перерисовки. */
+bool input_ok(FVM_Result result, const char *step)
+{
+    if (result != FVM_OK)
+    {
+        std::fprintf(stderr, "Input %s returned %d\n", step, result);
+    }
+    return result == FVM_OK;
+}
+
+
+/* EN: Deliver keyboard and pointer changes to a started fixture, collecting during a press.
+ * RU: Доставить ввод запущенному фильму и собрать мусор между нажатием и отпусканием. */
+bool input(FVM_Context *context)
+{
+    FVM_KeyboardState state = {};
+    state.struct_size = sizeof(state);
+    state.last_code = 'A';
+    state.last_ascii = 'a';
+    state.down['A'] = state.down[FVM_KEY_CONTROL] = 1;
+    int redraw = 0;
+    if (!input_ok(fvm_input_dispatch_key_listeners(context, &state, 1), "key down") ||
+        !input_ok(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 190, 150), "move to Stage") ||
+        !input_ok(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 63, 20), "move outside mask") ||
+        !input_ok(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 30, 20), "move to Sprite") ||
+        !input_ok(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, 36, 22), "press") ||
+        !input_ok(fvm_stage_take_update(context, &redraw), "redraw") ||
+        !input_ok(redraw ? FVM_OK : FVM_NOT_FOUND, "redraw request") ||
+        !input_ok(fvm_gc_collect(context, 0), "GC during press") ||
+        !input_ok(fvm_input_dispatch_mouse_wheel(context, -3, 36, 22), "wheel") ||
+        !input_ok(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, 36, 22), "release") ||
+        !input_ok(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 36, 22), "move to panel"))
+    {
+        return false;
+    }
+    state.down['A'] = 0;
+    return fvm_input_dispatch_keyboard(context, &state, 0) == FVM_OK &&
+        fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, 36, 22) == FVM_OK &&
+        fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, 190, 150) == FVM_OK;
+}
+
+
+/* EN: Select the driving sequence and reference trace to apply to one movie.
+ * RU: Выбрать действия хоста и контрольный вывод для одного фильма. */
+enum Case
+{
+    Input,   /* Host keyboard, pointer, focus and wheel transitions. */
+    Script,  /* Synchronous mutations of the AS3 display list. */
+    Authored, /* Native placement, movement and removal on a three-frame timeline. */
+    Loader    /* A VFS-backed child attach and unload. */
+};
+
+
+/* EN: Start a source-built movie through the same root import used by the desktop player.
+ * RU: Запустить фильм из исходника через тот же импорт корня, что и плеер. */
+FVM_Result start(FVM_Context *context, const Bytes &image, Trace &output)
+{
+    output.image = &image;
+    output.root = 0;
+    FVM_Result result = fvm_load_memory(context, &image[0], image.size());
+    if (result == FVM_OK)
+    {
+        result = fvm_standard_install(context);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_swf_root_ex(context, FVM_SWF_IMPORT_MUTE_ROOT_STREAMS, &output.root);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_avm1_set_trace_rooted(context, trace, &output, 0);
+    }
+    return result == FVM_OK ? fvm_movieclip_advance(context, output.root, 1) : result;
+}
+
+
+/* EN: Compare traces and require actual native entries when the JIT is available.
+ * RU: Сравнить вывод и потребовать реальные входы в машинный код при доступном JIT. */
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const std::string &filename, Case kind)
+{
+    std::ifstream file(filename.c_str(), std::ios::binary);
+    const std::istreambuf_iterator<char> first(file);
+    const Bytes compiled(first, (std::istreambuf_iterator<char>()));
+    const Bytes image = kind == Authored ? author(compiled) : compiled;
+    FVM_Context *context = 0;
+    if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        std::fprintf(stderr, "Cannot open input fixture %s\n", filename.c_str());
+        return false;
+    }
+    Trace output;
+    const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+        fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
+        (kind != Loader || fvm_swf_set_library_reader(context, "/fixture/root.swf", read_child, 0) == FVM_OK);
+    FVM_Result status = ready ? start(context, image, output) : FVM_ERROR;
+    if (status == FVM_OK && kind == Input && !input(context))
+    {
+        status = FVM_ERROR;
+    }
+    if (status == FVM_OK && (kind == Authored || kind == Loader))
+    {
+        status = fvm_movieclip_advance(context, output.root, 2);
+    }
+    const char *const *expected = kind == Input ? InputTrace : kind == Script ? ScriptTrace :
+        kind == Authored ? AuthoredTrace : LoaderTrace;
+    const size_t count = kind == Input ? sizeof(InputTrace) / sizeof(*InputTrace) :
+        kind == Script ? sizeof(ScriptTrace) / sizeof(*ScriptTrace) :
+        kind == Authored ? sizeof(AuthoredTrace) / sizeof(*AuthoredTrace) : sizeof(LoaderTrace) / sizeof(*LoaderTrace);
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
+    const bool passed = status == FVM_OK && output.lines == std::vector<std::string>(expected, expected + count) &&
+        fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
+                  !stats.native_entries && stats.interpreter_entries);
+    if (passed)
+    {
+        std::printf("%s mode %d, %s, %lu native entries\n", filename.c_str(), mode, fvm_jit_backend_name(), stats.native_entries);
+    }
+    else
+    {
+        std::fprintf(stderr, "%s mode %d failed with %d\n", filename.c_str(), mode, status);
+        for (size_t i = 0; i < output.lines.size(); ++i)
+        {
+            std::fprintf(stderr, "%s\n", output.lines[i].c_str());
+        }
+    }
+    fvm_context_destroy(context);
+    return passed;
+}
+}
+
+
+/* EN: Check canonical identity and optionally verify the source-built fixture directory.
+ * RU: Проверить идентичность корня и при наличии каталога запустить фильмы из исходников. */
+int main(int argc, char **argv)
+{
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    if (argc > 2 || fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return EXIT_FAILURE;
+    }
+    const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
+    const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents"};
+    const char *const suffixes[] = {"-true.swf", "-false.swf"};
+    bool passed = canonical(runtime);
+    for (size_t i = 0; argc == 2 && i < sizeof(modes) / sizeof(*modes); ++i)
+    {
+        for (size_t j = 0; j < sizeof(names) / sizeof(*names); ++j)
+        {
+            for (size_t k = 0; k < sizeof(suffixes) / sizeof(*suffixes); ++k)
+            {
+                passed = verify(runtime, modes[i], std::string(argv[1]) + "/" + names[j] + suffixes[k],
+                    static_cast<Case>(j)) && passed;
+            }
+        }
+    }
+    fvm_runtime_destroy(runtime);
+    return passed ? EXIT_SUCCESS : EXIT_FAILURE;
+}

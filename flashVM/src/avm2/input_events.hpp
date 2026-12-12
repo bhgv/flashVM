@@ -1,0 +1,59 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Bind typed AS3 input data to the existing host input and event APIs.
+ * RU: Связать типизированные данные ввода AS3 с вводом хоста и доставкой событий.
+ */
+#ifndef FVM_AVM2_INPUT_EVENTS_HPP
+#define FVM_AVM2_INPUT_EVENTS_HPP
+#include "names.hpp"
+#include "flashvm/keyboard.h"
+#include "flashvm/mouse.h"
+
+class FVM_ExecutionWorkScope; /* Shared budget between host input and guest callbacks. */
+
+namespace fvm_avm2
+{
+
+
+/* EN: Return the maximum constructor arity of a native Event class.
+ * RU: Вернуть максимальное число аргументов конструктора нативного класса Event. */
+size_t input_event_arity(GlobalNative id);
+
+
+/* [GC:] EN: Write constructor fields from borrowed args into rooted event.
+ * Base Event needs no extra fields. Conversion errors leave the event unpublished.
+ * RU: Записать поля конструктора из заимствованных args в удерживаемый event.
+ * Для Event дополнительных полей нет. При ошибке событие не публикуется. */
+FVM_Result init_input_event(FVM_Object &event, GlobalNative id, size_t count, const FVM_Value *args);
+
+
+/* EN: Read a subclass field from a retained event, or return NOT_FOUND for other members.
+ * RU: Прочитать поле подкласса удерживаемого события или вернуть NOT_FOUND для других полей. */
+FVM_Result read_input_event(FVM_Object &event, const FVM_Value &name, FVM_Value &out);
+
+
+/* [GC:] EN: Update a writable input field using its native scalar or object type.
+ * RU: Записать доступное поле ввода с его нативным типом числа или объекта. */
+FVM_Result write_input_event(FVM_Object &event, const FVM_Value &name, const FVM_Value &value);
+
+
+/* [GC:] EN: Deliver a primary transition at the published native stage point.
+ * wheel selects wheel delivery with delta. Work includes hit picking and guest calls.
+ * RU: Доставить действие основной кнопки в опубликованной точке сцены.
+ * wheel выбирает прокрутку с delta. Work учитывает выбор цели и вызовы гостя. */
+FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, double x, double y, bool wheel, double delta,
+                             FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Deliver a key transition using the previously published state for release detection.
+ * The owner thread has already published the new key state when handlers run.
+ * RU: Доставить изменение клавиши, взяв прежнее состояние для определения отпускания.
+ * Обработчики потока владельца видят уже опубликованное новое состояние. */
+FVM_Result keyboard_stage_event(FVM_Context *context, const FVM_KeyboardState &previous, bool pressed,
+                                 FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Release pointer identities that left Stage. Keep the physical button state.
+ * RU: Освободить цели указателя, покинувшие Stage. Сохранить состояние кнопки. */
+void discard_detached_pointer(FVM_Context *context);
+}
+#endif

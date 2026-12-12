@@ -1,4 +1,5 @@
 /* FlashVM: strongly rooted keyboard registrations and mutation-safe synchronous notification. */
+#include "../avm2/input_events.hpp"
 #include "../standard/stage_update.hpp"
 #include "../core/keyboard_state.hpp"
 #include "../core/optional_method.hpp"
@@ -194,10 +195,16 @@ dispatch_keyboard(FVM_Context *context, const FVM_KeyboardState *state, int pres
         {
             return status;
         }
+        const FVM_KeyboardState previous = context->keyboard;
         context->keyboard = *state;
 
 
         DeliveryScope delivery(context);
+        status = fvm_avm2::keyboard_stage_event(context, previous, pressed != 0, work);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
         for (size_t i = 0; i < recipients.size(); ++i)
         {
             FVM_Result result = work.step();

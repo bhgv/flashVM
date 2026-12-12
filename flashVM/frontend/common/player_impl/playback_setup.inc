@@ -146,10 +146,7 @@
     {
         goto cleanup;
     }
-    if (!checked(fvm_movieclip_load_swf_ex(context,
-                                           bytes,
-                                           length,
-                                           "_root",
+    if (!checked(fvm_swf_root_ex(context,
                                            (options->mute || stream_count) ? FVM_SWF_IMPORT_MUTE_ROOT_STREAMS : 0,
                                            &clip),
                  "scene import",

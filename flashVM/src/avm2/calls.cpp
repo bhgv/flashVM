@@ -79,7 +79,8 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return MatrixOperation(*this).construct(count, args, out);
         }
-        if (builtin == NativeEvent || builtin == NativeEventDispatcher)
+        if (builtin == NativeEvent || builtin == NativeEventDispatcher ||
+            builtin == NativeMouseEvent || builtin == NativeKeyboardEvent)
         {
             return EventOperation(*this).construct(builtin, count, args, out);
         }

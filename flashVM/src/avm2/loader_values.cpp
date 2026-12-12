@@ -11,6 +11,7 @@
 #include "activation.hpp"
 #include "graphics.hpp"
 #include "graphics_gradient.hpp"
+#include "input_events.hpp"
 #include "stage.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
@@ -34,7 +35,11 @@ struct EventSpelling
 
 const EventSpelling Events[] = {
     {"open", "OPEN"}, {"progress", "PROGRESS"}, {"init", "INIT"}, {"complete", "COMPLETE"},
-    {"ioError", "IO_ERROR"}, {"unload", "UNLOAD"}, {"enterFrame", "ENTER_FRAME"}, {"resize", "RESIZE"}
+    {"ioError", "IO_ERROR"}, {"unload", "UNLOAD"}, {"enterFrame", "ENTER_FRAME"}, {"resize", "RESIZE"},
+    {"added", "ADDED"}, {"removed", "REMOVED"}, {"addedToStage", "ADDED_TO_STAGE"},
+    {"removedFromStage", "REMOVED_FROM_STAGE"}, {"mouseDown", "MOUSE_DOWN"}, {"mouseUp", "MOUSE_UP"},
+    {"mouseMove", "MOUSE_MOVE"}, {"click", "CLICK"}, {"mouseOver", "MOUSE_OVER"}, {"mouseOut", "MOUSE_OUT"},
+    {"mouseWheel", "MOUSE_WHEEL"}, {"keyDown", "KEY_DOWN"}, {"keyUp", "KEY_UP"}
 }; /* Same order as LoaderEvent. */
 
 
@@ -45,6 +50,14 @@ GlobalNative event_class(LoaderEvent event)
     if (event == LoadProgress)
     {
         return NativeProgressEvent;
+    }
+    if (event >= MouseDown && event <= MouseWheel)
+    {
+        return NativeMouseEvent;
+    }
+    if (event == KeyDown || event == KeyUp)
+    {
+        return NativeKeyboardEvent;
     }
     return event == LoadError ? NativeIOErrorEvent : NativeEvent;
 }
@@ -139,7 +152,7 @@ FVM_Result read_event(FVM_Object *event, const FVM_Value &name, FVM_Value &out)
     }
     else
     {
-        return FVM_NOT_FOUND;
+        return read_input_event(*event, name, out);
     }
     return FVM_OK;
 }
@@ -286,6 +299,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return kind == FVM_RESOURCE_AVM2_FRAME_LABEL;
     case StageType:
         return is_stage(context, value);
+    case InteractiveObjectType:
+        return is_stage(context, value) || display_matches(object, InteractiveObjectType);
     case EventDispatcherType:
         return kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER || kind == FVM_RESOURCE_AVM2_LOADER_INFO ||
             loader_instance(context, DisplayObjectType, value);
@@ -301,6 +316,10 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return kind == FVM_RESOURCE_AVM2_URL_REQUEST;
     case EventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT;
+    case MouseEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeMouseEvent;
+    case KeyboardEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeKeyboardEvent;
     case ProgressEventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventId).number == LoadProgress;
     case IOErrorEventType:
@@ -387,6 +406,10 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
 FVM_Result write_loader(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name,
                         const FVM_Value &value)
 {
+    if (loader_instance(context, EventType, receiver))
+    {
+        return write_input_event(*receiver.object, name, value);
+    }
     if (!loader_instance(context, URLRequestType, receiver) || !load_name(name, "url"))
     {
         return FVM_NOT_FOUND;

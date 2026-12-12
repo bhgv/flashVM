@@ -6,11 +6,13 @@
 #include "abc_ids.h"
 #include "activation.hpp"
 #include "host_bindings.hpp"
+#include "input_events.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "stage.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../standard/stage_update.hpp"
 #include <new>
 
 namespace fvm_avm2
@@ -22,7 +24,7 @@ using namespace fvm_movieclip_storage;
 enum EventMethod
 {
     Listen, Remove, HasListener, WillTrigger, Dispatch, /* EventDispatcher methods. */
-    Stop, StopNow, PreventDefault, CheckDefault,        /* Event methods. */
+    Stop, StopNow, PreventDefault, CheckDefault, Redraw, /* Event methods. */
     UnknownMethod                                      /* No matching native method. */
 };
 
@@ -36,7 +38,8 @@ struct Member
 const Member Members[] = {
     {"addEventListener", 2, 5}, {"removeEventListener", 2, 3}, {"hasEventListener", 1, 1},
     {"willTrigger", 1, 1}, {"dispatchEvent", 1, 1}, {"stopPropagation", 0, 0},
-    {"stopImmediatePropagation", 0, 0}, {"preventDefault", 0, 0}, {"isDefaultPrevented", 0, 0}
+    {"stopImmediatePropagation", 0, 0}, {"preventDefault", 0, 0}, {"isDefaultPrevented", 0, 0},
+    {"updateAfterEvent", 0, 0}
 }; /* Indexed by EventMethod. */
 
 
@@ -53,7 +56,9 @@ EventMethod member(FVM_Context *context, const FVM_Value &receiver, const FVM_Va
     {
         return UnknownMethod;
     }
-    for (unsigned int i = event ? Stop : Listen; i < (event ? UnknownMethod : Stop); ++i)
+    const unsigned int end = event ? (load_slot(receiver.object, EventClass).type == FVM_VALUE_NUMBER ?
+        UnknownMethod : Redraw) : Stop;
+    for (unsigned int i = event ? Stop : Listen; i < end; ++i)
     {
         if (load_name(name, Members[i].name))
         {
@@ -99,14 +104,13 @@ FVM_Result listener_query(FVM_Object &receiver, const FVM_Value &type, bool ance
 }
 
 
-/* [GC:] EN: Snapshot and walk ancestors, skipping the rest of the path on cancellation.
- * RU: Удержать предков и пройти фазы, прекращая обход при остановке распространения. */
-FVM_Result propagate(FVM_Object &target, FVM_Object &event, FVM_ExecutionWorkScope &work,
-                     size_t available, unsigned int depth)
+} // namespace
+
+
+/* [GC:] EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+FVM_Result capture_event_path(FVM_Object &target, fvm_detail::vector<FVM_Value> &path, FVM_ExecutionWorkScope &work)
 {
-    fvm_detail::vector<FVM_Value> path;
-    FVM_ValueVectorRootScope roots(target.owner, path);
-    FVM_Object *node = &target;
+    FVM_Object *node = 0;
     FVM_Result result = display_parent(target, node);
     while (result == FVM_OK && node)
     {
@@ -121,6 +125,35 @@ FVM_Result propagate(FVM_Object &target, FVM_Object &event, FVM_ExecutionWorkSco
             result = display_parent(*node, node);
         }
     }
+    return result;
+}
+
+
+/* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+bool event_path_listens(FVM_Object &target, const FVM_Value &name, const fvm_detail::vector<FVM_Value> &path)
+{
+    FVM_Object *table = 0;
+    if (event_table(target, false, table) == FVM_OK && has_listener(table, name))
+    {
+        return true;
+    }
+    for (size_t i = 0; i < path.size(); ++i)
+    {
+        if (event_table(*path[i].object, false, table) == FVM_OK && has_listener(table, name))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* [GC:] EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+FVM_Result deliver_event_path(FVM_Object &target, FVM_Object &event, const fvm_detail::vector<FVM_Value> &path,
+                              FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
+{
+    event.indexed[EventTarget] = object(&target);
+    FVM_Result result = FVM_OK;
     for (size_t i = path.size(); result == FVM_OK && i && !(event_flags(event) & FVM_AVM2_EVENT_STOPPED); --i)
     {
         result = event_phase(*path[i - 1].object, event, FVM_AVM2_EVENT_CAPTURE, work, available, depth);
@@ -136,9 +169,12 @@ FVM_Result propagate(FVM_Object &target, FVM_Object &event, FVM_ExecutionWorkSco
             result = event_phase(*path[i].object, event, FVM_AVM2_EVENT_BUBBLE, work, available, depth);
         }
     }
+    event.indexed[EventCurrent] = object(0);
     return result;
 }
 
+namespace
+{
 
 /* [GC:] EN: Dispatch the supplied event, cloning its data if it already has a target.
  * RU: Доставить переданное событие. Если цель уже есть, доставить копию данных. */
@@ -146,23 +182,33 @@ FVM_Result dispatch(FVM_Object &target, FVM_Object &source, FVM_ExecutionWorkSco
                     size_t available, unsigned int depth, FVM_Value &out)
 {
     FVM_Context *context = target.owner;
+    fvm_detail::vector<FVM_Value> path;
+    FVM_ValueVectorRootScope roots(context, path);
+    FVM_Result result = capture_event_path(target, path, work);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     FVM_Object *event = &source;
     if (load_object(&source, EventTarget))
     {
         const unsigned int flags = event_flags(source) & (FVM_AVM2_EVENT_BUBBLES | FVM_AVM2_EVENT_CANCELABLE);
         const LoaderEvent id = static_cast<LoaderEvent>(load_slot(&source, EventId).number);
-        const FVM_Result result = new_event(context, load_slot(&source, EventName), id, flags, event);
+        result = new_event(context, load_slot(&source, EventName), id, flags, event);
         if (result != FVM_OK)
         {
             return result;
         }
-        event->indexed[EventBytes] = load_slot(&source, EventBytes);
-        event->indexed[EventText] = load_slot(&source, EventText);
+        for (Slots::const_iterator i = source.indexed.begin(); i != source.indexed.end(); ++i)
+        {
+            if (i->first == EventBytes || i->first == EventText || i->first >= EventClass)
+            {
+                event->indexed[i->first] = i->second;
+            }
+        }
     }
     FVM_ObjectRootScope root(context, event);
-    event->indexed[EventTarget] = object(&target);
-    const FVM_Result result = propagate(target, *event, work, available, depth);
-    event->indexed[EventCurrent] = object(0);
+    result = deliver_event_path(target, *event, path, work, available, depth);
     fvm_value_boolean(&out, !(event_flags(*event) & FVM_AVM2_EVENT_CANCELLED));
     return result;
 }
@@ -291,7 +337,8 @@ FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Va
         }
         return result;
     }
-    if (!count || count > 3)
+    const size_t maximum = input_event_arity(id);
+    if (!count || count > maximum)
     {
         return raise_error(context, NativeArgumentError, "Event requires a type", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -303,8 +350,8 @@ FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Va
     {
         return result;
     }
-    unsigned int flags = 0;
-    for (size_t i = 1; i < count; ++i)
+    unsigned int flags = id != NativeEvent && count < 2 ? FVM_AVM2_EVENT_BUBBLES : 0;
+    for (size_t i = 1; i < count && i < 3; ++i)
     {
         FVM_Value flag = args[i];
         result = coerce(context, flag, BooleanType);
@@ -321,7 +368,12 @@ FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Va
     result = new_event(context, values[0], LoadUnknown, flags, event);
     if (result == FVM_OK)
     {
-        out = object(event);
+        FVM_ObjectRootScope root(context, event);
+        result = init_input_event(*event, id, count, args);
+        if (result == FVM_OK)
+        {
+            out = object(event);
+        }
     }
     return result;
 }
@@ -342,6 +394,10 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
         return raise_error(context, NativeArgumentError, "Wrong number of event arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
     fvm_value_undefined(&out);
+    if (method == Redraw)
+    {
+        return fvm_builtin_update_after_event(context, &receiver, 0, 0, &out, 0);
+    }
     if (method >= Stop)
     {
         control_event(receiver, method, out);

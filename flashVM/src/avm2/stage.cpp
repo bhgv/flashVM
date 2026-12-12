@@ -6,8 +6,11 @@
 #include "abc_ids.h"
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
+#include "input_target.hpp"
+#include "loader.hpp"
 #include "loader_state.hpp"
 #include "../swf/frame_rate.h"
+#include "flashvm/input.h"
 
 namespace fvm_avm2
 {
@@ -163,6 +166,20 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
         out = number(static_cast<double>(rate) / FVM_SWF_RATE_SCALE);
         return FVM_OK;
     }
+    if (load_name(name, "focus"))
+    {
+        FVM_Object *focus = 0;
+        const FVM_Result result = input_focus(stage, focus);
+        out = object(focus);
+        return result;
+    }
+    if (load_name(name, "mouseX") || load_name(name, "mouseY"))
+    {
+        double x = 0, y = 0;
+        const FVM_Result result = fvm_input_get_pointer(context, &x, &y);
+        out = number(load_name(name, "mouseX") ? x : y);
+        return result;
+    }
     const char *property = policy_property(name);
     FVM_Value native;
     if (!property)
@@ -179,6 +196,20 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
 FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value &value)
 {
     FVM_Context *context = stage.owner;
+    if (current_stage(stage) && load_name(name, "focus"))
+    {
+        FVM_Value focus = value;
+        const FVM_Result result = coerce(context, focus, InteractiveObjectType);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (focus.type == FVM_VALUE_OBJECT && !attached_to_stage(focus.object))
+        {
+            return raise_error(context, NativeArgumentError, "Focus target must be on Stage", FVM_AVM2_DISPLAY_NOT_CHILD);
+        }
+        return fvm_input_set_keyboard_focus(context, focus.type == FVM_VALUE_OBJECT ? focus.object : 0);
+    }
     if (current_stage(stage) && (load_name(name, "scaleMode") || load_name(name, "align") ||
                                  load_name(name, "showDefaultContextMenu")))
     {

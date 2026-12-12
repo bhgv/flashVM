@@ -63,7 +63,10 @@ enum Type
     SceneType,         /* Readonly native scene descriptor or null. */
     FrameLabelType,    /* Readonly native frame label or null. */
     StageType,         /* Host-owned stage or null. */
-    EventDispatcherType /* A dispatcher, display object or LoaderInfo. */
+    EventDispatcherType, /* A dispatcher, display object or LoaderInfo. */
+    InteractiveObjectType, /* A display object with pointer and focus handling, or null. */
+    MouseEventType,     /* Native mouse event or null. */
+    KeyboardEventType   /* Native keyboard event or null. */
 };
 
 

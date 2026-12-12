@@ -251,7 +251,9 @@ six architectures.
 
 **In v0.2120**, clips expose named scenes and labels, Stage, `RESIZE` and
 propagation of script events. Native bitmap, text, font and morph tags
-are admitted. Input and automatic lifecycle events remain open.
+are admitted. **In v0.2121**, the context root backs the desktop Stage.
+Host pointer and keyboard events, script masks and lifecycle events for
+script edits, authored placements and Loader content run in both engines.
 [Behaviour and sources](AVM2_SCENES_EVENTS.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md)
 

@@ -22,15 +22,16 @@ flashvm_player_legacy_cursor_interpreter/jit исполняют настоящи
 
 Root streaming sound проверяется до создания окна/устройства. Изначально без --mute
 все root streams отклонялись; v0.758 разрешает один PCM stream по политике выше. С --mute
-проигрыватель использует новый [fvm_movieclip_load_swf_ex](../include/flashvm/movieclip.h#L223) и
+проигрыватель вызывает [`fvm_swf_root_ex`](SWF_ROOT_EX.ru.md) с флагом
 [FVM_SWF_IMPORT_MUTE_ROOT_STREAMS](../include/flashvm/movieclip.h#L211): проверяет и пропускает только корневые потоковые
-управления. Прежний [fvm_movieclip_load_swf](../include/flashvm/movieclip.h#L130) остаётся строгим.
+управления. Этот способ использует основной корень контекста и его Stage AS3.
 
 Декодированный вход opt-in должен побайтно совпасть с текущим источником
 [fvm_load_memory](../include/flashvm/flashvm.h#L90). Поэтому порядок/версия заголовков, кадры, дубликаты и PCM alignment
 проверяются для точно импортируемого root. Неизвестные флаги ошибочны; при отказе
-выход null. Нет действий скрипта и устройств. Хост обязан укоренить клип/библиотеку;
-ограничения потока владельца/GC сохраняются. Сжатый звук остаётся непрозрачным:
+выход null. Импорт не исполняет скрипты и не открывает устройства. Контекст
+удерживает основной корень, а плеер дополнительно закрепляет его на время
+своей работы. Сжатый звук остаётся непрозрачным:
 MP3-декодер и A/V sync не добавлены. Sprite streams ещё не поддержаны. Event sound
 сохраняет отдельный callback хоста; --mute ставит прежний muted callback.
 
@@ -111,11 +112,11 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../include/flashvm/flashvm.h#L90) |
-| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:130](../include/flashvm/movieclip.h#L130) |
 | `fvm_movieclip_load_swf_ex` | function | [include/flashvm/movieclip.h:223](../include/flashvm/movieclip.h#L223) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:66](../include/flashvm/mouse.h#L66) |
 | `FVM_SWF_IMPORT_MUTE_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:211](../include/flashvm/movieclip.h#L211) |
+| `fvm_swf_root_ex` | function | [include/flashvm/swf.h:97](../include/flashvm/swf.h#L97) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

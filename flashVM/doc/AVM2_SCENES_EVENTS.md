@@ -47,15 +47,60 @@ the document child. The host owns the Stage child list. [Stage binding](../src/a
 Native `ENTER_FRAME` and `LoaderInfo` events deliver at the target.
 Stage receives `ENTER_FRAME` after the context movie advances and `RESIZE`
 when the host viewport changes in `noScale`.
-Dispatch uses the owner's existing GC and execution budget. Automatic
-lifecycle events and mouse and keyboard delivery remain open.
+Dispatch uses the owner's existing GC and execution budget.
 [Dispatch and phases](../src/avm2/events.cpp) · [Listener table](../src/avm2/loader_events.cpp)
+
+## Display list lifetime
+
+| Change | Events |
+| --- | --- |
+| `addChild`, `addChildAt` | `ADDED` bubbles from the inserted child. Entry into Stage delivers `ADDED_TO_STAGE` at each recipient in the subtree. |
+| `removeChild`, `removeChildAt` | `REMOVED` bubbles through the old parent before unlinking. `REMOVED_FROM_STAGE` is delivered at each recipient when the subtree leaves Stage. |
+| Reparenting | Sends `REMOVED` and `ADDED`. A move within the same Stage preserves stage membership. Reordering within a parent emits neither event. |
+| Authored placements | The native frame records added and removed identities. Delivery runs after constructors and before the frame listener and script. The old path serves removal, and an unchanged placed identity emits no event. |
+| `Loader` content | The child is constructed before its `ADDED` and before `LoaderInfo.INIT`. Unload delivers removal before clearing the old content and sending `LoaderInfo.UNLOAD`. |
+
+Callbacks may edit the display list. A nested move of the same child can
+complete the edit, and the outer operation rechecks its parent when the
+callback returns. An authored removal is delivered after projection, so
+the target's live `parent` and `stage` reflect the new tree at that point.
+Exact Player 9 ordering for seeks from frame lifecycle listeners remains open.
+[Script edits](../src/avm2/display_events.cpp) · [Authored frames](../src/avm2/timeline_events.cpp) · [Loader](../src/avm2/loader.cpp)
+
+## Mouse and keyboard
+
+- Host pointer dispatch picks the frontmost eligible target in native painter
+  order. Painted vector paths, the native button hit state, editable text
+  bounds and clipping masks participate. A noninteractive Shape contributes
+  its geometry to the enclosing interactive object. Empty space targets Stage.
+- `MouseEvent` provides primary down, up, move, over, out, wheel and click.
+  `mouseEnabled` and `mouseChildren` control target selection. A click
+  requires the press and release to match. `localX` and `localY` are relative
+  to the original target. `stageX`, `stageY` and display `mouseX`, `mouseY`
+  use host coordinates mapped into Stage pixels. Wheel deltas are signed
+  integers in host-normalized lines. The event also carries the held button,
+  modifiers and the old or new hover target where applicable.
+- `KeyboardEvent.KEY_DOWN` and `KEY_UP` go to the attached `Stage.focus`
+  object, or to Stage when focus is empty. Press events use the host's last
+  virtual key. Releases use the transition of the held-key snapshot.
+  `charCode` is the host's ASCII character and `keyLocation` defaults to
+  standard for native input. Modifier state comes from the same snapshot.
+- Both event classes have Player 9 constructor fields and support
+  `updateAfterEvent()` during host delivery. They use the existing
+  capture, target and bubble phases. The owner thread runs AS3 listeners
+  through the same entry points that SDL and embedded hosts use.
+
+Automatic tab and mouse focus, focus-change events, precise physical key
+locations, IME delivery, roll events and double-click remain open.
+[Host input](../src/avm2/input_events.cpp) · [Hit selection](../src/avm2/input_target.cpp) · [Event fields](../src/avm2/input_event_fields.cpp) · [Desktop root import](SWF_ROOT_EX.md)
 
 ## Authored assets
 
 The AVM2 profile admits native import of JPEG/lossless bitmaps, DefineText,
 DefineEditText, embedded fonts and morph shapes. The same decoder restrictions
-apply as in AVM1. Authored `SymbolClass` bindings still cover `DefineSprite`.
+apply as in AVM1. `DisplayObject.mask` uses the native reciprocal mask link
+for rendering and pointer tests. Authored `SymbolClass` bindings still cover
+`DefineSprite`.
 Script-side `BitmapData`, `TextField` and media playback remain open.
 [Tag admission](../src/swf/avm2_profile.cpp) · [Bitmap fill regression](../tests/avm2_authored_bitmap.cpp)
 

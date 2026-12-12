@@ -8,11 +8,14 @@
 #include "display_list.hpp"
 #include "events.hpp"
 #include "graphics.hpp"
+#include "input_target.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "timeline_scenes.hpp"
 #include "stage.hpp"
 #include "../avm1/display_property_ids.h"
+#include "../core/native_call_guard.hpp"
+#include "../standard/movieclip_mask.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../standard/movieclip_scene.hpp"
@@ -44,6 +47,8 @@ unsigned int display_property(const FVM_Value &name, bool movieclip)
         {"visible", FVM_AVM1_PROPERTY_VISIBLE, false},
         {"width", FVM_AVM1_PROPERTY_WIDTH, false},
         {"height", FVM_AVM1_PROPERTY_HEIGHT, false},
+        {"mouseX", FVM_AVM1_PROPERTY_XMOUSE, false},
+        {"mouseY", FVM_AVM1_PROPERTY_YMOUSE, false},
         {"name", FVM_AVM1_PROPERTY_NAME, false},
         {"totalFrames", FVM_AVM1_PROPERTY_TOTAL_FRAMES, true}
     };
@@ -68,8 +73,8 @@ unsigned int display_property(const FVM_Value &name, bool movieclip)
 bool has_display_property(const FVM_Value &name, bool movieclip)
 {
     return load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
-        load_name(name, "numChildren") || load_name(name, "loaderInfo") ||
-        load_name(name, "graphics") || (movieclip && has_timeline_property(name)) ||
+        load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
+        load_name(name, "graphics") || input_property(name) || (movieclip && has_timeline_property(name)) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
 
@@ -85,6 +90,24 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (load_name(name, "graphics"))
     {
         return display_graphics(clip, out);
+    }
+    if (load_name(name, "mask"))
+    {
+        FVM_NativeCallGuard guard(context);
+        FVM_Object *mask = 0;
+        const FVM_Result result = fvm_movieclip_mask_link(context, clip, false, mask);
+        out = fvm_movieclip_storage::object(mask);
+        return result;
+    }
+    const char *input = input_property(name);
+    if (input)
+    {
+        if (!display_matches(clip, load_name(name, "mouseChildren") ? DisplayContainerType : InteractiveObjectType))
+        {
+            return FVM_NOT_FOUND;
+        }
+        fvm_value_boolean(&out, input_enabled(clip, input));
+        return FVM_OK;
     }
     if (load_name(name, "parent"))
     {
@@ -134,9 +157,32 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return write_stage(*clip, name, value);
     }
+    if (load_name(name, "mask"))
+    {
+        FVM_Value mask = value;
+        const FVM_Result result = coerce(context, mask, DisplayObjectType);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_Value ignored;
+        FVM_NativeCallGuard guard(context);
+        return fvm_movieclip_set_mask(context, clip, 1, &mask, &ignored, 0);
+    }
+    const char *input = input_property(name);
+    if (input && display_matches(clip, load_name(name, "mouseChildren") ? DisplayContainerType : InteractiveObjectType))
+    {
+        FVM_Value enabled = value;
+        const FVM_Result result = coerce(context, enabled, BooleanType);
+        if (result == FVM_OK)
+        {
+            clip->resource_result.object->properties[input] = enabled;
+        }
+        return result;
+    }
     const unsigned int id = display_property(name, movieclip);
     if (id == FVM_AVM1_PROPERTY_COUNT || id == FVM_AVM1_PROPERTY_CURRENT_FRAME ||
-        id == FVM_AVM1_PROPERTY_TOTAL_FRAMES)
+        id == FVM_AVM1_PROPERTY_TOTAL_FRAMES || id == FVM_AVM1_PROPERTY_XMOUSE || id == FVM_AVM1_PROPERTY_YMOUSE)
     {
         return raise_error(context, NativeReferenceError, "Display property is read-only", FVM_AVM2_READ_ONLY_ERROR);
     }

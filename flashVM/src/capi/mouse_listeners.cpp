@@ -1,4 +1,5 @@
 /* FlashVM: strongly rooted Mouse registrations and mutation-safe synchronous notification. */
+#include "../avm2/input_events.hpp"
 #include "../standard/stage_update.hpp"
 #include "../core/mouse_state.hpp"
 #include "../core/optional_method.hpp"
@@ -64,6 +65,7 @@ namespace
 /* [GC:] Prepare a strong receiver snapshot before publishing coordinates; arguments are native Numbers. */
 FVM_Result dispatch(FVM_Context *context,
                     const char *handler,
+                    FVM_MouseEventType type,
                     double x,
                     double y,
                     unsigned int argc,
@@ -111,6 +113,11 @@ FVM_Result dispatch(FVM_Context *context,
         {
             return result;
         }
+        result = fvm_avm2::mouse_stage_event(context, type, x, y, argc != 0, argc ? args[0].number : 0, work);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
         for (size_t i = 0; i < recipients.size(); ++i)
         {
             result = work.step();
@@ -152,7 +159,7 @@ extern "C" FVM_Result fvm_input_dispatch_mouse(FVM_Context *context, FVM_MouseEv
     const char *handler = type == FVM_MOUSE_EVENT_MOVE   ? "onMouseMove"
                           : type == FVM_MOUSE_EVENT_DOWN ? "onMouseDown"
                                                          : "onMouseUp";
-    return dispatch(context, handler, x, y, 0, 0, true);
+    return dispatch(context, handler, type, x, y, 0, 0, true);
 }
 
 
@@ -165,5 +172,5 @@ extern "C" FVM_Result fvm_input_dispatch_mouse_wheel(FVM_Context *context, doubl
     }
     FVM_Value value;
     fvm_value_number(&value, delta);
-    return dispatch(context, "onMouseWheel", x, y, FVM_MOUSE_WHEEL_DELTA_ARGS, &value, false);
+    return dispatch(context, "onMouseWheel", FVM_MOUSE_EVENT_MOVE, x, y, FVM_MOUSE_WHEEL_DELTA_ARGS, &value, false);
 }

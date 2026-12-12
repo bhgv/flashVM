@@ -9,7 +9,9 @@
 #include "loader.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
+#include "../standard/movieclip_button.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include "../standard/text_edit.hpp"
 
 namespace fvm_avm2
 {
@@ -72,6 +74,9 @@ bool display_matches(FVM_Object *clip, Type type)
         return id == NativeMovieClip;
     case DisplayContainerType:
         return id == NativeSprite || id == NativeMovieClip || id == NativeLoader;
+    case InteractiveObjectType:
+        return id == NativeSprite || id == NativeMovieClip || id == NativeLoader ||
+            fvm_movieclip_is_button(clip) || fvm_movieclip_text_field(clip);
     default:
         return false;
     }

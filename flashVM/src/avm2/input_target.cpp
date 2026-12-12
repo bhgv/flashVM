@@ -1,0 +1,236 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Pick AS3 input targets from the same clips, depths and masks used for display.
+ * RU: Выбирать цели ввода AS3 по клипам, глубинам и маскам нативной сцены.
+ */
+#include "input_target.hpp"
+#include "graphics.hpp"
+#include "loader_state.hpp"
+#include "stage.hpp"
+#include "../avm1/display_property_ids.h"
+#include "../core/execution_work_scope.hpp"
+#include "../core/native_call_guard.hpp"
+#include "../standard/movieclip_button.hpp"
+#include "../standard/movieclip_control_input.hpp"
+#include "../standard/movieclip_mask.hpp"
+#include "../standard/movieclip_order.hpp"
+#include "../standard/movieclip_state.hpp"
+#include "../standard/text_edit.hpp"
+#include <limits>
+
+namespace fvm_avm2
+{
+namespace
+{
+using namespace fvm_movieclip_storage;
+
+const char MouseEnabled[] = "avm2_mouse_enabled";   /* Native switch for an individual target. */
+const char MouseChildren[] = "avm2_mouse_children"; /* Native switch for descendant targeting. */
+
+
+/* [GC:] EN: Test the independent button hit state, editable text layout or own paths of clip.
+ * x and y already reflect ancestor grids. Return the result in hit.
+ * RU: Проверить HitTest кнопки, разметку редактируемого текста либо свои контуры clip.
+ * x и y уже учитывают сетки предков. Результат записать в hit. */
+FVM_Result own_hit(FVM_Object &clip, double x, double y, bool &hit)
+{
+    FVM_Context *context = clip.owner;
+    if (fvm_movieclip_is_button(&clip))
+    {
+        return fvm_movieclip_button_hit(context, &clip, x, y, hit);
+    }
+    if (fvm_movieclip_text_field(&clip))
+    {
+        bool any = false;
+        FVM_PathBounds bounds;
+        const FVM_Result result = fvm_movieclip_world_bounds(context, &clip, bounds, any);
+        hit = result == FVM_OK && any && x >= bounds.x_min && x <= bounds.x_max &&
+            y >= bounds.y_min && y <= bounds.y_max;
+        return result;
+    }
+    return fvm_movieclip_own_shape_hit(context, &clip, x, y, hit);
+}
+
+
+/* [GC:] EN: Search painter order front to back. fallback receives noninteractive art.
+ * When targets is false, all matching art goes to fallback. Work and level bound traversal.
+ * RU: Искать от передних объектов к задним. fallback получает неинтерактивную графику.
+ * При targets=false вся найденная графика относится к fallback. Work и level ограничивают обход. */
+FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool targets, bool sibling_masks,
+                unsigned int level, FVM_ExecutionWorkScope &work, FVM_Object *&out)
+{
+    if (level > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Result result = work.step();
+    FVM_Object *data = 0;
+    FVM_Object *children = 0;
+    if (result != FVM_OK || state(&clip, data) != FVM_OK || private_object(data, "children", children) != FVM_OK)
+    {
+        return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
+    }
+    if (data->properties.find("clip_depth") != data->properties.end())
+    {
+        return FVM_OK;
+    }
+    FVM_Value visibility;
+    result = fvm_movieclip_get_action_property(clip.owner, &clip, FVM_AVM1_PROPERTY_VISIBLE, &visibility);
+    if (result != FVM_OK || !visibility.boolean)
+    {
+        return result;
+    }
+    bool visible = false;
+    result = sibling_masks ? fvm_movieclip_point_in_masks(clip.owner, &clip, x, y, visible) :
+        fvm_movieclip_script_mask_hit(clip.owner, &clip, x, y, visible);
+    if (result != FVM_OK || !visible)
+    {
+        return result;
+    }
+    if (targets && display_matches(&clip, InteractiveObjectType))
+    {
+        fallback = input_enabled(&clip, MouseEnabled) ? &clip : 0;
+        targets = input_enabled(&clip, MouseChildren);
+    }
+    if (!children->indexed.empty() && !fvm_movieclip_is_button(&clip))
+    {
+        double child_x = x, child_y = y;
+        result = fvm_movieclip_grid_point(clip.owner, &clip, child_x, child_y);
+        fvm_scene_order::Order order;
+        const Slots entries = children->indexed;
+        if (result == FVM_OK)
+        {
+            result = fvm_scene_order::read(*children, order, work);
+        }
+        bool masks = false;
+        for (Slots::const_iterator i = entries.begin(); result == FVM_OK && !masks && i != entries.end(); ++i)
+        {
+            FVM_Object *child_data = 0;
+            result = state(i->second.object, child_data);
+            masks = result == FVM_OK && child_data->properties.find("clip_depth") != child_data->properties.end();
+        }
+        for (size_t i = order.size(); result == FVM_OK && !out && i; --i)
+        {
+            FVM_Object *child = entries.find(order[i - 1])->second.object;
+            if (parent(child) == &clip)
+            {
+                result = pick(*child, fallback, child_x, child_y, targets, masks, level + 1, work, out);
+            }
+        }
+    }
+    if (result == FVM_OK && !out && fallback)
+    {
+        bool hit = false;
+        result = own_hit(clip, x, y, hit);
+        if (result == FVM_OK && hit)
+        {
+            out = fallback;
+        }
+    }
+    return result;
+}
+}
+
+
+/* EN/RU: See input_target.hpp. / См. input_target.hpp. */
+const char *input_property(const FVM_Value &name)
+{
+    if (load_name(name, "mouseEnabled"))
+    {
+        return MouseEnabled;
+    }
+    return load_name(name, "mouseChildren") ? MouseChildren : 0;
+}
+
+
+/* EN/RU: See input_target.hpp. / См. input_target.hpp. */
+bool input_enabled(FVM_Object *clip, const char *key)
+{
+    FVM_Object *data = 0;
+    FVM_Value value;
+    return state(clip, data) != FVM_OK || field(data, key, value) != FVM_OK || value.boolean;
+}
+
+
+/* [GC:] EN/RU: See input_target.hpp. / См. input_target.hpp. */
+FVM_Result pointer_target(FVM_Object &stage, double x, double y, FVM_ExecutionWorkScope &work, FVM_Object *&out)
+{
+    out = 0;
+    FVM_Object *document = stage_document(stage);
+    if (!document)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_NativeCallGuard guard(stage.owner);
+    const FVM_Result result = pick(*document, &stage, x, y, true, false, 0, work, out);
+    if (result == FVM_OK && (!out || (out != &stage && !attached_to_stage(out))))
+    {
+        out = &stage;
+    }
+    return result;
+}
+
+
+/* EN/RU: See input_target.hpp. / См. input_target.hpp. */
+bool attached_to_stage(FVM_Object *clip)
+{
+    if (!clip)
+    {
+        return false;
+    }
+    FVM_Object *document = clip->owner->swf_root;
+    for (unsigned int level = 0; clip && level <= FVM_MOVIECLIP_ADVANCE_MAX_DEPTH; ++level)
+    {
+        if (clip == document)
+        {
+            return true;
+        }
+        clip = parent(clip);
+    }
+    return false;
+}
+
+
+/* [GC:] EN/RU: See input_target.hpp. / См. input_target.hpp. */
+FVM_Result input_focus(FVM_Object &stage, FVM_Object *&out)
+{
+    out = 0;
+    FVM_Result status = FVM_OK;
+    if (stage_document(stage))
+    {
+        status = fvm_input_get_keyboard_focus(stage.owner, &out);
+        if (status == FVM_OK && out && !attached_to_stage(out))
+        {
+            out = 0;
+        }
+    }
+    return status;
+}
+
+
+/* [GC:] EN/RU: See input_target.hpp. / См. input_target.hpp. */
+FVM_Result target_local(FVM_Object &target, double &x, double &y)
+{
+    if (is_stage(target.owner, object(&target)))
+    {
+        return FVM_OK;
+    }
+    FVM_NativeCallGuard guard(target.owner);
+    FVM_Affine world;
+    const FVM_Result result = fvm_movieclip_world_matrix(target.owner, &target, world);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const double determinant = world.xx * world.yy - world.xy * world.yx;
+    if (!determinant)
+    {
+        x = y = std::numeric_limits<double>::quiet_NaN();
+        return FVM_OK;
+    }
+    const double relative_x = x - world.x0;
+    const double relative_y = y - world.y0;
+    x = (world.yy * relative_x - world.xy * relative_y) / determinant;
+    y = (world.xx * relative_y - world.yx * relative_x) / determinant;
+    return FVM_OK;
+}
+}

@@ -39,7 +39,9 @@ enum EventSlot
     EventName,   /* Counted type string, including custom events. */
     EventCurrent, /* Current receiver, set when invoking a phase. */
     EventPhase,  /* Current event phase. */
-    EventFlags   /* Flags for bubbles, cancellation and propagation. */
+    EventFlags,  /* Flags for bubbles, cancellation and propagation. */
+    EventClass,  /* Concrete class of an input event independent of its public type string. */
+    EventInput   /* First slot of the subclass-specific event data. */
 };
 
 enum LoaderEvent
@@ -52,6 +54,19 @@ enum LoaderEvent
     LoadUnload,   /* Former content has been removed. */
     EnterFrame,   /* The active display object receives its frame tick. */
     Resize,       /* Stage viewport size changed in noScale mode. */
+    Added,        /* A direct child was inserted. */
+    Removed,      /* A direct child was removed. */
+    AddedToStage, /* A display object joined the presented hierarchy. */
+    RemovedFromStage, /* A display object left the presented hierarchy. */
+    MouseDown,    /* The primary button was pressed. */
+    MouseUp,      /* The primary button was released. */
+    MouseMove,    /* The pointer moved. */
+    MouseClick,   /* A complete press and release on a target. */
+    MouseOver,    /* The pointer entered a target. */
+    MouseOut,     /* The pointer left a target. */
+    MouseWheel,   /* The host supplied a wheel delta. */
+    KeyDown,      /* A repeat or new press of a key. */
+    KeyUp,        /* A key release. */
     LoadUnknown   /* No supported event matches. */
 };
 
@@ -132,6 +147,24 @@ FVM_Result new_event(FVM_Context *context, const FVM_Value &name, LoaderEvent id
  * RU: Доставить одну фазу удерживаемой цели по текущему снимку слушателей. */
 FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase, FVM_ExecutionWorkScope &work,
                        size_t available = 0, unsigned int depth = 0);
+
+
+/* [GC:] EN: Append parents of target in nearest-first order to the rooted path.
+ * RU: Дописать родителей target от ближайшего в удерживаемый путь. */
+FVM_Result capture_event_path(FVM_Object &target, fvm_detail::vector<FVM_Value> &path, FVM_ExecutionWorkScope &work);
+
+
+/* EN: Check whether target or any retained ancestor listens for name.
+ * RU: Проверить наличие слушателя name у цели или удерживаемых предков. */
+bool event_path_listens(FVM_Object &target, const FVM_Value &name, const fvm_detail::vector<FVM_Value> &path);
+
+
+/* [GC:] EN: Deliver a new rooted event along a retained parent path. An empty path
+ * has only the target phase. Nested AS3 calls pass their available stack and depth.
+ * RU: Доставить новое удерживаемое событие по сохранённому пути родителей.
+ * Пустой путь даёт только фазу цели. Вложенный вызов передаёт остаток стека и глубину. */
+FVM_Result deliver_event_path(FVM_Object &target, FVM_Object &event, const fvm_detail::vector<FVM_Value> &path,
+                              FVM_ExecutionWorkScope &work, size_t available = 0, unsigned int depth = 0);
 
 
 /* EN: Read the current dispatch flags of a checked event.

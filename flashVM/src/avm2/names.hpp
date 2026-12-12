@@ -72,7 +72,9 @@ enum GlobalNative
     NativeInterpolationMethod, /* flash.display.InterpolationMethod constants. */
     NativeScene,               /* flash.display.Scene. */
     NativeFrameLabel,          /* flash.display.FrameLabel. */
-    NativeStage               /* flash.display.Stage. */
+    NativeStage,              /* flash.display.Stage. */
+    NativeMouseEvent,         /* flash.events.MouseEvent. */
+    NativeKeyboardEvent       /* flash.events.KeyboardEvent. */
 };
 
 

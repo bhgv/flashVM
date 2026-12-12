@@ -431,9 +431,9 @@ FVM_Result fvm_swf::import_from(FVM_Context *context, const void *bytes, size_t 
 
 
 /* EN/RU: See decode.hpp. / См. decode.hpp. */
-FVM_Result fvm_movieclip_import_loaded(FVM_Context *c, FVM_Object **out)
+FVM_Result fvm_movieclip_import_loaded(FVM_Context *c, unsigned long flags, FVM_Object **out)
 {
-    return import_from(c, 0, c->swf_source_size, "_root", 0, 0, out);
+    return import_from(c, 0, c->swf_source_size, "_root", flags, 0, out);
 }
 
 

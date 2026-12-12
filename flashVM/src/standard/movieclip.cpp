@@ -73,6 +73,7 @@
 #include "../avm2/loader.hpp"
 #include "../avm2/scene.hpp"
 #include "../avm2/timeline.hpp"
+#include "../avm2/timeline_events.hpp"
 #include "flashvm/property.h"
 #include "flashvm/serialization.h"
 #include "flashvm/movieclip.h"
@@ -2870,9 +2871,14 @@ FVM_Result rect_method(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_
 }
 
 
-/* [GC:] Test copied paint/child edges against a world-space point under the native call barrier. */
+/* [GC:] EN: Test paint at a world point under the caller's barrier. own_only clips
+ * the test to o's paint. silhouette ignores strokes. masked and sibling_masks
+ * apply the stored masks to descendants. depth bounds recursion and yes records a hit.
+ * RU: Проверить контуры в мировой точке под барьером. own_only ограничивает
+ * проверку контурами o. silhouette исключает обводку. masked и sibling_masks
+ * применяют маски к потомкам. depth ограничивает обход, yes отмечает попадание. */
 FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &yes, unsigned depth,
-    bool silhouette = false, bool masked = false, bool sibling_masks = false)
+    bool silhouette = false, bool masked = false, bool sibling_masks = false, bool own_only = false)
 {
     if (depth > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH)
     {
@@ -2884,13 +2890,17 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
     {
         r = private_object(data, "paths", paths);
     }
-    if (r == FVM_OK)
+    if (r == FVM_OK && !own_only)
     {
         r = private_object(data, "children", children);
     }
     if (r != FVM_OK)
     {
         return r;
+    }
+    if (own_only && paths->indexed.empty())
+    {
+        return FVM_OK;
     }
     if (masked && depth)
     {
@@ -2918,7 +2928,12 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
     }
     /* [GC:] Native barriers protect the copied geometry edges even if display getters mutate them.
      */
-    Slots paints = paths->indexed, descendants = children->indexed;
+    Slots paints = paths->indexed;
+    Slots descendants;
+    if (children)
+    {
+        descendants = children->indexed;
+    }
     FVM_Affine world;
     r = matrix(c, o, world);
     if (r != FVM_OK)
@@ -4111,6 +4126,12 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     const bool entered_this_tick = !entered.number || (playing.number && total > 1);
     if (entered_this_tick)
     {
+        fvm_avm2::TimelineEvents events(movie ? o : 0, work);
+        r = events.before_frame(entered.number != 0);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
         if (entered.number)
         {
             current = current == total ? 1 : current + 1;
@@ -4120,6 +4141,10 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
         if (entered.number || !movie || !fvm_avm2_scene_prepared(data, current))
         {
             r = fvm_movieclip_scene_run(c, o, current, loop);
+        }
+        if (r == FVM_OK)
+        {
+            r = events.after_projection();
         }
         if (r != FVM_OK)
         {
@@ -4139,10 +4164,18 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
         {
             FVM_NativeCallGuard::RootedRegion rooted(*root_guard);
             r = fvm_avm2_enter_frame(c, o, domain, current, work);
+            if (r == FVM_OK)
+            {
+                r = events.deliver();
+            }
         }
         else if (movie)
         {
             r = fvm_avm2_enter_frame(c, o, domain, current, work);
+            if (r == FVM_OK)
+            {
+                r = events.deliver();
+            }
         }
         if (r != FVM_OK)
         {
@@ -4592,6 +4625,14 @@ FVM_Result fvm_movieclip_world_bounds(FVM_Context *c, FVM_Object *clip, FVM_Path
 FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *c, FVM_Object *clip, double x, double y, bool &yes)
 {
     return shape_hit(c, clip, x, y, yes, 0);
+}
+
+
+/* [GC:] EN/RU: See movieclip_state.hpp. / См. movieclip_state.hpp. */
+FVM_Result fvm_movieclip_own_shape_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside)
+{
+    inside = false;
+    return shape_hit(context, clip, x, y, inside, 0, false, false, false, true);
 }
 
 

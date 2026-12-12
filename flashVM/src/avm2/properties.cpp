@@ -3,6 +3,7 @@
  * RU: Исполнять проверенный доступ к членам скрипта и экземпляра и их вызовы.
  */
 #include "activation.hpp"
+#include "stage.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
 #include "graphics.hpp"
@@ -439,7 +440,8 @@ FVM_Result Activation::property(const Instruction &ins)
             result = FVM_NOT_FOUND;
         }
         else if (loader_instance(script_.context, DisplayObjectType, receiver) &&
-                 has_display_property(binding.member, display_matches(receiver.object, MovieClipType)))
+                 (is_stage(script_.context, receiver) ||
+                  has_display_property(binding.member, display_matches(receiver.object, MovieClipType))))
         {
             result = set_display_property(script_.context, receiver.object, binding.member,
                                           display_matches(receiver.object, MovieClipType), value);

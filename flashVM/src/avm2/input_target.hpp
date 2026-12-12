@@ -1,0 +1,48 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Resolve AS3 input recipients using the native painter order and geometry.
+ * RU: Определять цели ввода AS3 по нативному порядку отрисовки и геометрии.
+ */
+#ifndef FVM_AVM2_INPUT_TARGET_HPP
+#define FVM_AVM2_INPUT_TARGET_HPP
+#include "names.hpp"
+
+class FVM_ExecutionWorkScope; /* Bounds the native traversal. */
+
+namespace fvm_avm2
+{
+
+
+/* EN: Match an interactive display property, returning its native storage key.
+ * RU: Вернуть ключ хранения свойства интерактивного объекта. */
+const char *input_property(const FVM_Value &name);
+
+
+/* EN: Read a native display switch with the Flash default of true for an absent field.
+ * RU: Прочитать переключатель объекта. Если поля нет, вернуть true, как у Flash. */
+bool input_enabled(FVM_Object *clip, const char *key);
+
+
+/* [GC:] EN: Find the frontmost eligible target of stage at x and y. With no hit the
+ * target is Stage. The owner pins or roots the returned object before running guest code.
+ * RU: Найти переднюю доступную цель Stage в точке x, y. При промахе целью будет Stage.
+ * Владелец удерживает результат до вызова гостевого кода. */
+FVM_Result pointer_target(FVM_Object &stage, double x, double y, FVM_ExecutionWorkScope &work, FVM_Object *&out);
+
+
+/* EN: Check movie ancestry against the canonical root with no callbacks or allocations.
+ * RU: Проверить принадлежность корню основного фильма без выделения памяти и вызовов. */
+bool attached_to_stage(FVM_Object *clip);
+
+
+/* [GC:] EN: Borrow the interactive keyboard focus on the active stage, if any.
+ * RU: Заимствовать текущий интерактивный объект в фокусе активной сцены, если он есть. */
+FVM_Result input_focus(FVM_Object &stage, FVM_Object *&out);
+
+
+/* [GC:] EN: Convert x, y in place from Stage pixels to target-local pixels.
+ * Singular transforms yield NaN coordinates.
+ * RU: Преобразовать x, y из пикселей Stage в локальные пиксели target.
+ * Вырожденная матрица даёт координаты NaN. */
+FVM_Result target_local(FVM_Object &target, double &x, double &y);
+}
+#endif

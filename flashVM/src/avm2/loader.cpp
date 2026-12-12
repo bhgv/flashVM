@@ -3,6 +3,9 @@
  * RU: Разрешать отложенные загрузки SWF в безопасной точке владельца и доставлять их события.
  */
 #include "loader.hpp"
+#include "display_events.hpp"
+#include "input_events.hpp"
+#include "input_target.hpp"
 #include "loader_scope.hpp"
 #include "loader_state.hpp"
 #include "activation.hpp"
@@ -172,16 +175,27 @@ void clear_content(FVM_Object *info)
 }
 
 
-/* [GC:] EN: Remove the current child, cancel its own work and keep the Loader identity.
- * RU: Удалить текущего потомка, отменить его запросы и сохранить Loader. */
-FVM_Result detach(FVM_Object *info)
+/* [GC:] EN: Detach content and cancel its own work. An active work scope also
+ * notifies listeners before removing a previously published child.
+ * RU: Отсоединить содержимое и отменить его работу. Активный work также
+ * доставляет события прежде, чем удалить опубликованного потомка. */
+FVM_Result detach(FVM_Object *info, FVM_ExecutionWorkScope *work)
 {
     FVM_Object *content = load_object(info, InfoContent);
     if (content)
     {
         FVM_ObjectRootScope retained(info->owner, content);
         const fvm_detail::string loader_link(ContentInfoKey), former_parent("avm1_parent");
-        const FVM_Result result = fvm_movieclip_scene_remove(info->owner, content);
+        FVM_Object *loader = load_object(info, InfoLoader);
+        FVM_Result result = FVM_OK;
+        if (work && parent(content) == loader)
+        {
+            result = DisplayEvents(*work).before_remove(*content, 0);
+        }
+        if (result == FVM_OK && parent(content) == loader)
+        {
+            result = fvm_movieclip_scene_remove(info->owner, content);
+        }
         if (result != FVM_OK)
         {
             return result;
@@ -190,6 +204,7 @@ FVM_Result detach(FVM_Object *info)
         FVM_Object *data = content->resource_result.object;
         data->properties.erase(loader_link);
         data->properties.erase(former_parent);
+        discard_detached_pointer(info->owner);
     }
     clear_content(info);
     return FVM_OK;
@@ -294,10 +309,14 @@ FVM_Result install(FVM_Object *job, const FVM_SWFLibrarySource &source, FVM_Exec
     }
     if (result != FVM_OK)
     {
-        const FVM_Result removed = detach(info);
+        const FVM_Result removed = detach(info, 0);
         return removed == FVM_OK ? result : removed;
     }
-    return FVM_OK;
+    if (parent(content) == load_object(info, InfoLoader))
+    {
+        result = DisplayEvents(work).after_add(*content, attached_to_stage(content), false);
+    }
+    return result;
 }
 
 
@@ -313,7 +332,7 @@ FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
     FVM_Object *info = load_object(job, JobInfo);
     const FVM_Value url = load_slot(job, JobURL);
     const bool had_content = load_object(info, InfoContent) != 0;
-    FVM_Result result = detach(info);
+    FVM_Result result = detach(info, &work);
     if (result == FVM_OK && had_content)
     {
         result = loader_dispatch(info, LoadUnload, 0, 0, work);
