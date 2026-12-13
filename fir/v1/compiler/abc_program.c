@@ -8,6 +8,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define ABC_NAMESPACE_PRIVATE 0x05U /* Distinct lexical namespace. / Отдельное пространство класса. */
+#define ABC_NAMESPACE_PACKAGE 0x16U /* Public package namespace. / Пространство пакета. */
+#define ABC_QNAME_KIND 0x07U        /* Statically resolved QName. / Статическое имя. */
+
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 void fir_abc_bytes(FirAbcBuffer *buffer, const void *data, size_t size)
@@ -88,13 +92,31 @@ unsigned fir_abc_string(FirAbcProgram *program, const char *value)
 }
 
 
-/* EN: Save a package namespace and return its index after the implicit entry.
- * RU: Записать пространство пакета и вернуть индекс после неявной записи. */
-static unsigned package(FirAbcProgram *program, unsigned text)
+/* EN: Save the namespace kind and spelling index, returning its nonzero pool index.
+ * RU: Записать тип и имя пространства, вернуть его ненулевой индекс. */
+static unsigned name_space(FirAbcProgram *program, unsigned kind, unsigned text)
 {
-    fir_abc_byte(&program->spaces, 0x16);
+    fir_abc_byte(&program->spaces, kind);
     fir_abc_uint(&program->spaces, text);
     return ++program->space_count;
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_private_space(FirAbcProgram *program, const char *name)
+{
+    return name_space(program, ABC_NAMESPACE_PRIVATE, fir_abc_string(program, name));
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_name_in(FirAbcProgram *program, const char *name, unsigned space)
+{
+    const unsigned text = fir_abc_string(program, name);
+    fir_abc_byte(&program->names, ABC_QNAME_KIND);
+    fir_abc_uint(&program->names, space);
+    fir_abc_uint(&program->names, text);
+    return ++program->name_count;
 }
 
 
@@ -102,16 +124,26 @@ static unsigned package(FirAbcProgram *program, unsigned text)
 unsigned fir_abc_qname(FirAbcProgram *program, const char *qualified)
 {
     const char *separator = strrchr(qualified, '.');
-    unsigned space = program->space_count ? 1 : package(program, 0);
+    unsigned space = program->space_count ? 1 : name_space(program, ABC_NAMESPACE_PACKAGE, 0);
     if (separator)
     {
-        space = package(program, string_bytes(program, qualified, (size_t)(separator - qualified)));
+        space = name_space(program, ABC_NAMESPACE_PACKAGE,
+            string_bytes(program, qualified, (size_t)(separator - qualified)));
     }
-    const unsigned name = fir_abc_string(program, separator ? separator + 1 : qualified);
-    fir_abc_byte(&program->names, 0x07);
-    fir_abc_uint(&program->names, space);
-    fir_abc_uint(&program->names, name);
-    return ++program->name_count;
+    return fir_abc_name_in(program, separator ? separator + 1 : qualified, space);
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_double(FirAbcProgram *program, double value)
+{
+    uint64_t bits;
+    memcpy(&bits, &value, sizeof(bits));
+    for (unsigned i = 0; i < sizeof(bits); ++i)
+    {
+        fir_abc_byte(&program->doubles, (unsigned)(bits >> (i * 8)));
+    }
+    return ++program->double_count;
 }
 
 
@@ -179,14 +211,13 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
 }
 
 
-/* EN: Verify, lower and write one complete block. The optional source unit
- * supplies the method signature, not the method body. All staging is private.
- * RU: Проверить, понизить и записать целый блок. Единица исходника задаёт
- * сигнатуру, тело берётся из module. Буферы остаются приватными. */
-int fir_abc_module(FILE *output, FirModule *module, const FirAbcSourceUnit *unit,
-    const char *source, char *error, size_t capacity)
+/* EN: Verify, lower and write one complete block using optional document traits.
+ * RU: Проверить, понизить и записать полный блок с необязательными членами документа. */
+static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *unit,
+    const FirAbcDocumentLink *link, const char *source, char *error, size_t capacity)
 {
     if (!output || !module || module->avm1_frame || module->avm1_asinc || module->avm1_worker_count ||
+        (link && (!unit || !unit->base || !link->source || !link->diagnostic)) ||
         (unit && (module->source_semantics != FIR_ABC_PROJECT || unit->parameters > FIR_AS_ARGUMENTS ||
             !memchr(unit->exported, 0, sizeof(unit->exported)) ||
             (unsigned)unit->base > FIR_ABC_MOVIECLIP ||
@@ -200,6 +231,12 @@ int fir_abc_module(FILE *output, FirModule *module, const FirAbcSourceUnit *unit
         return 0;
     }
     if (!fir_verify(module, error, capacity))
+    {
+        return 0;
+    }
+    if (link && (!fir_abc_check_class_links(module, unit, link->source, link->providers,
+            link->count, link->diagnostic, error, capacity) ||
+        (link->optimize && !fir_optimise(module, error, capacity))))
     {
         return 0;
     }
@@ -229,13 +266,15 @@ int fir_abc_module(FILE *output, FirModule *module, const FirAbcSourceUnit *unit
             program->label = fir_abc_string(program, unit->exported);
             program->number = fir_abc_qname(program, "Number");
             program->parameters = unit->parameters;
+            program->number_result = 1;
         }
     }
     if (source && *source)
     {
         program->source_file = fir_abc_string(program, source);
     }
-    int ok = fir_abc_lower(program, module, error, capacity);
+    int ok = program->base ? fir_abc_class_bodies(program, module, unit, link, error, capacity) :
+        fir_abc_lower(program, module, error, capacity);
     if (ok)
     {
         const unsigned char version[] = {16, 0, 46, 0};
@@ -249,7 +288,7 @@ int fir_abc_module(FILE *output, FirModule *module, const FirAbcSourceUnit *unit
         pool(&file, &program->names, program->name_count);
         if (program->base)
         {
-            fir_abc_class(&file, program, module);
+            fir_abc_class(&file, program);
         }
         else
         {
@@ -268,8 +307,36 @@ int fir_abc_module(FILE *output, FirModule *module, const FirAbcSourceUnit *unit
     free(program->strings.data);
     free(program->doubles.data);
     free(program->ints.data);
+    free(program->root.code.data);
+    for (size_t i = 0; program->members && i < program->document->count; ++i)
+    {
+        free(program->members[i].body.code.data);
+    }
+    free(program->members);
     free(program);
     return ok;
+}
+
+
+/* EN/RU: See fir_abc_project.h. / См. fir_abc_project.h. */
+int fir_abc_module(FILE *output, FirModule *module, const FirAbcSourceUnit *unit,
+    const char *source, char *error, size_t capacity)
+{
+    return assemble(output, module, unit, NULL, source, error, capacity);
+}
+
+
+/* EN/RU: See fir_abc_class.h. / См. fir_abc_class.h. */
+int fir_abc_document(FILE *output, FirModule *entry, const FirAbcSourceUnit *unit,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count,
+    int optimize, const char *source, FirSourceDiagnostic *diagnostic, char *error, size_t capacity)
+{
+    const FirAbcDocumentLink link = {declarations, providers, count, optimize, diagnostic};
+    if (diagnostic)
+    {
+        memset(diagnostic, 0, sizeof(*diagnostic));
+    }
+    return assemble(output, entry, unit, &link, source, error, capacity);
 }
 
 

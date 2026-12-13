@@ -3,6 +3,91 @@
  * RU: Связать скалярные ячейки и упорядоченные аргументы с FIR для ABC.
  */
 #include "fir_abc_display.h"
+#include "fir_abc_names.h"
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+FILE *source_abc_body_begin(FILE *body)
+{
+    FILE *entry = destination;
+    source_config(body, FIR_AS3);
+    fputs("FIR 1.0\nmodule @project\nsource_language as3\nsource_semantics abc_project\n"
+          "func @main() -> void {\n^entry:\n", body);
+    fir_source_body_marks(body);
+    return entry;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_body_end(FILE *entry, FirType result)
+{
+    if (result == T_F64)
+    {
+        source_flow_finish();
+    }
+    else
+    {
+        terminal = path_closed;
+    }
+    if (entry)
+    {
+        source_finish();
+        if (fflush(destination) || ferror(destination))
+        {
+            reject("AS3 method staging failed");
+        }
+        source_config(entry, FIR_AS3);
+        fir_source_body_marks(entry);
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_slot_default(FirAbcClassMember *slot, int negative)
+{
+    if (slot)
+    {
+        slot->has_default = 1;
+        slot->default_number = source_real_literal(token, negative);
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_method_result(void)
+{
+    FirAbcClassMember *method = source_class_method();
+    if (method && !strcmp(token, "Number"))
+    {
+        method->type = T_F64;
+    }
+    else if (strcmp(token, "void"))
+    {
+        reject("AS3 document methods return Number or void");
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_return(int value)
+{
+    const int numeric = source_project_function();
+    if (numeric != (value >= 0))
+    {
+        reject(numeric ? "Number method requires a return value" : "void method cannot return a value");
+        return;
+    }
+    if (numeric)
+    {
+        source_flow_return(value);
+        return;
+    }
+    if (!failed)
+    {
+        fputs("    return\n", destination);
+    }
+    path_closed = 1;
+}
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
@@ -68,10 +153,11 @@ static const char *source_abc_target(int name)
 }
 
 
-/* EN/RU: See source_project.h. / См. source_project.h. */
-int source_abc_call(int name, const int *arguments, unsigned count)
+/* EN: Emit an ordered Number call with borrowed IR opcode and target spellings.
+ * RU: Выпустить вызов Number с заимствованными именами операции и цели. */
+static int source_abc_numeric_call(const char *operation, const char *target,
+    const int *arguments, unsigned count)
 {
-    const char *target = source_abc_target(name);
     if (!target || failed)
     {
         return 0;
@@ -80,12 +166,55 @@ int source_abc_call(int name, const int *arguments, unsigned count)
     const int value = table_value(T_F64);
     if (!failed)
     {
-        fprintf(destination, "    %%v%d: f64 = abc.call \"%s\"", value, target);
+        fprintf(destination, "    %%v%d: f64 = %s \"%s\"", value, operation, target);
         if (chain >= 0)
         {
             fprintf(destination, ", %%v%d", chain);
         }
         fputc('\n', destination);
+    }
+    return value;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_call(int name, const int *arguments, unsigned count)
+{
+    return source_abc_numeric_call("abc.call", source_abc_target(name), arguments, count);
+}
+
+
+/* EN: Check an authored spelling before deferring signature resolution to the linker.
+ * RU: Проверить имя члена до разрешения его сигнатуры компоновщиком. */
+static int source_abc_authored(const char *name)
+{
+    if (!source_class_active() || !fir_abc_member_name(name) || fir_abc_member(name))
+    {
+        reject("expected an authored AS3 document method");
+        return 0;
+    }
+    return 1;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_method(const char *name, const int *arguments, unsigned count)
+{
+    return source_abc_authored(name) ? source_abc_numeric_call("abc.method", name, arguments, count) : 0;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_bound(const char *name)
+{
+    if (!source_abc_authored(name))
+    {
+        return 0;
+    }
+    const int value = table_value(T_ANY);
+    if (!failed)
+    {
+        fprintf(destination, "    %%v%d: any = abc.bound \"%s\"\n", value, name);
     }
     return value;
 }
@@ -117,6 +246,10 @@ int source_abc_function(int name)
 static const FirAbcMember *source_abc_member(const char *path, unsigned operation)
 {
     const FirAbcMember *member = fir_abc_member(path);
+    if (!member && source_class_active() && fir_abc_member_name(path))
+    {
+        return NULL;
+    }
     if (!fir_abc_allows(member, source_project_document(), operation))
     {
         reject("AS3 document member is unavailable on the declared base");
@@ -159,7 +292,7 @@ void source_abc_write(const char *path, int value)
 int source_abc_receiver(const char *path)
 {
     const FirAbcMember *member = source_abc_member(path, FIR_ABC_INVOKE);
-    if (failed || !(member->flags & FIR_ABC_GRAPHICS))
+    if (failed || !member || !(member->flags & FIR_ABC_GRAPHICS))
     {
         return -1;
     }
@@ -180,12 +313,12 @@ void source_abc_invoke(const char *path, int receiver, const int *arguments, uns
     {
         return;
     }
-    if (!fir_abc_arity(member, count))
+    if (member && !fir_abc_arity(member, count))
     {
         reject("wrong argument count for AS3 document method");
         return;
     }
-    const int chain = source_abc_chain(arguments, count, member->flags);
+    const int chain = source_abc_chain(arguments, count, member ? member->flags : 0);
     if (!failed)
     {
         fputs("    abc.invoke ", destination);

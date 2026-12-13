@@ -578,3 +578,11 @@ Source line links describe the current checkout, including in historical notes.
 в этом порядке. Проверяются кадр, обработчик, пиксели после GC и машинные
 входы. Ключ `--document` выбирает шаги по карте отладочного фильма и
 проверку Loader со встроенным `Document.swf`.
+
+[StatefulDocument.as3](project/StatefulDocument.as3) добавляет тела методов,
+начальные значения Number и связанный частный обработчик кадра.
+[StatefulDocument.swlp](project/StatefulDocument.swlp) задаёт две сцены
+и авторский спрайт. Рабочий процесс Dis связывает этот план с проектом.
+Передайте три варианта StatefulDocument с `--scene` для сверки спрайта
+и Graphics. Ключ `--members` проверяет шаг из конструктора в метод экземпляра
+и импортированную библиотеку.

@@ -5,6 +5,7 @@
 #ifndef FIR_ABC_NAMES_H
 #define FIR_ABC_NAMES_H
 #include "fir.h"
+#include <string.h>
 
 
 /* EN: Validate a terminated dotted AS3 name restricted to ASCII identifiers.
@@ -28,6 +29,14 @@ static inline int fir_abc_name(const char *text)
         first = 0;
     }
     return !first;
+}
+
+
+/* EN: Require one unqualified authored member name.
+ * RU: Проверить короткое имя члена без имени пакета. */
+static inline int fir_abc_member_name(const char *text)
+{
+    return fir_abc_name(text) && !strchr(text, '.');
 }
 
 

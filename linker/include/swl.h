@@ -105,6 +105,18 @@ int swl_link_abc_movie(const SwlOptions *options, const SwlAbcBlock *blocks, siz
     const char *document_class, int compressed, SwlWriter writer, void *user, char *error, size_t capacity);
 
 
+/* EN: Link borrowed ABC blocks to an existing SWLP1 timeline and dictionary.
+ * The plan supplies frame count, rate, scenes, labels, placements and assets. Existing
+ * AVM1 action and button records are invalid in this profile. Use the same
+ * document binding, writer and error contract as swl_link_abc_movie.
+ * RU: Связать заимствованные блоки ABC с таймлайном и словарём SWLP1.
+ * План задаёт число кадров, частоту, сцены, метки, размещения и ресурсы. Записи
+ * действий и кнопок AVM1 недопустимы. Правила класса документа, writer и
+ * диагностики совпадают с swl_link_abc_movie. */
+int swl_link_abc_scene(const void *plan, size_t size, const SwlAbcBlock *blocks, size_t count,
+    const char *document_class, int compressed, SwlWriter writer, void *user, char *error, size_t capacity);
+
+
 #define SWL_SCENE_PLAN_LIMIT (32U * 1024U * 1024U) /* Counted scene plan bytes. / Байты плана. */
 #define SWL_SCENE_MOVIE_LIMIT (4U * 1024U * 1024U) /* Decoded authored SWF bytes. / Байты SWF без сжатия. */
 

@@ -190,7 +190,9 @@ static const char *const ops[] = {"const.i32",
                                   "abc.get",
                                   "abc.set",
                                   "abc.invoke",
-                                  "abc.function"};
+                                  "abc.function",
+                                  "abc.method",
+                                  "abc.bound"};
 
 
 /* Map a private retained-cell type to its exact source payload type.
@@ -523,8 +525,9 @@ static int abc_argument_types(const FirModule *module, int head, unsigned flags)
     {
         const FirInstruction *item = &module->instructions[module->values[value].definition];
         const FirValue *value_type = &module->values[item->a];
+        const FirOp producer = module->instructions[value_type->definition].op;
         if (!fir_abc_accepts(flags, position, value_type->type) ||
-            (value_type->type == T_ANY && module->instructions[value_type->definition].op != O_ABC_FUNCTION))
+            (value_type->type == T_ANY && producer != O_ABC_FUNCTION && producer != O_ABC_BOUND))
         {
             return 0;
         }
@@ -677,7 +680,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         FirInstruction *in = &m->instructions[i];
         int unary, binary, optional_second;
-        if ((unsigned)in->op > O_ABC_FUNCTION || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
+        if ((unsigned)in->op > O_ABC_BOUND || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
             in->block >= m->block_count || in->result < -1 || in->result >= m->value_count || in->a < -1 ||
             in->a >= m->value_count || in->b < -1 || in->b >= m->value_count || in->yes < -1 ||
             in->yes >= m->block_count || in->no < -1 || in->no >= m->block_count || !memchr(in->text, 0, FIR_TEXT))
@@ -744,7 +747,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                  in->op == O_AS_STORE || (in->op >= O_AS_LT && in->op <= O_AS_STRICT_EQ);
         optional_second = in->op == O_AS_MEMBER_CALL || in->op == O_AS_ARG ||
                           in->op == O_AS_CONSTRUCT || in->op == O_ABC_INVOKE;
-        if ((in->op != O_RETURN && in->op != O_ABC_CALL && in->op != O_ABC_INVOKE &&
+        if ((in->op != O_RETURN && in->op != O_ABC_CALL && in->op != O_ABC_METHOD && in->op != O_ABC_INVOKE &&
                 (in->a >= 0) != (unary || binary || optional_second)) ||
             (!optional_second && (in->b >= 0) != binary) ||
             (in->yes >= 0) != (in->op == O_IF || in->op == O_JUMP) || (in->no >= 0) != (in->op == O_IF) ||
@@ -1378,7 +1381,8 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             expected = T_F64;
             break;
         case O_ABC_FUNCTION:
-            if (!abc || !fir_abc_name(in->text))
+        case O_ABC_BOUND:
+            if (!abc || !(in->op == O_ABC_FUNCTION ? fir_abc_name(in->text) : fir_abc_member_name(in->text)))
             {
                 goto bad_type;
             }
@@ -1444,7 +1448,8 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             expected = T_F64;
             break;
         case O_ABC_CALL:
-            if (!abc || !fir_abc_name(in->text) ||
+        case O_ABC_METHOD:
+            if (!abc || !(in->op == O_ABC_CALL ? fir_abc_name(in->text) : fir_abc_member_name(in->text)) ||
                 (in->a >= 0 && (a != T_AS_ARGS || argument_count(m, in->a) < 1 ||
                     !abc_argument_types(m, in->a, 0))))
             {
@@ -1457,22 +1462,27 @@ int fir_verify(FirModule *m, char *error, size_t cap)
         {
             const FirAbcMember *member = fir_abc_member(in->text);
             const unsigned operation = in->op == O_ABC_GET ? FIR_ABC_READ : FIR_ABC_WRITE;
-            if (!abc || !member || !(member->flags & operation) ||
-                (in->op == O_ABC_SET && a != member->result))
+            const FirType type = member ? member->result : T_F64;
+            if (!abc || !(member ? (member->flags & operation) != 0 : fir_abc_member_name(in->text)) ||
+                (in->op == O_ABC_SET && a != type))
             {
                 goto bad_type;
             }
-            expected = in->op == O_ABC_GET ? member->result : T_VOID;
+            expected = in->op == O_ABC_GET ? type : T_VOID;
             break;
         }
         case O_ABC_INVOKE:
         {
             const FirAbcMember *member = fir_abc_member(in->text);
             const int count = in->b < 0 || c == T_AS_ARGS ? argument_count(m, in->b) : -1;
-            if (!abc || !member || !(member->flags & FIR_ABC_INVOKE) ||
-                count < 0 || !fir_abc_arity(member, (unsigned)count) ||
-                (in->a >= 0) != ((member->flags & FIR_ABC_GRAPHICS) != 0) ||
-                !abc_argument_types(m, in->b, member->flags))
+            const unsigned flags = member ? member->flags : 0;
+            if (!abc || count < 0 || !abc_argument_types(m, in->b, flags) ||
+                (in->a >= 0) != ((flags & FIR_ABC_GRAPHICS) != 0))
+            {
+                goto bad_type;
+            }
+            if (!(member ? (flags & FIR_ABC_INVOKE) && fir_abc_arity(member, (unsigned)count) :
+                  fir_abc_member_name(in->text)))
             {
                 goto bad_type;
             }

@@ -160,6 +160,78 @@ documents(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecom
 }
 
 
+# EN: Check delayed member binding and export both builds with ordinary IDE requests.
+# RU: Проверить отложенное связывание членов и выгрузить две сборки штатными запросами IDE.
+members(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request,
+    job: Idecompiler->Request, entry: Ideworkspace->Request)
+{
+    job.target = Fircompiler->DebugSwf;
+    job.optimize = 0;
+    job.id++;
+    entry.path = "/project/BadMember.as3";
+    body := "package demo { public class BadMember extends flash.display.MovieClip {\n"
+            + "public function BadMember() { this.step(); }\n"
+            + "private function step(amount:Number):void { this.x = amount; } } }";
+    (result, image) := documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
+        result.location == nil || result.location.line != 2 || len image.artifact != 0) {
+        raise "fail: wrong AS3 instance method arity was admitted " + result.diagnostic;
+    }
+
+    job.id++;
+    entry.path = "/project/BadSlot.as3";
+    body = "package demo { public class BadSlot extends flash.display.MovieClip {\n"
+           + "public function read():Number { return this.undeclared; } } }";
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
+        result.location == nil || result.location.line != 2 || len image.artifact != 0) {
+        raise "fail: missing AS3 slot in secondary body was admitted " + result.diagnostic;
+    }
+
+    job.id++;
+    entry.path = "/project/StatefulDocument.as3";
+    body = string readsource(sys, "StatefulDocument.as3");
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug == 0) {
+        raise "fail: AS3 stateful document debug build " + result.diagnostic;
+    }
+    emit(sys, "StatefulDocument-debug.swf", image.artifact);
+    emit(sys, "StatefulDocument-debug.sources", result.debug);
+
+    job.id++;
+    job.target = Fircompiler->Swf9;
+    job.optimize = 1;
+    entry.path = "/project/StatefulRelease.as3";
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug != 0) {
+        raise "fail: AS3 stateful document release build " + result.diagnostic;
+    }
+    emit(sys, "StatefulDocument.swf", image.artifact);
+
+    job.id++;
+    entry.path = "/project/Sequence.as3";
+    layoutpath := "/project/Sequence.swlp";
+    includes := job.includes;
+    job.includes = array[] of {includes[0], includes[1],
+        (layoutpath, array of byte "SWLP1 24 2 A 00 F L second F E")};
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
+        result.location == nil || result.location.file != layoutpath || len image.artifact != 0) {
+        raise "fail: an AVM1 action was admitted to an AS3 movie " + result.diagnostic;
+    }
+
+    job.id++;
+    entry.path = "/project/StatefulTimeline.as3";
+    job.includes = array[] of {includes[0], includes[1],
+        ("/project/StatefulTimeline.swlp", readsource(sys, "StatefulDocument.swlp"))};
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: AS3 timeline build " + result.diagnostic;
+    }
+    emit(sys, "StatefulDocument-labeled.swf", image.artifact);
+}
+
+
 # EN: Exercise missing imports, a successful debug job, and an optimized build.
 # RU: Проверить отсутствующий импорт, удачную отладочную и оптимизированную сборки.
 init()
@@ -246,6 +318,7 @@ init()
     emit(sys, "Project.swf", image.artifact);
 
     documents(sys, owner, worker, job, entry);
+    members(sys, owner, worker, job, entry);
 
     job.operation = Idecompiler->Shutdown;
     result = build(worker, job);

@@ -573,3 +573,11 @@ an output directory. Pass `Document.swf`, `Document-debug.swf`,
 pixels after GC and native entry counters. Use `--document` for source
 stepping with the debug source index and for the Loader fixture embedding
 `Document.swf`.
+
+[StatefulDocument.as3](project/StatefulDocument.as3) adds ordered constructor
+and method bodies, tested Number defaults and a bound private frame handler.
+[StatefulDocument.swlp](project/StatefulDocument.swlp) supplies two scenes
+and an authored sprite. The Dis worker links this plan to the project. Pass
+the corresponding three StatefulDocument variants with `--scene` to check
+the sprite as well as code-generated Graphics. Use `--members` for a source
+step from the constructor into its instance method and the imported library.

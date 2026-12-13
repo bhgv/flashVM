@@ -12,6 +12,11 @@ Use absolute distinct paths for the library candidates. `optimize`
 and `debug` are 0 or 1. Debug currently expects unoptimized input.
 File counts and byte budgets follow [the C service](../disVM/compiler/dvm_compile_as3_project.md).
 
+A `.swlp` snapshot with the same logical directory and stem as the `.as3`
+entry supplies the SWF 9 timeline. The debug index contains the executable
+source snapshots. A malformed scene plan reports that plan's logical path.
+[SWLP1 and ABC](../linker/swl_link_abc_scene.md)
+
 The returned tuple uses the same stage, artifact, debug, diagnostic
 and source coordinates as `compile`. A successful debug result carries
 the frozen source index. On failure both byte arrays are nil, and an

@@ -54,4 +54,4 @@ This API is available in SWL builds containing SWLP1 support. The resulting SWF 
 
 [Header](include/swl.h) · [Implementation](src/scene.c) · [Runnable tests](tests/scene.c) · [IDE authoring](../ide/SCENE-AUTHORING.md)
 
-[Measure contours](swl_scene_bounds.md)
+[Measure contours](swl_scene_bounds.md) · [Link a scene to ABC](swl_link_abc_scene.md)

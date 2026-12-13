@@ -4,7 +4,7 @@
  */
 #ifndef FIR_SOURCE_PROJECT_H
 #define FIR_SOURCE_PROJECT_H
-#include "fir_abc_project.h"
+#include "fir_abc_class.h"
 #include "lower.h"
 
 
@@ -48,9 +48,71 @@ void source_project_export(char *name, const char *function, size_t size, Source
 void source_project_base(const char *name, int final_class, SourceMark at);
 
 
-/* EN: Require a borrowed constructor spelling identical to the class name.
- * RU: Проверить, что заимствованное имя конструктора совпадает с именем класса. */
-void source_project_constructor(const char *name, SourceMark at);
+/* EN: Tell whether a borrowed class member name names its constructor.
+ * RU: Проверить, обозначает ли имя члена конструктор класса. */
+int source_project_is_constructor(const char *name);
+
+
+/* EN: Select caller-owned staging for extra document members, or clear it.
+ * RU: Выбрать таблицу дополнительных членов документа либо сбросить её. */
+void source_class_use(FirAbcClassSource *declarations);
+
+
+/* EN: Test whether this entry admits independently compiled instance members.
+ * RU: Проверить, допускает ли вход отдельные члены экземпляра. */
+int source_class_active(void);
+
+
+/* EN: Begin a separate authored body with borrowed name and authored span.
+ * RU: Начать отдельное тело с заимствованным именем и координатами. */
+void source_class_begin(const char *name, int constructor, int private_member, SourceMark at);
+
+
+/* EN: Finish the staged body and return the lowerer to its original stream.
+ * RU: Закончить тело и вернуть транслятор к исходному потоку. */
+void source_class_end(void);
+
+
+/* EN: Borrow the active method signature while parsing it, or return NULL.
+ * RU: Заимствовать сигнатуру разбираемого метода либо вернуть NULL. */
+FirAbcClassMember *source_class_method(void);
+
+
+/* EN: Record a Number slot and return its borrowed declaration for its initializer.
+ * RU: Записать поле Number и вернуть его декларацию для начального значения. */
+FirAbcClassMember *source_class_slot(const char *name, int private_member, SourceMark at);
+
+
+/* EN: Record an optional numeric literal from the captured source token.
+ * RU: Сохранить числовой литерал из захваченного токена. */
+void source_abc_slot_default(FirAbcClassMember *slot, int negative);
+
+
+/* EN: Interpret a captured method result type within the document profile.
+ * RU: Определить тип результата метода из захваченного токена. */
+void source_abc_method_result(void);
+
+
+/* EN: Emit a constructor/method return. A negative value denotes return without expression.
+ * RU: Выпустить возврат из конструктора или метода. Отрицательный индекс означает пустой возврат. */
+void source_abc_return(int value);
+
+
+/* EN: Start a complete header and reset lowering for an owned method stream.
+ * Return the old entry stream, which remains owned by the source driver.
+ * RU: Записать заголовок и сбросить транслятор для потока метода.
+ * Вернуть прежний поток, принадлежащий драйверу исходников. */
+FILE *source_abc_body_begin(FILE *body);
+
+
+/* EN: Finish the active body, then continue processing declarations on entry.
+ * RU: Завершить активное тело и продолжить обработку деклараций потока entry. */
+void source_abc_body_end(FILE *entry, FirType result);
+
+
+/* EN: Retarget debug line markers between staged bodies without taking ownership.
+ * RU: Переключить поток меток отладки без передачи владения. */
+void fir_source_body_marks(FILE *body);
 
 
 /* EN: Admit one Number formal and return its one-based incoming register.
@@ -95,6 +157,16 @@ int source_abc_frame_scripts(const char *path);
 /* EN: Read an unshadowed imported package function from its parser name index.
  * RU: Прочитать незатенённую импортированную функцию по индексу имени парсера. */
 int source_abc_function(int name);
+
+
+/* EN: Read a bound callback on this, using the declared member spelling.
+ * RU: Прочитать связанный метод this по имени члена. */
+int source_abc_bound(const char *name);
+
+
+/* EN: Invoke a Number method with ordered borrowed SSA operands.
+ * RU: Вызвать метод Number с заимствованными упорядоченными операндами. */
+int source_abc_method(const char *name, const int *arguments, unsigned count);
 
 
 /* EN: Emit a scalar read from a borrowed path relative to the document receiver.

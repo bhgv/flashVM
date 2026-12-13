@@ -255,11 +255,38 @@ int source_numeric_identity(int value)
 }
 
 
+/* EN: Convert a borrowed numeric token with the source profile's finite-number rules.
+ * RU: Преобразовать заимствованный токен по правилам конечных чисел профиля. */
+static double source_real_literal(const char *text, int negative)
+{
+    char *end;
+    if (profile == FIR_LIMBO && (!strpbrk(text, ".eE") ||
+        (text[0] == '0' && (text[1] == 'x' || text[1] == 'X'))))
+    {
+        reject("Limbo real profile requires decimal real literals; integer/radix conversions are unsupported");
+    }
+    errno = 0;
+    double value = fir_parse_number(text, &end);
+    if (negative)
+    {
+        value = -value;
+    }
+    /* EN: Some decimal libraries signal ERANGE for representable subnormals.
+     * RU: Некоторые библиотеки сообщают ERANGE для представимых субнормальных чисел. */
+    if (!text[0] || *end ||
+        (errno && !(errno == ERANGE && value != 0.0 && value >= -DBL_MIN && value <= DBL_MIN)) || !isfinite(value))
+    {
+        reject("invalid finite binary64 numeric literal");
+    }
+    return value;
+}
+
+
 /* Lower numeric spelling in the selected homogeneous profile; Limbo real requires
  * decimal fraction/exponent literals so inferred integer arithmetic cannot be silently changed. */
 int source_constant(int negative)
 {
-    char text[256], *end;
+    char text[256];
     double value = 0;
     int32_t integer = 0;
     int result = serial++;
@@ -270,23 +297,7 @@ int source_constant(int negative)
     }
     else
     {
-        if (profile == FIR_LIMBO && (!strpbrk(text, ".eE") || (text[0] == '0' && (text[1] == 'x' || text[1] == 'X'))))
-        {
-            reject("Limbo real profile requires decimal real literals; integer/radix conversions are unsupported");
-        }
-        errno = 0;
-        value = fir_parse_number(text, &end);
-        if (negative)
-        {
-            value = -value;
-        }
-        /* Admit representable nonzero subnormals even when strtod sets ERANGE.
-         * Silent underflow to zero and overflow remain source errors. */
-        if (!text[0] || *end ||
-            (errno && !(errno == ERANGE && value != 0.0 && value >= -DBL_MIN && value <= DBL_MIN)) || !isfinite(value))
-        {
-            reject("invalid finite binary64 numeric literal");
-        }
+        value = source_real_literal(text, negative);
     }
     if (serial > 1000)
     {

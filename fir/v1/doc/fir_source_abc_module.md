@@ -14,3 +14,4 @@ export name for locating an erroneous dependency. An output I/O failure
 may leave a prefix. Serialize calls with the other FIR source entries.
 
 See the [link checks](fir_abc_check_links.md) before publishing a movie.
+For declared instance members use [fir_source_abc_class](fir_source_abc_class.md).

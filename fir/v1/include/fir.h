@@ -225,7 +225,9 @@ typedef enum
     O_ABC_GET,          /* Read a known document property on this. */
     O_ABC_SET,          /* Write a known document property on this. */
     O_ABC_INVOKE,       /* Call a known document or Graphics method. */
-    O_ABC_FUNCTION      /* Read a linked zero-argument package function. */
+    O_ABC_FUNCTION,     /* Read a linked zero-argument package function. */
+    O_ABC_METHOD,       /* Call a Number-returning member on the current document. */
+    O_ABC_BOUND         /* Produce a bound document method for a frame callback. */
 } FirOp;
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */

@@ -20,6 +20,13 @@ void fir_source_statement_line(int line)
 }
 
 
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void fir_source_body_marks(FILE *body)
+{
+    mark_output = marked_source ? body : NULL;
+}
+
+
 /* EN/RU: See source_marked.h. / См. source_marked.h. */
 int fir_source_marked(FILE *input, FILE *output, FirLanguage language, const char *name,
     char *error, size_t capacity, FirSourceDiagnostic *diagnostic)

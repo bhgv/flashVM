@@ -19,12 +19,20 @@ clearlocaldebug(desktop: ref DesktopState)
 }
 
 
-# EN: Capture each other named editor of the selected language once.
-# RU: Снять по одному снимку других именованных редакторов выбранного языка.
-workspacebuffers(desktop: ref DesktopState, entry: chan of Idedeskpane->Request, as3: int): array of (string, array of byte)
+# EN: Capture named language buffers and the AS3 entry's matching scene snapshot.
+# RU: Скопировать именованные буферы языка и соответствующий план сцены AS3.
+workspacebuffers(desktop: ref DesktopState, entry: chan of Idedeskpane->Request, entrypath: string,
+    as3: int): array of (string, array of byte)
 {
     files := array[len desktop.windows] of (string, array of byte);
     count := 0;
+    scene := "";
+    if (as3 && len entrypath > 4) {
+        scene = entrypath[:len entrypath - 4] + ".swlp";
+        if (scene[0] != '/') {
+            scene = "/" + scene;
+        }
+    }
     for (slot := 0; slot < len desktop.windows; ++slot) {
         editor := desktop.windows[slot];
         path := desktop.shown[slot].path;
@@ -32,15 +40,17 @@ workspacebuffers(desktop: ref DesktopState, entry: chan of Idedeskpane->Request,
             continue;
         }
         suffix := domains->suffix(path);
-        if ((as3 && suffix != ".as3") || (!as3 && suffix != ".m" && suffix != ".b" && suffix != ".bs")) {
+        logical := path;
+        if (logical[0] != '/') {
+            logical = "/" + logical;
+        }
+        if ((as3 && suffix != ".as3" && logical != scene) ||
+            (!as3 && suffix != ".m" && suffix != ".b" && suffix != ".bs")) {
             continue;
         }
         source := panecall(editor, Idedeskpane->FetchSource, "", nil);
         if (source.status == Idecore->Ok && source.path == path) {
-            if (path[0] != '/') {
-                path = "/" + path;
-            }
-            files[count++] = (path, array of byte source.transfer);
+            files[count++] = (logical, array of byte source.transfer);
         }
     }
     return files[:count];
@@ -51,7 +61,7 @@ workspacebuffers(desktop: ref DesktopState, entry: chan of Idedeskpane->Request,
 # RU: Прочитать именованные буферы Limbo для сборки или пересборки отладчика.
 workspaceincludes(desktop: ref DesktopState, entry: chan of Idedeskpane->Request): array of (string, array of byte)
 {
-    return workspacebuffers(desktop, entry, 0);
+    return workspacebuffers(desktop, entry, "", 0);
 }
 
 

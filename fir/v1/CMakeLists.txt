@@ -2,7 +2,7 @@
 # EN: Build and verify FIR C99 parsing, optimization, lowering and linking.
 # RU: Сборка и проверка разбора, оптимизации, понижения и линковки FIR C99.
 cmake_minimum_required(VERSION 3.10)
-project(fir1 VERSION 0.82.0 LANGUAGES C)
+project(fir1 VERSION 0.83.0 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -81,7 +81,7 @@ add_custom_command(OUTPUT "${generated}/src1p.c" "${generated}/src1s.c"
 add_library(fir1_source_generated OBJECT compiler/source_parser.c compiler/source_scanner.c "${generated}/src1p.c" "${generated}/src1s.c")
 target_compile_definitions(fir1_source_generated PRIVATE CUSTOM_BUFF)
 target_include_directories(fir1_source_generated PUBLIC "${generated}")
-add_library(fir1_source_api compiler/source_api.c compiler/source_project.c compiler/lower.c)
+add_library(fir1_source_api compiler/source_api.c compiler/source_project.c compiler/source_class.c compiler/lower.c)
 target_include_directories(fir1_source_api PUBLIC include)
 target_include_directories(fir1_source_api PRIVATE "${generated}")
 target_sources(fir1_source_api PRIVATE $<TARGET_OBJECTS:fir1_source_generated>)

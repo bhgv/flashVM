@@ -1,0 +1,8 @@
+SWLP1 24 2
+N 1 Setup
+N 2 Result
+S 1 16711680 255 -1 -1 0 0 M 0 0 L 4 0 L 4 4 L 0 4 Z ;
+T 2 1 P 1 1 1 0 0 1 0 0 swatch F E
+F
+L second P 2 1 1 0 0 1 2 10 stamp F
+E

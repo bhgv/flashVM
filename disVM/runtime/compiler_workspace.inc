@@ -42,7 +42,9 @@ static int copy_editor_buffer(const EditorSource *edit, DVM_Namespace *group, Dv
     const char *name = dvm_runtime_file_path(label);
     DVM_NamespacePlan plan;
     size_t length = text == H ? 0 : text->len;
-    const size_t limit = group ? LIMBO_WORKSPACE_FILE : DVM_COMPILER_MAX_SOURCE;
+    const char *extension = name ? strrchr(name, '.') : NULL;
+    const size_t limit = group ? LIMBO_WORKSPACE_FILE :
+        (extension && !strcmp(extension, ".swlp") ? DVM_SCENE_PLAN_LIMIT : DVM_COMPILER_MAX_SOURCE);
     if (!name || name[0] != '/' || !name[1] || strlen(name) >= DVM_NS_PATH_LIMIT ||
         strpbrk(name, "\r\n") || length > limit || length > EDITOR_SOURCE_BYTES - *combined)
     {

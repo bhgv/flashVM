@@ -3,16 +3,22 @@
  * RU: Записать декларацию и активацию класса документа нативного AS3 в AVM2.
  */
 #include "abc_internal.h"
+#include "abc_class_lookup.h"
+#include "fir_abc_names.h"
 #include "abc_opcodes.h"
+#include <math.h>
 #include <stdlib.h>
 
 #define ABC_CLASS_SEALED 1U        /* No dynamic instance slots. / Экземпляр без динамических полей. */
 #define ABC_CLASS_FINAL 2U         /* No authored subclasses. / Запрет производных классов. */
+#define ABC_TRAIT_NUMBER_SLOT 0U   /* Typed mutable field. / Изменяемое типизированное поле. */
+#define ABC_TRAIT_METHOD 1U        /* Instance method. / Метод экземпляра. */
 #define ABC_TRAIT_CLASS 4U         /* Script class declaration. / Декларация класса. */
+#define ABC_CONSTANT_DOUBLE 0x06U  /* Double pool default. / Начальное значение из пула double. */
 #define ABC_SCRIPT_INITIALIZER 0U  /* Script method index. / Индекс метода скрипта. */
 #define ABC_CLASS_INITIALIZER 1U   /* Static initialization. / Статический инициализатор. */
 #define ABC_INSTANCE_INITIALIZER 2U /* Document constructor. / Конструктор документа. */
-#define ABC_DOCUMENT_METHODS 3U    /* Script, class and instance initializers. / Три инициализатора. */
+#define ABC_DOCUMENT_INITIALIZERS 3U /* Script, class and instance initializers. / Три инициализатора. */
 
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
@@ -28,6 +34,140 @@ void fir_abc_class_names(FirAbcProgram *program)
     {
         program->class_scopes[i] = fir_abc_qname(program, names[i]);
     }
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_member_index(const FirAbcProgram *program, const char *name)
+{
+    const FirAbcClassMember *member = fir_abc_class_member(program->document, name);
+    return member ? program->members[member - program->document->members].name : 0;
+}
+
+
+/* EN: Allocate all trait pool indices before lowering references to the class.
+ * The table lends its names and streams. Return zero on malformed declarations.
+ * RU: Сформировать индексы членов до трансляции ссылок на класс.
+ * Таблица заимствуется. Вернуть ноль при неверных декларациях. */
+static int member_names(FirAbcProgram *program, const char *class_name, const FirAbcClassSource *source)
+{
+    if (!fir_abc_class_table(source))
+    {
+        return 0;
+    }
+    program->document = source;
+    if (!source->count)
+    {
+        return 1;
+    }
+    program->members = calloc(source->count, sizeof(*program->members));
+    if (!program->members)
+    {
+        return 0;
+    }
+    program->number = fir_abc_qname(program, "Number");
+    program->void_type = fir_abc_qname(program, "void");
+    unsigned private_space = 0, slots = 0;
+    for (size_t i = 0; i < source->count; ++i)
+    {
+        const FirAbcClassMember *member = &source->members[i];
+        FirAbcEncodedMember *encoded = &program->members[i];
+        if (!memchr(member->name, 0, sizeof(member->name)) || !fir_abc_member_name(member->name) ||
+            fir_abc_class_member(source, member->name) != member ||
+            (member->body ? (member->type != T_F64 && member->type != T_VOID) ||
+                member->parameters > FIR_AS_ARGUMENTS || member->has_default :
+                member->type != T_F64 || member->parameters ||
+                    (member->has_default && !isfinite(member->default_number))))
+        {
+            return 0;
+        }
+        if (member->private_member)
+        {
+            if (!private_space)
+            {
+                private_space = fir_abc_private_space(program, class_name);
+            }
+            encoded->name = fir_abc_name_in(program, member->name, private_space);
+        }
+        else
+        {
+            encoded->name = fir_abc_qname(program, member->name);
+        }
+        if (member->body)
+        {
+            encoded->label = fir_abc_string(program, member->name);
+            encoded->index = ABC_DOCUMENT_INITIALIZERS + program->method_count++;
+        }
+        else
+        {
+            encoded->index = ++slots;
+            if (member->has_default)
+            {
+                encoded->default_value = fir_abc_double(program, member->default_number);
+            }
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Lower one already verified body and transfer its code into its final owner.
+ * RU: Выпустить проверенное тело и передать его код окончательному владельцу. */
+static int capture_body(FirAbcProgram *program, FirAbcBody *body, const FirModule *module,
+    char *error, size_t capacity)
+{
+    program->branch_count = 0;
+    program->stack = 2;
+    if (!fir_abc_lower(program, module, error, capacity))
+    {
+        return 0;
+    }
+    body->code = program->code;
+    body->stack = program->stack;
+    body->locals = (unsigned)module->value_count + 1 + program->parameters;
+    memset(&program->code, 0, sizeof(program->code));
+    return 1;
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const FirAbcSourceUnit *unit,
+    const FirAbcDocumentLink *link, char *error, size_t capacity)
+{
+    if (link && !member_names(program, unit->exported, link->source))
+    {
+        if (error && capacity)
+        {
+            snprintf(error, capacity, "invalid AS3 class member metadata");
+        }
+        return 0;
+    }
+    program->constructor = 1;
+    if (!capture_body(program, &program->root, workspace, error, capacity))
+    {
+        return 0;
+    }
+    program->constructor = 0;
+    for (size_t i = 0; link && i < link->source->count; ++i)
+    {
+        const FirAbcClassMember *member = &link->source->members[i];
+        if (!member->body)
+        {
+            continue;
+        }
+        program->parameters = member->parameters;
+        program->number_result = member->type == T_F64;
+        if (fseek(member->body, 0, SEEK_SET) || !fir_parse(member->body, workspace, error, capacity) ||
+            !fir_verify(workspace, error, capacity) ||
+            !fir_abc_check_class_links(workspace, unit, link->source, link->providers, link->count,
+                link->diagnostic, error, capacity) ||
+            (link->optimize && !fir_optimise(workspace, error, capacity)) ||
+            !capture_body(program, &program->members[i].body, workspace, error, capacity))
+        {
+            return 0;
+        }
+    }
+    return 1;
 }
 
 
@@ -57,16 +197,70 @@ static void class_activation(FirAbcBuffer *code, const FirAbcProgram *program)
 }
 
 
-/* EN: Append one class with three zero-argument signatures and a script trait.
- * RU: Дописать класс с тремя сигнатурами без аргументов и членом скрипта. */
-static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
+/* EN: Append authored method signatures after the initializer signatures.
+ * RU: Записать сигнатуры методов вслед за сигнатурами инициализаторов. */
+static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
 {
     const unsigned char signature[] = {0, 0, 0, 0}; /* Parameters, result, name and flags. */
-    fir_abc_uint(file, ABC_DOCUMENT_METHODS);
-    for (unsigned i = 0; i < ABC_DOCUMENT_METHODS; ++i)
+    fir_abc_uint(file, ABC_DOCUMENT_INITIALIZERS + program->method_count);
+    for (unsigned i = 0; i < ABC_DOCUMENT_INITIALIZERS; ++i)
     {
         fir_abc_bytes(file, signature, sizeof(signature));
     }
+    for (size_t i = 0; program->document && i < program->document->count; ++i)
+    {
+        const FirAbcClassMember *member = &program->document->members[i];
+        if (member->body)
+        {
+            fir_abc_uint(file, member->parameters);
+            fir_abc_uint(file, member->type == T_F64 ? program->number : program->void_type);
+            for (unsigned param = 0; param < member->parameters; ++param)
+            {
+                fir_abc_uint(file, program->number);
+            }
+            fir_abc_uint(file, program->members[i].label);
+            fir_abc_byte(file, 0);
+        }
+    }
+}
+
+
+/* EN: Append declared instance traits with checked indices and typed slot defaults.
+ * RU: Записать члены экземпляра с проверенными индексами и начальными значениями. */
+static void instance_traits(FirAbcBuffer *file, const FirAbcProgram *program)
+{
+    const size_t count = program->document ? program->document->count : 0;
+    fir_abc_uint(file, (uint32_t)count);
+    for (size_t i = 0; i < count; ++i)
+    {
+        const FirAbcEncodedMember *encoded = &program->members[i];
+        fir_abc_uint(file, encoded->name);
+        if (program->document->members[i].body)
+        {
+            fir_abc_byte(file, ABC_TRAIT_METHOD);
+            fir_abc_uint(file, 0); /* Automatic dispatch id. / Автоматический идентификатор. */
+            fir_abc_uint(file, encoded->index);
+        }
+        else
+        {
+            fir_abc_byte(file, ABC_TRAIT_NUMBER_SLOT);
+            fir_abc_uint(file, encoded->index);
+            fir_abc_uint(file, program->number);
+            fir_abc_uint(file, encoded->default_value);
+            if (encoded->default_value)
+            {
+                fir_abc_byte(file, ABC_CONSTANT_DOUBLE);
+            }
+        }
+    }
+}
+
+
+/* EN: Append one class and its script trait after serializing method signatures.
+ * RU: Записать класс и член скрипта после сигнатур методов. */
+static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
+{
+    method_signatures(file, program);
     fir_abc_uint(file, 0); /* No metadata. / Без метаданных. */
     fir_abc_uint(file, 1); /* One instance and one class. / Один экземпляр и класс. */
     fir_abc_uint(file, program->exported);
@@ -74,7 +268,7 @@ static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
     fir_abc_byte(file, ABC_CLASS_SEALED | (program->final_class ? ABC_CLASS_FINAL : 0));
     fir_abc_uint(file, 0); /* No interfaces. / Без интерфейсов. */
     fir_abc_uint(file, ABC_INSTANCE_INITIALIZER);
-    fir_abc_uint(file, 0); /* No instance traits. / Без членов экземпляра. */
+    instance_traits(file, program);
     fir_abc_uint(file, ABC_CLASS_INITIALIZER);
     fir_abc_uint(file, 0); /* No static traits. / Без статических членов. */
     fir_abc_uint(file, 1); /* One script. / Один скрипт. */
@@ -88,7 +282,7 @@ static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
 
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
-void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program, const FirModule *module)
+void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program)
 {
     FirAbcBuffer entry = {0};
     class_activation(&entry, program);
@@ -100,10 +294,20 @@ void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
     const unsigned char class_init[] = {ABC_RETURN}; /* Empty static initializer. / Пустой инициализатор. */
     const unsigned script_depth = 1 + program->class_scope_count;
     const unsigned instance_depth = script_depth + 1;
-    fir_abc_uint(file, ABC_DOCUMENT_METHODS);
+    fir_abc_uint(file, ABC_DOCUMENT_INITIALIZERS + program->method_count);
     fir_abc_body(file, ABC_SCRIPT_INITIALIZER, 2, 1, 0, script_depth, entry.data, entry.size);
     fir_abc_body(file, ABC_CLASS_INITIALIZER, 0, 1, script_depth, script_depth, class_init, sizeof(class_init));
-    fir_abc_body(file, ABC_INSTANCE_INITIALIZER, program->stack, (unsigned)module->value_count + 1,
-        instance_depth, instance_depth + 1, program->code.data, program->code.size);
+    fir_abc_body(file, ABC_INSTANCE_INITIALIZER, program->root.stack, program->root.locals,
+        instance_depth, instance_depth + 1, program->root.code.data, program->root.code.size);
+    for (size_t i = 0; program->document && i < program->document->count; ++i)
+    {
+        const FirAbcEncodedMember *encoded = &program->members[i];
+        const FirAbcBody *body = &encoded->body;
+        if (body->code.size)
+        {
+            fir_abc_body(file, encoded->index, body->stack, body->locals,
+                instance_depth, instance_depth + 1, body->code.data, body->code.size);
+        }
+    }
     free(entry.data);
 }

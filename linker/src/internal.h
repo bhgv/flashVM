@@ -6,6 +6,7 @@
 #define SWL_LIMIT (64u * 1024u * 1024u)
 #define SWL_OBJECT_LIMIT 4096U /* Object and archive member cap. / Лимит объектов и членов архива. */
 #define SWL_RESOURCE_LIMIT 1024U /* Resource and event caps. / Лимиты ресурсов и событий. */
+#define SWL_SWF_AS3 8U          /* FileAttributes.ActionScript3. / Флаг AS3. */
 #define SWL_INITIAL_OBJECT_CAPACITY 16U /* Initial allocation for code objects. / Начальный размер таблицы кода. */
 #define SWL_AVM1_GET_MEMBER 0x4eU /* Bounded, payload-free member read in a SWO action block. */
 #define SWL_AVM1_SET_MEMBER 0x4fU /* Bounded, payload-free member write in a SWO action block. */
@@ -94,6 +95,14 @@ void swl_rect(Buffer *, unsigned, unsigned);
  * RU: Скопировать options в resolved или взять параметры по умолчанию.
  * Вернуть 1, если размер и частота помещаются в заголовок SWF, иначе 0. */
 int swl_resolve_options(const SwlOptions *options, SwlOptions *resolved);
+
+
+/* EN: Append ordered borrowed ABC blocks and an optional root SymbolClass.
+ * Report zero on rejected inputs, leaving the caller responsible for the buffer.
+ * RU: Добавить упорядоченные блоки ABC и необязательный корневой SymbolClass.
+ * При отказе вернуть ноль, буфер остаётся у вызывающего. */
+int swl_abc_tags(Buffer *movie, const SwlAbcBlock *blocks, size_t count,
+    const char *document_class, char *error, size_t capacity);
 
 
 /* EN: Consume the assembled movie buffer, fill its header length, compress

@@ -32,7 +32,7 @@ def labeled_frame(source, output):
 def check(runtime, sources, mode, directory):
     names = ("Main.as3", "Quote.as3", "UnitPrice.as3")
     paths = ("/project/Main.as3", "/project/shop/Quote.as3", "/project/measures/UnitPrice.as3")
-    for name in (*names, "Document.as3", "FrameArrival.as3"):
+    for name in (*names, "Document.as3", "FrameArrival.as3", "StatefulDocument.as3", "StatefulDocument.swlp"):
         shutil.copyfile(sources / name, directory / name)
     manifest = directory / "Project-debug.sources"
     command = [str(runtime), "--native-spawn", mode, str(runtime.parent / "as3-project.dis")]
@@ -43,14 +43,17 @@ def check(runtime, sources, mode, directory):
     for index, files, origins in (
             (manifest, names, paths),
             (directory / "Document-debug.sources", ("Document.as3", *names[1:], "FrameArrival.as3"),
-             ("/project/Document.as3", *paths[1:], "/project/demo/FrameArrival.as3"))):
+             ("/project/Document.as3", *paths[1:], "/project/demo/FrameArrival.as3")),
+            (directory / "StatefulDocument-debug.sources", ("StatefulDocument.as3", *names[1:]),
+             ("/project/StatefulDocument.as3", *paths[1:]))):
         expected = ["ABC1"] + [
             path.encode().hex() + " " + (sources / name).read_bytes().hex()
             for name, path in zip(files, origins)
         ]
         if index.read_text(encoding="ascii").splitlines() != expected:
             raise RuntimeError(f"native AS3 project lost source identity or bytes in {index.name}")
-    for image in ("Project.swf", "Project-debug.swf", "Document.swf", "Document-debug.swf", "DefaultSprite.swf"):
+    for image in ("Project.swf", "Project-debug.swf", "Document.swf", "Document-debug.swf", "DefaultSprite.swf",
+                  "StatefulDocument.swf", "StatefulDocument-debug.swf", "StatefulDocument-labeled.swf"):
         if (directory / image).read_bytes()[:4] != b"CWS\x09":
             raise RuntimeError("native build did not emit a complete SWF 9")
     labeled_frame(directory / "Document.swf", directory / "Document-labeled.swf")

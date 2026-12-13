@@ -143,15 +143,28 @@ constructor can read or assign Number display properties such as `this.x`
 and draw with `this.graphics.beginFill`, `drawRect` and `endFill`.
 `MovieClip` also provides frame properties and navigation. Frame and scene
 names are string literals. `this.addFrameScript` accepts frame indices
-starting at zero, each followed by an imported function without parameters.
+starting at zero, each followed by an imported function or an instance method
+without parameters.
+
+The class can declare public and private `Number` fields and public and private
+methods. A field defaults to `NaN` or to its signed numeric literal. Methods
+take `Number` formals and return `Number` or `void`. Use `this` for member
+access and calls. The compiler resolves references after it reads the class,
+so a field or method can appear after its first use.
+
+Open a matching `.swlp` buffer beside the entry to include an authored timeline.
+For example, build `StatefulDocument.as3` with `StatefulDocument.swlp` open in
+the same directory. The plan supplies frames, scene names, labels and display-list
+placements. An error in the plan names its editor. A build without a matching plan
+creates one frame.
 
 Debug uses the same sources and embeds `debugfile` and `debugline`. The
 preview holds their exact text for the session, with source breakpoints and
-stepping from the constructor into imported functions. The compiler emits
-one frame. General class members and authored inheritance, unopened
-dependencies, and SWC input remain open work.
+stepping from the constructor into an instance method and imported functions.
+Other member types, authored inheritance, unopened dependencies and SWC input
+remain open work.
 
-[Document source](../flashVM/tests/fixtures/avm2/project/Document.as3) · [Member signatures](../fir/v1/include/fir_abc_display.h) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
+[Document source](../flashVM/tests/fixtures/avm2/project/StatefulDocument.as3) · [Timeline](../flashVM/tests/fixtures/avm2/project/StatefulDocument.swlp) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
 
 ## Build and package
 

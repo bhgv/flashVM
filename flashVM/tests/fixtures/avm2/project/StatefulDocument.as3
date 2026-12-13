@@ -1,0 +1,69 @@
+// Copyright (c) 2026 bhgv
+// EN: Exercise forward declarations, numeric slots and an instance frame callback.
+// RU: Проверить поздние декларации, числовые поля и кадровый метод экземпляра.
+package demo
+{
+    import flash.display.MovieClip;
+    import shop.quote;
+
+    public final class StatefulDocument extends MovieClip
+    {
+        // EN: Draw the foreground, then enter the authored scene if present.
+        // RU: Нарисовать заливку и войти в авторскую сцену, если она задана.
+        public function StatefulDocument()
+        {
+            super();
+            this.x = this.offset(2, 3);
+            this.y = 6;
+            this.graphics.beginFill(0x20c060);
+            this.graphics.drawRect(0, 0, 16, 8);
+            this.graphics.endFill();
+            if (this.totalFrames > 1)
+            {
+                this.addFrameScript(1, this.secondFrame);
+                this.gotoAndStop("second", "Result");
+            }
+            else
+            {
+                this.gotoAndStop(1);
+            }
+            trace(this.x);
+            trace(this.totalFrames);
+        }
+
+        private var counter:Number = 48;
+        public var fee:Number = 1;
+        public var uninitialized:Number;
+
+        // EN: Read both slot defaults and call the separately compiled price function.
+        // RU: Прочитать начальные значения полей и вызвать отдельную функцию цены.
+        public function offset(quantity:Number, discount:Number):Number
+        {
+            if (this.uninitialized == this.uninitialized)
+            {
+                return 0;
+            }
+            return quote(quantity, discount) + this.fee - 1;
+        }
+
+        // EN: Observe the receiver's retained state on the second authored frame.
+        // RU: Проверить состояние получателя во втором авторском кадре.
+        private function secondFrame():void
+        {
+            this.adjust(5);
+            trace(this.counter);
+        }
+
+        // EN: Add delta to the private slot and exercise a void branch return.
+        // RU: Добавить delta к частному полю и проверить пустой возврат в ветке.
+        private function adjust(delta:Number):void
+        {
+            this.counter = this.counter + delta;
+            if (this.counter > 0)
+            {
+                return;
+            }
+            trace(0);
+        }
+    }
+}

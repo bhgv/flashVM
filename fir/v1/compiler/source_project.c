@@ -25,7 +25,8 @@ int source_project_active(void)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_project_function(void)
 {
-    return project && project->exported[0] && project->base == FIR_ABC_NO_BASE;
+    FirAbcClassMember *method = source_class_method();
+    return method ? method->type == T_F64 : project && project->exported[0] && project->base == FIR_ABC_NO_BASE;
 }
 
 
@@ -137,12 +138,9 @@ void source_project_base(const char *name, int final_class, SourceMark at)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_project_constructor(const char *name, SourceMark at)
+int source_project_is_constructor(const char *name)
 {
-    if (strcmp(local_name(project->exported), name))
-    {
-        reject(at, "AS3 constructor name must match the document class");
-    }
+    return !strcmp(local_name(project->exported), name);
 }
 
 
@@ -160,19 +158,26 @@ void source_project_number(FirType type, SourceMark at)
 unsigned source_project_parameter(FirType type, SourceMark at)
 {
     source_project_number(type, at);
-    if (!project || project->parameters == FIR_AS_ARGUMENTS)
+    if (!project)
+    {
+        return 0;
+    }
+    FirAbcClassMember *method = source_class_method();
+    unsigned *count = method ? &method->parameters : &project->parameters;
+    if (*count == FIR_AS_ARGUMENTS)
     {
         reject(at, "too many parameters in the scalar AS3 function");
         return 0;
     }
-    return ++project->parameters;
+    return ++*count;
 }
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
 const char *source_project_target(const char *name, SourceMark at)
 {
-    if (source_project_function() && !strcmp(local_name(project->exported), name))
+    if (project && !project->base && project->exported[0] &&
+        !strcmp(local_name(project->exported), name))
     {
         return project->exported;
     }

@@ -65,6 +65,85 @@ static int inspect(void *user, const unsigned char *data, size_t size)
 }
 
 
+/* EN: Inspect the named-scene tag and authored 130-frame header of a borrowed FWS.
+ * RU: Сверить тег имён сцен и заголовок 130 кадров в заимствованном FWS. */
+static int inspect_scene(void *user, const unsigned char *data, size_t size)
+{
+    unsigned *calls = user;
+    ++*calls;
+    if (size < 16 || memcmp(data, "FWS\x09", 4))
+    {
+        return 0;
+    }
+    size_t cursor = 8 + (5 + 4 * (data[8] >> 3) + 7) / 8;
+    const unsigned char rate_frames[] = {0, 24, 130, 0};
+    if (cursor + sizeof(rate_frames) > size ||
+        memcmp(data + cursor, rate_frames, sizeof(rate_frames)))
+    {
+        return 0;
+    }
+    cursor += sizeof(rate_frames);
+    const unsigned char scene[] = {2, 0, 'A', 0, 0x81, 1, 'B', 0, 0};
+    while (cursor + 2 <= size)
+    {
+        const unsigned header = data[cursor] | (unsigned)data[cursor + 1] << 8;
+        const unsigned length = header & 63U;
+        cursor += 2;
+        if (length == 63 || length > size - cursor)
+        {
+            return 0;
+        }
+        if ((header >> 6) == 86)
+        {
+            return length == sizeof(scene) && !memcmp(data + cursor, scene, sizeof(scene));
+        }
+        cursor += length;
+    }
+    return 0;
+}
+
+
+/* EN: Verify named scenes before frame tags and reject legacy code in either scope.
+ * RU: Проверить имена сцен и отклонить действия AVM1 в любой области таймлайна. */
+static int scene_links(const SwlAbcBlock *block)
+{
+    const char prefix[] = "SWLP1 24 130 N 1 A N 130 B ";
+    char plan[sizeof(prefix) + 2 * 130 + 1] = {0};
+    char *next = plan + sizeof(prefix) - 1;
+    memcpy(plan, prefix, sizeof(prefix) - 1);
+    for (unsigned i = 0; i < 130; ++i)
+    {
+        *next++ = 'F';
+        *next++ = ' ';
+    }
+    *next = 'E';
+    unsigned calls = 0;
+    char error[128] = {0};
+    if (!swl_link_abc_scene(plan, strlen(plan), block, 1, NULL, 0, inspect_scene, &calls, error, sizeof(error)) ||
+        calls != 1)
+    {
+        fprintf(stderr, "AS3 scene offsets differ: %s\n", error);
+        return 0;
+    }
+    const char *rejected[] = {
+        "SWLP1 24 1 A 00 F E",
+        "SWLP1 24 1 T 2 1 A 00 F E F E",
+        "SWLP1 24 1 H 3 2 1 -1 F E",
+        "SWLP1 24 2 N 2 B N 1 A F F E"
+    };
+    for (size_t i = 0; i < sizeof(rejected) / sizeof(*rejected); ++i)
+    {
+        if (swl_link_abc_scene(rejected[i], strlen(rejected[i]), block, 1, NULL, 0,
+            inspect_scene, &calls, error, sizeof(error)) || calls != 1)
+        {
+            fprintf(stderr, "Invalid AS3 timeline reached the writer\n");
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
 /* EN: Exercise ordered blocks, both encodings and failure paths.
  * RU: Проверить порядок блоков, оба представления и пути ошибок. */
 int main(void)
@@ -96,5 +175,5 @@ int main(void)
         fprintf(stderr, "Invalid ABC produced SWF output\n");
         return 1;
     }
-    return 0;
+    return scene_links(&blocks[0]) ? 0 : 1;
 }

@@ -54,4 +54,4 @@ API доступен в сборках SWL с поддержкой SWLP1. В р�
 
 [Заголовок](include/swl.h) · [Реализация](src/scene.c) · [Проверки](tests/scene.c) · [Редактор сцен IDE](../ide/SCENE-AUTHORING.ru.md)
 
-[Рамка контура](swl_scene_bounds.ru.md)
+[Рамка контура](swl_scene_bounds.ru.md) · [Сцена с ABC](swl_link_abc_scene.ru.md)

@@ -4,7 +4,7 @@
  */
 #ifndef FIR_ABC_INTERNAL_H
 #define FIR_ABC_INTERNAL_H
-#include "fir_abc_project.h"
+#include "fir_abc_class.h"
 
 #define FIR_ABC_LIMIT (2U * 1024U * 1024U) /* Bound each output buffer. / Лимит буфера. */
 #define FIR_ABC_TRACE_INDEX 1U            /* QName of the built-in trace. / QName функции trace. */
@@ -20,6 +20,40 @@ typedef struct
     size_t capacity;     /* Allocated byte count. / Размер памяти. */
     int failed;          /* Allocation or range failure. / Ошибка памяти или длины. */
 } FirAbcBuffer;
+
+
+/* EN: Own lowered bytecode and the verified local/stack bounds for one ABC body.
+ * RU: Владеть байткодом и проверенными пределами регистра и стека тела ABC. */
+typedef struct
+{
+    FirAbcBuffer code; /* Owned instructions. / Собственные инструкции. */
+    unsigned stack;   /* Maximum operand stack. / Предел стека. */
+    unsigned locals;  /* Receiver, formals and FIR value registers. / Регистры тела. */
+} FirAbcBody;
+
+
+/* EN: Resolved member trait and its optional method code.
+ * RU: Разрешённый член класса и возможный код метода. */
+typedef struct
+{
+    FirAbcBody body;        /* Owned method code, empty for slots. / Код метода. */
+    unsigned name;         /* Member QName pool index. / Индекс имени члена. */
+    unsigned label;        /* Method name string. / Строка имени метода. */
+    unsigned index;        /* Method table index or slot id. / Индекс метода или слота. */
+    unsigned default_value;/* Optional double pool index. / Индекс числа для поля. */
+} FirAbcEncodedMember;
+
+
+/* EN: Borrow the declaration and link-time context for secondary method bodies.
+ * RU: Заимствовать декларации и контекст связывания отдельных тел методов. */
+typedef struct
+{
+    const FirAbcClassSource *source;    /* Parsed class streams. / Потоки класса. */
+    const FirAbcSourceUnit *providers; /* Package definitions. / Определения пакетов. */
+    size_t count;                      /* Number of definitions. / Число определений. */
+    int optimize;                      /* Apply checked FIR optimization. / Оптимизация FIR. */
+    FirSourceDiagnostic *diagnostic;   /* Caller-owned first source error. / Первая ошибка. */
+} FirAbcDocumentLink;
 
 
 /* EN: Deferred signed displacement to a verified block.
@@ -51,6 +85,13 @@ typedef struct
     unsigned class_scope_count;  /* Ancestor prefix for a document. / Число предков документа. */
     FirAbcDisplayBase base;       /* Native superclass of this document. / Нативная база документа. */
     int final_class;             /* Final instance flag. / Флаг final. */
+    int constructor;             /* Emit the base call for the active body. / Вызвать базу. */
+    int number_result;           /* Active method returns Number. / Метод возвращает Number. */
+    FirAbcBody root;             /* Staged constructor code. / Код конструктора. */
+    const FirAbcClassSource *document; /* Borrowed member declarations. / Декларации членов. */
+    FirAbcEncodedMember *members; /* Owned member indices and code. / Индексы и код членов. */
+    unsigned method_count;       /* Additional authored methods. / Число авторских методов. */
+    unsigned void_type;          /* QName for void. / Полное имя void. */
     unsigned label;       /* String used for the function name. / Строка имени. */
     unsigned number;      /* QName for Number. / Полное имя Number. */
     unsigned parameters;  /* Formal registers preceding SSA. / Регистры параметров. */
@@ -91,6 +132,26 @@ unsigned fir_abc_string(FirAbcProgram *program, const char *value);
 unsigned fir_abc_qname(FirAbcProgram *program, const char *qualified);
 
 
+/* EN: Append a QName in a pre-existing namespace using borrowed local name.
+ * RU: Записать QName в существующем пространстве с заимствованным коротким именем. */
+unsigned fir_abc_name_in(FirAbcProgram *program, const char *name, unsigned space);
+
+
+/* EN: Add a copied binary64 constant and return its pool index.
+ * RU: Добавить константу binary64 и вернуть индекс в пуле. */
+unsigned fir_abc_double(FirAbcProgram *program, double value);
+
+
+/* EN: Declare one class-unique namespace using a borrowed display name.
+ * RU: Создать уникальное пространство класса с заимствованным именем. */
+unsigned fir_abc_private_space(FirAbcProgram *program, const char *name);
+
+
+/* EN: Return the authored member QName index or zero for an unknown name.
+ * RU: Вернуть индекс QName авторского члена или ноль для неизвестного имени. */
+unsigned fir_abc_member_index(const FirAbcProgram *program, const char *name);
+
+
 /* EN: Append a body using the supplied method index, stack/local limits, outer
  * and maximum scope depths, and borrowed encoded bytes without exception tables.
  * RU: Записать тело по индексу метода, лимитам стека, регистров и видимости,
@@ -106,7 +167,15 @@ void fir_abc_class_names(FirAbcProgram *program);
 
 /* EN: Append class/instance/script records and bodies for the lowered constructor.
  * RU: Дописать записи класса, экземпляра и скрипта с телами конструктора. */
-void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program, const FirModule *module);
+void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program);
+
+
+/* EN: Collect member constants, then validate/lower bodies using borrowed workspace.
+ * The workspace's constructor FIR is consumed first and can be overwritten afterwards.
+ * RU: Собрать константы и проверить тела через заимствованный модуль.
+ * Конструктор обрабатывается первым, затем модуль можно переписать. */
+int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const FirAbcSourceUnit *unit,
+    const FirAbcDocumentLink *link, char *error, size_t capacity);
 
 
 /* EN: Lower and patch one verified FIR instruction sequence. Report an unsupported

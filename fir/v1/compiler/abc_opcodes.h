@@ -20,6 +20,7 @@ enum
     ABC_INT = 0x2d,          /* Signed integer pool entry. / Целое из пула. */
     ABC_DOUBLE = 0x2f,       /* Double pool entry. / Вещественное из пула. */
     ABC_PUSH_SCOPE = 0x30,   /* Publish the script receiver scope. / Опубликовать область скрипта. */
+    ABC_CALL_PROPERTY = 0x46, /* Call an instance method and retain its result. / Вызвать метод с результатом. */
     ABC_RETURN = 0x47,       /* Return from the script. / Выйти из скрипта. */
     ABC_RETURN_VALUE = 0x48,/* Return a stack value. / Вернуть значение. */
     ABC_CONSTRUCT_SUPER = 0x49, /* Invoke a base initializer. / Вызвать инициализатор базы. */

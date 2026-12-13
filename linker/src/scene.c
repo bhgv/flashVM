@@ -6,6 +6,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define SWL_TAG_SCENE_LABEL_DATA 86U /* DefineSceneAndFrameLabelData, SWF 9. */
+#define SWL_ENCODED_PAYLOAD 0x7fU    /* Data bits of an EncodedU32 group. / Биты данных. */
+#define SWL_ENCODED_CONTINUES 0x80U  /* More EncodedU32 bytes follow. / Продолжение числа. */
+
 
 /* EN: Append one bounded tag. The caller retains the reusable body.
  * RU: Добавить тег в пределах бюджета. Тело остаётся у вызывающей стороны. */
@@ -21,12 +25,71 @@ static void append(Buffer *movie, unsigned tag, const Buffer *body)
 }
 
 
+/* EN: Write the unsigned SWF scene count or offset in low seven-bit groups.
+ * RU: Записать число сцен или смещение группами по семь младших битов. */
+static void encoded_uint(Buffer *body, unsigned value)
+{
+    while (value > SWL_ENCODED_PAYLOAD)
+    {
+        swl_byte(body, (value & SWL_ENCODED_PAYLOAD) | SWL_ENCODED_CONTINUES);
+        value >>= 7;
+    }
+    swl_byte(body, value);
+}
+
+
+/* EN: Consume the optional leading SWLP1 scene declarations. Preserve the
+ * first timeline record for the normal parser and emit standard SWF 9 offsets.
+ * RU: Прочитать необязательные начальные декларации сцен SWLP1. Оставить
+ * первую запись таймлайна штатному разбору, записать смещения по SWF 9. */
+static void named_scenes(SceneInput *input, Buffer *movie, unsigned frames)
+{
+    Buffer records = {0};
+    unsigned count = 0, previous = 0;
+    while (!input->failed && !records.failed)
+    {
+        const char *before = input->at;
+        const char *record;
+        size_t length;
+        if (!swl_scene_token(input, &record, &length) || length != 1 || *record != 'N')
+        {
+            input->at = before;
+            break;
+        }
+        const unsigned frame = swl_scene_int(input, 1, (int)frames);
+        if (input->failed || frame <= previous)
+        {
+            input->failed = 1;
+            break;
+        }
+        encoded_uint(&records, frame - 1);
+        swl_scene_name(input, &records, 0);
+        previous = frame;
+        ++count;
+    }
+    if (records.failed)
+    {
+        movie->failed = 1;
+    }
+    if (count && !input->failed && !movie->failed)
+    {
+        Buffer payload = {0};
+        encoded_uint(&payload, count);
+        swl_bytes(&payload, records.data, records.size);
+        encoded_uint(&payload, 0); /* Frame labels use their timeline records. / Метки идут в таймлайне. */
+        append(movie, SWL_TAG_SCENE_LABEL_DATA, &payload);
+        free(payload.data);
+    }
+    free(records.data);
+}
+
+
 /* EN: Read a root or sprite timeline with its exact frame count. A single
  * reusable tag body is borrowed per scope. The authored plan hoists all
  * definitions to the root, so a nested sprite cannot grow parser recursion.
  * RU: Прочитать таймлайн с точным числом кадров. Тело тега переиспользуется
  * в каждой области. Определения вынесены в корень и не углубляют рекурсию. */
-static void timeline(SceneInput *input, Buffer *output, unsigned frames, int sprite)
+static void timeline(SceneInput *input, Buffer *output, unsigned frames, int sprite, int avm2)
 {
     Buffer body = {0};
     const char *word;
@@ -44,11 +107,15 @@ static void timeline(SceneInput *input, Buffer *output, unsigned frames, int spr
             swl_word(&body, swl_scene_int(input, 1, 65535));
             unsigned count = swl_scene_int(input, 1, 65535);
             swl_word(&body, count);
-            timeline(input, &body, count, 1);
+            timeline(input, &body, count, 1, avm2);
             append(output, 39, &body);
             continue;
         }
         if (sprite && (!code || !strchr("PDLAFE", code)))
+        {
+            break;
+        }
+        if (avm2 && (code == 'A' || code == 'H'))
         {
             break;
         }
@@ -81,10 +148,10 @@ static void timeline(SceneInput *input, Buffer *output, unsigned frames, int spr
 }
 
 
-/* EN: See swl.h for complete buffer, writer and error ownership.
- * RU: Полные правила владения входом, записью и ошибкой описаны в swl.h. */
-int swl_link_scene(const void *plan, size_t size, int compressed, SwlWriter writer,
-    void *user, char *error, size_t capacity)
+/* EN: Stage the borrowed plan and optional ABC sequence in one output buffer.
+ * RU: Собрать заимствованный план и необязательные блоки ABC в одном буфере. */
+static int link_scene(const void *plan, size_t size, const SwlAbcBlock *blocks, size_t count,
+    const char *document_class, int compressed, SwlWriter writer, void *user, char *error, size_t capacity)
 {
     if (!plan || !size || size > SWL_SCENE_PLAN_LIMIT || !writer || (compressed != 0 && compressed != 1))
     {
@@ -101,9 +168,10 @@ int swl_link_scene(const void *plan, size_t size, int compressed, SwlWriter writ
     unsigned fps = swl_scene_int(&input, 1, 255);
     unsigned frames = swl_scene_int(&input, 1, 65535);
     Buffer output = {0};
-    const unsigned char header[8] = {'F', 'W', 'S', 8, 0, 0, 0, 0};
+    const int avm2 = blocks != NULL;
+    const unsigned char header[8] = {'F', 'W', 'S', avm2 ? 9 : 8, 0, 0, 0, 0};
     const double stage[4] = {0, 0, 1000, 600};
-    const unsigned char attributes[4] = {0, 0, 0, 0};
+    const unsigned char attributes[4] = {avm2 ? SWL_SWF_AS3 : 0, 0, 0, 0};
     const unsigned char white[3] = {255, 255, 255};
     swl_bytes(&output, header, sizeof(header));
     swl_scene_rect(&output, stage);
@@ -111,12 +179,22 @@ int swl_link_scene(const void *plan, size_t size, int compressed, SwlWriter writ
     swl_word(&output, frames);
     swl_tag(&output, 69, attributes, sizeof(attributes));
     swl_tag(&output, 9, white, sizeof(white));
-    timeline(&input, &output, frames, 0);
+    if (avm2)
+    {
+        named_scenes(&input, &output, frames);
+        if (!swl_abc_tags(&output, blocks, count, document_class, error, capacity))
+        {
+            free(output.data);
+            return 0;
+        }
+    }
+    timeline(&input, &output, frames, 0, avm2);
     if (input.failed || output.failed || swl_scene_token(&input, &word, &length))
     {
         free(output.data);
         return swl_fail(error, capacity, output.failed ? "scene SWF exceeds 4 MiB or allocation failed" :
-            "invalid scene geometry or timeline");
+            avm2 ? "invalid AS3 scene geometry, timeline or AVM1 action record" :
+                "invalid scene geometry or timeline");
     }
     unsigned at;
     for (at = 0; at < 4; ++at)
@@ -131,4 +209,24 @@ int swl_link_scene(const void *plan, size_t size, int compressed, SwlWriter writ
     int ok = writer(user, output.data, output.size);
     free(output.data);
     return ok ? 1 : swl_fail(error, capacity, "scene output callback failed");
+}
+
+
+/* EN/RU: See swl.h. / См. swl.h. */
+int swl_link_scene(const void *plan, size_t size, int compressed, SwlWriter writer,
+    void *user, char *error, size_t capacity)
+{
+    return link_scene(plan, size, NULL, 0, NULL, compressed, writer, user, error, capacity);
+}
+
+
+/* EN/RU: See swl.h. / См. swl.h. */
+int swl_link_abc_scene(const void *plan, size_t size, const SwlAbcBlock *blocks, size_t count,
+    const char *document_class, int compressed, SwlWriter writer, void *user, char *error, size_t capacity)
+{
+    if (!blocks || !count)
+    {
+        return swl_fail(error, capacity, "missing scene ABC blocks");
+    }
+    return link_scene(plan, size, blocks, count, document_class, compressed, writer, user, error, capacity);
 }

@@ -11,7 +11,6 @@
 #define SWL_SWF_TAG_ATTRIBUTES 69U    /* Document flags. / Флаги документа. */
 #define SWL_SWF_TAG_SYMBOL_CLASS 76U  /* Character-to-class mapping. / Привязка класса. */
 #define SWL_SWF_TAG_DO_ABC 82U        /* Flags, name and ABC body. / Флаги, имя и тело ABC. */
-#define SWL_SWF_AS3 8U               /* FileAttributes ActionScript3. / Флаг ActionScript3. */
 
 
 /* EN: Append one block's header and borrowed payload to movie. Check the
@@ -37,15 +36,40 @@ static int write_block(Buffer *movie, const SwlAbcBlock *block)
 }
 
 
+/* EN/RU: See internal.h. / См. internal.h. */
+int swl_abc_tags(Buffer *movie, const SwlAbcBlock *blocks, size_t count,
+    const char *document_class, char *error, size_t capacity)
+{
+    const size_t class_length = document_class ? strlen(document_class) : 0;
+    if (!blocks || !count || count > SWL_OBJECT_LIMIT ||
+        (document_class && (!class_length || class_length > SWL_LIMIT - 5U)))
+    {
+        return swl_fail(error, capacity, "invalid SWF 9 link options");
+    }
+    for (size_t i = 0; i < count && !movie->failed; ++i)
+    {
+        if (!write_block(movie, &blocks[i]))
+        {
+            return swl_fail(error, capacity, "invalid ABC block or version");
+        }
+    }
+    if (document_class)
+    {
+        swl_tag_header(movie, SWL_SWF_TAG_SYMBOL_CLASS, 4 + class_length + 1);
+        swl_word(movie, 1);
+        swl_word(movie, 0);
+        swl_bytes(movie, document_class, class_length + 1);
+    }
+    return 1;
+}
+
+
 /* EN/RU: See swl.h. / См. swl.h. */
 int swl_link_abc_movie(const SwlOptions *options, const SwlAbcBlock *blocks, size_t count,
     const char *document_class, int compressed, SwlWriter writer, void *user, char *error, size_t capacity)
 {
     SwlOptions stage;
-    size_t class_length = document_class ? strlen(document_class) : 0;
-    if (!blocks || !count || count > SWL_OBJECT_LIMIT || !writer ||
-        (document_class && (!class_length || class_length > SWL_LIMIT - 5U)) ||
-        (compressed != 0 && compressed != 1) || !swl_resolve_options(options, &stage))
+    if (!writer || (compressed != 0 && compressed != 1) || !swl_resolve_options(options, &stage))
     {
         return swl_fail(error, capacity, "invalid SWF 9 link options");
     }
@@ -57,20 +81,10 @@ int swl_link_abc_movie(const SwlOptions *options, const SwlAbcBlock *blocks, siz
     swl_word(&movie, stage.frames_per_second << 8);
     swl_word(&movie, 1);
     swl_tag(&movie, SWL_SWF_TAG_ATTRIBUTES, attributes, sizeof(attributes));
-    for (size_t i = 0; i < count && !movie.failed; ++i)
+    if (!swl_abc_tags(&movie, blocks, count, document_class, error, capacity))
     {
-        if (!write_block(&movie, &blocks[i]))
-        {
-            free(movie.data);
-            return swl_fail(error, capacity, "invalid ABC block or version");
-        }
-    }
-    if (document_class)
-    {
-        swl_tag_header(&movie, SWL_SWF_TAG_SYMBOL_CLASS, 4 + class_length + 1);
-        swl_word(&movie, 1);
-        swl_word(&movie, 0);
-        swl_bytes(&movie, document_class, class_length + 1);
+        free(movie.data);
+        return 0;
     }
     swl_tag(&movie, SWL_SWF_TAG_SHOW_FRAME, NULL, 0);
     swl_tag(&movie, SWL_SWF_TAG_END, NULL, 0);

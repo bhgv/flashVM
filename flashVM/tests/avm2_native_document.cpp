@@ -17,9 +17,11 @@ namespace
 using namespace avm2_test;
 
 
-/* EN: Render the borrowed root into an owned surface and verify the filled rectangle.
- * RU: Отрисовать заимствованный корень в собственный растр и проверить заливку. */
-bool pixels(FVM_Context *context, FVM_Object *root)
+/* EN: Render into an owned surface and verify code-generated Graphics and,
+ * when stamp is set, the sprite placed by the authored SWLP1 timeline.
+ * RU: Отрисовать в собственный растр и проверить Graphics, а при stamp
+ * также спрайт, размещённый авторским таймлайном SWLP1. */
+bool pixels(FVM_Context *context, FVM_Object *root, bool stamp)
 {
     const unsigned width = 48, height = 20;
     unsigned char rgba[4 * width * height] = {};
@@ -33,10 +35,13 @@ bool pixels(FVM_Context *context, FVM_Object *root)
         return false;
     }
     const unsigned char color[] = {0x20, 0xc0, 0x60, 0xff};
+    const unsigned char red[] = {0xff, 0, 0, 0xff};
     const unsigned char *inside = rgba + 4 * (10 * width + 27);
     const unsigned char *outside = rgba + 4 * (10 * width + 20);
+    const unsigned char *authored = rgba + 4 * (17 * width + 25);
     return std::memcmp(inside, color, sizeof(color)) == 0 &&
-        std::memcmp(outside, color, sizeof(color)) != 0;
+        std::memcmp(outside, color, sizeof(color)) != 0 &&
+        (!stamp || std::memcmp(authored, red, sizeof(red)) == 0);
 }
 
 
@@ -55,7 +60,7 @@ bool paused_at(FVM_Context *context, FVM_Object *root, unsigned frames)
  * constructor uniqueness, graphics, GC and documented frame selection.
  * RU: Выполнить SWF в отдельном контексте и сверить машинные входы,
  * единственный запуск конструктора, графику, сборку мусора и переход. */
-bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsigned frames)
+bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsigned frames, bool scene)
 {
     FVM_Context *context = 0;
     FVM_SWFInfo info;
@@ -72,10 +77,10 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
     if (passed)
     {
         unsigned long navigation = 0, after_tick = 0;
-        passed = paused_at(context, output.root, frames) && pixels(context, output.root) &&
+        passed = paused_at(context, output.root, frames) && pixels(context, output.root, false) &&
             fvm_movieclip_get_navigation(context, output.root, &navigation) == FVM_OK && navigation == 1 &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_movieclip_advance(context, output.root, 3) == FVM_OK &&
-            paused_at(context, output.root, frames) && pixels(context, output.root) &&
+            paused_at(context, output.root, frames) && pixels(context, output.root, scene) &&
             fvm_movieclip_get_navigation(context, output.root, &after_tick) == FVM_OK && navigation == after_tick;
     }
     FVM_ExecutionStats stats;
@@ -124,7 +129,9 @@ bool sprite(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
  * RU: Проверить оптимизированный, отладочный и двухкадровый фильмы вне дерева исходников. */
 int main(int argc, char **argv)
 {
-    if (argc != 5)
+    const bool scene = argc > 1 && !std::strcmp(argv[1], "--scene");
+    const int first = scene ? 2 : 1;
+    if (argc != first + 4)
     {
         return argc == 1 ? 77 : EXIT_FAILURE;
     }
@@ -135,13 +142,14 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     bool passed = true;
-    for (int i = 1; i < argc - 1; ++i)
+    for (int i = first; i < argc - 1; ++i)
     {
         std::ifstream input(argv[i], std::ios::binary);
         const Bytes bytes(std::istreambuf_iterator<char>(input), (std::istreambuf_iterator<char>()));
         const unsigned frames = i == argc - 2 ? 2 : 1;
-        const bool interpreted = play(runtime, FVM_EXECUTION_INTERPRETER, bytes, frames);
-        passed = play(runtime, FVM_EXECUTION_JIT, bytes, frames) && interpreted && passed;
+        const bool placed = scene && frames == 2;
+        const bool interpreted = play(runtime, FVM_EXECUTION_INTERPRETER, bytes, frames, placed);
+        passed = play(runtime, FVM_EXECUTION_JIT, bytes, frames, placed) && interpreted && passed;
     }
     std::ifstream input(argv[argc - 1], std::ios::binary);
     const Bytes bytes(std::istreambuf_iterator<char>(input), (std::istreambuf_iterator<char>()));

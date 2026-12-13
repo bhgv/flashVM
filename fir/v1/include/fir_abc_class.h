@@ -1,0 +1,79 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Own the independently lowered constructor and traits of an AS3 document.
+ * RU: Владеть отдельно пониженными конструктором и членами документа AS3.
+ */
+#ifndef FIR_ABC_CLASS_H
+#define FIR_ABC_CLASS_H
+#include "fir_abc_project.h"
+
+/* EN: Source declaration and its optional owned method stream.
+ * RU: Декларация исходника и принадлежащий ей поток метода. */
+typedef struct
+{
+    char name[FIR_TEXT];      /* Unqualified member name. / Короткое имя члена. */
+    FILE *body;               /* Owned complete FIR for a method. NULL for a slot. */
+    FirType type;             /* Slot type or method result. / Тип поля или результата. */
+    unsigned parameters;      /* Number formals. / Число параметров Number. */
+    int private_member;       /* Class-private namespace. / Пространство private. */
+    int has_default;          /* Explicit slot value. / Явное значение поля. */
+    double default_number;    /* Default Number when supplied. / Начальное Number. */
+} FirAbcClassMember;
+
+
+/* EN: Copy declarations and own their staged streams until link or disposal.
+ * RU: Хранить копии деклараций и их потоки до связывания или очистки. */
+typedef struct
+{
+    FILE *constructor;          /* Owned explicit constructor or NULL. */
+    FirAbcClassMember *members; /* Owned members in declaration order. */
+    size_t count;               /* Initialized prefix. / Число членов. */
+    size_t capacity;            /* Reserved elements. / Число выделенных элементов. */
+} FirAbcClassSource;
+
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* EN: Lower input through the project parser. Entry receives the script,
+ * package function, or implicit constructor. Explicit constructor and methods
+ * go to owned streams in declarations. Rejected input leaves no owned streams.
+ * Unit retains a parsed export name for dependency diagnostics. Serialize calls.
+ * RU: Понизить input общим парсером проекта. В entry записать скрипт, функцию
+ * пакета или неявный конструктор. Явный конструктор и методы получают потоки
+ * в declarations. При отказе потоки освобождаются и сохраняется имя экспорта.
+ * Вызовы выполняются последовательно. */
+int fir_source_abc_class(FILE *input, FILE *entry, FirAbcSourceUnit *unit, FirAbcClassSource *declarations,
+    char *error, size_t capacity, FirSourceDiagnostic *diagnostic);
+
+
+/* EN: Close owned streams and clear source. Accept a zero-initialized table.
+ * RU: Закрыть собственные потоки и очистить source. Допускается нулевая таблица. */
+void fir_abc_class_dispose(FirAbcClassSource *source);
+
+
+/* EN: Check the borrowed verified body against copied document declarations
+ * and source providers. Report a precise source diagnostic on mismatch.
+ * RU: Сверить проверенное тело с декларациями документа и исходниками
+ * зависимостей. При несовпадении сообщить позицию ошибки. */
+int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *unit,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count,
+    FirSourceDiagnostic *diagnostic, char *error, size_t capacity);
+
+
+/* EN: Emit a document with separately parsed and verified traits. The entry
+ * module contains the prepared constructor. Borrow declarations and provider
+ * signatures. Scratch may be reused by the caller after return. Output is
+ * untouched on compiler failure. Diagnostic records source errors in methods.
+ * RU: Выпустить документ с отдельно разобранными и проверенными членами.
+ * В entry передаётся готовый конструктор. Декларации и сигнатуры заимствуются.
+ * Scratch можно использовать после возврата. Ошибка компиляции сохраняет вывод.
+ * Diagnostic получает координаты ошибок в методах. */
+int fir_abc_document(FILE *output, FirModule *entry, const FirAbcSourceUnit *unit,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count,
+    int optimize, const char *source, FirSourceDiagnostic *diagnostic, char *error, size_t capacity);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

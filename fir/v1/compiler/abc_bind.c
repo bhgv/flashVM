@@ -2,7 +2,8 @@
  * EN: Resolve imports and verify call signatures for separately parsed AS3 units.
  * RU: Разрешать импорты и проверять сигнатуры отдельно разобранных единиц AS3.
  */
-#include "fir_abc_project.h"
+#include "fir_abc_display.h"
+#include "abc_class_lookup.h"
 #include "fir_abc_names.h"
 #include "source_line.h"
 
@@ -40,12 +41,54 @@ static int problem(FirSourceDiagnostic *diagnostic, char *error, size_t capacity
 }
 
 
-/* EN/RU: See fir_abc_project.h. / См. fir_abc_project.h. */
-int fir_abc_check_links(const FirModule *module, const FirAbcSourceUnit *unit,
-    const FirAbcSourceUnit *providers, size_t count, FirSourceDiagnostic *diagnostic,
+/* EN: Check an authored member reference and its argument count and result use.
+ * The verified FIR owns the argument chain. Return the first error or NULL.
+ * RU: Сверить ссылку на член, число аргументов и использование результата.
+ * Цепочка принадлежит проверенному FIR. Вернуть ошибку или NULL. */
+static const char *check_member(const FirModule *module, const FirInstruction *ins,
+    const FirAbcClassSource *declarations)
+{
+    const FirOp op = ins->op;
+    if (op != O_ABC_METHOD && op != O_ABC_BOUND &&
+        ((op != O_ABC_GET && op != O_ABC_SET && op != O_ABC_INVOKE) || fir_abc_member(ins->text)))
+    {
+        return NULL;
+    }
+    const FirAbcClassMember *member = fir_abc_class_member(declarations, ins->text);
+    if (!member)
+    {
+        return "missing AS3 document member";
+    }
+    if (op == O_ABC_GET || op == O_ABC_SET)
+    {
+        return member->body ? "AS3 Number slot required" : NULL;
+    }
+    if (!member->body)
+    {
+        return "AS3 method required";
+    }
+    if (op == O_ABC_METHOD && member->type != T_F64)
+    {
+        return "void AS3 method has no Number result";
+    }
+    const unsigned arity = op == O_ABC_BOUND ? 0 :
+        fir_abc_arguments(module, op == O_ABC_INVOKE ? ins->b : ins->a, NULL);
+    return member->parameters == arity ? NULL : "wrong argument count for AS3 document method";
+}
+
+
+/* EN/RU: See fir_abc_class.h. / См. fir_abc_class.h. */
+int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *unit,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count,
+    FirSourceDiagnostic *diagnostic,
     char *error, size_t capacity)
 {
     memset(diagnostic, 0, sizeof(*diagnostic));
+    if (!fir_abc_class_table(declarations))
+    {
+        return problem(diagnostic, error, capacity, 0, NULL,
+            "invalid AS3 class member metadata", unit->exported);
+    }
     for (unsigned i = 0; i < unit->count; ++i)
     {
         const FirAbcImport *item = &unit->imports[i];
@@ -63,6 +106,11 @@ int fir_abc_check_links(const FirModule *module, const FirAbcSourceUnit *unit,
             continue;
         }
         fir_source_line(module, ins, &line);
+        const char *reason = check_member(module, ins, declarations);
+        if (reason)
+        {
+            return problem(diagnostic, error, capacity, line, NULL, reason, ins->text);
+        }
         if (ins->op == O_ABC_CALL || ins->op == O_ABC_FUNCTION)
         {
             const FirAbcSourceUnit *target = provider(providers, count, ins->text);
@@ -77,4 +125,13 @@ int fir_abc_check_links(const FirModule *module, const FirAbcSourceUnit *unit,
         }
     }
     return 1;
+}
+
+
+/* EN/RU: See fir_abc_project.h. / См. fir_abc_project.h. */
+int fir_abc_check_links(const FirModule *module, const FirAbcSourceUnit *unit,
+    const FirAbcSourceUnit *providers, size_t count, FirSourceDiagnostic *diagnostic,
+    char *error, size_t capacity)
+{
+    return fir_abc_check_class_links(module, unit, NULL, providers, count, diagnostic, error, capacity);
 }

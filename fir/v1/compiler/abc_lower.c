@@ -31,13 +31,7 @@ static void integer(FirAbcProgram *program, int32_t value)
  * RU: Добавить константу binary64 в порядке little-endian и прочитать её. */
 static void real(FirAbcProgram *program, double value)
 {
-    uint64_t bits;
-    memcpy(&bits, &value, sizeof(bits));
-    for (unsigned i = 0; i < 8; ++i)
-    {
-        fir_abc_byte(&program->doubles, (unsigned)(bits >> (i * 8)));
-    }
-    fir_abc_operand(&program->code, ABC_DOUBLE, ++program->double_count);
+    fir_abc_operand(&program->code, ABC_DOUBLE, fir_abc_double(program, value));
 }
 
 
@@ -126,12 +120,15 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
     const FirAbcMember *member = fir_abc_member(ins->text);
     const unsigned operation = ins->op == O_ABC_INVOKE ? FIR_ABC_INVOKE :
         ins->op == O_ABC_SET ? FIR_ABC_WRITE : FIR_ABC_READ;
-    if (!fir_abc_allows(member, program->base, operation))
+    const char *separator = strrchr(ins->text, '.');
+    const unsigned name = member ?
+        (fir_abc_allows(member, program->base, operation) ?
+            fir_abc_qname(program, separator ? separator + 1 : ins->text) : 0) :
+        fir_abc_member_index(program, ins->text);
+    if (!name)
     {
         return 0;
     }
-    const char *separator = strrchr(ins->text, '.');
-    const unsigned name = fir_abc_qname(program, separator ? separator + 1 : ins->text);
     FirAbcBuffer *code = &program->code;
     if (ins->op == O_ABC_INVOKE && ins->a >= 0)
     {
@@ -153,6 +150,28 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
     else
     {
         fir_abc_operand(code, ABC_GET_PROPERTY, name);
+    }
+    return 1;
+}
+
+
+/* EN: Lower a resolved authored method call or bound callback with the same receiver.
+ * RU: Выпустить вызов авторского метода или связанный обработчик с тем же получателем. */
+static int authored_method(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
+{
+    const unsigned name = fir_abc_member_index(program, ins->text);
+    if (!name)
+    {
+        return 0;
+    }
+    fir_abc_byte(&program->code, ABC_THIS);
+    if (ins->op == O_ABC_BOUND)
+    {
+        fir_abc_operand(&program->code, ABC_GET_PROPERTY, name);
+    }
+    else
+    {
+        call_arguments(program, module, ins->a, ABC_CALL_PROPERTY, name);
     }
     return 1;
 }
@@ -257,10 +276,17 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             }
             fir_abc_operand(code, ABC_GET_LEX, fir_abc_qname(program, ins->text));
             break;
+        case O_ABC_METHOD:
+        case O_ABC_BOUND:
+            if (!authored_method(program, module, ins))
+            {
+                return 0;
+            }
+            break;
         case O_AS_ARG:
             return 1; /* Compile-time sequence. / Последовательность компилятора. */
         case O_RETURN:
-            if (program->exported && !program->class_scope_count)
+            if (program->number_result)
             {
                 if (ins->a < 0)
                 {
@@ -313,7 +339,7 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
     {
         fir_abc_byte(&program->code, ABC_THIS);
         fir_abc_byte(&program->code, ABC_PUSH_SCOPE);
-        if (program->class_scope_count)
+        if (program->constructor)
         {
             fir_abc_byte(&program->code, ABC_THIS);
             fir_abc_operand(&program->code, ABC_CONSTRUCT_SUPER, 0);

@@ -4,7 +4,7 @@
  */
 #include "engine_internal.h"
 #include "frame_actions.h"
-#include "fir_abc_project.h"
+#include "fir_abc_class.h"
 #include "swl.h"
 #include "../../common/debug/abc_source.h"
 #include <stdlib.h>
@@ -17,6 +17,7 @@ typedef struct
 {
     FILE *fir[DVM_AS3_MAX_UNITS];                 /* Private staged FIR, in source order. */
     FirAbcSourceUnit units[DVM_AS3_MAX_UNITS];      /* Copied imports and exports. */
+    FirAbcClassSource document;                    /* Owned constructor, slots and method streams. */
     SwlAbcBlock blocks[DVM_AS3_MAX_UNITS];          /* Owned object bytes in link order. */
     DvmCompileOutput errors[DVM_AS3_MAX_UNITS];    /* Deferred errors in candidate buffers. */
     unsigned char selected[DVM_AS3_MAX_UNITS];    /* Entry and reachable source dependencies. */
@@ -59,7 +60,8 @@ static int translate(Project *project, size_t index, const DvmAs3Input *source, 
         FirSourceDiagnostic point;
         output->stage = DVM_COMPILE_SOURCE;
         FirAbcSourceUnit *unit = &project->units[index];
-        passed = fir_source_abc_module(input, fir, unit, output->message, sizeof(output->message), &point);
+        passed = fir_source_abc_class(input, fir, unit, index ? NULL : &project->document,
+            output->message, sizeof(output->message), &point);
         const int function = unit->exported[0] && !unit->base;
         if (passed && (function != (index != 0)))
         {
@@ -150,7 +152,8 @@ static int select_sources(Project *project, const DvmAs3Input *sources, size_t c
 static int compile_module(Project *project, size_t index, size_t count, const DvmAs3Input *source,
     int optimize, int debug, DvmCompileOutput *output)
 {
-    FILE *fir = project->fir[index];
+    const FirAbcSourceUnit *unit = &project->units[index];
+    FILE *fir = unit->base && project->document.constructor ? project->document.constructor : project->fir[index];
     FirModule *module = project->module;
     char *message = output->message;
     const size_t capacity = sizeof(output->message);
@@ -160,15 +163,14 @@ static int compile_module(Project *project, size_t index, size_t count, const Dv
     {
         return 0;
     }
-    FirSourceDiagnostic point;
-    const FirAbcSourceUnit *unit = &project->units[index];
-    if (!fir_abc_check_links(module, unit, project->units, count, &point, message, capacity))
+    FirSourceDiagnostic point = {0};
+    if (!unit->base && !fir_abc_check_links(module, unit, project->units, count, &point, message, capacity))
     {
         output->stage = DVM_COMPILE_SOURCE;
         locate(output, &point, index ? source->path : NULL);
         return 0;
     }
-    if (optimize && !fir_optimise(module, message, capacity))
+    if (!unit->base && optimize && !fir_optimise(module, message, capacity))
     {
         return 0;
     }
@@ -182,7 +184,11 @@ static int compile_module(Project *project, size_t index, size_t count, const Dv
     /* The library path identifies the imported source. IDE unit one keeps its
      * historical key. / Путь библиотеки определяет импортированный исходник. */
     const char *location = debug ? (index ? source->path : FVM_ABC_IDE_SOURCE) : NULL;
-    if (fir_abc_module(object, module, unit, location, message, capacity))
+    const int emitted = unit->base ?
+        fir_abc_document(object, module, unit, &project->document, project->units, count, optimize,
+            location, &point, message, capacity) :
+        fir_abc_module(object, module, unit, location, message, capacity);
+    if (emitted)
     {
         unsigned char *data = NULL;
         size_t size = 0;
@@ -192,6 +198,11 @@ static int compile_module(Project *project, size_t index, size_t count, const Dv
             const SwlAbcBlock block = {data, size, source->path, index != 0};
             project->blocks[index] = block;
         }
+    }
+    else if (point.kind)
+    {
+        output->stage = DVM_COMPILE_SOURCE;
+        locate(output, &point, index ? source->path : NULL);
     }
     fclose(object);
     return output->stage == DVM_COMPILE_OK;
@@ -263,9 +274,21 @@ static DvmCompileStage source_index(const DvmAs3Input *sources, const Project *p
 }
 
 
-/* EN: Require immutable snapshots with unique paths and the existing per-file budget.
- * RU: Проверить уникальные пути снимков и существующий предел размера файла. */
-static int admit(const DvmAs3Input *sources, size_t count, int optimize, int debug, DvmCompileOutput *output)
+/* EN: Match an explicitly supplied SWLP1 snapshot to the entry's logical stem.
+ * RU: Сопоставить переданный снимок SWLP1 с основой логического пути входа. */
+static int scene_for(const char *entry, const char *path)
+{
+    const size_t length = strlen(entry);
+    return length > 4 && !strcmp(entry + length - 4, ".as3") &&
+        strlen(path) == length + 1 && !strncmp(entry, path, length - 4) &&
+        !strcmp(path + length - 4, ".swlp");
+}
+
+
+/* EN: Admit immutable snapshots and identify the optional sibling scene plan.
+ * RU: Проверить неизменяемые снимки и найти необязательный соседний план. */
+static int admit(const DvmAs3Input *sources, size_t count, int optimize, int debug,
+    const DvmAs3Input **scene, DvmCompileOutput *output)
 {
     if (!sources || !count || count > DVM_AS3_MAX_UNITS || count > FVM_ABC_SOURCE_UNITS || (optimize != 0 && optimize != 1) ||
         (debug != 0 && debug != 1))
@@ -280,10 +303,15 @@ static int admit(const DvmAs3Input *sources, size_t count, int optimize, int deb
         {
             return 0;
         }
-        if (source->size > DVM_COMPILER_MAX_SOURCE)
+        const int layout = i != 0 && scene_for(sources[0].path, source->path);
+        if (source->size > (layout ? DVM_SCENE_PLAN_LIMIT : DVM_COMPILER_MAX_SOURCE))
         {
             output->stage = DVM_COMPILE_LIMIT;
             return 0;
+        }
+        if (layout)
+        {
+            *scene = source;
         }
         for (size_t j = 0; j < i; ++j)
         {
@@ -294,6 +322,32 @@ static int admit(const DvmAs3Input *sources, size_t count, int optimize, int deb
         }
     }
     return 1;
+}
+
+
+/* EN: Publish the prepared ABC with the optional borrowed timeline.
+ * RU: Опубликовать готовый ABC с необязательным заимствованным таймлайном. */
+static int link_movie(const SwlAbcBlock *blocks, size_t count, const char *document_class,
+    const DvmAs3Input *scene, DvmCompileOutput *output)
+{
+    if (!scene)
+    {
+        const SwlOptions options = {640, 480, 12, 0};
+        return swl_link_abc_movie(&options, blocks, count, document_class, 1, publish, output,
+            output->message, sizeof(output->message));
+    }
+    const int ok = swl_link_abc_scene(scene->data, scene->size, blocks, count, document_class, 1,
+        publish, output, output->message, sizeof(output->message));
+    if (!ok && output->stage == DVM_COMPILE_BACKEND)
+    {
+        FirSourceDiagnostic point = {0};
+        point.kind = FIR_DIAG_SEMANTIC;
+        point.has_location = 1;
+        point.line = 1;
+        output->stage = DVM_COMPILE_SOURCE;
+        locate(output, &point, scene->path);
+    }
+    return ok;
 }
 
 
@@ -311,7 +365,8 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
     memset(output, 0, sizeof(*output));
     output->stage = DVM_COMPILE_INVALID;
     output->offset = -1;
-    if (!admit(sources, count, optimize, debug, output))
+    const DvmAs3Input *scene = NULL;
+    if (!admit(sources, count, optimize, debug, &scene, output))
     {
         snprintf(output->message, sizeof(output->message), "invalid or oversized AS3 source set");
         return;
@@ -329,7 +384,10 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
     for (size_t i = 1; ok && i < count; ++i)
     {
         project->errors[i].offset = -1;
-        translate(project, i, &sources[i], &project->errors[i]);
+        if (scene != &sources[i])
+        {
+            translate(project, i, &sources[i], &project->errors[i]);
+        }
     }
     ok = ok && select_sources(project, sources, count, output);
     SwlAbcBlock order[DVM_AS3_MAX_UNITS];
@@ -350,11 +408,9 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
     }
     if (ok)
     {
-        const SwlOptions options = {640, 480, 12, 0};
         output->stage = DVM_COMPILE_BACKEND;
         const FirAbcSourceUnit *entry = project->units;
-        ok = swl_link_abc_movie(&options, order, used, entry->base ? entry->exported : NULL, 1, publish, output,
-            output->message, sizeof(output->message));
+        ok = link_movie(order, used, entry->base ? entry->exported : NULL, scene, output);
     }
     if (ok && source_map)
     {
@@ -377,6 +433,7 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
         }
         free((void *)project->blocks[i].data);
     }
+    fir_abc_class_dispose(&project->document);
     fir_temporary_factory(previous);
     free(project->module);
     free(project);

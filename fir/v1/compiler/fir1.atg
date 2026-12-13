@@ -394,6 +394,10 @@ PRODUCTIONS
     textlit (. capture(B_LITERAL); .)
     | "abc.function" (. fir_build_op(O_ABC_FUNCTION); .)
     textlit (. capture(B_LITERAL); .)
+    | "abc.method" (. fir_build_op(O_ABC_METHOD); .)
+    textlit (. capture(B_LITERAL); .) [ "," A ]
+    | "abc.bound" (. fir_build_op(O_ABC_BOUND); .)
+    textlit (. capture(B_LITERAL); .)
     | "as.global_get" (. fir_build_op(O_AS_GLOBAL_GET); .)
     textlit (. capture(B_LITERAL); .)
     | "as.member_get" (. fir_build_op(O_AS_MEMBER_GET); .)

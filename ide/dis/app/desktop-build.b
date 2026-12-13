@@ -104,7 +104,7 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
         if (path == "") {
             path = drafts[source - 1];
         }
-        includes = workspacebuffers(desktop, windows[source - 1], domains->suffix(path) == ".as3");
+        includes = workspacebuffers(desktop, windows[source - 1], path, domains->suffix(path) == ".as3");
     }
     results := chan of Idedeskpane->Reply;
     windows[source - 1] <-= Idedeskpane->Request(1, operation, intent, label, includes, results);

@@ -1,0 +1,169 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Stage independent document members while the Coco/R parser owns the source.
+ * RU: Подготавливать отдельные члены документа во время разбора Coco/R.
+ */
+#include "source_project.h"
+#include "abc_class_lookup.h"
+#include "fir_abc_display.h"
+#include "fir_abc_names.h"
+#include <stdlib.h>
+
+#define FIR_INITIAL_CLASS_MEMBERS 16U /* Initial member allocation in a class. / Начальный резерв. */
+
+static FirAbcClassSource *document; /* Borrowed declarations for this serialized translation. */
+static FirAbcClassMember *method;   /* Borrowed active method, NULL in a constructor. */
+static FILE *entry;                /* Borrowed root stream while lowering a member body. */
+static int constructor_seen;       /* Set after accepting the single authored constructor. */
+
+
+/* EN/RU: See fir_abc_class.h. / См. fir_abc_class.h. */
+void fir_abc_class_dispose(FirAbcClassSource *source)
+{
+    if (!source)
+    {
+        return;
+    }
+    if (source->constructor)
+    {
+        fclose(source->constructor);
+    }
+    for (size_t i = 0; i < source->count; ++i)
+    {
+        if (source->members[i].body)
+        {
+            fclose(source->members[i].body);
+        }
+    }
+    free(source->members);
+    memset(source, 0, sizeof(*source));
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_class_use(FirAbcClassSource *declarations)
+{
+    document = declarations;
+    method = NULL;
+    entry = NULL;
+    constructor_seen = 0;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_class_active(void)
+{
+    return document != NULL;
+}
+
+
+/* EN: Reject one member conflict with a diagnostic at its authored identifier.
+ * RU: Сообщить о конфликте члена по координатам его имени. */
+static void reject(SourceMark at, const char *description)
+{
+    source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, description);
+}
+
+
+/* EN: Add a copied checked declaration. Return a borrowed item or NULL.
+ * RU: Добавить копию проверенной декларации. Вернуть её либо NULL. */
+static FirAbcClassMember *declare(const char *name, int private_member, SourceMark at)
+{
+    if (!document)
+    {
+        reject(at, "AS3 class members require project compilation");
+        return NULL;
+    }
+    if (!fir_abc_member_name(name) || fir_abc_member(name) ||
+        fir_abc_class_member(document, name))
+    {
+        reject(at, "invalid, inherited or duplicate AS3 class member");
+        return NULL;
+    }
+    if (document->count == document->capacity)
+    {
+        const size_t reserve = document->capacity ? 2 * document->capacity : FIR_INITIAL_CLASS_MEMBERS;
+        FirAbcClassMember *table = realloc(document->members, reserve * sizeof(*table));
+        if (!table)
+        {
+            source_error(FIR_DIAG_RESOURCE, 0, at.offset, at.length, "cannot stage AS3 class member");
+            return NULL;
+        }
+        document->members = table;
+        document->capacity = reserve;
+    }
+    FirAbcClassMember *member = &document->members[document->count++];
+    memset(member, 0, sizeof(*member));
+    strcpy(member->name, name);
+    member->private_member = private_member;
+    return member;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+FirAbcClassMember *source_class_slot(const char *name, int private_member, SourceMark at)
+{
+    FirAbcClassMember *slot = declare(name, private_member, at);
+    if (slot)
+    {
+        slot->type = T_F64;
+    }
+    return slot;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_class_begin(const char *name, int constructor, int private_member, SourceMark at)
+{
+    if (constructor)
+    {
+        if (constructor_seen || private_member)
+        {
+            reject(at, "AS3 document needs one public constructor");
+            return;
+        }
+        constructor_seen = 1;
+        if (!document)
+        {
+            return;
+        }
+    }
+    else
+    {
+        method = declare(name, private_member, at);
+        if (!method)
+        {
+            return;
+        }
+    }
+    FILE *body = fir_temporary();
+    if (!body)
+    {
+        source_error(FIR_DIAG_RESOURCE, 0, at.offset, at.length, "cannot stage AS3 method");
+        return;
+    }
+    if (constructor)
+    {
+        document->constructor = body;
+    }
+    else
+    {
+        method->body = body;
+    }
+    entry = source_abc_body_begin(body);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_class_end(void)
+{
+    source_abc_body_end(entry, method ? method->type : T_VOID);
+    entry = NULL;
+    method = NULL;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+FirAbcClassMember *source_class_method(void)
+{
+    return method;
+}
