@@ -4,6 +4,7 @@
 
 #include "graph_constants.h"
 #include "graph_slot_reader.hpp"
+#include "../avm2/byte_array_snapshot.hpp"
 #include "table_index_binding.hpp"
 #include "../core/property_version_constants.h"
 #include "../core/table_access.hpp"
@@ -211,7 +212,8 @@ bool known_kind(unsigned long kind)
            kind == FVM_RESOURCE_RECTANGLE_CLASS || kind == FVM_RESOURCE_COLOR_TRANSFORM ||
            kind == FVM_RESOURCE_COLOR_TRANSFORM_CLASS || kind == FVM_RESOURCE_TRANSFORM ||
            kind == FVM_RESOURCE_TRANSFORM_CLASS || kind == FVM_RESOURCE_BITMAP_DATA ||
-           kind == FVM_RESOURCE_BITMAP_DATA_CLASS || kind == FVM_RESOURCE_COLOR_MATRIX_FILTER ||
+           kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || kind == FVM_RESOURCE_BITMAP_DATA_CLASS ||
+           kind == FVM_RESOURCE_COLOR_MATRIX_FILTER ||
            kind == FVM_RESOURCE_COLOR_MATRIX_FILTER_CLASS || kind == FVM_RESOURCE_BITMAP_FILTER ||
            kind == FVM_RESOURCE_BITMAP_FILTER_CLASS || kind == FVM_RESOURCE_BLUR_FILTER ||
            kind == FVM_RESOURCE_BLUR_FILTER_CLASS || kind == FVM_RESOURCE_CONVOLUTION_FILTER ||
@@ -1082,8 +1084,9 @@ Graph read_graph(Reader &r, unsigned int version)
         Object o;
         o.kind = r.u32();
         require(known_kind(o.kind), FVM_UNSUPPORTED);
-        /* Bitmap native payload is validated as binary storage, not as ActionScript text. */
-        o.state = r.value(o.kind == FVM_RESOURCE_BITMAP_DATA);
+        /* EN: A native binary payload may contain every byte.
+         * RU: Нативная двоичная нагрузка допускает все значения байта. */
+        o.state = r.value(o.kind == FVM_RESOURCE_BITMAP_DATA || o.kind == FVM_RESOURCE_AVM2_BYTE_ARRAY);
         /* [GC:] Array length is retained typed user data; its primitive metatable
          * is validated and restored through the ordinary graph identity map. */
         require(o.kind == FVM_RESOURCE_ARRAY || o.state.metatable == none);
@@ -1110,6 +1113,10 @@ Graph read_graph(Reader &r, unsigned int version)
         if (o.kind == FVM_RESOURCE_BITMAP_DATA)
         {
             require(o.state.type == FVM_VALUE_STRING && fvm_bitmap_snapshot_valid(o.state.string));
+        }
+        else if (o.kind == FVM_RESOURCE_AVM2_BYTE_ARRAY)
+        {
+            require(o.state.type == FVM_VALUE_STRING && fvm_avm2::byte_array_snapshot_valid(o.state.string));
         }
         else if (o.kind == FVM_GRAPH_REMOTE_FUNCTION || o.kind == FVM_GRAPH_REMOTE_CHANNEL ||
                  o.kind == FVM_GRAPH_REMOTE_MUTEX)
@@ -1839,6 +1846,10 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
                             : fvm_transfer_restore_resource(c, src.kind - FVM_GRAPH_LOCAL_CAPABILITY_BASE,
                                                             static_cast<unsigned long>(src.state.number), &o);
                 }
+            }
+            else if (src.kind == FVM_RESOURCE_AVM2_BYTE_ARRAY)
+            {
+                r = fvm_avm2::restore_byte_array(c, src.state.string, o);
             }
             else
             {

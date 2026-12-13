@@ -201,7 +201,7 @@ static int check_contracts(Selection *selection, size_t index)
                 const FirAbcClassMember *required = &contract->members[j];
                 const FirAbcClassMember *provided = implementation(&project->classes[index], required);
                 if (!provided || !provided->body || provided->parameters != required->parameters ||
-                    provided->type != required->type)
+                    provided->defaults.count < required->defaults.count || provided->type != required->type)
                 {
                     char message[FIR_TEXT + 70];
                     snprintf(message, sizeof(message), "incompatible AS3 interface method %s", required->name);

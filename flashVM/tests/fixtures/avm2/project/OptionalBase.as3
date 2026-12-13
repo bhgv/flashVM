@@ -1,0 +1,27 @@
+// Copyright (c) 2026 bhgv
+// EN: Preserve the constructor and method defaults of a native AS3 base.
+// RU: Сохранить умолчания конструктора и метода нативного класса AS3.
+package demo
+{
+    public class OptionalBase extends flash.display.MovieClip
+    {
+        private var value:Number; // Sum of the arguments used to create the base.
+
+
+        // EN: Store both supplied or default Number inputs.
+        // RU: Сохранить сумму заданных или подставленных параметров Number.
+        public function OptionalBase(first:Number = 3, second:Number = 5)
+        {
+            super();
+            this.value = first + second;
+        }
+
+
+        // EN: Combine the stored value with an optional numeric increment.
+        // RU: Прибавить к сохранённому значению необязательное число.
+        public function total(increment:Number = -2):Number
+        {
+            return this.value + increment;
+        }
+    }
+}

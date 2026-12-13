@@ -18,8 +18,9 @@ With NULL declarations, the single-body profile applies.
 
 For a class with an explicit constructor, use the owned constructor stream
 in `declarations`. Otherwise the entry stream supplies the implicit
-constructor. `constructor_parameters` counts its required Number formals
-and its FIR retains the arguments to a leading `super(...)`. Each method stream contains a complete FIR module with its
+constructor. `constructor_parameters` counts all Number formals and
+`constructor_defaults` holds the trailing numeric literals in source order.
+The FIR retains the arguments to a leading `super(...)`. Each method stream contains a complete FIR module with its
 own local bindings and authored line markers. Public method declarations
 retain their `override` marker. The `accessor` field identifies a Number getter or
 a one-Number void setter in a class or interface. The caller retains the

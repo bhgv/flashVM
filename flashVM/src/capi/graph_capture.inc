@@ -84,7 +84,8 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
         }
         /* Video stores transferable packets and pixels in its graph. Rebuild only the native decode history. */
         const bool transferable_resource = src->resource_kind == FVM_RESOURCE_TEXT_FIELD ||
-            src->resource_kind == FVM_RESOURCE_BITMAP_DATA || fvm_movieclip_has_video_decoder(src);
+            src->resource_kind == FVM_RESOURCE_BITMAP_DATA ||
+            src->resource_kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || fvm_movieclip_has_video_decoder(src);
         require(src->resource_kind >= 0 && known_kind((unsigned long)src->resource_kind) &&
                     ((!src->resource && !src->release_resource) || transferable_resource) &&
                     !src->callable.callback,
@@ -147,6 +148,13 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             require(result == FVM_OK, result);
             dst.state.type = FVM_VALUE_STRING;
             charge(budget, dst.state.string.size());
+        }
+        if (dst.kind == FVM_RESOURCE_AVM2_BYTE_ARRAY)
+        {
+            charge(budget, fvm_avm2::byte_array_snapshot_size(*src));
+            const FVM_Result result = fvm_avm2::byte_array_snapshot(*src, dst.state.string);
+            require(result == FVM_OK, result);
+            dst.state.type = FVM_VALUE_STRING;
         }
         if (dst.kind == FVM_RESOURCE_TEXT_FIELD)
         {

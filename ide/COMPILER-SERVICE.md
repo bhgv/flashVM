@@ -191,8 +191,10 @@ preview holds their exact text for the session, with source breakpoints and
 stepping from the constructor into instance methods and imported functions.
 SWC methods retain their original ABC debug positions when the library includes
 them. The source index includes the selected superclass and interface buffers.
-Additional parameter and field types, optional constructor
-parameters and discovery of unopened source dependencies remain open.
+Build and Debug accept trailing Number defaults in native package functions,
+methods and constructors. A document constructor can use defaults for all
+its parameters. Additional parameter and field types and discovery of unopened
+source dependencies remain open.
 
 [Inheritance example](dis/examples/as3-inheritance/README.md) · [Timeline](../flashVM/tests/fixtures/avm2/project/StatefulDocument.swlp) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
 

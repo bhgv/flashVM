@@ -107,7 +107,66 @@ int swl_wire_definition(unsigned code)
 int swl_wire_resource(unsigned code)
 {
     return swl_wire_definition(code) || code == WireScalingGrid || code == WireVideoFrame ||
-        code == WireFontInfo || code == WireFontInfo2 || code == WireFontZones || code == WireTextSettings;
+        code == WireFontInfo || code == WireFontInfo2 || code == WireFontZones || code == WireTextSettings ||
+        code == WireButtonSound;
+}
+
+
+/* EN: Skip one SOUNDINFO record while preserving its exact bytes.
+ * RU: Пропустить одну запись SOUNDINFO с сохранением её байтов. */
+static int sound_info(const unsigned char *data, size_t size, size_t *at)
+{
+    if (*at == size)
+    {
+        return 0;
+    }
+    const unsigned flags = data[(*at)++];
+    const size_t fields = ((flags & 1U) ? 4U : 0U) + ((flags & 2U) ? 4U : 0U) + ((flags & 4U) ? 2U : 0U);
+    if ((flags & 0xc0U) || fields > size - *at)
+    {
+        return 0;
+    }
+    *at += fields;
+    if (flags & 8U)
+    {
+        if (*at == size)
+        {
+            return 0;
+        }
+        const size_t envelope = 8U * data[(*at)++];
+        if (envelope > size - *at)
+        {
+            return 0;
+        }
+        *at += envelope;
+    }
+    return 1;
+}
+
+
+/* EN/RU: See swc_tags.h. / См. swc_tags.h. */
+int swl_wire_button_sound(unsigned char *data, size_t size, const uint16_t *map, const unsigned char *types)
+{
+    if (size < 10)
+    {
+        return 0;
+    }
+    size_t at = 2; /* The caller relocated the button ID. / ID кнопки уже заменён. */
+    for (unsigned slot = 0; slot < 4; ++slot)
+    {
+        if (size - at < 2)
+        {
+            return 0;
+        }
+        unsigned char *field = data + at;
+        const unsigned id = swl_wire_word(field);
+        at += 2;
+        if (id && (types[id] != WireSound || !swl_wire_relocate(field, 2, map) || !sound_info(data, size, &at)))
+        {
+            return 0;
+        }
+    }
+    return at == size;
 }
 
 

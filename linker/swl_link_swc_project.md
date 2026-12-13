@@ -27,6 +27,8 @@ SWL 0.3.25 also relocates bitmap references in DefineMorphShape and
 DefineMorphShape2 fills and strokes. Placement ratios and both contours keep
 their wire values. SWL 0.3.26 relocates actionless DefineButton2 records
 inside linked sprites and preserves their transforms, filters and blend selectors.
+SWL 0.3.27 relocates the DefineButtonSound button and sound IDs. Loop and
+envelope data keep their wire values.
 Direct button or bitmap class bindings, font classes and active library root
 timelines remain outside this profile.
 

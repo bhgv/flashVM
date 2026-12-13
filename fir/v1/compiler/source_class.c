@@ -222,7 +222,7 @@ FirAbcClassMember *source_class_method(void)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-unsigned *source_class_constructor_parameters(void)
+FirAbcClassSource *source_class_constructor(void)
 {
-    return document && entry && !method ? &document->constructor_parameters : NULL;
+    return document && entry && !method ? document : NULL;
 }

@@ -1,0 +1,12 @@
+// Copyright (c) 2026 bhgv
+// EN: Export native Number parameters with distinct signed and hex defaults.
+// RU: Экспортировать параметры Number с отдельными знаковым и шестнадцатеричным умолчаниями.
+package demo
+{
+    // EN: Sum two parameters, letting the caller omit the trailing values.
+    // RU: Сложить два параметра, разрешая опустить последние значения.
+    public function adjust(left:Number = -3, right:Number = 0x10):Number
+    {
+        return left + right;
+    }
+}

@@ -336,13 +336,16 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     FVM_StageUpdateEventScope redraw(context, true);
     if (old != target && fvm_movieclip_is_as3_button(old) && attached_to_stage(old))
     {
-        result = fvm_movieclip_button_frame(context, old, FVM_BUTTON_UP_FRAME);
+        result = fvm_movieclip_button_frame(context, old, FVM_BUTTON_UP_FRAME,
+            press == old ? 0 : FVM_SWF_BUTTON_OVER_IDLE);
     }
     if (result == FVM_OK && (old != target || down || up) && fvm_movieclip_is_as3_button(target))
     {
         const unsigned int frame = !pointer.down ? FVM_BUTTON_OVER_FRAME :
             (down || press == target) ? FVM_BUTTON_DOWN_FRAME : FVM_BUTTON_UP_FRAME;
-        result = fvm_movieclip_button_frame(context, target, frame);
+        const unsigned int sound = down ? FVM_SWF_BUTTON_PRESS : click ? FVM_SWF_BUTTON_RELEASE :
+            pointer.down ? 0 : FVM_SWF_BUTTON_IDLE_OVER;
+        result = fvm_movieclip_button_frame(context, target, frame, sound);
     }
     if (result == FVM_OK && old != target)
     {

@@ -203,6 +203,8 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
         return bindings(*this, data, size, frame, blocks, limit);
     case FVM_SWF_TAG_DEFINE_SCENE_AND_FRAME_LABEL_DATA:
         return FVM_OK; /* The root document reader checked the complete tag. */
+    case FVM_SWF_DEFINE_BUTTON_SOUND:
+        return FVM_OK; /* The root sound importer validates the association and its events. */
     case FVM_SWF_TAG_JPEG_TABLES:
     case FVM_SWF_TAG_DEFINE_FONT_INFO:
     case FVM_SWF_TAG_DEFINE_FONT_INFO2:

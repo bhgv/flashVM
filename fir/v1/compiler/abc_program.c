@@ -226,7 +226,7 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
             fir_abc_uint(file, program->number);
         }
         fir_abc_uint(file, program->label);
-        fir_abc_byte(file, 0); /* Standard method flags. / Обычный метод. */
+        fir_abc_method_options(file, &program->root_defaults);
     }
     const unsigned char header[] = {0, 0, 1, 0}; /* No metadata/classes, one script. */
     fir_abc_bytes(file, header, sizeof(header));
@@ -290,7 +290,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     FirAbcBuffer file = {0};
     fir_abc_qname(program, "trace");
     program->stack = 2;
-    int options_ready = 1;
+    int options_ready = 1; /* Class metadata or package function defaults validated. */
     if (unit && unit->exported[0])
     {
         program->exported = fir_abc_qname(program, unit->exported);
@@ -307,6 +307,8 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
             program->number = fir_abc_qname(program, "Number");
             program->parameters = unit->parameters;
             program->number_result = 1;
+            options_ready = fir_abc_defaults(program, &program->root_defaults,
+                unit->parameters, unit->optional_parameters, unit->parameter_defaults);
         }
     }
     if (source && *source)

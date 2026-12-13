@@ -569,7 +569,7 @@ PRODUCTIONS
   /* EN: Declare the next numeric parameter with its original lexical binding.
    * RU: Объявить очередной числовой параметр с исходной привязкой. */
   AbcParameter =
-    (. int name; SourceMark at; FirType type; .)
+    (. int name, optional = 0, negative = 0; SourceMark at; FirType type; .)
     Name<&name> (. at = source_mark(); .) ":" ident
     (.
         capture();
@@ -577,6 +577,9 @@ PRODUCTIONS
         source_restore(at);
         source_abc_parameter(name, type);
     .)
+    [ "=" [ "+" | "-" (. negative = 1; .) ]
+      ( numeral | hexnum ) (. capture(); optional = 1; .) ]
+    (. source_abc_parameter_default(optional, negative, at); .)
   .
 
   /* EN: Evaluate call operands in source order using the ordinary expression grammar.

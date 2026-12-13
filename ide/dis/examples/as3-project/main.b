@@ -341,6 +341,46 @@ cells(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompile
 }
 
 
+# EN: Compile plain and debug films with defaults and check a prohibited parameter order.
+# RU: Выпустить обычный и отладочный фильмы с умолчаниями и проверить неверный порядок.
+defaults(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request,
+    job: Idecompiler->Request, entry: Ideworkspace->Request)
+{
+    job.target = Fircompiler->DebugSwf;
+    job.optimize = 0;
+    job.id++;
+    job.includes = nil;
+    entry.path = "/project/BadDefaults.as3";
+    bad := "package demo { public function invalid(first:Number = 1, second:Number):Number { return second; } }";
+    (result, image) := documentjob(owner, worker, job, entry, bad);
+    if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
+        result.location == nil || result.location.line != 1 || len image.artifact != 0) {
+        raise "fail: required parameter followed an optional parameter " + result.diagnostic;
+    }
+
+    entry.path = "/project/DefaultsDocument.as3";
+    body := string readsource(sys, "DefaultsDocument.as3");
+    job.includes = array[] of {("/project/demo/OptionalBase.as3", readsource(sys, "OptionalBase.as3")),
+        ("/project/demo/Adjust.as3", readsource(sys, "Adjust.as3"))};
+    job.id++;
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: AS3 default arguments in Debug " + result.diagnostic;
+    }
+    emit(sys, "Defaults-debug.swf", image.artifact);
+    emit(sys, "Defaults-debug.sources", result.debug);
+
+    job.target = Fircompiler->Swf9;
+    job.optimize = 1;
+    job.id++;
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: AS3 default arguments in Build " + result.diagnostic;
+    }
+    emit(sys, "Defaults.swf", image.artifact);
+}
+
+
 # EN: Exercise missing imports, a successful debug job, and an optimized build.
 # RU: Проверить отсутствующий импорт, удачную отладочную и оптимизированную сборки.
 init()
@@ -430,6 +470,7 @@ init()
     members(sys, owner, worker, job, entry);
     libraries(sys, owner, worker, job, entry);
     cells(sys, owner, worker, job, entry);
+    defaults(sys, owner, worker, job, entry);
 
     job.operation = Idecompiler->Shutdown;
     result = build(worker, job);

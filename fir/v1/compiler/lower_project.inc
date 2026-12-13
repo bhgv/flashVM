@@ -107,6 +107,16 @@ void source_abc_parameter(int name, FirType type)
 }
 
 
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_parameter_default(int present, int negative, SourceMark at)
+{
+    if (!failed)
+    {
+        source_project_default(present, present ? source_real_literal(token, negative) : 0, at);
+    }
+}
+
+
 /* EN: Verify ordered operands before building the internal argument chain.
  * Borrow arguments and return its SSA head, or -1 for an empty list.
  * RU: Проверить аргументы до построения цепочки. Заимствовать вектор

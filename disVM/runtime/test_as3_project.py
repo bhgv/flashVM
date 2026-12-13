@@ -32,7 +32,8 @@ def labeled_frame(source, output):
 def check(runtime, sources, mode, directory, swc=None, cell_library=None):
     names = ("Main.as3", "Quote.as3", "UnitPrice.as3")
     paths = ("/project/Main.as3", "/project/shop/Quote.as3", "/project/measures/UnitPrice.as3")
-    for name in (*names, "Document.as3", "FrameArrival.as3", "StatefulDocument.as3", "StatefulDocument.swlp"):
+    defaults = ("DefaultsDocument.as3", "OptionalBase.as3", "Adjust.as3")
+    for name in (*names, *defaults, "Document.as3", "FrameArrival.as3", "StatefulDocument.as3", "StatefulDocument.swlp"):
         shutil.copyfile(sources / name, directory / name)
     if swc is not None:
         shutil.copyfile(swc, directory / "StatefulLibrary.swc")
@@ -48,6 +49,8 @@ def check(runtime, sources, mode, directory, swc=None, cell_library=None):
         raise RuntimeError(result.stdout + result.stderr)
     for index, files, origins in (
             (manifest, names, paths),
+            (directory / "Defaults-debug.sources", defaults,
+             ("/project/DefaultsDocument.as3", "/project/demo/OptionalBase.as3", "/project/demo/Adjust.as3")),
             (directory / "Document-debug.sources", ("Document.as3", *names[1:], "FrameArrival.as3"),
              ("/project/Document.as3", *paths[1:], "/project/demo/FrameArrival.as3")),
             (directory / "StatefulDocument-debug.sources", ("StatefulDocument.as3", *names[1:]),
@@ -59,7 +62,8 @@ def check(runtime, sources, mode, directory, swc=None, cell_library=None):
         if index.read_text(encoding="ascii").splitlines() != expected:
             raise RuntimeError(f"native AS3 project lost source identity or bytes in {index.name}")
     for image in ("Project.swf", "Project-debug.swf", "Document.swf", "Document-debug.swf", "DefaultSprite.swf",
-                  "StatefulDocument.swf", "StatefulDocument-debug.swf", "StatefulDocument-labeled.swf"):
+                  "StatefulDocument.swf", "StatefulDocument-debug.swf", "StatefulDocument-labeled.swf",
+                  "Defaults.swf", "Defaults-debug.swf"):
         if (directory / image).read_bytes()[:4] != b"CWS\x09":
             raise RuntimeError("native build did not emit a complete SWF 9")
     labeled_frame(directory / "Document.swf", directory / "Document-labeled.swf")

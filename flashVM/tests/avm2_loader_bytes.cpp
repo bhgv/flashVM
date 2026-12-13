@@ -34,7 +34,8 @@ enum Child
 {
     OriginalChild,         /* Small primary Flex fixture. / Основной образец Flex. */
     LinkedScriptChild,     /* Native script and imported functions. / Скрипт и функции пакетов. */
-    LinkedDocumentChild    /* Native document and constructor. / Документ с конструктором. */
+    LinkedDocumentChild,   /* Native document and constructor. / Документ с конструктором. */
+    LinkedDefaultsChild    /* Native document with optional parameters. / Документ с умолчаниями. */
 };
 
 
@@ -49,9 +50,11 @@ std::vector<std::string> expected_trace(Child child)
     {
         const char *const script[] = {"22", "3", "12.5"};
         const char *const document[] = {"22", "1"};
-        const char *const *values = child == LinkedScriptChild ? script : document;
+        const char *const defaults[] = {"4", "6", "14", "13", "21"};
+        const char *const *values = child == LinkedScriptChild ? script :
+            child == LinkedDefaultsChild ? defaults : document;
         const size_t count = child == LinkedScriptChild ? sizeof(script) / sizeof(*script) :
-            sizeof(document) / sizeof(*document);
+            child == LinkedDefaultsChild ? sizeof(defaults) / sizeof(*defaults) : sizeof(document) / sizeof(*document);
         const std::vector<std::string>::iterator item = std::find(expected.begin(), expected.end(), "child");
         if (item != expected.end())
         {
@@ -128,6 +131,10 @@ int main(int argc, char **argv)
     if (argc > 1 && !std::strcmp(argv[1], "--document"))
     {
         child = LinkedDocumentChild;
+    }
+    if (argc > 1 && !std::strcmp(argv[1], "--defaults"))
+    {
+        child = LinkedDefaultsChild;
     }
     const int first = child == OriginalChild ? 1 : 2;
     if (argc == first)

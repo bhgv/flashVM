@@ -2,7 +2,8 @@
  * EN: Check both SWF 9 encodings and rejection before output.
  * RU: Сверить оба представления SWF 9 и отказ до выдачи результата.
  */
-#include "swl.h"
+#include "swl_swc.h"
+#include "../src/swc_tags.h"
 #include <stdio.h>
 #include <string.h>
 #include <zlib.h>
@@ -144,6 +145,75 @@ static int scene_links(const SwlAbcBlock *block)
 }
 
 
+/* EN: Check both remapped IDs and retained SOUNDINFO fields in the merged movie.
+ * RU: Сверить оба новых ID и сохранённые поля SOUNDINFO в связанном фильме. */
+static int inspect_button_sound(void *user, const unsigned char *data, size_t size)
+{
+    unsigned *calls = user;
+    ++*calls;
+    size_t cursor = 0;
+    if (size < 8 || memcmp(data, "FWS\x09", 4) || !swl_wire_start(data + 8, size - 8, &cursor))
+    {
+        return 0;
+    }
+    const unsigned char expected[] = {2, 0, 0, 0, 1, 0, 12, 3, 0, 1, 0, 0, 0, 0, 0, 128, 0, 128, 0, 0, 0, 0};
+    SwlWireTag record;
+    while (swl_wire_tag(data + 8, size - 8, &cursor, &record))
+    {
+        if (record.code == WireButtonSound)
+        {
+            return record.size == sizeof(expected) && !memcmp(record.data, expected, sizeof(expected));
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Link one in-memory SWC dictionary and reject a non-sound event reference.
+ * RU: Связать словарь SWC в памяти и отклонить ссылку события на другой тип ресурса. */
+static int button_sound_links(const SwlAbcBlock *entry)
+{
+    unsigned char storage[] = {
+        8, 0, 0, 24, 1, 0, /* RECT, rate and frame count. */
+        0x89, 0x03, 6, 0, 4, 2, 0, 0, 0, 128, 129, /* DefineSound, ID 6, PCM fixtures. */
+        0x86, 0x08, 9, 0, 0, 0, 0, 0, /* Actionless DefineButton2, ID 9. */
+        0x56, 0x04, 9, 0, 0, 0, 6, 0, 12, 3, 0, 1, 0, 0, 0, 0, 0, 128, 0, 128, 0, 0, 0, 0,
+        0x40, 0, 0, 0 /* ShowFrame, End. */
+    };
+    SwlAbcBlock library_block = {abc, sizeof(abc), "sound-library", 1};
+    SwlSwc library = {0};
+    library.storage = storage;
+    library.storage_size = sizeof(storage);
+    library.blocks = &library_block;
+    library.block_count = 1;
+    library.has_resources = 1;
+    const SwlAbcProject project = {entry, 1, &library, 1, NULL, NULL, 0};
+    unsigned calls = 0;
+    char error[128] = {0};
+    if (!swl_link_swc_project(NULL, &project, 0, inspect_button_sound, &calls, error, sizeof(error)) || calls != 1)
+    {
+        fprintf(stderr, "SWC button sound relocation failed: %s\n", error);
+        return 0;
+    }
+    size_t at = 0;
+    SwlWireTag record;
+    if (!swl_wire_start(storage, sizeof(storage), &at))
+    {
+        return 0;
+    }
+    while (swl_wire_tag(storage, sizeof(storage), &at, &record))
+    {
+        if (record.code == WireButtonSound)
+        {
+            storage[(size_t)(record.data - storage) + 4] = 9; /* Sound slot refers to the button. */
+            return !swl_link_swc_project(NULL, &project, 0, inspect_button_sound, &calls, error, sizeof(error)) &&
+                calls == 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Exercise ordered blocks, both encodings and failure paths.
  * RU: Проверить порядок блоков, оба представления и пути ошибок. */
 int main(void)
@@ -175,5 +245,5 @@ int main(void)
         fprintf(stderr, "Invalid ABC produced SWF output\n");
         return 1;
     }
-    return scene_links(&blocks[0]) ? 0 : 1;
+    return scene_links(&blocks[0]) && button_sound_links(&blocks[0]) ? 0 : 1;
 }

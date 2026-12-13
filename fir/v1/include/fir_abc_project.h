@@ -45,11 +45,12 @@ typedef struct
     int final_class;                          /* Disallow derived authored classes. / Запрет наследования. */
     FirAbcImport imports[FIR_ABC_IMPORT_LIMIT];/* Imports in authored order. */
     unsigned count;                          /* Initialized prefix of imports. */
-    unsigned optional_parameters;             /* Trailing defaults of an external Number function. */
+    unsigned optional_parameters;             /* Trailing defaults of a Number function. */
     int variadic;                             /* External function accepts additional arguments. */
     FirAbcImport superclass;                  /* Authored superclass QName and source location. */
     FirAbcImport interfaces[FIR_ABC_INTERFACE_LIMIT]; /* Direct implements or interface extends edges. */
     unsigned interface_count;                 /* Initialized direct interface references. */
+    double parameter_defaults[FIR_AS_ARGUMENTS]; /* Trailing Number literals for an authored function. */
 } FirAbcSourceUnit;
 
 

@@ -19,6 +19,7 @@ enum SwlWireCode
     WireText = 11,        /* DefineText. */
     WireFontInfo = 13,    /* DefineFontInfo. */
     WireSound = 14,       /* DefineSound. */
+    WireButtonSound = 17, /* DefineButtonSound. */
     WireStartSound = 15,  /* Timeline sound by ID. */
     WireLossless = 20,    /* DefineBitsLossless. */
     WireJpeg2 = 21,       /* DefineBitsJPEG2. */
@@ -93,6 +94,11 @@ int swl_wire_morph(unsigned code, unsigned char *data, size_t size, const uint16
 /* EN: Relocate each visual state of an actionless DefineButton2.
  * RU: Перенумеровать элементы всех состояний DefineButton2 без действий. */
 int swl_wire_button2(unsigned char *data, size_t size, const uint16_t *map);
+
+/* EN: Relocate the sound IDs after the tag's already remapped button ID.
+ * RU: Перенумеровать ID звуков после уже перенумерованного ID кнопки. */
+int swl_wire_button_sound(unsigned char *data, size_t size, const uint16_t *map, const unsigned char *types);
+
 
 /* EN: Relocate font references within a static or authored editable text definition.
  * RU: Перенумеровать ссылки на шрифты внутри статического или редактируемого текста. */

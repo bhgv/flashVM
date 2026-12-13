@@ -42,6 +42,9 @@ same arrays and objects. The worker snapshots ordinary values, retaining
 cycles and aliases. Each `Ref` keeps its own live cell. A repeated reference
 shares one wrapper within the transferred graph, including between an argument
 and a nested property. The same rules apply to the value returned to the owner.
+ByteArray receives its own buffer with the same bytes, position, endian
+and object encoding. Aliases within the transferred graph refer to the
+same receiving ByteArray.
 A standalone VM uses local cells. A reference issued by the inherited StyxRPC
 session uses its lease. AS3 argument count follows the shared VM and graph
 budgets, including for rest parameters. To open a private StyxRPC channel in the worker,

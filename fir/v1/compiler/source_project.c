@@ -226,8 +226,9 @@ unsigned source_project_parameter(FirType type, SourceMark at)
         return 0;
     }
     FirAbcClassMember *method = source_class_method();
-    unsigned *constructor = source_class_constructor_parameters();
-    unsigned *count = method ? &method->parameters : constructor ? constructor : &project->parameters;
+    FirAbcClassSource *constructor = source_class_constructor();
+    unsigned *count = method ? &method->parameters : constructor ?
+        &constructor->constructor_parameters : &project->parameters;
     if (*count == FIR_AS_ARGUMENTS)
     {
         reject(at, "too many parameters in the scalar AS3 function");
@@ -235,6 +236,26 @@ unsigned source_project_parameter(FirType type, SourceMark at)
     }
     return ++*count;
 }
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_default(int present, double value, SourceMark at)
+{
+    FirAbcClassMember *method = source_class_method();
+    FirAbcClassSource *constructor = source_class_constructor();
+    FirAbcDefaults *defaults = method ? &method->defaults : constructor ? &constructor->constructor_defaults : NULL;
+    unsigned *count = defaults ? &defaults->count : &project->optional_parameters;
+    double *values = defaults ? defaults->values : project->parameter_defaults;
+    if (present)
+    {
+        values[(*count)++] = value;
+    }
+    else if (*count)
+    {
+        reject(at, "required AS3 parameter follows an optional parameter");
+    }
+}
+
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */

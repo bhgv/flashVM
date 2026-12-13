@@ -41,9 +41,11 @@ bool fvm_movieclip_is_button(FVM_Object *clip);
 bool fvm_movieclip_is_as3_button(FVM_Object *clip);
 
 
-/* [GC:] EN: Select the visual state through the existing native frame scenes.
- * RU: Выбрать состояние через существующие сцены кадров. */
-FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, unsigned frame);
+/* [GC:] EN: Select a native visual state and deliver sound for a supplied transition.
+ * A zero sound selector requests only the frame change.
+ * RU: Выбрать нативное состояние и доставить звук указанного перехода.
+ * Нулевой селектор запрашивает только смену кадра. */
+FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, unsigned frame, unsigned sound = 0);
 
 
 /* [GC:] EN: Test the independent HitTest state at the host's world point.

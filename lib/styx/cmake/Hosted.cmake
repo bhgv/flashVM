@@ -21,6 +21,9 @@ execute_process(COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/supp
 if(NOT status EQUAL 0)
     message(FATAL_ERROR "Cannot select original lib9 sources")
 endif()
+# EN: Linux libc provides these C99 conversions, including in static musl builds.
+# RU: Linux libc предоставляет эти преобразования C99 и при статической сборке musl.
+list(REMOVE_ITEM names strtoll.c strtoull.c)
 set(nine)
 foreach(name ${names})
     if(name STREQUAL "fmt.c" OR name STREQUAL "errstr-posix.c")

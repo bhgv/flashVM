@@ -17,7 +17,7 @@ their legal notices. There is no graphics, font, guest-heap or interpreter depen
 | --- | --- | --- |
 | `Styx::codec` | Original `Fcall`/`Dir` 9P2000 encode/decode | C99, `stdint.h`, `memmove`, `memset`, `strlen`; no OS, allocation or threads |
 | `Styx::wire` | Optional S-record framing used by the explicit traversal extension | C89, caller-provided buffers; ordinary 9P does not use this wrapper |
-| `Styx::nine` | Complete selected original POSIX lib9 support | Linux64 libc/libm/pthread |
+| `Styx::nine` | Selected POSIX lib9 support with integer conversion from the host libc | Linux64 libc/libm/pthread |
 | `Styx::server` | Original C libstyx with its POSIX TCP backend | `Styx::nine` |
 | `Styx::client` | Native multiplexed 9P client, retained fids, cancellation/heartbeat | `Styx::nine`, carrier, traversal, pthread |
 | `Styx::phy_server` | Original server dispatcher with the replaceable PHY backend | Same non-graphical native support; alternative to the POSIX backend |

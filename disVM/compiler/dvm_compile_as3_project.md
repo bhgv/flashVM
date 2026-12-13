@@ -16,8 +16,9 @@ from `compiler_engine.h` with `disvm_compiler_engine`.
 The entry's transitive imports, superclasses and interfaces determine the link
 set. A class can implement methods and Number accessors of interfaces from
 other source snapshots. The compiler resolves
-`Object`, `Sprite` and `MovieClip` from the player. A display entry with a
-zero-argument constructor binds its document QName through `SymbolClass`.
+`Object`, `Sprite` and `MovieClip` from the player. A display entry whose constructor can be called without explicit arguments
+binds its document QName through `SymbolClass`. Trailing Number defaults
+can supply all constructor parameters.
 An included `.swlp` snapshot with the entry's directory
 and filename stem supplies the timeline. Otherwise the linker emits one
 SWF 9 frame. Explicit [SWC libraries](../../linker/swl_link_swc_project.md)

@@ -28,12 +28,13 @@ enum Name
     TraceName = 1, Async, Task, TaskResult, Ref, Table, Channel, Mutex,
     Run, OnDone, Poll, Post, Value, Done, Status, Work, Arrived, Recheck,
     Source, Handle, Amount, Link, Alias, Queue, Send, Recv, Open, Close,
-    Gate, Set, Touch, Array, Late, Count
+    Gate, Set, Touch, Array, NativeBytes, Binary, BinaryAlias, Position, Endian, Codec,
+    WriteShort, ReadShort, Sample, Late, Count
 };
 
 enum Text
 {
-    Flashvm = Count, LocalMode, WorkerMessage, Payload, PairPath
+    Flashvm = Count, LocalMode, WorkerMessage, Payload, PairPath, FlashUtils, LittleEndian
 };
 
 
@@ -142,7 +143,13 @@ inline Bytes initializer(Variant variant, Bytes &exceptions)
     }
     else if (variant == Graph)
     {
-        const unsigned char start[] = {0x60, Async, 0x60, Work, 0xd1, 0x46, Run, 2, 0x80, Task, 0x63, 4};
+        const unsigned char start[] = {
+            0x60, NativeBytes, 0x42, 0, 0xd7,
+            0xd3, 0x2c, LittleEndian, 0x61, Endian, 0xd3, 0x24, 0, 0x61, Codec,
+            0xd3, 0x25, 0x80, 0xfe, 3, 0x4f, WriteShort, 1, 0xd3, 0x24, 0, 0x61, Position,
+            0xd1, 0xd3, 0x61, Binary, 0xd1, 0xd3, 0x61, BinaryAlias,
+            0x60, Async, 0x60, Work, 0xd1, 0x46, Run, 2, 0x80, Task, 0x63, 4
+        };
         append(code, start);
     }
     else
@@ -171,8 +178,11 @@ inline Bytes worker_body(Variant variant)
             0x5d, Table, 0x4a, Table, 0, 0xd6,
             0xd1, 0xd2, 0x61, Link, 0xd1, 0xd2, 0x61, Alias, 0xd2, 0xd1, 0x61, Link,
             0x5d, Channel, 0x2c, LocalMode, 0x24, 1, 0x4a, Channel, 2, 0xd6,
-            0xd2, 0x2c, Payload, 0x4f, Send, 1,
-            0xd1, 0xd2, 0x61, Queue, 0xd1, 0x48
+            0xd2, 0x2c, Payload, 0x4f, Send, 1, 0xd1, 0xd2, 0x61, Queue,
+            0xd1, 0x66, Binary, 0x80, NativeBytes, 0xd7,
+            0xd3, 0x60, Source, 0x66, Binary, 0xac, 0x11, 3, 0, 0, 0x24, 23, 0x03,
+            0xd1, 0xd3, 0x46, ReadShort, 0, 0x61, Sample,
+            0xd3, 0x24, 9, 0x4f, WriteShort, 1, 0xd1, 0x48
         };
         append(code, graph);
     }
@@ -234,8 +244,13 @@ inline Bytes arrived_body(Variant variant)
             0xd2, 0x66, Amount,
             0xd2, 0x66, Link, 0xd2, 0x66, Alias, 0xac,
             0xd2, 0x66, Link, 0x66, Link, 0xd2, 0xac,
-            0x60, Source, 0x66, Amount, 0xd2, 0x66, Queue, 0x46, Recv, 0, 0x4f, TraceName, 7,
-            0xd2, 0x24, 50, 0x61, Amount
+            0x60, Source, 0x66, Amount, 0xd2, 0x66, Queue, 0x46, Recv, 0,
+            0xd2, 0x66, Sample, 0xd2, 0x66, Binary, 0x66, Position,
+            0xd2, 0x66, Binary, 0x66, Codec, 0xd2, 0x66, Binary, 0x66, Endian,
+            0xd2, 0x66, Binary, 0xd2, 0x66, BinaryAlias, 0xac,
+            0xd2, 0x66, Binary, 0x60, Source, 0x66, Binary, 0xac, 0x96,
+            0x60, Source, 0x66, Binary, 0x66, Position, 0x60, Source, 0x66, Binary, 0x46, ReadShort, 0,
+            0x4f, TraceName, 15, 0xd2, 0x24, 50, 0x61, Amount
         };
         append(code, inspect);
     }
@@ -280,18 +295,19 @@ inline Bytes script(Variant variant)
     const char *names[] = {"trace", "Async", "Task", "TaskResult", "Ref", "Table", "Channel", "Mutex",
         "run", "onDone", "poll", "post", "value", "done", "status", "work", "arrived", "recheck",
         "source", "handle", "amount", "link", "alias", "queue", "send", "recv", "open", "close",
-        "gate", "set", "touch", "Array", "late", "flashvm",
-        "local", "worker", "payload", "/avm2-cells"};
+        "gate", "set", "touch", "Array", "ByteArray", "binary", "binaryAlias", "position", "endian",
+        "objectEncoding", "writeShort", "readUnsignedShort", "sample", "late", "flashvm",
+        "local", "worker", "payload", "/avm2-cells", "flash.utils", "littleEndian"};
     u30(abc, sizeof(names) / sizeof(*names) + 1);
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         string(abc, names[i]);
     }
-    const unsigned char spaces[] = {3, 0x16, 0, 0x16, Flashvm, 2, 1, 1, Count};
+    const unsigned char spaces[] = {4, 0x16, 0, 0x16, Flashvm, 0x16, FlashUtils, 2, 1, 1, Count};
     append(abc, spaces);
     for (unsigned char i = TraceName; i < Late; ++i)
     {
-        const unsigned char space = i >= Async && i <= Mutex ? 2 : 1;
+        const unsigned char space = i == NativeBytes ? 3 : (i >= Async && i <= Mutex ? 2 : 1);
         const unsigned char name[] = {0x07, space, i};
         append(abc, name);
     }
@@ -362,7 +378,7 @@ inline Bytes script(Variant variant)
     const Bytes worker = worker_body(variant);
     body(abc, 1, 3, 5, scope_depth, scope_depth, &worker[0], worker.size());
     const Bytes arrived = arrived_body(variant);
-    body(abc, 2, 9, 3, 1, 1, &arrived[0], arrived.size());
+    body(abc, 2, variant == Graph ? 18 : 9, 3, 1, 1, &arrived[0], arrived.size());
     const unsigned char member = variant == Graph ? Amount : Value;
     const unsigned char recheck[] = {0x5d, TraceName, 0x60, Handle, 0x46, Poll, 0, 0x66, Value, 0x66, member,
         0x60, Source, 0x66, Amount, 0x4f, TraceName, 2, 0x47};

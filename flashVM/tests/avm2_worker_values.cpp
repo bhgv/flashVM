@@ -118,7 +118,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant, bool ses
         }
         fvm_port_thread_sleep_us(1000);
     }
-    const char *expected = variant == Graph ? "true 0 30 true true 4 payload" :
+    const char *expected = variant == Graph ? "true 0 30 true true 4 payload 65280 4 0 littleEndian true true 0 65280" :
         (variant == Created ? "true 0 77 4" : (variant == Queued ? "true 0 42 42 false" : (variant == Dynamic ? "true 0 42 42 95" : "true 0 42 42")));
     const char *again = variant == Graph ? "50 4" : (variant == Created ? "48 4" : "48 48");
     const bool passed = result == FVM_OK && collected && probe.lines.size() == 2 &&
@@ -187,7 +187,8 @@ int main(int argc, char **argv)
         passed = run(runtime, FVM_EXECUTION_INTERPRETER, variant) && run(runtime, FVM_EXECUTION_JIT, variant);
     }
 #ifdef FVM_TEST_ASYNC_STYX
-    passed = passed && run(runtime, FVM_EXECUTION_INTERPRETER, Shared, true) &&
+    passed = passed && run(runtime, FVM_EXECUTION_INTERPRETER, Graph, true) &&
+        run(runtime, FVM_EXECUTION_JIT, Graph, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Shared, true) &&
         run(runtime, FVM_EXECUTION_JIT, Shared, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Caught, true) &&
         run(runtime, FVM_EXECUTION_JIT, Caught, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Created, true) &&
         run(runtime, FVM_EXECUTION_JIT, Created, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Dynamic, true) &&

@@ -91,7 +91,8 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
     }
     const unsigned arity = op == O_ABC_BOUND ? 0 :
         fir_abc_arguments(module, op == O_ABC_INVOKE ? ins->b : ins->a, NULL);
-    return member->parameters == arity ? NULL : "wrong argument count for AS3 document method";
+    return arity <= member->parameters && member->defaults.count <= member->parameters &&
+        arity >= member->parameters - member->defaults.count ? NULL : "wrong argument count for AS3 document method";
 }
 
 

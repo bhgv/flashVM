@@ -341,7 +341,8 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
         output->stage = DVM_COMPILE_BACKEND;
         const FirAbcSourceUnit *entry = project->declarations.units;
         const int display = entry->base == FIR_ABC_SPRITE || entry->base == FIR_ABC_MOVIECLIP;
-        if (display && project->declarations.classes[0].constructor_parameters)
+        const FirAbcClassSource *document = &project->declarations.classes[0];
+        if (display && document->constructor_parameters != document->constructor_defaults.count)
         {
             FirSourceDiagnostic point = {0};
             point.kind = FIR_DIAG_SEMANTIC;

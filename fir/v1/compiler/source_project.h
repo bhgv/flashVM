@@ -140,6 +140,16 @@ const char *source_project_target(const char *name, SourceMark at);
 void source_abc_parameter(int name, FirType type);
 
 
+/* EN: Commit the parsed Number default or require a positional argument at at.
+ * RU: Сохранить разобранное умолчание Number либо потребовать аргумент в позиции at. */
+void source_abc_parameter_default(int present, int negative, SourceMark at);
+
+
+/* EN: Retain a parameter default in the active signature, preserving source order.
+ * RU: Сохранить умолчание параметра текущей сигнатуры в порядке исходника. */
+void source_project_default(int present, double value, SourceMark at);
+
+
 /* EN: Append one evaluated SSA argument to the fixed parser vector.
  * RU: Добавить вычисленный SSA-аргумент в ограниченный вектор парсера. */
 void source_abc_argument(int *values, unsigned *count, int value, SourceMark at);
@@ -213,9 +223,9 @@ void source_class_interface_method(const char *name, FirAbcAccessor accessor, So
  * Вернуть единицу для сигнатуры без исполняемого FIR. */
 int source_class_interface_parameter(int name, unsigned slot, SourceMark at);
 
-/* EN: Borrow the active constructor's parameter count, if present.
- * RU: Заимствовать счётчик параметров активного конструктора. */
-unsigned *source_class_constructor_parameters(void);
+/* EN: Borrow the active constructor's source table when parsing its body or formals.
+ * RU: Заимствовать таблицу активного конструктора во время разбора тела или параметров. */
+FirAbcClassSource *source_class_constructor(void);
 
 
 #endif

@@ -16,6 +16,15 @@ typedef enum
 } FirAbcAccessor;
 
 
+/* EN: Store trailing authored Number defaults in parameter order.
+ * RU: Хранить авторские значения Number в порядке последних параметров. */
+typedef struct
+{
+    unsigned count;                   /* Initialized prefix. / Число значений. */
+    double values[FIR_AS_ARGUMENTS];   /* Literals in signature order. / Литералы сигнатуры. */
+} FirAbcDefaults;
+
+
 /* EN: Source declaration and its optional owned method stream.
  * RU: Декларация исходника и принадлежащий ей поток метода. */
 typedef struct
@@ -31,6 +40,7 @@ typedef struct
     unsigned line;            /* Physical declaration line for link diagnostics. */
     int abstract_member;      /* Interface method signature with no executable body. */
     FirAbcAccessor accessor;  /* Getter, setter or an ordinary member. / Вид члена. */
+    FirAbcDefaults defaults;  /* Optional trailing parameters. / Последние параметры с умолчаниями. */
 } FirAbcClassMember;
 
 
@@ -44,7 +54,8 @@ typedef struct FirAbcClassSource
     size_t capacity;            /* Reserved elements. / Число выделенных элементов. */
     const char *qualified_name; /* Borrowed QName from this source unit's metadata. */
     const struct FirAbcClassSource *parent; /* Borrowed, linked authored superclass. */
-    unsigned constructor_parameters;       /* Required Number parameters of this constructor. */
+    unsigned constructor_parameters;       /* Total Number parameters of this constructor. */
+    FirAbcDefaults constructor_defaults;   /* Optional tail of the constructor signature. */
 } FirAbcClassSource;
 
 

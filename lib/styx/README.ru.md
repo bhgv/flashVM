@@ -18,7 +18,7 @@ Copyright (c) 2026 bhgv. Исходные уведомления Inferno сох�
 | --- | --- | --- |
 | `Styx::codec` | Исходные encode/decode `Fcall`/`Dir` 9P2000 | C99, `stdint.h`, стандартные операции со строками/байтами; без OS, allocation и threads |
 | `Styx::wire` | Необязательное S-record обрамление явного traversal-расширения | C89, буферы вызывающего; обычный 9P этим wrapper не пользуется |
-| `Styx::nine` | Полная выбранная исходная POSIX-поддержка lib9 | Linux64 libc/libm/pthread |
+| `Styx::nine` | Выбранная POSIX-поддержка lib9 с преобразованием целых из libc | Linux64 libc/libm/pthread |
 | `Styx::server` | Исходная C libstyx и POSIX TCP backend | `Styx::nine` |
 | `Styx::client` | Нативный multiplexed 9P client, удерживаемые fid, cancellation/heartbeat | lib9, carrier, traversal, pthread |
 | `Styx::phy_server` | Исходный dispatcher со сменным PHY backend | Альтернатива POSIX backend; та же неграфическая поддержка |

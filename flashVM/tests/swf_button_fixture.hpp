@@ -39,5 +39,21 @@ void child(Bytes &records, unsigned state, unsigned id, long shift, bool extende
 }
 
 
+/* EN: Add FileAttributes and a one-method ABC script to an otherwise native SWF.
+ * RU: Добавить FileAttributes и скрипт ABC с одним методом к нативному SWF. */
+inline void button_as3_header(Bytes &tags)
+{
+    const unsigned char prefix[] = {0, 0, 0, 0, 0, 16, 0, 46, 0,
+        1, 1, 1, 1, 1, 1, 1, /* Empty constant pools. */
+        1, 0, 0, 0, 0,       /* One script initializer signature. */
+        0, 0, 1, 0, 0, 1,    /* Metadata, classes, script and body count. */
+        0, 0, 1, 0, 0, 1, 0x47, 0, 0}; /* returnvoid with no exceptions or traits. */
+    Bytes abc;
+    abc.assign(prefix, prefix + sizeof(prefix));
+    Bytes attributes(4);
+    attributes[0] = 8; /* FileAttributes.ActionScript3. */
+    tag(tags, 69, attributes);
+    tag(tags, 82, abc);
+}
 }
 #endif

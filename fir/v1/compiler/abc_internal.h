@@ -37,8 +37,17 @@ typedef struct
 } FirAbcBody;
 
 
-/* EN: Resolved member trait and its optional method code.
- * RU: Разрешённый член класса и возможный код метода. */
+/* EN: Pool indices for the trailing defaults of a method signature.
+ * RU: Индексы пула для последних параметров сигнатуры с умолчаниями. */
+typedef struct
+{
+    unsigned count;                     /* Initialized prefix. / Число записей. */
+    unsigned doubles[FIR_AS_ARGUMENTS]; /* Constant pool indices in source order. */
+} FirAbcEncodedDefaults;
+
+
+/* EN: Own compiled member indices, defaults and body.
+ * RU: Владеть индексами, умолчаниями и телом члена. */
 typedef struct
 {
     FirAbcBody body;        /* Owned method code, empty for slots. / Код метода. */
@@ -46,6 +55,7 @@ typedef struct
     unsigned label;        /* Method name string. / Строка имени метода. */
     unsigned index;        /* Method table index or slot id. / Индекс метода или слота. */
     unsigned default_value;/* Optional double pool index. / Индекс числа для поля. */
+    FirAbcEncodedDefaults defaults; /* Staged method defaults. / Умолчания метода. */
 } FirAbcEncodedMember;
 
 
@@ -90,7 +100,8 @@ typedef struct
     unsigned class_scope_count;  /* Ancestor prefix for a document. / Число предков документа. */
     unsigned interfaces[FIR_ABC_INTERFACE_LIMIT]; /* Qualified names of direct interface parents. */
     unsigned interface_count;   /* Initialized prefix of interface names. */
-    unsigned constructor_parameters; /* Required Number formals of instance initializer. */
+    unsigned constructor_parameters; /* Number formals of instance initializer. */
+    FirAbcEncodedDefaults root_defaults; /* Constructor or package function defaults. */
     int explicit_super;          /* Constructor FIR supplies the base dispatch. */
     FirAbcDisplayBase base;       /* Native superclass of this document. / Нативная база документа. */
     int final_class;             /* Final instance flag. / Флаг final. */
@@ -149,6 +160,17 @@ unsigned fir_abc_name_in(FirAbcProgram *program, const char *name, unsigned spac
 /* EN: Add a copied binary64 constant and return its pool index.
  * RU: Добавить константу binary64 и вернуть индекс в пуле. */
 unsigned fir_abc_double(FirAbcProgram *program, double value);
+
+
+/* EN: Validate counts and put trailing defaults in the Number pool before emission.
+ * RU: Проверить число аргументов и поместить умолчания в пул Number до записи. */
+int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
+    unsigned total, unsigned count, const double *values);
+
+
+/* EN: Append method flags and the optional parameter table if present.
+ * RU: Записать флаги метода и таблицу умолчаний при её наличии. */
+void fir_abc_method_options(FirAbcBuffer *file, const FirAbcEncodedDefaults *options);
 
 
 /* EN: Declare one class-unique namespace using a borrowed display name.

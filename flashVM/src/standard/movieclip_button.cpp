@@ -243,7 +243,7 @@ FVM_Result fvm_movieclip_button_hit(FVM_Context *context, FVM_Object *clip, doub
 
 
 /* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
-FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, unsigned frame)
+FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, unsigned frame, unsigned sound)
 {
     FVM_Object *data = 0;
     FVM_Result result = state(clip, data);
@@ -267,6 +267,10 @@ FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, un
         data->properties["frame"] = number(frame);
         data->properties["entered"] = number(1);
         context->stage_update_pending = true;
+        if (sound)
+        {
+            return fvm_movieclip_button_sound(context, data, sound);
+        }
     }
     return FVM_OK;
 }

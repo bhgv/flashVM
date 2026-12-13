@@ -1,0 +1,24 @@
+// Copyright (c) 2026 bhgv
+// EN: Exercise authored default values in a native SWF 9 document.
+// RU: Проверить авторские значения по умолчанию в документе SWF 9.
+package demo
+{
+    import demo.OptionalBase;
+    import demo.adjust;
+
+
+    public final class DefaultsDocument extends OptionalBase
+    {
+        // EN: Build the root and exercise omitted and supplied Number arguments.
+        // RU: Создать корень и вызвать методы с пропущенными и заданными Number.
+        public function DefaultsDocument(increment:Number = 4)
+        {
+            super();
+            trace(increment);
+            trace(this.total());
+            trace(this.total(6));
+            trace(adjust());
+            trace(adjust(5));
+        }
+    }
+}

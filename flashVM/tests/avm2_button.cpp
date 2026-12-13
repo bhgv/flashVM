@@ -31,17 +31,8 @@ void expect(bool condition, const char *description)
  * RU: Собрать кадр AS3 с маской и отдельной геометрией отрисовки и попадания. */
 Bytes button_movie(bool actions)
 {
-    const unsigned char prefix[] = {0, 0, 0, 0, 0, 16, 0, 46, 0,
-        1, 1, 1, 1, 1, 1, 1, /* Empty constant pools. */
-        1, 0, 0, 0, 0,       /* One script initializer signature. */
-        0, 0, 1, 0, 0, 1,    /* Metadata, classes, script and body count. */
-        0, 0, 1, 0, 0, 1, 0x47, 0, 0}; /* returnvoid with no exceptions or traits. */
-    Bytes abc;
-    abc.assign(prefix, prefix + sizeof(prefix));
-    Bytes tags, attributes(4), records, button, empty;
-    attributes[0] = 8; /* FileAttributes.ActionScript3. */
-    tag(tags, 69, attributes);
-    tag(tags, 82, abc);
+    Bytes tags, records, button, empty;
+    button_as3_header(tags);
     tag(tags, 32, tile(1, 0));
     tag(tags, 32, tile(2, 1));
     tag(tags, 32, tile(3, 2));

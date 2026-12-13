@@ -51,6 +51,40 @@ static void class_activation(FirAbcBuffer *code, const FirAbcProgram *program)
 }
 
 
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
+    unsigned total, unsigned count, const double *values)
+{
+    if (count > total || total > FIR_AS_ARGUMENTS)
+    {
+        return 0;
+    }
+    options->count = count;
+    for (unsigned i = 0; i < count; ++i)
+    {
+        options->doubles[i] = fir_abc_double(program, values[i]);
+    }
+    return 1;
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+void fir_abc_method_options(FirAbcBuffer *file, const FirAbcEncodedDefaults *options)
+{
+    const unsigned has_optional = 0x08U; /* ABC method_info HAS_OPTIONAL. */
+    fir_abc_byte(file, options->count ? has_optional : 0);
+    if (options->count)
+    {
+        fir_abc_uint(file, options->count);
+        for (unsigned i = 0; i < options->count; ++i)
+        {
+            fir_abc_uint(file, options->doubles[i]);
+            fir_abc_byte(file, ABC_CONSTANT_DOUBLE);
+        }
+    }
+}
+
+
 /* EN: Append authored method signatures after the initializer signatures.
  * RU: Записать сигнатуры методов вслед за сигнатурами инициализаторов. */
 static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
@@ -66,7 +100,7 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
         fir_abc_uint(file, program->number);
     }
     fir_abc_byte(file, 0);
-    fir_abc_byte(file, 0);
+    fir_abc_method_options(file, &program->root_defaults);
     for (size_t i = 0; program->document && i < program->document->count; ++i)
     {
         const FirAbcClassMember *member = &program->document->members[i];
@@ -79,7 +113,7 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
                 fir_abc_uint(file, program->number);
             }
             fir_abc_uint(file, program->members[i].label);
-            fir_abc_byte(file, 0);
+            fir_abc_method_options(file, &program->members[i].defaults);
         }
     }
 }
