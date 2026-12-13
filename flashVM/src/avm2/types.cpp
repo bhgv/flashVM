@@ -98,6 +98,14 @@ void default_value(Type type, FVM_Value &out)
     case LoaderInfoType:
     case URLRequestType:
     case EventType:
+    case TextEventType:
+    case ErrorEventType:
+    case SecurityErrorEventType:
+    case DataEventType:
+    case ActivityEventType:
+    case FullScreenEventType:
+    case HTTPStatusEventType:
+    case StatusEventType:
     case IOErrorEventType:
     case ProgressEventType:
     case ClassInstanceType:
@@ -174,6 +182,14 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case LoaderInfoType:
     case URLRequestType:
     case EventType:
+    case TextEventType:
+    case ErrorEventType:
+    case SecurityErrorEventType:
+    case DataEventType:
+    case ActivityEventType:
+    case FullScreenEventType:
+    case HTTPStatusEventType:
+    case StatusEventType:
     case IOErrorEventType:
     case ProgressEventType:
     case SceneType:
@@ -275,6 +291,14 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case LoaderInfoType:
     case URLRequestType:
     case EventType:
+    case TextEventType:
+    case ErrorEventType:
+    case SecurityErrorEventType:
+    case DataEventType:
+    case ActivityEventType:
+    case FullScreenEventType:
+    case HTTPStatusEventType:
+    case StatusEventType:
     case IOErrorEventType:
     case ProgressEventType:
     case SceneType:

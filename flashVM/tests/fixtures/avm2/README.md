@@ -428,6 +428,20 @@ The test inserts a ClipDepth mask and two frames in memory. Pixel checks
 compare the chosen order, the mask and a move tag at the original depth.
 Without movie arguments the test checks a rejected and retried native transfer.
 
+## Player 9 definitions
+
+The graphics build script emits both `Player9Definitions-*.swf` files.
+The trace checks imports, reflection, constant reads, concrete error types,
+event fields and redispatch in both execution engines.
+
+```sh
+for optimize in false true; do
+  flashvm_tests_avm2_timeline --reference \
+    "/tmp/flashvm-graphics/Player9Definitions-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/player9-definitions.txt 1
+done
+```
+
 ## Building the timeline tests
 
 The same `build-graphics.sh` compiles two Flex optimization settings into

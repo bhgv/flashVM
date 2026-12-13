@@ -433,6 +433,20 @@ zlib. Для сборки нужен Flex с `playerglobal.swc` Flash Player 9.
 проверяет порядок, маску и перемещение на исходной глубине.
 Без аргументов проверяются отклонённый перенос и успешный повтор.
 
+## Определения Player 9
+
+Сценарий сборки Graphics создаёт два файла `Player9Definitions-*.swf`.
+Трасса сверяет импорт, рефлексию, чтение констант, типы ошибок, поля и
+повторную доставку событий в обоих движках.
+
+```sh
+for optimize in false true; do
+  flashvm_tests_avm2_timeline --reference \
+    "/tmp/flashvm-graphics/Player9Definitions-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/player9-definitions.txt 1
+done
+```
+
 ## Сборка тестов таймлайна
 
 Тот же `build-graphics.sh` собирает `Timeline-true.swf` и `Timeline-false.swf`

@@ -83,6 +83,18 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         {
             return FiltersPackage;
         }
+        if (matches(uri, "flash.system", sizeof("flash.system") - 1))
+        {
+            return SystemPackage;
+        }
+        if (matches(uri, "flash.ui", sizeof("flash.ui") - 1))
+        {
+            return UiPackage;
+        }
+        if (matches(uri, "flash.xml", sizeof("flash.xml") - 1))
+        {
+            return XmlPackage;
+        }
     }
     return 0;
 }
@@ -223,6 +235,14 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {NetPackage, "URLRequest", NativeURLRequest, URLRequestType},
         {NetPackage, "ObjectEncoding", NativeObjectEncoding, AnyType},
         {EventsPackage, "Event", NativeEvent, EventType},
+        {EventsPackage, "TextEvent", NativeTextEvent, TextEventType},
+        {EventsPackage, "ErrorEvent", NativeErrorEvent, ErrorEventType},
+        {EventsPackage, "SecurityErrorEvent", NativeSecurityErrorEvent, SecurityErrorEventType},
+        {EventsPackage, "DataEvent", NativeDataEvent, DataEventType},
+        {EventsPackage, "ActivityEvent", NativeActivityEvent, ActivityEventType},
+        {EventsPackage, "FullScreenEvent", NativeFullScreenEvent, FullScreenEventType},
+        {EventsPackage, "HTTPStatusEvent", NativeHTTPStatusEvent, HTTPStatusEventType},
+        {EventsPackage, "StatusEvent", NativeStatusEvent, StatusEventType},
         {EventsPackage, "IOErrorEvent", NativeIOErrorEvent, IOErrorEventType},
         {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType},
         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
@@ -241,14 +261,11 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
             return;
         }
     }
-    if (packages & DisplayPackage)
+    const GlobalNative option = option_class_id(text, packages);
+    if (option != NoNative)
     {
-        const GlobalNative option = display_option_id(text);
-        if (option != NoNative)
-        {
-            out.native = option;
-            return;
-        }
+        out.native = option;
+        return;
     }
     if (packages & UtilsPackage)
     {

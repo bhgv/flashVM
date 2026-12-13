@@ -7,6 +7,7 @@ package demo
     import flash.display.Bitmap;
     import flash.display.Loader;
     import flash.display.MovieClip;
+    import flash.events.ErrorEvent;
     import flash.events.Event;
     import flash.events.IOErrorEvent;
     import flash.events.ProgressEvent;
@@ -72,11 +73,13 @@ package demo
             trace("image|unload|" + (loader.content === null && loader.contentLoaderInfo.contentType === null));
         }
 
-        /* EN: Observe an error without a partially installed child.
-         * RU: Проверить ошибку без частично установленного потомка. */
-        private function failed(e:IOErrorEvent):void
+        /* EN: Check the real loader error through its ErrorEvent base and its clone.
+         * RU: Проверить реальную ошибку загрузчика через базовый ErrorEvent и его копию. */
+        private function failed(e:ErrorEvent):void
         {
-            trace("image|error|" + (loader.content === null && loader.numChildren === 0));
+            var copy:IOErrorEvent = e.clone() as IOErrorEvent;
+            trace("image|error|" + (loader.content === null && loader.numChildren === 0 &&
+                e is IOErrorEvent && copy !== null && copy.text === e.text && e.text.length > 0));
         }
     }
 }

@@ -44,6 +44,12 @@ enum Type
     IOErrorType, /* AS3 IOError or null. */
     EOFErrorType, /* AS3 EOFError or null. */
     IllegalOperationErrorType, /* AS3 IllegalOperationError or null. */
+    DefinitionErrorType, /* AS3 DefinitionError or null. */
+    UninitializedErrorType, /* AS3 UninitializedError or null. */
+    InvalidSWFErrorType, /* AS3 InvalidSWFError or null. */
+    MemoryErrorType, /* AS3 MemoryError or null. */
+    ScriptTimeoutErrorType, /* AS3 ScriptTimeoutError or null. */
+    StackOverflowErrorType, /* AS3 StackOverflowError or null. */
     RefType,     /* Managed flashvm.Ref or null. */
     FunctionType,      /* AVM2 function, bound method or null. */
     DisplayObjectType, /* Native clip or null. */
@@ -93,7 +99,15 @@ enum Type
     TransformType,         /* Transform bound to a native display node, or null. */
     ClassType,             /* A verified class object or null. */
     SimpleButtonType,      /* Authored native button or null. */
-    FontType               /* Native embedded-font view or null. */
+    FontType,              /* Native embedded-font view or null. */
+    TextEventType, /* Native TextEvent or null. */
+    ErrorEventType, /* Native ErrorEvent or null. */
+    SecurityErrorEventType, /* Native SecurityErrorEvent or null. */
+    DataEventType, /* Native DataEvent or null. */
+    ActivityEventType, /* Native ActivityEvent or null. */
+    FullScreenEventType, /* Native FullScreenEvent or null. */
+    HTTPStatusEventType, /* Native HTTPStatusEvent or null. */
+    StatusEventType /* Native StatusEvent or null. */
 };
 
 
@@ -101,7 +115,7 @@ enum Type
  * RU: Распознать диапазон нативных типов ошибок. */
 inline bool is_error_type(Type type)
 {
-    return type >= ErrorType && type <= IllegalOperationErrorType;
+    return type >= ErrorType && type <= StackOverflowErrorType;
 }
 
 

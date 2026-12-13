@@ -2,6 +2,7 @@
  * [GC:] EN: Construct and read AS3 Loader, URLRequest, LoaderInfo and event values.
  * RU: Создавать и читать значения AS3 Loader, URLRequest, LoaderInfo и событий.
  */
+#include "payload_events.hpp"
 #include "display_options.hpp"
 #include "loader.hpp"
 #include "display_transform.hpp"
@@ -165,13 +166,10 @@ FVM_Result read_event(FVM_Object *event, const FVM_Value &name, FVM_Value &out)
     {
         out = load_slot(event, EventBytes);
     }
-    else if (id == LoadError && load_name(name, "text"))
-    {
-        out = load_slot(event, EventText);
-    }
     else
     {
-        return read_input_event(*event, name, out);
+        return payload_event_id(*event) != NoNative ?
+            read_payload_event(*event, name, out) : read_input_event(*event, name, out);
     }
     return FVM_OK;
 }
@@ -203,7 +201,7 @@ const char *loader_event_name(LoaderEvent event)
 bool builtin_class_defined(GlobalNative id)
 {
     return id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
-        id == NativeEventPhase || display_option_name(id) ||
+        id == NativeEventPhase || option_class_name(id) ||
         text_option_class(id) || gradient_option_class(id) || filter_option_class(id) ||
         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType;
 }
@@ -377,7 +375,15 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case ProgressEventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventId).number == LoadProgress;
     case IOErrorEventType:
-        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventId).number == LoadError;
+    case TextEventType:
+    case ErrorEventType:
+    case SecurityErrorEventType:
+    case DataEventType:
+    case ActivityEventType:
+    case FullScreenEventType:
+    case HTTPStatusEventType:
+    case StatusEventType:
+        return payload_event_matches(*object, type);
     default:
         return false;
     }
@@ -466,7 +472,8 @@ FVM_Result write_loader(FVM_Context *context, const FVM_Value &receiver, const F
 {
     if (loader_instance(context, EventType, receiver))
     {
-        return write_input_event(*receiver.object, name, value);
+        return payload_event_id(*receiver.object) != NoNative ?
+            write_payload_event(*receiver.object, name, value) : write_input_event(*receiver.object, name, value);
     }
     if (!loader_instance(context, URLRequestType, receiver) || !load_name(name, "url"))
     {

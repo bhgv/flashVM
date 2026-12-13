@@ -45,6 +45,12 @@ enum GlobalNative
     NativeIOError, /* AS3 IOError class. */
     NativeEOFError, /* AS3 EOFError class. */
     NativeIllegalOperationError, /* AS3 IllegalOperationError class. */
+    NativeDefinitionError, /* AS3 DefinitionError class. */
+    NativeUninitializedError, /* AS3 UninitializedError class. */
+    NativeInvalidSWFError, /* AS3 InvalidSWFError class. */
+    NativeMemoryError, /* AS3 MemoryError class. */
+    NativeScriptTimeoutError, /* AS3 ScriptTimeoutError class. */
+    NativeStackOverflowError, /* AS3 StackOverflowError class. */
     NativeRef,                 /* flashvm.Ref for an explicit live cell reference. */
     NativeArray,               /* Global Array class and conversion. */
     NativeBoolean,             /* Global Boolean class and conversion. */
@@ -135,7 +141,28 @@ enum GlobalNative
     NativeStageAlign,           /* flash.display.StageAlign. */
     NativeStageDisplayState,    /* flash.display.StageDisplayState. */
     NativeStageQuality,         /* flash.display.StageQuality. */
-    NativeStageScaleMode        /* flash.display.StageScaleMode. */
+    NativeStageScaleMode,       /* flash.display.StageScaleMode. */
+    NativeSWFVersion, /* flash.display.SWFVersion. */
+    NativeURLLoaderDataFormat, /* flash.net.URLLoaderDataFormat. */
+    NativeURLRequestMethod, /* flash.net.URLRequestMethod. */
+    NativeSharedObjectFlushStatus, /* flash.net.SharedObjectFlushStatus. */
+    NativeIMEConversionMode, /* flash.system.IMEConversionMode. */
+    NativeSecurityPanel, /* flash.system.SecurityPanel. */
+    NativeAntiAliasType, /* flash.text.AntiAliasType. */
+    NativeGridFitType, /* flash.text.GridFitType. */
+    NativeTextColorType, /* flash.text.TextColorType. */
+    NativeTextDisplayMode, /* flash.text.TextDisplayMode. */
+    NativeTextFormatDisplay, /* flash.text.TextFormatDisplay. */
+    NativeKeyLocation, /* flash.ui.KeyLocation. */
+    NativeXMLNodeType, /* flash.xml.XMLNodeType. */
+    NativeTextEvent, /* flash.events.TextEvent. */
+    NativeErrorEvent, /* flash.events.ErrorEvent. */
+    NativeSecurityErrorEvent, /* flash.events.SecurityErrorEvent. */
+    NativeDataEvent, /* flash.events.DataEvent. */
+    NativeActivityEvent, /* flash.events.ActivityEvent. */
+    NativeFullScreenEvent, /* flash.events.FullScreenEvent. */
+    NativeHTTPStatusEvent, /* flash.events.HTTPStatusEvent. */
+    NativeStatusEvent /* flash.events.StatusEvent. */
 };
 
 

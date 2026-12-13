@@ -2,6 +2,7 @@
  * EN: Resolve AVM2 intrinsic namespaces and read scalar constants.
  * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
  */
+#include "payload_events.hpp"
 #include "display_options.hpp"
 #include "activation.hpp"
 #include "amf3.hpp"
@@ -117,6 +118,18 @@ static FVM_Result read_event_phase(const FVM_Value &key, FVM_Value &out)
 
 
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
+bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
+{
+    const GlobalNative id = builtin_class_id(context, receiver);
+    return id == NativeFont || receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
+        byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
+        matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
+        bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
+        id == NativeString || id == NativeMath || id == NativeDate || loader_instance(context, FontType, receiver);
+}
+
+
+/* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
@@ -128,7 +141,8 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
         (id == NativeFont && font_arity(key, true) != FVM_AVM2_NO_METHOD) ||
         (loader_instance(context, FontType, receiver) && font_property(key)) ||
-        (display_option_name(id) && read_display_constant(id, key, constant) == FVM_OK) ||
+        (option_class_name(id) && read_option_constant(id, key, constant) == FVM_OK) ||
+        (payload_event_class(id) && read_payload_constant(id, key, constant) == FVM_OK) ||
         (text_option_class(id) && text_constant(id, key, constant) == FVM_OK) ||
         (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK) ||
         (filter_option_class(id) && read_filter_constant(id, key, constant) == FVM_OK))
@@ -197,13 +211,17 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     {
         return read_filter_constant(id, key, out);
     }
-    if (display_option_name(id))
+    if (option_class_name(id))
     {
-        return read_display_constant(id, key, out);
+        return read_option_constant(id, key, out);
     }
     if (gradient_option_class(id))
     {
         return read_gradient_constant(id, key, out);
+    }
+    if (payload_event_class(id))
+    {
+        return read_payload_constant(id, key, out);
     }
     if (id == NativeEndian)
     {

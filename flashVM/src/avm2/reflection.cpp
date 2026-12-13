@@ -2,6 +2,7 @@
  * [GC:] EN: Expose authored class names, inheritance and visible definitions to AS3.
  * RU: Предоставить AS3 имена авторских классов, наследование и видимые определения.
  */
+#include "payload_events.hpp"
 #include "display_options.hpp"
 #include "reflection.hpp"
 #include "activation.hpp"
@@ -155,6 +156,22 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
                 return NativeAsync;
             }
         }
+        if (value.object && value.object->owner == context)
+        {
+            const GlobalNative error = error_value_id(*value.object);
+            if (error != NoNative)
+            {
+                return error;
+            }
+        }
+        if (value.object && value.object->owner == context)
+        {
+            const GlobalNative event = payload_event_id(*value.object);
+            if (event != NoNative)
+            {
+                return event;
+            }
+        }
         const GlobalNative filter = filter_value_id(context, value);
         if (filter != NoNative)
         {
@@ -189,7 +206,16 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
  * RU: Вернуть имя id либо null для родителя корневого класса. */
 FVM_Result native_name(GlobalNative id, bool super, FVM_Value &out)
 {
-    if (const char *name = display_option_name(id))
+    if (const char *name = error_class_name(id))
+    {
+        return super ? native_name(id == NativeEOFError ? NativeIOError :
+            id == NativeError ? NativeObject : NativeError, false, out) : fvm_value_string(&out, name);
+    }
+    if (const char *name = payload_event_name(id))
+    {
+        return super ? native_name(payload_event_parent(id), false, out) : fvm_value_string(&out, name);
+    }
+    if (const char *name = option_class_name(id))
     {
         return fvm_value_string(&out, super ? "Object" : name);
     }

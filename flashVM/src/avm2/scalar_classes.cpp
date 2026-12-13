@@ -2,6 +2,7 @@
  * EN: Implement AS3 scalar class calls and runtime type names.
  * RU: Реализовать вызовы скалярных классов AS3 и имена типов.
  */
+#include "payload_events.hpp"
 #include "scalar_classes.hpp"
 #include "host_bindings.hpp"
 #include "../core/runtime.hpp"
@@ -124,7 +125,7 @@ Type core_class_type(GlobalNative id)
     case NativeClass:
         return ClassType;
     default:
-        return error_type(id);
+        return payload_event_class(id) ? payload_event_type(id) : error_type(id);
     }
 }
 

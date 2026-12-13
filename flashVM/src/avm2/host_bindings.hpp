@@ -72,6 +72,16 @@ GlobalNative error_class(const FVM_Value &name, bool packaged);
 Type error_type(GlobalNative id);
 
 
+/* EN: Return the exact qualified class name, or null for non-error classes.
+ * RU: Вернуть точное полное имя класса либо ноль для остальных классов. */
+const char *error_class_name(GlobalNative id);
+
+
+/* EN: Read the concrete native class of an Error value.
+ * RU: Прочитать фактический нативный класс объекта Error. */
+GlobalNative error_value_id(const FVM_Object &error);
+
+
 /* EN: Check error identity, including Error and the IOError base of EOFError.
  * RU: Проверить тип ошибки, включая Error и базовый IOError для EOFError. */
 bool matches_error(const FVM_Object *object, Type type);

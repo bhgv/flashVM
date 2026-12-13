@@ -19,8 +19,19 @@ namespace
 const unsigned long ErrorClassKey = 0; /* Private numeric tag within an Error object. */
 const char *const ErrorNames[] = {
     "Error", "ArgumentError", "EvalError", "RangeError", "ReferenceError", "SecurityError",
-    "SyntaxError", "TypeError", "URIError", "VerifyError", "IOError", "EOFError", "IllegalOperationError"
+    "SyntaxError", "TypeError", "URIError", "VerifyError", "flash.errors::IOError", "flash.errors::EOFError",
+    "flash.errors::IllegalOperationError", "DefinitionError", "UninitializedError", "flash.errors::InvalidSWFError",
+    "flash.errors::MemoryError", "flash.errors::ScriptTimeoutError", "flash.errors::StackOverflowError"
 }; /* In GlobalNative/Type declaration order. */
+
+
+/* EN: Return the local portion of an exact error class name.
+ * RU: Вернуть короткую часть точного имени класса ошибки. */
+const char *error_local_name(const char *qualified)
+{
+    const char *separator = std::strchr(qualified, ':');
+    return separator ? separator + 2 : qualified;
+}
 }
 
 
@@ -30,8 +41,9 @@ GlobalNative error_class(const FVM_Value &name, bool packaged)
     const size_t size = fvm_value_string_size(&name);
     for (size_t i = 0; i < sizeof(ErrorNames) / sizeof(ErrorNames[0]); ++i)
     {
-        if ((i >= NativeIOError - NativeError) == packaged && std::strlen(ErrorNames[i]) == size &&
-            !std::memcmp(ErrorNames[i], name.string, size))
+        const char *local = error_local_name(ErrorNames[i]);
+        if ((local != ErrorNames[i]) == packaged && std::strlen(local) == size &&
+            !std::memcmp(local, name.string, size))
         {
             return static_cast<GlobalNative>(NativeError + i);
         }
@@ -43,8 +55,28 @@ GlobalNative error_class(const FVM_Value &name, bool packaged)
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 Type error_type(GlobalNative id)
 {
-    return id >= NativeError && id <= NativeIllegalOperationError ?
+    return id >= NativeError && id <= NativeStackOverflowError ?
         static_cast<Type>(ErrorType + id - NativeError) : AnyType;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+const char *error_class_name(GlobalNative id)
+{
+    return is_error_type(error_type(id)) ? ErrorNames[id - NativeError] : 0;
+}
+
+
+/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
+GlobalNative error_value_id(const FVM_Object &error)
+{
+    if (error.resource_kind != FVM_RESOURCE_ERROR)
+    {
+        return NoNative;
+    }
+    const fvm_detail::map<unsigned long, FVM_Value>::const_iterator tag = error.indexed.find(ErrorClassKey);
+    return tag != error.indexed.end() && tag->second.type == FVM_VALUE_NUMBER ?
+        static_cast<GlobalNative>(NativeError + static_cast<int>(tag->second.number) - ErrorType) : NativeError;
 }
 
 
@@ -55,13 +87,8 @@ bool matches_error(const FVM_Object *object, Type type)
     {
         return false;
     }
-    if (type == ErrorType)
-    {
-        return true;
-    }
-    const fvm_detail::map<unsigned long, FVM_Value>::const_iterator tag = object->indexed.find(ErrorClassKey);
-    return tag != object->indexed.end() && tag->second.type == FVM_VALUE_NUMBER &&
-        (tag->second.number == type || (type == IOErrorType && tag->second.number == EOFErrorType));
+    const Type actual = error_type(error_value_id(*object));
+    return type == ErrorType || type == actual || (type == IOErrorType && actual == EOFErrorType);
 }
 
 
@@ -92,7 +119,9 @@ FVM_Result construct_error(FVM_Context *context, GlobalNative kind, size_t count
     }
     FVM_ObjectRootScope root(context, error);
     FVM_Value name, message;
-    fvm_value_string(&name, ErrorNames[kind - NativeError]);
+    /* EN: Player 9 packaged constructors in this group inherit Error.name.
+     * RU: Конструкторы этих пакетных классов в Player 9 наследуют Error.name. */
+    fvm_value_string(&name, kind >= NativeInvalidSWFError ? "Error" : error_local_name(error_class_name(kind)));
     fvm_value_string(&message, "");
     if (count)
     {

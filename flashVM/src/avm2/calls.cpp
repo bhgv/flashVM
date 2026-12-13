@@ -115,7 +115,7 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
             return construct_text(script_, builtin, count, args, out);
         }
         if (builtin == NativeEvent || builtin == NativeEventDispatcher || builtin == NativeTimerEvent ||
-            builtin == NativeMouseEvent || builtin == NativeKeyboardEvent || builtin == NativeFocusEvent)
+            builtin == NativeMouseEvent || builtin == NativeKeyboardEvent || builtin == NativeFocusEvent || payload_event_class(builtin))
         {
             return EventOperation(*this).construct(builtin, count, args, out);
         }
@@ -233,6 +233,14 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     {
         return scalar_class_call(builtin, count, args, out);
     }
+    if (payload_event_class(builtin))
+    {
+        return EventOperation(*this).cast_payload(builtin, count, args, out);
+    }
+    if (is_error_type(error_type(builtin)))
+    {
+        return construct_error(script_.context, builtin, count, args, out);
+    }
     return function.type == FVM_VALUE_OBJECT ?
         invoke_function(script_.context, function.object, receiver, count, args, available_, depth_ + 1, script_.work, out) :
         FVM_ERROR;
@@ -265,26 +273,13 @@ FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiv
 }
 
 
-/* EN: Select intrinsic receivers without intercepting arbitrary object methods.
- * RU: Выбрать встроенные получатели, не перехватывая методы обычных объектов. */
-static bool core_receiver(FVM_Context *context, const FVM_Value &receiver)
-{
-    const GlobalNative id = builtin_class_id(context, receiver);
-    return id == NativeFont || receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
-        byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
-        matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
-        bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
-        id == NativeString || id == NativeMath || id == NativeDate || loader_instance(context, FontType, receiver);
-}
-
-
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_Value &key,
                                           size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Value name = key;
     FVM_Result result;
-    if (core_receiver(script_.context, receiver))
+    if (intrinsic_receiver(script_.context, receiver))
     {
         result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
         if (result != FVM_OK)
@@ -336,7 +331,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     {
         default_value(ObjectType, call_receiver);
     }
-    result = !super && ins.opcode != ConstructProp && core_receiver(script_.context, receiver) ?
+    result = !super && ins.opcode != ConstructProp && intrinsic_receiver(script_.context, receiver) ?
         call_core_member(receiver, core_member_key(script_.movie, binding, byte_array(script_.context, receiver) != 0),
                          ins.arguments, args, value) : FVM_NOT_FOUND;
     if (result != FVM_NOT_FOUND)
@@ -419,6 +414,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     else if (native_global && is_error_type(error_type(binding.native)))
     {
         result = construct_error(script_.context, binding.native, ins.arguments, args, value);
+    }
+    else if (native_global && payload_event_class(binding.native))
+    {
+        result = EventOperation(*this).cast_payload(binding.native, ins.arguments, args, value);
     }
     else if (!super && ((binding.binding == SlotBinding && script_.owns_entry(binding.entry, receiver)) ||
                         activation_scope(script_.movie, receiver)))

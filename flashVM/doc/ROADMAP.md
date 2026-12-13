@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2158 — Player 9 definitions / Определения Player 9
+
+Twenty-seven more Player 9 definitions resolve from AS3. Thirteen option
+classes expose 54 constants. Six Error subclasses and eight event subclasses
+support constructors and type checks. Loader I/O errors participate in the
+TextEvent and ErrorEvent hierarchy.
+[Acceptance](SWF9_COMPLETION.md#current-series--v02158)
+
+Из AS3 доступны ещё 27 определений Player 9. Тринадцать классов содержат
+54 константы. Шесть подклассов Error и восемь подклассов событий
+поддерживают конструкторы и проверки типов. Ошибки ввода-вывода Loader
+участвуют в иерархии TextEvent и ErrorEvent.
+[Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02158)
+
 ### v0.2157 — Player 9 display options / Параметры сцены Player 9
 
 Ten classes provide 48 constants through static imports and reflection.

@@ -26,7 +26,7 @@ enum EventMethod
 {
     Listen, Remove, HasListener, WillTrigger, Dispatch, /* EventDispatcher methods. */
     Stop, StopNow, PreventDefault, CheckDefault, Clone, Redraw, /* Event methods. */
-    UnknownMethod                                      /* No matching native method. */
+    Format, UnknownMethod                              /* String form or no native method. */
 };
 
 struct Member
@@ -40,7 +40,7 @@ const Member Members[] = {
     {"addEventListener", 2, 5}, {"removeEventListener", 2, 3}, {"hasEventListener", 1, 1},
     {"willTrigger", 1, 1}, {"dispatchEvent", 1, 1}, {"stopPropagation", 0, 0},
     {"stopImmediatePropagation", 0, 0}, {"preventDefault", 0, 0}, {"isDefaultPrevented", 0, 0},
-    {"clone", 0, 0}, {"updateAfterEvent", 0, 0}
+    {"clone", 0, 0}, {"updateAfterEvent", 0, 0}, {"toString", 0, 0}
 }; /* Indexed by EventMethod. */
 
 
@@ -57,8 +57,15 @@ EventMethod member(FVM_Context *context, const FVM_Value &receiver, const FVM_Va
     {
         return UnknownMethod;
     }
-    const unsigned int end = event ? (load_slot(receiver.object, EventClass).type == FVM_VALUE_NUMBER ?
-        UnknownMethod : Redraw) : Stop;
+    if (event && payload_event_id(*receiver.object) != NoNative && load_name(name, Members[Format].name))
+    {
+        return Format;
+    }
+    const FVM_Value id = event ? load_slot(receiver.object, EventClass) : number(NoNative);
+    const bool input = id.type == FVM_VALUE_NUMBER &&
+        (id.number == NativeMouseEvent || id.number == NativeKeyboardEvent || id.number == NativeFocusEvent ||
+         id.number == NativeTimerEvent);
+    const unsigned int end = event ? (input ? Format : Redraw) : Stop;
     for (unsigned int i = event ? Stop : Listen; i < end; ++i)
     {
         if (load_name(name, Members[i].name))
@@ -198,6 +205,7 @@ FVM_Result clone_event(FVM_Object &source, FVM_Object *&event)
             event->indexed[i->first] = i->second;
         }
     }
+    reset_payload_clone(*event);
     return FVM_OK;
 }
 
@@ -324,7 +332,8 @@ FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Va
         }
         return result;
     }
-    const size_t maximum = input_event_arity(id);
+    const bool payload = payload_event_class(id);
+    const size_t maximum = payload ? payload_event_arity(id) : input_event_arity(id);
     if (!count || count > maximum)
     {
         return raise_error(context, NativeArgumentError, "Event requires a type", FVM_AVM2_ARGUMENT_COUNT_ERROR);
@@ -363,7 +372,7 @@ FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Va
         }
         else
         {
-            result = init_input_event(*event, id, count, args);
+            result = payload ? init_payload_event(*event, id, count, args) : init_input_event(*event, id, count, args);
         }
         if (result == FVM_OK)
         {
@@ -371,6 +380,19 @@ FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Va
         }
     }
     return result;
+}
+
+
+/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
+FVM_Result EventOperation::cast_payload(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (count != 1)
+    {
+        return raise_error(frame_.script_.context, NativeArgumentError, "Event cast expects one value",
+                           FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    out = args[0];
+    return frame_.coerce_operand(out, payload_event_type(id), FVM_AVM2_NO_CLASS);
 }
 
 
@@ -398,6 +420,10 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
             out = object(copy);
         }
         return result;
+    }
+    if (method == Format)
+    {
+        return format_payload_event(receiver, out);
     }
     if (method == Redraw)
     {

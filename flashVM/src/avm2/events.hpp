@@ -4,6 +4,7 @@
  */
 #ifndef FVM_AVM2_EVENTS_HPP
 #define FVM_AVM2_EVENTS_HPP
+#include "payload_events.hpp"
 #include "names.hpp"
 
 class FVM_ExecutionWorkScope; /* Shared budget for delivery. */
@@ -46,6 +47,11 @@ class EventOperation
     /* [GC:] EN: Construct a base Event or an owner-local EventDispatcher.
      * RU: Создать базовый Event или EventDispatcher у владельца. */
     FVM_Result construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Coerce an explicit payload-event class call to the requested native type.
+     * RU: Преобразовать явный вызов класса события к заданному нативному типу. */
+    FVM_Result cast_payload(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* [GC:] EN: Register, query or dispatch a rooted event or change its dispatch flags.

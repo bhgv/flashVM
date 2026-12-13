@@ -1,33 +1,54 @@
 /* Copyright (c) 2026 bhgv
- * EN: Share display option identities among ABC, reflection and property access.
- * RU: Использовать общие классы параметров сцены в ABC, рефлексии и доступе к свойствам.
+ * EN: Share option class identities among ABC, reflection and property access.
+ * RU: Использовать общие классы параметров в ABC, рефлексии и доступе к свойствам.
  */
 #include "display_options.hpp"
+#include "builtin_names.hpp"
 #include "core_members.hpp"
 #include "../standard/movieclip_effects.hpp"
 #include "../render/display_effects.hpp"
+#include <cstring>
 
 namespace fvm_avm2
 {
 namespace
 {
-const char *const Classes[] = {
-    "flash.display::ActionScriptVersion",
-    "flash.display::BitmapDataChannel",
-    "flash.display::BlendMode",
-    "flash.display::CapsStyle",
-    "flash.display::JointStyle",
-    "flash.display::LineScaleMode",
-    "flash.display::StageAlign",
-    "flash.display::StageDisplayState",
-    "flash.display::StageQuality",
-    "flash.display::StageScaleMode"
+struct OptionClass
+{
+    unsigned int package;   /* Approved ABC package flag. */
+    const char *qualified;  /* Exact package and class spelling. */
+};
+
+const OptionClass Classes[] = {
+    {DisplayPackage, "flash.display::ActionScriptVersion"},
+    {DisplayPackage, "flash.display::BitmapDataChannel"},
+    {DisplayPackage, "flash.display::BlendMode"},
+    {DisplayPackage, "flash.display::CapsStyle"},
+    {DisplayPackage, "flash.display::JointStyle"},
+    {DisplayPackage, "flash.display::LineScaleMode"},
+    {DisplayPackage, "flash.display::StageAlign"},
+    {DisplayPackage, "flash.display::StageDisplayState"},
+    {DisplayPackage, "flash.display::StageQuality"},
+    {DisplayPackage, "flash.display::StageScaleMode"},
+    {DisplayPackage, "flash.display::SWFVersion"},
+    {NetPackage, "flash.net::URLLoaderDataFormat"},
+    {NetPackage, "flash.net::URLRequestMethod"},
+    {NetPackage, "flash.net::SharedObjectFlushStatus"},
+    {SystemPackage, "flash.system::IMEConversionMode"},
+    {SystemPackage, "flash.system::SecurityPanel"},
+    {TextPackage, "flash.text::AntiAliasType"},
+    {TextPackage, "flash.text::GridFitType"},
+    {TextPackage, "flash.text::TextColorType"},
+    {TextPackage, "flash.text::TextDisplayMode"},
+    {TextPackage, "flash.text::TextFormatDisplay"},
+    {UiPackage, "flash.ui::KeyLocation"},
+    {XmlPackage, "flash.xml::XMLNodeType"},
 }; /* GlobalNative order, starting at NativeActionScriptVersion. */
 
 
 /* EN: Bind the public constant to its exact AS3 spelling or native blend selector.
  * RU: Сопоставить публичную константу с точным значением AS3 или нативным режимом смешивания. */
-struct DisplayConstant
+struct OptionConstant
 {
     GlobalNative owner; /* Declaring class. */
     const char *name;   /* Counted lookup key. */
@@ -35,7 +56,7 @@ struct DisplayConstant
     unsigned number;    /* Numeric payload or native blend selector. */
 };
 
-const DisplayConstant Constants[] = {
+const OptionConstant Constants[] = {
     {NativeActionScriptVersion, "ACTIONSCRIPT2", 0, 2},
     {NativeActionScriptVersion, "ACTIONSCRIPT3", 0, 3},
     {NativeBitmapDataChannel, "RED", 0, 1},
@@ -83,18 +104,76 @@ const DisplayConstant Constants[] = {
     {NativeStageScaleMode, "EXACT_FIT", "exactFit", 0},
     {NativeStageScaleMode, "NO_BORDER", "noBorder", 0},
     {NativeStageScaleMode, "NO_SCALE", "noScale", 0},
-    {NativeStageScaleMode, "SHOW_ALL", "showAll", 0}
+    {NativeStageScaleMode, "SHOW_ALL", "showAll", 0},
+    {NativeSWFVersion, "FLASH1", 0, 1},
+    {NativeSWFVersion, "FLASH2", 0, 2},
+    {NativeSWFVersion, "FLASH3", 0, 3},
+    {NativeSWFVersion, "FLASH4", 0, 4},
+    {NativeSWFVersion, "FLASH5", 0, 5},
+    {NativeSWFVersion, "FLASH6", 0, 6},
+    {NativeSWFVersion, "FLASH7", 0, 7},
+    {NativeSWFVersion, "FLASH8", 0, 8},
+    {NativeSWFVersion, "FLASH9", 0, 9},
+    {NativeURLLoaderDataFormat, "TEXT", "text", 0},
+    {NativeURLLoaderDataFormat, "BINARY", "binary", 0},
+    {NativeURLLoaderDataFormat, "VARIABLES", "variables", 0},
+    {NativeURLRequestMethod, "POST", "POST", 0},
+    {NativeURLRequestMethod, "GET", "GET", 0},
+    {NativeSharedObjectFlushStatus, "FLUSHED", "flushed", 0},
+    {NativeSharedObjectFlushStatus, "PENDING", "pending", 0},
+    {NativeIMEConversionMode, "ALPHANUMERIC_FULL", "ALPHANUMERIC_FULL", 0},
+    {NativeIMEConversionMode, "ALPHANUMERIC_HALF", "ALPHANUMERIC_HALF", 0},
+    {NativeIMEConversionMode, "CHINESE", "CHINESE", 0},
+    {NativeIMEConversionMode, "JAPANESE_HIRAGANA", "JAPANESE_HIRAGANA", 0},
+    {NativeIMEConversionMode, "JAPANESE_KATAKANA_FULL", "JAPANESE_KATAKANA_FULL", 0},
+    {NativeIMEConversionMode, "JAPANESE_KATAKANA_HALF", "JAPANESE_KATAKANA_HALF", 0},
+    {NativeIMEConversionMode, "KOREAN", "KOREAN", 0},
+    {NativeIMEConversionMode, "UNKNOWN", "UNKNOWN", 0},
+    {NativeSecurityPanel, "DEFAULT", "default", 0},
+    {NativeSecurityPanel, "PRIVACY", "privacy", 0},
+    {NativeSecurityPanel, "LOCAL_STORAGE", "localStorage", 0},
+    {NativeSecurityPanel, "MICROPHONE", "microphone", 0},
+    {NativeSecurityPanel, "CAMERA", "camera", 0},
+    {NativeSecurityPanel, "DISPLAY", "display", 0},
+    {NativeSecurityPanel, "SETTINGS_MANAGER", "settingsManager", 0},
+    {NativeAntiAliasType, "NORMAL", "normal", 0},
+    {NativeAntiAliasType, "ADVANCED", "advanced", 0},
+    {NativeGridFitType, "NONE", "none", 0},
+    {NativeGridFitType, "PIXEL", "pixel", 0},
+    {NativeGridFitType, "SUBPIXEL", "subpixel", 0},
+    {NativeTextColorType, "DARK_COLOR", "dark", 0},
+    {NativeTextColorType, "LIGHT_COLOR", "light", 0},
+    {NativeTextDisplayMode, "LCD", "lcd", 0},
+    {NativeTextDisplayMode, "CRT", "crt", 0},
+    {NativeTextDisplayMode, "DEFAULT", "default", 0},
+    {NativeTextFormatDisplay, "INLINE", "inline", 0},
+    {NativeTextFormatDisplay, "BLOCK", "block", 0},
+    {NativeKeyLocation, "STANDARD", 0, 0},
+    {NativeKeyLocation, "LEFT", 0, 1},
+    {NativeKeyLocation, "RIGHT", 0, 2},
+    {NativeKeyLocation, "NUM_PAD", 0, 3},
+    {NativeXMLNodeType, "ELEMENT_NODE", 0, 1},
+    {NativeXMLNodeType, "TEXT_NODE", 0, 3},
+    {NativeXMLNodeType, "CDATA_NODE", 0, 4},
+    {NativeXMLNodeType, "PROCESSING_INSTRUCTION_NODE", 0, 7},
+    {NativeXMLNodeType, "COMMENT_NODE", 0, 8},
+    {NativeXMLNodeType, "DOCUMENT_TYPE_NODE", 0, 10},
+    {NativeXMLNodeType, "XML_DECLARATION", 0, 13},
 }; /* Flash Player 9 members, including the 9.0.28 full-screen constant. */
 }
 
 
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
-GlobalNative display_option_id(const FVM_Value &name)
+GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 {
-    const size_t prefix = sizeof("flash.display::") - 1;
+    if (!(packages & (DisplayPackage | NetPackage | SystemPackage | TextPackage | UiPackage | XmlPackage)))
+    {
+        return NoNative;
+    }
     for (size_t i = 0; i < sizeof(Classes) / sizeof(*Classes); ++i)
     {
-        if (core_name(name, Classes[i] + prefix))
+        const OptionClass &entry = Classes[i];
+        if ((packages & entry.package) && core_name(name, std::strchr(entry.qualified, ':') + 2))
         {
             return static_cast<GlobalNative>(NativeActionScriptVersion + i);
         }
@@ -104,19 +183,19 @@ GlobalNative display_option_id(const FVM_Value &name)
 
 
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
-const char *display_option_name(GlobalNative id)
+const char *option_class_name(GlobalNative id)
 {
-    return id >= NativeActionScriptVersion && id <= NativeStageScaleMode ?
-        Classes[id - NativeActionScriptVersion] : 0;
+    return id >= NativeActionScriptVersion && id <= NativeXMLNodeType ?
+        Classes[id - NativeActionScriptVersion].qualified : 0;
 }
 
 
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
-FVM_Result read_display_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out)
+FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out)
 {
     for (size_t i = 0; i < sizeof(Constants) / sizeof(*Constants); ++i)
     {
-        const DisplayConstant &member = Constants[i];
+        const OptionConstant &member = Constants[i];
         if (member.owner == id && core_name(key, member.name))
         {
             const char *value = id == NativeBlendMode ? fvm_movieclip_blend_name(member.number) : member.value;

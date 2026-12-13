@@ -10,6 +10,11 @@ struct FVM_AVM2Movie;
 
 namespace fvm_avm2
 {
+
+
+/* EN: Identify receivers handled by the intrinsic method dispatcher.
+ * RU: Определить получателей, обслуживаемых диспетчером встроенных методов. */
+bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver);
 struct Property;
 
 
