@@ -13,6 +13,7 @@
 #define ABC_CLASS_FINAL 2U         /* No authored subclasses. / Запрет производных классов. */
 #define ABC_TRAIT_NUMBER_SLOT 0U   /* Typed mutable field. / Изменяемое типизированное поле. */
 #define ABC_TRAIT_METHOD 1U        /* Instance method. / Метод экземпляра. */
+#define ABC_TRAIT_OVERRIDE 0x20U   /* Method replaces a base trait. / Переопределение. */
 #define ABC_TRAIT_CLASS 4U         /* Script class declaration. / Декларация класса. */
 #define ABC_CONSTANT_DOUBLE 0x06U  /* Double pool default. / Начальное значение из пула double. */
 #define ABC_SCRIPT_INITIALIZER 0U  /* Script method index. / Индекс метода скрипта. */
@@ -22,7 +23,7 @@
 
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
-void fir_abc_class_names(FirAbcProgram *program)
+int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
 {
     const char *names[FIR_ABC_DISPLAY_DEPTH] = {
         "Object", "flash.events.EventDispatcher", "flash.display.DisplayObject",
@@ -34,14 +35,64 @@ void fir_abc_class_names(FirAbcProgram *program)
     {
         program->class_scopes[i] = fir_abc_qname(program, names[i]);
     }
+    const FirAbcClassSource *ancestors[FIR_ABC_CLASS_SCOPES];
+    unsigned count = 0;
+    for (const FirAbcClassSource *parent = source ? source->parent : NULL; parent; parent = parent->parent)
+    {
+        if (program->class_scope_count + count + 2U >= FIR_ABC_CLASS_SCOPES ||
+            !parent->qualified_name || !fir_abc_name(parent->qualified_name) || !fir_abc_class_table(parent))
+        {
+            return 0;
+        }
+        ancestors[count++] = parent;
+    }
+    while (count)
+    {
+        program->class_scopes[program->class_scope_count++] =
+            fir_abc_qname(program, ancestors[--count]->qualified_name);
+    }
+    return 1;
 }
 
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
-unsigned fir_abc_member_index(const FirAbcProgram *program, const char *name)
+unsigned fir_abc_member_index(FirAbcProgram *program, const char *name)
 {
     const FirAbcClassMember *member = fir_abc_class_member(program->document, name);
-    return member ? program->members[member - program->document->members].name : 0;
+    if (member)
+    {
+        return program->members[member - program->document->members].name;
+    }
+    return fir_abc_inherited_member(program->document, name) ? fir_abc_qname(program, name) : 0;
+}
+
+
+/* EN: Check each override against the linked public declaration once per class.
+ * RU: Проверить переопределения по публичным объявлениям баз один раз на класс. */
+static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagnostic,
+    char *error, size_t capacity)
+{
+    for (size_t i = 0; i < source->count; ++i)
+    {
+        const FirAbcClassMember *member = &source->members[i];
+        const FirAbcClassMember *parent = member->private_member ? NULL :
+            fir_abc_inherited_member(source, member->name);
+        if (member->override_member ?
+            (!parent || !parent->body || !member->body || member->type != parent->type ||
+                member->parameters != parent->parameters) : parent != NULL)
+        {
+            diagnostic->kind = FIR_DIAG_SEMANTIC;
+            diagnostic->has_location = member->line != 0;
+            diagnostic->line = member->line;
+            if (error && capacity)
+            {
+                snprintf(error, capacity, "%s: %s", member->override_member ?
+                    "invalid AS3 override" : "AS3 base member requires a matching override", member->name);
+            }
+            return 0;
+        }
+    }
+    return 1;
 }
 
 
@@ -100,7 +151,7 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         }
         else
         {
-            encoded->index = ++slots;
+            encoded->index = source->parent ? 0 : ++slots;
             if (member->has_default)
             {
                 encoded->default_value = fir_abc_double(program, member->default_number);
@@ -140,6 +191,10 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         {
             snprintf(error, capacity, "invalid AS3 class member metadata");
         }
+        return 0;
+    }
+    if (link && !overrides(link->source, link->diagnostic, error, capacity))
+    {
         return 0;
     }
     program->constructor = 1;
@@ -237,7 +292,8 @@ static void instance_traits(FirAbcBuffer *file, const FirAbcProgram *program)
         fir_abc_uint(file, encoded->name);
         if (program->document->members[i].body)
         {
-            fir_abc_byte(file, ABC_TRAIT_METHOD);
+            fir_abc_byte(file, ABC_TRAIT_METHOD |
+                (program->document->members[i].override_member ? ABC_TRAIT_OVERRIDE : 0U));
             fir_abc_uint(file, 0); /* Automatic dispatch id. / Автоматический идентификатор. */
             fir_abc_uint(file, encoded->index);
         }

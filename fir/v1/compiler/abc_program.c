@@ -252,6 +252,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     FirAbcBuffer file = {0};
     fir_abc_qname(program, "trace");
     program->stack = 2;
+    int options_ready = 1;
     if (unit && unit->exported[0])
     {
         program->exported = fir_abc_qname(program, unit->exported);
@@ -259,7 +260,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         if (program->base)
         {
             program->final_class = unit->final_class;
-            fir_abc_class_names(program);
+            options_ready = fir_abc_class_names(program, link ? link->source : NULL);
         }
         else
         {
@@ -273,8 +274,12 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     {
         program->source_file = fir_abc_string(program, source);
     }
-    int ok = program->base ? fir_abc_class_bodies(program, module, unit, link, error, capacity) :
-        fir_abc_lower(program, module, error, capacity);
+    if (!options_ready && error && capacity)
+    {
+        snprintf(error, capacity, "invalid or oversized AS3 class hierarchy");
+    }
+    int ok = options_ready && (program->base ? fir_abc_class_bodies(program, module, unit, link, error, capacity) :
+        fir_abc_lower(program, module, error, capacity));
     if (ok)
     {
         const unsigned char version[] = {16, 0, 46, 0};

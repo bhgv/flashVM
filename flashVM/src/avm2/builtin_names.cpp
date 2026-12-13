@@ -119,6 +119,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
             {"Number", NumberType, NativeNumber}, {"int", IntType, NativeInt},
             {"uint", UIntType, NativeUInt}, {"String", StringType, NativeString},
             {"Object", ObjectType, NativeObject}, {"Function", FunctionType, NativeFunction},
+            {"Class", ClassType, NativeClass},
             {"Array", ArrayType, NativeArray}, {"RegExp", RegExpType, NativeRegExp}, {"Date", DateType, NativeDate},
             {"XML", XmlType, NativeXml}, {"XMLList", XmlListType, NativeXmlList}
         };

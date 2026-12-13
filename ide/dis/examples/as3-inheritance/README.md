@@ -1,0 +1,43 @@
+# Native AS3 inheritance and SWC resources
+
+[Русский](README.ru.md) · [Compiler service](../../../COMPILER-SERVICE.md#as3-projects)
+
+[SceneBase](../../../../flashVM/tests/fixtures/avm2/project/inheritance/SceneBase.as3)
+provides fields, a virtual price method and a frame callback.
+[ScenePrices](../../../../flashVM/tests/fixtures/avm2/project/inheritance/ScenePrices.as3)
+overrides the price and delegates to a package function linked with Flex.
+[InheritedDocument](../../../../flashVM/tests/fixtures/avm2/project/inheritance/InheritedDocument.as3)
+uses those members and an embedded sprite. The authored plan uses character
+IDs also present in the SWC. The rendered pixel check verifies the remapped
+bitmap fill and sprite placement.
+
+Build the [compiler host](../../../COMPILER-SERVICE.md#build-and-package)
+and the [price and art archives](../../../../flashVM/tests/fixtures/avm2/README.md#native-inheritance-and-embedded-flex-art).
+Build [StaticCell.swc](../../../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#build-and-run)
+with `build-static-cell.sh OUTPUT_DIR --swc`. From the repository root, pass the
+runtime executable, the fixture directory, the three archives and a new output
+directory to the runner. This example uses the default build tree and archives
+in `out/test`.
+
+```sh
+python3 disVM/runtime/test_as3_inheritance.py build/workspace/disvm-runtime/disvm \
+  flashVM/tests/fixtures/avm2/project out/test/StatefulLibrary.swc \
+  out/test/Tile.swc out/test/StaticCell.swc out/test/inheritance
+```
+
+[main.b](main.b) opens each entry on the workspace owner and calls the normal
+Build worker at that revision. It expects source diagnostics for missing,
+cyclic and final bases, bad overrides and invalid timeline calls. Success
+exports release, debug, labeled, eager-script and StyxRPC films. The Python
+runner verifies the copied source map and the asset IDs. Use `--no-jit`
+to run the DisVM build worker in the interpreter.
+
+The [playback test](../../../../flashVM/tests/avm2_native_document.cpp) with
+`--scene` checks the three document variants. Expect `22`, followed by the
+frame count and `53` from the frame callback in the labeled film.
+The [source test](../../../../flashVM/tests/avm2_source_debug.cpp) takes
+`--inheritance`, the debug film and its source index. It stops first in the
+base constructor, then at the override breakpoint and finally in the package
+function. Use `InheritedCells.swf` for the
+[paired socket/TCP test](../../../../lib/styxrpc/tests/flashvm/avm2_cells.py).
+Delete the generated output directory to repeat a run.

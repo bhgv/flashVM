@@ -34,7 +34,6 @@ int dvm_abc_read_libraries(DvmAbcLibraries *set, const DvmAs3Input *units, size_
             return 0;
         }
         ++set->count;
-        set->blocks += library->block_count;
     }
     if (set->count)
     {

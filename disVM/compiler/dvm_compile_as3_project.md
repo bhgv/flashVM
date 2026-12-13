@@ -8,18 +8,19 @@ from `compiler_engine.h` with `disvm_compiler_engine`.
 
 | Argument | Meaning |
 | --- | --- |
-| `sources`, `count` | Borrowed array of 1–9 snapshots with distinct UTF-8 paths. The first is the entry script or document class. Later AS3 snapshots offer package functions. Each source is at most 64 KiB. A matching `.swlp` snapshot can hold up to 32 MiB. A `.swc` library snapshot can hold up to 4 MiB. |
+| `sources`, `count` | Borrowed array of 1–9 snapshots with distinct UTF-8 paths. The first is the entry script or document class. Later AS3 snapshots offer package functions and authored display classes. Each source is at most 64 KiB. A matching `.swlp` snapshot can hold up to 32 MiB. A `.swc` library snapshot can hold up to 4 MiB. |
 | `optimize` | 0 preserves FIR, 1 runs the verified optimizer before emitting ABC. |
 | `debug` | 0 emits a movie, 1 also embeds ABC locations and returns the frozen project source index. |
 | `output` | Required writable result. Dispose it before reuse with `dvm_compile_dispose`. |
 
-The entry's transitive imports determine the link set. The compiler resolves
+The entry's transitive imports and superclass chain determine the link set. The compiler resolves
 `Sprite` and `MovieClip` from the player and binds the document QName through
 `SymbolClass`. An included `.swlp` snapshot with the entry's directory
 and filename stem supplies the timeline. Otherwise the linker emits one
-SWF 9 frame. Explicit [SWC code libraries](../../linker/swl_read_swc.md)
+SWF 9 frame. Explicit [SWC libraries](../../linker/swl_link_swc_project.md)
 provide `Number` package functions with required, optional and rest parameters.
-Their lazy blocks precede authored code. The debug index contains the selected
+Their lazy blocks precede authored code and supported resources get fresh
+dictionary IDs. The debug index contains the selected
 source snapshots.
 The result stage and
 diagnostic identify failures. Successful buffers are caller-owned and
@@ -27,4 +28,4 @@ limited to 2 MiB each. Serialize with the other compile-service calls
 that use the generated FIR parser. The call waits for compilation and
 does not retain the input snapshots.
 
-[Dis acceptance program](../../ide/dis/examples/as3-project/main.b)
+[Dis acceptance program](../../ide/dis/examples/as3-inheritance/README.md)

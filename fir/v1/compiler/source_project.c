@@ -115,24 +115,39 @@ void source_project_export(char *name, const char *function, size_t size, Source
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_project_base(const char *name, int final_class, SourceMark at)
 {
-    FirAbcDisplayBase base = fir_abc_display_base(name);
-    if (!base && !strchr(name, '.'))
+    const char *resolved = name;
+    if (!strchr(name, '.'))
     {
         for (unsigned i = 0; i < project->count; ++i)
         {
             const char *imported = project->imports[i].name;
             if (!strcmp(local_name(imported), name))
             {
-                base = fir_abc_display_base(imported);
+                resolved = imported;
                 break;
             }
         }
     }
-    if (!base)
+    project->base = fir_abc_display_base(resolved);
+    if (!project->base)
     {
-        reject(at, "AS3 document base must resolve to flash.display.Sprite or MovieClip");
+        FirAbcImport *parent = &project->superclass;
+        const char *separator = strrchr(project->exported, '.');
+        if (resolved == name && !strchr(name, '.') && separator)
+        {
+            const size_t prefix = (size_t)(separator - project->exported);
+            memcpy(parent->name, project->exported, prefix);
+            source_project_part(parent->name, name, strlen(name), at);
+        }
+        else
+        {
+            strcpy(parent->name, resolved);
+        }
+        parent->line = at.line;
+        parent->offset = at.offset;
+        parent->length = at.length;
+        project->base = FIR_ABC_AUTHORED_BASE;
     }
-    project->base = base;
     project->final_class = final_class;
 }
 

@@ -317,15 +317,25 @@ bool resume(FVM_Context *context, FVM_Object *guest, MovieCommand command)
 }
 
 
+/* EN: Select the source path exercised by a native project preview.
+ * RU: Выбрать путь по исходникам проекта в окне предпросмотра. */
+enum ProjectKind
+{
+    SourceProject,    /* Native project with authored sources. */
+    SwcProject,       /* Native entry and Flex package function. */
+    InheritedProject  /* Authored virtual method from another source. */
+};
+
 /* EN: Step from the constructor into the optional instance method and through
  * the two library source units. Borrow the IDE guest handle throughout.
  * RU: Войти из конструктора в метод, если он задан, затем в два исходника
  * библиотек. Указатель гостя IDE заимствуется. */
 bool project_points(FVM_Context *context, FVM_Object *guest, unsigned entry_line,
-    unsigned member_line, bool swc)
+    unsigned member_line, ProjectKind kind)
 {
     FVM_Value args[3], result, status, snapshot;
-    if (!await(context, guest, "debugUnit", 1) || !await(context, guest, "debugLine", entry_line))
+    const unsigned start_unit = kind == InheritedProject ? 3 : 1;
+    if (!await(context, guest, "debugUnit", start_unit) || !await(context, guest, "debugLine", entry_line))
     {
         return false;
     }
@@ -336,7 +346,7 @@ bool project_points(FVM_Context *context, FVM_Object *guest, unsigned entry_line
     {
         return false;
     }
-    const unsigned call_line = swc ? 11 : 10;
+    const unsigned call_line = kind == SwcProject ? 11 : kind == InheritedProject ? 14 : 10;
     fvm_value_number(&args[0], 2);
     fvm_value_number(&args[1], call_line);
     fvm_value_number(&args[2], 1);
@@ -348,7 +358,7 @@ bool project_points(FVM_Context *context, FVM_Object *guest, unsigned entry_line
     {
         return false;
     }
-    if (swc)
+    if (kind == SwcProject)
     {
         /* Flex marks the initializer, returns to the call site and enters unitPrice. */
         return await(context, guest, "debugLine", 4) && resume(context, guest, MovieSourceStep) &&
@@ -357,16 +367,19 @@ bool project_points(FVM_Context *context, FVM_Object *guest, unsigned entry_line
             fvm_object_get(context, guest, "debugText", &snapshot) == FVM_OK &&
             snapshot.type == FVM_VALUE_STRING && std::strstr(snapshot.string, "unitPrice.as");
     }
-    return await(context, guest, "debugUnit", 3) && await(context, guest, "debugLine", 8) &&
+    const unsigned target = kind == InheritedProject ? 4 : 3;
+    return await(context, guest, "debugUnit", target) &&
+        await(context, guest, "debugLine", kind == InheritedProject ? 11 : 8) &&
         fvm_object_get(context, guest, "debugText", &snapshot) == FVM_OK &&
-        snapshot.type == FVM_VALUE_STRING && std::strstr(snapshot.string, "measures.unitPrice");
+        snapshot.type == FVM_VALUE_STRING &&
+        std::strstr(snapshot.string, kind == InheritedProject ? "shop.quote" : "measures.unitPrice");
 }
 
 
 /* EN: Use the IDE's native guest entry with embedded source and a queued line point.
  * RU: Запустить штатного гостя IDE со встроенным исходником и точкой на строке. */
 bool preview(FVM_Context *context, const Bytes &image, const Bytes *project = 0,
-    unsigned entry_line = 0, unsigned member_line = 0, bool swc = false)
+    unsigned entry_line = 0, unsigned member_line = 0, ProjectKind kind = SourceProject)
 {
     FVM_Object *input = 0;
     if (fvm_object_create(context, &input) != FVM_OK)
@@ -394,7 +407,7 @@ bool preview(FVM_Context *context, const Bytes &image, const Bytes *project = 0,
     FVM_ObjectRootScope guest_root(context, guest);
     if (project)
     {
-        const bool passed = project_points(context, guest, entry_line, member_line, swc);
+        const bool passed = project_points(context, guest, entry_line, member_line, kind);
         return fvm_object_call(context, guest, "close", 0, 0, &result) == FVM_OK && passed;
     }
     fvm_value_number(&args[0], 1);
@@ -411,7 +424,7 @@ bool preview(FVM_Context *context, const Bytes &image, const Bytes *project = 0,
 /* EN: Load the two borrowed paths for the compiled native project acceptance.
  * RU: Загрузить ролик и карту, собранные нативным проектом для проверки. */
 bool project_preview(FVM_Runtime *runtime, const char *swf, const char *index,
-    unsigned entry_line, unsigned member_line, bool swc)
+    unsigned entry_line, unsigned member_line, ProjectKind kind)
 {
     std::ifstream movie(swf, std::ios::binary), sources(index, std::ios::binary);
     const Bytes image((std::istreambuf_iterator<char>(movie)), std::istreambuf_iterator<char>());
@@ -423,7 +436,7 @@ bool project_preview(FVM_Runtime *runtime, const char *swf, const char *index,
         FVM_Context *context = 0;
         passed = fvm_context_create(runtime, &context) == FVM_OK &&
             fvm_execution_set_mode(context, modes[i], 0) == FVM_OK &&
-            preview(context, image, &symbols, entry_line, member_line, swc);
+            preview(context, image, &symbols, entry_line, member_line, kind);
         std::printf("Dis IDE linked ABC preview mode %d on %s, %s\n", modes[i], fvm_jit_backend_name(),
             passed ? "PASS" : "FAIL");
         fvm_context_destroy(context);
@@ -449,11 +462,13 @@ int main(int argc, char **argv)
     }
     const bool document = !std::strcmp(argv[1], "--document");
     const bool swc = !std::strcmp(argv[1], "--swc");
+    const bool inherited = !std::strcmp(argv[1], "--inheritance");
     const bool members = swc || !std::strcmp(argv[1], "--members");
-    if (argc == 4 && (members || document || !std::strcmp(argv[1], "--project")))
+    if (argc == 4 && (inherited || members || document || !std::strcmp(argv[1], "--project")))
     {
-        const unsigned entry_line = members ? 16 : document ? 15 : 6;
-        const bool passed = project_preview(runtime, argv[2], argv[3], entry_line, members ? 42 : 0, swc);
+        const unsigned entry_line = inherited ? 18 : members ? 16 : document ? 15 : 6;
+        const ProjectKind kind = inherited ? InheritedProject : swc ? SwcProject : SourceProject;
+        const bool passed = project_preview(runtime, argv[2], argv[3], entry_line, members ? 42 : 0, kind);
         fvm_runtime_destroy(runtime);
         return passed ? EXIT_SUCCESS : EXIT_FAILURE;
     }

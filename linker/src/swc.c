@@ -3,6 +3,7 @@
  * RU: Открыть library.swf из снимка SWC и сохранить ленивые блоки ABC.
  */
 #include "swc_internal.h"
+#include "swc_tags.h"
 #include "unzip.h"
 #include <stdlib.h>
 #include <string.h>
@@ -197,55 +198,88 @@ static int index_blocks(SwlSwc *library, const char *root, char *error, size_t c
     return kept ? 1 : swl_fail(error, capacity, "SWC contains only a packaging class");
 }
 
-/* EN: Admit only inert container tags and ABC. The library movie's root
- * SymbolClass is packaging metadata. The linked project owns its own root.
- * RU: Принять ABC и служебные теги. Корневой SymbolClass библиотеки относится
- * к её упаковке. У связанного проекта будет собственный корневой класс. */
+/* EN: Preserve class bindings while recognizing the SWC wrapper's root name.
+ * RU: Сохранить привязки классов и распознать корневое имя упаковки SWC. */
+static int symbols(SwlSwc *library, const SwlWireTag *tag, const char **root)
+{
+    if (tag->size < 2)
+    {
+        return 0;
+    }
+    const unsigned count = swl_wire_word(tag->data);
+    size_t cursor = 2;
+    for (unsigned i = 0; i < count; ++i)
+    {
+        unsigned id;
+        const char *name;
+        if (!swl_wire_symbol(tag, &cursor, &id, &name))
+        {
+            return 0;
+        }
+        if (tag->code == WireExports)
+        {
+            if (!id)
+            {
+                return 0;
+            }
+            continue;
+        }
+        if (id)
+        {
+            library->has_resources = 1;
+        }
+        else
+        {
+            if (*root)
+            {
+                return 0;
+            }
+            *root = name;
+        }
+    }
+    return cursor == tag->size;
+}
+
+
+/* EN: Index lazy ABC and record the presence of relocatable dictionary tags.
+ * RU: Индексировать ленивый ABC и отметить перенумеровываемые теги словаря. */
 static int read_tags(SwlSwc *library, size_t size, char *error, size_t capacity)
 {
     const unsigned char *bytes = library->storage;
-    size_t offset = (5U + 4U * (bytes[0] >> 3) + 7U) / 8U + 4U;
+    size_t offset;
+    if (!swl_wire_start(bytes, size, &offset))
+    {
+        return swl_fail(error, capacity, "invalid SWC library header");
+    }
     int as3 = 0, ended = 0;
     size_t block_capacity = 0;
     const char *root = NULL;
-    while (offset <= size && size - offset >= 2 && !ended)
+    SwlWireTag record;
+    while (!ended && swl_wire_tag(bytes, size, &offset, &record))
     {
-        const unsigned header = bytes[offset] | ((unsigned)bytes[offset + 1] << 8);
-        const unsigned tag = header >> 6;
-        size_t length = header & 63U;
-        offset += 2;
-        if (length == 63)
+        const unsigned char *data = record.data;
+        const size_t length = record.size;
+        switch (record.code)
         {
-            if (size - offset < 4)
+        case WireEnd:
+            if (length || offset != size)
             {
-                break;
+                return swl_fail(error, capacity, "invalid SWC library End tag");
             }
-            length = swl_u32(bytes + offset);
-            offset += 4;
-        }
-        if (length > size - offset)
-        {
+            ended = 1;
             break;
-        }
-        const unsigned char *data = bytes + offset;
-        offset += length;
-        switch (tag)
-        {
-        case 0: ended = length == 0; break; /* End */
-        case 1: case 9: case 41: case 58: case 63: case 64: case 65: case 77:
+        case WireFrame: case 9: case 41: case 58: case 63: case 64: case 65: case 77:
             break; /* Frame marker, background, or movie metadata. */
-        case 69: /* FileAttributes */
+        case WireAttributes:
             as3 = length == 4 && (swl_u32(data) & SWL_SWF_AS3);
             break;
-        case 76: /* SymbolClass: one mapping for character 0. */
-            if (root || length < 6 || data[0] != 1 || data[1] || data[2] || data[3] ||
-                memchr(data + 4, 0, length - 4) != data + length - 1)
+        case WireExports: case WireSymbolClass:
+            if (!symbols(library, &record, &root))
             {
-                return swl_fail(error, capacity, "SWC cannot link symbol assets");
+                return swl_fail(error, capacity, "invalid SWC SymbolClass records");
             }
-            root = (const char *)data + 4;
             break;
-        case 82: /* DoABC */
+        case WireAbc:
         {
             const unsigned char *name = data + (length >= 5 ? 4 : 0);
             const unsigned char *end = length >= 5 ? memchr(name, 0, length - 4) : NULL;
@@ -268,7 +302,13 @@ static int read_tags(SwlSwc *library, size_t size, char *error, size_t capacity)
             library->blocks[library->block_count++] = block;
             break;
         }
-        default: return swl_fail(error, capacity, "SWC cannot link timeline or character assets");
+        default:
+            if (!swl_wire_resource(record.code) || length < 2)
+            {
+                return swl_fail(error, capacity, "unsupported SWC resource or root timeline tag");
+            }
+            library->has_resources = 1;
+            break;
         }
     }
     if (!ended || offset != size || !as3 || !library->block_count)
@@ -313,6 +353,10 @@ int swl_read_swc(const unsigned char *data, size_t size, SwlSwc *output, char *e
     if (!ok)
     {
         swl_dispose_swc(output);
+    }
+    else
+    {
+        output->storage_size = body_size;
     }
     return ok;
 }

@@ -28,6 +28,17 @@ An optional final argument supplies `StaticCell.swc` built for the
 The runner compiles [NativeCells](project/swc/NativeCells.as3) into `Cells.swf`
 for the same socket/TCP exchange test. Generated images stay in the output directory.
 
+## Native inheritance and embedded Flex art
+
+`./build-swc-art.sh OUTPUT_DIR` builds `Tile.swc` with the same Flex and
+Player 9 setup. A [source generator](make_swc_art.py) emits the two-frame
+sprite; [Panel](project/swc-art/art/Panel.as) embeds it with Flex.
+The [native project](../../../../ide/dis/examples/as3-inheritance/README.md)
+links that archive beside the code SWC and an authored timeline with
+overlapping IDs. It checks virtual dispatch, inherited fields and frame
+methods, relocated pixels, a source breakpoint in the override, Loader
+and a call to StyxRPC through an inherited method.
+
 ## Document class and domain fixtures
 
 Apache Flex 4.16.1 built these original SWF 9 files. [Main.as](demo/Main.as)

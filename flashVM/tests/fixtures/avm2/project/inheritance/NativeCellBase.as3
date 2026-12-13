@@ -1,0 +1,17 @@
+// Copyright (c) 2026 bhgv
+// EN: Expose the paired live-cell exchange as an inherited instance method.
+// RU: Предоставить обмен живыми ячейками через унаследованный метод.
+package demo
+{
+    import bridge.startCells;
+
+    public class NativeCellBase extends flash.display.MovieClip
+    {
+        // EN: Start the library worker and return its numeric status.
+        // RU: Запустить поток библиотеки и вернуть числовой статус.
+        public function runCells():Number
+        {
+            return startCells();
+        }
+    }
+}

@@ -46,15 +46,27 @@ static int problem(FirSourceDiagnostic *diagnostic, char *error, size_t capacity
  * RU: Сверить ссылку на член, число аргументов и использование результата.
  * Цепочка принадлежит проверенному FIR. Вернуть ошибку или NULL. */
 static const char *check_member(const FirModule *module, const FirInstruction *ins,
-    const FirAbcClassSource *declarations)
+    const FirAbcClassSource *declarations, FirAbcDisplayBase base)
 {
     const FirOp op = ins->op;
-    if (op != O_ABC_METHOD && op != O_ABC_BOUND &&
-        ((op != O_ABC_GET && op != O_ABC_SET && op != O_ABC_INVOKE) || fir_abc_member(ins->text)))
+    if (op != O_ABC_METHOD && op != O_ABC_BOUND && op != O_ABC_GET &&
+        op != O_ABC_SET && op != O_ABC_INVOKE)
     {
         return NULL;
     }
+    const FirAbcMember *native = fir_abc_member(ins->text);
+    if (native && op != O_ABC_METHOD && op != O_ABC_BOUND)
+    {
+        const unsigned operation = op == O_ABC_GET ? FIR_ABC_READ :
+            op == O_ABC_SET ? FIR_ABC_WRITE : FIR_ABC_INVOKE;
+        return fir_abc_allows(native, base, operation) ? NULL :
+            "AS3 document member is unavailable on the declared base";
+    }
     const FirAbcClassMember *member = fir_abc_class_member(declarations, ins->text);
+    if (!member)
+    {
+        member = fir_abc_inherited_member(declarations, ins->text);
+    }
     if (!member)
     {
         return "missing AS3 document member";
@@ -106,7 +118,7 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
             continue;
         }
         fir_source_line(module, ins, &line);
-        const char *reason = check_member(module, ins, declarations);
+        const char *reason = check_member(module, ins, declarations, unit->base);
         if (reason)
         {
             return problem(diagnostic, error, capacity, line, NULL, reason, ins->text);

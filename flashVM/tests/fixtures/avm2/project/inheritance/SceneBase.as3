@@ -1,0 +1,50 @@
+// Copyright (c) 2026 bhgv
+// EN: Supply inherited Number fields, a virtual method and a frame callback.
+// RU: Предоставить унаследованные поля Number, виртуальный и кадровый методы.
+package scene
+{
+    public class SceneBase extends flash.display.MovieClip
+    {
+        private var adjustment:Number = 7;
+        public var counter:Number = 1;
+        public var fee:Number = 1;
+        public var uninitialized:Number;
+
+
+        // EN: Set the counter before a subclass receives its document instance.
+        // RU: Установить счётчик до передачи экземпляра производному классу.
+        public function SceneBase()
+        {
+            this.counter = 48;
+        }
+
+
+        // EN: Return the baseline difference for quantity and discount.
+        // RU: Вернуть исходную разность количества и скидки.
+        public function price(quantity:Number, discount:Number):Number
+        {
+            return quantity - discount;
+        }
+
+
+        // EN: Check the default Number slot and use the receiver's price method.
+        // RU: Проверить поле Number по умолчанию и вызвать метод цены экземпляра.
+        public function offset(quantity:Number, discount:Number):Number
+        {
+            if (this.uninitialized == this.uninitialized)
+            {
+                return 0;
+            }
+            return this.price(quantity, discount) + this.fee + this.adjustment - 8;
+        }
+
+
+        // EN: Advance the retained counter and trace it at the second frame.
+        // RU: Увеличить сохранённый счётчик и вывести его на втором кадре.
+        public function secondFrame():void
+        {
+            this.counter = this.counter + 5;
+            trace(this.counter);
+        }
+    }
+}

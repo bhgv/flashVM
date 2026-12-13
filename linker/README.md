@@ -1,10 +1,10 @@
-# SWL linker 0.3.22
+# SWL linker 0.3.23
 
 [Package one ABC as a SWF 9 movie](swl_abc.md).
 
 [Package ABC blocks as SWF 9](swl_link_abc_movie.md) to emit an FWS or CWS with a document class.
 [Link ABC with a SWLP1 timeline](swl_link_abc_scene.md) for a document with authored frames and assets.
-[Read a SWC code library](swl_read_swc.md) for linking with authored ABC.
+[Read a SWC library](swl_read_swc.md) and [link its code and assets into SWF 9](swl_link_swc_project.md).
 
 Working independent C99 component. FIR compiles into `.swo`; SWL combines objects
 and `.swa` libraries into SWF8. SWL writes CWS with zlib compression by default.

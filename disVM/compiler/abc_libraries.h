@@ -11,7 +11,7 @@
 typedef struct
 {
     SwlSwc items[DVM_AS3_MAX_UNITS - 1U]; /* Owned libraries in snapshot order. */
-    size_t count, blocks;
+    size_t count;                       /* Initialized libraries. / Число библиотек. */
     FirAbcSourceUnit *providers;         /* Reused declarations for one consumer. */
 } DvmAbcLibraries;
 

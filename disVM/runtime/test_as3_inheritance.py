@@ -1,0 +1,89 @@
+# Copyright (c) 2026 bhgv
+# EN: Verify the native IDE worker's inherited AS3 project and relocated SWC symbols.
+# RU: Проверить наследование AS3 и перенумерацию SWC в штатном потоке сборки.
+import argparse
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import zlib
+
+
+# EN: Read the root SWF records from the counted, compressed project image.
+# RU: Прочитать корневые теги из сжатого образа проекта.
+def tags(path):
+    movie = path.read_bytes()
+    if movie[:4] != b"CWS\x09":
+        raise RuntimeError(f"expected SWF 9 in {path.name}")
+    body = zlib.decompress(movie[8:])
+    offset = (5 + 4 * (body[0] >> 3) + 7) // 8 + 4
+    while offset < len(body):
+        header, = struct.unpack_from("<H", body, offset)
+        offset += 2
+        code = header >> 6
+        length = header & 63
+        if length == 63:
+            length, = struct.unpack_from("<I", body, offset)
+            offset += 4
+        yield code, body[offset:offset + length]
+        offset += length
+
+
+# EN: Assert that art bindings use IDs distinct from the original authoring plan.
+# RU: Проверить, что привязки ресурсов используют ID вне авторского плана.
+def check_symbols(movie):
+    targets = {}
+    sprites = set()
+    for code, payload in tags(movie):
+        if code == 39:
+            sprites.add(struct.unpack_from("<H", payload)[0])
+        elif code == 76:
+            count, = struct.unpack_from("<H", payload)
+            at = 2
+            for _ in range(count):
+                ident, = struct.unpack_from("<H", payload, at)
+                end = payload.index(0, at + 2)
+                targets[payload[at + 2:end]] = ident
+                at = end + 1
+    tile = targets.get(b"art.Panel_Tile")
+    if tile is None or tile in (0, 1, 2) or tile not in sprites or 2 not in sprites:
+        raise RuntimeError("linked Flex sprite collides with authored character IDs")
+
+
+# EN: Use a new directory so results cannot come from an older test run.
+# RU: Использовать новый каталог, чтобы исключить старые результаты.
+def main():
+    parser = argparse.ArgumentParser()
+    for name in ("runtime", "sources", "price", "art", "cells", "output"):
+        parser.add_argument(name, type=lambda path: Path(path).resolve())
+    parser.add_argument("--no-jit", action="store_true")
+    args = parser.parse_args()
+    args.output.mkdir()
+    paths = {
+        "/project/InheritedDocument.as3": args.sources / "inheritance/InheritedDocument.as3",
+        "/project/scene/ScenePrices.as3": args.sources / "inheritance/ScenePrices.as3",
+        "/project/scene/SceneBase.as3": args.sources / "inheritance/SceneBase.as3",
+        "/project/shop/Quote.as3": args.sources / "swc/SwcQuote.as3",
+    }
+    for source in (*paths.values(), args.sources / "StatefulDocument.swlp",
+                   args.sources / "inheritance/NativeCellBase.as3", args.sources / "inheritance/NativeCellEntry.as3"):
+        shutil.copyfile(source, args.output / source.name)
+    shutil.copyfile(args.price, args.output / "StatefulLibrary.swc")
+    shutil.copyfile(args.art, args.output / "Tile.swc")
+    shutil.copyfile(args.cells, args.output / "StaticCell.swc")
+    command = [str(args.runtime), "--native-spawn", "--no-jit" if args.no_jit else "--jit",
+               str(args.runtime.parent / "as3-inheritance.dis")]
+    result = subprocess.run(command, cwd=args.output, text=True, capture_output=True, timeout=60,
+                            env=dict(os.environ, TMPDIR=str(args.output / "unavailable")))
+    if result.returncode or "PASS native AS3 inheritance and SWC resources" not in result.stdout:
+        raise RuntimeError(result.stdout + result.stderr)
+    expected = ["ABC1"] + [path.encode().hex() + " " + source.read_bytes().hex() for path, source in paths.items()]
+    if (args.output / "Inherited-debug.sources").read_text(encoding="ascii").splitlines() != expected:
+        raise RuntimeError("source index lost an authored class or included binary library bytes")
+    check_symbols(args.output / "Inherited-labeled.swf")
+    print(result.stdout.strip())
+
+
+if __name__ == "__main__":
+    main()

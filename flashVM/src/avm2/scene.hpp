@@ -9,6 +9,9 @@
 namespace fvm_avm2
 {
 
+/* EN: Test whether this binding's tag has been reached by frame registration.
+ * RU: Проверить, достигла ли регистрация кадров тега привязки символа. */
+bool symbol_visible(const FVM_AVM2Movie &movie, const Class &klass);
 
 /* [GC:] EN: Materialize and construct this parent frame's current authored children.
  * RU: Подготовить и вызвать конструкторы авторских потомков текущего кадра parent. */

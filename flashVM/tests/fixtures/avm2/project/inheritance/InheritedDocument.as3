@@ -1,0 +1,38 @@
+// Copyright (c) 2026 bhgv
+// EN: Build a native document from authored ancestors and imported libraries.
+// RU: Собрать нативный документ с авторскими базами и импортом библиотек.
+package demo
+{
+    import scene.ScenePrices;
+    import art.assetScore;
+
+    public final class InheritedDocument extends ScenePrices
+    {
+        private var adjustment:Number = 100;
+        public var extra:Number = 100;
+
+
+        // EN: Draw from an inherited quote and schedule the named-scene callback.
+        // RU: Нарисовать результат унаследованного расчёта и вызвать кадровый метод в сцене.
+        public function InheritedDocument()
+        {
+            super();
+            this.x = this.offset(2, 3) + this.extra - this.adjustment + assetScore() - 2;
+            this.y = 6;
+            this.graphics.beginFill(0x20c060);
+            this.graphics.drawRect(0, 0, 16, 8);
+            this.graphics.endFill();
+            if (this.totalFrames > 1)
+            {
+                this.addFrameScript(1, this.secondFrame);
+                this.gotoAndStop("second", "Result");
+            }
+            else
+            {
+                this.gotoAndStop(1);
+            }
+            trace(this.x);
+            trace(this.totalFrames);
+        }
+    }
+}

@@ -115,6 +115,7 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
     klass.hierarchy_depth = 0;
     klass.linking = false;
     klass.symbol = klass.symbol_frame = 0;
+    klass.symbol_blocks = 0;
     klass.static_init = block.base + initializer;
     klass.instance_init = block.base + instance.initializer;
     klass.base_class = FVM_AVM2_NO_CLASS;
@@ -365,6 +366,7 @@ FVM_Result link_symbols(Linker &linker, const fvm_detail::vector<FVM_AVM2SymbolS
         }
         klass.symbol = symbol.id;
         klass.symbol_frame = symbol.frame;
+        klass.symbol_blocks = symbol.blocks;
         movie.symbols[symbol.id] = match->second;
         if (!symbol.id)
         {

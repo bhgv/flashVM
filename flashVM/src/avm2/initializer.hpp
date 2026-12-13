@@ -287,6 +287,7 @@ struct Class
     bool public_name;                                   /* A public definition accessible by runtime spelling. */
     unsigned int symbol;                               /* SWF character ID, zero for the document. */
     unsigned int symbol_frame;                         /* First linked frame, zero without linkage. */
+    size_t symbol_blocks;                              /* ABC blocks preceding the binding tag. */
     MemberLayout instance;                             /* Own instance fields and methods. */
     MemberLayout statics;                              /* Fields and methods on the exact class object. */
     fvm_detail::map<size_t, unsigned char> interfaces;   /* All direct and inherited interface indices. */

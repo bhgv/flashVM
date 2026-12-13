@@ -400,21 +400,24 @@ PRODUCTIONS
   /* EN: Route a visibility-qualified declaration to the slot or function parser.
    * RU: Разобрать поле или функцию с указанной видимостью. */
   AbcClassMember =
-    (. int private_member = 0; .)
+    (. int private_member = 0, override_member = 0; .)
+    [ IF(AbcWordAhead("override")) ident (. override_member = 1; .) ]
     ( "public" | AbcWord<"private"> (. private_member = 1; .) )
-    ( AbcMemberFunction<private_member> | AbcMemberSlot<private_member> )
+    [ IF(!override_member && AbcWordAhead("override")) ident (. override_member = 1; .) ]
+    ( AbcMemberFunction<private_member, override_member>
+      | AbcMemberSlot<private_member, override_member> )
   .
 
   /* EN: Stage each member's local bindings and verify its own return paths.
    * An authored constructor matches the class name and takes no formals.
    * RU: Подготовить локальные привязки и проверить возврат каждого метода.
    * Явный конструктор одноимёнен классу и не принимает параметров. */
-  AbcMemberFunction<int private_member> =
+  AbcMemberFunction<int private_member, int override_member> =
     (. char name[FIR_TEXT] = ""; int constructor; .)
     "function" AbcPart<name>
     (.
         constructor = source_project_is_constructor(name);
-        source_class_begin(name, constructor, private_member, source_mark());
+        source_class_begin(name, constructor, private_member, override_member, source_mark());
     .)
     (
         IF(constructor) "(" ")" "{"
@@ -430,9 +433,17 @@ PRODUCTIONS
 
   /* EN: Record a Number trait and its optional signed numeric default.
    * RU: Сохранить поле Number и необязательное числовое значение со знаком. */
-  AbcMemberSlot<int private_member> =
+  AbcMemberSlot<int private_member, int override_member> =
     (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; int negative = 0; .)
-    "var" AbcPart<name> (. slot = source_class_slot(name, private_member, source_mark()); .)
+    "var" AbcPart<name>
+    (.
+        if (override_member)
+        {
+            SourceMark at = source_mark();
+            source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "override requires a method");
+        }
+        slot = source_class_slot(name, private_member, source_mark());
+    .)
     ":" ident (. capture(); source_project_number(source_annotation(), source_mark()); .)
     [
         "=" [ "+" | "-" (. negative = 1; .) ]

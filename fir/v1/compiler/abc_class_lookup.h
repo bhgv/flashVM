@@ -31,4 +31,22 @@ static inline const FirAbcClassMember *fir_abc_class_member(const FirAbcClassSou
     }
     return NULL;
 }
+
+
+/* EN: Find a public inherited trait using the linked source hierarchy.
+ * RU: Найти публичный унаследованный член в связанной цепочке исходников. */
+static inline const FirAbcClassMember *fir_abc_inherited_member(const FirAbcClassSource *source, const char *name)
+{
+    const FirAbcClassSource *ancestor = source ? source->parent : NULL;
+    for (unsigned depth = 0; ancestor && depth < 32U && fir_abc_class_table(ancestor); ++depth)
+    {
+        const FirAbcClassMember *member = fir_abc_class_member(ancestor, name);
+        if (member && !member->private_member)
+        {
+            return member;
+        }
+        ancestor = ancestor->parent;
+    }
+    return NULL;
+}
 #endif

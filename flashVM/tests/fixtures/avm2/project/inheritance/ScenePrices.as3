@@ -1,0 +1,17 @@
+// Copyright (c) 2026 bhgv
+// EN: Override a base method while retaining the original receiver and fields.
+// RU: Переопределить метод базы, сохранив получателя и его поля.
+package scene
+{
+    import shop.quote;
+
+    public class ScenePrices extends SceneBase
+    {
+        // EN: Return the linked package quote for quantity and discount.
+        // RU: Получить цену за количество со скидкой из связанного пакета.
+        override public function price(quantity:Number, discount:Number):Number
+        {
+            return quote(quantity, discount);
+        }
+    }
+}

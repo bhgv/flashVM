@@ -117,6 +117,8 @@ Type core_class_type(GlobalNative id)
         return RegExpType;
     case NativeFunction:
         return FunctionType;
+    case NativeClass:
+        return ClassType;
     default:
         return error_type(id);
     }

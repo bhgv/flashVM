@@ -167,7 +167,7 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
     {
         return FVM_ERROR;
     }
-    const unsigned long symbol = klass.symbol_frame <= script_.movie.registered_frame ? klass.symbol : 0;
+    const unsigned long symbol = symbol_visible(script_.movie, klass) ? klass.symbol : 0;
     FVM_Object *instance = 0;
     const bool ordinary = klass.base == NativeObject;
     FVM_Result result = ordinary ? fvm_object_create(script_.context, &instance) :

@@ -6,14 +6,35 @@
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "instance.hpp"
+#include "domain_resource.hpp"
 #include "class_layout.hpp"
 #include "../core/numeric_words.hpp"
+#include "../core/runtime.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/standard.h"
 #include <limits>
 
 namespace fvm_avm2
 {
+
+/* [GC:] EN: Test a borrowed class identity in its own live movie domain.
+ * RU: Проверить заимствованный объект класса в его живом домене фильма. */
+static bool class_value(FVM_Context *context, const FVM_Value &value)
+{
+    FVM_Object *object = value.type == FVM_VALUE_OBJECT ? value.object : 0;
+    if (!object || object->owner != context)
+    {
+        return false;
+    }
+    if (builtin_class_id(context, value) != NoNative || installed_extension_class(context, object) != NoNative)
+    {
+        return true;
+    }
+    const FVM_AVM2Movie *domain = object->resource_kind == FVM_RESOURCE_AVM2_CLASS &&
+        object->resource_result.type == FVM_VALUE_OBJECT ?
+        fvm_avm2_domain_plan(object->resource_result.object) : 0;
+    return domain && class_index(*domain, value) != FVM_AVM2_NO_CLASS;
+}
 
 
 /* EN/RU: See types.hpp. / См. types.hpp. */
@@ -62,6 +83,7 @@ void default_value(Type type, FVM_Value &out)
     case TaskResultType:
     case RefType:
     case FunctionType:
+    case ClassType:
     case DisplayObjectType:
     case DisplayContainerType:
     case ShapeType:
@@ -128,6 +150,8 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
         return value.type == FVM_VALUE_NUMBER && value.number == static_cast<double>(fvm_numeric_word(value.number));
     case ClassInstanceType:
         return matches_instance_type(movie, instance(movie, value).index, klass);
+    case ClassType:
+        return class_value(movie.owner, value);
     case FunctionType:
     case DateType:
     case RegExpType:
@@ -197,6 +221,13 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
             value.type = FVM_VALUE_NULL;
         }
         return FVM_OK;
+    case ClassType:
+        if (value.type == FVM_VALUE_UNDEFINED || value.type == FVM_VALUE_NULL)
+        {
+            default_value(type, value);
+            return FVM_OK;
+        }
+        return class_value(context, value) ? FVM_OK : FVM_ERROR;
     case BitmapFilterType:
     case BlurFilterType:
     case ColorMatrixFilterType:

@@ -16,7 +16,8 @@ typedef enum
 {
     FIR_ABC_NO_BASE,    /* Script or package function. / Скрипт или функция. */
     FIR_ABC_SPRITE,     /* flash.display.Sprite */
-    FIR_ABC_MOVIECLIP   /* flash.display.MovieClip */
+    FIR_ABC_MOVIECLIP,  /* flash.display.MovieClip */
+    FIR_ABC_AUTHORED_BASE /* Superclass awaits project binding. / База из исходников. */
 } FirAbcDisplayBase;
 
 
@@ -43,6 +44,7 @@ typedef struct
     unsigned count;                          /* Initialized prefix of imports. */
     unsigned optional_parameters;             /* Trailing defaults of an external Number function. */
     int variadic;                             /* External function accepts additional arguments. */
+    FirAbcImport superclass;                  /* Authored superclass QName and source location. */
 } FirAbcSourceUnit;
 
 

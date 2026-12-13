@@ -20,13 +20,15 @@ length, CRC and the FWS or CWS body are checked before reading ABC 46.16
 declarations. The reader retains lazy DoABC blocks in movie order. An
 isolated root class with `ExcludeClass` metadata and a matching
 zero-character SymbolClass mapping belongs to the archive wrapper.
-The linked project supplies the timeline and root class. SWCs containing
-display assets, active timeline tags or eager DoABC fail with a diagnostic.
+The linked project supplies the timeline and root class. The reader retains
+supported dictionary records and reports their presence in `has_resources`.
+The [project linker](swl_link_swc_project.md) remaps their references for the
+output movie. Unsupported resource records, active root timeline tags and
+eager DoABC report a diagnostic.
 
 The archive reader uses the pinned zlib MiniZip sources and works entirely
 in memory. Calls with independent outputs can run concurrently. The library
 owns the decoded bytes and all views into them until
 [swl_dispose_swc](swl_dispose_swc.md). Movie loading performs full ABC
-verification. Link the blocks followed by the project's entry with
-[swl_link_abc_movie](swl_link_abc_movie.md) or
-[swl_link_abc_scene](swl_link_abc_scene.md).
+verification. Link opened libraries and the project's entry with
+[swl_link_swc_project](swl_link_swc_project.md).

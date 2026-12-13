@@ -95,6 +95,7 @@ static FirAbcClassMember *declare(const char *name, int private_member, SourceMa
     memset(member, 0, sizeof(*member));
     strcpy(member->name, name);
     member->private_member = private_member;
+    member->line = (unsigned)at.line;
     return member;
 }
 
@@ -112,8 +113,13 @@ FirAbcClassMember *source_class_slot(const char *name, int private_member, Sourc
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_class_begin(const char *name, int constructor, int private_member, SourceMark at)
+void source_class_begin(const char *name, int constructor, int private_member, int override_member, SourceMark at)
 {
+    if (override_member && (constructor || private_member))
+    {
+        reject(at, "override requires a public AS3 instance method");
+        return;
+    }
     if (constructor)
     {
         if (constructor_seen || private_member)
@@ -134,6 +140,7 @@ void source_class_begin(const char *name, int constructor, int private_member, S
         {
             return;
         }
+        method->override_member = override_member;
     }
     FILE *body = fir_temporary();
     if (!body)

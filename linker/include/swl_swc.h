@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Inspect and link an in-memory code library built for Flash Player 9.
- * RU: Читать и связывать библиотеку кода Flash Player 9 из памяти.
+ * EN: Inspect and link an in-memory library built for Flash Player 9.
+ * RU: Читать и связывать библиотеку Flash Player 9 из памяти.
  */
 #ifndef SWL_SWC_H
 #define SWL_SWC_H
@@ -29,16 +29,18 @@ typedef struct
 typedef struct
 {
     unsigned char *storage;         /* Owned decoded SWF body. / Тело SWF. */
+    size_t storage_size;             /* Decoded bytes in storage. / Длина тела. */
     SwlAbcBlock *blocks;             /* Lazy blocks in original order. */
     size_t block_count;
     SwlSwcDefinition *definitions;  /* Public definitions in script order. */
     size_t definition_count;
+    int has_resources;               /* Retained dictionary tags or symbol bindings. */
 } SwlSwc;
 
-/* EN: Read a borrowed ZIP with one code-only Player 9 library.swf. Initialize
+/* EN: Read a borrowed ZIP with one Player 9 library.swf. Initialize
  * an empty output; on failure it stays empty and error may receive a message.
  * No disk I/O. See ../swl_read_swc.md.
- * RU: Прочитать ZIP с единственным library.swf для Player 9 без ресурсов.
+ * RU: Прочитать ZIP с единственным library.swf для Player 9.
  * Принять пустой output. При ошибке он пуст, в error возможна диагностика.
  * Файлы не открываются. См. ../swl_read_swc.ru.md. */
 int swl_read_swc(const unsigned char *data, size_t size, SwlSwc *output, char *error, size_t capacity);
@@ -46,6 +48,24 @@ int swl_read_swc(const unsigned char *data, size_t size, SwlSwc *output, char *e
 /* EN: Release owned storage and zero the object. See ../swl_dispose_swc.md.
  * RU: Освободить память и обнулить объект. См. ../swl_dispose_swc.ru.md. */
 void swl_dispose_swc(SwlSwc *library);
+
+/* EN: Borrow source and library inputs for a linked SWF 9 project.
+ * RU: Заимствовать исходный код и библиотеки проекта SWF 9. */
+typedef struct
+{
+    const SwlAbcBlock *blocks;       /* Authored ABC blocks in caller link order. */
+    size_t block_count;              /* Number of authored blocks. / Число блоков. */
+    const SwlSwc *libraries;         /* Open SWCs to prepend, in project order. */
+    size_t library_count;            /* Number of initialized SWCs. / Число SWC. */
+    const char *document_class;      /* Optional root class QName. / Класс корня. */
+    const void *scene;               /* Optional counted SWLP1 timeline. / План. */
+    size_t scene_size;               /* Exact scene plan length. / Длина плана. */
+} SwlAbcProject;
+
+/* EN: Link library ABC and relocate shared dictionary IDs. Borrow all sources.
+ * RU: Связать ABC библиотек и перенумеровать символы. Входы заимствуются. */
+int swl_link_swc_project(const SwlOptions *options, const SwlAbcProject *project, int compressed,
+    SwlWriter writer, void *user, char *error, size_t capacity);
 
 #ifdef __cplusplus
 }

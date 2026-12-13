@@ -118,7 +118,8 @@ enum GlobalNative
     NativeColorTransform,      /* flash.geom.ColorTransform. */
     NativeTransform,           /* flash.geom.Transform. */
     NativeTask,                /* Runtime identity of an Async worker task. */
-    NativeTaskResult           /* Runtime identity of a completed worker result. */
+    NativeTaskResult,          /* Runtime identity of a completed worker result. */
+    NativeClass                /* Global Class type token. */
 };
 
 

@@ -17,17 +17,21 @@ typedef struct
     int private_member;       /* Class-private namespace. / Пространство private. */
     int has_default;          /* Explicit slot value. / Явное значение поля. */
     double default_number;    /* Default Number when supplied. / Начальное Number. */
+    int override_member;      /* Explicit override of a public instance method. */
+    unsigned line;            /* Physical declaration line for link diagnostics. */
 } FirAbcClassMember;
 
 
 /* EN: Copy declarations and own their staged streams until link or disposal.
  * RU: Хранить копии деклараций и их потоки до связывания или очистки. */
-typedef struct
+typedef struct FirAbcClassSource
 {
     FILE *constructor;          /* Owned explicit constructor or NULL. */
     FirAbcClassMember *members; /* Owned members in declaration order. */
     size_t count;               /* Initialized prefix. / Число членов. */
     size_t capacity;            /* Reserved elements. / Число выделенных элементов. */
+    const char *qualified_name; /* Borrowed QName from this source unit's metadata. */
+    const struct FirAbcClassSource *parent; /* Borrowed, linked authored superclass. */
 } FirAbcClassSource;
 
 

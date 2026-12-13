@@ -1,0 +1,16 @@
+// Copyright (c) 2026 bhgv
+// EN: Run the paired exchange from the native compiler's entry class.
+// RU: Запустить парный обмен из класса, собранного нативным компилятором.
+package demo
+{
+    public final class NativeCellEntry extends NativeCellBase
+    {
+        // EN: Initialize the base and trace its live-cell exchange result.
+        // RU: Инициализировать базу и вывести результат обмена ячейками.
+        public function NativeCellEntry()
+        {
+            super();
+            trace(this.runCells());
+        }
+    }
+}

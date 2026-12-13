@@ -9,6 +9,7 @@
 #define FIR_ABC_LIMIT (2U * 1024U * 1024U) /* Bound each output buffer. / Лимит буфера. */
 #define FIR_ABC_TRACE_INDEX 1U            /* QName of the built-in trace. / QName функции trace. */
 #define FIR_ABC_DISPLAY_DEPTH 7U          /* Built-in ancestry through MovieClip. / Предки MovieClip. */
+#define FIR_ABC_CLASS_SCOPES 32U          /* Runtime class scope budget. / Бюджет областей класса. */
 
 
 /* EN: Owned growable octet buffer with sticky allocation failure.
@@ -81,7 +82,7 @@ typedef struct
     unsigned space_count; /* Number of package namespaces. / Число пространств. */
     unsigned name_count;  /* Number of QNames. / Число имён. */
     unsigned exported;    /* Exported QName or zero for a script. / Имя экспорта. */
-    unsigned class_scopes[FIR_ABC_DISPLAY_DEPTH]; /* Ancestor QNames in scope order. / Имена предков. */
+    unsigned class_scopes[FIR_ABC_CLASS_SCOPES]; /* Ancestor QNames in scope order. / Имена предков. */
     unsigned class_scope_count;  /* Ancestor prefix for a document. / Число предков документа. */
     FirAbcDisplayBase base;       /* Native superclass of this document. / Нативная база документа. */
     int final_class;             /* Final instance flag. / Флаг final. */
@@ -149,7 +150,7 @@ unsigned fir_abc_private_space(FirAbcProgram *program, const char *name);
 
 /* EN: Return the authored member QName index or zero for an unknown name.
  * RU: Вернуть индекс QName авторского члена или ноль для неизвестного имени. */
-unsigned fir_abc_member_index(const FirAbcProgram *program, const char *name);
+unsigned fir_abc_member_index(FirAbcProgram *program, const char *name);
 
 
 /* EN: Append a body using the supplied method index, stack/local limits, outer
@@ -162,7 +163,7 @@ void fir_abc_body(FirAbcBuffer *file, unsigned method, unsigned stack, unsigned 
 
 /* EN: Prepare ancestor QNames for the checked native display base.
  * RU: Подготовить полные имена предков проверенной нативной базы сцены. */
-void fir_abc_class_names(FirAbcProgram *program);
+int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source);
 
 
 /* EN: Append class/instance/script records and bodies for the lowered constructor.

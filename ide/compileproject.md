@@ -2,8 +2,8 @@
 
 [Русский](compileproject.ru.md) · [Module](../disVM/module/fircompiler.m) · [Compiler service](COMPILER-SERVICE.md#as3-projects)
 
-The native Dis module compiles an AS3 script or document class and its
-imported package functions from copied editor snapshots.
+The native Dis module compiles an AS3 script or document class, its authored
+display superclasses and imported package functions from copied editor snapshots.
 
 `compileproject(optimize, debug, source, path, files)` borrows the
 entry bytes, its logical path and the array of `(path, bytes)` library
@@ -17,12 +17,12 @@ entry supplies the SWF 9 timeline. The debug index contains the executable
 source snapshots. A malformed scene plan reports that plan's logical path.
 [SWLP1 and ABC](../linker/swl_link_abc_scene.md)
 
-Named `.swc` snapshots can contain code libraries built for Player 9. Pass
+Named `.swc` snapshots can contain code and resources built for Player 9. Pass
 an archive up to 4 MiB as one tuple in `files`. The compiler checks imports
 of `Number` package functions against required, optional and rest parameters
-and links their lazy blocks.
+and links their lazy blocks and supported resources.
 The aggregate budget for named input snapshots is 8 MiB.
-[SWC reader](../linker/swl_read_swc.md)
+[SWC link profile](../linker/swl_link_swc_project.md)
 
 The returned tuple uses the same stage, artifact, debug, diagnostic
 and source coordinates as `compile`. A successful debug result carries

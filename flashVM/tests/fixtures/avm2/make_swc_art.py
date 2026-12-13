@@ -1,0 +1,78 @@
+# Copyright (c) 2026 bhgv
+# EN: Author a two-frame sprite with a lossless bitmap fill as Flex Embed input.
+# RU: Собрать двухкадровый спрайт с растровой заливкой для Flex Embed.
+from pathlib import Path
+import struct
+import sys
+import zlib
+
+
+# EN: Pack SWF's most-significant-bit-first fields, padding the last byte.
+# RU: Упаковать битовые поля SWF от старшего бита с дополнением последнего байта.
+def bits(fields):
+    data = "".join(f"{value & ((1 << width) - 1):0{width}b}" for value, width in fields if width)
+    data += "0" * (-len(data) % 8)
+    return int(data or "0", 2).to_bytes(len(data) // 8, "big")
+
+
+# EN: Encode one standard short or long SWF record with its exact payload.
+# RU: Записать короткую или длинную запись SWF с точной длиной данных.
+def tag(code, payload=b""):
+    length = len(payload)
+    header = struct.pack("<H", (code << 6) | min(length, 63))
+    return header + (struct.pack("<I", length) if length >= 63 else b"") + payload
+
+
+# EN: Encode a bounding rectangle with origin zero and twip extents.
+# RU: Записать прямоугольник с нулевым началом и размерами в твипах.
+def rect(width, height):
+    width *= 20
+    height *= 20
+    count = max(width, height).bit_length() + 1
+    return bits(((count, 5), (0, count), (width, count), (0, count), (height, count)))
+
+
+# EN: Encode one horizontal placement or a bitmap pixel-to-twip transform.
+# RU: Записать перенос по горизонтали или преобразование пикселей растра в твипы.
+def matrix(x, bitmap=False):
+    scale = ((1, 1), (22, 5), (20 << 16, 22), (20 << 16, 22)) if bitmap else ((0, 1),)
+    delta = 20 * x
+    width = delta.bit_length() + 1
+    return bits((*scale, (0, 1), (width, 5), (delta, width), (0, width)))
+
+
+# EN: Encode one clipped bitmap fill and the edges of its rectangle.
+# RU: Закодировать обрезанную растровую заливку и рёбра прямоугольника.
+def shape(width, height, image):
+    path = [(1, 4), (0, 4), (0, 1), (3, 5), (1, 5), (0, 1), (0, 1), (1, 1)]
+    for delta, vertical in ((width, 0), (height, 1), (-width, 0), (-height, 1)):
+        delta *= 20
+        limit = max(2, abs(delta).bit_length() + 1)
+        path.extend(((1, 1), (1, 1), (limit - 2, 4), (0, 1), (vertical, 1), (delta, limit)))
+    path.append((0, 6))
+    return struct.pack("<H", 1) + rect(width, height) + bytes((1, 0x41)) + \
+        struct.pack("<H", image) + matrix(0, bitmap=True) + b"\0" + bits(path)
+
+
+# EN: Emit the source asset movie with intentionally overlapping IDs 1 and 2.
+# RU: Выпустить фильм ресурсов с намеренно совпадающими ID 1 и 2.
+def main(output):
+    width, height, image_id = 9, 4, 3
+    pixels = bytes((255, 0x80, 0xe1, 0x00)) * (width * height)
+    lossless = struct.pack("<HBHH", image_id, 5, width, height) + zlib.compress(pixels)
+    picture = tag(36, lossless) + tag(32, shape(width, height, image_id))
+    frames = bytearray(struct.pack("<HH", 2, 2))
+    for x in (0, 5):
+        if x:
+            frames.extend(tag(28, struct.pack("<H", 1)))
+        frames.extend(tag(26, struct.pack("<BHH", 0x26, 1, 1) + matrix(x) + b"swatch\0"))
+        frames.extend(tag(1))
+    frames.extend(tag(0))
+    export = tag(56, struct.pack("<HH", 1, 2) + b"Tile\0")
+    body = rect(20, 8) + struct.pack("<HH", 24 * 256, 1) + tag(69, bytes(4)) + \
+        picture + tag(39, frames) + export + tag(1) + tag(0)
+    Path(output).write_bytes(b"FWS\x08" + struct.pack("<I", len(body) + 8) + body)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

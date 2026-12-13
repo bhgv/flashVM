@@ -49,7 +49,7 @@ FVM_Result construct_child(Script &script, FVM_Object *clip, unsigned long symbo
         return staged;
     }
     const fvm_detail::map<unsigned long, size_t>::const_iterator match = script.movie.symbols.find(symbol);
-    if (match != script.movie.symbols.end() && script.movie.classes[match->second].symbol_frame <= script.movie.registered_frame)
+    if (match != script.movie.symbols.end() && symbol_visible(script.movie, script.movie.classes[match->second]))
     {
         return construct_instance(script, clip, match->second, 0, 0, available, depth);
     }
@@ -69,6 +69,20 @@ bool fvm_avm2_scene_prepared(FVM_Object *content, unsigned long frame)
 namespace fvm_avm2
 {
 
+/* EN/RU: See scene.hpp. / См. scene.hpp. */
+bool symbol_visible(const FVM_AVM2Movie &movie, const Class &klass)
+{
+    if (!klass.symbol_frame || klass.symbol_frame <= movie.registered_frame)
+    {
+        return true;
+    }
+    if (!movie.visible)
+    {
+        return false;
+    }
+    const Entry &registered = movie.entries[movie.visible - 1];
+    return registered.frame == klass.symbol_frame && registered.block + 1U > klass.symbol_blocks;
+}
 
 /* EN/RU: See scene.hpp. / См. scene.hpp. */
 FVM_Result prepare_scene(FVM_Context *context, FVM_Object *clip)

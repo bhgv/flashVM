@@ -135,9 +135,11 @@ name functions explicitly, such as `import shop.quote;`. Calls are checked
 against the declared arity before SWL links the movie. Unrelated buffers are
 ignored. Missing imports and errors in used modules identify the affected file.
 
-Declare a public document class extending `flash.display.MovieClip` or
-`flash.display.Sprite` in a named or unnamed package. The base can be fully
-qualified or explicitly imported. A public constructor takes no parameters.
+Declare a public document class whose inheritance chain reaches
+`flash.display.MovieClip` or `flash.display.Sprite`. An authored superclass
+can be fully qualified, imported explicitly or named in the same package.
+Open its source and the other ancestors in the workspace. A public constructor
+takes no parameters.
 An omitted constructor or `super()` receives the default base call. The
 constructor can read or assign Number display properties such as `this.x`
 and draw with `this.graphics.beginFill`, `drawRect` and `endFill`.
@@ -150,7 +152,10 @@ The class can declare public and private `Number` fields and public and private
 methods. A field defaults to `NaN` or to its signed numeric literal. Methods
 take `Number` formals and return `Number` or `void`. Use `this` for member
 access and calls. The compiler resolves references after it reads the class,
-so a field or method can appear after its first use.
+so a field or method can appear after its first use. A subclass sees its
+inherited public fields and methods. A matching `override` replaces a public
+method on the original receiver, including calls made inside a base method.
+Each class keeps its own private names.
 
 Open a matching `.swlp` buffer beside the entry to include an authored timeline.
 For example, build `StatefulDocument.as3` with `StatefulDocument.swlp` open in
@@ -158,22 +163,25 @@ the same directory. The plan supplies frames, scene names, labels and display-li
 placements. An error in the plan names its editor. A build without a matching plan
 creates one frame.
 
-For a Flex code library, place `Main.swc` beside `Main.as3`. Build and Debug
+For a Flex library, place `Main.swc` beside `Main.as3`. Build and Debug
 read the sibling through the current Dis namespace. Native callers can pass
 named `.swc` snapshots to [compileproject](compileproject.md). Imports can call
 public functions with `Number` parameters and result, including defaults and rest arrays.
-The linked ABC can use its own classes and static initialization. Archive
-errors name the SWC. Import and arity errors retain the authored source position.
+The linked ABC can use its own classes and static initialization. A linked SWC
+can supply embedded sprite symbols, shapes and bitmaps. SWL keeps them distinct
+from the authored timeline's assets by remapping their character IDs.
+Archive errors name the SWC. Import and arity errors retain the authored source position.
 [SWC profile and fixture](../flashVM/tests/fixtures/avm2/README.md#flex-library-with-a-native-as3-project)
 
 Debug uses the same sources and embeds `debugfile` and `debugline`. The
 preview holds their exact text for the session, with source breakpoints and
 stepping from the constructor into instance methods and imported functions.
 SWC methods retain their original ABC debug positions when the library includes
-them. The source index holds the compiled editor snapshots. Other member types,
-authored inheritance, unopened AS3 dependencies and SWC assets remain open.
+them. The source index includes the selected superclass buffers. General AS3
+classes, other field types, constructor arguments and discovery of unopened
+source dependencies remain open.
 
-[Document source](../flashVM/tests/fixtures/avm2/project/StatefulDocument.as3) · [Timeline](../flashVM/tests/fixtures/avm2/project/StatefulDocument.swlp) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
+[Inheritance example](dis/examples/as3-inheritance/README.md) · [Timeline](../flashVM/tests/fixtures/avm2/project/StatefulDocument.swlp) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
 
 ## Build and package
 

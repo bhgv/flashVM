@@ -9,6 +9,12 @@ ABC 46.16 document. Give it the parsed constructor FIR in `entry`, the
 and `count` distinct package `providers`. The method parser reuses the
 caller-owned `entry` workspace during emission.
 
+For an authored superclass, resolve the chain and provide the effective player
+base in `unit.base` before emission. Set each class's borrowed `parent`
+and keep its source metadata alive. Emit ancestors as separate lazy blocks.
+Inheritance retains public Number fields, public methods and lexical private names.
+[Project caller](../../../disVM/compiler/abc_sources.c)
+
 `optimize` selects verified optimization with 1 or unoptimized lowering
 with 0. `source` sets the `debugfile` value for each body. NULL omits debug
 positions. The required `diagnostic` receives source errors and the optional

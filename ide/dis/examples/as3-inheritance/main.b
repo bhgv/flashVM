@@ -1,0 +1,191 @@
+# Copyright (c) 2026 bhgv
+# EN: Exercise linked native AS3 inheritance and embedded Flex art through Dis IDE's worker.
+# RU: Проверить наследование AS3 и ресурсы Flex через рабочий поток Dis IDE.
+implement InheritanceExample;
+include "sys.m";
+include "idecore.m";
+include "ideworkspace.m";
+include "idecompiler.m";
+include "fircompiler.m";
+
+InheritanceExample: module
+{
+    init: fn(); # Build the caller's copied project fixtures.
+};
+
+
+# EN: Copy the exact fixture bytes from a bounded local file.
+# RU: Скопировать точные байты ограниченного файла примера.
+read(sys: Sys, name: string): array of byte
+{
+    fd := sys->open(name, Sys->OREAD);
+    if (fd == nil) {
+        raise "fail: open " + name;
+    }
+    data := array[65536] of byte;
+    count := sys->read(fd, data, len data);
+    if (count < 1 || count == len data) {
+        raise "fail: invalid fixture length " + name;
+    }
+    return data[:count];
+}
+
+
+# EN: Write a complete result to a new file in the fixture directory.
+# RU: Записать целый результат в новый файл каталога примера.
+write(sys: Sys, name: string, data: array of byte)
+{
+    fd := sys->create(name, Sys->OWRITE|Sys->OEXCL, 8r666);
+    if (fd == nil || len data == 0 || sys->write(fd, data, len data) != len data) {
+        raise "fail: export " + name;
+    }
+}
+
+
+# EN: Execute one revision-bound Build request and read its published artifact.
+# RU: Собрать точную ревизию и получить опубликованный результат.
+build(owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request, path, text: string,
+    inputs: array of (string, array of byte), debug: int): (Idecompiler->Reply, array of byte)
+{
+    event := Idecore->Request(0, Idecore->Snapshot, 0, 0, 0, "", "", nil);
+    replies := chan of Ideworkspace->Reply;
+    pane := Ideworkspace->Request(1, Ideworkspace->Open, 0, path, text, event, 0, 0, "", 0, nil, 0, replies);
+    owner <-= pane;
+    opened := <-replies;
+    if (opened.status != Ideworkspace->Ok) {
+        raise "fail: open editor " + path;
+    }
+    target := Fircompiler->Swf9;
+    if (debug) {
+        target = Fircompiler->DebugSwf;
+    }
+    builds := chan of Idecompiler->Reply;
+    worker <-= Idecompiler->Request(1, Idecompiler->Build, opened.document, opened.core.revision,
+        Fircompiler->AS3, target, !debug, path, inputs, builds);
+    result := <-builds;
+    pane.operation = Ideworkspace->Artifact;
+    pane.document = opened.document;
+    owner <-= pane;
+    image := <-replies;
+    pane.operation = Ideworkspace->Close;
+    pane.revision = opened.core.revision;
+    pane.force = 1;
+    owner <-= pane;
+    closed := <-replies;
+    if (closed.status != Ideworkspace->Ok) {
+        raise "fail: close editor " + path;
+    }
+    return (result, image.artifact);
+}
+
+
+# EN: Require a located link error and an empty artifact for this source.
+# RU: Потребовать ошибку связывания с координатами и пустой результат.
+reject(owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request, path, body: string,
+    inputs: array of (string, array of byte), reason: string)
+{
+    (result, bytes) := build(owner, worker, path, body, inputs, 1);
+    if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
+        result.location == nil || result.location.line <= 0 || len bytes ||
+        len result.diagnostic < len reason || result.diagnostic[:len reason] != reason) {
+        raise "fail: wrong AS3 diagnostic " + result.diagnostic;
+    }
+}
+
+
+# EN: Check error paths, then build debug, optimized and authored-timeline films.
+# RU: Проверить отказы и собрать отладочный, оптимизированный и авторский фильмы.
+init()
+{
+    sys := load Sys Sys->PATH;
+    core := load Idecore Idecore->PATH;
+    workspace := load Ideworkspace Ideworkspace->PATH;
+    compiler := load Idecompiler Idecompiler->PATH;
+    if (sys == nil || core == nil || workspace == nil || compiler == nil) {
+        raise "fail: native AS3 worker unavailable";
+    }
+    owner := workspace->start(core);
+    worker := compiler->start(workspace, owner);
+    if (worker == nil) {
+        raise "fail: Fircompiler unavailable";
+    }
+
+    reject(owner, worker, "/project/MissingBase.as3",
+        "package scene {\n public class MissingBase extends Missing {} }", nil, "missing AS3 superclass source");
+    reject(owner, worker, "/project/EmptyScene.as3", "trace(1);",
+        array[] of {("/project/EmptyScene.swlp", array[0] of byte)}, "invalid scene plan");
+    reject(owner, worker, "/project/Cycle.as3", "package scene {\n public class Cycle extends Loop {} }",
+        array[] of {("/project/Loop.as3", array of byte "package scene {\n public class Loop extends Cycle {} }")},
+        "cyclic AS3 inheritance");
+    reject(owner, worker, "/project/FinalBase.as3", "package scene {\n public class FinalBase extends Closed {} }",
+        array[] of {("/project/Closed.as3", array of byte
+            "package scene { public final class Closed extends flash.display.MovieClip {} }")},
+        "cannot extend final AS3 class");
+    base := ("/project/scene/SceneBase.as3", read(sys, "SceneBase.as3"));
+    reject(owner, worker, "/project/WrongOverride.as3",
+        "package scene { public class WrongOverride extends SceneBase {\n"
+            + "public override function price(q:Number):Number { return q; } } }",
+        array[] of {base}, "invalid AS3 override");
+    reject(owner, worker, "/project/WrongTimeline.as3",
+        "package scene { public class WrongTimeline extends SpriteBase {\n"
+            + "public function WrongTimeline() { this.stop(); } } }",
+        array[] of {("/project/SpriteBase.as3", array of byte
+            "package scene { public class SpriteBase extends flash.display.Sprite {} }")},
+        "AS3 document member is unavailable");
+
+    inputs := array[] of {
+        ("/project/scene/ScenePrices.as3", read(sys, "ScenePrices.as3")), base,
+        ("/project/shop/Quote.as3", read(sys, "SwcQuote.as3")),
+        ("/project/Price.swc", read(sys, "StatefulLibrary.swc")),
+        ("/project/Art.swc", read(sys, "Tile.swc"))
+    };
+    body := string read(sys, "InheritedDocument.as3");
+    (result, image) := build(owner, worker, "/project/InheritedDocument.as3", body, inputs, 1);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug == 0) {
+        raise "fail: inherited AS3 debug build " + result.diagnostic;
+    }
+    write(sys, "Inherited-debug.swf", image);
+    write(sys, "Inherited-debug.sources", result.debug);
+    (result, image) = build(owner, worker, "/project/InheritedRelease.as3", body, inputs, 0);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: inherited AS3 release build " + result.diagnostic;
+    }
+    write(sys, "Inherited.swf", image);
+    scene := ("/project/InheritedTimeline.swlp", read(sys, "StatefulDocument.swlp"));
+    timeline := array[] of {inputs[0], inputs[1], inputs[2], inputs[3], inputs[4], scene};
+    (result, image) = build(owner, worker, "/project/InheritedTimeline.as3", body, timeline, 0);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: inherited AS3 timeline build " + result.diagnostic;
+    }
+    write(sys, "Inherited-labeled.swf", image);
+
+    (result, image) = build(owner, worker, "/project/EagerArt.as3",
+        "import art.assetScore;\ntrace(assetScore());\n", array[] of {inputs[4]}, 0);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: eager AS3 art build " + result.diagnostic;
+    }
+    write(sys, "Inherited-eager.swf", image);
+
+    cells := array[] of {
+        ("/project/demo/NativeCellBase.as3", read(sys, "NativeCellBase.as3")),
+        ("/project/StaticCell.swc", read(sys, "StaticCell.swc"))
+    };
+    (result, image) = build(owner, worker, "/project/NativeCellEntry.as3",
+        string read(sys, "NativeCellEntry.as3"), cells, 0);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: inherited AS3 StyxRPC build " + result.diagnostic;
+    }
+    write(sys, "InheritedCells.swf", image);
+
+    builds := chan of Idecompiler->Reply;
+    worker <-= Idecompiler->Request(2, Idecompiler->Shutdown, 0, 0, 0, 0, 0, "", nil, builds);
+    result = <-builds;
+    replies := chan of Ideworkspace->Reply;
+    event := Idecore->Request(0, Idecore->Snapshot, 0, 0, 0, "", "", nil);
+    owner <-= Ideworkspace->Request(2, Ideworkspace->Shutdown, 0, "", "", event, 0, 0, "", 0, nil, 1, replies);
+    closed := <-replies;
+    if (result.status != Ideworkspace->Ok || closed.status != Ideworkspace->Ok) {
+        raise "fail: shutdown inheritance test owners";
+    }
+    sys->print("PASS native AS3 inheritance and SWC resources\n");
+}

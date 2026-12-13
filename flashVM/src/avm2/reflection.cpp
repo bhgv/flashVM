@@ -40,7 +40,8 @@ struct NativeName
 
 const NativeName Names[] = {
     {NativeObject, "Object", NoNative}, {NativeArray, "Array", NativeObject},
-    {NativeFunction, "Function", NativeObject}, {NativeDate, "Date", NativeObject},
+    {NativeFunction, "Function", NativeObject}, {NativeClass, "Class", NativeObject},
+    {NativeDate, "Date", NativeObject},
     {NativeRegExp, "RegExp", NativeObject}, {NativeNumber, "Number", NativeObject},
     {NativeXml, "XML", NativeObject}, {NativeXmlList, "XMLList", NativeObject},
     {NativeInt, "int", NativeObject}, {NativeUInt, "uint", NativeObject},

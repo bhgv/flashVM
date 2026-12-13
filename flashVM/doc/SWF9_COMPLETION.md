@@ -5,39 +5,41 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2139 |
+| Stage | Work | Completion check | v0.2140 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every feature has a test built from source or a link to a specific open task. | Added a source-built Flex SWC to the native project and transport acceptance. |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | A movie with nested timelines checks seeks, labels, frame order, insertion and removal, listener priority and input against a reference trace. | The linked SWC project enters a named scene and runs the bound frame method once. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Flex and authoring-format fixtures validate pixels, audio, loading order and resource release. | The linked movie checks authored pixels and Graphics after collection. Loader runs it as a child movie. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Reference tests compare results, exceptions and side effects. Valid methods behave identically in both engines. Invalid ABC reports a load-time diagnostic. | The library exercises lazy scripts, static initialization, optional parameters and rest arguments across ABC blocks. |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | AS3 and Limbo both act as client and provider over sockets and TCP. Check tables, channels, locks, references, value transfer, cancellation and reconnection where supported. Builds without StyxRPC retain local APIs. | A native entry calls the SWC live-cell test. Socket and TCP cases cover 15 arguments, four distinct live references, cancellation and channel reopening. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | A multi-module project builds from source, runs in both modes and supports source breakpoints and stepping. A build error produces an editor diagnostic and halts launch. | Build and Debug read a sibling code SWC. Source stepping crosses authored methods and enters a Flex package function. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | Report results for x86, x86‑64, ARMv7, ARM64, RV32 and RV64, including actual native entries and open discrepancies for each profile. | Playback, source stepping and Loader pass on six Linux architectures. The linked StyxRPC movie passes 12 socket/TCP runs on the three 64-bit ports. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every feature has a test built from source or a link to a specific open task. | Added coverage for inherited display members and Flex art in the native project. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | A movie with nested timelines checks seeks, labels, frame order, insertion and removal, listener priority and input against a reference trace. | An inherited frame method runs once after a named-scene seek. A SWC sprite retains its two-frame timeline. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Flex and authoring-format fixtures validate pixels, audio, loading order and resource release. | An embedded bitmap fill survives character ID relocation and draws the expected pixels. Loader replays the combined project. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Reference tests compare results, exceptions and side effects. Valid methods behave identically in both engines. Invalid ABC reports a load-time diagnostic. | Typed Class storage and is/as tests recognize class objects. An eager script constructs an already bound SWC sprite. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | AS3 and Limbo both act as client and provider over sockets and TCP. Check tables, channels, locks, references, value transfer, cancellation and reconnection where supported. Builds without StyxRPC retain local APIs. | An inherited AS3 method starts the live-cell fixture. Socket and TCP cover 15 arguments, four live references, cancellation and channel reopening. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | A multi-module project builds from source, runs in both modes and supports source breakpoints and stepping. A build error produces an editor diagnostic and halts launch. | Build and Debug link authored display superclasses and Flex resources. A breakpoint in an override reaches the correct source. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | Report results for x86, x86‑64, ARMv7, ARM64, RV32 and RV64, including actual native entries and open discrepancies for each profile. | Playback, source debugging, Loader and media pass on six Linux architectures. The inherited StyxRPC entry passes twelve socket/TCP runs on the three 64-bit ports. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
 Flex can build reference movies for stages 1–4 while stage 5 adds ABC emission.
 Stage 6 checks the combined result.
 
-## Current series · v0.2139
+## Current series · v0.2140
 
-The code SWC reader links ABC 46.16 from a Flex archive with Coco/R sources and
-an authored SWLP1 plan. The native compiler checks package functions with
-`Number` signatures, including defaults and rest arguments. A separate library
-class initializes its static fields on first use. Dis IDE captures both
-explicit snapshots and an optional sibling SWC.
+Coco/R resolves an authored display superclass from copied source snapshots.
+The constructor chain, inherited Number fields, virtual call, private names
+and bound frame method are exercised in one native SWF 9 project.
 
-The acceptance runs the linked project with source breakpoints, named scenes,
-graphics, collection and Loader. The paired project starts the live-cell
-exchange from an imported SWC function. It runs with the interpreter and JIT
-over socket and TCP on x86‑64, ARM64 and RV64. The x86, ARMv7 and RV32 playback
-profiles use builds without StyxRPC.
+SWL links lazy Flex ABC and its supported resource dictionary into SWLP1.
+The artifact retains a sprite with a bitmap fill after relocation around
+the authored character IDs. The same project exercises Class coercion,
+the preview debugger and Loader.
 
-General native AS3 classes and inheritance, assets in SWCs, remaining Player 9
-APIs and media, and full extension parity remain open.
+The interpreter and native JIT run the project on x86, x86‑64, ARMv7, ARM64,
+RV32 and RV64. An inherited AS3 method starts the StyxRPC live-cell exchange
+over socket and TCP on x86‑64, ARM64 and RV64.
 
-[Build the fixtures](../tests/fixtures/avm2/README.md#flex-library-with-a-native-as3-project) · [Compiler contract](../../ide/COMPILER-SERVICE.md#as3-projects) · [SWC reader](../../linker/swl_read_swc.md)
+General AS3 classes and interfaces in the native compiler, constructor
+arguments, more SWC asset kinds, Player 9 API and opcode conformance,
+full extension parity and performance acceptance remain open.
+
+[Build the fixtures](../tests/fixtures/avm2/README.md#native-inheritance-and-embedded-flex-art) · [Compiler contract](../../ide/COMPILER-SERVICE.md#as3-projects) · [SWC linker](../../linker/swl_link_swc_project.md)
 
 ## Player 9 API inventory
 
@@ -75,6 +77,7 @@ counts to track packages while mapping individual members to tests.
 | `XML.contains`, `XMLList.contains`, `==` | Namespace URI, attribute order, comparisons with primitive values and ordered lists | [XmlMovie.as](../tests/fixtures/avm2/demo/XmlMovie.as) |
 | `XMLList.(predicate)`, `with` | Attribute and child predicates, node identity and closure scope | [FilterProject.as](../tests/fixtures/avm2/demo/FilterProject.as) |
 | `ByteArray`, `IDataInput`, authored classes and interfaces | Class tests, interface membership, typed cast and TypeError | [PrototypeMovie.as](../tests/fixtures/avm2/demo/PrototypeMovie.as) |
+| `Class`, `SymbolClass`, `BitmapData.draw` | A typed Flex asset class constructs a two-frame sprite and preserves its relocated bitmap fill | [assetScore.as](../tests/fixtures/avm2/project/swc-art/art/assetScore.as) |
 
 ## ABC instructions
 
